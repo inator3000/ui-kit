@@ -12,9 +12,10 @@
     },
     "./style.css": "./dist/style.css"
   },
-  "files": ["dist"],
+  "files": ["dist", "src"],
   "scripts": {
     "build": "vite build",
+    "prepare": "npm run build",
     "typecheck": "vue-tsc -b"
   },
   "dependencies": {
