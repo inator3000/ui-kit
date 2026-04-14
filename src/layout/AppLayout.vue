@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import { NLayout, NLayoutSider, NLayoutContent, NMenu, NConfigProvider, NMessageProvider, darkTheme } from 'naive-ui'
 import type { MenuOption } from 'naive-ui'
 
@@ -33,9 +34,9 @@ const collapsed = ref(false)
           @expand="collapsed = false"
         >
           <div style="display: flex; flex-direction: column; height: 100%">
-            <div style="padding: 20px 16px; text-align: center; user-select: none">
+            <router-link to="/" style="display: block; padding: 20px 16px; text-align: center; user-select: none; text-decoration: none; color: inherit">
               <slot name="brand" :collapsed="collapsed" />
-            </div>
+            </router-link>
             <n-menu
               :options="menuOptions"
               :value="menuValue"

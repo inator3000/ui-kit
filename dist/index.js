@@ -1,14 +1,11 @@
 import { createBlock as e, createCommentVNode as t, createElementBlock as n, createElementVNode as r, createVNode as i, defineComponent as a, h as o, normalizeStyle as s, onMounted as c, onUnmounted as l, openBlock as u, ref as d, renderSlot as f, toDisplayString as p, unref as m, withCtx as h } from "vue";
-import { NConfigProvider as g, NIcon as _, NLayout as v, NLayoutContent as y, NLayoutSider as b, NMenu as x, NMessageProvider as S, darkTheme as C } from "naive-ui";
+import { RouterLink as g } from "vue-router";
+import { NConfigProvider as _, NIcon as v, NLayout as y, NLayoutContent as b, NLayoutSider as x, NMenu as S, NMessageProvider as C, darkTheme as w } from "naive-ui";
 //#region src/layout/AppLayout.vue?vue&type=script&setup=true&lang.ts
-var w = { style: {
+var T = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%"
-} }, T = { style: {
-	padding: "20px 16px",
-	"text-align": "center",
-	"user-select": "none"
 } }, E = {
 	key: 0,
 	style: {
@@ -30,13 +27,13 @@ var w = { style: {
 	emits: ["menu-select"],
 	setup(a, { emit: o }) {
 		let c = o, l = d(!1);
-		return (o, d) => (u(), e(m(g), { theme: m(C) }, {
-			default: h(() => [i(m(S), null, {
-				default: h(() => [i(m(v), {
+		return (o, d) => (u(), e(m(_), { theme: m(w) }, {
+			default: h(() => [i(m(C), null, {
+				default: h(() => [i(m(y), {
 					"has-sider": "",
 					style: { height: "100vh" }
 				}, {
-					default: h(() => [i(m(b), {
+					default: h(() => [i(m(x), {
 						bordered: "",
 						"collapse-mode": "width",
 						width: a.siderWidth ?? 200,
@@ -46,9 +43,22 @@ var w = { style: {
 						onCollapse: d[1] ||= (e) => l.value = !0,
 						onExpand: d[2] ||= (e) => l.value = !1
 					}, {
-						default: h(() => [r("div", w, [
-							r("div", T, [f(o.$slots, "brand", { collapsed: l.value })]),
-							i(m(x), {
+						default: h(() => [r("div", T, [
+							i(m(g), {
+								to: "/",
+								style: {
+									display: "block",
+									padding: "20px 16px",
+									"text-align": "center",
+									"user-select": "none",
+									"text-decoration": "none",
+									color: "inherit"
+								}
+							}, {
+								default: h(() => [f(o.$slots, "brand", { collapsed: l.value })]),
+								_: 3
+							}),
+							i(m(S), {
 								options: a.menuOptions,
 								value: a.menuValue,
 								collapsed: l.value,
@@ -69,7 +79,7 @@ var w = { style: {
 						"width",
 						"collapsed-width",
 						"collapsed"
-					]), i(m(y), {
+					]), i(m(b), {
 						"native-scrollbar": !1,
 						style: { padding: "24px" }
 					}, {
@@ -91,9 +101,9 @@ var w = { style: {
 //#region src/components/menuHelper.ts
 function O(e, t, n) {
 	return {
-		label: e,
+		label: () => o(g, { to: t }, () => e),
 		key: t,
-		icon: () => o(_, null, { default: () => o(n) })
+		icon: () => o(v, null, { default: () => o(n) })
 	};
 }
 //#endregion
