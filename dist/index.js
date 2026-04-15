@@ -1,5 +1,5 @@
 import { createBlock as e, createCommentVNode as t, createElementBlock as n, createElementVNode as r, createVNode as i, defineComponent as a, h as o, normalizeStyle as s, onMounted as c, onUnmounted as l, openBlock as u, ref as d, renderSlot as f, toDisplayString as p, unref as m, withCtx as h } from "vue";
-import { RouterLink as g } from "vue-router";
+import { useRouter as g } from "vue-router";
 import { NConfigProvider as _, NIcon as v, NLayout as y, NLayoutContent as b, NLayoutSider as x, NMenu as S, NMessageProvider as C, darkTheme as w } from "naive-ui";
 //#region src/layout/AppLayout.vue?vue&type=script&setup=true&lang.ts
 var T = { style: {
@@ -26,7 +26,7 @@ var T = { style: {
 	},
 	emits: ["menu-select"],
 	setup(a, { emit: o }) {
-		let c = o, l = d(!1);
+		let c = o, l = g(), p = d(!1);
 		return (o, d) => (u(), e(m(_), { theme: m(w) }, {
 			default: h(() => [i(m(C), null, {
 				default: h(() => [i(m(y), {
@@ -38,33 +38,30 @@ var T = { style: {
 						"collapse-mode": "width",
 						width: a.siderWidth ?? 200,
 						"collapsed-width": a.collapsedWidth ?? 64,
-						collapsed: l.value,
+						collapsed: p.value,
 						"show-trigger": "",
-						onCollapse: d[1] ||= (e) => l.value = !0,
-						onExpand: d[2] ||= (e) => l.value = !1
+						onCollapse: d[2] ||= (e) => p.value = !0,
+						onExpand: d[3] ||= (e) => p.value = !1
 					}, {
 						default: h(() => [r("div", T, [
-							i(m(g), {
-								to: "/",
+							r("div", {
+								onClick: d[0] ||= (e) => m(l).push("/"),
 								style: {
 									display: "block",
 									padding: "20px 16px",
 									"text-align": "center",
 									"user-select": "none",
-									"text-decoration": "none",
+									cursor: "pointer",
 									color: "inherit"
 								}
-							}, {
-								default: h(() => [f(o.$slots, "brand", { collapsed: l.value })]),
-								_: 3
-							}),
+							}, [f(o.$slots, "brand", { collapsed: p.value })]),
 							i(m(S), {
 								options: a.menuOptions,
 								value: a.menuValue,
-								collapsed: l.value,
+								collapsed: p.value,
 								"collapsed-width": a.collapsedWidth ?? 64,
 								"collapsed-icon-size": 22,
-								"onUpdate:value": d[0] ||= (e) => c("menu-select", e),
+								"onUpdate:value": d[1] ||= (e) => c("menu-select", e),
 								style: { flex: "1" }
 							}, null, 8, [
 								"options",
@@ -72,7 +69,7 @@ var T = { style: {
 								"collapsed",
 								"collapsed-width"
 							]),
-							l.value ? t("", !0) : (u(), n("div", E, [f(o.$slots, "footer")]))
+							p.value ? t("", !0) : (u(), n("div", E, [f(o.$slots, "footer")]))
 						])]),
 						_: 3
 					}, 8, [
