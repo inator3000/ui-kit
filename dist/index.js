@@ -101,7 +101,7 @@ var T = { style: {
 //#region src/components/menuHelper.ts
 function O(e, t, n) {
 	return {
-		label: () => o(g, { to: t }, () => e),
+		label: e,
 		key: t,
 		icon: () => o(v, null, { default: () => o(n) })
 	};
