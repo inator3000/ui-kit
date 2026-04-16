@@ -2,7 +2,7 @@
 export { AppLayout } from './layout'
 
 // Components
-export { menuItem, VersionFooter } from './components'
+export { menuItem, menuGroup, menuDivider, VersionFooter } from './components'
 
 // Composables
 export { useTableHeight, timeAgo } from './composables'

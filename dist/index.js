@@ -103,9 +103,23 @@ function O(e, t, n) {
 		icon: () => o(v, null, { default: () => o(n) })
 	};
 }
+function k(e, t, n, r) {
+	return {
+		label: e,
+		key: t,
+		icon: () => o(v, null, { default: () => o(n) }),
+		children: r
+	};
+}
+function A() {
+	return {
+		type: "divider",
+		key: `divider-${Date.now()}-${Math.random()}`
+	};
+}
 //#endregion
 //#region src/components/VersionFooter.vue?vue&type=script&setup=true&lang.ts
-var k = ["title"], A = /* @__PURE__ */ a({
+var j = ["title"], M = /* @__PURE__ */ a({
 	__name: "VersionFooter",
 	setup(e) {
 		let r = d(""), i = d("");
@@ -118,12 +132,12 @@ var k = ["title"], A = /* @__PURE__ */ a({
 			key: 0,
 			title: i.value,
 			style: { cursor: "default" }
-		}, p(r.value), 9, k)) : t("", !0);
+		}, p(r.value), 9, j)) : t("", !0);
 	}
 });
 //#endregion
 //#region src/composables/useTableHeight.ts
-function j(e = 320) {
+function N(e = 320) {
 	let t = d(600);
 	function n() {
 		t.value = Math.max(300, window.innerHeight - e);
@@ -136,7 +150,7 @@ function j(e = 320) {
 }
 //#endregion
 //#region src/composables/useTimeAgo.ts
-function M(e) {
+function P(e) {
 	if (!e) return "";
 	let t = Math.floor((Date.now() - new Date(e).getTime()) / 1e3);
 	if (t < 60) return `${t}s ago`;
@@ -146,4 +160,4 @@ function M(e) {
 	return r < 24 ? `${r}h ago` : `${Math.floor(r / 24)}d ago`;
 }
 //#endregion
-export { D as AppLayout, A as VersionFooter, O as menuItem, M as timeAgo, j as useTableHeight };
+export { D as AppLayout, M as VersionFooter, A as menuDivider, k as menuGroup, O as menuItem, P as timeAgo, N as useTableHeight };

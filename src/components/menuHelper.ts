@@ -9,3 +9,19 @@ export function menuItem(label: string, key: string, icon: Component): MenuOptio
     icon: () => h(NIcon, null, { default: () => h(icon) }),
   }
 }
+
+export function menuGroup(label: string, key: string, icon: Component, children: MenuOption[]): MenuOption {
+  return {
+    label,
+    key,
+    icon: () => h(NIcon, null, { default: () => h(icon) }),
+    children,
+  }
+}
+
+export function menuDivider(): MenuOption {
+  return {
+    type: 'divider',
+    key: `divider-${Date.now()}-${Math.random()}`,
+  }
+}
