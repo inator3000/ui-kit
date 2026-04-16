@@ -1,12 +1,12 @@
-import { createBlock as e, createCommentVNode as t, createElementBlock as n, createElementVNode as r, createVNode as i, defineComponent as a, h as o, normalizeStyle as s, onMounted as c, onUnmounted as l, openBlock as u, ref as d, renderSlot as f, toDisplayString as p, unref as m, withCtx as h } from "vue";
-import { useRouter as g } from "vue-router";
-import { NConfigProvider as _, NIcon as v, NLayout as y, NLayoutContent as b, NLayoutSider as x, NMenu as S, NMessageProvider as C, darkTheme as w } from "naive-ui";
+import { computed as e, createBlock as t, createCommentVNode as n, createElementBlock as r, createElementVNode as i, createVNode as a, defineComponent as o, h as s, normalizeStyle as c, onMounted as l, onUnmounted as u, openBlock as d, ref as f, renderSlot as p, toDisplayString as m, unref as h, withCtx as g } from "vue";
+import { useRouter as _ } from "vue-router";
+import { NConfigProvider as v, NIcon as y, NLayout as b, NLayoutContent as x, NLayoutSider as S, NMenu as C, NMessageProvider as w, darkTheme as T } from "naive-ui";
 //#region src/layout/AppLayout.vue?vue&type=script&setup=true&lang.ts
-var T = { style: {
+var E = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%"
-} }, E = {
+} }, D = {
 	key: 0,
 	style: {
 		padding: "8px 12px",
@@ -15,7 +15,7 @@ var T = { style: {
 		color: "#555",
 		"line-height": "1.6"
 	}
-}, D = /* @__PURE__ */ a({
+}, O = /* @__PURE__ */ o({
 	__name: "AppLayout",
 	props: {
 		menuOptions: {},
@@ -26,27 +26,33 @@ var T = { style: {
 		contentMaxWidth: {}
 	},
 	emits: ["menu-select"],
-	setup(a, { emit: o }) {
-		let c = o, l = g(), p = d(!1);
-		return (o, d) => (u(), e(m(_), { theme: m(w) }, {
-			default: h(() => [i(m(C), null, {
-				default: h(() => [i(m(y), {
+	setup(o, { emit: s }) {
+		let l = o, u = s, m = _(), y = f(!1), O = f([]), k = e(() => {
+			let e = l.menuExpandedKeys || [];
+			return [...new Set([...e, ...O.value])];
+		});
+		function A(e) {
+			O.value = e;
+		}
+		return (e, s) => (d(), t(h(v), { theme: h(T) }, {
+			default: g(() => [a(h(w), null, {
+				default: g(() => [a(h(b), {
 					"has-sider": "",
 					style: { height: "100vh" }
 				}, {
-					default: h(() => [i(m(x), {
+					default: g(() => [a(h(S), {
 						bordered: "",
 						"collapse-mode": "width",
-						width: a.siderWidth ?? 200,
-						"collapsed-width": a.collapsedWidth ?? 64,
-						collapsed: p.value,
+						width: o.siderWidth ?? 200,
+						"collapsed-width": o.collapsedWidth ?? 64,
+						collapsed: y.value,
 						"show-trigger": "",
-						onCollapse: d[2] ||= (e) => p.value = !0,
-						onExpand: d[3] ||= (e) => p.value = !1
+						onCollapse: s[2] ||= (e) => y.value = !0,
+						onExpand: s[3] ||= (e) => y.value = !1
 					}, {
-						default: h(() => [r("div", T, [
-							r("div", {
-								onClick: d[0] ||= (e) => m(l).push("/"),
+						default: g(() => [i("div", E, [
+							i("div", {
+								onClick: s[0] ||= (e) => h(m).push("/"),
 								style: {
 									display: "block",
 									padding: "20px 16px",
@@ -55,38 +61,39 @@ var T = { style: {
 									cursor: "pointer",
 									color: "inherit"
 								}
-							}, [f(o.$slots, "brand", { collapsed: p.value })]),
-							i(m(S), {
-								options: a.menuOptions,
-								value: a.menuValue,
-								"default-expanded-keys": a.menuExpandedKeys,
-								collapsed: p.value,
-								"collapsed-width": a.collapsedWidth ?? 64,
+							}, [p(e.$slots, "brand", { collapsed: y.value })]),
+							a(h(C), {
+								options: o.menuOptions,
+								value: o.menuValue,
+								"expanded-keys": k.value,
+								collapsed: y.value,
+								"collapsed-width": o.collapsedWidth ?? 64,
 								"collapsed-icon-size": 22,
-								"onUpdate:value": d[1] ||= (e) => c("menu-select", e),
+								"onUpdate:value": s[1] ||= (e) => u("menu-select", e),
+								"onUpdate:expandedKeys": A,
 								style: { flex: "1" }
 							}, null, 8, [
 								"options",
 								"value",
-								"default-expanded-keys",
+								"expanded-keys",
 								"collapsed",
 								"collapsed-width"
 							]),
-							p.value ? t("", !0) : (u(), n("div", E, [f(o.$slots, "footer")]))
+							y.value ? n("", !0) : (d(), r("div", D, [p(e.$slots, "footer")]))
 						])]),
 						_: 3
 					}, 8, [
 						"width",
 						"collapsed-width",
 						"collapsed"
-					]), i(m(b), {
+					]), a(h(x), {
 						"native-scrollbar": !1,
 						style: { padding: "24px" }
 					}, {
-						default: h(() => [r("div", { style: s({
-							maxWidth: typeof a.contentMaxWidth == "number" ? a.contentMaxWidth + "px" : a.contentMaxWidth ?? "1200px",
+						default: g(() => [i("div", { style: c({
+							maxWidth: typeof o.contentMaxWidth == "number" ? o.contentMaxWidth + "px" : o.contentMaxWidth ?? "1200px",
 							margin: "0 auto"
-						}) }, [f(o.$slots, "default")], 4)]),
+						}) }, [p(e.$slots, "default")], 4)]),
 						_: 3
 					})]),
 					_: 3
@@ -99,22 +106,22 @@ var T = { style: {
 });
 //#endregion
 //#region src/components/menuHelper.ts
-function O(e, t, n) {
+function k(e, t, n) {
 	return {
 		label: e,
 		key: t,
-		icon: () => o(v, null, { default: () => o(n) })
+		icon: () => s(y, null, { default: () => s(n) })
 	};
 }
-function k(e, t, n, r) {
+function A(e, t, n, r) {
 	return {
 		label: e,
 		key: t,
-		icon: () => o(v, null, { default: () => o(n) }),
+		icon: () => s(y, null, { default: () => s(n) }),
 		children: r
 	};
 }
-function A() {
+function j() {
 	return {
 		type: "divider",
 		key: `divider-${Date.now()}-${Math.random()}`
@@ -122,38 +129,38 @@ function A() {
 }
 //#endregion
 //#region src/components/VersionFooter.vue?vue&type=script&setup=true&lang.ts
-var j = ["title"], M = /* @__PURE__ */ a({
+var M = ["title"], N = /* @__PURE__ */ o({
 	__name: "VersionFooter",
 	setup(e) {
-		let r = d(""), i = d("");
-		return c(async () => {
+		let t = f(""), i = f("");
+		return l(async () => {
 			try {
 				let e = await (await fetch("/api/version")).json();
-				r.value = e.full, i.value = `${e.tag} (${e.commit}) +${e.commits_since_tag} commits`;
+				t.value = e.full, i.value = `${e.tag} (${e.commit}) +${e.commits_since_tag} commits`;
 			} catch {}
-		}), (e, a) => r.value ? (u(), n("div", {
+		}), (e, a) => t.value ? (d(), r("div", {
 			key: 0,
 			title: i.value,
 			style: { cursor: "default" }
-		}, p(r.value), 9, j)) : t("", !0);
+		}, m(t.value), 9, M)) : n("", !0);
 	}
 });
 //#endregion
 //#region src/composables/useTableHeight.ts
-function N(e = 320) {
-	let t = d(600);
+function P(e = 320) {
+	let t = f(600);
 	function n() {
 		t.value = Math.max(300, window.innerHeight - e);
 	}
-	return c(() => {
+	return l(() => {
 		n(), window.addEventListener("resize", n);
-	}), l(() => {
+	}), u(() => {
 		window.removeEventListener("resize", n);
 	}), t;
 }
 //#endregion
 //#region src/composables/useTimeAgo.ts
-function P(e) {
+function F(e) {
 	if (!e) return "";
 	let t = Math.floor((Date.now() - new Date(e).getTime()) / 1e3);
 	if (t < 60) return `${t}s ago`;
@@ -163,4 +170,4 @@ function P(e) {
 	return r < 24 ? `${r}h ago` : `${Math.floor(r / 24)}d ago`;
 }
 //#endregion
-export { D as AppLayout, M as VersionFooter, A as menuDivider, k as menuGroup, O as menuItem, P as timeAgo, N as useTableHeight };
+export { O as AppLayout, N as VersionFooter, j as menuDivider, A as menuGroup, k as menuItem, F as timeAgo, P as useTableHeight };

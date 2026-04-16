@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { NLayout, NLayoutSider, NLayoutContent, NMenu, NConfigProvider, NMessageProvider, darkTheme } from 'naive-ui'
 import type { MenuOption } from 'naive-ui'
 
-defineProps<{
+const props = defineProps<{
   menuOptions: MenuOption[]
   menuValue?: string
   menuExpandedKeys?: string[]
@@ -19,6 +19,18 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const collapsed = ref(false)
+
+// Merge prop-driven expanded keys with user-toggled keys
+const userExpandedKeys = ref<string[]>([])
+const mergedExpandedKeys = computed(() => {
+  const fromProp = props.menuExpandedKeys || []
+  const merged = new Set([...fromProp, ...userExpandedKeys.value])
+  return [...merged]
+})
+
+function onExpandedKeysUpdate(keys: string[]) {
+  userExpandedKeys.value = keys
+}
 </script>
 
 <template>
@@ -42,11 +54,12 @@ const collapsed = ref(false)
             <n-menu
               :options="menuOptions"
               :value="menuValue"
-              :default-expanded-keys="menuExpandedKeys"
+              :expanded-keys="mergedExpandedKeys"
               :collapsed="collapsed"
               :collapsed-width="collapsedWidth ?? 64"
               :collapsed-icon-size="22"
               @update:value="(key: string) => emit('menu-select', key)"
+              @update:expanded-keys="onExpandedKeysUpdate"
               style="flex: 1"
             />
             <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
