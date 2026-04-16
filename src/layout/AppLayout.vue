@@ -7,6 +7,7 @@ import type { MenuOption } from 'naive-ui'
 defineProps<{
   menuOptions: MenuOption[]
   menuValue?: string
+  menuExpandedKeys?: string[]
   siderWidth?: number
   collapsedWidth?: number
   contentMaxWidth?: number | string
@@ -41,6 +42,7 @@ const collapsed = ref(false)
             <n-menu
               :options="menuOptions"
               :value="menuValue"
+              :default-expanded-keys="menuExpandedKeys"
               :collapsed="collapsed"
               :collapsed-width="collapsedWidth ?? 64"
               :collapsed-icon-size="22"

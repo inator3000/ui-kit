@@ -20,6 +20,7 @@ var T = { style: {
 	props: {
 		menuOptions: {},
 		menuValue: {},
+		menuExpandedKeys: {},
 		siderWidth: {},
 		collapsedWidth: {},
 		contentMaxWidth: {}
@@ -58,6 +59,7 @@ var T = { style: {
 							i(m(S), {
 								options: a.menuOptions,
 								value: a.menuValue,
+								"default-expanded-keys": a.menuExpandedKeys,
 								collapsed: p.value,
 								"collapsed-width": a.collapsedWidth ?? 64,
 								"collapsed-icon-size": 22,
@@ -66,6 +68,7 @@ var T = { style: {
 							}, null, 8, [
 								"options",
 								"value",
+								"default-expanded-keys",
 								"collapsed",
 								"collapsed-width"
 							]),

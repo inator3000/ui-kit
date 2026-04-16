@@ -2,6 +2,7 @@ import { MenuOption } from 'naive-ui';
 type __VLS_Props = {
     menuOptions: MenuOption[];
     menuValue?: string;
+    menuExpandedKeys?: string[];
     siderWidth?: number;
     collapsedWidth?: number;
     contentMaxWidth?: number | string;
