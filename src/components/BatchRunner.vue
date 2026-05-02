@@ -1,7 +1,8 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import {
-  NButton, NInputNumber, NProgress, NSelect, NSpace, NTag,
+  NButton, NInputNumber, NModal, NInput, NProgress, NSelect, NSpace, NTag, NTooltip,
+  useMessage,
 } from 'naive-ui'
 import type { SelectGroupOption, SelectOption } from 'naive-ui'
 
@@ -15,7 +16,7 @@ const props = withDefaults(
     action: string | null
     /** v-model:concurrency — parallelism for the run (omit input if undefined) */
     concurrency?: number | null
-    /** Whole list (for Select All). */
+    /** Whole list (for Select All / select-by-login). */
     items: T[]
     /** Available actions for the dropdown (n-select options, supports groups). */
     actions: ActionOpt[]
@@ -23,14 +24,18 @@ const props = withDefaults(
     running?: boolean
     /** Progress totals for the in-flight batch. */
     progress?: { current: number; total: number; succeeded: number; failed: number } | null
-    /** Most recent result (login, type: 'success'|'fail', error?). */
+    /** Most recent result for the inline last-row line. */
     lastResult?: { login?: string; account_id?: number | string; type?: string; error?: string } | null
-    /** Show the small 📋 (select-by-login) button. */
+    /** Full results array — enables the Show Log + Select OK/Failed + Copy failed buttons under the progress block. */
+    results?: { account_id?: number | string; login?: string; type?: string; [k: string]: any }[]
+    /** Show the small 📋 (select-by-login) button. Pops a built-in paste modal. */
     showSelectByLogin?: boolean
-    /** Show the ⚙ (configure visible actions) button. */
+    /** Show the ⚙ (configure visible actions) button. Caller handles the click. */
     showConfigure?: boolean
     /** Field on item that holds the unique key, default 'id'. */
     keyField?: keyof T & string
+    /** Field on item that holds the user-visible login, default 'login'. */
+    loginField?: keyof T & string
     /** Min/max concurrency for the input. */
     minConcurrency?: number
     maxConcurrency?: number
@@ -40,9 +45,11 @@ const props = withDefaults(
     running: false,
     progress: null,
     lastResult: null,
+    results: () => [],
     showSelectByLogin: false,
     showConfigure: false,
     keyField: 'id' as any,
+    loginField: 'login' as any,
     minConcurrency: 1,
     maxConcurrency: 20,
   },
@@ -54,9 +61,11 @@ const emit = defineEmits<{
   (e: 'update:concurrency', v: number | null): void
   (e: 'run'): void
   (e: 'cancel'): void
-  (e: 'select-by-login'): void
   (e: 'configure-actions'): void
+  (e: 'show-log'): void
 }>()
+
+const message = useMessage()
 
 const selectAll = () => emit('update:selected', props.items.map((it) => it[props.keyField]))
 
@@ -69,6 +78,76 @@ const progressPct = computed(() => {
 const showProgressBlock = computed(
   () => !!props.running || (props.progress && props.progress.total > 0),
 )
+
+// ─── Select by login ───────────────────────────────────────────────
+const showSelectByLoginModal = ref(false)
+const selectByLoginText = ref('')
+
+function openSelectByLoginModal() {
+  const idSet = new Set(props.selected)
+  selectByLoginText.value = props.items
+    .filter((it) => idSet.has(it[props.keyField]))
+    .map((it) => it[props.loginField])
+    .join('\n')
+  showSelectByLoginModal.value = true
+}
+
+function applySelectByLogin() {
+  const lines = selectByLoginText.value.split('\n').map((l) => l.trim()).filter(Boolean)
+  // Accept "login" or "login:password..." format
+  const wanted = new Set(lines.map((l) => l.split(':')[0].toLowerCase()))
+  const matched = props.items.filter((it) => wanted.has(String(it[props.loginField] ?? '').toLowerCase()))
+  emit('update:selected', matched.map((it) => it[props.keyField]))
+  showSelectByLoginModal.value = false
+  selectByLoginText.value = ''
+  if (matched.length > 0) {
+    message.success(`Selected ${matched.length} accounts`)
+  } else {
+    message.warning('No matching accounts found')
+  }
+}
+
+// ─── Post-batch helpers (Copy failed / Select OK / Select Failed) ───
+async function copyText(text: string, label: string) {
+  try {
+    await navigator.clipboard.writeText(text)
+    message.success(`${label} copied`)
+  } catch {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    document.body.appendChild(ta)
+    ta.select()
+    document.execCommand('copy')
+    document.body.removeChild(ta)
+    message.success(`${label} copied`)
+  }
+}
+
+function copyFailedLogins() {
+  const logins = props.results
+    .filter((r) => r.type === 'fail')
+    .map((r) => r.login || (r.account_id ? `ID ${r.account_id}` : ''))
+    .filter(Boolean)
+    .sort()
+  if (!logins.length) { message.info('No failed results'); return }
+  copyText(logins.join('\n'), `Failed logins (${logins.length})`)
+}
+
+function selectFromResults(matchType: 'success' | 'fail') {
+  const ids = props.results
+    .filter((r) => r.type === matchType)
+    .map((r) => r.account_id)
+    .filter((x) => x !== undefined && x !== null) as (number | string)[]
+  if (!ids.length) {
+    message.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
+    return
+  }
+  emit('update:selected', ids)
+  message.info(`Selected ${ids.length} ${matchType === 'success' ? 'OK' : 'failed'}`)
+}
+
+const failedCount = computed(() => props.results.filter((r) => r.type === 'fail').length)
+const succeededCount = computed(() => props.results.filter((r) => r.type === 'success').length)
 </script>
 
 <template>
@@ -84,7 +163,7 @@ const showProgressBlock = computed(
         size="small"
         :disabled="running"
         title="Select by pasting logins"
-        @click="$emit('select-by-login')"
+        @click="openSelectByLoginModal"
       >
         📋
       </n-button>
@@ -163,6 +242,43 @@ const showProgressBlock = computed(
         {{ lastResult.login || `ID ${lastResult.account_id}` }}:
         {{ lastResult.type === 'success' ? '✓' : `✗ ${lastResult.error || ''}` }}
       </div>
+
+      <n-space v-if="results.length > 0" size="small" style="margin-top: 6px">
+        <n-button size="tiny" quaternary @click="$emit('show-log')">
+          Full Log ({{ results.length }})
+        </n-button>
+        <n-tooltip v-if="!running && failedCount > 0">
+          <template #trigger>
+            <n-button size="tiny" quaternary @click="copyFailedLogins">📋</n-button>
+          </template>
+          Copy failed logins
+        </n-tooltip>
+        <n-tooltip v-if="!running && failedCount > 0">
+          <template #trigger>
+            <n-button size="tiny" quaternary @click="selectFromResults('fail')">✗</n-button>
+          </template>
+          Select failed
+        </n-tooltip>
+        <n-tooltip v-if="!running && succeededCount > 0">
+          <template #trigger>
+            <n-button size="tiny" quaternary @click="selectFromResults('success')">✓</n-button>
+          </template>
+          Select succeeded
+        </n-tooltip>
+      </n-space>
     </div>
+
+    <n-modal v-model:show="showSelectByLoginModal" preset="card" title="Select by login" style="width: 420px">
+      <n-input
+        v-model:value="selectByLoginText"
+        type="textarea"
+        placeholder="login&#10;login:password&#10;login2:password2"
+        :rows="10"
+        style="font-family: monospace"
+      />
+      <n-button type="primary" size="small" @click="applySelectByLogin" style="margin-top: 8px" block>
+        Select matching
+      </n-button>
+    </n-modal>
   </div>
 </template>
