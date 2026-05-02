@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { NTooltip } from 'naive-ui'
 import { timeAgo } from '../composables/useTimeAgo'
+import { useNowTick } from '../composables/useNowTick'
 
 const props = withDefaults(
   defineProps<{
@@ -11,11 +12,20 @@ const props = withDefaults(
     placeholder?: string
     /** Smaller, dimmer style */
     muted?: boolean
+    /** Re-render the relative text on every shared tick (default true). */
+    live?: boolean
   }>(),
-  { placeholder: '—', muted: false },
+  { placeholder: '—', muted: false, live: true },
 )
 
-const ago = computed(() => (props.value ? timeAgo(props.value) : props.placeholder))
+// Subscribe to the shared ticker only when `live` is true so static/historical
+// rows can opt out of re-renders.
+const now = props.live ? useNowTick() : null
+
+const ago = computed(() => {
+  if (now) void now.value // touch ref so this re-runs on every tick
+  return props.value ? timeAgo(props.value) : props.placeholder
+})
 const full = computed(() => (props.value ? new Date(props.value).toLocaleString() : props.placeholder))
 const triggerStyle = computed(() => {
   const base = 'cursor: help;'

@@ -5,7 +5,7 @@ export { AppLayout } from './layout'
 export { menuItem, menuGroup, menuDivider, VersionFooter, TimeAgo, CopyButton, BatchActionBar, BatchRunner, navIcons, type NavIconName } from './components'
 
 // Composables
-export { useTableHeight, timeAgo } from './composables'
+export { useTableHeight, timeAgo, useNowTick } from './composables'
 
 // Styles (bundled into style.css)
 import './styles'
