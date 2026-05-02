@@ -2,7 +2,7 @@
 export { AppLayout } from './layout'
 
 // Components
-export { menuItem, menuGroup, menuDivider, VersionFooter, TimeAgo, CopyButton, navIcons, type NavIconName } from './components'
+export { menuItem, menuGroup, menuDivider, VersionFooter, TimeAgo, CopyButton, BatchActionBar, navIcons, type NavIconName } from './components'
 
 // Composables
 export { useTableHeight, timeAgo } from './composables'
