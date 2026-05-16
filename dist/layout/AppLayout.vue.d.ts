@@ -1,4 +1,4 @@
-import { MenuOption } from 'naive-ui';
+import { GlobalThemeOverrides, MenuOption } from 'naive-ui';
 type __VLS_Props = {
     menuOptions: MenuOption[];
     menuValue?: string;
@@ -6,6 +6,7 @@ type __VLS_Props = {
     siderWidth?: number;
     collapsedWidth?: number;
     contentMaxWidth?: number | string;
+    themeOverrides?: GlobalThemeOverrides;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;

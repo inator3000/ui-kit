@@ -2,7 +2,7 @@
 import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { NLayout, NLayoutSider, NLayoutContent, NMenu, NConfigProvider, NMessageProvider, darkTheme } from 'naive-ui'
-import type { MenuOption } from 'naive-ui'
+import type { GlobalThemeOverrides, MenuOption } from 'naive-ui'
 
 const props = defineProps<{
   menuOptions: MenuOption[]
@@ -11,6 +11,7 @@ const props = defineProps<{
   siderWidth?: number
   collapsedWidth?: number
   contentMaxWidth?: number | string
+  themeOverrides?: GlobalThemeOverrides
 }>()
 
 const emit = defineEmits<{
@@ -34,7 +35,7 @@ function onExpandedKeysUpdate(keys: string[]) {
 </script>
 
 <template>
-  <n-config-provider :theme="darkTheme">
+  <n-config-provider :theme="darkTheme" :theme-overrides="themeOverrides">
     <n-message-provider>
       <n-layout has-sider style="height: 100vh">
         <n-layout-sider
