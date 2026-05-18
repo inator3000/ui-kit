@@ -722,10 +722,44 @@ var _e = /* @__PURE__ */ c({
 	stats: q,
 	mail: U,
 	secrets: V
-};
+}, Oe = /* @__PURE__ */ c({
+	__name: "InatorLogo",
+	props: {
+		name: {},
+		color: {},
+		size: { default: 18 },
+		sup: { default: "3000" },
+		supColor: { default: "#f2c97d" }
+	},
+	setup(e) {
+		let t = Math.max(9, Math.round(e.size * .55));
+		return (n, r) => (h(), i("span", {
+			class: "inator-logo",
+			style: d({
+				fontFamily: "'JetBrains Mono', 'Courier New', Courier, ui-monospace, monospace",
+				fontWeight: 700,
+				fontSize: e.size + "px",
+				letterSpacing: "-0.5px",
+				lineHeight: 1.1,
+				display: "inline-flex",
+				alignItems: "flex-start",
+				gap: 0
+			})
+		}, [
+			a("span", { style: d({ color: e.color }) }, v(e.name), 5),
+			r[0] ||= a("span", { style: { color: "#e2e3e5" } }, "inator", -1),
+			a("sup", { style: d({
+				fontSize: y(t) + "px",
+				color: e.supColor,
+				marginLeft: "2px",
+				marginTop: "1px"
+			}) }, v(e.sup), 5)
+		], 4));
+	}
+});
 //#endregion
 //#region src/composables/useTableHeight.ts
-function Oe(e = 320) {
+function ke(e = 320) {
 	let t = g(600);
 	function n() {
 		t.value = Math.max(300, window.innerHeight - e);
@@ -737,4 +771,4 @@ function Oe(e = 320) {
 	}), t;
 }
 //#endregion
-export { ue as AppLayout, xe as BatchActionBar, Ee as BatchRunner, ye as CopyButton, _e as TimeAgo, he as VersionFooter, pe as menuDivider, fe as menuGroup, de as menuItem, De as navIcons, J as timeAgo, Q as useNowTick, Oe as useTableHeight };
+export { ue as AppLayout, xe as BatchActionBar, Ee as BatchRunner, ye as CopyButton, Oe as InatorLogo, _e as TimeAgo, he as VersionFooter, pe as menuDivider, fe as menuGroup, de as menuItem, De as navIcons, J as timeAgo, Q as useNowTick, ke as useTableHeight };
