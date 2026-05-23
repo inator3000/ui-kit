@@ -29,13 +29,18 @@ import { InatorLogo } from '@misaka/ui-kit'
 
 Props:
 
-| Prop       | Type    | Default     | Notes                                  |
-|------------|---------|-------------|----------------------------------------|
-| `name`     | string  | —           | Project prefix (e.g. `"Steam"`)        |
-| `color`    | string  | —           | CSS color for the prefix               |
-| `size`     | number  | `18`        | Base font-size in px                   |
-| `sup`      | string  | `"3000"`    | Superscript text                       |
-| `supColor` | string  | `"#f2c97d"` | Superscript color (keep default unless you have a strong reason) |
+| Prop       | Type    | Default                            | Notes                                  |
+|------------|---------|------------------------------------|----------------------------------------|
+| `name`     | string  | —                                  | Project prefix (e.g. `"Steam"`)        |
+| `color`    | string  | `var(--color-brand, #fbbf24)`     | CSS color for the prefix — defaults to the host project's brand var |
+| `size`     | number  | `18`                               | Base font-size in px                   |
+| `sup`      | string  | `"3000"`                           | Superscript text                       |
+| `supColor` | string  | `"#f2c97d"`                        | Superscript color (keep default unless you have a strong reason) |
+
+Each project should expose `--color-brand` (and ideally `--color-accent`)
+as CSS variables on `:root` or `html`/`body`. With that in place the
+logo and `BrandFooter` will both pick up the project's identity
+without any per-call overrides.
 
 Do **not** override `supColor` per-project — it ties the family
 together visually. Override only if the brand color clashes hard with

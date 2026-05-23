@@ -16,11 +16,12 @@
  */
 const props = withDefaults(defineProps<{
   name: string
-  color: string
+  color?: string
   size?: number
   sup?: string
   supColor?: string
 }>(), {
+  color: 'var(--color-brand, #fbbf24)',
   size: 18,
   sup: '3000',
   supColor: '#f2c97d',
