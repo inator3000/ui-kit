@@ -152,7 +152,7 @@ var _e = ["title"], G = /* @__PURE__ */ c({
 }), ve = /* @__PURE__ */ c({
 	__name: "BrandFooter",
 	props: {
-		misakaColor: { default: "var(--color-brand, #fbbf24)" },
+		misakaColor: { default: "var(--color-brand, #ffffff)" },
 		asukaColor: { default: "#f2c97d" }
 	},
 	setup(t) {
@@ -756,7 +756,7 @@ var be = /* @__PURE__ */ c({
 	__name: "InatorLogo",
 	props: {
 		name: {},
-		color: { default: "var(--color-brand, #fbbf24)" },
+		color: { default: "var(--color-brand, #ffffff)" },
 		size: { default: 18 },
 		sup: { default: "3000" },
 		supColor: { default: "#f2c97d" }
