@@ -29,8 +29,17 @@
       <button class="ak-btn-primary" @click="$emit('create')">+ New token</button>
     </header>
 
+    <!-- loading skeleton -->
+    <div v-if="loading" class="ak-skeleton">
+      <div v-for="i in 3" :key="i" class="ak-skeleton-row">
+        <div class="ak-skel ak-skel-name" />
+        <div class="ak-skel ak-skel-mono" />
+        <div class="ak-skel ak-skel-chip" />
+      </div>
+    </div>
+
     <!-- empty state -->
-    <div v-if="!tokens.length" class="ak-empty">
+    <div v-else-if="!tokens.length" class="ak-empty">
       <div class="ak-empty-icon">
         <n-icon :component="KeyOutline" :size="24" />
       </div>
@@ -100,9 +109,11 @@ const props = withDefaults(defineProps<{
   tokens: Token[]
   title?: string
   subtitle?: string
+  loading?: boolean
 }>(), {
   title: 'API tokens',
   subtitle: 'Long-lived bearer tokens for CLI tools, scripts, and integrations.',
+  loading: false,
 })
 
 const emit = defineEmits<{
@@ -256,6 +267,38 @@ function relTime(iso: string | null): string {
 .ak-revoke-link:hover {
   color: var(--color-danger, #ff8fa1);
   background: rgba(255,107,129,.06);
+}
+
+/* Loading skeleton — shimmer rows so the empty state doesn't flash. */
+.ak-skeleton {
+  padding: 8px 22px 14px;
+}
+.ak-skeleton-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--color-divider, #1f1f23);
+}
+.ak-skeleton-row:last-child { border-bottom: none; }
+.ak-skel {
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    rgba(255,255,255,.04) 0%,
+    rgba(255,255,255,.08) 50%,
+    rgba(255,255,255,.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: ak-shimmer 1.2s ease-in-out infinite;
+}
+.ak-skel-name  { width: 30%; }
+.ak-skel-mono  { flex: 1; max-width: 260px; height: 14px; }
+.ak-skel-chip  { width: 64px; height: 18px; border-radius: 9999px; }
+@keyframes ak-shimmer {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 /* Mobile: collapse Token + Created columns; inline the masked token

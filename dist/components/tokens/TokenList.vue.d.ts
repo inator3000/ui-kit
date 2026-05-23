@@ -11,6 +11,7 @@ type __VLS_Props = {
     tokens: Token[];
     title?: string;
     subtitle?: string;
+    loading?: boolean;
 };
 declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
     create: () => any;
@@ -19,6 +20,7 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     onCreate?: (() => any) | undefined;
     onRevoke?: ((token: Token) => any) | undefined;
 }>, {
+    loading: boolean;
     title: string;
     subtitle: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLElement>;
