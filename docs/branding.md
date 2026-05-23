@@ -42,11 +42,21 @@ together visually. Override only if the brand color clashes hard with
 gold (none of the current projects do).
 
 Font: `InatorLogo` renders in `'JetBrains Mono', 'Courier New', Courier, monospace`
-at `font-weight: 700`. The component **lazy-injects** a Google Fonts
-`<link>` for JetBrains Mono on first mount if the host page doesn't
-already have it — no per-project `index.html` change required.
-Fallback chain is Courier New → ui-monospace → monospace, so even
-fully-offline pages still get something legible.
+at `font-weight: 700`. The component **self-hosts** a ~3 KB subset of
+JBM Bold (A-Z, a-z, 0-9) bundled inside ui-kit, registered via the
+`FontFace` API on first mount. No Google Fonts call, no per-project
+`index.html` change. Fallback chain is Courier New → ui-monospace →
+monospace, so even fully-offline pages still get something legible.
+
+The subset is at `src/assets/fonts/JetBrainsMono-Bold-subset.woff2`
+and can be regenerated with `pyftsubset`:
+
+```bash
+uv tool run --from fonttools[woff] pyftsubset jbm-bold.ttf \
+  --unicodes="U+0030-0039,U+0041-005A,U+0061-007A" \
+  --output-file=src/assets/fonts/JetBrainsMono-Bold-subset.woff2 \
+  --flavor=woff2 --no-hinting --desubroutinize --layout-features=''
+```
 
 ## Favicon
 

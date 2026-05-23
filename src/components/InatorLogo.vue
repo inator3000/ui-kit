@@ -3,9 +3,9 @@
  * InatorLogo — shared logo for all *inator3000 projects.
  *
  * Renders the project prefix + "inator" + a "3000" superscript in
- * JetBrains Mono Bold. If the host page hasn't already loaded
- * JetBrains Mono via Google Fonts, the component injects a <link>
- * tag once on first mount — no per-project index.html change needed.
+ * JetBrains Mono Bold. The component self-hosts a 3 KB subset of JBM
+ * (A-Z, a-z, 0-9) bundled in ui-kit — no external Google Fonts call,
+ * no per-project index.html change needed.
  *
  * Props:
  *   name:  string — project prefix (e.g. "Steam", "Money", "Movie")
@@ -15,6 +15,8 @@
  *   supColor: string — superscript color (default "#f2c97d")
  */
 import { onMounted } from 'vue'
+// Vite resolves this to the final asset URL at build time.
+import jbmBoldUrl from '../assets/fonts/JetBrainsMono-Bold-subset.woff2?url'
 
 const props = withDefaults(defineProps<{
   name: string
@@ -30,25 +32,28 @@ const props = withDefaults(defineProps<{
 
 const supSize = Math.max(9, Math.round(props.size * 0.55))
 
-/** Lazy-load JetBrains Mono once across the whole app. Idempotent — safe
- *  even if the host's index.html already includes a Google Fonts link. */
-function ensureJetBrainsMonoLoaded() {
-  if (typeof document === 'undefined') return
-  const id = 'misaka-ui-kit-jbm'
-  if (document.getElementById(id)) return
-  // Bail if the page already has any JBM stylesheet — checking for the
-  // font name in document.fonts is the most reliable signal.
+let loaded = false
+
+/** Register the bundled JBM Bold subset with document.fonts once. */
+function ensureJBMLoaded() {
+  if (typeof document === 'undefined' || loaded) return
+  loaded = true
   try {
     if ((document as any).fonts?.check?.("700 16px 'JetBrains Mono'")) return
   } catch { /* ignore */ }
-  const link = document.createElement('link')
-  link.id = id
-  link.rel = 'stylesheet'
-  link.href = 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700&display=swap'
-  document.head.appendChild(link)
+  try {
+    const face = new FontFace('JetBrains Mono', `url(${jbmBoldUrl})`, {
+      weight: '700',
+      style: 'normal',
+      display: 'swap',
+    } as FontFaceDescriptors)
+    face.load()
+      .then(f => (document as any).fonts?.add?.(f))
+      .catch(() => { /* fall back silently to Courier New */ })
+  } catch { /* old browsers: ignore */ }
 }
 
-onMounted(ensureJetBrainsMonoLoaded)
+onMounted(ensureJBMLoaded)
 </script>
 
 <template>
