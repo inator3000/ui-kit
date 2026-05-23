@@ -4,6 +4,7 @@ type __VLS_Props = {
     showInvite?: boolean;
     invitePlaceholder?: string;
     inviteHint?: string;
+    initialInvite?: string;
     showEmail?: boolean;
     requireEmail?: boolean;
     minPasswordLength?: number;
@@ -30,6 +31,7 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     showInvite: boolean;
     invitePlaceholder: string;
     inviteHint: string;
+    initialInvite: string;
     showEmail: boolean;
     requireEmail: boolean;
     minPasswordLength: number;

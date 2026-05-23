@@ -93,6 +93,7 @@ const props = withDefaults(defineProps<{
   showInvite?:       boolean
   invitePlaceholder?: string
   inviteHint?:       string
+  initialInvite?:    string
   showEmail?:        boolean
   requireEmail?:     boolean
   minPasswordLength?: number
@@ -103,6 +104,7 @@ const props = withDefaults(defineProps<{
   showInvite:        true,
   invitePlaceholder: 'WI-XXXX-XX',
   inviteHint:        'Ask whoever runs this for one — no public signups.',
+  initialInvite:     '',
   showEmail:         true,
   requireEmail:      false,
   minPasswordLength: 6,
@@ -118,7 +120,7 @@ const emit = defineEmits<{
   }): void
 }>()
 
-const invite   = ref('')
+const invite   = ref(props.initialInvite)
 const username = ref('')
 const email    = ref('')
 const password = ref('')

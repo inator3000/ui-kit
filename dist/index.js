@@ -1172,6 +1172,7 @@ var St = {
 		},
 		invitePlaceholder: { default: "WI-XXXX-XX" },
 		inviteHint: { default: "Ask whoever runs this for one — no public signups." },
+		initialInvite: { default: "" },
 		showEmail: {
 			type: Boolean,
 			default: !0
@@ -1185,7 +1186,7 @@ var St = {
 	},
 	emits: ["submit"],
 	setup(e, { emit: o }) {
-		let c = e, l = o, u = _(""), d = _(""), f = _(""), p = _(""), m = t(() => !(c.showInvite && !u.value || !d.value || c.showEmail && c.requireEmail && !f.value || p.value.length < c.minPasswordLength)), h = [
+		let c = e, l = o, u = _(c.initialInvite), d = _(""), f = _(""), p = _(""), m = t(() => !(c.showInvite && !u.value || !d.value || c.showEmail && c.requireEmail && !f.value || p.value.length < c.minPasswordLength)), h = [
 			"bad-invite",
 			"username-taken",
 			"invalid-email",
@@ -1272,7 +1273,7 @@ var St = {
 			}, y(e.loading ? "Creating account…" : e.submitLabel), 9, Et)
 		], 32));
 	}
-}), [["__scopeId", "data-v-973c42c7"]]);
+}), [["__scopeId", "data-v-b4bac30c"]]);
 //#endregion
 //#region src/composables/useTableHeight.ts
 function Ot(e = 320) {
