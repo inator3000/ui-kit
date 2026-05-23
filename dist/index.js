@@ -1,9 +1,9 @@
 import { Fragment as e, computed as t, createBlock as n, createCommentVNode as r, createElementBlock as i, createElementVNode as a, createTextVNode as o, createVNode as s, defineComponent as c, getCurrentScope as l, h as u, normalizeClass as d, normalizeStyle as f, onMounted as p, onScopeDispose as m, onUnmounted as h, openBlock as g, ref as _, renderSlot as v, toDisplayString as y, toRef as b, unref as x, useSlots as S, withCtx as C, withModifiers as w } from "vue";
 import { useRouter as T } from "vue-router";
-import { NButton as E, NConfigProvider as D, NDrawer as ee, NDrawerContent as O, NIcon as k, NInput as te, NInputNumber as ne, NLayout as A, NLayoutContent as j, NLayoutSider as re, NMenu as M, NMessageProvider as ie, NModal as ae, NProgress as oe, NSelect as se, NSpace as N, NTag as ce, NTooltip as P, darkTheme as le, useMessage as F } from "naive-ui";
-import { AddOutline as ue, AppsOutline as de, BarChartOutline as fe, BriefcaseOutline as pe, CalendarOutline as me, CloudUploadOutline as he, CubeOutline as ge, DocumentTextOutline as I, EyeOffOutline as _e, EyeOutline as ve, FilmOutline as L, FlashOutline as ye, FolderOutline as be, GlobeOutline as xe, GridOutline as Se, HomeOutline as R, KeyOutline as Ce, LayersOutline as we, ListOutline as z, LogOutOutline as Te, MailOutline as Ee, MenuOutline as De, PeopleOutline as B, PersonOutline as Oe, PricetagsOutline as ke, SearchOutline as Ae, ServerOutline as je, SettingsOutline as Me, StatsChartOutline as Ne, SwapHorizontalOutline as V, WalletOutline as H } from "@vicons/ionicons5";
+import { NButton as E, NConfigProvider as D, NDrawer as O, NDrawerContent as k, NIcon as A, NInput as ee, NInputNumber as te, NLayout as j, NLayoutContent as M, NLayoutSider as ne, NMenu as N, NMessageProvider as re, NModal as ie, NProgress as ae, NSelect as oe, NSpace as P, NTag as se, NTooltip as F, darkTheme as ce, useMessage as I } from "naive-ui";
+import { AddOutline as le, AppsOutline as ue, BarChartOutline as de, BriefcaseOutline as fe, CalendarOutline as pe, CloudUploadOutline as me, CubeOutline as he, DocumentTextOutline as L, EyeOffOutline as ge, EyeOutline as _e, FilmOutline as R, FlashOutline as ve, FolderOutline as ye, GlobeOutline as be, GridOutline as xe, HomeOutline as z, KeyOutline as Se, LayersOutline as Ce, ListOutline as B, LogOutOutline as we, MailOutline as Te, MenuOutline as Ee, PeopleOutline as V, PersonOutline as De, PricetagsOutline as Oe, SearchOutline as ke, ServerOutline as Ae, SettingsOutline as je, StatsChartOutline as Me, SwapHorizontalOutline as H, WalletOutline as U } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
-function U(e) {
+function W(e) {
 	let t = _(!1);
 	if (typeof window > "u") return t;
 	let n = null, r = (e) => {
@@ -17,12 +17,12 @@ function U(e) {
 }
 //#endregion
 //#region src/layout/AppLayout.vue?vue&type=script&setup=true&lang.ts
-var Pe = { style: {
+var Ne = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%"
-} }, Fe = {
-	key: 0,
+} }, Pe = {
+	key: 1,
 	style: {
 		padding: "8px 12px",
 		"text-align": "center",
@@ -30,14 +30,14 @@ var Pe = { style: {
 		color: "#555",
 		"line-height": "1.6"
 	}
-}, Ie = {
+}, Fe = {
 	key: 1,
 	style: {
 		height: "100vh",
 		display: "flex",
 		"flex-direction": "column"
 	}
-}, Le = { style: {
+}, Ie = { style: {
 	display: "flex",
 	"align-items": "center",
 	gap: "12px",
@@ -45,20 +45,21 @@ var Pe = { style: {
 	"border-bottom": "1px solid #2a2a2e",
 	background: "#18181c",
 	"flex-shrink": "0"
-} }, Re = { style: {
+} }, Le = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%"
-} }, ze = { style: {
+} }, Re = { style: {
 	padding: "12px",
 	"text-align": "center",
 	"font-size": "11px",
 	color: "#555",
 	"line-height": "1.6"
-} }, Be = /* @__PURE__ */ c({
+} }, ze = /* @__PURE__ */ c({
 	__name: "AppLayout",
 	props: {
 		menuOptions: {},
+		bottomMenuOptions: {},
 		menuValue: {},
 		menuExpandedKeys: {},
 		siderWidth: {},
@@ -69,7 +70,7 @@ var Pe = { style: {
 	},
 	emits: ["menu-select"],
 	setup(e, { emit: o }) {
-		let c = e, l = o, u = T(), d = _(!1), p = _(!1), m = U(`(max-width: ${t(() => c.mobileBreakpoint ?? 767).value}px)`), h = _([]), y = t(() => {
+		let c = e, l = o, u = T(), d = _(!1), p = _(!1), m = W(`(max-width: ${t(() => c.mobileBreakpoint ?? 767).value}px)`), h = _([]), y = t(() => {
 			let e = c.menuExpandedKeys || [];
 			return [...new Set([...e, ...h.value])];
 		});
@@ -80,15 +81,15 @@ var Pe = { style: {
 			p.value = !1, l("menu-select", e);
 		}
 		return (t, o) => (g(), n(x(D), {
-			theme: x(le),
+			theme: x(ce),
 			"theme-overrides": e.themeOverrides
 		}, {
-			default: C(() => [s(x(ie), null, {
-				default: C(() => [x(m) ? (g(), i("div", Ie, [
-					a("header", Le, [a("button", {
+			default: C(() => [s(x(re), null, {
+				default: C(() => [x(m) ? (g(), i("div", Fe, [
+					a("header", Ie, [a("button", {
 						type: "button",
 						"aria-label": "Open menu",
-						onClick: o[4] ||= (e) => p.value = !0,
+						onClick: o[5] ||= (e) => p.value = !0,
 						style: {
 							display: "inline-flex",
 							"align-items": "center",
@@ -101,18 +102,18 @@ var Pe = { style: {
 							cursor: "pointer",
 							"border-radius": "8px"
 						}
-					}, [s(x(k), {
-						component: x(De),
+					}, [s(x(A), {
+						component: x(Ee),
 						size: 22
 					}, null, 8, ["component"])]), a("div", {
-						onClick: o[5] ||= (e) => x(u).push("/"),
+						onClick: o[6] ||= (e) => x(u).push("/"),
 						style: {
 							cursor: "pointer",
 							flex: "1",
 							"min-width": "0"
 						}
 					}, [v(t.$slots, "brand", { collapsed: !1 })])]),
-					s(x(j), {
+					s(x(M), {
 						"native-scrollbar": !1,
 						style: {
 							padding: "16px",
@@ -125,20 +126,20 @@ var Pe = { style: {
 						}) }, [v(t.$slots, "default")], 4)]),
 						_: 3
 					}),
-					s(x(ee), {
+					s(x(O), {
 						show: p.value,
-						"onUpdate:show": o[7] ||= (e) => p.value = e,
+						"onUpdate:show": o[8] ||= (e) => p.value = e,
 						width: 280,
 						placement: "left",
 						"auto-focus": !1
 					}, {
-						default: C(() => [s(x(O), {
+						default: C(() => [s(x(k), {
 							"native-scrollbar": !1,
 							"body-style": { padding: "0" }
 						}, {
-							default: C(() => [a("div", Re, [
+							default: C(() => [a("div", Le, [
 								a("div", {
-									onClick: o[6] ||= () => {
+									onClick: o[7] ||= () => {
 										p.value = !1, x(u).push("/");
 									},
 									style: {
@@ -148,7 +149,7 @@ var Pe = { style: {
 										"user-select": "none"
 									}
 								}, [v(t.$slots, "brand", { collapsed: !1 })]),
-								s(x(M), {
+								s(x(N), {
 									options: e.menuOptions,
 									value: e.menuValue,
 									"expanded-keys": y.value,
@@ -160,28 +161,34 @@ var Pe = { style: {
 									"value",
 									"expanded-keys"
 								]),
-								a("div", ze, [v(t.$slots, "footer")])
+								e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(x(N), {
+									key: 0,
+									options: e.bottomMenuOptions,
+									value: e.menuValue,
+									"onUpdate:value": S
+								}, null, 8, ["options", "value"])) : r("", !0),
+								a("div", Re, [v(t.$slots, "footer")])
 							])]),
 							_: 3
 						})]),
 						_: 3
 					}, 8, ["show"])
-				])) : (g(), n(x(A), {
+				])) : (g(), n(x(j), {
 					key: 0,
 					"has-sider": "",
 					style: { height: "100vh" }
 				}, {
-					default: C(() => [s(x(re), {
+					default: C(() => [s(x(ne), {
 						bordered: "",
 						"collapse-mode": "width",
 						width: e.siderWidth ?? 200,
 						"collapsed-width": e.collapsedWidth ?? 64,
 						collapsed: d.value,
 						"show-trigger": "",
-						onCollapse: o[2] ||= (e) => d.value = !0,
-						onExpand: o[3] ||= (e) => d.value = !1
+						onCollapse: o[3] ||= (e) => d.value = !0,
+						onExpand: o[4] ||= (e) => d.value = !1
 					}, {
-						default: C(() => [a("div", Pe, [
+						default: C(() => [a("div", Ne, [
 							a("div", {
 								onClick: o[0] ||= (e) => x(u).push("/"),
 								style: {
@@ -193,7 +200,7 @@ var Pe = { style: {
 									color: "inherit"
 								}
 							}, [v(t.$slots, "brand", { collapsed: d.value })]),
-							s(x(M), {
+							s(x(N), {
 								options: e.menuOptions,
 								value: e.menuValue,
 								"expanded-keys": y.value,
@@ -210,14 +217,28 @@ var Pe = { style: {
 								"collapsed",
 								"collapsed-width"
 							]),
-							d.value ? r("", !0) : (g(), i("div", Fe, [v(t.$slots, "footer")]))
+							e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(x(N), {
+								key: 0,
+								options: e.bottomMenuOptions,
+								value: e.menuValue,
+								collapsed: d.value,
+								"collapsed-width": e.collapsedWidth ?? 64,
+								"collapsed-icon-size": 22,
+								"onUpdate:value": o[2] ||= (e) => l("menu-select", e)
+							}, null, 8, [
+								"options",
+								"value",
+								"collapsed",
+								"collapsed-width"
+							])) : r("", !0),
+							d.value ? r("", !0) : (g(), i("div", Pe, [v(t.$slots, "footer")]))
 						])]),
 						_: 3
 					}, 8, [
 						"width",
 						"collapsed-width",
 						"collapsed"
-					]), s(x(j), {
+					]), s(x(M), {
 						"native-scrollbar": !1,
 						style: { padding: "24px" }
 					}, {
@@ -234,68 +255,68 @@ var Pe = { style: {
 			_: 3
 		}, 8, ["theme", "theme-overrides"]));
 	}
-}), W = {
-	dashboard: R,
-	home: R,
-	settings: Me,
-	stats: Ne,
-	logout: Te,
-	search: Ae,
-	add: ue,
-	profile: Oe,
-	accounts: B,
-	providers: je,
-	proxies: he,
-	services: de,
-	domains: xe,
-	mail: Ee,
-	secrets: Ce,
-	envelopes: H,
-	wallets: H,
-	transactions: V,
-	categories: ke,
-	buckets: be,
-	projects: pe,
-	year: me,
-	people: B,
-	library: L,
-	movies: L,
-	watchlist: z,
-	reviews: I,
-	inventory: ge,
-	trades: V,
-	pipeline: ye,
-	farm: we,
-	logs: I,
-	tasks: z,
-	servers: Se,
-	reports: fe
+}), G = {
+	dashboard: z,
+	home: z,
+	settings: je,
+	stats: Me,
+	logout: we,
+	search: ke,
+	add: le,
+	profile: De,
+	accounts: V,
+	providers: Ae,
+	proxies: me,
+	services: ue,
+	domains: be,
+	mail: Te,
+	secrets: Se,
+	envelopes: U,
+	wallets: U,
+	transactions: H,
+	categories: Oe,
+	buckets: ye,
+	projects: fe,
+	year: pe,
+	people: V,
+	library: R,
+	movies: R,
+	watchlist: B,
+	reviews: L,
+	inventory: he,
+	trades: H,
+	pipeline: ve,
+	farm: Ce,
+	logs: L,
+	tasks: B,
+	servers: xe,
+	reports: de
 };
-function G(e, t) {
+function K(e, t) {
 	let n = [(t.replace(/^\/+|\/+$/g, "").split("/").pop() || "").toLowerCase(), e.toLowerCase().trim()];
-	for (let e of n) if (e && e in W) return W[e];
+	for (let e of n) if (e && e in G) return G[e];
 	return null;
 }
 //#endregion
 //#region src/components/menuHelper.ts
-function Ve(e, t, n) {
-	let r = n === null ? null : n ?? G(e, t);
+function Be(e, t, n) {
+	let r = n === null ? null : n ?? K(e, t);
 	return {
 		label: e,
 		key: t,
-		...r ? { icon: () => u(k, null, { default: () => u(r) }) } : {}
+		...r ? { icon: () => u(A, null, { default: () => u(r) }) } : {}
 	};
 }
-function He(e, t, n, r) {
-	let i = n === null ? null : n ?? G(e, t);
+function Ve(e, t, n, r) {
+	let i = n === null ? null : n ?? K(e, t);
 	return {
 		label: e,
 		key: t,
-		...i ? { icon: () => u(k, null, { default: () => u(i) }) } : {},
+		...i ? { icon: () => u(A, null, { default: () => u(i) }) } : {},
 		children: r
 	};
 }
-function Ue() {
+function He() {
 	return {
 		type: "divider",
 		key: `divider-${Date.now()}-${Math.random()}`
@@ -303,7 +324,7 @@ function Ue() {
 }
 //#endregion
 //#region src/components/VersionFooter.vue?vue&type=script&setup=true&lang.ts
-var We = ["title"], K = /* @__PURE__ */ c({
+var Ue = ["title"], q = /* @__PURE__ */ c({
 	__name: "VersionFooter",
 	setup(e) {
 		let t = _(""), n = _("");
@@ -316,16 +337,16 @@ var We = ["title"], K = /* @__PURE__ */ c({
 			key: 0,
 			title: n.value,
 			style: { cursor: "default" }
-		}, y(t.value), 9, We)) : r("", !0);
+		}, y(t.value), 9, Ue)) : r("", !0);
 	}
-}), Ge = /* @__PURE__ */ c({
+}), We = /* @__PURE__ */ c({
 	__name: "BrandFooter",
 	props: {
 		misakaColor: { default: "var(--color-brand, #ffffff)" },
 		asukaColor: { default: "#f2c97d" }
 	},
 	setup(t) {
-		return (n, r) => (g(), i(e, null, [s(K), a("div", null, [
+		return (n, r) => (g(), i(e, null, [s(q), a("div", null, [
 			r[0] ||= o(" built by ", -1),
 			a("a", {
 				href: "https://t.me/misakaeth",
@@ -351,7 +372,7 @@ var We = ["title"], K = /* @__PURE__ */ c({
 });
 //#endregion
 //#region src/composables/useTimeAgo.ts
-function q(e) {
+function Ge(e) {
 	if (!e) return "";
 	let t = Math.floor((Date.now() - new Date(e).getTime()) / 1e3);
 	if (t < 60) return `${t}s ago`;
@@ -387,11 +408,11 @@ var Je = /* @__PURE__ */ c({
 		}
 	},
 	setup(e) {
-		let r = e, s = r.live ? qe() : null, c = t(() => (s && s.value, r.value ? q(r.value) : r.placeholder)), l = t(() => r.value ? new Date(r.value).toLocaleString() : r.placeholder), u = t(() => {
+		let r = e, s = r.live ? qe() : null, c = t(() => (s && s.value, r.value ? Ge(r.value) : r.placeholder)), l = t(() => r.value ? new Date(r.value).toLocaleString() : r.placeholder), u = t(() => {
 			let e = "cursor: help;";
 			return r.muted ? `${e} color: #999; font-size: 12px;` : e;
 		});
-		return (t, r) => e.value ? (g(), n(x(P), { key: 0 }, {
+		return (t, r) => e.value ? (g(), n(x(F), { key: 0 }, {
 			trigger: C(() => [a("span", { style: f(u.value) }, y(c.value), 5)]),
 			default: C(() => [o(" " + y(l.value), 1)]),
 			_: 1
@@ -427,7 +448,7 @@ var Je = /* @__PURE__ */ c({
 		}
 	},
 	setup(t) {
-		let r = t, a = F();
+		let r = t, a = I();
 		async function s() {
 			if (r.value) try {
 				await navigator.clipboard.writeText(r.value), a.success(`${r.label} copied`);
@@ -479,7 +500,7 @@ var Je = /* @__PURE__ */ c({
 	},
 	emits: ["update:selected", "show-log"],
 	setup(c, { emit: l }) {
-		let u = c, d = l, f = F(), p = t(() => u.selected.length);
+		let u = c, d = l, f = I(), p = t(() => u.selected.length);
 		function m(e) {
 			d("update:selected", e);
 		}
@@ -522,7 +543,7 @@ var Je = /* @__PURE__ */ c({
 			b(t.join("\n"), `${e === "success" ? "OK" : "Failed"} logins`);
 		}
 		let D = t(() => (u.results?.length ?? 0) > 0);
-		return (t, l) => p.value > 0 || D.value ? (g(), i("div", Ze, [s(x(N), {
+		return (t, l) => p.value > 0 || D.value ? (g(), i("div", Ze, [s(x(P), {
 			size: "small",
 			align: "center",
 			"wrap-item": !1,
@@ -655,7 +676,7 @@ var Je = /* @__PURE__ */ c({
 		"show-log"
 	],
 	setup(e, { emit: c }) {
-		let l = e, u = c, d = F(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
+		let l = e, u = c, d = I(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
 			let e = l.progress;
 			return !e || e.total === 0 ? 0 : Math.round(e.current / e.total * 100);
 		}), v = t(() => !!l.running || l.progress && l.progress.total > 0), b = _(!1), S = _("");
@@ -675,7 +696,7 @@ var Je = /* @__PURE__ */ c({
 				n.value = e, document.body.appendChild(n), n.select(), document.execCommand("copy"), document.body.removeChild(n), d.success(`${t} copied`);
 			}
 		}
-		function ee() {
+		function O() {
 			let e = l.results.filter((e) => e.type === "fail").map((e) => e.login || (e.account_id ? `ID ${e.account_id}` : "")).filter(Boolean).sort();
 			if (!e.length) {
 				d.info("No failed results");
@@ -683,7 +704,7 @@ var Je = /* @__PURE__ */ c({
 			}
 			D(e.join("\n"), `Failed logins (${e.length})`);
 		}
-		function O(e) {
+		function k(e) {
 			let t = l.results.filter((t) => t.type === e).map((e) => e.account_id).filter((e) => e != null);
 			if (!t.length) {
 				d.info(`No ${e === "success" ? "OK" : "failed"} results`);
@@ -691,9 +712,9 @@ var Je = /* @__PURE__ */ c({
 			}
 			u("update:selected", t), d.info(`Selected ${t.length} ${e === "success" ? "OK" : "failed"}`);
 		}
-		let k = t(() => l.results.filter((e) => e.type === "fail").length), A = t(() => l.results.filter((e) => e.type === "success").length);
+		let A = t(() => l.results.filter((e) => e.type === "fail").length), j = t(() => l.results.filter((e) => e.type === "success").length);
 		return (t, c) => (g(), i("div", null, [
-			s(x(N), {
+			s(x(P), {
 				align: "center",
 				size: "small",
 				style: {
@@ -722,11 +743,11 @@ var Je = /* @__PURE__ */ c({
 						default: C(() => [...c[11] ||= [o(" 📋 ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : r("", !0),
-					s(x(ce), { size: "small" }, {
+					s(x(se), { size: "small" }, {
 						default: C(() => [o(y(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
-					s(x(se), {
+					s(x(oe), {
 						value: e.action,
 						options: e.actions,
 						disabled: e.running,
@@ -751,7 +772,7 @@ var Je = /* @__PURE__ */ c({
 						default: C(() => [...c[12] ||= [o(" ⚙ ", -1)]]),
 						_: 1
 					})) : r("", !0),
-					e.concurrency === void 0 ? r("", !0) : (g(), n(x(ne), {
+					e.concurrency === void 0 ? r("", !0) : (g(), n(x(te), {
 						key: 2,
 						value: e.concurrency,
 						min: e.minConcurrency,
@@ -792,7 +813,7 @@ var Je = /* @__PURE__ */ c({
 				_: 1
 			}),
 			v.value ? (g(), i("div", et, [
-				s(x(N), {
+				s(x(P), {
 					align: "center",
 					size: "small"
 				}, {
@@ -800,7 +821,7 @@ var Je = /* @__PURE__ */ c({
 						o(y(e.progress?.current ?? 0) + "/" + y(e.progress?.total ?? 0) + " — ", 1),
 						a("span", nt, y(e.progress?.succeeded ?? 0) + " ok", 1),
 						(e.progress?.failed ?? 0) > 0 ? (g(), i("span", rt, " / " + y(e.progress?.failed) + " failed ", 1)) : r("", !0)
-					]), (e.progress?.total ?? 0) > 0 ? (g(), n(x(oe), {
+					]), (e.progress?.total ?? 0) > 0 ? (g(), n(x(ae), {
 						key: 0,
 						type: "line",
 						percentage: h.value,
@@ -822,7 +843,7 @@ var Je = /* @__PURE__ */ c({
 						"white-space": "nowrap"
 					}, { color: e.lastResult.type === "success" ? "#18a058" : "#d03050" }])
 				}, y(e.lastResult.login || `ID ${e.lastResult.account_id}`) + ": " + y(e.lastResult.type === "success" ? "✓" : `✗ ${e.lastResult.error || ""}`), 5)) : r("", !0),
-				e.results.length > 0 ? (g(), n(x(N), {
+				e.results.length > 0 ? (g(), n(x(P), {
 					key: 1,
 					size: "small",
 					style: { "margin-top": "6px" }
@@ -836,11 +857,11 @@ var Je = /* @__PURE__ */ c({
 							default: C(() => [o(" Full Log (" + y(e.results.length) + ") ", 1)]),
 							_: 1
 						}),
-						!e.running && k.value > 0 ? (g(), n(x(P), { key: 0 }, {
+						!e.running && A.value > 0 ? (g(), n(x(F), { key: 0 }, {
 							trigger: C(() => [s(x(E), {
 								size: "tiny",
 								quaternary: "",
-								onClick: ee
+								onClick: O
 							}, {
 								default: C(() => [...c[16] ||= [o("📋", -1)]]),
 								_: 1
@@ -848,11 +869,11 @@ var Je = /* @__PURE__ */ c({
 							default: C(() => [c[17] ||= o(" Copy failed logins ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && k.value > 0 ? (g(), n(x(P), { key: 1 }, {
+						!e.running && A.value > 0 ? (g(), n(x(F), { key: 1 }, {
 							trigger: C(() => [s(x(E), {
 								size: "tiny",
 								quaternary: "",
-								onClick: c[6] ||= (e) => O("fail")
+								onClick: c[6] ||= (e) => k("fail")
 							}, {
 								default: C(() => [...c[18] ||= [o("✗", -1)]]),
 								_: 1
@@ -860,11 +881,11 @@ var Je = /* @__PURE__ */ c({
 							default: C(() => [c[19] ||= o(" Select failed ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && A.value > 0 ? (g(), n(x(P), { key: 2 }, {
+						!e.running && j.value > 0 ? (g(), n(x(F), { key: 2 }, {
 							trigger: C(() => [s(x(E), {
 								size: "tiny",
 								quaternary: "",
-								onClick: c[7] ||= (e) => O("success")
+								onClick: c[7] ||= (e) => k("success")
 							}, {
 								default: C(() => [...c[20] ||= [o("✓", -1)]]),
 								_: 1
@@ -876,14 +897,14 @@ var Je = /* @__PURE__ */ c({
 					_: 1
 				})) : r("", !0)
 			])) : r("", !0),
-			s(x(ae), {
+			s(x(ie), {
 				show: b.value,
 				"onUpdate:show": c[9] ||= (e) => b.value = e,
 				preset: "card",
 				title: "Select by login",
 				style: { width: "420px" }
 			}, {
-				default: C(() => [s(x(te), {
+				default: C(() => [s(x(ee), {
 					value: S.value,
 					"onUpdate:value": c[8] ||= (e) => S.value = e,
 					type: "textarea",
@@ -1025,8 +1046,8 @@ var Je = /* @__PURE__ */ c({
 				title: u.value ? "Hide password" : "Show password",
 				tabindex: "-1",
 				onClick: n[0] ||= (e) => u.value = !u.value
-			}, [s(x(k), {
-				component: u.value ? x(_e) : x(ve),
+			}, [s(x(A), {
+				component: u.value ? x(ge) : x(_e),
 				size: 16
 			}, null, 8, ["component"])], 8, gt)) : r("", !0)
 		], 2), e.hint || e.error || e.action ? (g(), i("div", {
@@ -1318,4 +1339,4 @@ function At() {
 }
 At();
 //#endregion
-export { Be as AppLayout, pt as AuthCard, $e as BatchActionBar, it as BatchRunner, Ge as BrandFooter, Xe as CopyButton, Q as FloatingField, at as InatorLogo, wt as PasswordStrengthMeter, bt as SignInForm, Dt as SignUpForm, Je as TimeAgo, K as VersionFooter, Ue as menuDivider, He as menuGroup, Ve as menuItem, W as navIcons, G as resolveNavIcon, q as timeAgo, U as useMediaQuery, qe as useNowTick, xt as usePasswordStrength, Ot as useTableHeight };
+export { ze as AppLayout, pt as AuthCard, $e as BatchActionBar, it as BatchRunner, We as BrandFooter, Xe as CopyButton, Q as FloatingField, at as InatorLogo, wt as PasswordStrengthMeter, bt as SignInForm, Dt as SignUpForm, Je as TimeAgo, q as VersionFooter, He as menuDivider, Ve as menuGroup, Be as menuItem, G as navIcons, K as resolveNavIcon, Ge as timeAgo, W as useMediaQuery, qe as useNowTick, xt as usePasswordStrength, Ot as useTableHeight };

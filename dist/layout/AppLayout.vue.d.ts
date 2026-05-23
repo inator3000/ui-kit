@@ -1,6 +1,11 @@
 import { GlobalThemeOverrides, MenuOption } from 'naive-ui';
 type __VLS_Props = {
     menuOptions: MenuOption[];
+    /** Secondary nav rendered at the bottom of the sider — settings,
+     *  sign-out, etc. Use this instead of a `menuDivider()` + extra items
+     *  in `menuOptions` to push utility actions visually below the primary
+     *  nav. Optional; if omitted, only the main menu is rendered. */
+    bottomMenuOptions?: MenuOption[];
     menuValue?: string;
     menuExpandedKeys?: string[];
     siderWidth?: number;

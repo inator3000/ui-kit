@@ -11,6 +11,11 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 
 const props = defineProps<{
   menuOptions: MenuOption[]
+  /** Secondary nav rendered at the bottom of the sider — settings,
+   *  sign-out, etc. Use this instead of a `menuDivider()` + extra items
+   *  in `menuOptions` to push utility actions visually below the primary
+   *  nav. Optional; if omitted, only the main menu is rendered. */
+  bottomMenuOptions?: MenuOption[]
   menuValue?: string
   menuExpandedKeys?: string[]
   siderWidth?: number
@@ -79,6 +84,15 @@ function onMobileMenuSelect(key: string) {
               @update:expanded-keys="onExpandedKeysUpdate"
               style="flex: 1"
             />
+            <n-menu
+              v-if="bottomMenuOptions && bottomMenuOptions.length"
+              :options="bottomMenuOptions"
+              :value="menuValue"
+              :collapsed="collapsed"
+              :collapsed-width="collapsedWidth ?? 64"
+              :collapsed-icon-size="22"
+              @update:value="(key: string) => emit('menu-select', key)"
+            />
             <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
               <slot name="footer" />
             </div>
@@ -141,6 +155,12 @@ function onMobileMenuSelect(key: string) {
                 @update:value="onMobileMenuSelect"
                 @update:expanded-keys="onExpandedKeysUpdate"
                 style="flex: 1"
+              />
+              <n-menu
+                v-if="bottomMenuOptions && bottomMenuOptions.length"
+                :options="bottomMenuOptions"
+                :value="menuValue"
+                @update:value="onMobileMenuSelect"
               />
               <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
                 <slot name="footer" />
