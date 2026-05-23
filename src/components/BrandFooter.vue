@@ -1,0 +1,42 @@
+<script setup lang="ts">
+/**
+ * BrandFooter — sidebar footer with VersionFooter + "built by" credits.
+ *
+ * Misaka link defaults to the host project's --color-brand CSS variable
+ * (with a yellow fallback). Asuka link defaults to the shared "3000"
+ * gold #f2c97d so it matches the InatorLogo superscript.
+ *
+ * Props:
+ *   misakaColor: string — CSS color for misaka link (defaults to brand)
+ *   asukaColor:  string — CSS color for asuka link (defaults to gold)
+ */
+import VersionFooter from './VersionFooter.vue'
+
+withDefaults(defineProps<{
+  misakaColor?: string
+  asukaColor?: string
+}>(), {
+  misakaColor: 'var(--color-brand, #fbbf24)',
+  asukaColor: '#f2c97d',
+})
+</script>
+
+<template>
+  <VersionFooter />
+  <div>
+    built by
+    <a
+      href="https://t.me/misakaeth"
+      target="_blank"
+      rel="noopener"
+      :style="{ color: misakaColor, textDecoration: 'none' }"
+    >misaka</a>
+    &
+    <a
+      href="https://t.me/openclaw_misakaeth_bot"
+      target="_blank"
+      rel="noopener"
+      :style="{ color: asukaColor, textDecoration: 'none' }"
+    >asuka</a>
+  </div>
+</template>
