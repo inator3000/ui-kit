@@ -84,9 +84,37 @@ var Ne = { style: {
 		function S(e) {
 			p.value = !1, l("menu-select", e);
 		}
+		let w = {
+			common: {
+				bodyColor: "#18181c",
+				cardColor: "#1c1c20",
+				modalColor: "#1c1c20",
+				popoverColor: "#1c1c20",
+				tableColor: "#18181c",
+				baseColor: "#18181c"
+			},
+			Layout: {
+				color: "#18181c",
+				siderColor: "#131316"
+			}
+		}, E = t(() => {
+			let e = c.themeOverrides ?? {};
+			return {
+				...w,
+				...e,
+				common: {
+					...w.common,
+					...e.common ?? {}
+				},
+				Layout: {
+					...w.Layout,
+					...e.Layout ?? {}
+				}
+			};
+		});
 		return (t, o) => (g(), n(x(D), {
 			theme: x(ce),
-			"theme-overrides": e.themeOverrides
+			"theme-overrides": E.value
 		}, {
 			default: C(() => [s(x(re), null, {
 				default: C(() => [x(m) ? (g(), i("div", Fe, [

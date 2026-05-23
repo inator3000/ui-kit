@@ -52,10 +52,37 @@ function onMobileMenuSelect(key: string) {
   drawerOpen.value = false
   emit('menu-select', key)
 }
+
+/** Default surface palette — sider darker than content for clear
+ *  visual separation. Caller's `themeOverrides.Layout.*` wins. */
+const DEFAULT_THEME_OVERRIDES: GlobalThemeOverrides = {
+  common: {
+    bodyColor: '#18181c',
+    cardColor: '#1c1c20',
+    modalColor: '#1c1c20',
+    popoverColor: '#1c1c20',
+    tableColor: '#18181c',
+    baseColor: '#18181c',
+  },
+  Layout: {
+    color: '#18181c',       // content area (lighter)
+    siderColor: '#131316',  // sidebar (darker)
+  },
+}
+
+const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
+  const passed = props.themeOverrides ?? {}
+  return {
+    ...DEFAULT_THEME_OVERRIDES,
+    ...passed,
+    common: { ...DEFAULT_THEME_OVERRIDES.common, ...(passed.common ?? {}) },
+    Layout: { ...DEFAULT_THEME_OVERRIDES.Layout, ...(passed.Layout ?? {}) },
+  }
+})
 </script>
 
 <template>
-  <n-config-provider :theme="darkTheme" :theme-overrides="themeOverrides">
+  <n-config-provider :theme="darkTheme" :theme-overrides="mergedThemeOverrides">
     <n-message-provider>
       <!-- DESKTOP layout -->
       <n-layout v-if="!isMobile" has-sider style="height: 100vh">
