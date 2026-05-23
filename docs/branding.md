@@ -41,6 +41,12 @@ Do **not** override `supColor` per-project — it ties the family
 together visually. Override only if the brand color clashes hard with
 gold (none of the current projects do).
 
+Font: `InatorLogo` renders in `'JetBrains Mono', 'Courier New', Courier, monospace`
+at `font-weight: 700`. JBM is loaded via Google Fonts in each project's
+`index.html` (`Inter + JetBrains Mono + JetBrainsMono:wght@400;500;600`).
+If you switch a project's `<link>` away from JBM you'll fall back to
+Courier New silently — which is fine but looks slightly different.
+
 ## Favicon
 
 All projects share the same favicon shape: 64×64 dark rounded square
