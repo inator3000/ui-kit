@@ -47,29 +47,31 @@
       <thead>
         <tr>
           <th>Name</th>
-          <th>Token</th>
-          <th>Last used</th>
-          <th>Created</th>
+          <th class="ak-col-token">Token</th>
+          <th class="ak-col-used">Last used</th>
+          <th class="ak-col-created">Created</th>
           <th>Status</th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="t in tokens" :key="t.id">
-          <td class="ak-name">{{ t.name }}</td>
-          <td><MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="12" /></td>
-          <td class="ak-meta">{{ relTime(t.last_used) }}</td>
-          <td class="ak-meta">{{ t.created }}</td>
+          <td class="ak-name">
+            {{ t.name }}
+            <div class="ak-row-sub">
+              <MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="8" />
+            </div>
+          </td>
+          <td class="ak-col-token"><MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="12" /></td>
+          <td class="ak-meta ak-col-used">{{ relTime(t.last_used) }}</td>
+          <td class="ak-meta ak-col-created">{{ relTime(t.created) }}</td>
           <td><StatusChip :status="t.status" /></td>
           <td class="ak-actions">
-            <n-dropdown
-              :options="rowOptions(t)"
-              trigger="click"
-              placement="bottom-end"
-              @select="key => onRowAction(key, t)"
-            >
-              <button class="ak-row-menu">⋯</button>
-            </n-dropdown>
+            <button
+              v-if="t.status === 'active'"
+              class="ak-revoke-link"
+              @click="emit('revoke', t)"
+            >Revoke</button>
           </td>
         </tr>
       </tbody>
@@ -78,8 +80,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h } from 'vue'
-import { NIcon, NDropdown } from 'naive-ui'
+import { computed } from 'vue'
+import { NIcon } from 'naive-ui'
 import { KeyOutline } from '@vicons/ionicons5'
 import MaskedToken from './MaskedToken.vue'
 import StatusChip  from './StatusChip.vue'
@@ -106,29 +108,9 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (e: 'create'): void
   (e: 'revoke', token: Token): void
-  (e: 'rename', token: Token): void
-  (e: 'rotate', token: Token): void
 }>()
 
 const activeCount = computed(() => props.tokens.filter(t => t.status === 'active').length)
-
-function rowOptions(t: Token) {
-  const items: any[] = [
-    { label: 'Rename', key: 'rename' },
-  ]
-  if (t.status === 'active') {
-    items.push({ label: 'Rotate', key: 'rotate' })
-    items.push({ type: 'divider', key: 'd1' })
-    items.push({ label: h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'), key: 'revoke' })
-  }
-  return items
-}
-
-function onRowAction(key: string, t: Token) {
-  if (key === 'rename') emit('rename', t)
-  if (key === 'rotate') emit('rotate', t)
-  if (key === 'revoke') emit('revoke', t)
-}
 
 function relTime(iso: string | null): string {
   if (!iso) return 'never'
@@ -258,20 +240,35 @@ function relTime(iso: string | null): string {
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
 .ak-name { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
-.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--color-text-mute, #888888); }
+.ak-row-sub { display: none; margin-top: 6px; }
+.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--color-text-mute, #888888); white-space: nowrap; }
 .ak-actions { text-align: right; }
-.ak-row-menu {
+.ak-revoke-link {
   background: transparent;
   border: none;
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-mute, #888888);
   cursor: pointer;
-  font-size: 16px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  font-size: 12px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 4px 6px;
+  border-radius: 6px;
 }
-.ak-row-menu:hover {
-  color: var(--color-text-strong, #e2e3e5);
-  background: rgba(255,255,255,.03);
+.ak-revoke-link:hover {
+  color: var(--color-danger, #ff8fa1);
+  background: rgba(255,107,129,.06);
+}
+
+/* Mobile: collapse Token + Created columns; inline the masked token
+ * under the name. Last used + status + revoke stay visible. */
+@media (max-width: 640px) {
+  .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
+  .ak-table thead th,
+  .ak-table tbody td { padding: 10px 12px; }
+  .ak-table thead th:first-child,
+  .ak-table tbody td:first-child { padding-left: 16px; }
+  .ak-col-token,
+  .ak-col-created { display: none; }
+  .ak-row-sub { display: block; }
+  .ak-col-used { font-size: 11px; }
 }
 </style>

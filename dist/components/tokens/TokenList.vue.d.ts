@@ -13,15 +13,11 @@ type __VLS_Props = {
     subtitle?: string;
 };
 declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
-    rotate: (token: Token) => any;
     create: () => any;
     revoke: (token: Token) => any;
-    rename: (token: Token) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
-    onRotate?: ((token: Token) => any) | undefined;
     onCreate?: (() => any) | undefined;
     onRevoke?: ((token: Token) => any) | undefined;
-    onRename?: ((token: Token) => any) | undefined;
 }>, {
     title: string;
     subtitle: string;
