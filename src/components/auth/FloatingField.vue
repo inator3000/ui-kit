@@ -156,7 +156,7 @@ onMounted(() => {
   left: 13px;
   top: 14px;
   font-size: 13.5px;
-  color: var(--color-text-mute, #555);
+  color: var(--color-text-mute, #888);
   pointer-events: none;
   transition: top .15s, font-size .15s, color .15s, letter-spacing .15s;
   font-family: 'Inter', system-ui, sans-serif;
@@ -165,7 +165,7 @@ onMounted(() => {
 .ak-floating:focus-within .ak-float-label {
   top: 6px;
   font-size: 9.5px;
-  color: var(--color-text-mute, #555);
+  color: var(--color-text-mute, #888);
   letter-spacing: 1.2px;
   font-weight: 600;
   text-transform: uppercase;
@@ -184,7 +184,7 @@ onMounted(() => {
   width: 34px;
   height: 34px;
   border-radius: 6px;
-  color: var(--color-text-dim, #888);
+  color: var(--color-text-dim, #555);
   cursor: pointer;
   background: transparent;
   border: none;
@@ -200,13 +200,13 @@ onMounted(() => {
   justify-content: space-between;
   align-items: baseline;
   font-size: 11.5px;
-  color: var(--color-text-mute, #555);
+  color: var(--color-text-mute, #888);
   line-height: 1.4;
   gap: 12px;
 }
 .ak-hint { flex: 1; }
 .ak-action {
-  color: var(--color-text-mute, #555);
+  color: var(--color-text-mute, #888);
   cursor: pointer;
 }
 .ak-action:hover { color: var(--color-text, #ccc); }

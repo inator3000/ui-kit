@@ -60,7 +60,7 @@ defineProps<{
   font-size: 10px;
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: var(--color-text-mute, #555);
+  color: var(--color-text-mute, #888);
   font-weight: 600;
 }
 .ak-headline {
@@ -74,14 +74,14 @@ defineProps<{
 .ak-tagline {
   margin: 6px 0 0;
   font-size: 12px;
-  color: var(--color-text-dim, #888);
+  color: var(--color-text-dim, #555);
   line-height: 1.5;
 }
 .ak-card-footer {
   text-align: center;
   margin-top: 16px;
   font-size: 12px;
-  color: var(--color-text-dim, #888);
+  color: var(--color-text-dim, #555);
 }
 .ak-card-footer :deep(a) {
   color: var(--color-brand, #fbbf24);
