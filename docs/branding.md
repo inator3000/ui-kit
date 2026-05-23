@@ -42,10 +42,11 @@ together visually. Override only if the brand color clashes hard with
 gold (none of the current projects do).
 
 Font: `InatorLogo` renders in `'JetBrains Mono', 'Courier New', Courier, monospace`
-at `font-weight: 700`. JBM is loaded via Google Fonts in each project's
-`index.html` (`Inter + JetBrains Mono + JetBrainsMono:wght@400;500;600`).
-If you switch a project's `<link>` away from JBM you'll fall back to
-Courier New silently — which is fine but looks slightly different.
+at `font-weight: 700`. The component **lazy-injects** a Google Fonts
+`<link>` for JetBrains Mono on first mount if the host page doesn't
+already have it — no per-project `index.html` change required.
+Fallback chain is Courier New → ui-monospace → monospace, so even
+fully-offline pages still get something legible.
 
 ## Favicon
 
