@@ -138,8 +138,11 @@ var Ne = { style: {
 						"auto-focus": !1
 					}, {
 						default: C(() => [s(x(k), {
-							"native-scrollbar": !1,
-							"body-style": { padding: "0" }
+							"native-scrollbar": !0,
+							"body-style": {
+								padding: "0",
+								height: "100%"
+							}
 						}, {
 							default: C(() => [a("div", Le, [
 								a("div", {

@@ -140,7 +140,7 @@ function onMobileMenuSelect(key: string) {
           placement="left"
           :auto-focus="false"
         >
-          <n-drawer-content :native-scrollbar="false" :body-style="{ padding: '0' }">
+          <n-drawer-content :native-scrollbar="true" :body-style="{ padding: '0', height: '100%' }">
             <div style="display: flex; flex-direction: column; height: 100%">
               <div
                 @click="() => { drawerOpen = false; router.push('/') }"
