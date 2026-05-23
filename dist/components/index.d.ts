@@ -12,4 +12,10 @@ export { default as SignInForm } from './auth/SignInForm.vue';
 export { default as SignUpForm } from './auth/SignUpForm.vue';
 export { default as FloatingField } from './auth/FloatingField.vue';
 export { default as PasswordStrengthMeter } from './auth/PasswordStrengthMeter.vue';
+export { default as TokenList } from './tokens/TokenList.vue';
+export { default as CreateTokenModal } from './tokens/CreateTokenModal.vue';
+export { default as TokenRevealModal } from './tokens/TokenRevealModal.vue';
+export { default as RevokeTokenModal } from './tokens/RevokeTokenModal.vue';
+export { default as MaskedToken } from './tokens/MaskedToken.vue';
+export { default as TokenStatusChip } from './tokens/StatusChip.vue';
 //# sourceMappingURL=index.d.ts.map

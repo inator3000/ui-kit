@@ -374,3 +374,49 @@ For the rest of your UI:
 - Hide non-essential row hints (`hidden sm:inline`) when they overlap
   the value column on narrow screens.
 
+
+## API tokens — `TokenList` + modals
+
+Drop-in management UI for long-lived API tokens. Backend side lives in
+`misaka-backend-kit` (`create_tokens_router`, `make_jwt_or_token_auth`).
+
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import {
+  TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal,
+} from '@misaka/ui-kit'
+
+interface Token {
+  id: string
+  name: string
+  prefix: string
+  last4: string
+  created: string
+  last_used: string | null
+  status: 'active' | 'expired' | 'revoked'
+}
+
+const tokens = ref<Token[]>([])
+const showCreate = ref(false)
+const reveal = ref<{ token: string; meta: { name: string; expires?: string|null } } | null>(null)
+const revoking = ref<Token | null>(null)
+
+async function onCreate(payload: { name: string; expiresIn: string }) {
+  const { plaintext, ...meta } = await api.createToken(payload)
+  tokens.value.push(meta)
+  reveal.value = { token: plaintext, meta }
+  showCreate.value = false
+}
+</script>
+
+<template>
+  <TokenList :tokens="tokens" @create="showCreate = true" @revoke="t => revoking = t" />
+  <CreateTokenModal v-if="showCreate" @close="showCreate = false" @submit="onCreate" />
+  <TokenRevealModal v-if="reveal" :token="reveal.token" :meta="reveal.meta" @close="reveal = null" />
+  <RevokeTokenModal v-if="revoking" :token="revoking" @close="revoking = null" @confirm="onRevoke" />
+</template>
+```
+
+Theming is inherited from your project's `--color-brand` / `--color-surface-*`
+vars — same convention as the auth components.
