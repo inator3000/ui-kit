@@ -46,11 +46,14 @@ Do **not** override `supColor` per-project — it ties the family
 together visually. Override only if the brand color clashes hard with
 gold (none of the current projects do).
 
-Font: ui-kit **self-hosts the JetBrains Mono variable font** (~33 KB
-woff2 covering Latin-1, punctuation, superscripts, currency, arrows,
-math, box drawing, weights 100–800). On first import of anything from
-`@misaka/ui-kit`, an `@font-face` rule is injected into `document.head`.
-Consuming projects can drop their own `<link>` for JBM in `index.html`.
+Font: ui-kit **self-hosts both Inter (UI sans) and JetBrains Mono
+(mono) variable fonts**, subsetted to Latin-1 + punctuation +
+symbols (~75 KB Inter + ~33 KB JBM). On first import of ui-kit, an
+`@font-face` rule for each is injected into `document.head`. The
+default body font in ui-kit's `base.css` is `'Inter', system-ui, …`.
+
+Consuming projects can drop their own Google Fonts `<link>` tags for
+either font.
 
 The subset is at `src/assets/fonts/JetBrainsMono-Variable.woff2` and
 can be regenerated with `pyftsubset`:

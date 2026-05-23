@@ -1,22 +1,31 @@
 /**
- * Self-hosted JetBrains Mono — registered globally on first import of
- * the ui-kit. Variable font subset covers Latin-1, punctuation,
- * superscripts, currency, arrows, math symbols, and box drawing —
- * enough for every dashboard / table / monospace UI use in the
- * sister projects, plus all weights 100–800.
+ * Self-hosted fonts — Inter (UI sans) + JetBrains Mono (mono).
  *
- * Consuming projects can drop their own Google Fonts <link> for JBM
- * once they pull anything from `@misaka/ui-kit`.
+ * Both are registered globally on first import of ui-kit. Each is a
+ * subsetted variable font (~30–75 KB) covering Latin-1, punctuation,
+ * superscripts, currency, arrows, math, and box drawing. Weights are
+ * variable so any value 100–800/900 works.
+ *
+ * Consuming projects don't need Google Fonts <link> tags for either.
  */
-import jbmUrl from './assets/fonts/JetBrainsMono-Variable.woff2?url'
+import interUrl from './assets/fonts/Inter-Variable.woff2?url'
+import jbmUrl   from './assets/fonts/JetBrainsMono-Variable.woff2?url'
 
-function injectJBM() {
+function injectFonts() {
   if (typeof document === 'undefined') return
-  const id = 'misaka-ui-kit-jbm-face'
+  const id = 'misaka-ui-kit-fonts'
   if (document.getElementById(id)) return
   const style = document.createElement('style')
   style.id = id
   style.textContent = `
+    @font-face {
+      font-family: 'Inter';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('${interUrl}') format('woff2-variations'),
+           url('${interUrl}') format('woff2');
+    }
     @font-face {
       font-family: 'JetBrains Mono';
       font-style: normal;
@@ -29,4 +38,4 @@ function injectJBM() {
   document.head.appendChild(style)
 }
 
-injectJBM()
+injectFonts()
