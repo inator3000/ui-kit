@@ -142,6 +142,40 @@ menuItem('No icon', '/y', null)        // skip
 menuGroup('CS2 Farm', '/farm', null, [ /* children */ ])
 ```
 
+### Splitting primary nav from utility actions
+
+`AppLayout` accepts a second `bottom-menu-options` prop and renders
+it as its own `NMenu` pinned to the foot of the sider (and the
+mobile drawer). Use it for Settings / Sign out / anything that
+maintains the account rather than navigates the app — vertical
+separation reads cleaner than a dividerline.
+
+```ts
+const menuOptions = [
+  menuItem('Dashboard',    '/'),
+  menuItem('Envelopes',    '/envelopes'),
+  menuItem('Transactions', '/transactions'),
+  menuItem('Categories',   '/categories'),
+]
+
+const bottomMenuOptions = [
+  menuItem('Settings', '/settings'),
+  menuItem('Sign out', '__logout'),
+]
+```
+
+```vue
+<AppLayout
+  :menu-options="menuOptions"
+  :bottom-menu-options="bottomMenuOptions"
+  @menu-select="…"
+/>
+```
+
+Convention: don't put a username in the Sign-out label
+(`Sign out (alice)`). The current user is already visible in
+Settings; the label stays concise.
+
 `navIcons` already maps the common names across all sister projects:
 
 - generic: `dashboard`, `home`, `settings`, `stats`, `logout`, `search`, `profile`
@@ -234,6 +268,96 @@ PY
 | `S` | `M303 -10Q229 -10 173.5 16.0Q118 42 87.5 90.5Q57 139 57 206H180Q180 157 213.5 128.0Q247 99 303 99Q357 99 388.5 127.5Q420 156 420 204Q420 240 399.5 267.5Q379 295 341 305L243 330Q164 350 118.0 405.0Q72 460 72 536Q72 629 133.0 684.5Q194 740 296 740Q365 740 416.5 715.0Q468 690 496.0 644.5Q524 599 524 538H402Q402 580 373.0 606.0Q344 632 296 632Q249 632 221.5 606.5Q194 581 194 540Q194 506 213.5 484.0Q233 462 268 452L369 427Q450 407 496.5 347.0Q543 287 543 204Q543 139 513.5 91.0Q484 43 430.0 16.5Q376 -10 303 -10Z` |
 
 Add new letters here as new sister projects pop up.
+
+## Auth — `AuthCard` + `SignInForm` / `SignUpForm`
+
+Sign-in / sign-up flows are assembled from three pieces:
+
+- **`AuthCard`** — glass-card chrome with three header slots (eyebrow,
+  headline, tagline) and `#brand` / `#footer` slots.
+- **`SignInForm`** — username + password with field-level error states.
+- **`SignUpForm`** — invite + username + (optional) email + password
+  with a built-in strength meter.
+
+Everything reads `--color-brand`, `--color-surface-1`, `--color-text-*`
+from the host project, so the form already matches the brand without
+any per-project styling.
+
+```vue
+<script setup lang="ts">
+import { AuthCard, SignInForm, InatorLogo } from '@misaka/ui-kit'
+
+async function onSubmit({ username, password }) {
+  await auth.login(username, password)
+}
+</script>
+
+<template>
+  <AuthCard
+    eyebrow="sign in"
+    headline="Welcome back."
+    tagline="Your data is waiting."
+  >
+    <template #brand><InatorLogo name="Money" /></template>
+    <SignInForm
+      :loading="loading"
+      :error="error"
+      @submit="onSubmit"
+      @forgot="$router.push('/register')"
+    />
+    <template #footer>
+      no account?
+      <router-link to="/register">use an invite</router-link>
+    </template>
+  </AuthCard>
+</template>
+```
+
+### `SignInForm`
+
+| Prop          | Type                | Default     | Notes |
+|---------------|---------------------|-------------|-------|
+| `loading`     | boolean             | `false`     | Disables submit + shows "Signing in…" |
+| `error`       | string \| null      | `null`      | Field-level: `'wrong-password'`, `'unknown-user'`. Anything else renders as a generic error block. |
+| `showForgot`  | boolean             | `true`      | Renders "forgot?" link on the password field |
+| `submitLabel` | string              | `'Sign in'` | |
+
+Emits: `submit({ username, password })`, `forgot()`.
+
+### `SignUpForm`
+
+| Prop                | Type                | Default            | Notes |
+|---------------------|---------------------|--------------------|-------|
+| `loading`           | boolean             | `false`            | |
+| `error`             | string \| null      | `null`             | Field-level: `'bad-invite'`, `'username-taken'`, `'invalid-email'`, `'weak-password'`. Others → generic block. |
+| `showInvite`        | boolean             | `true`             | Hide if the project allows open signup |
+| `initialInvite`     | string              | `''`               | Pre-fill from a `?invite=` URL parameter |
+| `inviteHint`        | string              | "Ask whoever runs…" | |
+| `invitePlaceholder` | string              | `'WI-XXXX-XX'`     | |
+| `showEmail`         | boolean             | `true`             | |
+| `requireEmail`      | boolean             | `false`            | |
+| `minPasswordLength` | number              | `6`                | |
+| `submitLabel`       | string              | `'Create account'` | |
+
+Emits: `submit({ invite, username, email, password })`.
+
+### Low-level atoms
+
+- **`FloatingField`** — animated floating-label input. `v-model="value"`
+  + `label`, `type`, `autocomplete`, `mono`, `invalid`, `hint`, `error`,
+  `action`. Built-in password eye-toggle when `type="password"`.
+  Override via `#suffix` slot.
+- **`PasswordStrengthMeter`** — five-bar meter, colored mint→amber→pink
+  based on entropy + character classes.
+- **`usePasswordStrength(passwordRef)`** — reactive `{ score, label,
+  color, bars }`.
+
+### Backdrop
+
+The kit doesn't ship a backdrop / collage component — each project
+keeps that look local. The convention is a `stage` div around the
+`<AuthCard>` with the project's own background imagery + a vignette,
+positioned via `position: relative; min-height: 100vh`.
 
 ## Mobile
 
