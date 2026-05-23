@@ -1,0 +1,197 @@
+<!--
+  SignUpForm.vue — registration form, fields toggleable.
+
+  props:
+    loading            boolean         — disables submit + shows "Creating…"
+    error              string | null   — error code/message (see Errors below)
+    showInvite         boolean = true  — show invite-code field
+    invitePlaceholder  string          — placeholder hint for invite (e.g. 'WI-XXXX-XX')
+    inviteHint         string          — helper text under invite when no error
+    showEmail          boolean = true  — show email field
+    requireEmail       boolean = false — make email required (and remove "optional" hint)
+    minPasswordLength  number = 6
+    submitLabel        string = 'Create account'
+
+  emits:
+    submit  ({ invite, username, email, password })
+
+  Errors:
+    'bad-invite'       → pink underline on invite
+    'username-taken'   → pink underline on username
+    'invalid-email'    → pink underline on email
+    'weak-password'    → pink underline on password
+    any other string   → generic error block above submit button
+
+  Validation:
+    submit button disabled until all visible required fields are filled.
+    Password must meet `minPasswordLength`.
+-->
+<template>
+  <form class="ak-form" @submit.prevent="onSubmit">
+    <FloatingField
+      v-if="showInvite"
+      v-model="invite"
+      label="Invite code"
+      mono
+      :invalid="error === 'bad-invite'"
+      :hint="error !== 'bad-invite' ? inviteHint : undefined"
+      :error="error === 'bad-invite' ? `That invite code doesn't exist or has been used already.` : undefined"
+    />
+
+    <FloatingField
+      v-model="username"
+      label="Username"
+      autocomplete="username"
+      :auto-focus="!showInvite"
+      :invalid="error === 'username-taken'"
+      :error="error === 'username-taken' ? 'Already taken — pick another.' : undefined"
+    />
+
+    <FloatingField
+      v-if="showEmail"
+      v-model="email"
+      label="Email"
+      type="email"
+      autocomplete="email"
+      :invalid="error === 'invalid-email'"
+      :hint="error !== 'invalid-email' ? (requireEmail ? undefined : 'Optional — only used for password recovery.') : undefined"
+      :error="error === 'invalid-email' ? 'That email looks malformed.' : undefined"
+    />
+
+    <div>
+      <FloatingField
+        v-model="password"
+        label="Password"
+        type="password"
+        autocomplete="new-password"
+        :invalid="error === 'weak-password'"
+        :error="error === 'weak-password' ? `Pick something stronger — at least ${minPasswordLength} characters.` : undefined"
+      />
+      <PasswordStrengthMeter v-if="password" :password="password" />
+    </div>
+
+    <div v-if="genericError" class="ak-generic-error">{{ genericError }}</div>
+
+    <button
+      type="submit"
+      class="ak-primary"
+      :disabled="!canSubmit || loading"
+    >
+      {{ loading ? 'Creating account…' : submitLabel }}
+    </button>
+  </form>
+</template>
+
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import FloatingField           from './FloatingField.vue'
+import PasswordStrengthMeter   from './PasswordStrengthMeter.vue'
+
+const props = withDefaults(defineProps<{
+  loading?:          boolean
+  error?:            string | null
+  showInvite?:       boolean
+  invitePlaceholder?: string
+  inviteHint?:       string
+  showEmail?:        boolean
+  requireEmail?:     boolean
+  minPasswordLength?: number
+  submitLabel?:      string
+}>(), {
+  loading:           false,
+  error:             null,
+  showInvite:        true,
+  invitePlaceholder: 'WI-XXXX-XX',
+  inviteHint:        'Ask whoever runs this for one — no public signups.',
+  showEmail:         true,
+  requireEmail:      false,
+  minPasswordLength: 6,
+  submitLabel:       'Create account',
+})
+
+const emit = defineEmits<{
+  (e: 'submit', payload: {
+    invite: string
+    username: string
+    email: string
+    password: string
+  }): void
+}>()
+
+const invite   = ref('')
+const username = ref('')
+const email    = ref('')
+const password = ref('')
+
+const canSubmit = computed(() => {
+  if (props.showInvite && !invite.value) return false
+  if (!username.value) return false
+  if (props.showEmail && props.requireEmail && !email.value) return false
+  if (password.value.length < props.minPasswordLength) return false
+  return true
+})
+
+const FIELD_ERRORS = ['bad-invite', 'username-taken', 'invalid-email', 'weak-password']
+const genericError = computed(() =>
+  props.error && !FIELD_ERRORS.includes(props.error) ? props.error : null
+)
+
+function onSubmit() {
+  if (!canSubmit.value || props.loading) return
+  emit('submit', {
+    invite:   invite.value,
+    username: username.value,
+    email:    email.value,
+    password: password.value,
+  })
+}
+</script>
+
+<style scoped>
+.ak-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.ak-primary {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 8px;
+  background: var(--color-brand, #fbbf24);
+  color: var(--color-brand-fg, #1a1207);
+  border: none;
+  font-weight: 700;
+  font-size: 13.5px;
+  cursor: pointer;
+  font-family: 'Inter', system-ui, sans-serif;
+  transition: background .15s;
+}
+.ak-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
+}
+.ak-primary:disabled {
+  background: #3b3a36;
+  color: #7a7a7a;
+  cursor: not-allowed;
+}
+.ak-generic-error {
+  font-size: 12px;
+  color: #ff8fa1;
+  background: color-mix(in oklab, #ff8fa1, transparent 88%);
+  border: 1px solid color-mix(in oklab, #ff8fa1, transparent 70%);
+  border-radius: 7px;
+  padding: 9px 11px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.ak-generic-error::before {
+  content: '';
+  width: 5px;
+  height: 5px;
+  border-radius: 9999px;
+  background: #ff8fa1;
+  display: inline-block;
+  flex-shrink: 0;
+}
+</style>

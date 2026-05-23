@@ -1,0 +1,90 @@
+<!--
+  AuthCard.vue — glass card chrome around an auth form.
+
+  props:
+    eyebrow:   string  — small uppercase mono label under the brand slot
+    headline:  string  — h1 over the form (optional)
+    tagline:   string  — supporting line under the headline (optional)
+
+  Slots:
+    brand    — your logotype / mark / wordmark (centered above eyebrow)
+    default  — the form
+    footer   — small text link below the form (e.g. "no account? use an invite")
+-->
+<template>
+  <section class="ak-card">
+    <header class="ak-card-head">
+      <slot name="brand" />
+      <div v-if="eyebrow" class="ak-eyebrow">{{ eyebrow }}</div>
+      <h1 v-if="headline" class="ak-headline">{{ headline }}</h1>
+      <p v-if="tagline" class="ak-tagline">{{ tagline }}</p>
+    </header>
+
+    <slot />
+
+    <footer v-if="$slots.footer" class="ak-card-footer">
+      <slot name="footer" />
+    </footer>
+  </section>
+</template>
+
+<script setup lang="ts">
+defineProps<{
+  eyebrow?: string
+  headline?: string
+  tagline?: string
+}>()
+</script>
+
+<style scoped>
+.ak-card {
+  width: 340px;
+  background: var(--color-surface-1, rgba(28,28,32,.78));
+  border: 1px solid var(--color-border, rgba(255,255,255,.06));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: 16px;
+  padding: 24px 26px 22px;
+  box-shadow:
+    0 30px 80px rgba(0,0,0,.55),
+    0 8px 24px  rgba(0,0,0,.4),
+    inset 0 1px 0 rgba(255,255,255,.05);
+}
+.ak-card-head {
+  text-align: center;
+  margin-bottom: 18px;
+}
+.ak-eyebrow {
+  margin-top: 6px;
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--color-text-mute, #555);
+  font-weight: 600;
+}
+.ak-headline {
+  margin: 14px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong, #e2e3e5);
+  line-height: 1.3;
+}
+.ak-tagline {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-text-dim, #888);
+  line-height: 1.5;
+}
+.ak-card-footer {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--color-text-dim, #888);
+}
+.ak-card-footer :deep(a) {
+  color: var(--color-brand, #fbbf24);
+  cursor: pointer;
+}
+</style>
