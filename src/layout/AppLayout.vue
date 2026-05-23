@@ -148,18 +148,23 @@ function onMobileMenuSelect(key: string) {
               >
                 <slot name="brand" :collapsed="false" />
               </div>
-              <n-menu
-                :options="menuOptions"
-                :value="menuValue"
-                :expanded-keys="mergedExpandedKeys"
-                @update:value="onMobileMenuSelect"
-                @update:expanded-keys="onExpandedKeysUpdate"
-                style="flex: 1"
-              />
+              <div style="flex: 1; min-height: 0; overflow-y: auto">
+                <n-menu
+                  :options="menuOptions"
+                  :value="menuValue"
+                  :expanded-keys="mergedExpandedKeys"
+                  :root-indent="16"
+                  :indent="16"
+                  @update:value="onMobileMenuSelect"
+                  @update:expanded-keys="onExpandedKeysUpdate"
+                />
+              </div>
               <n-menu
                 v-if="bottomMenuOptions && bottomMenuOptions.length"
                 :options="bottomMenuOptions"
                 :value="menuValue"
+                :root-indent="16"
+                :indent="16"
                 @update:value="onMobileMenuSelect"
               />
               <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
