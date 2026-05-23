@@ -7,5 +7,10 @@ export { menuItem, menuGroup, menuDivider, VersionFooter, TimeAgo, CopyButton, B
 // Composables
 export { useTableHeight, timeAgo, useNowTick } from './composables'
 
+// Self-host JetBrains Mono (variable font, ~33 KB) — registers an
+// @font-face globally so consuming projects don't need a Google Fonts
+// <link> in their index.html.
+import './fonts'
+
 // Styles (bundled into style.css)
 import './styles'

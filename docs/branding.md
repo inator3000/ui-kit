@@ -41,20 +41,22 @@ Do **not** override `supColor` per-project — it ties the family
 together visually. Override only if the brand color clashes hard with
 gold (none of the current projects do).
 
-Font: `InatorLogo` renders in `'JetBrains Mono', 'Courier New', Courier, monospace`
-at `font-weight: 700`. The component **self-hosts** a ~3 KB subset of
-JBM Bold (A-Z, a-z, 0-9) bundled inside ui-kit, registered via the
-`FontFace` API on first mount. No Google Fonts call, no per-project
-`index.html` change. Fallback chain is Courier New → ui-monospace →
-monospace, so even fully-offline pages still get something legible.
+Font: ui-kit **self-hosts the JetBrains Mono variable font** (~33 KB
+woff2 covering Latin-1, punctuation, superscripts, currency, arrows,
+math, box drawing, weights 100–800). On first import of anything from
+`@misaka/ui-kit`, an `@font-face` rule is injected into `document.head`.
+Consuming projects can drop their own `<link>` for JBM in `index.html`.
 
-The subset is at `src/assets/fonts/JetBrainsMono-Bold-subset.woff2`
-and can be regenerated with `pyftsubset`:
+The subset is at `src/assets/fonts/JetBrainsMono-Variable.woff2` and
+can be regenerated with `pyftsubset`:
 
 ```bash
-uv tool run --from fonttools[woff] pyftsubset jbm-bold.ttf \
-  --unicodes="U+0030-0039,U+0041-005A,U+0061-007A" \
-  --output-file=src/assets/fonts/JetBrainsMono-Bold-subset.woff2 \
+curl -fsSLg -o jbm-var.ttf \
+  "https://github.com/JetBrains/JetBrainsMono/raw/master/fonts/variable/JetBrainsMono%5Bwght%5D.ttf"
+
+uv tool run --from fonttools[woff] pyftsubset jbm-var.ttf \
+  --unicodes="U+0020-007F,U+00A0-00FF,U+2010-2027,U+2030-203A,U+2070-209F,U+20A0-20BF,U+2190-21FF,U+2200-22FF,U+25A0-25FF,U+2600-27BF" \
+  --output-file=src/assets/fonts/JetBrainsMono-Variable.woff2 \
   --flavor=woff2 --no-hinting --desubroutinize --layout-features=''
 ```
 
