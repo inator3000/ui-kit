@@ -7,6 +7,8 @@ type __VLS_Props = {
     collapsedWidth?: number;
     contentMaxWidth?: number | string;
     themeOverrides?: GlobalThemeOverrides;
+    /** Viewport width at or below which the sider becomes a drawer. */
+    mobileBreakpoint?: number;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;
@@ -14,7 +16,15 @@ declare function __VLS_template(): {
         brand?(_: {
             collapsed: boolean;
         }): any;
+        brand?(_: {
+            collapsed: boolean;
+        }): any;
+        brand?(_: {
+            collapsed: boolean;
+        }): any;
         footer?(_: {}): any;
+        footer?(_: {}): any;
+        default?(_: {}): any;
         default?(_: {}): any;
     };
     refs: {};

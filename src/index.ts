@@ -5,7 +5,7 @@ export { AppLayout } from './layout'
 export { menuItem, menuGroup, menuDivider, VersionFooter, BrandFooter, TimeAgo, CopyButton, BatchActionBar, BatchRunner, navIcons, type NavIconName, InatorLogo } from './components'
 
 // Composables
-export { useTableHeight, timeAgo, useNowTick } from './composables'
+export { useTableHeight, timeAgo, useNowTick, useMediaQuery } from './composables'
 
 // Self-host JetBrains Mono (variable font, ~33 KB) — registers an
 // @font-face globally so consuming projects don't need a Google Fonts

@@ -1,8 +1,13 @@
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { NLayout, NLayoutSider, NLayoutContent, NMenu, NConfigProvider, NMessageProvider, darkTheme } from 'naive-ui'
+import {
+  NLayout, NLayoutSider, NLayoutContent, NMenu, NConfigProvider,
+  NMessageProvider, NDrawer, NDrawerContent, NIcon, darkTheme,
+} from 'naive-ui'
 import type { GlobalThemeOverrides, MenuOption } from 'naive-ui'
+import { MenuOutline } from '@vicons/ionicons5'
+import { useMediaQuery } from '../composables/useMediaQuery'
 
 const props = defineProps<{
   menuOptions: MenuOption[]
@@ -12,6 +17,8 @@ const props = defineProps<{
   collapsedWidth?: number
   contentMaxWidth?: number | string
   themeOverrides?: GlobalThemeOverrides
+  /** Viewport width at or below which the sider becomes a drawer. */
+  mobileBreakpoint?: number
 }>()
 
 const emit = defineEmits<{
@@ -20,8 +27,11 @@ const emit = defineEmits<{
 
 const router = useRouter()
 const collapsed = ref(false)
+const drawerOpen = ref(false)
 
-// Merge prop-driven expanded keys with user-toggled keys
+const breakpoint = computed(() => props.mobileBreakpoint ?? 767)
+const isMobile = useMediaQuery(`(max-width: ${breakpoint.value}px)`)
+
 const userExpandedKeys = ref<string[]>([])
 const mergedExpandedKeys = computed(() => {
   const fromProp = props.menuExpandedKeys || []
@@ -32,12 +42,18 @@ const mergedExpandedKeys = computed(() => {
 function onExpandedKeysUpdate(keys: string[]) {
   userExpandedKeys.value = keys
 }
+
+function onMobileMenuSelect(key: string) {
+  drawerOpen.value = false
+  emit('menu-select', key)
+}
 </script>
 
 <template>
   <n-config-provider :theme="darkTheme" :theme-overrides="themeOverrides">
     <n-message-provider>
-      <n-layout has-sider style="height: 100vh">
+      <!-- DESKTOP layout -->
+      <n-layout v-if="!isMobile" has-sider style="height: 100vh">
         <n-layout-sider
           bordered
           collapse-mode="width"
@@ -74,6 +90,65 @@ function onExpandedKeysUpdate(keys: string[]) {
           </div>
         </n-layout-content>
       </n-layout>
+
+      <!-- MOBILE layout -->
+      <div v-else style="height: 100vh; display: flex; flex-direction: column">
+        <header
+          style="display: flex; align-items: center; gap: 12px;
+                 padding: 10px 14px; border-bottom: 1px solid #2a2a2e;
+                 background: #18181c; flex-shrink: 0"
+        >
+          <button
+            type="button"
+            aria-label="Open menu"
+            @click="drawerOpen = true"
+            style="display: inline-flex; align-items: center; justify-content: center;
+                   width: 36px; height: 36px; border: 0; background: transparent;
+                   color: inherit; cursor: pointer; border-radius: 8px"
+          >
+            <n-icon :component="MenuOutline" :size="22" />
+          </button>
+          <div
+            @click="router.push('/')"
+            style="cursor: pointer; flex: 1; min-width: 0"
+          >
+            <slot name="brand" :collapsed="false" />
+          </div>
+        </header>
+        <n-layout-content :native-scrollbar="false" style="padding: 16px; flex: 1">
+          <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
+            <slot />
+          </div>
+        </n-layout-content>
+        <n-drawer
+          v-model:show="drawerOpen"
+          :width="280"
+          placement="left"
+          :auto-focus="false"
+        >
+          <n-drawer-content :native-scrollbar="false" :body-style="{ padding: '0' }">
+            <div style="display: flex; flex-direction: column; height: 100%">
+              <div
+                @click="() => { drawerOpen = false; router.push('/') }"
+                style="padding: 20px 16px; text-align: center; cursor: pointer; user-select: none"
+              >
+                <slot name="brand" :collapsed="false" />
+              </div>
+              <n-menu
+                :options="menuOptions"
+                :value="menuValue"
+                :expanded-keys="mergedExpandedKeys"
+                @update:value="onMobileMenuSelect"
+                @update:expanded-keys="onExpandedKeysUpdate"
+                style="flex: 1"
+              />
+              <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
+                <slot name="footer" />
+              </div>
+            </div>
+          </n-drawer-content>
+        </n-drawer>
+      </div>
     </n-message-provider>
   </n-config-provider>
 </template>
