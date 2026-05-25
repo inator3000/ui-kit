@@ -45,17 +45,17 @@
     <table v-else class="ak-table">
       <thead>
         <tr>
-          <th>Code</th>
+          <th class="ak-col-code">Code</th>
           <th>For</th>
-          <th>Created</th>
-          <th>Expires</th>
+          <th class="ak-col-created">Created</th>
+          <th class="ak-col-expires">Expires</th>
           <th>Status</th>
           <th></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="inv in invites" :key="inv.code">
-          <td><InviteCodeChip :code="inv.code" /></td>
+          <td class="ak-col-code"><InviteCodeChip :code="inv.code" /></td>
           <td class="ak-for">
             <span :class="inv.note ? 'ak-text' : 'ak-text-mute'">
               {{ inv.note || 'unassigned' }}
@@ -63,9 +63,14 @@
             <span v-if="inv.status === 'redeemed' && inv.redeemed_as" class="ak-redeemed-as">
               → {{ inv.redeemed_as }}
             </span>
+            <!-- Mobile: inline the code chip under the note since the dedicated
+                 column is hidden. -->
+            <div class="ak-row-sub">
+              <InviteCodeChip :code="inv.code" />
+            </div>
           </td>
-          <td class="ak-meta">{{ relTime(inv.created) }}</td>
-          <td class="ak-meta">
+          <td class="ak-meta ak-col-created">{{ relTime(inv.created) }}</td>
+          <td class="ak-meta ak-col-expires">
             {{ inv.status === 'redeemed' ? '—' : inv.expires ? relTime(inv.expires, /*future*/ true) : 'never' }}
           </td>
           <td><InviteStatusChip :status="inv.status" /></td>
@@ -299,4 +304,21 @@ function onRowAction(key: string, inv: Invite) {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 .ak-row-menu:hover { color: var(--color-text-strong, #e2e3e5); background: rgba(255,255,255,.03); }
+
+.ak-row-sub { display: none; margin-top: 6px; }
+
+/* Mobile: collapse Code / Created / Expires columns; the chip moves
+ * inline under the note. Status + revoke menu stay visible. */
+@media (max-width: 640px) {
+  .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
+  .ak-list-head .ak-btn-primary { font-size: 12px; padding: 8px 12px; }
+  .ak-table thead th,
+  .ak-table tbody td { padding: 10px 12px; }
+  .ak-table thead th:first-child,
+  .ak-table tbody td:first-child { padding-left: 16px; }
+  .ak-col-code,
+  .ak-col-created,
+  .ak-col-expires { display: none; }
+  .ak-row-sub { display: block; }
+}
 </style>
