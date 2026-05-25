@@ -127,9 +127,23 @@ function rowOptions(inv: Invite) {
   }
   if (inv.status === 'unused') {
     items.push({ type: 'divider', key: 'd1' })
-    items.push({ label: h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'), key: 'revoke' })
+    items.push({
+      // naive-ui treats `label` as a render fn when it's a function — passing
+      // a bare vnode (h('span', …)) doesn't render. Wrap it.
+      label: () => h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'),
+      key: 'revoke',
+    })
   }
   return items
+}
+
+async function _copy(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    return false
+  }
 }
 
 function relTime(iso: string | null, future = false): string {
@@ -148,9 +162,16 @@ function relTime(iso: string | null, future = false): string {
 }
 
 function onRowAction(key: string, inv: Invite) {
-  if (key === 'copy-code') emit('copy-code', inv.code)
-  if (key === 'copy-link') emit('copy-link', `${props.baseUrl}/register?invite=${inv.code}`)
-  if (key === 'revoke')    emit('revoke', inv)
+  if (key === 'copy-code') {
+    void _copy(inv.code)
+    emit('copy-code', inv.code)
+  }
+  if (key === 'copy-link') {
+    const url = `${props.baseUrl}/register?invite=${inv.code}`
+    void _copy(url)
+    emit('copy-link', url)
+  }
+  if (key === 'revoke') emit('revoke', inv)
 }
 </script>
 
