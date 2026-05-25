@@ -1956,6 +1956,11 @@ var kt = {
 		function u(e) {
 			e || l("close");
 		}
+		function d(e, t = !1) {
+			if (!e) return "never";
+			let n = Date.now(), r = (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime(), i = t ? (r - n) / 1e3 : (n - r) / 1e3, a = t ? "" : " ago", o = t ? "in " : "";
+			return i < -60 ? "expired" : Math.abs(i) < 60 ? t ? "soon" : "just now" : Math.abs(i) < 3600 ? `${o}${Math.round(Math.abs(i) / 60)}m${a}` : Math.abs(i) < 86400 ? `${o}${Math.round(Math.abs(i) / 3600)}h${a}` : Math.abs(i) < 86400 * 30 ? `${o}${Math.round(Math.abs(i) / 86400)}d${a}` : e.slice(0, 10);
+		}
 		return (c, l) => (g(), n(S(N), {
 			show: !0,
 			"onUpdate:show": u,
@@ -1978,8 +1983,8 @@ var kt = {
 				a("div", Sr, [
 					a("span", Cr, b(t.invite.note || "unassigned"), 1),
 					l[7] ||= a("span", { class: "ak-summary-sep" }, "·", -1),
-					o(" created " + b(t.invite.created) + " ", 1),
-					t.invite.expires ? (g(), i(e, { key: 0 }, [l[6] ||= a("span", { class: "ak-summary-sep" }, "·", -1), o(" expires " + b(t.invite.expires), 1)], 64)) : r("", !0)
+					o(" created " + b(d(t.invite.created)) + " ", 1),
+					t.invite.expires ? (g(), i(e, { key: 0 }, [l[6] ||= a("span", { class: "ak-summary-sep" }, "·", -1), o(" expires " + b(d(t.invite.expires, !0)), 1)], 64)) : r("", !0)
 				]),
 				a("footer", wr, [l[8] ||= a("span", { class: "ak-kbd" }, "esc to cancel", -1), a("div", Tr, [a("button", {
 					class: "ak-btn-ghost",
@@ -1993,7 +1998,7 @@ var kt = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-7aed8a72"]]);
+}), [["__scopeId", "data-v-9074a50c"]]);
 //#endregion
 //#region src/composables/useTableHeight.ts
 function Or(e = 320) {

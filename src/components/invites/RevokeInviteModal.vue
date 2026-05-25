@@ -29,10 +29,10 @@
       <div class="ak-summary">
         <span class="ak-summary-strong">{{ invite.note || 'unassigned' }}</span>
         <span class="ak-summary-sep">·</span>
-        created {{ invite.created }}
+        created {{ relTime(invite.created) }}
         <template v-if="invite.expires">
           <span class="ak-summary-sep">·</span>
-          expires {{ invite.expires }}
+          expires {{ relTime(invite.expires, true) }}
         </template>
       </div>
 
@@ -65,6 +65,21 @@ const emit = defineEmits<{
 
 function onShow(show: boolean) {
   if (!show) emit('close')
+}
+
+function relTime(iso: string | null, future = false): string {
+  if (!iso) return 'never'
+  const now = Date.now()
+  const then = new Date(iso.replace(' ', 'T') + (iso.includes('T') || iso.includes(' ') ? '' : 'T00:00:00') + (iso.endsWith('Z') ? '' : 'Z')).getTime()
+  const diff = future ? (then - now) / 1000 : (now - then) / 1000
+  const suffix = future ? '' : ' ago'
+  const prefix = future ? 'in ' : ''
+  if (diff < -60) return 'expired'
+  if (Math.abs(diff) < 60) return future ? 'soon' : 'just now'
+  if (Math.abs(diff) < 3600) return `${prefix}${Math.round(Math.abs(diff) / 60)}m${suffix}`
+  if (Math.abs(diff) < 86400) return `${prefix}${Math.round(Math.abs(diff) / 3600)}h${suffix}`
+  if (Math.abs(diff) < 86400 * 30) return `${prefix}${Math.round(Math.abs(diff) / 86400)}d${suffix}`
+  return iso.slice(0, 10)
 }
 </script>
 
