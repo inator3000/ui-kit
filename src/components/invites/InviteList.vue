@@ -64,8 +64,10 @@
               → {{ inv.redeemed_as }}
             </span>
           </td>
-          <td class="ak-meta">{{ inv.created }}</td>
-          <td class="ak-meta">{{ inv.status === 'redeemed' ? '—' : (inv.expires ?? 'never') }}</td>
+          <td class="ak-meta">{{ relTime(inv.created) }}</td>
+          <td class="ak-meta">
+            {{ inv.status === 'redeemed' ? '—' : inv.expires ? relTime(inv.expires, /*future*/ true) : 'never' }}
+          </td>
           <td><InviteStatusChip :status="inv.status" /></td>
           <td class="ak-actions">
             <n-dropdown
@@ -128,6 +130,21 @@ function rowOptions(inv: Invite) {
     items.push({ label: h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'), key: 'revoke' })
   }
   return items
+}
+
+function relTime(iso: string | null, future = false): string {
+  if (!iso) return 'never'
+  const now = Date.now()
+  const then = new Date(iso.replace(' ', 'T') + (iso.includes('T') || iso.includes(' ') ? '' : 'T00:00:00') + (iso.endsWith('Z') ? '' : 'Z')).getTime()
+  const diff = future ? (then - now) / 1000 : (now - then) / 1000
+  const suffix = future ? '' : ' ago'
+  const prefix = future ? 'in ' : ''
+  if (diff < -60) return 'expired' // future date already in the past
+  if (Math.abs(diff) < 60) return future ? 'soon' : 'just now'
+  if (Math.abs(diff) < 3600) return `${prefix}${Math.round(Math.abs(diff) / 60)}m${suffix}`
+  if (Math.abs(diff) < 86400) return `${prefix}${Math.round(Math.abs(diff) / 3600)}h${suffix}`
+  if (Math.abs(diff) < 86400 * 30) return `${prefix}${Math.round(Math.abs(diff) / 86400)}d${suffix}`
+  return iso.slice(0, 10)
 }
 
 function onRowAction(key: string, inv: Invite) {

@@ -1744,7 +1744,12 @@ var kt = {
 				key: "revoke"
 			})), t;
 		}
-		function f(e, t) {
+		function f(e, t = !1) {
+			if (!e) return "never";
+			let n = Date.now(), r = (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime(), i = t ? (r - n) / 1e3 : (n - r) / 1e3, a = t ? "" : " ago", o = t ? "in " : "";
+			return i < -60 ? "expired" : Math.abs(i) < 60 ? t ? "soon" : "just now" : Math.abs(i) < 3600 ? `${o}${Math.round(Math.abs(i) / 60)}m${a}` : Math.abs(i) < 86400 ? `${o}${Math.round(Math.abs(i) / 3600)}h${a}` : Math.abs(i) < 86400 * 30 ? `${o}${Math.round(Math.abs(i) / 86400)}d${a}` : e.slice(0, 10);
+		}
+		function p(e, t) {
 			e === "copy-code" && c("copy-code", t.code), e === "copy-link" && c("copy-link", `${o.baseUrl}/register?invite=${t.code}`), e === "revoke" && c("revoke", t);
 		}
 		return (n, o) => (g(), i("section", zn, [a("header", Bn, [a("div", null, [a("div", Vn, [a("h2", null, b(t.title), 1), t.invites.length ? (g(), i("span", Hn, "(" + b(t.invites.length) + ")", 1)) : r("", !0)]), a("p", Un, b(t.subtitle), 1)]), a("button", {
@@ -1760,14 +1765,14 @@ var kt = {
 		])], -1), a("tbody", null, [(g(!0), i(e, null, v(t.invites, (e) => (g(), i("tr", { key: e.code }, [
 			a("td", null, [s(Ln, { code: e.code }, null, 8, ["code"])]),
 			a("td", qn, [a("span", { class: d(e.note ? "ak-text" : "ak-text-mute") }, b(e.note || "unassigned"), 3), e.status === "redeemed" && e.redeemed_as ? (g(), i("span", Jn, " → " + b(e.redeemed_as), 1)) : r("", !0)]),
-			a("td", Yn, b(e.created), 1),
-			a("td", Xn, b(e.status === "redeemed" ? "—" : e.expires ?? "never"), 1),
+			a("td", Yn, b(f(e.created)), 1),
+			a("td", Xn, b(e.status === "redeemed" ? "—" : e.expires ? f(e.expires, !0) : "never"), 1),
 			a("td", null, [s(Rn, { status: e.status }, null, 8, ["status"])]),
 			a("td", Zn, [s(S(te), {
 				options: l(e),
 				trigger: "click",
 				placement: "bottom-end",
-				onSelect: (t) => f(t, e)
+				onSelect: (t) => p(t, e)
 			}, {
 				default: w(() => [...o[4] ||= [a("button", { class: "ak-row-menu" }, "⋯", -1)]]),
 				_: 1
@@ -1785,7 +1790,7 @@ var kt = {
 			}, "+ Generate first invite")
 		]))]));
 	}
-}), [["__scopeId", "data-v-45080c21"]]), $n = { class: "ak-modal" }, er = { class: "ak-modal-head" }, tr = { class: "ak-field" }, nr = { class: "ak-field" }, rr = { class: "ak-segmented" }, ir = ["onClick"], ar = { class: "ak-modal-foot" }, or = { class: "ak-foot-actions" }, sr = ["disabled"], cr = /* @__PURE__ */ X(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-fdc5e55c"]]), $n = { class: "ak-modal" }, er = { class: "ak-modal-head" }, tr = { class: "ak-field" }, nr = { class: "ak-field" }, rr = { class: "ak-segmented" }, ir = ["onClick"], ar = { class: "ak-modal-foot" }, or = { class: "ak-foot-actions" }, sr = ["disabled"], cr = /* @__PURE__ */ X(/* @__PURE__ */ c({
 	__name: "GenerateInviteModal",
 	props: {
 		presetExpiries: { default: () => [
