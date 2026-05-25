@@ -1,0 +1,264 @@
+<!--
+  InviteList.vue — compact data-dense list of invites.
+
+  Renders empty state if `invites` is empty.
+
+  props:
+    invites:   Invite[]
+    baseUrl:   string | undefined — used to render copy-link option in row menu
+    title:     string  (default 'Invites')
+    subtitle:  string  (default short blurb)
+
+  emits:
+    generate                       — user clicked "+ Generate invite"
+    revoke    (invite: Invite)     — user picked revoke in the row menu
+    copy-code (code: string)       — user picked copy code
+    copy-link (url: string)        — user picked copy link (only when baseUrl is set)
+-->
+<template>
+  <section class="ak-list-card">
+    <header class="ak-list-head">
+      <div>
+        <div class="ak-list-title">
+          <h2>{{ title }}</h2>
+          <span v-if="invites.length" class="ak-list-count">({{ invites.length }})</span>
+        </div>
+        <p class="ak-list-sub">{{ subtitle }}</p>
+      </div>
+      <button class="ak-btn-primary" @click="$emit('generate')">+ Generate invite</button>
+    </header>
+
+    <!-- empty state -->
+    <div v-if="!invites.length" class="ak-empty">
+      <div class="ak-empty-icon">
+        <n-icon :component="MailOutline" :size="24" />
+      </div>
+      <div class="ak-empty-title">No invites yet</div>
+      <p class="ak-empty-desc">
+        Generate one per person you want to give access to. Each invite is good for a single
+        signup — once used, it stays in the list as redeemed.
+      </p>
+      <button class="ak-btn-primary" @click="$emit('generate')">+ Generate first invite</button>
+    </div>
+
+    <!-- list -->
+    <table v-else class="ak-table">
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>For</th>
+          <th>Created</th>
+          <th>Expires</th>
+          <th>Status</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr v-for="inv in invites" :key="inv.code">
+          <td><InviteCodeChip :code="inv.code" /></td>
+          <td class="ak-for">
+            <span :class="inv.note ? 'ak-text' : 'ak-text-mute'">
+              {{ inv.note || 'unassigned' }}
+            </span>
+            <span v-if="inv.status === 'redeemed' && inv.redeemed_as" class="ak-redeemed-as">
+              → {{ inv.redeemed_as }}
+            </span>
+          </td>
+          <td class="ak-meta">{{ inv.created }}</td>
+          <td class="ak-meta">{{ inv.status === 'redeemed' ? '—' : (inv.expires ?? 'never') }}</td>
+          <td><InviteStatusChip :status="inv.status" /></td>
+          <td class="ak-actions">
+            <n-dropdown
+              :options="rowOptions(inv)"
+              trigger="click"
+              placement="bottom-end"
+              @select="key => onRowAction(key, inv)"
+            >
+              <button class="ak-row-menu">⋯</button>
+            </n-dropdown>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { h } from 'vue'
+import { NIcon, NDropdown } from 'naive-ui'
+import { MailOutline } from '@vicons/ionicons5'
+import InviteCodeChip   from './InviteCodeChip.vue'
+import InviteStatusChip from './InviteStatusChip.vue'
+
+export type InviteStatus = 'unused' | 'redeemed' | 'expired' | 'revoked'
+export interface Invite {
+  code: string
+  note: string
+  status: InviteStatus
+  created: string
+  expires: string | null
+  redeemed_at?: string | null
+  redeemed_as?: string | null
+}
+
+const props = withDefaults(defineProps<{
+  invites: Invite[]
+  baseUrl?: string
+  title?: string
+  subtitle?: string
+}>(), {
+  title: 'Invites',
+  subtitle: 'This is an invite-only instance — there are no public signups.',
+})
+
+const emit = defineEmits<{
+  (e: 'generate'): void
+  (e: 'revoke',    inv: Invite): void
+  (e: 'copy-code', code: string): void
+  (e: 'copy-link', url: string): void
+}>()
+
+function rowOptions(inv: Invite) {
+  const items: any[] = [{ label: 'Copy code', key: 'copy-code' }]
+  if (props.baseUrl && inv.status === 'unused') {
+    items.push({ label: 'Copy share link', key: 'copy-link' })
+  }
+  if (inv.status === 'unused') {
+    items.push({ type: 'divider', key: 'd1' })
+    items.push({ label: h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'), key: 'revoke' })
+  }
+  return items
+}
+
+function onRowAction(key: string, inv: Invite) {
+  if (key === 'copy-code') emit('copy-code', inv.code)
+  if (key === 'copy-link') emit('copy-link', `${props.baseUrl}/register?invite=${inv.code}`)
+  if (key === 'revoke')    emit('revoke', inv)
+}
+</script>
+
+<style scoped>
+.ak-list-card {
+  background: var(--color-surface-1, #1c1c20);
+  border: 1px solid var(--color-border, #2a2a2e);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.ak-list-head {
+  padding: 18px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--color-divider, #1f1f23);
+}
+.ak-list-title { display: flex; align-items: baseline; gap: 10px; }
+.ak-list-title h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--color-text-strong, #e2e3e5);
+}
+.ak-list-count {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  color: var(--color-text-dim, #555555);
+  font-size: 13px;
+}
+.ak-list-sub {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--color-text-mute, #888888);
+  line-height: 1.5;
+  max-width: 520px;
+}
+
+.ak-btn-primary {
+  background: var(--color-brand, #fbbf24);
+  color: var(--color-brand-fg, #1a1207);
+  border: none;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background .15s;
+}
+.ak-btn-primary:hover {
+  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
+}
+
+.ak-empty {
+  margin: 22px;
+  padding: 40px 24px;
+  border-radius: 10px;
+  border: 1px dashed var(--color-border, #2a2a2e);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.ak-empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  background: var(--color-brand-soft, rgba(251,191,36,.12));
+  color: var(--color-brand, #fbbf24);
+  display: grid;
+  place-items: center;
+}
+.ak-empty-title { font-size: 15px; font-weight: 600; color: var(--color-text-strong, #e2e3e5); }
+.ak-empty-desc {
+  margin: 0;
+  max-width: 420px;
+  font-size: 12.5px;
+  color: var(--color-text-mute, #888888);
+  line-height: 1.55;
+  text-align: center;
+}
+
+.ak-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.ak-table thead th {
+  text-align: left;
+  padding: 10px 22px;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--color-text-dim, #555555);
+  border-bottom: 1px solid var(--color-border, #2a2a2e);
+  background: rgba(255,255,255,.012);
+}
+.ak-table tbody td {
+  padding: 12px 22px;
+  border-bottom: 1px solid var(--color-divider, #1f1f23);
+  font-size: 13px;
+}
+.ak-table tbody tr:last-child td { border-bottom: none; }
+.ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
+
+.ak-for { color: var(--color-text-strong, #e2e3e5); }
+.ak-text { color: var(--color-text-strong, #e2e3e5); }
+.ak-text-mute { color: var(--color-text-dim, #555555); }
+.ak-redeemed-as {
+  margin-left: 8px;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  color: var(--color-text-dim, #555555);
+  font-size: 11.5px;
+}
+.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--color-text-mute, #888888); }
+.ak-actions { text-align: right; }
+.ak-row-menu {
+  background: transparent;
+  border: none;
+  color: var(--color-text-dim, #555555);
+  cursor: pointer;
+  font-size: 16px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+.ak-row-menu:hover { color: var(--color-text-strong, #e2e3e5); background: rgba(255,255,255,.03); }
+</style>

@@ -12,6 +12,8 @@ export {
   AuthCard, SignInForm, SignUpForm, FloatingField, PasswordStrengthMeter,
   TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal,
   MaskedToken, TokenStatusChip,
+  InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal,
+  InviteCodeChip, InviteStatusChip,
 } from './components'
 
 // Composables
