@@ -46,9 +46,9 @@ defineProps<{
   border-radius: 16px;
   padding: 24px 26px 22px;
   box-shadow:
-    0 30px 80px rgba(0,0,0,.55),
-    0 8px 24px  rgba(0,0,0,.4),
-    inset 0 1px 0 rgba(255,255,255,.05);
+    0 16px 40px rgba(0,0,0,.4),
+    0 4px 12px  rgba(0,0,0,.25),
+    inset 0 1px 0 rgba(255,255,255,.04);
 }
 .ak-card-head {
   text-align: center;
