@@ -47,6 +47,8 @@ forgot.
 | steaminator    | `#63e2b7`       | mint                               |
 | movieinator    | `#a78bfa`       | purple                             |
 | mailinator     | `#70c0e8`       | sky blue                           |
+| todoinator     | `#d87557`       | muted terracotta                   |
+| netrunner      | `#22d3ee`       | CT/cyber cyan                      |
 | (shared sup)   | `#f2c97d`       | "3000" superscript across all      |
 | (favicon bg)   | `#1c1d20`       | dark rounded square                |
 
@@ -60,16 +62,40 @@ Tailwind v4 setup (used by all sister projects):
 
 :root {
   --color-brand:  #63e2b7;
+  --color-brand-fg: #07110d;
   --color-accent: #f2c97d;
 }
 
 @theme {
   --color-brand:  #63e2b7;
+  --color-brand-fg: #07110d;
   --color-accent: #f2c97d;
 }
 ```
 
 Imported once from `main.ts`: `import './styles/tailwind.css'`.
+
+Set these project-level aliases next to the brand tokens if the app has
+its own CSS namespace (`--todo-bg`, `--net-bg`, etc.). ui-kit uses the
+generic tokens first; app-local tokens are for domain pages.
+
+```css
+:root {
+  --color-brand: #22d3ee;
+  --color-brand-fg: #061116;
+  --color-accent: #f2c97d;
+
+  --net-bg: #070a0f;
+  --net-panel: #0f1621;
+  --net-line: rgba(255,255,255,.09);
+  --net-text: #e6edf7;
+  --net-muted: #8a96a8;
+  --net-dim: #5f6b7c;
+}
+```
+
+Keep every inator on a distinct main hue. Do not reuse another active
+project's brand color unless the products are intentionally paired.
 
 ## Logo — `InatorLogo`
 
@@ -359,6 +385,83 @@ keeps that look local. The convention is a `stage` div around the
 `<AuthCard>` with the project's own background imagery + a vignette,
 positioned via `position: relative; min-height: 100vh`.
 
+Auth pages should follow the same sizing contract across all inator
+apps:
+
+- Center the card in a full viewport `.stage`.
+- Keep the actual auth card box at `340px`, including padding:
+  `box-sizing: border-box; width: 340px; max-width: calc(100vw - 64px)`.
+- Keep the app logo inside the card width. Long names should use a
+  shorter `name` prop in auth (`"Netrunner"` instead of the full product
+  name) and `size="22"`.
+- Put `BrandFooter` directly under `.stage`, not inside the padded card
+  wrapper. Pin it with `position: absolute; bottom: 24px; left: 0;
+  right: 0; text-align: center`.
+- Do not put the footer under the card via `top: calc(100% + ...)`;
+  that makes auth pages differ between viewport heights.
+
+```vue
+<template>
+  <div class="stage">
+    <div class="card-wrap">
+      <AuthCard eyebrow="sign in" headline="Welcome back." tagline="Your app is waiting.">
+        <template #brand><InatorLogo name="Todo" :size="22" /></template>
+        <SignInForm :loading="loading" :error="error" :show-forgot="false" @submit="submit" />
+        <template #footer>
+          no account?
+          <router-link to="/register">use an invite</router-link>
+        </template>
+      </AuthCard>
+    </div>
+    <footer class="brand-footer-wrap"><BrandFooter /></footer>
+  </div>
+</template>
+```
+
+```css
+.stage {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% -10%,
+      color-mix(in srgb, var(--color-brand) 16%, transparent),
+      transparent 36%),
+    var(--app-bg);
+}
+.card-wrap {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 32px;
+}
+.card-wrap :deep(.ak-card) {
+  box-sizing: border-box;
+  width: 340px;
+  max-width: calc(100vw - 64px);
+}
+.card-wrap :deep(.inator-logo) {
+  max-width: 100%;
+}
+.brand-footer-wrap {
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+```
+
+Auth microcopy convention:
+
+- Login footer: `no account?` + `use an invite`.
+- Register footer: `already have one?` + `sign in`.
+- Signup should read `?invite=` from the URL and pass it as
+  `initialInvite`.
+
 ## Mobile
 
 `AppLayout` already handles the hamburger + drawer below `767px`.
@@ -420,3 +523,41 @@ async function onCreate(payload: { name: string; expiresIn: string }) {
 
 Theming is inherited from your project's `--color-brand` / `--color-surface-*`
 vars — same convention as the auth components.
+
+## Invite codes — `InviteList` + modals
+
+Invite management should use the shared list and modals in Settings,
+not project-local input rows. Pair it with the auth footer convention
+above so "use an invite" always leads to the same flow.
+
+```vue
+<script setup lang="ts">
+import {
+  InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal,
+} from '@misaka/ui-kit'
+
+const baseUrl = computed(() => window.location.origin)
+</script>
+
+<template>
+  <InviteList
+    :invites="invites"
+    :base-url="baseUrl"
+    title="Invite codes"
+    subtitle="Invite-only account creation for this instance."
+    @generate="showGenerateInvite = true"
+    @revoke="invite => (revokingInvite = invite)"
+  />
+  <GenerateInviteModal v-if="showGenerateInvite" default-expiry="30d" @submit="createInvite" />
+  <InviteRevealModal v-if="inviteReveal" :code="inviteReveal.code" :meta="inviteReveal.meta" :base-url="baseUrl" />
+  <RevokeInviteModal v-if="revokingInvite" :invite="revokingInvite" @confirm="revokeInvite" />
+</template>
+```
+
+Settings convention for inator apps:
+
+- `Settings` / `Account` page has the signed-in user card first.
+- API keys come next when the app exposes token auth.
+- Invite codes come after API keys.
+- App-specific settings, if any, sit before tokens/invites and stay
+  local to the app.
