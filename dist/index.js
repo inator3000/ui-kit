@@ -412,12 +412,12 @@ var Xe = ["title"], Ze = /* @__PURE__ */ c({
 //#region src/composables/useTimeAgo.ts
 function $e(e) {
 	if (!e) return "";
-	let t = Math.floor((Date.now() - new Date(e).getTime()) / 1e3);
-	if (t < 60) return `${t}s ago`;
-	let n = Math.floor(t / 60);
-	if (n < 60) return `${n}m ago`;
-	let r = Math.floor(n / 60);
-	return r < 24 ? `${r}h ago` : `${Math.floor(r / 24)}d ago`;
+	let t = Math.floor((Date.now() - new Date(e).getTime()) / 1e3), n = Math.abs(t), r = t >= 0 ? "ago" : "", s = t < 0 ? "in " : "";
+	if (n < 60) return `${s}${n}s${r ? ` ${r}` : ""}`;
+	let c = Math.floor(n / 60);
+	if (c < 60) return `${s}${c}m${r ? ` ${r}` : ""}`;
+	let l = Math.floor(c / 60);
+	return l < 24 ? `${s}${l}h${r ? ` ${r}` : ""}` : `${s}${Math.floor(l / 24)}d${r ? ` ${r}` : ""}`;
 }
 //#endregion
 //#region src/composables/useNowTick.ts
