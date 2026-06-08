@@ -92,6 +92,11 @@ const siderContentStyle: CSSProperties = {
   overflow: 'hidden',
 }
 
+const siderFrameStyle: CSSProperties = {
+  ...viewportHeightStyle,
+  overflow: 'visible',
+}
+
 const menuScrollStyle: CSSProperties = {
   flex: '1',
   minHeight: '0',
@@ -127,7 +132,7 @@ const bottomNavStyle: CSSProperties = {
           show-trigger
           @collapse="collapsed = true"
           @expand="collapsed = false"
-          :style="{ ...viewportHeightStyle, overflow: 'hidden' }"
+          :style="siderFrameStyle"
         >
           <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
             <div @click="router.push('/')" style="display: block; padding: 20px 16px; text-align: center; user-select: none; cursor: pointer; color: inherit">

@@ -1,7 +1,7 @@
 import { Fragment as e, computed as t, createBlock as n, createCommentVNode as r, createElementBlock as i, createElementVNode as a, createTextVNode as o, createVNode as s, defineComponent as c, getCurrentScope as l, h as u, normalizeClass as d, normalizeStyle as f, onMounted as p, onScopeDispose as m, onUnmounted as h, openBlock as g, ref as _, renderList as v, renderSlot as y, toDisplayString as b, toRef as x, unref as S, useSlots as C, withCtx as w, withModifiers as T } from "vue";
 import { useRouter as E } from "vue-router";
-import { NButton as D, NConfigProvider as ee, NDrawer as O, NDrawerContent as k, NDropdown as A, NIcon as j, NInput as M, NInputNumber as N, NLayout as te, NLayoutContent as ne, NLayoutSider as re, NMenu as P, NMessageProvider as ie, NModal as F, NProgress as ae, NSelect as oe, NSpace as I, NTag as se, NTooltip as L, darkTheme as ce, useMessage as R } from "naive-ui";
-import { AddOutline as le, AppsOutline as ue, BarChartOutline as de, BriefcaseOutline as fe, CalendarOutline as pe, CheckmarkOutline as z, CloseOutline as B, CloudUploadOutline as me, CopyOutline as V, CubeOutline as he, DocumentTextOutline as H, EyeOffOutline as ge, EyeOutline as _e, FilmOutline as ve, FlashOutline as ye, FolderOutline as be, GlobeOutline as xe, GridOutline as Se, HomeOutline as Ce, KeyOutline as U, LayersOutline as we, ListOutline as Te, LogOutOutline as Ee, MailOutline as De, MenuOutline as Oe, PeopleOutline as ke, PersonOutline as Ae, PricetagsOutline as je, SearchOutline as Me, ServerOutline as Ne, SettingsOutline as Pe, StatsChartOutline as Fe, SwapHorizontalOutline as Ie, WalletOutline as Le } from "@vicons/ionicons5";
+import { NButton as D, NConfigProvider as ee, NDrawer as O, NDrawerContent as k, NDropdown as A, NIcon as j, NInput as M, NInputNumber as N, NLayout as te, NLayoutContent as ne, NLayoutSider as re, NMenu as P, NMessageProvider as ie, NModal as F, NProgress as I, NSelect as ae, NSpace as L, NTag as oe, NTooltip as R, darkTheme as se, useMessage as z } from "naive-ui";
+import { AddOutline as ce, AppsOutline as le, BarChartOutline as ue, BriefcaseOutline as de, CalendarOutline as fe, CheckmarkOutline as B, CloseOutline as V, CloudUploadOutline as pe, CopyOutline as H, CubeOutline as me, DocumentTextOutline as he, EyeOffOutline as ge, EyeOutline as _e, FilmOutline as ve, FlashOutline as ye, FolderOutline as be, GlobeOutline as xe, GridOutline as Se, HomeOutline as Ce, KeyOutline as U, LayersOutline as we, ListOutline as Te, LogOutOutline as Ee, MailOutline as De, MenuOutline as Oe, PeopleOutline as ke, PersonOutline as Ae, PricetagsOutline as je, SearchOutline as Me, ServerOutline as Ne, SettingsOutline as Pe, StatsChartOutline as Fe, SwapHorizontalOutline as Ie, WalletOutline as Le } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
 function Re(e) {
 	let t = _(!1);
@@ -112,6 +112,9 @@ var ze = { style: {
 			...D,
 			overflow: "hidden"
 		}, M = {
+			...D,
+			overflow: "visible"
+		}, N = {
 			flex: "1",
 			minHeight: "0",
 			overflowY: "auto",
@@ -119,12 +122,12 @@ var ze = { style: {
 			display: "flex",
 			flexDirection: "column",
 			WebkitOverflowScrolling: "touch"
-		}, N = { flex: "0 0 auto" }, F = {
+		}, F = { flex: "0 0 auto" }, I = {
 			marginTop: "auto",
 			flexShrink: "0"
 		};
 		return (t, o) => (g(), n(S(ee), {
-			theme: S(ce),
+			theme: S(se),
 			"theme-overrides": T.value
 		}, {
 			default: w(() => [s(S(ie), null, {
@@ -202,7 +205,7 @@ var ze = { style: {
 									cursor: "pointer",
 									"user-select": "none"
 								}
-							}, [y(t.$slots, "brand", { collapsed: !1 })]), a("div", { style: M }, [s(S(P), {
+							}, [y(t.$slots, "brand", { collapsed: !1 })]), a("div", { style: N }, [s(S(P), {
 								options: e.menuOptions,
 								value: e.menuValue,
 								"expanded-keys": v.value,
@@ -210,12 +213,12 @@ var ze = { style: {
 								indent: 16,
 								"onUpdate:value": x,
 								"onUpdate:expandedKeys": b,
-								style: N
+								style: F
 							}, null, 8, [
 								"options",
 								"value",
 								"expanded-keys"
-							]), a("div", { style: F }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
+							]), a("div", { style: I }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
 								key: 0,
 								options: e.bottomMenuOptions,
 								value: e.menuValue,
@@ -245,10 +248,7 @@ var ze = { style: {
 						"show-trigger": "",
 						onCollapse: o[3] ||= (e) => d.value = !0,
 						onExpand: o[4] ||= (e) => d.value = !1,
-						style: f({
-							...D,
-							overflow: "hidden"
-						})
+						style: M
 					}, {
 						default: w(() => [a("div", ze, [a("div", {
 							onClick: o[0] ||= (e) => S(u).push("/"),
@@ -260,7 +260,7 @@ var ze = { style: {
 								cursor: "pointer",
 								color: "inherit"
 							}
-						}, [y(t.$slots, "brand", { collapsed: d.value })]), a("div", { style: M }, [s(S(P), {
+						}, [y(t.$slots, "brand", { collapsed: d.value })]), a("div", { style: N }, [s(S(P), {
 							options: e.menuOptions,
 							value: e.menuValue,
 							"expanded-keys": v.value,
@@ -269,14 +269,14 @@ var ze = { style: {
 							"collapsed-icon-size": 22,
 							"onUpdate:value": o[1] ||= (e) => l("menu-select", e),
 							"onUpdate:expandedKeys": b,
-							style: N
+							style: F
 						}, null, 8, [
 							"options",
 							"value",
 							"expanded-keys",
 							"collapsed",
 							"collapsed-width"
-						]), a("div", { style: F }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
+						]), a("div", { style: I }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
 							key: 0,
 							options: e.bottomMenuOptions,
 							value: e.menuValue,
@@ -294,8 +294,7 @@ var ze = { style: {
 					}, 8, [
 						"width",
 						"collapsed-width",
-						"collapsed",
-						"style"
+						"collapsed"
 					]), s(S(ne), {
 						"native-scrollbar": !1,
 						style: {
@@ -323,12 +322,12 @@ var ze = { style: {
 	stats: Fe,
 	logout: Ee,
 	search: Me,
-	add: le,
+	add: ce,
 	profile: Ae,
 	accounts: ke,
 	providers: Ne,
-	proxies: me,
-	services: ue,
+	proxies: pe,
+	services: le,
 	domains: xe,
 	mail: De,
 	secrets: U,
@@ -337,21 +336,21 @@ var ze = { style: {
 	transactions: Ie,
 	categories: je,
 	buckets: be,
-	projects: fe,
-	year: pe,
+	projects: de,
+	year: fe,
 	people: ke,
 	library: ve,
 	movies: ve,
 	watchlist: Te,
-	reviews: H,
-	inventory: he,
+	reviews: he,
+	inventory: me,
 	trades: Ie,
 	pipeline: ye,
 	farm: we,
-	logs: H,
+	logs: he,
 	tasks: Te,
 	servers: Se,
-	reports: de
+	reports: ue
 };
 function G(e, t) {
 	let n = [(t.replace(/^\/+|\/+$/g, "").split("/").pop() || "").toLowerCase(), e.toLowerCase().trim()];
@@ -473,7 +472,7 @@ var et = /* @__PURE__ */ c({
 			let e = "cursor: help;";
 			return r.muted ? `${e} color: #999; font-size: 12px;` : e;
 		});
-		return (t, r) => e.value ? (g(), n(S(L), { key: 0 }, {
+		return (t, r) => e.value ? (g(), n(S(R), { key: 0 }, {
 			trigger: w(() => [a("span", { style: f(u.value) }, b(c.value), 5)]),
 			default: w(() => [o(" " + b(l.value), 1)]),
 			_: 1
@@ -509,7 +508,7 @@ var et = /* @__PURE__ */ c({
 		}
 	},
 	setup(t) {
-		let r = t, a = R();
+		let r = t, a = z();
 		async function s() {
 			if (r.value) try {
 				await navigator.clipboard.writeText(r.value), a.success(`${r.label} copied`);
@@ -561,7 +560,7 @@ var et = /* @__PURE__ */ c({
 	},
 	emits: ["update:selected", "show-log"],
 	setup(c, { emit: l }) {
-		let u = c, d = l, f = R(), p = t(() => u.selected.length);
+		let u = c, d = l, f = z(), p = t(() => u.selected.length);
 		function m(e) {
 			d("update:selected", e);
 		}
@@ -604,7 +603,7 @@ var et = /* @__PURE__ */ c({
 			v(t.join("\n"), `${e === "success" ? "OK" : "Failed"} logins`);
 		}
 		let E = t(() => (u.results?.length ?? 0) > 0);
-		return (t, l) => p.value > 0 || E.value ? (g(), i("div", rt, [s(S(I), {
+		return (t, l) => p.value > 0 || E.value ? (g(), i("div", rt, [s(S(L), {
 			size: "small",
 			align: "center",
 			"wrap-item": !1,
@@ -737,7 +736,7 @@ var et = /* @__PURE__ */ c({
 		"show-log"
 	],
 	setup(e, { emit: c }) {
-		let l = e, u = c, d = R(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
+		let l = e, u = c, d = z(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
 			let e = l.progress;
 			return !e || e.total === 0 ? 0 : Math.round(e.current / e.total * 100);
 		}), v = t(() => !!l.running || l.progress && l.progress.total > 0), y = _(!1), x = _("");
@@ -775,7 +774,7 @@ var et = /* @__PURE__ */ c({
 		}
 		let k = t(() => l.results.filter((e) => e.type === "fail").length), A = t(() => l.results.filter((e) => e.type === "success").length);
 		return (t, c) => (g(), i("div", null, [
-			s(S(I), {
+			s(S(L), {
 				align: "center",
 				size: "small",
 				style: {
@@ -804,11 +803,11 @@ var et = /* @__PURE__ */ c({
 						default: w(() => [...c[11] ||= [o(" 📋 ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : r("", !0),
-					s(S(se), { size: "small" }, {
+					s(S(oe), { size: "small" }, {
 						default: w(() => [o(b(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
-					s(S(oe), {
+					s(S(ae), {
 						value: e.action,
 						options: e.actions,
 						disabled: e.running,
@@ -874,7 +873,7 @@ var et = /* @__PURE__ */ c({
 				_: 1
 			}),
 			v.value ? (g(), i("div", ot, [
-				s(S(I), {
+				s(S(L), {
 					align: "center",
 					size: "small"
 				}, {
@@ -882,7 +881,7 @@ var et = /* @__PURE__ */ c({
 						o(b(e.progress?.current ?? 0) + "/" + b(e.progress?.total ?? 0) + " — ", 1),
 						a("span", ct, b(e.progress?.succeeded ?? 0) + " ok", 1),
 						(e.progress?.failed ?? 0) > 0 ? (g(), i("span", lt, " / " + b(e.progress?.failed) + " failed ", 1)) : r("", !0)
-					]), (e.progress?.total ?? 0) > 0 ? (g(), n(S(ae), {
+					]), (e.progress?.total ?? 0) > 0 ? (g(), n(S(I), {
 						key: 0,
 						type: "line",
 						percentage: h.value,
@@ -904,7 +903,7 @@ var et = /* @__PURE__ */ c({
 						"white-space": "nowrap"
 					}, { color: e.lastResult.type === "success" ? "#18a058" : "#d03050" }])
 				}, b(e.lastResult.login || `ID ${e.lastResult.account_id}`) + ": " + b(e.lastResult.type === "success" ? "✓" : `✗ ${e.lastResult.error || ""}`), 5)) : r("", !0),
-				e.results.length > 0 ? (g(), n(S(I), {
+				e.results.length > 0 ? (g(), n(S(L), {
 					key: 1,
 					size: "small",
 					style: { "margin-top": "6px" }
@@ -918,7 +917,7 @@ var et = /* @__PURE__ */ c({
 							default: w(() => [o(" Full Log (" + b(e.results.length) + ") ", 1)]),
 							_: 1
 						}),
-						!e.running && k.value > 0 ? (g(), n(S(L), { key: 0 }, {
+						!e.running && k.value > 0 ? (g(), n(S(R), { key: 0 }, {
 							trigger: w(() => [s(S(D), {
 								size: "tiny",
 								quaternary: "",
@@ -930,7 +929,7 @@ var et = /* @__PURE__ */ c({
 							default: w(() => [c[17] ||= o(" Copy failed logins ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && k.value > 0 ? (g(), n(S(L), { key: 1 }, {
+						!e.running && k.value > 0 ? (g(), n(S(R), { key: 1 }, {
 							trigger: w(() => [s(S(D), {
 								size: "tiny",
 								quaternary: "",
@@ -942,7 +941,7 @@ var et = /* @__PURE__ */ c({
 							default: w(() => [c[19] ||= o(" Select failed ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && A.value > 0 ? (g(), n(S(L), { key: 2 }, {
+						!e.running && A.value > 0 ? (g(), n(S(R), { key: 2 }, {
 							trigger: w(() => [s(S(D), {
 								size: "tiny",
 								quaternary: "",
@@ -1519,7 +1518,7 @@ var Ot = {
 					onClick: o[0] ||= (e) => t.$emit("close"),
 					"aria-label": "Close"
 				}, [s(S(j), {
-					component: S(B),
+					component: S(V),
 					size: 14
 				}, null, 8, ["component"])])]),
 				o[9] ||= a("p", { class: "ak-modal-sub" }, "long-lived bearer credential", -1),
@@ -1584,7 +1583,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => t.$emit("close")
 				}, [s(S(j), {
-					component: S(B),
+					component: S(V),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", hn, [o(b(c.meta.name), 1), c.meta.expires ? (g(), i(e, { key: 0 }, [o(" · expires " + b(c.meta.expires), 1)], 64)) : r("", !0)]),
@@ -1593,7 +1592,7 @@ var Ot = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: m
 				}, [s(S(j), {
-					component: f.value ? S(z) : S(V),
+					component: f.value ? S(B) : S(H),
 					size: 14
 				}, null, 8, ["component"]), o(" " + b(f.value ? "Copied" : "Copy"), 1)])]),
 				a("div", vn, [l[3] ||= a("div", { class: "ak-eyebrow" }, "quick start", -1), y(t.$slots, "quickStart", {}, () => [a("pre", yn, "curl https://your.host/api/example \\\n  -H \"Authorization: Bearer " + b(p.value) + "\"", 1)], !0)]),
@@ -1637,7 +1636,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: r[0] ||= (e) => t.$emit("close")
 				}, [s(S(j), {
-					component: S(B),
+					component: S(V),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", wn, [
@@ -1867,7 +1866,7 @@ var Ot = {
 					onClick: c[0] ||= (e) => r.$emit("close"),
 					"aria-label": "Close"
 				}, [s(S(j), {
-					component: S(B),
+					component: S(V),
 					size: 14
 				}, null, 8, ["component"])])]),
 				c[9] ||= a("p", { class: "ak-modal-sub" }, "single-use code · self-hosted access", -1),
@@ -1943,7 +1942,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => t.$emit("close")
 				}, [s(S(j), {
-					component: S(B),
+					component: S(V),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", dr, b(m.value), 1),
@@ -1952,14 +1951,14 @@ var Ot = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: l[1] ||= (e) => v(c.code, "code")
 				}, [s(S(j), {
-					component: f.value === "code" ? S(z) : S(V),
+					component: f.value === "code" ? S(B) : S(H),
 					size: 14
 				}, null, 8, ["component"]), o(" " + b(f.value === "code" ? "Copied" : "Copy"), 1)])]),
 				c.baseUrl ? (g(), i(e, { key: 0 }, [l[5] ||= a("div", { class: "ak-eyebrow ak-eyebrow-mt" }, "or send a link", -1), a("div", mr, [a("code", hr, b(p.value), 1), a("button", {
 					class: "ak-btn-ghost ak-copy-btn-sm",
 					onClick: l[2] ||= (e) => v(p.value, "link")
 				}, [s(S(j), {
-					component: f.value === "link" ? S(z) : S(V),
+					component: f.value === "link" ? S(B) : S(H),
 					size: 13
 				}, null, 8, ["component"]), o(" " + b(f.value === "link" ? "Copied" : "Copy link"), 1)])])], 64)) : r("", !0),
 				l[7] ||= a("div", { class: "ak-soft-hint" }, " Share this however you like — Signal, paper note, carrier pigeon. It works exactly once. ", -1),
@@ -1999,7 +1998,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => c.$emit("close")
 				}, [s(S(j), {
-					component: S(B),
+					component: S(V),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", br, [
