@@ -96,32 +96,34 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
           @collapse="collapsed = true"
           @expand="collapsed = false"
         >
-          <div style="display: flex; flex-direction: column; height: 100%">
+          <div style="display: flex; flex-direction: column; height: 100%; min-height: 0">
             <div @click="router.push('/')" style="display: block; padding: 20px 16px; text-align: center; user-select: none; cursor: pointer; color: inherit">
               <slot name="brand" :collapsed="collapsed" />
             </div>
-            <n-menu
-              :options="menuOptions"
-              :value="menuValue"
-              :expanded-keys="mergedExpandedKeys"
-              :collapsed="collapsed"
-              :collapsed-width="collapsedWidth ?? 64"
-              :collapsed-icon-size="22"
-              @update:value="(key: string) => emit('menu-select', key)"
-              @update:expanded-keys="onExpandedKeysUpdate"
-              style="flex: 1"
-            />
-            <n-menu
-              v-if="bottomMenuOptions && bottomMenuOptions.length"
-              :options="bottomMenuOptions"
-              :value="menuValue"
-              :collapsed="collapsed"
-              :collapsed-width="collapsedWidth ?? 64"
-              :collapsed-icon-size="22"
-              @update:value="(key: string) => emit('menu-select', key)"
-            />
-            <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
-              <slot name="footer" />
+            <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column">
+              <n-menu
+                :options="menuOptions"
+                :value="menuValue"
+                :expanded-keys="mergedExpandedKeys"
+                :collapsed="collapsed"
+                :collapsed-width="collapsedWidth ?? 64"
+                :collapsed-icon-size="22"
+                @update:value="(key: string) => emit('menu-select', key)"
+                @update:expanded-keys="onExpandedKeysUpdate"
+                style="flex: 1"
+              />
+              <n-menu
+                v-if="bottomMenuOptions && bottomMenuOptions.length"
+                :options="bottomMenuOptions"
+                :value="menuValue"
+                :collapsed="collapsed"
+                :collapsed-width="collapsedWidth ?? 64"
+                :collapsed-icon-size="22"
+                @update:value="(key: string) => emit('menu-select', key)"
+              />
+              <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
+                <slot name="footer" />
+              </div>
             </div>
           </div>
         </n-layout-sider>
@@ -168,14 +170,14 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
           :auto-focus="false"
         >
           <n-drawer-content :native-scrollbar="true" :body-style="{ padding: '0', height: '100%' }">
-            <div style="display: flex; flex-direction: column; height: 100%">
+            <div style="display: flex; flex-direction: column; height: 100%; min-height: 0">
               <div
                 @click="() => { drawerOpen = false; router.push('/') }"
                 style="padding: 20px 16px; text-align: center; cursor: pointer; user-select: none"
               >
                 <slot name="brand" :collapsed="false" />
               </div>
-              <div style="flex: 1; min-height: 0; overflow-y: auto">
+              <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column">
                 <n-menu
                   :options="menuOptions"
                   :value="menuValue"
@@ -184,18 +186,19 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
                   :indent="16"
                   @update:value="onMobileMenuSelect"
                   @update:expanded-keys="onExpandedKeysUpdate"
+                  style="flex: 1"
                 />
-              </div>
-              <n-menu
-                v-if="bottomMenuOptions && bottomMenuOptions.length"
-                :options="bottomMenuOptions"
-                :value="menuValue"
-                :root-indent="16"
-                :indent="16"
-                @update:value="onMobileMenuSelect"
-              />
-              <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
-                <slot name="footer" />
+                <n-menu
+                  v-if="bottomMenuOptions && bottomMenuOptions.length"
+                  :options="bottomMenuOptions"
+                  :value="menuValue"
+                  :root-indent="16"
+                  :indent="16"
+                  @update:value="onMobileMenuSelect"
+                />
+                <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
+                  <slot name="footer" />
+                </div>
               </div>
             </div>
           </n-drawer-content>
