@@ -1,6 +1,6 @@
 import { Fragment as e, computed as t, createBlock as n, createCommentVNode as r, createElementBlock as i, createElementVNode as a, createTextVNode as o, createVNode as s, defineComponent as c, getCurrentScope as l, h as u, normalizeClass as d, normalizeStyle as f, onMounted as p, onScopeDispose as m, onUnmounted as h, openBlock as g, ref as _, renderList as v, renderSlot as y, toDisplayString as b, toRef as x, unref as S, useSlots as C, withCtx as w, withModifiers as T } from "vue";
 import { useRouter as E } from "vue-router";
-import { NButton as D, NConfigProvider as ee, NDrawer as O, NDrawerContent as k, NDropdown as A, NIcon as j, NInput as M, NInputNumber as N, NLayout as te, NLayoutContent as ne, NLayoutSider as re, NMenu as P, NMessageProvider as ie, NModal as F, NProgress as I, NSelect as ae, NSpace as L, NTag as oe, NTooltip as R, darkTheme as se, useMessage as z } from "naive-ui";
+import { NButton as D, NConfigProvider as ee, NDrawer as O, NDrawerContent as k, NDropdown as A, NIcon as j, NInput as M, NInputNumber as te, NLayout as ne, NLayoutContent as re, NLayoutSider as ie, NMenu as N, NMessageProvider as ae, NModal as P, NProgress as F, NSelect as I, NSpace as L, NTag as oe, NTooltip as R, darkTheme as se, useMessage as z } from "naive-ui";
 import { AddOutline as ce, AppsOutline as le, BarChartOutline as ue, BriefcaseOutline as de, CalendarOutline as fe, CheckmarkOutline as B, CloseOutline as V, CloudUploadOutline as pe, CopyOutline as H, CubeOutline as me, DocumentTextOutline as he, EyeOffOutline as ge, EyeOutline as _e, FilmOutline as ve, FlashOutline as ye, FolderOutline as be, GlobeOutline as xe, GridOutline as Se, HomeOutline as Ce, KeyOutline as U, LayersOutline as we, ListOutline as Te, LogOutOutline as Ee, MailOutline as De, MenuOutline as Oe, PeopleOutline as ke, PersonOutline as Ae, PricetagsOutline as je, SearchOutline as Me, ServerOutline as Ne, SettingsOutline as Pe, StatsChartOutline as Fe, SwapHorizontalOutline as Ie, WalletOutline as Le } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
 function Re(e) {
@@ -110,11 +110,17 @@ var ze = { style: {
 			minHeight: "0"
 		}, A = {
 			...D,
-			overflow: "hidden"
+			overflow: "hidden",
+			position: "relative"
 		}, M = {
 			...D,
-			overflow: "visible"
-		}, N = {
+			overflow: "hidden"
+		}, te = {
+			...D,
+			overflow: "visible",
+			position: "relative",
+			zIndex: "20"
+		}, P = {
 			flex: "1",
 			minHeight: "0",
 			overflowY: "auto",
@@ -125,12 +131,17 @@ var ze = { style: {
 		}, F = { flex: "0 0 auto" }, I = {
 			marginTop: "auto",
 			flexShrink: "0"
+		}, L = {
+			padding: "24px",
+			minHeight: "0",
+			position: "relative",
+			zIndex: "0"
 		};
 		return (t, o) => (g(), n(S(ee), {
 			theme: S(se),
 			"theme-overrides": T.value
 		}, {
-			default: w(() => [s(S(ie), null, {
+			default: w(() => [s(S(ae), null, {
 				default: w(() => [S(m) ? (g(), i("div", {
 					key: 1,
 					style: f({
@@ -167,7 +178,7 @@ var ze = { style: {
 							"min-width": "0"
 						}
 					}, [y(t.$slots, "brand", { collapsed: !1 })])]),
-					s(S(ne), {
+					s(S(re), {
 						"native-scrollbar": !1,
 						style: {
 							padding: "16px",
@@ -192,7 +203,7 @@ var ze = { style: {
 							"native-scrollbar": !1,
 							"body-style": {
 								padding: "0",
-								...A
+								...M
 							}
 						}, {
 							default: w(() => [a("div", He, [a("div", {
@@ -205,7 +216,7 @@ var ze = { style: {
 									cursor: "pointer",
 									"user-select": "none"
 								}
-							}, [y(t.$slots, "brand", { collapsed: !1 })]), a("div", { style: N }, [s(S(P), {
+							}, [y(t.$slots, "brand", { collapsed: !1 })]), a("div", { style: P }, [s(S(N), {
 								options: e.menuOptions,
 								value: e.menuValue,
 								"expanded-keys": v.value,
@@ -218,7 +229,7 @@ var ze = { style: {
 								"options",
 								"value",
 								"expanded-keys"
-							]), a("div", { style: I }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
+							]), a("div", { style: I }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(N), {
 								key: 0,
 								options: e.bottomMenuOptions,
 								value: e.menuValue,
@@ -230,25 +241,24 @@ var ze = { style: {
 						}, 8, ["body-style"])]),
 						_: 3
 					}, 8, ["show"])
-				], 4)) : (g(), n(S(te), {
+				], 4)) : (g(), n(S(ne), {
 					key: 0,
+					class: "ak-app-layout",
 					"has-sider": "",
-					style: f({
-						...D,
-						overflow: "hidden"
-					})
+					style: A
 				}, {
-					default: w(() => [s(S(re), {
+					default: w(() => [s(S(ie), {
+						class: "ak-app-sider",
 						bordered: "",
 						"collapse-mode": "width",
 						width: e.siderWidth ?? 200,
 						"collapsed-width": e.collapsedWidth ?? 64,
 						collapsed: d.value,
-						"content-style": A,
+						"content-style": M,
 						"show-trigger": "",
 						onCollapse: o[3] ||= (e) => d.value = !0,
 						onExpand: o[4] ||= (e) => d.value = !1,
-						style: M
+						style: te
 					}, {
 						default: w(() => [a("div", ze, [a("div", {
 							onClick: o[0] ||= (e) => S(u).push("/"),
@@ -260,7 +270,7 @@ var ze = { style: {
 								cursor: "pointer",
 								color: "inherit"
 							}
-						}, [y(t.$slots, "brand", { collapsed: d.value })]), a("div", { style: N }, [s(S(P), {
+						}, [y(t.$slots, "brand", { collapsed: d.value })]), a("div", { style: P }, [s(S(N), {
 							options: e.menuOptions,
 							value: e.menuValue,
 							"expanded-keys": v.value,
@@ -276,7 +286,7 @@ var ze = { style: {
 							"expanded-keys",
 							"collapsed",
 							"collapsed-width"
-						]), a("div", { style: I }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
+						]), a("div", { style: I }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(N), {
 							key: 0,
 							options: e.bottomMenuOptions,
 							value: e.menuValue,
@@ -295,12 +305,9 @@ var ze = { style: {
 						"width",
 						"collapsed-width",
 						"collapsed"
-					]), s(S(ne), {
+					]), s(S(re), {
 						"native-scrollbar": !1,
-						style: {
-							padding: "24px",
-							"min-height": "0"
-						}
+						style: L
 					}, {
 						default: w(() => [a("div", { style: f({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -309,7 +316,7 @@ var ze = { style: {
 						_: 3
 					})]),
 					_: 3
-				}, 8, ["style"]))]),
+				}))]),
 				_: 3
 			})]),
 			_: 3
@@ -807,7 +814,7 @@ var et = /* @__PURE__ */ c({
 						default: w(() => [o(b(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
-					s(S(ae), {
+					s(S(I), {
 						value: e.action,
 						options: e.actions,
 						disabled: e.running,
@@ -832,7 +839,7 @@ var et = /* @__PURE__ */ c({
 						default: w(() => [...c[12] ||= [o(" ⚙ ", -1)]]),
 						_: 1
 					})) : r("", !0),
-					e.concurrency === void 0 ? r("", !0) : (g(), n(S(N), {
+					e.concurrency === void 0 ? r("", !0) : (g(), n(S(te), {
 						key: 2,
 						value: e.concurrency,
 						min: e.minConcurrency,
@@ -881,7 +888,7 @@ var et = /* @__PURE__ */ c({
 						o(b(e.progress?.current ?? 0) + "/" + b(e.progress?.total ?? 0) + " — ", 1),
 						a("span", ct, b(e.progress?.succeeded ?? 0) + " ok", 1),
 						(e.progress?.failed ?? 0) > 0 ? (g(), i("span", lt, " / " + b(e.progress?.failed) + " failed ", 1)) : r("", !0)
-					]), (e.progress?.total ?? 0) > 0 ? (g(), n(S(I), {
+					]), (e.progress?.total ?? 0) > 0 ? (g(), n(S(F), {
 						key: 0,
 						type: "line",
 						percentage: h.value,
@@ -957,7 +964,7 @@ var et = /* @__PURE__ */ c({
 					_: 1
 				})) : r("", !0)
 			])) : r("", !0),
-			s(S(F), {
+			s(S(P), {
 				show: y.value,
 				"onUpdate:show": c[9] ||= (e) => y.value = e,
 				preset: "card",
@@ -1506,7 +1513,7 @@ var Ot = {
 		function h(e) {
 			e || l("close");
 		}
-		return (t, o) => (g(), n(S(F), {
+		return (t, o) => (g(), n(S(P), {
 			show: !0,
 			"onUpdate:show": h,
 			"mask-closable": "",
@@ -1572,7 +1579,7 @@ var Ot = {
 		function h(e) {
 			e || d("close");
 		}
-		return (t, l) => (g(), n(S(F), {
+		return (t, l) => (g(), n(S(P), {
 			show: !0,
 			"onUpdate:show": h,
 			"auto-focus": !1,
@@ -1625,7 +1632,7 @@ var Ot = {
 			let t = (Date.now() - (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime()) / 1e3;
 			return t < 60 ? "just now" : t < 3600 ? Math.round(t / 60) + "m ago" : t < 86400 ? Math.round(t / 3600) + "h ago" : t < 86400 * 30 ? Math.round(t / 86400) + "d ago" : e.slice(0, 10);
 		}
-		return (t, r) => (g(), n(S(F), {
+		return (t, r) => (g(), n(S(P), {
 			show: !0,
 			"onUpdate:show": d,
 			"mask-closable": "",
@@ -1854,7 +1861,7 @@ var Ot = {
 		function m(e) {
 			e || l("close");
 		}
-		return (r, c) => (g(), n(S(F), {
+		return (r, c) => (g(), n(S(P), {
 			show: !0,
 			"onUpdate:show": m,
 			"mask-closable": "",
@@ -1931,7 +1938,7 @@ var Ot = {
 		function y(e) {
 			e || d("close");
 		}
-		return (t, l) => (g(), n(S(F), {
+		return (t, l) => (g(), n(S(P), {
 			show: !0,
 			"onUpdate:show": y,
 			"auto-focus": !1,
@@ -1987,7 +1994,7 @@ var Ot = {
 			let n = Date.now(), r = (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime(), i = t ? (r - n) / 1e3 : (n - r) / 1e3, a = t ? "" : " ago", o = t ? "in " : "";
 			return i < -60 ? "expired" : Math.abs(i) < 60 ? t ? "soon" : "just now" : Math.abs(i) < 3600 ? `${o}${Math.round(Math.abs(i) / 60)}m${a}` : Math.abs(i) < 86400 ? `${o}${Math.round(Math.abs(i) / 3600)}h${a}` : Math.abs(i) < 86400 * 30 ? `${o}${Math.round(Math.abs(i) / 86400)}d${a}` : e.slice(0, 10);
 		}
-		return (c, l) => (g(), n(S(F), {
+		return (c, l) => (g(), n(S(P), {
 			show: !0,
 			"onUpdate:show": u,
 			"mask-closable": "",

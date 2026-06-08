@@ -87,6 +87,12 @@ const viewportHeightStyle: CSSProperties = {
   minHeight: '0',
 }
 
+const desktopLayoutStyle: CSSProperties = {
+  ...viewportHeightStyle,
+  overflow: 'hidden',
+  position: 'relative',
+}
+
 const siderContentStyle: CSSProperties = {
   ...viewportHeightStyle,
   overflow: 'hidden',
@@ -95,6 +101,8 @@ const siderContentStyle: CSSProperties = {
 const siderFrameStyle: CSSProperties = {
   ...viewportHeightStyle,
   overflow: 'visible',
+  position: 'relative',
+  zIndex: '20',
 }
 
 const menuScrollStyle: CSSProperties = {
@@ -115,14 +123,22 @@ const bottomNavStyle: CSSProperties = {
   marginTop: 'auto',
   flexShrink: '0',
 }
+
+const desktopContentStyle: CSSProperties = {
+  padding: '24px',
+  minHeight: '0',
+  position: 'relative',
+  zIndex: '0',
+}
 </script>
 
 <template>
   <n-config-provider :theme="darkTheme" :theme-overrides="mergedThemeOverrides">
     <n-message-provider>
       <!-- DESKTOP layout -->
-      <n-layout v-if="!isMobile" has-sider :style="{ ...viewportHeightStyle, overflow: 'hidden' }">
+      <n-layout v-if="!isMobile" class="ak-app-layout" has-sider :style="desktopLayoutStyle">
         <n-layout-sider
+          class="ak-app-sider"
           bordered
           collapse-mode="width"
           :width="siderWidth ?? 200"
@@ -167,7 +183,7 @@ const bottomNavStyle: CSSProperties = {
             </div>
           </div>
         </n-layout-sider>
-        <n-layout-content :native-scrollbar="false" style="padding: 24px; min-height: 0">
+        <n-layout-content :native-scrollbar="false" :style="desktopContentStyle">
           <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
             <slot />
           </div>
@@ -249,3 +265,10 @@ const bottomNavStyle: CSSProperties = {
     </n-message-provider>
   </n-config-provider>
 </template>
+
+<style>
+.ak-app-sider .n-layout-toggle-button,
+.ak-app-sider .n-layout-toggle-bar {
+  z-index: 30;
+}
+</style>
