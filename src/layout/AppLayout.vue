@@ -6,6 +6,7 @@ import {
   NMessageProvider, NDrawer, NDrawerContent, NIcon, darkTheme,
 } from 'naive-ui'
 import type { GlobalThemeOverrides, MenuOption } from 'naive-ui'
+import type { CSSProperties } from 'vue'
 import { MenuOutline } from '@vicons/ionicons5'
 import { useMediaQuery } from '../composables/useMediaQuery'
 
@@ -79,28 +80,51 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
     Layout: { ...DEFAULT_THEME_OVERRIDES.Layout, ...(passed.Layout ?? {}) },
   }
 })
+
+const viewportHeightStyle: CSSProperties = {
+  height: '100dvh',
+  maxHeight: '100dvh',
+  minHeight: '0',
+}
+
+const siderContentStyle: CSSProperties = {
+  ...viewportHeightStyle,
+  overflow: 'hidden',
+}
+
+const menuScrollStyle: CSSProperties = {
+  flex: '1',
+  minHeight: '0',
+  overflowY: 'auto',
+  overflowX: 'hidden',
+  display: 'flex',
+  flexDirection: 'column',
+  WebkitOverflowScrolling: 'touch',
+}
 </script>
 
 <template>
   <n-config-provider :theme="darkTheme" :theme-overrides="mergedThemeOverrides">
     <n-message-provider>
       <!-- DESKTOP layout -->
-      <n-layout v-if="!isMobile" has-sider style="height: 100vh">
+      <n-layout v-if="!isMobile" has-sider :style="{ ...viewportHeightStyle, overflow: 'hidden' }">
         <n-layout-sider
           bordered
           collapse-mode="width"
           :width="siderWidth ?? 200"
           :collapsed-width="collapsedWidth ?? 64"
           :collapsed="collapsed"
+          :content-style="siderContentStyle"
           show-trigger
           @collapse="collapsed = true"
           @expand="collapsed = false"
+          :style="{ ...viewportHeightStyle, overflow: 'hidden' }"
         >
-          <div style="display: flex; flex-direction: column; height: 100%; min-height: 0">
+          <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
             <div @click="router.push('/')" style="display: block; padding: 20px 16px; text-align: center; user-select: none; cursor: pointer; color: inherit">
               <slot name="brand" :collapsed="collapsed" />
             </div>
-            <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column">
+            <div :style="menuScrollStyle">
               <n-menu
                 :options="menuOptions"
                 :value="menuValue"
@@ -127,7 +151,7 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
             </div>
           </div>
         </n-layout-sider>
-        <n-layout-content :native-scrollbar="false" style="padding: 24px">
+        <n-layout-content :native-scrollbar="false" style="padding: 24px; min-height: 0">
           <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
             <slot />
           </div>
@@ -135,7 +159,7 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
       </n-layout>
 
       <!-- MOBILE layout -->
-      <div v-else style="height: 100vh; display: flex; flex-direction: column">
+      <div v-else :style="{ ...viewportHeightStyle, display: 'flex', flexDirection: 'column', overflow: 'hidden' }">
         <header
           style="display: flex; align-items: center; gap: 12px;
                  padding: 10px 14px; border-bottom: 1px solid #2a2a2e;
@@ -158,7 +182,7 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
             <slot name="brand" :collapsed="false" />
           </div>
         </header>
-        <n-layout-content :native-scrollbar="false" style="padding: 16px; flex: 1">
+        <n-layout-content :native-scrollbar="false" style="padding: 16px; flex: 1; min-height: 0">
           <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
             <slot />
           </div>
@@ -169,15 +193,15 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
           placement="left"
           :auto-focus="false"
         >
-          <n-drawer-content :native-scrollbar="true" :body-style="{ padding: '0', height: '100%' }">
-            <div style="display: flex; flex-direction: column; height: 100%; min-height: 0">
+          <n-drawer-content :native-scrollbar="false" :body-style="{ padding: '0', ...siderContentStyle }">
+            <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
               <div
                 @click="() => { drawerOpen = false; router.push('/') }"
                 style="padding: 20px 16px; text-align: center; cursor: pointer; user-select: none"
               >
                 <slot name="brand" :collapsed="false" />
               </div>
-              <div style="flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column">
+              <div :style="menuScrollStyle">
                 <n-menu
                   :options="menuOptions"
                   :value="menuValue"
