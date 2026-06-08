@@ -1,9 +1,9 @@
 import { Fragment as e, computed as t, createBlock as n, createCommentVNode as r, createElementBlock as i, createElementVNode as a, createTextVNode as o, createVNode as s, defineComponent as c, getCurrentScope as l, h as u, normalizeClass as d, normalizeStyle as f, onMounted as p, onScopeDispose as m, onUnmounted as h, openBlock as g, ref as _, renderList as v, renderSlot as y, toDisplayString as b, toRef as x, unref as S, useSlots as C, withCtx as w, withModifiers as T } from "vue";
 import { useRouter as E } from "vue-router";
-import { NButton as D, NConfigProvider as ee, NDrawer as O, NDrawerContent as k, NDropdown as A, NIcon as j, NInput as M, NInputNumber as te, NLayout as ne, NLayoutContent as re, NLayoutSider as ie, NMenu as N, NMessageProvider as ae, NModal as P, NProgress as oe, NSelect as se, NSpace as F, NTag as ce, NTooltip as I, darkTheme as le, useMessage as L } from "naive-ui";
-import { AddOutline as ue, AppsOutline as de, BarChartOutline as fe, BriefcaseOutline as pe, CalendarOutline as me, CheckmarkOutline as R, CloseOutline as z, CloudUploadOutline as he, CopyOutline as B, CubeOutline as ge, DocumentTextOutline as _e, EyeOffOutline as ve, EyeOutline as ye, FilmOutline as be, FlashOutline as xe, FolderOutline as Se, GlobeOutline as Ce, GridOutline as we, HomeOutline as V, KeyOutline as H, LayersOutline as Te, ListOutline as Ee, LogOutOutline as De, MailOutline as Oe, MenuOutline as ke, PeopleOutline as Ae, PersonOutline as je, PricetagsOutline as Me, SearchOutline as Ne, ServerOutline as Pe, SettingsOutline as Fe, StatsChartOutline as Ie, SwapHorizontalOutline as Le, WalletOutline as Re } from "@vicons/ionicons5";
+import { NButton as D, NConfigProvider as ee, NDrawer as O, NDrawerContent as k, NDropdown as A, NIcon as j, NInput as M, NInputNumber as N, NLayout as te, NLayoutContent as ne, NLayoutSider as re, NMenu as P, NMessageProvider as ie, NModal as F, NProgress as ae, NSelect as oe, NSpace as I, NTag as se, NTooltip as L, darkTheme as ce, useMessage as R } from "naive-ui";
+import { AddOutline as le, AppsOutline as ue, BarChartOutline as de, BriefcaseOutline as fe, CalendarOutline as pe, CheckmarkOutline as z, CloseOutline as B, CloudUploadOutline as me, CopyOutline as V, CubeOutline as he, DocumentTextOutline as H, EyeOffOutline as ge, EyeOutline as _e, FilmOutline as ve, FlashOutline as ye, FolderOutline as be, GlobeOutline as xe, GridOutline as Se, HomeOutline as Ce, KeyOutline as U, LayersOutline as we, ListOutline as Te, LogOutOutline as Ee, MailOutline as De, MenuOutline as Oe, PeopleOutline as ke, PersonOutline as Ae, PricetagsOutline as je, SearchOutline as Me, ServerOutline as Ne, SettingsOutline as Pe, StatsChartOutline as Fe, SwapHorizontalOutline as Ie, WalletOutline as Le } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
-function ze(e) {
+function Re(e) {
 	let t = _(!1);
 	if (typeof window > "u") return t;
 	let n = null, r = (e) => {
@@ -17,13 +17,13 @@ function ze(e) {
 }
 //#endregion
 //#region src/layout/AppLayout.vue?vue&type=script&setup=true&lang.ts
-var Be = { style: {
+var ze = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%",
 	"min-height": "0",
 	overflow: "hidden"
-} }, Ve = {
+} }, Be = {
 	key: 1,
 	style: {
 		padding: "8px 12px",
@@ -32,7 +32,7 @@ var Be = { style: {
 		color: "#555",
 		"line-height": "1.6"
 	}
-}, He = { style: {
+}, Ve = { style: {
 	display: "flex",
 	"align-items": "center",
 	gap: "12px",
@@ -40,19 +40,19 @@ var Be = { style: {
 	"border-bottom": "1px solid #2a2a2e",
 	background: "#18181c",
 	"flex-shrink": "0"
-} }, Ue = { style: {
+} }, He = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%",
 	"min-height": "0",
 	overflow: "hidden"
-} }, We = { style: {
+} }, Ue = { style: {
 	padding: "12px",
 	"text-align": "center",
 	"font-size": "11px",
 	color: "#555",
 	"line-height": "1.6"
-} }, Ge = /* @__PURE__ */ c({
+} }, We = /* @__PURE__ */ c({
 	__name: "AppLayout",
 	props: {
 		menuOptions: {},
@@ -67,7 +67,7 @@ var Be = { style: {
 	},
 	emits: ["menu-select"],
 	setup(e, { emit: o }) {
-		let c = e, l = o, u = E(), d = _(!1), p = _(!1), m = ze(`(max-width: ${t(() => c.mobileBreakpoint ?? 767).value}px)`), h = _([]), v = t(() => {
+		let c = e, l = o, u = E(), d = _(!1), p = _(!1), m = Re(`(max-width: ${t(() => c.mobileBreakpoint ?? 767).value}px)`), h = _([]), v = t(() => {
 			let e = c.menuExpandedKeys || [];
 			return [...new Set([...e, ...h.value])];
 		});
@@ -119,12 +119,15 @@ var Be = { style: {
 			display: "flex",
 			flexDirection: "column",
 			WebkitOverflowScrolling: "touch"
+		}, N = { flex: "0 0 auto" }, F = {
+			marginTop: "auto",
+			flexShrink: "0"
 		};
 		return (t, o) => (g(), n(S(ee), {
-			theme: S(le),
+			theme: S(ce),
 			"theme-overrides": T.value
 		}, {
-			default: w(() => [s(S(ae), null, {
+			default: w(() => [s(S(ie), null, {
 				default: w(() => [S(m) ? (g(), i("div", {
 					key: 1,
 					style: f({
@@ -134,7 +137,7 @@ var Be = { style: {
 						overflow: "hidden"
 					})
 				}, [
-					a("header", He, [a("button", {
+					a("header", Ve, [a("button", {
 						type: "button",
 						"aria-label": "Open menu",
 						onClick: o[5] ||= (e) => p.value = !0,
@@ -151,7 +154,7 @@ var Be = { style: {
 							"border-radius": "8px"
 						}
 					}, [s(S(j), {
-						component: S(ke),
+						component: S(Oe),
 						size: 22
 					}, null, 8, ["component"])]), a("div", {
 						onClick: o[6] ||= (e) => S(u).push("/"),
@@ -161,7 +164,7 @@ var Be = { style: {
 							"min-width": "0"
 						}
 					}, [y(t.$slots, "brand", { collapsed: !1 })])]),
-					s(S(re), {
+					s(S(ne), {
 						"native-scrollbar": !1,
 						style: {
 							padding: "16px",
@@ -189,7 +192,7 @@ var Be = { style: {
 								...A
 							}
 						}, {
-							default: w(() => [a("div", Ue, [a("div", {
+							default: w(() => [a("div", He, [a("div", {
 								onClick: o[7] ||= () => {
 									p.value = !1, S(u).push("/");
 								},
@@ -199,36 +202,32 @@ var Be = { style: {
 									cursor: "pointer",
 									"user-select": "none"
 								}
-							}, [y(t.$slots, "brand", { collapsed: !1 })]), a("div", { style: M }, [
-								s(S(N), {
-									options: e.menuOptions,
-									value: e.menuValue,
-									"expanded-keys": v.value,
-									"root-indent": 16,
-									indent: 16,
-									"onUpdate:value": x,
-									"onUpdate:expandedKeys": b,
-									style: { flex: "1" }
-								}, null, 8, [
-									"options",
-									"value",
-									"expanded-keys"
-								]),
-								e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(N), {
-									key: 0,
-									options: e.bottomMenuOptions,
-									value: e.menuValue,
-									"root-indent": 16,
-									indent: 16,
-									"onUpdate:value": x
-								}, null, 8, ["options", "value"])) : r("", !0),
-								a("div", We, [y(t.$slots, "footer")])
-							])])]),
+							}, [y(t.$slots, "brand", { collapsed: !1 })]), a("div", { style: M }, [s(S(P), {
+								options: e.menuOptions,
+								value: e.menuValue,
+								"expanded-keys": v.value,
+								"root-indent": 16,
+								indent: 16,
+								"onUpdate:value": x,
+								"onUpdate:expandedKeys": b,
+								style: N
+							}, null, 8, [
+								"options",
+								"value",
+								"expanded-keys"
+							]), a("div", { style: F }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
+								key: 0,
+								options: e.bottomMenuOptions,
+								value: e.menuValue,
+								"root-indent": 16,
+								indent: 16,
+								"onUpdate:value": x
+							}, null, 8, ["options", "value"])) : r("", !0), a("div", Ue, [y(t.$slots, "footer")])])])])]),
 							_: 3
 						}, 8, ["body-style"])]),
 						_: 3
 					}, 8, ["show"])
-				], 4)) : (g(), n(S(ne), {
+				], 4)) : (g(), n(S(te), {
 					key: 0,
 					"has-sider": "",
 					style: f({
@@ -236,7 +235,7 @@ var Be = { style: {
 						overflow: "hidden"
 					})
 				}, {
-					default: w(() => [s(S(ie), {
+					default: w(() => [s(S(re), {
 						bordered: "",
 						"collapse-mode": "width",
 						width: e.siderWidth ?? 200,
@@ -251,7 +250,7 @@ var Be = { style: {
 							overflow: "hidden"
 						})
 					}, {
-						default: w(() => [a("div", Be, [a("div", {
+						default: w(() => [a("div", ze, [a("div", {
 							onClick: o[0] ||= (e) => S(u).push("/"),
 							style: {
 								display: "block",
@@ -261,47 +260,43 @@ var Be = { style: {
 								cursor: "pointer",
 								color: "inherit"
 							}
-						}, [y(t.$slots, "brand", { collapsed: d.value })]), a("div", { style: M }, [
-							s(S(N), {
-								options: e.menuOptions,
-								value: e.menuValue,
-								"expanded-keys": v.value,
-								collapsed: d.value,
-								"collapsed-width": e.collapsedWidth ?? 64,
-								"collapsed-icon-size": 22,
-								"onUpdate:value": o[1] ||= (e) => l("menu-select", e),
-								"onUpdate:expandedKeys": b,
-								style: { flex: "1" }
-							}, null, 8, [
-								"options",
-								"value",
-								"expanded-keys",
-								"collapsed",
-								"collapsed-width"
-							]),
-							e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(N), {
-								key: 0,
-								options: e.bottomMenuOptions,
-								value: e.menuValue,
-								collapsed: d.value,
-								"collapsed-width": e.collapsedWidth ?? 64,
-								"collapsed-icon-size": 22,
-								"onUpdate:value": o[2] ||= (e) => l("menu-select", e)
-							}, null, 8, [
-								"options",
-								"value",
-								"collapsed",
-								"collapsed-width"
-							])) : r("", !0),
-							d.value ? r("", !0) : (g(), i("div", Ve, [y(t.$slots, "footer")]))
-						])])]),
+						}, [y(t.$slots, "brand", { collapsed: d.value })]), a("div", { style: M }, [s(S(P), {
+							options: e.menuOptions,
+							value: e.menuValue,
+							"expanded-keys": v.value,
+							collapsed: d.value,
+							"collapsed-width": e.collapsedWidth ?? 64,
+							"collapsed-icon-size": 22,
+							"onUpdate:value": o[1] ||= (e) => l("menu-select", e),
+							"onUpdate:expandedKeys": b,
+							style: N
+						}, null, 8, [
+							"options",
+							"value",
+							"expanded-keys",
+							"collapsed",
+							"collapsed-width"
+						]), a("div", { style: F }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (g(), n(S(P), {
+							key: 0,
+							options: e.bottomMenuOptions,
+							value: e.menuValue,
+							collapsed: d.value,
+							"collapsed-width": e.collapsedWidth ?? 64,
+							"collapsed-icon-size": 22,
+							"onUpdate:value": o[2] ||= (e) => l("menu-select", e)
+						}, null, 8, [
+							"options",
+							"value",
+							"collapsed",
+							"collapsed-width"
+						])) : r("", !0), d.value ? r("", !0) : (g(), i("div", Be, [y(t.$slots, "footer")]))])])])]),
 						_: 3
 					}, 8, [
 						"width",
 						"collapsed-width",
 						"collapsed",
 						"style"
-					]), s(S(re), {
+					]), s(S(ne), {
 						"native-scrollbar": !1,
 						style: {
 							padding: "24px",
@@ -321,60 +316,60 @@ var Be = { style: {
 			_: 3
 		}, 8, ["theme", "theme-overrides"]));
 	}
-}), U = {
-	dashboard: V,
-	home: V,
-	settings: Fe,
-	stats: Ie,
-	logout: De,
-	search: Ne,
-	add: ue,
-	profile: je,
-	accounts: Ae,
-	providers: Pe,
-	proxies: he,
-	services: de,
-	domains: Ce,
-	mail: Oe,
-	secrets: H,
-	envelopes: Re,
-	wallets: Re,
-	transactions: Le,
-	categories: Me,
-	buckets: Se,
-	projects: pe,
-	year: me,
-	people: Ae,
-	library: be,
-	movies: be,
-	watchlist: Ee,
-	reviews: _e,
-	inventory: ge,
-	trades: Le,
-	pipeline: xe,
-	farm: Te,
-	logs: _e,
-	tasks: Ee,
-	servers: we,
-	reports: fe
+}), W = {
+	dashboard: Ce,
+	home: Ce,
+	settings: Pe,
+	stats: Fe,
+	logout: Ee,
+	search: Me,
+	add: le,
+	profile: Ae,
+	accounts: ke,
+	providers: Ne,
+	proxies: me,
+	services: ue,
+	domains: xe,
+	mail: De,
+	secrets: U,
+	envelopes: Le,
+	wallets: Le,
+	transactions: Ie,
+	categories: je,
+	buckets: be,
+	projects: fe,
+	year: pe,
+	people: ke,
+	library: ve,
+	movies: ve,
+	watchlist: Te,
+	reviews: H,
+	inventory: he,
+	trades: Ie,
+	pipeline: ye,
+	farm: we,
+	logs: H,
+	tasks: Te,
+	servers: Se,
+	reports: de
 };
-function W(e, t) {
+function G(e, t) {
 	let n = [(t.replace(/^\/+|\/+$/g, "").split("/").pop() || "").toLowerCase(), e.toLowerCase().trim()];
-	for (let e of n) if (e && e in U) return U[e];
+	for (let e of n) if (e && e in W) return W[e];
 	return null;
 }
 //#endregion
 //#region src/components/menuHelper.ts
-function Ke(e, t, n) {
-	let r = n === null ? null : n ?? W(e, t);
+function Ge(e, t, n) {
+	let r = n === null ? null : n ?? G(e, t);
 	return {
 		label: e,
 		key: t,
 		...r ? { icon: () => u(j, null, { default: () => u(r) }) } : {}
 	};
 }
-function qe(e, t, n, r) {
-	let i = n === null ? null : n ?? W(e, t);
+function Ke(e, t, n, r) {
+	let i = n === null ? null : n ?? G(e, t);
 	return {
 		label: e,
 		key: t,
@@ -382,7 +377,7 @@ function qe(e, t, n, r) {
 		children: r
 	};
 }
-function Je() {
+function qe() {
 	return {
 		type: "divider",
 		key: `divider-${Date.now()}-${Math.random()}`
@@ -390,7 +385,7 @@ function Je() {
 }
 //#endregion
 //#region src/components/VersionFooter.vue?vue&type=script&setup=true&lang.ts
-var Ye = ["title"], Xe = /* @__PURE__ */ c({
+var Je = ["title"], Ye = /* @__PURE__ */ c({
 	__name: "VersionFooter",
 	setup(e) {
 		let t = _(""), n = _("");
@@ -403,16 +398,16 @@ var Ye = ["title"], Xe = /* @__PURE__ */ c({
 			key: 0,
 			title: n.value,
 			style: { cursor: "default" }
-		}, b(t.value), 9, Ye)) : r("", !0);
+		}, b(t.value), 9, Je)) : r("", !0);
 	}
-}), Ze = /* @__PURE__ */ c({
+}), Xe = /* @__PURE__ */ c({
 	__name: "BrandFooter",
 	props: {
 		misakaColor: { default: "var(--color-brand, #ffffff)" },
 		asukaColor: { default: "#f2c97d" }
 	},
 	setup(t) {
-		return (n, r) => (g(), i(e, null, [s(Xe), a("div", null, [
+		return (n, r) => (g(), i(e, null, [s(Ye), a("div", null, [
 			r[0] ||= o(" built by ", -1),
 			a("a", {
 				href: "https://t.me/misakaeth",
@@ -438,7 +433,7 @@ var Ye = ["title"], Xe = /* @__PURE__ */ c({
 });
 //#endregion
 //#region src/composables/useTimeAgo.ts
-function Qe(e) {
+function Ze(e) {
 	if (!e) return "";
 	let t = Math.floor((Date.now() - new Date(e).getTime()) / 1e3), n = Math.abs(t), r = t >= 0 ? "ago" : "", i = t < 0 ? "in " : "";
 	if (n < 60) return `${i}${n}s${r ? ` ${r}` : ""}`;
@@ -449,17 +444,17 @@ function Qe(e) {
 }
 //#endregion
 //#region src/composables/useNowTick.ts
-var $e = 1e4, G = null, K = null, q = 0;
-function et() {
-	return G ||= _(Date.now()), q++, K ||= setInterval(() => {
-		G && (G.value = Date.now());
-	}, $e), l() && m(() => {
-		q--, q <= 0 && K && (clearInterval(K), K = null, q = 0);
-	}), G;
+var Qe = 1e4, K = null, q = null, J = 0;
+function $e() {
+	return K ||= _(Date.now()), J++, q ||= setInterval(() => {
+		K && (K.value = Date.now());
+	}, Qe), l() && m(() => {
+		J--, J <= 0 && q && (clearInterval(q), q = null, J = 0);
+	}), K;
 }
 //#endregion
 //#region src/components/TimeAgo.vue
-var tt = /* @__PURE__ */ c({
+var et = /* @__PURE__ */ c({
 	__name: "TimeAgo",
 	props: {
 		value: {},
@@ -474,11 +469,11 @@ var tt = /* @__PURE__ */ c({
 		}
 	},
 	setup(e) {
-		let r = e, s = r.live ? et() : null, c = t(() => (s && s.value, r.value ? Qe(r.value) : r.placeholder)), l = t(() => r.value ? new Date(r.value).toLocaleString() : r.placeholder), u = t(() => {
+		let r = e, s = r.live ? $e() : null, c = t(() => (s && s.value, r.value ? Ze(r.value) : r.placeholder)), l = t(() => r.value ? new Date(r.value).toLocaleString() : r.placeholder), u = t(() => {
 			let e = "cursor: help;";
 			return r.muted ? `${e} color: #999; font-size: 12px;` : e;
 		});
-		return (t, r) => e.value ? (g(), n(S(I), { key: 0 }, {
+		return (t, r) => e.value ? (g(), n(S(L), { key: 0 }, {
 			trigger: w(() => [a("span", { style: f(u.value) }, b(c.value), 5)]),
 			default: w(() => [o(" " + b(l.value), 1)]),
 			_: 1
@@ -487,13 +482,13 @@ var tt = /* @__PURE__ */ c({
 			style: f(u.value)
 		}, b(e.placeholder), 5));
 	}
-}), nt = {
+}), tt = {
 	key: 0,
 	style: {
 		"font-family": "monospace",
 		"letter-spacing": "1px"
 	}
-}, rt = /* @__PURE__ */ c({
+}, nt = /* @__PURE__ */ c({
 	__name: "CopyButton",
 	props: {
 		value: {},
@@ -514,7 +509,7 @@ var tt = /* @__PURE__ */ c({
 		}
 	},
 	setup(t) {
-		let r = t, a = L();
+		let r = t, a = R();
 		async function s() {
 			if (r.value) try {
 				await navigator.clipboard.writeText(r.value), a.success(`${r.label} copied`);
@@ -528,7 +523,7 @@ var tt = /* @__PURE__ */ c({
 			disabled: !t.value,
 			onClick: s
 		}, {
-			default: w(() => [t.mono ? (g(), i("span", nt, b(t.mask ? "****" : t.display ?? t.value ?? ""), 1)) : (g(), i(e, { key: 1 }, [o(b(t.mask ? "****" : t.display ?? t.value ?? ""), 1)], 64))]),
+			default: w(() => [t.mono ? (g(), i("span", tt, b(t.mask ? "****" : t.display ?? t.value ?? ""), 1)) : (g(), i(e, { key: 1 }, [o(b(t.mask ? "****" : t.display ?? t.value ?? ""), 1)], 64))]),
 			_: 1
 		}, 8, [
 			"size",
@@ -536,7 +531,7 @@ var tt = /* @__PURE__ */ c({
 			"disabled"
 		]));
 	}
-}), it = {
+}), rt = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",
@@ -545,13 +540,13 @@ var tt = /* @__PURE__ */ c({
 		border: "1px solid #2a3a2a",
 		"border-radius": "6px"
 	}
-}, at = {
+}, it = {
 	key: 0,
 	style: {
 		"font-size": "13px",
 		color: "#ccc"
 	}
-}, ot = /* @__PURE__ */ c({
+}, at = /* @__PURE__ */ c({
 	__name: "BatchActionBar",
 	props: {
 		selected: {},
@@ -566,7 +561,7 @@ var tt = /* @__PURE__ */ c({
 	},
 	emits: ["update:selected", "show-log"],
 	setup(c, { emit: l }) {
-		let u = c, d = l, f = L(), p = t(() => u.selected.length);
+		let u = c, d = l, f = R(), p = t(() => u.selected.length);
 		function m(e) {
 			d("update:selected", e);
 		}
@@ -609,14 +604,14 @@ var tt = /* @__PURE__ */ c({
 			v(t.join("\n"), `${e === "success" ? "OK" : "Failed"} logins`);
 		}
 		let E = t(() => (u.results?.length ?? 0) > 0);
-		return (t, l) => p.value > 0 || E.value ? (g(), i("div", it, [s(S(F), {
+		return (t, l) => p.value > 0 || E.value ? (g(), i("div", rt, [s(S(I), {
 			size: "small",
 			align: "center",
 			"wrap-item": !1,
 			wrap: ""
 		}, {
 			default: w(() => [
-				p.value > 0 ? (g(), i("span", at, b(p.value) + " selected", 1)) : r("", !0),
+				p.value > 0 ? (g(), i("span", it, b(p.value) + " selected", 1)) : r("", !0),
 				p.value < c.items.length ? (g(), n(S(D), {
 					key: 1,
 					size: "small",
@@ -698,13 +693,13 @@ var tt = /* @__PURE__ */ c({
 			_: 3
 		})])) : r("", !0);
 	}
-}), st = {
+}), ot = {
 	key: 0,
 	style: { "margin-top": "12px" }
-}, ct = { style: { "font-size": "13px" } }, lt = { style: { color: "#18a058" } }, ut = {
+}, st = { style: { "font-size": "13px" } }, ct = { style: { color: "#18a058" } }, lt = {
 	key: 0,
 	style: { color: "#d03050" }
-}, dt = /* @__PURE__ */ c({
+}, ut = /* @__PURE__ */ c({
 	__name: "BatchRunner",
 	props: {
 		selected: {},
@@ -742,7 +737,7 @@ var tt = /* @__PURE__ */ c({
 		"show-log"
 	],
 	setup(e, { emit: c }) {
-		let l = e, u = c, d = L(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
+		let l = e, u = c, d = R(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
 			let e = l.progress;
 			return !e || e.total === 0 ? 0 : Math.round(e.current / e.total * 100);
 		}), v = t(() => !!l.running || l.progress && l.progress.total > 0), y = _(!1), x = _("");
@@ -780,7 +775,7 @@ var tt = /* @__PURE__ */ c({
 		}
 		let k = t(() => l.results.filter((e) => e.type === "fail").length), A = t(() => l.results.filter((e) => e.type === "success").length);
 		return (t, c) => (g(), i("div", null, [
-			s(S(F), {
+			s(S(I), {
 				align: "center",
 				size: "small",
 				style: {
@@ -809,11 +804,11 @@ var tt = /* @__PURE__ */ c({
 						default: w(() => [...c[11] ||= [o(" 📋 ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : r("", !0),
-					s(S(ce), { size: "small" }, {
+					s(S(se), { size: "small" }, {
 						default: w(() => [o(b(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
-					s(S(se), {
+					s(S(oe), {
 						value: e.action,
 						options: e.actions,
 						disabled: e.running,
@@ -838,7 +833,7 @@ var tt = /* @__PURE__ */ c({
 						default: w(() => [...c[12] ||= [o(" ⚙ ", -1)]]),
 						_: 1
 					})) : r("", !0),
-					e.concurrency === void 0 ? r("", !0) : (g(), n(S(te), {
+					e.concurrency === void 0 ? r("", !0) : (g(), n(S(N), {
 						key: 2,
 						value: e.concurrency,
 						min: e.minConcurrency,
@@ -878,16 +873,16 @@ var tt = /* @__PURE__ */ c({
 				]),
 				_: 1
 			}),
-			v.value ? (g(), i("div", st, [
-				s(S(F), {
+			v.value ? (g(), i("div", ot, [
+				s(S(I), {
 					align: "center",
 					size: "small"
 				}, {
-					default: w(() => [a("span", ct, [
+					default: w(() => [a("span", st, [
 						o(b(e.progress?.current ?? 0) + "/" + b(e.progress?.total ?? 0) + " — ", 1),
-						a("span", lt, b(e.progress?.succeeded ?? 0) + " ok", 1),
-						(e.progress?.failed ?? 0) > 0 ? (g(), i("span", ut, " / " + b(e.progress?.failed) + " failed ", 1)) : r("", !0)
-					]), (e.progress?.total ?? 0) > 0 ? (g(), n(S(oe), {
+						a("span", ct, b(e.progress?.succeeded ?? 0) + " ok", 1),
+						(e.progress?.failed ?? 0) > 0 ? (g(), i("span", lt, " / " + b(e.progress?.failed) + " failed ", 1)) : r("", !0)
+					]), (e.progress?.total ?? 0) > 0 ? (g(), n(S(ae), {
 						key: 0,
 						type: "line",
 						percentage: h.value,
@@ -909,7 +904,7 @@ var tt = /* @__PURE__ */ c({
 						"white-space": "nowrap"
 					}, { color: e.lastResult.type === "success" ? "#18a058" : "#d03050" }])
 				}, b(e.lastResult.login || `ID ${e.lastResult.account_id}`) + ": " + b(e.lastResult.type === "success" ? "✓" : `✗ ${e.lastResult.error || ""}`), 5)) : r("", !0),
-				e.results.length > 0 ? (g(), n(S(F), {
+				e.results.length > 0 ? (g(), n(S(I), {
 					key: 1,
 					size: "small",
 					style: { "margin-top": "6px" }
@@ -923,7 +918,7 @@ var tt = /* @__PURE__ */ c({
 							default: w(() => [o(" Full Log (" + b(e.results.length) + ") ", 1)]),
 							_: 1
 						}),
-						!e.running && k.value > 0 ? (g(), n(S(I), { key: 0 }, {
+						!e.running && k.value > 0 ? (g(), n(S(L), { key: 0 }, {
 							trigger: w(() => [s(S(D), {
 								size: "tiny",
 								quaternary: "",
@@ -935,7 +930,7 @@ var tt = /* @__PURE__ */ c({
 							default: w(() => [c[17] ||= o(" Copy failed logins ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && k.value > 0 ? (g(), n(S(I), { key: 1 }, {
+						!e.running && k.value > 0 ? (g(), n(S(L), { key: 1 }, {
 							trigger: w(() => [s(S(D), {
 								size: "tiny",
 								quaternary: "",
@@ -947,7 +942,7 @@ var tt = /* @__PURE__ */ c({
 							default: w(() => [c[19] ||= o(" Select failed ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && A.value > 0 ? (g(), n(S(I), { key: 2 }, {
+						!e.running && A.value > 0 ? (g(), n(S(L), { key: 2 }, {
 							trigger: w(() => [s(S(D), {
 								size: "tiny",
 								quaternary: "",
@@ -963,7 +958,7 @@ var tt = /* @__PURE__ */ c({
 					_: 1
 				})) : r("", !0)
 			])) : r("", !0),
-			s(S(P), {
+			s(S(F), {
 				show: y.value,
 				"onUpdate:show": c[9] ||= (e) => y.value = e,
 				preset: "card",
@@ -991,7 +986,7 @@ var tt = /* @__PURE__ */ c({
 			}, 8, ["show"])
 		]));
 	}
-}), ft = /* @__PURE__ */ c({
+}), dt = /* @__PURE__ */ c({
 	__name: "InatorLogo",
 	props: {
 		name: {},
@@ -1025,19 +1020,19 @@ var tt = /* @__PURE__ */ c({
 			}) }, b(e.sup), 5)
 		], 4));
 	}
-}), pt = { class: "ak-card" }, mt = { class: "ak-card-head" }, ht = {
+}), ft = { class: "ak-card" }, pt = { class: "ak-card-head" }, mt = {
 	key: 0,
 	class: "ak-eyebrow"
-}, gt = {
+}, ht = {
 	key: 1,
 	class: "ak-headline"
-}, _t = {
+}, gt = {
 	key: 2,
 	class: "ak-tagline"
-}, vt = {
+}, _t = {
 	key: 0,
 	class: "ak-card-footer"
-}, yt = /* @__PURE__ */ c({
+}, vt = /* @__PURE__ */ c({
 	__name: "AuthCard",
 	props: {
 		eyebrow: {},
@@ -1045,27 +1040,27 @@ var tt = /* @__PURE__ */ c({
 		tagline: {}
 	},
 	setup(e) {
-		return (t, n) => (g(), i("section", pt, [
-			a("header", mt, [
+		return (t, n) => (g(), i("section", ft, [
+			a("header", pt, [
 				y(t.$slots, "brand", {}, void 0, !0),
-				e.eyebrow ? (g(), i("div", ht, b(e.eyebrow), 1)) : r("", !0),
-				e.headline ? (g(), i("h1", gt, b(e.headline), 1)) : r("", !0),
-				e.tagline ? (g(), i("p", _t, b(e.tagline), 1)) : r("", !0)
+				e.eyebrow ? (g(), i("div", mt, b(e.eyebrow), 1)) : r("", !0),
+				e.headline ? (g(), i("h1", ht, b(e.headline), 1)) : r("", !0),
+				e.tagline ? (g(), i("p", gt, b(e.tagline), 1)) : r("", !0)
 			]),
 			y(t.$slots, "default", {}, void 0, !0),
-			t.$slots.footer ? (g(), i("footer", vt, [y(t.$slots, "footer", {}, void 0, !0)])) : r("", !0)
+			t.$slots.footer ? (g(), i("footer", _t, [y(t.$slots, "footer", {}, void 0, !0)])) : r("", !0)
 		]));
 	}
-}), J = (e, t) => {
+}), Y = (e, t) => {
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, bt = /* @__PURE__ */ J(yt, [["__scopeId", "data-v-9a3593fb"]]), xt = [
+}, yt = /* @__PURE__ */ Y(vt, [["__scopeId", "data-v-9a3593fb"]]), bt = [
 	"type",
 	"value",
 	"autocomplete",
 	"placeholder"
-], St = { class: "ak-float-label" }, Ct = ["title"], wt = { class: "ak-hint" }, Y = /* @__PURE__ */ J(/* @__PURE__ */ c({
+], xt = { class: "ak-float-label" }, St = ["title"], Ct = { class: "ak-hint" }, X = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "FloatingField",
 	props: {
 		modelValue: {},
@@ -1103,8 +1098,8 @@ var tt = /* @__PURE__ */ c({
 				placeholder: e.placeholder ?? " ",
 				style: f(e.mono ? { letterSpacing: "1px" } : null),
 				onInput: w
-			}, null, 46, xt),
-			a("span", St, b(e.label), 1),
+			}, null, 46, bt),
+			a("span", xt, b(e.label), 1),
 			t.$slots.suffix ? y(t.$slots, "suffix", { key: 0 }, void 0, !0) : e.type === "password" ? (g(), i("button", {
 				key: 1,
 				type: "button",
@@ -1113,22 +1108,22 @@ var tt = /* @__PURE__ */ c({
 				tabindex: "-1",
 				onClick: n[0] ||= (e) => u.value = !u.value
 			}, [s(S(j), {
-				component: u.value ? S(ve) : S(ye),
+				component: u.value ? S(ge) : S(_e),
 				size: 16
-			}, null, 8, ["component"])], 8, Ct)) : r("", !0)
+			}, null, 8, ["component"])], 8, St)) : r("", !0)
 		], 2), e.hint || e.error || e.action ? (g(), i("div", {
 			key: 0,
 			class: d(["ak-field-meta", { "ak-error": e.invalid && e.error }])
-		}, [a("span", wt, b(e.invalid && e.error ? e.error : e.hint), 1), e.action ? (g(), i("a", {
+		}, [a("span", Ct, b(e.invalid && e.error ? e.error : e.hint), 1), e.action ? (g(), i("a", {
 			key: 0,
 			class: "ak-action",
 			onClick: n[1] ||= (...t) => e.action.onClick && e.action.onClick(...t)
 		}, b(e.action.label), 1)) : r("", !0)], 2)) : r("", !0)]));
 	}
-}), [["__scopeId", "data-v-9c491aba"]]), Tt = {
+}), [["__scopeId", "data-v-9c491aba"]]), wt = {
 	key: 0,
 	class: "ak-generic-error"
-}, Et = ["disabled"], Dt = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}, Tt = ["disabled"], Et = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "SignInForm",
 	props: {
 		loading: {
@@ -1155,7 +1150,7 @@ var tt = /* @__PURE__ */ c({
 			class: "ak-form",
 			onSubmit: T(m, ["prevent"])
 		}, [
-			s(Y, {
+			s(X, {
 				modelValue: l.value,
 				"onUpdate:modelValue": n[0] ||= (e) => l.value = e,
 				label: "Username",
@@ -1168,7 +1163,7 @@ var tt = /* @__PURE__ */ c({
 				"invalid",
 				"error"
 			]),
-			s(Y, {
+			s(X, {
 				modelValue: u.value,
 				"onUpdate:modelValue": n[1] ||= (e) => u.value = e,
 				label: "Password",
@@ -1186,18 +1181,18 @@ var tt = /* @__PURE__ */ c({
 				"error",
 				"action"
 			]),
-			p.value ? (g(), i("div", Tt, b(p.value), 1)) : r("", !0),
+			p.value ? (g(), i("div", wt, b(p.value), 1)) : r("", !0),
 			a("button", {
 				type: "submit",
 				class: "ak-primary",
 				disabled: !d.value || e.loading
-			}, b(e.loading ? "Signing in…" : e.submitLabel), 9, Et)
+			}, b(e.loading ? "Signing in…" : e.submitLabel), 9, Tt)
 		], 32));
 	}
 }), [["__scopeId", "data-v-840d6692"]]);
 //#endregion
 //#region src/composables/usePasswordStrength.ts
-function X(e) {
+function Dt(e) {
 	return t(() => {
 		let t = e.value;
 		if (!t) return null;
@@ -1226,11 +1221,11 @@ function X(e) {
 var Ot = {
 	key: 0,
 	class: "ak-strength"
-}, kt = { class: "ak-strength-bar" }, At = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}, kt = { class: "ak-strength-bar" }, At = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "PasswordStrengthMeter",
 	props: { password: {} },
 	setup(e) {
-		let t = X(x(e, "password"));
+		let t = Dt(x(e, "password"));
 		return (e, n) => S(t) ? (g(), i("div", Ot, [a("div", kt, [a("div", {
 			class: "ak-strength-bar-fill",
 			style: f({
@@ -1245,7 +1240,7 @@ var Ot = {
 }), [["__scopeId", "data-v-26a0b40c"]]), jt = {
 	key: 2,
 	class: "ak-generic-error"
-}, Mt = ["disabled"], Nt = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}, Mt = ["disabled"], Nt = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "SignUpForm",
 	props: {
 		loading: {
@@ -1291,7 +1286,7 @@ var Ot = {
 			class: "ak-form",
 			onSubmit: T(y, ["prevent"])
 		}, [
-			e.showInvite ? (g(), n(Y, {
+			e.showInvite ? (g(), n(X, {
 				key: 0,
 				modelValue: u.value,
 				"onUpdate:modelValue": o[0] ||= (e) => u.value = e,
@@ -1306,7 +1301,7 @@ var Ot = {
 				"hint",
 				"error"
 			])) : r("", !0),
-			s(Y, {
+			s(X, {
 				modelValue: d.value,
 				"onUpdate:modelValue": o[1] ||= (e) => d.value = e,
 				label: "Username",
@@ -1320,7 +1315,7 @@ var Ot = {
 				"invalid",
 				"error"
 			]),
-			e.showEmail ? (g(), n(Y, {
+			e.showEmail ? (g(), n(X, {
 				key: 1,
 				modelValue: f.value,
 				"onUpdate:modelValue": o[2] ||= (e) => f.value = e,
@@ -1336,7 +1331,7 @@ var Ot = {
 				"hint",
 				"error"
 			])) : r("", !0),
-			a("div", null, [s(Y, {
+			a("div", null, [s(X, {
 				modelValue: p.value,
 				"onUpdate:modelValue": o[3] ||= (e) => p.value = e,
 				label: "Password",
@@ -1360,7 +1355,7 @@ var Ot = {
 			}, b(e.loading ? "Creating account…" : e.submitLabel), 9, Mt)
 		], 32));
 	}
-}), [["__scopeId", "data-v-b4bac30c"]]), Pt = { class: "ak-masked" }, Ft = { class: "ak-masked-prefix" }, It = { class: "ak-masked-bullets" }, Lt = { class: "ak-masked-last4" }, Z = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-b4bac30c"]]), Pt = { class: "ak-masked" }, Ft = { class: "ak-masked-prefix" }, It = { class: "ak-masked-bullets" }, Lt = { class: "ak-masked-last4" }, Z = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "MaskedToken",
 	props: {
 		prefix: {},
@@ -1375,7 +1370,7 @@ var Ot = {
 			a("span", Lt, b(e.last4), 1)
 		]));
 	}
-}), [["__scopeId", "data-v-c9df8e85"]]), Q = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-c9df8e85"]]), Q = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "StatusChip",
 	props: { status: {} },
 	setup(e) {
@@ -1416,7 +1411,7 @@ var Ot = {
 }, Gt = { class: "ak-empty-icon" }, Kt = {
 	key: 2,
 	class: "ak-table"
-}, qt = { class: "ak-name" }, Jt = { class: "ak-row-sub" }, Yt = { class: "ak-col-token" }, Xt = { class: "ak-meta ak-col-used" }, Zt = { class: "ak-meta ak-col-created" }, Qt = { class: "ak-actions" }, $t = ["onClick"], en = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}, qt = { class: "ak-name" }, Jt = { class: "ak-row-sub" }, Yt = { class: "ak-col-token" }, Xt = { class: "ak-meta ak-col-used" }, Zt = { class: "ak-meta ak-col-created" }, Qt = { class: "ak-actions" }, $t = ["onClick"], en = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "TokenList",
 	props: {
 		tokens: {},
@@ -1473,7 +1468,7 @@ var Ot = {
 			}, "Revoke", 8, $t)) : r("", !0)])
 		]))), 128))])])) : (g(), i("div", Wt, [
 			a("div", Gt, [s(S(j), {
-				component: S(H),
+				component: S(U),
 				size: 24
 			}, null, 8, ["component"])]),
 			c[3] ||= a("div", { class: "ak-empty-title" }, "No tokens yet", -1),
@@ -1484,7 +1479,7 @@ var Ot = {
 			}, "+ Create first token")
 		]))]));
 	}
-}), [["__scopeId", "data-v-a46facf7"]]), tn = { class: "ak-modal" }, nn = { class: "ak-modal-head" }, rn = { class: "ak-field" }, an = { class: "ak-field" }, on = { class: "ak-segmented" }, sn = ["onClick"], cn = { class: "ak-modal-foot" }, ln = { class: "ak-foot-actions" }, un = ["disabled"], dn = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-a46facf7"]]), tn = { class: "ak-modal" }, nn = { class: "ak-modal-head" }, rn = { class: "ak-field" }, an = { class: "ak-field" }, on = { class: "ak-segmented" }, sn = ["onClick"], cn = { class: "ak-modal-foot" }, ln = { class: "ak-foot-actions" }, un = ["disabled"], dn = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "CreateTokenModal",
 	props: {
 		presetExpiries: { default: () => [
@@ -1512,7 +1507,7 @@ var Ot = {
 		function h(e) {
 			e || l("close");
 		}
-		return (t, o) => (g(), n(S(P), {
+		return (t, o) => (g(), n(S(F), {
 			show: !0,
 			"onUpdate:show": h,
 			"mask-closable": "",
@@ -1524,7 +1519,7 @@ var Ot = {
 					onClick: o[0] ||= (e) => t.$emit("close"),
 					"aria-label": "Close"
 				}, [s(S(j), {
-					component: S(z),
+					component: S(B),
 					size: 14
 				}, null, 8, ["component"])])]),
 				o[9] ||= a("p", { class: "ak-modal-sub" }, "long-lived bearer credential", -1),
@@ -1561,7 +1556,7 @@ var Ot = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-faf891f9"]]), fn = { class: "ak-modal" }, pn = { class: "ak-modal-head" }, mn = { class: "ak-modal-title-group" }, hn = { class: "ak-modal-sub" }, gn = { class: "ak-token-box" }, _n = { class: "ak-token-text" }, vn = { class: "ak-quickstart" }, yn = { class: "ak-code" }, bn = { class: "ak-modal-foot ak-foot-end" }, xn = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-faf891f9"]]), fn = { class: "ak-modal" }, pn = { class: "ak-modal-head" }, mn = { class: "ak-modal-title-group" }, hn = { class: "ak-modal-sub" }, gn = { class: "ak-token-box" }, _n = { class: "ak-token-text" }, vn = { class: "ak-quickstart" }, yn = { class: "ak-code" }, bn = { class: "ak-modal-foot ak-foot-end" }, xn = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "TokenRevealModal",
 	props: {
 		token: {},
@@ -1578,7 +1573,7 @@ var Ot = {
 		function h(e) {
 			e || d("close");
 		}
-		return (t, l) => (g(), n(S(P), {
+		return (t, l) => (g(), n(S(F), {
 			show: !0,
 			"onUpdate:show": h,
 			"auto-focus": !1,
@@ -1589,7 +1584,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => t.$emit("close")
 				}, [s(S(j), {
-					component: S(z),
+					component: S(B),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", hn, [o(b(c.meta.name), 1), c.meta.expires ? (g(), i(e, { key: 0 }, [o(" · expires " + b(c.meta.expires), 1)], 64)) : r("", !0)]),
@@ -1598,7 +1593,7 @@ var Ot = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: m
 				}, [s(S(j), {
-					component: f.value ? S(R) : S(B),
+					component: f.value ? S(z) : S(V),
 					size: 14
 				}, null, 8, ["component"]), o(" " + b(f.value ? "Copied" : "Copy"), 1)])]),
 				a("div", vn, [l[3] ||= a("div", { class: "ak-eyebrow" }, "quick start", -1), y(t.$slots, "quickStart", {}, () => [a("pre", yn, "curl https://your.host/api/example \\\n  -H \"Authorization: Bearer " + b(p.value) + "\"", 1)], !0)]),
@@ -1610,7 +1605,7 @@ var Ot = {
 			_: 3
 		}));
 	}
-}), [["__scopeId", "data-v-204e7b13"]]), Sn = { class: "ak-modal ak-modal-narrow" }, Cn = { class: "ak-modal-head" }, wn = { class: "ak-revoke-copy" }, Tn = { class: "ak-token-summary" }, En = { class: "ak-token-row" }, Dn = { class: "ak-token-meta" }, On = { class: "ak-token-name" }, kn = { class: "ak-token-info" }, An = { class: "ak-field" }, jn = { class: "ak-confirm-word" }, Mn = { class: "ak-modal-foot" }, Nn = { class: "ak-foot-actions" }, Pn = ["disabled"], Fn = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-204e7b13"]]), Sn = { class: "ak-modal ak-modal-narrow" }, Cn = { class: "ak-modal-head" }, wn = { class: "ak-revoke-copy" }, Tn = { class: "ak-token-summary" }, En = { class: "ak-token-row" }, Dn = { class: "ak-token-meta" }, On = { class: "ak-token-name" }, kn = { class: "ak-token-info" }, An = { class: "ak-field" }, jn = { class: "ak-confirm-word" }, Mn = { class: "ak-modal-foot" }, Nn = { class: "ak-foot-actions" }, Pn = ["disabled"], Fn = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "RevokeTokenModal",
 	props: {
 		token: {},
@@ -1631,7 +1626,7 @@ var Ot = {
 			let t = (Date.now() - (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime()) / 1e3;
 			return t < 60 ? "just now" : t < 3600 ? Math.round(t / 60) + "m ago" : t < 86400 ? Math.round(t / 3600) + "h ago" : t < 86400 * 30 ? Math.round(t / 86400) + "d ago" : e.slice(0, 10);
 		}
-		return (t, r) => (g(), n(S(P), {
+		return (t, r) => (g(), n(S(F), {
 			show: !0,
 			"onUpdate:show": d,
 			"mask-closable": "",
@@ -1642,7 +1637,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: r[0] ||= (e) => t.$emit("close")
 				}, [s(S(j), {
-					component: S(z),
+					component: S(B),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", wn, [
@@ -1652,7 +1647,7 @@ var Ot = {
 					r[7] ||= o(". ", -1)
 				]),
 				a("div", Tn, [a("div", En, [s(S(j), {
-					component: S(H),
+					component: S(U),
 					size: 16,
 					class: "ak-key-icon"
 				}, null, 8, ["component"]), a("div", Dn, [a("div", On, b(e.token.name), 1), s(Z, {
@@ -1682,7 +1677,7 @@ var Ot = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-8cfe7356"]]), $ = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-8cfe7356"]]), $ = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "InviteCodeChip",
 	props: {
 		code: {},
@@ -1694,7 +1689,7 @@ var Ot = {
 	setup(e) {
 		return (t, n) => (g(), i("span", { class: d(["ak-code-chip", { "ak-selectable": e.selectable }]) }, b(e.code), 3));
 	}
-}), [["__scopeId", "data-v-60166caf"]]), In = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-60166caf"]]), In = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "InviteStatusChip",
 	props: { status: {} },
 	setup(e) {
@@ -1740,7 +1735,7 @@ var Ot = {
 }, Gn = { class: "ak-col-code" }, Kn = { class: "ak-for" }, qn = {
 	key: 0,
 	class: "ak-redeemed-as"
-}, Jn = { class: "ak-row-sub" }, Yn = { class: "ak-meta ak-col-created" }, Xn = { class: "ak-meta ak-col-expires" }, Zn = { class: "ak-actions" }, Qn = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}, Jn = { class: "ak-row-sub" }, Yn = { class: "ak-meta ak-col-created" }, Xn = { class: "ak-meta ak-col-expires" }, Zn = { class: "ak-actions" }, Qn = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "InviteList",
 	props: {
 		invites: {},
@@ -1822,7 +1817,7 @@ var Ot = {
 			}, 8, ["options", "onSelect"])])
 		]))), 128))])])) : (g(), i("div", Hn, [
 			a("div", Un, [s(S(j), {
-				component: S(Oe),
+				component: S(De),
 				size: 24
 			}, null, 8, ["component"])]),
 			o[2] ||= a("div", { class: "ak-empty-title" }, "No invites yet", -1),
@@ -1833,7 +1828,7 @@ var Ot = {
 			}, "+ Generate first invite")
 		]))]));
 	}
-}), [["__scopeId", "data-v-dc52f6eb"]]), $n = { class: "ak-modal" }, er = { class: "ak-modal-head" }, tr = { class: "ak-field" }, nr = { class: "ak-field" }, rr = { class: "ak-segmented" }, ir = ["onClick"], ar = { class: "ak-modal-foot" }, or = { class: "ak-foot-actions" }, sr = ["disabled"], cr = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-dc52f6eb"]]), $n = { class: "ak-modal" }, er = { class: "ak-modal-head" }, tr = { class: "ak-field" }, nr = { class: "ak-field" }, rr = { class: "ak-segmented" }, ir = ["onClick"], ar = { class: "ak-modal-foot" }, or = { class: "ak-foot-actions" }, sr = ["disabled"], cr = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "GenerateInviteModal",
 	props: {
 		presetExpiries: { default: () => [
@@ -1860,7 +1855,7 @@ var Ot = {
 		function m(e) {
 			e || l("close");
 		}
-		return (r, c) => (g(), n(S(P), {
+		return (r, c) => (g(), n(S(F), {
 			show: !0,
 			"onUpdate:show": m,
 			"mask-closable": "",
@@ -1872,7 +1867,7 @@ var Ot = {
 					onClick: c[0] ||= (e) => r.$emit("close"),
 					"aria-label": "Close"
 				}, [s(S(j), {
-					component: S(z),
+					component: S(B),
 					size: 14
 				}, null, 8, ["component"])])]),
 				c[9] ||= a("p", { class: "ak-modal-sub" }, "single-use code · self-hosted access", -1),
@@ -1909,7 +1904,7 @@ var Ot = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-04c483aa"]]), lr = { class: "ak-modal" }, ur = { class: "ak-modal-head" }, dr = { class: "ak-modal-sub" }, fr = { class: "ak-code-block" }, pr = { class: "ak-code-text" }, mr = { class: "ak-link-block" }, hr = { class: "ak-link-text" }, gr = { class: "ak-modal-foot ak-foot-end" }, _r = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-04c483aa"]]), lr = { class: "ak-modal" }, ur = { class: "ak-modal-head" }, dr = { class: "ak-modal-sub" }, fr = { class: "ak-code-block" }, pr = { class: "ak-code-text" }, mr = { class: "ak-link-block" }, hr = { class: "ak-link-text" }, gr = { class: "ak-modal-foot ak-foot-end" }, _r = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "InviteRevealModal",
 	props: {
 		code: {},
@@ -1937,7 +1932,7 @@ var Ot = {
 		function y(e) {
 			e || d("close");
 		}
-		return (t, l) => (g(), n(S(P), {
+		return (t, l) => (g(), n(S(F), {
 			show: !0,
 			"onUpdate:show": y,
 			"auto-focus": !1,
@@ -1948,7 +1943,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => t.$emit("close")
 				}, [s(S(j), {
-					component: S(z),
+					component: S(B),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", dr, b(m.value), 1),
@@ -1957,14 +1952,14 @@ var Ot = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: l[1] ||= (e) => v(c.code, "code")
 				}, [s(S(j), {
-					component: f.value === "code" ? S(R) : S(B),
+					component: f.value === "code" ? S(z) : S(V),
 					size: 14
 				}, null, 8, ["component"]), o(" " + b(f.value === "code" ? "Copied" : "Copy"), 1)])]),
 				c.baseUrl ? (g(), i(e, { key: 0 }, [l[5] ||= a("div", { class: "ak-eyebrow ak-eyebrow-mt" }, "or send a link", -1), a("div", mr, [a("code", hr, b(p.value), 1), a("button", {
 					class: "ak-btn-ghost ak-copy-btn-sm",
 					onClick: l[2] ||= (e) => v(p.value, "link")
 				}, [s(S(j), {
-					component: f.value === "link" ? S(R) : S(B),
+					component: f.value === "link" ? S(z) : S(V),
 					size: 13
 				}, null, 8, ["component"]), o(" " + b(f.value === "link" ? "Copied" : "Copy link"), 1)])])], 64)) : r("", !0),
 				l[7] ||= a("div", { class: "ak-soft-hint" }, " Share this however you like — Signal, paper note, carrier pigeon. It works exactly once. ", -1),
@@ -1976,7 +1971,7 @@ var Ot = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-87308cd0"]]), vr = { class: "ak-modal ak-modal-narrow" }, yr = { class: "ak-modal-head" }, br = { class: "ak-revoke-copy" }, xr = { class: "ak-code-inline" }, Sr = { class: "ak-summary" }, Cr = { class: "ak-summary-strong" }, wr = { class: "ak-modal-foot" }, Tr = { class: "ak-foot-actions" }, Er = ["disabled"], Dr = /* @__PURE__ */ J(/* @__PURE__ */ c({
+}), [["__scopeId", "data-v-87308cd0"]]), vr = { class: "ak-modal ak-modal-narrow" }, yr = { class: "ak-modal-head" }, br = { class: "ak-revoke-copy" }, xr = { class: "ak-code-inline" }, Sr = { class: "ak-summary" }, Cr = { class: "ak-summary-strong" }, wr = { class: "ak-modal-foot" }, Tr = { class: "ak-foot-actions" }, Er = ["disabled"], Dr = /* @__PURE__ */ Y(/* @__PURE__ */ c({
 	__name: "RevokeInviteModal",
 	props: {
 		invite: {},
@@ -1993,7 +1988,7 @@ var Ot = {
 			let n = Date.now(), r = (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime(), i = t ? (r - n) / 1e3 : (n - r) / 1e3, a = t ? "" : " ago", o = t ? "in " : "";
 			return i < -60 ? "expired" : Math.abs(i) < 60 ? t ? "soon" : "just now" : Math.abs(i) < 3600 ? `${o}${Math.round(Math.abs(i) / 60)}m${a}` : Math.abs(i) < 86400 ? `${o}${Math.round(Math.abs(i) / 3600)}h${a}` : Math.abs(i) < 86400 * 30 ? `${o}${Math.round(Math.abs(i) / 86400)}d${a}` : e.slice(0, 10);
 		}
-		return (c, l) => (g(), n(S(P), {
+		return (c, l) => (g(), n(S(F), {
 			show: !0,
 			"onUpdate:show": u,
 			"mask-closable": "",
@@ -2004,7 +1999,7 @@ var Ot = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => c.$emit("close")
 				}, [s(S(j), {
-					component: S(z),
+					component: S(B),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", br, [
@@ -2075,4 +2070,4 @@ function jr() {
 }
 jr();
 //#endregion
-export { Ge as AppLayout, bt as AuthCard, ot as BatchActionBar, dt as BatchRunner, Ze as BrandFooter, rt as CopyButton, dn as CreateTokenModal, Y as FloatingField, cr as GenerateInviteModal, ft as InatorLogo, $ as InviteCodeChip, Qn as InviteList, _r as InviteRevealModal, In as InviteStatusChip, Z as MaskedToken, At as PasswordStrengthMeter, Dr as RevokeInviteModal, Fn as RevokeTokenModal, Dt as SignInForm, Nt as SignUpForm, tt as TimeAgo, en as TokenList, xn as TokenRevealModal, Q as TokenStatusChip, Xe as VersionFooter, Je as menuDivider, qe as menuGroup, Ke as menuItem, U as navIcons, W as resolveNavIcon, Qe as timeAgo, ze as useMediaQuery, et as useNowTick, X as usePasswordStrength, Or as useTableHeight };
+export { We as AppLayout, yt as AuthCard, at as BatchActionBar, ut as BatchRunner, Xe as BrandFooter, nt as CopyButton, dn as CreateTokenModal, X as FloatingField, cr as GenerateInviteModal, dt as InatorLogo, $ as InviteCodeChip, Qn as InviteList, _r as InviteRevealModal, In as InviteStatusChip, Z as MaskedToken, At as PasswordStrengthMeter, Dr as RevokeInviteModal, Fn as RevokeTokenModal, Et as SignInForm, Nt as SignUpForm, et as TimeAgo, en as TokenList, xn as TokenRevealModal, Q as TokenStatusChip, Ye as VersionFooter, qe as menuDivider, Ke as menuGroup, Ge as menuItem, W as navIcons, G as resolveNavIcon, Ze as timeAgo, Re as useMediaQuery, $e as useNowTick, Dt as usePasswordStrength, Or as useTableHeight };

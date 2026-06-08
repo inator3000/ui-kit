@@ -101,6 +101,15 @@ const menuScrollStyle: CSSProperties = {
   flexDirection: 'column',
   WebkitOverflowScrolling: 'touch',
 }
+
+const mainMenuStyle: CSSProperties = {
+  flex: '0 0 auto',
+}
+
+const bottomNavStyle: CSSProperties = {
+  marginTop: 'auto',
+  flexShrink: '0',
+}
 </script>
 
 <template>
@@ -134,19 +143,21 @@ const menuScrollStyle: CSSProperties = {
                 :collapsed-icon-size="22"
                 @update:value="(key: string) => emit('menu-select', key)"
                 @update:expanded-keys="onExpandedKeysUpdate"
-                style="flex: 1"
+                :style="mainMenuStyle"
               />
-              <n-menu
-                v-if="bottomMenuOptions && bottomMenuOptions.length"
-                :options="bottomMenuOptions"
-                :value="menuValue"
-                :collapsed="collapsed"
-                :collapsed-width="collapsedWidth ?? 64"
-                :collapsed-icon-size="22"
-                @update:value="(key: string) => emit('menu-select', key)"
-              />
-              <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
-                <slot name="footer" />
+              <div :style="bottomNavStyle">
+                <n-menu
+                  v-if="bottomMenuOptions && bottomMenuOptions.length"
+                  :options="bottomMenuOptions"
+                  :value="menuValue"
+                  :collapsed="collapsed"
+                  :collapsed-width="collapsedWidth ?? 64"
+                  :collapsed-icon-size="22"
+                  @update:value="(key: string) => emit('menu-select', key)"
+                />
+                <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
+                  <slot name="footer" />
+                </div>
               </div>
             </div>
           </div>
@@ -210,18 +221,20 @@ const menuScrollStyle: CSSProperties = {
                   :indent="16"
                   @update:value="onMobileMenuSelect"
                   @update:expanded-keys="onExpandedKeysUpdate"
-                  style="flex: 1"
+                  :style="mainMenuStyle"
                 />
-                <n-menu
-                  v-if="bottomMenuOptions && bottomMenuOptions.length"
-                  :options="bottomMenuOptions"
-                  :value="menuValue"
-                  :root-indent="16"
-                  :indent="16"
-                  @update:value="onMobileMenuSelect"
-                />
-                <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
-                  <slot name="footer" />
+                <div :style="bottomNavStyle">
+                  <n-menu
+                    v-if="bottomMenuOptions && bottomMenuOptions.length"
+                    :options="bottomMenuOptions"
+                    :value="menuValue"
+                    :root-indent="16"
+                    :indent="16"
+                    @update:value="onMobileMenuSelect"
+                  />
+                  <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
+                    <slot name="footer" />
+                  </div>
                 </div>
               </div>
             </div>
