@@ -1,3 +1,21 @@
+/* Shared neutral Inator tokens. Apps may override brand/accent locally, but
+   surfaces and text should stay consistent unless a product explicitly opts out. */
+:root {
+  --color-surface-0: #18181c;
+  --color-surface-1: #1c1c20;
+  --color-surface-2: #222226;
+  --color-bg-2: #131316;
+  --color-input-bg: var(--color-surface-2);
+  --color-border: #2a2a2e;
+  --color-divider: #1f1f23;
+
+  --color-text-strong: #e2e3e5;
+  --color-text: #cccccc;
+  --color-text-muted: #888888;
+  --color-text-mute: var(--color-text-muted);
+  --color-text-dim: #555555;
+}
+
 html, body {
   margin: 0;
   background: #101014;
