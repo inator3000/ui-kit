@@ -44,7 +44,9 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     "menu-select": (key: string) => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
     "onMenu-select"?: ((key: string) => any) | undefined;
-}>, {}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
+}>, {
+    pullToRefresh: boolean;
+}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     mobileScrollRef: HTMLDivElement;
 }, any>;
 declare const _default: __VLS_WithTemplateSlots<typeof __VLS_component, __VLS_TemplateResult["slots"]>;

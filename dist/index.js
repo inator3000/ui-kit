@@ -219,7 +219,10 @@ var Re = {
 		contentMaxWidth: {},
 		themeOverrides: {},
 		mobileBreakpoint: {},
-		pullToRefresh: { type: Boolean }
+		pullToRefresh: {
+			type: Boolean,
+			default: !0
+		}
 	},
 	emits: ["menu-select"],
 	setup(e, { emit: t }) {

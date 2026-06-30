@@ -11,7 +11,7 @@ import { MenuOutline } from '@vicons/ionicons5'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import PullToRefresh from '../components/PullToRefresh.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   menuOptions: MenuOption[]
   /** Secondary nav rendered at the bottom of the sider — settings,
    *  sign-out, etc. Use this instead of a `menuDivider()` + extra items
@@ -28,7 +28,9 @@ const props = defineProps<{
   mobileBreakpoint?: number
   /** Enables mobile pull-down page refresh inside the content area. */
   pullToRefresh?: boolean
-}>()
+}>(), {
+  pullToRefresh: true,
+})
 
 const emit = defineEmits<{
   (e: 'menu-select', key: string): void
