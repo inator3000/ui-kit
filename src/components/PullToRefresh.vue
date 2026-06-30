@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = withDefaults(defineProps<{
   disabled?: boolean
@@ -32,7 +32,7 @@ const tracking = ref(false)
 const dragging = ref(false)
 const refreshing = ref(false)
 let scrollContainer: HTMLElement | null = null
-let listenerTarget: HTMLElement | null = null
+let touchStartListening = false
 let documentListenersActive = false
 
 const progress = computed(() => Math.min(1, rawPullDistance.value / props.threshold))
@@ -182,41 +182,34 @@ function onTouchCancel() {
 function addDocumentListeners() {
   if (documentListenersActive) return
   documentListenersActive = true
-  document.addEventListener('touchmove', onTouchMove, { passive: false })
-  document.addEventListener('touchend', onTouchEnd)
-  document.addEventListener('touchcancel', onTouchCancel)
+  document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true })
+  document.addEventListener('touchend', onTouchEnd, true)
+  document.addEventListener('touchcancel', onTouchCancel, true)
 }
 
 function removeDocumentListeners() {
   if (!documentListenersActive) return
-  document.removeEventListener('touchmove', onTouchMove)
-  document.removeEventListener('touchend', onTouchEnd)
-  document.removeEventListener('touchcancel', onTouchCancel)
+  document.removeEventListener('touchmove', onTouchMove, true)
+  document.removeEventListener('touchend', onTouchEnd, true)
+  document.removeEventListener('touchcancel', onTouchCancel, true)
   documentListenersActive = false
 }
 
-function addListeners(target: HTMLElement | null) {
-  if (!target || listenerTarget === target) return
-
-  removeListeners()
-  listenerTarget = target
-  target.addEventListener('touchstart', onTouchStart, { passive: true })
+function addListeners() {
+  if (touchStartListening) return
+  touchStartListening = true
+  document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true })
 }
 
 function removeListeners() {
-  if (!listenerTarget) return
-
-  listenerTarget.removeEventListener('touchstart', onTouchStart)
-  listenerTarget = null
+  if (!touchStartListening) return
+  document.removeEventListener('touchstart', onTouchStart, true)
+  touchStartListening = false
   removeDocumentListeners()
 }
 
 onMounted(() => {
-  addListeners(props.scrollTarget ?? root.value)
-})
-
-watch(() => props.scrollTarget, (target) => {
-  addListeners(target ?? root.value)
+  addListeners()
 })
 
 onBeforeUnmount(() => {
