@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 const props = withDefaults(defineProps<{
   disabled?: boolean
@@ -25,20 +25,22 @@ const root = ref<HTMLElement | null>(null)
 const startX = ref(0)
 const startY = ref(0)
 const pullDistance = ref(0)
+const tracking = ref(false)
 const dragging = ref(false)
 const refreshing = ref(false)
 let scrollContainer: HTMLElement | null = null
 
 const progress = computed(() => Math.min(1, pullDistance.value / props.threshold))
 const ready = computed(() => pullDistance.value >= props.threshold)
+const indicatorVisible = computed(() => dragging.value || refreshing.value || pullDistance.value > 0)
 const indicatorLabel = computed(() => {
   if (refreshing.value) return props.refreshLabel
   return ready.value ? props.releaseLabel : props.pullLabel
 })
 
 const indicatorStyle = computed(() => ({
-  opacity: `${Math.min(1, progress.value + 0.08)}`,
-  transform: `translate3d(-50%, ${Math.max(0, pullDistance.value - 52)}px, 0)`,
+  opacity: indicatorVisible.value ? `${Math.min(1, progress.value + 0.12)}` : '0',
+  transform: `translate3d(-50%, ${indicatorVisible.value ? Math.max(0, pullDistance.value - 52) : -44}px, 0)`,
 }))
 
 const contentStyle = computed(() => ({
@@ -75,11 +77,13 @@ function getScrollTop(el: HTMLElement | null) {
 }
 
 function resetPull() {
+  tracking.value = false
   dragging.value = false
   pullDistance.value = 0
 }
 
 function onTouchStart(event: TouchEvent) {
+  tracking.value = false
   if (props.disabled || refreshing.value || event.touches.length !== 1 || isInteractiveTarget(event.target)) {
     return
   }
@@ -89,11 +93,14 @@ function onTouchStart(event: TouchEvent) {
 
   startX.value = event.touches[0].clientX
   startY.value = event.touches[0].clientY
+  tracking.value = true
   dragging.value = false
   pullDistance.value = 0
 }
 
 function onTouchMove(event: TouchEvent) {
+  if (!tracking.value) return
+
   if (props.disabled || refreshing.value || event.touches.length !== 1 || getScrollTop(scrollContainer) > 0) {
     resetPull()
     return
@@ -113,6 +120,8 @@ function onTouchMove(event: TouchEvent) {
 }
 
 function onTouchEnd() {
+  if (!tracking.value) return
+
   if (!dragging.value) {
     resetPull()
     return
@@ -131,16 +140,32 @@ function onTouchEnd() {
 function onTouchCancel() {
   resetPull()
 }
+
+onMounted(() => {
+  const el = root.value
+  if (!el) return
+
+  el.addEventListener('touchstart', onTouchStart, { passive: true })
+  el.addEventListener('touchmove', onTouchMove, { passive: false })
+  el.addEventListener('touchend', onTouchEnd)
+  el.addEventListener('touchcancel', onTouchCancel)
+})
+
+onBeforeUnmount(() => {
+  const el = root.value
+  if (!el) return
+
+  el.removeEventListener('touchstart', onTouchStart)
+  el.removeEventListener('touchmove', onTouchMove)
+  el.removeEventListener('touchend', onTouchEnd)
+  el.removeEventListener('touchcancel', onTouchCancel)
+})
 </script>
 
 <template>
   <div
     ref="root"
     class="ak-pull-refresh"
-    @touchstart="onTouchStart"
-    @touchmove="onTouchMove"
-    @touchend="onTouchEnd"
-    @touchcancel="onTouchCancel"
   >
     <div
       class="ak-pull-refresh__indicator"
