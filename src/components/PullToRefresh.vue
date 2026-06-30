@@ -58,10 +58,7 @@ function findScrollContainer() {
   while (el && el !== document.body) {
     const style = window.getComputedStyle(el)
     const overflowY = style.overflowY
-    if (
-      (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay')
-      && el.scrollHeight > el.clientHeight + 1
-    ) {
+    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
       return el
     }
     el = el.parentElement
@@ -186,10 +183,13 @@ onBeforeUnmount(() => {
 .ak-pull-refresh {
   position: relative;
   min-height: 100%;
-  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  overscroll-behavior-y: contain;
 }
 
 .ak-pull-refresh__content {
+  flex: 1 1 auto;
   min-height: 100%;
   will-change: transform;
 }

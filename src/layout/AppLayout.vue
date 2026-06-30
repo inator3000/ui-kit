@@ -134,11 +134,18 @@ const desktopContentStyle: CSSProperties = {
   zIndex: '0',
 }
 
-const mobileContentStyle: CSSProperties = {
-  padding: '16px',
+const mobileContentFrameStyle: CSSProperties = {
   flex: '1',
   minHeight: '0',
   position: 'relative',
+}
+
+const mobileContentScrollStyle: CSSProperties = {
+  minHeight: '100%',
+  boxSizing: 'border-box',
+  padding: '16px',
+  WebkitOverflowScrolling: 'touch',
+  overscrollBehaviorY: 'contain',
 }
 
 function reloadPage() {
@@ -228,7 +235,12 @@ function reloadPage() {
             <slot name="brand" :collapsed="false" />
           </div>
         </header>
-        <n-layout-content :native-scrollbar="false" :style="mobileContentStyle">
+        <n-layout-content
+          :native-scrollbar="true"
+          :style="mobileContentFrameStyle"
+          :content-style="mobileContentScrollStyle"
+          content-class="ak-app-mobile-content-scroll"
+        >
           <PullToRefresh
             :disabled="pullToRefresh === false"
             @refresh="reloadPage"
@@ -289,5 +301,10 @@ function reloadPage() {
 .ak-app-sider .n-layout-toggle-button,
 .ak-app-sider .n-layout-toggle-bar {
   z-index: 30;
+}
+
+.ak-app-mobile-content-scroll {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
 }
 </style>

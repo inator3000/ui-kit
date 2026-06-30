@@ -1,7 +1,7 @@
 import { Fragment as e, computed as t, createBlock as n, createCommentVNode as r, createElementBlock as i, createElementVNode as a, createTextVNode as o, createVNode as s, defineComponent as c, getCurrentScope as l, h as u, normalizeClass as d, normalizeStyle as f, onBeforeUnmount as p, onMounted as m, onScopeDispose as h, onUnmounted as g, openBlock as _, ref as v, renderList as y, renderSlot as b, toDisplayString as x, toRef as S, unref as C, useSlots as w, withCtx as T, withModifiers as E } from "vue";
 import { useRouter as D } from "vue-router";
-import { NButton as O, NConfigProvider as k, NDrawer as A, NDrawerContent as j, NDropdown as M, NIcon as N, NInput as P, NInputNumber as F, NLayout as I, NLayoutContent as ee, NLayoutSider as te, NMenu as L, NMessageProvider as ne, NModal as R, NProgress as z, NSelect as re, NSpace as B, NTag as ie, NTooltip as V, darkTheme as ae, useMessage as H } from "naive-ui";
-import { AddOutline as oe, AppsOutline as se, BarChartOutline as ce, BriefcaseOutline as le, CalendarOutline as ue, CheckmarkOutline as U, CloseOutline as W, CloudUploadOutline as de, CopyOutline as fe, CubeOutline as pe, DocumentTextOutline as me, EyeOffOutline as he, EyeOutline as ge, FilmOutline as _e, FlashOutline as ve, FolderOutline as ye, GlobeOutline as be, GridOutline as xe, HomeOutline as Se, KeyOutline as G, LayersOutline as Ce, ListOutline as we, LogOutOutline as Te, MailOutline as Ee, MenuOutline as De, PeopleOutline as Oe, PersonOutline as ke, PricetagsOutline as Ae, SearchOutline as je, ServerOutline as Me, SettingsOutline as Ne, StatsChartOutline as Pe, SwapHorizontalOutline as Fe, WalletOutline as Ie } from "@vicons/ionicons5";
+import { NButton as O, NConfigProvider as k, NDrawer as A, NDrawerContent as j, NDropdown as M, NIcon as N, NInput as P, NInputNumber as F, NLayout as I, NLayoutContent as ee, NLayoutSider as te, NMenu as L, NMessageProvider as ne, NModal as R, NProgress as re, NSelect as ie, NSpace as z, NTag as ae, NTooltip as B, darkTheme as oe, useMessage as V } from "naive-ui";
+import { AddOutline as se, AppsOutline as ce, BarChartOutline as le, BriefcaseOutline as ue, CalendarOutline as de, CheckmarkOutline as H, CloseOutline as U, CloudUploadOutline as fe, CopyOutline as W, CubeOutline as pe, DocumentTextOutline as me, EyeOffOutline as he, EyeOutline as ge, FilmOutline as _e, FlashOutline as ve, FolderOutline as ye, GlobeOutline as be, GridOutline as xe, HomeOutline as Se, KeyOutline as G, LayersOutline as Ce, ListOutline as we, LogOutOutline as Te, MailOutline as Ee, MenuOutline as De, PeopleOutline as Oe, PersonOutline as ke, PricetagsOutline as Ae, SearchOutline as je, ServerOutline as Me, SettingsOutline as Ne, StatsChartOutline as Pe, SwapHorizontalOutline as Fe, WalletOutline as Ie } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
 function Le(e) {
 	let t = v(!1);
@@ -46,7 +46,7 @@ var Re = /* @__PURE__ */ c({
 			let e = s.value?.parentElement ?? null;
 			for (; e && e !== document.body;) {
 				let t = window.getComputedStyle(e).overflowY;
-				if ((t === "auto" || t === "scroll" || t === "overlay") && e.scrollHeight > e.clientHeight + 1) return e;
+				if (t === "auto" || t === "scroll" || t === "overlay") return e;
 				e = e.parentElement;
 			}
 			return document.scrollingElement ?? document.documentElement;
@@ -223,25 +223,30 @@ var Re = /* @__PURE__ */ c({
 			display: "flex",
 			flexDirection: "column",
 			WebkitOverflowScrolling: "touch"
-		}, R = { flex: "0 0 auto" }, z = {
+		}, R = { flex: "0 0 auto" }, re = {
 			marginTop: "auto",
 			flexShrink: "0"
-		}, re = {
+		}, ie = {
 			padding: "24px",
 			minHeight: "0",
 			position: "relative",
 			zIndex: "0"
-		}, B = {
-			padding: "16px",
+		}, z = {
 			flex: "1",
 			minHeight: "0",
 			position: "relative"
+		}, ae = {
+			minHeight: "100%",
+			boxSizing: "border-box",
+			padding: "16px",
+			WebkitOverflowScrolling: "touch",
+			overscrollBehaviorY: "contain"
 		};
-		function ie() {
+		function B() {
 			window.location.reload();
 		}
 		return (t, o) => (_(), n(C(k), {
-			theme: C(ae),
+			theme: C(oe),
 			"theme-overrides": w.value
 		}, {
 			default: T(() => [s(C(ne), null, {
@@ -282,12 +287,14 @@ var Re = /* @__PURE__ */ c({
 						}
 					}, [b(t.$slots, "brand", { collapsed: !1 })])]),
 					s(C(ee), {
-						"native-scrollbar": !1,
-						style: B
+						"native-scrollbar": !0,
+						style: z,
+						"content-style": ae,
+						"content-class": "ak-app-mobile-content-scroll"
 					}, {
 						default: T(() => [s(Re, {
 							disabled: e.pullToRefresh === !1,
-							onRefresh: ie
+							onRefresh: B
 						}, {
 							default: T(() => [a("div", { style: f({
 								maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -334,7 +341,7 @@ var Re = /* @__PURE__ */ c({
 								"options",
 								"value",
 								"expanded-keys"
-							]), a("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (_(), n(C(L), {
+							]), a("div", { style: re }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (_(), n(C(L), {
 								key: 0,
 								options: e.bottomMenuOptions,
 								value: e.menuValue,
@@ -391,7 +398,7 @@ var Re = /* @__PURE__ */ c({
 							"expanded-keys",
 							"collapsed",
 							"collapsed-width"
-						]), a("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (_(), n(C(L), {
+						]), a("div", { style: re }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (_(), n(C(L), {
 							key: 0,
 							options: e.bottomMenuOptions,
 							value: e.menuValue,
@@ -412,7 +419,7 @@ var Re = /* @__PURE__ */ c({
 						"collapsed"
 					]), s(C(ee), {
 						"native-scrollbar": !1,
-						style: re
+						style: ie
 					}, {
 						default: T(() => [a("div", { style: f({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -434,12 +441,12 @@ var Re = /* @__PURE__ */ c({
 	stats: Pe,
 	logout: Te,
 	search: je,
-	add: oe,
+	add: se,
 	profile: ke,
 	accounts: Oe,
 	providers: Me,
-	proxies: de,
-	services: se,
+	proxies: fe,
+	services: ce,
 	domains: be,
 	mail: Ee,
 	secrets: G,
@@ -448,8 +455,8 @@ var Re = /* @__PURE__ */ c({
 	transactions: Fe,
 	categories: Ae,
 	buckets: ye,
-	projects: le,
-	year: ue,
+	projects: ue,
+	year: de,
 	people: Oe,
 	library: _e,
 	movies: _e,
@@ -462,7 +469,7 @@ var Re = /* @__PURE__ */ c({
 	logs: me,
 	tasks: we,
 	servers: xe,
-	reports: ce
+	reports: le
 };
 function q(e, t) {
 	let n = [(t.replace(/^\/+|\/+$/g, "").split("/").pop() || "").toLowerCase(), e.toLowerCase().trim()];
@@ -584,7 +591,7 @@ var et = /* @__PURE__ */ c({
 			let e = "cursor: help;";
 			return r.muted ? `${e} color: #999; font-size: 12px;` : e;
 		});
-		return (t, r) => e.value ? (_(), n(C(V), { key: 0 }, {
+		return (t, r) => e.value ? (_(), n(C(B), { key: 0 }, {
 			trigger: T(() => [a("span", { style: f(u.value) }, x(c.value), 5)]),
 			default: T(() => [o(" " + x(l.value), 1)]),
 			_: 1
@@ -620,7 +627,7 @@ var et = /* @__PURE__ */ c({
 		}
 	},
 	setup(t) {
-		let r = t, a = H();
+		let r = t, a = V();
 		async function s() {
 			if (r.value) try {
 				await navigator.clipboard.writeText(r.value), a.success(`${r.label} copied`);
@@ -706,7 +713,7 @@ var et = /* @__PURE__ */ c({
 	},
 	emits: ["update:selected", "show-log"],
 	setup(c, { emit: l }) {
-		let u = c, d = l, f = H(), p = t(() => u.selected.length);
+		let u = c, d = l, f = V(), p = t(() => u.selected.length);
 		function m(e) {
 			d("update:selected", e);
 		}
@@ -749,7 +756,7 @@ var et = /* @__PURE__ */ c({
 			v(t.join("\n"), `${e === "success" ? "OK" : "Failed"} logins`);
 		}
 		let E = t(() => (u.results?.length ?? 0) > 0);
-		return (t, l) => p.value > 0 || E.value ? (_(), i("div", lt, [s(C(B), {
+		return (t, l) => p.value > 0 || E.value ? (_(), i("div", lt, [s(C(z), {
 			size: "small",
 			align: "center",
 			"wrap-item": !1,
@@ -882,7 +889,7 @@ var et = /* @__PURE__ */ c({
 		"show-log"
 	],
 	setup(e, { emit: c }) {
-		let l = e, u = c, d = H(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
+		let l = e, u = c, d = V(), p = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = t(() => !l.action || l.selected.length === 0), h = t(() => {
 			let e = l.progress;
 			return !e || e.total === 0 ? 0 : Math.round(e.current / e.total * 100);
 		}), g = t(() => !!l.running || l.progress && l.progress.total > 0), y = v(!1), b = v("");
@@ -920,7 +927,7 @@ var et = /* @__PURE__ */ c({
 		}
 		let A = t(() => l.results.filter((e) => e.type === "fail").length), j = t(() => l.results.filter((e) => e.type === "success").length);
 		return (t, c) => (_(), i("div", null, [
-			s(C(B), {
+			s(C(z), {
 				align: "center",
 				size: "small",
 				style: {
@@ -949,11 +956,11 @@ var et = /* @__PURE__ */ c({
 						default: T(() => [...c[11] ||= [o(" 📋 ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : r("", !0),
-					s(C(ie), { size: "small" }, {
+					s(C(ae), { size: "small" }, {
 						default: T(() => [o(x(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
-					s(C(re), {
+					s(C(ie), {
 						value: e.action,
 						options: e.actions,
 						disabled: e.running,
@@ -1019,7 +1026,7 @@ var et = /* @__PURE__ */ c({
 				_: 1
 			}),
 			g.value ? (_(), i("div", ft, [
-				s(C(B), {
+				s(C(z), {
 					align: "center",
 					size: "small"
 				}, {
@@ -1027,7 +1034,7 @@ var et = /* @__PURE__ */ c({
 						o(x(e.progress?.current ?? 0) + "/" + x(e.progress?.total ?? 0) + " — ", 1),
 						a("span", mt, x(e.progress?.succeeded ?? 0) + " ok", 1),
 						(e.progress?.failed ?? 0) > 0 ? (_(), i("span", ht, " / " + x(e.progress?.failed) + " failed ", 1)) : r("", !0)
-					]), (e.progress?.total ?? 0) > 0 ? (_(), n(C(z), {
+					]), (e.progress?.total ?? 0) > 0 ? (_(), n(C(re), {
 						key: 0,
 						type: "line",
 						percentage: h.value,
@@ -1049,7 +1056,7 @@ var et = /* @__PURE__ */ c({
 						"white-space": "nowrap"
 					}, { color: e.lastResult.type === "success" ? "#18a058" : "#d03050" }])
 				}, x(e.lastResult.login || `ID ${e.lastResult.account_id}`) + ": " + x(e.lastResult.type === "success" ? "✓" : `✗ ${e.lastResult.error || ""}`), 5)) : r("", !0),
-				e.results.length > 0 ? (_(), n(C(B), {
+				e.results.length > 0 ? (_(), n(C(z), {
 					key: 1,
 					size: "small",
 					style: { "margin-top": "6px" }
@@ -1063,7 +1070,7 @@ var et = /* @__PURE__ */ c({
 							default: T(() => [o(" Full Log (" + x(e.results.length) + ") ", 1)]),
 							_: 1
 						}),
-						!e.running && A.value > 0 ? (_(), n(C(V), { key: 0 }, {
+						!e.running && A.value > 0 ? (_(), n(C(B), { key: 0 }, {
 							trigger: T(() => [s(C(O), {
 								size: "tiny",
 								quaternary: "",
@@ -1075,7 +1082,7 @@ var et = /* @__PURE__ */ c({
 							default: T(() => [c[17] ||= o(" Copy failed logins ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && A.value > 0 ? (_(), n(C(V), { key: 1 }, {
+						!e.running && A.value > 0 ? (_(), n(C(B), { key: 1 }, {
 							trigger: T(() => [s(C(O), {
 								size: "tiny",
 								quaternary: "",
@@ -1087,7 +1094,7 @@ var et = /* @__PURE__ */ c({
 							default: T(() => [c[19] ||= o(" Select failed ", -1)]),
 							_: 1
 						})) : r("", !0),
-						!e.running && j.value > 0 ? (_(), n(C(V), { key: 2 }, {
+						!e.running && j.value > 0 ? (_(), n(C(B), { key: 2 }, {
 							trigger: T(() => [s(C(O), {
 								size: "tiny",
 								quaternary: "",
@@ -1660,7 +1667,7 @@ var Nt = {
 					onClick: o[0] ||= (e) => t.$emit("close"),
 					"aria-label": "Close"
 				}, [s(C(N), {
-					component: C(W),
+					component: C(U),
 					size: 14
 				}, null, 8, ["component"])])]),
 				o[9] ||= a("p", { class: "ak-modal-sub" }, "long-lived bearer credential", -1),
@@ -1725,7 +1732,7 @@ var Nt = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => t.$emit("close")
 				}, [s(C(N), {
-					component: C(W),
+					component: C(U),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", xn, [o(x(c.meta.name), 1), c.meta.expires ? (_(), i(e, { key: 0 }, [o(" · expires " + x(c.meta.expires), 1)], 64)) : r("", !0)]),
@@ -1734,7 +1741,7 @@ var Nt = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: m
 				}, [s(C(N), {
-					component: f.value ? C(U) : C(fe),
+					component: f.value ? C(H) : C(W),
 					size: 14
 				}, null, 8, ["component"]), o(" " + x(f.value ? "Copied" : "Copy"), 1)])]),
 				a("div", wn, [l[3] ||= a("div", { class: "ak-eyebrow" }, "quick start", -1), b(t.$slots, "quickStart", {}, () => [a("pre", Tn, "curl https://your.host/api/example \\\n  -H \"Authorization: Bearer " + x(p.value) + "\"", 1)], !0)]),
@@ -1778,7 +1785,7 @@ var Nt = {
 					class: "ak-x",
 					onClick: r[0] ||= (e) => t.$emit("close")
 				}, [s(C(N), {
-					component: C(W),
+					component: C(U),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", An, [
@@ -2008,7 +2015,7 @@ var Nt = {
 					onClick: c[0] ||= (e) => r.$emit("close"),
 					"aria-label": "Close"
 				}, [s(C(N), {
-					component: C(W),
+					component: C(U),
 					size: 14
 				}, null, 8, ["component"])])]),
 				c[9] ||= a("p", { class: "ak-modal-sub" }, "single-use code · self-hosted access", -1),
@@ -2084,7 +2091,7 @@ var Nt = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => t.$emit("close")
 				}, [s(C(N), {
-					component: C(W),
+					component: C(U),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", vr, x(m.value), 1),
@@ -2093,14 +2100,14 @@ var Nt = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: l[1] ||= (e) => g(c.code, "code")
 				}, [s(C(N), {
-					component: f.value === "code" ? C(U) : C(fe),
+					component: f.value === "code" ? C(H) : C(W),
 					size: 14
 				}, null, 8, ["component"]), o(" " + x(f.value === "code" ? "Copied" : "Copy"), 1)])]),
 				c.baseUrl ? (_(), i(e, { key: 0 }, [l[5] ||= a("div", { class: "ak-eyebrow ak-eyebrow-mt" }, "or send a link", -1), a("div", xr, [a("code", Sr, x(p.value), 1), a("button", {
 					class: "ak-btn-ghost ak-copy-btn-sm",
 					onClick: l[2] ||= (e) => g(p.value, "link")
 				}, [s(C(N), {
-					component: f.value === "link" ? C(U) : C(fe),
+					component: f.value === "link" ? C(H) : C(W),
 					size: 13
 				}, null, 8, ["component"]), o(" " + x(f.value === "link" ? "Copied" : "Copy link"), 1)])])], 64)) : r("", !0),
 				l[7] ||= a("div", { class: "ak-soft-hint" }, " Share this however you like — Signal, paper note, carrier pigeon. It works exactly once. ", -1),
@@ -2140,7 +2147,7 @@ var Nt = {
 					class: "ak-x",
 					onClick: l[0] ||= (e) => c.$emit("close")
 				}, [s(C(N), {
-					component: C(W),
+					component: C(U),
 					size: 14
 				}, null, 8, ["component"])])]),
 				a("p", Dr, [
