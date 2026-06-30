@@ -40,10 +40,13 @@ const indicatorLabel = computed(() => {
   return ready.value ? props.releaseLabel : props.pullLabel
 })
 
-const indicatorStyle = computed(() => ({
-  opacity: indicatorVisible.value ? `${Math.min(1, progress.value + 0.12)}` : '0',
-  transform: `translate3d(-50%, ${indicatorVisible.value ? Math.max(0, pullDistance.value - 52) : -44}px, 0)`,
-}))
+const indicatorStyle = computed(() => {
+  const offset = refreshing.value ? 16 : Math.min(36, pullDistance.value * 0.46)
+  return {
+    opacity: refreshing.value ? '1' : indicatorVisible.value ? `${Math.min(1, progress.value + 0.14)}` : '0',
+    transform: `translate3d(-50%, ${indicatorVisible.value ? offset : -44}px, 0)`,
+  }
+})
 
 const contentStyle = computed(() => ({
   transform: `translate3d(0, ${refreshing.value ? 56 : pullDistance.value}px, 0)`,

@@ -153,7 +153,9 @@ const mobileContentScrollStyle: CSSProperties = {
 }
 
 function reloadPage() {
-  window.location.reload()
+  window.requestAnimationFrame(() => {
+    window.setTimeout(() => window.location.reload(), 180)
+  })
 }
 </script>
 

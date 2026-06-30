@@ -33,10 +33,13 @@ var Le = /* @__PURE__ */ c({
 	},
 	emits: ["refresh"],
 	setup(e, { emit: n }) {
-		let r = e, o = n, s = v(null), c = v(0), l = v(0), u = v(0), h = v(!1), g = v(!1), y = v(!1), S = null, C = null, w = t(() => Math.min(1, u.value / r.threshold)), E = t(() => u.value >= r.threshold), D = t(() => g.value || y.value || u.value > 0), O = t(() => y.value ? r.refreshLabel : E.value ? r.releaseLabel : r.pullLabel), k = t(() => ({
-			opacity: D.value ? `${Math.min(1, w.value + .12)}` : "0",
-			transform: `translate3d(-50%, ${D.value ? Math.max(0, u.value - 52) : -44}px, 0)`
-		})), A = t(() => ({
+		let r = e, o = n, s = v(null), c = v(0), l = v(0), u = v(0), h = v(!1), g = v(!1), y = v(!1), S = null, C = null, w = t(() => Math.min(1, u.value / r.threshold)), E = t(() => u.value >= r.threshold), D = t(() => g.value || y.value || u.value > 0), O = t(() => y.value ? r.refreshLabel : E.value ? r.releaseLabel : r.pullLabel), k = t(() => {
+			let e = y.value ? 16 : Math.min(36, u.value * .46);
+			return {
+				opacity: y.value ? "1" : D.value ? `${Math.min(1, w.value + .14)}` : "0",
+				transform: `translate3d(-50%, ${D.value ? e : -44}px, 0)`
+			};
+		}), A = t(() => ({
 			transform: `translate3d(0, ${y.value ? 56 : u.value}px, 0)`,
 			transition: g.value ? "none" : "transform 180ms ease"
 		}));
@@ -254,7 +257,9 @@ var Le = /* @__PURE__ */ c({
 			overscrollBehaviorY: "contain"
 		};
 		function H() {
-			window.location.reload();
+			window.requestAnimationFrame(() => {
+				window.setTimeout(() => window.location.reload(), 180);
+			});
 		}
 		return (t, o) => (_(), n(C(A), {
 			theme: C(ae),
