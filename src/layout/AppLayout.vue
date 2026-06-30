@@ -37,6 +37,7 @@ const emit = defineEmits<{
 const router = useRouter()
 const collapsed = ref(false)
 const drawerOpen = ref(false)
+const mobileScrollRef = ref<HTMLElement | null>(null)
 
 const breakpoint = computed(() => props.mobileBreakpoint ?? 767)
 const isMobile = useMediaQuery(`(max-width: ${breakpoint.value}px)`)
@@ -141,8 +142,11 @@ const mobileContentFrameStyle: CSSProperties = {
 }
 
 const mobileContentScrollStyle: CSSProperties = {
-  minHeight: '100%',
+  flex: '1',
+  minHeight: '0',
   boxSizing: 'border-box',
+  overflowY: 'auto',
+  overflowX: 'hidden',
   padding: '16px',
   WebkitOverflowScrolling: 'touch',
   overscrollBehaviorY: 'contain',
@@ -235,21 +239,21 @@ function reloadPage() {
             <slot name="brand" :collapsed="false" />
           </div>
         </header>
-        <n-layout-content
-          :native-scrollbar="true"
-          :style="mobileContentFrameStyle"
-          :content-style="mobileContentScrollStyle"
-          content-class="ak-app-mobile-content-scroll"
+        <div
+          ref="mobileScrollRef"
+          class="ak-app-mobile-content-scroll"
+          :style="{ ...mobileContentFrameStyle, ...mobileContentScrollStyle }"
         >
           <PullToRefresh
             :disabled="pullToRefresh === false"
+            :scroll-target="mobileScrollRef"
             @refresh="reloadPage"
           >
             <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
               <slot />
             </div>
           </PullToRefresh>
-        </n-layout-content>
+        </div>
         <n-drawer
           v-model:show="drawerOpen"
           :width="280"
