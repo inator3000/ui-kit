@@ -4,6 +4,7 @@ type __VLS_Props = {
     indicatorTop?: number | string;
     threshold?: number;
     maxDistance?: number;
+    debug?: boolean;
     pullLabel?: string;
     releaseLabel?: string;
     refreshLabel?: string;

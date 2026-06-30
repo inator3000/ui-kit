@@ -7,6 +7,7 @@ const props = withDefaults(defineProps<{
   indicatorTop?: number | string
   threshold?: number
   maxDistance?: number
+  debug?: boolean
   pullLabel?: string
   releaseLabel?: string
   refreshLabel?: string
@@ -31,6 +32,8 @@ const pullDistance = ref(0)
 const tracking = ref(false)
 const dragging = ref(false)
 const refreshing = ref(false)
+const debugEnabled = ref(false)
+const debugLines = ref<string[]>([])
 let scrollContainer: HTMLElement | null = null
 let touchStartListening = false
 let documentListenersActive = false
@@ -60,6 +63,22 @@ const contentStyle = computed(() => ({
 function isInteractiveTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return false
   return Boolean(target.closest('input, textarea, select, button, [contenteditable="true"], .n-slider'))
+}
+
+function describeTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return String(target)
+  const tag = target.tagName.toLowerCase()
+  const id = target.id ? `#${target.id}` : ''
+  const className = String(target.className || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.')
+  return `${tag}${id}${className ? `.${className}` : ''}`
+}
+
+function debugLog(message: string) {
+  if (!debugEnabled.value) return
+  debugLines.value = [
+    ...debugLines.value.slice(-7),
+    `${new Date().toLocaleTimeString()} ${message}`,
+  ]
 }
 
 function findScrollContainer() {
@@ -95,6 +114,7 @@ function resetPull() {
 function beginRefresh() {
   if (refreshing.value) return
 
+  debugLog('refresh: emit')
   refreshing.value = true
   tracking.value = false
   dragging.value = false
@@ -111,18 +131,26 @@ function isInsidePullArea(target: EventTarget | null) {
 
 function onTouchStart(event: TouchEvent) {
   tracking.value = false
+  const inside = isInsidePullArea(event.target)
+  const interactive = isInteractiveTarget(event.target)
+  debugLog(`start target=${describeTarget(event.target)} touches=${event.touches.length} inside=${inside} interactive=${interactive}`)
   if (
     props.disabled ||
     refreshing.value ||
     event.touches.length !== 1 ||
-    isInteractiveTarget(event.target) ||
-    !isInsidePullArea(event.target)
+    interactive ||
+    !inside
   ) {
+    debugLog(`start: ignored disabled=${props.disabled} refreshing=${refreshing.value}`)
     return
   }
 
   scrollContainer = findScrollContainer()
-  if (getScrollTop(scrollContainer) > 0) return
+  const scrollTop = getScrollTop(scrollContainer)
+  if (scrollTop > 0) {
+    debugLog(`start: ignored scrollTop=${Math.round(scrollTop)}`)
+    return
+  }
 
   startX.value = event.touches[0].clientX
   startY.value = event.touches[0].clientY
@@ -131,12 +159,18 @@ function onTouchStart(event: TouchEvent) {
   rawPullDistance.value = 0
   pullDistance.value = 0
   addDocumentListeners()
+  debugLog(`start: tracking scrollTop=${Math.round(scrollTop)}`)
 }
 
 function onTouchMove(event: TouchEvent) {
-  if (!tracking.value) return
+  if (!tracking.value) {
+    debugLog('move: ignored no tracking')
+    return
+  }
 
-  if (props.disabled || refreshing.value || event.touches.length !== 1 || getScrollTop(scrollContainer) > 0) {
+  const scrollTop = getScrollTop(scrollContainer)
+  if (props.disabled || refreshing.value || event.touches.length !== 1 || scrollTop > 0) {
+    debugLog(`move: reset disabled=${props.disabled} refreshing=${refreshing.value} touches=${event.touches.length} scrollTop=${Math.round(scrollTop)}`)
     resetPull()
     return
   }
@@ -144,15 +178,20 @@ function onTouchMove(event: TouchEvent) {
   const deltaX = event.touches[0].clientX - startX.value
   const deltaY = event.touches[0].clientY - startY.value
   if (deltaY <= 0) {
+    debugLog(`move: reset dy=${Math.round(deltaY)}`)
     resetPull()
     return
   }
-  if (Math.abs(deltaX) > deltaY) return
+  if (Math.abs(deltaX) > deltaY) {
+    debugLog(`move: horizontal dx=${Math.round(deltaX)} dy=${Math.round(deltaY)}`)
+    return
+  }
 
   dragging.value = true
   if (event.cancelable) event.preventDefault()
   rawPullDistance.value = deltaY
   pullDistance.value = Math.min(props.maxDistance, deltaY * 0.68)
+  debugLog(`move: dy=${Math.round(deltaY)} threshold=${props.threshold} cancelable=${event.cancelable}`)
 
   if (ready.value) {
     beginRefresh()
@@ -199,6 +238,7 @@ function addListeners() {
   if (touchStartListening) return
   touchStartListening = true
   document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true })
+  debugLog('listeners: touchstart document capture')
 }
 
 function removeListeners() {
@@ -209,7 +249,13 @@ function removeListeners() {
 }
 
 onMounted(() => {
+  debugEnabled.value = Boolean(
+    props.debug ||
+    window.location.search.includes('ptrDebug=1') ||
+    window.localStorage?.getItem('akPullRefreshDebug') === '1',
+  )
   addListeners()
+  debugLog(`mounted scrollTarget=${Boolean(props.scrollTarget)} root=${Boolean(root.value)}`)
 })
 
 onBeforeUnmount(() => {
@@ -231,6 +277,10 @@ onBeforeUnmount(() => {
       >
         <span class="ak-pull-refresh__spinner" />
         <span>{{ indicatorLabel }}</span>
+      </div>
+      <div v-if="debugEnabled" class="ak-pull-refresh__debug">
+        <div><strong>pull refresh debug</strong></div>
+        <div v-for="line in debugLines" :key="line">{{ line }}</div>
       </div>
     </Teleport>
     <div class="ak-pull-refresh__content" :style="contentStyle">
@@ -290,6 +340,24 @@ onBeforeUnmount(() => {
 
 .ak-pull-refresh__indicator--refreshing .ak-pull-refresh__spinner {
   animation: ak-pull-refresh-spin 700ms linear infinite;
+}
+
+.ak-pull-refresh__debug {
+  position: fixed;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 2147483647;
+  max-height: 42dvh;
+  overflow: hidden;
+  padding: 8px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 8px;
+  background: rgb(0 0 0 / 82%);
+  color: #f4f4f5;
+  font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  pointer-events: none;
+  white-space: pre-wrap;
 }
 
 @keyframes ak-pull-refresh-spin {
