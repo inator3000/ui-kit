@@ -13,8 +13,8 @@ const props = withDefaults(defineProps<{
   refreshLabel?: string
 }>(), {
   disabled: false,
-  threshold: 56,
-  maxDistance: 104,
+  threshold: 72,
+  maxDistance: 132,
   pullLabel: 'Pull to refresh',
   releaseLabel: 'Release to refresh',
   refreshLabel: 'Refreshing...',
@@ -47,7 +47,7 @@ const indicatorLabel = computed(() => {
 })
 
 const indicatorStyle = computed(() => {
-  const offset = refreshing.value ? 0 : Math.min(34, pullDistance.value * 0.34)
+  const offset = refreshing.value ? 0 : Math.min(44, pullDistance.value * 0.38)
   return {
     top: typeof props.indicatorTop === 'number' ? `${props.indicatorTop}px` : props.indicatorTop,
     opacity: refreshing.value ? '1' : indicatorVisible.value ? `${Math.min(1, progress.value + 0.14)}` : '0',
@@ -56,7 +56,7 @@ const indicatorStyle = computed(() => {
 })
 
 const contentStyle = computed(() => ({
-  transform: `translate3d(0, ${refreshing.value ? 56 : pullDistance.value}px, 0)`,
+  transform: `translate3d(0, ${refreshing.value ? 72 : pullDistance.value}px, 0)`,
   transition: dragging.value ? 'none' : 'transform 180ms ease',
 }))
 
@@ -119,7 +119,7 @@ function beginRefresh() {
   tracking.value = false
   dragging.value = false
   rawPullDistance.value = props.threshold
-  pullDistance.value = 0
+  pullDistance.value = props.threshold
   removeDocumentListeners()
   emit('refresh')
 }
@@ -190,12 +190,8 @@ function onTouchMove(event: TouchEvent) {
   dragging.value = true
   if (event.cancelable) event.preventDefault()
   rawPullDistance.value = deltaY
-  pullDistance.value = Math.min(props.maxDistance, deltaY * 0.68)
+  pullDistance.value = Math.min(props.maxDistance, deltaY * 0.74)
   debugLog(`move: dy=${Math.round(deltaY)} threshold=${props.threshold} cancelable=${event.cancelable}`)
-
-  if (ready.value) {
-    beginRefresh()
-  }
 }
 
 function onTouchEnd() {
