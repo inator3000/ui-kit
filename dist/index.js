@@ -30,7 +30,7 @@ var Le = {
 		scrollTarget: {},
 		indicatorTop: {},
 		threshold: { default: 72 },
-		maxDistance: { default: 132 },
+		maxDistance: { default: 168 },
 		debug: { type: Boolean },
 		pullLabel: { default: "Pull to refresh" },
 		releaseLabel: { default: "Release to refresh" },
@@ -39,14 +39,14 @@ var Le = {
 	emits: ["refresh"],
 	setup(s, { emit: c }) {
 		let l = s, u = c, d = y(null), g = y(0), _ = y(0), C = y(0), w = y(0), T = y(!1), E = y(!1), D = y(!1), O = y(!1), k = y([]), A = null, j = !1, M = !1, N = n(() => Math.min(1, C.value / l.threshold)), P = n(() => C.value >= l.threshold), F = n(() => T.value || E.value || D.value || w.value > 0), I = n(() => D.value ? l.refreshLabel : P.value ? l.releaseLabel : l.pullLabel), ee = n(() => {
-			let e = D.value ? 0 : Math.min(44, w.value * .38);
+			let e = D.value ? 0 : Math.min(54, w.value * .42);
 			return {
 				top: typeof l.indicatorTop == "number" ? `${l.indicatorTop}px` : l.indicatorTop,
 				opacity: D.value ? "1" : F.value ? `${Math.min(1, N.value + .14)}` : "0",
 				transform: `translate3d(-50%, ${F.value ? e : -48}px, 0)`
 			};
 		}), te = n(() => ({
-			transform: `translate3d(0, ${D.value ? 72 : w.value}px, 0)`,
+			transform: `translate3d(0, ${D.value ? 88 : w.value}px, 0)`,
 			transition: E.value ? "none" : "transform 180ms ease"
 		}));
 		function ne(e) {
@@ -116,7 +116,7 @@ var Le = {
 				R(`move: horizontal dx=${Math.round(n)} dy=${Math.round(r)}`);
 				return;
 			}
-			E.value = !0, e.cancelable && e.preventDefault(), C.value = r, w.value = Math.min(l.maxDistance, r * .74), R(`move: dy=${Math.round(r)} threshold=${l.threshold} cancelable=${e.cancelable}`);
+			E.value = !0, e.cancelable && e.preventDefault(), C.value = r, w.value = Math.min(l.maxDistance, r * .86), R(`move: dy=${Math.round(r)} threshold=${l.threshold} cancelable=${e.cancelable}`);
 		}
 		function G() {
 			if (T.value) {

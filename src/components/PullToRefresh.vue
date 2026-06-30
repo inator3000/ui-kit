@@ -14,7 +14,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   disabled: false,
   threshold: 72,
-  maxDistance: 132,
+  maxDistance: 168,
   pullLabel: 'Pull to refresh',
   releaseLabel: 'Release to refresh',
   refreshLabel: 'Refreshing...',
@@ -47,7 +47,7 @@ const indicatorLabel = computed(() => {
 })
 
 const indicatorStyle = computed(() => {
-  const offset = refreshing.value ? 0 : Math.min(44, pullDistance.value * 0.38)
+  const offset = refreshing.value ? 0 : Math.min(54, pullDistance.value * 0.42)
   return {
     top: typeof props.indicatorTop === 'number' ? `${props.indicatorTop}px` : props.indicatorTop,
     opacity: refreshing.value ? '1' : indicatorVisible.value ? `${Math.min(1, progress.value + 0.14)}` : '0',
@@ -56,7 +56,7 @@ const indicatorStyle = computed(() => {
 })
 
 const contentStyle = computed(() => ({
-  transform: `translate3d(0, ${refreshing.value ? 72 : pullDistance.value}px, 0)`,
+  transform: `translate3d(0, ${refreshing.value ? 88 : pullDistance.value}px, 0)`,
   transition: dragging.value ? 'none' : 'transform 180ms ease',
 }))
 
@@ -190,7 +190,7 @@ function onTouchMove(event: TouchEvent) {
   dragging.value = true
   if (event.cancelable) event.preventDefault()
   rawPullDistance.value = deltaY
-  pullDistance.value = Math.min(props.maxDistance, deltaY * 0.74)
+  pullDistance.value = Math.min(props.maxDistance, deltaY * 0.86)
   debugLog(`move: dy=${Math.round(deltaY)} threshold=${props.threshold} cancelable=${event.cancelable}`)
 }
 
