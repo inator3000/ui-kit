@@ -14,6 +14,8 @@ type __VLS_Props = {
     themeOverrides?: GlobalThemeOverrides;
     /** Viewport width at or below which the sider becomes a drawer. */
     mobileBreakpoint?: number;
+    /** Enables mobile pull-down page refresh inside the content area. */
+    pullToRefresh?: boolean;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;

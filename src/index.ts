@@ -6,7 +6,7 @@ export {
   menuItem, menuGroup, menuDivider,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
-  ActionButton,
+  ActionButton, PullToRefresh,
   BatchActionBar, BatchRunner,
   navIcons, resolveNavIcon, type NavIconName,
   InatorLogo,

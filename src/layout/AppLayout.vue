@@ -9,6 +9,7 @@ import type { GlobalThemeOverrides, MenuOption } from 'naive-ui'
 import type { CSSProperties } from 'vue'
 import { MenuOutline } from '@vicons/ionicons5'
 import { useMediaQuery } from '../composables/useMediaQuery'
+import PullToRefresh from '../components/PullToRefresh.vue'
 
 const props = defineProps<{
   menuOptions: MenuOption[]
@@ -25,6 +26,8 @@ const props = defineProps<{
   themeOverrides?: GlobalThemeOverrides
   /** Viewport width at or below which the sider becomes a drawer. */
   mobileBreakpoint?: number
+  /** Enables mobile pull-down page refresh inside the content area. */
+  pullToRefresh?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -130,6 +133,17 @@ const desktopContentStyle: CSSProperties = {
   position: 'relative',
   zIndex: '0',
 }
+
+const mobileContentStyle: CSSProperties = {
+  padding: '16px',
+  flex: '1',
+  minHeight: '0',
+  position: 'relative',
+}
+
+function reloadPage() {
+  window.location.reload()
+}
 </script>
 
 <template>
@@ -214,10 +228,15 @@ const desktopContentStyle: CSSProperties = {
             <slot name="brand" :collapsed="false" />
           </div>
         </header>
-        <n-layout-content :native-scrollbar="false" style="padding: 16px; flex: 1; min-height: 0">
-          <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
-            <slot />
-          </div>
+        <n-layout-content :native-scrollbar="false" :style="mobileContentStyle">
+          <PullToRefresh
+            :disabled="pullToRefresh === false"
+            @refresh="reloadPage"
+          >
+            <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
+              <slot />
+            </div>
+          </PullToRefresh>
         </n-layout-content>
         <n-drawer
           v-model:show="drawerOpen"
