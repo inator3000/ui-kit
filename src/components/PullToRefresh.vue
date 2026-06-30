@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 const props = withDefaults(defineProps<{
   disabled?: boolean
   scrollTarget?: HTMLElement | null
+  indicatorTop?: number | string
   threshold?: number
   maxDistance?: number
   pullLabel?: string
@@ -11,7 +12,7 @@ const props = withDefaults(defineProps<{
   refreshLabel?: string
 }>(), {
   disabled: false,
-  threshold: 72,
+  threshold: 56,
   maxDistance: 104,
   pullLabel: 'Pull to refresh',
   releaseLabel: 'Release to refresh',
@@ -25,26 +26,29 @@ const emit = defineEmits<{
 const root = ref<HTMLElement | null>(null)
 const startX = ref(0)
 const startY = ref(0)
+const rawPullDistance = ref(0)
 const pullDistance = ref(0)
 const tracking = ref(false)
 const dragging = ref(false)
 const refreshing = ref(false)
 let scrollContainer: HTMLElement | null = null
 let listenerTarget: HTMLElement | null = null
+let documentListenersActive = false
 
-const progress = computed(() => Math.min(1, pullDistance.value / props.threshold))
-const ready = computed(() => pullDistance.value >= props.threshold)
-const indicatorVisible = computed(() => dragging.value || refreshing.value || pullDistance.value > 0)
+const progress = computed(() => Math.min(1, rawPullDistance.value / props.threshold))
+const ready = computed(() => rawPullDistance.value >= props.threshold)
+const indicatorVisible = computed(() => tracking.value || dragging.value || refreshing.value || pullDistance.value > 0)
 const indicatorLabel = computed(() => {
   if (refreshing.value) return props.refreshLabel
   return ready.value ? props.releaseLabel : props.pullLabel
 })
 
 const indicatorStyle = computed(() => {
-  const offset = refreshing.value ? 16 : Math.min(36, pullDistance.value * 0.46)
+  const offset = refreshing.value ? 0 : Math.min(34, pullDistance.value * 0.34)
   return {
+    top: typeof props.indicatorTop === 'number' ? `${props.indicatorTop}px` : props.indicatorTop,
     opacity: refreshing.value ? '1' : indicatorVisible.value ? `${Math.min(1, progress.value + 0.14)}` : '0',
-    transform: `translate3d(-50%, ${indicatorVisible.value ? offset : -44}px, 0)`,
+    transform: `translate3d(-50%, ${indicatorVisible.value ? offset : -48}px, 0)`,
   }
 })
 
@@ -83,12 +87,25 @@ function getScrollTop(el: HTMLElement | null) {
 function resetPull() {
   tracking.value = false
   dragging.value = false
+  rawPullDistance.value = 0
   pullDistance.value = 0
+  removeDocumentListeners()
+}
+
+function isInsidePullArea(target: EventTarget | null) {
+  if (!(target instanceof Node)) return false
+  return Boolean(root.value?.contains(target) || props.scrollTarget?.contains(target))
 }
 
 function onTouchStart(event: TouchEvent) {
   tracking.value = false
-  if (props.disabled || refreshing.value || event.touches.length !== 1 || isInteractiveTarget(event.target)) {
+  if (
+    props.disabled ||
+    refreshing.value ||
+    event.touches.length !== 1 ||
+    isInteractiveTarget(event.target) ||
+    !isInsidePullArea(event.target)
+  ) {
     return
   }
 
@@ -99,7 +116,9 @@ function onTouchStart(event: TouchEvent) {
   startY.value = event.touches[0].clientY
   tracking.value = true
   dragging.value = false
+  rawPullDistance.value = 0
   pullDistance.value = 0
+  addDocumentListeners()
 }
 
 function onTouchMove(event: TouchEvent) {
@@ -119,8 +138,9 @@ function onTouchMove(event: TouchEvent) {
   if (Math.abs(deltaX) > deltaY) return
 
   dragging.value = true
-  event.preventDefault()
-  pullDistance.value = Math.min(props.maxDistance, deltaY * 0.48)
+  if (event.cancelable) event.preventDefault()
+  rawPullDistance.value = deltaY
+  pullDistance.value = Math.min(props.maxDistance, deltaY * 0.68)
 }
 
 function onTouchEnd() {
@@ -145,25 +165,36 @@ function onTouchCancel() {
   resetPull()
 }
 
+function addDocumentListeners() {
+  if (documentListenersActive) return
+  documentListenersActive = true
+  document.addEventListener('touchmove', onTouchMove, { passive: false })
+  document.addEventListener('touchend', onTouchEnd)
+  document.addEventListener('touchcancel', onTouchCancel)
+}
+
+function removeDocumentListeners() {
+  if (!documentListenersActive) return
+  document.removeEventListener('touchmove', onTouchMove)
+  document.removeEventListener('touchend', onTouchEnd)
+  document.removeEventListener('touchcancel', onTouchCancel)
+  documentListenersActive = false
+}
+
 function addListeners(target: HTMLElement | null) {
   if (!target || listenerTarget === target) return
 
   removeListeners()
   listenerTarget = target
   target.addEventListener('touchstart', onTouchStart, { passive: true })
-  target.addEventListener('touchmove', onTouchMove, { passive: false })
-  target.addEventListener('touchend', onTouchEnd)
-  target.addEventListener('touchcancel', onTouchCancel)
 }
 
 function removeListeners() {
   if (!listenerTarget) return
 
   listenerTarget.removeEventListener('touchstart', onTouchStart)
-  listenerTarget.removeEventListener('touchmove', onTouchMove)
-  listenerTarget.removeEventListener('touchend', onTouchEnd)
-  listenerTarget.removeEventListener('touchcancel', onTouchCancel)
   listenerTarget = null
+  removeDocumentListeners()
 }
 
 onMounted(() => {
@@ -215,10 +246,10 @@ onBeforeUnmount(() => {
 }
 
 .ak-pull-refresh__indicator {
-  position: absolute;
-  top: 0;
+  position: fixed;
+  top: 12px;
   left: 50%;
-  z-index: 5;
+  z-index: 1000;
   display: inline-flex;
   align-items: center;
   gap: 8px;

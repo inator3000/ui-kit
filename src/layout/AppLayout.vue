@@ -249,6 +249,7 @@ function reloadPage() {
           <PullToRefresh
             :disabled="pullToRefresh === false"
             :scroll-target="mobileScrollRef"
+            indicator-top="64px"
             @refresh="reloadPage"
           >
             <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">

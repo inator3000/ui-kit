@@ -1,6 +1,7 @@
 type __VLS_Props = {
     disabled?: boolean;
     scrollTarget?: HTMLElement | null;
+    indicatorTop?: number | string;
     threshold?: number;
     maxDistance?: number;
     pullLabel?: string;
