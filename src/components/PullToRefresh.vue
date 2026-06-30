@@ -92,6 +92,18 @@ function resetPull() {
   removeDocumentListeners()
 }
 
+function beginRefresh() {
+  if (refreshing.value) return
+
+  refreshing.value = true
+  tracking.value = false
+  dragging.value = false
+  rawPullDistance.value = props.threshold
+  pullDistance.value = 0
+  removeDocumentListeners()
+  emit('refresh')
+}
+
 function isInsidePullArea(target: EventTarget | null) {
   if (!(target instanceof Node)) return false
   return Boolean(root.value?.contains(target) || props.scrollTarget?.contains(target))
@@ -141,6 +153,10 @@ function onTouchMove(event: TouchEvent) {
   if (event.cancelable) event.preventDefault()
   rawPullDistance.value = deltaY
   pullDistance.value = Math.min(props.maxDistance, deltaY * 0.68)
+
+  if (ready.value) {
+    beginRefresh()
+  }
 }
 
 function onTouchEnd() {
@@ -152,9 +168,7 @@ function onTouchEnd() {
   }
 
   if (ready.value) {
-    refreshing.value = true
-    pullDistance.value = 0
-    emit('refresh')
+    beginRefresh()
     return
   }
 
@@ -215,15 +229,17 @@ onBeforeUnmount(() => {
     ref="root"
     class="ak-pull-refresh"
   >
-    <div
-      class="ak-pull-refresh__indicator"
-      :class="{ 'ak-pull-refresh__indicator--ready': ready, 'ak-pull-refresh__indicator--refreshing': refreshing }"
-      :style="indicatorStyle"
-      aria-hidden="true"
-    >
-      <span class="ak-pull-refresh__spinner" />
-      <span>{{ indicatorLabel }}</span>
-    </div>
+    <Teleport to="body">
+      <div
+        class="ak-pull-refresh__indicator"
+        :class="{ 'ak-pull-refresh__indicator--ready': ready, 'ak-pull-refresh__indicator--refreshing': refreshing }"
+        :style="indicatorStyle"
+        aria-hidden="true"
+      >
+        <span class="ak-pull-refresh__spinner" />
+        <span>{{ indicatorLabel }}</span>
+      </div>
+    </Teleport>
     <div class="ak-pull-refresh__content" :style="contentStyle">
       <slot />
     </div>
