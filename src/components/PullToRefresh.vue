@@ -213,26 +213,14 @@ function onTouchMove(event: TouchEvent) {
 
   const scrollTop = getScrollTop(scrollContainer)
   if (scrollTop > 0) {
-    if (hasPulled.value) {
-      rearmPull(touch)
-      debugLog(`move: rearm scrollTop=${Math.round(scrollTop)}`)
-      return
-    }
-
-    debugLog(`move: reset scrollTop=${Math.round(scrollTop)}`)
-    resetPull()
+    rearmPull(touch)
+    debugLog(`move: wait scrollTop=${Math.round(scrollTop)} pulled=${hasPulled.value}`)
     return
   }
 
   const deltaX = touch.clientX - startX.value
   const deltaY = touch.clientY - startY.value
   if (deltaY <= 0) {
-    if (!hasPulled.value) {
-      debugLog(`move: reset dy=${Math.round(deltaY)}`)
-      resetPull()
-      return
-    }
-
     rearmPull(touch)
     debugLog(`move: rearm dy=${Math.round(deltaY)}`)
     return

@@ -125,19 +125,11 @@ var ze = {
 			D.value && e.cancelable && e.preventDefault();
 			let n = B(j);
 			if (n > 0) {
-				if (D.value) {
-					H(t), z(`move: rearm scrollTop=${Math.round(n)}`);
-					return;
-				}
-				z(`move: reset scrollTop=${Math.round(n)}`), V();
+				H(t), z(`move: wait scrollTop=${Math.round(n)} pulled=${D.value}`);
 				return;
 			}
 			let r = t.clientX - g.value, i = t.clientY - _.value;
 			if (i <= 0) {
-				if (!D.value) {
-					z(`move: reset dy=${Math.round(i)}`), V();
-					return;
-				}
 				H(t), z(`move: rearm dy=${Math.round(i)}`);
 				return;
 			}
