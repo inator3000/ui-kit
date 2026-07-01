@@ -20,8 +20,8 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     onCreate?: (() => any) | undefined;
     onRevoke?: ((token: Token) => any) | undefined;
 }>, {
-    loading: boolean;
     title: string;
+    loading: boolean;
     subtitle: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLElement>;
 export default _default;

@@ -16,8 +16,8 @@ type __VLS_Props = {
 };
 declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
     label: string;
-    size: "tiny" | "small" | "medium" | "large";
     mask: boolean;
+    size: "tiny" | "small" | "medium" | "large";
     quaternary: boolean;
     mono: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;

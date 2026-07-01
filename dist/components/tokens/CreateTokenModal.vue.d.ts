@@ -4,17 +4,17 @@ type __VLS_Props = {
     loading?: boolean;
 };
 declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {} & {
+    close: () => any;
     submit: (payload: {
         name: string;
         expiresIn: string;
     }) => any;
-    close: () => any;
 }, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{
+    onClose?: (() => any) | undefined;
     onSubmit?: ((payload: {
         name: string;
         expiresIn: string;
     }) => any) | undefined;
-    onClose?: (() => any) | undefined;
 }>, {
     loading: boolean;
     presetExpiries: [string, string][];
