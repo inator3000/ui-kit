@@ -1,7 +1,7 @@
 import { Fragment as e, Teleport as t, computed as n, createBlock as r, createCommentVNode as i, createElementBlock as a, createElementVNode as o, createTextVNode as s, createVNode as c, defineComponent as l, getCurrentScope as u, h as d, normalizeClass as f, normalizeStyle as p, onBeforeUnmount as m, onMounted as h, onScopeDispose as g, onUnmounted as _, openBlock as v, ref as y, renderList as b, renderSlot as x, toDisplayString as S, toRef as C, unref as w, useSlots as T, withCtx as E, withModifiers as D } from "vue";
 import { useRouter as O } from "vue-router";
-import { NButton as k, NConfigProvider as A, NDrawer as j, NDrawerContent as M, NDropdown as N, NIcon as P, NInput as F, NInputNumber as I, NLayout as ee, NLayoutContent as te, NLayoutSider as ne, NMenu as L, NMessageProvider as R, NModal as z, NProgress as B, NSelect as V, NSpace as H, NTag as U, NTooltip as W, darkTheme as re, useMessage as G } from "naive-ui";
-import { AddOutline as ie, AppsOutline as ae, BarChartOutline as K, BriefcaseOutline as oe, CalendarOutline as se, CheckmarkOutline as ce, CloseOutline as q, CloudUploadOutline as le, CopyOutline as ue, CubeOutline as de, DocumentTextOutline as fe, EyeOffOutline as pe, EyeOutline as me, FilmOutline as he, FlashOutline as ge, FolderOutline as _e, GlobeOutline as ve, GridOutline as ye, HomeOutline as be, KeyOutline as xe, LayersOutline as Se, ListOutline as Ce, LogOutOutline as we, MailOutline as Te, MenuOutline as Ee, PeopleOutline as De, PersonOutline as Oe, PricetagsOutline as ke, SearchOutline as Ae, ServerOutline as je, SettingsOutline as Me, StatsChartOutline as Ne, SwapHorizontalOutline as Pe, WalletOutline as Fe } from "@vicons/ionicons5";
+import { NButton as k, NConfigProvider as A, NDrawer as j, NDrawerContent as M, NDropdown as N, NIcon as P, NInput as F, NInputNumber as I, NLayout as ee, NLayoutContent as te, NLayoutSider as ne, NMenu as L, NMessageProvider as R, NModal as z, NProgress as B, NSelect as V, NSpace as H, NTag as re, NTooltip as U, darkTheme as ie, useMessage as W } from "naive-ui";
+import { AddOutline as ae, AppsOutline as oe, BarChartOutline as se, BriefcaseOutline as G, CalendarOutline as ce, CheckmarkOutline as K, CloseOutline as q, CloudUploadOutline as le, CopyOutline as ue, CubeOutline as de, DocumentTextOutline as fe, EyeOffOutline as pe, EyeOutline as me, FilmOutline as he, FlashOutline as ge, FolderOutline as _e, GlobeOutline as ve, GridOutline as ye, HomeOutline as be, KeyOutline as xe, LayersOutline as Se, ListOutline as Ce, LogOutOutline as we, MailOutline as Te, MenuOutline as Ee, PeopleOutline as De, PersonOutline as Oe, PricetagsOutline as ke, SearchOutline as Ae, ServerOutline as je, SettingsOutline as Me, StatsChartOutline as Ne, SwapHorizontalOutline as Pe, WalletOutline as Fe } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
 function Ie(e) {
 	let t = y(!1);
@@ -74,15 +74,18 @@ var Le = {
 			return !e || e === document.documentElement || e === document.body ? window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0 : e.scrollTop;
 		}
 		function V() {
-			T.value = !1, E.value = !1, C.value = 0, w.value = 0, K();
+			T.value = !1, E.value = !1, C.value = 0, w.value = 0, G();
 		}
-		function H() {
-			D.value || (R("refresh: emit"), D.value = !0, T.value = !1, E.value = !1, C.value = l.threshold, w.value = l.threshold, K(), u("refresh"));
+		function H(e) {
+			g.value = e.clientX, _.value = e.clientY, E.value = !1, C.value = 0, w.value = 0;
+		}
+		function re() {
+			D.value || (R("refresh: emit"), D.value = !0, T.value = !1, E.value = !1, C.value = l.threshold, w.value = l.threshold, G(), u("refresh"));
 		}
 		function U(e) {
 			return e instanceof Node ? !!(d.value?.contains(e) || l.scrollTarget?.contains(e)) : !1;
 		}
-		function W(e) {
+		function ie(e) {
 			T.value = !1;
 			let t = U(e.target), n = ne(e.target);
 			if (R(`start target=${L(e.target)} touches=${e.touches.length} inside=${t} interactive=${n}`), l.disabled || D.value || e.touches.length !== 1 || n || !t) {
@@ -95,9 +98,9 @@ var Le = {
 				R(`start: ignored scrollTop=${Math.round(r)}`);
 				return;
 			}
-			g.value = e.touches[0].clientX, _.value = e.touches[0].clientY, T.value = !0, E.value = !1, C.value = 0, w.value = 0, ae(), R(`start: tracking scrollTop=${Math.round(r)}`);
+			g.value = e.touches[0].clientX, _.value = e.touches[0].clientY, T.value = !0, E.value = !1, C.value = 0, w.value = 0, se(), R(`start: tracking scrollTop=${Math.round(r)}`);
 		}
-		function re(e) {
+		function W(e) {
 			if (!T.value) {
 				R("move: ignored no tracking");
 				return;
@@ -109,7 +112,7 @@ var Le = {
 			}
 			let n = e.touches[0].clientX - g.value, r = e.touches[0].clientY - _.value;
 			if (r <= 0) {
-				R(`move: reset dy=${Math.round(r)}`), V();
+				H(e.touches[0]), R(`move: rearm dy=${Math.round(r)}`);
 				return;
 			}
 			if (Math.abs(n) > r) {
@@ -118,44 +121,44 @@ var Le = {
 			}
 			E.value = !0, e.cancelable && e.preventDefault(), C.value = r, w.value = Math.min(l.maxDistance, r * .86), R(`move: dy=${Math.round(r)} threshold=${l.threshold} cancelable=${e.cancelable}`);
 		}
-		function G() {
+		function ae() {
 			if (T.value) {
 				if (!E.value) {
 					V();
 					return;
 				}
 				if (P.value) {
-					H();
+					re();
 					return;
 				}
 				V();
 			}
 		}
-		function ie() {
+		function oe() {
 			V();
 		}
-		function ae() {
-			M || (M = !0, document.addEventListener("touchmove", re, {
+		function se() {
+			M || (M = !0, document.addEventListener("touchmove", W, {
 				passive: !1,
 				capture: !0
-			}), document.addEventListener("touchend", G, !0), document.addEventListener("touchcancel", ie, !0));
+			}), document.addEventListener("touchend", ae, !0), document.addEventListener("touchcancel", oe, !0));
 		}
-		function K() {
-			M &&= (document.removeEventListener("touchmove", re, !0), document.removeEventListener("touchend", G, !0), document.removeEventListener("touchcancel", ie, !0), !1);
+		function G() {
+			M &&= (document.removeEventListener("touchmove", W, !0), document.removeEventListener("touchend", ae, !0), document.removeEventListener("touchcancel", oe, !0), !1);
 		}
-		function oe() {
-			j || (j = !0, document.addEventListener("touchstart", W, {
+		function ce() {
+			j || (j = !0, document.addEventListener("touchstart", ie, {
 				passive: !0,
 				capture: !0
 			}), R("listeners: touchstart document capture"));
 		}
-		function se() {
-			j && (document.removeEventListener("touchstart", W, !0), j = !1, K());
+		function K() {
+			j && (document.removeEventListener("touchstart", ie, !0), j = !1, G());
 		}
 		return h(() => {
-			O.value = !!(l.debug || window.location.search.includes("ptrDebug=1") || window.localStorage?.getItem("akPullRefreshDebug") === "1"), oe(), R(`mounted scrollTarget=${!!l.scrollTarget} root=${!!d.value}`);
+			O.value = !!(l.debug || window.location.search.includes("ptrDebug=1") || window.localStorage?.getItem("akPullRefreshDebug") === "1"), ce(), R(`mounted scrollTarget=${!!l.scrollTarget} root=${!!d.value}`);
 		}), m(() => {
-			se();
+			K();
 		}), (n, s) => (v(), a("div", {
 			ref_key: "root",
 			ref: d,
@@ -299,7 +302,7 @@ var Le = {
 			flex: "1",
 			minHeight: "0",
 			position: "relative"
-		}, U = {
+		}, re = {
 			flex: "1",
 			minHeight: "0",
 			boxSizing: "border-box",
@@ -309,13 +312,13 @@ var Le = {
 			WebkitOverflowScrolling: "touch",
 			overscrollBehaviorY: "contain"
 		};
-		function W() {
+		function U() {
 			window.requestAnimationFrame(() => {
 				window.setTimeout(() => window.location.reload(), 180);
 			});
 		}
 		return (t, n) => (v(), r(w(A), {
-			theme: w(re),
+			theme: w(ie),
 			"theme-overrides": T.value
 		}, {
 			default: E(() => [c(w(R), null, {
@@ -361,13 +364,13 @@ var Le = {
 						class: "ak-app-mobile-content-scroll",
 						style: p({
 							...H,
-							...U
+							...re
 						})
 					}, [c(Re, {
 						disabled: e.pullToRefresh === !1,
 						"scroll-target": m.value,
 						"indicator-top": "64px",
-						onRefresh: W
+						onRefresh: U
 					}, {
 						default: E(() => [o("div", { style: p({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -512,12 +515,12 @@ var Le = {
 	stats: Ne,
 	logout: we,
 	search: Ae,
-	add: ie,
+	add: ae,
 	profile: Oe,
 	accounts: De,
 	providers: je,
 	proxies: le,
-	services: ae,
+	services: oe,
 	domains: ve,
 	mail: Te,
 	secrets: xe,
@@ -526,8 +529,8 @@ var Le = {
 	transactions: Pe,
 	categories: ke,
 	buckets: _e,
-	projects: oe,
-	year: se,
+	projects: G,
+	year: ce,
 	people: De,
 	library: he,
 	movies: he,
@@ -540,7 +543,7 @@ var Le = {
 	logs: fe,
 	tasks: Ce,
 	servers: ye,
-	reports: K
+	reports: se
 };
 function Ke(e, t) {
 	let n = [(t.replace(/^\/+|\/+$/g, "").split("/").pop() || "").toLowerCase(), e.toLowerCase().trim()];
@@ -662,7 +665,7 @@ var nt = /* @__PURE__ */ l({
 			let e = "cursor: help;";
 			return t.muted ? `${e} color: #999; font-size: 12px;` : e;
 		});
-		return (t, n) => e.value ? (v(), r(w(W), { key: 0 }, {
+		return (t, n) => e.value ? (v(), r(w(U), { key: 0 }, {
 			trigger: E(() => [o("span", { style: p(u.value) }, S(c.value), 5)]),
 			default: E(() => [s(" " + S(l.value), 1)]),
 			_: 1
@@ -698,7 +701,7 @@ var nt = /* @__PURE__ */ l({
 		}
 	},
 	setup(t) {
-		let n = t, i = G();
+		let n = t, i = W();
 		async function o() {
 			if (n.value) try {
 				await navigator.clipboard.writeText(n.value), i.success(`${n.label} copied`);
@@ -784,7 +787,7 @@ var nt = /* @__PURE__ */ l({
 	},
 	emits: ["update:selected", "show-log"],
 	setup(t, { emit: l }) {
-		let u = t, d = l, f = G(), p = n(() => u.selected.length);
+		let u = t, d = l, f = W(), p = n(() => u.selected.length);
 		function m(e) {
 			d("update:selected", e);
 		}
@@ -960,7 +963,7 @@ var nt = /* @__PURE__ */ l({
 		"show-log"
 	],
 	setup(e, { emit: t }) {
-		let l = e, u = t, d = G(), f = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = n(() => !l.action || l.selected.length === 0), h = n(() => {
+		let l = e, u = t, d = W(), f = () => u("update:selected", l.items.map((e) => e[l.keyField])), m = n(() => !l.action || l.selected.length === 0), h = n(() => {
 			let e = l.progress;
 			return !e || e.total === 0 ? 0 : Math.round(e.current / e.total * 100);
 		}), g = n(() => !!l.running || l.progress && l.progress.total > 0), _ = y(!1), b = y("");
@@ -1027,7 +1030,7 @@ var nt = /* @__PURE__ */ l({
 						default: E(() => [...n[11] ||= [s(" 📋 ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : i("", !0),
-					c(w(U), { size: "small" }, {
+					c(w(re), { size: "small" }, {
 						default: E(() => [s(S(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
@@ -1141,7 +1144,7 @@ var nt = /* @__PURE__ */ l({
 							default: E(() => [s(" Full Log (" + S(e.results.length) + ") ", 1)]),
 							_: 1
 						}),
-						!e.running && A.value > 0 ? (v(), r(w(W), { key: 0 }, {
+						!e.running && A.value > 0 ? (v(), r(w(U), { key: 0 }, {
 							trigger: E(() => [c(w(k), {
 								size: "tiny",
 								quaternary: "",
@@ -1153,7 +1156,7 @@ var nt = /* @__PURE__ */ l({
 							default: E(() => [n[17] ||= s(" Copy failed logins ", -1)]),
 							_: 1
 						})) : i("", !0),
-						!e.running && A.value > 0 ? (v(), r(w(W), { key: 1 }, {
+						!e.running && A.value > 0 ? (v(), r(w(U), { key: 1 }, {
 							trigger: E(() => [c(w(k), {
 								size: "tiny",
 								quaternary: "",
@@ -1165,7 +1168,7 @@ var nt = /* @__PURE__ */ l({
 							default: E(() => [n[19] ||= s(" Select failed ", -1)]),
 							_: 1
 						})) : i("", !0),
-						!e.running && j.value > 0 ? (v(), r(w(W), { key: 2 }, {
+						!e.running && j.value > 0 ? (v(), r(w(U), { key: 2 }, {
 							trigger: E(() => [c(w(k), {
 								size: "tiny",
 								quaternary: "",
@@ -1812,7 +1815,7 @@ var Ft = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: m
 				}, [c(w(P), {
-					component: f.value ? w(ce) : w(ue),
+					component: f.value ? w(K) : w(ue),
 					size: 14
 				}, null, 8, ["component"]), s(" " + S(f.value ? "Copied" : "Copy"), 1)])]),
 				o("div", En, [l[3] ||= o("div", { class: "ak-eyebrow" }, "quick start", -1), x(n.$slots, "quickStart", {}, () => [o("pre", Dn, "curl https://your.host/api/example \\\n  -H \"Authorization: Bearer " + S(p.value) + "\"", 1)], !0)]),
@@ -2171,14 +2174,14 @@ var Ft = {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: l[1] ||= (e) => g(t.code, "code")
 				}, [c(w(P), {
-					component: f.value === "code" ? w(ce) : w(ue),
+					component: f.value === "code" ? w(K) : w(ue),
 					size: 14
 				}, null, 8, ["component"]), s(" " + S(f.value === "code" ? "Copied" : "Copy"), 1)])]),
 				t.baseUrl ? (v(), a(e, { key: 0 }, [l[5] ||= o("div", { class: "ak-eyebrow ak-eyebrow-mt" }, "or send a link", -1), o("div", Cr, [o("code", wr, S(p.value), 1), o("button", {
 					class: "ak-btn-ghost ak-copy-btn-sm",
 					onClick: l[2] ||= (e) => g(p.value, "link")
 				}, [c(w(P), {
-					component: f.value === "link" ? w(ce) : w(ue),
+					component: f.value === "link" ? w(K) : w(ue),
 					size: 13
 				}, null, 8, ["component"]), s(" " + S(f.value === "link" ? "Copied" : "Copy link"), 1)])])], 64)) : i("", !0),
 				l[7] ||= o("div", { class: "ak-soft-hint" }, " Share this however you like — Signal, paper note, carrier pigeon. It works exactly once. ", -1),

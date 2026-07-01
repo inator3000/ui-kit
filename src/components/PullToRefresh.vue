@@ -111,6 +111,14 @@ function resetPull() {
   removeDocumentListeners()
 }
 
+function rearmPull(touch: Touch) {
+  startX.value = touch.clientX
+  startY.value = touch.clientY
+  dragging.value = false
+  rawPullDistance.value = 0
+  pullDistance.value = 0
+}
+
 function beginRefresh() {
   if (refreshing.value) return
 
@@ -178,8 +186,8 @@ function onTouchMove(event: TouchEvent) {
   const deltaX = event.touches[0].clientX - startX.value
   const deltaY = event.touches[0].clientY - startY.value
   if (deltaY <= 0) {
-    debugLog(`move: reset dy=${Math.round(deltaY)}`)
-    resetPull()
+    rearmPull(event.touches[0])
+    debugLog(`move: rearm dy=${Math.round(deltaY)}`)
     return
   }
   if (Math.abs(deltaX) > deltaY) {
