@@ -31,6 +31,7 @@ const rawPullDistance = ref(0)
 const pullDistance = ref(0)
 const tracking = ref(false)
 const dragging = ref(false)
+const hasPulled = ref(false)
 const refreshing = ref(false)
 const debugEnabled = ref(false)
 const debugLines = ref<string[]>([])
@@ -40,7 +41,7 @@ let documentListenersActive = false
 
 const progress = computed(() => Math.min(1, rawPullDistance.value / props.threshold))
 const ready = computed(() => rawPullDistance.value >= props.threshold)
-const indicatorVisible = computed(() => tracking.value || dragging.value || refreshing.value || pullDistance.value > 0)
+const indicatorVisible = computed(() => dragging.value || refreshing.value || pullDistance.value > 0)
 const indicatorLabel = computed(() => {
   if (refreshing.value) return props.refreshLabel
   return ready.value ? props.releaseLabel : props.pullLabel
@@ -106,6 +107,7 @@ function getScrollTop(el: HTMLElement | null) {
 function resetPull() {
   tracking.value = false
   dragging.value = false
+  hasPulled.value = false
   rawPullDistance.value = 0
   pullDistance.value = 0
   removeDocumentListeners()
@@ -164,6 +166,7 @@ function onTouchStart(event: TouchEvent) {
   startY.value = event.touches[0].clientY
   tracking.value = true
   dragging.value = false
+  hasPulled.value = false
   rawPullDistance.value = 0
   pullDistance.value = 0
   addDocumentListeners()
@@ -176,17 +179,38 @@ function onTouchMove(event: TouchEvent) {
     return
   }
 
-  const scrollTop = getScrollTop(scrollContainer)
-  if (props.disabled || refreshing.value || event.touches.length !== 1 || scrollTop > 0) {
-    debugLog(`move: reset disabled=${props.disabled} refreshing=${refreshing.value} touches=${event.touches.length} scrollTop=${Math.round(scrollTop)}`)
+  if (props.disabled || refreshing.value || event.touches.length !== 1) {
+    debugLog(`move: reset disabled=${props.disabled} refreshing=${refreshing.value} touches=${event.touches.length}`)
     resetPull()
     return
   }
 
-  const deltaX = event.touches[0].clientX - startX.value
-  const deltaY = event.touches[0].clientY - startY.value
+  const touch = event.touches[0]
+  if (hasPulled.value && event.cancelable) event.preventDefault()
+
+  const scrollTop = getScrollTop(scrollContainer)
+  if (scrollTop > 0) {
+    if (hasPulled.value) {
+      rearmPull(touch)
+      debugLog(`move: rearm scrollTop=${Math.round(scrollTop)}`)
+      return
+    }
+
+    debugLog(`move: reset scrollTop=${Math.round(scrollTop)}`)
+    resetPull()
+    return
+  }
+
+  const deltaX = touch.clientX - startX.value
+  const deltaY = touch.clientY - startY.value
   if (deltaY <= 0) {
-    rearmPull(event.touches[0])
+    if (!hasPulled.value) {
+      debugLog(`move: reset dy=${Math.round(deltaY)}`)
+      resetPull()
+      return
+    }
+
+    rearmPull(touch)
     debugLog(`move: rearm dy=${Math.round(deltaY)}`)
     return
   }
@@ -196,6 +220,7 @@ function onTouchMove(event: TouchEvent) {
   }
 
   dragging.value = true
+  hasPulled.value = true
   if (event.cancelable) event.preventDefault()
   rawPullDistance.value = deltaY
   pullDistance.value = Math.min(props.maxDistance, deltaY * 0.86)

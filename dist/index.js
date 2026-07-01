@@ -1,7 +1,7 @@
 import { Fragment as e, Teleport as t, computed as n, createBlock as r, createCommentVNode as i, createElementBlock as a, createElementVNode as o, createTextVNode as s, createVNode as c, defineComponent as l, getCurrentScope as u, h as d, normalizeClass as f, normalizeStyle as p, onBeforeUnmount as m, onMounted as h, onScopeDispose as g, onUnmounted as _, openBlock as v, ref as y, renderList as b, renderSlot as x, toDisplayString as S, toRef as C, unref as w, useSlots as T, withCtx as E, withModifiers as D } from "vue";
 import { useRouter as O } from "vue-router";
-import { NButton as k, NConfigProvider as A, NDrawer as j, NDrawerContent as M, NDropdown as N, NIcon as P, NInput as F, NInputNumber as I, NLayout as ee, NLayoutContent as te, NLayoutSider as ne, NMenu as L, NMessageProvider as R, NModal as z, NProgress as B, NSelect as V, NSpace as H, NTag as re, NTooltip as U, darkTheme as ie, useMessage as W } from "naive-ui";
-import { AddOutline as ae, AppsOutline as oe, BarChartOutline as se, BriefcaseOutline as G, CalendarOutline as ce, CheckmarkOutline as K, CloseOutline as q, CloudUploadOutline as le, CopyOutline as ue, CubeOutline as de, DocumentTextOutline as fe, EyeOffOutline as pe, EyeOutline as me, FilmOutline as he, FlashOutline as ge, FolderOutline as _e, GlobeOutline as ve, GridOutline as ye, HomeOutline as be, KeyOutline as xe, LayersOutline as Se, ListOutline as Ce, LogOutOutline as we, MailOutline as Te, MenuOutline as Ee, PeopleOutline as De, PersonOutline as Oe, PricetagsOutline as ke, SearchOutline as Ae, ServerOutline as je, SettingsOutline as Me, StatsChartOutline as Ne, SwapHorizontalOutline as Pe, WalletOutline as Fe } from "@vicons/ionicons5";
+import { NButton as k, NConfigProvider as A, NDrawer as j, NDrawerContent as M, NDropdown as N, NIcon as P, NInput as F, NInputNumber as I, NLayout as ee, NLayoutContent as te, NLayoutSider as ne, NMenu as L, NMessageProvider as re, NModal as R, NProgress as z, NSelect as B, NSpace as V, NTag as H, NTooltip as U, darkTheme as ie, useMessage as W } from "naive-ui";
+import { AddOutline as ae, AppsOutline as oe, BarChartOutline as se, BriefcaseOutline as ce, CalendarOutline as G, CheckmarkOutline as K, CloseOutline as q, CloudUploadOutline as le, CopyOutline as ue, CubeOutline as de, DocumentTextOutline as fe, EyeOffOutline as pe, EyeOutline as me, FilmOutline as he, FlashOutline as ge, FolderOutline as _e, GlobeOutline as ve, GridOutline as ye, HomeOutline as be, KeyOutline as xe, LayersOutline as Se, ListOutline as Ce, LogOutOutline as we, MailOutline as Te, MenuOutline as Ee, PeopleOutline as De, PersonOutline as Oe, PricetagsOutline as ke, SearchOutline as Ae, ServerOutline as je, SettingsOutline as Me, StatsChartOutline as Ne, SwapHorizontalOutline as Pe, WalletOutline as Fe } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
 function Ie(e) {
 	let t = y(!1);
@@ -38,27 +38,27 @@ var Le = {
 	},
 	emits: ["refresh"],
 	setup(s, { emit: c }) {
-		let l = s, u = c, d = y(null), g = y(0), _ = y(0), C = y(0), w = y(0), T = y(!1), E = y(!1), D = y(!1), O = y(!1), k = y([]), A = null, j = !1, M = !1, N = n(() => Math.min(1, C.value / l.threshold)), P = n(() => C.value >= l.threshold), F = n(() => T.value || E.value || D.value || w.value > 0), I = n(() => D.value ? l.refreshLabel : P.value ? l.releaseLabel : l.pullLabel), ee = n(() => {
-			let e = D.value ? 0 : Math.min(54, w.value * .42);
+		let l = s, u = c, d = y(null), g = y(0), _ = y(0), C = y(0), w = y(0), T = y(!1), E = y(!1), D = y(!1), O = y(!1), k = y(!1), A = y([]), j = null, M = !1, N = !1, P = n(() => Math.min(1, C.value / l.threshold)), F = n(() => C.value >= l.threshold), I = n(() => E.value || O.value || w.value > 0), ee = n(() => O.value ? l.refreshLabel : F.value ? l.releaseLabel : l.pullLabel), te = n(() => {
+			let e = O.value ? 0 : Math.min(54, w.value * .42);
 			return {
 				top: typeof l.indicatorTop == "number" ? `${l.indicatorTop}px` : l.indicatorTop,
-				opacity: D.value ? "1" : F.value ? `${Math.min(1, N.value + .14)}` : "0",
-				transform: `translate3d(-50%, ${F.value ? e : -48}px, 0)`
+				opacity: O.value ? "1" : I.value ? `${Math.min(1, P.value + .14)}` : "0",
+				transform: `translate3d(-50%, ${I.value ? e : -48}px, 0)`
 			};
-		}), te = n(() => ({
-			transform: `translate3d(0, ${D.value ? 88 : w.value}px, 0)`,
+		}), ne = n(() => ({
+			transform: `translate3d(0, ${O.value ? 88 : w.value}px, 0)`,
 			transition: E.value ? "none" : "transform 180ms ease"
 		}));
-		function ne(e) {
+		function L(e) {
 			return e instanceof HTMLElement ? !!e.closest("input, textarea, select, button, [contenteditable=\"true\"], .n-slider") : !1;
 		}
-		function L(e) {
+		function re(e) {
 			if (!(e instanceof HTMLElement)) return String(e);
 			let t = e.tagName.toLowerCase(), n = e.id ? `#${e.id}` : "", r = String(e.className || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).join(".");
 			return `${t}${n}${r ? `.${r}` : ""}`;
 		}
 		function R(e) {
-			O.value && (k.value = [...k.value.slice(-7), `${(/* @__PURE__ */ new Date()).toLocaleTimeString()} ${e}`]);
+			k.value && (A.value = [...A.value.slice(-7), `${(/* @__PURE__ */ new Date()).toLocaleTimeString()} ${e}`]);
 		}
 		function z() {
 			if (l.scrollTarget) return l.scrollTarget;
@@ -74,105 +74,119 @@ var Le = {
 			return !e || e === document.documentElement || e === document.body ? window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0 : e.scrollTop;
 		}
 		function V() {
-			T.value = !1, E.value = !1, C.value = 0, w.value = 0, G();
+			T.value = !1, E.value = !1, D.value = !1, C.value = 0, w.value = 0, G();
 		}
 		function H(e) {
 			g.value = e.clientX, _.value = e.clientY, E.value = !1, C.value = 0, w.value = 0;
 		}
-		function re() {
-			D.value || (R("refresh: emit"), D.value = !0, T.value = !1, E.value = !1, C.value = l.threshold, w.value = l.threshold, G(), u("refresh"));
-		}
-		function U(e) {
-			return e instanceof Node ? !!(d.value?.contains(e) || l.scrollTarget?.contains(e)) : !1;
+		function U() {
+			O.value || (R("refresh: emit"), O.value = !0, T.value = !1, E.value = !1, C.value = l.threshold, w.value = l.threshold, G(), u("refresh"));
 		}
 		function ie(e) {
+			return e instanceof Node ? !!(d.value?.contains(e) || l.scrollTarget?.contains(e)) : !1;
+		}
+		function W(e) {
 			T.value = !1;
-			let t = U(e.target), n = ne(e.target);
-			if (R(`start target=${L(e.target)} touches=${e.touches.length} inside=${t} interactive=${n}`), l.disabled || D.value || e.touches.length !== 1 || n || !t) {
-				R(`start: ignored disabled=${l.disabled} refreshing=${D.value}`);
+			let t = ie(e.target), n = L(e.target);
+			if (R(`start target=${re(e.target)} touches=${e.touches.length} inside=${t} interactive=${n}`), l.disabled || O.value || e.touches.length !== 1 || n || !t) {
+				R(`start: ignored disabled=${l.disabled} refreshing=${O.value}`);
 				return;
 			}
-			A = z();
-			let r = B(A);
+			j = z();
+			let r = B(j);
 			if (r > 0) {
 				R(`start: ignored scrollTop=${Math.round(r)}`);
 				return;
 			}
-			g.value = e.touches[0].clientX, _.value = e.touches[0].clientY, T.value = !0, E.value = !1, C.value = 0, w.value = 0, se(), R(`start: tracking scrollTop=${Math.round(r)}`);
+			g.value = e.touches[0].clientX, _.value = e.touches[0].clientY, T.value = !0, E.value = !1, D.value = !1, C.value = 0, w.value = 0, ce(), R(`start: tracking scrollTop=${Math.round(r)}`);
 		}
-		function W(e) {
+		function ae(e) {
 			if (!T.value) {
 				R("move: ignored no tracking");
 				return;
 			}
-			let t = B(A);
-			if (l.disabled || D.value || e.touches.length !== 1 || t > 0) {
-				R(`move: reset disabled=${l.disabled} refreshing=${D.value} touches=${e.touches.length} scrollTop=${Math.round(t)}`), V();
+			if (l.disabled || O.value || e.touches.length !== 1) {
+				R(`move: reset disabled=${l.disabled} refreshing=${O.value} touches=${e.touches.length}`), V();
 				return;
 			}
-			let n = e.touches[0].clientX - g.value, r = e.touches[0].clientY - _.value;
-			if (r <= 0) {
-				H(e.touches[0]), R(`move: rearm dy=${Math.round(r)}`);
+			let t = e.touches[0];
+			D.value && e.cancelable && e.preventDefault();
+			let n = B(j);
+			if (n > 0) {
+				if (D.value) {
+					H(t), R(`move: rearm scrollTop=${Math.round(n)}`);
+					return;
+				}
+				R(`move: reset scrollTop=${Math.round(n)}`), V();
 				return;
 			}
-			if (Math.abs(n) > r) {
-				R(`move: horizontal dx=${Math.round(n)} dy=${Math.round(r)}`);
+			let r = t.clientX - g.value, i = t.clientY - _.value;
+			if (i <= 0) {
+				if (!D.value) {
+					R(`move: reset dy=${Math.round(i)}`), V();
+					return;
+				}
+				H(t), R(`move: rearm dy=${Math.round(i)}`);
 				return;
 			}
-			E.value = !0, e.cancelable && e.preventDefault(), C.value = r, w.value = Math.min(l.maxDistance, r * .86), R(`move: dy=${Math.round(r)} threshold=${l.threshold} cancelable=${e.cancelable}`);
+			if (Math.abs(r) > i) {
+				R(`move: horizontal dx=${Math.round(r)} dy=${Math.round(i)}`);
+				return;
+			}
+			E.value = !0, D.value = !0, e.cancelable && e.preventDefault(), C.value = i, w.value = Math.min(l.maxDistance, i * .86), R(`move: dy=${Math.round(i)} threshold=${l.threshold} cancelable=${e.cancelable}`);
 		}
-		function ae() {
+		function oe() {
 			if (T.value) {
 				if (!E.value) {
 					V();
 					return;
 				}
-				if (P.value) {
-					re();
+				if (F.value) {
+					U();
 					return;
 				}
 				V();
 			}
 		}
-		function oe() {
+		function se() {
 			V();
 		}
-		function se() {
-			M || (M = !0, document.addEventListener("touchmove", W, {
+		function ce() {
+			N || (N = !0, document.addEventListener("touchmove", ae, {
 				passive: !1,
 				capture: !0
-			}), document.addEventListener("touchend", ae, !0), document.addEventListener("touchcancel", oe, !0));
+			}), document.addEventListener("touchend", oe, !0), document.addEventListener("touchcancel", se, !0));
 		}
 		function G() {
-			M &&= (document.removeEventListener("touchmove", W, !0), document.removeEventListener("touchend", ae, !0), document.removeEventListener("touchcancel", oe, !0), !1);
+			N &&= (document.removeEventListener("touchmove", ae, !0), document.removeEventListener("touchend", oe, !0), document.removeEventListener("touchcancel", se, !0), !1);
 		}
-		function ce() {
-			j || (j = !0, document.addEventListener("touchstart", ie, {
+		function K() {
+			M || (M = !0, document.addEventListener("touchstart", W, {
 				passive: !0,
 				capture: !0
 			}), R("listeners: touchstart document capture"));
 		}
-		function K() {
-			j && (document.removeEventListener("touchstart", ie, !0), j = !1, G());
+		function q() {
+			M && (document.removeEventListener("touchstart", W, !0), M = !1, G());
 		}
 		return h(() => {
-			O.value = !!(l.debug || window.location.search.includes("ptrDebug=1") || window.localStorage?.getItem("akPullRefreshDebug") === "1"), ce(), R(`mounted scrollTarget=${!!l.scrollTarget} root=${!!d.value}`);
+			k.value = !!(l.debug || window.location.search.includes("ptrDebug=1") || window.localStorage?.getItem("akPullRefreshDebug") === "1"), K(), R(`mounted scrollTarget=${!!l.scrollTarget} root=${!!d.value}`);
 		}), m(() => {
-			K();
+			q();
 		}), (n, s) => (v(), a("div", {
 			ref_key: "root",
 			ref: d,
 			class: "ak-pull-refresh"
 		}, [(v(), r(t, { to: "body" }, [o("div", {
 			class: f(["ak-pull-refresh__indicator", {
-				"ak-pull-refresh__indicator--ready": P.value,
-				"ak-pull-refresh__indicator--refreshing": D.value
+				"ak-pull-refresh__indicator--ready": F.value,
+				"ak-pull-refresh__indicator--refreshing": O.value
 			}]),
-			style: p(ee.value),
+			style: p(te.value),
 			"aria-hidden": "true"
-		}, [s[0] ||= o("span", { class: "ak-pull-refresh__spinner" }, null, -1), o("span", null, S(I.value), 1)], 6), O.value ? (v(), a("div", Le, [s[1] ||= o("div", null, [o("strong", null, "pull refresh debug")], -1), (v(!0), a(e, null, b(k.value, (e) => (v(), a("div", { key: e }, S(e), 1))), 128))])) : i("", !0)])), o("div", {
+		}, [s[0] ||= o("span", { class: "ak-pull-refresh__spinner" }, null, -1), o("span", null, S(ee.value), 1)], 6), k.value ? (v(), a("div", Le, [s[1] ||= o("div", null, [o("strong", null, "pull refresh debug")], -1), (v(!0), a(e, null, b(A.value, (e) => (v(), a("div", { key: e }, S(e), 1))), 128))])) : i("", !0)])), o("div", {
 			class: "ak-pull-refresh__content",
-			style: p(te.value)
+			style: p(ne.value)
 		}, [x(n.$slots, "default")], 4)], 512));
 	}
 }), ze = { style: {
@@ -290,19 +304,19 @@ var Le = {
 			display: "flex",
 			flexDirection: "column",
 			WebkitOverflowScrolling: "touch"
-		}, z = { flex: "0 0 auto" }, B = {
+		}, R = { flex: "0 0 auto" }, z = {
 			marginTop: "auto",
 			flexShrink: "0"
-		}, V = {
+		}, B = {
 			padding: "24px",
 			minHeight: "0",
 			position: "relative",
 			zIndex: "0"
-		}, H = {
+		}, V = {
 			flex: "1",
 			minHeight: "0",
 			position: "relative"
-		}, re = {
+		}, H = {
 			flex: "1",
 			minHeight: "0",
 			boxSizing: "border-box",
@@ -321,7 +335,7 @@ var Le = {
 			theme: w(ie),
 			"theme-overrides": T.value
 		}, {
-			default: E(() => [c(w(R), null, {
+			default: E(() => [c(w(re), null, {
 				default: E(() => [w(h) ? (v(), a("div", {
 					key: 1,
 					style: p({
@@ -363,8 +377,8 @@ var Le = {
 						ref: m,
 						class: "ak-app-mobile-content-scroll",
 						style: p({
-							...H,
-							...re
+							...V,
+							...H
 						})
 					}, [c(Re, {
 						disabled: e.pullToRefresh === !1,
@@ -410,12 +424,12 @@ var Le = {
 								indent: 16,
 								"onUpdate:value": S,
 								"onUpdate:expandedKeys": b,
-								style: z
+								style: R
 							}, null, 8, [
 								"options",
 								"value",
 								"expanded-keys"
-							]), o("div", { style: B }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (v(), r(w(L), {
+							]), o("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (v(), r(w(L), {
 								key: 0,
 								options: e.bottomMenuOptions,
 								value: e.menuValue,
@@ -465,14 +479,14 @@ var Le = {
 							"collapsed-icon-size": 22,
 							"onUpdate:value": n[1] ||= (e) => l("menu-select", e),
 							"onUpdate:expandedKeys": b,
-							style: z
+							style: R
 						}, null, 8, [
 							"options",
 							"value",
 							"expanded-keys",
 							"collapsed",
 							"collapsed-width"
-						]), o("div", { style: B }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (v(), r(w(L), {
+						]), o("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (v(), r(w(L), {
 							key: 0,
 							options: e.bottomMenuOptions,
 							value: e.menuValue,
@@ -493,7 +507,7 @@ var Le = {
 						"collapsed"
 					]), c(w(te), {
 						"native-scrollbar": !1,
-						style: V
+						style: B
 					}, {
 						default: E(() => [o("div", { style: p({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -529,8 +543,8 @@ var Le = {
 	transactions: Pe,
 	categories: ke,
 	buckets: _e,
-	projects: G,
-	year: ce,
+	projects: ce,
+	year: G,
 	people: De,
 	library: he,
 	movies: he,
@@ -830,7 +844,7 @@ var nt = /* @__PURE__ */ l({
 			_(t.join("\n"), `${e === "success" ? "OK" : "Failed"} logins`);
 		}
 		let T = n(() => (u.results?.length ?? 0) > 0);
-		return (n, l) => p.value > 0 || T.value ? (v(), a("div", dt, [c(w(H), {
+		return (n, l) => p.value > 0 || T.value ? (v(), a("div", dt, [c(w(V), {
 			size: "small",
 			align: "center",
 			"wrap-item": !1,
@@ -1001,7 +1015,7 @@ var nt = /* @__PURE__ */ l({
 		}
 		let A = n(() => l.results.filter((e) => e.type === "fail").length), j = n(() => l.results.filter((e) => e.type === "success").length);
 		return (t, n) => (v(), a("div", null, [
-			c(w(H), {
+			c(w(V), {
 				align: "center",
 				size: "small",
 				style: {
@@ -1030,11 +1044,11 @@ var nt = /* @__PURE__ */ l({
 						default: E(() => [...n[11] ||= [s(" 📋 ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : i("", !0),
-					c(w(re), { size: "small" }, {
+					c(w(H), { size: "small" }, {
 						default: E(() => [s(S(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
-					c(w(V), {
+					c(w(B), {
 						value: e.action,
 						options: e.actions,
 						disabled: e.running,
@@ -1100,7 +1114,7 @@ var nt = /* @__PURE__ */ l({
 				_: 1
 			}),
 			g.value ? (v(), a("div", mt, [
-				c(w(H), {
+				c(w(V), {
 					align: "center",
 					size: "small"
 				}, {
@@ -1108,7 +1122,7 @@ var nt = /* @__PURE__ */ l({
 						s(S(e.progress?.current ?? 0) + "/" + S(e.progress?.total ?? 0) + " — ", 1),
 						o("span", gt, S(e.progress?.succeeded ?? 0) + " ok", 1),
 						(e.progress?.failed ?? 0) > 0 ? (v(), a("span", _t, " / " + S(e.progress?.failed) + " failed ", 1)) : i("", !0)
-					]), (e.progress?.total ?? 0) > 0 ? (v(), r(w(B), {
+					]), (e.progress?.total ?? 0) > 0 ? (v(), r(w(z), {
 						key: 0,
 						type: "line",
 						percentage: h.value,
@@ -1130,7 +1144,7 @@ var nt = /* @__PURE__ */ l({
 						"white-space": "nowrap"
 					}, { color: e.lastResult.type === "success" ? "#18a058" : "#d03050" }])
 				}, S(e.lastResult.login || `ID ${e.lastResult.account_id}`) + ": " + S(e.lastResult.type === "success" ? "✓" : `✗ ${e.lastResult.error || ""}`), 5)) : i("", !0),
-				e.results.length > 0 ? (v(), r(w(H), {
+				e.results.length > 0 ? (v(), r(w(V), {
 					key: 1,
 					size: "small",
 					style: { "margin-top": "6px" }
@@ -1184,7 +1198,7 @@ var nt = /* @__PURE__ */ l({
 					_: 1
 				})) : i("", !0)
 			])) : i("", !0),
-			c(w(z), {
+			c(w(R), {
 				show: _.value,
 				"onUpdate:show": n[9] ||= (e) => _.value = e,
 				preset: "card",
@@ -1729,7 +1743,7 @@ var Ft = {
 		function h(e) {
 			e || l("close");
 		}
-		return (n, i) => (v(), r(w(z), {
+		return (n, i) => (v(), r(w(R), {
 			show: !0,
 			"onUpdate:show": h,
 			"mask-closable": "",
@@ -1795,7 +1809,7 @@ var Ft = {
 		function h(e) {
 			e || d("close");
 		}
-		return (n, l) => (v(), r(w(z), {
+		return (n, l) => (v(), r(w(R), {
 			show: !0,
 			"onUpdate:show": h,
 			"auto-focus": !1,
@@ -1848,7 +1862,7 @@ var Ft = {
 			let t = (Date.now() - (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime()) / 1e3;
 			return t < 60 ? "just now" : t < 3600 ? Math.round(t / 60) + "m ago" : t < 86400 ? Math.round(t / 3600) + "h ago" : t < 86400 * 30 ? Math.round(t / 86400) + "d ago" : e.slice(0, 10);
 		}
-		return (t, n) => (v(), r(w(z), {
+		return (t, n) => (v(), r(w(R), {
 			show: !0,
 			"onUpdate:show": d,
 			"mask-closable": "",
@@ -2077,7 +2091,7 @@ var Ft = {
 		function m(e) {
 			e || l("close");
 		}
-		return (n, i) => (v(), r(w(z), {
+		return (n, i) => (v(), r(w(R), {
 			show: !0,
 			"onUpdate:show": m,
 			"mask-closable": "",
@@ -2154,7 +2168,7 @@ var Ft = {
 		function _(e) {
 			e || d("close");
 		}
-		return (n, l) => (v(), r(w(z), {
+		return (n, l) => (v(), r(w(R), {
 			show: !0,
 			"onUpdate:show": _,
 			"auto-focus": !1,
@@ -2210,7 +2224,7 @@ var Ft = {
 			let n = Date.now(), r = (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime(), i = t ? (r - n) / 1e3 : (n - r) / 1e3, a = t ? "" : " ago", o = t ? "in " : "";
 			return i < -60 ? "expired" : Math.abs(i) < 60 ? t ? "soon" : "just now" : Math.abs(i) < 3600 ? `${o}${Math.round(Math.abs(i) / 60)}m${a}` : Math.abs(i) < 86400 ? `${o}${Math.round(Math.abs(i) / 3600)}h${a}` : Math.abs(i) < 86400 * 30 ? `${o}${Math.round(Math.abs(i) / 86400)}d${a}` : e.slice(0, 10);
 		}
-		return (n, l) => (v(), r(w(z), {
+		return (n, l) => (v(), r(w(R), {
 			show: !0,
 			"onUpdate:show": u,
 			"mask-closable": "",
