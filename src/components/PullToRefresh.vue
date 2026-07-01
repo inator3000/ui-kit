@@ -66,6 +66,27 @@ function isInteractiveTarget(target: EventTarget | null) {
   return Boolean(target.closest('input, textarea, select, button, [contenteditable="true"], .n-slider'))
 }
 
+function findNestedScrollableTarget(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return null
+
+  const explicitIgnore = target.closest('[data-pull-refresh-ignore], .n-data-table, .n-scrollbar')
+  if (explicitIgnore instanceof HTMLElement) return explicitIgnore
+
+  const boundary = props.scrollTarget ?? root.value
+  let el: HTMLElement | null = target
+  while (el && el !== boundary && el !== document.body) {
+    const style = window.getComputedStyle(el)
+    const overflowX = style.overflowX
+    const overflowY = style.overflowY
+    const canScrollX = /(auto|scroll|overlay)/.test(overflowX) && el.scrollWidth > el.clientWidth + 1
+    const canScrollY = /(auto|scroll|overlay)/.test(overflowY) && el.scrollHeight > el.clientHeight + 1
+    if (canScrollX || canScrollY) return el
+    el = el.parentElement
+  }
+
+  return null
+}
+
 function describeTarget(target: EventTarget | null) {
   if (!(target instanceof HTMLElement)) return String(target)
   const tag = target.tagName.toLowerCase()
@@ -143,12 +164,14 @@ function onTouchStart(event: TouchEvent) {
   tracking.value = false
   const inside = isInsidePullArea(event.target)
   const interactive = isInteractiveTarget(event.target)
-  debugLog(`start target=${describeTarget(event.target)} touches=${event.touches.length} inside=${inside} interactive=${interactive}`)
+  const nestedScrollable = findNestedScrollableTarget(event.target)
+  debugLog(`start target=${describeTarget(event.target)} touches=${event.touches.length} inside=${inside} interactive=${interactive} nested=${describeTarget(nestedScrollable)}`)
   if (
     props.disabled ||
     refreshing.value ||
     event.touches.length !== 1 ||
     interactive ||
+    nestedScrollable ||
     !inside
   ) {
     debugLog(`start: ignored disabled=${props.disabled} refreshing=${refreshing.value}`)
