@@ -125,28 +125,36 @@ ui-kit (see Fonts); no `<link>` in `index.html` required.
 `var(--color-brand, #ffffff)`, asuka link gets the shared `#f2c97d`.
 Override per-call via `misaka-color` / `asuka-color` props.
 
-## Auth Pages — `AuthLayout` + `AuthCard`
+## Auth Pages — `AuthPageTemplate`
 
-Use the shared auth shell for login/register pages so every inator app
-has the same centered card and footer placement.
+Use the shared auth page template for login/register pages so every
+inator app has the same centered card, logo sizing, viewport shell, and
+footer placement.
 
 ```vue
 <script setup lang="ts">
-import { AuthLayout, AuthCard, SignInForm, InatorLogo } from '@misaka/ui-kit'
+import { AuthPageTemplate, SignInForm } from '@misaka/ui-kit'
 </script>
 
 <template>
-  <AuthLayout>
-    <AuthCard eyebrow="sign in" headline="Welcome back.">
-      <template #brand><InatorLogo name="Steam" :size="22" /></template>
-      <SignInForm @submit="onSubmit" />
-    </AuthCard>
-  </AuthLayout>
+  <AuthPageTemplate
+    logo-name="Steam"
+    eyebrow="sign in"
+    headline="Welcome back."
+    tagline="Your app is waiting."
+  >
+    <SignInForm @submit="onSubmit" />
+    <template #footer>
+      no account?
+      <router-link to="/register">use an invite</router-link>
+    </template>
+  </AuthPageTemplate>
 </template>
 ```
 
-Keep page-specific copy inside `AuthCard`; do not rebuild the card chrome with
-raw Naive UI components in individual apps.
+Keep page-specific copy in `AuthPageTemplate` props; do not rebuild the
+stage, card chrome, logo, or footer with raw Naive UI components in
+individual apps.
 
 ## Layout — `AppLayout`
 
@@ -318,12 +326,15 @@ PY
 
 Add new letters here as new sister projects pop up.
 
-## Auth — `AuthCard` + `SignInForm` / `SignUpForm`
+## Auth — `AuthPageTemplate` + `SignInForm` / `SignUpForm`
 
-Sign-in / sign-up flows are assembled from three pieces:
+Sign-in / sign-up pages are assembled from one page template plus the
+right form:
 
-- **`AuthCard`** — glass-card chrome with three header slots (eyebrow,
-  headline, tagline) and `#brand` / `#footer` slots.
+- **`AuthPageTemplate`** — canonical viewport shell, glass card, logo,
+  and pinned footer.
+- **`AuthCard`** — lower-level glass-card chrome. Use directly only when
+  a page intentionally needs a custom outer shell.
 - **`SignInForm`** — username + password with field-level error states.
 - **`SignUpForm`** — invite + username + (optional) email + password
   with a built-in strength meter.
@@ -334,7 +345,7 @@ any per-project styling.
 
 ```vue
 <script setup lang="ts">
-import { AuthCard, SignInForm, InatorLogo } from '@misaka/ui-kit'
+import { AuthPageTemplate, SignInForm } from '@misaka/ui-kit'
 
 async function onSubmit({ username, password }) {
   await auth.login(username, password)
@@ -342,12 +353,12 @@ async function onSubmit({ username, password }) {
 </script>
 
 <template>
-  <AuthCard
+  <AuthPageTemplate
+    logo-name="Money"
     eyebrow="sign in"
     headline="Welcome back."
     tagline="Your data is waiting."
   >
-    <template #brand><InatorLogo name="Money" /></template>
     <SignInForm
       :loading="loading"
       :error="error"
@@ -358,7 +369,7 @@ async function onSubmit({ username, password }) {
       no account?
       <router-link to="/register">use an invite</router-link>
     </template>
-  </AuthCard>
+  </AuthPageTemplate>
 </template>
 ```
 
@@ -401,82 +412,18 @@ Emits: `submit({ invite, username, email, password })`.
 - **`usePasswordStrength(passwordRef)`** — reactive `{ score, label,
   color, bars }`.
 
-### Backdrop
+### Page Template
 
-The kit doesn't ship a backdrop / collage component — each project
-keeps that look local. The convention is a `stage` div around the
-`<AuthCard>` with the project's own background imagery + a vignette,
-positioned via `position: relative; min-height: 100vh`.
-
-Auth pages should follow the same sizing contract across all inator
-apps:
+`AuthPageTemplate` owns the sizing contract across all inator apps:
 
 - Center the card in a full viewport `.stage`.
 - Keep the actual auth card box at `340px`, including padding:
   `box-sizing: border-box; width: 340px; max-width: calc(100vw - 64px)`.
-- Keep the app logo inside the card width. Long names should use a
-  shorter `name` prop in auth (`"Netrunner"` instead of the full product
-  name) and `size="22"`.
-- Put `BrandFooter` directly under `.stage`, not inside the padded card
-  wrapper. Pin it with `position: absolute; bottom: 24px; left: 0;
-  right: 0; text-align: center`.
-- Do not put the footer under the card via `top: calc(100% + ...)`;
-  that makes auth pages differ between viewport heights.
-
-```vue
-<template>
-  <div class="stage">
-    <div class="card-wrap">
-      <AuthCard eyebrow="sign in" headline="Welcome back." tagline="Your app is waiting.">
-        <template #brand><InatorLogo name="Todo" :size="22" /></template>
-        <SignInForm :loading="loading" :error="error" :show-forgot="false" @submit="submit" />
-        <template #footer>
-          no account?
-          <router-link to="/register">use an invite</router-link>
-        </template>
-      </AuthCard>
-    </div>
-    <footer class="brand-footer-wrap"><BrandFooter /></footer>
-  </div>
-</template>
-```
-
-```css
-.stage {
-  position: relative;
-  min-height: 100vh;
-  width: 100%;
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 50% -10%,
-      color-mix(in srgb, var(--color-brand) 16%, transparent),
-      transparent 36%),
-    var(--app-bg);
-}
-.card-wrap {
-  position: relative;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  min-height: 100vh;
-  padding: 32px;
-}
-.card-wrap :deep(.ak-card) {
-  box-sizing: border-box;
-  width: 340px;
-  max-width: calc(100vw - 64px);
-}
-.card-wrap :deep(.inator-logo) {
-  max-width: 100%;
-}
-.brand-footer-wrap {
-  position: absolute;
-  bottom: 24px;
-  left: 0;
-  right: 0;
-  text-align: center;
-}
-```
+- Keep the app logo inside the card width. Long names should use a short
+  `logo-name` value in auth (`"Netrunner"` instead of a full product
+  name). Default `logo-size` is `22`.
+- `BrandFooter` is pinned by the template. Apps should not add another
+  footer around auth pages.
 
 Auth microcopy convention:
 
