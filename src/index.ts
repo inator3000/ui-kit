@@ -10,7 +10,7 @@ export {
   BatchActionBar, BatchRunner,
   navIcons, resolveNavIcon, type NavIconName,
   InatorLogo,
-  AuthCard, SignInForm, SignUpForm, FloatingField, PasswordStrengthMeter,
+  AuthCard, AuthLayout, SignInForm, SignUpForm, FloatingField, PasswordStrengthMeter,
   TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal,
   MaskedToken, TokenStatusChip,
   InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal,
