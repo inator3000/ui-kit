@@ -125,6 +125,29 @@ ui-kit (see Fonts); no `<link>` in `index.html` required.
 `var(--color-brand, #ffffff)`, asuka link gets the shared `#f2c97d`.
 Override per-call via `misaka-color` / `asuka-color` props.
 
+## Auth Pages — `AuthLayout` + `AuthCard`
+
+Use the shared auth shell for login/register pages so every inator app
+has the same centered card and footer placement.
+
+```vue
+<script setup lang="ts">
+import { AuthLayout, AuthCard, SignInForm, InatorLogo } from '@misaka/ui-kit'
+</script>
+
+<template>
+  <AuthLayout>
+    <AuthCard eyebrow="sign in" headline="Welcome back.">
+      <template #brand><InatorLogo name="Steam" :size="22" /></template>
+      <SignInForm @submit="onSubmit" />
+    </AuthCard>
+  </AuthLayout>
+</template>
+```
+
+Keep page-specific copy inside `AuthCard`; do not rebuild the card chrome with
+raw Naive UI components in individual apps.
+
 ## Layout — `AppLayout`
 
 `NLayoutSider` + content on desktop. Below the **mobile breakpoint**
