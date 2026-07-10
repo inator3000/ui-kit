@@ -1,0 +1,154 @@
+<template>
+  <button
+    class="ak-soft-button"
+    :class="[
+      `ak-soft-button--${size}`,
+      `ak-soft-button--${tone}`,
+      {
+        'ak-soft-button--icon-only': iconOnly,
+        'ak-soft-button--loading': loading,
+      },
+    ]"
+    :type="htmlType"
+    :disabled="disabled || loading"
+    :aria-label="iconOnly ? ariaLabel : undefined"
+    :aria-busy="loading || undefined"
+    @click="emit('click', $event)"
+  >
+    <span v-if="loading" class="ak-soft-button__spinner" aria-hidden="true" />
+    <span v-else-if="$slots.icon" class="ak-soft-button__icon">
+      <slot name="icon" />
+    </span>
+    <span v-if="!iconOnly" class="ak-soft-button__label">
+      <slot />
+    </span>
+  </button>
+</template>
+
+<script setup lang="ts">
+withDefaults(defineProps<{
+  ariaLabel?: string
+  disabled?: boolean
+  iconOnly?: boolean
+  loading?: boolean
+  htmlType?: 'button' | 'submit' | 'reset'
+  size?: 'tiny' | 'small' | 'medium'
+  tone?: 'neutral' | 'danger'
+}>(), {
+  htmlType: 'button',
+  size: 'small',
+  tone: 'neutral',
+})
+
+const emit = defineEmits<{
+  (event: 'click', value: MouseEvent): void
+}>()
+</script>
+
+<style scoped>
+.ak-soft-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 7px 11px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .045);
+  color: var(--color-text-strong, #e2e3e5);
+  cursor: pointer;
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.15;
+  transition: border-color .15s, background-color .15s, color .15s, opacity .15s;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.ak-soft-button:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .075);
+}
+
+.ak-soft-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #fb7185) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.ak-soft-button:disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+.ak-soft-button--tiny {
+  min-height: 28px;
+  gap: 5px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.ak-soft-button--small {
+  min-height: 32px;
+}
+
+.ak-soft-button--medium {
+  min-height: 36px;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+
+.ak-soft-button--icon-only {
+  width: 32px;
+  min-width: 32px;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.ak-soft-button--tiny.ak-soft-button--icon-only {
+  width: 28px;
+  min-width: 28px;
+}
+
+.ak-soft-button--medium.ak-soft-button--icon-only {
+  width: 36px;
+  min-width: 36px;
+}
+
+.ak-soft-button--danger:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--color-brand, #fb7185) 56%, transparent);
+  background: color-mix(in srgb, var(--color-brand, #fb7185) 13%, transparent);
+  color: var(--color-brand, #fb7185);
+}
+
+.ak-soft-button__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  font-size: 16px;
+}
+
+.ak-soft-button__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ak-soft-button__spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+  animation: ak-soft-spin .8s linear infinite;
+}
+
+@keyframes ak-soft-spin {
+  to { transform: rotate(360deg); }
+}
+</style>
