@@ -282,49 +282,87 @@ uv tool run --from "fonttools[woff]" pyftsubset jbm-var.ttf \
 
 ## Favicon
 
-Convention: 64×64 dark rounded square + project's initial letter in
-JetBrains Mono Bold drawn as an SVG `<path>` extracted from the real
-font outline. No `@font-face` inside the SVG, no font dependency,
-renders identically in every browser favicon pipeline.
+Every inator favicon uses the same construction:
 
-```xml
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="12" fill="#1c1d20"/>
-  <path fill="{BRAND_COLOR}"
-        transform="translate(32 32) scale(0.06 -0.06) translate(-300 -365)"
-        d="{GLYPH_PATH}"/>
-</svg>
-```
+- `64×64` SVG viewBox;
+- `#1c1d20` rounded-square background with `rx="14"`;
+- the project's initial in its `--color-brand` value;
+- the **actual JetBrains Mono Bold 700 outline**, not an approximate
+  hand-drawn letter and not an SVG `<text>` element.
 
-Transform recipe (applied right-to-left): center the glyph at origin
-(`translate(-300 -365)` because the bbox is roughly x:54–546, y:0–730
-in font units), scale + flip Y (`scale(0.06 -0.06)`), move to the
-viewBox centre (`translate(32 32)`).
+SVG `<text>` is forbidden here. A favicon loads independently from app
+CSS and ui-kit's runtime font registration, so browsers may substitute a
+system font. Converting the glyph to a path makes it deterministic.
 
-### Extracting a new glyph
+### Generate `public/favicon.svg`
+
+Run this from the app root after installing `@misaka/ui-kit`. Change only
+`LETTER` and `BRAND`; the script reads ui-kit's bundled variable font,
+selects weight 700, measures the exact glyph bounds, centres it, and writes
+the finished SVG.
 
 ```bash
-uv tool run --from fonttools python - <<'PY'
-from fontTools.ttLib import TTFont
-from fontTools.pens.svgPathPen import SVGPathPen
+LETTER=F BRAND='#a3e635' uv run --with 'fonttools[woff]' python - <<'PY'
+import os
+from pathlib import Path
 
-font = TTFont('jbm-bold.ttf')
-glyph_set = font.getGlyphSet()
-gid = font.getBestCmap()[ord('X')]   # change letter here
-pen = SVGPathPen(glyph_set)
-glyph_set[gid].draw(pen)
-print(pen.getCommands())
+from fontTools.pens.boundsPen import BoundsPen
+from fontTools.pens.svgPathPen import SVGPathPen
+from fontTools.ttLib import TTFont
+
+letter = os.environ['LETTER']
+brand = os.environ['BRAND']
+if len(letter) != 1:
+    raise SystemExit('LETTER must contain exactly one character')
+
+font_path = Path(
+    'node_modules/@misaka/ui-kit/src/assets/fonts/'
+    'JetBrainsMono-Variable.woff2'
+)
+font = TTFont(font_path)
+glyphs = font.getGlyphSet(location={'wght': 700})
+glyph_name = font.getBestCmap()[ord(letter)]
+glyph = glyphs[glyph_name]
+
+bounds_pen = BoundsPen(glyphs)
+glyph.draw(bounds_pen)
+x_min, y_min, x_max, y_max = bounds_pen.bounds
+
+path_pen = SVGPathPen(glyphs)
+glyph.draw(path_pen)
+
+# Fit the real outline in a centred 42×42 safe area and flip font Y to SVG Y.
+scale = min(42 / (x_max - x_min), 42 / (y_max - y_min))
+translate_x = 32 - scale * (x_min + x_max) / 2
+translate_y = 32 + scale * (y_min + y_max) / 2
+
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#1c1d20"/>
+  <path
+    d="{path_pen.getCommands()}"
+    fill="{brand}"
+    transform="translate({translate_x:.4f} {translate_y:.4f}) scale({scale:.6f} {-scale:.6f})"
+  />
+</svg>
+'''
+Path('public/favicon.svg').write_text(svg, encoding='utf-8')
 PY
 ```
 
-### Cached paths
+Reference it from `index.html`. Increment the query value whenever the
+artwork changes because browsers cache favicons aggressively:
 
-| Letter | Path |
-|--------|------|
-| `M` | `M54 0V730H217L299 416L382 730H546V0H429V307Q429 370 432.5 437.5Q436 505 441.0 568.5Q446 632 452 684L349 317H246L147 675Q156 606 163.5 510.5Q171 415 171 307V0Z` |
-| `S` | `M303 -10Q229 -10 173.5 16.0Q118 42 87.5 90.5Q57 139 57 206H180Q180 157 213.5 128.0Q247 99 303 99Q357 99 388.5 127.5Q420 156 420 204Q420 240 399.5 267.5Q379 295 341 305L243 330Q164 350 118.0 405.0Q72 460 72 536Q72 629 133.0 684.5Q194 740 296 740Q365 740 416.5 715.0Q468 690 496.0 644.5Q524 599 524 538H402Q402 580 373.0 606.0Q344 632 296 632Q249 632 221.5 606.5Q194 581 194 540Q194 506 213.5 484.0Q233 462 268 452L369 427Q450 407 496.5 347.0Q543 287 543 204Q543 139 513.5 91.0Q484 43 430.0 16.5Q376 -10 303 -10Z` |
+```html
+<link rel="icon" href="/favicon.svg?v=1" />
+```
 
-Add new letters here as new sister projects pop up.
+Before shipping a new project, verify that:
+
+- the glyph visually matches `InatorLogo` / JetBrains Mono Bold;
+- no white canvas or stroke appears around the rounded square;
+- the letter remains legible at `16×16` and `32×32`;
+- a production build contains `dist/favicon.svg`;
+- the favicon URL version was bumped after any replacement.
 
 ## Auth — `AuthPageTemplate` + `SignInForm` / `SignUpForm`
 
