@@ -342,7 +342,9 @@ glyph.draw(path_pen)
 # Keep every project's initial at the same optical size. Do not fit each
 # glyph independently: that makes narrow/short letters look larger.
 cap_height = font['OS/2'].sCapHeight
-scale = 42 / cap_height
+# Keep the initial compact like Steaminator. Android launchers add their own
+# normalization, so a 36-unit cap height reads consistently without crowding.
+scale = 36 / cap_height
 translate_x = 32 - scale * (x_min + x_max) / 2
 translate_y = 32 + scale * (y_min + y_max) / 2
 
@@ -409,14 +411,17 @@ Add the Apple icon and manifest to `index.html`:
 
 ### `public/manifest.webmanifest`
 
-Every mobile-ready project should ship a manifest. Keep `name`,
-`short_name`, `description`, and `start_url` project-specific; keep the
-icon/background contract shared:
+Every mobile-ready project should ship a manifest. Both `name` and
+`short_name` must use the public **`<Name>inator`** product name without the
+development/repository suffix `3000` (for example, `Fitnessinator`, not
+`Fitnessinator3000`). Android uses these fields for the home-screen label,
+app drawer, install prompt, and system UI. Keep `description` and `start_url`
+project-specific; keep the icon/background contract shared:
 
 ```json
 {
-  "name": "Fitnessinator3000",
-  "short_name": "Fitness",
+  "name": "Fitnessinator",
+  "short_name": "Fitnessinator",
   "description": "Workout and equipment tracker",
   "start_url": "/",
   "scope": "/",
