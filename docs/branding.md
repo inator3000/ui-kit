@@ -280,15 +280,23 @@ uv tool run --from "fonttools[woff]" pyftsubset jbm-var.ttf \
   --flavor=woff2 --no-hinting --desubroutinize --layout-features=''
 ```
 
-## Favicon
+## App icon, favicon & mobile manifest
 
-Every inator favicon uses the same construction:
+Every inator app icon uses the same construction:
 
 - `64×64` SVG viewBox;
 - `#1c1d20` rounded-square background with `rx="14"`;
 - the project's initial in its `--color-brand` value;
 - the **actual JetBrains Mono Bold 700 outline**, not an approximate
   hand-drawn letter and not an SVG `<text>` element.
+- one shared glyph scale based on the font's cap height, so `F`, `G`,
+  `S`, etc. have the same visual height across projects.
+
+Keep the background dark and identical across the whole project family.
+Only the letter changes to the project's accent color. Do not alternate
+between colored and dark backgrounds: the shared dark tile makes the set
+coherent on a phone home screen, while the colored glyph preserves quick
+recognition.
 
 SVG `<text>` is forbidden here. A favicon loads independently from app
 CSS and ui-kit's runtime font registration, so browsers may substitute a
@@ -298,8 +306,8 @@ system font. Converting the glyph to a path makes it deterministic.
 
 Run this from the app root after installing `@misaka/ui-kit`. Change only
 `LETTER` and `BRAND`; the script reads ui-kit's bundled variable font,
-selects weight 700, measures the exact glyph bounds, centres it, and writes
-the finished SVG.
+selects weight 700, applies the same cap-height scale used by every project,
+centres the actual glyph outline, and writes the master SVG.
 
 ```bash
 LETTER=F BRAND='#a3e635' uv run --with 'fonttools[woff]' python - <<'PY'
@@ -331,8 +339,10 @@ x_min, y_min, x_max, y_max = bounds_pen.bounds
 path_pen = SVGPathPen(glyphs)
 glyph.draw(path_pen)
 
-# Fit the real outline in a centred 42×42 safe area and flip font Y to SVG Y.
-scale = min(42 / (x_max - x_min), 42 / (y_max - y_min))
+# Keep every project's initial at the same optical size. Do not fit each
+# glyph independently: that makes narrow/short letters look larger.
+cap_height = font['OS/2'].sCapHeight
+scale = 42 / cap_height
 translate_x = 32 - scale * (x_min + x_max) / 2
 translate_y = 32 + scale * (y_min + y_max) / 2
 
@@ -356,13 +366,104 @@ artwork changes because browsers cache favicons aggressively:
 <link rel="icon" href="/favicon.svg?v=1" />
 ```
 
+### Generate mobile/PWA icons
+
+Use the same `favicon.svg` as the single source of truth. Rasterize it;
+never redraw or resize the letter separately for Android/iOS. CairoSVG
+preserves the SVG geometry and produces deterministic PNGs:
+
+```bash
+uv run --with cairosvg python - <<'PY'
+from cairosvg import svg2png
+
+outputs = (
+    ('public/icon-192.png', 192),
+    ('public/icon-512.png', 512),
+    ('public/icon-maskable-512.png', 512),
+    ('public/apple-touch-icon.png', 180),
+)
+
+for output, size in outputs:
+    svg2png(
+        url='public/favicon.svg',
+        write_to=output,
+        output_width=size,
+        output_height=size,
+    )
+PY
+```
+
+The glyph already sits inside the central safe area, so the same artwork
+is valid for a maskable icon: Android may crop the dark outer corners but
+must not crop the letter. Keep a dedicated `icon-maskable-512.png` file so
+the manifest purpose is explicit and future artwork can diverge safely.
+
+Add the Apple icon and manifest to `index.html`:
+
+```html
+<link rel="icon" href="/favicon.svg?v=1" />
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=1" />
+<link rel="manifest" href="/manifest.webmanifest?v=1" />
+<meta name="theme-color" content="#1c1d20" />
+```
+
+### `public/manifest.webmanifest`
+
+Every mobile-ready project should ship a manifest. Keep `name`,
+`short_name`, `description`, and `start_url` project-specific; keep the
+icon/background contract shared:
+
+```json
+{
+  "name": "Fitnessinator3000",
+  "short_name": "Fitness",
+  "description": "Workout and equipment tracker",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1c1d20",
+  "theme_color": "#1c1d20",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
+```
+
+Use root-relative paths when the app is served at `/`. If deployment uses
+a subpath, update `start_url`, `scope`, icon URLs, and Vite `base` together.
+Do not set `orientation`; mobile users should be able to rotate unless the
+product has a genuine hardware/layout requirement.
+
 Before shipping a new project, verify that:
 
 - the glyph visually matches `InatorLogo` / JetBrains Mono Bold;
+- its cap height matches the initials of the other inator apps;
 - no white canvas or stroke appears around the rounded square;
 - the letter remains legible at `16×16` and `32×32`;
 - a production build contains `dist/favicon.svg`;
-- the favicon URL version was bumped after any replacement.
+- a production build contains all PNG icons and `manifest.webmanifest`;
+- Chrome DevTools → Application reports no manifest/icon errors;
+- Add to Home Screen shows the dark tile with the accent letter, without
+  clipping in both regular and maskable previews;
+- favicon, Apple icon, and manifest URL versions were bumped after any
+  replacement.
 
 ## Auth — `AuthPageTemplate` + `SignInForm` / `SignUpForm`
 
