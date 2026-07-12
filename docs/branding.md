@@ -342,9 +342,10 @@ glyph.draw(path_pen)
 # Keep every project's initial at the same optical size. Do not fit each
 # glyph independently: that makes narrow/short letters look larger.
 cap_height = font['OS/2'].sCapHeight
-# Keep the initial compact like Steaminator. Android launchers add their own
-# normalization, so a 36-unit cap height reads consistently without crowding.
-scale = 36 / cap_height
+# Keep the initial visibly compact after Android launchers apply their own
+# adaptive-icon normalization. A 30-unit cap height leaves deliberate air
+# around the glyph and remains consistent across different initials.
+scale = 30 / cap_height
 translate_x = 32 - scale * (x_min + x_max) / 2
 translate_y = 32 + scale * (y_min + y_max) / 2
 
