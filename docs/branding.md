@@ -307,7 +307,9 @@ system font. Converting the glyph to a path makes it deterministic.
 Run this from the app root after installing `@misaka/ui-kit`. Change only
 `LETTER` and `BRAND`; the script reads ui-kit's bundled variable font,
 selects weight 700, applies the same cap-height scale used by every project,
-centres the actual glyph outline, and writes the master SVG.
+centres the actual glyph outline, and writes two purpose-specific SVGs:
+`favicon.svg` with a larger glyph that survives 16–32 px rendering, and
+`app-icon.svg` with extra air for Android/iOS launcher normalization.
 
 ```bash
 LETTER=F BRAND='#a3e635' uv run --with 'fonttools[woff]' python - <<'PY'
@@ -339,17 +341,16 @@ x_min, y_min, x_max, y_max = bounds_pen.bounds
 path_pen = SVGPathPen(glyphs)
 glyph.draw(path_pen)
 
-# Keep every project's initial at the same optical size. Do not fit each
-# glyph independently: that makes narrow/short letters look larger.
 cap_height = font['OS/2'].sCapHeight
-# Keep the initial visibly compact after Android launchers apply their own
-# adaptive-icon normalization. A 30-unit cap height leaves deliberate air
-# around the glyph and remains consistent across different initials.
-scale = 30 / cap_height
-translate_x = 32 - scale * (x_min + x_max) / 2
-translate_y = 32 + scale * (y_min + y_max) / 2
 
-svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+def write_icon(path: str, cap_height_units: int) -> None:
+    # Use shared cap-height sizes across projects; never fit each glyph
+    # independently. Favicons need a stronger 42-unit mark, while launchers
+    # need a compact 30-unit mark because the OS normalizes adaptive icons.
+    scale = cap_height_units / cap_height
+    translate_x = 32 - scale * (x_min + x_max) / 2
+    translate_y = 32 + scale * (y_min + y_max) / 2
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <rect width="64" height="64" rx="14" fill="#1c1d20"/>
   <path
     d="{path_pen.getCommands()}"
@@ -358,7 +359,10 @@ svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   />
 </svg>
 '''
-Path('public/favicon.svg').write_text(svg, encoding='utf-8')
+    Path(path).write_text(svg, encoding='utf-8')
+
+write_icon('public/favicon.svg', 42)
+write_icon('public/app-icon.svg', 30)
 PY
 ```
 
@@ -371,9 +375,9 @@ artwork changes because browsers cache favicons aggressively:
 
 ### Generate mobile/PWA icons
 
-Use the same `favicon.svg` as the single source of truth. Rasterize it;
-never redraw or resize the letter separately for Android/iOS. CairoSVG
-preserves the SVG geometry and produces deterministic PNGs:
+Rasterize `app-icon.svg`, not `favicon.svg`. Both files come from the same
+glyph generator, but their optical sizes intentionally differ. CairoSVG
+preserves the launcher-safe geometry and produces deterministic PNGs:
 
 ```bash
 uv run --with cairosvg python - <<'PY'
@@ -388,7 +392,7 @@ outputs = (
 
 for output, size in outputs:
     svg2png(
-        url='public/favicon.svg',
+        url='public/app-icon.svg',
         write_to=output,
         output_width=size,
         output_height=size,
