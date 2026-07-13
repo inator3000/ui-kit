@@ -16,6 +16,8 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     bodyComposition: BodyCompositionRecord[];
     deletingId: number | null;
     allowDelete: boolean;
-}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, any>;
+}, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
+    compositionGrid: HTMLDivElement;
+}, any>;
 export default _default;
 //# sourceMappingURL=MeasurementExplorer.vue.d.ts.map

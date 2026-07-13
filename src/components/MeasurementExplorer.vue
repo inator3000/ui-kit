@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TrashOutline } from '@vicons/ionicons5'
 import { NButton, NIcon, NPopconfirm, NSpin } from 'naive-ui'
 import type { BodyCompositionRecord, MeasurementMetric, MeasurementRecord } from './measurementTypes'
@@ -31,6 +31,10 @@ const bodyStats: BodyStat[] = [
 
 const selectedId = ref(props.metrics[0]?.id || 'weight')
 const selectedBodyStat = ref<BodyStatKey | null>(null)
+const compositionGrid = ref<HTMLElement | null>(null)
+const compositionCorners = ref<Record<string, string>>({})
+let compositionResizeObserver: ResizeObserver | null = null
+let observedCompositionGrid: HTMLElement | null = null
 watch(() => props.metrics, (metrics) => {
   if (!metrics.some((metric) => metric.id === selectedId.value)) selectedId.value = metrics[0]?.id || 'weight'
 }, { immediate: true })
@@ -47,6 +51,47 @@ const compositionStats = computed(() => {
     .map((stat) => ({ ...stat, value: row[stat.key] }))
     .filter((stat): stat is BodyStat & { value: number } => stat.value !== null && stat.value !== undefined)
 })
+
+function updateCompositionCorners() {
+  const grid = compositionGrid.value
+  if (!grid) {
+    compositionCorners.value = {}
+    return
+  }
+
+  const corners: Record<string, string> = {}
+  const bottom = grid.clientHeight
+  const right = grid.clientWidth
+  grid.querySelectorAll<HTMLElement>('.composition-stat').forEach((tile) => {
+    const key = tile.dataset.statKey
+    if (!key || Math.abs(tile.offsetTop + tile.offsetHeight - bottom) > 1) return
+    const classes = []
+    if (tile.offsetLeft <= 1) classes.push('bottom-left')
+    if (Math.abs(tile.offsetLeft + tile.offsetWidth - right) <= 1) classes.push('bottom-right')
+    corners[key] = classes.join(' ')
+  })
+  compositionCorners.value = corners
+}
+
+function syncCompositionGrid() {
+  const grid = compositionGrid.value
+  if (grid !== observedCompositionGrid) {
+    compositionResizeObserver?.disconnect()
+    observedCompositionGrid = grid
+    if (grid) compositionResizeObserver?.observe(grid)
+  }
+  updateCompositionCorners()
+}
+
+onMounted(() => {
+  compositionResizeObserver = new ResizeObserver(updateCompositionCorners)
+  syncCompositionGrid()
+})
+onBeforeUnmount(() => compositionResizeObserver?.disconnect())
+watch(compositionStats, async () => {
+  await nextTick()
+  syncCompositionGrid()
+}, { flush: 'post' })
 const activeBodyStat = computed(() => bodyStats.find((stat) => stat.key === selectedBodyStat.value) || null)
 const chartRows = computed(() => {
   if (selectedId.value === 'weight' && selectedBodyStat.value) {
@@ -119,13 +164,14 @@ function source(row: MeasurementRecord) {
 
       <section v-if="selectedId === 'weight' && compositionStats.length" class="measurement-panel">
         <div class="measurement-panel-head"><h3>Body composition</h3><span>Click a parameter to chart it</span></div>
-        <div class="composition-grid">
+        <div ref="compositionGrid" class="composition-grid">
           <button
             v-for="stat in compositionStats"
             :key="stat.key"
             type="button"
             class="composition-stat"
-            :class="{ active: selectedBodyStat === stat.key }"
+            :class="[{ active: selectedBodyStat === stat.key }, compositionCorners[stat.key]]"
+            :data-stat-key="stat.key"
             :aria-pressed="selectedBodyStat === stat.key"
             @click="selectBodyStat(stat.key)"
           >
@@ -165,5 +211,5 @@ function source(row: MeasurementRecord) {
 </template>
 
 <style scoped>
-.measurement-explorer{display:grid;gap:16px}.measurement-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.measurement-card,.measurement-panel{border:1px solid var(--measurement-line,var(--fit-line,#303239));background:var(--measurement-panel,var(--fit-panel,#202126));border-radius:14px;color:inherit}.measurement-card{padding:16px;text-align:left;cursor:pointer;transition:.18s ease}.measurement-card:hover,.measurement-card.active{border-color:color-mix(in srgb,var(--color-brand,#a3e635) 65%,transparent);transform:translateY(-1px)}.measurement-card.active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-brand,#a3e635) 24%,transparent)}.measurement-label{text-transform:uppercase;letter-spacing:.12em;font:700 10px/1.2 ui-monospace,monospace;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-card-value{margin-top:13px;font:750 27px/1 ui-monospace,monospace}.measurement-card-value span,.composition-stat small,.measurement-row small{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-card-meta{margin-top:10px;font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98));display:flex;gap:8px}.measurement-card-meta b{color:var(--color-brand,#a3e635)}.measurement-panel{overflow:hidden}.measurement-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border-bottom:1px solid var(--measurement-line,var(--fit-line,#303239))}.measurement-panel-head h3{font-size:15px;margin:4px 0 0}.measurement-panel-head>span{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.composition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--measurement-line,var(--fit-line,#303239));isolation:isolate}.composition-stat{position:relative;border:0;outline:none;background:var(--measurement-panel,var(--fit-panel,#202126));color:inherit;padding:15px;display:grid;gap:8px;text-align:left;cursor:pointer;transition:.18s ease}.composition-stat:hover,.composition-stat.active{background:color-mix(in srgb,var(--color-brand,#a3e635) 8%,var(--measurement-panel,var(--fit-panel,#202126)))}.composition-stat.active{z-index:1;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-brand,#a3e635) 65%,transparent)}.composition-stat:focus-visible{z-index:2;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--color-brand,#a3e635) 72%,white 16%)}.composition-stat.active:focus-visible{box-shadow:inset 0 0 0 1px var(--color-brand,#a3e635),inset 0 0 0 3px color-mix(in srgb,var(--color-brand,#a3e635) 26%,transparent)}.composition-stat>span{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.composition-stat strong{font:700 18px ui-monospace,monospace}.chart-wrap{padding:12px 16px 4px}.chart-wrap svg{width:100%;height:230px;overflow:visible}.chart-axis{stroke:var(--measurement-line,var(--fit-line,#303239))}.chart-line{fill:none;stroke:var(--color-brand,#a3e635);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.chart-point{fill:var(--measurement-panel,var(--fit-panel,#202126));stroke:var(--color-brand,#a3e635);stroke-width:3}.measurement-row{display:grid;grid-template-columns:minmax(170px,1fr) minmax(120px,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--measurement-line,var(--fit-line,#303239))}.measurement-row:last-child{border-bottom:0}.measurement-row>div:first-child{display:grid;gap:5px}.measurement-row>div:first-child>span,.measurement-row-note,.confirm-meta{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-row-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.measurement-empty{padding:36px;text-align:center;font-size:12px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.confirm-meta{margin-top:5px}@media(max-width:640px){.measurement-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.measurement-row{grid-template-columns:1fr auto}.measurement-row-note{display:none}.chart-wrap svg{height:180px}}
+.measurement-explorer{display:grid;gap:16px}.measurement-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.measurement-card,.measurement-panel{border:1px solid var(--measurement-line,var(--fit-line,#303239));background:var(--measurement-panel,var(--fit-panel,#202126));border-radius:14px;color:inherit}.measurement-card{padding:16px;text-align:left;cursor:pointer;transition:.18s ease}.measurement-card:hover,.measurement-card.active{border-color:color-mix(in srgb,var(--color-brand,#a3e635) 65%,transparent);transform:translateY(-1px)}.measurement-card.active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-brand,#a3e635) 24%,transparent)}.measurement-label{text-transform:uppercase;letter-spacing:.12em;font:700 10px/1.2 ui-monospace,monospace;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-card-value{margin-top:13px;font:750 27px/1 ui-monospace,monospace}.measurement-card-value span,.composition-stat small,.measurement-row small{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-card-meta{margin-top:10px;font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98));display:flex;gap:8px}.measurement-card-meta b{color:var(--color-brand,#a3e635)}.measurement-panel{overflow:hidden}.measurement-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border-bottom:1px solid var(--measurement-line,var(--fit-line,#303239))}.measurement-panel-head h3{font-size:15px;margin:4px 0 0}.measurement-panel-head>span{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.composition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--measurement-line,var(--fit-line,#303239));isolation:isolate}.composition-stat{position:relative;border:0;outline:none;background:var(--measurement-panel,var(--fit-panel,#202126));color:inherit;padding:15px;display:grid;gap:8px;text-align:left;cursor:pointer;transition:.18s ease}.composition-stat.bottom-left{border-bottom-left-radius:13px}.composition-stat.bottom-right{border-bottom-right-radius:13px}.composition-stat:hover,.composition-stat.active{background:color-mix(in srgb,var(--color-brand,#a3e635) 8%,var(--measurement-panel,var(--fit-panel,#202126)))}.composition-stat.active{z-index:1;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-brand,#a3e635) 65%,transparent)}.composition-stat:focus-visible{z-index:2;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--color-brand,#a3e635) 72%,white 16%)}.composition-stat.active:focus-visible{box-shadow:inset 0 0 0 1px var(--color-brand,#a3e635),inset 0 0 0 3px color-mix(in srgb,var(--color-brand,#a3e635) 26%,transparent)}.composition-stat>span{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.composition-stat strong{font:700 18px ui-monospace,monospace}.chart-wrap{padding:12px 16px 4px}.chart-wrap svg{width:100%;height:230px;overflow:visible}.chart-axis{stroke:var(--measurement-line,var(--fit-line,#303239))}.chart-line{fill:none;stroke:var(--color-brand,#a3e635);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.chart-point{fill:var(--measurement-panel,var(--fit-panel,#202126));stroke:var(--color-brand,#a3e635);stroke-width:3}.measurement-row{display:grid;grid-template-columns:minmax(170px,1fr) minmax(120px,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--measurement-line,var(--fit-line,#303239))}.measurement-row:last-child{border-bottom:0}.measurement-row>div:first-child{display:grid;gap:5px}.measurement-row>div:first-child>span,.measurement-row-note,.confirm-meta{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-row-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.measurement-empty{padding:36px;text-align:center;font-size:12px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.confirm-meta{margin-top:5px}@media(max-width:640px){.measurement-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.measurement-row{grid-template-columns:1fr auto}.measurement-row-note{display:none}.chart-wrap svg{height:180px}}
 </style>
