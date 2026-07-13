@@ -39,7 +39,6 @@ const debugEnabled = ref(false)
 const debugLines = ref<string[]>([])
 let scrollContainer: HTMLElement | null = null
 let touchStartListening = false
-let documentListenersActive = false
 
 const PULL_RESISTANCE = 0.86
 
@@ -138,7 +137,6 @@ function resetPull() {
   pullDistance.value = 0
   peakRawPullDistance.value = 0
   peakPullDistance.value = 0
-  removeDocumentListeners()
 }
 
 function rearmPull(touch: Touch) {
@@ -162,7 +160,6 @@ function beginRefresh() {
   pullDistance.value = props.threshold
   peakRawPullDistance.value = props.threshold
   peakPullDistance.value = props.threshold
-  removeDocumentListeners()
   emit('refresh')
 }
 
@@ -205,7 +202,6 @@ function onTouchStart(event: TouchEvent) {
   pullDistance.value = 0
   peakRawPullDistance.value = 0
   peakPullDistance.value = 0
-  addDocumentListeners()
   debugLog(`start: tracking scrollTop=${Math.round(scrollTop)}`)
 }
 
@@ -279,34 +275,26 @@ function onTouchCancel() {
   resetPull()
 }
 
-function addDocumentListeners() {
-  if (documentListenersActive) return
-  documentListenersActive = true
-  document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true })
-  document.addEventListener('touchend', onTouchEnd, true)
-  document.addEventListener('touchcancel', onTouchCancel, true)
-}
-
-function removeDocumentListeners() {
-  if (!documentListenersActive) return
-  document.removeEventListener('touchmove', onTouchMove, true)
-  document.removeEventListener('touchend', onTouchEnd, true)
-  document.removeEventListener('touchcancel', onTouchCancel, true)
-  documentListenersActive = false
-}
-
 function addListeners() {
   if (touchStartListening) return
   touchStartListening = true
   document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true })
+  // Keep the non-passive move listener installed before a gesture starts.
+  // Adding it from touchstart can be too late for the browser to keep later
+  // touchmove events cancelable, which makes native scrolling leak through.
+  document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true })
+  document.addEventListener('touchend', onTouchEnd, true)
+  document.addEventListener('touchcancel', onTouchCancel, true)
   debugLog('listeners: touchstart document capture')
 }
 
 function removeListeners() {
   if (!touchStartListening) return
   document.removeEventListener('touchstart', onTouchStart, true)
+  document.removeEventListener('touchmove', onTouchMove, true)
+  document.removeEventListener('touchend', onTouchEnd, true)
+  document.removeEventListener('touchcancel', onTouchCancel, true)
   touchStartListening = false
-  removeDocumentListeners()
 }
 
 onMounted(() => {
