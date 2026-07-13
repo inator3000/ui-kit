@@ -1,9 +1,9 @@
 import { Fragment as e, Teleport as t, computed as n, createBlock as r, createCommentVNode as i, createElementBlock as a, createElementVNode as o, createSlots as s, createTextVNode as c, createVNode as l, defineComponent as u, getCurrentScope as d, h as f, normalizeClass as p, normalizeStyle as m, onBeforeUnmount as h, onMounted as g, onScopeDispose as _, onUnmounted as v, openBlock as y, ref as b, renderList as x, renderSlot as S, toDisplayString as C, toRef as w, unref as T, useSlots as E, withCtx as D, withModifiers as O } from "vue";
 import { useRouter as k } from "vue-router";
-import { NButton as A, NConfigProvider as j, NDrawer as M, NDrawerContent as N, NDropdown as P, NIcon as F, NInput as I, NInputNumber as ee, NLayout as L, NLayoutContent as te, NLayoutSider as ne, NMenu as R, NMessageProvider as re, NModal as z, NProgress as ie, NSelect as B, NSpace as V, NTag as ae, NTooltip as H, darkTheme as U, useMessage as W } from "naive-ui";
-import { AddOutline as oe, AppsOutline as se, BarChartOutline as ce, BriefcaseOutline as le, CalendarOutline as ue, CheckmarkOutline as G, CloseOutline as K, CloudUploadOutline as q, CopyOutline as J, CubeOutline as de, DocumentTextOutline as fe, EyeOffOutline as pe, EyeOutline as me, FilmOutline as he, FlashOutline as ge, FolderOutline as _e, GlobeOutline as ve, GridOutline as ye, HomeOutline as be, KeyOutline as xe, LayersOutline as Se, ListOutline as Ce, LogOutOutline as we, MailOutline as Te, MenuOutline as Ee, PeopleOutline as De, PersonOutline as Oe, PricetagsOutline as ke, SearchOutline as Ae, ServerOutline as je, SettingsOutline as Me, StatsChartOutline as Ne, SwapHorizontalOutline as Pe, WalletOutline as Fe } from "@vicons/ionicons5";
+import { NButton as A, NConfigProvider as j, NDrawer as ee, NDrawerContent as M, NDropdown as N, NIcon as P, NInput as F, NInputNumber as I, NLayout as te, NLayoutContent as ne, NLayoutSider as re, NMenu as L, NMessageProvider as ie, NModal as R, NProgress as z, NSelect as B, NSpace as V, NTag as H, NTooltip as U, darkTheme as ae, useMessage as W } from "naive-ui";
+import { AddOutline as oe, AppsOutline as se, BarChartOutline as ce, BriefcaseOutline as le, CalendarOutline as ue, CheckmarkOutline as G, CloseOutline as K, CloudUploadOutline as de, CopyOutline as q, CubeOutline as fe, DocumentTextOutline as pe, EyeOffOutline as me, EyeOutline as he, FilmOutline as ge, FlashOutline as _e, FolderOutline as ve, GlobeOutline as ye, GridOutline as be, HomeOutline as xe, KeyOutline as Se, LayersOutline as Ce, ListOutline as we, LogOutOutline as Te, MailOutline as Ee, MenuOutline as De, PeopleOutline as Oe, PersonOutline as ke, PricetagsOutline as Ae, SearchOutline as je, ServerOutline as Me, SettingsOutline as Ne, StatsChartOutline as Pe, SwapHorizontalOutline as Fe, WalletOutline as Ie } from "@vicons/ionicons5";
 //#region src/composables/useMediaQuery.ts
-function Ie(e) {
+function Le(e) {
 	let t = b(!1);
 	if (typeof window > "u") return t;
 	let n = null, r = (e) => {
@@ -17,10 +17,10 @@ function Ie(e) {
 }
 //#endregion
 //#region src/components/PullToRefresh.vue?vue&type=script&setup=true&lang.ts
-var Le = {
+var Re = {
 	key: 0,
 	class: "ak-pull-refresh__debug"
-}, Re = .86, ze = /* @__PURE__ */ u({
+}, ze = .86, Be = /* @__PURE__ */ u({
 	__name: "PullToRefresh",
 	props: {
 		disabled: {
@@ -38,22 +38,22 @@ var Le = {
 	},
 	emits: ["refresh"],
 	setup(s, { emit: c }) {
-		let l = s, u = c, d = b(null), f = b(0), _ = b(0), v = b(0), w = b(0), T = b(0), E = b(0), D = b(!1), O = b(!1), k = b(!1), A = b(!1), j = b(!1), M = b(!1), N = b([]), P = null, F = !1, I = !1, ee = n(() => Math.min(1, w.value / l.threshold)), L = n(() => D.value), te = n(() => j.value || w.value > 0), ne = n(() => j.value ? l.refreshLabel : L.value ? l.releaseLabel : l.pullLabel), R = n(() => {
-			let e = j.value ? 0 : Math.min(54, w.value * .42);
+		let l = s, u = c, d = b(null), f = b(0), _ = b(0), v = b(0), w = b(0), T = b(0), E = b(0), D = b(!1), O = b(!1), k = b(!1), A = b(!1), j = b(!1), ee = b([]), M = null, N = !1, P = !1, F = n(() => Math.min(1, w.value / l.threshold)), I = n(() => w.value >= l.threshold), te = n(() => A.value || w.value > 0), ne = n(() => A.value ? l.refreshLabel : I.value ? l.releaseLabel : l.pullLabel), re = n(() => {
+			let e = A.value ? 0 : Math.min(54, w.value * .42);
 			return {
 				top: typeof l.indicatorTop == "number" ? `${l.indicatorTop}px` : l.indicatorTop,
-				opacity: j.value ? "1" : te.value ? `${Math.min(1, ee.value + .14)}` : "0",
+				opacity: A.value ? "1" : te.value ? `${Math.min(1, F.value + .14)}` : "0",
 				transform: `translate3d(-50%, ${te.value ? e : -48}px, 0)`,
-				transition: k.value ? "opacity 60ms linear, color 120ms ease" : void 0
+				transition: O.value ? "opacity 60ms linear, color 120ms ease" : void 0
 			};
-		}), re = n(() => ({
-			transform: `translate3d(0, ${j.value ? 88 : w.value}px, 0)`,
-			transition: k.value ? "none" : "transform 180ms ease"
+		}), L = n(() => ({
+			transform: `translate3d(0, ${A.value ? 88 : w.value}px, 0)`,
+			transition: O.value ? "none" : "transform 180ms ease"
 		}));
-		function z(e) {
+		function ie(e) {
 			return e instanceof HTMLElement ? !!e.closest("input, textarea, select, button, [contenteditable=\"true\"], .n-slider") : !1;
 		}
-		function ie(e) {
+		function R(e) {
 			if (!(e instanceof HTMLElement)) return null;
 			let t = e.closest("[data-pull-refresh-ignore], .n-data-table, .n-scrollbar");
 			if (t instanceof HTMLElement) return t;
@@ -65,15 +65,15 @@ var Le = {
 			}
 			return null;
 		}
-		function B(e) {
+		function z(e) {
 			if (!(e instanceof HTMLElement)) return String(e);
 			let t = e.tagName.toLowerCase(), n = e.id ? `#${e.id}` : "", r = String(e.className || "").trim().split(/\s+/).filter(Boolean).slice(0, 2).join(".");
 			return `${t}${n}${r ? `.${r}` : ""}`;
 		}
-		function V(e) {
-			M.value && (N.value = [...N.value.slice(-7), `${(/* @__PURE__ */ new Date()).toLocaleTimeString()} ${e}`]);
+		function B(e) {
+			j.value && (ee.value = [...ee.value.slice(-7), `${(/* @__PURE__ */ new Date()).toLocaleTimeString()} ${e}`]);
 		}
-		function ae() {
+		function V() {
 			if (l.scrollTarget) return l.scrollTarget;
 			let e = d.value?.parentElement ?? null;
 			for (; e && e !== document.body;) {
@@ -87,127 +87,127 @@ var Le = {
 			return !e || e === document.documentElement || e === document.body ? window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0 : e.scrollTop;
 		}
 		function U() {
-			O.value = !1, k.value = !1, A.value = !1, v.value = 0, w.value = 0, T.value = 0, E.value = 0, D.value = !1, q();
+			D.value = !1, O.value = !1, k.value = !1, v.value = 0, w.value = 0, T.value = 0, E.value = 0, K();
 		}
-		function W(e) {
-			f.value = e.clientX, _.value = e.clientY, k.value = !1, v.value = 0, w.value = 0, T.value = 0, E.value = 0, D.value = !1;
+		function ae(e) {
+			f.value = e.clientX, _.value = e.clientY, O.value = !1, v.value = 0, w.value = 0, T.value = 0, E.value = 0;
 		}
-		function oe() {
-			j.value || (V("refresh: emit"), j.value = !0, O.value = !1, k.value = !1, v.value = l.threshold, w.value = l.threshold, T.value = l.threshold, E.value = l.threshold, D.value = !0, q(), u("refresh"));
+		function W() {
+			A.value || (B("refresh: emit"), A.value = !0, D.value = !1, O.value = !1, v.value = l.threshold, w.value = l.threshold, T.value = l.threshold, E.value = l.threshold, K(), u("refresh"));
 		}
-		function se(e) {
+		function oe(e) {
 			return e instanceof Node ? !!(d.value?.contains(e) || l.scrollTarget?.contains(e)) : !1;
 		}
-		function ce(e) {
-			O.value = !1;
-			let t = se(e.target), n = z(e.target), r = ie(e.target);
-			if (V(`start target=${B(e.target)} touches=${e.touches.length} inside=${t} interactive=${n} nested=${B(r)}`), l.disabled || j.value || e.touches.length !== 1 || n || r || !t) {
-				V(`start: ignored disabled=${l.disabled} refreshing=${j.value}`);
+		function se(e) {
+			D.value = !1;
+			let t = oe(e.target), n = ie(e.target), r = R(e.target);
+			if (B(`start target=${z(e.target)} touches=${e.touches.length} inside=${t} interactive=${n} nested=${z(r)}`), l.disabled || A.value || e.touches.length !== 1 || n || r || !t) {
+				B(`start: ignored disabled=${l.disabled} refreshing=${A.value}`);
 				return;
 			}
-			P = ae();
-			let i = H(P);
+			M = V();
+			let i = H(M);
 			if (i > 0) {
-				V(`start: ignored scrollTop=${Math.round(i)}`);
+				B(`start: ignored scrollTop=${Math.round(i)}`);
 				return;
 			}
-			f.value = e.touches[0].clientX, _.value = e.touches[0].clientY, O.value = !0, k.value = !1, A.value = !1, v.value = 0, w.value = 0, T.value = 0, E.value = 0, D.value = !1, K(), V(`start: tracking scrollTop=${Math.round(i)}`);
+			f.value = e.touches[0].clientX, _.value = e.touches[0].clientY, D.value = !0, O.value = !1, k.value = !1, v.value = 0, w.value = 0, T.value = 0, E.value = 0, G(), B(`start: tracking scrollTop=${Math.round(i)}`);
 		}
-		function le(e) {
-			if (!O.value) {
-				V("move: ignored no tracking");
+		function ce(e) {
+			if (!D.value) {
+				B("move: ignored no tracking");
 				return;
 			}
-			if (l.disabled || j.value || e.touches.length !== 1) {
-				V(`move: reset disabled=${l.disabled} refreshing=${j.value} touches=${e.touches.length}`), U();
+			if (l.disabled || A.value || e.touches.length !== 1) {
+				B(`move: reset disabled=${l.disabled} refreshing=${A.value} touches=${e.touches.length}`), U();
 				return;
 			}
 			let t = e.touches[0];
-			A.value && e.cancelable && e.preventDefault();
-			let n = H(P);
+			k.value && e.cancelable && e.preventDefault();
+			let n = H(M);
 			if (n > 0) {
-				W(t), V(`move: wait scrollTop=${Math.round(n)} pulled=${A.value}`);
+				ae(t), B(`move: wait scrollTop=${Math.round(n)} pulled=${k.value}`);
 				return;
 			}
 			let r = t.clientX - f.value, i = t.clientY - _.value;
 			if (i <= 0) {
-				W(t), V(`move: rearm dy=${Math.round(i)}`);
+				ae(t), B(`move: rearm dy=${Math.round(i)}`);
 				return;
 			}
 			if (Math.abs(r) > i) {
-				V(`move: horizontal dx=${Math.round(r)} dy=${Math.round(i)}`);
+				B(`move: horizontal dx=${Math.round(r)} dy=${Math.round(i)}`);
 				return;
 			}
-			k.value = !0, A.value = !0, e.cancelable && e.preventDefault(), v.value = i;
-			let a = Math.min(l.maxDistance, i * Re);
-			if (i >= T.value) T.value = i, E.value = a, w.value = a, i >= l.threshold && (D.value = !0);
+			O.value = !0, k.value = !0, e.cancelable && e.preventDefault(), v.value = i;
+			let a = Math.min(l.maxDistance, i * ze);
+			if (i >= T.value) T.value = i, E.value = a, w.value = a;
 			else {
 				let e = T.value - i;
-				w.value = Math.max(0, E.value - e * Re), w.value === 0 && (D.value = !1);
+				w.value = Math.max(0, E.value - e * ze);
 			}
-			V(`move: dy=${Math.round(i)} visual=${Math.round(w.value)} peak=${Math.round(T.value)} armed=${D.value} threshold=${l.threshold}`);
+			B(`move: dy=${Math.round(i)} visual=${Math.round(w.value)} peak=${Math.round(T.value)} ready=${I.value} threshold=${l.threshold}`);
 		}
-		function ue() {
-			if (O.value) {
-				if (!k.value) {
+		function le() {
+			if (D.value) {
+				if (!O.value) {
 					U();
 					return;
 				}
-				if (L.value) {
-					oe();
+				if (I.value) {
+					W();
 					return;
 				}
 				U();
 			}
 		}
-		function G() {
+		function ue() {
 			U();
 		}
-		function K() {
-			I || (I = !0, document.addEventListener("touchmove", le, {
+		function G() {
+			P || (P = !0, document.addEventListener("touchmove", ce, {
 				passive: !1,
 				capture: !0
-			}), document.addEventListener("touchend", ue, !0), document.addEventListener("touchcancel", G, !0));
+			}), document.addEventListener("touchend", le, !0), document.addEventListener("touchcancel", ue, !0));
 		}
-		function q() {
-			I &&= (document.removeEventListener("touchmove", le, !0), document.removeEventListener("touchend", ue, !0), document.removeEventListener("touchcancel", G, !0), !1);
-		}
-		function J() {
-			F || (F = !0, document.addEventListener("touchstart", ce, {
-				passive: !0,
-				capture: !0
-			}), V("listeners: touchstart document capture"));
+		function K() {
+			P &&= (document.removeEventListener("touchmove", ce, !0), document.removeEventListener("touchend", le, !0), document.removeEventListener("touchcancel", ue, !0), !1);
 		}
 		function de() {
-			F && (document.removeEventListener("touchstart", ce, !0), F = !1, q());
+			N || (N = !0, document.addEventListener("touchstart", se, {
+				passive: !0,
+				capture: !0
+			}), B("listeners: touchstart document capture"));
+		}
+		function q() {
+			N && (document.removeEventListener("touchstart", se, !0), N = !1, K());
 		}
 		return g(() => {
-			M.value = !!(l.debug || window.location.search.includes("ptrDebug=1") || window.localStorage?.getItem("akPullRefreshDebug") === "1"), J(), V(`mounted scrollTarget=${!!l.scrollTarget} root=${!!d.value}`);
+			j.value = !!(l.debug || window.location.search.includes("ptrDebug=1") || window.localStorage?.getItem("akPullRefreshDebug") === "1"), de(), B(`mounted scrollTarget=${!!l.scrollTarget} root=${!!d.value}`);
 		}), h(() => {
-			de();
+			q();
 		}), (n, s) => (y(), a("div", {
 			ref_key: "root",
 			ref: d,
 			class: "ak-pull-refresh"
 		}, [(y(), r(t, { to: "body" }, [o("div", {
 			class: p(["ak-pull-refresh__indicator", {
-				"ak-pull-refresh__indicator--ready": L.value,
-				"ak-pull-refresh__indicator--refreshing": j.value
+				"ak-pull-refresh__indicator--ready": I.value,
+				"ak-pull-refresh__indicator--refreshing": A.value
 			}]),
-			style: m(R.value),
+			style: m(re.value),
 			"aria-hidden": "true"
-		}, [s[0] ||= o("span", { class: "ak-pull-refresh__spinner" }, null, -1), o("span", null, C(ne.value), 1)], 6), M.value ? (y(), a("div", Le, [s[1] ||= o("div", null, [o("strong", null, "pull refresh debug")], -1), (y(!0), a(e, null, x(N.value, (e) => (y(), a("div", { key: e }, C(e), 1))), 128))])) : i("", !0)])), o("div", {
+		}, [s[0] ||= o("span", { class: "ak-pull-refresh__spinner" }, null, -1), o("span", null, C(ne.value), 1)], 6), j.value ? (y(), a("div", Re, [s[1] ||= o("div", null, [o("strong", null, "pull refresh debug")], -1), (y(!0), a(e, null, x(ee.value, (e) => (y(), a("div", { key: e }, C(e), 1))), 128))])) : i("", !0)])), o("div", {
 			class: "ak-pull-refresh__content",
-			style: m(re.value)
+			style: m(L.value)
 		}, [S(n.$slots, "default")], 4)], 512));
 	}
-}), Be = { style: {
+}), Ve = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%",
 	"min-height": "0",
 	overflow: "hidden"
-} }, Ve = {
+} }, He = {
 	key: 1,
 	style: {
 		padding: "8px 12px",
@@ -216,7 +216,7 @@ var Le = {
 		color: "#555",
 		"line-height": "1.6"
 	}
-}, He = { style: {
+}, Ue = { style: {
 	display: "flex",
 	"align-items": "center",
 	gap: "12px",
@@ -224,19 +224,19 @@ var Le = {
 	"border-bottom": "1px solid #2a2a2e",
 	background: "#18181c",
 	"flex-shrink": "0"
-} }, Ue = { style: {
+} }, We = { style: {
 	display: "flex",
 	"flex-direction": "column",
 	height: "100%",
 	"min-height": "0",
 	overflow: "hidden"
-} }, We = { style: {
+} }, Ge = { style: {
 	padding: "12px",
 	"text-align": "center",
 	"font-size": "11px",
 	color: "#555",
 	"line-height": "1.6"
-} }, Ge = /* @__PURE__ */ u({
+} }, Ke = /* @__PURE__ */ u({
 	__name: "AppLayout",
 	props: {
 		menuOptions: {},
@@ -255,7 +255,7 @@ var Le = {
 	},
 	emits: ["menu-select"],
 	setup(e, { emit: t }) {
-		let s = e, c = t, u = k(), d = b(!1), f = b(!1), p = b(null), h = Ie(`(max-width: ${n(() => s.mobileBreakpoint ?? 767).value}px)`), g = b([]), _ = n(() => {
+		let s = e, c = t, u = k(), d = b(!1), f = b(!1), p = b(null), h = Le(`(max-width: ${n(() => s.mobileBreakpoint ?? 767).value}px)`), g = b([]), _ = n(() => {
 			let e = s.menuExpandedKeys || [];
 			return [...new Set([...e, ...g.value])];
 		});
@@ -303,12 +303,12 @@ var Le = {
 		}, A = {
 			...E,
 			overflow: "hidden"
-		}, P = {
+		}, N = {
 			...E,
 			overflow: "visible",
 			position: "relative",
 			zIndex: "20"
-		}, I = {
+		}, F = {
 			flex: "1",
 			minHeight: "0",
 			overflowY: "auto",
@@ -316,10 +316,10 @@ var Le = {
 			display: "flex",
 			flexDirection: "column",
 			WebkitOverflowScrolling: "touch"
-		}, ee = { flex: "0 0 auto" }, z = {
+		}, I = { flex: "0 0 auto" }, R = {
 			marginTop: "auto",
 			flexShrink: "0"
-		}, ie = {
+		}, z = {
 			padding: "24px",
 			minHeight: "0",
 			position: "relative",
@@ -338,16 +338,16 @@ var Le = {
 			WebkitOverflowScrolling: "touch",
 			overscrollBehaviorY: "contain"
 		};
-		function ae() {
+		function H() {
 			window.requestAnimationFrame(() => {
 				window.setTimeout(() => window.location.reload(), 180);
 			});
 		}
 		return (t, n) => (y(), r(T(j), {
-			theme: T(U),
+			theme: T(ae),
 			"theme-overrides": w.value
 		}, {
-			default: D(() => [l(T(re), null, {
+			default: D(() => [l(T(ie), null, {
 				default: D(() => [T(h) ? (y(), a("div", {
 					key: 1,
 					style: m({
@@ -357,7 +357,7 @@ var Le = {
 						overflow: "hidden"
 					})
 				}, [
-					o("header", He, [o("button", {
+					o("header", Ue, [o("button", {
 						type: "button",
 						"aria-label": "Open menu",
 						onClick: n[5] ||= (e) => f.value = !0,
@@ -373,8 +373,8 @@ var Le = {
 							cursor: "pointer",
 							"border-radius": "8px"
 						}
-					}, [l(T(F), {
-						component: T(Ee),
+					}, [l(T(P), {
+						component: T(De),
 						size: 22
 					}, null, 8, ["component"])]), o("div", {
 						onClick: n[6] ||= (e) => T(u).push("/"),
@@ -392,11 +392,11 @@ var Le = {
 							...B,
 							...V
 						})
-					}, [l(ze, {
+					}, [l(Be, {
 						disabled: e.pullToRefresh === !1,
 						"scroll-target": p.value,
 						"indicator-top": "64px",
-						onRefresh: ae
+						onRefresh: H
 					}, {
 						default: D(() => [o("div", { style: m({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -404,21 +404,21 @@ var Le = {
 						}) }, [S(t.$slots, "default")], 4)]),
 						_: 3
 					}, 8, ["disabled", "scroll-target"])], 4),
-					l(T(M), {
+					l(T(ee), {
 						show: f.value,
 						"onUpdate:show": n[8] ||= (e) => f.value = e,
 						width: 280,
 						placement: "left",
 						"auto-focus": !1
 					}, {
-						default: D(() => [l(T(N), {
+						default: D(() => [l(T(M), {
 							"native-scrollbar": !1,
 							"body-style": {
 								padding: "0",
 								...A
 							}
 						}, {
-							default: D(() => [o("div", Ue, [o("div", {
+							default: D(() => [o("div", We, [o("div", {
 								onClick: n[7] ||= () => {
 									f.value = !1, T(u).push("/");
 								},
@@ -428,7 +428,7 @@ var Le = {
 									cursor: "pointer",
 									"user-select": "none"
 								}
-							}, [S(t.$slots, "brand", { collapsed: !1 })]), o("div", { style: I }, [l(T(R), {
+							}, [S(t.$slots, "brand", { collapsed: !1 })]), o("div", { style: F }, [l(T(L), {
 								options: e.menuOptions,
 								value: e.menuValue,
 								"expanded-keys": _.value,
@@ -436,30 +436,30 @@ var Le = {
 								indent: 16,
 								"onUpdate:value": x,
 								"onUpdate:expandedKeys": v,
-								style: ee
+								style: I
 							}, null, 8, [
 								"options",
 								"value",
 								"expanded-keys"
-							]), o("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(R), {
+							]), o("div", { style: R }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(L), {
 								key: 0,
 								options: e.bottomMenuOptions,
 								value: e.menuValue,
 								"root-indent": 16,
 								indent: 16,
 								"onUpdate:value": x
-							}, null, 8, ["options", "value"])) : i("", !0), o("div", We, [S(t.$slots, "footer")])])])])]),
+							}, null, 8, ["options", "value"])) : i("", !0), o("div", Ge, [S(t.$slots, "footer")])])])])]),
 							_: 3
 						}, 8, ["body-style"])]),
 						_: 3
 					}, 8, ["show"])
-				], 4)) : (y(), r(T(L), {
+				], 4)) : (y(), r(T(te), {
 					key: 0,
 					class: "ak-app-layout",
 					"has-sider": "",
 					style: O
 				}, {
-					default: D(() => [l(T(ne), {
+					default: D(() => [l(T(re), {
 						class: "ak-app-sider",
 						bordered: "",
 						"collapse-mode": "width",
@@ -470,9 +470,9 @@ var Le = {
 						"show-trigger": "",
 						onCollapse: n[3] ||= (e) => d.value = !0,
 						onExpand: n[4] ||= (e) => d.value = !1,
-						style: P
+						style: N
 					}, {
-						default: D(() => [o("div", Be, [o("div", {
+						default: D(() => [o("div", Ve, [o("div", {
 							onClick: n[0] ||= (e) => T(u).push("/"),
 							style: {
 								display: "block",
@@ -482,7 +482,7 @@ var Le = {
 								cursor: "pointer",
 								color: "inherit"
 							}
-						}, [S(t.$slots, "brand", { collapsed: d.value })]), o("div", { style: I }, [l(T(R), {
+						}, [S(t.$slots, "brand", { collapsed: d.value })]), o("div", { style: F }, [l(T(L), {
 							options: e.menuOptions,
 							value: e.menuValue,
 							"expanded-keys": _.value,
@@ -491,14 +491,14 @@ var Le = {
 							"collapsed-icon-size": 22,
 							"onUpdate:value": n[1] ||= (e) => c("menu-select", e),
 							"onUpdate:expandedKeys": v,
-							style: ee
+							style: I
 						}, null, 8, [
 							"options",
 							"value",
 							"expanded-keys",
 							"collapsed",
 							"collapsed-width"
-						]), o("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(R), {
+						]), o("div", { style: R }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(L), {
 							key: 0,
 							options: e.bottomMenuOptions,
 							value: e.menuValue,
@@ -511,15 +511,15 @@ var Le = {
 							"value",
 							"collapsed",
 							"collapsed-width"
-						])) : i("", !0), d.value ? i("", !0) : (y(), a("div", Ve, [S(t.$slots, "footer")]))])])])]),
+						])) : i("", !0), d.value ? i("", !0) : (y(), a("div", He, [S(t.$slots, "footer")]))])])])]),
 						_: 3
 					}, 8, [
 						"width",
 						"collapsed-width",
 						"collapsed"
-					]), l(T(te), {
+					]), l(T(ne), {
 						"native-scrollbar": !1,
-						style: ie
+						style: z
 					}, {
 						default: D(() => [o("div", { style: m({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -534,68 +534,68 @@ var Le = {
 			_: 3
 		}, 8, ["theme", "theme-overrides"]));
 	}
-}), Ke = {
-	dashboard: be,
-	home: be,
-	settings: Me,
-	stats: Ne,
-	logout: we,
-	search: Ae,
+}), qe = {
+	dashboard: xe,
+	home: xe,
+	settings: Ne,
+	stats: Pe,
+	logout: Te,
+	search: je,
 	add: oe,
-	profile: Oe,
-	accounts: De,
-	providers: je,
-	proxies: q,
+	profile: ke,
+	accounts: Oe,
+	providers: Me,
+	proxies: de,
 	services: se,
-	domains: ve,
-	mail: Te,
-	secrets: xe,
-	envelopes: Fe,
-	wallets: Fe,
-	transactions: Pe,
-	categories: ke,
-	buckets: _e,
+	domains: ye,
+	mail: Ee,
+	secrets: Se,
+	envelopes: Ie,
+	wallets: Ie,
+	transactions: Fe,
+	categories: Ae,
+	buckets: ve,
 	projects: le,
 	year: ue,
-	people: De,
-	library: he,
-	movies: he,
-	watchlist: Ce,
-	reviews: fe,
-	inventory: de,
-	trades: Pe,
-	pipeline: ge,
-	farm: Se,
-	logs: fe,
-	tasks: Ce,
-	servers: ye,
+	people: Oe,
+	library: ge,
+	movies: ge,
+	watchlist: we,
+	reviews: pe,
+	inventory: fe,
+	trades: Fe,
+	pipeline: _e,
+	farm: Ce,
+	logs: pe,
+	tasks: we,
+	servers: be,
 	reports: ce
 };
-function qe(e, t) {
+function Je(e, t) {
 	let n = [(t.replace(/^\/+|\/+$/g, "").split("/").pop() || "").toLowerCase(), e.toLowerCase().trim()];
-	for (let e of n) if (e && e in Ke) return Ke[e];
+	for (let e of n) if (e && e in qe) return qe[e];
 	return null;
 }
 //#endregion
 //#region src/components/menuHelper.ts
-function Je(e, t, n) {
-	let r = n === null ? null : n ?? qe(e, t);
+function Ye(e, t, n) {
+	let r = n === null ? null : n ?? Je(e, t);
 	return {
 		label: e,
 		key: t,
-		...r ? { icon: () => f(F, null, { default: () => f(r) }) } : {}
+		...r ? { icon: () => f(P, null, { default: () => f(r) }) } : {}
 	};
 }
-function Ye(e, t, n, r) {
-	let i = n === null ? null : n ?? qe(e, t);
+function Xe(e, t, n, r) {
+	let i = n === null ? null : n ?? Je(e, t);
 	return {
 		label: e,
 		key: t,
-		...i ? { icon: () => f(F, null, { default: () => f(i) }) } : {},
+		...i ? { icon: () => f(P, null, { default: () => f(i) }) } : {},
 		children: r
 	};
 }
-function Xe() {
+function Ze() {
 	return {
 		type: "divider",
 		key: `divider-${Date.now()}-${Math.random()}`
@@ -603,7 +603,7 @@ function Xe() {
 }
 //#endregion
 //#region src/components/VersionFooter.vue?vue&type=script&setup=true&lang.ts
-var Ze = ["title"], Qe = /* @__PURE__ */ u({
+var Qe = ["title"], $e = /* @__PURE__ */ u({
 	__name: "VersionFooter",
 	setup(e) {
 		let t = b(""), n = b("");
@@ -616,16 +616,16 @@ var Ze = ["title"], Qe = /* @__PURE__ */ u({
 			key: 0,
 			title: n.value,
 			style: { cursor: "default" }
-		}, C(t.value), 9, Ze)) : i("", !0);
+		}, C(t.value), 9, Qe)) : i("", !0);
 	}
-}), $e = /* @__PURE__ */ u({
+}), et = /* @__PURE__ */ u({
 	__name: "BrandFooter",
 	props: {
 		misakaColor: { default: "var(--color-brand, #ffffff)" },
 		asukaColor: { default: "#f2c97d" }
 	},
 	setup(t) {
-		return (n, r) => (y(), a(e, null, [l(Qe), o("div", null, [
+		return (n, r) => (y(), a(e, null, [l($e), o("div", null, [
 			r[0] ||= c(" built by ", -1),
 			o("a", {
 				href: "https://t.me/misakaeth",
@@ -651,7 +651,7 @@ var Ze = ["title"], Qe = /* @__PURE__ */ u({
 });
 //#endregion
 //#region src/composables/useTimeAgo.ts
-function et(e) {
+function tt(e) {
 	if (!e) return "";
 	let t = Math.floor((Date.now() - new Date(e).getTime()) / 1e3), n = Math.abs(t), r = t >= 0 ? "ago" : "", i = t < 0 ? "in " : "";
 	if (n < 60) return `${i}${n}s${r ? ` ${r}` : ""}`;
@@ -662,17 +662,17 @@ function et(e) {
 }
 //#endregion
 //#region src/composables/useNowTick.ts
-var tt = 1e4, Y = null, X = null, Z = 0;
-function nt() {
-	return Y ||= b(Date.now()), Z++, X ||= setInterval(() => {
-		Y && (Y.value = Date.now());
-	}, tt), d() && _(() => {
-		Z--, Z <= 0 && X && (clearInterval(X), X = null, Z = 0);
-	}), Y;
+var nt = 1e4, J = null, Y = null, X = 0;
+function rt() {
+	return J ||= b(Date.now()), X++, Y ||= setInterval(() => {
+		J && (J.value = Date.now());
+	}, nt), d() && _(() => {
+		X--, X <= 0 && Y && (clearInterval(Y), Y = null, X = 0);
+	}), J;
 }
 //#endregion
 //#region src/components/TimeAgo.vue
-var rt = /* @__PURE__ */ u({
+var it = /* @__PURE__ */ u({
 	__name: "TimeAgo",
 	props: {
 		value: {},
@@ -687,11 +687,11 @@ var rt = /* @__PURE__ */ u({
 		}
 	},
 	setup(e) {
-		let t = e, i = t.live ? nt() : null, s = n(() => (i && i.value, t.value ? et(t.value) : t.placeholder)), l = n(() => t.value ? new Date(t.value).toLocaleString() : t.placeholder), u = n(() => {
+		let t = e, i = t.live ? rt() : null, s = n(() => (i && i.value, t.value ? tt(t.value) : t.placeholder)), l = n(() => t.value ? new Date(t.value).toLocaleString() : t.placeholder), u = n(() => {
 			let e = "cursor: help;";
 			return t.muted ? `${e} color: #999; font-size: 12px;` : e;
 		});
-		return (t, n) => e.value ? (y(), r(T(H), { key: 0 }, {
+		return (t, n) => e.value ? (y(), r(T(U), { key: 0 }, {
 			trigger: D(() => [o("span", { style: m(u.value) }, C(s.value), 5)]),
 			default: D(() => [c(" " + C(l.value), 1)]),
 			_: 1
@@ -700,13 +700,13 @@ var rt = /* @__PURE__ */ u({
 			style: m(u.value)
 		}, C(e.placeholder), 5));
 	}
-}), it = {
+}), at = {
 	key: 0,
 	style: {
 		"font-family": "monospace",
 		"letter-spacing": "1px"
 	}
-}, at = /* @__PURE__ */ u({
+}, ot = /* @__PURE__ */ u({
 	__name: "CopyButton",
 	props: {
 		value: {},
@@ -741,7 +741,7 @@ var rt = /* @__PURE__ */ u({
 			disabled: !t.value,
 			onClick: o
 		}, {
-			default: D(() => [t.mono ? (y(), a("span", it, C(t.mask ? "****" : t.display ?? t.value ?? ""), 1)) : (y(), a(e, { key: 1 }, [c(C(t.mask ? "****" : t.display ?? t.value ?? ""), 1)], 64))]),
+			default: D(() => [t.mono ? (y(), a("span", at, C(t.mask ? "****" : t.display ?? t.value ?? ""), 1)) : (y(), a(e, { key: 1 }, [c(C(t.mask ? "****" : t.display ?? t.value ?? ""), 1)], 64))]),
 			_: 1
 		}, 8, [
 			"size",
@@ -749,18 +749,18 @@ var rt = /* @__PURE__ */ u({
 			"disabled"
 		]));
 	}
-}), ot = [
+}), st = [
 	"type",
 	"disabled",
 	"aria-busy"
-], st = {
+], ct = {
 	key: 0,
 	class: "ak-action-button__spinner",
 	"aria-hidden": "true"
-}, ct = {
+}, lt = {
 	key: 1,
 	class: "ak-action-button__icon"
-}, lt = { class: "ak-action-button__label" }, ut = /* @__PURE__ */ u({
+}, ut = { class: "ak-action-button__label" }, dt = /* @__PURE__ */ u({
 	__name: "ActionButton",
 	props: {
 		disabled: { type: Boolean },
@@ -777,28 +777,28 @@ var rt = /* @__PURE__ */ u({
 			disabled: e.disabled || e.loading,
 			"aria-busy": e.loading || void 0,
 			onClick: r[0] ||= (e) => n("click", e)
-		}, [e.loading ? (y(), a("span", st)) : t.$slots.icon ? (y(), a("span", ct, [S(t.$slots, "icon", {}, void 0, !0)])) : i("", !0), o("span", lt, [S(t.$slots, "default", {}, void 0, !0)])], 10, ot));
+		}, [e.loading ? (y(), a("span", ct)) : t.$slots.icon ? (y(), a("span", lt, [S(t.$slots, "icon", {}, void 0, !0)])) : i("", !0), o("span", ut, [S(t.$slots, "default", {}, void 0, !0)])], 10, st));
 	}
-}), Q = (e, t) => {
+}), Z = (e, t) => {
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, dt = /* @__PURE__ */ Q(ut, [["__scopeId", "data-v-bd46ae0b"]]), ft = [
+}, ft = /* @__PURE__ */ Z(dt, [["__scopeId", "data-v-bd46ae0b"]]), pt = [
 	"type",
 	"disabled",
 	"aria-label",
 	"aria-busy"
-], pt = {
+], mt = {
 	key: 0,
 	class: "ak-soft-button__spinner",
 	"aria-hidden": "true"
-}, mt = {
+}, ht = {
 	key: 1,
 	class: "ak-soft-button__icon"
-}, ht = {
+}, gt = {
 	key: 2,
 	class: "ak-soft-button__label"
-}, gt = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}, _t = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "SoftButton",
 	props: {
 		ariaLabel: {},
@@ -826,9 +826,9 @@ var rt = /* @__PURE__ */ u({
 			"aria-label": e.iconOnly ? e.ariaLabel : void 0,
 			"aria-busy": e.loading || void 0,
 			onClick: r[0] ||= (e) => n("click", e)
-		}, [e.loading ? (y(), a("span", pt)) : t.$slots.icon ? (y(), a("span", mt, [S(t.$slots, "icon", {}, void 0, !0)])) : i("", !0), e.iconOnly ? i("", !0) : (y(), a("span", ht, [S(t.$slots, "default", {}, void 0, !0)]))], 10, ft));
+		}, [e.loading ? (y(), a("span", mt)) : t.$slots.icon ? (y(), a("span", ht, [S(t.$slots, "icon", {}, void 0, !0)])) : i("", !0), e.iconOnly ? i("", !0) : (y(), a("span", gt, [S(t.$slots, "default", {}, void 0, !0)]))], 10, pt));
 	}
-}), [["__scopeId", "data-v-f74255f5"]]), _t = {
+}), [["__scopeId", "data-v-f74255f5"]]), vt = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",
@@ -837,13 +837,13 @@ var rt = /* @__PURE__ */ u({
 		border: "1px solid #2a3a2a",
 		"border-radius": "6px"
 	}
-}, vt = {
+}, yt = {
 	key: 0,
 	style: {
 		"font-size": "13px",
 		color: "#ccc"
 	}
-}, yt = /* @__PURE__ */ u({
+}, bt = /* @__PURE__ */ u({
 	__name: "BatchActionBar",
 	props: {
 		selected: {},
@@ -901,14 +901,14 @@ var rt = /* @__PURE__ */ u({
 			_(t.join("\n"), `${e === "success" ? "OK" : "Failed"} logins`);
 		}
 		let w = n(() => (u.results?.length ?? 0) > 0);
-		return (n, s) => p.value > 0 || w.value ? (y(), a("div", _t, [l(T(V), {
+		return (n, s) => p.value > 0 || w.value ? (y(), a("div", vt, [l(T(V), {
 			size: "small",
 			align: "center",
 			"wrap-item": !1,
 			wrap: ""
 		}, {
 			default: D(() => [
-				p.value > 0 ? (y(), a("span", vt, C(p.value) + " selected", 1)) : i("", !0),
+				p.value > 0 ? (y(), a("span", yt, C(p.value) + " selected", 1)) : i("", !0),
 				p.value < t.items.length ? (y(), r(T(A), {
 					key: 1,
 					size: "small",
@@ -990,13 +990,13 @@ var rt = /* @__PURE__ */ u({
 			_: 3
 		})])) : i("", !0);
 	}
-}), bt = {
+}), xt = {
 	key: 0,
 	style: { "margin-top": "12px" }
-}, xt = { style: { "font-size": "13px" } }, St = { style: { color: "#18a058" } }, Ct = {
+}, St = { style: { "font-size": "13px" } }, Ct = { style: { color: "#18a058" } }, wt = {
 	key: 0,
 	style: { color: "#d03050" }
-}, wt = /* @__PURE__ */ u({
+}, Tt = /* @__PURE__ */ u({
 	__name: "BatchRunner",
 	props: {
 		selected: {},
@@ -1101,7 +1101,7 @@ var rt = /* @__PURE__ */ u({
 						default: D(() => [...n[11] ||= [c(" 📋 ", -1)]]),
 						_: 1
 					}, 8, ["disabled"])) : i("", !0),
-					l(T(ae), { size: "small" }, {
+					l(T(H), { size: "small" }, {
 						default: D(() => [c(C(e.selected.length) + " selected", 1)]),
 						_: 1
 					}),
@@ -1130,7 +1130,7 @@ var rt = /* @__PURE__ */ u({
 						default: D(() => [...n[12] ||= [c(" ⚙ ", -1)]]),
 						_: 1
 					})) : i("", !0),
-					e.concurrency === void 0 ? i("", !0) : (y(), r(T(ee), {
+					e.concurrency === void 0 ? i("", !0) : (y(), r(T(I), {
 						key: 2,
 						value: e.concurrency,
 						min: e.minConcurrency,
@@ -1170,16 +1170,16 @@ var rt = /* @__PURE__ */ u({
 				]),
 				_: 1
 			}),
-			g.value ? (y(), a("div", bt, [
+			g.value ? (y(), a("div", xt, [
 				l(T(V), {
 					align: "center",
 					size: "small"
 				}, {
-					default: D(() => [o("span", xt, [
+					default: D(() => [o("span", St, [
 						c(C(e.progress?.current ?? 0) + "/" + C(e.progress?.total ?? 0) + " — ", 1),
-						o("span", St, C(e.progress?.succeeded ?? 0) + " ok", 1),
-						(e.progress?.failed ?? 0) > 0 ? (y(), a("span", Ct, " / " + C(e.progress?.failed) + " failed ", 1)) : i("", !0)
-					]), (e.progress?.total ?? 0) > 0 ? (y(), r(T(ie), {
+						o("span", Ct, C(e.progress?.succeeded ?? 0) + " ok", 1),
+						(e.progress?.failed ?? 0) > 0 ? (y(), a("span", wt, " / " + C(e.progress?.failed) + " failed ", 1)) : i("", !0)
+					]), (e.progress?.total ?? 0) > 0 ? (y(), r(T(z), {
 						key: 0,
 						type: "line",
 						percentage: h.value,
@@ -1215,7 +1215,7 @@ var rt = /* @__PURE__ */ u({
 							default: D(() => [c(" Full Log (" + C(e.results.length) + ") ", 1)]),
 							_: 1
 						}),
-						!e.running && k.value > 0 ? (y(), r(T(H), { key: 0 }, {
+						!e.running && k.value > 0 ? (y(), r(T(U), { key: 0 }, {
 							trigger: D(() => [l(T(A), {
 								size: "tiny",
 								quaternary: "",
@@ -1227,7 +1227,7 @@ var rt = /* @__PURE__ */ u({
 							default: D(() => [n[17] ||= c(" Copy failed logins ", -1)]),
 							_: 1
 						})) : i("", !0),
-						!e.running && k.value > 0 ? (y(), r(T(H), { key: 1 }, {
+						!e.running && k.value > 0 ? (y(), r(T(U), { key: 1 }, {
 							trigger: D(() => [l(T(A), {
 								size: "tiny",
 								quaternary: "",
@@ -1239,7 +1239,7 @@ var rt = /* @__PURE__ */ u({
 							default: D(() => [n[19] ||= c(" Select failed ", -1)]),
 							_: 1
 						})) : i("", !0),
-						!e.running && j.value > 0 ? (y(), r(T(H), { key: 2 }, {
+						!e.running && j.value > 0 ? (y(), r(T(U), { key: 2 }, {
 							trigger: D(() => [l(T(A), {
 								size: "tiny",
 								quaternary: "",
@@ -1255,14 +1255,14 @@ var rt = /* @__PURE__ */ u({
 					_: 1
 				})) : i("", !0)
 			])) : i("", !0),
-			l(T(z), {
+			l(T(R), {
 				show: _.value,
 				"onUpdate:show": n[9] ||= (e) => _.value = e,
 				preset: "card",
 				title: "Select by login",
 				style: { width: "420px" }
 			}, {
-				default: D(() => [l(T(I), {
+				default: D(() => [l(T(F), {
 					value: v.value,
 					"onUpdate:value": n[8] ||= (e) => v.value = e,
 					type: "textarea",
@@ -1283,7 +1283,7 @@ var rt = /* @__PURE__ */ u({
 			}, 8, ["show"])
 		]));
 	}
-}), Tt = /* @__PURE__ */ u({
+}), Et = /* @__PURE__ */ u({
 	__name: "InatorLogo",
 	props: {
 		name: {},
@@ -1317,19 +1317,19 @@ var rt = /* @__PURE__ */ u({
 			}) }, C(e.sup), 5)
 		], 4));
 	}
-}), Et = { class: "ak-card" }, Dt = { class: "ak-card-head" }, Ot = {
+}), Dt = { class: "ak-card" }, Ot = { class: "ak-card-head" }, kt = {
 	key: 0,
 	class: "ak-eyebrow"
-}, kt = {
+}, At = {
 	key: 1,
 	class: "ak-headline"
-}, At = {
+}, jt = {
 	key: 2,
 	class: "ak-tagline"
-}, jt = {
+}, Mt = {
 	key: 0,
 	class: "ak-card-footer"
-}, Mt = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}, Nt = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "AuthCard",
 	props: {
 		eyebrow: {},
@@ -1337,23 +1337,23 @@ var rt = /* @__PURE__ */ u({
 		tagline: {}
 	},
 	setup(e) {
-		return (t, n) => (y(), a("section", Et, [
-			o("header", Dt, [
+		return (t, n) => (y(), a("section", Dt, [
+			o("header", Ot, [
 				S(t.$slots, "brand", {}, void 0, !0),
-				e.eyebrow ? (y(), a("div", Ot, C(e.eyebrow), 1)) : i("", !0),
-				e.headline ? (y(), a("h1", kt, C(e.headline), 1)) : i("", !0),
-				e.tagline ? (y(), a("p", At, C(e.tagline), 1)) : i("", !0)
+				e.eyebrow ? (y(), a("div", kt, C(e.eyebrow), 1)) : i("", !0),
+				e.headline ? (y(), a("h1", At, C(e.headline), 1)) : i("", !0),
+				e.tagline ? (y(), a("p", jt, C(e.tagline), 1)) : i("", !0)
 			]),
 			S(t.$slots, "default", {}, void 0, !0),
-			t.$slots.footer ? (y(), a("footer", jt, [S(t.$slots, "footer", {}, void 0, !0)])) : i("", !0)
+			t.$slots.footer ? (y(), a("footer", Mt, [S(t.$slots, "footer", {}, void 0, !0)])) : i("", !0)
 		]));
 	}
-}), [["__scopeId", "data-v-9a3593fb"]]), Nt = { class: "stage" }, Pt = { class: "card-wrap" }, Ft = { class: "brand-footer-wrap" }, It = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-9a3593fb"]]), Pt = { class: "stage" }, Ft = { class: "card-wrap" }, It = { class: "brand-footer-wrap" }, Lt = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "AuthLayout",
 	setup(e) {
-		return (e, t) => (y(), a("div", Nt, [o("div", Pt, [S(e.$slots, "default", {}, void 0, !0), o("footer", Ft, [l($e)])])]));
+		return (e, t) => (y(), a("div", Pt, [o("div", Ft, [S(e.$slots, "default", {}, void 0, !0), o("footer", It, [l(et)])])]));
 	}
-}), [["__scopeId", "data-v-714ecff0"]]), Lt = { class: "stage" }, Rt = { class: "card-wrap" }, zt = { class: "brand-footer-wrap" }, Bt = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-714ecff0"]]), Rt = { class: "stage" }, zt = { class: "card-wrap" }, Bt = { class: "brand-footer-wrap" }, Vt = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "AuthPageTemplate",
 	props: {
 		logoName: {},
@@ -1364,12 +1364,12 @@ var rt = /* @__PURE__ */ u({
 		tagline: { default: void 0 }
 	},
 	setup(e) {
-		return (t, n) => (y(), a("div", Lt, [o("div", Rt, [l(Mt, {
+		return (t, n) => (y(), a("div", Rt, [o("div", zt, [l(Nt, {
 			eyebrow: e.eyebrow,
 			headline: e.headline,
 			tagline: e.tagline
 		}, s({
-			brand: D(() => [S(t.$slots, "brand", {}, () => [l(Tt, {
+			brand: D(() => [S(t.$slots, "brand", {}, () => [l(Et, {
 				name: e.logoName,
 				size: e.logoSize,
 				color: e.logoColor
@@ -1388,14 +1388,14 @@ var rt = /* @__PURE__ */ u({
 			"eyebrow",
 			"headline",
 			"tagline"
-		])]), o("footer", zt, [l($e)])]));
+		])]), o("footer", Bt, [l(et)])]));
 	}
-}), [["__scopeId", "data-v-34664efd"]]), Vt = [
+}), [["__scopeId", "data-v-34664efd"]]), Ht = [
 	"type",
 	"value",
 	"autocomplete",
 	"placeholder"
-], Ht = { class: "ak-float-label" }, Ut = ["title"], Wt = { class: "ak-hint" }, $ = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+], Ut = { class: "ak-float-label" }, Wt = ["title"], Gt = { class: "ak-hint" }, Q = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "FloatingField",
 	props: {
 		modelValue: {},
@@ -1433,8 +1433,8 @@ var rt = /* @__PURE__ */ u({
 				placeholder: e.placeholder ?? " ",
 				style: m(e.mono ? { letterSpacing: "1px" } : null),
 				onInput: v
-			}, null, 46, Vt),
-			o("span", Ht, C(e.label), 1),
+			}, null, 46, Ht),
+			o("span", Ut, C(e.label), 1),
 			t.$slots.suffix ? S(t.$slots, "suffix", { key: 0 }, void 0, !0) : e.type === "password" ? (y(), a("button", {
 				key: 1,
 				type: "button",
@@ -1442,23 +1442,23 @@ var rt = /* @__PURE__ */ u({
 				title: u.value ? "Hide password" : "Show password",
 				tabindex: "-1",
 				onClick: n[0] ||= (e) => u.value = !u.value
-			}, [l(T(F), {
-				component: u.value ? T(pe) : T(me),
+			}, [l(T(P), {
+				component: u.value ? T(me) : T(he),
 				size: 16
-			}, null, 8, ["component"])], 8, Ut)) : i("", !0)
+			}, null, 8, ["component"])], 8, Wt)) : i("", !0)
 		], 2), e.hint || e.error || e.action ? (y(), a("div", {
 			key: 0,
 			class: p(["ak-field-meta", { "ak-error": e.invalid && e.error }])
-		}, [o("span", Wt, C(e.invalid && e.error ? e.error : e.hint), 1), e.action ? (y(), a("a", {
+		}, [o("span", Gt, C(e.invalid && e.error ? e.error : e.hint), 1), e.action ? (y(), a("a", {
 			key: 0,
 			class: "ak-action",
 			onClick: n[1] ||= (...t) => e.action.onClick && e.action.onClick(...t)
 		}, C(e.action.label), 1)) : i("", !0)], 2)) : i("", !0)]));
 	}
-}), [["__scopeId", "data-v-9c491aba"]]), Gt = {
+}), [["__scopeId", "data-v-9c491aba"]]), Kt = {
 	key: 0,
 	class: "ak-generic-error"
-}, Kt = ["disabled"], qt = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}, qt = ["disabled"], Jt = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "SignInForm",
 	props: {
 		loading: {
@@ -1485,7 +1485,7 @@ var rt = /* @__PURE__ */ u({
 			class: "ak-form",
 			onSubmit: O(m, ["prevent"])
 		}, [
-			l($, {
+			l(Q, {
 				modelValue: c.value,
 				"onUpdate:modelValue": n[0] ||= (e) => c.value = e,
 				label: "Username",
@@ -1498,7 +1498,7 @@ var rt = /* @__PURE__ */ u({
 				"invalid",
 				"error"
 			]),
-			l($, {
+			l(Q, {
 				modelValue: u.value,
 				"onUpdate:modelValue": n[1] ||= (e) => u.value = e,
 				label: "Password",
@@ -1516,18 +1516,18 @@ var rt = /* @__PURE__ */ u({
 				"error",
 				"action"
 			]),
-			p.value ? (y(), a("div", Gt, C(p.value), 1)) : i("", !0),
+			p.value ? (y(), a("div", Kt, C(p.value), 1)) : i("", !0),
 			o("button", {
 				type: "submit",
 				class: "ak-primary",
 				disabled: !d.value || e.loading
-			}, C(e.loading ? "Signing in…" : e.submitLabel), 9, Kt)
+			}, C(e.loading ? "Signing in…" : e.submitLabel), 9, qt)
 		], 32));
 	}
 }), [["__scopeId", "data-v-840d6692"]]);
 //#endregion
 //#region src/composables/usePasswordStrength.ts
-function Jt(e) {
+function Yt(e) {
 	return n(() => {
 		let t = e.value;
 		if (!t) return null;
@@ -1553,15 +1553,15 @@ function Jt(e) {
 }
 //#endregion
 //#region src/components/auth/PasswordStrengthMeter.vue?vue&type=script&setup=true&lang.ts
-var Yt = {
+var Xt = {
 	key: 0,
 	class: "ak-strength"
-}, Xt = { class: "ak-strength-bar" }, Zt = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}, Zt = { class: "ak-strength-bar" }, Qt = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "PasswordStrengthMeter",
 	props: { password: {} },
 	setup(e) {
-		let t = Jt(w(e, "password"));
-		return (e, n) => T(t) ? (y(), a("div", Yt, [o("div", Xt, [o("div", {
+		let t = Yt(w(e, "password"));
+		return (e, n) => T(t) ? (y(), a("div", Xt, [o("div", Zt, [o("div", {
 			class: "ak-strength-bar-fill",
 			style: m({
 				width: T(t).score / 4 * 100 + "%",
@@ -1572,10 +1572,10 @@ var Yt = {
 			style: m({ color: T(t).color })
 		}, C(T(t).label), 5)])) : i("", !0);
 	}
-}), [["__scopeId", "data-v-26a0b40c"]]), Qt = {
+}), [["__scopeId", "data-v-26a0b40c"]]), $t = {
 	key: 2,
 	class: "ak-generic-error"
-}, $t = ["disabled"], en = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}, en = ["disabled"], tn = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "SignUpForm",
 	props: {
 		loading: {
@@ -1621,7 +1621,7 @@ var Yt = {
 			class: "ak-form",
 			onSubmit: O(_, ["prevent"])
 		}, [
-			e.showInvite ? (y(), r($, {
+			e.showInvite ? (y(), r(Q, {
 				key: 0,
 				modelValue: u.value,
 				"onUpdate:modelValue": n[0] ||= (e) => u.value = e,
@@ -1636,7 +1636,7 @@ var Yt = {
 				"hint",
 				"error"
 			])) : i("", !0),
-			l($, {
+			l(Q, {
 				modelValue: d.value,
 				"onUpdate:modelValue": n[1] ||= (e) => d.value = e,
 				label: "Username",
@@ -1650,7 +1650,7 @@ var Yt = {
 				"invalid",
 				"error"
 			]),
-			e.showEmail ? (y(), r($, {
+			e.showEmail ? (y(), r(Q, {
 				key: 1,
 				modelValue: f.value,
 				"onUpdate:modelValue": n[2] ||= (e) => f.value = e,
@@ -1666,7 +1666,7 @@ var Yt = {
 				"hint",
 				"error"
 			])) : i("", !0),
-			o("div", null, [l($, {
+			o("div", null, [l(Q, {
 				modelValue: p.value,
 				"onUpdate:modelValue": n[3] ||= (e) => p.value = e,
 				label: "Password",
@@ -1678,19 +1678,19 @@ var Yt = {
 				"modelValue",
 				"invalid",
 				"error"
-			]), p.value ? (y(), r(Zt, {
+			]), p.value ? (y(), r(Qt, {
 				key: 0,
 				password: p.value
 			}, null, 8, ["password"])) : i("", !0)]),
-			g.value ? (y(), a("div", Qt, C(g.value), 1)) : i("", !0),
+			g.value ? (y(), a("div", $t, C(g.value), 1)) : i("", !0),
 			o("button", {
 				type: "submit",
 				class: "ak-primary",
 				disabled: !m.value || e.loading
-			}, C(e.loading ? "Creating account…" : e.submitLabel), 9, $t)
+			}, C(e.loading ? "Creating account…" : e.submitLabel), 9, en)
 		], 32));
 	}
-}), [["__scopeId", "data-v-b4bac30c"]]), tn = { class: "ak-masked" }, nn = { class: "ak-masked-prefix" }, rn = { class: "ak-masked-bullets" }, an = { class: "ak-masked-last4" }, on = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-b4bac30c"]]), nn = { class: "ak-masked" }, rn = { class: "ak-masked-prefix" }, an = { class: "ak-masked-bullets" }, on = { class: "ak-masked-last4" }, $ = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "MaskedToken",
 	props: {
 		prefix: {},
@@ -1699,13 +1699,13 @@ var Yt = {
 	},
 	setup(e) {
 		let t = e, r = n(() => "•".repeat(t.mask));
-		return (t, n) => (y(), a("span", tn, [
-			o("span", nn, C(e.prefix), 1),
-			o("span", rn, C(r.value), 1),
-			o("span", an, C(e.last4), 1)
+		return (t, n) => (y(), a("span", nn, [
+			o("span", rn, C(e.prefix), 1),
+			o("span", an, C(r.value), 1),
+			o("span", on, C(e.last4), 1)
 		]));
 	}
-}), [["__scopeId", "data-v-c9df8e85"]]), sn = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-c9df8e85"]]), sn = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "StatusChip",
 	props: { status: {} },
 	setup(e) {
@@ -1746,7 +1746,7 @@ var Yt = {
 }, hn = { class: "ak-empty-icon" }, gn = {
 	key: 2,
 	class: "ak-table"
-}, _n = { class: "ak-name" }, vn = { class: "ak-row-sub" }, yn = { class: "ak-col-token" }, bn = { class: "ak-meta ak-col-used" }, xn = { class: "ak-meta ak-col-created" }, Sn = { class: "ak-actions" }, Cn = ["onClick"], wn = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}, _n = { class: "ak-name" }, vn = { class: "ak-row-sub" }, yn = { class: "ak-col-token" }, bn = { class: "ak-meta ak-col-used" }, xn = { class: "ak-meta ak-col-created" }, Sn = { class: "ak-actions" }, Cn = ["onClick"], wn = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "TokenList",
 	props: {
 		tokens: {},
@@ -1783,12 +1783,12 @@ var Yt = {
 			o("th", null, "Status"),
 			o("th")
 		])], -1), o("tbody", null, [(y(!0), a(e, null, x(t.tokens, (e) => (y(), a("tr", { key: e.id }, [
-			o("td", _n, [c(C(e.name) + " ", 1), o("div", vn, [l(on, {
+			o("td", _n, [c(C(e.name) + " ", 1), o("div", vn, [l($, {
 				prefix: e.prefix,
 				last4: e.last4,
 				mask: 8
 			}, null, 8, ["prefix", "last4"])])]),
-			o("td", yn, [l(on, {
+			o("td", yn, [l($, {
 				prefix: e.prefix,
 				last4: e.last4,
 				mask: 12
@@ -1802,8 +1802,8 @@ var Yt = {
 				onClick: (t) => u("revoke", e)
 			}, "Revoke", 8, Cn)) : i("", !0)])
 		]))), 128))])])) : (y(), a("div", mn, [
-			o("div", hn, [l(T(F), {
-				component: T(xe),
+			o("div", hn, [l(T(P), {
+				component: T(Se),
 				size: 24
 			}, null, 8, ["component"])]),
 			r[3] ||= o("div", { class: "ak-empty-title" }, "No tokens yet", -1),
@@ -1814,7 +1814,7 @@ var Yt = {
 			}, "+ Create first token")
 		]))]));
 	}
-}), [["__scopeId", "data-v-a46facf7"]]), Tn = { class: "ak-modal" }, En = { class: "ak-modal-head" }, Dn = { class: "ak-field" }, On = { class: "ak-field" }, kn = { class: "ak-segmented" }, An = ["onClick"], jn = { class: "ak-modal-foot" }, Mn = { class: "ak-foot-actions" }, Nn = ["disabled"], Pn = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-a46facf7"]]), Tn = { class: "ak-modal" }, En = { class: "ak-modal-head" }, Dn = { class: "ak-field" }, On = { class: "ak-field" }, kn = { class: "ak-segmented" }, An = ["onClick"], jn = { class: "ak-modal-foot" }, Mn = { class: "ak-foot-actions" }, Nn = ["disabled"], Pn = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "CreateTokenModal",
 	props: {
 		presetExpiries: { default: () => [
@@ -1842,7 +1842,7 @@ var Yt = {
 		function h(e) {
 			e || c("close");
 		}
-		return (n, i) => (y(), r(T(z), {
+		return (n, i) => (y(), r(T(R), {
 			show: !0,
 			"onUpdate:show": h,
 			"mask-closable": "",
@@ -1853,14 +1853,14 @@ var Yt = {
 					class: "ak-x",
 					onClick: i[0] ||= (e) => n.$emit("close"),
 					"aria-label": "Close"
-				}, [l(T(F), {
+				}, [l(T(P), {
 					component: T(K),
 					size: 14
 				}, null, 8, ["component"])])]),
 				i[9] ||= o("p", { class: "ak-modal-sub" }, "long-lived bearer credential", -1),
 				o("div", Dn, [
 					i[4] ||= o("label", { for: "ak-token-name" }, "Name", -1),
-					l(T(I), {
+					l(T(F), {
 						id: "ak-token-name",
 						value: u.value,
 						"onUpdate:value": i[1] ||= (e) => u.value = e,
@@ -1891,7 +1891,7 @@ var Yt = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-faf891f9"]]), Fn = { class: "ak-modal" }, In = { class: "ak-modal-head" }, Ln = { class: "ak-modal-title-group" }, Rn = { class: "ak-modal-sub" }, zn = { class: "ak-token-box" }, Bn = { class: "ak-token-text" }, Vn = { class: "ak-quickstart" }, Hn = { class: "ak-code" }, Un = { class: "ak-modal-foot ak-foot-end" }, Wn = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-faf891f9"]]), Fn = { class: "ak-modal" }, In = { class: "ak-modal-head" }, Ln = { class: "ak-modal-title-group" }, Rn = { class: "ak-modal-sub" }, zn = { class: "ak-token-box" }, Bn = { class: "ak-token-text" }, Vn = { class: "ak-quickstart" }, Hn = { class: "ak-code" }, Un = { class: "ak-modal-foot ak-foot-end" }, Wn = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "TokenRevealModal",
 	props: {
 		token: {},
@@ -1908,7 +1908,7 @@ var Yt = {
 		function h(e) {
 			e || d("close");
 		}
-		return (n, s) => (y(), r(T(z), {
+		return (n, s) => (y(), r(T(R), {
 			show: !0,
 			"onUpdate:show": h,
 			"auto-focus": !1,
@@ -1918,7 +1918,7 @@ var Yt = {
 				o("header", In, [o("div", Ln, [s[2] ||= o("h2", null, "Token created", -1), l(sn, { status: "active" })]), o("button", {
 					class: "ak-x",
 					onClick: s[0] ||= (e) => n.$emit("close")
-				}, [l(T(F), {
+				}, [l(T(P), {
 					component: T(K),
 					size: 14
 				}, null, 8, ["component"])])]),
@@ -1927,8 +1927,8 @@ var Yt = {
 				o("div", zn, [o("code", Bn, C(t.token), 1), o("button", {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: m
-				}, [l(T(F), {
-					component: f.value ? T(G) : T(J),
+				}, [l(T(P), {
+					component: f.value ? T(G) : T(q),
 					size: 14
 				}, null, 8, ["component"]), c(" " + C(f.value ? "Copied" : "Copy"), 1)])]),
 				o("div", Vn, [s[3] ||= o("div", { class: "ak-eyebrow" }, "quick start", -1), S(n.$slots, "quickStart", {}, () => [o("pre", Hn, "curl https://your.host/api/example \\\n  -H \"Authorization: Bearer " + C(p.value) + "\"", 1)], !0)]),
@@ -1940,7 +1940,7 @@ var Yt = {
 			_: 3
 		}));
 	}
-}), [["__scopeId", "data-v-204e7b13"]]), Gn = { class: "ak-modal ak-modal-narrow" }, Kn = { class: "ak-modal-head" }, qn = { class: "ak-revoke-copy" }, Jn = { class: "ak-token-summary" }, Yn = { class: "ak-token-row" }, Xn = { class: "ak-token-meta" }, Zn = { class: "ak-token-name" }, Qn = { class: "ak-token-info" }, $n = { class: "ak-field" }, er = { class: "ak-confirm-word" }, tr = { class: "ak-modal-foot" }, nr = { class: "ak-foot-actions" }, rr = ["disabled"], ir = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-204e7b13"]]), Gn = { class: "ak-modal ak-modal-narrow" }, Kn = { class: "ak-modal-head" }, qn = { class: "ak-revoke-copy" }, Jn = { class: "ak-token-summary" }, Yn = { class: "ak-token-row" }, Xn = { class: "ak-token-meta" }, Zn = { class: "ak-token-name" }, Qn = { class: "ak-token-info" }, $n = { class: "ak-field" }, er = { class: "ak-confirm-word" }, tr = { class: "ak-modal-foot" }, nr = { class: "ak-foot-actions" }, rr = ["disabled"], ir = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "RevokeTokenModal",
 	props: {
 		token: {},
@@ -1961,7 +1961,7 @@ var Yt = {
 			let t = (Date.now() - (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime()) / 1e3;
 			return t < 60 ? "just now" : t < 3600 ? Math.round(t / 60) + "m ago" : t < 86400 ? Math.round(t / 3600) + "h ago" : t < 86400 * 30 ? Math.round(t / 86400) + "d ago" : e.slice(0, 10);
 		}
-		return (t, n) => (y(), r(T(z), {
+		return (t, n) => (y(), r(T(R), {
 			show: !0,
 			"onUpdate:show": d,
 			"mask-closable": "",
@@ -1971,7 +1971,7 @@ var Yt = {
 				o("header", Kn, [n[4] ||= o("h2", null, "Revoke token?", -1), o("button", {
 					class: "ak-x",
 					onClick: n[0] ||= (e) => t.$emit("close")
-				}, [l(T(F), {
+				}, [l(T(P), {
 					component: T(K),
 					size: 14
 				}, null, 8, ["component"])])]),
@@ -1981,11 +1981,11 @@ var Yt = {
 					n[6] ||= o("code", { class: "ak-code-inline" }, "401 Unauthorized", -1),
 					n[7] ||= c(". ", -1)
 				]),
-				o("div", Jn, [o("div", Yn, [l(T(F), {
-					component: T(xe),
+				o("div", Jn, [o("div", Yn, [l(T(P), {
+					component: T(Se),
 					size: 16,
 					class: "ak-key-icon"
-				}, null, 8, ["component"]), o("div", Xn, [o("div", Zn, C(e.token.name), 1), l(on, {
+				}, null, 8, ["component"]), o("div", Xn, [o("div", Zn, C(e.token.name), 1), l($, {
 					prefix: e.token.prefix,
 					last4: e.token.last4,
 					mask: 12
@@ -1994,7 +1994,7 @@ var Yt = {
 					n[8] ||= c(" Type ", -1),
 					o("code", er, C(e.confirmWord), 1),
 					n[9] ||= c(" to confirm ", -1)
-				]), l(T(I), {
+				]), l(T(F), {
 					value: s.value,
 					"onUpdate:value": n[1] ||= (e) => s.value = e,
 					placeholder: e.confirmWord,
@@ -2012,7 +2012,7 @@ var Yt = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-8cfe7356"]]), ar = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-8cfe7356"]]), ar = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "InviteCodeChip",
 	props: {
 		code: {},
@@ -2024,7 +2024,7 @@ var Yt = {
 	setup(e) {
 		return (t, n) => (y(), a("span", { class: p(["ak-code-chip", { "ak-selectable": e.selectable }]) }, C(e.code), 3));
 	}
-}), [["__scopeId", "data-v-60166caf"]]), or = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-60166caf"]]), or = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "InviteStatusChip",
 	props: { status: {} },
 	setup(e) {
@@ -2070,7 +2070,7 @@ var Yt = {
 }, hr = { class: "ak-col-code" }, gr = { class: "ak-for" }, _r = {
 	key: 0,
 	class: "ak-redeemed-as"
-}, vr = { class: "ak-row-sub" }, yr = { class: "ak-meta ak-col-created" }, br = { class: "ak-meta ak-col-expires" }, xr = { class: "ak-actions" }, Sr = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}, vr = { class: "ak-row-sub" }, yr = { class: "ak-meta ak-col-created" }, br = { class: "ak-meta ak-col-expires" }, xr = { class: "ak-actions" }, Sr = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "InviteList",
 	props: {
 		invites: {},
@@ -2141,7 +2141,7 @@ var Yt = {
 			o("td", yr, C(d(e.created)), 1),
 			o("td", br, C(e.status === "redeemed" ? "—" : e.expires ? d(e.expires, !0) : "never"), 1),
 			o("td", null, [l(or, { status: e.status }, null, 8, ["status"])]),
-			o("td", xr, [l(T(P), {
+			o("td", xr, [l(T(N), {
 				options: c(e),
 				trigger: "click",
 				placement: "bottom-end",
@@ -2151,8 +2151,8 @@ var Yt = {
 				_: 1
 			}, 8, ["options", "onSelect"])])
 		]))), 128))])])) : (y(), a("div", fr, [
-			o("div", pr, [l(T(F), {
-				component: T(Te),
+			o("div", pr, [l(T(P), {
+				component: T(Ee),
 				size: 24
 			}, null, 8, ["component"])]),
 			r[2] ||= o("div", { class: "ak-empty-title" }, "No invites yet", -1),
@@ -2163,7 +2163,7 @@ var Yt = {
 			}, "+ Generate first invite")
 		]))]));
 	}
-}), [["__scopeId", "data-v-dc52f6eb"]]), Cr = { class: "ak-modal" }, wr = { class: "ak-modal-head" }, Tr = { class: "ak-field" }, Er = { class: "ak-field" }, Dr = { class: "ak-segmented" }, Or = ["onClick"], kr = { class: "ak-modal-foot" }, Ar = { class: "ak-foot-actions" }, jr = ["disabled"], Mr = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-dc52f6eb"]]), Cr = { class: "ak-modal" }, wr = { class: "ak-modal-head" }, Tr = { class: "ak-field" }, Er = { class: "ak-field" }, Dr = { class: "ak-segmented" }, Or = ["onClick"], kr = { class: "ak-modal-foot" }, Ar = { class: "ak-foot-actions" }, jr = ["disabled"], Mr = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "GenerateInviteModal",
 	props: {
 		presetExpiries: { default: () => [
@@ -2190,7 +2190,7 @@ var Yt = {
 		function m(e) {
 			e || s("close");
 		}
-		return (n, i) => (y(), r(T(z), {
+		return (n, i) => (y(), r(T(R), {
 			show: !0,
 			"onUpdate:show": m,
 			"mask-closable": "",
@@ -2201,14 +2201,14 @@ var Yt = {
 					class: "ak-x",
 					onClick: i[0] ||= (e) => n.$emit("close"),
 					"aria-label": "Close"
-				}, [l(T(F), {
+				}, [l(T(P), {
 					component: T(K),
 					size: 14
 				}, null, 8, ["component"])])]),
 				i[9] ||= o("p", { class: "ak-modal-sub" }, "single-use code · self-hosted access", -1),
 				o("div", Tr, [
 					i[4] ||= o("label", { for: "ak-invite-note" }, [c(" For "), o("span", { class: "ak-field-optional" }, "optional")], -1),
-					l(T(I), {
+					l(T(F), {
 						id: "ak-invite-note",
 						value: u.value,
 						"onUpdate:value": i[1] ||= (e) => u.value = e,
@@ -2239,7 +2239,7 @@ var Yt = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-04c483aa"]]), Nr = { class: "ak-modal" }, Pr = { class: "ak-modal-head" }, Fr = { class: "ak-modal-sub" }, Ir = { class: "ak-code-block" }, Lr = { class: "ak-code-text" }, Rr = { class: "ak-link-block" }, zr = { class: "ak-link-text" }, Br = { class: "ak-modal-foot ak-foot-end" }, Vr = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-04c483aa"]]), Nr = { class: "ak-modal" }, Pr = { class: "ak-modal-head" }, Fr = { class: "ak-modal-sub" }, Ir = { class: "ak-code-block" }, Lr = { class: "ak-code-text" }, Rr = { class: "ak-link-block" }, zr = { class: "ak-link-text" }, Br = { class: "ak-modal-foot ak-foot-end" }, Vr = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "InviteRevealModal",
 	props: {
 		code: {},
@@ -2267,7 +2267,7 @@ var Yt = {
 		function _(e) {
 			e || d("close");
 		}
-		return (n, s) => (y(), r(T(z), {
+		return (n, s) => (y(), r(T(R), {
 			show: !0,
 			"onUpdate:show": _,
 			"auto-focus": !1,
@@ -2277,7 +2277,7 @@ var Yt = {
 				o("header", Pr, [s[4] ||= o("h2", null, "Invite generated", -1), o("button", {
 					class: "ak-x",
 					onClick: s[0] ||= (e) => n.$emit("close")
-				}, [l(T(F), {
+				}, [l(T(P), {
 					component: T(K),
 					size: 14
 				}, null, 8, ["component"])])]),
@@ -2286,15 +2286,15 @@ var Yt = {
 				o("div", Ir, [o("code", Lr, C(t.code), 1), o("button", {
 					class: "ak-btn-primary ak-copy-btn",
 					onClick: s[1] ||= (e) => g(t.code, "code")
-				}, [l(T(F), {
-					component: f.value === "code" ? T(G) : T(J),
+				}, [l(T(P), {
+					component: f.value === "code" ? T(G) : T(q),
 					size: 14
 				}, null, 8, ["component"]), c(" " + C(f.value === "code" ? "Copied" : "Copy"), 1)])]),
 				t.baseUrl ? (y(), a(e, { key: 0 }, [s[5] ||= o("div", { class: "ak-eyebrow ak-eyebrow-mt" }, "or send a link", -1), o("div", Rr, [o("code", zr, C(p.value), 1), o("button", {
 					class: "ak-btn-ghost ak-copy-btn-sm",
 					onClick: s[2] ||= (e) => g(p.value, "link")
-				}, [l(T(F), {
-					component: f.value === "link" ? T(G) : T(J),
+				}, [l(T(P), {
+					component: f.value === "link" ? T(G) : T(q),
 					size: 13
 				}, null, 8, ["component"]), c(" " + C(f.value === "link" ? "Copied" : "Copy link"), 1)])])], 64)) : i("", !0),
 				s[7] ||= o("div", { class: "ak-soft-hint" }, " Share this however you like — Signal, paper note, carrier pigeon. It works exactly once. ", -1),
@@ -2306,7 +2306,7 @@ var Yt = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-87308cd0"]]), Hr = { class: "ak-modal ak-modal-narrow" }, Ur = { class: "ak-modal-head" }, Wr = { class: "ak-revoke-copy" }, Gr = { class: "ak-code-inline" }, Kr = { class: "ak-summary" }, qr = { class: "ak-summary-strong" }, Jr = { class: "ak-modal-foot" }, Yr = { class: "ak-foot-actions" }, Xr = ["disabled"], Zr = /* @__PURE__ */ Q(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-87308cd0"]]), Hr = { class: "ak-modal ak-modal-narrow" }, Ur = { class: "ak-modal-head" }, Wr = { class: "ak-revoke-copy" }, Gr = { class: "ak-code-inline" }, Kr = { class: "ak-summary" }, qr = { class: "ak-summary-strong" }, Jr = { class: "ak-modal-foot" }, Yr = { class: "ak-foot-actions" }, Xr = ["disabled"], Zr = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "RevokeInviteModal",
 	props: {
 		invite: {},
@@ -2323,7 +2323,7 @@ var Yt = {
 			let n = Date.now(), r = (/* @__PURE__ */ new Date(e.replace(" ", "T") + (e.includes("T") || e.includes(" ") ? "" : "T00:00:00") + (e.endsWith("Z") ? "" : "Z"))).getTime(), i = t ? (r - n) / 1e3 : (n - r) / 1e3, a = t ? "" : " ago", o = t ? "in " : "";
 			return i < -60 ? "expired" : Math.abs(i) < 60 ? t ? "soon" : "just now" : Math.abs(i) < 3600 ? `${o}${Math.round(Math.abs(i) / 60)}m${a}` : Math.abs(i) < 86400 ? `${o}${Math.round(Math.abs(i) / 3600)}h${a}` : Math.abs(i) < 86400 * 30 ? `${o}${Math.round(Math.abs(i) / 86400)}d${a}` : e.slice(0, 10);
 		}
-		return (n, s) => (y(), r(T(z), {
+		return (n, s) => (y(), r(T(R), {
 			show: !0,
 			"onUpdate:show": u,
 			"mask-closable": "",
@@ -2333,7 +2333,7 @@ var Yt = {
 				o("header", Ur, [s[3] ||= o("h2", null, "Revoke invite?", -1), o("button", {
 					class: "ak-x",
 					onClick: s[0] ||= (e) => n.$emit("close")
-				}, [l(T(F), {
+				}, [l(T(P), {
 					component: T(K),
 					size: 14
 				}, null, 8, ["component"])])]),
@@ -2405,4 +2405,4 @@ function ti() {
 }
 ti();
 //#endregion
-export { dt as ActionButton, Ge as AppLayout, Mt as AuthCard, It as AuthLayout, Bt as AuthPageTemplate, yt as BatchActionBar, wt as BatchRunner, $e as BrandFooter, at as CopyButton, Pn as CreateTokenModal, $ as FloatingField, Mr as GenerateInviteModal, Tt as InatorLogo, ar as InviteCodeChip, Sr as InviteList, Vr as InviteRevealModal, or as InviteStatusChip, on as MaskedToken, Zt as PasswordStrengthMeter, ze as PullToRefresh, Zr as RevokeInviteModal, ir as RevokeTokenModal, qt as SignInForm, en as SignUpForm, gt as SoftButton, rt as TimeAgo, wn as TokenList, Wn as TokenRevealModal, sn as TokenStatusChip, Qe as VersionFooter, Xe as menuDivider, Ye as menuGroup, Je as menuItem, Ke as navIcons, qe as resolveNavIcon, et as timeAgo, Ie as useMediaQuery, nt as useNowTick, Jt as usePasswordStrength, Qr as useTableHeight };
+export { ft as ActionButton, Ke as AppLayout, Nt as AuthCard, Lt as AuthLayout, Vt as AuthPageTemplate, bt as BatchActionBar, Tt as BatchRunner, et as BrandFooter, ot as CopyButton, Pn as CreateTokenModal, Q as FloatingField, Mr as GenerateInviteModal, Et as InatorLogo, ar as InviteCodeChip, Sr as InviteList, Vr as InviteRevealModal, or as InviteStatusChip, $ as MaskedToken, Qt as PasswordStrengthMeter, Be as PullToRefresh, Zr as RevokeInviteModal, ir as RevokeTokenModal, Jt as SignInForm, tn as SignUpForm, _t as SoftButton, it as TimeAgo, wn as TokenList, Wn as TokenRevealModal, sn as TokenStatusChip, $e as VersionFooter, Ze as menuDivider, Xe as menuGroup, Ye as menuItem, qe as navIcons, Je as resolveNavIcon, tt as timeAgo, Le as useMediaQuery, rt as useNowTick, Yt as usePasswordStrength, Qr as useTableHeight };

@@ -31,7 +31,6 @@ const rawPullDistance = ref(0)
 const pullDistance = ref(0)
 const peakRawPullDistance = ref(0)
 const peakPullDistance = ref(0)
-const refreshArmed = ref(false)
 const tracking = ref(false)
 const dragging = ref(false)
 const hasPulled = ref(false)
@@ -45,7 +44,7 @@ let documentListenersActive = false
 const PULL_RESISTANCE = 0.86
 
 const progress = computed(() => Math.min(1, pullDistance.value / props.threshold))
-const ready = computed(() => refreshArmed.value)
+const ready = computed(() => pullDistance.value >= props.threshold)
 const indicatorVisible = computed(() => refreshing.value || pullDistance.value > 0)
 const indicatorLabel = computed(() => {
   if (refreshing.value) return props.refreshLabel
@@ -139,7 +138,6 @@ function resetPull() {
   pullDistance.value = 0
   peakRawPullDistance.value = 0
   peakPullDistance.value = 0
-  refreshArmed.value = false
   removeDocumentListeners()
 }
 
@@ -151,7 +149,6 @@ function rearmPull(touch: Touch) {
   pullDistance.value = 0
   peakRawPullDistance.value = 0
   peakPullDistance.value = 0
-  refreshArmed.value = false
 }
 
 function beginRefresh() {
@@ -165,7 +162,6 @@ function beginRefresh() {
   pullDistance.value = props.threshold
   peakRawPullDistance.value = props.threshold
   peakPullDistance.value = props.threshold
-  refreshArmed.value = true
   removeDocumentListeners()
   emit('refresh')
 }
@@ -209,7 +205,6 @@ function onTouchStart(event: TouchEvent) {
   pullDistance.value = 0
   peakRawPullDistance.value = 0
   peakPullDistance.value = 0
-  refreshArmed.value = false
   addDocumentListeners()
   debugLog(`start: tracking scrollTop=${Math.round(scrollTop)}`)
 }
@@ -257,13 +252,11 @@ function onTouchMove(event: TouchEvent) {
     peakRawPullDistance.value = deltaY
     peakPullDistance.value = directPullDistance
     pullDistance.value = directPullDistance
-    if (deltaY >= props.threshold) refreshArmed.value = true
   } else {
     const reverseDistance = peakRawPullDistance.value - deltaY
     pullDistance.value = Math.max(0, peakPullDistance.value - reverseDistance * PULL_RESISTANCE)
-    if (pullDistance.value === 0) refreshArmed.value = false
   }
-  debugLog(`move: dy=${Math.round(deltaY)} visual=${Math.round(pullDistance.value)} peak=${Math.round(peakRawPullDistance.value)} armed=${refreshArmed.value} threshold=${props.threshold}`)
+  debugLog(`move: dy=${Math.round(deltaY)} visual=${Math.round(pullDistance.value)} peak=${Math.round(peakRawPullDistance.value)} ready=${ready.value} threshold=${props.threshold}`)
 }
 
 function onTouchEnd() {
