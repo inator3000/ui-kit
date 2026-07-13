@@ -8,10 +8,10 @@
   <div class="stage">
     <div class="card-wrap">
       <slot />
-      <footer class="brand-footer-wrap">
-        <BrandFooter />
-      </footer>
     </div>
+    <footer class="brand-footer-wrap">
+      <BrandFooter />
+    </footer>
   </div>
 </template>
 
@@ -21,40 +21,25 @@ import BrandFooter from '../BrandFooter.vue'
 
 <style scoped>
 .stage {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
   background: var(--color-bg, #18181c);
-  overflow: hidden;
+  overflow-y: auto;
 }
 .card-wrap {
-  position: relative;
   display: grid;
   place-items: center;
-  min-height: 100vh;
-  padding: 32px;
+  flex: 1 0 auto;
+  box-sizing: border-box;
+  padding: 32px 32px 16px;
 }
 .brand-footer-wrap {
-  position: absolute;
-  bottom: 24px;
-  left: 0;
-  right: 0;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  padding: 0 24px 24px;
   text-align: center;
-}
-
-@media (max-height: 700px) {
-  .stage {
-    overflow-y: auto;
-  }
-
-  .card-wrap {
-    min-height: auto;
-    padding: 24px 32px 16px;
-  }
-
-  .brand-footer-wrap {
-    position: static;
-    padding: 0 24px 16px;
-  }
 }
 </style>

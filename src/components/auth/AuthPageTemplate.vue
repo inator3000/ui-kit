@@ -53,20 +53,21 @@ withDefaults(defineProps<{
 
 <style scoped>
 .stage {
-  position: relative;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
   width: 100%;
-  overflow: hidden;
+  overflow-y: auto;
   background: var(--color-bg, #18181c);
 }
 
 .card-wrap {
-  position: relative;
   display: grid;
   place-items: center;
+  flex: 1 0 auto;
   box-sizing: border-box;
-  min-height: 100vh;
-  padding: 32px;
+  padding: 32px 32px 16px;
 }
 
 .card-wrap :deep(.ak-card) {
@@ -80,28 +81,9 @@ withDefaults(defineProps<{
 }
 
 .brand-footer-wrap {
-  position: absolute;
-  bottom: 24px;
-  left: 0;
-  right: 0;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  padding: 0 24px 24px;
   text-align: center;
-}
-
-/* Keep the footer in normal flow when the viewport is too short to fit the
-   centered card and the pinned footer without overlap. */
-@media (max-height: 700px) {
-  .stage {
-    overflow-y: auto;
-  }
-
-  .card-wrap {
-    min-height: auto;
-    padding: 24px 32px 16px;
-  }
-
-  .brand-footer-wrap {
-    position: static;
-    padding: 0 24px 16px;
-  }
 }
 </style>
