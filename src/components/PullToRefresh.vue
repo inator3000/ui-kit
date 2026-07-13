@@ -257,11 +257,12 @@ function onTouchMove(event: TouchEvent) {
     peakRawPullDistance.value = deltaY
     peakPullDistance.value = directPullDistance
     pullDistance.value = directPullDistance
+    if (deltaY >= props.threshold) refreshArmed.value = true
   } else {
     const reverseDistance = peakRawPullDistance.value - deltaY
     pullDistance.value = Math.max(0, peakPullDistance.value - reverseDistance * PULL_RESISTANCE)
+    if (pullDistance.value === 0) refreshArmed.value = false
   }
-  if (deltaY >= props.threshold) refreshArmed.value = true
   debugLog(`move: dy=${Math.round(deltaY)} visual=${Math.round(pullDistance.value)} peak=${Math.round(peakRawPullDistance.value)} armed=${refreshArmed.value} threshold=${props.threshold}`)
 }
 
