@@ -558,7 +558,6 @@ async function onSubmit({ username, password }) {
       :loading="loading"
       :error="error"
       @submit="onSubmit"
-      @forgot="$router.push('/register')"
     />
     <template #footer>
       no account?
@@ -574,10 +573,9 @@ async function onSubmit({ username, password }) {
 |---------------|---------------------|-------------|-------|
 | `loading`     | boolean             | `false`     | Disables submit + shows "Signing in…" |
 | `error`       | string \| null      | `null`      | Field-level: `'wrong-password'`, `'unknown-user'`. Anything else renders as a generic error block. |
-| `showForgot`  | boolean             | `true`      | Renders "forgot?" link on the password field |
 | `submitLabel` | string              | `'Sign in'` | |
 
-Emits: `submit({ username, password })`, `forgot()`.
+Emits: `submit({ username, password })`.
 
 ### `SignUpForm`
 

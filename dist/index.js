@@ -1570,13 +1570,9 @@ var ot = /* @__PURE__ */ d({
 			default: !1
 		},
 		error: { default: null },
-		showForgot: {
-			type: Boolean,
-			default: !0
-		},
 		submitLabel: { default: "Sign in" }
 	},
-	emits: ["submit", "forgot"],
+	emits: ["submit"],
 	setup(e, { emit: t }) {
 		let r = e, s = t, c = x(""), l = x(""), d = n(() => !!c.value && !!l.value), f = ["wrong-password", "unknown-user"], p = n(() => r.error && !f.includes(r.error) ? r.error : null);
 		function m() {
@@ -1609,16 +1605,11 @@ var ot = /* @__PURE__ */ d({
 				type: "password",
 				autocomplete: "current-password",
 				invalid: e.error === "wrong-password",
-				error: e.error === "wrong-password" ? "Wrong password. Try again or use an invite to reset." : void 0,
-				action: e.showForgot ? {
-					label: "forgot?",
-					onClick: () => t.$emit("forgot")
-				} : void 0
+				error: e.error === "wrong-password" ? "Wrong password. Try again." : void 0
 			}, null, 8, [
 				"modelValue",
 				"invalid",
-				"error",
-				"action"
+				"error"
 			]),
 			p.value ? (b(), a("div", on, w(p.value), 1)) : i("", !0),
 			o("button", {
@@ -1628,7 +1619,7 @@ var ot = /* @__PURE__ */ d({
 			}, w(e.loading ? "Signing in…" : e.submitLabel), 9, sn)
 		], 32));
 	}
-}), [["__scopeId", "data-v-840d6692"]]);
+}), [["__scopeId", "data-v-fad47eb5"]]);
 //#endregion
 //#region src/composables/usePasswordStrength.ts
 function ln(e) {

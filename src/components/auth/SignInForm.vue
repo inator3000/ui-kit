@@ -4,13 +4,10 @@
   props:
     loading      boolean         — disables submit + shows "Signing in…"
     error        string | null   — error code/message (see Errors below)
-    showForgot   boolean = true  — render "forgot?" action on password
     submitLabel  string  = 'Sign in'
 
   emits:
     submit  ({ username, password })
-    forgot  ()
-
   Errors:
     'wrong-password'        → pink underline on password, helpful copy
     'unknown-user'          → pink underline on username
@@ -33,8 +30,7 @@
       type="password"
       autocomplete="current-password"
       :invalid="error === 'wrong-password'"
-      :error="error === 'wrong-password' ? 'Wrong password. Try again or use an invite to reset.' : undefined"
-      :action="showForgot ? { label: 'forgot?', onClick: () => $emit('forgot') } : undefined"
+      :error="error === 'wrong-password' ? 'Wrong password. Try again.' : undefined"
     />
 
     <div v-if="genericError" class="ak-generic-error">{{ genericError }}</div>
@@ -56,18 +52,15 @@ import FloatingField from './FloatingField.vue'
 const props = withDefaults(defineProps<{
   loading?:     boolean
   error?:       string | null
-  showForgot?:  boolean
   submitLabel?: string
 }>(), {
   loading:     false,
   error:       null,
-  showForgot:  true,
   submitLabel: 'Sign in',
 })
 
 const emit = defineEmits<{
   (e: 'submit', payload: { username: string; password: string }): void
-  (e: 'forgot'): void
 }>()
 
 const username = ref('')
