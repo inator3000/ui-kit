@@ -280,6 +280,44 @@ uv tool run --from "fonttools[woff]" pyftsubset jbm-var.ttf \
   --flavor=woff2 --no-hinting --desubroutinize --layout-features=''
 ```
 
+## Browser page titles
+
+Every route must set a descriptive browser title in this exact format:
+
+```text
+Page name - Nameinator3000
+```
+
+Use the short ASCII hyphen (`-`) with one space on each side, not an en dash
+or em dash. Keep `3000` in the browser title even though mobile manifest
+`name` and `short_name` omit it. Examples:
+
+```text
+Dashboard - Fitnessinator3000
+Equipment - Fitnessinator3000
+Login - Fitnessinator3000
+```
+
+For Vue Router, store the page name in route metadata and update the title
+centrally so new pages cannot drift into one-off formats:
+
+```ts
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', component: DashboardView, meta: { title: 'Dashboard' } },
+  ],
+})
+
+router.afterEach((to) => {
+  const pageName = typeof to.meta.title === 'string' ? to.meta.title : null
+  document.title = pageName ? `${pageName} - Fitnessinator3000` : 'Fitnessinator3000'
+})
+```
+
+Keep `<title>Nameinator3000</title>` in `index.html` as the loading and
+no-route fallback.
+
 ## App icon, favicon & mobile manifest
 
 Every inator app icon uses the same construction:
