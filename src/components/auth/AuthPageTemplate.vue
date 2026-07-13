@@ -16,12 +16,14 @@ withDefaults(defineProps<{
   eyebrow?: string
   headline?: string
   tagline?: string
+  versionDisplay?: 'full' | 'semver-count'
 }>(), {
   logoSize: 22,
   logoColor: undefined,
   eyebrow: undefined,
   headline: undefined,
   tagline: undefined,
+  versionDisplay: 'full',
 })
 </script>
 
@@ -44,7 +46,7 @@ withDefaults(defineProps<{
     </div>
 
     <footer class="brand-footer-wrap">
-      <BrandFooter />
+      <BrandFooter :version-display="versionDisplay" />
     </footer>
   </div>
 </template>

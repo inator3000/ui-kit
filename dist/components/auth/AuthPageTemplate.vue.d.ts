@@ -5,6 +5,7 @@ type __VLS_Props = {
     eyebrow?: string;
     headline?: string;
     tagline?: string;
+    versionDisplay?: 'full' | 'semver-count';
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;
@@ -18,6 +19,7 @@ declare function __VLS_template(): {
 };
 type __VLS_TemplateResult = ReturnType<typeof __VLS_template>;
 declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+    versionDisplay: "full" | "semver-count";
     eyebrow: string;
     headline: string;
     tagline: string;

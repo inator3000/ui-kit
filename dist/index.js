@@ -1397,7 +1397,8 @@ var at = /* @__PURE__ */ u({
 		logoColor: { default: void 0 },
 		eyebrow: { default: void 0 },
 		headline: { default: void 0 },
-		tagline: { default: void 0 }
+		tagline: { default: void 0 },
+		versionDisplay: { default: "full" }
 	},
 	setup(e) {
 		return (t, n) => (y(), a("div", zt, [o("div", Bt, [l(Pt, {
@@ -1424,9 +1425,9 @@ var at = /* @__PURE__ */ u({
 			"eyebrow",
 			"headline",
 			"tagline"
-		])]), o("footer", Vt, [l(tt)])]));
+		])]), o("footer", Vt, [l(tt, { "version-display": e.versionDisplay }, null, 8, ["version-display"])])]));
 	}
-}), [["__scopeId", "data-v-34664efd"]]), Ut = [
+}), [["__scopeId", "data-v-5d381eb8"]]), Ut = [
 	"type",
 	"value",
 	"autocomplete",
