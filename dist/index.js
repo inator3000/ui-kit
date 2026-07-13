@@ -1384,7 +1384,7 @@ var ot = /* @__PURE__ */ d({
 			t.$slots.footer ? (b(), a("footer", Pt, [C(t.$slots, "footer", {}, void 0, !0)])) : i("", !0)
 		]));
 	}
-}), [["__scopeId", "data-v-e8430467"]]), It = { class: "stage" }, Lt = { class: "card-wrap" }, Rt = { class: "brand-footer-wrap" }, zt = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-04df42b5"]]), It = { class: "stage" }, Lt = { class: "card-wrap" }, Rt = { class: "brand-footer-wrap" }, zt = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "AuthLayout",
 	setup(e) {
 		return (e, t) => (b(), a("div", It, [o("div", Lt, [C(e.$slots, "default", {}, void 0, !0)]), o("footer", Rt, [u(nt)])]));
@@ -1454,6 +1454,7 @@ var ot = /* @__PURE__ */ d({
 		logoName: {},
 		logoSize: { default: 22 },
 		logoColor: { default: void 0 },
+		mode: { default: void 0 },
 		eyebrow: { default: void 0 },
 		headline: { default: void 0 },
 		tagline: { default: void 0 },
@@ -1461,14 +1462,15 @@ var ot = /* @__PURE__ */ d({
 		backdrop: { default: void 0 }
 	},
 	setup(e) {
+		let t = e, c = n(() => t.eyebrow ?? (t.mode === "register" ? "create account" : t.mode === "login" ? "sign in" : void 0)), l = n(() => t.headline ?? (t.mode === "register" ? "Create your account" : t.mode === "login" ? "Welcome back" : void 0));
 		return (t, n) => (b(), a("div", Zt, [
 			C(t.$slots, "background", {}, () => [e.backdrop ? (b(), r(Xt, {
 				key: 0,
 				variant: e.backdrop
 			}, null, 8, ["variant"])) : i("", !0)], !0),
 			o("div", Qt, [u(Ft, {
-				eyebrow: e.eyebrow,
-				headline: e.headline,
+				eyebrow: c.value,
+				headline: l.value,
 				tagline: e.tagline
 			}, s({
 				brand: O(() => [C(t.$slots, "brand", {}, () => [u(Ot, {
@@ -1494,7 +1496,7 @@ var ot = /* @__PURE__ */ d({
 			o("footer", $t, [u(nt, { "version-display": e.versionDisplay }, null, 8, ["version-display"])])
 		]));
 	}
-}), [["__scopeId", "data-v-c9327761"]]), tn = [
+}), [["__scopeId", "data-v-b76da6cf"]]), tn = [
 	"type",
 	"value",
 	"autocomplete",

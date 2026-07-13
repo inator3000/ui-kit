@@ -3,6 +3,7 @@ type __VLS_Props = {
     logoName: string;
     logoSize?: number;
     logoColor?: string;
+    mode?: 'login' | 'register';
     eyebrow?: string;
     headline?: string;
     tagline?: string;
@@ -22,6 +23,7 @@ declare function __VLS_template(): {
 };
 type __VLS_TemplateResult = ReturnType<typeof __VLS_template>;
 declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {}, string, import('vue').PublicProps, Readonly<__VLS_Props> & Readonly<{}>, {
+    mode: "login" | "register";
     versionDisplay: "full" | "semver-count";
     eyebrow: string;
     headline: string;

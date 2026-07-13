@@ -5,15 +5,17 @@
   AuthCard, InatorLogo, and pinned BrandFooter. Apps only provide form logic.
 -->
 <script setup lang="ts">
+import { computed } from 'vue'
 import AuthCard from './AuthCard.vue'
 import AuthBackdrop, { type AuthBackdropVariant } from './AuthBackdrop.vue'
 import BrandFooter from '../BrandFooter.vue'
 import InatorLogo from '../InatorLogo.vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   logoName: string
   logoSize?: number
   logoColor?: string
+  mode?: 'login' | 'register'
   eyebrow?: string
   headline?: string
   tagline?: string
@@ -22,12 +24,16 @@ withDefaults(defineProps<{
 }>(), {
   logoSize: 22,
   logoColor: undefined,
+  mode: undefined,
   eyebrow: undefined,
   headline: undefined,
   tagline: undefined,
   versionDisplay: 'full',
   backdrop: undefined,
 })
+
+const effectiveEyebrow = computed(() => props.eyebrow ?? (props.mode === 'register' ? 'create account' : props.mode === 'login' ? 'sign in' : undefined))
+const effectiveHeadline = computed(() => props.headline ?? (props.mode === 'register' ? 'Create your account' : props.mode === 'login' ? 'Welcome back' : undefined))
 </script>
 
 <template>
@@ -37,7 +43,7 @@ withDefaults(defineProps<{
     </slot>
 
     <div class="card-wrap">
-      <AuthCard :eyebrow="eyebrow" :headline="headline" :tagline="tagline">
+      <AuthCard :eyebrow="effectiveEyebrow" :headline="effectiveHeadline" :tagline="tagline">
         <template #brand>
           <slot name="brand">
             <InatorLogo :name="logoName" :size="logoSize" :color="logoColor" />

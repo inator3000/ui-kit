@@ -77,6 +77,9 @@ defineProps<{
   font-size: 12px;
   color: var(--color-text-dim, #555);
   line-height: 1.5;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ak-card-footer {
   text-align: center;
