@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { TrashOutline } from '@vicons/ionicons5'
-import { NButton, NIcon, NPopconfirm, NSpin, NTag } from 'naive-ui'
+import { NButton, NIcon, NPopconfirm, NSpin } from 'naive-ui'
 import type { BodyCompositionRecord, MeasurementMetric, MeasurementRecord } from './measurementTypes'
 
 const props = withDefaults(defineProps<{
@@ -60,6 +60,10 @@ function value(row: MeasurementRecord, metric: MeasurementMetric) {
   return metric.dual_value && row.value2 !== null && row.value2 !== undefined ? `${first}/${row.value2.toFixed(metric.decimals)}` : first
 }
 function date(value: string) { return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) }
+function source(row: MeasurementRecord) {
+  if (!row.external_id) return row.source === 'scale' ? 'manual' : row.source || 'manual'
+  return row.source || 'device'
+}
 </script>
 
 <template>
@@ -82,7 +86,7 @@ function date(value: string) { return new Intl.DateTimeFormat(undefined, { dateS
       </div>
 
       <section v-if="selectedId === 'weight' && compositionStats.length" class="measurement-panel">
-        <div class="measurement-panel-head"><div><div class="measurement-label">Body composition</div><h3>Latest estimates</h3></div><n-tag size="small" :bordered="false">{{ latestComposition?.algorithm_version || 'device' }}</n-tag></div>
+        <div class="measurement-panel-head"><h3>Body composition</h3></div>
         <div class="composition-grid">
           <div v-for="stat in compositionStats" :key="stat[0]" class="composition-stat">
             <span>{{ stat[0] }}</span><strong>{{ stat[1].toFixed(stat[3]) }} <small>{{ stat[2] }}</small></strong>
@@ -107,7 +111,7 @@ function date(value: string) { return new Intl.DateTimeFormat(undefined, { dateS
         <div v-if="selectedRows.length">
           <div v-for="row in selectedRows" :key="row.id" class="measurement-row">
             <div><strong>{{ value(row, selectedMetric!) }} <small>{{ selectedMetric?.unit }}</small></strong><span>{{ date(row.measured_at) }}</span></div>
-            <div class="measurement-row-note">{{ row.notes || row.source || '—' }}</div>
+            <div class="measurement-row-note">{{ row.notes || source(row) }}</div>
             <n-popconfirm v-if="allowDelete" positive-text="Delete" negative-text="Cancel" :positive-button-props="{ type: 'error' }" @positive-click="emit('delete', row)">
               <template #trigger><n-button quaternary circle size="small" type="error" :loading="deletingId === row.id" aria-label="Delete measurement"><template #icon><n-icon :component="TrashOutline" /></template></n-button></template>
               <div><strong>Delete measurement?</strong><div class="confirm-meta">{{ value(row, selectedMetric!) }} {{ selectedMetric?.unit }} · {{ date(row.measured_at) }}</div></div>
