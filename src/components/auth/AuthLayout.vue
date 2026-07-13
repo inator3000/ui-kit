@@ -41,4 +41,20 @@ import BrandFooter from '../BrandFooter.vue'
   right: 0;
   text-align: center;
 }
+
+@media (max-height: 700px) {
+  .stage {
+    overflow-y: auto;
+  }
+
+  .card-wrap {
+    min-height: auto;
+    padding: 24px 32px 16px;
+  }
+
+  .brand-footer-wrap {
+    position: static;
+    padding: 0 24px 16px;
+  }
+}
 </style>

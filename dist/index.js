@@ -1389,7 +1389,7 @@ var at = /* @__PURE__ */ u({
 	setup(e) {
 		return (e, t) => (y(), a("div", Ft, [o("div", It, [S(e.$slots, "default", {}, void 0, !0), o("footer", Lt, [l(tt)])])]));
 	}
-}), [["__scopeId", "data-v-714ecff0"]]), zt = { class: "stage" }, Bt = { class: "card-wrap" }, Vt = { class: "brand-footer-wrap" }, Ht = /* @__PURE__ */ Z(/* @__PURE__ */ u({
+}), [["__scopeId", "data-v-ec5e0f00"]]), zt = { class: "stage" }, Bt = { class: "card-wrap" }, Vt = { class: "brand-footer-wrap" }, Ht = /* @__PURE__ */ Z(/* @__PURE__ */ u({
 	__name: "AuthPageTemplate",
 	props: {
 		logoName: {},
@@ -1427,7 +1427,7 @@ var at = /* @__PURE__ */ u({
 			"tagline"
 		])]), o("footer", Vt, [l(tt, { "version-display": e.versionDisplay }, null, 8, ["version-display"])])]));
 	}
-}), [["__scopeId", "data-v-5d381eb8"]]), Ut = [
+}), [["__scopeId", "data-v-0229fe06"]]), Ut = [
 	"type",
 	"value",
 	"autocomplete",

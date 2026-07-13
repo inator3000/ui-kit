@@ -86,4 +86,22 @@ withDefaults(defineProps<{
   right: 0;
   text-align: center;
 }
+
+/* Keep the footer in normal flow when the viewport is too short to fit the
+   centered card and the pinned footer without overlap. */
+@media (max-height: 700px) {
+  .stage {
+    overflow-y: auto;
+  }
+
+  .card-wrap {
+    min-height: auto;
+    padding: 24px 32px 16px;
+  }
+
+  .brand-footer-wrap {
+    position: static;
+    padding: 0 24px 16px;
+  }
+}
 </style>
