@@ -6,6 +6,7 @@
 -->
 <script setup lang="ts">
 import AuthCard from './AuthCard.vue'
+import AuthBackdrop, { type AuthBackdropVariant } from './AuthBackdrop.vue'
 import BrandFooter from '../BrandFooter.vue'
 import InatorLogo from '../InatorLogo.vue'
 
@@ -17,6 +18,7 @@ withDefaults(defineProps<{
   headline?: string
   tagline?: string
   versionDisplay?: 'full' | 'semver-count'
+  backdrop?: AuthBackdropVariant
 }>(), {
   logoSize: 22,
   logoColor: undefined,
@@ -24,11 +26,16 @@ withDefaults(defineProps<{
   headline: undefined,
   tagline: undefined,
   versionDisplay: 'full',
+  backdrop: undefined,
 })
 </script>
 
 <template>
   <div class="stage">
+    <slot name="background">
+      <AuthBackdrop v-if="backdrop" :variant="backdrop" />
+    </slot>
+
     <div class="card-wrap">
       <AuthCard :eyebrow="eyebrow" :headline="headline" :tagline="tagline">
         <template #brand>
@@ -53,6 +60,7 @@ withDefaults(defineProps<{
 
 <style scoped>
 .stage {
+  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -63,6 +71,8 @@ withDefaults(defineProps<{
 }
 
 .card-wrap {
+  position: relative;
+  z-index: 1;
   display: grid;
   place-items: center;
   flex: 1 0 auto;
@@ -81,6 +91,8 @@ withDefaults(defineProps<{
 }
 
 .brand-footer-wrap {
+  position: relative;
+  z-index: 1;
   flex: 0 0 auto;
   box-sizing: border-box;
   padding: 0 24px 24px;

@@ -142,6 +142,7 @@ import { AuthPageTemplate, SignInForm } from '@misaka/ui-kit'
 <template>
   <AuthPageTemplate
     logo-name="Steam"
+    backdrop="steam"
     eyebrow="sign in"
     headline="Welcome back."
     tagline="Your app is waiting."
@@ -158,6 +159,10 @@ import { AuthPageTemplate, SignInForm } from '@misaka/ui-kit'
 Keep page-specific copy in `AuthPageTemplate` props; do not rebuild the
 stage, card chrome, logo, or footer with raw Naive UI components in
 individual apps.
+
+Set `backdrop` to the project key (`dash`, `fitness`, `health`, `mail`,
+`money`, `movie`, `netrun`, `todo`, or `steam`) for the shared subtle
+domain-themed background. The pattern inherits the app's `--color-brand`.
 
 ## Layout — `AppLayout`
 

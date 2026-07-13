@@ -1,3 +1,4 @@
+import { AuthBackdropVariant } from './AuthBackdrop.vue';
 type __VLS_Props = {
     logoName: string;
     logoSize?: number;
@@ -6,10 +7,12 @@ type __VLS_Props = {
     headline?: string;
     tagline?: string;
     versionDisplay?: 'full' | 'semver-count';
+    backdrop?: AuthBackdropVariant;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;
     slots: {
+        background?(_: {}): any;
         brand?(_: {}): any;
         default?(_: {}): any;
         footer?(_: {}): any;
@@ -25,6 +28,7 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     tagline: string;
     logoSize: number;
     logoColor: string;
+    backdrop: AuthBackdropVariant;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {}, HTMLDivElement>;
 declare const _default: __VLS_WithTemplateSlots<typeof __VLS_component, __VLS_TemplateResult["slots"]>;
 export default _default;
