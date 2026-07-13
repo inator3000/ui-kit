@@ -15,7 +15,8 @@ onMounted(async () => {
     const res = await fetch('/api/version')
     const v = await res.json()
     if (props.display === 'semver-count') {
-      const tag = String(v.tag || v.version || 'dev').replace(/^v(?=\d)/, '')
+      const rawTag = String(v.tag || v.version || 'dev').replace(/^v(?=\d)/, '')
+      const tag = rawTag === 'dev' ? rawTag : `v${rawTag}`
       const commits = Number(v.commits_since_tag || 0)
       versionInfo.value = commits > 0 ? `${tag}+${commits}` : tag
       versionFull.value = v.commit && v.commit !== 'unknown' && v.commit !== 'dev' ? String(v.commit) : ''

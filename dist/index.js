@@ -643,8 +643,8 @@ var rt = ["title"], it = /* @__PURE__ */ d({
 			try {
 				let e = await (await fetch("/api/version")).json();
 				if (t.display === "semver-count") {
-					let t = String(e.tag || e.version || "dev").replace(/^v(?=\d)/, ""), i = Number(e.commits_since_tag || 0);
-					n.value = i > 0 ? `${t}+${i}` : t, r.value = e.commit && e.commit !== "unknown" && e.commit !== "dev" ? String(e.commit) : "";
+					let t = String(e.tag || e.version || "dev").replace(/^v(?=\d)/, ""), i = t === "dev" ? t : `v${t}`, a = Number(e.commits_since_tag || 0);
+					n.value = a > 0 ? `${i}+${a}` : i, r.value = e.commit && e.commit !== "unknown" && e.commit !== "dev" ? String(e.commit) : "";
 				} else n.value = e.full, r.value = `${e.tag} (${e.commit}) +${e.commits_since_tag} commits`;
 			} catch {}
 		}), (e, t) => n.value ? (b(), a("div", {
