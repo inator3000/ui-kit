@@ -1,9 +1,9 @@
 # Branding & layout guide — *inator3000 projects
 
-How moneyinator / steaminator / movieinator / mailinator share their
-look-and-feel through `@misaka/ui-kit`. Everything in here is opt-in
-once you import anything from the kit; nothing else needs to be
-configured per-project.
+How the inator3000 apps share their look-and-feel through
+`@misaka/ui-kit` while keeping distinct names and brand colors.
+Everything in here is opt-in once you import anything from the kit;
+nothing else needs to be configured per-project.
 
 ## Quick-start
 
@@ -41,16 +41,19 @@ optionally `--color-accent`) on `:root`. Everything in ui-kit that
 needs a brand color reads from there, falling back to `#ffffff` if you
 forgot.
 
-| Project        | `--color-brand` | Notes                              |
-|----------------|-----------------|------------------------------------|
-| moneyinator    | `#fbbf24`       | yellow                             |
-| steaminator    | `#63e2b7`       | mint                               |
-| movieinator    | `#a78bfa`       | purple                             |
-| mailinator     | `#70c0e8`       | sky blue                           |
-| todoinator     | `#d87557`       | muted terracotta                   |
-| netrunner      | `#22d3ee`       | CT/cyber cyan                      |
-| (shared sup)   | `#f2c97d`       | "3000" superscript across all      |
-| (favicon bg)   | `#1c1d20`       | dark rounded square                |
+| Project               | `--color-brand` | Notes                              |
+|-----------------------|-----------------|------------------------------------|
+| Moneyinator3000       | `#fbbf24`       | yellow                             |
+| Steaminator3000       | `#63e2b7`       | mint                               |
+| Movieinator3000       | `#a78bfa`       | purple                             |
+| Mailinator3000        | `#70c0e8`       | sky blue                           |
+| Todoinator3000        | `#d87557`       | muted terracotta                   |
+| Healthinator3000      | `#fb7185`       | rose                               |
+| Netruninator3000      | `#22d3ee`       | cyber cyan                         |
+| Dashinator3000        | `#f472b6`       | raspberry pink                     |
+| Fitnessinator3000     | `#a3e635`       | electric lime                      |
+| (shared superscript)  | `#f2c97d`       | `3000` superscript across all      |
+| (favicon background)  | `#1c1d20`       | dark rounded square                |
 
 Tailwind v4 setup (used by all sister projects):
 
@@ -607,7 +610,7 @@ Emits: `submit({ invite, username, email, password })`.
 - Keep the actual auth card box at `340px`, including padding:
   `box-sizing: border-box; width: 340px; max-width: calc(100vw - 64px)`.
 - Keep the app logo inside the card width. Long names should use a short
-  `logo-name` value in auth (`"Netrunner"` instead of a full product
+  `logo-name` value in auth (`"Netrun"` instead of a full product
   name). Default `logo-size` is `22`.
 - `BrandFooter` is pinned by the template. Apps should not add another
   footer around auth pages.
