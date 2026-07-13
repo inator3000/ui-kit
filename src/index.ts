@@ -7,6 +7,7 @@ export {
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
   ActionButton, SoftButton, PullToRefresh,
+  MeasurementExplorer, type BodyCompositionRecord, type MeasurementMetric, type MeasurementRecord,
   BatchActionBar, BatchRunner,
   navIcons, resolveNavIcon, type NavIconName,
   InatorLogo,
