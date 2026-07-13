@@ -29,6 +29,9 @@ const startX = ref(0)
 const startY = ref(0)
 const rawPullDistance = ref(0)
 const pullDistance = ref(0)
+const peakRawPullDistance = ref(0)
+const peakPullDistance = ref(0)
+const refreshArmed = ref(false)
 const tracking = ref(false)
 const dragging = ref(false)
 const hasPulled = ref(false)
@@ -39,9 +42,11 @@ let scrollContainer: HTMLElement | null = null
 let touchStartListening = false
 let documentListenersActive = false
 
-const progress = computed(() => Math.min(1, rawPullDistance.value / props.threshold))
-const ready = computed(() => rawPullDistance.value >= props.threshold)
-const indicatorVisible = computed(() => dragging.value || refreshing.value || pullDistance.value > 0)
+const PULL_RESISTANCE = 0.86
+
+const progress = computed(() => Math.min(1, pullDistance.value / props.threshold))
+const ready = computed(() => refreshArmed.value)
+const indicatorVisible = computed(() => refreshing.value || pullDistance.value > 0)
 const indicatorLabel = computed(() => {
   if (refreshing.value) return props.refreshLabel
   return ready.value ? props.releaseLabel : props.pullLabel
@@ -53,6 +58,7 @@ const indicatorStyle = computed(() => {
     top: typeof props.indicatorTop === 'number' ? `${props.indicatorTop}px` : props.indicatorTop,
     opacity: refreshing.value ? '1' : indicatorVisible.value ? `${Math.min(1, progress.value + 0.14)}` : '0',
     transform: `translate3d(-50%, ${indicatorVisible.value ? offset : -48}px, 0)`,
+    transition: dragging.value ? 'opacity 60ms linear, color 120ms ease' : undefined,
   }
 })
 
@@ -131,6 +137,9 @@ function resetPull() {
   hasPulled.value = false
   rawPullDistance.value = 0
   pullDistance.value = 0
+  peakRawPullDistance.value = 0
+  peakPullDistance.value = 0
+  refreshArmed.value = false
   removeDocumentListeners()
 }
 
@@ -140,6 +149,9 @@ function rearmPull(touch: Touch) {
   dragging.value = false
   rawPullDistance.value = 0
   pullDistance.value = 0
+  peakRawPullDistance.value = 0
+  peakPullDistance.value = 0
+  refreshArmed.value = false
 }
 
 function beginRefresh() {
@@ -151,6 +163,9 @@ function beginRefresh() {
   dragging.value = false
   rawPullDistance.value = props.threshold
   pullDistance.value = props.threshold
+  peakRawPullDistance.value = props.threshold
+  peakPullDistance.value = props.threshold
+  refreshArmed.value = true
   removeDocumentListeners()
   emit('refresh')
 }
@@ -192,6 +207,9 @@ function onTouchStart(event: TouchEvent) {
   hasPulled.value = false
   rawPullDistance.value = 0
   pullDistance.value = 0
+  peakRawPullDistance.value = 0
+  peakPullDistance.value = 0
+  refreshArmed.value = false
   addDocumentListeners()
   debugLog(`start: tracking scrollTop=${Math.round(scrollTop)}`)
 }
@@ -234,8 +252,17 @@ function onTouchMove(event: TouchEvent) {
   hasPulled.value = true
   if (event.cancelable) event.preventDefault()
   rawPullDistance.value = deltaY
-  pullDistance.value = Math.min(props.maxDistance, deltaY * 0.86)
-  debugLog(`move: dy=${Math.round(deltaY)} threshold=${props.threshold} cancelable=${event.cancelable}`)
+  const directPullDistance = Math.min(props.maxDistance, deltaY * PULL_RESISTANCE)
+  if (deltaY >= peakRawPullDistance.value) {
+    peakRawPullDistance.value = deltaY
+    peakPullDistance.value = directPullDistance
+    pullDistance.value = directPullDistance
+  } else {
+    const reverseDistance = peakRawPullDistance.value - deltaY
+    pullDistance.value = Math.max(0, peakPullDistance.value - reverseDistance * PULL_RESISTANCE)
+  }
+  if (deltaY >= props.threshold) refreshArmed.value = true
+  debugLog(`move: dy=${Math.round(deltaY)} visual=${Math.round(pullDistance.value)} peak=${Math.round(peakRawPullDistance.value)} armed=${refreshArmed.value} threshold=${props.threshold}`)
 }
 
 function onTouchEnd() {
