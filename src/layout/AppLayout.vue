@@ -28,8 +28,15 @@ const props = withDefaults(defineProps<{
   mobileBreakpoint?: number
   /** Enables mobile pull-down page refresh inside the content area. */
   pullToRefresh?: boolean
+  /** Icon shown in place of the full brand while the desktop sider is collapsed. */
+  faviconSrc?: string
+  faviconAlt?: string
+  faviconSize?: number
 }>(), {
   pullToRefresh: true,
+  faviconSrc: '/favicon.svg',
+  faviconAlt: 'App icon',
+  faviconSize: 32,
 })
 
 const emit = defineEmits<{
@@ -181,7 +188,15 @@ function reloadPage() {
         >
           <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
             <div @click="router.push('/')" style="display: block; padding: 20px 16px; text-align: center; user-select: none; cursor: pointer; color: inherit">
-              <slot name="brand" :collapsed="collapsed" />
+              <img
+                v-if="collapsed"
+                :src="faviconSrc"
+                :alt="faviconAlt"
+                :width="faviconSize"
+                :height="faviconSize"
+                class="ak-app-sider__favicon"
+              >
+              <slot v-else name="brand" :collapsed="false" />
             </div>
             <div :style="menuScrollStyle">
               <n-menu
@@ -310,6 +325,12 @@ function reloadPage() {
 .ak-app-sider .n-layout-toggle-button,
 .ak-app-sider .n-layout-toggle-bar {
   z-index: 30;
+}
+
+.ak-app-sider__favicon {
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
 }
 
 .ak-app-mobile-content-scroll {

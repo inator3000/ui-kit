@@ -16,6 +16,10 @@ type __VLS_Props = {
     mobileBreakpoint?: number;
     /** Enables mobile pull-down page refresh inside the content area. */
     pullToRefresh?: boolean;
+    /** Icon shown in place of the full brand while the desktop sider is collapsed. */
+    faviconSrc?: string;
+    faviconAlt?: string;
+    faviconSize?: number;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;
@@ -46,6 +50,9 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     "onMenu-select"?: ((key: string) => any) | undefined;
 }>, {
     pullToRefresh: boolean;
+    faviconSrc: string;
+    faviconAlt: string;
+    faviconSize: number;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     mobileScrollRef: HTMLDivElement;
 }, any>;
