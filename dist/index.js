@@ -970,12 +970,12 @@ var ut = /* @__PURE__ */ d({
 				b.value = {};
 				return;
 			}
-			let t = {}, n = e.clientHeight, r = e.clientWidth;
+			let t = {}, n = e.getBoundingClientRect(), r = 1.5;
 			e.querySelectorAll(".composition-stat").forEach((e) => {
-				let i = e.dataset.statKey;
-				if (!i || Math.abs(e.offsetTop + e.offsetHeight - n) > 1) return;
-				let a = [];
-				e.offsetLeft <= 1 && a.push("bottom-left"), Math.abs(e.offsetLeft + e.offsetWidth - r) <= 1 && a.push("bottom-right"), t[i] = a.join(" ");
+				let i = e.dataset.statKey, a = e.getBoundingClientRect();
+				if (!i || Math.abs(a.bottom - n.bottom) > r) return;
+				let o = [];
+				Math.abs(a.left - n.left) <= r && o.push("bottom-left"), Math.abs(a.right - n.right) <= r && o.push("bottom-right"), t[i] = o.join(" ");
 			}), b.value = t;
 		}
 		function F() {
@@ -1122,7 +1122,7 @@ var ut = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-26910f58"]]), qt = {
+}), [["__scopeId", "data-v-7d8aa797"]]), qt = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",

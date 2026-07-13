@@ -60,14 +60,15 @@ function updateCompositionCorners() {
   }
 
   const corners: Record<string, string> = {}
-  const bottom = grid.clientHeight
-  const right = grid.clientWidth
+  const gridRect = grid.getBoundingClientRect()
+  const tolerance = 1.5
   grid.querySelectorAll<HTMLElement>('.composition-stat').forEach((tile) => {
     const key = tile.dataset.statKey
-    if (!key || Math.abs(tile.offsetTop + tile.offsetHeight - bottom) > 1) return
+    const tileRect = tile.getBoundingClientRect()
+    if (!key || Math.abs(tileRect.bottom - gridRect.bottom) > tolerance) return
     const classes = []
-    if (tile.offsetLeft <= 1) classes.push('bottom-left')
-    if (Math.abs(tile.offsetLeft + tile.offsetWidth - right) <= 1) classes.push('bottom-right')
+    if (Math.abs(tileRect.left - gridRect.left) <= tolerance) classes.push('bottom-left')
+    if (Math.abs(tileRect.right - gridRect.right) <= tolerance) classes.push('bottom-right')
     corners[key] = classes.join(' ')
   })
   compositionCorners.value = corners
