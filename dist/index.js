@@ -636,27 +636,32 @@ function Qe() {
 //#region src/components/VersionFooter.vue?vue&type=script&setup=true&lang.ts
 var $e = ["title"], et = /* @__PURE__ */ u({
 	__name: "VersionFooter",
+	props: { display: { default: "full" } },
 	setup(e) {
-		let t = b(""), n = b("");
+		let t = e, n = b(""), r = b("");
 		return g(async () => {
 			try {
 				let e = await (await fetch("/api/version")).json();
-				t.value = e.full, n.value = `${e.tag} (${e.commit}) +${e.commits_since_tag} commits`;
+				if (t.display === "semver-count") {
+					let t = String(e.tag || e.version || "dev").replace(/^v(?=\d)/, ""), i = Number(e.commits_since_tag || 0);
+					n.value = i > 0 ? `${t}+${i}` : t, r.value = e.commit && e.commit !== "unknown" && e.commit !== "dev" ? String(e.commit) : "";
+				} else n.value = e.full, r.value = `${e.tag} (${e.commit}) +${e.commits_since_tag} commits`;
 			} catch {}
-		}), (e, r) => t.value ? (y(), a("div", {
+		}), (e, t) => n.value ? (y(), a("div", {
 			key: 0,
-			title: n.value,
+			title: r.value,
 			style: { cursor: "default" }
-		}, C(t.value), 9, $e)) : i("", !0);
+		}, C(n.value), 9, $e)) : i("", !0);
 	}
 }), tt = /* @__PURE__ */ u({
 	__name: "BrandFooter",
 	props: {
 		misakaColor: { default: "var(--color-brand, #ffffff)" },
-		asukaColor: { default: "#f2c97d" }
+		asukaColor: { default: "#f2c97d" },
+		versionDisplay: { default: "full" }
 	},
 	setup(t) {
-		return (n, r) => (y(), a(e, null, [l(et), o("div", null, [
+		return (n, r) => (y(), a(e, null, [l(et, { display: t.versionDisplay }, null, 8, ["display"]), o("div", null, [
 			r[0] ||= c(" built by ", -1),
 			o("a", {
 				href: "https://t.me/misakaeth",

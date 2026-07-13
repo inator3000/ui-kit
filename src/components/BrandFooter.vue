@@ -15,14 +15,16 @@ import VersionFooter from './VersionFooter.vue'
 withDefaults(defineProps<{
   misakaColor?: string
   asukaColor?: string
+  versionDisplay?: 'full' | 'semver-count'
 }>(), {
   misakaColor: 'var(--color-brand, #ffffff)',
   asukaColor: '#f2c97d',
+  versionDisplay: 'full',
 })
 </script>
 
 <template>
-  <VersionFooter />
+  <VersionFooter :display="versionDisplay" />
   <div>
     built by
     <a
