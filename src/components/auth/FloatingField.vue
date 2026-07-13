@@ -122,6 +122,8 @@ onMounted(() => {
 <style scoped>
 .ak-floating {
   position: relative;
+  box-sizing: border-box;
+  height: 46px;
   background: var(--color-surface-2, #222226);
   border: 1px solid var(--color-border, #2a2a2e);
   border-radius: 8px;
@@ -137,15 +139,21 @@ onMounted(() => {
 }
 
 .ak-float-input {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
   width: 100%;
+  margin: 0;
   background: transparent;
   border: none;
   outline: none;
   color: var(--color-text-strong, #e2e3e5);
   font-size: 14px;
+  line-height: 18px;
   font-family: 'Inter', system-ui, sans-serif;
-  padding: 20px 12px 8px;
+  padding: 18px 12px 6px;
   letter-spacing: -0.1px;
+  appearance: none;
 }
 .ak-float-input.ak-mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
 .ak-floating.ak-has-suffix .ak-float-input { padding-right: 42px; }
@@ -156,6 +164,7 @@ onMounted(() => {
   left: 13px;
   top: 14px;
   font-size: 13.5px;
+  line-height: 18px;
   color: var(--color-text-mute, #888);
   pointer-events: none;
   transition: top .15s, font-size .15s, color .15s, letter-spacing .15s;
@@ -165,6 +174,7 @@ onMounted(() => {
 .ak-floating:focus-within .ak-float-label {
   top: 6px;
   font-size: 9.5px;
+  line-height: 12px;
   color: var(--color-text-mute, #888);
   letter-spacing: 1.2px;
   font-weight: 600;
@@ -183,6 +193,11 @@ onMounted(() => {
   place-items: center;
   width: 34px;
   height: 34px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font: inherit;
+  line-height: 1;
   border-radius: 6px;
   color: var(--color-text-dim, #555);
   cursor: pointer;

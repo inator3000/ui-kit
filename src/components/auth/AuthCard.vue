@@ -38,6 +38,7 @@ defineProps<{
 
 <style scoped>
 .ak-card {
+  box-sizing: border-box;
   width: 340px;
   background: var(--color-surface-1, rgba(28,28,32,.78));
   border: 1px solid var(--color-border, rgba(255,255,255,.06));

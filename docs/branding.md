@@ -267,6 +267,12 @@ import. No Google Fonts `<link>` needed in `index.html`.
 element with class `font-mono` or explicit `'JetBrains Mono'` picks up
 JBM.
 
+It also owns the shared application baseline: universal `border-box`
+sizing, root height/margins, text sizing, and inherited typography for
+native form controls. Apps should only set product colors/surfaces in
+their global stylesheet; do not duplicate resets for `box-sizing`, root
+margins, or `button`/`input` fonts.
+
 ### Regenerating subsets
 
 ```bash

@@ -81,21 +81,27 @@ function onSubmit() {
 
 <style scoped>
 .ak-form {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 .ak-primary {
+  box-sizing: border-box;
+  height: 40px;
   width: 100%;
-  padding: 11px 14px;
+  margin: 0;
+  padding: 0 14px;
   border-radius: 8px;
   background: var(--color-brand, #fbbf24);
   color: var(--color-brand-fg, #1a1207);
   border: none;
   font-weight: 700;
   font-size: 13.5px;
+  line-height: 1;
   cursor: pointer;
   font-family: 'Inter', system-ui, sans-serif;
+  appearance: none;
   transition: background .15s;
 }
 .ak-primary:hover:not(:disabled) {
@@ -107,7 +113,9 @@ function onSubmit() {
   cursor: not-allowed;
 }
 .ak-generic-error {
+  box-sizing: border-box;
   font-size: 12px;
+  line-height: 1.4;
   color: #ff8fa1;
   background: color-mix(in oklab, #ff8fa1, transparent 88%);
   border: 1px solid color-mix(in oklab, #ff8fa1, transparent 70%);

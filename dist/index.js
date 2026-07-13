@@ -1384,7 +1384,7 @@ var ot = /* @__PURE__ */ d({
 			t.$slots.footer ? (b(), a("footer", Pt, [C(t.$slots, "footer", {}, void 0, !0)])) : i("", !0)
 		]));
 	}
-}), [["__scopeId", "data-v-9a3593fb"]]), It = { class: "stage" }, Lt = { class: "card-wrap" }, Rt = { class: "brand-footer-wrap" }, zt = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-e8430467"]]), It = { class: "stage" }, Lt = { class: "card-wrap" }, Rt = { class: "brand-footer-wrap" }, zt = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "AuthLayout",
 	setup(e) {
 		return (e, t) => (b(), a("div", It, [o("div", Lt, [C(e.$slots, "default", {}, void 0, !0)]), o("footer", Rt, [u(nt)])]));
@@ -1559,7 +1559,7 @@ var ot = /* @__PURE__ */ d({
 			onClick: n[1] ||= (...t) => e.action.onClick && e.action.onClick(...t)
 		}, w(e.action.label), 1)) : i("", !0)], 2)) : i("", !0)]));
 	}
-}), [["__scopeId", "data-v-9c491aba"]]), on = {
+}), [["__scopeId", "data-v-44f56628"]]), on = {
 	key: 0,
 	class: "ak-generic-error"
 }, sn = ["disabled"], cn = /* @__PURE__ */ Z(/* @__PURE__ */ d({
@@ -1619,7 +1619,7 @@ var ot = /* @__PURE__ */ d({
 			}, w(e.loading ? "Signing in…" : e.submitLabel), 9, sn)
 		], 32));
 	}
-}), [["__scopeId", "data-v-fad47eb5"]]);
+}), [["__scopeId", "data-v-23783b6f"]]);
 //#endregion
 //#region src/composables/usePasswordStrength.ts
 function ln(e) {
@@ -1785,7 +1785,7 @@ var un = {
 			}, w(e.loading ? "Creating account…" : e.submitLabel), 9, mn)
 		], 32));
 	}
-}), [["__scopeId", "data-v-b4bac30c"]]), gn = { class: "ak-masked" }, _n = { class: "ak-masked-prefix" }, vn = { class: "ak-masked-bullets" }, yn = { class: "ak-masked-last4" }, $ = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-2793b67d"]]), gn = { class: "ak-masked" }, _n = { class: "ak-masked-prefix" }, vn = { class: "ak-masked-bullets" }, yn = { class: "ak-masked-last4" }, $ = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "MaskedToken",
 	props: {
 		prefix: {},
