@@ -918,6 +918,12 @@ var ut = /* @__PURE__ */ d({
 				decimals: 1
 			},
 			{
+				key: "protein_pct",
+				label: "Protein",
+				unit: "%",
+				decimals: 1
+			},
+			{
 				key: "muscle_mass_kg",
 				label: "Skeletal muscle",
 				unit: "kg",
@@ -946,6 +952,18 @@ var ut = /* @__PURE__ */ d({
 				label: "Visceral fat",
 				unit: "",
 				decimals: 1
+			},
+			{
+				key: "body_score",
+				label: "Body score",
+				unit: "",
+				decimals: 0
+			},
+			{
+				key: "muscle_age",
+				label: "Muscle age",
+				unit: "yr",
+				decimals: 0
 			},
 			{
 				key: "impedance_ohm",
@@ -1122,7 +1140,7 @@ var ut = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-7d8aa797"]]), qt = {
+}), [["__scopeId", "data-v-dfe03cd1"]]), qt = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",

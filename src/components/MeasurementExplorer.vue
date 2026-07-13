@@ -14,18 +14,21 @@ const props = withDefaults(defineProps<{
 }>(), { bodyComposition: () => [], loading: false, deletingId: null, allowDelete: true })
 
 const emit = defineEmits<{ delete: [measurement: MeasurementRecord] }>()
-type BodyStatKey = 'bmi' | 'body_fat_pct' | 'water_pct' | 'muscle_mass_kg' | 'lean_body_mass_kg' | 'bone_mass_kg' | 'metabolism_kcal' | 'visceral_fat' | 'impedance_ohm'
+type BodyStatKey = 'bmi' | 'body_fat_pct' | 'water_pct' | 'protein_pct' | 'muscle_mass_kg' | 'lean_body_mass_kg' | 'bone_mass_kg' | 'metabolism_kcal' | 'visceral_fat' | 'body_score' | 'muscle_age' | 'impedance_ohm'
 type BodyStat = { key: BodyStatKey; label: string; unit: string; decimals: number }
 
 const bodyStats: BodyStat[] = [
   { key: 'bmi', label: 'BMI', unit: '', decimals: 1 },
   { key: 'body_fat_pct', label: 'Body fat', unit: '%', decimals: 1 },
   { key: 'water_pct', label: 'Water', unit: '%', decimals: 1 },
+  { key: 'protein_pct', label: 'Protein', unit: '%', decimals: 1 },
   { key: 'muscle_mass_kg', label: 'Skeletal muscle', unit: 'kg', decimals: 1 },
   { key: 'lean_body_mass_kg', label: 'Lean mass', unit: 'kg', decimals: 1 },
   { key: 'bone_mass_kg', label: 'Bone mass', unit: 'kg', decimals: 1 },
   { key: 'metabolism_kcal', label: 'BMR', unit: 'kcal', decimals: 0 },
   { key: 'visceral_fat', label: 'Visceral fat', unit: '', decimals: 1 },
+  { key: 'body_score', label: 'Body score', unit: '', decimals: 0 },
+  { key: 'muscle_age', label: 'Muscle age', unit: 'yr', decimals: 0 },
   { key: 'impedance_ohm', label: 'Impedance', unit: 'Ω', decimals: 0 },
 ]
 
