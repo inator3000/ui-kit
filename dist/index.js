@@ -925,7 +925,7 @@ var ut = /* @__PURE__ */ d({
 			},
 			{
 				key: "muscle_mass_kg",
-				label: "Skeletal muscle",
+				label: "Muscle mass",
 				unit: "kg",
 				decimals: 1
 			},
@@ -944,7 +944,7 @@ var ut = /* @__PURE__ */ d({
 			{
 				key: "metabolism_kcal",
 				label: "BMR",
-				unit: "kcal",
+				unit: "kcal/day",
 				decimals: 0
 			},
 			{
@@ -961,7 +961,7 @@ var ut = /* @__PURE__ */ d({
 			},
 			{
 				key: "muscle_age",
-				label: "Muscle age",
+				label: "Metabolic age",
 				unit: "yr",
 				decimals: 0
 			},
@@ -1140,7 +1140,7 @@ var ut = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-dfe03cd1"]]), qt = {
+}), [["__scopeId", "data-v-a6fbe0e1"]]), qt = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",

@@ -22,13 +22,13 @@ const bodyStats: BodyStat[] = [
   { key: 'body_fat_pct', label: 'Body fat', unit: '%', decimals: 1 },
   { key: 'water_pct', label: 'Water', unit: '%', decimals: 1 },
   { key: 'protein_pct', label: 'Protein', unit: '%', decimals: 1 },
-  { key: 'muscle_mass_kg', label: 'Skeletal muscle', unit: 'kg', decimals: 1 },
+  { key: 'muscle_mass_kg', label: 'Muscle mass', unit: 'kg', decimals: 1 },
   { key: 'lean_body_mass_kg', label: 'Lean mass', unit: 'kg', decimals: 1 },
   { key: 'bone_mass_kg', label: 'Bone mass', unit: 'kg', decimals: 1 },
-  { key: 'metabolism_kcal', label: 'BMR', unit: 'kcal', decimals: 0 },
+  { key: 'metabolism_kcal', label: 'BMR', unit: 'kcal/day', decimals: 0 },
   { key: 'visceral_fat', label: 'Visceral fat', unit: '', decimals: 1 },
   { key: 'body_score', label: 'Body score', unit: '', decimals: 0 },
-  { key: 'muscle_age', label: 'Muscle age', unit: 'yr', decimals: 0 },
+  { key: 'muscle_age', label: 'Metabolic age', unit: 'yr', decimals: 0 },
   { key: 'impedance_ohm', label: 'Impedance', unit: 'Ω', decimals: 0 },
 ]
 
