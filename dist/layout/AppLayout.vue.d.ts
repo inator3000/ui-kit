@@ -20,6 +20,9 @@ type __VLS_Props = {
     faviconSrc?: string;
     faviconAlt?: string;
     faviconSize?: number;
+    /** Persists the desktop sidebar's collapsed state across reloads. */
+    persistSidebar?: boolean;
+    sidebarStorageKey?: string;
 };
 declare function __VLS_template(): {
     attrs: Partial<{}>;
@@ -53,6 +56,8 @@ declare const __VLS_component: import('vue').DefineComponent<__VLS_Props, {}, {}
     faviconSrc: string;
     faviconAlt: string;
     faviconSize: number;
+    persistSidebar: boolean;
+    sidebarStorageKey: string;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     mobileScrollRef: HTMLDivElement;
 }, any>;

@@ -253,21 +253,40 @@ var Re = {
 		},
 		faviconSrc: { default: "/favicon.svg" },
 		faviconAlt: { default: "App icon" },
-		faviconSize: { default: 32 }
+		faviconSize: { default: 32 },
+		persistSidebar: {
+			type: Boolean,
+			default: !0
+		},
+		sidebarStorageKey: { default: "misaka:app-layout:sidebar-collapsed" }
 	},
 	emits: ["menu-select"],
 	setup(e, { emit: t }) {
-		let s = e, c = t, u = k(), d = b(!1), f = b(!1), p = b(null), h = Le(`(max-width: ${n(() => s.mobileBreakpoint ?? 767).value}px)`), g = b([]), _ = n(() => {
+		let s = e, c = t, u = k();
+		function d() {
+			if (!s.persistSidebar || typeof window > "u") return !1;
+			try {
+				return window.localStorage.getItem(s.sidebarStorageKey) === "1";
+			} catch {
+				return !1;
+			}
+		}
+		let f = b(d()), p = b(!1), h = b(null), g = Le(`(max-width: ${n(() => s.mobileBreakpoint ?? 767).value}px)`), _ = b([]), v = n(() => {
 			let e = s.menuExpandedKeys || [];
-			return [...new Set([...e, ...g.value])];
+			return [...new Set([...e, ..._.value])];
 		});
-		function v(e) {
-			g.value = e;
-		}
 		function x(e) {
-			f.value = !1, c("menu-select", e);
+			_.value = e;
 		}
-		let C = {
+		function C(e) {
+			p.value = !1, c("menu-select", e);
+		}
+		function w(e) {
+			if (f.value = e, !(!s.persistSidebar || typeof window > "u")) try {
+				window.localStorage.setItem(s.sidebarStorageKey, e ? "1" : "0");
+			} catch {}
+		}
+		let E = {
 			common: {
 				bodyColor: "#18181c",
 				cardColor: "#1c1c20",
@@ -280,37 +299,37 @@ var Re = {
 				color: "#18181c",
 				siderColor: "#131316"
 			}
-		}, w = n(() => {
+		}, O = n(() => {
 			let e = s.themeOverrides ?? {};
 			return {
-				...C,
+				...E,
 				...e,
 				common: {
-					...C.common,
+					...E.common,
 					...e.common ?? {}
 				},
 				Layout: {
-					...C.Layout,
+					...E.Layout,
 					...e.Layout ?? {}
 				}
 			};
-		}), E = {
+		}), A = {
 			height: "100dvh",
 			maxHeight: "100dvh",
 			minHeight: "0"
-		}, O = {
-			...E,
+		}, P = {
+			...A,
 			overflow: "hidden",
 			position: "relative"
-		}, A = {
-			...E,
+		}, I = {
+			...A,
 			overflow: "hidden"
-		}, P = {
-			...E,
+		}, L = {
+			...A,
 			overflow: "visible",
 			position: "relative",
 			zIndex: "20"
-		}, I = {
+		}, z = {
 			flex: "1",
 			minHeight: "0",
 			overflowY: "auto",
@@ -318,19 +337,19 @@ var Re = {
 			display: "flex",
 			flexDirection: "column",
 			WebkitOverflowScrolling: "touch"
-		}, L = { flex: "0 0 auto" }, z = {
+		}, B = { flex: "0 0 auto" }, V = {
 			marginTop: "auto",
 			flexShrink: "0"
-		}, B = {
+		}, H = {
 			padding: "24px",
 			minHeight: "0",
 			position: "relative",
 			zIndex: "0"
-		}, V = {
+		}, U = {
 			flex: "1",
 			minHeight: "0",
 			position: "relative"
-		}, H = {
+		}, W = {
 			flex: "1",
 			minHeight: "0",
 			boxSizing: "border-box",
@@ -340,20 +359,20 @@ var Re = {
 			WebkitOverflowScrolling: "touch",
 			overscrollBehaviorY: "contain"
 		};
-		function U() {
+		function G() {
 			window.requestAnimationFrame(() => {
 				window.setTimeout(() => window.location.reload(), 180);
 			});
 		}
 		return (t, n) => (y(), r(T(j), {
 			theme: T(ie),
-			"theme-overrides": w.value
+			"theme-overrides": O.value
 		}, {
 			default: D(() => [l(T(re), null, {
-				default: D(() => [T(h) ? (y(), a("div", {
+				default: D(() => [T(g) ? (y(), a("div", {
 					key: 1,
 					style: m({
-						...E,
+						...A,
 						display: "flex",
 						flexDirection: "column",
 						overflow: "hidden"
@@ -362,7 +381,7 @@ var Re = {
 					o("header", We, [o("button", {
 						type: "button",
 						"aria-label": "Open menu",
-						onClick: n[5] ||= (e) => f.value = !0,
+						onClick: n[5] ||= (e) => p.value = !0,
 						style: {
 							display: "inline-flex",
 							"align-items": "center",
@@ -388,17 +407,17 @@ var Re = {
 					}, [S(t.$slots, "brand", { collapsed: !1 })])]),
 					o("div", {
 						ref_key: "mobileScrollRef",
-						ref: p,
+						ref: h,
 						class: "ak-app-mobile-content-scroll",
 						style: m({
-							...V,
-							...H
+							...U,
+							...W
 						})
 					}, [l(Be, {
 						disabled: e.pullToRefresh === !1,
-						"scroll-target": p.value,
+						"scroll-target": h.value,
 						"indicator-top": "64px",
-						onRefresh: U
+						onRefresh: G
 					}, {
 						default: D(() => [o("div", { style: m({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",
@@ -407,8 +426,8 @@ var Re = {
 						_: 3
 					}, 8, ["disabled", "scroll-target"])], 4),
 					l(T(M), {
-						show: f.value,
-						"onUpdate:show": n[8] ||= (e) => f.value = e,
+						show: p.value,
+						"onUpdate:show": n[8] ||= (e) => p.value = e,
 						width: 280,
 						placement: "left",
 						"auto-focus": !1
@@ -417,12 +436,12 @@ var Re = {
 							"native-scrollbar": !1,
 							"body-style": {
 								padding: "0",
-								...A
+								...I
 							}
 						}, {
 							default: D(() => [o("div", Ge, [o("div", {
 								onClick: n[7] ||= () => {
-									f.value = !1, T(u).push("/");
+									p.value = !1, T(u).push("/");
 								},
 								style: {
 									padding: "20px 16px",
@@ -430,26 +449,26 @@ var Re = {
 									cursor: "pointer",
 									"user-select": "none"
 								}
-							}, [S(t.$slots, "brand", { collapsed: !1 })]), o("div", { style: I }, [l(T(R), {
+							}, [S(t.$slots, "brand", { collapsed: !1 })]), o("div", { style: z }, [l(T(R), {
 								options: e.menuOptions,
 								value: e.menuValue,
-								"expanded-keys": _.value,
+								"expanded-keys": v.value,
 								"root-indent": 16,
 								indent: 16,
-								"onUpdate:value": x,
-								"onUpdate:expandedKeys": v,
-								style: L
+								"onUpdate:value": C,
+								"onUpdate:expandedKeys": x,
+								style: B
 							}, null, 8, [
 								"options",
 								"value",
 								"expanded-keys"
-							]), o("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(R), {
+							]), o("div", { style: V }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(R), {
 								key: 0,
 								options: e.bottomMenuOptions,
 								value: e.menuValue,
 								"root-indent": 16,
 								indent: 16,
-								"onUpdate:value": x
+								"onUpdate:value": C
 							}, null, 8, ["options", "value"])) : i("", !0), o("div", Ke, [S(t.$slots, "footer")])])])])]),
 							_: 3
 						}, 8, ["body-style"])]),
@@ -459,7 +478,7 @@ var Re = {
 					key: 0,
 					class: "ak-app-layout",
 					"has-sider": "",
-					style: O
+					style: P
 				}, {
 					default: D(() => [l(T(ne), {
 						class: "ak-app-sider",
@@ -467,12 +486,12 @@ var Re = {
 						"collapse-mode": "width",
 						width: e.siderWidth ?? 200,
 						"collapsed-width": e.collapsedWidth ?? 64,
-						collapsed: d.value,
-						"content-style": A,
+						collapsed: f.value,
+						"content-style": I,
 						"show-trigger": "",
-						onCollapse: n[3] ||= (e) => d.value = !0,
-						onExpand: n[4] ||= (e) => d.value = !1,
-						style: P
+						onCollapse: n[3] ||= (e) => w(!0),
+						onExpand: n[4] ||= (e) => w(!1),
+						style: L
 					}, {
 						default: D(() => [o("div", Ve, [o("div", {
 							onClick: n[0] ||= (e) => T(u).push("/"),
@@ -484,7 +503,7 @@ var Re = {
 								cursor: "pointer",
 								color: "inherit"
 							}
-						}, [d.value ? (y(), a("img", {
+						}, [f.value ? (y(), a("img", {
 							key: 0,
 							src: e.faviconSrc,
 							alt: e.faviconAlt,
@@ -494,27 +513,27 @@ var Re = {
 						}, null, 8, He)) : S(t.$slots, "brand", {
 							key: 1,
 							collapsed: !1
-						})]), o("div", { style: I }, [l(T(R), {
+						})]), o("div", { style: z }, [l(T(R), {
 							options: e.menuOptions,
 							value: e.menuValue,
-							"expanded-keys": _.value,
-							collapsed: d.value,
+							"expanded-keys": v.value,
+							collapsed: f.value,
 							"collapsed-width": e.collapsedWidth ?? 64,
 							"collapsed-icon-size": 22,
 							"onUpdate:value": n[1] ||= (e) => c("menu-select", e),
-							"onUpdate:expandedKeys": v,
-							style: L
+							"onUpdate:expandedKeys": x,
+							style: B
 						}, null, 8, [
 							"options",
 							"value",
 							"expanded-keys",
 							"collapsed",
 							"collapsed-width"
-						]), o("div", { style: z }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(R), {
+						]), o("div", { style: V }, [e.bottomMenuOptions && e.bottomMenuOptions.length ? (y(), r(T(R), {
 							key: 0,
 							options: e.bottomMenuOptions,
 							value: e.menuValue,
-							collapsed: d.value,
+							collapsed: f.value,
 							"collapsed-width": e.collapsedWidth ?? 64,
 							"collapsed-icon-size": 22,
 							"onUpdate:value": n[2] ||= (e) => c("menu-select", e)
@@ -523,7 +542,7 @@ var Re = {
 							"value",
 							"collapsed",
 							"collapsed-width"
-						])) : i("", !0), d.value ? i("", !0) : (y(), a("div", Ue, [S(t.$slots, "footer")]))])])])]),
+						])) : i("", !0), f.value ? i("", !0) : (y(), a("div", Ue, [S(t.$slots, "footer")]))])])])]),
 						_: 3
 					}, 8, [
 						"width",
@@ -531,7 +550,7 @@ var Re = {
 						"collapsed"
 					]), l(T(te), {
 						"native-scrollbar": !1,
-						style: B
+						style: H
 					}, {
 						default: D(() => [o("div", { style: m({
 							maxWidth: typeof e.contentMaxWidth == "number" ? e.contentMaxWidth + "px" : e.contentMaxWidth ?? "1200px",

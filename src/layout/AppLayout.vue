@@ -32,11 +32,16 @@ const props = withDefaults(defineProps<{
   faviconSrc?: string
   faviconAlt?: string
   faviconSize?: number
+  /** Persists the desktop sidebar's collapsed state across reloads. */
+  persistSidebar?: boolean
+  sidebarStorageKey?: string
 }>(), {
   pullToRefresh: true,
   faviconSrc: '/favicon.svg',
   faviconAlt: 'App icon',
   faviconSize: 32,
+  persistSidebar: true,
+  sidebarStorageKey: 'misaka:app-layout:sidebar-collapsed',
 })
 
 const emit = defineEmits<{
@@ -44,7 +49,17 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
-const collapsed = ref(false)
+
+function readCollapsedState() {
+  if (!props.persistSidebar || typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(props.sidebarStorageKey) === '1'
+  } catch {
+    return false
+  }
+}
+
+const collapsed = ref(readCollapsedState())
 const drawerOpen = ref(false)
 const mobileScrollRef = ref<HTMLElement | null>(null)
 
@@ -65,6 +80,16 @@ function onExpandedKeysUpdate(keys: string[]) {
 function onMobileMenuSelect(key: string) {
   drawerOpen.value = false
   emit('menu-select', key)
+}
+
+function setCollapsed(value: boolean) {
+  collapsed.value = value
+  if (!props.persistSidebar || typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(props.sidebarStorageKey, value ? '1' : '0')
+  } catch {
+    // Storage can be unavailable in private/restricted browser contexts.
+  }
 }
 
 /** Default surface palette — sider darker than content for clear
@@ -182,8 +207,8 @@ function reloadPage() {
           :collapsed="collapsed"
           :content-style="siderContentStyle"
           show-trigger
-          @collapse="collapsed = true"
-          @expand="collapsed = false"
+          @collapse="setCollapsed(true)"
+          @expand="setCollapsed(false)"
           :style="siderFrameStyle"
         >
           <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
