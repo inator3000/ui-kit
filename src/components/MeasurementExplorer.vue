@@ -29,12 +29,15 @@ const compositionStats = computed(() => {
   const row = latestComposition.value
   if (!row) return []
   return [
-    ['Impedance', row.impedance_ohm, 'Ω', 0],
+    ['BMI', row.bmi, '', 1],
     ['Body fat', row.body_fat_pct, '%', 1],
     ['Water', row.water_pct, '%', 1],
-    ['Muscle', row.muscle_mass_kg, 'kg', 1],
+    ['Skeletal muscle', row.muscle_mass_kg, 'kg', 1],
+    ['Lean mass', row.lean_body_mass_kg, 'kg', 1],
     ['Bone mass', row.bone_mass_kg, 'kg', 1],
+    ['BMR', row.metabolism_kcal, 'kcal', 0],
     ['Visceral fat', row.visceral_fat, '', 1],
+    ['Impedance', row.impedance_ohm, 'Ω', 0],
   ].filter(([, value]) => value !== null && value !== undefined) as Array<[string, number, string, number]>
 })
 

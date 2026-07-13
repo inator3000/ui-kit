@@ -902,10 +902,10 @@ var lt = /* @__PURE__ */ d({
 			let e = _.value;
 			return e ? [
 				[
-					"Impedance",
-					e.impedance_ohm,
-					"Ω",
-					0
+					"BMI",
+					e.bmi,
+					"",
+					1
 				],
 				[
 					"Body fat",
@@ -920,8 +920,14 @@ var lt = /* @__PURE__ */ d({
 					1
 				],
 				[
-					"Muscle",
+					"Skeletal muscle",
 					e.muscle_mass_kg,
+					"kg",
+					1
+				],
+				[
+					"Lean mass",
+					e.lean_body_mass_kg,
 					"kg",
 					1
 				],
@@ -932,10 +938,22 @@ var lt = /* @__PURE__ */ d({
 					1
 				],
 				[
+					"BMR",
+					e.metabolism_kcal,
+					"kcal",
+					0
+				],
+				[
 					"Visceral fat",
 					e.visceral_fat,
 					"",
 					1
+				],
+				[
+					"Impedance",
+					e.impedance_ohm,
+					"Ω",
+					0
 				]
 			].filter(([, e]) => e != null) : [];
 		}), y = n(() => {
@@ -1050,7 +1068,7 @@ var lt = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-3e0d8e6c"]]), Kt = {
+}), [["__scopeId", "data-v-c30488c1"]]), Kt = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",

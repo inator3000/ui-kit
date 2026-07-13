@@ -30,6 +30,7 @@ export interface BodyCompositionRecord {
     weight: number | null;
     impedance_ohm?: number | null;
     height_cm?: number | null;
+    bmi?: number | null;
     body_fat_pct?: number | null;
     muscle_mass_kg?: number | null;
     bone_mass_kg?: number | null;
