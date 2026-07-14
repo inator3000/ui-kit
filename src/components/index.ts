@@ -7,6 +7,7 @@ export { default as CopyButton } from './CopyButton.vue'
 export { default as ActionButton } from './ActionButton.vue'
 export { default as SoftButton } from './SoftButton.vue'
 export { default as FileDropzone } from './FileDropzone.vue'
+export { default as PageHeader } from './PageHeader.vue'
 export { default as MeasurementExplorer } from './MeasurementExplorer.vue'
 export type {
   MeasurementDefinition,

@@ -1,0 +1,115 @@
+<script setup lang="ts">
+withDefaults(defineProps<{
+  title?: string
+  subtitle?: string
+  eyebrow?: string
+}>(), {
+  title: '',
+  subtitle: '',
+  eyebrow: '',
+})
+</script>
+
+<template>
+  <header class="ak-page-header">
+    <div class="ak-page-header__copy">
+      <div v-if="eyebrow" class="ak-page-header__eyebrow">{{ eyebrow }}</div>
+      <h1 class="ak-page-header__title">
+        <slot name="title">{{ title }}</slot>
+      </h1>
+      <p v-if="subtitle || $slots.subtitle" class="ak-page-header__subtitle">
+        <slot name="subtitle">{{ subtitle }}</slot>
+      </p>
+      <div v-if="$slots.meta" class="ak-page-header__meta">
+        <slot name="meta" />
+      </div>
+    </div>
+    <div v-if="$slots.actions || $slots.default" class="ak-page-header__actions">
+      <slot name="actions"><slot /></slot>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.ak-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+}
+
+.ak-page-header__copy {
+  position: relative;
+  min-width: 0;
+  padding-left: 14px;
+}
+
+.ak-page-header__copy::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 0;
+  width: 3px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--color-brand, #7dd3fc);
+}
+
+.ak-page-header__eyebrow {
+  margin-bottom: 6px;
+  color: var(--color-brand, #7dd3fc);
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+.ak-page-header__title {
+  margin: 0;
+  color: var(--color-text-strong, #e2e3e5);
+  font-size: 25px;
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: 0;
+}
+
+.ak-page-header__subtitle {
+  max-width: 680px;
+  margin: 7px 0 0;
+  color: var(--color-text-muted, #888);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.ak-page-header__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+}
+
+.ak-page-header__actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .ak-page-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .ak-page-header__actions {
+    justify-content: flex-start;
+  }
+}
+</style>
