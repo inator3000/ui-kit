@@ -6,7 +6,7 @@ export {
   menuItem, menuGroup, menuDivider,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
-  ActionButton, SoftButton, PullToRefresh,
+  ActionButton, SoftButton, FileDropzone, PullToRefresh,
   MeasurementExplorer,
   type MeasurementDefinition, type MeasurementEvent, type MeasurementGroup,
   type MeasurementGroupMember, type MeasurementRepository, type MeasurementValue,

@@ -6,6 +6,7 @@ export { default as TimeAgo } from './TimeAgo.vue'
 export { default as CopyButton } from './CopyButton.vue'
 export { default as ActionButton } from './ActionButton.vue'
 export { default as SoftButton } from './SoftButton.vue'
+export { default as FileDropzone } from './FileDropzone.vue'
 export { default as MeasurementExplorer } from './MeasurementExplorer.vue'
 export type {
   MeasurementDefinition,
