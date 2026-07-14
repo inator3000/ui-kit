@@ -337,6 +337,10 @@ function previewAt(event: PointerEvent) {
 }
 
 function pinAt(event: MouseEvent) {
+  if (pinnedEventId.value !== null) {
+    resetSnapshot()
+    return
+  }
   const eventId = eventIdAt(event)
   if (eventId === null) return
   pinnedEventId.value = eventId
@@ -475,7 +479,7 @@ watch(chartSvg, (svg, previous) => {
             :viewBox="`0 0 ${chart.width} ${chart.height}`"
             role="img"
             tabindex="0"
-            :aria-label="`${selectedGroup.name} trend. Hover to preview, click to pin, and use arrow keys to move between events.`"
+            :aria-label="`${selectedGroup.name} trend. Hover to preview, click to pin, click again to resume preview, and use arrow keys to move between events.`"
             @pointermove="previewAt"
             @pointerleave="clearPreview"
             @click="pinAt"
