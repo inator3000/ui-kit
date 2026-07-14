@@ -289,9 +289,9 @@ var ze = {
 		let T = {
 			common: {
 				bodyColor: "#18181c",
-				cardColor: "#1c1c20",
-				modalColor: "#1c1c20",
-				popoverColor: "#1c1c20",
+				cardColor: "var(--color-surface-1, #1d1d20)",
+				modalColor: "var(--color-surface-1, #1d1d20)",
+				popoverColor: "var(--color-surface-1, #1d1d20)",
 				tableColor: "#18181c",
 				baseColor: "#18181c"
 			},
@@ -819,7 +819,7 @@ var lt = /* @__PURE__ */ d({
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, _t = /* @__PURE__ */ Q(gt, [["__scopeId", "data-v-bd46ae0b"]]), vt = [
+}, _t = /* @__PURE__ */ Q(gt, [["__scopeId", "data-v-9e69eaf3"]]), vt = [
 	"type",
 	"disabled",
 	"aria-label",
@@ -1208,6 +1208,10 @@ var lt = /* @__PURE__ */ d({
 			e.pointerType === "touch" || y.value !== null || (v.value = ve(e));
 		}
 		function be(e) {
+			if (y.value !== null) {
+				Z();
+				return;
+			}
 			let t = ve(e);
 			t !== null && (y.value = t, v.value = null);
 		}
@@ -1291,7 +1295,7 @@ var lt = /* @__PURE__ */ d({
 					viewBox: `0 0 ${J.value.width} ${J.value.height}`,
 					role: "img",
 					tabindex: "0",
-					"aria-label": `${j.value.name} trend. Hover to preview, click to pin, and use arrow keys to move between events.`,
+					"aria-label": `${j.value.name} trend. Hover to preview, click to pin, click again to resume preview, and use arrow keys to move between events.`,
 					onPointermove: ye,
 					onPointerleave: xe,
 					onClick: be,
@@ -1405,7 +1409,7 @@ var lt = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-a0cc2d33"]]), on = {
+}), [["__scopeId", "data-v-be907ffd"]]), on = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",

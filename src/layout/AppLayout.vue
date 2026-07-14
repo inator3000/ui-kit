@@ -97,9 +97,9 @@ function setCollapsed(value: boolean) {
 const DEFAULT_THEME_OVERRIDES: GlobalThemeOverrides = {
   common: {
     bodyColor: '#18181c',
-    cardColor: '#1c1c20',
-    modalColor: '#1c1c20',
-    popoverColor: '#1c1c20',
+    cardColor: 'var(--color-surface-1, #1d1d20)',
+    modalColor: 'var(--color-surface-1, #1d1d20)',
+    popoverColor: 'var(--color-surface-1, #1d1d20)',
     tableColor: '#18181c',
     baseColor: '#18181c',
   },
