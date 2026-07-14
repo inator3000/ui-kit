@@ -4,6 +4,7 @@ type __VLS_Props = {
     loading?: boolean;
     deletingId?: number | null;
     allowDelete?: boolean;
+    seriesColors?: string[];
 };
 declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {}, import('vue').ComponentOptionsMixin, import('vue').ComponentOptionsMixin, {
     delete: (event: MeasurementEvent) => any;
@@ -13,6 +14,7 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     loading: boolean;
     deletingId: number | null;
     allowDelete: boolean;
+    seriesColors: string[];
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     chartSvg: SVGSVGElement;
 }, any>;

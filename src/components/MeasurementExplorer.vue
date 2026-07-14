@@ -15,7 +15,20 @@ const props = withDefaults(defineProps<{
   loading?: boolean
   deletingId?: number | null
   allowDelete?: boolean
-}>(), { loading: false, deletingId: null, allowDelete: true })
+  seriesColors?: string[]
+}>(), {
+  loading: false,
+  deletingId: null,
+  allowDelete: true,
+  seriesColors: () => [
+    'var(--color-brand, var(--primary-color, #ff805d))',
+    'var(--color-accent, #67c6ff)',
+    '#9b8cff',
+    '#7fd8a8',
+    '#f5c76a',
+    '#ee82bd',
+  ],
+})
 
 const emit = defineEmits<{ delete: [event: MeasurementEvent] }>()
 const selectedGroupId = ref<number | null>(null)
@@ -92,7 +105,6 @@ function sourceLabel(event: MeasurementEvent) {
   return event.source || 'manual'
 }
 
-const COLORS = ['#ff805d', '#67c6ff', '#9b8cff', '#7fd8a8', '#f5c76a', '#ee82bd']
 const DAY = 86_400_000
 
 function niceStep(raw: number) {
@@ -128,7 +140,7 @@ const chart = computed(() => {
   const plot = { left: compact ? 46 : 58, right: width - (compact ? 10 : 18), top: 20, bottom: height - 40 }
   const raw = chartMembers.value.map((member, seriesIndex) => ({
     definition: member.definition,
-    color: COLORS[seriesIndex % COLORS.length],
+    color: props.seriesColors[seriesIndex % props.seriesColors.length],
     rows: groupEvents.value.flatMap((event) => {
       const value = event.values.find((item) => item.definition_id === member.definition.id)
       return value ? [{ event, value: value.value, timestamp: Date.parse(event.measured_at) }] : []
@@ -361,8 +373,8 @@ watch(chartSvg, (svg, previous) => {
 .measurement-group-card { min-height: 82px; border-radius: 14px; padding: 14px 16px; display: grid; align-content: space-between; gap: 8px; }
 .measurement-group-card span { color: var(--text-color-3, #90909a); font-size: 12px; }
 .measurement-group-card strong { font-size: 16px; }
-.measurement-group-card:hover, .measurement-member:hover { border-color: color-mix(in srgb, var(--primary-color, #ff805d) 45%, transparent); transform: translateY(-1px); }
-.measurement-group-card--active { border-color: var(--primary-color, #ff805d); background: color-mix(in srgb, var(--primary-color, #ff805d) 10%, transparent); }
+.measurement-group-card:hover, .measurement-member:hover { border-color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 45%, transparent); transform: translateY(-1px); }
+.measurement-group-card--active { border-color: var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 10%, transparent); }
 .measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, rgba(255,255,255,.025)); overflow: hidden; }
 .measurement-panel__header { min-height: 82px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-panel__header h2 { margin: 3px 0 0; font-size: 20px; }
@@ -375,7 +387,7 @@ watch(chartSvg, (svg, previous) => {
 .measurement-member span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-member strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .measurement-member small { color: var(--text-color-3, #777780); font-size: 9px; }
-.measurement-member--active { box-shadow: inset 0 -2px var(--primary-color, #ff805d); background: color-mix(in srgb, var(--primary-color, #ff805d) 7%, var(--card-color, #17171b)); }
+.measurement-member--active { box-shadow: inset 0 -2px var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 7%, var(--card-color, #17171b)); }
 .measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
 .measurement-chart-title > div:first-child { display: grid; gap: 4px; }
@@ -383,7 +395,7 @@ watch(chartSvg, (svg, previous) => {
 .measurement-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .measurement-legend i { width: 7px; height: 7px; border-radius: 50%; }
 .measurement-chart { display: block; width: 100%; min-height: 225px; outline: none; touch-action: pan-y; }
-.measurement-chart:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, #ff805d) 75%, transparent); }
+.measurement-chart:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 75%, transparent); }
 .measurement-grid-line { stroke: var(--border-color, rgba(255,255,255,.08)); stroke-width: 1; }
 .measurement-axis-label { fill: var(--text-color-3, #777780); font-size: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .measurement-cursor { stroke: var(--text-color-2, #c8c8cf); stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; pointer-events: none; }
