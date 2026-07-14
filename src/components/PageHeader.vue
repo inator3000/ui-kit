@@ -11,12 +11,17 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <header class="ak-page-header">
+  <header class="ak-page-header" :class="{ 'ak-page-header--has-mobile-actions': $slots['mobile-actions'] }">
     <div class="ak-page-header__copy">
       <div v-if="eyebrow" class="ak-page-header__eyebrow">{{ eyebrow }}</div>
-      <h1 class="ak-page-header__title">
-        <slot name="title">{{ title }}</slot>
-      </h1>
+      <div class="ak-page-header__title-row">
+        <h1 class="ak-page-header__title">
+          <slot name="title">{{ title }}</slot>
+        </h1>
+        <div v-if="$slots['mobile-actions']" class="ak-page-header__mobile-actions">
+          <slot name="mobile-actions" />
+        </div>
+      </div>
       <p v-if="subtitle || $slots.subtitle" class="ak-page-header__subtitle">
         <slot name="subtitle">{{ subtitle }}</slot>
       </p>
@@ -76,6 +81,19 @@ withDefaults(defineProps<{
   letter-spacing: 0;
 }
 
+.ak-page-header__title-row {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ak-page-header__mobile-actions {
+  display: none;
+  flex: none;
+}
+
 .ak-page-header__subtitle {
   max-width: 680px;
   margin: 7px 0 0;
@@ -110,6 +128,19 @@ withDefaults(defineProps<{
 
   .ak-page-header__actions {
     justify-content: flex-start;
+  }
+
+  .ak-page-header--has-mobile-actions {
+    gap: 0;
+  }
+
+  .ak-page-header--has-mobile-actions .ak-page-header__actions {
+    display: none;
+  }
+
+  .ak-page-header__mobile-actions {
+    display: flex;
+    align-items: center;
   }
 }
 </style>

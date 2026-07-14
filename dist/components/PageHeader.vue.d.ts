@@ -7,6 +7,7 @@ declare function __VLS_template(): {
     attrs: Partial<{}>;
     slots: {
         title?(_: {}): any;
+        'mobile-actions'?(_: {}): any;
         subtitle?(_: {}): any;
         meta?(_: {}): any;
         actions?(_: {}): any;
