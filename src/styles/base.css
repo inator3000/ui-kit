@@ -3,6 +3,7 @@
 :root {
   --color-surface-0: #18181c;
   --color-surface-1: #1d1d20;
+  --color-surface-inset: #17171b;
   --color-surface-2: #222226;
   --color-bg-2: #131316;
   --color-input-bg: var(--color-surface-2);
