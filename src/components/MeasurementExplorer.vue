@@ -142,6 +142,7 @@ function axisDate(timestamp: number, span: number) {
 type ChartPoint = { x: number; y: number; value: number; eventId: number; measuredAt: string }
 type ChartSeries = { definition: MeasurementDefinition; color: string; points: ChartPoint[]; path: string }
 type ChartTarget = {
+  definitionId: number
   top: number
   bottom: number
   lowY: number | null
@@ -154,11 +155,12 @@ function finiteNumber(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
-function targetLabel(definition: MeasurementDefinition, low: number | null, high: number | null) {
+function targetLabel(definition: MeasurementDefinition, low: number | null, high: number | null, includeName = false) {
+  const prefix = includeName ? `${definition.short_name || definition.name} · ` : ''
   const unit = definition.display_unit ? ` ${definition.display_unit}` : ''
-  if (low !== null && high !== null) return `Target ${low.toFixed(definition.decimals)}–${high.toFixed(definition.decimals)}${unit}`
-  if (low !== null) return `Target ≥ ${low.toFixed(definition.decimals)}${unit}`
-  return `Target ≤ ${high!.toFixed(definition.decimals)}${unit}`
+  if (low !== null && high !== null) return `${prefix}Target ${low.toFixed(definition.decimals)}–${high.toFixed(definition.decimals)}${unit}`
+  if (low !== null) return `${prefix}Target ≥ ${low.toFixed(definition.decimals)}${unit}`
+  return `${prefix}Target ≤ ${high!.toFixed(definition.decimals)}${unit}`
 }
 
 const chart = computed(() => {
@@ -175,12 +177,15 @@ const chart = computed(() => {
     }),
   }))
   const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
-  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], target: null as ChartTarget | null, xTicks: [], yTicks: [], minTime: 0, maxTime: 0 }
+  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], targets: [] as ChartTarget[], xTicks: [], yTicks: [], minTime: 0, maxTime: 0 }
   const values = allRows.map((row) => row.value)
-  const targetDefinition = selectedMember.value?.definition ?? null
-  const targetLow = finiteNumber(targetDefinition?.target_low) ? targetDefinition.target_low : null
-  const targetHigh = finiteNumber(targetDefinition?.target_high) ? targetDefinition.target_high : null
-  const domainValues = [...values, ...[targetLow, targetHigh].filter((value): value is number => value !== null)]
+  const rawTargets = raw.flatMap((item) => {
+    const low = finiteNumber(item.definition.target_low) ? item.definition.target_low : null
+    const high = finiteNumber(item.definition.target_high) ? item.definition.target_high : null
+    return low === null && high === null ? [] : [{ definition: item.definition, color: item.color, low, high }]
+  })
+  const targetValues = rawTargets.flatMap((target) => [target.low, target.high].filter((value): value is number => value !== null))
+  const domainValues = [...values, ...targetValues]
   const dataMin = Math.min(...domainValues)
   const dataMax = Math.max(...domainValues)
   const spread = dataMax - dataMin || Math.max(Math.abs(dataMax) * 0.08, 1)
@@ -199,17 +204,15 @@ const chart = computed(() => {
     }))
     return { definition: item.definition, color: item.color, points, path: points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ') }
   })
-  const targetSeries = targetDefinition ? raw.find((item) => item.definition.id === targetDefinition.id) : null
-  const target: ChartTarget | null = targetDefinition && (targetLow !== null || targetHigh !== null)
-    ? {
-        top: y(targetHigh ?? yMax),
-        bottom: y(targetLow ?? yMin),
-        lowY: targetLow === null ? null : y(targetLow),
-        highY: targetHigh === null ? null : y(targetHigh),
-        color: targetSeries?.color ?? props.seriesColors[0],
-        label: targetLabel(targetDefinition, targetLow, targetHigh),
-      }
-    : null
+  const targets: ChartTarget[] = rawTargets.map((target) => ({
+    definitionId: target.definition.id,
+    top: y(target.high ?? yMax),
+    bottom: y(target.low ?? yMin),
+    lowY: target.low === null ? null : y(target.low),
+    highY: target.high === null ? null : y(target.high),
+    color: target.color,
+    label: targetLabel(target.definition, target.low, target.high, raw.length > 1),
+  }))
   const yDecimals = tickDecimals(step)
   const yTicks = Array.from({ length: Math.round(yRange / step) + 1 }, (_, index) => {
     const value = yMin + step * index
@@ -221,7 +224,7 @@ const chart = computed(() => {
     const timestamp = minTime + timeRange * ratio
     return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
   })
-  return { width, height, plot, series, target, xTicks, yTicks, minTime, maxTime }
+  return { width, height, plot, series, targets, xTicks, yTicks, minTime, maxTime }
 })
 
 const latestChartEvent = computed(() => [...groupEvents.value].reverse()
@@ -430,7 +433,7 @@ watch(chartSvg, (svg, previous) => {
           </div>
         </header>
 
-        <div v-if="selectedGroup.chart_mode !== 'all'" class="measurement-members">
+        <div v-if="selectedGroup.chart_mode !== 'all' && visibleMembers.length > 1" class="measurement-members">
           <button
             v-for="member in visibleMembers"
             :key="member.definition.id"
@@ -458,12 +461,12 @@ watch(chartSvg, (svg, previous) => {
               <span class="measurement-eyebrow">Trend</span>
               <strong>{{ selectedGroup.chart_mode === 'all' ? selectedGroup.name : selectedMember?.definition.name }}</strong>
             </div>
-            <div v-if="chart.series.length > 1 || chart.target" class="measurement-legend">
+            <div v-if="chart.series.length > 1 || chart.targets.length" class="measurement-legend">
               <span v-for="series in chart.series" :key="series.definition.id">
                 <i :style="{ background: series.color }" />{{ series.definition.short_name || series.definition.name }}
                 <b v-if="selectedGroup.chart_mode === 'all' && selectedEvent">{{ selectedSeriesValue(series.definition) ? formatNumber(selectedSeriesValue(series.definition)!.value, series.definition) : '—' }}</b>
               </span>
-              <span v-if="chart.target" class="measurement-target-label"><i :style="{ background: chart.target.color }" />{{ chart.target.label }}</span>
+              <span v-for="target in chart.targets" :key="`target-${target.definitionId}`" class="measurement-target-label"><i :style="{ background: target.color }" />{{ target.label }}</span>
             </div>
           </div>
           <svg
@@ -478,17 +481,17 @@ watch(chartSvg, (svg, previous) => {
             @click="pinAt"
             @keydown="moveSelection"
           >
-            <template v-if="chart.target">
+            <template v-for="target in chart.targets" :key="`target-range-${target.definitionId}`">
               <rect
                 :x="chart.plot.left"
-                :y="Math.min(chart.target.top, chart.target.bottom)"
+                :y="Math.min(target.top, target.bottom)"
                 :width="chart.plot.right - chart.plot.left"
-                :height="Math.abs(chart.target.bottom - chart.target.top)"
-                :fill="chart.target.color"
+                :height="Math.abs(target.bottom - target.top)"
+                :fill="target.color"
                 class="measurement-target-band"
               />
-              <line v-if="chart.target.lowY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="chart.target.lowY" :y2="chart.target.lowY" :stroke="chart.target.color" class="measurement-target-boundary" />
-              <line v-if="chart.target.highY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="chart.target.highY" :y2="chart.target.highY" :stroke="chart.target.color" class="measurement-target-boundary" />
+              <line v-if="target.lowY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="target.lowY" :y2="target.lowY" :stroke="target.color" class="measurement-target-boundary" />
+              <line v-if="target.highY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="target.highY" :y2="target.highY" :stroke="target.color" class="measurement-target-boundary" />
             </template>
             <template v-for="tick in chart.yTicks" :key="`y-${tick.y}`">
               <line :x1="chart.plot.left" :x2="chart.plot.right" :y1="tick.y" :y2="tick.y" class="measurement-grid-line" />
