@@ -314,7 +314,7 @@ watch(chartSvg, (svg, previous) => {
           </div>
         </header>
 
-        <div class="measurement-members">
+        <div v-if="selectedGroup.chart_mode !== 'all'" class="measurement-members">
           <button
             v-for="member in visibleMembers"
             :key="member.definition.id"

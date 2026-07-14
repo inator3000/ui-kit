@@ -876,7 +876,10 @@ var lt = /* @__PURE__ */ d({
 }, Dt = { class: "measurement-panel__header" }, Ot = { class: "measurement-eyebrow" }, kt = {
 	key: 0,
 	class: "measurement-selection"
-}, At = { key: 0 }, jt = { class: "measurement-members" }, Mt = ["onClick"], Nt = {
+}, At = { key: 0 }, jt = {
+	key: 0,
+	class: "measurement-members"
+}, Mt = ["onClick"], Nt = {
 	key: 0,
 	class: "measurement-member__value"
 }, Pt = {
@@ -1158,7 +1161,7 @@ var lt = /* @__PURE__ */ d({
 				onClick: (t) => ae(e)
 			}, [o("span", null, w(e.name), 1), o("strong", null, w(ee(e)), 1)], 10, Tt))), 128))]), A.value ? (b(), a("section", Et, [
 				o("header", Dt, [o("div", null, [o("div", Ot, w(A.value.kind), 1), o("h2", null, w(A.value.name), 1)]), J.value ? (b(), a("div", kt, [o("strong", null, [(b(!0), a(e, null, S(I.value, (t, n) => (b(), a(e, { key: t.definition.id }, [J.value.values.some((e) => e.definition_id === t.definition.id) ? (b(), a("span", At, w(n ? " · " : "") + w(t.definition.short_name || t.definition.name) + " " + w(B(J.value.values.find((e) => e.definition_id === t.definition.id).value, t.definition)), 1)) : i("", !0)], 64))), 128))]), o("span", null, w(te(J.value.measured_at)), 1)])) : i("", !0)]),
-				o("div", jt, [(b(!0), a(e, null, S(j.value, (e) => (b(), a("button", {
+				A.value.chart_mode === "all" ? i("", !0) : (b(), a("div", jt, [(b(!0), a(e, null, S(j.value, (e) => (b(), a("button", {
 					key: e.definition.id,
 					type: "button",
 					class: m(["measurement-member", { "measurement-member--active": e.definition.id === N.value?.definition.id }]),
@@ -1167,7 +1170,7 @@ var lt = /* @__PURE__ */ d({
 					o("span", null, w(e.definition.name), 1),
 					R(e) ? (b(), a("strong", Nt, w(B(R(e).value.value, e.definition)), 1)) : (b(), a("strong", Pt, "—")),
 					R(e) ? (b(), a("small", Ft, w(te(R(e).event.measured_at)), 1)) : i("", !0)
-				], 10, Mt))), 128))]),
+				], 10, Mt))), 128))])),
 				o("div", It, [o("div", Lt, [o("div", null, [s[0] ||= o("span", { class: "measurement-eyebrow" }, "Trend", -1), o("strong", null, w(A.value.chart_mode === "all" ? A.value.name : N.value?.definition.name), 1)]), q.value.series.length > 1 || q.value.target ? (b(), a("div", Rt, [(b(!0), a(e, null, S(q.value.series, (e) => (b(), a("span", { key: e.definition.id }, [o("i", { style: h({ background: e.color }) }, null, 4), l(w(e.definition.short_name || e.definition.name), 1)]))), 128)), q.value.target ? (b(), a("span", zt, [o("i", { style: h({ background: q.value.target.color }) }, null, 4), l(w(q.value.target.label), 1)])) : i("", !0)])) : i("", !0)]), (b(), a("svg", {
 					ref_key: "chartSvg",
 					ref: y,
@@ -1288,7 +1291,7 @@ var lt = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-22f2d3d5"]]), sn = {
+}), [["__scopeId", "data-v-4150c14a"]]), sn = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",
