@@ -284,14 +284,14 @@ function comparison(member: MeasurementGroupMember): { label: string; tone: Comp
   const reference = comparingWithLatest
     ? latest
     : previousValue(member, displayed.event.id)
-  const referenceLabel = comparingWithLatest ? 'latest' : 'previous'
+  const comparisonSuffix = comparingWithLatest ? ' vs latest' : ''
 
   if (!reference) return { label: 'No previous value', tone: 'neutral' }
   const delta = displayed.value.value - reference.value.value
   const threshold = 0.5 * 10 ** -member.definition.decimals
-  if (Math.abs(delta) < threshold) return { label: `No change vs ${referenceLabel}`, tone: 'neutral' }
+  if (Math.abs(delta) < threshold) return { label: `No change${comparisonSuffix}`, tone: 'neutral' }
   return {
-    label: `${formatDelta(delta, member.definition)} vs ${referenceLabel}`,
+    label: `${formatDelta(delta, member.definition)}${comparisonSuffix}`,
     tone: comparisonTone(displayed.value.value, reference.value.value, member.definition),
   }
 }

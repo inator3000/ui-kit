@@ -1160,17 +1160,17 @@ var lt = /* @__PURE__ */ d({
 				label: z.value ? "Not measured" : "No measurements",
 				tone: "neutral"
 			};
-			let n = te(e), r = z.value && n?.event.id !== t.event.id, i = r ? n : X(e, t.event.id), a = r ? "latest" : "previous";
+			let n = te(e), r = z.value && n?.event.id !== t.event.id, i = r ? n : X(e, t.event.id), a = r ? " vs latest" : "";
 			if (!i) return {
 				label: "No previous value",
 				tone: "neutral"
 			};
 			let o = t.value.value - i.value.value, s = .5 * 10 ** -e.definition.decimals;
 			return Math.abs(o) < s ? {
-				label: `No change vs ${a}`,
+				label: `No change${a}`,
 				tone: "neutral"
 			} : {
-				label: `${U(o, e.definition)} vs ${a}`,
+				label: `${U(o, e.definition)}${a}`,
 				tone: fe(t.value.value, i.value.value, e.definition)
 			};
 		}
@@ -1396,7 +1396,7 @@ var lt = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-0571aef8"]]), sn = {
+}), [["__scopeId", "data-v-09d29f8a"]]), sn = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",
