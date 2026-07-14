@@ -546,9 +546,9 @@ watch(chartSvg, (svg, previous) => {
 .measurement-explorer { display: grid; gap: 18px; }
 .measurement-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .measurement-group-card, .measurement-member { appearance: none; color: inherit; text-align: left; cursor: pointer; border: 1px solid var(--border-color, rgba(255,255,255,.1)); background: var(--card-color, rgba(255,255,255,.035)); transition: border-color .18s ease, background .18s ease, transform .18s ease; }
-.measurement-group-card { min-height: 82px; border-radius: 14px; padding: 14px 16px; display: grid; align-content: space-between; gap: 8px; }
+.measurement-group-card { min-width: 0; min-height: 82px; border-radius: 14px; padding: 14px 16px; display: grid; align-content: space-between; gap: 8px; overflow: hidden; }
 .measurement-group-card span { color: var(--text-color-3, #90909a); font-size: 12px; }
-.measurement-group-card strong { font-size: 16px; }
+.measurement-group-card strong { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 16px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-group-card:hover, .measurement-member:hover { border-color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 45%, transparent); transform: translateY(-1px); }
 .measurement-group-card--active { border-color: var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 10%, transparent); }
 .measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, rgba(255,255,255,.025)); overflow: hidden; }
