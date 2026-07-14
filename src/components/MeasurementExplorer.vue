@@ -33,7 +33,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ delete: [event: MeasurementEvent] }>()
 const selectedGroupId = ref<number | null>(null)
 const selectedDefinitionId = ref<number | null>(null)
-const selectedEventId = ref<number | null>(null)
+const previewEventId = ref<number | null>(null)
+const pinnedEventId = ref<number | null>(null)
 const chartSvg = ref<SVGSVGElement | null>(null)
 const chartWidth = ref(760)
 let chartObserver: ResizeObserver | null = null
@@ -52,6 +53,8 @@ const groupEvents = computed(() => props.repository.events
   .sort((a, b) => a.measured_at.localeCompare(b.measured_at)))
 const historyEvents = computed(() => [...groupEvents.value].reverse())
 const chartMembers = computed(() => selectedGroup.value?.chart_mode === 'all' ? visibleMembers.value : selectedMember.value ? [selectedMember.value] : [])
+const snapshotActive = computed(() => previewEventId.value !== null || pinnedEventId.value !== null)
+const selectionMode = computed(() => previewEventId.value !== null ? 'Preview' : pinnedEventId.value !== null ? 'Snapshot' : 'Latest')
 
 watch(groups, (rows) => {
   if (!rows.some((group) => group.id === selectedGroupId.value)) selectedGroupId.value = rows[0]?.id ?? null
@@ -97,6 +100,12 @@ function formatNumber(value: number, definition: MeasurementDefinition) {
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+}
+
+function formatDelta(value: number, definition: MeasurementDefinition) {
+  const rounded = Math.abs(value).toFixed(definition.decimals)
+  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
+  return `${sign}${rounded}${definition.display_unit ? ` ${definition.display_unit}` : ''}`
 }
 
 function sourceLabel(event: MeasurementEvent) {
@@ -215,11 +224,40 @@ const chart = computed(() => {
   return { width, height, plot, series, target, xTicks, yTicks, minTime, maxTime }
 })
 
+const latestChartEvent = computed(() => [...groupEvents.value].reverse()
+  .find((event) => chartMembers.value.some((member) => event.values.some((value) => value.definition_id === member.definition.id))) ?? null)
+
 const selectedEvent = computed(() => {
-  const exact = groupEvents.value.find((event) => event.id === selectedEventId.value)
-  if (exact) return exact
-  return [...groupEvents.value].reverse().find((event) => chartMembers.value.some((member) => event.values.some((value) => value.definition_id === member.definition.id))) ?? null
+  const selectedId = previewEventId.value ?? pinnedEventId.value
+  return groupEvents.value.find((event) => event.id === selectedId) ?? latestChartEvent.value
 })
+
+const selectedChartValues = computed(() => chartMembers.value.map((member) => ({
+  definition: member.definition,
+  value: selectedEvent.value?.values.find((value) => value.definition_id === member.definition.id) ?? null,
+})))
+
+function displayedValue(member: MeasurementGroupMember) {
+  if (!snapshotActive.value) return latestValue(member)
+  const event = selectedEvent.value
+  const value = event?.values.find((item) => item.definition_id === member.definition.id)
+  return event && value ? { event, value } : null
+}
+
+function comparisonLabel(member: MeasurementGroupMember) {
+  const displayed = displayedValue(member)
+  if (!snapshotActive.value) return displayed ? formatDate(displayed.event.measured_at) : 'No measurements'
+  if (!displayed) return 'Not measured'
+  const latest = latestValue(member)
+  if (!latest || latest.event.id === displayed.event.id) return 'Latest value'
+  const delta = displayed.value.value - latest.value.value
+  if (Math.abs(delta) < 0.5 * 10 ** -member.definition.decimals) return 'No change vs latest'
+  return `${formatDelta(delta, member.definition)} vs latest`
+}
+
+function selectedSeriesValue(definition: MeasurementDefinition) {
+  return selectedEvent.value?.values.find((value) => value.definition_id === definition.id) ?? null
+}
 
 const selectedX = computed(() => {
   const event = selectedEvent.value
@@ -229,34 +267,63 @@ const selectedX = computed(() => {
 })
 
 watch([groupEvents, chartMembers], () => {
-  selectedEventId.value = [...groupEvents.value].reverse().find((event) => chartMembers.value.some((member) => event.values.some((value) => value.definition_id === member.definition.id)))?.id ?? null
+  const selectableIds = new Set(chart.value.series.flatMap((series) => series.points.map((point) => point.eventId)))
+  if (previewEventId.value !== null && !selectableIds.has(previewEventId.value)) previewEventId.value = null
+  if (pinnedEventId.value !== null && !selectableIds.has(pinnedEventId.value)) pinnedEventId.value = null
 }, { immediate: true })
 
-function selectAt(event: PointerEvent) {
-  if (event.type === 'pointermove' && event.pointerType === 'touch') return
+function eventIdAt(event: PointerEvent | MouseEvent) {
   const svg = event.currentTarget as SVGSVGElement
   const bounds = svg.getBoundingClientRect()
   const points = chart.value.series.flatMap((series) => series.points)
-  if (!bounds.width || !points.length) return
+  if (!bounds.width || !points.length) return null
   const pointerX = ((event.clientX - bounds.left) / bounds.width) * chart.value.width
-  selectedEventId.value = points.reduce((nearest, point) => Math.abs(point.x - pointerX) < Math.abs(nearest.x - pointerX) ? point : nearest).eventId
+  return points.reduce((nearest, point) => Math.abs(point.x - pointerX) < Math.abs(nearest.x - pointerX) ? point : nearest).eventId
+}
+
+function previewAt(event: PointerEvent) {
+  if (event.pointerType === 'touch' || pinnedEventId.value !== null) return
+  previewEventId.value = eventIdAt(event)
+}
+
+function pinAt(event: MouseEvent) {
+  const eventId = eventIdAt(event)
+  if (eventId === null) return
+  pinnedEventId.value = eventId
+  previewEventId.value = null
+}
+
+function clearPreview() {
+  previewEventId.value = null
+}
+
+function resetSnapshot() {
+  previewEventId.value = null
+  pinnedEventId.value = null
 }
 
 function moveSelection(event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    resetSnapshot()
+    return
+  }
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
   const events = groupEvents.value.filter((row) => chartMembers.value.some((member) => row.values.some((value) => value.definition_id === member.definition.id)))
   if (!events.length) return
   event.preventDefault()
-  const current = Math.max(0, events.findIndex((row) => row.id === selectedEventId.value))
+  const current = Math.max(0, events.findIndex((row) => row.id === selectedEvent.value?.id))
   const index = event.key === 'Home' ? 0 : event.key === 'End' ? events.length - 1 : event.key === 'ArrowLeft' ? Math.max(0, current - 1) : Math.min(events.length - 1, current + 1)
-  selectedEventId.value = events[index].id
+  previewEventId.value = null
+  pinnedEventId.value = events[index].id
 }
 
 function chooseGroup(group: MeasurementGroup) {
+  resetSnapshot()
   selectedGroupId.value = group.id
 }
 
 function chooseMember(member: MeasurementGroupMember) {
+  resetSnapshot()
   selectedDefinitionId.value = member.definition.id
 }
 
@@ -302,15 +369,17 @@ watch(chartSvg, (svg, previous) => {
             <h2>{{ selectedGroup.name }}</h2>
           </div>
           <div v-if="selectedEvent" class="measurement-selection">
+            <div class="measurement-selection__mode">
+              <span>{{ selectionMode }}</span>
+              <button v-if="pinnedEventId !== null" type="button" @click="resetSnapshot">Back to latest</button>
+            </div>
             <strong>
-              <template v-for="(member, index) in chartMembers" :key="member.definition.id">
-                <span v-if="selectedEvent.values.some((value) => value.definition_id === member.definition.id)">
-                  {{ index ? ' · ' : '' }}{{ member.definition.short_name || member.definition.name }}
-                  {{ formatNumber(selectedEvent.values.find((value) => value.definition_id === member.definition.id)!.value, member.definition) }}
-                </span>
-              </template>
+              <span v-for="(item, index) in selectedChartValues" :key="item.definition.id">
+                {{ index ? ' · ' : '' }}{{ item.definition.short_name || item.definition.name }}
+                {{ item.value ? formatNumber(item.value.value, item.definition) : '—' }}
+              </span>
             </strong>
-            <span>{{ formatDate(selectedEvent.measured_at) }}</span>
+            <span>{{ formatDate(selectedEvent.measured_at) }} · {{ sourceLabel(selectedEvent) }}</span>
           </div>
         </header>
 
@@ -320,13 +389,16 @@ watch(chartSvg, (svg, previous) => {
             :key="member.definition.id"
             type="button"
             class="measurement-member"
-            :class="{ 'measurement-member--active': member.definition.id === selectedMember?.definition.id }"
+            :class="{
+              'measurement-member--active': member.definition.id === selectedMember?.definition.id,
+              'measurement-member--missing': snapshotActive && !displayedValue(member),
+            }"
             @click="chooseMember(member)"
           >
             <span>{{ member.definition.name }}</span>
-            <strong v-if="latestValue(member)" class="measurement-member__value">{{ formatNumber(latestValue(member)!.value.value, member.definition) }}</strong>
+            <strong v-if="displayedValue(member)" class="measurement-member__value">{{ formatNumber(displayedValue(member)!.value.value, member.definition) }}</strong>
             <strong v-else class="measurement-member__value">—</strong>
-            <small v-if="latestValue(member)">{{ formatDate(latestValue(member)!.event.measured_at) }}</small>
+            <small :class="{ 'measurement-member__comparison': snapshotActive && Boolean(displayedValue(member)) }">{{ comparisonLabel(member) }}</small>
           </button>
         </div>
 
@@ -337,7 +409,10 @@ watch(chartSvg, (svg, previous) => {
               <strong>{{ selectedGroup.chart_mode === 'all' ? selectedGroup.name : selectedMember?.definition.name }}</strong>
             </div>
             <div v-if="chart.series.length > 1 || chart.target" class="measurement-legend">
-              <span v-for="series in chart.series" :key="series.definition.id"><i :style="{ background: series.color }" />{{ series.definition.short_name || series.definition.name }}</span>
+              <span v-for="series in chart.series" :key="series.definition.id">
+                <i :style="{ background: series.color }" />{{ series.definition.short_name || series.definition.name }}
+                <b v-if="selectedGroup.chart_mode === 'all' && selectedEvent">{{ selectedSeriesValue(series.definition) ? formatNumber(selectedSeriesValue(series.definition)!.value, series.definition) : '—' }}</b>
+              </span>
               <span v-if="chart.target" class="measurement-target-label"><i :style="{ background: chart.target.color }" />{{ chart.target.label }}</span>
             </div>
           </div>
@@ -347,9 +422,10 @@ watch(chartSvg, (svg, previous) => {
             :viewBox="`0 0 ${chart.width} ${chart.height}`"
             role="img"
             tabindex="0"
-            :aria-label="`${selectedGroup.name} trend`"
-            @pointermove="selectAt"
-            @pointerdown="selectAt"
+            :aria-label="`${selectedGroup.name} trend. Hover to preview, click to pin, and use arrow keys to move between events.`"
+            @pointermove="previewAt"
+            @pointerleave="clearPreview"
+            @click="pinAt"
             @keydown="moveSelection"
           >
             <template v-if="chart.target">
@@ -429,12 +505,18 @@ watch(chartSvg, (svg, previous) => {
 .measurement-selection { display: grid; justify-items: end; gap: 3px; text-align: right; }
 .measurement-selection strong { font-size: 14px; }
 .measurement-selection > span { color: var(--text-color-3, #90909a); font-size: 11px; }
+.measurement-selection__mode { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.measurement-selection__mode > span { color: var(--color-brand, var(--primary-color, #ff805d)); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.measurement-selection__mode button { appearance: none; flex: none; border: 0; padding: 0; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: 9px; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
+.measurement-selection__mode button:hover { color: var(--text-color-1, #fff); }
 .measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--border-color, rgba(255,255,255,.08)); border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-member { min-width: 0; min-height: 92px; overflow: hidden; border: 0; background: var(--card-color, #17171b); padding: 14px 16px; display: grid; gap: 4px; transform: none; }
 .measurement-member span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-member strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .measurement-member__value { display: block; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-member small { color: var(--text-color-3, #777780); font-size: 9px; }
+.measurement-member__comparison { color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 74%, var(--text-color-2, #c8c8cf)) !important; }
+.measurement-member--missing { opacity: .62; }
 .measurement-member--active { box-shadow: inset 0 -2px var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 7%, var(--card-color, #17171b)); }
 .measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
@@ -442,6 +524,7 @@ watch(chartSvg, (svg, previous) => {
 .measurement-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; color: var(--text-color-3, #90909a); font-size: 10px; }
 .measurement-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .measurement-legend i { width: 7px; height: 7px; border-radius: 50%; }
+.measurement-legend b { color: var(--text-color-1, #fff); font-weight: 600; font-variant-numeric: tabular-nums; }
 .measurement-target-label { color: var(--text-color-2, #c8c8cf); }
 .measurement-target-label i { opacity: .45; box-shadow: 0 0 0 1px currentColor; }
 .measurement-chart { display: block; width: 100%; min-height: 225px; outline: none; touch-action: pan-y; }
