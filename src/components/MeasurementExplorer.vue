@@ -1,96 +1,217 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TrashOutline } from '@vicons/ionicons5'
 import { NButton, NIcon, NPopconfirm, NSpin } from 'naive-ui'
-import type { BodyCompositionRecord, MeasurementMetric, MeasurementRecord } from './measurementTypes'
+import type {
+  MeasurementDefinition,
+  MeasurementEvent,
+  MeasurementGroup,
+  MeasurementGroupMember,
+  MeasurementRepository,
+} from './measurementTypes'
 
 const props = withDefaults(defineProps<{
-  metrics: MeasurementMetric[]
-  measurements: MeasurementRecord[]
-  bodyComposition?: BodyCompositionRecord[]
+  repository: MeasurementRepository
   loading?: boolean
   deletingId?: number | null
   allowDelete?: boolean
-}>(), { bodyComposition: () => [], loading: false, deletingId: null, allowDelete: true })
+}>(), { loading: false, deletingId: null, allowDelete: true })
 
-const emit = defineEmits<{ delete: [measurement: MeasurementRecord] }>()
-type BodyStatKey = 'bmi' | 'body_fat_pct' | 'water_pct' | 'protein_pct' | 'muscle_mass_kg' | 'lean_body_mass_kg' | 'bone_mass_kg' | 'metabolism_kcal' | 'visceral_fat' | 'body_score' | 'muscle_age' | 'impedance_ohm'
-type BodyStat = { key: BodyStatKey; label: string; unit: string; decimals: number }
-
-const bodyStats: BodyStat[] = [
-  { key: 'bmi', label: 'BMI', unit: '', decimals: 1 },
-  { key: 'body_fat_pct', label: 'Body fat', unit: '%', decimals: 1 },
-  { key: 'water_pct', label: 'Water', unit: '%', decimals: 1 },
-  { key: 'protein_pct', label: 'Protein', unit: '%', decimals: 1 },
-  { key: 'muscle_mass_kg', label: 'Muscle mass', unit: 'kg', decimals: 1 },
-  { key: 'lean_body_mass_kg', label: 'Lean mass', unit: 'kg', decimals: 1 },
-  { key: 'bone_mass_kg', label: 'Bone mass', unit: 'kg', decimals: 1 },
-  { key: 'metabolism_kcal', label: 'BMR', unit: 'kcal/day', decimals: 0 },
-  { key: 'visceral_fat', label: 'Visceral fat', unit: '', decimals: 1 },
-  { key: 'body_score', label: 'Body score', unit: '', decimals: 0 },
-  { key: 'muscle_age', label: 'Metabolic age', unit: 'yr', decimals: 0 },
-  { key: 'impedance_ohm', label: 'Impedance', unit: 'Ω', decimals: 0 },
-]
-
-const selectedId = ref(props.metrics[0]?.id || 'weight')
-const selectedBodyStat = ref<BodyStatKey | null>(null)
-const compositionGrid = ref<HTMLElement | null>(null)
-const compositionCorners = ref<Record<string, string>>({})
+const emit = defineEmits<{ delete: [event: MeasurementEvent] }>()
+const selectedGroupId = ref<number | null>(null)
+const selectedDefinitionId = ref<number | null>(null)
+const selectedEventId = ref<number | null>(null)
 const chartSvg = ref<SVGSVGElement | null>(null)
 const chartWidth = ref(760)
-const selectedChartIndex = ref<number | null>(null)
-const chartInteracting = ref(false)
-let compositionResizeObserver: ResizeObserver | null = null
-let observedCompositionGrid: HTMLElement | null = null
-let chartResizeObserver: ResizeObserver | null = null
-let observedChartSvg: SVGSVGElement | null = null
-watch(() => props.metrics, (metrics) => {
-  if (!metrics.some((metric) => metric.id === selectedId.value)) selectedId.value = metrics[0]?.id || 'weight'
+let chartObserver: ResizeObserver | null = null
+
+const groups = computed(() => [...props.repository.groups].sort((a, b) => a.sort_order - b.sort_order))
+const selectedGroup = computed(() => groups.value.find((group) => group.id === selectedGroupId.value) ?? groups.value[0] ?? null)
+const visibleMembers = computed(() => (selectedGroup.value?.members ?? [])
+  .filter((member) => !member.definition.hidden)
+  .sort((a, b) => (a.definition.display_order ?? a.sort_order) - (b.definition.display_order ?? b.sort_order)))
+const selectedMember = computed(() => visibleMembers.value.find((member) => member.definition.id === selectedDefinitionId.value)
+  ?? visibleMembers.value.find((member) => member.is_primary)
+  ?? visibleMembers.value[0]
+  ?? null)
+const groupEvents = computed(() => props.repository.events
+  .filter((event) => event.group_id === selectedGroup.value?.id)
+  .sort((a, b) => a.measured_at.localeCompare(b.measured_at)))
+const historyEvents = computed(() => [...groupEvents.value].reverse())
+const chartMembers = computed(() => selectedGroup.value?.chart_mode === 'all' ? visibleMembers.value : selectedMember.value ? [selectedMember.value] : [])
+
+watch(groups, (rows) => {
+  if (!rows.some((group) => group.id === selectedGroupId.value)) selectedGroupId.value = rows[0]?.id ?? null
 }, { immediate: true })
 
-const selectedMetric = computed(() => props.metrics.find((metric) => metric.id === selectedId.value) || props.metrics[0])
-const selectedRows = computed(() => props.measurements
-  .filter((row) => row.metric_id === selectedId.value)
-  .sort((a, b) => b.measured_at.localeCompare(a.measured_at)))
-const latestComposition = computed(() => [...props.bodyComposition].sort((a, b) => b.measured_at.localeCompare(a.measured_at))[0])
-const compositionStats = computed(() => {
-  const row = latestComposition.value
-  if (!row) return []
-  return bodyStats
-    .map((stat) => ({ ...stat, value: row[stat.key] }))
-    .filter((stat): stat is BodyStat & { value: number } => stat.value !== null && stat.value !== undefined)
-})
+watch(selectedGroup, (group) => {
+  const members = (group?.members ?? []).filter((member) => !member.definition.hidden)
+  const primary = members.find((member) => member.is_primary) ?? members[0]
+  selectedDefinitionId.value = primary?.definition.id ?? null
+}, { immediate: true })
 
-function updateCompositionCorners() {
-  const grid = compositionGrid.value
-  if (!grid) {
-    compositionCorners.value = {}
-    return
+function latestValue(member: MeasurementGroupMember, group: MeasurementGroup | null = selectedGroup.value) {
+  const events = props.repository.events
+    .filter((event) => event.group_id === group?.id)
+    .sort((a, b) => b.measured_at.localeCompare(a.measured_at))
+  for (const event of events) {
+    const value = event.values.find((item) => item.definition_id === member.definition.id)
+    if (value) return { event, value }
   }
-
-  const corners: Record<string, string> = {}
-  const gridRect = grid.getBoundingClientRect()
-  const tolerance = 1.5
-  grid.querySelectorAll<HTMLElement>('.composition-stat').forEach((tile) => {
-    const key = tile.dataset.statKey
-    const tileRect = tile.getBoundingClientRect()
-    if (!key || Math.abs(tileRect.bottom - gridRect.bottom) > tolerance) return
-    const classes = []
-    if (Math.abs(tileRect.left - gridRect.left) <= tolerance) classes.push('bottom-left')
-    if (Math.abs(tileRect.right - gridRect.right) <= tolerance) classes.push('bottom-right')
-    corners[key] = classes.join(' ')
-  })
-  compositionCorners.value = corners
+  return null
 }
 
-function syncCompositionGrid() {
-  const grid = compositionGrid.value
-  if (grid !== observedCompositionGrid) {
-    compositionResizeObserver?.disconnect()
-    observedCompositionGrid = grid
-    if (grid) compositionResizeObserver?.observe(grid)
+function primaryMember(group: MeasurementGroup) {
+  return group.members.find((member) => member.is_primary && !member.definition.hidden)
+    ?? group.members.find((member) => !member.definition.hidden)
+    ?? null
+}
+
+function groupSummary(group: MeasurementGroup) {
+  const members = group.chart_mode === 'all'
+    ? group.members.filter((member) => !member.definition.hidden)
+    : [primaryMember(group)].filter((member): member is MeasurementGroupMember => Boolean(member))
+  const values = members.map((member) => {
+    const latest = latestValue(member, group)
+    return latest ? formatNumber(latest.value.value, member.definition) : null
+  }).filter(Boolean)
+  return values.length ? values.join(' / ') : 'No data'
+}
+
+function formatNumber(value: number, definition: MeasurementDefinition) {
+  return `${value.toFixed(definition.decimals)}${definition.display_unit ? ` ${definition.display_unit}` : ''}`
+}
+
+function formatDate(value: string) {
+  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+}
+
+function sourceLabel(event: MeasurementEvent) {
+  if (event.source === 'xiaomi-scale') return 'Xiaomi scale'
+  if (event.source === 'xiaomi-profile') return 'Xiaomi profile'
+  return event.source || 'manual'
+}
+
+const COLORS = ['#ff805d', '#67c6ff', '#9b8cff', '#7fd8a8', '#f5c76a', '#ee82bd']
+const DAY = 86_400_000
+
+function niceStep(raw: number) {
+  if (!Number.isFinite(raw) || raw <= 0) return 1
+  const magnitude = 10 ** Math.floor(Math.log10(raw))
+  const fraction = raw / magnitude
+  return (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10) * magnitude
+}
+
+function tickDecimals(step: number) {
+  for (let decimals = 0; decimals <= 4; decimals += 1) {
+    if (Math.abs(step * 10 ** decimals - Math.round(step * 10 ** decimals)) < 1e-7) return decimals
   }
-  updateCompositionCorners()
+  return 4
+}
+
+function axisDate(timestamp: number, span: number) {
+  const options: Intl.DateTimeFormatOptions = span > DAY * 540
+    ? { month: 'short', year: 'numeric' }
+    : span > DAY * 2
+      ? { day: 'numeric', month: 'short', year: span > DAY * 300 ? '2-digit' : undefined }
+      : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+  return new Intl.DateTimeFormat(undefined, options).format(new Date(timestamp))
+}
+
+type ChartPoint = { x: number; y: number; value: number; eventId: number; measuredAt: string }
+type ChartSeries = { definition: MeasurementDefinition; color: string; points: ChartPoint[]; path: string }
+
+const chart = computed(() => {
+  const width = Math.max(chartWidth.value, 280)
+  const compact = width < 560
+  const height = compact ? 225 : 270
+  const plot = { left: compact ? 46 : 58, right: width - (compact ? 10 : 18), top: 20, bottom: height - 40 }
+  const raw = chartMembers.value.map((member, seriesIndex) => ({
+    definition: member.definition,
+    color: COLORS[seriesIndex % COLORS.length],
+    rows: groupEvents.value.flatMap((event) => {
+      const value = event.values.find((item) => item.definition_id === member.definition.id)
+      return value ? [{ event, value: value.value, timestamp: Date.parse(event.measured_at) }] : []
+    }),
+  }))
+  const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
+  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], xTicks: [], yTicks: [], minTime: 0, maxTime: 0 }
+  const values = allRows.map((row) => row.value)
+  const dataMin = Math.min(...values)
+  const dataMax = Math.max(...values)
+  const spread = dataMax - dataMin || Math.max(Math.abs(dataMax) * 0.08, 1)
+  const step = niceStep((spread * 1.24) / 4)
+  const yMin = Math.floor((dataMin - spread * 0.12) / step) * step
+  const yMax = Math.ceil((dataMax + spread * 0.12) / step) * step
+  const yRange = yMax - yMin || 1
+  const minTime = Math.min(...allRows.map((row) => row.timestamp))
+  const maxTime = Math.max(...allRows.map((row) => row.timestamp))
+  const timeRange = maxTime - minTime
+  const x = (timestamp: number) => plot.left + (timeRange ? (timestamp - minTime) / timeRange : 0.5) * (plot.right - plot.left)
+  const y = (value: number) => plot.bottom - ((value - yMin) / yRange) * (plot.bottom - plot.top)
+  const series: ChartSeries[] = raw.map((item) => {
+    const points = item.rows.map((row) => ({
+      x: x(row.timestamp), y: y(row.value), value: row.value, eventId: row.event.id, measuredAt: row.event.measured_at,
+    }))
+    return { definition: item.definition, color: item.color, points, path: points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ') }
+  })
+  const yDecimals = tickDecimals(step)
+  const yTicks = Array.from({ length: Math.round(yRange / step) + 1 }, (_, index) => {
+    const value = yMin + step * index
+    return { y: y(value), label: value.toFixed(yDecimals) }
+  })
+  const xCount = timeRange === 0 ? 1 : compact ? 3 : 5
+  const xTicks = Array.from({ length: xCount }, (_, index) => {
+    const ratio = xCount === 1 ? 0.5 : index / (xCount - 1)
+    const timestamp = minTime + timeRange * ratio
+    return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
+  })
+  return { width, height, plot, series, xTicks, yTicks, minTime, maxTime }
+})
+
+const selectedEvent = computed(() => {
+  const exact = groupEvents.value.find((event) => event.id === selectedEventId.value)
+  if (exact) return exact
+  return [...groupEvents.value].reverse().find((event) => chartMembers.value.some((member) => event.values.some((value) => value.definition_id === member.definition.id))) ?? null
+})
+
+const selectedX = computed(() => {
+  const event = selectedEvent.value
+  if (!event || !chart.value.series.length) return null
+  const point = chart.value.series.flatMap((series) => series.points).find((item) => item.eventId === event.id)
+  return point?.x ?? null
+})
+
+watch([groupEvents, chartMembers], () => {
+  selectedEventId.value = [...groupEvents.value].reverse().find((event) => chartMembers.value.some((member) => event.values.some((value) => value.definition_id === member.definition.id)))?.id ?? null
+}, { immediate: true })
+
+function selectAt(event: PointerEvent) {
+  if (event.type === 'pointermove' && event.pointerType === 'touch') return
+  const svg = event.currentTarget as SVGSVGElement
+  const bounds = svg.getBoundingClientRect()
+  const points = chart.value.series.flatMap((series) => series.points)
+  if (!bounds.width || !points.length) return
+  const pointerX = ((event.clientX - bounds.left) / bounds.width) * chart.value.width
+  selectedEventId.value = points.reduce((nearest, point) => Math.abs(point.x - pointerX) < Math.abs(nearest.x - pointerX) ? point : nearest).eventId
+}
+
+function moveSelection(event: KeyboardEvent) {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+  const events = groupEvents.value.filter((row) => chartMembers.value.some((member) => row.values.some((value) => value.definition_id === member.definition.id)))
+  if (!events.length) return
+  event.preventDefault()
+  const current = Math.max(0, events.findIndex((row) => row.id === selectedEventId.value))
+  const index = event.key === 'Home' ? 0 : event.key === 'End' ? events.length - 1 : event.key === 'ArrowLeft' ? Math.max(0, current - 1) : Math.min(events.length - 1, current + 1)
+  selectedEventId.value = events[index].id
+}
+
+function chooseGroup(group: MeasurementGroup) {
+  selectedGroupId.value = group.id
+}
+
+function chooseMember(member: MeasurementGroupMember) {
+  selectedDefinitionId.value = member.definition.id
 }
 
 function updateChartWidth() {
@@ -98,342 +219,193 @@ function updateChartWidth() {
   if (width && Math.abs(width - chartWidth.value) >= 1) chartWidth.value = Math.round(width)
 }
 
-function syncChartSize() {
-  const svg = chartSvg.value
-  if (svg !== observedChartSvg) {
-    chartResizeObserver?.disconnect()
-    observedChartSvg = svg
-    if (svg) chartResizeObserver?.observe(svg)
-  }
-  updateChartWidth()
-}
-
 onMounted(() => {
-  compositionResizeObserver = new ResizeObserver(updateCompositionCorners)
-  chartResizeObserver = new ResizeObserver(updateChartWidth)
-  syncCompositionGrid()
-  syncChartSize()
+  chartObserver = new ResizeObserver(updateChartWidth)
+  if (chartSvg.value) chartObserver.observe(chartSvg.value)
+  updateChartWidth()
 })
-onBeforeUnmount(() => {
-  compositionResizeObserver?.disconnect()
-  chartResizeObserver?.disconnect()
+onBeforeUnmount(() => chartObserver?.disconnect())
+watch(chartSvg, (svg, previous) => {
+  if (previous) chartObserver?.unobserve(previous)
+  if (svg) chartObserver?.observe(svg)
+  updateChartWidth()
 })
-watch(compositionStats, async () => {
-  await nextTick()
-  syncCompositionGrid()
-}, { flush: 'post' })
-const activeBodyStat = computed(() => bodyStats.find((stat) => stat.key === selectedBodyStat.value) || null)
-const chartRows = computed(() => {
-  if (selectedId.value === 'weight' && selectedBodyStat.value) {
-    const key = selectedBodyStat.value
-    return [...props.bodyComposition]
-      .sort((a, b) => a.measured_at.localeCompare(b.measured_at))
-      .filter((row) => row[key] !== null && row[key] !== undefined)
-      .slice(-30)
-      .map((row) => ({ value: row[key] as number, measured_at: row.measured_at }))
-  }
-  return [...selectedRows.value].reverse().slice(-30)
-})
-const chartName = computed(() => activeBodyStat.value?.label || selectedMetric.value?.name || 'Measurement')
-const chartUnit = computed(() => activeBodyStat.value?.unit ?? selectedMetric.value?.unit ?? '')
-const chartDecimals = computed(() => activeBodyStat.value?.decimals ?? selectedMetric.value?.decimals ?? 1)
-
-type ChartPoint = { x: number; y: number; value: number; measuredAt: string; timestamp: number; index: number }
-type ChartTick = { position: number; label: string; value: number; anchor?: 'start' | 'middle' | 'end' }
-type ChartModel = {
-  width: number
-  height: number
-  plot: { left: number; right: number; top: number; bottom: number }
-  points: ChartPoint[]
-  path: string
-  xTicks: ChartTick[]
-  yTicks: ChartTick[]
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000
-
-function niceStep(rawStep: number) {
-  if (!Number.isFinite(rawStep) || rawStep <= 0) return 1
-  const magnitude = 10 ** Math.floor(Math.log10(rawStep))
-  const fraction = rawStep / magnitude
-  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10
-  return niceFraction * magnitude
-}
-
-function decimalsForStep(step: number) {
-  for (let decimals = 0; decimals <= 4; decimals += 1) {
-    const scaled = step * (10 ** decimals)
-    if (Math.abs(scaled - Math.round(scaled)) < 1e-7) return decimals
-  }
-  return 4
-}
-
-function axisDate(timestamp: number, span: number) {
-  const options: Intl.DateTimeFormatOptions = span >= DAY_MS * 540
-    ? { month: 'short', year: 'numeric' }
-    : span >= DAY_MS * 2
-      ? { day: 'numeric', month: 'short', year: span >= DAY_MS * 300 ? '2-digit' : undefined }
-      : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
-  return new Intl.DateTimeFormat(undefined, options).format(new Date(timestamp))
-}
-
-const chart = computed(() => {
-  const rows = chartRows.value
-  const width = Math.max(chartWidth.value, 280)
-  const compact = width < 560
-  const height = compact ? 220 : 260
-  const plot = { left: compact ? 46 : 58, right: width - (compact ? 10 : 18), top: 22, bottom: height - 38 }
-  const empty: ChartModel = { width, height, plot, path: '', points: [], xTicks: [], yTicks: [] }
-  if (!rows.length) return empty
-
-  const values = rows.map((row) => row.value)
-  const dataMin = Math.min(...values)
-  const dataMax = Math.max(...values)
-  const dataSpread = dataMax - dataMin || Math.max(Math.abs(dataMax) * 0.08, 1)
-  const rawMin = dataMin - dataSpread * 0.12
-  const rawMax = dataMax + dataSpread * 0.12
-  const yStep = niceStep((rawMax - rawMin) / 4)
-  const yMin = Math.floor(rawMin / yStep) * yStep
-  const yMax = Math.ceil(rawMax / yStep) * yStep
-  const yRange = yMax - yMin || 1
-  const yTickDecimals = decimalsForStep(yStep)
-  const yTickCount = Math.round(yRange / yStep)
-  const yTicks: ChartTick[] = Array.from({ length: yTickCount + 1 }, (_, index) => {
-    const value = yMin + yStep * index
-    const normalized = Math.abs(value) < yStep / 1000 ? 0 : value
-    return {
-      value: normalized,
-      position: plot.bottom - ((value - yMin) / yRange) * (plot.bottom - plot.top),
-      label: normalized.toFixed(yTickDecimals),
-    }
-  })
-
-  const timestamps = rows.map((row, index) => {
-    const timestamp = Date.parse(row.measured_at)
-    return Number.isFinite(timestamp) ? timestamp : index
-  })
-  const minTime = Math.min(...timestamps)
-  const maxTime = Math.max(...timestamps)
-  const timeSpan = maxTime - minTime
-  const plotWidth = plot.right - plot.left
-  const points: ChartPoint[] = rows.map((row, index) => ({
-    x: rows.length === 1
-      ? plot.left + plotWidth / 2
-      : plot.left + (timeSpan ? (timestamps[index] - minTime) / timeSpan : index / (rows.length - 1)) * plotWidth,
-    y: plot.bottom - ((row.value - yMin) / yRange) * (plot.bottom - plot.top),
-    value: row.value,
-    measuredAt: row.measured_at,
-    timestamp: timestamps[index],
-    index,
-  }))
-
-  const xTickCount = rows.length === 1 ? 1 : compact ? 3 : width < 880 ? 4 : 5
-  const xTicks: ChartTick[] = Array.from({ length: xTickCount }, (_, index) => {
-    const ratio = xTickCount === 1 ? 0.5 : index / (xTickCount - 1)
-    const timestamp = minTime + timeSpan * ratio
-    return {
-      value: timestamp,
-      position: plot.left + plotWidth * ratio,
-      label: axisDate(timestamp, timeSpan),
-      anchor: index === 0 ? 'start' : index === xTickCount - 1 ? 'end' : 'middle',
-    }
-  })
-
-  return {
-    width,
-    height,
-    plot,
-    points,
-    xTicks,
-    yTicks,
-    path: points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' '),
-  }
-})
-
-const selectedChartPoint = computed(() => {
-  const index = selectedChartIndex.value ?? chart.value.points.length - 1
-  return chart.value.points[index] || chart.value.points.at(-1) || null
-})
-const selectedChartRow = computed(() => selectedChartPoint.value ? chartRows.value[selectedChartPoint.value.index] : null)
-const chartAriaLabel = computed(() => {
-  const row = selectedChartRow.value
-  if (!row) return `${chartName.value} trend`
-  return `${chartName.value} trend. Selected ${row.value.toFixed(chartDecimals.value)} ${chartUnit.value}, ${date(row.measured_at)}`
-})
-
-watch(chartRows, async (rows) => {
-  selectedChartIndex.value = rows.length ? rows.length - 1 : null
-  chartInteracting.value = false
-  await nextTick()
-  syncChartSize()
-}, { immediate: true, flush: 'post' })
-
-function selectChartPointAt(event: PointerEvent) {
-  if (event.type === 'pointermove' && event.pointerType === 'touch') return
-  const svg = event.currentTarget as SVGSVGElement
-  const bounds = svg.getBoundingClientRect()
-  if (!bounds.width || !chart.value.points.length) return
-  const pointerX = ((event.clientX - bounds.left) / bounds.width) * chart.value.width
-  let nearestIndex = 0
-  let nearestDistance = Number.POSITIVE_INFINITY
-  chart.value.points.forEach((point, index) => {
-    const distance = Math.abs(point.x - pointerX)
-    if (distance < nearestDistance) {
-      nearestDistance = distance
-      nearestIndex = index
-    }
-  })
-  selectedChartIndex.value = nearestIndex
-  chartInteracting.value = true
-}
-
-function moveChartSelection(event: KeyboardEvent) {
-  const lastIndex = chart.value.points.length - 1
-  if (lastIndex < 0 || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-  event.preventDefault()
-  const current = selectedChartIndex.value ?? lastIndex
-  if (event.key === 'Home') selectedChartIndex.value = 0
-  else if (event.key === 'End') selectedChartIndex.value = lastIndex
-  else if (event.key === 'ArrowLeft') selectedChartIndex.value = Math.max(0, current - 1)
-  else selectedChartIndex.value = Math.min(lastIndex, current + 1)
-  chartInteracting.value = true
-}
-
-function latest(metricId: string) { return props.measurements.filter((row) => row.metric_id === metricId).sort((a, b) => b.measured_at.localeCompare(a.measured_at))[0] }
-function previous(metricId: string) { return props.measurements.filter((row) => row.metric_id === metricId).sort((a, b) => b.measured_at.localeCompare(a.measured_at))[1] }
-function value(row: MeasurementRecord, metric: MeasurementMetric) {
-  const first = row.value.toFixed(metric.decimals)
-  return metric.dual_value && row.value2 !== null && row.value2 !== undefined ? `${first}/${row.value2.toFixed(metric.decimals)}` : first
-}
-function date(value: string) { return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) }
-function selectMetric(metricId: string) {
-  selectedId.value = metricId
-  selectedBodyStat.value = null
-}
-function selectBodyStat(key: BodyStatKey) {
-  selectedBodyStat.value = selectedBodyStat.value === key ? null : key
-}
-function source(row: MeasurementRecord) {
-  if (!row.external_id) return row.source === 'scale' ? 'manual' : row.source || 'manual'
-  return row.source || 'device'
-}
 </script>
 
 <template>
   <n-spin :show="loading">
-    <div class="measurement-explorer">
-      <div class="measurement-cards">
-        <button v-for="metric in metrics" :key="metric.id" type="button" class="measurement-card" :class="{ active: selectedId === metric.id }" @click="selectMetric(metric.id)">
-          <div class="measurement-label">{{ metric.name }}</div>
-          <div class="measurement-card-value">
-            <template v-if="latest(metric.id)">{{ value(latest(metric.id)!, metric) }}</template><template v-else>—</template>
-            <span>{{ metric.unit }}</span>
-          </div>
-          <div class="measurement-card-meta">
-            <template v-if="latest(metric.id)">
-              {{ date(latest(metric.id)!.measured_at) }}
-              <b v-if="previous(metric.id) && !metric.dual_value">{{ latest(metric.id)!.value - previous(metric.id)!.value > 0 ? '+' : '' }}{{ (latest(metric.id)!.value - previous(metric.id)!.value).toFixed(metric.decimals) }}</b>
-            </template><template v-else>No data</template>
-          </div>
+    <div v-if="groups.length" class="measurement-explorer">
+      <nav class="measurement-groups" aria-label="Measurement groups">
+        <button
+          v-for="group in groups"
+          :key="group.id"
+          type="button"
+          class="measurement-group-card"
+          :class="{ 'measurement-group-card--active': group.id === selectedGroup?.id }"
+          @click="chooseGroup(group)"
+        >
+          <span>{{ group.name }}</span>
+          <strong>{{ groupSummary(group) }}</strong>
         </button>
-      </div>
+      </nav>
 
-      <section v-if="selectedId === 'weight' && compositionStats.length" class="measurement-panel">
-        <div class="measurement-panel-head"><h3>Body composition</h3><span>Click a parameter to chart it</span></div>
-        <div ref="compositionGrid" class="composition-grid">
+      <section v-if="selectedGroup" class="measurement-panel">
+        <header class="measurement-panel__header">
+          <div>
+            <div class="measurement-eyebrow">{{ selectedGroup.kind }}</div>
+            <h2>{{ selectedGroup.name }}</h2>
+          </div>
+          <div v-if="selectedEvent" class="measurement-selection">
+            <strong>
+              <template v-for="(member, index) in chartMembers" :key="member.definition.id">
+                <span v-if="selectedEvent.values.some((value) => value.definition_id === member.definition.id)">
+                  {{ index ? ' · ' : '' }}{{ member.definition.short_name || member.definition.name }}
+                  {{ formatNumber(selectedEvent.values.find((value) => value.definition_id === member.definition.id)!.value, member.definition) }}
+                </span>
+              </template>
+            </strong>
+            <span>{{ formatDate(selectedEvent.measured_at) }}</span>
+          </div>
+        </header>
+
+        <div class="measurement-members">
           <button
-            v-for="stat in compositionStats"
-            :key="stat.key"
+            v-for="member in visibleMembers"
+            :key="member.definition.id"
             type="button"
-            class="composition-stat"
-            :class="[{ active: selectedBodyStat === stat.key }, compositionCorners[stat.key]]"
-            :data-stat-key="stat.key"
-            :aria-pressed="selectedBodyStat === stat.key"
-            @click="selectBodyStat(stat.key)"
+            class="measurement-member"
+            :class="{ 'measurement-member--active': member.definition.id === selectedMember?.definition.id }"
+            @click="chooseMember(member)"
           >
-            <span>{{ stat.label }}</span><strong>{{ stat.value.toFixed(stat.decimals) }} <small>{{ stat.unit }}</small></strong>
+            <span>{{ member.definition.name }}</span>
+            <strong v-if="latestValue(member)">{{ formatNumber(latestValue(member)!.value.value, member.definition) }}</strong>
+            <strong v-else>—</strong>
+            <small v-if="latestValue(member)">{{ formatDate(latestValue(member)!.event.measured_at) }}</small>
           </button>
         </div>
-      </section>
 
-      <section class="measurement-panel">
-        <div class="measurement-panel-head chart-panel-head">
-          <div><div class="measurement-label">Trend</div><h3>{{ chartName }}</h3></div>
-          <div class="chart-head-meta">
-            <div v-if="selectedChartRow" class="chart-selection">
-              <strong>{{ selectedChartRow.value.toFixed(chartDecimals) }} <small v-if="chartUnit">{{ chartUnit }}</small></strong>
-              <span>{{ date(selectedChartRow.measured_at) }}</span>
+        <div class="measurement-chart-card">
+          <div class="measurement-chart-title">
+            <div>
+              <span class="measurement-eyebrow">Trend</span>
+              <strong>{{ selectedGroup.chart_mode === 'all' ? selectedGroup.name : selectedMember?.definition.name }}</strong>
             </div>
-            <span class="chart-readings">{{ chartRows.length }} readings</span>
+            <div v-if="chart.series.length > 1" class="measurement-legend">
+              <span v-for="series in chart.series" :key="series.definition.id"><i :style="{ background: series.color }" />{{ series.definition.short_name || series.definition.name }}</span>
+            </div>
           </div>
-        </div>
-        <div v-if="chartRows.length" class="chart-wrap">
           <svg
             ref="chartSvg"
+            class="measurement-chart"
             :viewBox="`0 0 ${chart.width} ${chart.height}`"
-            :style="{ height: `${chart.height}px` }"
-            role="application"
+            role="img"
             tabindex="0"
-            :aria-label="chartAriaLabel"
-            @pointermove="selectChartPointAt"
-            @pointerdown="selectChartPointAt"
-            @pointerleave="chartInteracting = false"
-            @keydown="moveChartSelection"
+            :aria-label="`${selectedGroup.name} trend`"
+            @pointermove="selectAt"
+            @pointerdown="selectAt"
+            @keydown="moveSelection"
           >
-            <title>{{ chartAriaLabel }}</title>
-            <g v-for="tick in chart.yTicks" :key="`y-${tick.value}`">
-              <line :x1="chart.plot.left" :x2="chart.plot.right" :y1="tick.position" :y2="tick.position" class="chart-grid-line" />
-              <text :x="chart.plot.left - 9" :y="tick.position + 3.5" text-anchor="end" class="chart-axis-label">{{ tick.label }}</text>
-            </g>
-            <text v-if="chartUnit" :x="chart.plot.left - 9" :y="chart.plot.top - 10" text-anchor="end" class="chart-axis-unit">{{ chartUnit }}</text>
-            <g v-for="tick in chart.xTicks" :key="`x-${tick.value}`">
-              <line :x1="tick.position" :x2="tick.position" :y1="chart.plot.top" :y2="chart.plot.bottom" class="chart-grid-line vertical" />
-              <text :x="tick.position" :y="chart.height - 12" :text-anchor="tick.anchor" class="chart-axis-label">{{ tick.label }}</text>
-            </g>
-            <line
-              v-if="selectedChartPoint"
-              :x1="selectedChartPoint.x"
-              :x2="selectedChartPoint.x"
-              :y1="chart.plot.top"
-              :y2="chart.plot.bottom"
-              class="chart-cursor"
-              :class="{ active: chartInteracting }"
-            />
-            <path :d="chart.path" class="chart-line" />
-            <circle
-              v-for="(point, index) in chart.points"
-              :key="`${point.timestamp}-${index}`"
-              :cx="point.x"
-              :cy="point.y"
-              :r="selectedChartIndex === index ? 5 : 3.25"
-              class="chart-point"
-              :class="{ selected: selectedChartIndex === index }"
-            >
-              <title>{{ chartRows[index].value.toFixed(chartDecimals) }} {{ chartUnit }} · {{ date(chartRows[index].measured_at) }}</title>
-            </circle>
+            <template v-for="tick in chart.yTicks" :key="`y-${tick.y}`">
+              <line :x1="chart.plot.left" :x2="chart.plot.right" :y1="tick.y" :y2="tick.y" class="measurement-grid-line" />
+              <text :x="chart.plot.left - 8" :y="tick.y + 4" text-anchor="end" class="measurement-axis-label">{{ tick.label }}</text>
+            </template>
+            <text v-if="chartMembers[0]?.definition.display_unit" :x="4" :y="12" class="measurement-axis-label">{{ chartMembers[0].definition.display_unit }}</text>
+            <template v-for="tick in chart.xTicks" :key="`x-${tick.x}`">
+              <text :x="tick.x" :y="chart.height - 10" :text-anchor="tick.anchor" class="measurement-axis-label">{{ tick.label }}</text>
+            </template>
+            <template v-for="series in chart.series" :key="series.definition.id">
+              <path v-if="series.points.length > 1" :d="series.path" fill="none" :stroke="series.color" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+              <circle v-for="point in series.points" :key="`${series.definition.id}-${point.eventId}`" :cx="point.x" :cy="point.y" r="3" :fill="series.color" />
+            </template>
+            <line v-if="selectedX !== null" :x1="selectedX" :x2="selectedX" :y1="chart.plot.top" :y2="chart.plot.bottom" class="measurement-cursor" />
+            <text v-if="!chart.series.length" :x="chart.width / 2" :y="chart.height / 2" text-anchor="middle" class="measurement-empty-chart">No measurements yet</text>
           </svg>
         </div>
-        <div v-else class="measurement-empty">No measurements yet.</div>
-      </section>
 
-      <section class="measurement-panel history-panel">
-        <div class="measurement-panel-head"><div><div class="measurement-label">History</div><h3>{{ selectedMetric?.name || 'Measurement' }}</h3></div></div>
-        <div v-if="selectedRows.length">
-          <div v-for="row in selectedRows" :key="row.id" class="measurement-row">
-            <div><strong>{{ value(row, selectedMetric!) }} <small>{{ selectedMetric?.unit }}</small></strong><span>{{ date(row.measured_at) }}</span></div>
-            <div class="measurement-row-note">{{ row.notes || source(row) }}</div>
-            <n-popconfirm v-if="allowDelete" positive-text="Delete" negative-text="Cancel" :positive-button-props="{ type: 'error' }" @positive-click="emit('delete', row)">
-              <template #trigger><n-button quaternary circle size="small" type="error" :loading="deletingId === row.id" aria-label="Delete measurement"><template #icon><n-icon :component="TrashOutline" /></template></n-button></template>
-              <div><strong>Delete measurement?</strong><div class="confirm-meta">{{ value(row, selectedMetric!) }} {{ selectedMetric?.unit }} · {{ date(row.measured_at) }}</div></div>
-            </n-popconfirm>
+        <div class="measurement-history">
+          <div class="measurement-history__title"><span class="measurement-eyebrow">History</span><strong>{{ historyEvents.length }} events</strong></div>
+          <div v-if="historyEvents.length" class="measurement-history__list">
+            <article v-for="event in historyEvents" :key="event.id" class="measurement-history-row">
+              <div>
+                <strong>{{ formatDate(event.measured_at) }}</strong>
+                <span>{{ sourceLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
+              </div>
+              <div class="measurement-history-values">
+                <span v-for="value in event.values.filter((item) => visibleMembers.some((member) => member.definition.id === item.definition_id))" :key="value.id">
+                  {{ visibleMembers.find((member) => member.definition.id === value.definition_id)?.definition.short_name || value.key }}
+                  <strong>{{ formatNumber(value.value, visibleMembers.find((member) => member.definition.id === value.definition_id)!.definition) }}</strong>
+                </span>
+              </div>
+              <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
+                <template #trigger>
+                  <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
+                    <template #icon><n-icon :component="TrashOutline" /></template>
+                  </n-button>
+                </template>
+                Delete this complete measurement event?
+              </n-popconfirm>
+            </article>
           </div>
+          <div v-else class="measurement-history__empty">No events in this group yet.</div>
         </div>
-        <div v-else class="measurement-empty">No history for this metric.</div>
       </section>
     </div>
+    <div v-else class="measurement-repository-empty">No measurement groups available.</div>
   </n-spin>
 </template>
 
 <style scoped>
-.measurement-explorer{display:grid;gap:16px}.measurement-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.measurement-card,.measurement-panel{border:1px solid var(--measurement-line,var(--fit-line,#303239));background:var(--measurement-panel,var(--fit-panel,#202126));border-radius:14px;color:inherit}.measurement-card{padding:16px;text-align:left;cursor:pointer;transition:.18s ease}.measurement-card:hover,.measurement-card.active{border-color:color-mix(in srgb,var(--color-brand,#a3e635) 65%,transparent);transform:translateY(-1px)}.measurement-card.active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-brand,#a3e635) 24%,transparent)}.measurement-label{text-transform:uppercase;letter-spacing:.12em;font:700 10px/1.2 ui-monospace,monospace;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-card-value{margin-top:13px;font:750 27px/1 ui-monospace,monospace}.measurement-card-value span,.composition-stat small,.measurement-row small{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-card-meta{margin-top:10px;font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98));display:flex;gap:8px}.measurement-card-meta b{color:var(--color-brand,#a3e635)}.measurement-panel{overflow:hidden}.measurement-panel-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border-bottom:1px solid var(--measurement-line,var(--fit-line,#303239))}.measurement-panel-head h3{font-size:15px;margin:4px 0 0}.measurement-panel-head>span{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.composition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--measurement-line,var(--fit-line,#303239));isolation:isolate}.composition-stat{position:relative;border:2px solid transparent;outline:none;background:var(--measurement-panel,var(--fit-panel,#202126));color:inherit;padding:13px;display:grid;gap:8px;text-align:left;cursor:pointer;transition:.18s ease}.composition-stat.bottom-left{border-bottom-left-radius:13px}.composition-stat.bottom-right{border-bottom-right-radius:13px}.composition-stat:hover,.composition-stat.active{background:color-mix(in srgb,var(--color-brand,#a3e635) 8%,var(--measurement-panel,var(--fit-panel,#202126)))}.composition-stat.active{z-index:1;border-color:color-mix(in srgb,var(--color-brand,#a3e635) 65%,transparent)}.composition-stat:focus-visible{z-index:2;border-color:color-mix(in srgb,var(--color-brand,#a3e635) 72%,white 16%);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--color-brand,#a3e635) 22%,transparent)}.composition-stat.active:focus-visible{border-color:var(--color-brand,#a3e635);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--color-brand,#a3e635) 26%,transparent)}.composition-stat>span{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.composition-stat strong{font:700 18px ui-monospace,monospace}.chart-head-meta{display:flex;align-items:center;gap:16px}.chart-selection{display:grid;gap:4px;text-align:right}.chart-selection strong{font:750 18px/1 ui-monospace,monospace}.chart-selection small{font-size:10px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.chart-selection span,.chart-readings{font-size:10px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.chart-readings{padding-left:16px;border-left:1px solid var(--measurement-line,var(--fit-line,#303239));white-space:nowrap}.chart-wrap{padding:14px 16px 8px}.chart-wrap svg{display:block;width:100%;overflow:visible;cursor:crosshair;touch-action:pan-y;user-select:none}.chart-wrap svg:focus{outline:none}.chart-wrap svg:focus-visible{outline:1px solid color-mix(in srgb,var(--color-brand,#a3e635) 70%,transparent);outline-offset:3px;border-radius:6px}.chart-grid-line{stroke:var(--measurement-line,var(--fit-line,#303239));stroke-width:1;vector-effect:non-scaling-stroke}.chart-grid-line.vertical{opacity:.42}.chart-axis-label,.chart-axis-unit{fill:var(--measurement-muted,var(--fit-muted,#8b8e98));font:9px ui-monospace,monospace}.chart-axis-unit{font-weight:700}.chart-cursor{stroke:var(--color-brand,#a3e635);stroke-width:1;opacity:.42;vector-effect:non-scaling-stroke;transition:opacity .12s ease}.chart-cursor.active{opacity:.8}.chart-line{fill:none;stroke:var(--color-brand,#a3e635);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}.chart-point{fill:var(--measurement-panel,var(--fit-panel,#202126));stroke:var(--color-brand,#a3e635);stroke-width:2.5;vector-effect:non-scaling-stroke;pointer-events:none}.chart-point.selected{fill:var(--color-brand,#a3e635);stroke:var(--measurement-panel,var(--fit-panel,#202126));stroke-width:3}.measurement-row{display:grid;grid-template-columns:minmax(170px,1fr) minmax(120px,1fr) auto;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--measurement-line,var(--fit-line,#303239))}.measurement-row:last-child{border-bottom:0}.measurement-row>div:first-child{display:grid;gap:5px}.measurement-row>div:first-child>span,.measurement-row-note,.confirm-meta{font-size:11px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.measurement-row-note{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.measurement-empty{padding:36px;text-align:center;font-size:12px;color:var(--measurement-muted,var(--fit-muted,#8b8e98))}.confirm-meta{margin-top:5px}@media(max-width:640px){.measurement-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.measurement-row{grid-template-columns:1fr auto}.measurement-row-note{display:none}.chart-panel-head{align-items:flex-start}.chart-head-meta{gap:10px}.chart-readings{display:none}.chart-selection strong{font-size:16px}.chart-wrap{padding:10px 8px 6px}}
+.measurement-explorer { display: grid; gap: 18px; }
+.measurement-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.measurement-group-card, .measurement-member { appearance: none; color: inherit; text-align: left; cursor: pointer; border: 1px solid var(--border-color, rgba(255,255,255,.1)); background: var(--card-color, rgba(255,255,255,.035)); transition: border-color .18s ease, background .18s ease, transform .18s ease; }
+.measurement-group-card { min-height: 82px; border-radius: 14px; padding: 14px 16px; display: grid; align-content: space-between; gap: 8px; }
+.measurement-group-card span { color: var(--text-color-3, #90909a); font-size: 12px; }
+.measurement-group-card strong { font-size: 16px; }
+.measurement-group-card:hover, .measurement-member:hover { border-color: color-mix(in srgb, var(--primary-color, #ff805d) 45%, transparent); transform: translateY(-1px); }
+.measurement-group-card--active { border-color: var(--primary-color, #ff805d); background: color-mix(in srgb, var(--primary-color, #ff805d) 10%, transparent); }
+.measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, rgba(255,255,255,.025)); overflow: hidden; }
+.measurement-panel__header { min-height: 82px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
+.measurement-panel__header h2 { margin: 3px 0 0; font-size: 20px; }
+.measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
+.measurement-selection { display: grid; justify-items: end; gap: 3px; text-align: right; }
+.measurement-selection strong { font-size: 14px; }
+.measurement-selection > span { color: var(--text-color-3, #90909a); font-size: 11px; }
+.measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--border-color, rgba(255,255,255,.08)); border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
+.measurement-member { min-height: 92px; border: 0; background: var(--card-color, #17171b); padding: 14px 16px; display: grid; gap: 4px; transform: none; }
+.measurement-member span { color: var(--text-color-3, #90909a); font-size: 11px; }
+.measurement-member strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.measurement-member small { color: var(--text-color-3, #777780); font-size: 9px; }
+.measurement-member--active { box-shadow: inset 0 -2px var(--primary-color, #ff805d); background: color-mix(in srgb, var(--primary-color, #ff805d) 7%, var(--card-color, #17171b)); }
+.measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
+.measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
+.measurement-chart-title > div:first-child { display: grid; gap: 4px; }
+.measurement-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; color: var(--text-color-3, #90909a); font-size: 10px; }
+.measurement-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.measurement-legend i { width: 7px; height: 7px; border-radius: 50%; }
+.measurement-chart { display: block; width: 100%; min-height: 225px; outline: none; touch-action: pan-y; }
+.measurement-chart:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color, #ff805d) 75%, transparent); }
+.measurement-grid-line { stroke: var(--border-color, rgba(255,255,255,.08)); stroke-width: 1; }
+.measurement-axis-label { fill: var(--text-color-3, #777780); font-size: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.measurement-cursor { stroke: var(--text-color-2, #c8c8cf); stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; pointer-events: none; }
+.measurement-empty-chart { fill: var(--text-color-3, #777780); font-size: 12px; }
+.measurement-history { padding: 18px 20px 20px; }
+.measurement-history__title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.measurement-history__title strong { font-size: 11px; color: var(--text-color-3, #90909a); }
+.measurement-history__list { display: grid; }
+.measurement-history-row { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(220px, 1.8fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border-color, rgba(255,255,255,.07)); }
+.measurement-history-row > div:first-child { display: grid; gap: 3px; }
+.measurement-history-row > div:first-child strong { font-size: 12px; }
+.measurement-history-row > div:first-child span { color: var(--text-color-3, #90909a); font-size: 10px; }
+.measurement-history-values { display: flex; flex-wrap: wrap; gap: 7px 14px; font-size: 10px; color: var(--text-color-3, #90909a); }
+.measurement-history-values span { display: inline-flex; gap: 5px; align-items: baseline; }
+.measurement-history-values strong { color: var(--text-color-1, #fff); font-size: 11px; font-variant-numeric: tabular-nums; }
+.measurement-history__empty, .measurement-repository-empty { color: var(--text-color-3, #90909a); padding: 32px; text-align: center; }
+@media (max-width: 640px) {
+  .measurement-panel__header { align-items: flex-start; padding: 16px; }
+  .measurement-selection { max-width: 55%; }
+  .measurement-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .measurement-chart-card, .measurement-history { padding-left: 14px; padding-right: 14px; }
+  .measurement-history-row { grid-template-columns: 1fr auto; gap: 10px; }
+  .measurement-history-values { grid-column: 1 / -1; grid-row: 2; }
+}
 </style>

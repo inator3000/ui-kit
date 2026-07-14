@@ -7,7 +7,14 @@ export { default as CopyButton } from './CopyButton.vue'
 export { default as ActionButton } from './ActionButton.vue'
 export { default as SoftButton } from './SoftButton.vue'
 export { default as MeasurementExplorer } from './MeasurementExplorer.vue'
-export type { BodyCompositionRecord, MeasurementMetric, MeasurementRecord } from './measurementTypes'
+export type {
+  MeasurementDefinition,
+  MeasurementEvent,
+  MeasurementGroup,
+  MeasurementGroupMember,
+  MeasurementRepository,
+  MeasurementValue,
+} from './measurementTypes'
 export { default as PullToRefresh } from './PullToRefresh.vue'
 export { default as BatchActionBar } from './BatchActionBar.vue'
 export { default as BatchRunner } from './BatchRunner.vue'

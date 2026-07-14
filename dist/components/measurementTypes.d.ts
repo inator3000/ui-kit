@@ -1,48 +1,66 @@
-export interface MeasurementMetric {
-    id: string;
+export interface MeasurementDefinition {
+    id: number;
+    key: string;
     name: string;
     short_name?: string | null;
-    unit: string;
+    value_type: string;
+    canonical_unit: string;
+    display_unit: string;
     decimals: number;
+    code_system?: string | null;
+    code?: string | null;
+    origin: 'system' | 'provider' | 'user';
+    provider_key?: string | null;
     target_low?: number | null;
     target_high?: number | null;
-    target2_low?: number | null;
-    target2_high?: number | null;
-    dual_value: boolean;
-    default_source?: string | null;
-    sort_order: number;
+    hidden: boolean;
+    display_order?: number | null;
+    editable: boolean;
 }
-export interface MeasurementRecord {
+export interface MeasurementGroupMember {
+    sort_order: number;
+    is_primary: boolean;
+    required: boolean;
+    chart_axis: 'left' | 'right';
+    definition: MeasurementDefinition;
+}
+export interface MeasurementGroup {
     id: number;
-    metric_id: string;
+    key: string;
+    name: string;
+    kind: 'panel' | 'section';
+    chart_mode: 'primary' | 'all';
+    code_system?: string | null;
+    code?: string | null;
+    origin: 'system' | 'provider' | 'user';
+    sort_order: number;
+    metadata?: Record<string, unknown>;
+    members: MeasurementGroupMember[];
+}
+export interface MeasurementValue {
+    id: number;
+    definition_id: number;
+    key: string;
     value: number;
-    value2?: number | null;
+    provenance: 'measured' | 'manual' | 'imported' | 'derived';
+    algorithm_version?: string | null;
+    metadata?: Record<string, unknown>;
+}
+export interface MeasurementEvent {
+    id: number;
+    group_id: number;
+    group_key?: string | null;
     measured_at: string;
-    source?: string | null;
+    source: string;
     notes?: string | null;
     external_id?: string | null;
     metadata?: Record<string, unknown>;
+    created_at?: string | null;
+    values: MeasurementValue[];
 }
-export interface BodyCompositionRecord {
-    id: number;
-    measurement_id: number;
-    measured_at: string;
-    weight: number | null;
-    impedance_ohm?: number | null;
-    height_cm?: number | null;
-    bmi?: number | null;
-    body_fat_pct?: number | null;
-    muscle_mass_kg?: number | null;
-    bone_mass_kg?: number | null;
-    lean_body_mass_kg?: number | null;
-    water_pct?: number | null;
-    metabolism_kcal?: number | null;
-    visceral_fat?: number | null;
-    protein_pct?: number | null;
-    body_score?: number | null;
-    muscle_age?: number | null;
-    algorithm_version?: string | null;
-    source?: string | null;
-    notes?: string | null;
+export interface MeasurementRepository {
+    connected?: boolean;
+    groups: MeasurementGroup[];
+    events: MeasurementEvent[];
 }
 //# sourceMappingURL=measurementTypes.d.ts.map
