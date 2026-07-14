@@ -33,12 +33,15 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ delete: [event: MeasurementEvent] }>()
 const selectedGroupId = ref<number | null>(null)
 const selectedDefinitionId = ref<number | null>(null)
+const comparedDefinitionIds = ref<number[]>([])
 const previewEventId = ref<number | null>(null)
 const pinnedEventId = ref<number | null>(null)
+const comparisonNotice = ref('')
 const historyOpen = ref(false)
 const chartSvg = ref<SVGSVGElement | null>(null)
 const chartWidth = ref(760)
 let chartObserver: ResizeObserver | null = null
+let comparisonNoticeTimer: ReturnType<typeof setTimeout> | null = null
 
 const groups = computed(() => props.repository.groups
   .filter((group) => group.members.some((member) => !member.definition.hidden))
@@ -66,7 +69,21 @@ const historyMonths = computed(() => {
   })
   return [...months].map(([label, events]) => ({ label, events }))
 })
-const chartMembers = computed(() => selectedGroup.value?.chart_mode === 'all' ? visibleMembers.value : selectedMember.value ? [selectedMember.value] : [])
+const comparedMembers = computed(() => comparedDefinitionIds.value.flatMap((definitionId) => {
+  const member = visibleMembers.value.find((item) => item.definition.id === definitionId)
+  return member && member.definition.id !== selectedMember.value?.definition.id
+    && member.definition.canonical_unit === selectedMember.value?.definition.canonical_unit
+    ? [member]
+    : []
+}))
+const chartMembers = computed(() => selectedGroup.value?.chart_mode === 'all'
+  ? visibleMembers.value
+  : selectedMember.value
+    ? [selectedMember.value, ...comparedMembers.value]
+    : [])
+const chartTitle = computed(() => selectedGroup.value?.chart_mode === 'all' || chartMembers.value.length > 1
+  ? selectedGroup.value?.name
+  : selectedMember.value?.definition.name)
 const snapshotActive = computed(() => previewEventId.value !== null || pinnedEventId.value !== null)
 const selectionMode = computed(() => previewEventId.value !== null ? 'Preview' : pinnedEventId.value !== null ? 'Snapshot' : 'Latest')
 
@@ -76,6 +93,8 @@ watch(groups, (rows) => {
 
 watch(selectedGroup, (group) => {
   historyOpen.value = false
+  comparedDefinitionIds.value = []
+  clearComparisonNotice()
   const members = (group?.members ?? []).filter((member) => !member.definition.hidden)
   const primary = members.find((member) => member.is_primary) ?? members[0]
   selectedDefinitionId.value = primary?.definition.id ?? null
@@ -191,11 +210,23 @@ const chart = computed(() => {
       return value ? [{ event, value: value.value, timestamp: Date.parse(event.measured_at) }] : []
     }),
   }))
-  const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
-  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], targets: [] as ChartTarget[], xTicks: [], yTicks: [], minTime: 0, maxTime: 0 }
   const groupTimestamps = groupEvents.value
     .map((event) => Date.parse(event.measured_at))
     .filter((timestamp) => Number.isFinite(timestamp))
+  const minTime = groupTimestamps.length ? Math.min(...groupTimestamps) : 0
+  const maxTime = groupTimestamps.length ? Math.max(...groupTimestamps) : 0
+  const timeRange = maxTime - minTime
+  const x = (timestamp: number) => plot.left + (timeRange ? (timestamp - minTime) / timeRange : 0.5) * (plot.right - plot.left)
+  const xCount = timeRange === 0 ? 1 : compact ? 3 : 5
+  const xTicks = groupTimestamps.length
+    ? Array.from({ length: xCount }, (_, index) => {
+      const ratio = xCount === 1 ? 0.5 : index / (xCount - 1)
+      const timestamp = minTime + timeRange * ratio
+      return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
+    })
+    : []
+  const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
+  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], targets: [] as ChartTarget[], xTicks, yTicks: [], minTime, maxTime }
   const values = allRows.map((row) => row.value)
   const rawTargets = raw.flatMap((item) => {
     const low = finiteNumber(item.definition.target_low) ? item.definition.target_low : null
@@ -211,10 +242,6 @@ const chart = computed(() => {
   const yMin = Math.floor((dataMin - spread * 0.12) / step) * step
   const yMax = Math.ceil((dataMax + spread * 0.12) / step) * step
   const yRange = yMax - yMin || 1
-  const minTime = Math.min(...groupTimestamps)
-  const maxTime = Math.max(...groupTimestamps)
-  const timeRange = maxTime - minTime
-  const x = (timestamp: number) => plot.left + (timeRange ? (timestamp - minTime) / timeRange : 0.5) * (plot.right - plot.left)
   const y = (value: number) => plot.bottom - ((value - yMin) / yRange) * (plot.bottom - plot.top)
   const series: ChartSeries[] = raw.map((item) => {
     const points = item.rows.map((row) => ({
@@ -235,12 +262,6 @@ const chart = computed(() => {
   const yTicks = Array.from({ length: Math.round(yRange / step) + 1 }, (_, index) => {
     const value = yMin + step * index
     return { y: y(value), label: value.toFixed(yDecimals) }
-  })
-  const xCount = timeRange === 0 ? 1 : compact ? 3 : 5
-  const xTicks = Array.from({ length: xCount }, (_, index) => {
-    const ratio = xCount === 1 ? 0.5 : index / (xCount - 1)
-    const timestamp = minTime + timeRange * ratio
-    return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
   })
   return { width, height, plot, series, targets, xTicks, yTicks, minTime, maxTime }
 })
@@ -329,15 +350,16 @@ function selectedSeriesValue(definition: MeasurementDefinition) {
 
 const selectedX = computed(() => {
   const event = selectedEvent.value
-  if (!event || !chart.value.series.length) return null
-  const point = chart.value.series.flatMap((series) => series.points).find((item) => item.eventId === event.id)
-  return point?.x ?? null
+  const timestamp = event ? Date.parse(event.measured_at) : Number.NaN
+  if (!Number.isFinite(timestamp) || !chart.value.xTicks.length) return null
+  const timeRange = chart.value.maxTime - chart.value.minTime
+  return chart.value.plot.left + (timeRange ? (timestamp - chart.value.minTime) / timeRange : 0.5) * (chart.value.plot.right - chart.value.plot.left)
 })
 
-watch([groupEvents, chartMembers], () => {
-  const selectableIds = new Set(chart.value.series.flatMap((series) => series.points.map((point) => point.eventId)))
-  if (previewEventId.value !== null && !selectableIds.has(previewEventId.value)) previewEventId.value = null
-  if (pinnedEventId.value !== null && !selectableIds.has(pinnedEventId.value)) pinnedEventId.value = null
+watch(groupEvents, (events) => {
+  const eventIds = new Set(events.map((event) => event.id))
+  if (previewEventId.value !== null && !eventIds.has(previewEventId.value)) previewEventId.value = null
+  if (pinnedEventId.value !== null && !eventIds.has(pinnedEventId.value)) pinnedEventId.value = null
 }, { immediate: true })
 
 function eventIdAt(event: PointerEvent | MouseEvent) {
@@ -394,9 +416,60 @@ function chooseGroup(group: MeasurementGroup) {
   selectedGroupId.value = group.id
 }
 
-function chooseMember(member: MeasurementGroupMember) {
-  resetSnapshot()
-  selectedDefinitionId.value = member.definition.id
+function clearComparisonNotice() {
+  comparisonNotice.value = ''
+  if (comparisonNoticeTimer !== null) clearTimeout(comparisonNoticeTimer)
+  comparisonNoticeTimer = null
+}
+
+function showComparisonNotice(message: string) {
+  clearComparisonNotice()
+  comparisonNotice.value = message
+  comparisonNoticeTimer = setTimeout(clearComparisonNotice, 2800)
+}
+
+function isChartMember(member: MeasurementGroupMember) {
+  return chartMembers.value.some((item) => item.definition.id === member.definition.id)
+}
+
+function chartMemberStyle(member: MeasurementGroupMember) {
+  const index = chartMembers.value.findIndex((item) => item.definition.id === member.definition.id)
+  return index < 0 ? undefined : { '--measurement-member-active-color': props.seriesColors[index % props.seriesColors.length] }
+}
+
+function chooseMember(member: MeasurementGroupMember, event: MouseEvent) {
+  const selected = selectedMember.value
+  if (!event.shiftKey || selectedGroup.value?.chart_mode === 'all' || !selected) {
+    clearComparisonNotice()
+    comparedDefinitionIds.value = []
+    selectedDefinitionId.value = member.definition.id
+    return
+  }
+
+  const definitionId = member.definition.id
+  if (definitionId === selected.definition.id) {
+    const [nextDefinitionId, ...remainingIds] = comparedDefinitionIds.value
+    if (nextDefinitionId !== undefined) {
+      selectedDefinitionId.value = nextDefinitionId
+      comparedDefinitionIds.value = remainingIds
+    }
+    clearComparisonNotice()
+    return
+  }
+
+  if (comparedDefinitionIds.value.includes(definitionId)) {
+    comparedDefinitionIds.value = comparedDefinitionIds.value.filter((id) => id !== definitionId)
+    clearComparisonNotice()
+    return
+  }
+
+  if (member.definition.canonical_unit !== selected.definition.canonical_unit) {
+    showComparisonNotice('Only parameters with the same unit can share one graph')
+    return
+  }
+
+  comparedDefinitionIds.value = [...comparedDefinitionIds.value, definitionId]
+  clearComparisonNotice()
 }
 
 function updateChartWidth() {
@@ -409,7 +482,10 @@ onMounted(() => {
   if (chartSvg.value) chartObserver.observe(chartSvg.value)
   updateChartWidth()
 })
-onBeforeUnmount(() => chartObserver?.disconnect())
+onBeforeUnmount(() => {
+  chartObserver?.disconnect()
+  clearComparisonNotice()
+})
 watch(chartSvg, (svg, previous) => {
   if (previous) chartObserver?.unobserve(previous)
   if (svg) chartObserver?.observe(svg)
@@ -462,10 +538,13 @@ watch(chartSvg, (svg, previous) => {
             type="button"
             class="measurement-member"
             :class="{
-              'measurement-member--active': member.definition.id === selectedMember?.definition.id,
+              'measurement-member--active': isChartMember(member),
               'measurement-member--missing': snapshotActive && !displayedValue(member),
             }"
-            @click="chooseMember(member)"
+            :style="chartMemberStyle(member)"
+            :aria-pressed="isChartMember(member)"
+            title="Select parameter · Shift-click to compare matching units"
+            @click="chooseMember(member, $event)"
           >
             <span>{{ member.definition.name }}</span>
             <strong v-if="displayedValue(member)" class="measurement-member__value">{{ formatNumber(displayedValue(member)!.value.value, member.definition) }}</strong>
@@ -481,12 +560,17 @@ watch(chartSvg, (svg, previous) => {
           <div class="measurement-chart-title">
             <div>
               <span class="measurement-eyebrow">Trend</span>
-              <strong>{{ selectedGroup.chart_mode === 'all' ? selectedGroup.name : selectedMember?.definition.name }}</strong>
+              <strong>{{ chartTitle }}</strong>
+              <small
+                v-if="selectedGroup.chart_mode !== 'all' && visibleMembers.length > 1"
+                class="measurement-compare-hint"
+                :class="{ 'measurement-compare-hint--error': comparisonNotice }"
+              >{{ comparisonNotice || 'Shift-click matching units to compare' }}</small>
             </div>
             <div v-if="chart.series.length > 1 || chart.targets.length" class="measurement-legend">
               <span v-for="series in chart.series" :key="series.definition.id">
                 <i :style="{ background: series.color }" />{{ series.definition.short_name || series.definition.name }}
-                <b v-if="selectedGroup.chart_mode === 'all' && selectedEvent">{{ selectedSeriesValue(series.definition) ? formatNumber(selectedSeriesValue(series.definition)!.value, series.definition) : '—' }}</b>
+                <b v-if="chart.series.length > 1 && selectedEvent">{{ selectedSeriesValue(series.definition) ? formatNumber(selectedSeriesValue(series.definition)!.value, series.definition) : '—' }}</b>
               </span>
               <span v-for="target in chart.targets" :key="`target-${target.definitionId}`" class="measurement-target-label"><i :style="{ background: target.color }" />{{ target.label }}</span>
             </div>
@@ -612,8 +696,8 @@ watch(chartSvg, (svg, previous) => {
 .measurement-panel__header { min-height: 98px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-panel__header h2 { margin: 3px 0 0; font-size: 20px; }
 .measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
-.measurement-selection { display: grid; justify-items: end; gap: 3px; text-align: right; }
-.measurement-selection strong { font-size: 14px; }
+.measurement-selection { display: grid; min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
+.measurement-selection strong { display: block; max-width: 100%; overflow: hidden; font-size: 14px; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-selection > span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-selection__mode { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .measurement-selection__mode > span { color: var(--color-brand, var(--primary-color, #ff805d)); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
@@ -629,10 +713,12 @@ watch(chartSvg, (svg, previous) => {
 .measurement-member small.measurement-member__comparison--toward-target { color: var(--color-success, #5be7a9); }
 .measurement-member small.measurement-member__comparison--away-from-target { color: var(--color-danger, #ff8fa1); }
 .measurement-member--missing { opacity: .62; }
-.measurement-member--active { box-shadow: inset 0 -2px var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 7%, var(--color-surface-inset, #17171b)); }
+.measurement-member--active { box-shadow: inset 0 -2px var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))); background: color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))) 7%, var(--color-surface-inset, #17171b)); }
 .measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
 .measurement-chart-title > div:first-child { display: grid; gap: 4px; }
+.measurement-compare-hint { color: var(--text-color-3, #777780); font-size: 9px; font-weight: 400; white-space: nowrap; }
+.measurement-compare-hint--error { color: var(--color-danger, #ff8fa1); }
 .measurement-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; color: var(--text-color-3, #90909a); font-size: 10px; }
 .measurement-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .measurement-legend i { width: 7px; height: 7px; border-radius: 50%; }
@@ -672,5 +758,6 @@ watch(chartSvg, (svg, previous) => {
   .measurement-chart-card, .measurement-history { padding-left: 14px; padding-right: 14px; }
   .measurement-history-row { grid-template-columns: 1fr auto; gap: 10px; }
   .measurement-history-values { grid-column: 1 / -1; grid-row: 2; }
+  .measurement-compare-hint { display: none; }
 }
 </style>
