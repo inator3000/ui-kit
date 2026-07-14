@@ -60,8 +60,20 @@ const selectedMember = computed(() => visibleMembers.value.find((member) => memb
 const groupEvents = computed(() => props.repository.events
   .filter((event) => event.group_id === selectedGroup.value?.id)
   .sort((a, b) => a.measured_at.localeCompare(b.measured_at)))
-const historyEvents = computed(() => [...groupEvents.value].reverse())
+function visibleEventValues(event: MeasurementEvent) {
+  return visibleMembers.value.flatMap((member) => {
+    const value = event.values.find((item) => item.definition_id === member.definition.id)
+    return value ? [{ value, definition: member.definition }] : []
+  })
+}
+
+const historyEvents = computed(() => [...groupEvents.value]
+  .filter((event) => visibleEventValues(event).length > 0)
+  .reverse())
 const recentHistoryEvents = computed(() => historyEvents.value.slice(0, 3))
+const INLINE_HISTORY_VALUE_LIMIT = 4
+const historyDrawerAvailable = computed(() => historyEvents.value.length > recentHistoryEvents.value.length
+  || recentHistoryEvents.value.some((event) => visibleEventValues(event).length > INLINE_HISTORY_VALUE_LIMIT))
 const historyMonths = computed(() => {
   const months = new Map<string, MeasurementEvent[]>()
   historyEvents.value.forEach((event) => {
@@ -149,6 +161,14 @@ function sourceLabel(event: MeasurementEvent) {
   if (event.source === 'xiaomi-scale') return 'Xiaomi scale'
   if (event.source === 'xiaomi-profile') return 'Xiaomi profile'
   return event.source || 'manual'
+}
+
+function inlineHistoryValues(event: MeasurementEvent) {
+  return visibleEventValues(event).slice(0, INLINE_HISTORY_VALUE_LIMIT)
+}
+
+function hiddenInlineHistoryValueCount(event: MeasurementEvent) {
+  return Math.max(0, visibleEventValues(event).length - INLINE_HISTORY_VALUE_LIMIT)
 }
 
 const DAY = 86_400_000
@@ -526,6 +546,7 @@ watch(selectedChartSummary, () => {
           type="button"
           class="measurement-group-card"
           :class="{ 'measurement-group-card--active': group.id === selectedGroup?.id }"
+          :aria-pressed="group.id === selectedGroup?.id"
           @click="chooseGroup(group)"
         >
           <span>{{ group.name }}</span>
@@ -539,7 +560,7 @@ watch(selectedChartSummary, () => {
             <div class="measurement-eyebrow">{{ selectedGroup.kind }}</div>
             <h2>{{ selectedGroup.name }}</h2>
           </div>
-          <div v-if="selectedEvent" class="measurement-selection">
+          <div v-if="selectedEvent" class="measurement-selection" aria-live="polite" aria-atomic="true">
             <div class="measurement-selection__mode">
               <span>{{ selectionMode }}</span>
               <button v-if="pinnedEventId !== null" type="button" @click="resetSnapshot">Back to latest</button>
@@ -631,7 +652,19 @@ watch(selectedChartSummary, () => {
             </template>
             <template v-for="series in chart.series" :key="series.definition.id">
               <path v-if="series.points.length > 1" :d="series.path" fill="none" :stroke="series.color" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-              <circle v-for="point in series.points" :key="`${series.definition.id}-${point.eventId}`" :cx="point.x" :cy="point.y" r="3" :fill="series.color" />
+              <g v-for="point in series.points" :key="`${series.definition.id}-${point.eventId}`">
+                <circle
+                  v-if="point.eventId === selectedEvent?.id"
+                  :cx="point.x"
+                  :cy="point.y"
+                  r="6"
+                  fill="var(--card-color, var(--color-surface-1, #1d1d20))"
+                  :stroke="series.color"
+                  stroke-width="2"
+                  class="measurement-selected-point"
+                />
+                <circle :cx="point.x" :cy="point.y" r="3" :fill="series.color" />
+              </g>
             </template>
             <line v-if="selectedX !== null" :x1="selectedX" :x2="selectedX" :y1="chart.plot.top" :y2="chart.plot.bottom" class="measurement-cursor" />
             <text v-if="!chart.series.length" :x="chart.width / 2" :y="chart.height / 2" text-anchor="middle" class="measurement-empty-chart">No measurements yet</text>
@@ -647,10 +680,11 @@ watch(selectedChartSummary, () => {
                 <span>{{ sourceLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
               </div>
               <div class="measurement-history-values">
-                <span v-for="value in event.values.filter((item) => visibleMembers.some((member) => member.definition.id === item.definition_id))" :key="value.id">
-                  {{ visibleMembers.find((member) => member.definition.id === value.definition_id)?.definition.short_name || value.key }}
-                  <strong>{{ formatNumber(value.value, visibleMembers.find((member) => member.definition.id === value.definition_id)!.definition) }}</strong>
+                <span v-for="item in inlineHistoryValues(event)" :key="item.value.id">
+                  {{ item.definition.short_name || item.definition.name }}
+                  <strong>{{ formatNumber(item.value.value, item.definition) }}</strong>
                 </span>
+                <span v-if="hiddenInlineHistoryValueCount(event)" class="measurement-history-values__more">+{{ hiddenInlineHistoryValueCount(event) }} more</span>
               </div>
               <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
                 <template #trigger>
@@ -661,7 +695,7 @@ watch(selectedChartSummary, () => {
                 Delete this complete measurement event?
               </n-popconfirm>
             </article>
-            <button v-if="historyEvents.length > 3" type="button" class="measurement-history__view-all" @click="historyOpen = true">
+            <button v-if="historyDrawerAvailable" type="button" class="measurement-history__view-all" @click="historyOpen = true">
               View all · {{ historyEvents.length }}
             </button>
           </div>
@@ -669,7 +703,8 @@ watch(selectedChartSummary, () => {
         </div>
       </section>
     </div>
-    <div v-else class="measurement-repository-empty">No measurement groups available.</div>
+    <div v-else-if="loading" class="measurement-repository-empty" role="status" aria-live="polite">Loading measurements…</div>
+    <div v-else class="measurement-repository-empty" role="status">No measurement groups available.</div>
 
     <n-drawer v-model:show="historyOpen" placement="right" width="min(620px, 100vw)">
       <n-drawer-content :title="`${selectedGroup?.name ?? 'Measurement'} history`" closable>
@@ -683,9 +718,9 @@ watch(selectedChartSummary, () => {
                   <span>{{ sourceLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
                 </div>
                 <div class="measurement-history-values">
-                  <span v-for="value in event.values.filter((item) => visibleMembers.some((member) => member.definition.id === item.definition_id))" :key="value.id">
-                    {{ visibleMembers.find((member) => member.definition.id === value.definition_id)?.definition.short_name || value.key }}
-                    <strong>{{ formatNumber(value.value, visibleMembers.find((member) => member.definition.id === value.definition_id)!.definition) }}</strong>
+                  <span v-for="item in visibleEventValues(event)" :key="item.value.id">
+                    {{ item.definition.short_name || item.definition.name }}
+                    <strong>{{ formatNumber(item.value.value, item.definition) }}</strong>
                   </span>
                 </div>
                 <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
@@ -713,6 +748,7 @@ watch(selectedChartSummary, () => {
 .measurement-group-card span { display: block; min-width: 0; overflow: hidden; color: var(--text-color-3, #90909a); font-size: 12px; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-group-card strong { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-size: 16px; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-group-card:hover, .measurement-member:hover { border-color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 45%, transparent); transform: translateY(-1px); }
+.measurement-group-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 70%, transparent); outline-offset: 2px; }
 .measurement-group-card--active { border-color: var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 10%, transparent); }
 .measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, var(--color-surface-1, #1d1d20)); overflow: hidden; }
 .measurement-panel__header { min-height: 98px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
@@ -724,10 +760,11 @@ watch(selectedChartSummary, () => {
 .measurement-selection > span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-selection__mode { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .measurement-selection__mode > span { color: var(--color-brand, var(--primary-color, #ff805d)); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.measurement-selection__mode button { appearance: none; flex: none; border: 0; padding: 0; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: 9px; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
+.measurement-selection__mode button { appearance: none; flex: none; min-height: 24px; margin: -4px; border: 0; border-radius: 5px; padding: 4px; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: 10px; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
 .measurement-selection__mode button:hover { color: var(--text-color-1, #fff); }
-.measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--border-color, rgba(255,255,255,.08)); border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
-.measurement-member { min-width: 0; min-height: 92px; overflow: hidden; border: 0; background: var(--color-surface-inset, #17171b); padding: 14px 16px; display: grid; gap: 4px; transform: none; }
+.measurement-selection__mode button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
+.measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; background: var(--color-surface-inset, #17171b); border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
+.measurement-member { min-width: 0; min-height: 92px; overflow: hidden; border: 0; background: var(--color-surface-inset, #17171b); padding: 14px 16px; display: grid; gap: 4px; box-shadow: inset -1px -1px var(--border-color, rgba(255,255,255,.08)); transform: none; }
 .measurement-member span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-member strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .measurement-member__value { display: block; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
@@ -736,7 +773,8 @@ watch(selectedChartSummary, () => {
 .measurement-member small.measurement-member__comparison--toward-target { color: var(--color-success, #5be7a9); }
 .measurement-member small.measurement-member__comparison--away-from-target { color: var(--color-danger, #ff8fa1); }
 .measurement-member--missing { opacity: .62; }
-.measurement-member--active { box-shadow: inset 0 -2px var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))); background: color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))) 7%, var(--color-surface-inset, #17171b)); }
+.measurement-member--active { box-shadow: inset -1px -1px var(--border-color, rgba(255,255,255,.08)), inset 0 -2px var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))); background: color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))) 7%, var(--color-surface-inset, #17171b)); }
+.measurement-member:focus-visible { outline: 2px solid color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))) 72%, transparent); outline-offset: -3px; }
 .measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
 .measurement-chart-title > div:first-child { display: grid; gap: 4px; }
@@ -755,6 +793,7 @@ watch(selectedChartSummary, () => {
 .measurement-target-boundary { stroke-width: 1; stroke-dasharray: 5 4; opacity: .42; pointer-events: none; }
 .measurement-axis-label { fill: var(--text-color-3, #777780); font-size: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .measurement-cursor { stroke: var(--text-color-2, #c8c8cf); stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; pointer-events: none; }
+.measurement-selected-point { pointer-events: none; }
 .measurement-empty-chart { fill: var(--text-color-3, #777780); font-size: 12px; }
 .measurement-history { padding: 18px 20px 20px; }
 .measurement-history__title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
@@ -767,6 +806,7 @@ watch(selectedChartSummary, () => {
 .measurement-history-values { display: flex; flex-wrap: wrap; gap: 7px 14px; font-size: 10px; color: var(--text-color-3, #90909a); }
 .measurement-history-values span { display: inline-flex; gap: 5px; align-items: baseline; }
 .measurement-history-values strong { color: var(--text-color-1, #fff); font-size: 11px; font-variant-numeric: tabular-nums; }
+.measurement-history-values span.measurement-history-values__more { color: var(--text-color-2, #c8c8cf); font-weight: 700; }
 .measurement-history__view-all { width: 100%; min-height: 38px; border: 0; border-top: 1px solid var(--border-color, rgba(255,255,255,.07)); padding: 10px 0 0; color: var(--color-brand, var(--primary-color, #ff805d)); background: transparent; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; text-align: center; }
 .measurement-history__view-all:hover { color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 76%, white); }
 .measurement-history__view-all:focus-visible { border-radius: 7px; outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 60%, transparent); outline-offset: 2px; }
@@ -782,5 +822,10 @@ watch(selectedChartSummary, () => {
   .measurement-history-row { grid-template-columns: 1fr auto; gap: 10px; }
   .measurement-history-values { grid-column: 1 / -1; grid-row: 2; }
   .measurement-compare-hint { display: none; }
+}
+@media (max-width: 360px) {
+  .measurement-panel__header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .measurement-selection { width: 100%; max-width: none; justify-items: start; text-align: left; }
+  .measurement-selection__mode { justify-content: flex-start; }
 }
 </style>
