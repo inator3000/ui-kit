@@ -1,0 +1,94 @@
+<script setup lang="ts">
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import ActionButton from './ActionButton.vue'
+
+const props = withDefaults(defineProps<{
+  label: string
+  ariaLabel?: string
+  hidden?: boolean
+  disabled?: boolean
+  collapseAfter?: number
+}>(), {
+  ariaLabel: '',
+  hidden: false,
+  disabled: false,
+  collapseAfter: 96,
+})
+
+const emit = defineEmits<{
+  click: [event: MouseEvent]
+}>()
+
+const compact = ref(false)
+let scrollTarget: HTMLElement | Window | null = null
+
+function updateCompact() {
+  const scrollTop = scrollTarget instanceof HTMLElement ? scrollTarget.scrollTop : window.scrollY
+  compact.value = scrollTop > props.collapseAfter
+}
+
+function connectScrollTarget() {
+  scrollTarget?.removeEventListener('scroll', updateCompact)
+  scrollTarget = document.querySelector<HTMLElement>('.ak-app-mobile-content-scroll') ?? window
+  scrollTarget.addEventListener('scroll', updateCompact, { passive: true })
+  updateCompact()
+}
+
+function handleResize() {
+  void nextTick(connectScrollTarget)
+}
+
+onMounted(() => {
+  window.addEventListener('resize', handleResize, { passive: true })
+  void nextTick(connectScrollTarget)
+})
+onBeforeUnmount(() => {
+  scrollTarget?.removeEventListener('scroll', updateCompact)
+  window.removeEventListener('resize', handleResize)
+})
+</script>
+
+<template>
+  <Teleport to="body">
+    <ActionButton
+      v-show="!hidden"
+      class="ak-floating-action"
+      :class="{ 'ak-floating-action--compact': compact }"
+      :disabled="disabled"
+      :aria-label="ariaLabel || label"
+      :title="compact ? label : undefined"
+      @click="emit('click', $event)"
+    >
+      <template #icon><slot name="icon" /></template>
+      {{ label }}
+    </ActionButton>
+  </Teleport>
+</template>
+
+<style scoped>
+:global(.ak-floating-action) { display: none; }
+@media (max-width: 760px) {
+  :global(.ak-floating-action) {
+    position: fixed;
+    right: calc(var(--inator-page-gutter, 12px) + env(safe-area-inset-right));
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    z-index: 20;
+    display: inline-flex;
+    min-width: 42px;
+    min-height: 42px;
+    gap: 8px;
+    padding: 10px 13px;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
+    transition: gap .18s ease, padding .18s ease, background-color .15s, border-color .15s, color .15s, opacity .15s;
+  }
+  :global(.ak-floating-action .ak-action-button__label) {
+    max-width: 110px;
+    overflow: hidden;
+    opacity: 1;
+    transition: max-width .18s ease, opacity .14s ease;
+  }
+  :global(.ak-floating-action--compact) { gap: 0; padding-inline: 11px; }
+  :global(.ak-floating-action--compact .ak-action-button__label) { max-width: 0; opacity: 0; }
+}
+</style>
