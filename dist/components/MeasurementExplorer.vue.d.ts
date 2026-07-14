@@ -18,6 +18,7 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     allowDelete: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     compositionGrid: HTMLDivElement;
+    chartSvg: SVGSVGElement;
 }, any>;
 export default _default;
 //# sourceMappingURL=MeasurementExplorer.vue.d.ts.map
