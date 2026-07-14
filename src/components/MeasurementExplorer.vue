@@ -244,15 +244,62 @@ function displayedValue(member: MeasurementGroupMember) {
   return event && value ? { event, value } : null
 }
 
-function comparisonLabel(member: MeasurementGroupMember) {
+type ComparisonTone = 'neutral' | 'toward-target' | 'away-from-target'
+
+function memberValues(member: MeasurementGroupMember) {
+  return groupEvents.value.flatMap((event) => {
+    const value = event.values.find((item) => item.definition_id === member.definition.id)
+    return value ? [{ event, value }] : []
+  })
+}
+
+function previousValue(member: MeasurementGroupMember, eventId: number) {
+  const values = memberValues(member)
+  const index = values.findIndex((item) => item.event.id === eventId)
+  return index > 0 ? values[index - 1] : null
+}
+
+function targetPoint(definition: MeasurementDefinition) {
+  const low = finiteNumber(definition.target_low) ? definition.target_low : null
+  const high = finiteNumber(definition.target_high) ? definition.target_high : null
+  if (low !== null && high !== null) return (low + high) / 2
+  return low ?? high
+}
+
+function comparisonTone(current: number, reference: number, definition: MeasurementDefinition): ComparisonTone {
+  const target = targetPoint(definition)
+  if (target === null) return 'neutral'
+  const threshold = 0.5 * 10 ** -definition.decimals
+  const distanceChange = Math.abs(current - target) - Math.abs(reference - target)
+  if (Math.abs(distanceChange) < threshold) return 'neutral'
+  return distanceChange < 0 ? 'toward-target' : 'away-from-target'
+}
+
+function comparison(member: MeasurementGroupMember): { label: string; tone: ComparisonTone } {
   const displayed = displayedValue(member)
-  if (!snapshotActive.value) return displayed ? formatDate(displayed.event.measured_at) : 'No measurements'
-  if (!displayed) return 'Not measured'
+  if (!displayed) return { label: snapshotActive.value ? 'Not measured' : 'No measurements', tone: 'neutral' }
+
   const latest = latestValue(member)
-  if (!latest || latest.event.id === displayed.event.id) return 'Latest value'
-  const delta = displayed.value.value - latest.value.value
-  if (Math.abs(delta) < 0.5 * 10 ** -member.definition.decimals) return 'No change vs latest'
-  return `${formatDelta(delta, member.definition)} vs latest`
+  const comparingWithLatest = snapshotActive.value && latest?.event.id !== displayed.event.id
+  const reference = comparingWithLatest
+    ? latest
+    : previousValue(member, displayed.event.id)
+  const referenceLabel = comparingWithLatest ? 'latest' : 'previous'
+
+  if (!reference) return { label: 'No previous value', tone: 'neutral' }
+  const delta = displayed.value.value - reference.value.value
+  const threshold = 0.5 * 10 ** -member.definition.decimals
+  if (Math.abs(delta) < threshold) return { label: `No change vs ${referenceLabel}`, tone: 'neutral' }
+  return {
+    label: `${formatDelta(delta, member.definition)} vs ${referenceLabel}`,
+    tone: comparisonTone(displayed.value.value, reference.value.value, member.definition),
+  }
+}
+
+const memberComparisons = computed(() => new Map(visibleMembers.value.map((member) => [member.definition.id, comparison(member)])))
+
+function memberComparison(member: MeasurementGroupMember) {
+  return memberComparisons.value.get(member.definition.id) ?? { label: 'No measurements', tone: 'neutral' as const }
 }
 
 function selectedSeriesValue(definition: MeasurementDefinition) {
@@ -398,7 +445,10 @@ watch(chartSvg, (svg, previous) => {
             <span>{{ member.definition.name }}</span>
             <strong v-if="displayedValue(member)" class="measurement-member__value">{{ formatNumber(displayedValue(member)!.value.value, member.definition) }}</strong>
             <strong v-else class="measurement-member__value">—</strong>
-            <small :class="{ 'measurement-member__comparison': snapshotActive && Boolean(displayedValue(member)) }">{{ comparisonLabel(member) }}</small>
+            <small
+              class="measurement-member__comparison"
+              :class="`measurement-member__comparison--${memberComparison(member).tone}`"
+            >{{ memberComparison(member).label }}</small>
           </button>
         </div>
 
@@ -515,7 +565,9 @@ watch(chartSvg, (svg, previous) => {
 .measurement-member strong { font-size: 18px; font-variant-numeric: tabular-nums; }
 .measurement-member__value { display: block; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-member small { color: var(--text-color-3, #777780); font-size: 9px; }
-.measurement-member__comparison { color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 74%, var(--text-color-2, #c8c8cf)) !important; }
+.measurement-member small.measurement-member__comparison { color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 74%, var(--text-color-2, #c8c8cf)); }
+.measurement-member small.measurement-member__comparison--toward-target { color: var(--color-success, #5be7a9); }
+.measurement-member small.measurement-member__comparison--away-from-target { color: var(--color-danger, #ff8fa1); }
 .measurement-member--missing { opacity: .62; }
 .measurement-member--active { box-shadow: inset 0 -2px var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 7%, var(--card-color, #17171b)); }
 .measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
