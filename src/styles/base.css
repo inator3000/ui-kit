@@ -15,6 +15,14 @@
   --color-text-muted: #888888;
   --color-text-mute: var(--color-text-muted);
   --color-text-dim: #555555;
+
+  --inator-page-gutter: 16px;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --inator-page-gutter: 12px;
+  }
 }
 
 *,
