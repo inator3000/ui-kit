@@ -1278,7 +1278,7 @@ var St = /* @__PURE__ */ d({
 				minTime: 0,
 				maxTime: 0
 			};
-			let o = a.map((e) => e.value), s = i.flatMap((e) => {
+			let o = F.value.map((e) => Date.parse(e.measured_at)).filter((e) => Number.isFinite(e)), s = a.map((e) => e.value), l = i.flatMap((e) => {
 				let t = ce(e.definition.target_low) ? e.definition.target_low : null, n = ce(e.definition.target_high) ? e.definition.target_high : null;
 				return t === null && n === null ? [] : [{
 					definition: e.definition,
@@ -1286,10 +1286,10 @@ var St = /* @__PURE__ */ d({
 					low: t,
 					high: n
 				}];
-			}), l = s.flatMap((e) => [e.low, e.high].filter((e) => e !== null)), u = [...o, ...l], d = Math.min(...u), f = Math.max(...u), p = f - d || Math.max(Math.abs(f) * .08, 1), m = J(p * 1.24 / 4), h = Math.floor((d - p * .12) / m) * m, g = Math.ceil((f + p * .12) / m) * m, _ = g - h || 1, v = Math.min(...a.map((e) => e.timestamp)), y = Math.max(...a.map((e) => e.timestamp)), b = y - v, x = (e) => r.left + (b ? (e - v) / b : .5) * (r.right - r.left), S = (e) => r.bottom - (e - h) / _ * (r.bottom - r.top), C = i.map((e) => {
+			}), u = l.flatMap((e) => [e.low, e.high].filter((e) => e !== null)), d = [...s, ...u], f = Math.min(...d), p = Math.max(...d), m = p - f || Math.max(Math.abs(p) * .08, 1), h = J(m * 1.24 / 4), g = Math.floor((f - m * .12) / h) * h, _ = Math.ceil((p + m * .12) / h) * h, v = _ - g || 1, y = Math.min(...o), b = Math.max(...o), x = b - y, S = (e) => r.left + (x ? (e - y) / x : .5) * (r.right - r.left), C = (e) => r.bottom - (e - g) / v * (r.bottom - r.top), w = i.map((e) => {
 				let t = e.rows.map((e) => ({
-					x: x(e.timestamp),
-					y: S(e.value),
+					x: S(e.timestamp),
+					y: C(e.value),
 					value: e.value,
 					eventId: e.event.id,
 					measuredAt: e.event.measured_at
@@ -1300,38 +1300,38 @@ var St = /* @__PURE__ */ d({
 					points: t,
 					path: t.map((e, t) => `${t ? "L" : "M"} ${e.x} ${e.y}`).join(" ")
 				};
-			}), w = s.map((e) => ({
+			}), E = l.map((e) => ({
 				definitionId: e.definition.id,
-				top: S(e.high ?? g),
-				bottom: S(e.low ?? h),
-				lowY: e.low === null ? null : S(e.low),
-				highY: e.high === null ? null : S(e.high),
+				top: C(e.high ?? _),
+				bottom: C(e.low ?? g),
+				lowY: e.low === null ? null : C(e.low),
+				highY: e.high === null ? null : C(e.high),
 				color: e.color,
 				label: le(e.definition, e.low, e.high, i.length > 1)
-			})), E = oe(m), D = Array.from({ length: Math.round(_ / m) + 1 }, (e, t) => {
-				let n = h + m * t;
+			})), D = oe(h), O = Array.from({ length: Math.round(v / h) + 1 }, (e, t) => {
+				let n = g + h * t;
 				return {
-					y: S(n),
-					label: n.toFixed(E)
+					y: C(n),
+					label: n.toFixed(D)
 				};
-			}), O = b === 0 ? 1 : t ? 3 : 5;
+			}), k = x === 0 ? 1 : t ? 3 : 5;
 			return {
 				width: e,
 				height: n,
 				plot: r,
-				series: C,
-				targets: w,
-				xTicks: Array.from({ length: O }, (e, t) => {
-					let n = O === 1 ? .5 : t / (O - 1), i = v + b * n;
+				series: w,
+				targets: E,
+				xTicks: Array.from({ length: k }, (e, t) => {
+					let n = k === 1 ? .5 : t / (k - 1), i = y + x * n;
 					return {
 						x: r.left + n * (r.right - r.left),
-						label: se(i, b),
-						anchor: t === 0 ? "start" : t === O - 1 ? "end" : "middle"
+						label: se(i, x),
+						anchor: t === 0 ? "start" : t === k - 1 ? "end" : "middle"
 					};
 				}),
-				yTicks: D,
-				minTime: v,
-				maxTime: y
+				yTicks: O,
+				minTime: y,
+				maxTime: b
 			};
 		}), ue = n(() => [...F.value].reverse().find((e) => B.value.some((t) => e.values.some((e) => e.definition_id === t.definition.id))) ?? null), Z = n(() => {
 			let e = m.value ?? y.value;
@@ -1666,7 +1666,7 @@ var St = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-f7e493e9"]]), Rn = {
+}), [["__scopeId", "data-v-681ce5f6"]]), Rn = {
 	key: 0,
 	class: "ak-measurement-event-form"
 }, zn = { class: "ak-measurement-event-section" }, Bn = { class: "ak-measurement-group-shell" }, Vn = ["disabled"], Hn = [

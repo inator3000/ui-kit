@@ -193,6 +193,9 @@ const chart = computed(() => {
   }))
   const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
   if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], targets: [] as ChartTarget[], xTicks: [], yTicks: [], minTime: 0, maxTime: 0 }
+  const groupTimestamps = groupEvents.value
+    .map((event) => Date.parse(event.measured_at))
+    .filter((timestamp) => Number.isFinite(timestamp))
   const values = allRows.map((row) => row.value)
   const rawTargets = raw.flatMap((item) => {
     const low = finiteNumber(item.definition.target_low) ? item.definition.target_low : null
@@ -208,8 +211,8 @@ const chart = computed(() => {
   const yMin = Math.floor((dataMin - spread * 0.12) / step) * step
   const yMax = Math.ceil((dataMax + spread * 0.12) / step) * step
   const yRange = yMax - yMin || 1
-  const minTime = Math.min(...allRows.map((row) => row.timestamp))
-  const maxTime = Math.max(...allRows.map((row) => row.timestamp))
+  const minTime = Math.min(...groupTimestamps)
+  const maxTime = Math.max(...groupTimestamps)
   const timeRange = maxTime - minTime
   const x = (timestamp: number) => plot.left + (timeRange ? (timestamp - minTime) / timeRange : 0.5) * (plot.right - plot.left)
   const y = (value: number) => plot.bottom - ((value - yMin) / yRange) * (plot.bottom - plot.top)
