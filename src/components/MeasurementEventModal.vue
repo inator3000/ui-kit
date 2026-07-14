@@ -1,0 +1,306 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import {
+  AddOutline,
+  BodyOutline,
+  ChevronBackOutline,
+  ChevronForwardOutline,
+  HeartOutline,
+  OptionsOutline,
+  PulseOutline,
+  ScaleOutline,
+  ThermometerOutline,
+} from '@vicons/ionicons5'
+import { NIcon, NModal } from 'naive-ui'
+import ActionButton from './ActionButton.vue'
+import SoftButton from './SoftButton.vue'
+import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
+
+const props = withDefaults(defineProps<{
+  show: boolean
+  repository: MeasurementRepository
+  saving?: boolean
+  initialGroupId?: number | null
+}>(), {
+  saving: false,
+  initialGroupId: null,
+})
+
+const emit = defineEmits<{
+  'update:show': [show: boolean]
+  submit: [draft: MeasurementEventDraft]
+}>()
+
+const groupId = ref<number | null>(null)
+const showOptional = ref(false)
+const values = reactive<Record<number, string | number | null>>({})
+const form = reactive({ measured_at: '', source: 'manual', notes: '' })
+const groupScroller = ref<HTMLElement | null>(null)
+const canScrollBack = ref(false)
+const canScrollForward = ref(false)
+
+const groupPresentations = {
+  weight: { label: 'Weight', icon: ScaleOutline },
+  body_dimensions: { label: 'Body', icon: BodyOutline },
+  blood_pressure: { label: 'BP', icon: HeartOutline },
+  resting_heart_rate: { label: 'Resting HR', icon: PulseOutline },
+  temperature: { label: 'Temperature', icon: ThermometerOutline },
+} as const
+
+function visibleMembers(group: MeasurementGroup) {
+  return group.members
+    .filter((member) => !member.definition.hidden)
+    .sort((a, b) => (a.definition.display_order ?? a.sort_order) - (b.definition.display_order ?? b.sort_order))
+}
+
+const groups = computed(() => props.repository.groups
+  .filter((group) => {
+    const members = visibleMembers(group)
+    const hasHiddenRequiredMember = group.members.some((member) => member.required && member.definition.hidden)
+    return members.length > 0 && !hasHiddenRequiredMember
+  })
+  .sort((a, b) => a.sort_order - b.sort_order))
+const group = computed(() => groups.value.find((item) => item.id === groupId.value) ?? groups.value[0] ?? null)
+const members = computed(() => group.value ? visibleMembers(group.value) : [])
+const requiredMembers = computed(() => members.value.filter((member) => member.required))
+const optionalMembers = computed(() => members.value.filter((member) => !member.required))
+const displayedMembers = computed(() => requiredMembers.value.length && !showOptional.value ? requiredMembers.value : members.value)
+
+function localNow() {
+  const now = new Date()
+  return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+function numberOrNull(value: unknown) {
+  if (value === null || value === undefined) return null
+  const normalized = typeof value === 'string' ? value.trim() : value
+  if (normalized === '') return null
+  const result = Number(normalized)
+  return Number.isFinite(result) ? result : null
+}
+
+function eventValues() {
+  return members.value.flatMap((member) => {
+    const value = numberOrNull(values[member.definition.id])
+    return value === null ? [] : [{ definition_id: member.definition.id, value, provenance: 'manual' as const }]
+  })
+}
+
+const canSubmit = computed(() => {
+  const entered = eventValues()
+  return Boolean(
+    group.value
+    && form.measured_at
+    && entered.length
+    && requiredMembers.value.every((member) => entered.some((value) => value.definition_id === member.definition.id)),
+  )
+})
+
+function resetValues() {
+  Object.keys(values).forEach((key) => delete values[Number(key)])
+}
+
+function reset() {
+  const preferred = groups.value.find((item) => item.id === props.initialGroupId)
+    ?? groups.value.find((item) => item.key === 'weight')
+    ?? groups.value[0]
+  groupId.value = preferred?.id ?? null
+  resetValues()
+  form.measured_at = localNow()
+  form.source = 'manual'
+  form.notes = ''
+  showOptional.value = false
+}
+
+function selectGroup(id: number) {
+  groupId.value = id
+  resetValues()
+  showOptional.value = false
+}
+
+function close() {
+  emit('update:show', false)
+}
+
+function submit() {
+  if (!group.value || !canSubmit.value) return
+  emit('submit', {
+    group_id: group.value.id,
+    values: eventValues(),
+    measured_at: new Date(form.measured_at).toISOString(),
+    source: form.source.trim() || 'manual',
+    notes: form.notes.trim() || null,
+  })
+}
+
+function groupPresentation(item: MeasurementGroup) {
+  return groupPresentations[item.key as keyof typeof groupPresentations]
+    ?? { label: item.name, icon: OptionsOutline }
+}
+
+function updateScrollState() {
+  const scroller = groupScroller.value
+  if (!scroller) {
+    canScrollBack.value = false
+    canScrollForward.value = false
+    return
+  }
+  const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth)
+  canScrollBack.value = scroller.scrollLeft > 2
+  canScrollForward.value = scroller.scrollLeft < maxScroll - 2
+}
+
+function scrollGroups(direction: -1 | 1) {
+  const scroller = groupScroller.value
+  if (!scroller) return
+  scroller.scrollBy({ left: direction * Math.max(180, scroller.clientWidth * .72), behavior: 'smooth' })
+}
+
+let resizeObserver: ResizeObserver | null = null
+
+watch(() => props.show, async (shown) => {
+  if (!shown) return
+  reset()
+  await nextTick()
+  groupScroller.value?.querySelector<HTMLElement>('[aria-selected="true"]')
+    ?.scrollIntoView({ behavior: 'auto', block: 'nearest', inline: 'nearest' })
+  updateScrollState()
+})
+
+watch(groups, (items) => {
+  if (items.some((item) => item.id === groupId.value)) return
+  groupId.value = items[0]?.id ?? null
+  resetValues()
+  showOptional.value = false
+})
+
+watch(groupScroller, (scroller, previous) => {
+  if (previous) resizeObserver?.unobserve(previous)
+  if (scroller) resizeObserver?.observe(scroller)
+  void nextTick(updateScrollState)
+})
+
+onMounted(() => {
+  resizeObserver = new ResizeObserver(updateScrollState)
+  if (groupScroller.value) resizeObserver.observe(groupScroller.value)
+})
+onBeforeUnmount(() => resizeObserver?.disconnect())
+</script>
+
+<template>
+  <n-modal :show="show" preset="card" closable title="Log measurement event" class="ak-measurement-event-modal" @update:show="emit('update:show', $event)">
+    <div v-if="groups.length" class="ak-measurement-event-form">
+      <section class="ak-measurement-event-section">
+        <span class="ak-measurement-event-label">Group</span>
+        <div class="ak-measurement-group-shell">
+          <button type="button" class="ak-measurement-group-nav" :disabled="!canScrollBack" aria-label="Previous measurement groups" @click="scrollGroups(-1)">
+            <n-icon :component="ChevronBackOutline" />
+          </button>
+          <div ref="groupScroller" class="ak-measurement-group-picker" role="tablist" aria-label="Measurement group" @scroll="updateScrollState">
+            <button
+              v-for="item in groups"
+              :key="item.id"
+              type="button"
+              role="tab"
+              class="ak-measurement-group-option"
+              :class="{ 'ak-measurement-group-option--active': item.id === groupId }"
+              :aria-selected="item.id === groupId"
+              :title="item.name"
+              @click="selectGroup(item.id)"
+            >
+              <n-icon :component="groupPresentation(item).icon" />
+              <span>{{ groupPresentation(item).label }}</span>
+            </button>
+          </div>
+          <button type="button" class="ak-measurement-group-nav" :disabled="!canScrollForward" aria-label="Next measurement groups" @click="scrollGroups(1)">
+            <n-icon :component="ChevronForwardOutline" />
+          </button>
+        </div>
+      </section>
+
+      <div class="ak-measurement-event-values" :class="{ 'ak-measurement-event-values--single': displayedMembers.length === 1 }">
+        <label v-for="member in displayedMembers" :key="member.definition.id">
+          <span>{{ member.definition.name }}<b v-if="member.required"> *</b></span>
+          <div class="ak-measurement-unit-input">
+            <input v-model="values[member.definition.id]" class="ak-measurement-native-input ak-measurement-native-input--mono" type="number" :step="10 ** -member.definition.decimals">
+            <small>{{ member.definition.display_unit }}</small>
+          </div>
+        </label>
+      </div>
+
+      <button
+        v-if="requiredMembers.length && optionalMembers.length"
+        type="button"
+        class="ak-measurement-more"
+        :aria-expanded="showOptional"
+        @click="showOptional = !showOptional"
+      >
+        <n-icon :component="AddOutline" :class="{ 'ak-measurement-more__icon--open': showOptional }" />
+        <span>{{ showOptional ? 'Show only required' : 'Add more parameters' }}</span>
+        <small v-if="!showOptional">{{ optionalMembers.length }}</small>
+      </button>
+
+      <div class="ak-measurement-event-meta">
+        <label><span>Date & time</span><input v-model="form.measured_at" class="ak-measurement-native-input ak-measurement-native-input--mono" type="datetime-local"></label>
+        <label><span>Source</span><input v-model="form.source" class="ak-measurement-native-input" placeholder="manual"></label>
+      </div>
+      <label><span>Notes</span><input v-model="form.notes" class="ak-measurement-native-input" placeholder="Optional context"></label>
+    </div>
+    <p v-else class="ak-measurement-event-empty">No visible measurement groups are available.</p>
+
+    <div class="ak-measurement-event-actions">
+      <SoftButton @click="close">Cancel</SoftButton>
+      <ActionButton :loading="saving" :disabled="!canSubmit" @click="submit">
+        <template #icon><n-icon :component="AddOutline" /></template>
+        Log
+      </ActionButton>
+    </div>
+  </n-modal>
+</template>
+
+<style scoped>
+:global(.ak-measurement-event-modal) { width: min(560px, calc(100vw - 28px)); border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 14px; background: var(--card-color, var(--color-surface-1, #1d1d20)); color: var(--text-color-1, #e2e3e5); box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4); }
+:global(.ak-measurement-event-modal .n-card-header) { padding: 18px 22px 8px; border-bottom: 0; }
+:global(.ak-measurement-event-modal .n-card-header__main) { font-size: 18px; font-weight: 800; }
+:global(.ak-measurement-event-modal .n-base-close) { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 8px; background: rgba(255,255,255,.035); }
+:global(.ak-measurement-event-modal .n-card__content) { max-height: min(76vh, 760px); overflow-y: auto; padding: 10px 22px 20px; }
+.ak-measurement-event-form { display: grid; gap: 16px; }
+.ak-measurement-event-form label { display: grid; min-width: 0; gap: 6px; }
+.ak-measurement-event-form label > span, .ak-measurement-event-label { color: var(--text-color-3, #888); font-size: 11px; }
+.ak-measurement-event-form label > span b { color: var(--color-brand, var(--primary-color, #a3e635)); font-weight: 700; }
+.ak-measurement-event-section { display: grid; min-width: 0; gap: 7px; }
+.ak-measurement-group-shell { display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; min-width: 0; align-items: center; gap: 5px; }
+.ak-measurement-group-picker { display: flex; min-width: 0; overflow-x: auto; gap: 7px; padding: 1px; scroll-behavior: smooth; scrollbar-width: none; }
+.ak-measurement-group-picker::-webkit-scrollbar { display: none; }
+.ak-measurement-group-nav { display: inline-grid; width: 30px; height: 36px; place-items: center; border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 9px; background: rgba(255,255,255,.025); padding: 0; color: var(--text-color-2, #ccc); cursor: pointer; transition: border-color .16s ease, background .16s ease, color .16s ease, opacity .16s ease; }
+.ak-measurement-group-nav:hover:not(:disabled) { border-color: color-mix(in srgb, var(--color-brand, #a3e635) 45%, var(--border-color, rgba(255,255,255,.1))); background: color-mix(in srgb, var(--color-brand, #a3e635) 8%, transparent); color: var(--color-brand, #a3e635); }
+.ak-measurement-group-nav:focus-visible, .ak-measurement-group-option:focus-visible, .ak-measurement-more:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, #a3e635) 68%, transparent); outline-offset: 2px; }
+.ak-measurement-group-nav:disabled { opacity: .18; cursor: default; }
+.ak-measurement-group-option { display: inline-flex; min-height: 36px; flex: 0 0 auto; align-items: center; gap: 7px; border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 10px; background: rgba(255,255,255,.025); padding: 8px 11px; color: var(--text-color-3, #888); cursor: pointer; font: inherit; font-size: 11px; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+.ak-measurement-group-option:hover { border-color: color-mix(in srgb, var(--color-brand, #a3e635) 45%, var(--border-color, rgba(255,255,255,.1))); color: var(--text-color-1, #e2e3e5); }
+.ak-measurement-group-option--active { border-color: color-mix(in srgb, var(--color-brand, #a3e635) 72%, transparent); background: color-mix(in srgb, var(--color-brand, #a3e635) 11%, transparent); color: var(--color-brand, #a3e635); }
+.ak-measurement-group-option :deep(.n-icon) { font-size: 16px; }
+.ak-measurement-event-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.ak-measurement-event-values--single { grid-template-columns: minmax(0, 1fr); }
+.ak-measurement-unit-input { position: relative; width: 100%; }
+.ak-measurement-unit-input input { width: 100%; padding-right: 72px; }
+.ak-measurement-unit-input small { position: absolute; top: 50%; right: 12px; max-width: 58px; overflow: hidden; transform: translateY(-50%); color: var(--text-color-3, #888); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.ak-measurement-native-input { width: 100%; min-width: 0; height: 34px; box-sizing: border-box; border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 9px; outline: none; background: var(--input-color, var(--color-surface-inset, #222226)); padding: 0 11px; color: var(--text-color-1, #e2e3e5); color-scheme: dark; font: inherit; }
+.ak-measurement-native-input--mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 12px; }
+.ak-measurement-native-input:focus { border-color: color-mix(in srgb, var(--color-brand, #a3e635) 62%, var(--border-color, rgba(255,255,255,.1))); }
+.ak-measurement-more { display: inline-flex; min-height: 30px; justify-self: start; align-items: center; gap: 7px; border: 0; border-radius: 8px; background: transparent; padding: 6px 9px; color: var(--color-brand, #a3e635); cursor: pointer; font: inherit; font-size: 11px; }
+.ak-measurement-more:hover { background: color-mix(in srgb, var(--color-brand, #a3e635) 8%, transparent); }
+.ak-measurement-more :deep(.n-icon) { transition: transform .16s ease; }
+.ak-measurement-more__icon--open { transform: rotate(45deg); }
+.ak-measurement-more small { display: inline-grid; min-width: 18px; height: 18px; place-items: center; border-radius: 999px; background: color-mix(in srgb, var(--color-brand, #a3e635) 13%, transparent); color: var(--text-color-2, #ccc); font-size: 9px; }
+.ak-measurement-event-meta { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 12px; padding-top: 2px; }
+.ak-measurement-event-empty { margin: 8px 0; color: var(--text-color-3, #888); font-size: 12px; }
+.ak-measurement-event-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 22px; border-top: 1px solid var(--border-color, rgba(255,255,255,.08)); padding-top: 16px; }
+@media (max-width: 640px) {
+  :global(.ak-measurement-event-modal) { width: calc(100vw - 24px); }
+  :global(.ak-measurement-event-modal .n-card-header) { padding: 16px 16px 7px; }
+  :global(.ak-measurement-event-modal .n-card__content) { max-height: 78vh; padding: 9px 16px 16px; }
+  .ak-measurement-event-values, .ak-measurement-event-meta { grid-template-columns: minmax(0, 1fr); }
+  .ak-measurement-event-actions > * { flex: 1 1 auto; }
+}
+</style>

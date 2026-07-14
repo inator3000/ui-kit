@@ -40,7 +40,9 @@ const chartSvg = ref<SVGSVGElement | null>(null)
 const chartWidth = ref(760)
 let chartObserver: ResizeObserver | null = null
 
-const groups = computed(() => [...props.repository.groups].sort((a, b) => a.sort_order - b.sort_order))
+const groups = computed(() => props.repository.groups
+  .filter((group) => group.members.some((member) => !member.definition.hidden))
+  .sort((a, b) => a.sort_order - b.sort_order))
 const selectedGroup = computed(() => groups.value.find((group) => group.id === selectedGroupId.value) ?? groups.value[0] ?? null)
 const visibleMembers = computed(() => (selectedGroup.value?.members ?? [])
   .filter((member) => !member.definition.hidden)

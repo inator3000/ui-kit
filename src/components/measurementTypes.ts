@@ -68,3 +68,15 @@ export interface MeasurementRepository {
   groups: MeasurementGroup[]
   events: MeasurementEvent[]
 }
+
+export interface MeasurementEventDraft {
+  group_id: number
+  values: Array<{
+    definition_id: number
+    value: number
+    provenance: 'manual'
+  }>
+  measured_at: string
+  source: string
+  notes: string | null
+}

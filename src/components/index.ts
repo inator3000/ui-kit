@@ -9,8 +9,10 @@ export { default as SoftButton } from './SoftButton.vue'
 export { default as FileDropzone } from './FileDropzone.vue'
 export { default as PageHeader } from './PageHeader.vue'
 export { default as MeasurementExplorer } from './MeasurementExplorer.vue'
+export { default as MeasurementEventModal } from './MeasurementEventModal.vue'
 export type {
   MeasurementDefinition,
+  MeasurementEventDraft,
   MeasurementEvent,
   MeasurementGroup,
   MeasurementGroupMember,
