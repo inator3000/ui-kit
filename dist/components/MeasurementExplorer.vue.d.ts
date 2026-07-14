@@ -16,6 +16,7 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     allowDelete: boolean;
     seriesColors: string[];
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
+    selectionValueEl: HTMLElement;
     chartSvg: SVGSVGElement;
 }, any>;
 export default _default;

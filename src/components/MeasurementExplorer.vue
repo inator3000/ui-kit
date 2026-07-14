@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TrashOutline } from '@vicons/ionicons5'
 import { NButton, NDrawer, NDrawerContent, NIcon, NPopconfirm, NSpin } from 'naive-ui'
 import type {
@@ -39,8 +39,11 @@ const pinnedEventId = ref<number | null>(null)
 const comparisonNotice = ref('')
 const historyOpen = ref(false)
 const chartSvg = ref<SVGSVGElement | null>(null)
+const selectionValueEl = ref<HTMLElement | null>(null)
+const selectionValueOverflowing = ref(false)
 const chartWidth = ref(760)
 let chartObserver: ResizeObserver | null = null
+let selectionValueObserver: ResizeObserver | null = null
 let comparisonNoticeTimer: ReturnType<typeof setTimeout> | null = null
 
 const groups = computed(() => props.repository.groups
@@ -278,6 +281,14 @@ const selectedChartValues = computed(() => chartMembers.value.map((member) => ({
   definition: member.definition,
   value: selectedEvent.value?.values.find((value) => value.definition_id === member.definition.id) ?? null,
 })))
+const selectedChartSummary = computed(() => selectedChartValues.value.map((item) => (
+  `${item.definition.short_name || item.definition.name} ${item.value ? formatNumber(item.value.value, item.definition) : '—'}`
+)).join(' · '))
+
+function updateSelectionValueOverflow() {
+  const element = selectionValueEl.value
+  selectionValueOverflowing.value = Boolean(element && element.scrollWidth > element.clientWidth + 1)
+}
 
 function displayedValue(member: MeasurementGroupMember) {
   if (!snapshotActive.value) return latestValue(member)
@@ -480,10 +491,14 @@ function updateChartWidth() {
 onMounted(() => {
   chartObserver = new ResizeObserver(updateChartWidth)
   if (chartSvg.value) chartObserver.observe(chartSvg.value)
+  selectionValueObserver = new ResizeObserver(updateSelectionValueOverflow)
+  if (selectionValueEl.value) selectionValueObserver.observe(selectionValueEl.value)
   updateChartWidth()
+  updateSelectionValueOverflow()
 })
 onBeforeUnmount(() => {
   chartObserver?.disconnect()
+  selectionValueObserver?.disconnect()
   clearComparisonNotice()
 })
 watch(chartSvg, (svg, previous) => {
@@ -491,6 +506,14 @@ watch(chartSvg, (svg, previous) => {
   if (svg) chartObserver?.observe(svg)
   updateChartWidth()
 })
+watch(selectionValueEl, (element, previous) => {
+  if (previous) selectionValueObserver?.unobserve(previous)
+  if (element) selectionValueObserver?.observe(element)
+  void nextTick(updateSelectionValueOverflow)
+})
+watch(selectedChartSummary, () => {
+  void nextTick(updateSelectionValueOverflow)
+}, { flush: 'post' })
 </script>
 
 <template>
@@ -521,12 +544,11 @@ watch(chartSvg, (svg, previous) => {
               <span>{{ selectionMode }}</span>
               <button v-if="pinnedEventId !== null" type="button" @click="resetSnapshot">Back to latest</button>
             </div>
-            <strong>
-              <span v-for="(item, index) in selectedChartValues" :key="item.definition.id">
-                {{ index ? ' · ' : '' }}{{ item.definition.short_name || item.definition.name }}
-                {{ item.value ? formatNumber(item.value.value, item.definition) : '—' }}
-              </span>
-            </strong>
+            <strong
+              ref="selectionValueEl"
+              class="measurement-selection__value"
+              :class="{ 'measurement-selection__value--overflowing': selectionValueOverflowing }"
+            >{{ selectedChartSummary }}</strong>
             <span>{{ formatDate(selectedEvent.measured_at) }} · {{ sourceLabel(selectedEvent) }}</span>
           </div>
         </header>
@@ -697,7 +719,8 @@ watch(chartSvg, (svg, previous) => {
 .measurement-panel__header h2 { margin: 3px 0 0; font-size: 20px; }
 .measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: 10px; letter-spacing: .14em; text-transform: uppercase; }
 .measurement-selection { display: grid; min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
-.measurement-selection strong { display: block; max-width: 100%; overflow: hidden; font-size: 14px; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
+.measurement-selection__value { display: block; max-width: 100%; overflow: hidden; font-size: 14px; white-space: nowrap; }
+.measurement-selection__value--overflowing { -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-selection > span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-selection__mode { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .measurement-selection__mode > span { color: var(--color-brand, var(--primary-color, #ff805d)); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
