@@ -132,6 +132,25 @@ function axisDate(timestamp: number, span: number) {
 
 type ChartPoint = { x: number; y: number; value: number; eventId: number; measuredAt: string }
 type ChartSeries = { definition: MeasurementDefinition; color: string; points: ChartPoint[]; path: string }
+type ChartTarget = {
+  top: number
+  bottom: number
+  lowY: number | null
+  highY: number | null
+  color: string
+  label: string
+}
+
+function finiteNumber(value: number | null | undefined): value is number {
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function targetLabel(definition: MeasurementDefinition, low: number | null, high: number | null) {
+  const unit = definition.display_unit ? ` ${definition.display_unit}` : ''
+  if (low !== null && high !== null) return `Target ${low.toFixed(definition.decimals)}–${high.toFixed(definition.decimals)}${unit}`
+  if (low !== null) return `Target ≥ ${low.toFixed(definition.decimals)}${unit}`
+  return `Target ≤ ${high!.toFixed(definition.decimals)}${unit}`
+}
 
 const chart = computed(() => {
   const width = Math.max(chartWidth.value, 280)
@@ -147,10 +166,14 @@ const chart = computed(() => {
     }),
   }))
   const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
-  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], xTicks: [], yTicks: [], minTime: 0, maxTime: 0 }
+  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], target: null as ChartTarget | null, xTicks: [], yTicks: [], minTime: 0, maxTime: 0 }
   const values = allRows.map((row) => row.value)
-  const dataMin = Math.min(...values)
-  const dataMax = Math.max(...values)
+  const targetDefinition = selectedMember.value?.definition ?? null
+  const targetLow = finiteNumber(targetDefinition?.target_low) ? targetDefinition.target_low : null
+  const targetHigh = finiteNumber(targetDefinition?.target_high) ? targetDefinition.target_high : null
+  const domainValues = [...values, ...[targetLow, targetHigh].filter((value): value is number => value !== null)]
+  const dataMin = Math.min(...domainValues)
+  const dataMax = Math.max(...domainValues)
   const spread = dataMax - dataMin || Math.max(Math.abs(dataMax) * 0.08, 1)
   const step = niceStep((spread * 1.24) / 4)
   const yMin = Math.floor((dataMin - spread * 0.12) / step) * step
@@ -167,6 +190,17 @@ const chart = computed(() => {
     }))
     return { definition: item.definition, color: item.color, points, path: points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ') }
   })
+  const targetSeries = targetDefinition ? raw.find((item) => item.definition.id === targetDefinition.id) : null
+  const target: ChartTarget | null = targetDefinition && (targetLow !== null || targetHigh !== null)
+    ? {
+        top: y(targetHigh ?? yMax),
+        bottom: y(targetLow ?? yMin),
+        lowY: targetLow === null ? null : y(targetLow),
+        highY: targetHigh === null ? null : y(targetHigh),
+        color: targetSeries?.color ?? props.seriesColors[0],
+        label: targetLabel(targetDefinition, targetLow, targetHigh),
+      }
+    : null
   const yDecimals = tickDecimals(step)
   const yTicks = Array.from({ length: Math.round(yRange / step) + 1 }, (_, index) => {
     const value = yMin + step * index
@@ -178,7 +212,7 @@ const chart = computed(() => {
     const timestamp = minTime + timeRange * ratio
     return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
   })
-  return { width, height, plot, series, xTicks, yTicks, minTime, maxTime }
+  return { width, height, plot, series, target, xTicks, yTicks, minTime, maxTime }
 })
 
 const selectedEvent = computed(() => {
@@ -290,8 +324,8 @@ watch(chartSvg, (svg, previous) => {
             @click="chooseMember(member)"
           >
             <span>{{ member.definition.name }}</span>
-            <strong v-if="latestValue(member)">{{ formatNumber(latestValue(member)!.value.value, member.definition) }}</strong>
-            <strong v-else>—</strong>
+            <strong v-if="latestValue(member)" class="measurement-member__value">{{ formatNumber(latestValue(member)!.value.value, member.definition) }}</strong>
+            <strong v-else class="measurement-member__value">—</strong>
             <small v-if="latestValue(member)">{{ formatDate(latestValue(member)!.event.measured_at) }}</small>
           </button>
         </div>
@@ -302,8 +336,9 @@ watch(chartSvg, (svg, previous) => {
               <span class="measurement-eyebrow">Trend</span>
               <strong>{{ selectedGroup.chart_mode === 'all' ? selectedGroup.name : selectedMember?.definition.name }}</strong>
             </div>
-            <div v-if="chart.series.length > 1" class="measurement-legend">
+            <div v-if="chart.series.length > 1 || chart.target" class="measurement-legend">
               <span v-for="series in chart.series" :key="series.definition.id"><i :style="{ background: series.color }" />{{ series.definition.short_name || series.definition.name }}</span>
+              <span v-if="chart.target" class="measurement-target-label"><i :style="{ background: chart.target.color }" />{{ chart.target.label }}</span>
             </div>
           </div>
           <svg
@@ -317,6 +352,18 @@ watch(chartSvg, (svg, previous) => {
             @pointerdown="selectAt"
             @keydown="moveSelection"
           >
+            <template v-if="chart.target">
+              <rect
+                :x="chart.plot.left"
+                :y="Math.min(chart.target.top, chart.target.bottom)"
+                :width="chart.plot.right - chart.plot.left"
+                :height="Math.abs(chart.target.bottom - chart.target.top)"
+                :fill="chart.target.color"
+                class="measurement-target-band"
+              />
+              <line v-if="chart.target.lowY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="chart.target.lowY" :y2="chart.target.lowY" :stroke="chart.target.color" class="measurement-target-boundary" />
+              <line v-if="chart.target.highY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="chart.target.highY" :y2="chart.target.highY" :stroke="chart.target.color" class="measurement-target-boundary" />
+            </template>
             <template v-for="tick in chart.yTicks" :key="`y-${tick.y}`">
               <line :x1="chart.plot.left" :x2="chart.plot.right" :y1="tick.y" :y2="tick.y" class="measurement-grid-line" />
               <text :x="chart.plot.left - 8" :y="tick.y + 4" text-anchor="end" class="measurement-axis-label">{{ tick.label }}</text>
@@ -383,9 +430,10 @@ watch(chartSvg, (svg, previous) => {
 .measurement-selection strong { font-size: 14px; }
 .measurement-selection > span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 1px; background: var(--border-color, rgba(255,255,255,.08)); border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
-.measurement-member { min-height: 92px; border: 0; background: var(--card-color, #17171b); padding: 14px 16px; display: grid; gap: 4px; transform: none; }
+.measurement-member { min-width: 0; min-height: 92px; overflow: hidden; border: 0; background: var(--card-color, #17171b); padding: 14px 16px; display: grid; gap: 4px; transform: none; }
 .measurement-member span { color: var(--text-color-3, #90909a); font-size: 11px; }
 .measurement-member strong { font-size: 18px; font-variant-numeric: tabular-nums; }
+.measurement-member__value { display: block; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-member small { color: var(--text-color-3, #777780); font-size: 9px; }
 .measurement-member--active { box-shadow: inset 0 -2px var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 7%, var(--card-color, #17171b)); }
 .measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
@@ -394,9 +442,13 @@ watch(chartSvg, (svg, previous) => {
 .measurement-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; color: var(--text-color-3, #90909a); font-size: 10px; }
 .measurement-legend span { display: inline-flex; align-items: center; gap: 5px; }
 .measurement-legend i { width: 7px; height: 7px; border-radius: 50%; }
+.measurement-target-label { color: var(--text-color-2, #c8c8cf); }
+.measurement-target-label i { opacity: .45; box-shadow: 0 0 0 1px currentColor; }
 .measurement-chart { display: block; width: 100%; min-height: 225px; outline: none; touch-action: pan-y; }
 .measurement-chart:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 75%, transparent); }
 .measurement-grid-line { stroke: var(--border-color, rgba(255,255,255,.08)); stroke-width: 1; }
+.measurement-target-band { opacity: .11; pointer-events: none; }
+.measurement-target-boundary { stroke-width: 1; stroke-dasharray: 5 4; opacity: .42; pointer-events: none; }
 .measurement-axis-label { fill: var(--text-color-3, #777780); font-size: 9px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .measurement-cursor { stroke: var(--text-color-2, #c8c8cf); stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; pointer-events: none; }
 .measurement-empty-chart { fill: var(--text-color-3, #777780); font-size: 12px; }
