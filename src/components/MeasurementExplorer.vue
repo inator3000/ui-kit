@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TrashOutline } from '@vicons/ionicons5'
-import { NButton, NIcon, NPopconfirm, NSpin } from 'naive-ui'
+import { NButton, NDrawer, NDrawerContent, NIcon, NPopconfirm, NSpin } from 'naive-ui'
 import type {
   MeasurementDefinition,
   MeasurementEvent,
@@ -35,6 +35,7 @@ const selectedGroupId = ref<number | null>(null)
 const selectedDefinitionId = ref<number | null>(null)
 const previewEventId = ref<number | null>(null)
 const pinnedEventId = ref<number | null>(null)
+const historyOpen = ref(false)
 const chartSvg = ref<SVGSVGElement | null>(null)
 const chartWidth = ref(760)
 let chartObserver: ResizeObserver | null = null
@@ -52,6 +53,17 @@ const groupEvents = computed(() => props.repository.events
   .filter((event) => event.group_id === selectedGroup.value?.id)
   .sort((a, b) => a.measured_at.localeCompare(b.measured_at)))
 const historyEvents = computed(() => [...groupEvents.value].reverse())
+const recentHistoryEvents = computed(() => historyEvents.value.slice(0, 3))
+const historyMonths = computed(() => {
+  const months = new Map<string, MeasurementEvent[]>()
+  historyEvents.value.forEach((event) => {
+    const label = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(event.measured_at))
+    const events = months.get(label) ?? []
+    events.push(event)
+    months.set(label, events)
+  })
+  return [...months].map(([label, events]) => ({ label, events }))
+})
 const chartMembers = computed(() => selectedGroup.value?.chart_mode === 'all' ? visibleMembers.value : selectedMember.value ? [selectedMember.value] : [])
 const snapshotActive = computed(() => previewEventId.value !== null || pinnedEventId.value !== null)
 const selectionMode = computed(() => previewEventId.value !== null ? 'Preview' : pinnedEventId.value !== null ? 'Snapshot' : 'Latest')
@@ -61,6 +73,7 @@ watch(groups, (rows) => {
 }, { immediate: true })
 
 watch(selectedGroup, (group) => {
+  historyOpen.value = false
   const members = (group?.members ?? []).filter((member) => !member.definition.hidden)
   const primary = members.find((member) => member.is_primary) ?? members[0]
   selectedDefinitionId.value = primary?.definition.id ?? null
@@ -517,7 +530,7 @@ watch(chartSvg, (svg, previous) => {
         <div class="measurement-history">
           <div class="measurement-history__title"><span class="measurement-eyebrow">History</span><strong>{{ historyEvents.length }} events</strong></div>
           <div v-if="historyEvents.length" class="measurement-history__list">
-            <article v-for="event in historyEvents" :key="event.id" class="measurement-history-row">
+            <article v-for="event in recentHistoryEvents" :key="event.id" class="measurement-history-row">
               <div>
                 <strong>{{ formatDate(event.measured_at) }}</strong>
                 <span>{{ sourceLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
@@ -537,12 +550,47 @@ watch(chartSvg, (svg, previous) => {
                 Delete this complete measurement event?
               </n-popconfirm>
             </article>
+            <button v-if="historyEvents.length > 3" type="button" class="measurement-history__view-all" @click="historyOpen = true">
+              View all · {{ historyEvents.length }}
+            </button>
           </div>
           <div v-else class="measurement-history__empty">No events in this group yet.</div>
         </div>
       </section>
     </div>
     <div v-else class="measurement-repository-empty">No measurement groups available.</div>
+
+    <n-drawer v-model:show="historyOpen" placement="right" width="min(620px, 100vw)">
+      <n-drawer-content :title="`${selectedGroup?.name ?? 'Measurement'} history`" closable>
+        <div class="measurement-history-drawer">
+          <section v-for="month in historyMonths" :key="month.label" class="measurement-history-month">
+            <header>{{ month.label }}</header>
+            <div class="measurement-history__list">
+              <article v-for="event in month.events" :key="event.id" class="measurement-history-row">
+                <div>
+                  <strong>{{ formatDate(event.measured_at) }}</strong>
+                  <span>{{ sourceLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
+                </div>
+                <div class="measurement-history-values">
+                  <span v-for="value in event.values.filter((item) => visibleMembers.some((member) => member.definition.id === item.definition_id))" :key="value.id">
+                    {{ visibleMembers.find((member) => member.definition.id === value.definition_id)?.definition.short_name || value.key }}
+                    <strong>{{ formatNumber(value.value, visibleMembers.find((member) => member.definition.id === value.definition_id)!.definition) }}</strong>
+                  </span>
+                </div>
+                <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
+                  <template #trigger>
+                    <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
+                      <template #icon><n-icon :component="TrashOutline" /></template>
+                    </n-button>
+                  </template>
+                  Delete this complete measurement event?
+                </n-popconfirm>
+              </article>
+            </div>
+          </section>
+        </div>
+      </n-drawer-content>
+    </n-drawer>
   </n-spin>
 </template>
 
@@ -605,6 +653,12 @@ watch(chartSvg, (svg, previous) => {
 .measurement-history-values { display: flex; flex-wrap: wrap; gap: 7px 14px; font-size: 10px; color: var(--text-color-3, #90909a); }
 .measurement-history-values span { display: inline-flex; gap: 5px; align-items: baseline; }
 .measurement-history-values strong { color: var(--text-color-1, #fff); font-size: 11px; font-variant-numeric: tabular-nums; }
+.measurement-history__view-all { width: 100%; min-height: 38px; border: 0; border-top: 1px solid var(--border-color, rgba(255,255,255,.07)); padding: 10px 0 0; color: var(--color-brand, var(--primary-color, #ff805d)); background: transparent; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; text-align: center; }
+.measurement-history__view-all:hover { color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 76%, white); }
+.measurement-history__view-all:focus-visible { border-radius: 7px; outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 60%, transparent); outline-offset: 2px; }
+.measurement-history-drawer { display: grid; gap: 22px; }
+.measurement-history-month { display: grid; gap: 6px; }
+.measurement-history-month > header { position: sticky; top: 0; z-index: 1; padding: 5px 0 7px; color: var(--text-color-3, #90909a); background: var(--color-surface-1, #1d1d20); font-size: 10px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .measurement-history__empty, .measurement-repository-empty { color: var(--text-color-3, #90909a); padding: 32px; text-align: center; }
 @media (max-width: 640px) {
   .measurement-panel__header { align-items: flex-start; padding: 16px; }
