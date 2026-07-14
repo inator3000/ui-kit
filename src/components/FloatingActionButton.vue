@@ -66,14 +66,15 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-:global(.ak-floating-action) { display: none; }
+:global(.ak-action-button.ak-floating-action) { display: none; }
 @media (max-width: 760px) {
-  :global(.ak-floating-action) {
+  :global(.ak-action-button.ak-floating-action) {
     position: fixed;
     right: calc(var(--inator-page-gutter, 12px) + env(safe-area-inset-right));
     bottom: calc(14px + env(safe-area-inset-bottom));
     z-index: 20;
     display: inline-flex;
+    box-sizing: border-box;
     min-width: 42px;
     min-height: 42px;
     gap: 8px;
@@ -88,7 +89,21 @@ onBeforeUnmount(() => {
     opacity: 1;
     transition: max-width .18s ease, opacity .14s ease;
   }
-  :global(.ak-floating-action--compact) { gap: 0; padding-inline: 11px; }
-  :global(.ak-floating-action--compact .ak-action-button__label) { max-width: 0; opacity: 0; }
+  :global(.ak-action-button.ak-floating-action.ak-floating-action--compact) {
+    width: 42px;
+    min-width: 42px;
+    max-width: 42px;
+    height: 42px;
+    min-height: 42px;
+    max-height: 42px;
+    gap: 0;
+    padding: 0;
+  }
+  :global(.ak-floating-action--compact .ak-action-button__label) {
+    flex: 0 0 0;
+    width: 0;
+    max-width: 0;
+    opacity: 0;
+  }
 }
 </style>
