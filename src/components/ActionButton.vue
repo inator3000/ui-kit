@@ -40,9 +40,13 @@ const emit = defineEmits<{
   justify-content: center;
   gap: 8px;
   min-height: 34px;
-  color: var(--color-brand-fg, #1a1207);
-  background: var(--color-brand, #fbbf24);
-  border: 0;
+  color: var(--color-brand, #fbbf24);
+  background: color-mix(
+    in srgb,
+    var(--color-brand, #fbbf24) 12%,
+    var(--color-surface-1, #1c1c20)
+  );
+  border: 1px solid color-mix(in srgb, var(--color-brand, #fbbf24) 52%, transparent);
   border-radius: 8px;
   cursor: pointer;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -51,13 +55,21 @@ const emit = defineEmits<{
   letter-spacing: 0;
   line-height: 1.2;
   padding: 9px 14px;
-  transition: background-color .15s, color .15s, opacity .15s;
+  transition: background-color .15s, border-color .15s, color .15s, opacity .15s;
   user-select: none;
   white-space: nowrap;
 }
 
 .ak-action-button:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
+  color: var(--color-brand-fg, #1a1207);
+  background: var(--color-brand, #fbbf24);
+  border-color: var(--color-brand, #fbbf24);
+}
+
+.ak-action-button:active:not(:disabled) {
+  color: var(--color-brand-fg, #1a1207);
+  background: color-mix(in oklab, var(--color-brand, #fbbf24), black 10%);
+  border-color: color-mix(in oklab, var(--color-brand, #fbbf24), black 10%);
 }
 
 .ak-action-button:focus-visible {
@@ -66,8 +78,9 @@ const emit = defineEmits<{
 }
 
 .ak-action-button:disabled {
-  color: #7a7a7a;
-  background: #3b3a36;
+  color: var(--color-text-dim, #555555);
+  background: color-mix(in srgb, var(--color-text-dim, #555555) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-text-dim, #555555) 32%, transparent);
   cursor: not-allowed;
 }
 
