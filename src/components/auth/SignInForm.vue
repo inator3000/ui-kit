@@ -35,18 +35,20 @@
 
     <div v-if="genericError" class="ak-generic-error">{{ genericError }}</div>
 
-    <button
-      type="submit"
-      class="ak-primary"
-      :disabled="!canSubmit || loading"
+    <ActionButton
+      class="ak-form__submit"
+      html-type="submit"
+      :disabled="!canSubmit"
+      :loading="loading"
     >
       {{ loading ? 'Signing in…' : submitLabel }}
-    </button>
+    </ActionButton>
   </form>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import ActionButton from '../ActionButton.vue'
 import FloatingField from './FloatingField.vue'
 
 const props = withDefaults(defineProps<{
@@ -86,31 +88,10 @@ function onSubmit() {
   flex-direction: column;
   gap: 14px;
 }
-.ak-primary {
-  box-sizing: border-box;
-  height: 40px;
+.ak-form__submit {
+  min-height: 40px;
   width: 100%;
   margin: 0;
-  padding: 0 14px;
-  border-radius: 8px;
-  background: var(--color-brand, #fbbf24);
-  color: var(--color-brand-fg, #1a1207);
-  border: none;
-  font-weight: 700;
-  font-size: 13.5px;
-  line-height: 1;
-  cursor: pointer;
-  font-family: 'Inter', system-ui, sans-serif;
-  appearance: none;
-  transition: background .15s;
-}
-.ak-primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
-}
-.ak-primary:disabled {
-  background: #3b3a36;
-  color: #7a7a7a;
-  cursor: not-allowed;
 }
 .ak-generic-error {
   box-sizing: border-box;
