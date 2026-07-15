@@ -97,9 +97,11 @@ function setCollapsed(value: boolean) {
 const DEFAULT_THEME_OVERRIDES: GlobalThemeOverrides = {
   common: {
     bodyColor: '#18181c',
-    cardColor: 'var(--color-surface-1, #1d1d20)',
-    modalColor: 'var(--color-surface-1, #1d1d20)',
-    popoverColor: 'var(--color-surface-1, #1d1d20)',
+    // Naive UI derives rgba variants from these values in JavaScript, so
+    // they must be concrete colors rather than CSS var() expressions.
+    cardColor: '#1d1d20',
+    modalColor: '#1d1d20',
+    popoverColor: '#1d1d20',
     tableColor: '#18181c',
     baseColor: '#18181c',
   },
