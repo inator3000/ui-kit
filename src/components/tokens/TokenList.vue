@@ -26,7 +26,7 @@
         </div>
         <p class="ak-list-sub">{{ subtitle }}</p>
       </div>
-      <button class="ak-btn-primary" @click="$emit('create')">+ New token</button>
+      <ActionButton size="small" @click="$emit('create')">+ New token</ActionButton>
     </header>
 
     <!-- loading skeleton -->
@@ -48,7 +48,7 @@
         Tokens let CLIs, scripts, and integrations talk to your instance.
         Create one per integration — and revoke it the moment it's compromised.
       </p>
-      <button class="ak-btn-primary" @click="$emit('create')">+ Create first token</button>
+      <ActionButton size="small" @click="$emit('create')">+ Create first token</ActionButton>
     </div>
 
     <!-- list -->
@@ -76,11 +76,12 @@
           <td class="ak-meta ak-col-created">{{ relTime(t.created) }}</td>
           <td><StatusChip :status="t.status" /></td>
           <td class="ak-actions">
-            <button
+            <SoftButton
               v-if="t.status === 'active'"
-              class="ak-revoke-link"
+              size="tiny"
+              tone="danger"
               @click="emit('revoke', t)"
-            >Revoke</button>
+            >Revoke</SoftButton>
           </td>
         </tr>
       </tbody>
@@ -92,6 +93,8 @@
 import { computed } from 'vue'
 import { NIcon } from 'naive-ui'
 import { KeyOutline } from '@vicons/ionicons5'
+import ActionButton from '../ActionButton.vue'
+import SoftButton from '../SoftButton.vue'
 import MaskedToken from './MaskedToken.vue'
 import StatusChip  from './StatusChip.vue'
 
@@ -176,22 +179,6 @@ function relTime(iso: string | null): string {
   max-width: 520px;
 }
 
-.ak-btn-primary {
-  background: var(--color-brand, #fbbf24);
-  color: var(--color-brand-fg, #1a1207);
-  border: none;
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  transition: background .15s;
-}
-.ak-btn-primary:hover {
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
-}
-
 .ak-empty {
   margin: 22px;
   padding: 40px 24px;
@@ -254,20 +241,6 @@ function relTime(iso: string | null): string {
 .ak-row-sub { display: none; margin-top: 6px; }
 .ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--color-text-mute, #888888); white-space: nowrap; }
 .ak-actions { text-align: right; }
-.ak-revoke-link {
-  background: transparent;
-  border: none;
-  color: var(--color-text-mute, #888888);
-  cursor: pointer;
-  font-size: 12px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  padding: 4px 6px;
-  border-radius: 6px;
-}
-.ak-revoke-link:hover {
-  color: var(--color-danger, #ff8fa1);
-  background: rgba(255,107,129,.06);
-}
 
 /* Loading skeleton — shimmer rows so the empty state doesn't flash. */
 .ak-skeleton {

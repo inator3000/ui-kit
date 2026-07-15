@@ -23,9 +23,9 @@
           <h2>Token created</h2>
           <StatusChip status="active" />
         </div>
-        <button class="ak-x" @click="$emit('close')">
-          <n-icon :component="CloseOutline" :size="14" />
-        </button>
+        <SoftButton icon-only size="tiny" aria-label="Close" @click="$emit('close')">
+          <template #icon><n-icon :component="CloseOutline" :size="14" /></template>
+        </SoftButton>
       </header>
       <p class="ak-modal-sub">
         {{ meta.name }}<template v-if="meta.expires"> · expires {{ meta.expires }}</template>
@@ -41,10 +41,12 @@
 
       <div class="ak-token-box">
         <code class="ak-token-text">{{ token }}</code>
-        <button class="ak-btn-primary ak-copy-btn" @click="copy">
-          <n-icon :component="copied ? CheckmarkOutline : CopyOutline" :size="14" />
+        <SoftButton size="small" @click="copy">
+          <template #icon>
+            <n-icon :component="copied ? CheckmarkOutline : CopyOutline" :size="14" />
+          </template>
           {{ copied ? 'Copied' : 'Copy' }}
-        </button>
+        </SoftButton>
       </div>
 
       <div class="ak-quickstart">
@@ -56,7 +58,7 @@
       </div>
 
       <footer class="ak-modal-foot ak-foot-end">
-        <button class="ak-btn-primary" @click="$emit('close')">I've saved it — done</button>
+        <ActionButton @click="$emit('close')">I've saved it — done</ActionButton>
       </footer>
     </div>
   </n-modal>
@@ -66,6 +68,8 @@
 import { computed, ref } from 'vue'
 import { NIcon, NModal } from 'naive-ui'
 import { CloseOutline, CopyOutline, CheckmarkOutline } from '@vicons/ionicons5'
+import ActionButton from '../ActionButton.vue'
+import SoftButton from '../SoftButton.vue'
 import StatusChip from './StatusChip.vue'
 
 const props = defineProps<{
@@ -123,18 +127,6 @@ function onShow(show: boolean) {
   font-weight: 600;
   letter-spacing: -0.3px;
 }
-.ak-x {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-dim, #555555);
-  cursor: pointer;
-}
-.ak-x:hover { color: var(--color-text-strong, #e2e3e5); background: rgba(255,255,255,.03); }
 .ak-modal-sub {
   margin: 0 0 18px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
@@ -184,14 +176,6 @@ function onShow(show: boolean) {
   letter-spacing: .3px;
   background: transparent;
 }
-.ak-copy-btn {
-  padding: 8px 12px !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px !important;
-}
-
 .ak-quickstart { margin-top: 14px; }
 .ak-eyebrow {
   margin-bottom: 8px;
@@ -226,19 +210,5 @@ function onShow(show: boolean) {
 .ak-modal-foot.ak-foot-end {
   justify-content: flex-end;
   gap: 8px;
-}
-.ak-btn-primary {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--color-brand, #fbbf24);
-  color: var(--color-brand-fg, #1a1207);
-  border: none;
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 13px;
-  cursor: pointer;
-}
-.ak-btn-primary:hover {
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
 }
 </style>
