@@ -1,3 +1,5 @@
+import type { WorkspaceProvider } from './workspace'
+
 export interface ApiStorage {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
@@ -23,6 +25,11 @@ export interface ApiAuthExpiredContext {
   clearTokens: () => void
 }
 
+export interface ApiWorkspaceOptions extends WorkspaceProvider {
+  /** Header used to carry workspace context. Defaults to X-Workspace-ID. */
+  headerName?: string
+}
+
 export interface ApiClientOptions {
   baseUrl?: string
   /**
@@ -34,6 +41,8 @@ export interface ApiClientOptions {
   fetch?: typeof globalThis.fetch
   defaultHeaders?: HeadersInit | (() => HeadersInit)
   refresh?: false | ApiRefreshOptions
+  /** Add active workspace context to authenticated requests by default. */
+  workspace?: false | ApiWorkspaceOptions
   onAuthExpired?: (context: ApiAuthExpiredContext) => void | Promise<void>
 }
 
@@ -54,6 +63,8 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'>
   auth?: boolean
   /** Set false when the caller must receive and handle a 401 directly. */
   refresh?: boolean
+  /** Set false for auth, version, health, and workspace-management endpoints. */
+  workspace?: boolean
 }
 
 export interface ApiClient {
@@ -248,6 +259,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const accessKey = `${namespace}_access_token`
   const refreshKey = `${namespace}_refresh_token`
   const refreshOptions = options.refresh === false ? null : options.refresh ?? {}
+  const workspaceOptions = options.workspace === false ? null : options.workspace ?? null
+  const workspaceHeaderName = workspaceOptions?.headerName?.trim() || 'X-Workspace-ID'
   let refreshInFlight: Promise<boolean> | null = null
   let expiryInFlight: Promise<void> | null = null
 
@@ -319,6 +332,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       responseType = 'auto',
       auth = true,
       refresh = true,
+      workspace: requestWorkspace,
       headers: requestHeaders,
       body: requestBody,
       ...fetchOptions
@@ -343,6 +357,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     const accessToken = auth ? getAccessToken() : null
     if (accessToken && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${accessToken}`)
+    const includeWorkspace = auth && (requestWorkspace ?? true)
+    if (includeWorkspace && workspaceOptions && !headers.has(workspaceHeaderName)) {
+      const workspaceId = workspaceOptions.getActiveWorkspaceId()
+      if (workspaceId) headers.set(workspaceHeaderName, workspaceId)
+    }
     const method = (fetchOptions.method ?? 'GET').toUpperCase()
     const response = await fetcher(joinUrl(baseUrl, withQuery(path, query)), {
       ...fetchOptions,

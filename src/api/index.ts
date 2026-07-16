@@ -14,4 +14,16 @@ export {
   type ApiResponseType,
   type ApiStorage,
   type ApiTokenPair,
+  type ApiWorkspaceOptions,
 } from './client'
+
+export {
+  createWorkspaceStore,
+  type WorkspaceAccess,
+  type WorkspaceBootstrap,
+  type WorkspaceKind,
+  type WorkspaceProvider,
+  type WorkspaceRole,
+  type WorkspaceStore,
+  type WorkspaceStoreOptions,
+} from './workspace'

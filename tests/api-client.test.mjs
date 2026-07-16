@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { ApiError, createApiClient, withQuery } from '../dist/api.js'
+import { ApiError, createApiClient, createWorkspaceStore, withQuery } from '../dist/api.js'
 
 function storage(initial = {}) {
   const values = new Map(Object.entries(initial))
@@ -33,6 +33,66 @@ test('withQuery preserves existing values and hashes while encoding arrays', () 
     result,
     '/items?keep=yes&tag=one&tag=two&count=0&active=false&at=2026-07-16T12%3A30%3A00.000Z#results',
   )
+})
+
+const personalWorkspace = {
+  id: '01900000-0000-7000-8000-000000000001',
+  name: 'Personal',
+  kind: 'personal',
+  role: 'owner',
+}
+
+const sharedWorkspace = {
+  id: '01900000-0000-7000-8000-000000000002',
+  name: 'Shared',
+  kind: 'shared',
+  role: 'editor',
+}
+
+test('workspace store keeps a valid tab-local selection ahead of the default', () => {
+  const tabStorage = storage()
+  const first = createWorkspaceStore({ storageNamespace: 'healthinator', storage: tabStorage })
+  const bootstrap = {
+    workspaces: [personalWorkspace, sharedWorkspace],
+    default_workspace_id: personalWorkspace.id,
+  }
+
+  assert.equal(first.sync(bootstrap), personalWorkspace.id)
+  assert.equal(first.setActiveWorkspace(sharedWorkspace.id), sharedWorkspace.id)
+  assert.equal(tabStorage.values.get('healthinator_active_workspace_id'), sharedWorkspace.id)
+
+  const reloaded = createWorkspaceStore({ storageNamespace: 'healthinator', storage: tabStorage })
+  assert.equal(reloaded.sync(bootstrap), sharedWorkspace.id)
+  assert.deepEqual(reloaded.workspaces, bootstrap.workspaces)
+
+  const otherTab = createWorkspaceStore({ storageNamespace: 'healthinator', storage: storage() })
+  assert.equal(otherTab.sync(bootstrap), personalWorkspace.id)
+})
+
+test('workspace store removes stale selections and uses the sole membership fallback', () => {
+  const tabStorage = storage({ app_active_workspace_id: 'removed-workspace' })
+  const store = createWorkspaceStore({ storageNamespace: 'app', storage: tabStorage })
+
+  assert.equal(store.sync({ workspaces: [personalWorkspace], default_workspace_id: null }), personalWorkspace.id)
+  assert.equal(tabStorage.values.get('app_active_workspace_id'), personalWorkspace.id)
+  assert.throws(() => store.setActiveWorkspace(sharedWorkspace.id), /current workspace list/)
+
+  assert.equal(store.sync({ workspaces: [personalWorkspace, sharedWorkspace], default_workspace_id: 'invalid' }), personalWorkspace.id)
+  store.setActiveWorkspace(null)
+  assert.equal(store.activeWorkspaceId, null)
+  assert.equal(tabStorage.values.has('app_active_workspace_id'), false)
+
+  store.clear()
+  assert.deepEqual(store.workspaces, [])
+  assert.equal(store.defaultWorkspaceId, null)
+
+  const ambiguousStorage = storage({ app_active_workspace_id: 'removed-workspace' })
+  const ambiguous = createWorkspaceStore({ storageNamespace: 'app', storage: ambiguousStorage })
+  assert.equal(ambiguous.sync({
+    workspaces: [personalWorkspace, sharedWorkspace],
+    default_workspace_id: 'invalid',
+  }), null)
+  assert.equal(ambiguousStorage.values.has('app_active_workspace_id'), false)
 })
 
 test('request handles JSON, FormData, text, blob, and empty responses', async () => {
@@ -180,4 +240,71 @@ test('public and no-refresh requests expose 401 without refreshing', async () =>
     { url: '/api/managed-elsewhere', authorization: 'Bearer access' },
   ])
   assert.equal(client.getAccessToken(), 'access')
+})
+
+test('authenticated domain requests receive workspace context with explicit opt-outs', async () => {
+  const tokenStorage = storage({
+    workspace_access_token: 'access',
+    workspace_refresh_token: 'refresh',
+  })
+  let activeWorkspaceId = personalWorkspace.id
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'workspace',
+    storage: tokenStorage,
+    workspace: { getActiveWorkspaceId: () => activeWorkspaceId },
+    fetch: async (url, init = {}) => {
+      const headers = new Headers(init.headers)
+      calls.push({
+        url,
+        authorization: headers.get('authorization'),
+        workspace: headers.get('x-workspace-id'),
+      })
+      return json({ ok: true })
+    },
+  })
+
+  await client.get('/records')
+  await client.get('/auth/me', { workspace: false })
+  await client.get('/version', { auth: false })
+  activeWorkspaceId = null
+  await client.get('/fallback')
+  await client.get('/explicit', { headers: { 'X-Workspace-ID': sharedWorkspace.id } })
+
+  assert.deepEqual(calls, [
+    { url: '/api/records', authorization: 'Bearer access', workspace: personalWorkspace.id },
+    { url: '/api/auth/me', authorization: 'Bearer access', workspace: null },
+    { url: '/api/version', authorization: null, workspace: null },
+    { url: '/api/fallback', authorization: 'Bearer access', workspace: null },
+    { url: '/api/explicit', authorization: 'Bearer access', workspace: sharedWorkspace.id },
+  ])
+})
+
+test('refresh omits workspace context and retry reads the current active workspace again', async () => {
+  const tokenStorage = storage({
+    retry_workspace_access_token: 'old-access',
+    retry_workspace_refresh_token: 'refresh',
+  })
+  let activeWorkspaceId = personalWorkspace.id
+  const resourceWorkspaces = []
+  const client = createApiClient({
+    storageNamespace: 'retry_workspace',
+    storage: tokenStorage,
+    workspace: { getActiveWorkspaceId: () => activeWorkspaceId },
+    fetch: async (url, init = {}) => {
+      const headers = new Headers(init.headers)
+      if (url === '/api/auth/refresh') {
+        assert.equal(headers.get('x-workspace-id'), null)
+        activeWorkspaceId = sharedWorkspace.id
+        return json({ access_token: 'new-access', refresh_token: 'new-refresh' })
+      }
+      resourceWorkspaces.push(headers.get('x-workspace-id'))
+      return headers.get('authorization') === 'Bearer new-access'
+        ? json({ ok: true })
+        : json({ detail: 'Expired' }, { status: 401 })
+    },
+  })
+
+  assert.deepEqual(await client.get('/records'), { ok: true })
+  assert.deepEqual(resourceWorkspaces, [personalWorkspace.id, sharedWorkspace.id])
 })
