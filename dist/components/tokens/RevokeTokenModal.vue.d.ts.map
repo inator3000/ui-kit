@@ -1,1 +1,0 @@
-{"version":3,"file":"RevokeTokenModal.vue.d.ts","sourceRoot":"","sources":["../../../src/components/tokens/RevokeTokenModal.vue"],"names":[],"mappings":"AAuEA;AAuNA,OAAO,KAAK,EAAE,KAAK,EAAE,MAAM,iBAAiB,CAAA;AAE5C,KAAK,WAAW,GAAG;IACjB,KAAK,EAAE,KAAK,CAAA;IACZ,OAAO,CAAC,EAAE,OAAO,CAAA;IACjB,WAAW,CAAC,EAAE,MAAM,CAAA;CACrB,CAAC;;;;;;;;aAFU,OAAO;iBACH,MAAM;;AA0StB,wBASG"}
