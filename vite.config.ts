@@ -7,9 +7,13 @@ export default defineConfig({
   plugins: [vue(), dts({ tsconfigPath: './tsconfig.app.json' })],
   build: {
     lib: {
-      entry: resolve(__dirname, 'src/index.ts'),
+      entry: {
+        index: resolve(__dirname, 'src/index.ts'),
+        api: resolve(__dirname, 'src/api/index.ts'),
+      },
       formats: ['es'],
-      fileName: 'index',
+      fileName: (_format, entryName) => `${entryName}.js`,
+      cssFileName: 'index',
     },
     rollupOptions: {
       external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5'],
