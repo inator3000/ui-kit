@@ -148,7 +148,7 @@ onMounted(() => {
   border: none;
   outline: none;
   color: var(--color-text-strong, #e2e3e5);
-  font-size: 14px;
+  font-size: var(--inator-font-control);
   line-height: 18px;
   font-family: 'Inter', system-ui, sans-serif;
   padding: 18px 12px 6px;
@@ -163,7 +163,7 @@ onMounted(() => {
   position: absolute;
   left: 13px;
   top: 14px;
-  font-size: 13.5px;
+  font-size: var(--inator-font-control);
   line-height: 18px;
   color: var(--color-text-mute, #888);
   pointer-events: none;
@@ -173,7 +173,7 @@ onMounted(() => {
 .ak-floating.ak-has-value .ak-float-label,
 .ak-floating:focus-within .ak-float-label {
   top: 6px;
-  font-size: 9.5px;
+  font-size: var(--inator-font-label);
   line-height: 12px;
   color: var(--color-text-mute, #888);
   letter-spacing: 1.2px;
@@ -214,7 +214,7 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 11.5px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888);
   line-height: 1.4;
   gap: 12px;

@@ -36,7 +36,7 @@ const palette = computed(() => PALETTES[props.status])
   padding: 3px 9px;
   border-radius: 9999px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11px;
+  font-size: var(--inator-font-caption);
   font-weight: 600;
   letter-spacing: .3px;
 }

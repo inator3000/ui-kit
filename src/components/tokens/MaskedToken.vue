@@ -37,7 +37,7 @@ const bullets = computed(() => '•'.repeat(props.mask))
   background: rgba(255,255,255,.025);
   border: 1px solid var(--color-border, #2a2a2e);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
 }
 .ak-masked-prefix { color: var(--color-text-dim, #555555); }

@@ -133,13 +133,13 @@ function relTime(iso: string | null): string {
 }
 .ak-modal-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   letter-spacing: -0.3px;
 }
 .ak-revoke-copy {
   margin: 14px 0 0;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   color: var(--color-text, #cccccc);
   line-height: 1.55;
 }
@@ -149,7 +149,7 @@ function relTime(iso: string | null): string {
   padding: 1px 5px;
   border-radius: 4px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: var(--inator-font-body);
 }
 
 .ak-token-summary {
@@ -166,11 +166,11 @@ function relTime(iso: string | null): string {
 }
 .ak-key-icon { color: var(--color-text-dim, #555555); }
 .ak-token-meta { flex: 1; }
-.ak-token-name { font-size: 13px; font-weight: 500; color: var(--color-text-strong, #e2e3e5); }
+.ak-token-name { font-size: var(--inator-font-control); font-weight: 500; color: var(--color-text-strong, #e2e3e5); }
 .ak-token-info {
   margin-top: 10px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888888);
 }
 
@@ -181,7 +181,7 @@ function relTime(iso: string | null): string {
   gap: 6px;
 }
 .ak-field label {
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
   font-weight: 600;
 }
@@ -200,7 +200,7 @@ function relTime(iso: string | null): string {
 }
 .ak-kbd {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
+  font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
 }
 .ak-foot-actions { display: flex; gap: 8px; }

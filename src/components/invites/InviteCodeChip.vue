@@ -25,7 +25,7 @@ withDefaults(defineProps<{
   background: rgba(255,255,255,.025);
   border: 1px solid var(--color-border, #2a2a2e);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   font-weight: 600;
   color: var(--color-text-strong, #e2e3e5);
   letter-spacing: .8px;

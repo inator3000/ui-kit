@@ -17,6 +17,14 @@
   --color-text-dim: #555555;
 
   --inator-page-gutter: 16px;
+  --inator-font-label: 11px;
+  --inator-font-caption: 12px;
+  --inator-font-body: 13px;
+  --inator-font-control: 14px;
+  --inator-font-section: 16px;
+  --inator-font-heading: 18px;
+  --inator-font-title: 20px;
+  --inator-font-page-title: 25px;
 }
 
 @media (max-width: 760px) {
@@ -47,6 +55,7 @@ body {
   background: #101014;
   color: #ffffffd1;
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: var(--inator-font-control);
   overflow: hidden;
   height: 100vh;
 }
@@ -75,7 +84,7 @@ h1, h2 {
 }
 
 h2 {
-  font-size: 20px;
+  font-size: var(--inator-font-title);
 }
 
 /* Custom scrollbar */

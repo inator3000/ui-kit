@@ -219,7 +219,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
 
     <div v-if="showProgressBlock" style="margin-top: 12px">
       <n-space align="center" size="small">
-        <span style="font-size: 13px">
+        <span style="font-size: var(--inator-font-control)">
           {{ progress?.current ?? 0 }}/{{ progress?.total ?? 0 }}
           — <span style="color: #18a058">{{ progress?.succeeded ?? 0 }} ok</span>
           <span v-if="(progress?.failed ?? 0) > 0" style="color: #d03050">
@@ -236,7 +236,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
       </n-space>
       <div
         v-if="lastResult"
-        style="margin-top: 4px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
+        style="margin-top: 4px; font-size: var(--inator-font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
         :style="{ color: lastResult.type === 'success' ? '#18a058' : '#d03050' }"
       >
         {{ lastResult.login || `ID ${lastResult.account_id}` }}:

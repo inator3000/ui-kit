@@ -247,7 +247,7 @@ function reloadPage() {
                   :collapsed-icon-size="22"
                   @update:value="(key: string) => emit('menu-select', key)"
                 />
-                <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
+                <div v-if="!collapsed" style="padding: 8px 12px; text-align: center; font-size: var(--inator-font-caption); color: #555; line-height: 1.6">
                   <slot name="footer" />
                 </div>
               </div>
@@ -335,7 +335,7 @@ function reloadPage() {
                     :indent="16"
                     @update:value="onMobileMenuSelect"
                   />
-                  <div style="padding: 12px; text-align: center; font-size: 11px; color: #555; line-height: 1.6">
+                  <div style="padding: 12px; text-align: center; font-size: var(--inator-font-caption); color: #555; line-height: 1.6">
                     <slot name="footer" />
                   </div>
                 </div>

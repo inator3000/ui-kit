@@ -128,24 +128,24 @@ function onShow(show: boolean) {
 }
 .ak-modal-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   letter-spacing: -0.3px;
 }
 .ak-modal-sub {
   margin: 0 0 18px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11px;
+  font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
 }
 .ak-field { margin-bottom: 14px; display: flex; flex-direction: column; gap: 6px; }
 .ak-field label {
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
   font-weight: 600;
 }
 .ak-hint {
-  font-size: 11px;
+  font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
   margin-top: 2px;
 }
@@ -164,7 +164,7 @@ function onShow(show: boolean) {
   padding: 6px 10px;
   border-radius: 6px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   font-weight: 600;
   cursor: pointer;
   background: transparent;
@@ -186,7 +186,7 @@ function onShow(show: boolean) {
 }
 .ak-kbd {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
+  font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
 }
 .ak-foot-actions {

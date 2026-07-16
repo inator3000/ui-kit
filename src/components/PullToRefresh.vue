@@ -368,7 +368,7 @@ onBeforeUnmount(() => {
   background: color-mix(in srgb, var(--color-surface-1, #1c1c20) 94%, transparent);
   box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
   color: var(--color-text-muted, #888888);
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   line-height: 1;
   pointer-events: none;
   transition: opacity 120ms ease, transform 180ms ease, color 120ms ease;
@@ -404,7 +404,7 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: rgb(0 0 0 / 82%);
   color: #f4f4f5;
-  font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: var(--inator-font-caption)/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   pointer-events: none;
   white-space: pre-wrap;
 }

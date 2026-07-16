@@ -58,7 +58,7 @@ defineProps<{
 .ak-eyebrow {
   margin-top: 6px;
   font-family: 'JetBrains Mono', 'Courier New', monospace;
-  font-size: 10px;
+  font-size: var(--inator-font-caption);
   letter-spacing: 1.5px;
   text-transform: uppercase;
   color: var(--color-text-mute, #888);
@@ -66,7 +66,7 @@ defineProps<{
 }
 .ak-headline {
   margin: 14px 0 0;
-  font-size: 18px;
+  font-size: var(--inator-font-heading);
   font-weight: 700;
   letter-spacing: -0.3px;
   color: var(--color-text-strong, #e2e3e5);
@@ -74,7 +74,7 @@ defineProps<{
 }
 .ak-tagline {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-dim, #555);
   line-height: 1.5;
   white-space: nowrap;
@@ -84,7 +84,7 @@ defineProps<{
 .ak-card-footer {
   text-align: center;
   margin-top: 16px;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-dim, #555);
 }
 .ak-card-footer :deep(a) {

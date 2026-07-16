@@ -211,7 +211,7 @@ var et = {
 	style: {
 		padding: "8px 12px",
 		"text-align": "center",
-		"font-size": "11px",
+		"font-size": "var(--inator-font-caption)",
 		color: "#555",
 		"line-height": "1.6"
 	}
@@ -232,7 +232,7 @@ var et = {
 } }, ct = { style: {
 	padding: "12px",
 	"text-align": "center",
-	"font-size": "11px",
+	"font-size": "var(--inator-font-caption)",
 	color: "#555",
 	"line-height": "1.6"
 } }, lt = /* @__PURE__ */ d({
@@ -725,7 +725,7 @@ var wt = /* @__PURE__ */ d({
 	setup(e) {
 		let t = e, i = t.live ? Ct() : null, s = n(() => (i && i.value, t.value ? vt(t.value) : t.placeholder)), c = n(() => t.value ? new Date(t.value).toLocaleString() : t.placeholder), u = n(() => {
 			let e = "cursor: help;";
-			return t.muted ? `${e} color: #999; font-size: 12px;` : e;
+			return t.muted ? `${e} color: #999; font-size: var(--inator-font-body);` : e;
 		});
 		return (t, n) => e.value ? (x(), r(O(le), { key: 0 }, {
 			trigger: M(() => [o("span", { style: g(u.value) }, E(s.value), 5)]),
@@ -819,7 +819,7 @@ var wt = /* @__PURE__ */ d({
 	let n = e.__vccOpts || e;
 	for (let [e, r] of t) n[e] = r;
 	return n;
-}, Q = /* @__PURE__ */ Z(jt, [["__scopeId", "data-v-9e69eaf3"]]), Mt = [
+}, Q = /* @__PURE__ */ Z(jt, [["__scopeId", "data-v-000918a4"]]), Mt = [
 	"type",
 	"disabled",
 	"aria-label",
@@ -864,7 +864,7 @@ var wt = /* @__PURE__ */ d({
 			onClick: r[0] ||= (e) => n("click", e)
 		}, [e.loading ? (x(), a("span", Nt)) : t.$slots.icon ? (x(), a("span", Pt, [T(t.$slots, "icon", {}, void 0, !0)])) : i("", !0), e.iconOnly ? i("", !0) : (x(), a("span", Ft, [T(t.$slots, "default", {}, void 0, !0)]))], 10, Mt));
 	}
-}), [["__scopeId", "data-v-f74255f5"]]), It = { class: "ak-file-dropzone-wrap" }, Lt = { class: "ak-file-dropzone__copy" }, Rt = ["accept", "multiple"], zt = {
+}), [["__scopeId", "data-v-b46d9382"]]), It = { class: "ak-file-dropzone-wrap" }, Lt = { class: "ak-file-dropzone__copy" }, Rt = ["accept", "multiple"], zt = {
 	key: 0,
 	class: "ak-file-dropzone__files"
 }, Bt = /* @__PURE__ */ Z(/* @__PURE__ */ d({
@@ -953,7 +953,7 @@ var wt = /* @__PURE__ */ d({
 			}, 8, ["aria-label", "onClick"])
 		]))), 128))])) : i("", !0)]));
 	}
-}), [["__scopeId", "data-v-feaa459c"]]), Vt = { class: "ak-page-header__copy" }, Ht = {
+}), [["__scopeId", "data-v-b600fb83"]]), Vt = { class: "ak-page-header__copy" }, Ht = {
 	key: 0,
 	class: "ak-page-header__eyebrow"
 }, Ut = { class: "ak-page-header__title-row" }, Wt = { class: "ak-page-header__title" }, Gt = {
@@ -983,7 +983,7 @@ var wt = /* @__PURE__ */ d({
 			t.$slots.meta ? (x(), a("div", qt, [T(t.$slots, "meta", {}, void 0, !0)])) : i("", !0)
 		]), t.$slots.actions || t.$slots.default ? (x(), a("div", Jt, [T(t.$slots, "actions", {}, () => [T(t.$slots, "default", {}, void 0, !0)], !0)])) : i("", !0)], 2));
 	}
-}), [["__scopeId", "data-v-05ee08a3"]]), Xt = /* @__PURE__ */ d({
+}), [["__scopeId", "data-v-3a5a71c1"]]), Xt = /* @__PURE__ */ d({
 	__name: "MobileActionMenu",
 	props: {
 		options: {},
@@ -1767,7 +1767,7 @@ var wt = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-88d927c6"]]), Hn = {
+}), [["__scopeId", "data-v-706ba6da"]]), Hn = {
 	key: 0,
 	class: "ak-measurement-event-form"
 }, Un = { class: "ak-measurement-event-section" }, Wn = { class: "ak-measurement-group-shell" }, Gn = ["disabled"], Kn = [
@@ -1994,7 +1994,7 @@ var wt = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-f3fe7eae"]]), rr = {
+}), [["__scopeId", "data-v-4fc0e0a4"]]), rr = {
 	key: 0,
 	style: {
 		"margin-bottom": "8px",
@@ -2006,7 +2006,7 @@ var wt = /* @__PURE__ */ d({
 }, ir = {
 	key: 0,
 	style: {
-		"font-size": "13px",
+		"font-size": "var(--inator-font-control)",
 		color: "#ccc"
 	}
 }, ar = /* @__PURE__ */ d({
@@ -2159,7 +2159,7 @@ var wt = /* @__PURE__ */ d({
 }), or = {
 	key: 0,
 	style: { "margin-top": "12px" }
-}, sr = { style: { "font-size": "13px" } }, cr = { style: { color: "#18a058" } }, lr = {
+}, sr = { style: { "font-size": "var(--inator-font-control)" } }, cr = { style: { color: "#18a058" } }, lr = {
 	key: 0,
 	style: { color: "#d03050" }
 }, ur = /* @__PURE__ */ d({
@@ -2361,7 +2361,7 @@ var wt = /* @__PURE__ */ d({
 					key: 0,
 					style: g([{
 						"margin-top": "4px",
-						"font-size": "12px",
+						"font-size": "var(--inator-font-body)",
 						overflow: "hidden",
 						"text-overflow": "ellipsis",
 						"white-space": "nowrap"
@@ -2514,7 +2514,7 @@ var wt = /* @__PURE__ */ d({
 			t.$slots.footer ? (x(), a("footer", _r, [T(t.$slots, "footer", {}, void 0, !0)])) : i("", !0)
 		]));
 	}
-}), [["__scopeId", "data-v-04df42b5"]]), yr = { class: "stage" }, br = { class: "card-wrap" }, xr = { class: "brand-footer-wrap" }, Sr = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-84121c08"]]), yr = { class: "stage" }, br = { class: "card-wrap" }, xr = { class: "brand-footer-wrap" }, Sr = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "AuthLayout",
 	setup(e) {
 		return (e, t) => (x(), a("div", yr, [o("div", br, [T(e.$slots, "default", {}, void 0, !0)]), o("footer", xr, [u(_t)])]));
@@ -2691,7 +2691,7 @@ var wt = /* @__PURE__ */ d({
 			onClick: n[1] ||= (...t) => e.action.onClick && e.action.onClick(...t)
 		}, E(e.action.label), 1)) : i("", !0)], 2)) : i("", !0)]));
 	}
-}), [["__scopeId", "data-v-44f56628"]]), Ur = {
+}), [["__scopeId", "data-v-ff4eb37c"]]), Ur = {
 	key: 0,
 	class: "ak-generic-error"
 }, Wr = /* @__PURE__ */ Z(/* @__PURE__ */ d({
@@ -2755,7 +2755,7 @@ var wt = /* @__PURE__ */ d({
 			}, 8, ["disabled", "loading"])
 		], 32));
 	}
-}), [["__scopeId", "data-v-07ce6de9"]]);
+}), [["__scopeId", "data-v-e944cd85"]]);
 //#endregion
 //#region src/composables/usePasswordStrength.ts
 function Gr(e) {
@@ -2803,7 +2803,7 @@ var Kr = {
 			style: g({ color: O(t).color })
 		}, E(O(t).label), 5)])) : i("", !0);
 	}
-}), [["__scopeId", "data-v-26a0b40c"]]), Yr = {
+}), [["__scopeId", "data-v-3cfc0f70"]]), Yr = {
 	key: 2,
 	class: "ak-generic-error"
 }, Xr = /* @__PURE__ */ Z(/* @__PURE__ */ d({
@@ -2925,7 +2925,7 @@ var Kr = {
 			}, 8, ["disabled", "loading"])
 		], 32));
 	}
-}), [["__scopeId", "data-v-d216bc34"]]), Zr = { class: "ak-masked" }, Qr = { class: "ak-masked-prefix" }, $r = { class: "ak-masked-bullets" }, ei = { class: "ak-masked-last4" }, ti = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-0e4a2414"]]), Zr = { class: "ak-masked" }, Qr = { class: "ak-masked-prefix" }, $r = { class: "ak-masked-bullets" }, ei = { class: "ak-masked-last4" }, ti = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "MaskedToken",
 	props: {
 		prefix: {},
@@ -2940,7 +2940,7 @@ var Kr = {
 			o("span", ei, E(e.last4), 1)
 		]));
 	}
-}), [["__scopeId", "data-v-c9df8e85"]]), ni = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-d5079ddf"]]), ni = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "StatusChip",
 	props: { status: {} },
 	setup(e) {
@@ -2969,7 +2969,7 @@ var Kr = {
 			style: g({ background: i.value.dotColor })
 		}, null, 4), l(" " + E(e.status), 1)], 4));
 	}
-}), [["__scopeId", "data-v-32183793"]]), ri = { class: "ak-list-card" }, ii = { class: "ak-list-head" }, ai = { class: "ak-list-title" }, oi = {
+}), [["__scopeId", "data-v-a4b6b3cd"]]), ri = { class: "ak-list-card" }, ii = { class: "ak-list-head" }, ai = { class: "ak-list-title" }, oi = {
 	key: 0,
 	class: "ak-list-count"
 }, si = { class: "ak-list-sub" }, ci = {
@@ -3059,7 +3059,7 @@ var Kr = {
 			})
 		]))]));
 	}
-}), [["__scopeId", "data-v-b6439294"]]), yi = { class: "ak-modal" }, bi = { class: "ak-modal-head" }, xi = { class: "ak-field" }, Si = { class: "ak-field" }, Ci = { class: "ak-segmented" }, wi = ["onClick"], Ti = { class: "ak-modal-foot" }, Ei = { class: "ak-foot-actions" }, Di = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-1ff11335"]]), yi = { class: "ak-modal" }, bi = { class: "ak-modal-head" }, xi = { class: "ak-field" }, Si = { class: "ak-field" }, Ci = { class: "ak-segmented" }, wi = ["onClick"], Ti = { class: "ak-modal-foot" }, Ei = { class: "ak-foot-actions" }, Di = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "CreateTokenModal",
 	props: {
 		presetExpiries: { default: () => [
@@ -3143,7 +3143,7 @@ var Kr = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-be1bd959"]]), Oi = { class: "ak-modal" }, ki = { class: "ak-modal-head" }, Ai = { class: "ak-modal-title-group" }, ji = { class: "ak-modal-sub" }, Mi = { class: "ak-token-box" }, Ni = { class: "ak-token-text" }, Pi = { class: "ak-quickstart" }, Fi = { class: "ak-code" }, Ii = { class: "ak-modal-foot ak-foot-end" }, Li = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-46cfbb92"]]), Oi = { class: "ak-modal" }, ki = { class: "ak-modal-head" }, Ai = { class: "ak-modal-title-group" }, ji = { class: "ak-modal-sub" }, Mi = { class: "ak-token-box" }, Ni = { class: "ak-token-text" }, Pi = { class: "ak-quickstart" }, Fi = { class: "ak-code" }, Ii = { class: "ak-modal-foot ak-foot-end" }, Li = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "TokenRevealModal",
 	props: {
 		token: {},
@@ -3201,7 +3201,7 @@ var Kr = {
 			_: 3
 		}));
 	}
-}), [["__scopeId", "data-v-c593e24a"]]), Ri = { class: "ak-modal ak-modal-narrow" }, zi = { class: "ak-modal-head" }, Bi = { class: "ak-revoke-copy" }, Vi = { class: "ak-token-summary" }, Hi = { class: "ak-token-row" }, Ui = { class: "ak-token-meta" }, Wi = { class: "ak-token-name" }, Gi = { class: "ak-token-info" }, Ki = { class: "ak-field" }, qi = { class: "ak-confirm-word" }, Ji = { class: "ak-modal-foot" }, Yi = { class: "ak-foot-actions" }, Xi = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-742356bf"]]), Ri = { class: "ak-modal ak-modal-narrow" }, zi = { class: "ak-modal-head" }, Bi = { class: "ak-revoke-copy" }, Vi = { class: "ak-token-summary" }, Hi = { class: "ak-token-row" }, Ui = { class: "ak-token-meta" }, Wi = { class: "ak-token-name" }, Gi = { class: "ak-token-info" }, Ki = { class: "ak-field" }, qi = { class: "ak-confirm-word" }, Ji = { class: "ak-modal-foot" }, Yi = { class: "ak-foot-actions" }, Xi = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "RevokeTokenModal",
 	props: {
 		token: {},
@@ -3282,7 +3282,7 @@ var Kr = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-f3693b92"]]), Zi = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-9d852044"]]), Zi = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "InviteCodeChip",
 	props: {
 		code: {},
@@ -3294,7 +3294,7 @@ var Kr = {
 	setup(e) {
 		return (t, n) => (x(), a("span", { class: h(["ak-code-chip", { "ak-selectable": e.selectable }]) }, E(e.code), 3));
 	}
-}), [["__scopeId", "data-v-60166caf"]]), Qi = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-561f4087"]]), Qi = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "InviteStatusChip",
 	props: { status: {} },
 	setup(e) {
@@ -3328,7 +3328,7 @@ var Kr = {
 			style: g({ background: i.value.dotColor })
 		}, null, 4), l(" " + E(e.status), 1)], 4));
 	}
-}), [["__scopeId", "data-v-8440fe7c"]]), $i = { class: "ak-list-card" }, ea = { class: "ak-list-head" }, ta = { class: "ak-list-title" }, na = {
+}), [["__scopeId", "data-v-687fbc84"]]), $i = { class: "ak-list-card" }, ea = { class: "ak-list-head" }, ta = { class: "ak-list-title" }, na = {
 	key: 0,
 	class: "ak-list-count"
 }, ra = { class: "ak-list-sub" }, ia = {
@@ -3433,7 +3433,7 @@ var Kr = {
 			}, "+ Generate first invite")
 		]))]));
 	}
-}), [["__scopeId", "data-v-dc52f6eb"]]), ha = { class: "ak-modal" }, ga = { class: "ak-modal-head" }, _a = { class: "ak-field" }, va = { class: "ak-field" }, ya = { class: "ak-segmented" }, ba = ["onClick"], xa = { class: "ak-modal-foot" }, Sa = { class: "ak-foot-actions" }, Ca = ["disabled"], wa = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-87f34eef"]]), ha = { class: "ak-modal" }, ga = { class: "ak-modal-head" }, _a = { class: "ak-field" }, va = { class: "ak-field" }, ya = { class: "ak-segmented" }, ba = ["onClick"], xa = { class: "ak-modal-foot" }, Sa = { class: "ak-foot-actions" }, Ca = ["disabled"], wa = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "GenerateInviteModal",
 	props: {
 		presetExpiries: { default: () => [
@@ -3509,7 +3509,7 @@ var Kr = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-04c483aa"]]), Ta = { class: "ak-modal" }, Ea = { class: "ak-modal-head" }, Da = { class: "ak-modal-sub" }, Oa = { class: "ak-code-block" }, ka = { class: "ak-code-text" }, Aa = { class: "ak-link-block" }, ja = { class: "ak-link-text" }, Ma = { class: "ak-modal-foot ak-foot-end" }, Na = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-9a10a8fc"]]), Ta = { class: "ak-modal" }, Ea = { class: "ak-modal-head" }, Da = { class: "ak-modal-sub" }, Oa = { class: "ak-code-block" }, ka = { class: "ak-code-text" }, Aa = { class: "ak-link-block" }, ja = { class: "ak-link-text" }, Ma = { class: "ak-modal-foot ak-foot-end" }, Na = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "InviteRevealModal",
 	props: {
 		code: {},
@@ -3576,7 +3576,7 @@ var Kr = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-87308cd0"]]), Pa = { class: "ak-modal ak-modal-narrow" }, Fa = { class: "ak-modal-head" }, Ia = { class: "ak-revoke-copy" }, La = { class: "ak-code-inline" }, Ra = { class: "ak-summary" }, za = { class: "ak-summary-strong" }, Ba = { class: "ak-modal-foot" }, Va = { class: "ak-foot-actions" }, Ha = ["disabled"], Ua = /* @__PURE__ */ Z(/* @__PURE__ */ d({
+}), [["__scopeId", "data-v-2bff9b9b"]]), Pa = { class: "ak-modal ak-modal-narrow" }, Fa = { class: "ak-modal-head" }, Ia = { class: "ak-revoke-copy" }, La = { class: "ak-code-inline" }, Ra = { class: "ak-summary" }, za = { class: "ak-summary-strong" }, Ba = { class: "ak-modal-foot" }, Va = { class: "ak-foot-actions" }, Ha = ["disabled"], Ua = /* @__PURE__ */ Z(/* @__PURE__ */ d({
 	__name: "RevokeInviteModal",
 	props: {
 		invite: {},
@@ -3630,7 +3630,7 @@ var Kr = {
 			_: 1
 		}));
 	}
-}), [["__scopeId", "data-v-9074a50c"]]);
+}), [["__scopeId", "data-v-f16c0409"]]);
 //#endregion
 //#region src/composables/useTableHeight.ts
 function Wa(e = 320) {

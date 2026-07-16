@@ -61,7 +61,7 @@ const emit = defineEmits<{
   color: var(--color-text-strong, #e2e3e5);
   cursor: pointer;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.15;
@@ -89,7 +89,7 @@ const emit = defineEmits<{
   min-height: 28px;
   gap: 5px;
   padding: 5px 8px;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
 }
 
 .ak-soft-button--small {
@@ -99,7 +99,7 @@ const emit = defineEmits<{
 .ak-soft-button--medium {
   min-height: 36px;
   padding: 9px 13px;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
 }
 
 .ak-soft-button--icon-only {
@@ -130,7 +130,7 @@ const emit = defineEmits<{
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
 }
 
 .ak-soft-button__label {

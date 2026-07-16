@@ -104,7 +104,7 @@ function relTime(iso: string | null, future = false): string {
 }
 .ak-modal-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   letter-spacing: -0.3px;
 }
@@ -123,7 +123,7 @@ function relTime(iso: string | null, future = false): string {
 
 .ak-revoke-copy {
   margin: 14px 0 0;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   color: var(--color-text, #cccccc);
   line-height: 1.55;
 }
@@ -132,7 +132,7 @@ function relTime(iso: string | null, future = false): string {
   padding: 1px 6px;
   border-radius: 4px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-strong, #e2e3e5);
   font-weight: 600;
 }
@@ -143,7 +143,7 @@ function relTime(iso: string | null, future = false): string {
   border-radius: 8px;
   background: rgba(255,255,255,.025);
   border: 1px solid var(--color-divider, #1f1f23);
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888888);
 }
 .ak-summary-strong { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
@@ -159,7 +159,7 @@ function relTime(iso: string | null, future = false): string {
 }
 .ak-kbd {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10.5px;
+  font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
 }
 .ak-foot-actions { display: flex; gap: 8px; }
@@ -169,7 +169,7 @@ function relTime(iso: string | null, future = false): string {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   padding: 9px 14px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   cursor: pointer;
 }
 .ak-btn-ghost {

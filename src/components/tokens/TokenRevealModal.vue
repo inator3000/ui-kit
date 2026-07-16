@@ -123,14 +123,14 @@ function onShow(show: boolean) {
 }
 .ak-modal-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   letter-spacing: -0.3px;
 }
 .ak-modal-sub {
   margin: 0 0 18px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11px;
+  font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
 }
 
@@ -146,12 +146,12 @@ function onShow(show: boolean) {
 }
 .ak-warn-icon {
   color: var(--color-warn, #ffb648);
-  font-size: 14px;
+  font-size: var(--inator-font-control);
   font-weight: 700;
   margin-top: 1px;
 }
 .ak-warn-text {
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
   line-height: 1.55;
 }
@@ -169,7 +169,7 @@ function onShow(show: boolean) {
 .ak-token-text {
   flex: 1;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   color: var(--color-text-strong, #e2e3e5);
   word-break: break-all;
   user-select: all;
@@ -180,7 +180,7 @@ function onShow(show: boolean) {
 .ak-eyebrow {
   margin-bottom: 8px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10px;
+  font-size: var(--inator-font-caption);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: var(--color-text-dim, #555555);
@@ -193,7 +193,7 @@ function onShow(show: boolean) {
   background: var(--color-surface-0, #131316);
   border: 1px solid var(--color-border, #2a2a2e);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
   white-space: pre;
   overflow-x: auto;

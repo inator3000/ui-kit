@@ -29,7 +29,7 @@ const ago = computed(() => {
 const full = computed(() => (props.value ? new Date(props.value).toLocaleString() : props.placeholder))
 const triggerStyle = computed(() => {
   const base = 'cursor: help;'
-  return props.muted ? `${base} color: #999; font-size: 12px;` : base
+  return props.muted ? `${base} color: #999; font-size: var(--inator-font-body);` : base
 })
 </script>
 

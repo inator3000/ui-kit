@@ -48,7 +48,7 @@ const strength = usePasswordStrength(toRef(props, 'password'))
 }
 .ak-strength-label {
   font-family: 'JetBrains Mono', 'Courier New', monospace;
-  font-size: 10.5px;
+  font-size: var(--inator-font-caption);
   font-weight: 600;
   letter-spacing: .4px;
 }

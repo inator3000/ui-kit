@@ -65,7 +65,7 @@ withDefaults(defineProps<{
   margin-bottom: 6px;
   color: var(--color-brand, #7dd3fc);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10px;
+  font-size: var(--inator-font-caption);
   font-weight: 700;
   line-height: 1;
   letter-spacing: .14em;
@@ -75,7 +75,7 @@ withDefaults(defineProps<{
 .ak-page-header__title {
   margin: 0;
   color: var(--color-text-strong, #e2e3e5);
-  font-size: 25px;
+  font-size: var(--inator-font-page-title);
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: 0;
@@ -98,7 +98,7 @@ withDefaults(defineProps<{
   max-width: 680px;
   margin: 7px 0 0;
   color: var(--color-text-muted, #888);
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   line-height: 1.55;
 }
 

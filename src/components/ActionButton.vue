@@ -50,7 +50,7 @@ const emit = defineEmits<{
   border-radius: 8px;
   cursor: pointer;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.2;
@@ -88,7 +88,7 @@ const emit = defineEmits<{
   min-height: 30px;
   gap: 6px;
   padding: 7px 11px;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
 }
 
 .ak-action-button__icon {

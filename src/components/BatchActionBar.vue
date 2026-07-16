@@ -104,7 +104,7 @@ const hasResults = computed(() => (props.results?.length ?? 0) > 0)
     style="margin-bottom: 8px; padding: 6px 10px; background: rgba(99, 226, 183, 0.05); border: 1px solid #2a3a2a; border-radius: 6px"
   >
     <n-space size="small" align="center" :wrap-item="false" wrap>
-      <span v-if="selectedCount > 0" style="font-size: 13px; color: #ccc">{{ selectedCount }} selected</span>
+      <span v-if="selectedCount > 0" style="font-size: var(--inator-font-control); color: #ccc">{{ selectedCount }} selected</span>
 
       <!-- Selection helpers -->
       <n-button

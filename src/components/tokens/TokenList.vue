@@ -161,7 +161,7 @@ function relTime(iso: string | null): string {
 }
 .ak-list-title h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   letter-spacing: -0.3px;
   color: var(--color-text-strong, #e2e3e5);
@@ -169,11 +169,11 @@ function relTime(iso: string | null): string {
 .ak-list-count {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   color: var(--color-text-dim, #555555);
-  font-size: 13px;
+  font-size: var(--inator-font-control);
 }
 .ak-list-sub {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   color: var(--color-text-mute, #888888);
   line-height: 1.5;
   max-width: 520px;
@@ -199,14 +199,14 @@ function relTime(iso: string | null): string {
   place-items: center;
 }
 .ak-empty-title {
-  font-size: 15px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   color: var(--color-text-strong, #e2e3e5);
 }
 .ak-empty-desc {
   margin: 0;
   max-width: 420px;
-  font-size: 12.5px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888888);
   line-height: 1.55;
   text-align: center;
@@ -221,7 +221,7 @@ function relTime(iso: string | null): string {
   text-align: left;
   padding: 10px 22px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10px;
+  font-size: var(--inator-font-caption);
   font-weight: 600;
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -232,14 +232,14 @@ function relTime(iso: string | null): string {
 .ak-table tbody td {
   padding: 12px 22px;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
-  font-size: 13px;
+  font-size: var(--inator-font-control);
 }
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
 .ak-name { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
 .ak-row-sub { display: none; margin-top: 6px; }
-.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--color-text-mute, #888888); white-space: nowrap; }
+.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-body); color: var(--color-text-mute, #888888); white-space: nowrap; }
 .ak-actions { text-align: right; }
 
 /* Loading skeleton — shimmer rows so the empty state doesn't flash. */
@@ -285,6 +285,6 @@ function relTime(iso: string | null): string {
   .ak-col-token,
   .ak-col-created { display: none; }
   .ak-row-sub { display: block; }
-  .ak-col-used { font-size: 11px; }
+  .ak-col-used { font-size: var(--inator-font-caption); }
 }
 </style>

@@ -127,7 +127,7 @@ function onShow(show: boolean) {
 }
 .ak-modal-head h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   letter-spacing: -0.3px;
 }
@@ -146,14 +146,14 @@ function onShow(show: boolean) {
 .ak-modal-sub {
   margin: 0 0 18px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11px;
+  font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
 }
 
 .ak-eyebrow {
   margin-bottom: 8px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10px;
+  font-size: var(--inator-font-caption);
   letter-spacing: 1.4px;
   text-transform: uppercase;
   color: var(--color-text-dim, #555555);
@@ -173,7 +173,7 @@ function onShow(show: boolean) {
 .ak-code-text {
   flex: 1;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 18px;
+  font-size: var(--inator-font-heading);
   font-weight: 700;
   color: var(--color-text-strong, #e2e3e5);
   letter-spacing: 2px;
@@ -185,7 +185,7 @@ function onShow(show: boolean) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12.5px !important;
+  font-size: var(--inator-font-body) !important;
 }
 
 .ak-link-block {
@@ -200,7 +200,7 @@ function onShow(show: boolean) {
 .ak-link-text {
   flex: 1;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 11.5px;
+  font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
   word-break: break-all;
   user-select: all;
@@ -208,7 +208,7 @@ function onShow(show: boolean) {
 }
 .ak-copy-btn-sm {
   padding: 6px 10px !important;
-  font-size: 11.5px !important;
+  font-size: var(--inator-font-body) !important;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -220,7 +220,7 @@ function onShow(show: boolean) {
   border-radius: 8px;
   background: var(--ak-info-soft);
   border: 1px solid var(--ak-info-ring);
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
   line-height: 1.55;
 }
@@ -240,7 +240,7 @@ function onShow(show: boolean) {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   padding: 9px 14px;
   border-radius: 8px;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   cursor: pointer;
 }
 .ak-btn-primary {

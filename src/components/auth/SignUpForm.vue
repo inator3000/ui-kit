@@ -165,7 +165,7 @@ function onSubmit() {
 }
 .ak-generic-error {
   box-sizing: border-box;
-  font-size: 12px;
+  font-size: var(--inator-font-body);
   line-height: 1.4;
   color: #ff8fa1;
   background: color-mix(in oklab, #ff8fa1, transparent 88%);

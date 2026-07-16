@@ -198,7 +198,7 @@ function onRowAction(key: string, inv: Invite) {
 .ak-list-title { display: flex; align-items: baseline; gap: 10px; }
 .ak-list-title h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   font-weight: 600;
   letter-spacing: -0.3px;
   color: var(--color-text-strong, #e2e3e5);
@@ -206,11 +206,11 @@ function onRowAction(key: string, inv: Invite) {
 .ak-list-count {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   color: var(--color-text-dim, #555555);
-  font-size: 13px;
+  font-size: var(--inator-font-control);
 }
 .ak-list-sub {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   color: var(--color-text-mute, #888888);
   line-height: 1.5;
   max-width: 520px;
@@ -223,7 +223,7 @@ function onRowAction(key: string, inv: Invite) {
   padding: 9px 14px;
   border-radius: 8px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: var(--inator-font-control);
   cursor: pointer;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   transition: background .15s;
@@ -251,11 +251,11 @@ function onRowAction(key: string, inv: Invite) {
   display: grid;
   place-items: center;
 }
-.ak-empty-title { font-size: 15px; font-weight: 600; color: var(--color-text-strong, #e2e3e5); }
+.ak-empty-title { font-size: var(--inator-font-section); font-weight: 600; color: var(--color-text-strong, #e2e3e5); }
 .ak-empty-desc {
   margin: 0;
   max-width: 420px;
-  font-size: 12.5px;
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888888);
   line-height: 1.55;
   text-align: center;
@@ -266,7 +266,7 @@ function onRowAction(key: string, inv: Invite) {
   text-align: left;
   padding: 10px 22px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 10px;
+  font-size: var(--inator-font-caption);
   font-weight: 600;
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -277,7 +277,7 @@ function onRowAction(key: string, inv: Invite) {
 .ak-table tbody td {
   padding: 12px 22px;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
-  font-size: 13px;
+  font-size: var(--inator-font-control);
 }
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
@@ -289,16 +289,16 @@ function onRowAction(key: string, inv: Invite) {
   margin-left: 8px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   color: var(--color-text-dim, #555555);
-  font-size: 11.5px;
+  font-size: var(--inator-font-body);
 }
-.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--color-text-mute, #888888); }
+.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-body); color: var(--color-text-mute, #888888); }
 .ak-actions { text-align: right; }
 .ak-row-menu {
   background: transparent;
   border: none;
   color: var(--color-text-dim, #555555);
   cursor: pointer;
-  font-size: 16px;
+  font-size: var(--inator-font-section);
   padding: 4px 8px;
   border-radius: 6px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -311,7 +311,7 @@ function onRowAction(key: string, inv: Invite) {
  * inline under the note. Status + revoke menu stay visible. */
 @media (max-width: 640px) {
   .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
-  .ak-list-head .ak-btn-primary { font-size: 12px; padding: 8px 12px; }
+  .ak-list-head .ak-btn-primary { font-size: var(--inator-font-body); padding: 8px 12px; }
   .ak-table thead th,
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,
