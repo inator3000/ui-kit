@@ -1,0 +1,102 @@
+name: Validate and publish
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      NPM_REGISTRY: https://gitea.misaka.ai/api/packages/inator3000/npm/
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Create package archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm pack --silent --pack-destination "$RUNNER_TEMP" > /dev/null
+          mapfile -t package_archives < <(
+            find "$RUNNER_TEMP" -maxdepth 1 -type f -name '*.tgz' -print
+          )
+          test "${#package_archives[@]}" -eq 1
+          mv "${package_archives[0]}" "$RUNNER_TEMP/inator-ui-kit.tgz"
+          tar -tzf "$RUNNER_TEMP/inator-ui-kit.tgz" > "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/index.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/index.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+
+      - name: Verify release source and version
+        if: ${{ startsWith(gitea.ref, 'refs/tags/v') }}
+        shell: bash
+        env:
+          RELEASE_REF: ${{ gitea.ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Release tags must point to a commit from main"
+            exit 1
+          fi
+          package_version="$(node -p "require('./package.json').version")"
+          release_tag="${RELEASE_REF#refs/tags/}"
+          tag_version="${release_tag#v}"
+          if [ "$package_version" != "$tag_version" ]; then
+            echo "Tag v$tag_version does not match package version $package_version"
+            exit 1
+          fi
+
+      - name: Publish package
+        if: ${{ startsWith(gitea.ref, 'refs/tags/v') }}
+        shell: bash
+        env:
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$REGISTRY_PASSWORD"
+          npm_config="$(mktemp "${RUNNER_TEMP:?}/inator-ui-kit-npmrc.XXXXXX")"
+          trap 'rm -f "$npm_config"' EXIT
+          chmod 600 "$npm_config"
+          export NPM_CONFIG_USERCONFIG="$npm_config"
+          printf '%s\n' \
+            "@inator:registry=$NPM_REGISTRY" \
+            "//gitea.misaka.ai/api/packages/inator3000/npm/:_authToken=$REGISTRY_PASSWORD" \
+            > "$npm_config"
+          unset REGISTRY_PASSWORD
+          package_version="$(node -p "require('./package.json').version")"
+          dist_tag="latest"
+          case "$package_version" in
+            *-*) dist_tag="beta" ;;
+          esac
+          publish_dir="$(mktemp -d "${RUNNER_TEMP:?}/inator-ui-kit-publish.XXXXXX")"
+          cd "$publish_dir"
+          npm publish "$RUNNER_TEMP/inator-ui-kit.tgz" \
+            --ignore-scripts \
+            --registry "$NPM_REGISTRY" \
+            --tag "$dist_tag"
