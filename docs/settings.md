@@ -1,0 +1,122 @@
+# Settings UI primitives
+
+`@inator/ui-kit` provides presentation primitives for consistent Settings
+pages. They deliberately do not define a settings table, API contract, or
+storage model. Domain settings remain typed and owned by each app.
+
+```ts
+import {
+  AccountSettingsCard,
+  SettingsRow,
+  SettingsSection,
+} from '@inator/ui-kit'
+```
+
+## AccountSettingsCard
+
+Use the account card directly after the page header.
+
+```vue
+<AccountSettingsCard
+  :username="auth.user.username"
+  :secondary="auth.user.email"
+>
+  <template #meta>member since {{ joinedAt }}</template>
+  <template #actions>
+    <SoftButton>Sign out</SoftButton>
+  </template>
+</AccountSettingsCard>
+```
+
+Props:
+
+- `username` — required primary identity.
+- `caption` — small label, defaults to `Signed in as`.
+- `secondary` — optional email or secondary identity.
+- `initials` — optional avatar fallback; otherwise derived from `username`.
+- `avatar-src` — optional image URL.
+- `aria-label` — accessible section name, defaults to `Account`.
+
+Slots: `avatar`, `username`, `secondary`, `meta`, and `actions`.
+
+## SettingsSection
+
+`SettingsSection` owns card chrome, an accessible heading, responsive header
+actions, and an optional footer. Its default body is flush for rows. Set
+`padded` when the body is an app-specific form or custom integration UI.
+
+```vue
+<SettingsSection
+  title="Healthinator"
+  subtitle="Send device measurements to canonical health storage."
+  padded
+>
+  <!-- The typed integration form stays in Fitnessinator. -->
+  <HealthinatorIntegrationForm />
+  <template #footer>
+    <SoftButton>Test</SoftButton>
+    <ActionButton>Save</ActionButton>
+  </template>
+</SettingsSection>
+```
+
+Props:
+
+- `title` — required section heading.
+- `subtitle` and `eyebrow` — optional supporting copy.
+- `heading-id` — optional explicit ID for deep links/tests; otherwise generated.
+- `padded` — adds standard content padding.
+- `busy` — exposes `aria-busy` while saving or loading.
+
+Slots: `eyebrow`, `title`, `subtitle`, `actions`, default body, and `footer`.
+
+## SettingsRow
+
+Rows are for one setting and its control. `control-id` renders the row label as
+a real `<label>` connected to the slotted control. Use `layout="stacked"` for a
+wide control or small form; the default `inline` layout keeps toggles and short
+actions aligned at the end.
+
+```vue
+<SettingsSection
+  title="Preferences"
+  subtitle="Display and scheduling preferences for this account."
+>
+  <SettingsRow
+    label="Week starts on"
+    description="Used by calendars and weekly summaries."
+    control-id="week-start"
+  >
+    <n-select id="week-start" v-model:value="weekStartsOn" :options="days" />
+  </SettingsRow>
+
+  <SettingsRow
+    label="Sync diagnostics"
+    description="Include device details in integration logs."
+    control-id="sync-diagnostics"
+  >
+    <n-switch id="sync-diagnostics" v-model:value="syncDiagnostics" />
+  </SettingsRow>
+</SettingsSection>
+```
+
+Props:
+
+- `label` — required setting name.
+- `description` — optional explanation.
+- `control-id` — optional native label/control association.
+- `layout` — `inline` (default) or `stacked`.
+
+Slots: `icon`, `label`, `description`, `meta`, `control`, or the default slot as
+the control fallback.
+
+## Composition rules
+
+- Keep app-specific settings and secrets in the app. Fitnessinator owns the
+  Healthinator integration form; Healthinator owns invites and API-token flows.
+- Use `AccountSettingsCard` first, then app-specific `SettingsSection` blocks,
+  followed by shared `TokenList` / `InviteList` where relevant.
+- Do not turn unrelated settings into a generic JSON/KV table to fit these
+  components. They standardize presentation only.
+- Slotted controls retain their own loading, disabled, validation, and error
+  behavior. `busy` on a section communicates state but does not disable them.
