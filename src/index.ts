@@ -18,6 +18,7 @@ export {
   MaskedToken, TokenStatusChip,
   InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal,
   InviteCodeChip, InviteStatusChip,
+  SettingsSection, SettingsRow, AccountSettingsCard,
 } from './components'
 
 // Composables

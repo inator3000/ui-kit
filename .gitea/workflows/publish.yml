@@ -87,6 +87,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Test API client
+        run: node --test tests/*.test.mjs
+
       - name: Create package archive
         shell: bash
         run: |
@@ -99,8 +102,10 @@ jobs:
           mv "${package_archives[0]}" "$RUNNER_TEMP/inator-ui-kit.tgz"
           tar -tzf "$RUNNER_TEMP/inator-ui-kit.tgz" > "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/api.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/api/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           expected_version="$(cat "$RUNNER_TEMP/inator-ui-kit-version.txt")"
           archive_version="$(
             tar -xOzf "$RUNNER_TEMP/inator-ui-kit.tgz" package/package.json \
