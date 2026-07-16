@@ -28,6 +28,56 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Verify release source and version
+        if: ${{ startsWith(gitea.ref, 'refs/tags/v') }}
+        shell: bash
+        env:
+          RELEASE_REF: ${{ gitea.ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Release tags must point to a commit from main"
+            exit 1
+          fi
+          package_version="$(node -p "require('./package.json').version")"
+          release_tag="${RELEASE_REF#refs/tags/}"
+          tag_version="${release_tag#v}"
+          if [ "$package_version" != "$tag_version" ]; then
+            echo "Tag v$tag_version does not match package version $package_version"
+            exit 1
+          fi
+
+      - name: Set dev snapshot version
+        id: dev_snapshot
+        if: ${{ gitea.event_name == 'push' && gitea.ref == 'refs/heads/main' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          configured_version="$(node -p "require('./package.json').version")"
+          case "$configured_version" in
+            *-dev.0)
+              release_version="${configured_version%-dev.0}"
+              snapshot_version="${release_version}-dev.$(date -u +%Y%m%d%H%M%S)"
+              npm version "$snapshot_version" \
+                --no-git-tag-version \
+                --allow-same-version \
+                > /dev/null
+              printf '%s\n' 'publish=true' >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "Skipping the dev snapshot for release version $configured_version"
+              printf '%s\n' 'publish=false' >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
+      - name: Record package version
+        shell: bash
+        run: |
+          set -euo pipefail
+          package_version="$(node -p "require('./package.json').version")"
+          printf '%s\n' "$package_version" > "$RUNNER_TEMP/inator-ui-kit-version.txt"
+
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
@@ -51,29 +101,18 @@ jobs:
           grep -qx 'package/dist/index.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
-
-      - name: Verify release source and version
-        if: ${{ startsWith(gitea.ref, 'refs/tags/v') }}
-        shell: bash
-        env:
-          RELEASE_REF: ${{ gitea.ref }}
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin main:refs/remotes/origin/main
-          if ! git merge-base --is-ancestor HEAD origin/main; then
-            echo "Release tags must point to a commit from main"
-            exit 1
-          fi
-          package_version="$(node -p "require('./package.json').version")"
-          release_tag="${RELEASE_REF#refs/tags/}"
-          tag_version="${release_tag#v}"
-          if [ "$package_version" != "$tag_version" ]; then
-            echo "Tag v$tag_version does not match package version $package_version"
+          expected_version="$(cat "$RUNNER_TEMP/inator-ui-kit-version.txt")"
+          archive_version="$(
+            tar -xOzf "$RUNNER_TEMP/inator-ui-kit.tgz" package/package.json \
+              | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0, 'utf8')).version)"
+          )"
+          if [ "$archive_version" != "$expected_version" ]; then
+            echo "Package archive version $archive_version does not match $expected_version"
             exit 1
           fi
 
       - name: Publish package
-        if: ${{ startsWith(gitea.ref, 'refs/tags/v') }}
+        if: ${{ startsWith(gitea.ref, 'refs/tags/v') || steps.dev_snapshot.outputs.publish == 'true' }}
         shell: bash
         env:
           REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
@@ -89,9 +128,10 @@ jobs:
             "//gitea.misaka.ai/api/packages/inator3000/npm/:_authToken=$REGISTRY_PASSWORD" \
             > "$npm_config"
           unset REGISTRY_PASSWORD
-          package_version="$(node -p "require('./package.json').version")"
+          package_version="$(cat "$RUNNER_TEMP/inator-ui-kit-version.txt")"
           dist_tag="latest"
           case "$package_version" in
+            *-dev.*) dist_tag="dev" ;;
             *-*) dist_tag="beta" ;;
           esac
           publish_dir="$(mktemp -d "${RUNNER_TEMP:?}/inator-ui-kit-publish.XXXXXX")"
