@@ -24,21 +24,32 @@ withDefaults(defineProps<{
 </script>
 
 <template>
-  <VersionFooter :display="versionDisplay" />
-  <div>
-    built by
-    <a
-      href="https://t.me/misakaeth"
-      target="_blank"
-      rel="noopener"
-      :style="{ color: misakaColor, textDecoration: 'none' }"
-    >misaka</a>
-    &
-    <a
-      href="https://t.me/openclaw_misakaeth_bot"
-      target="_blank"
-      rel="noopener"
-      :style="{ color: asukaColor, textDecoration: 'none' }"
-    >asuka</a>
+  <div class="inator-brand-footer">
+    <VersionFooter :display="versionDisplay" />
+    <div>
+      built by
+      <a
+        href="https://t.me/misakaeth"
+        target="_blank"
+        rel="noopener"
+        :style="{ color: misakaColor, textDecoration: 'none' }"
+      >misaka</a>
+      &
+      <a
+        href="https://t.me/openclaw_misakaeth_bot"
+        target="_blank"
+        rel="noopener"
+        :style="{ color: asukaColor, textDecoration: 'none' }"
+      >asuka</a>
+    </div>
   </div>
 </template>
+
+<style scoped>
+.inator-brand-footer {
+  color: var(--color-text-dim, #555555);
+  font-size: var(--inator-brand-footer-font-size, 12px);
+  line-height: 1.6;
+  text-align: center;
+}
+</style>
