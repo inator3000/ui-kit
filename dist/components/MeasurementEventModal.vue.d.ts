@@ -12,8 +12,8 @@ declare const _default: import('vue').DefineComponent<__VLS_Props, {}, {}, {}, {
     onSubmit?: ((draft: MeasurementEventDraft) => any) | undefined;
     "onUpdate:show"?: ((show: boolean) => any) | undefined;
 }>, {
-    saving: boolean;
     initialGroupId: number | null;
+    saving: boolean;
 }, {}, {}, {}, string, import('vue').ComponentProvideOptions, false, {
     groupScroller: HTMLDivElement;
 }, any>;

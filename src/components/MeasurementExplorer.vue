@@ -16,10 +16,14 @@ const props = withDefaults(defineProps<{
   deletingId?: number | null
   allowDelete?: boolean
   seriesColors?: string[]
+  initialGroupId?: number | null
+  initialEventId?: number | null
 }>(), {
   loading: false,
   deletingId: null,
   allowDelete: true,
+  initialGroupId: null,
+  initialEventId: null,
   seriesColors: () => [
     'var(--color-brand, var(--primary-color, #ff805d))',
     'var(--color-accent, #67c6ff)',
@@ -102,8 +106,10 @@ const chartTitle = computed(() => selectedGroup.value?.chart_mode === 'all' || c
 const snapshotActive = computed(() => previewEventId.value !== null || pinnedEventId.value !== null)
 const selectionMode = computed(() => previewEventId.value !== null ? 'Preview' : pinnedEventId.value !== null ? 'Snapshot' : 'Latest')
 
-watch(groups, (rows) => {
-  if (!rows.some((group) => group.id === selectedGroupId.value)) selectedGroupId.value = rows[0]?.id ?? null
+watch([groups, () => props.initialGroupId], ([rows, initialGroupId]) => {
+  const requested = rows.find((group) => group.id === initialGroupId)
+  if (requested) selectedGroupId.value = requested.id
+  else if (!rows.some((group) => group.id === selectedGroupId.value)) selectedGroupId.value = rows[0]?.id ?? null
 }, { immediate: true })
 
 watch(selectedGroup, (group) => {
@@ -391,6 +397,13 @@ watch(groupEvents, (events) => {
   const eventIds = new Set(events.map((event) => event.id))
   if (previewEventId.value !== null && !eventIds.has(previewEventId.value)) previewEventId.value = null
   if (pinnedEventId.value !== null && !eventIds.has(pinnedEventId.value)) pinnedEventId.value = null
+}, { immediate: true })
+
+watch([() => props.initialEventId, groupEvents], ([initialEventId, events]) => {
+  if (initialEventId !== null && events.some((event) => event.id === initialEventId)) {
+    previewEventId.value = null
+    pinnedEventId.value = initialEventId
+  }
 }, { immediate: true })
 
 function eventIdAt(event: PointerEvent | MouseEvent) {

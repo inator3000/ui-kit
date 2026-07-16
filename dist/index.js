@@ -1171,7 +1171,9 @@ var wt = /* @__PURE__ */ d({
 			"#7fd8a8",
 			"#f5c76a",
 			"#ee82bd"
-		] }
+		] },
+		initialGroupId: { default: null },
+		initialEventId: { default: null }
 	},
 	emits: ["delete"],
 	setup(t, { emit: s }) {
@@ -1201,8 +1203,9 @@ var wt = /* @__PURE__ */ d({
 			let t = V.value.find((t) => t.definition.id === e);
 			return t && t.definition.id !== H.value?.definition.id && t.definition.canonical_unit === H.value?.definition.canonical_unit ? [t] : [];
 		})), q = n(() => B.value?.chart_mode === "all" ? V.value : H.value ? [H.value, ...oe.value] : []), ce = n(() => B.value?.chart_mode === "all" || q.value.length > 1 ? B.value?.name : H.value?.definition.name), le = n(() => b.value !== null || S.value !== null), ue = n(() => b.value === null ? S.value === null ? "Latest" : "Snapshot" : "Preview");
-		j(R, (e) => {
-			e.some((e) => e.id === f.value) || (f.value = e[0]?.id ?? null);
+		j([R, () => c.initialGroupId], ([e, t]) => {
+			let n = e.find((e) => e.id === t);
+			n ? f.value = n.id : e.some((e) => e.id === f.value) || (f.value = e[0]?.id ?? null);
 		}, { immediate: !0 }), j(B, (e) => {
 			D.value = !1, y.value = [], X();
 			let t = (e?.members ?? []).filter((e) => !e.definition.hidden);
@@ -1448,6 +1451,8 @@ var wt = /* @__PURE__ */ d({
 		j(U, (e) => {
 			let t = new Set(e.map((e) => e.id));
 			b.value !== null && !t.has(b.value) && (b.value = null), S.value !== null && !t.has(S.value) && (S.value = null);
+		}, { immediate: !0 }), j([() => c.initialEventId, U], ([e, t]) => {
+			e !== null && t.some((t) => t.id === e) && (b.value = null, S.value = e);
 		}, { immediate: !0 });
 		function ze(e) {
 			let t = e.currentTarget.getBoundingClientRect(), n = J.value.series.flatMap((e) => e.points);
@@ -1767,7 +1772,7 @@ var wt = /* @__PURE__ */ d({
 			_: 1
 		}, 8, ["show"]));
 	}
-}), [["__scopeId", "data-v-706ba6da"]]), Hn = {
+}), [["__scopeId", "data-v-be72631d"]]), Hn = {
 	key: 0,
 	class: "ak-measurement-event-form"
 }, Un = { class: "ak-measurement-event-section" }, Wn = { class: "ak-measurement-group-shell" }, Gn = ["disabled"], Kn = [
