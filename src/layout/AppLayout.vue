@@ -41,7 +41,7 @@ const props = withDefaults(defineProps<{
   faviconAlt: 'App icon',
   faviconSize: 32,
   persistSidebar: true,
-  sidebarStorageKey: 'misaka:app-layout:sidebar-collapsed',
+  sidebarStorageKey: 'inator:app-layout:sidebar-collapsed',
 })
 
 const emit = defineEmits<{

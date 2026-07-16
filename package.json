@@ -1,7 +1,13 @@
 {
-  "name": "@misaka/ui-kit",
+  "name": "@inator/ui-kit",
   "version": "0.1.1",
-  "private": true,
+  "description": "Shared Vue UI primitives for the Inator3000 family",
+  "author": "Inator3000",
+  "private": false,
+  "repository": {
+    "type": "git",
+    "url": "https://gitea.misaka.ai/inator3000/ui-kit.git"
+  },
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,7 +18,7 @@
     },
     "./style.css": "./dist/index.css"
   },
-  "files": ["dist", "src"],
+  "files": ["dist", "src", "docs"],
   "scripts": {
     "build": "vite build",
     "prepare": "npm run build",

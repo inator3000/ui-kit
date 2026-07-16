@@ -13,7 +13,7 @@ import jbmUrl   from './assets/fonts/JetBrainsMono-Variable.woff2?url'
 
 function injectFonts() {
   if (typeof document === 'undefined') return
-  const id = 'misaka-ui-kit-fonts'
+  const id = 'inator-ui-kit-fonts'
   if (document.getElementById(id)) return
   const style = document.createElement('style')
   style.id = id

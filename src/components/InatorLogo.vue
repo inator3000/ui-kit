@@ -4,7 +4,7 @@
  *
  * Renders the project prefix + "inator" + a "3000" superscript in
  * JetBrains Mono Bold. The font is registered globally by
- * `@misaka/ui-kit/src/fonts.ts` on first import — no per-project
+ * the `@inator/ui-kit` entry point on first import — no per-project
  * setup needed.
  *
  * Props:

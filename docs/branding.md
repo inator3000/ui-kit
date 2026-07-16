@@ -1,7 +1,7 @@
 # Branding & layout guide — *inator3000 projects
 
 How the inator3000 apps share their look-and-feel through
-`@misaka/ui-kit` while keeping distinct names and brand colors.
+`@inator/ui-kit` while keeping distinct names and brand colors.
 Everything in here is opt-in once you import anything from the kit;
 nothing else needs to be configured per-project.
 
@@ -12,8 +12,8 @@ nothing else needs to be configured per-project.
 import {
   AppLayout, BrandFooter, InatorLogo,
   menuItem, menuGroup, menuDivider,
-} from '@misaka/ui-kit'
-import '@misaka/ui-kit/style.css'
+} from '@inator/ui-kit'
+import '@inator/ui-kit/style.css'
 
 const menu = [
   menuItem('Dashboard', '/'),
@@ -136,7 +136,7 @@ footer placement.
 
 ```vue
 <script setup lang="ts">
-import { AuthPageTemplate, SignInForm } from '@misaka/ui-kit'
+import { AuthPageTemplate, SignInForm } from '@inator/ui-kit'
 </script>
 
 <template>
@@ -188,7 +188,7 @@ Selecting an item in the drawer auto-closes it.
 For ad-hoc responsive logic in your own components: `useMediaQuery`.
 
 ```ts
-import { useMediaQuery } from '@misaka/ui-kit'
+import { useMediaQuery } from '@inator/ui-kit'
 const isNarrow = useMediaQuery('(max-width: 640px)')
 ```
 
@@ -356,7 +356,7 @@ system font. Converting the glyph to a path makes it deterministic.
 
 ### Generate `public/favicon.svg`
 
-Run this from the app root after installing `@misaka/ui-kit`. Change only
+Run this from the app root after installing `@inator/ui-kit`. Change only
 `LETTER` and `BRAND`; the script reads ui-kit's bundled variable font,
 selects weight 700, applies the same cap-height scale used by every project,
 centres the actual glyph outline, and writes two purpose-specific SVGs:
@@ -378,7 +378,7 @@ if len(letter) != 1:
     raise SystemExit('LETTER must contain exactly one character')
 
 font_path = Path(
-    'node_modules/@misaka/ui-kit/src/assets/fonts/'
+    'node_modules/@inator/ui-kit/src/assets/fonts/'
     'JetBrainsMono-Variable.woff2'
 )
 font = TTFont(font_path)
@@ -546,7 +546,7 @@ any per-project styling.
 
 ```vue
 <script setup lang="ts">
-import { AuthPageTemplate, SignInForm } from '@misaka/ui-kit'
+import { AuthPageTemplate, SignInForm } from '@inator/ui-kit'
 
 async function onSubmit({ username, password }) {
   await auth.login(username, password)
@@ -650,14 +650,14 @@ For the rest of your UI:
 ## API tokens — `TokenList` + modals
 
 Drop-in management UI for long-lived API tokens. Backend side lives in
-`misaka-backend-kit` (`create_tokens_router`, `make_jwt_or_token_auth`).
+`inator-backend-kit` (`create_tokens_router`, `make_jwt_or_token_auth`).
 
 ```vue
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
   TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal,
-} from '@misaka/ui-kit'
+} from '@inator/ui-kit'
 
 interface Token {
   id: string
@@ -703,7 +703,7 @@ above so "use an invite" always leads to the same flow.
 <script setup lang="ts">
 import {
   InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal,
-} from '@misaka/ui-kit'
+} from '@inator/ui-kit'
 
 const baseUrl = computed(() => window.location.origin)
 </script>

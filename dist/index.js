@@ -258,7 +258,7 @@ var et = {
 			type: Boolean,
 			default: !0
 		},
-		sidebarStorageKey: { default: "misaka:app-layout:sidebar-collapsed" }
+		sidebarStorageKey: { default: "inator:app-layout:sidebar-collapsed" }
 	},
 	emits: ["menu-select"],
 	setup(e, { emit: t }) {
@@ -3665,7 +3665,7 @@ var Ka = "data:font/woff2;base64,d09GMgABAAAAASFsABMAAAACAFgAASD5AAQAQgAAAAAAAAA
 //#region src/fonts.ts
 function Ja() {
 	if (typeof document > "u") return;
-	let e = "misaka-ui-kit-fonts";
+	let e = "inator-ui-kit-fonts";
 	if (document.getElementById(e)) return;
 	let t = document.createElement("style");
 	t.id = e, t.textContent = `
