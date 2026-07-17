@@ -6,7 +6,13 @@ types and thin domain methods. It is exported from both `@inator/ui-kit` and
 the transport-only `@inator/ui-kit/api` entry point.
 
 ```ts
-import { createApiClient, createWorkspaceStore, handleAuthExpiry, withQuery } from '@inator/ui-kit'
+import {
+  createApiClient,
+  createWorkspaceStore,
+  handleAuthExpiry,
+  withQuery,
+  type EntityId,
+} from '@inator/ui-kit'
 
 export const workspaceStore = createWorkspaceStore({
   storageNamespace: 'healthinator',
@@ -33,7 +39,7 @@ export const api = {
     client.post<Record>('/records', body),
   upload: (form: FormData) =>
     client.request<Upload>('/uploads', { method: 'POST', body: form }),
-  download: (id: string) =>
+  download: (id: EntityId) =>
     client.get<Blob>(`/files/${id}`, { responseType: 'blob' }),
 }
 ```

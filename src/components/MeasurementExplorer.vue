@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TrashOutline } from '@vicons/ionicons5'
 import { NButton, NDrawer, NDrawerContent, NIcon, NPopconfirm, NSpin } from 'naive-ui'
+import type { EntityId } from '../types'
 import type {
   MeasurementDefinition,
   MeasurementEvent,
@@ -13,11 +14,11 @@ import type {
 const props = withDefaults(defineProps<{
   repository: MeasurementRepository
   loading?: boolean
-  deletingId?: number | null
+  deletingId?: EntityId | null
   allowDelete?: boolean
   seriesColors?: string[]
-  initialGroupId?: number | null
-  initialEventId?: number | null
+  initialGroupId?: EntityId | null
+  initialEventId?: EntityId | null
 }>(), {
   loading: false,
   deletingId: null,
@@ -35,11 +36,11 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{ delete: [event: MeasurementEvent] }>()
-const selectedGroupId = ref<number | null>(null)
-const selectedDefinitionId = ref<number | null>(null)
-const comparedDefinitionIds = ref<number[]>([])
-const previewEventId = ref<number | null>(null)
-const pinnedEventId = ref<number | null>(null)
+const selectedGroupId = ref<EntityId | null>(null)
+const selectedDefinitionId = ref<EntityId | null>(null)
+const comparedDefinitionIds = ref<EntityId[]>([])
+const previewEventId = ref<EntityId | null>(null)
+const pinnedEventId = ref<EntityId | null>(null)
 const comparisonNotice = ref('')
 const historyOpen = ref(false)
 const chartSvg = ref<SVGSVGElement | null>(null)
@@ -202,10 +203,10 @@ function axisDate(timestamp: number, span: number) {
   return new Intl.DateTimeFormat(undefined, options).format(new Date(timestamp))
 }
 
-type ChartPoint = { x: number; y: number; value: number; eventId: number; measuredAt: string }
+type ChartPoint = { x: number; y: number; value: number; eventId: EntityId; measuredAt: string }
 type ChartSeries = { definition: MeasurementDefinition; color: string; points: ChartPoint[]; path: string }
 type ChartTarget = {
-  definitionId: number
+  definitionId: EntityId
   top: number
   bottom: number
   lowY: number | null
@@ -332,7 +333,7 @@ function memberValues(member: MeasurementGroupMember) {
   })
 }
 
-function previousValue(member: MeasurementGroupMember, eventId: number) {
+function previousValue(member: MeasurementGroupMember, eventId: EntityId) {
   const values = memberValues(member)
   const index = values.findIndex((item) => item.event.id === eventId)
   return index > 0 ? values[index - 1] : null

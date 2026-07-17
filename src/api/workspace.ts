@@ -1,4 +1,5 @@
 import type { ApiStorage } from './client'
+import type { EntityId } from '../types'
 
 export type WorkspaceRole = 'owner' | 'editor' | 'viewer'
 
@@ -6,7 +7,7 @@ export type WorkspaceKind = 'personal' | 'shared'
 
 /** A workspace together with the current user's membership role. */
 export interface WorkspaceAccess {
-  id: string
+  id: EntityId
   name: string
   kind: WorkspaceKind
   role: WorkspaceRole
@@ -15,22 +16,22 @@ export interface WorkspaceAccess {
 /** Workspace context returned by the authenticated user bootstrap endpoint. */
 export interface WorkspaceBootstrap {
   workspaces: readonly WorkspaceAccess[]
-  default_workspace_id: string | null
+  default_workspace_id: EntityId | null
 }
 
 /** Minimal contract consumed by the shared API client. */
 export interface WorkspaceProvider {
-  getActiveWorkspaceId(): string | null
+  getActiveWorkspaceId(): EntityId | null
 }
 
 export interface WorkspaceStore extends WorkspaceProvider {
   readonly workspaces: readonly WorkspaceAccess[]
-  readonly defaultWorkspaceId: string | null
-  readonly activeWorkspaceId: string | null
+  readonly defaultWorkspaceId: EntityId | null
+  readonly activeWorkspaceId: EntityId | null
   /** Reconcile server memberships with the active workspace for this tab. */
-  sync(payload: WorkspaceBootstrap): string | null
+  sync(payload: WorkspaceBootstrap): EntityId | null
   /** Select one of the workspaces present in the latest bootstrap payload. */
-  setActiveWorkspace(id: string | null): string | null
+  setActiveWorkspace(id: EntityId | null): EntityId | null
   clear(): void
 }
 
@@ -70,10 +71,10 @@ export function createWorkspaceStore(options: WorkspaceStoreOptions): WorkspaceS
   const storage = options.storage ?? defaultWorkspaceStorage()
   const activeKey = `${namespace}_active_workspace_id`
   let workspaceRows: readonly WorkspaceAccess[] = []
-  let defaultWorkspaceId: string | null = null
-  let activeWorkspaceId: string | null = null
+  let defaultWorkspaceId: EntityId | null = null
+  let activeWorkspaceId: EntityId | null = null
 
-  const persistActive = (id: string | null): string | null => {
+  const persistActive = (id: EntityId | null): EntityId | null => {
     activeWorkspaceId = id
     if (id) storage.setItem(activeKey, id)
     else storage.removeItem(activeKey)

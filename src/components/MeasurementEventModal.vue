@@ -14,13 +14,14 @@ import {
 import { NIcon, NModal } from 'naive-ui'
 import ActionButton from './ActionButton.vue'
 import SoftButton from './SoftButton.vue'
+import type { EntityId } from '../types'
 import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
 
 const props = withDefaults(defineProps<{
   show: boolean
   repository: MeasurementRepository
   saving?: boolean
-  initialGroupId?: number | null
+  initialGroupId?: EntityId | null
 }>(), {
   saving: false,
   initialGroupId: null,
@@ -31,9 +32,9 @@ const emit = defineEmits<{
   submit: [draft: MeasurementEventDraft]
 }>()
 
-const groupId = ref<number | null>(null)
+const groupId = ref<EntityId | null>(null)
 const showOptional = ref(false)
-const values = reactive<Record<number, string | number | null>>({})
+const values = reactive<Record<EntityId, string | number | null>>({})
 const form = reactive({ measured_at: '', source: 'manual', notes: '' })
 const groupScroller = ref<HTMLElement | null>(null)
 const canScrollBack = ref(false)
@@ -97,7 +98,7 @@ const canSubmit = computed(() => {
 })
 
 function resetValues() {
-  Object.keys(values).forEach((key) => delete values[Number(key)])
+  Object.keys(values).forEach((key) => delete values[key])
 }
 
 function reset() {
@@ -112,7 +113,7 @@ function reset() {
   showOptional.value = false
 }
 
-function selectGroup(id: number) {
+function selectGroup(id: EntityId) {
   groupId.value = id
   resetValues()
   showOptional.value = false

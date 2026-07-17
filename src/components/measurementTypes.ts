@@ -1,5 +1,7 @@
+import type { EntityId } from '../types'
+
 export interface MeasurementDefinition {
-  id: number
+  id: EntityId
   key: string
   name: string
   short_name?: string | null
@@ -27,7 +29,7 @@ export interface MeasurementGroupMember {
 }
 
 export interface MeasurementGroup {
-  id: number
+  id: EntityId
   key: string
   name: string
   kind: 'panel' | 'section'
@@ -41,8 +43,8 @@ export interface MeasurementGroup {
 }
 
 export interface MeasurementValue {
-  id: number
-  definition_id: number
+  id: EntityId
+  definition_id: EntityId
   key: string
   value: number
   provenance: 'measured' | 'manual' | 'imported' | 'derived'
@@ -51,8 +53,8 @@ export interface MeasurementValue {
 }
 
 export interface MeasurementEvent {
-  id: number
-  group_id: number
+  id: EntityId
+  group_id: EntityId
   group_key?: string | null
   measured_at: string
   source: string
@@ -70,9 +72,9 @@ export interface MeasurementRepository {
 }
 
 export interface MeasurementEventDraft {
-  group_id: number
+  group_id: EntityId
   values: Array<{
-    definition_id: number
+    definition_id: EntityId
     value: number
     provenance: 'manual'
   }>

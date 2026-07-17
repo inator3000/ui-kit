@@ -27,3 +27,5 @@ export {
   type WorkspaceStore,
   type WorkspaceStoreOptions,
 } from './workspace'
+
+export type { EntityId } from '../types'
