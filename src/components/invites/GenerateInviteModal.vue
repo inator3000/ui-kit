@@ -15,9 +15,9 @@
     <div class="ak-modal">
       <header class="ak-modal-head">
         <h2>Generate invite</h2>
-        <button class="ak-x" @click="$emit('close')" aria-label="Close">
-          <n-icon :component="CloseOutline" :size="14" />
-        </button>
+        <SoftButton icon-only size="tiny" aria-label="Close" @click="$emit('close')">
+          <template #icon><n-icon :component="CloseOutline" :size="14" /></template>
+        </SoftButton>
       </header>
       <p class="ak-modal-sub">single-use code · self-hosted access</p>
 
@@ -55,10 +55,8 @@
       <footer class="ak-modal-foot">
         <span class="ak-kbd">esc to close</span>
         <div class="ak-foot-actions">
-          <button class="ak-btn-ghost" @click="$emit('close')">Cancel</button>
-          <button class="ak-btn-primary" :disabled="loading" @click="submit">
-            {{ loading ? 'Generating…' : 'Generate invite' }}
-          </button>
+          <SoftButton @click="$emit('close')">Cancel</SoftButton>
+          <ActionButton :loading="loading" @click="submit">Generate invite</ActionButton>
         </div>
       </footer>
     </div>
@@ -69,6 +67,8 @@
 import { ref } from 'vue'
 import { NIcon, NInput, NModal } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
+import ActionButton from '../ActionButton.vue'
+import SoftButton from '../SoftButton.vue'
 
 const props = withDefaults(defineProps<{
   presetExpiries?: [string, string][]
@@ -126,18 +126,6 @@ function onShow(show: boolean) {
   font-weight: 600;
   letter-spacing: -0.3px;
 }
-.ak-x {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-dim, #555555);
-  cursor: pointer;
-}
-.ak-x:hover { color: var(--color-text-strong, #e2e3e5); background: rgba(255,255,255,.03); }
 .ak-modal-sub {
   margin: 0 0 18px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
@@ -198,33 +186,4 @@ function onShow(show: boolean) {
   color: var(--color-text-dim, #555555);
 }
 .ak-foot-actions { display: flex; gap: 8px; }
-
-.ak-btn-primary,
-.ak-btn-ghost {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-size: var(--inator-font-control);
-  cursor: pointer;
-  font-weight: 700;
-}
-.ak-btn-primary {
-  background: var(--color-brand, #fbbf24);
-  color: var(--color-brand-fg, #1a1207);
-  border: none;
-}
-.ak-btn-primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
-}
-.ak-btn-primary:disabled {
-  background: #3b3a36;
-  color: #7a7a7a;
-  cursor: not-allowed;
-}
-.ak-btn-ghost {
-  background: transparent;
-  color: var(--color-text-strong, #e2e3e5);
-  border: 1px solid var(--color-border, #2a2a2e);
-  font-weight: 500;
-}
 </style>

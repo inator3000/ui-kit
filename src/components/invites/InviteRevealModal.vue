@@ -17,29 +17,33 @@
     <div class="ak-modal">
       <header class="ak-modal-head">
         <h2>Invite generated</h2>
-        <button class="ak-x" @click="$emit('close')">
-          <n-icon :component="CloseOutline" :size="14" />
-        </button>
+        <SoftButton icon-only size="tiny" aria-label="Close" @click="$emit('close')">
+          <template #icon><n-icon :component="CloseOutline" :size="14" /></template>
+        </SoftButton>
       </header>
       <p class="ak-modal-sub">{{ subtitleLine }}</p>
 
       <div class="ak-eyebrow">code</div>
       <div class="ak-code-block">
         <code class="ak-code-text">{{ code }}</code>
-        <button class="ak-btn-primary ak-copy-btn" @click="copy(code, 'code')">
-          <n-icon :component="copied === 'code' ? CheckmarkOutline : CopyOutline" :size="14" />
+        <ActionButton size="small" @click="copy(code, 'code')">
+          <template #icon>
+            <n-icon :component="copied === 'code' ? CheckmarkOutline : CopyOutline" :size="14" />
+          </template>
           {{ copied === 'code' ? 'Copied' : 'Copy' }}
-        </button>
+        </ActionButton>
       </div>
 
       <template v-if="baseUrl">
         <div class="ak-eyebrow ak-eyebrow-mt">or send a link</div>
         <div class="ak-link-block">
           <code class="ak-link-text">{{ shareUrl }}</code>
-          <button class="ak-btn-ghost ak-copy-btn-sm" @click="copy(shareUrl, 'link')">
-            <n-icon :component="copied === 'link' ? CheckmarkOutline : CopyOutline" :size="13" />
+          <SoftButton size="tiny" @click="copy(shareUrl, 'link')">
+            <template #icon>
+              <n-icon :component="copied === 'link' ? CheckmarkOutline : CopyOutline" :size="13" />
+            </template>
             {{ copied === 'link' ? 'Copied' : 'Copy link' }}
-          </button>
+          </SoftButton>
         </div>
       </template>
 
@@ -49,7 +53,7 @@
       </div>
 
       <footer class="ak-modal-foot ak-foot-end">
-        <button class="ak-btn-primary" @click="$emit('close')">Done</button>
+        <ActionButton @click="$emit('close')">Done</ActionButton>
       </footer>
     </div>
   </n-modal>
@@ -59,6 +63,8 @@
 import { computed, ref } from 'vue'
 import { NIcon, NModal } from 'naive-ui'
 import { CloseOutline, CopyOutline, CheckmarkOutline } from '@vicons/ionicons5'
+import ActionButton from '../ActionButton.vue'
+import SoftButton from '../SoftButton.vue'
 
 const props = defineProps<{
   code: string
@@ -131,18 +137,6 @@ function onShow(show: boolean) {
   font-weight: 600;
   letter-spacing: -0.3px;
 }
-.ak-x {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-dim, #555555);
-  cursor: pointer;
-}
-.ak-x:hover { color: var(--color-text-strong, #e2e3e5); background: rgba(255,255,255,.03); }
 .ak-modal-sub {
   margin: 0 0 18px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
@@ -180,14 +174,6 @@ function onShow(show: boolean) {
   user-select: all;
   background: transparent;
 }
-.ak-copy-btn {
-  padding: 8px 12px !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--inator-font-body) !important;
-}
-
 .ak-link-block {
   padding: 12px 14px;
   border-radius: 8px;
@@ -206,14 +192,6 @@ function onShow(show: boolean) {
   user-select: all;
   background: transparent;
 }
-.ak-copy-btn-sm {
-  padding: 6px 10px !important;
-  font-size: var(--inator-font-body) !important;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .ak-soft-hint {
   margin-top: 14px;
   padding: 12px 14px;
@@ -234,28 +212,4 @@ function onShow(show: boolean) {
   align-items: center;
 }
 .ak-modal-foot.ak-foot-end { justify-content: flex-end; gap: 8px; }
-
-.ak-btn-primary,
-.ak-btn-ghost {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-size: var(--inator-font-control);
-  cursor: pointer;
-}
-.ak-btn-primary {
-  background: var(--color-brand, #fbbf24);
-  color: var(--color-brand-fg, #1a1207);
-  border: none;
-  font-weight: 700;
-}
-.ak-btn-primary:hover {
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
-}
-.ak-btn-ghost {
-  background: transparent;
-  color: var(--color-text-strong, #e2e3e5);
-  border: 1px solid var(--color-border, #2a2a2e);
-  font-weight: 500;
-}
 </style>

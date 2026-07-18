@@ -16,9 +16,9 @@
     <div class="ak-modal ak-modal-narrow">
       <header class="ak-modal-head">
         <h2>Revoke invite?</h2>
-        <button class="ak-x" @click="$emit('close')">
-          <n-icon :component="CloseOutline" :size="14" />
-        </button>
+        <SoftButton icon-only size="tiny" aria-label="Close" @click="$emit('close')">
+          <template #icon><n-icon :component="CloseOutline" :size="14" /></template>
+        </SoftButton>
       </header>
 
       <p class="ak-revoke-copy">
@@ -39,10 +39,10 @@
       <footer class="ak-modal-foot">
         <span class="ak-kbd">esc to cancel</span>
         <div class="ak-foot-actions">
-          <button class="ak-btn-ghost" @click="$emit('close')">Cancel</button>
-          <button class="ak-btn-danger" :disabled="loading" @click="$emit('confirm')">
-            {{ loading ? 'Revoking…' : 'Revoke invite' }}
-          </button>
+          <SoftButton @click="$emit('close')">Cancel</SoftButton>
+          <SoftButton tone="danger" :loading="loading" @click="$emit('confirm')">
+            Revoke invite
+          </SoftButton>
         </div>
       </footer>
     </div>
@@ -52,6 +52,7 @@
 <script setup lang="ts">
 import { NIcon, NModal } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
+import SoftButton from '../SoftButton.vue'
 import type { Invite } from './InviteList.vue'
 
 defineProps<{
@@ -108,19 +109,6 @@ function relTime(iso: string | null, future = false): string {
   font-weight: 600;
   letter-spacing: -0.3px;
 }
-.ak-x {
-  display: inline-grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--color-text-dim, #555555);
-  cursor: pointer;
-}
-.ak-x:hover { color: var(--color-text-strong, #e2e3e5); background: rgba(255,255,255,.03); }
-
 .ak-revoke-copy {
   margin: 14px 0 0;
   font-size: var(--inator-font-control);
@@ -163,33 +151,4 @@ function relTime(iso: string | null, future = false): string {
   color: var(--color-text-dim, #555555);
 }
 .ak-foot-actions { display: flex; gap: 8px; }
-
-.ak-btn-ghost,
-.ak-btn-danger {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-size: var(--inator-font-control);
-  cursor: pointer;
-}
-.ak-btn-ghost {
-  background: transparent;
-  color: var(--color-text-strong, #e2e3e5);
-  border: 1px solid var(--color-border, #2a2a2e);
-  font-weight: 500;
-}
-.ak-btn-danger {
-  background: var(--color-danger, #ff8fa1);
-  color: var(--color-danger-fg, #2a0a12);
-  border: none;
-  font-weight: 700;
-}
-.ak-btn-danger:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--color-danger, #ff8fa1), white 12%);
-}
-.ak-btn-danger:disabled {
-  background: #3b3a36;
-  color: #7a7a7a;
-  cursor: not-allowed;
-}
 </style>
