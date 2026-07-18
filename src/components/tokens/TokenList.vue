@@ -9,7 +9,7 @@
     subtitle:  string  (default short blurb)
 
   emits:
-    create                   — user clicked "+ New token"
+    create                   — user clicked "Create token"
     revoke   (token: Token)  — user clicked revoke in the row menu
     rename   (token: Token)
     rotate   (token: Token)
@@ -27,10 +27,10 @@
         <p class="ak-list-sub">{{ subtitle }}</p>
       </div>
       <ActionButton
-        v-if="loading || tokens.length > 0"
         size="small"
+        :disabled="loading"
         @click="$emit('create')"
-      >+ New token</ActionButton>
+      >Create token</ActionButton>
     </header>
 
     <!-- loading skeleton -->
@@ -43,17 +43,7 @@
     </div>
 
     <!-- empty state -->
-    <div v-else-if="!tokens.length" class="ak-empty">
-      <div class="ak-empty-icon">
-        <n-icon :component="KeyOutline" :size="24" />
-      </div>
-      <div class="ak-empty-title">No tokens yet</div>
-      <p class="ak-empty-desc">
-        Tokens let CLIs, scripts, and integrations talk to your instance.
-        Create one per integration — and revoke it the moment it's compromised.
-      </p>
-      <ActionButton size="small" @click="$emit('create')">+ Create first token</ActionButton>
-    </div>
+    <div v-else-if="!tokens.length" class="ak-empty">No API tokens yet.</div>
 
     <!-- list -->
     <table v-else class="ak-table">
@@ -95,8 +85,6 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NIcon } from 'naive-ui'
-import { KeyOutline } from '@vicons/ionicons5'
 import ActionButton from '../ActionButton.vue'
 import SoftButton from '../SoftButton.vue'
 import MaskedToken from './MaskedToken.vue'
@@ -158,6 +146,7 @@ function relTime(iso: string | null): string {
   gap: 14px;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
 }
+.ak-list-head > div { min-width: 0; }
 .ak-list-title {
   display: flex;
   align-items: baseline;
@@ -184,36 +173,12 @@ function relTime(iso: string | null): string {
 }
 
 .ak-empty {
-  margin: 22px;
-  padding: 40px 24px;
-  border-radius: 10px;
-  border: 1px dashed var(--color-border, #2a2a2e);
+  min-height: 58px;
+  padding: 14px 22px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
-}
-.ak-empty-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 9999px;
-  background: var(--color-brand-soft, rgba(251,191,36,.12));
-  color: var(--color-brand, #fbbf24);
-  display: grid;
-  place-items: center;
-}
-.ak-empty-title {
-  font-size: var(--inator-font-control);
-  font-weight: 600;
-  color: var(--color-text-strong, #e2e3e5);
-}
-.ak-empty-desc {
-  margin: 0;
-  max-width: 420px;
-  font-size: var(--inator-font-caption);
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888888);
-  line-height: 1.55;
-  text-align: center;
 }
 
 .ak-table {
@@ -282,6 +247,7 @@ function relTime(iso: string | null): string {
  * under the name. Last used + status + revoke stay visible. */
 @media (max-width: 640px) {
   .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
+  .ak-empty { min-height: 54px; padding: 13px 16px; }
   .ak-table thead th,
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,

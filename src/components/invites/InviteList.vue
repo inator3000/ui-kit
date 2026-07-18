@@ -10,7 +10,7 @@
     subtitle:  string  (default short blurb)
 
   emits:
-    generate                       — user clicked "+ Generate invite"
+    generate                       — user clicked "New invite"
     revoke    (invite: Invite)     — user picked revoke in the row menu
     copy-code (code: string)       — user picked copy code
     copy-link (url: string)        — user picked copy link (only when baseUrl is set)
@@ -26,24 +26,16 @@
         <p class="ak-list-sub">{{ subtitle }}</p>
       </div>
       <ActionButton
-        v-if="invites.length > 0"
         size="small"
+        :disabled="loading"
         @click="$emit('generate')"
-      >+ Generate invite</ActionButton>
+      >New invite</ActionButton>
     </header>
 
+    <div v-if="loading" class="ak-empty">Loading invites…</div>
+
     <!-- empty state -->
-    <div v-if="!invites.length" class="ak-empty">
-      <div class="ak-empty-icon">
-        <n-icon :component="MailOutline" :size="24" />
-      </div>
-      <div class="ak-empty-title">No invites yet</div>
-      <p class="ak-empty-desc">
-        Generate one per person you want to give access to. Each invite is good for a single
-        signup — once used, it stays in the list as redeemed.
-      </p>
-      <ActionButton size="small" @click="$emit('generate')">+ Generate first invite</ActionButton>
-    </div>
+    <div v-else-if="!invites.length" class="ak-empty">No invites yet.</div>
 
     <!-- list -->
     <table v-else class="ak-table">
@@ -96,8 +88,7 @@
 
 <script setup lang="ts">
 import { h } from 'vue'
-import { NIcon, NDropdown } from 'naive-ui'
-import { MailOutline } from '@vicons/ionicons5'
+import { NDropdown } from 'naive-ui'
 import ActionButton from '../ActionButton.vue'
 import InviteCodeChip   from './InviteCodeChip.vue'
 import InviteStatusChip from './InviteStatusChip.vue'
@@ -118,9 +109,11 @@ const props = withDefaults(defineProps<{
   baseUrl?: string
   title?: string
   subtitle?: string
+  loading?: boolean
 }>(), {
   title: 'Invites',
   subtitle: 'This is an invite-only instance — there are no public signups.',
+  loading: false,
 })
 
 const emit = defineEmits<{
@@ -200,6 +193,7 @@ function onRowAction(key: string, inv: Invite) {
   gap: 14px;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
 }
+.ak-list-head > div { min-width: 0; }
 .ak-list-title { display: flex; align-items: baseline; gap: 10px; }
 .ak-list-title h2 {
   margin: 0;
@@ -222,32 +216,12 @@ function onRowAction(key: string, inv: Invite) {
 }
 
 .ak-empty {
-  margin: 22px;
-  padding: 40px 24px;
-  border-radius: 10px;
-  border: 1px dashed var(--color-border, #2a2a2e);
+  min-height: 58px;
+  padding: 14px 22px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 14px;
-}
-.ak-empty-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 9999px;
-  background: var(--color-brand-soft, rgba(251,191,36,.12));
-  color: var(--color-brand, #fbbf24);
-  display: grid;
-  place-items: center;
-}
-.ak-empty-title { font-size: var(--inator-font-control); font-weight: 600; color: var(--color-text-strong, #e2e3e5); }
-.ak-empty-desc {
-  margin: 0;
-  max-width: 420px;
-  font-size: var(--inator-font-caption);
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888888);
-  line-height: 1.55;
-  text-align: center;
 }
 
 .ak-table { width: 100%; border-collapse: separate; border-spacing: 0; }
@@ -300,6 +274,7 @@ function onRowAction(key: string, inv: Invite) {
  * inline under the note. Status + revoke menu stay visible. */
 @media (max-width: 640px) {
   .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
+  .ak-empty { min-height: 54px; padding: 13px 16px; }
   .ak-table thead th,
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,
