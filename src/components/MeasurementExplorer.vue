@@ -783,7 +783,15 @@ watch(selectedChartSummary, () => {
 .measurement-member strong { font-size: var(--inator-font-heading); font-variant-numeric: tabular-nums; }
 .measurement-member__value { display: block; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-member small { color: var(--text-color-3, #777780); font-size: var(--inator-font-label); }
-.measurement-member small.measurement-member__comparison { color: var(--text-color-3, var(--color-text-muted, #888)); }
+.measurement-member small.measurement-member__comparison {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-color-3, var(--color-text-muted, #888));
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
 .measurement-member small.measurement-member__comparison--toward-target { color: var(--color-success, #5be7a9); }
 .measurement-member small.measurement-member__comparison--away-from-target { color: var(--color-danger, #ff8fa1); }
 .measurement-member--missing { opacity: .62; }
