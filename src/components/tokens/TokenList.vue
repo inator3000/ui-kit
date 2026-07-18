@@ -53,22 +53,24 @@
           <th class="ak-col-token">Token</th>
           <th class="ak-col-used">Last used</th>
           <th class="ak-col-created">Created</th>
-          <th>Status</th>
-          <th></th>
+          <th class="ak-col-status">Status</th>
+          <th class="ak-col-actions"></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="t in tokens" :key="t.id">
           <td class="ak-name">
-            {{ t.name }}
-            <div class="ak-row-sub">
-              <MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="8" />
+            <div class="ak-name-content">
+              <span>{{ t.name }}</span>
+              <div class="ak-row-sub">
+                <MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="8" />
+              </div>
             </div>
           </td>
           <td class="ak-col-token"><MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="12" /></td>
           <td class="ak-meta ak-col-used">{{ relTime(t.last_used) }}</td>
           <td class="ak-meta ak-col-created">{{ relTime(t.created) }}</td>
-          <td><StatusChip :status="t.status" /></td>
+          <td class="ak-col-status"><StatusChip :status="t.status" /></td>
           <td class="ak-actions">
             <SoftButton
               v-if="t.status === 'active'"
@@ -202,6 +204,7 @@ function relTime(iso: string | null): string {
 }
 .ak-table tbody td {
   padding: 12px 22px;
+  vertical-align: middle;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
   font-size: var(--inator-font-body);
 }
@@ -209,8 +212,12 @@ function relTime(iso: string | null): string {
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
 .ak-name { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
+.ak-name-content { display: flex; flex-direction: column; align-items: flex-start; }
 .ak-row-sub { display: none; margin-top: 6px; }
 .ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #888888); white-space: nowrap; }
+.ak-col-used,
+.ak-col-created,
+.ak-col-status { text-align: center !important; }
 .ak-actions { text-align: right; }
 
 /* Loading skeleton — shimmer rows so the empty state doesn't flash. */
@@ -256,7 +263,13 @@ function relTime(iso: string | null): string {
   .ak-table tbody td:first-child { padding-left: 16px; }
   .ak-col-token,
   .ak-col-created { display: none; }
-  .ak-row-sub { display: block; }
+  .ak-name-content {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .ak-row-sub { display: block; margin-top: 0; }
   .ak-col-used { font-size: var(--inator-font-label); }
 }
 </style>

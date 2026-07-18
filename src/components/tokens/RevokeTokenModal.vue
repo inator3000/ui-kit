@@ -155,7 +155,14 @@ function onShow(show: boolean) {
   align-items: center;
 }
 .ak-key-icon { color: var(--color-text-dim, #555555); }
-.ak-token-meta { flex: 1; }
+.ak-token-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
 .ak-token-name { font-size: var(--inator-font-control); font-weight: 500; color: var(--color-text-strong, #e2e3e5); }
 .ak-token-info {
   margin-top: 10px;

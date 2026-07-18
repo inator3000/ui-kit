@@ -45,31 +45,33 @@
           <th>For</th>
           <th class="ak-col-created">Created</th>
           <th class="ak-col-expires">Expires</th>
-          <th>Status</th>
-          <th></th>
+          <th class="ak-col-status">Status</th>
+          <th class="ak-col-actions"></th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="inv in invites" :key="inv.code">
           <td class="ak-col-code"><InviteCodeChip :code="inv.code" /></td>
           <td class="ak-for">
-            <span :class="inv.note ? 'ak-text' : 'ak-text-mute'">
-              {{ inv.note || 'unassigned' }}
-            </span>
-            <span v-if="inv.status === 'redeemed' && inv.redeemed_as" class="ak-redeemed-as">
-              → {{ inv.redeemed_as }}
-            </span>
-            <!-- Mobile: inline the code chip under the note since the dedicated
-                 column is hidden. -->
-            <div class="ak-row-sub">
-              <InviteCodeChip :code="inv.code" />
+            <div class="ak-for-content">
+              <span :class="inv.note ? 'ak-text' : 'ak-text-mute'">
+                {{ inv.note || 'unassigned' }}
+              </span>
+              <span v-if="inv.status === 'redeemed' && inv.redeemed_as" class="ak-redeemed-as">
+                → {{ inv.redeemed_as }}
+              </span>
+              <!-- Mobile: inline the code chip with the note since the dedicated
+                   column is hidden. -->
+              <div class="ak-row-sub">
+                <InviteCodeChip :code="inv.code" />
+              </div>
             </div>
           </td>
           <td class="ak-meta ak-col-created">{{ relTime(inv.created) }}</td>
           <td class="ak-meta ak-col-expires">
             {{ inv.status === 'redeemed' ? '—' : inv.expires ? relTime(inv.expires, /*future*/ true) : 'never' }}
           </td>
-          <td><InviteStatusChip :status="inv.status" /></td>
+          <td class="ak-col-status"><InviteStatusChip :status="inv.status" /></td>
           <td class="ak-actions">
             <n-dropdown
               :options="rowOptions(inv)"
@@ -245,6 +247,7 @@ function onRowAction(key: string, inv: Invite) {
 }
 .ak-table tbody td {
   padding: 12px 22px;
+  vertical-align: middle;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
   font-size: var(--inator-font-body);
 }
@@ -252,6 +255,7 @@ function onRowAction(key: string, inv: Invite) {
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
 .ak-for { color: var(--color-text-strong, #e2e3e5); }
+.ak-for-content { display: flex; align-items: center; min-width: 0; }
 .ak-text { color: var(--color-text-strong, #e2e3e5); }
 .ak-text-mute { color: var(--color-text-dim, #555555); }
 .ak-redeemed-as {
@@ -261,6 +265,9 @@ function onRowAction(key: string, inv: Invite) {
   font-size: var(--inator-font-caption);
 }
 .ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #888888); }
+.ak-col-created,
+.ak-col-expires,
+.ak-col-status { text-align: center !important; }
 .ak-actions { text-align: right; }
 .ak-row-menu {
   background: transparent;
@@ -288,6 +295,8 @@ function onRowAction(key: string, inv: Invite) {
   .ak-col-code,
   .ak-col-created,
   .ak-col-expires { display: none; }
-  .ak-row-sub { display: block; }
+  .ak-for-content { gap: 10px; flex-wrap: wrap; }
+  .ak-redeemed-as { margin-left: 0; }
+  .ak-row-sub { display: block; margin-top: 0; }
 }
 </style>
