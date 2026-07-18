@@ -287,6 +287,7 @@ function onRowAction(key: string, inv: Invite) {
  * inline under the note. Status + revoke menu stay visible. */
 @media (max-width: 640px) {
   .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
+  .ak-list-head > :last-child { margin-left: auto; }
   .ak-empty { min-height: 54px; padding: 13px 16px; }
   .ak-table thead th,
   .ak-table tbody td { padding: 10px 12px; }
