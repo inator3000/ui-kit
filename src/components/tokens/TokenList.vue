@@ -144,7 +144,7 @@ function relTime(iso: string | null): string {
   justify-content: space-between;
   align-items: center;
   gap: 14px;
-  border-bottom: 1px solid var(--color-divider, #1f1f23);
+  border-bottom: 1px solid var(--color-border, #2a2a2e);
 }
 .ak-list-head > div { min-width: 0; }
 .ak-list-title {
@@ -178,7 +178,9 @@ function relTime(iso: string | null): string {
   display: flex;
   align-items: center;
   font-size: var(--inator-font-body);
-  color: var(--color-text-mute, #888888);
+  background: var(--color-surface-inset, #17171b);
+  color: var(--color-text, #cccccc);
+  font-weight: 500;
 }
 
 .ak-table {

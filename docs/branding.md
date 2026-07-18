@@ -190,6 +190,18 @@ Selecting an item in the drawer auto-closes it.
 </AppLayout>
 ```
 
+Authenticated page wrappers should use the shared spacing tokens instead of
+hard-coded offsets. `--inator-page-padding-top` is `26px` on desktop and
+`18px` at `760px` and below; `--inator-page-gutter` is `16px` / `12px` at
+the same breakpoint. Keep page-specific bottom padding local when it reserves
+space for a FAB or other product-specific content.
+
+```css
+.app-page {
+  padding: var(--inator-page-padding-top) var(--inator-page-gutter) 96px;
+}
+```
+
 For ad-hoc responsive logic in your own components: `useMediaQuery`.
 
 ```ts

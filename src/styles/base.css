@@ -17,6 +17,7 @@
   --color-text-dim: #555555;
 
   --inator-page-gutter: 16px;
+  --inator-page-padding-top: 26px;
   --inator-brand-footer-font-size: 11px;
   --inator-font-label: 11px;
   --inator-font-caption: 12px;
@@ -31,6 +32,7 @@
 @media (max-width: 760px) {
   :root {
     --inator-page-gutter: 12px;
+    --inator-page-padding-top: 18px;
   }
 }
 

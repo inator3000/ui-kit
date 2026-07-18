@@ -32,7 +32,7 @@
       >New invite</ActionButton>
     </header>
 
-    <div v-if="loading" class="ak-empty">Loading invites…</div>
+    <div v-if="loading" class="ak-empty ak-empty--loading">Loading invites…</div>
 
     <!-- empty state -->
     <div v-else-if="!invites.length" class="ak-empty">No invites yet.</div>
@@ -191,7 +191,7 @@ function onRowAction(key: string, inv: Invite) {
   justify-content: space-between;
   align-items: center;
   gap: 14px;
-  border-bottom: 1px solid var(--color-divider, #1f1f23);
+  border-bottom: 1px solid var(--color-border, #2a2a2e);
 }
 .ak-list-head > div { min-width: 0; }
 .ak-list-title { display: flex; align-items: baseline; gap: 10px; }
@@ -221,7 +221,13 @@ function onRowAction(key: string, inv: Invite) {
   display: flex;
   align-items: center;
   font-size: var(--inator-font-body);
+  background: var(--color-surface-inset, #17171b);
+  color: var(--color-text, #cccccc);
+  font-weight: 500;
+}
+.ak-empty--loading {
   color: var(--color-text-mute, #888888);
+  font-weight: 400;
 }
 
 .ak-table { width: 100%; border-collapse: separate; border-spacing: 0; }
