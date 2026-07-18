@@ -25,7 +25,11 @@
         </div>
         <p class="ak-list-sub">{{ subtitle }}</p>
       </div>
-      <button class="ak-btn-primary" @click="$emit('generate')">+ Generate invite</button>
+      <ActionButton
+        v-if="invites.length > 0"
+        size="small"
+        @click="$emit('generate')"
+      >+ Generate invite</ActionButton>
     </header>
 
     <!-- empty state -->
@@ -38,7 +42,7 @@
         Generate one per person you want to give access to. Each invite is good for a single
         signup — once used, it stays in the list as redeemed.
       </p>
-      <button class="ak-btn-primary" @click="$emit('generate')">+ Generate first invite</button>
+      <ActionButton size="small" @click="$emit('generate')">+ Generate first invite</ActionButton>
     </div>
 
     <!-- list -->
@@ -94,6 +98,7 @@
 import { h } from 'vue'
 import { NIcon, NDropdown } from 'naive-ui'
 import { MailOutline } from '@vicons/ionicons5'
+import ActionButton from '../ActionButton.vue'
 import InviteCodeChip   from './InviteCodeChip.vue'
 import InviteStatusChip from './InviteStatusChip.vue'
 
@@ -206,30 +211,14 @@ function onRowAction(key: string, inv: Invite) {
 .ak-list-count {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   color: var(--color-text-dim, #555555);
-  font-size: var(--inator-font-control);
+  font-size: var(--inator-font-body);
 }
 .ak-list-sub {
   margin: 6px 0 0;
-  font-size: var(--inator-font-control);
+  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #888888);
   line-height: 1.5;
   max-width: 520px;
-}
-
-.ak-btn-primary {
-  background: var(--color-brand, #fbbf24);
-  color: var(--color-brand-fg, #1a1207);
-  border: none;
-  padding: 9px 14px;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: var(--inator-font-control);
-  cursor: pointer;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  transition: background .15s;
-}
-.ak-btn-primary:hover {
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), white 15%);
 }
 
 .ak-empty {
@@ -251,11 +240,11 @@ function onRowAction(key: string, inv: Invite) {
   display: grid;
   place-items: center;
 }
-.ak-empty-title { font-size: var(--inator-font-section); font-weight: 600; color: var(--color-text-strong, #e2e3e5); }
+.ak-empty-title { font-size: var(--inator-font-control); font-weight: 600; color: var(--color-text-strong, #e2e3e5); }
 .ak-empty-desc {
   margin: 0;
   max-width: 420px;
-  font-size: var(--inator-font-body);
+  font-size: var(--inator-font-caption);
   color: var(--color-text-mute, #888888);
   line-height: 1.55;
   text-align: center;
@@ -266,7 +255,7 @@ function onRowAction(key: string, inv: Invite) {
   text-align: left;
   padding: 10px 22px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-caption);
+  font-size: var(--inator-font-label);
   font-weight: 600;
   letter-spacing: 1.2px;
   text-transform: uppercase;
@@ -277,7 +266,7 @@ function onRowAction(key: string, inv: Invite) {
 .ak-table tbody td {
   padding: 12px 22px;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
-  font-size: var(--inator-font-control);
+  font-size: var(--inator-font-body);
 }
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
@@ -289,9 +278,9 @@ function onRowAction(key: string, inv: Invite) {
   margin-left: 8px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   color: var(--color-text-dim, #555555);
-  font-size: var(--inator-font-body);
+  font-size: var(--inator-font-caption);
 }
-.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-body); color: var(--color-text-mute, #888888); }
+.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #888888); }
 .ak-actions { text-align: right; }
 .ak-row-menu {
   background: transparent;
@@ -311,7 +300,6 @@ function onRowAction(key: string, inv: Invite) {
  * inline under the note. Status + revoke menu stay visible. */
 @media (max-width: 640px) {
   .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
-  .ak-list-head .ak-btn-primary { font-size: var(--inator-font-body); padding: 8px 12px; }
   .ak-table thead th,
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,
