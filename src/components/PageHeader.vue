@@ -38,7 +38,7 @@ withDefaults(defineProps<{
 <style scoped>
 .ak-page-header {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 18px;
   min-width: 0;
