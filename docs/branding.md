@@ -130,7 +130,7 @@ Override per-call via `misaka-color` / `asuka-color` props.
 
 The compact `semver-count` display uses `vX.Y.Z-N` (for example,
 `v0.1.0-144`). Footer typography is owned by ui-kit and uses the shared
-`--inator-brand-footer-font-size` token (`12px` by default), so it remains
+`--inator-brand-footer-font-size` token (`11px` by default), so it remains
 identical in sidebars and auth pages across projects.
 
 ## Auth Pages — `AuthPageTemplate`

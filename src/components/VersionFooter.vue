@@ -35,7 +35,7 @@ onMounted(async () => {
 <style scoped>
 .inator-version-footer {
   cursor: default;
-  font-size: var(--inator-brand-footer-font-size, 12px);
+  font-size: var(--inator-brand-footer-font-size, 11px);
   line-height: 1.6;
 }
 </style>
