@@ -61,9 +61,9 @@
         <tr v-for="t in tokens" :key="t.id">
           <td class="ak-name">
             <div class="ak-name-content">
-              <span>{{ t.name }}</span>
+              <span class="ak-token-name">{{ t.name }}</span>
               <div class="ak-row-sub">
-                <MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="8" />
+                {{ t.last4 }}
               </div>
             </div>
           </td>
@@ -213,7 +213,16 @@ function relTime(iso: string | null): string {
 
 .ak-name { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
 .ak-name-content { display: flex; flex-direction: column; align-items: flex-start; }
-.ak-row-sub { display: none; margin-top: 6px; }
+.ak-token-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-row-sub {
+  display: none;
+  margin-top: 6px;
+  flex-shrink: 0;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: var(--inator-font-label);
+  font-weight: 600;
+  color: var(--color-text-mute, #888888);
+}
 .ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #888888); white-space: nowrap; }
 .ak-col-used,
 .ak-col-created,
@@ -252,8 +261,8 @@ function relTime(iso: string | null): string {
   100% { background-position: -200% 0; }
 }
 
-/* Mobile: collapse Token + Created columns; inline the masked token
- * under the name. Last used + status + revoke stay visible. */
+/* Mobile: collapse Token + Created columns; keep only the token's last four
+ * characters beside the name. Last used + status + revoke stay visible. */
 @media (max-width: 640px) {
   .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
   .ak-empty { min-height: 54px; padding: 13px 16px; }
@@ -267,7 +276,8 @@ function relTime(iso: string | null): string {
     flex-direction: row;
     align-items: center;
     gap: 10px;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    width: 100%;
   }
   .ak-row-sub { display: block; margin-top: 0; }
   .ak-col-used { font-size: var(--inator-font-label); }
