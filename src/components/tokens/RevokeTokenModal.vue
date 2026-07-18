@@ -37,7 +37,8 @@
           </div>
         </div>
         <div class="ak-token-info">
-          last used {{ relTime(token.last_used) }} · created {{ token.created }}
+          last used {{ token.last_used ? timeAgo(token.last_used) : 'never' }} ·
+          created {{ timeAgo(token.created) }}
         </div>
       </div>
 
@@ -76,6 +77,7 @@ import { NIcon, NInput, NModal } from 'naive-ui'
 import { CloseOutline, KeyOutline } from '@vicons/ionicons5'
 import SoftButton from '../SoftButton.vue'
 import MaskedToken from './MaskedToken.vue'
+import { timeAgo } from '../../composables/useTimeAgo'
 import type { Token } from './TokenList.vue'
 
 const props = withDefaults(defineProps<{
@@ -97,18 +99,6 @@ const canSubmit = computed(() => typed.value.trim().toLowerCase() === props.conf
 
 function onShow(show: boolean) {
   if (!show) emit('close')
-}
-
-function relTime(iso: string | null): string {
-  if (!iso) return 'never'
-  const now = Date.now()
-  const then = new Date(iso.replace(' ', 'T') + (iso.includes('T') || iso.includes(' ') ? '' : 'T00:00:00') + (iso.endsWith('Z') ? '' : 'Z')).getTime()
-  const diff = (now - then) / 1000
-  if (diff < 60) return 'just now'
-  if (diff < 3600) return Math.round(diff / 60) + 'm ago'
-  if (diff < 86400) return Math.round(diff / 3600) + 'h ago'
-  if (diff < 86400 * 30) return Math.round(diff / 86400) + 'd ago'
-  return iso.slice(0, 10)
 }
 </script>
 
