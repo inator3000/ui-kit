@@ -765,14 +765,14 @@ watch(selectedChartSummary, () => {
 .measurement-group-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 70%, transparent); outline-offset: 2px; }
 .measurement-group-card--active { border-color: var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 10%, transparent); }
 .measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, var(--color-surface-1, #1d1d20)); overflow: hidden; }
-.measurement-panel__header { min-height: 99px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
+.measurement-panel__header { min-height: 104px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-panel__header h2 { margin: 3px 0 0; font-size: var(--inator-font-title); }
 .measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); letter-spacing: .14em; text-transform: uppercase; }
 .measurement-selection { display: grid; min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
 .measurement-selection__value { display: block; max-width: 100%; overflow: hidden; font-size: var(--inator-font-control); white-space: nowrap; }
 .measurement-selection__value--overflowing { -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-selection > span { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
-.measurement-selection__mode { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.measurement-selection__mode { display: flex; min-height: 24px; align-items: center; justify-content: flex-end; gap: 8px; }
 .measurement-selection__mode > span { color: var(--color-brand, var(--primary-color, #ff805d)); font-size: var(--inator-font-label); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .measurement-selection__mode button { appearance: none; flex: none; min-height: 24px; margin: -4px; border: 0; border-radius: 5px; padding: 4px; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: var(--inator-font-caption); white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
 .measurement-selection__mode button:hover { color: var(--text-color-1, #fff); }
