@@ -6,7 +6,7 @@
       '--inator-page-content-max-width': maxWidth ? `${maxWidth}px` : 'none',
     }"
   >
-    <div class="inator-page-shell__content">
+    <div class="inator-page-shell__content" :class="contentClass">
       <slot />
     </div>
   </main>
@@ -16,9 +16,11 @@
 withDefaults(defineProps<{
   paddingBottom?: number
   maxWidth?: number
+  contentClass?: string
 }>(), {
   paddingBottom: 84,
   maxWidth: undefined,
+  contentClass: '',
 })
 </script>
 

@@ -21,6 +21,9 @@
   --inator-page-section-gap: 14px;
   --inator-page-card-radius: 14px;
   --inator-page-card-padding: 14px;
+  --inator-page-card-border: var(--color-border);
+  --inator-page-card-background: var(--color-surface-1);
+  --inator-section-divider: var(--color-divider);
   --inator-brand-footer-font-size: 11px;
   --inator-font-label: 11px;
   --inator-font-caption: 12px;

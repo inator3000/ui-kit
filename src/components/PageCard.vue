@@ -31,9 +31,9 @@ withDefaults(defineProps<{
   min-width: 0;
   padding: var(--inator-page-card-padding, 14px);
   overflow: hidden;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--inator-page-card-border);
   border-radius: var(--inator-page-card-radius);
-  background: var(--color-surface-1);
+  background: var(--inator-page-card-background);
 }
 
 .inator-page-card--flush {

@@ -58,6 +58,18 @@ const emit = defineEmits<{
 .inator-modal-card .n-card__content { max-height: min(76vh, 760px); overflow-y: auto; padding: 10px 22px 20px; }
 .inator-modal-card :where(.n-input, .n-base-selection) { border-radius: 9px; background: rgba(255,255,255,.025); }
 
+.inator-modal-surface {
+  width: min(var(--inator-modal-width, 560px), calc(100vw - 24px));
+  max-height: min(900px, calc(100vh - 24px));
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--inator-page-card-radius);
+  background: var(--color-surface-1);
+  color: var(--color-text-strong);
+  box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4);
+}
+
 @media (max-width: 640px) {
   .inator-modal-card,
   .inator-modal-card--wide,
@@ -66,5 +78,6 @@ const emit = defineEmits<{
   .inator-modal-card--narrow { width: calc(100vw - 24px); }
   .inator-modal-card .n-card-header { padding: 16px 16px 7px; }
   .inator-modal-card .n-card__content { max-height: 78vh; padding: 9px 16px 16px; }
+  .inator-modal-surface { padding: 16px; }
 }
 </style>

@@ -37,7 +37,7 @@ withDefaults(defineProps<{
 
 .inator-section-header:not(.inator-section-header--flush) {
   padding: 14px 16px;
-  border-bottom: 1px solid var(--color-divider);
+  border-bottom: 1px solid var(--inator-section-divider);
 }
 
 .inator-section-header__main {
