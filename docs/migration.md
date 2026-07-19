@@ -77,8 +77,9 @@ const themeOverrides = createInatorTheme({
     :authenticated="auth.isAuthenticated"
     :public-page="isPublic"
     :menu-options="menuOptions"
-    :bottom-menu-options="bottomMenuOptions"
-    :menu-value="menuValue"
+  :bottom-menu-options="bottomMenuOptions"
+  :menu-value="menuValue"
+  :menu-expanded-keys="menuExpandedKeys"
     brand-name="Netrun"
     :theme-overrides="themeOverrides"
     :locale="enUS"
@@ -94,6 +95,10 @@ const themeOverrides = createInatorTheme({
 Keep `createInatorTheme` inputs in the app. Do not duplicate a complete Naive
 UI `GlobalThemeOverrides` object unless the app has a real component-specific
 override beyond shared brand/status colors.
+
+Pass `menu-expanded-keys` through `AppScaffold` when an application has menu
+groups that must stay expanded. Do not fall back to a local `AppLayout` wrapper
+for this standard navigation case.
 
 ## 4. Every authenticated route uses `PageShell`
 

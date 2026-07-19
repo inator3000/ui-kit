@@ -13,6 +13,7 @@
           :menu-options="menuOptions"
           :bottom-menu-options="bottomMenuOptions"
           :menu-value="menuValue"
+          :menu-expanded-keys="menuExpandedKeys"
           :theme-overrides="themeOverrides"
           @menu-select="emit('menu-select', $event)"
         >
@@ -50,6 +51,7 @@ withDefaults(defineProps<{
   menuOptions: MenuOption[]
   bottomMenuOptions?: MenuOption[]
   menuValue?: string
+  menuExpandedKeys?: string[]
   brandName: string
   themeOverrides?: GlobalThemeOverrides
   locale?: any
@@ -59,6 +61,7 @@ withDefaults(defineProps<{
   publicPage: false,
   bottomMenuOptions: () => [],
   menuValue: undefined,
+  menuExpandedKeys: () => [],
   themeOverrides: () => ({}),
   locale: undefined,
   dateLocale: undefined,
