@@ -12,19 +12,24 @@ Route only the `@inator` scope to Gitea in the consuming project's `.npmrc`:
 ```
 
 ```bash
-npm install @inator/ui-kit@dev
+npm install --save-exact @inator/ui-kit@0.2.0-dev.YYYYMMDDHHMMSS
 ```
 
-Applications should commit their lockfile so deployments keep using the exact
-immutable snapshot that was reviewed.
+Applications should pin an exact immutable snapshot and commit their lockfile,
+so local, CI, and production builds use the same reviewed package.
 
 ## Use
 
 ```ts
-import { AppLayout, PageHeader } from '@inator/ui-kit'
+import { AppScaffold, PageHeader, PageShell } from '@inator/ui-kit'
 import '@inator/ui-kit/style.css'
 ```
 
 See [docs/branding.md](docs/branding.md) for layout and branding conventions,
 [docs/api-client.md](docs/api-client.md) for the shared transport/session
 client, and [docs/settings.md](docs/settings.md) for Settings page primitives.
+
+Use [docs/migration.md](docs/migration.md) as the canonical checklist when
+moving another Inator frontend onto the shared shell, page surfaces, modals,
+theme, auth pages, API client, or Settings primitives. Update that guide when a
+new cross-application pattern is added to ui-kit.

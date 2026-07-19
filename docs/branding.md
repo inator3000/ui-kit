@@ -10,10 +10,15 @@ nothing else needs to be configured per-project.
 ```vue
 <script setup lang="ts">
 import {
-  AppLayout, BrandFooter, InatorLogo,
-  menuItem, menuGroup, menuDivider,
+  AppScaffold, createInatorTheme, menuItem,
 } from '@inator/ui-kit'
 import '@inator/ui-kit/style.css'
+
+const themeOverrides = createInatorTheme({
+  primary: '#fbbf24',
+  primaryHover: '#fcd34d',
+  primaryPressed: '#f59e0b',
+})
 
 const menu = [
   menuItem('Dashboard', '/'),
@@ -23,16 +28,22 @@ const menu = [
 </script>
 
 <template>
-  <AppLayout :menu-options="menu" @menu-select="$router.push">
-    <template #brand><InatorLogo name="Money" /></template>
-    <template #footer><BrandFooter /></template>
+  <AppScaffold
+    :authenticated="auth.isAuthenticated"
+    :public-page="isPublic"
+    :menu-options="menu"
+    brand-name="Money"
+    :theme-overrides="themeOverrides"
+    @menu-select="$router.push"
+  >
+    <template #public><router-view /></template>
     <router-view />
-  </AppLayout>
+  </AppScaffold>
 </template>
 ```
 
-That's the whole brand integration. Colors, font, mobile drawer, icons
-all flow from the kit + your project's `--color-brand`.
+That's the whole brand integration. Providers, layout, logo, footer, colors,
+font, mobile drawer, and icons flow from the kit plus the app's brand inputs.
 
 ## Brand color — one CSS variable
 
@@ -169,12 +180,54 @@ Set `backdrop` to the project key (`dash`, `fitness`, `health`, `mail`,
 `money`, `movie`, `netrun`, `todo`, or `steam`) for the shared subtle
 domain-themed background. The pattern inherits the app's `--color-brand`.
 
-## Layout — `AppLayout`
+## Application scaffold — `AppScaffold`
+
+New and migrated apps should use `AppScaffold`. It owns the repeated provider
+chain (`NConfigProvider` → message/dialog providers), `AppLayout`, default logo,
+and version footer. The app only supplies navigation, authentication state,
+brand name, and route content.
+
+```vue
+<script setup lang="ts">
+import { AppScaffold, createInatorTheme } from '@inator/ui-kit'
+
+const themeOverrides = createInatorTheme({
+  primary: '#fb7185',
+  primaryHover: '#fda4af',
+  primaryPressed: '#e11d48',
+  success: '#5be7a9',
+  warning: '#fbbf24',
+  error: '#fb7185',
+})
+</script>
+
+<template>
+  <AppScaffold
+    :authenticated="auth.isAuthenticated"
+    :public-page="isPublic"
+    :menu-options="menuOptions"
+    :bottom-menu-options="bottomMenuOptions"
+    :menu-value="menuValue"
+    brand-name="Health"
+    :theme-overrides="themeOverrides"
+    @menu-select="onMenuSelect"
+  >
+    <template #public><router-view /></template>
+    <router-view />
+  </AppScaffold>
+</template>
+```
+
+Use the `brand` and `footer` slots only when an app genuinely needs something
+other than `InatorLogo` and `BrandFooter`.
+
+## Low-level layout — `AppLayout`
 
 `NLayoutSider` + content on desktop. Below the **mobile breakpoint**
 (default `767px`) it switches to a header bar with a hamburger +
 slide-in `NDrawer` containing the same menu, brand, and footer slots.
-Selecting an item in the drawer auto-closes it.
+Selecting an item in the drawer auto-closes it. Use `AppLayout` directly only
+when `AppScaffold` cannot represent the application shell.
 
 ```vue
 <AppLayout
@@ -190,17 +243,19 @@ Selecting an item in the drawer auto-closes it.
 </AppLayout>
 ```
 
-Authenticated page wrappers should use the shared spacing tokens instead of
-hard-coded offsets. `--inator-page-padding-top` is `26px` on desktop and
-`18px` at `760px` and below; `--inator-page-gutter` is `16px` / `12px` at
-the same breakpoint. Keep page-specific bottom padding local when it reserves
-space for a FAB or other product-specific content.
+Every authenticated route should use `PageShell`, rather than recreating a
+local page wrapper. It owns width, horizontal gutter, responsive top padding,
+safe-area-aware bottom padding, and page-level section spacing.
 
-```css
-.app-page {
-  padding: var(--inator-page-padding-top) var(--inator-page-gutter) 96px;
-}
+```vue
+<PageShell :padding-bottom="96" content-class="health-dashboard-page">
+  <PageHeader title="Dashboard" subtitle="Your health at a glance." />
+  <PageCard>...</PageCard>
+</PageShell>
 ```
+
+See [migration.md](migration.md) for the complete page, card, section-header,
+modal, and token migration rules.
 
 For ad-hoc responsive logic in your own components: `useMediaQuery`.
 

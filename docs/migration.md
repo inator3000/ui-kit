@@ -1,0 +1,325 @@
+# Inator frontend migration guide
+
+This is the canonical playbook for moving an existing Inator frontend onto
+`@inator/ui-kit`. It documents the patterns already shared by Moneyinator and
+Healthinator and should be updated whenever another cross-application primitive
+is extracted.
+
+The goal is not to make every application visually identical. ui-kit owns the
+application shell, geometry, common interaction patterns, and reusable account
+flows. Each app keeps its brand colors, domain components, data contracts, and
+purpose-specific internal layouts.
+
+## 1. Pin and import the package
+
+Use an exact immutable snapshot, not `latest`, `dev`, `^`, or `~`:
+
+```bash
+npm install --save-exact @inator/ui-kit@0.2.0-dev.YYYYMMDDHHMMSS
+```
+
+Commit both `package.json` and the lockfile. Import the shared stylesheet once,
+normally in `App.vue` or the frontend entry point:
+
+```ts
+import '@inator/ui-kit/style.css'
+```
+
+Do not copy compiled ui-kit CSS into the app.
+
+## 2. Shared ownership map
+
+| Concern | Shared API | Application responsibility |
+| --- | --- | --- |
+| Provider/layout shell | `AppScaffold` | auth state, routes, navigation handlers |
+| Sidebar/drawer | `AppLayout` | use directly only for exceptional shells |
+| Brand/theme | `InatorLogo`, `BrandFooter`, `createInatorTheme` | brand colors and app name |
+| Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm` | API calls, copy, invite rules |
+| Page geometry | `PageShell` | bottom clearance value and optional content class |
+| Page heading | `PageHeader` | title, subtitle, page actions |
+| Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
+| Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
+| Mobile primary action | `FloatingActionButton` | action semantics and modal state |
+| Standard modal | `ModalCard` / `.inator-modal-card` | form state and submission |
+| Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
+| Modal actions | `ModalFooter` / `.inator-modal-footer` | buttons and destructive actions |
+| Form label/error | `FormField` | control, validation state, domain help |
+| Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
+| Tokens/invites | `TokenList`, `InviteList` and their modals | API methods and permissions |
+| Transport/session | `createApiClient`, `createWorkspaceStore` | endpoint types and domain methods |
+
+Component form is preferred for new markup. Global utility classes exist for
+large existing templates where wrapping everything in a component would add
+noise without changing behavior.
+
+## 3. Application shell and theme
+
+Replace the repeated Naive UI provider chain, `AppLayout`, logo, and footer
+markup with `AppScaffold`:
+
+```vue
+<script setup lang="ts">
+import { AppScaffold, createInatorTheme } from '@inator/ui-kit'
+import { dateEnUS, enUS } from 'naive-ui'
+
+const themeOverrides = createInatorTheme({
+  primary: '#22d3ee',
+  primaryHover: '#67e8f9',
+  primaryPressed: '#06b6d4',
+  success: '#5be7a9',
+  warning: '#fbbf24',
+  error: '#fb7185',
+})
+</script>
+
+<template>
+  <AppScaffold
+    :authenticated="auth.isAuthenticated"
+    :public-page="isPublic"
+    :menu-options="menuOptions"
+    :bottom-menu-options="bottomMenuOptions"
+    :menu-value="menuValue"
+    brand-name="Netrun"
+    :theme-overrides="themeOverrides"
+    :locale="enUS"
+    :date-locale="dateEnUS"
+    @menu-select="onMenuSelect"
+  >
+    <template #public><router-view /></template>
+    <router-view />
+  </AppScaffold>
+</template>
+```
+
+Keep `createInatorTheme` inputs in the app. Do not duplicate a complete Naive
+UI `GlobalThemeOverrides` object unless the app has a real component-specific
+override beyond shared brand/status colors.
+
+## 4. Every authenticated route uses `PageShell`
+
+Remove local wrappers such as `money-page`, `money-page-shell`, `health-page`,
+`health-shell`, per-view `max-width`, and responsive outer padding.
+
+```vue
+<PageShell :padding-bottom="96" content-class="documents-page">
+  <PageHeader title="Documents" subtitle="Stored health records." />
+  <PageCard>...</PageCard>
+</PageShell>
+```
+
+`PageShell` owns:
+
+- `--inator-page-padding-top`;
+- `--inator-page-gutter`;
+- full available content width inside `AppLayout`;
+- `--inator-page-section-gap` between direct page sections;
+- safe-area-aware bottom padding.
+
+Use `padding-bottom` only for app-specific FAB/navigation clearance. Use
+`max-width` only for a deliberately narrower workflow, not to recreate the
+global content cap. Use `content-class` for domain layout rules; do not put
+page geometry back into that class.
+
+Public login/register routes use `AuthPageTemplate`, not `PageShell`.
+
+## 5. Page-level spacing and card radius
+
+These tokens apply to every authenticated route:
+
+| Token | Default | Scope |
+| --- | ---: | --- |
+| `--inator-page-gutter` | `16px`, `12px` mobile | page horizontal inset |
+| `--inator-page-padding-top` | `26px`, `18px` mobile | first page heading offset |
+| `--inator-page-section-gap` | `14px` | gaps between outer page sections/cards |
+| `--inator-page-card-radius` | `14px` | outer page cards and modal surfaces |
+| `--inator-page-card-padding` | `14px` | default `PageCard` content padding |
+| `--inator-page-card-border` | `--color-border` | outer card border |
+| `--inator-page-card-background` | `--color-surface-1` | outer card surface |
+| `--inator-section-divider` | `--color-divider` | card header/body divider |
+
+Use the tokens directly only when a domain component cannot use the shared
+primitive:
+
+```css
+.records-page,
+.records-content {
+  display: grid;
+  gap: var(--inator-page-section-gap);
+}
+
+.record-summary {
+  border-radius: var(--inator-page-card-radius);
+}
+```
+
+Do not replace intentional inner geometry. Compact chips, controls, table
+rows, segmented buttons, inset panels, and nested stats may keep smaller radii
+and gaps. The shared page tokens standardize outer hierarchy, not every shape.
+
+## 6. Outer cards and section headers
+
+Use `PageCard` for a normal outer surface:
+
+```vue
+<PageCard>
+  <SectionHeader title="Recent activity" hint="Last 30 days">
+    <template #actions><SoftButton>View all</SoftButton></template>
+  </SectionHeader>
+  <ActivityList />
+</PageCard>
+```
+
+Use `flush` when the card body owns edge-to-edge rows or tables:
+
+```vue
+<PageCard flush>
+  <SectionHeader title="API keys" :flush="false" />
+  <TokenRows />
+</PageCard>
+```
+
+For existing semantic markup, apply global utility classes:
+
+```vue
+<section class="inator-page-card inator-page-card--flush domain-card">
+  <header class="inator-section-header domain-card__header">...</header>
+  ...
+</section>
+```
+
+Available modifiers:
+
+- `.inator-page-card--flush` removes card padding;
+- `.inator-page-card--interactive` supplies shared transition behavior;
+- `.inator-section-header--flush` omits standard padding/divider.
+
+Prefer component props for new code. Keep app-specific typography selectors
+scoped under the domain class instead of redefining shared surface geometry.
+
+## 7. Modals and fields
+
+Use `ModalCard` for standard Naive UI card modals:
+
+```vue
+<ModalCard v-model:show="show" title="Edit record" size="compact">
+  <FormField label="Name" :error="errors.name">
+    <n-input v-model:value="form.name" />
+  </FormField>
+  <ModalFooter>
+    <SoftButton @click="show = false">Cancel</SoftButton>
+    <ActionButton @click="save">Save</ActionButton>
+  </ModalFooter>
+</ModalCard>
+```
+
+Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`. Existing
+`n-modal preset="card"` markup may use the equivalent classes:
+
+```vue
+<n-modal preset="card" class="inator-modal-card inator-modal-card--wide">
+  ...
+  <div class="inator-modal-footer">...</div>
+</n-modal>
+```
+
+Use `.inator-modal-surface` only when the modal has a custom header/body that
+cannot use Naive's card preset:
+
+```vue
+<n-modal v-model:show="show">
+  <div class="inator-modal-surface" style="--inator-modal-width: 720px">
+    ...
+    <div class="inator-modal-footer inator-modal-footer--split">...</div>
+  </div>
+</n-modal>
+```
+
+Do not keep app-local copies of `ModalField`, modal width classes, base modal
+shadow/border/radius CSS, or footer divider/alignment CSS. Domain-specific form
+grids and nested panels remain local.
+
+## 8. Page actions and responsive behavior
+
+- Put the page's primary desktop action in `PageHeader`.
+- Use `FloatingActionButton` for the same primary action on compact screens.
+- Hide the FAB while its modal is open and preserve the action's disabled state.
+- Keep contextual actions (row actions, Asset/Trade, section add buttons) near
+  their content instead of moving every action into the FAB.
+- Do not recreate shared mobile drawer, header, or page-gutter breakpoints.
+
+## 9. Settings, auth, and transport
+
+Settings order should normally be:
+
+1. `PageHeader`;
+2. `AccountSettingsCard`;
+3. app-owned `SettingsSection` blocks;
+4. shared `TokenList` and `InviteList` when supported.
+
+Use the shared token/invite create, reveal, and revoke modals. Keep backend
+permissions and API methods in the app.
+
+Use `AuthPageTemplate`, `SignInForm`, and `SignUpForm` for public auth pages.
+Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
+error normalization, and workspace headers. See [settings.md](settings.md),
+[branding.md](branding.md), and [api-client.md](api-client.md).
+
+## 10. What remains application-owned
+
+Do not extract a component merely because two files contain a `<div>` or a
+grid. Keep these local unless their behavior and contract genuinely match:
+
+- domain cards and charts;
+- endpoint types and API methods;
+- business validation and permissions;
+- domain-specific modal bodies;
+- inner table/list row geometry;
+- unique empty states and explanatory copy;
+- brand palette and app-specific status semantics.
+
+Auth-store factories should only be shared after their bootstrap, registration,
+logout, refresh, and workspace contracts are identical. Similar-looking stores
+with different lifecycle rules are not yet a safe presentation primitive.
+
+## 11. Migration checklist
+
+- [ ] Pin an exact ui-kit snapshot and commit the lockfile.
+- [ ] Import `@inator/ui-kit/style.css` once.
+- [ ] Replace provider/layout/logo/footer duplication with `AppScaffold`.
+- [ ] Replace hand-written theme overrides with `createInatorTheme`.
+- [ ] Use `PageShell` on every authenticated route.
+- [ ] Remove per-view max-width, outer gutter, and top-padding CSS.
+- [ ] Use `PageHeader` for page title/subtitle/actions.
+- [ ] Use `PageCard` / `.inator-page-card` for every outer page card.
+- [ ] Use `SectionHeader` / `.inator-section-header` for shared card headings.
+- [ ] Use `--inator-page-section-gap` for nested page-level stacks.
+- [ ] Use `--inator-page-card-radius` for outer surfaces that remain custom.
+- [ ] Replace duplicated modal base CSS with shared modal primitives/classes.
+- [ ] Replace local field wrappers with `FormField` where contracts match.
+- [ ] Use shared Settings, token, invite, auth, and API primitives when relevant.
+- [ ] Remove dead local components and legacy CSS selectors.
+- [ ] Run typecheck, production build, tests, production dependency audit, and
+      `git diff --check`.
+- [ ] Search for legacy wrapper/modal/card selectors before committing.
+- [ ] Smoke-test root, Settings, representative deep routes, health/version,
+      and confirm the deployed CSS contains the shared tokens/classes.
+
+Suggested residue search (adapt names for the source app):
+
+```bash
+rg -n 'app-page|app-shell|local-modal-card|local-modal-actions|local-section-head' src
+```
+
+## 12. Documentation rule for future extractions
+
+When a new pattern moves into ui-kit:
+
+1. export and test the primitive;
+2. document ownership and usage here;
+3. add or update the focused guide when the API needs more detail;
+4. migrate at least two real consumers before treating the pattern as stable;
+5. record what must remain app-owned;
+6. publish a snapshot, pin it exactly, and verify deployed consumers.
+
+This guide should describe the current target architecture, not a changelog of
+temporary migration steps.
