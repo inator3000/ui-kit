@@ -6,7 +6,7 @@ export {
   menuItem, menuGroup, menuDivider,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
-  ActionButton, SoftButton, FileDropzone, PageHeader, PageShell, PageCard, SectionHeader,
+  ActionButton, SoftButton, FileDropzone, PageHeader, FilterPopover, PageShell, PageCard, SectionHeader,
   FormField, ModalCard, ModalFooter, AppScaffold,
   MobileActionMenu, FloatingActionButton, PullToRefresh,
   MeasurementExplorer, MeasurementEventModal,

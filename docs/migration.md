@@ -37,6 +37,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm` | API calls, copy, invite rules |
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
 | Page heading | `PageHeader` | title, subtitle, page actions |
+| Search filters | `FilterPopover` | search input, domain fields and filter state |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
 | Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
 | Mobile primary action | `FloatingActionButton` | action semantics and modal state |
@@ -201,7 +202,39 @@ Available modifiers:
 Prefer component props for new code. Keep app-specific typography selectors
 scoped under the domain class instead of redefining shared surface geometry.
 
-## 7. Modals and fields
+## 7. Search and detailed filters
+
+Keep the primary text search visible. Move secondary facets into
+`FilterPopover`; the shared component owns the trigger, active-count badge,
+popover geometry, field spacing, label hierarchy, and reset action. The app
+owns the search input, filter values, options, and actual filtering/query.
+
+```vue
+<div class="records-toolbar">
+  <n-input v-model:value="search" clearable placeholder="Search records..." />
+  <FilterPopover
+    v-model:show="filtersOpen"
+    :active-count="activeFilterCount"
+    @reset="resetDetailedFilters"
+  >
+    <div>
+      <label>Type</label>
+      <n-select v-model:value="filters.type" clearable :options="typeOptions" />
+    </div>
+    <div>
+      <label>Status</label>
+      <n-select v-model:value="filters.status" clearable :options="statusOptions" />
+    </div>
+  </FilterPopover>
+</div>
+```
+
+Do not recreate the funnel icon, count badge, reset footer, popover width, or
+filter-label CSS locally. Date ranges and selects belong in the popover unless
+they are the primary navigation control for the page. Search text does not
+count toward the detailed-filter badge.
+
+## 8. Modals and fields
 
 Use `ModalCard` for standard Naive UI card modals:
 
@@ -243,7 +276,7 @@ Do not keep app-local copies of `ModalField`, modal width classes, base modal
 shadow/border/radius CSS, or footer divider/alignment CSS. Domain-specific form
 grids and nested panels remain local.
 
-## 8. Page actions and responsive behavior
+## 9. Page actions and responsive behavior
 
 - Put the page's primary desktop action in `PageHeader`.
 - Use `FloatingActionButton` for the same primary action on compact screens.
@@ -252,7 +285,7 @@ grids and nested panels remain local.
   their content instead of moving every action into the FAB.
 - Do not recreate shared mobile drawer, header, or page-gutter breakpoints.
 
-## 9. Settings, auth, and transport
+## 10. Settings, auth, and transport
 
 Immediately after `PageHeader`, the first three Settings content blocks must
 be, in this exact order:
@@ -280,7 +313,7 @@ Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
 error normalization, and workspace headers. See [settings.md](settings.md),
 [branding.md](branding.md), and [api-client.md](api-client.md).
 
-## 10. What remains application-owned
+## 11. What remains application-owned
 
 Do not extract a component merely because two files contain a `<div>` or a
 grid. Keep these local unless their behavior and contract genuinely match:
@@ -297,7 +330,7 @@ Auth-store factories should only be shared after their bootstrap, registration,
 logout, refresh, and workspace contracts are identical. Similar-looking stores
 with different lifecycle rules are not yet a safe presentation primitive.
 
-## 11. Migration checklist
+## 12. Migration checklist
 
 - [ ] Pin an exact ui-kit snapshot and commit the lockfile.
 - [ ] Import `@inator/ui-kit/style.css` once.
@@ -328,7 +361,7 @@ Suggested residue search (adapt names for the source app):
 rg -n 'app-page|app-shell|local-modal-card|local-modal-actions|local-section-head' src
 ```
 
-## 12. Documentation rule for future extractions
+## 13. Documentation rule for future extractions
 
 When a new pattern moves into ui-kit:
 
