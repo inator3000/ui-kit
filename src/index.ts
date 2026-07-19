@@ -6,7 +6,9 @@ export {
   menuItem, menuGroup, menuDivider,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
-  ActionButton, SoftButton, FileDropzone, PageHeader, MobileActionMenu, FloatingActionButton, PullToRefresh,
+  ActionButton, SoftButton, FileDropzone, PageHeader, PageShell, PageCard, SectionHeader,
+  FormField, ModalCard, ModalFooter, AppScaffold,
+  MobileActionMenu, FloatingActionButton, PullToRefresh,
   MeasurementExplorer, MeasurementEventModal,
   type MeasurementDefinition, type MeasurementEventDraft, type MeasurementEvent, type MeasurementGroup,
   type MeasurementGroupMember, type MeasurementRepository, type MeasurementValue,
@@ -20,6 +22,8 @@ export {
   InviteCodeChip, InviteStatusChip,
   SettingsSection, SettingsRow, AccountSettingsCard,
 } from './components'
+
+export { createInatorTheme, type InatorThemeColors } from './theme'
 
 // Composables
 export { useTableHeight, timeAgo, useNowTick, useMediaQuery, usePasswordStrength } from './composables'

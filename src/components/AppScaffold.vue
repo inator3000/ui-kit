@@ -1,0 +1,71 @@
+<template>
+  <n-config-provider
+    :theme="darkTheme"
+    :theme-overrides="themeOverrides"
+    :locale="locale || enUS"
+    :date-locale="dateLocale || dateEnUS"
+  >
+    <n-message-provider>
+      <n-dialog-provider>
+        <slot v-if="publicPage || !authenticated" name="public" />
+        <AppLayout
+          v-else
+          :menu-options="menuOptions"
+          :bottom-menu-options="bottomMenuOptions"
+          :menu-value="menuValue"
+          :theme-overrides="themeOverrides"
+          @menu-select="emit('menu-select', $event)"
+        >
+          <template #brand>
+            <slot name="brand"><InatorLogo :name="brandName" :size="20" /></slot>
+          </template>
+          <template #footer>
+            <slot name="footer"><BrandFooter :version-display="versionDisplay" /></slot>
+          </template>
+          <slot />
+        </AppLayout>
+      </n-dialog-provider>
+    </n-message-provider>
+  </n-config-provider>
+</template>
+
+<script setup lang="ts">
+import {
+  NConfigProvider,
+  NDialogProvider,
+  NMessageProvider,
+  darkTheme,
+  dateEnUS,
+  enUS,
+  type GlobalThemeOverrides,
+  type MenuOption,
+} from 'naive-ui'
+import { AppLayout } from '../layout'
+import BrandFooter from './BrandFooter.vue'
+import InatorLogo from './InatorLogo.vue'
+
+withDefaults(defineProps<{
+  authenticated: boolean
+  publicPage?: boolean
+  menuOptions: MenuOption[]
+  bottomMenuOptions?: MenuOption[]
+  menuValue?: string
+  brandName: string
+  themeOverrides?: GlobalThemeOverrides
+  locale?: any
+  dateLocale?: any
+  versionDisplay?: 'full' | 'semver-count'
+}>(), {
+  publicPage: false,
+  bottomMenuOptions: () => [],
+  menuValue: undefined,
+  themeOverrides: () => ({}),
+  locale: undefined,
+  dateLocale: undefined,
+  versionDisplay: 'semver-count',
+})
+
+const emit = defineEmits<{
+  'menu-select': [key: string]
+}>()
+</script>
