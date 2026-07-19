@@ -1,11 +1,10 @@
 <template>
   <span class="inator-filter-popover-host">
     <n-popover
-      :show="show"
+      v-model:show="show"
       trigger="click"
       :placement="placement"
       :width="width"
-      @update:show="emit('update:show', $event)"
     >
       <template #trigger>
         <SoftButton class="inator-filter-popover__trigger" :size="buttonSize">
@@ -38,7 +37,6 @@ import { NIcon, NPopover } from 'naive-ui'
 import SoftButton from './SoftButton.vue'
 
 withDefaults(defineProps<{
-  show?: boolean
   activeCount?: number
   label?: string
   resetLabel?: string
@@ -46,7 +44,6 @@ withDefaults(defineProps<{
   placement?: 'bottom-start' | 'bottom-end'
   buttonSize?: 'tiny' | 'small' | 'medium'
 }>(), {
-  show: false,
   activeCount: 0,
   label: 'Filters',
   resetLabel: 'Reset filters',
@@ -55,8 +52,9 @@ withDefaults(defineProps<{
   buttonSize: 'medium',
 })
 
+const show = defineModel<boolean>('show', { default: false })
+
 const emit = defineEmits<{
-  (event: 'update:show', value: boolean): void
   (event: 'reset'): void
 }>()
 </script>
