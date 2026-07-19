@@ -798,7 +798,7 @@ const baseUrl = computed(() => window.location.origin)
 Settings convention for inator apps:
 
 - `Settings` / `Account` page has the signed-in user card first.
-- API keys come next when the app exposes token auth.
-- Invite codes come after API keys.
+- API tokens come next when the app exposes token auth.
+- Invite codes come after API tokens.
 - App-specific settings, if any, sit before tokens/invites and stay
   local to the app.

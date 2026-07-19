@@ -173,7 +173,7 @@ Use `flush` when the card body owns edge-to-edge rows or tables:
 
 ```vue
 <PageCard flush>
-  <SectionHeader title="API keys" :flush="false" />
+  <SectionHeader title="API tokens" :flush="false" />
   <TokenRows />
 </PageCard>
 ```
