@@ -26,7 +26,7 @@ withDefaults(defineProps<{
 })
 </script>
 
-<style scoped>
+<style>
 .inator-page-card {
   min-width: 0;
   padding: var(--inator-page-card-padding, 14px);

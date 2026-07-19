@@ -5,7 +5,7 @@
   </footer>
 </template>
 
-<style scoped>
+<style>
 .inator-modal-footer {
   display: flex;
   align-items: center;
@@ -22,6 +22,6 @@
 
 @media (max-width: 520px) {
   .inator-modal-footer { align-items: stretch; flex-direction: column; }
-  .inator-modal-footer__actions > :deep(*) { flex: 1 1 auto; }
+  .inator-modal-footer__actions > * { flex: 1 1 auto; }
 }
 </style>

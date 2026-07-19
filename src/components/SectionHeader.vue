@@ -26,7 +26,7 @@ withDefaults(defineProps<{
 })
 </script>
 
-<style scoped>
+<style>
 .inator-section-header {
   display: flex;
   min-width: 0;
