@@ -765,7 +765,7 @@ watch(selectedChartSummary, () => {
 .measurement-group-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 70%, transparent); outline-offset: 2px; }
 .measurement-group-card--active { border-color: var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 10%, transparent); }
 .measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, var(--color-surface-1, #1d1d20)); overflow: hidden; }
-.measurement-panel__header { min-height: 104px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
+.measurement-panel__header { min-height: 109px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-panel__header h2 { margin: 3px 0 0; font-size: var(--inator-font-title); }
 .measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); letter-spacing: .14em; text-transform: uppercase; }
 .measurement-selection { display: grid; min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
