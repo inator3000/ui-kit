@@ -63,7 +63,7 @@ const resolvedHeadingId = computed(() => props.headingId || generatedHeadingId)
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--color-border, #2a2a2e);
-  border-radius: 12px;
+  border-radius: var(--inator-page-card-radius, 14px);
   background: var(--color-surface-1, #1d1d20);
 }
 

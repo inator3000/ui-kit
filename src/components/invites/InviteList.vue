@@ -184,7 +184,7 @@ function onRowAction(key: string, inv: Invite) {
 .ak-list-card {
   background: var(--color-surface-1, #1c1c20);
   border: 1px solid var(--color-border, #2a2a2e);
-  border-radius: 14px;
+  border-radius: var(--inator-page-card-radius, 14px);
   overflow: hidden;
 }
 .ak-list-head {
