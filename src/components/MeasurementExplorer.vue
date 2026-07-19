@@ -603,7 +603,7 @@ watch(selectedChartSummary, () => {
             title="Select parameter · Shift-click to compare matching units"
             @click="chooseMember(member, $event)"
           >
-            <span>{{ member.definition.name }}</span>
+            <span :title="member.definition.name">{{ member.definition.name }}</span>
             <strong v-if="displayedValue(member)" class="measurement-member__value">{{ formatNumber(displayedValue(member)!.value.value, member.definition) }}</strong>
             <strong v-else class="measurement-member__value">—</strong>
             <small
@@ -779,7 +779,16 @@ watch(selectedChartSummary, () => {
 .measurement-selection__mode button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
 .measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; background: var(--color-surface-inset, #17171b); border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-member { min-width: 0; min-height: 92px; overflow: hidden; border: 0; background: var(--color-surface-inset, #17171b); padding: 14px 16px; display: grid; gap: 4px; box-shadow: inset -1px -1px var(--border-color, rgba(255,255,255,.08)); transform: none; }
-.measurement-member span { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
+.measurement-member > span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-color-3, #90909a);
+  font-size: var(--inator-font-caption);
+  white-space: nowrap;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
+}
 .measurement-member strong { font-size: var(--inator-font-heading); font-variant-numeric: tabular-nums; }
 .measurement-member__value { display: block; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
 .measurement-member small { color: var(--text-color-3, #777780); font-size: var(--inator-font-label); }
