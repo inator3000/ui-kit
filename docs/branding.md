@@ -765,7 +765,7 @@ async function onCreate(payload: { name: string; expiresIn: string }) {
 Theming is inherited from your project's `--color-brand` / `--color-surface-*`
 vars — same convention as the auth components.
 
-## Invite codes — `InviteList` + modals
+## Invites — `InviteList` + modals
 
 Invite management should use the shared list and modals in Settings,
 not project-local input rows. Pair it with the auth footer convention
@@ -784,8 +784,6 @@ const baseUrl = computed(() => window.location.origin)
   <InviteList
     :invites="invites"
     :base-url="baseUrl"
-    title="Invite codes"
-    subtitle="Invite-only account creation for this instance."
     @generate="showGenerateInvite = true"
     @revoke="invite => (revokingInvite = invite)"
   />
@@ -799,6 +797,5 @@ Settings convention for inator apps:
 
 - `Settings` / `Account` page has the signed-in user card first.
 - API tokens come next when the app exposes token auth.
-- Invite codes come after API tokens.
-- App-specific settings, if any, sit before tokens/invites and stay
-  local to the app.
+- Invites come after API tokens.
+- App-specific settings, if any, come after Invites and stay local to the app.

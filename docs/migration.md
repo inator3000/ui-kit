@@ -249,21 +249,24 @@ grids and nested panels remain local.
 
 ## 9. Settings, auth, and transport
 
-Settings order should normally be:
+Immediately after `PageHeader`, the first three Settings content blocks must
+be, in this exact order:
 
-1. `PageHeader`;
-2. `AccountSettingsCard`;
-3. app-owned `SettingsSection` blocks;
-4. shared `TokenList` and `InviteList` when supported.
+1. `AccountSettingsCard` with its default `Signed in as` caption;
+2. `TokenList` with its default `API tokens` title and shared subtitle;
+3. `InviteList` with its default `Invites` title and shared subtitle.
+
+Do not insert app-specific blocks between them, reorder them, or override their
+caption, title, or subtitle. App-owned `SettingsSection` blocks come after these
+three shared blocks.
 
 Use the shared token/invite create, reveal, and revoke modals. Keep backend
 permissions and API methods in the app.
 
-Keep the shared `TokenList` / `InviteList` titles and subtitles unless an app
-has a genuine domain requirement. During migration, remove stale product-name,
-workspace, and implementation-detail overrides instead of preserving slightly
-different copy in every app. The shared token copy includes the security rule:
-revoke unused credentials and create new ones only when necessary.
+During migration, remove stale product-name, workspace, and implementation-
+detail overrides instead of preserving slightly different copy in every app.
+The shared token copy includes the security rule: revoke unused credentials and
+create new ones only when necessary.
 
 Use `AuthPageTemplate`, `SignInForm`, and `SignUpForm` for public auth pages.
 Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
@@ -303,7 +306,8 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Replace duplicated modal base CSS with shared modal primitives/classes.
 - [ ] Replace local field wrappers with `FormField` where contracts match.
 - [ ] Use shared Settings, token, invite, auth, and API primitives when relevant.
-- [ ] Remove unnecessary shared-component title/subtitle overrides.
+- [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`.
+- [ ] Remove shared account/token/invite caption, title, and subtitle overrides.
 - [ ] Remove dead local components and legacy CSS selectors.
 - [ ] Run typecheck, production build, tests, production dependency audit, and
       `git diff --check`.
