@@ -259,6 +259,12 @@ Settings order should normally be:
 Use the shared token/invite create, reveal, and revoke modals. Keep backend
 permissions and API methods in the app.
 
+Keep the shared `TokenList` / `InviteList` titles and subtitles unless an app
+has a genuine domain requirement. During migration, remove stale product-name,
+workspace, and implementation-detail overrides instead of preserving slightly
+different copy in every app. The shared token copy includes the security rule:
+revoke unused credentials and create new ones only when necessary.
+
 Use `AuthPageTemplate`, `SignInForm`, and `SignUpForm` for public auth pages.
 Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
 error normalization, and workspace headers. See [settings.md](settings.md),
@@ -297,6 +303,7 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Replace duplicated modal base CSS with shared modal primitives/classes.
 - [ ] Replace local field wrappers with `FormField` where contracts match.
 - [ ] Use shared Settings, token, invite, auth, and API primitives when relevant.
+- [ ] Remove unnecessary shared-component title/subtitle overrides.
 - [ ] Remove dead local components and legacy CSS selectors.
 - [ ] Run typecheck, production build, tests, production dependency audit, and
       `git diff --check`.
