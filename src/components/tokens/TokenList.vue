@@ -109,7 +109,7 @@ const props = withDefaults(defineProps<{
   loading?: boolean
 }>(), {
   title: 'API tokens',
-  subtitle: 'Long-lived bearer tokens for CLI tools, scripts, and integrations. Revoke unused tokens and create new ones only when necessary.',
+  subtitle: 'Long-lived bearer tokens for CLI tools, scripts, and integrations.',
   loading: false,
 })
 

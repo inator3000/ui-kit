@@ -269,8 +269,6 @@ column hiding, or action-button breakpoints around these components.
 
 During migration, remove stale product-name, workspace, and implementation-
 detail overrides instead of preserving slightly different copy in every app.
-The shared token copy includes the security rule: revoke unused credentials and
-create new ones only when necessary.
 
 Use `AuthPageTemplate`, `SignInForm`, and `SignUpForm` for public auth pages.
 Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
