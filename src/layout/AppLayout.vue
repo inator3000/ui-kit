@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NLayout, NLayoutSider, NLayoutContent, NMenu, NConfigProvider,
@@ -28,6 +28,13 @@ const props = withDefaults(defineProps<{
   mobileBreakpoint?: number
   /** Enables mobile pull-down page refresh inside the content area. */
   pullToRefresh?: boolean
+  /**
+   * Renders authenticated route content as an immersive, non-scrolling
+   * 100dvh surface on mobile. The global mobile header, navigation drawer,
+   * content padding and pull-to-refresh wrapper are omitted. Desktop layout
+   * remains unchanged.
+   */
+  focusMode?: boolean
   /** Icon shown in place of the full brand while the desktop sider is collapsed. */
   faviconSrc?: string
   faviconAlt?: string
@@ -65,6 +72,12 @@ const mobileScrollRef = ref<HTMLElement | null>(null)
 
 const breakpoint = computed(() => props.mobileBreakpoint ?? 767)
 const isMobile = useMediaQuery(`(max-width: ${breakpoint.value}px)`)
+const isCompactHeight = useMediaQuery('(max-height: 540px)')
+const immersiveFocus = computed(() => !!props.focusMode && (isMobile.value || isCompactHeight.value))
+
+watch(immersiveFocus, focusMode => {
+  if (focusMode) drawerOpen.value = false
+})
 
 const userExpandedKeys = ref<string[]>([])
 const mergedExpandedKeys = computed(() => {
@@ -199,7 +212,7 @@ function reloadPage() {
   <n-config-provider :theme="darkTheme" :theme-overrides="mergedThemeOverrides">
     <n-message-provider>
       <!-- DESKTOP layout -->
-      <n-layout v-if="!isMobile" class="ak-app-layout" has-sider :style="desktopLayoutStyle">
+      <n-layout v-if="!isMobile && !immersiveFocus" class="ak-app-layout" has-sider :style="desktopLayoutStyle">
         <n-layout-sider
           class="ak-app-sider"
           bordered
@@ -261,7 +274,18 @@ function reloadPage() {
         </n-layout-content>
       </n-layout>
 
-      <!-- MOBILE layout -->
+      <!-- MOBILE immersive route content -->
+      <main
+        v-else-if="immersiveFocus"
+        class="ak-app-mobile-focus"
+        :style="viewportHeightStyle"
+      >
+        <div class="ak-app-mobile-focus__content">
+          <slot />
+        </div>
+      </main>
+
+      <!-- MOBILE standard layout -->
       <div v-else :style="{ ...viewportHeightStyle, display: 'flex', flexDirection: 'column', overflow: 'hidden' }">
         <header
           style="display: flex; align-items: center; gap: 12px;
@@ -363,5 +387,37 @@ function reloadPage() {
 .ak-app-mobile-content-scroll {
   overflow-y: auto;
   overscroll-behavior-y: contain;
+}
+
+.ak-app-mobile-focus {
+  --inator-focus-safe-top: env(safe-area-inset-top, 0px);
+  --inator-focus-safe-right: env(safe-area-inset-right, 0px);
+  --inator-focus-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --inator-focus-safe-left: env(safe-area-inset-left, 0px);
+
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  position: relative;
+  isolation: isolate;
+  background: #18181c;
+  padding: var(--inator-focus-safe-top) var(--inator-focus-safe-right)
+    var(--inator-focus-safe-bottom) var(--inator-focus-safe-left);
+}
+
+.ak-app-mobile-focus__content {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ak-app-mobile-focus__content > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
 }
 </style>

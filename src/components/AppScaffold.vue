@@ -14,6 +14,7 @@
           :bottom-menu-options="bottomMenuOptions"
           :menu-value="menuValue"
           :menu-expanded-keys="menuExpandedKeys"
+          :focus-mode="focusMode"
           :theme-overrides="themeOverrides"
           @menu-select="emit('menu-select', $event)"
         >
@@ -52,6 +53,8 @@ withDefaults(defineProps<{
   bottomMenuOptions?: MenuOption[]
   menuValue?: string
   menuExpandedKeys?: string[]
+  /** Enables AppLayout's immersive mobile route surface. */
+  focusMode?: boolean
   brandName: string
   themeOverrides?: GlobalThemeOverrides
   locale?: any
@@ -62,6 +65,7 @@ withDefaults(defineProps<{
   bottomMenuOptions: () => [],
   menuValue: undefined,
   menuExpandedKeys: () => [],
+  focusMode: false,
   themeOverrides: () => ({}),
   locale: undefined,
   dateLocale: undefined,

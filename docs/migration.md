@@ -101,6 +101,13 @@ Pass `menu-expanded-keys` through `AppScaffold` when an application has menu
 groups that must stay expanded. Do not fall back to a local `AppLayout` wrapper
 for this standard navigation case.
 
+For an authenticated route that owns its complete mobile viewport (for example,
+a live workout or media controller), pass `:focus-mode="true"`. On mobile this
+removes the global header, drawer, page padding, pull-to-refresh, and page scroll,
+and renders the route in a safe-area-aware `100dvh` frame. Desktop navigation and
+layout remain unchanged; compact landscape viewports use the focus frame. The route must own its internal layout and any local
+overflow; destructive controls must not depend on swipe gestures.
+
 ## 4. Every authenticated route uses `PageShell`
 
 Remove local wrappers such as `money-page`, `money-page-shell`, `health-page`,

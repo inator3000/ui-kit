@@ -221,6 +221,14 @@ const themeOverrides = createInatorTheme({
 Use the `brand` and `footer` slots only when an app genuinely needs something
 other than `InatorLogo` and `BrandFooter`.
 
+Set `focus-mode` for an authenticated route that must own the full mobile
+viewport. The mobile scaffold then omits its header, drawer, pull-to-refresh,
+content padding, and page scroll, and supplies a safe-area-aware `100dvh`
+overflow-hidden frame. The desktop scaffold remains standard, while compact
+landscape viewports also use the focus frame. Focus content can
+also consume `--inator-focus-safe-top/right/bottom/left` when positioning its
+own fixed controls.
+
 ## Low-level layout — `AppLayout`
 
 `NLayoutSider` + content on desktop. Below the **mobile breakpoint**
