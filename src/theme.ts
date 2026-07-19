@@ -25,5 +25,12 @@ export function createInatorTheme(colors: InatorThemeColors): GlobalThemeOverrid
       ...(colors.warning ? { warningColor: colors.warning } : {}),
       ...(colors.error ? { errorColor: colors.error } : {}),
     },
+    Select: {
+      peers: {
+        InternalSelectMenu: {
+          height: 'min(calc(var(--n-option-height) * var(--inator-select-menu-rows, 7.6)), var(--inator-select-menu-max-height, 100vh))',
+        },
+      },
+    },
   }
 }

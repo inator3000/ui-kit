@@ -39,6 +39,9 @@ const emit = defineEmits<{
 
 <style>
 .inator-modal-card {
+  --inator-select-menu-rows: 5.5;
+  --inator-select-menu-max-height: 38vh;
+  --inator-select-menu-max-height: 38dvh;
   width: min(760px, calc(100vw - 28px));
   border: 1px solid var(--color-border);
   border-radius: var(--inator-page-card-radius);
@@ -59,6 +62,9 @@ const emit = defineEmits<{
 .inator-modal-card :where(.n-input, .n-base-selection) { border-radius: 9px; background: rgba(255,255,255,.025); }
 
 .inator-modal-surface {
+  --inator-select-menu-rows: 5.5;
+  --inator-select-menu-max-height: 38vh;
+  --inator-select-menu-max-height: 38dvh;
   width: min(var(--inator-modal-width, 560px), calc(100vw - 24px));
   max-height: min(900px, calc(100vh - 24px));
   overflow-y: auto;
