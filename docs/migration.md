@@ -263,6 +263,10 @@ three shared blocks.
 Use the shared token/invite create, reveal, and revoke modals. Keep backend
 permissions and API methods in the app.
 
+`TokenList` and `InviteList` own their responsive table behavior, including
+early column collapse below `1180px`. Do not add app-local overflow rules,
+column hiding, or action-button breakpoints around these components.
+
 During migration, remove stale product-name, workspace, and implementation-
 detail overrides instead of preserving slightly different copy in every app.
 The shared token copy includes the security rule: revoke unused credentials and

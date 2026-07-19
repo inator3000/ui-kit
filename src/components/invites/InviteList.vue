@@ -283,8 +283,28 @@ function onRowAction(key: string, inv: Invite) {
 
 .ak-row-sub { display: none; margin-top: 6px; }
 
-/* Mobile: collapse Code / Created / Expires columns; the chip moves
- * inline under the note. Status + revoke menu stay visible. */
+/* Start compacting before the table can squeeze the row menu off-screen.
+ * The code chip moves beside the note when its dedicated column is hidden. */
+@media (max-width: 1180px) {
+  .ak-table thead th,
+  .ak-table tbody td { padding-left: 14px; padding-right: 14px; }
+  .ak-col-code { display: none; }
+  .ak-for-content { gap: 10px; flex-wrap: wrap; }
+  .ak-redeemed-as { margin-left: 0; }
+  .ak-row-sub { display: block; margin-top: 0; }
+  .ak-actions {
+    width: 1%;
+    padding-left: 8px !important;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .ak-col-created,
+  .ak-col-expires { display: none; }
+}
+
+/* Mobile: tighten the remaining columns. Status + row menu stay visible. */
 @media (max-width: 640px) {
   .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
   .ak-list-head > :last-child { margin-left: auto; }
@@ -293,11 +313,5 @@ function onRowAction(key: string, inv: Invite) {
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,
   .ak-table tbody td:first-child { padding-left: 16px; }
-  .ak-col-code,
-  .ak-col-created,
-  .ak-col-expires { display: none; }
-  .ak-for-content { gap: 10px; flex-wrap: wrap; }
-  .ak-redeemed-as { margin-left: 0; }
-  .ak-row-sub { display: block; margin-top: 0; }
 }
 </style>

@@ -261,18 +261,13 @@ function relTime(iso: string | null): string {
   100% { background-position: -200% 0; }
 }
 
-/* Mobile: collapse Token + Created columns; keep only the token's last four
- * characters beside the name. Last used + status + revoke stay visible. */
-@media (max-width: 640px) {
-  .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
-  .ak-list-head > :last-child { margin-left: auto; }
-  .ak-empty { min-height: 54px; padding: 13px 16px; }
+/* Start compacting before the table can squeeze the row action off-screen.
+ * Keep the last four characters beside the name when the full token column
+ * is hidden. */
+@media (max-width: 1180px) {
   .ak-table thead th,
-  .ak-table tbody td { padding: 10px 12px; }
-  .ak-table thead th:first-child,
-  .ak-table tbody td:first-child { padding-left: 16px; }
-  .ak-col-token,
-  .ak-col-created { display: none; }
+  .ak-table tbody td { padding-left: 14px; padding-right: 14px; }
+  .ak-col-token { display: none; }
   .ak-name-content {
     flex-direction: row;
     align-items: center;
@@ -281,6 +276,27 @@ function relTime(iso: string | null): string {
     width: 100%;
   }
   .ak-row-sub { display: block; margin-top: 0; }
+  .ak-actions {
+    width: 1%;
+    padding-left: 8px !important;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 900px) {
+  .ak-col-created { display: none; }
+}
+
+/* Mobile: tighten the remaining columns. Last used + status + revoke stay
+ * visible. */
+@media (max-width: 640px) {
+  .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
+  .ak-list-head > :last-child { margin-left: auto; }
+  .ak-empty { min-height: 54px; padding: 13px 16px; }
+  .ak-table thead th,
+  .ak-table tbody td { padding: 10px 12px; }
+  .ak-table thead th:first-child,
+  .ak-table tbody td:first-child { padding-left: 16px; }
   .ak-col-used { font-size: var(--inator-font-label); }
 }
 </style>
