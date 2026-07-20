@@ -37,7 +37,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm` | API calls, copy, invite rules |
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
 | Page heading | `PageHeader` | title, subtitle, page actions |
-| Search filters | `FilterPopover` | search input, domain fields and filter state |
+| Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
 | Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
 | Mobile primary action | `FloatingActionButton` | action semantics and modal state |
@@ -236,35 +236,39 @@ scoped under the domain class instead of redefining shared surface geometry.
 
 ## 7. Search and detailed filters
 
-Keep the primary text search visible. Move secondary facets into
-`FilterPopover`; the shared component owns the trigger, active-count badge,
-popover geometry, field spacing, label hierarchy, and reset action. The app
-owns the search input, filter values, options, and actual filtering/query.
+Keep the primary text search visible. Use `FilterToolbar` for the shared search
+control, responsive toolbar geometry, and `FilterPopover` trigger. Wrap each
+secondary facet in `FilterField`; the shared components own control surfaces,
+the active-count badge, popover geometry, field spacing, label hierarchy, and
+reset action. The app owns filter values, domain options, and the actual
+filtering/query.
 
 ```vue
-<div class="records-toolbar">
-  <n-input v-model:value="search" clearable placeholder="Search records..." />
-  <FilterPopover
-    v-model:show="filtersOpen"
-    :active-count="activeFilterCount"
-    @reset="resetDetailedFilters"
-  >
-    <div>
-      <label>Type</label>
+<FilterToolbar
+  v-model:search="search"
+  v-model:show-filters="filtersOpen"
+  search-placeholder="Search records…"
+  search-aria-label="Search records"
+  :active-count="activeFilterCount"
+  @reset="resetDetailedFilters"
+>
+    <FilterField label="Type">
       <n-select v-model:value="filters.type" clearable :options="typeOptions" />
-    </div>
-    <div>
-      <label>Status</label>
+    </FilterField>
+    <FilterField label="Status">
       <n-select v-model:value="filters.status" clearable :options="statusOptions" />
-    </div>
-  </FilterPopover>
-</div>
+    </FilterField>
+</FilterToolbar>
 ```
 
-Do not recreate the funnel icon, count badge, reset footer, popover width, or
-filter-label CSS locally. Date ranges and selects belong in the popover unless
-they are the primary navigation control for the page. Search text does not
-count toward the detailed-filter badge.
+Use `SearchInput` directly only when a page needs shared search without detailed
+filters. Do not recreate the search icon/surface, funnel icon, count badge,
+reset footer, popover width, toolbar layout, or filter-label CSS locally.
+`NSelect` and `NDatePicker` remain low-level controls inside `FilterField`, so
+apps retain their complete domain-specific APIs while ui-kit owns their scoped
+filter surface. For two-part ranges use `:columns="2"` and label each control
+for assistive technology. Search text does not count toward the detailed-filter
+badge, and resetting detailed filters does not clear search.
 
 ## 8. Modals and fields
 
