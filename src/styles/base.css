@@ -10,11 +10,18 @@
   --color-border: #2a2a2e;
   --color-divider: #1f1f23;
 
-  --color-text-strong: #e2e3e5;
-  --color-text: #cccccc;
-  --color-text-muted: #888888;
+  --inator-color-text-strong: #e2e3e5;
+  --inator-color-text: #cccccc;
+  /* Both secondary text levels stay readable at small sizes on surface-2. */
+  --inator-color-text-muted: #a0a0a8;
+  --inator-color-text-dim: #90909a;
+  --inator-color-text-disabled: #66666d;
+  --color-text-strong: var(--inator-color-text-strong);
+  --color-text: var(--inator-color-text);
+  --color-text-muted: var(--inator-color-text-muted);
   --color-text-mute: var(--color-text-muted);
-  --color-text-dim: #555555;
+  --color-text-dim: var(--inator-color-text-dim);
+  --color-text-disabled: var(--inator-color-text-disabled);
 
   --inator-page-gutter: 16px;
   --inator-page-padding-top: 26px;

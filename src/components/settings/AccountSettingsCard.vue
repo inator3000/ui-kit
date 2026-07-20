@@ -100,7 +100,7 @@ const fallbackInitials = computed(() => {
 }
 
 .ak-account-settings__caption {
-  color: var(--color-text-muted, #888);
+  color: var(--color-text-muted, #a0a0a8);
   font-size: var(--inator-font-caption, 12px);
   line-height: 1.3;
 }
@@ -118,7 +118,7 @@ const fallbackInitials = computed(() => {
 
 .ak-account-settings__secondary {
   margin: 3px 0 0;
-  color: var(--color-text-muted, #888);
+  color: var(--color-text-muted, #a0a0a8);
   font-size: var(--inator-font-body, 13px);
   line-height: 1.45;
 }
@@ -129,7 +129,7 @@ const fallbackInitials = computed(() => {
   align-items: center;
   gap: 6px;
   margin-top: 7px;
-  color: var(--color-text-dim, #555);
+  color: var(--color-text-dim, #90909a);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-label, 11px);
 }

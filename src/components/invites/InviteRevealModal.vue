@@ -141,7 +141,7 @@ function onShow(show: boolean) {
   margin: 0 0 18px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-caption);
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
 }
 
 .ak-eyebrow {
@@ -150,7 +150,7 @@ function onShow(show: boolean) {
   font-size: var(--inator-font-caption);
   letter-spacing: 1.4px;
   text-transform: uppercase;
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
   font-weight: 600;
 }
 .ak-eyebrow-mt { margin-top: 18px; }

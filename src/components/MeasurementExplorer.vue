@@ -796,7 +796,7 @@ watch(selectedChartSummary, () => {
   display: block;
   min-width: 0;
   overflow: hidden;
-  color: var(--text-color-3, var(--color-text-muted, #888));
+  color: var(--text-color-3, var(--color-text-muted, #a0a0a8));
   white-space: nowrap;
   -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
   mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);

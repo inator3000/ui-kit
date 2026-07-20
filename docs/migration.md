@@ -144,6 +144,14 @@ page geometry back into that class.
 
 Public login/register routes use `AuthPageTemplate`, not `PageShell`.
 
+Shared neutral text tokens are owned by ui-kit. Applications may override
+brand/status colors, but must not hardcode different `--color-text`,
+`--color-text-muted`, `--color-text-dim`, or `--color-text-disabled` values.
+Tailwind theme entries should map to their `--inator-color-text-*` source.
+Use `muted` for secondary copy and `dim` for tertiary labels/metadata; both are
+kept readable at small sizes on shared surfaces. Use `disabled` only for
+inactive controls, never for ordinary supporting text.
+
 ## 5. Page-level spacing and card radius
 
 These tokens apply to every authenticated route:

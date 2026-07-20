@@ -165,7 +165,7 @@ onMounted(() => {
   top: 14px;
   font-size: var(--inator-font-control);
   line-height: 18px;
-  color: var(--color-text-mute, #888);
+  color: var(--color-text-mute, #a0a0a8);
   pointer-events: none;
   transition: top .15s, font-size .15s, color .15s, letter-spacing .15s;
   font-family: 'Inter', system-ui, sans-serif;
@@ -175,7 +175,7 @@ onMounted(() => {
   top: 6px;
   font-size: var(--inator-font-label);
   line-height: 12px;
-  color: var(--color-text-mute, #888);
+  color: var(--color-text-mute, #a0a0a8);
   letter-spacing: 1.2px;
   font-weight: 600;
   text-transform: uppercase;
@@ -199,7 +199,7 @@ onMounted(() => {
   font: inherit;
   line-height: 1;
   border-radius: 6px;
-  color: var(--color-text-dim, #555);
+  color: var(--color-text-dim, #90909a);
   cursor: pointer;
   background: transparent;
   border: none;
@@ -215,13 +215,13 @@ onMounted(() => {
   justify-content: space-between;
   align-items: baseline;
   font-size: var(--inator-font-body);
-  color: var(--color-text-mute, #888);
+  color: var(--color-text-mute, #a0a0a8);
   line-height: 1.4;
   gap: 12px;
 }
 .ak-hint { flex: 1; }
 .ak-action {
-  color: var(--color-text-mute, #888);
+  color: var(--color-text-mute, #a0a0a8);
   cursor: pointer;
 }
 .ak-action:hover { color: var(--color-text, #ccc); }

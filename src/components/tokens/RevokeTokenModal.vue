@@ -154,7 +154,7 @@ function onShow(show: boolean) {
   gap: 10px;
   align-items: center;
 }
-.ak-key-icon { color: var(--color-text-dim, #555555); }
+.ak-key-icon { color: var(--color-text-dim, #90909a); }
 .ak-token-meta {
   flex: 1;
   min-width: 0;
@@ -168,7 +168,7 @@ function onShow(show: boolean) {
   margin-top: 10px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-body);
-  color: var(--color-text-mute, #888888);
+  color: var(--color-text-mute, #a0a0a8);
 }
 
 .ak-field {
@@ -198,7 +198,7 @@ function onShow(show: boolean) {
 .ak-kbd {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-caption);
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
 }
 .ak-foot-actions { display: flex; gap: 8px; }
 

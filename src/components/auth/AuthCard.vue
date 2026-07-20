@@ -61,7 +61,7 @@ defineProps<{
   font-size: var(--inator-font-caption);
   letter-spacing: 1.5px;
   text-transform: uppercase;
-  color: var(--color-text-mute, #888);
+  color: var(--color-text-mute, #a0a0a8);
   font-weight: 600;
 }
 .ak-headline {
@@ -75,7 +75,7 @@ defineProps<{
 .ak-tagline {
   margin: 6px 0 0;
   font-size: var(--inator-font-body);
-  color: var(--color-text-dim, #555);
+  color: var(--color-text-dim, #90909a);
   line-height: 1.5;
   white-space: nowrap;
   overflow: hidden;
@@ -85,7 +85,7 @@ defineProps<{
   text-align: center;
   margin-top: 16px;
   font-size: var(--inator-font-body);
-  color: var(--color-text-dim, #555);
+  color: var(--color-text-dim, #90909a);
 }
 .ak-card-footer :deep(a) {
   color: var(--color-brand, #fbbf24);

@@ -206,13 +206,13 @@ function onRowAction(key: string, inv: Invite) {
 }
 .ak-list-count {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
   font-size: var(--inator-font-body);
 }
 .ak-list-sub {
   margin: 6px 0 0;
   font-size: var(--inator-font-body);
-  color: var(--color-text-mute, #888888);
+  color: var(--color-text-mute, #a0a0a8);
   line-height: 1.5;
   max-width: 520px;
 }
@@ -228,7 +228,7 @@ function onRowAction(key: string, inv: Invite) {
   font-weight: 500;
 }
 .ak-empty--loading {
-  color: var(--color-text-mute, #888888);
+  color: var(--color-text-mute, #a0a0a8);
   font-weight: 400;
 }
 
@@ -241,7 +241,7 @@ function onRowAction(key: string, inv: Invite) {
   font-weight: 600;
   letter-spacing: 1.2px;
   text-transform: uppercase;
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
   border-bottom: 1px solid var(--color-border, #2a2a2e);
   background: rgba(255,255,255,.012);
 }
@@ -257,14 +257,14 @@ function onRowAction(key: string, inv: Invite) {
 .ak-for { color: var(--color-text-strong, #e2e3e5); }
 .ak-for-content { display: flex; align-items: center; min-width: 0; }
 .ak-text { color: var(--color-text-strong, #e2e3e5); }
-.ak-text-mute { color: var(--color-text-dim, #555555); }
+.ak-text-mute { color: var(--color-text-dim, #90909a); }
 .ak-redeemed-as {
   margin-left: 8px;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
   font-size: var(--inator-font-caption);
 }
-.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #888888); }
+.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #a0a0a8); }
 .ak-col-created,
 .ak-col-expires,
 .ak-col-status { text-align: center !important; }
@@ -272,7 +272,7 @@ function onRowAction(key: string, inv: Invite) {
 .ak-row-menu {
   background: transparent;
   border: none;
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
   cursor: pointer;
   font-size: var(--inator-font-section);
   padding: 4px 8px;

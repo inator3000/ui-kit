@@ -40,9 +40,9 @@ const bullets = computed(() => '•'.repeat(props.mask))
   font-size: var(--inator-font-body);
   color: var(--color-text, #cccccc);
 }
-.ak-masked-prefix { color: var(--color-text-dim, #555555); }
+.ak-masked-prefix { color: var(--color-text-dim, #90909a); }
 .ak-masked-bullets {
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
   letter-spacing: 1px;
 }
 .ak-masked-last4 { color: var(--color-text-strong, #e2e3e5); }

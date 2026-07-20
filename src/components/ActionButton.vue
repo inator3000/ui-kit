@@ -79,9 +79,9 @@ const emit = defineEmits<{
 }
 
 .ak-action-button:disabled {
-  color: var(--color-text-dim, #555555);
-  background: color-mix(in srgb, var(--color-text-dim, #555555) 10%, transparent);
-  border-color: color-mix(in srgb, var(--color-text-dim, #555555) 32%, transparent);
+  color: var(--color-text-disabled, #66666d);
+  background: color-mix(in srgb, var(--color-text-disabled, #66666d) 10%, transparent);
+  border-color: color-mix(in srgb, var(--color-text-disabled, #66666d) 32%, transparent);
   cursor: not-allowed;
 }
 

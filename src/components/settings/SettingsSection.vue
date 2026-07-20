@@ -103,7 +103,7 @@ const resolvedHeadingId = computed(() => props.headingId || generatedHeadingId)
 .ak-settings-section__subtitle {
   max-width: 620px;
   margin: 5px 0 0;
-  color: var(--color-text-muted, #888);
+  color: var(--color-text-muted, #a0a0a8);
   font-size: var(--inator-font-body, 13px);
   line-height: 1.5;
 }

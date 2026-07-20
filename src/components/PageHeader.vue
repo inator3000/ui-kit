@@ -97,7 +97,7 @@ withDefaults(defineProps<{
 .ak-page-header__subtitle {
   max-width: 680px;
   margin: 7px 0 0;
-  color: var(--color-text-muted, #888);
+  color: var(--color-text-muted, #a0a0a8);
   font-size: var(--inator-font-control);
   line-height: 1.55;
 }

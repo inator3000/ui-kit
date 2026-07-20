@@ -148,7 +148,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
   border: 1px solid transparent;
   border-radius: 7px;
   background: transparent;
-  color: var(--color-text-muted, #888);
+  color: var(--color-text-muted, #a0a0a8);
   cursor: pointer;
   font-family: var(--font-sans, Inter, -apple-system, BlinkMacSystemFont, sans-serif);
   font-size: var(--inator-font-body, 13px);

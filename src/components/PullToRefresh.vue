@@ -367,7 +367,7 @@ onBeforeUnmount(() => {
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-surface-1, #1c1c20) 94%, transparent);
   box-shadow: 0 8px 24px rgb(0 0 0 / 22%);
-  color: var(--color-text-muted, #888888);
+  color: var(--color-text-muted, #a0a0a8);
   font-size: var(--inator-font-body);
   line-height: 1;
   pointer-events: none;

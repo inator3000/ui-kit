@@ -132,7 +132,7 @@ function relTime(iso: string | null, future = false): string {
   background: rgba(255,255,255,.025);
   border: 1px solid var(--color-divider, #1f1f23);
   font-size: var(--inator-font-body);
-  color: var(--color-text-mute, #888888);
+  color: var(--color-text-mute, #a0a0a8);
 }
 .ak-summary-strong { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
 .ak-summary-sep { margin: 0 8px; }
@@ -148,7 +148,7 @@ function relTime(iso: string | null, future = false): string {
 .ak-kbd {
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-caption);
-  color: var(--color-text-dim, #555555);
+  color: var(--color-text-dim, #90909a);
 }
 .ak-foot-actions { display: flex; gap: 8px; }
 </style>
