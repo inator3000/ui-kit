@@ -57,3 +57,16 @@ test('custom modal controls and footer actions share modal geometry', async () =
     /\.inator-modal-footer__actions>\.ak-soft-button,[^{]*\.inator-modal-footer__actions>\.ak-action-button\{[^}]*height:36px/,
   )
 })
+
+test('shared segmented picker owns typography, responsive density, and semantics', async () => {
+  const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
+  const javascript = await readFile(new URL('../dist/index.js', import.meta.url), 'utf8')
+
+  assert.match(css, /inator-segmented-picker__option/)
+  assert.match(css, /font-size:var\(--inator-font-body,13px\)/)
+  assert.match(css, /color:var\(--color-text-muted,#888\)/)
+  assert.match(css, /@media \((?:max-width:520px|width<=520px)\)/)
+  assert.match(css, /inator-segmented-picker--hide-mobile-indicators/)
+  assert.match(javascript, /radiogroup/)
+  assert.match(javascript, /aria-checked/)
+})

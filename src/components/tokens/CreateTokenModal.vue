@@ -34,18 +34,12 @@
 
       <div class="ak-field">
         <label>Expires in</label>
-        <div class="ak-segmented">
-          <button
-            v-for="opt in presetExpiries"
-            :key="opt[0]"
-            type="button"
-            class="ak-seg"
-            :class="{ active: expiry === opt[0] }"
-            @click="expiry = opt[0]"
-          >
-            {{ opt[1] }}
-          </button>
-        </div>
+        <SegmentedPicker
+          v-model="expiry"
+          :options="expiryOptions"
+          aria-label="Token expiry"
+          hide-indicators-on-mobile
+        />
         <div class="ak-hint">shorter expiries are safer. you can always rotate later.</div>
       </div>
 
@@ -71,6 +65,7 @@ import { computed, ref } from 'vue'
 import { NIcon, NInput, NModal } from 'naive-ui'
 import { CloseOutline } from '@vicons/ionicons5'
 import ActionButton from '../ActionButton.vue'
+import SegmentedPicker from '../SegmentedPicker.vue'
 import SoftButton from '../SoftButton.vue'
 
 const props = withDefaults(defineProps<{
@@ -96,6 +91,12 @@ const emit = defineEmits<{
 
 const name   = ref('')
 const expiry = ref(props.defaultExpiry)
+const expiryOptions = computed(() => props.presetExpiries.map(([value, label]) => ({
+  value,
+  label,
+  tone: 'var(--color-brand, #fbbf24)',
+  indicator: false,
+})))
 
 const canSubmit = computed(() => !!name.value.trim())
 
@@ -148,32 +149,6 @@ function onShow(show: boolean) {
   font-size: var(--inator-font-caption);
   color: var(--color-text-dim, #555555);
   margin-top: 2px;
-}
-
-.ak-segmented {
-  display: inline-flex;
-  gap: 4px;
-  padding: 4px;
-  background: var(--color-input-bg, #222226);
-  border: 1px solid var(--color-border, #2a2a2e);
-  border-radius: 8px;
-}
-.ak-seg {
-  flex: 1;
-  text-align: center;
-  padding: 6px 10px;
-  border-radius: 6px;
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-body);
-  font-weight: 600;
-  cursor: pointer;
-  background: transparent;
-  color: var(--color-text-mute, #888888);
-  border: none;
-}
-.ak-seg.active {
-  background: var(--color-brand-soft, rgba(251,191,36,.12));
-  color: var(--color-brand, #fbbf24);
 }
 
 .ak-modal-foot {

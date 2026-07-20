@@ -292,11 +292,18 @@ Do not keep app-local copies of `ModalField`, modal width classes, base modal
 shadow/border/radius CSS, or footer divider/alignment CSS. Domain-specific form
 grids and nested panels remain local.
 
-Apply `.inator-modal-control-surface` to domain-specific segmented controls or
-other custom interactive panels inside a modal. It keeps their enabled surface
-and subtle boundary aligned with shared inputs/selects. `ModalFooter` also
-normalizes shared `SoftButton` and `ActionButton` heights; consumers should not
-add local footer button-height overrides.
+Use `SegmentedPicker` for mutually exclusive choices inside forms and modals.
+It owns the shared control surface, 13px/600 typography, active/inactive and
+disabled states, keyboard/radio semantics, and compact mobile density. Options
+may provide a `tone`, icon, or dot indicator; use
+`hide-indicators-on-mobile` when four or more labels need the extra width.
+
+Apply `.inator-modal-control-surface` only to other domain-specific custom
+interactive panels inside a modal. It keeps their enabled surface and subtle
+boundary aligned with shared inputs/selects. Do not recreate a segmented picker
+with app-local inline styles. `ModalFooter` also normalizes shared `SoftButton`
+and `ActionButton` heights; consumers should not add local footer button-height
+overrides.
 
 ## 9. Page actions and responsive behavior
 

@@ -7,7 +7,7 @@ export {
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
   ActionButton, SoftButton, FileDropzone, PageHeader, FilterPopover, PageShell, PageCard, SectionHeader,
-  FormField, ModalCard, ModalFooter, AppScaffold,
+  FormField, ModalCard, ModalFooter, SegmentedPicker, type SegmentedPickerOption, type SegmentedPickerValue, AppScaffold,
   MobileActionMenu, FloatingActionButton, PullToRefresh,
   MeasurementExplorer, MeasurementEventModal,
   type MeasurementDefinition, type MeasurementEventDraft, type MeasurementEvent, type MeasurementGroup,
