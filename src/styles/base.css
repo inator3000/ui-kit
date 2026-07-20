@@ -32,6 +32,7 @@
   --inator-page-card-border: var(--color-border);
   --inator-page-card-background: var(--color-surface-1);
   --inator-section-divider: var(--color-divider);
+  --inator-brand-footer-color: #555;
   --inator-brand-footer-font-size: 11px;
   --inator-font-label: 11px;
   --inator-font-caption: 12px;

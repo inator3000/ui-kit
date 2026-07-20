@@ -47,7 +47,7 @@ withDefaults(defineProps<{
 
 <style scoped>
 .inator-brand-footer {
-  color: var(--color-text-dim, #90909a);
+  color: var(--inator-brand-footer-color, #555);
   font-size: var(--inator-brand-footer-font-size, 11px);
   line-height: 1.6;
   text-align: center;
