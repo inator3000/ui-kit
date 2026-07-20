@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+test('shared page cards own responsive padding and header-to-body rhythm', async () => {
+  const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
+
+  assert.match(css, /--inator-page-card-padding:20px/)
+  assert.match(css, /@media \((?:max-width:760px|width<=760px)\)\{:root\{[^}]*--inator-page-card-padding:16px/)
+  assert.match(css, /--inator-page-card-content-gap:14px/)
+  assert.match(css, /\.inator-page-card\{[^}]*padding:var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.inator-page-card__body\{[^}]*margin-top:var\(--inator-page-card-content-gap,14px\)/)
+  assert.match(
+    css,
+    /\.inator-section-header:not\(\.inator-section-header--flush\)\{[^}]*padding:14px var\(--inator-page-card-padding,20px\)/,
+  )
+})
+
+test('shared settings surfaces consume the canonical card inset', async () => {
+  const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
+
+  assert.match(css, /\.ak-account-settings\[[^\]]+\]\{[^}]*padding:18px var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.ak-settings-section__header\[[^\]]+\]\{[^}]*padding:17px var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.ak-settings-section__body--padded\[[^\]]+\]\{[^}]*padding:18px var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.ak-list-head\[[^\]]+\]\{[^}]*padding:18px var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.ak-empty\[[^\]]+\]\{[^}]*padding:14px var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.ak-table thead th\[[^\]]+\]\{[^}]*padding:10px var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.ak-table tbody td\[[^\]]+\]\{[^}]*padding:12px var\(--inator-page-card-padding,20px\)/)
+
+  // Token/invite tables retain their independent compaction breakpoints.
+  assert.match(css, /@media \((?:max-width:1180px|width<=1180px)\)/)
+  assert.match(css, /@media \((?:max-width:640px|width<=640px)\)/)
+  assert.match(css, /\.ak-table thead th\[[^\]]+\],\.ak-table tbody td\[[^\]]+\]\{padding:10px 12px\}/)
+})

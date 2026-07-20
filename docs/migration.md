@@ -154,7 +154,8 @@ These tokens apply to every authenticated route:
 | `--inator-page-padding-top` | `26px`, `18px` mobile | first page heading offset |
 | `--inator-page-section-gap` | `14px` | gaps between outer page sections/cards |
 | `--inator-page-card-radius` | `14px` | outer page cards and modal surfaces |
-| `--inator-page-card-padding` | `14px` | default `PageCard` content padding |
+| `--inator-page-card-padding` | `20px`, `16px` mobile | default `PageCard` content padding and shared card inset |
+| `--inator-page-card-content-gap` | `14px` | standard gap between a flush `SectionHeader` and card body |
 | `--inator-page-card-border` | `--color-border` | outer card border |
 | `--inator-page-card-background` | `--color-surface-1` | outer card surface |
 | `--inator-section-divider` | `--color-divider` | card header/body divider |
@@ -187,9 +188,16 @@ Use `PageCard` for a normal outer surface:
   <SectionHeader title="Recent activity" hint="Last 30 days">
     <template #actions><SoftButton>View all</SoftButton></template>
   </SectionHeader>
-  <ActivityList />
+  <div class="inator-page-card__body">
+    <ActivityList />
+  </div>
 </PageCard>
 ```
+
+The body helper owns the standard header-to-content gap. Do not replace it
+with local `margin-top` utilities. Default card padding is responsive; keep the
+numeric `padding` prop only for compatibility with existing deliberate
+exceptions, not as a per-page density control.
 
 Use `flush` when the card body owns edge-to-edge rows or tables:
 
@@ -213,7 +221,15 @@ Available modifiers:
 
 - `.inator-page-card--flush` removes card padding;
 - `.inator-page-card--interactive` supplies shared transition behavior;
+- `.inator-page-card__body` supplies the standard header-to-body gap;
 - `.inator-section-header--flush` omits standard padding/divider.
+
+A non-flush `SectionHeader` uses `--inator-page-card-padding` for its
+horizontal inset, so headers in edge-to-edge cards align with ordinary card
+content and adapt at the same mobile breakpoint. Rows and tables may compact
+at their own responsive breakpoints, but outer card headers, padded settings
+bodies, and empty states should consume the shared card inset instead of
+hard-coded `20px`/`16px` values.
 
 Prefer component props for new code. Keep app-specific typography selectors
 scoped under the domain class instead of redefining shared surface geometry.

@@ -141,7 +141,7 @@ function relTime(iso: string | null): string {
   overflow: hidden;
 }
 .ak-list-head {
-  padding: 18px 22px;
+  padding: 18px var(--inator-page-card-padding, 20px);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -176,7 +176,7 @@ function relTime(iso: string | null): string {
 
 .ak-empty {
   min-height: 58px;
-  padding: 14px 22px;
+  padding: 14px var(--inator-page-card-padding, 20px);
   display: flex;
   align-items: center;
   font-size: var(--inator-font-body);
@@ -192,7 +192,7 @@ function relTime(iso: string | null): string {
 }
 .ak-table thead th {
   text-align: left;
-  padding: 10px 22px;
+  padding: 10px var(--inator-page-card-padding, 20px);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-label);
   font-weight: 600;
@@ -203,7 +203,7 @@ function relTime(iso: string | null): string {
   background: rgba(255,255,255,.012);
 }
 .ak-table tbody td {
-  padding: 12px 22px;
+  padding: 12px var(--inator-page-card-padding, 20px);
   vertical-align: middle;
   border-bottom: 1px solid var(--color-divider, #1f1f23);
   font-size: var(--inator-font-body);
@@ -231,7 +231,7 @@ function relTime(iso: string | null): string {
 
 /* Loading skeleton — shimmer rows so the empty state doesn't flash. */
 .ak-skeleton {
-  padding: 8px 22px 14px;
+  padding: 8px var(--inator-page-card-padding, 20px) 14px;
 }
 .ak-skeleton-row {
   display: flex;
@@ -290,9 +290,9 @@ function relTime(iso: string | null): string {
 /* Mobile: tighten the remaining columns. Last used + status + revoke stay
  * visible. */
 @media (max-width: 640px) {
-  .ak-list-head { padding: 14px 16px; flex-wrap: wrap; }
+  .ak-list-head { padding: 14px var(--inator-page-card-padding, 16px); flex-wrap: wrap; }
   .ak-list-head > :last-child { margin-left: auto; }
-  .ak-empty { min-height: 54px; padding: 13px 16px; }
+  .ak-empty { min-height: 54px; padding: 13px var(--inator-page-card-padding, 16px); }
   .ak-table thead th,
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,

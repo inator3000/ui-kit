@@ -36,7 +36,7 @@ withDefaults(defineProps<{
 }
 
 .inator-section-header:not(.inator-section-header--flush) {
-  padding: 14px 16px;
+  padding: 14px var(--inator-page-card-padding, 20px);
   border-bottom: 1px solid var(--inator-section-divider);
 }
 

@@ -59,7 +59,7 @@ const fallbackInitials = computed(() => {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 18px 20px;
+  padding: 18px var(--inator-page-card-padding, 20px);
   border: 1px solid var(--color-border, #2a2a2e);
   border-radius: var(--inator-page-card-radius, 14px);
   background: var(--color-surface-1, #1d1d20);
@@ -147,7 +147,7 @@ const fallbackInitials = computed(() => {
   .ak-account-settings {
     align-items: flex-start;
     gap: 14px;
-    padding: 15px 16px;
+    padding: 15px var(--inator-page-card-padding, 16px);
   }
 
   .ak-account-settings__avatar {

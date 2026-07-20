@@ -15,6 +15,7 @@
 <script setup lang="ts">
 withDefaults(defineProps<{
   as?: string
+  /** @deprecated Prefer the canonical responsive padding or `flush`. */
   padding?: number
   flush?: boolean
   interactive?: boolean
@@ -29,7 +30,7 @@ withDefaults(defineProps<{
 <style>
 .inator-page-card {
   min-width: 0;
-  padding: var(--inator-page-card-padding, 14px);
+  padding: var(--inator-page-card-padding, 20px);
   overflow: hidden;
   border: 1px solid var(--inator-page-card-border);
   border-radius: var(--inator-page-card-radius);
@@ -38,6 +39,11 @@ withDefaults(defineProps<{
 
 .inator-page-card--flush {
   padding: 0;
+}
+
+.inator-page-card__body {
+  min-width: 0;
+  margin-top: var(--inator-page-card-content-gap, 14px);
 }
 
 .inator-page-card--interactive {

@@ -72,7 +72,7 @@ const resolvedHeadingId = computed(() => props.headingId || generatedHeadingId)
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding: 17px 20px;
+  padding: 17px var(--inator-page-card-padding, 20px);
   border-bottom: 1px solid var(--color-divider, #1f1f23);
 }
 
@@ -122,7 +122,7 @@ const resolvedHeadingId = computed(() => props.headingId || generatedHeadingId)
 }
 
 .ak-settings-section__body--padded {
-  padding: 18px 20px;
+  padding: 18px var(--inator-page-card-padding, 20px);
 }
 
 .ak-settings-section__footer {
@@ -131,7 +131,7 @@ const resolvedHeadingId = computed(() => props.headingId || generatedHeadingId)
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 12px 20px;
+  padding: 12px var(--inator-page-card-padding, 20px);
   border-top: 1px solid var(--color-divider, #1f1f23);
   background: color-mix(in srgb, var(--color-surface-0, #18181c) 42%, transparent);
 }
@@ -140,15 +140,15 @@ const resolvedHeadingId = computed(() => props.headingId || generatedHeadingId)
   .ak-settings-section__header {
     align-items: flex-start;
     gap: 12px;
-    padding: 14px 16px;
+    padding: 14px var(--inator-page-card-padding, 16px);
   }
 
   .ak-settings-section__body--padded {
-    padding: 16px;
+    padding: 16px var(--inator-page-card-padding, 16px);
   }
 
   .ak-settings-section__footer {
-    padding: 11px 16px;
+    padding: 11px var(--inator-page-card-padding, 16px);
   }
 }
 </style>

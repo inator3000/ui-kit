@@ -20,7 +20,8 @@
   --inator-page-padding-top: 26px;
   --inator-page-section-gap: 14px;
   --inator-page-card-radius: 14px;
-  --inator-page-card-padding: 14px;
+  --inator-page-card-padding: 20px;
+  --inator-page-card-content-gap: 14px;
   --inator-page-card-border: var(--color-border);
   --inator-page-card-background: var(--color-surface-1);
   --inator-section-divider: var(--color-divider);
@@ -39,6 +40,7 @@
   :root {
     --inator-page-gutter: 12px;
     --inator-page-padding-top: 18px;
+    --inator-page-card-padding: 16px;
   }
 }
 
