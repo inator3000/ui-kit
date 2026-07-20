@@ -81,6 +81,10 @@ test('modal selects use the same control surface as modal inputs', async () => {
   assert.match(css, /\.inator-modal-surface \.n-base-selection-tags/)
   assert.match(css, /box-shadow:inset 0 0 0 1px var\(--inator-modal-control-boundary\)/)
   assert.match(css, /\.n-base-selection:not\(\.n-base-selection--disabled\) \.n-base-suffix__arrow/)
+  assert.match(
+    css,
+    /\.inator-modal-card \.n-base-selection-input__content,[^{]*\.inator-modal-surface \.n-base-selection-input__content\{[^}]*transform:translateY\(1px\)/,
+  )
   assert.doesNotMatch(css, /\.inator-modal-card \.n-base-selection\{[^}]*background:/)
   assert.doesNotMatch(css, /\.inator-modal-surface \.n-base-selection\{[^}]*background:/)
 })

@@ -79,6 +79,10 @@ const emit = defineEmits<{
 .inator-modal-card .n-base-selection:not(.n-base-selection--disabled) .n-base-suffix__arrow {
   color: var(--inator-modal-control-placeholder);
 }
+.inator-modal-card .n-base-selection-input__content,
+.inator-modal-surface .n-base-selection-input__content {
+  transform: translateY(1px);
+}
 .inator-modal-card .n-input.n-input--disabled,
 .inator-modal-card .n-base-selection.n-base-selection--disabled .n-base-selection-label,
 .inator-modal-card .n-base-selection.n-base-selection--disabled .n-base-selection-tags {
