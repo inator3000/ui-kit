@@ -29,4 +29,6 @@ test('modal selects use the same control surface as modal inputs', async () => {
   assert.match(css, /\.inator-modal-card \.n-base-selection-tags/)
   assert.match(css, /\.inator-modal-surface \.n-base-selection-label/)
   assert.match(css, /\.inator-modal-surface \.n-base-selection-tags/)
+  assert.doesNotMatch(css, /\.inator-modal-card \.n-base-selection\{[^}]*background:/)
+  assert.doesNotMatch(css, /\.inator-modal-surface \.n-base-selection\{[^}]*background:/)
 })
