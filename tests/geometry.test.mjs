@@ -22,6 +22,7 @@ test('shared settings surfaces consume the canonical card inset', async () => {
   assert.match(css, /\.ak-account-settings\[[^\]]+\]\{[^}]*padding:18px var\(--inator-page-card-padding,20px\)/)
   assert.match(css, /\.ak-settings-section__header\[[^\]]+\]\{[^}]*padding:17px var\(--inator-page-card-padding,20px\)/)
   assert.match(css, /\.ak-settings-section__body--padded\[[^\]]+\]\{[^}]*padding:18px var\(--inator-page-card-padding,20px\)/)
+  assert.match(css, /\.ak-settings-row\[[^\]]+\]\{[^}]*padding:14px var\(--inator-page-card-padding,20px\)/)
   assert.match(css, /\.ak-list-head\[[^\]]+\]\{[^}]*padding:18px var\(--inator-page-card-padding,20px\)/)
   assert.match(css, /\.ak-empty\[[^\]]+\]\{[^}]*padding:14px var\(--inator-page-card-padding,20px\)/)
   assert.match(css, /\.ak-table thead th\[[^\]]+\]\{[^}]*padding:10px var\(--inator-page-card-padding,20px\)/)
@@ -31,4 +32,17 @@ test('shared settings surfaces consume the canonical card inset', async () => {
   assert.match(css, /@media \((?:max-width:1180px|width<=1180px)\)/)
   assert.match(css, /@media \((?:max-width:640px|width<=640px)\)/)
   assert.match(css, /\.ak-table thead th\[[^\]]+\],\.ak-table tbody td\[[^\]]+\]\{padding:10px 12px\}/)
+})
+
+test('token and invite list sources both use the shared card inset', async () => {
+  const sources = await Promise.all([
+    readFile(new URL('../src/components/tokens/TokenList.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/invites/InviteList.vue', import.meta.url), 'utf8'),
+  ])
+
+  for (const source of sources) {
+    assert.match(source, /padding: 18px var\(--inator-page-card-padding, 20px\)/)
+    assert.match(source, /padding: 10px var\(--inator-page-card-padding, 20px\)/)
+    assert.match(source, /padding: 12px var\(--inator-page-card-padding, 20px\)/)
+  }
 })

@@ -48,7 +48,7 @@ withDefaults(defineProps<{
   align-items: center;
   gap: 24px;
   min-height: 64px;
-  padding: 14px 20px;
+  padding: 14px var(--inator-page-card-padding, 20px);
 }
 
 .ak-settings-row:not(:first-child) {
@@ -128,7 +128,7 @@ withDefaults(defineProps<{
   .ak-settings-row {
     gap: 16px;
     min-height: 60px;
-    padding: 13px 16px;
+    padding: 13px var(--inator-page-card-padding, 16px);
   }
 
   .ak-settings-row__leading {
