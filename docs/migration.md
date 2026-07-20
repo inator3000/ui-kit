@@ -106,6 +106,14 @@ the same moderately contrasted surface, inset boundary and placeholder tone;
 disabled controls are deliberately darker. Do not add local control-surface or
 select-background overrides.
 
+For a single-value select whose visible value is always short all-caps text
+(for example, `USD` or `USDT`), add
+`.inator-modal-select--optical-uppercase` to the `NSelect`. It applies an
+opt-in optical baseline correction inside modal
+surfaces without moving ordinary mixed-case select labels. Override
+`--inator-modal-select-uppercase-offset-y` only when a different shared font
+has been measured; do not shift every select globally.
+
 Pass `menu-expanded-keys` through `AppScaffold` when an application has menu
 groups that must stay expanded. Do not fall back to a local `AppLayout` wrapper
 for this standard navigation case.

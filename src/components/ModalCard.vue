@@ -92,6 +92,10 @@ const emit = defineEmits<{
   height: 100%;
   line-height: 1;
 }
+.inator-modal-card .inator-modal-select--optical-uppercase .n-base-selection-input__content,
+.inator-modal-surface .inator-modal-select--optical-uppercase .n-base-selection-input__content {
+  transform: translateY(var(--inator-modal-select-uppercase-offset-y, 2.4px));
+}
 .inator-modal-card .n-input.n-input--disabled,
 .inator-modal-card .n-base-selection.n-base-selection--disabled .n-base-selection-label,
 .inator-modal-card .n-base-selection.n-base-selection--disabled .n-base-selection-tags {
