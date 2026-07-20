@@ -101,7 +101,8 @@ Long selects inside `ModalCard` or `.inator-modal-surface` are capped to 5.5
 visible options and scroll inside their menu. Keep the default Naive UI
 teleport target and automatic top/bottom placement; do not add app-local menu
 height, `to="body"`, or modal overflow workarounds. Selects outside modals keep
-the standard menu height.
+the standard menu height. Modal inputs and closed select controls also share
+the same dark control surface; do not add local select-background overrides.
 
 Pass `menu-expanded-keys` through `AppScaffold` when an application has menu
 groups that must stay expanded. Do not fall back to a local `AppLayout` wrapper
