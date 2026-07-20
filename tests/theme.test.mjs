@@ -23,12 +23,26 @@ test('modal selects use the same control surface as modal inputs', async () => {
 
   assert.match(
     css,
-    /--inator-modal-control-background:(?:#ffffff06|rgba\(255,255,255,\.025\))/,
+    /--inator-modal-control-background:(?:#ffffff0d|rgba\(255,255,255,\.05\))/,
+  )
+  assert.match(
+    css,
+    /--inator-modal-control-disabled-background:(?:#ffffff04|rgba\(255,255,255,\.015\))/,
+  )
+  assert.match(
+    css,
+    /--inator-modal-control-boundary:(?:#fff1|#ffffff11|rgba\(255,255,255,\.065\))/,
+  )
+  assert.match(
+    css,
+    /--inator-modal-control-placeholder:(?:#ffffff80|rgba\(255,255,255,\.5\))/,
   )
   assert.match(css, /\.inator-modal-card \.n-base-selection-label/)
   assert.match(css, /\.inator-modal-card \.n-base-selection-tags/)
   assert.match(css, /\.inator-modal-surface \.n-base-selection-label/)
   assert.match(css, /\.inator-modal-surface \.n-base-selection-tags/)
+  assert.match(css, /box-shadow:inset 0 0 0 1px var\(--inator-modal-control-boundary\)/)
+  assert.match(css, /\.n-base-selection:not\(\.n-base-selection--disabled\) \.n-base-suffix__arrow/)
   assert.doesNotMatch(css, /\.inator-modal-card \.n-base-selection\{[^}]*background:/)
   assert.doesNotMatch(css, /\.inator-modal-surface \.n-base-selection\{[^}]*background:/)
 })

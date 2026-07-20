@@ -42,7 +42,10 @@ const emit = defineEmits<{
   --inator-select-menu-rows: 5.5;
   --inator-select-menu-max-height: 38vh;
   --inator-select-menu-max-height: 38dvh;
-  --inator-modal-control-background: rgba(255,255,255,.025);
+  --inator-modal-control-background: rgba(255,255,255,.05);
+  --inator-modal-control-disabled-background: rgba(255,255,255,.015);
+  --inator-modal-control-boundary: rgba(255,255,255,.065);
+  --inator-modal-control-placeholder: rgba(255,255,255,.5);
   width: min(760px, calc(100vw - 28px));
   border: 1px solid var(--color-border);
   border-radius: var(--inator-page-card-radius);
@@ -64,12 +67,32 @@ const emit = defineEmits<{
 .inator-modal-card .n-base-selection { border-radius: 9px; }
 .inator-modal-card .n-base-selection-label,
 .inator-modal-card .n-base-selection-tags { background-color: var(--inator-modal-control-background); }
+.inator-modal-card .n-input:not(.n-input--disabled) { box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary); }
+.inator-modal-card .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-label,
+.inator-modal-card .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-tags {
+  box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary);
+}
+.inator-modal-card .n-input:not(.n-input--disabled) .n-input__placeholder,
+.inator-modal-card .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-placeholder {
+  color: var(--inator-modal-control-placeholder);
+}
+.inator-modal-card .n-base-selection:not(.n-base-selection--disabled) .n-base-suffix__arrow {
+  color: var(--inator-modal-control-placeholder);
+}
+.inator-modal-card .n-input.n-input--disabled,
+.inator-modal-card .n-base-selection.n-base-selection--disabled .n-base-selection-label,
+.inator-modal-card .n-base-selection.n-base-selection--disabled .n-base-selection-tags {
+  background-color: var(--inator-modal-control-disabled-background);
+}
 
 .inator-modal-surface {
   --inator-select-menu-rows: 5.5;
   --inator-select-menu-max-height: 38vh;
   --inator-select-menu-max-height: 38dvh;
-  --inator-modal-control-background: rgba(255,255,255,.025);
+  --inator-modal-control-background: rgba(255,255,255,.05);
+  --inator-modal-control-disabled-background: rgba(255,255,255,.015);
+  --inator-modal-control-boundary: rgba(255,255,255,.065);
+  --inator-modal-control-placeholder: rgba(255,255,255,.5);
   width: min(var(--inator-modal-width, 560px), calc(100vw - 24px));
   max-height: min(900px, calc(100vh - 24px));
   overflow-y: auto;
@@ -85,6 +108,23 @@ const emit = defineEmits<{
 .inator-modal-surface .n-base-selection { border-radius: 9px; }
 .inator-modal-surface .n-base-selection-label,
 .inator-modal-surface .n-base-selection-tags { background-color: var(--inator-modal-control-background); }
+.inator-modal-surface .n-input:not(.n-input--disabled) { box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary); }
+.inator-modal-surface .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-label,
+.inator-modal-surface .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-tags {
+  box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary);
+}
+.inator-modal-surface .n-input:not(.n-input--disabled) .n-input__placeholder,
+.inator-modal-surface .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-placeholder {
+  color: var(--inator-modal-control-placeholder);
+}
+.inator-modal-surface .n-base-selection:not(.n-base-selection--disabled) .n-base-suffix__arrow {
+  color: var(--inator-modal-control-placeholder);
+}
+.inator-modal-surface .n-input.n-input--disabled,
+.inator-modal-surface .n-base-selection.n-base-selection--disabled .n-base-selection-label,
+.inator-modal-surface .n-base-selection.n-base-selection--disabled .n-base-selection-tags {
+  background-color: var(--inator-modal-control-disabled-background);
+}
 
 @media (max-width: 640px) {
   .inator-modal-card,
