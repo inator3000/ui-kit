@@ -84,6 +84,10 @@ const emit = defineEmits<{
 .inator-modal-card .n-base-selection.n-base-selection--disabled .n-base-selection-tags {
   background-color: var(--inator-modal-control-disabled-background);
 }
+.inator-modal-card .inator-modal-control-surface {
+  background: var(--inator-modal-control-background);
+  box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary);
+}
 
 .inator-modal-surface {
   --inator-select-menu-rows: 5.5;
@@ -124,6 +128,10 @@ const emit = defineEmits<{
 .inator-modal-surface .n-base-selection.n-base-selection--disabled .n-base-selection-label,
 .inator-modal-surface .n-base-selection.n-base-selection--disabled .n-base-selection-tags {
   background-color: var(--inator-modal-control-disabled-background);
+}
+.inator-modal-surface .inator-modal-control-surface {
+  background: var(--inator-modal-control-background);
+  box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary);
 }
 
 @media (max-width: 640px) {

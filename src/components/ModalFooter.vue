@@ -19,6 +19,8 @@
 .inator-modal-footer--split { justify-content: space-between; }
 .inator-modal-footer__meta { color: var(--color-text-muted); font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; }
 .inator-modal-footer__actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.inator-modal-footer__actions > .ak-soft-button,
+.inator-modal-footer__actions > .ak-action-button { height: 36px; min-height: 36px; }
 
 @media (max-width: 520px) {
   .inator-modal-footer { align-items: stretch; flex-direction: column; }

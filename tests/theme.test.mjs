@@ -46,3 +46,14 @@ test('modal selects use the same control surface as modal inputs', async () => {
   assert.doesNotMatch(css, /\.inator-modal-card \.n-base-selection\{[^}]*background:/)
   assert.doesNotMatch(css, /\.inator-modal-surface \.n-base-selection\{[^}]*background:/)
 })
+
+test('custom modal controls and footer actions share modal geometry', async () => {
+  const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
+
+  assert.match(css, /\.inator-modal-card \.inator-modal-control-surface/)
+  assert.match(css, /\.inator-modal-surface \.inator-modal-control-surface/)
+  assert.match(
+    css,
+    /\.inator-modal-footer__actions>\.ak-soft-button,[^{]*\.inator-modal-footer__actions>\.ak-action-button\{[^}]*height:36px/,
+  )
+})

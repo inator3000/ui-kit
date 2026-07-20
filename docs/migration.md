@@ -292,6 +292,12 @@ Do not keep app-local copies of `ModalField`, modal width classes, base modal
 shadow/border/radius CSS, or footer divider/alignment CSS. Domain-specific form
 grids and nested panels remain local.
 
+Apply `.inator-modal-control-surface` to domain-specific segmented controls or
+other custom interactive panels inside a modal. It keeps their enabled surface
+and subtle boundary aligned with shared inputs/selects. `ModalFooter` also
+normalizes shared `SoftButton` and `ActionButton` heights; consumers should not
+add local footer button-height overrides.
+
 ## 9. Page actions and responsive behavior
 
 - Put the page's primary desktop action in `PageHeader`.

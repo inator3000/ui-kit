@@ -38,6 +38,7 @@ const emit = defineEmits<{
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   gap: 8px;
   min-height: 34px;
   color: var(--color-brand, #fbbf24);
