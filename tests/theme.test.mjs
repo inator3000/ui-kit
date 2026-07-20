@@ -91,7 +91,7 @@ test('modal selects use the same control surface as modal inputs', async () => {
   )
   assert.match(
     css,
-    /\.inator-modal-card \.inator-modal-select--optical-uppercase \.n-base-selection-input__content,[^{]*\.inator-modal-surface \.inator-modal-select--optical-uppercase \.n-base-selection-input__content\{[^}]*transform:translateY\(var\(--inator-modal-select-uppercase-offset-y,2\.4px\)\)/,
+    /\.inator-modal-card \.inator-modal-select--optical-uppercase \.n-base-selection-input__content,[^{]*\.inator-modal-surface \.inator-modal-select--optical-uppercase \.n-base-selection-input__content\{[^}]*transform:translateY\(var\(--inator-modal-select-uppercase-offset-y,2px\)\)/,
   )
   assert.doesNotMatch(
     css,
