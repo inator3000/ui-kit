@@ -62,3 +62,16 @@ test('shared button hover fills only run on hover-capable pointers', async () =>
   assert.match(css, /\.ak-action-button[^{}]*:focus-visible/)
   assert.match(css, /\.ak-soft-button[^{}]*:focus-visible/)
 })
+
+test('small segmented pickers align with compact toolbar controls', async () => {
+  const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/components/SegmentedPicker.vue', import.meta.url), 'utf8')
+
+  assert.match(source, /size\?: 'small' \| 'medium'/)
+  assert.match(source, /size: 'medium'/)
+  assert.match(css, /\.inator-segmented-picker--small[^,{]*\{[^}]*padding:3px/)
+  assert.match(
+    css,
+    /\.inator-segmented-picker--small \.inator-segmented-picker__option[^,{]*\{[^}]*min-height:30px/,
+  )
+})

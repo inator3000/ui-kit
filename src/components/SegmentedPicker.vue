@@ -2,6 +2,7 @@
   <div
     class="inator-segmented-picker inator-modal-control-surface"
     :class="{
+      'inator-segmented-picker--small': size === 'small',
       'inator-segmented-picker--crowded': crowded,
       'inator-segmented-picker--hide-mobile-indicators': hideIndicatorsOnMobile,
       'inator-segmented-picker--disabled': disabled,
@@ -51,10 +52,12 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   ariaLabel?: string
   hideIndicatorsOnMobile?: boolean
+  size?: 'small' | 'medium'
 }>(), {
   disabled: false,
   ariaLabel: 'Choose an option',
   hideIndicatorsOnMobile: false,
+  size: 'medium',
 })
 
 const emit = defineEmits<{
@@ -158,6 +161,17 @@ function onKeydown(event: KeyboardEvent, index: number) {
   text-align: center;
   white-space: nowrap;
   transition: background-color .14s ease, border-color .14s ease, color .14s ease;
+}
+
+.inator-segmented-picker--small {
+  padding: 3px;
+  border-radius: 9px;
+}
+
+.inator-segmented-picker--small .inator-segmented-picker__option {
+  min-height: 30px;
+  padding: 5px 6px;
+  border-radius: 6px;
 }
 
 .inator-segmented-picker__option:not(:disabled):not(.inator-segmented-picker__option--active):hover {

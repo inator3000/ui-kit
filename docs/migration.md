@@ -348,6 +348,8 @@ It owns the shared control surface, 13px/600 typography, active/inactive and
 disabled states, keyboard/radio semantics, and compact mobile density. Options
 may provide a `tone`, icon, or dot indicator; use
 `hide-indicators-on-mobile` when four or more labels need the extra width.
+Use `size="small"` when the picker sits beside toolbar buttons or inside a
+compact filter row; the default `medium` size remains appropriate for forms.
 
 Apply `.inator-modal-control-surface` only to other domain-specific custom
 interactive panels inside a modal. It keeps their enabled surface and subtle
