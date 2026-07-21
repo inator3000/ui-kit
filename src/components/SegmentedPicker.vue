@@ -134,8 +134,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
   width: 100%;
   padding: 4px;
   border-radius: 10px;
-  background: var(--inator-modal-control-background, rgba(255, 255, 255, .05));
-  box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary, rgba(255, 255, 255, .065));
+  background: var(--inator-filter-control-background, var(--inator-modal-control-background, rgba(255, 255, 255, .05)));
+  box-shadow: inset 0 0 0 1px var(--inator-filter-control-boundary, var(--inator-modal-control-boundary, rgba(255, 255, 255, .065)));
 }
 
 .inator-segmented-picker__option {
@@ -196,7 +196,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .inator-segmented-picker--disabled {
-  background: var(--inator-modal-control-disabled-background, rgba(255, 255, 255, .015));
+  background: var(--inator-filter-control-disabled-background, var(--inator-modal-control-disabled-background, rgba(255, 255, 255, .015)));
   box-shadow: none;
 }
 

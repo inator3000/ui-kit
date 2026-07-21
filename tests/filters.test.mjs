@@ -20,7 +20,7 @@ test('shared filter toolbar owns search and responsive geometry', async () => {
   assert.match(exports, /SearchInput/)
 })
 
-test('shared filter fields and popover own labels, split ranges and control surfaces', async () => {
+test('shared filter fields own labels, split ranges and control surfaces', async () => {
   const [field, popover] = await Promise.all([
     readFile(new URL('../src/components/FilterField.vue', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/FilterPopover.vue', import.meta.url), 'utf8'),
@@ -29,7 +29,17 @@ test('shared filter fields and popover own labels, split ranges and control surf
   assert.match(field, /role="group"/)
   assert.match(field, /columns-\$\{columns\}/)
   assert.match(field, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
-  assert.match(popover, /--inator-filter-control-background/)
-  assert.match(popover, /\.inator-filter-popover \.n-input/)
-  assert.match(popover, /\.inator-filter-popover \.n-base-selection/)
+  assert.match(field, /--inator-filter-control-background/)
+  assert.match(field, /\.inator-filter-field \.n-input/)
+  assert.match(field, /\.inator-filter-field \.n-base-selection/)
+  assert.doesNotMatch(popover, /\.inator-filter-popover \.n-input/)
+  assert.doesNotMatch(popover, /\.inator-filter-popover \.n-base-selection/)
+})
+
+test('segmented pickers inherit filter surfaces before modal fallbacks', async () => {
+  const picker = await readFile(new URL('../src/components/SegmentedPicker.vue', import.meta.url), 'utf8')
+
+  assert.match(picker, /--inator-filter-control-background/)
+  assert.match(picker, /--inator-filter-control-boundary/)
+  assert.match(picker, /--inator-filter-control-disabled-background/)
 })

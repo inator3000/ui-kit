@@ -21,6 +21,10 @@ withDefaults(defineProps<{
 
 <style>
 .inator-filter-field {
+  --inator-filter-control-background: rgba(255,255,255,.05);
+  --inator-filter-control-disabled-background: rgba(255,255,255,.015);
+  --inator-filter-control-boundary: rgba(255,255,255,.065);
+  --inator-filter-control-placeholder: rgba(255,255,255,.5);
   min-width: 0;
 }
 
@@ -48,5 +52,37 @@ withDefaults(defineProps<{
 
 .inator-filter-field__control > * {
   min-width: 0;
+}
+
+.inator-filter-field .n-input {
+  border-radius: 9px;
+  background: var(--inator-filter-control-background);
+}
+
+.inator-filter-field .n-base-selection {
+  border-radius: 9px;
+}
+
+.inator-filter-field .n-base-selection-label,
+.inator-filter-field .n-base-selection-tags {
+  background-color: var(--inator-filter-control-background);
+}
+
+.inator-filter-field .n-input:not(.n-input--disabled),
+.inator-filter-field .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-label,
+.inator-filter-field .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-tags {
+  box-shadow: inset 0 0 0 1px var(--inator-filter-control-boundary);
+}
+
+.inator-filter-field .n-input:not(.n-input--disabled) .n-input__placeholder,
+.inator-filter-field .n-base-selection:not(.n-base-selection--disabled) .n-base-selection-placeholder,
+.inator-filter-field .n-base-selection:not(.n-base-selection--disabled) .n-base-suffix__arrow {
+  color: var(--inator-filter-control-placeholder);
+}
+
+.inator-filter-field .n-input.n-input--disabled,
+.inator-filter-field .n-base-selection.n-base-selection--disabled .n-base-selection-label,
+.inator-filter-field .n-base-selection.n-base-selection--disabled .n-base-selection-tags {
+  background-color: var(--inator-filter-control-disabled-background);
 }
 </style>
