@@ -70,11 +70,6 @@ const emit = defineEmits<{
   white-space: nowrap;
 }
 
-.ak-soft-button:hover:not(:disabled) {
-  border-color: rgba(255, 255, 255, .18);
-  background: rgba(255, 255, 255, .075);
-}
-
 .ak-soft-button:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-brand, #fb7185) 40%, transparent);
   outline-offset: 2px;
@@ -119,10 +114,17 @@ const emit = defineEmits<{
   min-width: 36px;
 }
 
-.ak-soft-button--danger:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--color-brand, #fb7185) 56%, transparent);
-  background: color-mix(in srgb, var(--color-brand, #fb7185) 13%, transparent);
-  color: var(--color-brand, #fb7185);
+@media (hover: hover) and (pointer: fine) {
+  .ak-soft-button:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .075);
+  }
+
+  .ak-soft-button--danger:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-brand, #fb7185) 56%, transparent);
+    background: color-mix(in srgb, var(--color-brand, #fb7185) 13%, transparent);
+    color: var(--color-brand, #fb7185);
+  }
 }
 
 .ak-soft-button__icon {

@@ -61,10 +61,12 @@ const emit = defineEmits<{
   white-space: nowrap;
 }
 
-.ak-action-button:hover:not(:disabled) {
-  color: var(--color-brand-fg, #1a1207);
-  background: var(--color-brand, #fbbf24);
-  border-color: var(--color-brand, #fbbf24);
+@media (hover: hover) and (pointer: fine) {
+  .ak-action-button:hover:not(:disabled) {
+    color: var(--color-brand-fg, #1a1207);
+    background: var(--color-brand, #fbbf24);
+    border-color: var(--color-brand, #fbbf24);
+  }
 }
 
 .ak-action-button:active:not(:disabled) {

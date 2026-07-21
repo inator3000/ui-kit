@@ -46,3 +46,19 @@ test('token and invite list sources both use the shared card inset', async () =>
     assert.match(source, /padding: 12px var\(--inator-page-card-padding, 20px\)/)
   }
 })
+
+test('shared button hover fills only run on hover-capable pointers', async () => {
+  const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
+
+  assert.match(
+    css,
+    /@media \(hover:hover\) and \(pointer:fine\)\{\.ak-action-button[^{}]*:hover:not\(:disabled\)/,
+  )
+  assert.match(
+    css,
+    /@media \(hover:hover\) and \(pointer:fine\)\{\.ak-soft-button[^{}]*:hover:not\(:disabled\)/,
+  )
+  assert.match(css, /\.ak-action-button[^{}]*:active:not\(:disabled\)/)
+  assert.match(css, /\.ak-action-button[^{}]*:focus-visible/)
+  assert.match(css, /\.ak-soft-button[^{}]*:focus-visible/)
+})
