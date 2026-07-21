@@ -40,7 +40,17 @@ Do not copy compiled ui-kit CSS into the app.
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
 | Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
+| Metric hierarchy | `MetricGrid`, `MetricCard`, `Eyebrow` | values, formatting, finance/domain meaning |
+| Empty presentation | `EmptyState` | empty copy, icon, and recovery actions |
+| Semantic chip shape | `ToneChip` | domain status-to-tone/icon mapping |
+| Entity identity | `EntityAvatar` | image URL, display name, and entity semantics |
+| Compact trend | `Sparkline` | data series, colors, and analytical meaning |
+| Grouped history | `DateGroupHeader` | grouping, date labels, totals, and actions |
+| Ranked breakdown | `RankedBarRow` | ranking, formatted values, glyphs, and tones |
 | Mobile primary action | `FloatingActionButton` | action semantics and modal state |
+| Context action menu | `ActionMenu` | options, permissions, and handlers |
+| Responsive detail surface | `ResponsiveDrawer` | selected entity and drawer body content |
+| Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
 | Standard modal | `ModalCard` / `.inator-modal-card` | form state and submission |
 | Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
 | Modal actions | `ModalFooter` / `.inator-modal-footer` | buttons and destructive actions |
@@ -283,19 +293,32 @@ badge, and resetting detailed filters does not clear search.
 Use `ModalCard` for standard Naive UI card modals:
 
 ```vue
-<ModalCard v-model:show="show" title="Edit record" size="compact">
+<ModalCard
+  v-model:show="show"
+  title="Edit record"
+  subtitle="Changes apply immediately"
+  size="compact"
+>
   <FormField label="Name" :error="errors.name">
     <n-input v-model:value="form.name" />
   </FormField>
-  <ModalFooter>
-    <SoftButton @click="show = false">Cancel</SoftButton>
-    <ActionButton @click="save">Save</ActionButton>
-  </ModalFooter>
+  <template #footer>
+    <ModalFooter>
+      <SoftButton @click="show = false">Cancel</SoftButton>
+      <ActionButton @click="save">Save</ActionButton>
+    </ModalFooter>
+  </template>
 </ModalCard>
 ```
 
-Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`. Existing
-`n-modal preset="card"` markup may use the equivalent classes:
+Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`.
+`title`/`subtitle` props cover the standard heading. Use the `#title` and
+`#subtitle` slots for structured metadata, and the `#footer` slot with
+`ModalFooter` for actions. Keep date/user context in `#subtitle`, not as the
+first row of the form body. `ModalCard` owns close behavior, header hierarchy,
+surface, width, scroll bounds, and control styling.
+
+Existing `n-modal preset="card"` markup may use the equivalent classes:
 
 ```vue
 <n-modal preset="card" class="inator-modal-card inator-modal-card--wide">
@@ -333,16 +356,107 @@ with app-local inline styles. `ModalFooter` also normalizes shared `SoftButton`
 and `ActionButton` heights; consumers should not add local footer button-height
 overrides.
 
-## 9. Page actions and responsive behavior
+## 9. Metrics, empty states, chips, avatars, and sparklines
+
+Use `MetricGrid` and `MetricCard` for repeated KPI layouts. `MetricGrid` owns
+responsive columns and shared gaps. `MetricCard` owns surface, label/value/meta
+hierarchy, semantic tones, and interactive focus/hover states:
+
+```vue
+<MetricGrid :columns="3" :mobile-columns="1">
+  <MetricCard label="Income" tone="positive" surface="page" value-size="md">
+    <template #value>{{ formatMoney(income) }}</template>
+    <template #meta>Current month</template>
+  </MetricCard>
+  <MetricCard label="Expense" tone="negative" surface="page" value-size="md">
+    <template #value>{{ formatMoney(expense) }}</template>
+  </MetricCard>
+</MetricGrid>
+```
+
+Use `Eyebrow` for standalone uppercase micro-headings. Use `EmptyState` for
+both default and compact empty surfaces; its icon, copy, and actions remain
+application-owned:
+
+```vue
+<EmptyState title="No activity yet" description="New records appear here.">
+  <template #actions><ActionButton @click="create">Add record</ActionButton></template>
+</EmptyState>
+```
+
+Use `ToneChip` for the shared pill geometry and semantic visual tone. Domain
+adapters may map a business kind to `tone`, `color`, dot, or a `#leading` icon,
+but must not recreate pill CSS. Existing `TokenStatusChip` and
+`InviteStatusChip` remain public domain adapters and now render `ToneChip`.
+
+Use `EntityAvatar` for image/fallback initials, size, and circle/rounded shape.
+The application decides which entities receive an avatar and provides the name,
+image URL, and optional domain color. Use `Sparkline` for compact generic series;
+the application owns the values, status color, label, and interpretation.
+
+## 10. Context actions, confirmations, and responsive detail surfaces
+
+Use `ActionMenu` for contextual dropdowns on any viewport. It owns the default
+ellipsis trigger, placement, accessibility label, and generic option contract:
+
+```vue
+<ActionMenu :options="actions" aria-label="Record actions" @select="runAction" />
+```
+
+`MobileActionMenu` remains a deprecated behavior-compatible alias during
+migration. Do not use it in new code; replace imports and markup with
+`ActionMenu` when touching an existing consumer.
+
+Use `useConfirmAction` instead of `window.confirm` or app-local Naive dialog
+boilerplate. It resolves exactly once for confirm, cancel, close, and backdrop:
+
+```ts
+const confirmAction = useConfirmAction()
+
+if (await confirmAction({
+  title: 'Delete record?',
+  content: 'This action cannot be undone.',
+  confirmLabel: 'Delete',
+  tone: 'danger',
+})) await removeRecord()
+```
+
+Use `ResponsiveDrawer` for a detail panel that becomes a mobile bottom sheet.
+`placement="auto"` means right on desktop and bottom at the canonical mobile
+breakpoint. The component owns layer/surface/header/close behavior, safe-area
+insets, scrolling, animation through Naive UI, and swipe-down close for bottom
+placement. The app owns title/subtitle values and body/footer content.
+
+## 11. Grouped histories and ranked breakdowns
+
+Use `DateGroupHeader` for repeated activity/date sections. It owns heading,
+count/meta, action placement, optional sticky behavior, and compact layout. The
+app keeps grouping, date formatting, and domain totals:
+
+```vue
+<DateGroupHeader :title="formatDate(group.date)" :count="group.items.length">
+  <template #actions>{{ formatMoney(group.total) }}</template>
+</DateGroupHeader>
+```
+
+Use `RankedBarRow` for category/ranking breakdowns. Pass raw finite numeric
+`value`/`max`; keep formatted amount, label lookup, icon, and semantic color in
+slots/props. The primitive owns bar geometry, clamping, progress semantics, and
+mobile layout.
+
+## 12. Page actions and responsive behavior
 
 - Put the page's primary desktop action in `PageHeader`.
 - Use `FloatingActionButton` for the same primary action on compact screens.
 - Hide the FAB while its modal is open and preserve the action's disabled state.
 - Keep contextual actions (row actions, Asset/Trade, section add buttons) near
   their content instead of moving every action into the FAB.
+- Import `INATOR_MOBILE_BREAKPOINT` when JavaScript must match shared responsive
+  behavior. The canonical breakpoint is `767px`; do not introduce `760px` media
+  queries or duplicate the number in TypeScript.
 - Do not recreate shared mobile drawer, header, or page-gutter breakpoints.
 
-## 10. Settings, auth, and transport
+## 13. Settings, auth, and transport
 
 Immediately after `PageHeader`, the first three Settings content blocks must
 be, in this exact order:
@@ -370,7 +484,7 @@ Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
 error normalization, and workspace headers. See [settings.md](settings.md),
 [branding.md](branding.md), and [api-client.md](api-client.md).
 
-## 11. What remains application-owned
+## 14. What remains application-owned
 
 Do not extract a component merely because two files contain a `<div>` or a
 grid. Keep these local unless their behavior and contract genuinely match:
@@ -380,14 +494,16 @@ grid. Keep these local unless their behavior and contract genuinely match:
 - business validation and permissions;
 - domain-specific modal bodies;
 - inner table/list row geometry;
-- unique empty states and explanatory copy;
+- empty-state copy, icons, and recovery actions;
+- domain status-to-tone/icon mappings and business labels;
+- metric values, formatting, calculations, and chart meaning;
 - brand palette and app-specific status semantics.
 
 Auth-store factories should only be shared after their bootstrap, registration,
 logout, refresh, and workspace contracts are identical. Similar-looking stores
 with different lifecycle rules are not yet a safe presentation primitive.
 
-## 12. Migration checklist
+## 15. Migration checklist
 
 - [ ] Pin an exact ui-kit snapshot and commit the lockfile.
 - [ ] Import `@inator/ui-kit/style.css` once.
@@ -401,7 +517,19 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Use `--inator-page-section-gap` for nested page-level stacks.
 - [ ] Use `--inator-page-card-radius` for outer surfaces that remain custom.
 - [ ] Replace duplicated modal base CSS with shared modal primitives/classes.
+- [ ] Move standard modal context into `#subtitle` and actions into `#footer`.
 - [ ] Replace local field wrappers with `FormField` where contracts match.
+- [ ] Replace repeated KPI wrappers with `MetricGrid` / `MetricCard` / `Eyebrow`.
+- [ ] Replace local empty surfaces, chip shapes, avatars, and sparklines with
+      `EmptyState`, `ToneChip`, `EntityAvatar`, and `Sparkline`.
+- [ ] Replace contextual dropdowns with `ActionMenu`; remove new uses of the
+      deprecated `MobileActionMenu` alias.
+- [ ] Replace `window.confirm`/dialog boilerplate with `useConfirmAction`.
+- [ ] Replace hand-built bottom sheets with `ResponsiveDrawer`.
+- [ ] Replace repeated history/ranking presentation with `DateGroupHeader` and
+      `RankedBarRow` where the contracts match.
+- [ ] Standardize shared mobile CSS/JS behavior on `767px` and
+      `INATOR_MOBILE_BREAKPOINT`.
 - [ ] Use shared Settings, token, invite, auth, and API primitives when relevant.
 - [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`.
 - [ ] Remove shared account/token/invite caption, title, and subtitle overrides.
@@ -418,7 +546,7 @@ Suggested residue search (adapt names for the source app):
 rg -n 'app-page|app-shell|local-modal-card|local-modal-actions|local-section-head' src
 ```
 
-## 13. Documentation rule for future extractions
+## 16. Documentation rule for future extractions
 
 When a new pattern moves into ui-kit:
 

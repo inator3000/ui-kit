@@ -40,7 +40,7 @@ withDefaults(defineProps<{
   margin: 0 auto;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .inator-page-shell {
     padding-bottom: calc(var(--inator-page-padding-bottom) + env(safe-area-inset-bottom));
   }

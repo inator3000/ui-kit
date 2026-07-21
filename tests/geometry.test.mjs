@@ -6,7 +6,7 @@ test('shared page cards own responsive padding and header-to-body rhythm', async
   const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
 
   assert.match(css, /--inator-page-card-padding:20px/)
-  assert.match(css, /@media \((?:max-width:760px|width<=760px)\)\{:root\{[^}]*--inator-page-card-padding:16px/)
+  assert.match(css, /@media \((?:max-width:767px|width<=767px)\)\{:root\{[^}]*--inator-page-card-padding:16px/)
   assert.match(css, /--inator-page-card-content-gap:14px/)
   assert.match(css, /\.inator-page-card\{[^}]*padding:var\(--inator-page-card-padding,20px\)/)
   assert.match(css, /\.inator-page-card__body\{[^}]*margin-top:var\(--inator-page-card-content-gap,14px\)/)

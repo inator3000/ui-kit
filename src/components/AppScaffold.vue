@@ -1,5 +1,6 @@
 <template>
   <n-config-provider
+    v-if="publicPage || !authenticated"
     :theme="darkTheme"
     :theme-overrides="themeOverrides"
     :locale="locale || enUS"
@@ -7,28 +8,33 @@
   >
     <n-message-provider>
       <n-dialog-provider>
-        <slot v-if="publicPage || !authenticated" name="public" />
-        <AppLayout
-          v-else
-          :menu-options="menuOptions"
-          :bottom-menu-options="bottomMenuOptions"
-          :menu-value="menuValue"
-          :menu-expanded-keys="menuExpandedKeys"
-          :focus-mode="focusMode"
-          :theme-overrides="themeOverrides"
-          @menu-select="emit('menu-select', $event)"
-        >
-          <template #brand>
-            <slot name="brand"><InatorLogo :name="brandName" :size="20" /></slot>
-          </template>
-          <template #footer>
-            <slot name="footer"><BrandFooter :version-display="versionDisplay" /></slot>
-          </template>
-          <slot />
-        </AppLayout>
+        <slot name="public" />
       </n-dialog-provider>
     </n-message-provider>
   </n-config-provider>
+
+  <AppLayout
+    v-else
+    :menu-options="menuOptions"
+    :bottom-menu-options="bottomMenuOptions"
+    :menu-value="menuValue"
+    :menu-expanded-keys="menuExpandedKeys"
+    :focus-mode="focusMode"
+    :theme-overrides="themeOverrides"
+    :locale="locale || enUS"
+    :date-locale="dateLocale || dateEnUS"
+    @menu-select="emit('menu-select', $event)"
+  >
+    <template #brand>
+      <slot name="brand"><InatorLogo :name="brandName" :size="20" /></slot>
+    </template>
+    <template #footer>
+      <slot name="footer"><BrandFooter :version-display="versionDisplay" /></slot>
+    </template>
+    <n-dialog-provider>
+      <slot />
+    </n-dialog-provider>
+  </AppLayout>
 </template>
 
 <script setup lang="ts">

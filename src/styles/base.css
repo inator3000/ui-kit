@@ -44,7 +44,7 @@
   --inator-font-page-title: 25px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   :root {
     --inator-page-gutter: 12px;
     --inator-page-padding-top: 18px;

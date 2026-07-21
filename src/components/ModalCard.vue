@@ -3,30 +3,44 @@
     v-bind="$attrs"
     :show="show"
     preset="card"
-    :title="title"
+    :title="hasRichHeader ? undefined : title"
     :closable="closable"
     :mask-closable="maskClosable"
     class="inator-modal-card"
     :class="`inator-modal-card--${size}`"
     @update:show="emit('update:show', $event)"
   >
+    <template v-if="hasRichHeader" #header>
+      <div class="inator-modal-card__heading">
+        <div class="inator-modal-card__title" role="heading" aria-level="2">
+          <slot name="title">{{ title }}</slot>
+        </div>
+        <div v-if="subtitle || $slots.subtitle" class="inator-modal-card__subtitle">
+          <slot name="subtitle">{{ subtitle }}</slot>
+        </div>
+      </div>
+    </template>
     <slot />
+    <slot name="footer" />
   </n-modal>
 </template>
 
 <script setup lang="ts">
+import { computed, useSlots } from 'vue'
 import { NModal } from 'naive-ui'
 
 defineOptions({ inheritAttrs: false })
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   show: boolean
   title?: string
+  subtitle?: string
   size?: 'narrow' | 'compact' | 'medium' | 'default' | 'wide'
   closable?: boolean
   maskClosable?: boolean
 }>(), {
   title: '',
+  subtitle: '',
   size: 'default',
   closable: true,
   maskClosable: true,
@@ -35,6 +49,9 @@ withDefaults(defineProps<{
 const emit = defineEmits<{
   'update:show': [value: boolean]
 }>()
+
+const slots = useSlots()
+const hasRichHeader = computed(() => !!props.subtitle || !!slots.title || !!slots.subtitle)
 </script>
 
 <style>
@@ -61,6 +78,22 @@ const emit = defineEmits<{
 
 .inator-modal-card .n-card-header { padding: 18px 22px 8px; border-bottom: 0; }
 .inator-modal-card .n-card-header__main { font-size: var(--inator-font-heading); font-weight: 800; }
+.inator-modal-card__heading { min-width: 0; }
+.inator-modal-card__title {
+  color: var(--color-text-strong);
+  font-size: var(--inator-font-heading);
+  font-weight: 800;
+  letter-spacing: -.3px;
+  line-height: 1.25;
+}
+.inator-modal-card__subtitle {
+  margin-top: 5px;
+  color: var(--color-text-muted);
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: var(--inator-font-label);
+  font-weight: 500;
+  line-height: 1.45;
+}
 .inator-modal-card .n-base-close { border: 1px solid var(--color-border); border-radius: 8px; background: rgba(255,255,255,.035); }
 .inator-modal-card .n-card__content { max-height: min(76vh, 760px); overflow-y: auto; padding: 10px 22px 20px; }
 .inator-modal-card .n-input { border-radius: 9px; background: var(--inator-modal-control-background); }

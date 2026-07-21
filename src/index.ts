@@ -8,8 +8,12 @@ export {
   TimeAgo, CopyButton,
   ActionButton, SoftButton, FileDropzone, PageHeader, FilterPopover, FilterToolbar, FilterField, SearchInput,
   PageShell, PageCard, SectionHeader,
+  Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,
+  DateGroupHeader, RankedBarRow,
   FormField, ModalCard, ModalFooter, SegmentedPicker, type SegmentedPickerOption, type SegmentedPickerValue, AppScaffold,
-  MobileActionMenu, FloatingActionButton, PullToRefresh,
+  ActionMenu, type ActionMenuOption, type ActionMenuTrigger, MobileActionMenu,
+  ResponsiveDrawer, type ResponsiveDrawerPlacement,
+  FloatingActionButton, PullToRefresh,
   MeasurementExplorer, MeasurementEventModal,
   type MeasurementDefinition, type MeasurementEventDraft, type MeasurementEvent, type MeasurementGroup,
   type MeasurementGroupMember, type MeasurementRepository, type MeasurementValue,
@@ -27,7 +31,19 @@ export {
 export { createInatorTheme, type InatorThemeColors } from './theme'
 
 // Composables
-export { useTableHeight, timeAgo, useNowTick, useMediaQuery, usePasswordStrength } from './composables'
+export {
+  useTableHeight,
+  timeAgo,
+  useNowTick,
+  useMediaQuery,
+  usePasswordStrength,
+  useConfirmAction,
+  type ConfirmAction,
+  type ConfirmActionOptions,
+  type ConfirmActionTone,
+} from './composables'
+
+export { INATOR_MOBILE_BREAKPOINT } from './constants'
 
 // Auth/session helpers
 export { handleAuthExpiry, type AuthExpiryOptions } from './auth'

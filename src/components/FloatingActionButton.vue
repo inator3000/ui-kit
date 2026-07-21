@@ -67,7 +67,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 :global(.ak-action-button.ak-floating-action) { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   :global(.ak-action-button.ak-floating-action) {
     position: fixed;
     right: calc(var(--inator-page-gutter, 12px) + env(safe-area-inset-right));

@@ -1,0 +1,318 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue'
+import { NDrawer, NDrawerContent } from 'naive-ui'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { INATOR_MOBILE_BREAKPOINT } from '../constants'
+
+export type ResponsiveDrawerPlacement = 'auto' | 'left' | 'right' | 'top' | 'bottom'
+
+const props = withDefaults(defineProps<{
+  title?: string
+  subtitle?: string
+  placement?: ResponsiveDrawerPlacement
+  width?: number | string
+  height?: number | string
+  closable?: boolean
+  maskClosable?: boolean
+  swipeToClose?: boolean
+}>(), {
+  title: '',
+  subtitle: '',
+  placement: 'auto',
+  width: 560,
+  height: 'auto',
+  closable: true,
+  maskClosable: true,
+  swipeToClose: true,
+})
+
+const show = defineModel<boolean>({ default: false })
+const isMobile = useMediaQuery(`(max-width: ${INATOR_MOBILE_BREAKPOINT}px)`)
+const resolvedPlacement = computed(() => props.placement === 'auto'
+  ? (isMobile.value ? 'bottom' : 'right')
+  : props.placement)
+const bottomSwipeEnabled = computed(() => props.swipeToClose && resolvedPlacement.value === 'bottom')
+
+const SWIPE_CLOSE_THRESHOLD_PX = 72
+const swipeStartX = ref<number | null>(null)
+const swipeStartY = ref<number | null>(null)
+const swipeCurrentX = ref<number | null>(null)
+const swipeCurrentY = ref<number | null>(null)
+const activePointerId = ref<number | null>(null)
+
+function startSwipe(clientX: number, clientY: number) {
+  if (!bottomSwipeEnabled.value) return
+  swipeStartX.value = clientX
+  swipeStartY.value = clientY
+  swipeCurrentX.value = clientX
+  swipeCurrentY.value = clientY
+}
+
+function moveSwipe(clientX: number, clientY: number) {
+  if (swipeStartY.value === null) return
+  swipeCurrentX.value = clientX
+  swipeCurrentY.value = clientY
+}
+
+function resetSwipe() {
+  swipeStartX.value = null
+  swipeStartY.value = null
+  swipeCurrentX.value = null
+  swipeCurrentY.value = null
+  activePointerId.value = null
+}
+
+function finishSwipe() {
+  if (
+    swipeStartX.value === null
+    || swipeStartY.value === null
+    || swipeCurrentX.value === null
+    || swipeCurrentY.value === null
+  ) {
+    resetSwipe()
+    return
+  }
+
+  const deltaX = swipeCurrentX.value - swipeStartX.value
+  const deltaY = swipeCurrentY.value - swipeStartY.value
+  if (deltaY >= SWIPE_CLOSE_THRESHOLD_PX && deltaY > Math.abs(deltaX)) show.value = false
+  resetSwipe()
+}
+
+function onPointerDown(event: PointerEvent) {
+  if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+  activePointerId.value = event.pointerId
+  startSwipe(event.clientX, event.clientY)
+}
+
+function onPointerMove(event: PointerEvent) {
+  if (event.pointerId !== activePointerId.value) return
+  moveSwipe(event.clientX, event.clientY)
+}
+
+function onPointerUp(event: PointerEvent) {
+  if (event.pointerId !== activePointerId.value) return
+  moveSwipe(event.clientX, event.clientY)
+  finishSwipe()
+}
+
+function onTouchStart(event: TouchEvent) {
+  // Pointer events also produce touch events in modern browsers. Let the
+  // active pointer path own that gesture so it can only close once.
+  if (activePointerId.value !== null) return
+  const touch = event.touches[0]
+  if (touch) startSwipe(touch.clientX, touch.clientY)
+}
+
+function onTouchMove(event: TouchEvent) {
+  if (activePointerId.value !== null) return
+  const touch = event.touches[0]
+  if (touch) moveSwipe(touch.clientX, touch.clientY)
+}
+
+function onTouchEnd() {
+  if (activePointerId.value === null) finishSwipe()
+}
+
+watch(show, (visible) => {
+  if (!visible) resetSwipe()
+})
+</script>
+
+<template>
+  <n-drawer
+    v-model:show="show"
+    :placement="resolvedPlacement"
+    :width="width"
+    :height="height"
+    :mask-closable="maskClosable"
+    class="inator-responsive-drawer"
+    :class="[
+      `inator-responsive-drawer--${resolvedPlacement}`,
+      { 'inator-responsive-drawer--has-footer': Boolean($slots.footer) },
+    ]"
+  >
+    <n-drawer-content
+      :closable="closable"
+      :native-scrollbar="false"
+      body-class="inator-responsive-drawer__scroll"
+    >
+      <template #header>
+        <div
+          class="inator-responsive-drawer__header"
+          @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointercancel="resetSwipe"
+          @touchstart.passive="onTouchStart"
+          @touchmove.passive="onTouchMove"
+          @touchend="onTouchEnd"
+          @touchcancel="resetSwipe"
+        >
+          <span
+            v-if="bottomSwipeEnabled"
+            class="inator-responsive-drawer__handle"
+            aria-hidden="true"
+          />
+          <slot name="header" :title="title" :subtitle="subtitle">
+            <div class="inator-responsive-drawer__heading">
+              <strong v-if="title">{{ title }}</strong>
+              <div v-if="subtitle || $slots.subtitle" class="inator-responsive-drawer__subtitle">
+                <slot name="subtitle" :subtitle="subtitle">{{ subtitle }}</slot>
+              </div>
+            </div>
+          </slot>
+        </div>
+      </template>
+
+      <div class="inator-responsive-drawer__body">
+        <slot />
+      </div>
+
+      <template v-if="$slots.footer" #footer>
+        <div class="inator-responsive-drawer__footer">
+          <slot name="footer" />
+        </div>
+      </template>
+    </n-drawer-content>
+  </n-drawer>
+</template>
+
+<style>
+.inator-responsive-drawer {
+  border-color: var(--color-border);
+  background: var(--color-surface-1);
+  color: var(--color-text-strong);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
+}
+
+.inator-responsive-drawer--bottom {
+  max-height: min(82vh, 760px);
+  max-height: min(82dvh, 760px);
+  overflow: hidden;
+  border-radius: var(--inator-page-card-radius) var(--inator-page-card-radius) 0 0;
+}
+
+.inator-responsive-drawer--top {
+  max-height: min(82vh, 760px);
+  max-height: min(82dvh, 760px);
+  overflow: hidden;
+  border-radius: 0 0 var(--inator-page-card-radius) var(--inator-page-card-radius);
+}
+
+.inator-responsive-drawer .n-drawer-content {
+  background: var(--color-surface-1);
+}
+
+.inator-responsive-drawer .n-drawer-header {
+  padding: 0;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.inator-responsive-drawer .n-drawer-header__main {
+  min-width: 0;
+  width: 100%;
+}
+
+.inator-responsive-drawer .n-drawer-header__close {
+  top: 18px;
+  right: max(18px, env(safe-area-inset-right, 0px));
+}
+
+.inator-responsive-drawer__header {
+  position: relative;
+  min-width: 0;
+  padding: 19px 56px 16px 20px;
+}
+
+.inator-responsive-drawer--bottom .inator-responsive-drawer__header {
+  padding-top: 24px;
+  touch-action: pan-x;
+}
+
+.inator-responsive-drawer__handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-muted) 58%, transparent);
+  transform: translateX(-50%);
+}
+
+.inator-responsive-drawer__heading {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+
+.inator-responsive-drawer__heading strong {
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-size: var(--inator-font-heading);
+  font-weight: 800;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inator-responsive-drawer__subtitle {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--inator-font-body);
+  font-weight: 500;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inator-responsive-drawer__scroll {
+  min-height: 0;
+}
+
+.inator-responsive-drawer__body {
+  padding: 18px 20px max(20px, env(safe-area-inset-bottom, 0px));
+}
+
+.inator-responsive-drawer--has-footer .inator-responsive-drawer__body {
+  padding-bottom: 20px;
+}
+
+.inator-responsive-drawer .n-drawer-footer {
+  padding: 0;
+  border-top: 1px solid var(--color-divider);
+}
+
+.inator-responsive-drawer__footer {
+  width: 100%;
+  padding: 14px 20px max(14px, env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-width: 767px) {
+  .inator-responsive-drawer .n-drawer-header__close {
+    top: 16px;
+    right: max(16px, env(safe-area-inset-right, 0px));
+  }
+
+  .inator-responsive-drawer__header {
+    padding: 17px 52px 14px 16px;
+  }
+
+  .inator-responsive-drawer--bottom .inator-responsive-drawer__header {
+    padding-top: 23px;
+  }
+
+  .inator-responsive-drawer__body {
+    padding: 16px 16px max(16px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .inator-responsive-drawer--has-footer .inator-responsive-drawer__body {
+    padding-bottom: 16px;
+  }
+
+  .inator-responsive-drawer__footer {
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom, 0px));
+  }
+}
+</style>

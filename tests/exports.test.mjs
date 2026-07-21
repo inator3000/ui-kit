@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict'
+import { readFile, readdir } from 'node:fs/promises'
+import test from 'node:test'
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8')
+
+test('new primitives, interaction contracts, composable and breakpoint are public exports', async () => {
+  const [components, composables, root, declarations] = await Promise.all([
+    read('../src/components/index.ts'),
+    read('../src/composables/index.ts'),
+    read('../src/index.ts'),
+    read('../dist/index.d.ts'),
+  ])
+
+  for (const name of [
+    'Eyebrow',
+    'MetricGrid',
+    'MetricCard',
+    'EmptyState',
+    'ToneChip',
+    'EntityAvatar',
+    'Sparkline',
+    'DateGroupHeader',
+    'RankedBarRow',
+    'ActionMenu',
+    'ResponsiveDrawer',
+  ]) {
+    assert.match(components, new RegExp(`\\b${name}\\b`))
+    assert.match(root, new RegExp(`\\b${name}\\b`))
+    assert.match(declarations, new RegExp(`\\b${name}\\b`))
+  }
+
+  for (const name of ['ActionMenuOption', 'ActionMenuTrigger', 'ResponsiveDrawerPlacement']) {
+    assert.match(components, new RegExp(`\\b${name}\\b`))
+    assert.match(root, new RegExp(`\\b${name}\\b`))
+    assert.match(declarations, new RegExp(`\\b${name}\\b`))
+  }
+
+  for (const name of ['useConfirmAction', 'ConfirmAction', 'ConfirmActionOptions', 'ConfirmActionTone']) {
+    assert.match(composables, new RegExp(`\\b${name}\\b`))
+    assert.match(root, new RegExp(`\\b${name}\\b`))
+    assert.match(declarations, new RegExp(`\\b${name}\\b`))
+  }
+
+  assert.match(root, /export \{ INATOR_MOBILE_BREAKPOINT \} from '\.\/constants'/)
+  assert.match(declarations, /INATOR_MOBILE_BREAKPOINT/)
+})
+
+test('ModalCard exposes rich heading and footer slots without changing simple-title fallback', async () => {
+  const source = await read('../src/components/ModalCard.vue')
+
+  assert.match(source, /subtitle\?: string/)
+  assert.match(source, /<slot name="title">/)
+  assert.match(source, /<slot name="subtitle">/)
+  assert.match(source, /<slot name="footer" \/>/)
+  assert.match(source, /:title="hasRichHeader \? undefined : title"/)
+  assert.match(source, /hasRichHeader = computed/)
+})
+
+test('token and invite status adapters preserve their props while delegating shape to ToneChip', async () => {
+  const sources = await Promise.all([
+    read('../src/components/tokens/StatusChip.vue'),
+    read('../src/components/invites/InviteStatusChip.vue'),
+  ])
+
+  for (const source of sources) {
+    assert.match(source, /import ToneChip from '\.\.\/ToneChip\.vue'/)
+    assert.match(source, /<ToneChip :tone="tone" dot compact>/)
+    assert.match(source, /defineProps<\{ status: Status \}>/)
+    assert.doesNotMatch(source, /\.ak-chip/)
+  }
+})
+
+test('source contains no legacy 760px mobile media query', async () => {
+  const sourceRoot = new URL('../src/', import.meta.url)
+  const paths = await readdir(sourceRoot, { recursive: true })
+  const files = paths
+    .filter(path => /\.(?:css|vue)$/.test(path))
+    .map(path => new URL(path, sourceRoot))
+
+  const sources = await Promise.all(files.map(file => readFile(file, 'utf8')))
+  for (const source of sources) {
+    assert.doesNotMatch(source, /@media\s*\(max-width:\s*760px\)/)
+  }
+})

@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+test('ActionMenu owns the generic dropdown contract and default trigger', async () => {
+  const [component, types, legacy] = await Promise.all([
+    readFile(new URL('../src/components/ActionMenu.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/actionMenu.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/MobileActionMenu.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(types, /export type ActionMenuOption/)
+  assert.match(types, /export type ActionMenuTrigger/)
+  assert.match(component, /<n-dropdown/)
+  assert.match(component, /:placement="placement"/)
+  assert.match(component, /:trigger="trigger"/)
+  assert.match(component, /<slot name="trigger"/)
+  assert.match(component, /EllipsisVerticalOutline/)
+  assert.match(component, /emit\('select', key/)
+
+  assert.match(legacy, /@deprecated Use ActionMenu/)
+  assert.match(legacy, /import ActionMenu from '\.\/ActionMenu\.vue'/)
+  assert.doesNotMatch(legacy, /NDropdown/)
+})
+
+test('ResponsiveDrawer owns adaptive placement, slots, safe areas and swipe close', async () => {
+  const source = await readFile(new URL('../src/components/ResponsiveDrawer.vue', import.meta.url), 'utf8')
+
+  assert.match(source, /defineModel<boolean>/)
+  assert.match(source, /import \{ INATOR_MOBILE_BREAKPOINT \} from '\.\.\/constants'/)
+  assert.match(source, /useMediaQuery\(`\(max-width: \$\{INATOR_MOBILE_BREAKPOINT\}px\)`\)/)
+  assert.match(source, /\? \(isMobile\.value \? 'bottom' : 'right'\)/)
+  assert.match(source, /<n-drawer/)
+  assert.match(source, /<n-drawer-content/)
+  assert.match(source, /<slot name="header"/)
+  assert.match(source, /<slot name="subtitle"/)
+  assert.match(source, /<slot name="footer"/)
+  assert.match(source, /SWIPE_CLOSE_THRESHOLD_PX = 72/)
+  assert.match(source, /@pointerdown="onPointerDown"/)
+  assert.match(source, /@touchstart\.passive="onTouchStart"/)
+  assert.match(source, /env\(safe-area-inset-bottom/)
+})
+
+test('useConfirmAction resolves every confirmation path exactly once', async () => {
+  const source = await readFile(new URL('../src/composables/useConfirmAction.ts', import.meta.url), 'utf8')
+
+  assert.match(source, /export type ConfirmActionOptions/)
+  assert.match(source, /export type ConfirmAction = .*Promise<boolean>/)
+  assert.match(source, /let settled = false/)
+  assert.match(source, /if \(settled\) return/)
+  assert.match(source, /onPositiveClick: \(\) => settle\(true\)/)
+  assert.match(source, /onNegativeClick: \(\) => settle\(false\)/)
+  assert.match(source, /onClose: \(\) => settle\(false\)/)
+  assert.match(source, /onMaskClick: \(\) => settle\(false\)/)
+  assert.match(source, /tone === 'danger' \? dialog\.error : dialog\.warning/)
+  assert.match(source, /tone === 'danger' \? 'error' : 'warning'/)
+})

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+test('application scaffold avoids nested config and message providers', async () => {
+  const [scaffold, layout] = await Promise.all([
+    readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.equal((scaffold.match(/<n-config-provider/g) ?? []).length, 1)
+  assert.equal((scaffold.match(/<n-message-provider/g) ?? []).length, 1)
+  assert.equal((scaffold.match(/<n-dialog-provider/g) ?? []).length, 2)
+  assert.match(scaffold, /<AppLayout[\s\S]*:locale="locale \|\| enUS"[\s\S]*:date-locale="dateLocale \|\| dateEnUS"/)
+  assert.equal((layout.match(/<n-config-provider/g) ?? []).length, 1)
+  assert.equal((layout.match(/<n-message-provider/g) ?? []).length, 1)
+  assert.doesNotMatch(layout, /<n-dialog-provider/)
+})
+
+test('shell and page primitives share the canonical 767px mobile breakpoint', async () => {
+  const files = [
+    '../src/styles/base.css',
+    '../src/components/PageHeader.vue',
+    '../src/components/PageShell.vue',
+    '../src/components/FloatingActionButton.vue',
+  ]
+  const sources = await Promise.all(files.map((path) => readFile(new URL(path, import.meta.url), 'utf8')))
+
+  for (const source of sources) {
+    assert.match(source, /@media \(max-width: 767px\)/)
+    assert.doesNotMatch(source, /@media \(max-width: 760px\)/)
+  }
+
+  const constants = await readFile(new URL('../src/constants.ts', import.meta.url), 'utf8')
+  assert.match(constants, /INATOR_MOBILE_BREAKPOINT = 767/)
+})

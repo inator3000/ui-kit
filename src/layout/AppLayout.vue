@@ -10,6 +10,7 @@ import type { CSSProperties } from 'vue'
 import { MenuOutline } from '@vicons/ionicons5'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import PullToRefresh from '../components/PullToRefresh.vue'
+import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 
 const props = withDefaults(defineProps<{
   menuOptions: MenuOption[]
@@ -24,6 +25,8 @@ const props = withDefaults(defineProps<{
   collapsedWidth?: number
   contentMaxWidth?: number | string
   themeOverrides?: GlobalThemeOverrides
+  locale?: any
+  dateLocale?: any
   /** Viewport width at or below which the sider becomes a drawer. */
   mobileBreakpoint?: number
   /** Enables mobile pull-down page refresh inside the content area. */
@@ -70,7 +73,7 @@ const collapsed = ref(readCollapsedState())
 const drawerOpen = ref(false)
 const mobileScrollRef = ref<HTMLElement | null>(null)
 
-const breakpoint = computed(() => props.mobileBreakpoint ?? 767)
+const breakpoint = computed(() => props.mobileBreakpoint ?? INATOR_MOBILE_BREAKPOINT)
 const isMobile = useMediaQuery(`(max-width: ${breakpoint.value}px)`)
 const isCompactHeight = useMediaQuery('(max-height: 540px)')
 const immersiveFocus = computed(() => !!props.focusMode && (isMobile.value || isCompactHeight.value))
@@ -209,7 +212,12 @@ function reloadPage() {
 </script>
 
 <template>
-  <n-config-provider :theme="darkTheme" :theme-overrides="mergedThemeOverrides">
+  <n-config-provider
+    :theme="darkTheme"
+    :theme-overrides="mergedThemeOverrides"
+    :locale="locale"
+    :date-locale="dateLocale"
+  >
     <n-message-provider>
       <!-- DESKTOP layout -->
       <n-layout v-if="!isMobile && !immersiveFocus" class="ak-app-layout" has-sider :style="desktopLayoutStyle">

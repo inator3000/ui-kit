@@ -119,7 +119,7 @@ withDefaults(defineProps<{
   gap: 8px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
   .ak-page-header {
     flex-direction: column;
     align-items: stretch;
