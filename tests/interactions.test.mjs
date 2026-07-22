@@ -55,3 +55,19 @@ test('useConfirmAction resolves every confirmation path exactly once', async () 
   assert.match(source, /tone === 'danger' \? dialog\.error : dialog\.warning/)
   assert.match(source, /tone === 'danger' \? 'error' : 'warning'/)
 })
+
+test('TokenRevealModal builds a same-origin API-token quick start with an override', async () => {
+  const source = await readFile(
+    new URL('../src/components/tokens/TokenRevealModal.vue', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(source, /baseUrl\?: string/)
+  assert.match(source, /props\.baseUrl\?\.trim\(\)/)
+  assert.match(source, /override\.replace\(\/\\\/\+\$\/, ''\)/)
+  assert.match(source, /typeof window !== 'undefined'/)
+  assert.match(source, /window\.location\.origin/)
+  assert.match(source, /X-API-Token: \$\{props\.token\}/)
+  assert.doesNotMatch(source, /Authorization: Bearer/)
+  assert.doesNotMatch(source, /https:\/\/your\.host/)
+})

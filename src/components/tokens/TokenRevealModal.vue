@@ -7,6 +7,8 @@
   props:
     token: string                                  — plaintext bearer (e.g. 'mn_8s2K…')
     meta:  { name: string; expires?: string|null }
+    baseUrl?: string                               — optional API host override;
+                                                     defaults to the current origin
 
   Optional slot:
     quickStart                                     — your own code snippet block;
@@ -52,8 +54,7 @@
       <div class="ak-quickstart">
         <div class="ak-eyebrow">quick start</div>
         <slot name="quickStart">
-          <pre class="ak-code">curl https://your.host/api/example \
-  -H "Authorization: Bearer {{ tokenSnippet }}"</pre>
+          <pre class="ak-code">{{ quickStartSnippet }}</pre>
         </slot>
       </div>
 
@@ -75,6 +76,7 @@ import StatusChip from './StatusChip.vue'
 const props = defineProps<{
   token: string
   meta: { name: string; expires?: string | null }
+  baseUrl?: string
 }>()
 
 const emit = defineEmits<{
@@ -82,7 +84,16 @@ const emit = defineEmits<{
 }>()
 
 const copied = ref(false)
-const tokenSnippet = computed(() => props.token.slice(0, 8) + '…')
+const resolvedBaseUrl = computed(() => {
+  const override = props.baseUrl?.trim()
+  if (override) return override.replace(/\/+$/, '')
+  if (typeof window !== 'undefined' && window.location.origin) return window.location.origin
+  return ''
+})
+const quickStartUrl = computed(() => `${resolvedBaseUrl.value}/api/example`)
+const quickStartSnippet = computed(
+  () => `curl ${quickStartUrl.value} \\\n  -H "X-API-Token: ${props.token}"`,
+)
 
 async function copy() {
   try {

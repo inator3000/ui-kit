@@ -770,6 +770,11 @@ async function onCreate(payload: { name: string; expiresIn: string }) {
 </template>
 ```
 
+The default Quick start snippet resolves its host from `window.location.origin`
+and authenticates long-lived API tokens with `X-API-Token`. Pass `base-url`
+only when the API is hosted on a different origin. The `quickStart` slot remains
+available for an app-specific endpoint or a completely custom example.
+
 Theming is inherited from your project's `--color-brand` / `--color-surface-*`
 vars — same convention as the auth components.
 
