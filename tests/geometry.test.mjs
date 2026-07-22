@@ -47,6 +47,21 @@ test('token and invite list sources both use the shared card inset', async () =>
   }
 })
 
+test('token and invite cards keep mobile actions beside titles and compact empty rows', async () => {
+  const sources = await Promise.all([
+    readFile(new URL('../src/components/tokens/TokenList.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/invites/InviteList.vue', import.meta.url), 'utf8'),
+  ])
+
+  for (const source of sources) {
+    assert.match(source, /class="ak-list-action"/)
+    assert.match(source, /grid-template-areas:\s*\n\s*'title action'\s*\n\s*'subtitle subtitle'/)
+    assert.match(source, /\.ak-list-sub \{ max-width: none; \}/)
+    assert.match(source, /\.ak-empty \{\s*\n\s*min-height: 0;\s*\n\s*padding: 14px var\(--inator-page-card-padding, 16px\);/)
+    assert.match(source, /color: var\(--color-text-mute, #a0a0a8\);\s*\n\s*font-weight: 400;/)
+  }
+})
+
 test('shared button hover fills only run on hover-capable pointers', async () => {
   const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
 

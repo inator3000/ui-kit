@@ -18,14 +18,13 @@
 <template>
   <section class="ak-list-card">
     <header class="ak-list-head">
-      <div>
-        <div class="ak-list-title">
-          <h2>{{ title }}</h2>
-          <span v-if="invites.length" class="ak-list-count">({{ invites.length }})</span>
-        </div>
-        <p class="ak-list-sub">{{ subtitle }}</p>
+      <div class="ak-list-title">
+        <h2>{{ title }}</h2>
+        <span v-if="invites.length" class="ak-list-count">({{ invites.length }})</span>
       </div>
+      <p class="ak-list-sub">{{ subtitle }}</p>
       <ActionButton
+        class="ak-list-action"
         size="small"
         :disabled="loading"
         @click="$emit('generate')"
@@ -189,14 +188,23 @@ function onRowAction(key: string, inv: Invite) {
 }
 .ak-list-head {
   padding: 18px var(--inator-page-card-padding, 20px);
-  display: flex;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'title action'
+    'subtitle action';
   align-items: center;
-  gap: 14px;
+  column-gap: 14px;
+  row-gap: 6px;
   border-bottom: 1px solid var(--color-border, #2a2a2e);
 }
-.ak-list-head > div { min-width: 0; }
-.ak-list-title { display: flex; align-items: baseline; gap: 10px; }
+.ak-list-title {
+  grid-area: title;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
 .ak-list-title h2 {
   margin: 0;
   font-size: var(--inator-font-section);
@@ -210,11 +218,16 @@ function onRowAction(key: string, inv: Invite) {
   font-size: var(--inator-font-body);
 }
 .ak-list-sub {
-  margin: 6px 0 0;
+  grid-area: subtitle;
+  margin: 0;
   font-size: var(--inator-font-body);
   color: var(--color-text-mute, #a0a0a8);
   line-height: 1.5;
   max-width: 520px;
+}
+.ak-list-action {
+  grid-area: action;
+  justify-self: end;
 }
 
 .ak-empty {
@@ -306,9 +319,23 @@ function onRowAction(key: string, inv: Invite) {
 
 /* Mobile: tighten the remaining columns. Status + row menu stay visible. */
 @media (max-width: 640px) {
-  .ak-list-head { padding: 14px var(--inator-page-card-padding, 16px); flex-wrap: wrap; }
-  .ak-list-head > :last-child { margin-left: auto; }
-  .ak-empty { min-height: 54px; padding: 13px var(--inator-page-card-padding, 16px); }
+  .ak-list-head {
+    padding: 14px var(--inator-page-card-padding, 16px);
+    grid-template-areas:
+      'title action'
+      'subtitle subtitle';
+    column-gap: 12px;
+    row-gap: 8px;
+  }
+  .ak-list-title { flex-wrap: wrap; column-gap: 8px; }
+  .ak-list-title h2 { white-space: nowrap; }
+  .ak-list-sub { max-width: none; }
+  .ak-empty {
+    min-height: 0;
+    padding: 14px var(--inator-page-card-padding, 16px);
+    color: var(--color-text-mute, #a0a0a8);
+    font-weight: 400;
+  }
   .ak-table thead th,
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,
