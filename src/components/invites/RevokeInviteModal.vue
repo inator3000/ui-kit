@@ -27,13 +27,14 @@
       </p>
 
       <div class="ak-summary">
-        <span class="ak-summary-strong">{{ invite.note || 'unassigned' }}</span>
-        <span class="ak-summary-sep">·</span>
-        created {{ relTime(invite.created) }}
-        <template v-if="invite.expires">
-          <span class="ak-summary-sep">·</span>
-          expires {{ relTime(invite.expires, true) }}
-        </template>
+        <div class="ak-summary-strong">{{ invite.note || 'unassigned' }}</div>
+        <div class="ak-summary-info">
+          created {{ relTime(invite.created) }}
+          <template v-if="invite.expires">
+            <span class="ak-summary-sep">·</span>
+            expires {{ relTime(invite.expires, true) }}
+          </template>
+        </div>
       </div>
 
       <footer class="ak-modal-foot">
@@ -131,10 +132,18 @@ function relTime(iso: string | null, future = false): string {
   border-radius: 8px;
   background: rgba(255,255,255,.025);
   border: 1px solid var(--color-divider, #1f1f23);
-  font-size: var(--inator-font-body);
-  color: var(--color-text-mute, #a0a0a8);
 }
-.ak-summary-strong { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
+.ak-summary-strong {
+  color: var(--color-text-strong, #e2e3e5);
+  font-size: var(--inator-font-control);
+  font-weight: 500;
+}
+.ak-summary-info {
+  margin-top: 10px;
+  color: var(--color-text-mute, #a0a0a8);
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: var(--inator-font-body);
+}
 .ak-summary-sep { margin: 0 8px; }
 
 .ak-modal-foot {

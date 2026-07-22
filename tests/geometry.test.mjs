@@ -89,6 +89,20 @@ test('token and invite lists keep metadata intact and collapse to identity rows 
   assert.match(inviteCode, /\.ak-code-chip \{[^}]*white-space: nowrap;/)
 })
 
+test('revoke invite keeps its dates below the invite name like revoke token', async () => {
+  const source = await readFile(
+    new URL('../src/components/invites/RevokeInviteModal.vue', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(
+    source,
+    /<div class="ak-summary-strong">[^<]+<\/div>\s*<div class="ak-summary-info">\s*created/,
+  )
+  assert.match(source, /\.ak-summary-info \{\s*\n\s*margin-top: 10px;/)
+  assert.match(source, /\.ak-summary-info \{[^}]*font-family: 'JetBrains Mono'/)
+})
+
 test('shared button hover fills only run on hover-capable pointers', async () => {
   const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
 
