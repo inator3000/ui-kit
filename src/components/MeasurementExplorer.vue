@@ -13,6 +13,9 @@ import type {
 import {
   buildMeasurementAxisScale,
   latestMeasurementSnapshot,
+  measurementChartDateOptions,
+  measurementEventChartTimestamp,
+  measurementImportDateOnlyMetadata,
   measurementEventsForGroup,
   type MeasurementChartAxis,
 } from './measurementModel'
@@ -89,7 +92,7 @@ const historyDrawerAvailable = computed(() => historyEvents.value.length > recen
 const historyMonths = computed(() => {
   const months = new Map<string, MeasurementEvent[]>()
   historyEvents.value.forEach((event) => {
-    const label = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(new Date(event.measured_at))
+    const label = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(eventCalendarDate(event))
     const events = months.get(label) ?? []
     events.push(event)
     months.set(label, events)
@@ -179,6 +182,35 @@ function formatDate(value: string) {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 }
 
+function eventCalendarDate(event: MeasurementEvent) {
+  return new Date(measurementEventChartTimestamp(event))
+}
+
+function eventDisplayDate(event: MeasurementEvent) {
+  const importedDate = measurementImportDateOnlyMetadata(event)
+  return importedDate
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(eventCalendarDate(event))
+    : formatDate(event.measured_at)
+}
+
+function eventPrecisionLabel(event: MeasurementEvent) {
+  if (!measurementImportDateOnlyMetadata(event)) return ''
+  const technicalTime = new Intl.DateTimeFormat(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+    timeZoneName: 'short',
+  }).format(new Date(event.measured_at))
+  return `Date only · technical time ${technicalTime}`
+}
+
+function eventDateTitle(event: MeasurementEvent) {
+  const importedDate = measurementImportDateOnlyMetadata(event)
+  if (!importedDate) return undefined
+  const source = importedDate.measuredAtRaw ? ` Source: ${importedDate.measuredAtRaw}.` : ''
+  return `Source precision is date only (${importedDate.measuredOn}).${source} Technical timestamp ${event.measured_at} is used only for ordering.`
+}
+
 function formatDelta(value: number, definition: MeasurementDefinition) {
   const rounded = Math.abs(value).toFixed(definition.decimals)
   const sign = value > 0 ? '+' : value < 0 ? '−' : ''
@@ -217,15 +249,11 @@ function hiddenInlineHistoryValueCount(event: MeasurementEvent) {
   return Math.max(0, visibleEventValues(event).length - INLINE_HISTORY_VALUE_LIMIT)
 }
 
-const DAY = 86_400_000
-
-function axisDate(timestamp: number, span: number) {
-  const options: Intl.DateTimeFormatOptions = span > DAY * 540
-    ? { month: 'short', year: 'numeric' }
-    : span > DAY * 2
-      ? { day: 'numeric', month: 'short', year: span > DAY * 300 ? '2-digit' : undefined }
-      : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
-  return new Intl.DateTimeFormat(undefined, options).format(new Date(timestamp))
+function axisDate(timestamp: number, span: number, containsDateOnly: boolean) {
+  return new Intl.DateTimeFormat(
+    undefined,
+    measurementChartDateOptions(span, containsDateOnly),
+  ).format(new Date(timestamp))
 }
 
 type ChartPoint = { x: number; y: number; value: number; eventId: EntityId; measuredAt: string }
@@ -263,7 +291,7 @@ const chart = computed(() => {
     color: props.seriesColors[seriesIndex % props.seriesColors.length],
     rows: groupEvents.value.flatMap((event) => {
       const value = event.values.find((item) => item.definition_id === member.definition.id)
-      return value ? [{ event, value: value.value, timestamp: Date.parse(event.measured_at) }] : []
+      return value ? [{ event, value: value.value, timestamp: measurementEventChartTimestamp(event) }] : []
     }),
   }))
   const hasRightAxis = raw.some((item) => item.axis === 'right' && (
@@ -271,6 +299,7 @@ const chart = computed(() => {
     || finiteNumber(item.definition.target_low)
     || finiteNumber(item.definition.target_high)
   ))
+  const hasDateOnlyEvents = raw.some((item) => item.rows.some((row) => measurementImportDateOnlyMetadata(row.event)))
   const plot = {
     left: compact ? 46 : 58,
     right: width - (hasRightAxis ? compact ? 44 : 54 : compact ? 10 : 18),
@@ -289,7 +318,7 @@ const chart = computed(() => {
     ? Array.from({ length: xCount }, (_, index) => {
       const ratio = xCount === 1 ? 0.5 : index / (xCount - 1)
       const timestamp = minTime + timeRange * ratio
-      return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
+      return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange, hasDateOnlyEvents), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
     })
     : []
   const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
@@ -431,7 +460,7 @@ function selectedSeriesValue(definition: MeasurementDefinition) {
 
 const selectedX = computed(() => {
   const event = selectedEvent.value
-  const timestamp = event ? Date.parse(event.measured_at) : Number.NaN
+  const timestamp = event ? measurementEventChartTimestamp(event) : Number.NaN
   if (!Number.isFinite(timestamp) || !chart.value.xTicks.length) return null
   const timeRange = chart.value.maxTime - chart.value.minTime
   return chart.value.plot.left + (timeRange ? (timestamp - chart.value.minTime) / timeRange : 0.5) * (chart.value.plot.right - chart.value.plot.left)
@@ -627,7 +656,9 @@ watch(selectedChartSummary, () => {
               class="measurement-selection__value"
               :class="{ 'measurement-selection__value--overflowing': selectionValueOverflowing }"
             >{{ selectedChartSummary }}</strong>
-            <span>{{ formatDate(selectedEvent.measured_at) }} · {{ eventContextLabel(selectedEvent) }}</span>
+            <span :title="eventDateTitle(selectedEvent)">
+              {{ eventDisplayDate(selectedEvent) }}<template v-if="eventPrecisionLabel(selectedEvent)"> · {{ eventPrecisionLabel(selectedEvent) }}</template> · {{ eventContextLabel(selectedEvent) }}
+            </span>
           </div>
         </header>
 
@@ -739,8 +770,8 @@ watch(selectedChartSummary, () => {
           <div v-if="historyEvents.length" class="measurement-history__list">
             <article v-for="event in recentHistoryEvents" :key="event.id" class="measurement-history-row">
               <div>
-                <strong>{{ formatDate(event.measured_at) }}</strong>
-                <span>{{ eventContextLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
+                <strong :title="eventDateTitle(event)">{{ eventDisplayDate(event) }}</strong>
+                <span><b v-if="eventPrecisionLabel(event)" class="measurement-date-only">{{ eventPrecisionLabel(event) }}</b><template v-if="eventPrecisionLabel(event)"> · </template>{{ eventContextLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
               </div>
               <div class="measurement-history-values">
                 <span v-for="item in inlineHistoryValues(event)" :key="item.value.id">
@@ -777,8 +808,8 @@ watch(selectedChartSummary, () => {
             <div class="measurement-history__list">
               <article v-for="event in month.events" :key="event.id" class="measurement-history-row">
                 <div>
-                  <strong>{{ formatDate(event.measured_at) }}</strong>
-                  <span>{{ eventContextLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
+                  <strong :title="eventDateTitle(event)">{{ eventDisplayDate(event) }}</strong>
+                  <span><b v-if="eventPrecisionLabel(event)" class="measurement-date-only">{{ eventPrecisionLabel(event) }}</b><template v-if="eventPrecisionLabel(event)"> · </template>{{ eventContextLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
                 </div>
                 <div class="measurement-history-values">
                   <span v-for="item in visibleEventValues(event)" :key="item.value.id">
@@ -883,6 +914,7 @@ watch(selectedChartSummary, () => {
 .measurement-history-row > div:first-child { display: grid; gap: 3px; }
 .measurement-history-row > div:first-child strong { font-size: var(--inator-font-body); }
 .measurement-history-row > div:first-child span { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
+.measurement-date-only { color: var(--color-warning, #fbbf24); font-weight: 700; }
 .measurement-history-values { display: flex; flex-wrap: wrap; gap: 7px 14px; font-size: var(--inator-font-caption); color: var(--text-color-3, #90909a); }
 .measurement-history-values span { display: inline-flex; gap: 5px; align-items: baseline; }
 .measurement-history-values strong { color: var(--text-color-1, #fff); font-size: var(--inator-font-caption); font-variant-numeric: tabular-nums; }

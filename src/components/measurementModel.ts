@@ -5,6 +5,56 @@ import type {
 
 export type MeasurementChartAxis = 'left' | 'right'
 
+export interface MeasurementImportDateOnlyMetadata {
+  datePrecision: 'date'
+  measuredOn: string
+  measuredAtRaw: string | null
+}
+
+/** Preserve the source's calendar precision while the technical timestamp orders events. */
+export function measurementImportDateOnlyMetadata(event: MeasurementEvent): MeasurementImportDateOnlyMetadata | null {
+  const metadata = event.metadata?.measurement_import
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null
+  const value = metadata as Record<string, unknown>
+  if (value.date_precision !== 'date' || typeof value.measured_on !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.measured_on)) {
+    return null
+  }
+  return {
+    datePrecision: 'date',
+    measuredOn: value.measured_on,
+    measuredAtRaw: typeof value.measured_at_raw === 'string' ? value.measured_at_raw : null,
+  }
+}
+
+/**
+ * Date-only imports use a calendar coordinate instead of their reviewed
+ * technical timestamp. Browser-local noon keeps the source calendar date
+ * stable when axis labels are rendered; measured_at remains the event ordering
+ * and tie-break value.
+ */
+export function measurementEventChartTimestamp(event: MeasurementEvent): number {
+  const importedDate = measurementImportDateOnlyMetadata(event)
+  if (!importedDate) return Date.parse(event.measured_at)
+  const [year, month, day] = importedDate.measuredOn.split('-').map(Number)
+  const calendarDate = new Date(0)
+  calendarDate.setFullYear(year, month - 1, day)
+  calendarDate.setHours(12, 0, 0, 0)
+  return calendarDate.getTime()
+}
+
+export function measurementChartDateOptions(
+  span: number,
+  containsDateOnly: boolean,
+): Intl.DateTimeFormatOptions {
+  if (span > 86_400_000 * 540) return { month: 'short', year: 'numeric' }
+  if (span > 86_400_000 * 2) {
+    return { day: 'numeric', month: 'short', year: span > 86_400_000 * 300 ? '2-digit' : undefined }
+  }
+  return containsDateOnly
+    ? { day: 'numeric', month: 'short' }
+    : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+}
+
 /**
  * Native events always remain visible in their own group. An event owned by a
  * different group is projected only when it contains every definition the

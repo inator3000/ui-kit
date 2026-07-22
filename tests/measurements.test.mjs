@@ -142,3 +142,44 @@ test('projected event deletion names the complete origin-group event', async () 
   assert.match(explorer, /`Delete this complete \$\{origin\.name\} event\?`/)
   assert.match(explorer, /\{\{ deleteConfirmation\(event\) \}\}/)
 })
+
+test('date-only imports preserve calendar precision in measurement history', async () => {
+  const model = await measurementModel()
+  const imported = {
+    ...event('date-only', 'weight', '2020-04-03T09:30:00+03:00', [['weight', 71.4]]),
+    metadata: {
+      measurement_import: {
+        date_precision: 'date',
+        measured_on: '2020-04-03',
+        measured_at_raw: '03.04.2020',
+      },
+    },
+  }
+
+  assert.deepEqual(model.measurementImportDateOnlyMetadata(imported), {
+    datePrecision: 'date',
+    measuredOn: '2020-04-03',
+    measuredAtRaw: '03.04.2020',
+  })
+  assert.equal(model.measurementImportDateOnlyMetadata({ ...imported, metadata: {} }), null)
+  assert.equal(model.measurementEventChartTimestamp(imported), new Date(2020, 3, 3, 12).getTime())
+  assert.equal(model.measurementEventChartTimestamp({
+    ...imported,
+    measured_at: '2020-04-03T23:59:59-10:00',
+  }), new Date(2020, 3, 3, 12).getTime())
+  const exact = event('exact-time', 'weight', '2020-04-03T09:30:00+03:00', [['weight', 71.4]])
+  assert.equal(model.measurementEventChartTimestamp(exact), Date.parse(exact.measured_at))
+  assert.deepEqual(model.measurementChartDateOptions(0, true), { day: 'numeric', month: 'short' })
+  assert.deepEqual(model.measurementChartDateOptions(0, false), {
+    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
+  })
+
+  const explorer = await component('MeasurementExplorer')
+  assert.match(explorer, /eventDisplayDate\(selectedEvent\)/)
+  assert.match(explorer, /Date only · technical time/)
+  assert.match(explorer, /Technical timestamp \$\{event\.measured_at\} is used only for ordering/)
+  assert.match(explorer, /eventDisplayDate\(event\)/)
+  assert.equal((explorer.match(/measurementEventChartTimestamp\(event\)/g) ?? []).length, 3)
+  assert.match(explorer, /const hasDateOnlyEvents = raw\.some/)
+  assert.match(explorer, /axisDate\(timestamp, timeRange, hasDateOnlyEvents\)/)
+})
