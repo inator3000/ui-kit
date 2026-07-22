@@ -16,6 +16,7 @@ import ActionButton from './ActionButton.vue'
 import SoftButton from './SoftButton.vue'
 import type { EntityId } from '../types'
 import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
+import { measurementGroupVisibleOptionalKeys } from './measurementModel'
 
 const props = withDefaults(defineProps<{
   show: boolean
@@ -65,7 +66,13 @@ const group = computed(() => groups.value.find((item) => item.id === groupId.val
 const members = computed(() => group.value ? visibleMembers(group.value) : [])
 const requiredMembers = computed(() => members.value.filter((member) => member.required))
 const optionalMembers = computed(() => members.value.filter((member) => !member.required))
-const displayedMembers = computed(() => requiredMembers.value.length && !showOptional.value ? requiredMembers.value : members.value)
+const visibleOptionalKeys = computed(() => new Set(measurementGroupVisibleOptionalKeys(group.value)))
+const expandedEntryLayout = computed(() => visibleOptionalKeys.value.size > 0)
+const deferredOptionalMembers = computed(() => optionalMembers.value
+  .filter((member) => !visibleOptionalKeys.value.has(member.definition.key)))
+const displayedMembers = computed(() => requiredMembers.value.length && !showOptional.value
+  ? members.value.filter((member) => member.required || visibleOptionalKeys.value.has(member.definition.key))
+  : members.value)
 
 function localNow() {
   const now = new Date()
@@ -219,7 +226,13 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
         </div>
       </section>
 
-      <div class="ak-measurement-event-values" :class="{ 'ak-measurement-event-values--single': displayedMembers.length === 1 }">
+      <div
+        class="ak-measurement-event-values"
+        :class="{
+          'ak-measurement-event-values--single': displayedMembers.length === 1,
+          'ak-measurement-event-values--expanded-entry': expandedEntryLayout,
+        }"
+      >
         <label v-for="member in displayedMembers" :key="member.definition.id">
           <span>{{ member.definition.name }}<b v-if="member.required"> *</b></span>
           <div class="ak-measurement-unit-input">
@@ -230,15 +243,15 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       </div>
 
       <button
-        v-if="requiredMembers.length && optionalMembers.length"
+        v-if="requiredMembers.length && deferredOptionalMembers.length"
         type="button"
         class="ak-measurement-more"
         :aria-expanded="showOptional"
         @click="showOptional = !showOptional"
       >
         <n-icon :component="AddOutline" :class="{ 'ak-measurement-more__icon--open': showOptional }" />
-        <span>{{ showOptional ? 'Show only required' : 'Add more parameters' }}</span>
-        <small v-if="!showOptional">{{ optionalMembers.length }}</small>
+        <span>{{ showOptional ? 'Show default parameters' : 'Add more parameters' }}</span>
+        <small v-if="!showOptional">{{ deferredOptionalMembers.length }}</small>
       </button>
 
       <div class="ak-measurement-event-meta">
@@ -283,6 +296,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 .ak-measurement-group-option :deep(.n-icon) { font-size: var(--inator-font-section); }
 .ak-measurement-event-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ak-measurement-event-values--single { grid-template-columns: minmax(0, 1fr); }
+.ak-measurement-event-values--expanded-entry > label:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .ak-measurement-unit-input { position: relative; width: 100%; }
 .ak-measurement-unit-input input { width: 100%; padding-right: 72px; }
 .ak-measurement-unit-input small { position: absolute; top: 50%; right: 12px; max-width: 58px; overflow: hidden; transform: translateY(-50%); color: var(--text-color-3, #888); font-size: var(--inator-font-caption); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
@@ -301,7 +315,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
   :global(.ak-measurement-event-modal) { width: calc(100vw - 24px); }
   :global(.ak-measurement-event-modal .n-card-header) { padding: 16px 16px 7px; }
   :global(.ak-measurement-event-modal .n-card__content) { max-height: 78vh; padding: 9px 16px 16px; }
-  .ak-measurement-event-values, .ak-measurement-event-meta { grid-template-columns: minmax(0, 1fr); }
+  .ak-measurement-event-values:not(.ak-measurement-event-values--expanded-entry), .ak-measurement-event-meta { grid-template-columns: minmax(0, 1fr); }
   .ak-measurement-event-actions > * { flex: 1 1 auto; }
 }
 </style>

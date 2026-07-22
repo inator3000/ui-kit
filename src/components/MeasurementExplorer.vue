@@ -10,6 +10,12 @@ import type {
   MeasurementGroupMember,
   MeasurementRepository,
 } from './measurementTypes'
+import {
+  buildMeasurementAxisScale,
+  latestMeasurementSnapshot,
+  measurementEventsForGroup,
+  type MeasurementChartAxis,
+} from './measurementModel'
 
 const props = withDefaults(defineProps<{
   repository: MeasurementRepository
@@ -65,9 +71,7 @@ const selectedMember = computed(() => visibleMembers.value.find((member) => memb
   ?? visibleMembers.value.find((member) => member.is_primary)
   ?? visibleMembers.value[0]
   ?? null)
-const groupEvents = computed(() => props.repository.events
-  .filter((event) => event.group_id === selectedGroup.value?.id)
-  .sort((a, b) => a.measured_at.localeCompare(b.measured_at)))
+const groupEvents = computed(() => measurementEventsForGroup(props.repository.events, selectedGroup.value))
 function visibleEventValues(event: MeasurementEvent) {
   return visibleMembers.value.flatMap((member) => {
     const value = event.values.find((item) => item.definition_id === member.definition.id)
@@ -104,6 +108,8 @@ const chartMembers = computed(() => selectedGroup.value?.chart_mode === 'all'
   : selectedMember.value
     ? [selectedMember.value, ...comparedMembers.value]
     : [])
+const leftAxisUnit = computed(() => chartMembers.value.find((member) => member.chart_axis === 'left')?.definition.display_unit ?? '')
+const rightAxisUnit = computed(() => chartMembers.value.find((member) => member.chart_axis === 'right')?.definition.display_unit ?? '')
 const chartTitle = computed(() => selectedGroup.value?.chart_mode === 'all' || chartMembers.value.length > 1
   ? selectedGroup.value?.name
   : selectedMember.value?.definition.name)
@@ -132,9 +138,7 @@ watch(selectedGroup, (group) => {
 }, { immediate: true })
 
 function latestValue(member: MeasurementGroupMember, group: MeasurementGroup | null = selectedGroup.value) {
-  const events = props.repository.events
-    .filter((event) => event.group_id === group?.id)
-    .sort((a, b) => b.measured_at.localeCompare(a.measured_at))
+  const events = [...measurementEventsForGroup(props.repository.events, group)].reverse()
   for (const event of events) {
     const value = event.values.find((item) => item.definition_id === member.definition.id)
     if (value) return { event, value }
@@ -149,13 +153,21 @@ function primaryMember(group: MeasurementGroup) {
 }
 
 function groupSummary(group: MeasurementGroup) {
-  const members = group.chart_mode === 'all'
-    ? group.members.filter((member) => !member.definition.hidden)
-    : [primaryMember(group)].filter((member): member is MeasurementGroupMember => Boolean(member))
-  const values = members.map((member) => {
-    const latest = latestValue(member, group)
-    return latest ? formatNumber(latest.value.value, member.definition) : null
-  }).filter(Boolean)
+  if (group.chart_mode !== 'all') {
+    const member = primaryMember(group)
+    const latest = member ? latestValue(member, group) : null
+    return member && latest ? formatNumber(latest.value.value, member.definition) : 'No data'
+  }
+  const members = group.members.filter((member) => !member.definition.hidden)
+  const snapshot = latestMeasurementSnapshot(
+    props.repository.events,
+    group,
+    members.map((member) => member.definition.id),
+  )
+  const values = members.flatMap((member) => {
+    const value = snapshot?.values.find((item) => item.definition_id === member.definition.id)
+    return value ? [formatNumber(value.value, member.definition)] : []
+  })
   return values.length ? values.join(' / ') : 'No data'
 }
 
@@ -179,6 +191,24 @@ function sourceLabel(event: MeasurementEvent) {
   return event.source || 'manual'
 }
 
+function eventOriginGroup(event: MeasurementEvent) {
+  return props.repository.groups.find((group) => group.id === event.group_id) ?? null
+}
+
+function eventContextLabel(event: MeasurementEvent) {
+  const origin = eventOriginGroup(event)
+  return origin && origin.id !== selectedGroup.value?.id
+    ? `${sourceLabel(event)} · ${origin.name}`
+    : sourceLabel(event)
+}
+
+function deleteConfirmation(event: MeasurementEvent) {
+  const origin = eventOriginGroup(event)
+  return origin
+    ? `Delete this complete ${origin.name} event?`
+    : 'Delete this complete measurement event?'
+}
+
 function inlineHistoryValues(event: MeasurementEvent) {
   return visibleEventValues(event).slice(0, INLINE_HISTORY_VALUE_LIMIT)
 }
@@ -188,20 +218,6 @@ function hiddenInlineHistoryValueCount(event: MeasurementEvent) {
 }
 
 const DAY = 86_400_000
-
-function niceStep(raw: number) {
-  if (!Number.isFinite(raw) || raw <= 0) return 1
-  const magnitude = 10 ** Math.floor(Math.log10(raw))
-  const fraction = raw / magnitude
-  return (fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10) * magnitude
-}
-
-function tickDecimals(step: number) {
-  for (let decimals = 0; decimals <= 4; decimals += 1) {
-    if (Math.abs(step * 10 ** decimals - Math.round(step * 10 ** decimals)) < 1e-7) return decimals
-  }
-  return 4
-}
 
 function axisDate(timestamp: number, span: number) {
   const options: Intl.DateTimeFormatOptions = span > DAY * 540
@@ -213,9 +229,10 @@ function axisDate(timestamp: number, span: number) {
 }
 
 type ChartPoint = { x: number; y: number; value: number; eventId: EntityId; measuredAt: string }
-type ChartSeries = { definition: MeasurementDefinition; color: string; points: ChartPoint[]; path: string }
+type ChartSeries = { definition: MeasurementDefinition; axis: MeasurementChartAxis; color: string; points: ChartPoint[]; path: string }
 type ChartTarget = {
   definitionId: EntityId
+  axis: MeasurementChartAxis
   top: number
   bottom: number
   lowY: number | null
@@ -240,17 +257,28 @@ const chart = computed(() => {
   const width = Math.max(chartWidth.value, 280)
   const compact = width < 560
   const height = compact ? 225 : 270
-  const plot = { left: compact ? 46 : 58, right: width - (compact ? 10 : 18), top: 20, bottom: height - 40 }
   const raw = chartMembers.value.map((member, seriesIndex) => ({
     definition: member.definition,
+    axis: member.chart_axis,
     color: props.seriesColors[seriesIndex % props.seriesColors.length],
     rows: groupEvents.value.flatMap((event) => {
       const value = event.values.find((item) => item.definition_id === member.definition.id)
       return value ? [{ event, value: value.value, timestamp: Date.parse(event.measured_at) }] : []
     }),
   }))
-  const groupTimestamps = groupEvents.value
-    .map((event) => Date.parse(event.measured_at))
+  const hasRightAxis = raw.some((item) => item.axis === 'right' && (
+    item.rows.length
+    || finiteNumber(item.definition.target_low)
+    || finiteNumber(item.definition.target_high)
+  ))
+  const plot = {
+    left: compact ? 46 : 58,
+    right: width - (hasRightAxis ? compact ? 44 : 54 : compact ? 10 : 18),
+    top: 20,
+    bottom: height - 40,
+  }
+  const groupTimestamps = raw
+    .flatMap((item) => item.rows.map((row) => row.timestamp))
     .filter((timestamp) => Number.isFinite(timestamp))
   const minTime = groupTimestamps.length ? Math.min(...groupTimestamps) : 0
   const maxTime = groupTimestamps.length ? Math.max(...groupTimestamps) : 0
@@ -265,44 +293,50 @@ const chart = computed(() => {
     })
     : []
   const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
-  if (!allRows.length) return { width, height, plot, series: [] as ChartSeries[], targets: [] as ChartTarget[], xTicks, yTicks: [], minTime, maxTime }
-  const values = allRows.map((row) => row.value)
   const rawTargets = raw.flatMap((item) => {
     const low = finiteNumber(item.definition.target_low) ? item.definition.target_low : null
     const high = finiteNumber(item.definition.target_high) ? item.definition.target_high : null
-    return low === null && high === null ? [] : [{ definition: item.definition, color: item.color, low, high }]
+    return low === null && high === null ? [] : [{ definition: item.definition, axis: item.axis, color: item.color, low, high }]
   })
-  const targetValues = rawTargets.flatMap((target) => [target.low, target.high].filter((value): value is number => value !== null))
-  const domainValues = [...values, ...targetValues]
-  const dataMin = Math.min(...domainValues)
-  const dataMax = Math.max(...domainValues)
-  const spread = dataMax - dataMin || Math.max(Math.abs(dataMax) * 0.08, 1)
-  const step = niceStep((spread * 1.24) / 4)
-  const yMin = Math.floor((dataMin - spread * 0.12) / step) * step
-  const yMax = Math.ceil((dataMax + spread * 0.12) / step) * step
-  const yRange = yMax - yMin || 1
-  const y = (value: number) => plot.bottom - ((value - yMin) / yRange) * (plot.bottom - plot.top)
+  const axisScale = (axis: MeasurementChartAxis) => buildMeasurementAxisScale([
+    ...raw.filter((item) => item.axis === axis).flatMap((item) => item.rows.map((row) => row.value)),
+    ...rawTargets.filter((target) => target.axis === axis)
+      .flatMap((target) => [target.low, target.high].filter((value): value is number => value !== null)),
+  ], plot.top, plot.bottom)
+  const leftAxis = axisScale('left')
+  const rightAxis = axisScale('right')
+  const axes = { left: leftAxis, right: rightAxis }
+  if (!allRows.length) return {
+    width, height, plot, series: [] as ChartSeries[], targets: [] as ChartTarget[], xTicks,
+    leftTicks: leftAxis?.ticks ?? [], rightTicks: rightAxis?.ticks ?? [],
+    gridTicks: leftAxis?.ticks.length ? leftAxis.ticks : rightAxis?.ticks ?? [], minTime, maxTime,
+  }
   const series: ChartSeries[] = raw.map((item) => {
+    const scale = axes[item.axis]
     const points = item.rows.map((row) => ({
-      x: x(row.timestamp), y: y(row.value), value: row.value, eventId: row.event.id, measuredAt: row.event.measured_at,
+      x: x(row.timestamp), y: scale?.y(row.value) ?? plot.bottom, value: row.value, eventId: row.event.id, measuredAt: row.event.measured_at,
     }))
-    return { definition: item.definition, color: item.color, points, path: points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ') }
+    return { definition: item.definition, axis: item.axis, color: item.color, points, path: points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ') }
   })
-  const targets: ChartTarget[] = rawTargets.map((target) => ({
-    definitionId: target.definition.id,
-    top: y(target.high ?? yMax),
-    bottom: y(target.low ?? yMin),
-    lowY: target.low === null ? null : y(target.low),
-    highY: target.high === null ? null : y(target.high),
-    color: target.color,
-    label: targetLabel(target.definition, target.low, target.high, raw.length > 1),
-  }))
-  const yDecimals = tickDecimals(step)
-  const yTicks = Array.from({ length: Math.round(yRange / step) + 1 }, (_, index) => {
-    const value = yMin + step * index
-    return { y: y(value), label: value.toFixed(yDecimals) }
+  const targets: ChartTarget[] = rawTargets.flatMap((target) => {
+    const scale = axes[target.axis]
+    if (!scale) return []
+    return [{
+      definitionId: target.definition.id,
+      axis: target.axis,
+      top: scale.y(target.high ?? scale.max),
+      bottom: scale.y(target.low ?? scale.min),
+      lowY: target.low === null ? null : scale.y(target.low),
+      highY: target.high === null ? null : scale.y(target.high),
+      color: target.color,
+      label: targetLabel(target.definition, target.low, target.high, raw.length > 1),
+    }]
   })
-  return { width, height, plot, series, targets, xTicks, yTicks, minTime, maxTime }
+  return {
+    width, height, plot, series, targets, xTicks,
+    leftTicks: leftAxis?.ticks ?? [], rightTicks: rightAxis?.ticks ?? [],
+    gridTicks: leftAxis?.ticks.length ? leftAxis.ticks : rightAxis?.ticks ?? [], minTime, maxTime,
+  }
 })
 
 const latestChartEvent = computed(() => [...groupEvents.value].reverse()
@@ -593,7 +627,7 @@ watch(selectedChartSummary, () => {
               class="measurement-selection__value"
               :class="{ 'measurement-selection__value--overflowing': selectionValueOverflowing }"
             >{{ selectedChartSummary }}</strong>
-            <span>{{ formatDate(selectedEvent.measured_at) }} · {{ sourceLabel(selectedEvent) }}</span>
+            <span>{{ formatDate(selectedEvent.measured_at) }} · {{ eventContextLabel(selectedEvent) }}</span>
           </div>
         </header>
 
@@ -665,11 +699,17 @@ watch(selectedChartSummary, () => {
               <line v-if="target.lowY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="target.lowY" :y2="target.lowY" :stroke="target.color" class="measurement-target-boundary" />
               <line v-if="target.highY !== null" :x1="chart.plot.left" :x2="chart.plot.right" :y1="target.highY" :y2="target.highY" :stroke="target.color" class="measurement-target-boundary" />
             </template>
-            <template v-for="tick in chart.yTicks" :key="`y-${tick.y}`">
+            <template v-for="tick in chart.gridTicks" :key="`grid-y-${tick.y}`">
               <line :x1="chart.plot.left" :x2="chart.plot.right" :y1="tick.y" :y2="tick.y" class="measurement-grid-line" />
+            </template>
+            <template v-for="tick in chart.leftTicks" :key="`left-y-${tick.y}`">
               <text :x="chart.plot.left - 8" :y="tick.y + 4" text-anchor="end" class="measurement-axis-label">{{ tick.label }}</text>
             </template>
-            <text v-if="chartMembers[0]?.definition.display_unit" :x="4" :y="12" class="measurement-axis-label">{{ chartMembers[0].definition.display_unit }}</text>
+            <template v-for="tick in chart.rightTicks" :key="`right-y-${tick.y}`">
+              <text :x="chart.plot.right + 8" :y="tick.y + 4" text-anchor="start" class="measurement-axis-label">{{ tick.label }}</text>
+            </template>
+            <text v-if="leftAxisUnit" :x="4" :y="12" class="measurement-axis-label">{{ leftAxisUnit }}</text>
+            <text v-if="rightAxisUnit && chart.rightTicks.length" :x="chart.width - 4" :y="12" text-anchor="end" class="measurement-axis-label">{{ rightAxisUnit }}</text>
             <template v-for="tick in chart.xTicks" :key="`x-${tick.x}`">
               <text :x="tick.x" :y="chart.height - 10" :text-anchor="tick.anchor" class="measurement-axis-label">{{ tick.label }}</text>
             </template>
@@ -700,7 +740,7 @@ watch(selectedChartSummary, () => {
             <article v-for="event in recentHistoryEvents" :key="event.id" class="measurement-history-row">
               <div>
                 <strong>{{ formatDate(event.measured_at) }}</strong>
-                <span>{{ sourceLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
+                <span>{{ eventContextLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
               </div>
               <div class="measurement-history-values">
                 <span v-for="item in inlineHistoryValues(event)" :key="item.value.id">
@@ -715,7 +755,7 @@ watch(selectedChartSummary, () => {
                     <template #icon><n-icon :component="TrashOutline" /></template>
                   </n-button>
                 </template>
-                Delete this complete measurement event?
+                {{ deleteConfirmation(event) }}
               </n-popconfirm>
             </article>
             <button v-if="historyDrawerAvailable" type="button" class="measurement-history__view-all" @click="historyOpen = true">
@@ -738,7 +778,7 @@ watch(selectedChartSummary, () => {
               <article v-for="event in month.events" :key="event.id" class="measurement-history-row">
                 <div>
                   <strong>{{ formatDate(event.measured_at) }}</strong>
-                  <span>{{ sourceLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
+                  <span>{{ eventContextLabel(event) }}<template v-if="event.notes"> · {{ event.notes }}</template></span>
                 </div>
                 <div class="measurement-history-values">
                   <span v-for="item in visibleEventValues(event)" :key="item.value.id">
@@ -752,7 +792,7 @@ watch(selectedChartSummary, () => {
                       <template #icon><n-icon :component="TrashOutline" /></template>
                     </n-button>
                   </template>
-                  Delete this complete measurement event?
+                  {{ deleteConfirmation(event) }}
                 </n-popconfirm>
               </article>
             </div>
