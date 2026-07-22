@@ -232,8 +232,8 @@ function relTime(iso: string | null): string {
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
-.ak-name { min-width: 0; color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
-.ak-name-content { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; }
+.ak-name { width: 100%; max-width: 0; min-width: 0; overflow: hidden; color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
+.ak-name-content { display: flex; width: 100%; max-width: 480px; min-width: 0; flex-direction: column; align-items: flex-start; }
 .ak-token-name { display: block; width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ak-col-token,
 .ak-col-used,
@@ -341,7 +341,7 @@ function relTime(iso: string | null): string {
     padding: 11px 0;
     border-bottom: none;
   }
-  .ak-name { grid-column: 1; }
+  .ak-name { grid-column: 1; width: auto; max-width: none; overflow: visible; }
   .ak-col-used,
   .ak-col-created,
   .ak-col-token { display: none; }

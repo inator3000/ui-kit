@@ -260,8 +260,8 @@ function onRowAction(key: string | number, inv: Invite) {
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
-.ak-for { min-width: 0; color: var(--color-text-strong, #e2e3e5); }
-.ak-for-content { display: flex; align-items: center; min-width: 0; }
+.ak-for { width: 100%; max-width: 0; min-width: 0; overflow: hidden; color: var(--color-text-strong, #e2e3e5); }
+.ak-for-content { display: flex; width: 100%; max-width: 480px; align-items: center; min-width: 0; }
 .ak-text,
 .ak-text-mute { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ak-text { color: var(--color-text-strong, #e2e3e5); }
@@ -350,7 +350,7 @@ function onRowAction(key: string | number, inv: Invite) {
     padding: 11px 0;
     border-bottom: none;
   }
-  .ak-for { grid-column: 1; }
+  .ak-for { grid-column: 1; width: auto; max-width: none; overflow: visible; }
   .ak-for-content {
     width: 100%;
     flex-direction: column;

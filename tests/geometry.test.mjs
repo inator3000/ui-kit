@@ -77,6 +77,10 @@ test('token and invite lists keep metadata intact and collapse to identity rows 
   }
 
   assert.match(sources[1], /\.ak-meta \{[^}]*white-space: nowrap;/)
+  assert.match(sources[0], /\.ak-name \{[^}]*width: 100%;[^}]*max-width: 0;[^}]*overflow: hidden;/)
+  assert.match(sources[1], /\.ak-for \{[^}]*width: 100%;[^}]*max-width: 0;[^}]*overflow: hidden;/)
+  assert.match(sources[0], /\.ak-name-content \{[^}]*width: 100%;[^}]*max-width: 480px;/)
+  assert.match(sources[1], /\.ak-for-content \{[^}]*width: 100%;[^}]*max-width: 480px;/)
 
   const inviteCode = await readFile(
     new URL('../src/components/invites/InviteCodeChip.vue', import.meta.url),
