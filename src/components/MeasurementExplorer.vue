@@ -35,7 +35,10 @@ const props = withDefaults(defineProps<{
   ],
 })
 
-const emit = defineEmits<{ delete: [event: MeasurementEvent] }>()
+const emit = defineEmits<{
+  delete: [event: MeasurementEvent]
+  'update:activeGroupId': [groupId: EntityId | null]
+}>()
 const selectedGroupId = ref<EntityId | null>(null)
 const selectedDefinitionId = ref<EntityId | null>(null)
 const comparedDefinitionIds = ref<EntityId[]>([])
@@ -112,6 +115,12 @@ watch([groups, () => props.initialGroupId], ([rows, initialGroupId]) => {
   if (requested) selectedGroupId.value = requested.id
   else if (!rows.some((group) => group.id === selectedGroupId.value)) selectedGroupId.value = rows[0]?.id ?? null
 }, { immediate: true })
+
+watch(
+  () => selectedGroup.value?.id ?? null,
+  (groupId) => emit('update:activeGroupId', groupId),
+  { immediate: true, flush: 'sync' },
+)
 
 watch(selectedGroup, (group) => {
   historyOpen.value = false

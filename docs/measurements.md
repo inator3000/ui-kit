@@ -23,5 +23,7 @@ must preserve IDs as opaque strings: do not pass them through `Number`,
 `parseInt`, arithmetic, or number-keyed collections.
 
 `MeasurementExplorer` accepts UUID strings for `initialGroupId`,
-`initialEventId`, and `deletingId`. `MeasurementEventModal` emits UUID strings
-in `MeasurementEventDraft.group_id` and each value's `definition_id`.
+`initialEventId`, and `deletingId`. It emits `update:activeGroupId` whenever its
+visible active group changes, allowing host actions to open entry flows in the
+same group context. `MeasurementEventModal` emits UUID strings in
+`MeasurementEventDraft.group_id` and each value's `definition_id`.
