@@ -49,6 +49,7 @@ test('empty state and tone chip expose shared interaction and semantic tone cont
 test('entity avatar derives initials and falls back when an image fails', async () => {
   const avatar = await component('EntityAvatar')
 
+  assert.match(avatar, /<span[\s\S]*class="inator-entity-avatar"/)
   assert.match(avatar, /size\?: number \| 'sm' \| 'md' \| 'lg'/)
   assert.match(avatar, /shape\?: 'circle' \| 'rounded'/)
   assert.match(avatar, /tone\?: 'neutral' \| 'brand'/)

@@ -1,5 +1,5 @@
 <template>
-  <div
+  <span
     class="inator-entity-avatar"
     :class="[
       `inator-entity-avatar--${shape}`,
@@ -18,7 +18,7 @@
       @error="imageFailed = true"
     >
     <span v-else class="inator-entity-avatar__initials" aria-hidden="true">{{ initials }}</span>
-  </div>
+  </span>
 </template>
 
 <script setup lang="ts">
