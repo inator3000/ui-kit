@@ -48,8 +48,8 @@
     <table v-else class="ak-table">
       <thead>
         <tr>
-          <th>Name</th>
           <th class="ak-col-token">Token</th>
+          <th>Name</th>
           <th class="ak-col-used">Last used</th>
           <th class="ak-col-created">Created</th>
           <th class="ak-col-status">Status</th>
@@ -58,25 +58,25 @@
       </thead>
       <tbody>
         <tr v-for="t in tokens" :key="t.id">
+          <td class="ak-col-token">
+            <span class="ak-token-full"><MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="12" /></span>
+            <span class="ak-token-short">…{{ t.last4 }}</span>
+          </td>
           <td class="ak-name">
             <div class="ak-name-content">
-              <span class="ak-token-name">{{ t.name }}</span>
-              <div class="ak-row-sub">
-                {{ t.last4 }}
-              </div>
+              <span class="ak-token-name" :title="t.name">{{ t.name }}</span>
             </div>
           </td>
-          <td class="ak-col-token"><MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="12" /></td>
           <td class="ak-meta ak-col-used">{{ relTime(t.last_used) }}</td>
           <td class="ak-meta ak-col-created">{{ relTime(t.created) }}</td>
           <td class="ak-col-status"><StatusChip :status="t.status" /></td>
           <td class="ak-actions">
-            <SoftButton
-              v-if="t.status === 'active'"
-              size="tiny"
-              tone="danger"
-              @click="emit('revoke', t)"
-            >Revoke</SoftButton>
+            <ActionMenu
+              :options="rowOptions(t)"
+              :disabled="t.status !== 'active'"
+              aria-label="Token actions"
+              @select="key => onRowAction(key, t)"
+            />
           </td>
         </tr>
       </tbody>
@@ -85,9 +85,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, h } from 'vue'
 import ActionButton from '../ActionButton.vue'
-import SoftButton from '../SoftButton.vue'
+import ActionMenu from '../ActionMenu.vue'
 import MaskedToken from './MaskedToken.vue'
 import StatusChip  from './StatusChip.vue'
 
@@ -118,6 +118,18 @@ const emit = defineEmits<{
 }>()
 
 const activeCount = computed(() => props.tokens.filter(t => t.status === 'active').length)
+
+function rowOptions(token: Token) {
+  if (token.status !== 'active') return []
+  return [{
+    label: () => h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'),
+    key: 'revoke',
+  }]
+}
+
+function onRowAction(key: string | number, token: Token) {
+  if (key === 'revoke') emit('revoke', token)
+}
 
 function relTime(iso: string | null): string {
   if (!iso) return 'never'
@@ -196,6 +208,7 @@ function relTime(iso: string | null): string {
 
 .ak-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -220,9 +233,15 @@ function relTime(iso: string | null): string {
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
-.ak-name { color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
+.ak-name { min-width: 0; color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
 .ak-name-content { display: flex; flex-direction: column; align-items: flex-start; }
-.ak-token-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-token-name { display: block; width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-col-token { width: 180px; }
+.ak-token-short { display: none; font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; white-space: nowrap; }
+.ak-col-used { width: 112px; }
+.ak-col-created { width: 104px; }
+.ak-col-status { width: 96px; }
+.ak-col-actions { width: 52px; }
 .ak-row-sub {
   display: none;
   margin-top: 6px;
@@ -270,21 +289,11 @@ function relTime(iso: string | null): string {
   100% { background-position: -200% 0; }
 }
 
-/* Start compacting before the table can squeeze the row action off-screen.
- * Keep the last four characters beside the name when the full token column
- * is hidden. */
+/* Start compacting before the table can squeeze the row action off-screen. */
 @media (max-width: 1180px) {
   .ak-table thead th,
   .ak-table tbody td { padding-left: 14px; padding-right: 14px; }
-  .ak-col-token { display: none; }
-  .ak-name-content {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: nowrap;
-    width: 100%;
-  }
-  .ak-row-sub { display: block; margin-top: 0; }
+  .ak-col-token { width: 150px; }
   .ak-actions {
     width: 1%;
     padding-left: 8px !important;
@@ -296,8 +305,7 @@ function relTime(iso: string | null): string {
   .ak-col-created { display: none; }
 }
 
-/* Mobile: tighten the remaining columns. Last used + status + revoke stay
- * visible. */
+/* Mobile keeps the desktop column order: token, name, status, actions. */
 @media (max-width: 640px) {
   .ak-list-head {
     padding: 14px var(--inator-page-card-padding, 16px);
@@ -320,6 +328,12 @@ function relTime(iso: string | null): string {
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,
   .ak-table tbody td:first-child { padding-left: 16px; }
-  .ak-col-used { font-size: var(--inator-font-label); }
+  .ak-col-used,
+  .ak-col-created { display: none; }
+  .ak-col-token { width: 82px; }
+  .ak-col-status { width: 82px; }
+  .ak-col-actions { width: 48px; }
+  .ak-token-full { display: none; }
+  .ak-token-short { display: inline; }
 }
 </style>

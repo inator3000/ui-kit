@@ -53,17 +53,12 @@
           <td class="ak-col-code"><InviteCodeChip :code="inv.code" /></td>
           <td class="ak-for">
             <div class="ak-for-content">
-              <span :class="inv.note ? 'ak-text' : 'ak-text-mute'">
+              <span :class="inv.note ? 'ak-text' : 'ak-text-mute'" :title="inv.note || 'unassigned'">
                 {{ inv.note || 'unassigned' }}
               </span>
               <span v-if="inv.status === 'redeemed' && inv.redeemed_as" class="ak-redeemed-as">
                 → {{ inv.redeemed_as }}
               </span>
-              <!-- Mobile: inline the code chip with the note since the dedicated
-                   column is hidden. -->
-              <div class="ak-row-sub">
-                <InviteCodeChip :code="inv.code" />
-              </div>
             </div>
           </td>
           <td class="ak-meta ak-col-created">{{ relTime(inv.created) }}</td>
@@ -72,14 +67,11 @@
           </td>
           <td class="ak-col-status"><InviteStatusChip :status="inv.status" /></td>
           <td class="ak-actions">
-            <n-dropdown
+            <ActionMenu
               :options="rowOptions(inv)"
-              trigger="click"
-              placement="bottom-end"
+              aria-label="Invite actions"
               @select="key => onRowAction(key, inv)"
-            >
-              <button class="ak-row-menu">⋯</button>
-            </n-dropdown>
+            />
           </td>
         </tr>
       </tbody>
@@ -89,8 +81,8 @@
 
 <script setup lang="ts">
 import { h } from 'vue'
-import { NDropdown } from 'naive-ui'
 import ActionButton from '../ActionButton.vue'
+import ActionMenu from '../ActionMenu.vue'
 import InviteCodeChip   from './InviteCodeChip.vue'
 import InviteStatusChip from './InviteStatusChip.vue'
 
@@ -165,7 +157,7 @@ function relTime(iso: string | null, future = false): string {
   return iso.slice(0, 10)
 }
 
-function onRowAction(key: string, inv: Invite) {
+function onRowAction(key: string | number, inv: Invite) {
   if (key === 'copy-code') {
     void _copy(inv.code)
     emit('copy-code', inv.code)
@@ -245,7 +237,7 @@ function onRowAction(key: string, inv: Invite) {
   font-weight: 400;
 }
 
-.ak-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+.ak-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
 .ak-table thead th {
   text-align: left;
   padding: 10px var(--inator-page-card-padding, 20px);
@@ -267,8 +259,11 @@ function onRowAction(key: string, inv: Invite) {
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
-.ak-for { color: var(--color-text-strong, #e2e3e5); }
+.ak-col-code { width: 148px; }
+.ak-for { min-width: 0; color: var(--color-text-strong, #e2e3e5); }
 .ak-for-content { display: flex; align-items: center; min-width: 0; }
+.ak-text,
+.ak-text-mute { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ak-text { color: var(--color-text-strong, #e2e3e5); }
 .ak-text-mute { color: var(--color-text-dim, #90909a); }
 .ak-redeemed-as {
@@ -281,30 +276,19 @@ function onRowAction(key: string, inv: Invite) {
 .ak-col-created,
 .ak-col-expires,
 .ak-col-status { text-align: center !important; }
+.ak-col-created { width: 104px; }
+.ak-col-expires { width: 104px; }
+.ak-col-status { width: 96px; }
+.ak-col-actions { width: 52px; }
 .ak-actions { text-align: right; }
-.ak-row-menu {
-  background: transparent;
-  border: none;
-  color: var(--color-text-dim, #90909a);
-  cursor: pointer;
-  font-size: var(--inator-font-section);
-  padding: 4px 8px;
-  border-radius: 6px;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-.ak-row-menu:hover { color: var(--color-text-strong, #e2e3e5); background: rgba(255,255,255,.03); }
 
-.ak-row-sub { display: none; margin-top: 6px; }
-
-/* Start compacting before the table can squeeze the row menu off-screen.
- * The code chip moves beside the note when its dedicated column is hidden. */
+/* Start compacting before the table can squeeze the row menu off-screen. */
 @media (max-width: 1180px) {
   .ak-table thead th,
   .ak-table tbody td { padding-left: 14px; padding-right: 14px; }
-  .ak-col-code { display: none; }
-  .ak-for-content { gap: 10px; flex-wrap: wrap; }
+  .ak-col-code { width: 132px; }
+  .ak-for-content { gap: 8px; flex-wrap: nowrap; }
   .ak-redeemed-as { margin-left: 0; }
-  .ak-row-sub { display: block; margin-top: 0; }
   .ak-actions {
     width: 1%;
     padding-left: 8px !important;
@@ -340,5 +324,11 @@ function onRowAction(key: string, inv: Invite) {
   .ak-table tbody td { padding: 10px 12px; }
   .ak-table thead th:first-child,
   .ak-table tbody td:first-child { padding-left: 16px; }
+  .ak-col-created,
+  .ak-col-expires { display: none; }
+  .ak-col-code { width: 108px; }
+  .ak-col-status { width: 82px; }
+  .ak-col-actions { width: 48px; }
+  .ak-redeemed-as { display: none; }
 }
 </style>
