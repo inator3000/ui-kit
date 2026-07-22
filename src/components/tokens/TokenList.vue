@@ -60,11 +60,11 @@
         <tr v-for="t in tokens" :key="t.id">
           <td class="ak-col-token">
             <span class="ak-token-full"><MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="12" /></span>
-            <span class="ak-token-short">…{{ t.last4 }}</span>
           </td>
           <td class="ak-name">
             <div class="ak-name-content">
               <span class="ak-token-name" :title="t.name">{{ t.name }}</span>
+              <span class="ak-row-sub">{{ t.prefix }}…{{ t.last4 }}</span>
             </div>
           </td>
           <td class="ak-meta ak-col-used">{{ relTime(t.last_used) }}</td>
@@ -208,7 +208,6 @@ function relTime(iso: string | null): string {
 
 .ak-table {
   width: 100%;
-  table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0;
 }
@@ -234,17 +233,19 @@ function relTime(iso: string | null): string {
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
 .ak-name { min-width: 0; color: var(--color-text-strong, #e2e3e5); font-weight: 500; }
-.ak-name-content { display: flex; flex-direction: column; align-items: flex-start; }
+.ak-name-content { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; }
 .ak-token-name { display: block; width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ak-col-token { width: 180px; }
-.ak-token-short { display: none; font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; white-space: nowrap; }
-.ak-col-used { width: 112px; }
-.ak-col-created { width: 104px; }
-.ak-col-status { width: 96px; }
-.ak-col-actions { width: 52px; }
+.ak-col-token,
+.ak-col-used,
+.ak-col-created,
+.ak-col-status,
+.ak-col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
 .ak-row-sub {
   display: none;
-  margin-top: 6px;
+  margin-top: 3px;
   flex-shrink: 0;
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-label);
@@ -293,9 +294,7 @@ function relTime(iso: string | null): string {
 @media (max-width: 1180px) {
   .ak-table thead th,
   .ak-table tbody td { padding-left: 14px; padding-right: 14px; }
-  .ak-col-token { width: 150px; }
   .ak-actions {
-    width: 1%;
     padding-left: 8px !important;
     white-space: nowrap;
   }
@@ -305,18 +304,19 @@ function relTime(iso: string | null): string {
   .ak-col-created { display: none; }
 }
 
-/* Mobile keeps the desktop column order: token, name, status, actions. */
+/* Mobile becomes a compact identity list instead of squeezing desktop columns. */
 @media (max-width: 640px) {
   .ak-list-head {
     padding: 14px var(--inator-page-card-padding, 16px);
     grid-template-areas:
       'title action'
       'subtitle subtitle';
-    column-gap: 12px;
+    column-gap: 6px;
     row-gap: 8px;
   }
-  .ak-list-title { flex-wrap: wrap; column-gap: 8px; }
+  .ak-list-title { flex-wrap: nowrap; column-gap: 6px; }
   .ak-list-title h2 { white-space: nowrap; }
+  .ak-list-count { font-size: var(--inator-font-caption); white-space: nowrap; }
   .ak-list-sub { max-width: none; }
   .ak-empty {
     min-height: 0;
@@ -324,16 +324,37 @@ function relTime(iso: string | null): string {
     color: var(--color-text-mute, #a0a0a8);
     font-weight: 400;
   }
-  .ak-table thead th,
-  .ak-table tbody td { padding: 10px 12px; }
-  .ak-table thead th:first-child,
-  .ak-table tbody td:first-child { padding-left: 16px; }
+  .ak-table,
+  .ak-table tbody { display: block; }
+  .ak-table thead { display: none; }
+  .ak-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 0 var(--inator-page-card-padding, 16px);
+    border-bottom: 1px solid var(--color-divider, #1f1f23);
+  }
+  .ak-table tbody tr:last-child { border-bottom: none; }
+  .ak-table tbody td {
+    min-width: 0;
+    padding: 11px 0;
+    border-bottom: none;
+  }
+  .ak-name { grid-column: 1; }
   .ak-col-used,
-  .ak-col-created { display: none; }
-  .ak-col-token { width: 82px; }
-  .ak-col-status { width: 82px; }
-  .ak-col-actions { width: 48px; }
-  .ak-token-full { display: none; }
-  .ak-token-short { display: inline; }
+  .ak-col-created,
+  .ak-col-token { display: none; }
+  .ak-col-status {
+    grid-column: 2;
+    width: auto;
+    padding-left: 4px !important;
+  }
+  .ak-actions {
+    grid-column: 3;
+    width: auto;
+    padding-left: 0 !important;
+  }
+  .ak-row-sub { display: block; }
 }
 </style>

@@ -29,6 +29,7 @@ withDefaults(defineProps<{
   font-weight: 600;
   color: var(--color-text-strong, #e2e3e5);
   letter-spacing: .8px;
+  white-space: nowrap;
 }
 .ak-code-chip.ak-selectable { user-select: all; }
 </style>

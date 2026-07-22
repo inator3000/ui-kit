@@ -31,7 +31,7 @@ test('shared settings surfaces consume the canonical card inset', async () => {
   // Token/invite tables retain their independent compaction breakpoints.
   assert.match(css, /@media \((?:max-width:1180px|width<=1180px)\)/)
   assert.match(css, /@media \((?:max-width:640px|width<=640px)\)/)
-  assert.match(css, /\.ak-table thead th\[[^\]]+\],\.ak-table tbody td\[[^\]]+\]\{padding:10px 12px\}/)
+  assert.match(css, /grid-template-columns:minmax\(0,1fr\) auto auto/)
 })
 
 test('token and invite list sources both use the shared card inset', async () => {
@@ -60,6 +60,29 @@ test('token and invite cards keep mobile actions beside titles and compact empty
     assert.match(source, /\.ak-empty \{\s*\n\s*min-height: 0;\s*\n\s*padding: 14px var\(--inator-page-card-padding, 16px\);/)
     assert.match(source, /color: var\(--color-text-mute, #a0a0a8\);\s*\n\s*font-weight: 400;/)
   }
+})
+
+test('token and invite lists keep metadata intact and collapse to identity rows on mobile', async () => {
+  const sources = await Promise.all([
+    readFile(new URL('../src/components/tokens/TokenList.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/invites/InviteList.vue', import.meta.url), 'utf8'),
+  ])
+
+  for (const source of sources) {
+    assert.doesNotMatch(source, /table-layout: fixed/)
+    assert.match(source, /width: 1%;\s*\n\s*white-space: nowrap;/)
+    assert.match(source, /\.ak-table thead \{ display: none; \}/)
+    assert.match(source, /grid-template-columns: minmax\(0, 1fr\) auto auto;/)
+    assert.match(source, /class="ak-row-sub"/)
+  }
+
+  assert.match(sources[1], /\.ak-meta \{[^}]*white-space: nowrap;/)
+
+  const inviteCode = await readFile(
+    new URL('../src/components/invites/InviteCodeChip.vue', import.meta.url),
+    'utf8',
+  )
+  assert.match(inviteCode, /\.ak-code-chip \{[^}]*white-space: nowrap;/)
 })
 
 test('shared button hover fills only run on hover-capable pointers', async () => {

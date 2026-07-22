@@ -59,6 +59,7 @@
               <span v-if="inv.status === 'redeemed' && inv.redeemed_as" class="ak-redeemed-as">
                 → {{ inv.redeemed_as }}
               </span>
+              <span class="ak-row-sub">{{ inv.code }}</span>
             </div>
           </td>
           <td class="ak-meta ak-col-created">{{ relTime(inv.created) }}</td>
@@ -237,7 +238,7 @@ function onRowAction(key: string | number, inv: Invite) {
   font-weight: 400;
 }
 
-.ak-table { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; }
+.ak-table { width: 100%; border-collapse: separate; border-spacing: 0; }
 .ak-table thead th {
   text-align: left;
   padding: 10px var(--inator-page-card-padding, 20px);
@@ -259,11 +260,10 @@ function onRowAction(key: string | number, inv: Invite) {
 .ak-table tbody tr:last-child td { border-bottom: none; }
 .ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
 
-.ak-col-code { width: 148px; }
 .ak-for { min-width: 0; color: var(--color-text-strong, #e2e3e5); }
 .ak-for-content { display: flex; align-items: center; min-width: 0; }
 .ak-text,
-.ak-text-mute { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ak-text-mute { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ak-text { color: var(--color-text-strong, #e2e3e5); }
 .ak-text-mute { color: var(--color-text-dim, #90909a); }
 .ak-redeemed-as {
@@ -272,25 +272,37 @@ function onRowAction(key: string | number, inv: Invite) {
   color: var(--color-text-dim, #90909a);
   font-size: var(--inator-font-caption);
 }
-.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #a0a0a8); }
+.ak-row-sub {
+  display: none;
+  margin-top: 3px;
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: var(--inator-font-label);
+  font-weight: 600;
+  letter-spacing: .5px;
+  color: var(--color-text-mute, #a0a0a8);
+  white-space: nowrap;
+}
+.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #a0a0a8); white-space: nowrap; }
 .ak-col-created,
 .ak-col-expires,
 .ak-col-status { text-align: center !important; }
-.ak-col-created { width: 104px; }
-.ak-col-expires { width: 104px; }
-.ak-col-status { width: 96px; }
-.ak-col-actions { width: 52px; }
+.ak-col-code,
+.ak-col-created,
+.ak-col-expires,
+.ak-col-status,
+.ak-col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
 .ak-actions { text-align: right; }
 
 /* Start compacting before the table can squeeze the row menu off-screen. */
 @media (max-width: 1180px) {
   .ak-table thead th,
   .ak-table tbody td { padding-left: 14px; padding-right: 14px; }
-  .ak-col-code { width: 132px; }
   .ak-for-content { gap: 8px; flex-wrap: nowrap; }
   .ak-redeemed-as { margin-left: 0; }
   .ak-actions {
-    width: 1%;
     padding-left: 8px !important;
     white-space: nowrap;
   }
@@ -301,18 +313,19 @@ function onRowAction(key: string | number, inv: Invite) {
   .ak-col-expires { display: none; }
 }
 
-/* Mobile: tighten the remaining columns. Status + row menu stay visible. */
+/* Mobile becomes a compact identity list instead of squeezing desktop columns. */
 @media (max-width: 640px) {
   .ak-list-head {
     padding: 14px var(--inator-page-card-padding, 16px);
     grid-template-areas:
       'title action'
       'subtitle subtitle';
-    column-gap: 12px;
+    column-gap: 6px;
     row-gap: 8px;
   }
-  .ak-list-title { flex-wrap: wrap; column-gap: 8px; }
+  .ak-list-title { flex-wrap: nowrap; column-gap: 6px; }
   .ak-list-title h2 { white-space: nowrap; }
+  .ak-list-count { font-size: var(--inator-font-caption); white-space: nowrap; }
   .ak-list-sub { max-width: none; }
   .ak-empty {
     min-height: 0;
@@ -320,15 +333,46 @@ function onRowAction(key: string | number, inv: Invite) {
     color: var(--color-text-mute, #a0a0a8);
     font-weight: 400;
   }
-  .ak-table thead th,
-  .ak-table tbody td { padding: 10px 12px; }
-  .ak-table thead th:first-child,
-  .ak-table tbody td:first-child { padding-left: 16px; }
+  .ak-table,
+  .ak-table tbody { display: block; }
+  .ak-table thead { display: none; }
+  .ak-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 0 var(--inator-page-card-padding, 16px);
+    border-bottom: 1px solid var(--color-divider, #1f1f23);
+  }
+  .ak-table tbody tr:last-child { border-bottom: none; }
+  .ak-table tbody td {
+    min-width: 0;
+    padding: 11px 0;
+    border-bottom: none;
+  }
+  .ak-for { grid-column: 1; }
+  .ak-for-content {
+    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .ak-text,
+  .ak-text-mute { width: 100%; }
   .ak-col-created,
-  .ak-col-expires { display: none; }
-  .ak-col-code { width: 108px; }
-  .ak-col-status { width: 82px; }
-  .ak-col-actions { width: 48px; }
+  .ak-col-expires,
+  .ak-col-code { display: none; }
+  .ak-col-status {
+    grid-column: 2;
+    width: auto;
+    padding-left: 4px !important;
+  }
+  .ak-actions {
+    grid-column: 3;
+    width: auto;
+    padding-left: 0 !important;
+  }
+  .ak-row-sub { display: block; }
   .ak-redeemed-as { display: none; }
 }
 </style>
