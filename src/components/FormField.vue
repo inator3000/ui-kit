@@ -1,5 +1,15 @@
 <template>
-  <label class="inator-form-field">
+  <fieldset v-if="group" class="inator-form-field inator-form-field--group">
+    <legend class="inator-form-field__label">
+      {{ label }}
+      <span v-if="optional" class="inator-form-field__meta">optional</span>
+      <span v-if="hint" class="inator-form-field__meta">— {{ hint }}</span>
+    </legend>
+    <slot />
+    <span v-if="error" class="inator-form-field__error">{{ error }}</span>
+  </fieldset>
+
+  <label v-else class="inator-form-field">
     <span class="inator-form-field__label">
       {{ label }}
       <span v-if="optional" class="inator-form-field__meta">optional</span>
@@ -13,6 +23,7 @@
 <script setup lang="ts">
 defineProps<{
   label: string
+  group?: boolean
   optional?: boolean
   hint?: string
   error?: string
@@ -27,7 +38,17 @@ defineProps<{
   gap: 6px;
 }
 
+.inator-form-field--group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .inator-form-field__label {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
   color: var(--color-text);
   font-size: var(--inator-font-caption);
   font-weight: 650;

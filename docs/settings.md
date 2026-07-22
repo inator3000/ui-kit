@@ -114,8 +114,9 @@ the control fallback.
 
 - Keep app-specific settings and secrets in the app. Fitnessinator owns the
   Healthinator integration form; Healthinator owns invites and API-token flows.
-- Use `AccountSettingsCard` first, then app-specific `SettingsSection` blocks,
-  followed by shared `TokenList` / `InviteList` where relevant.
+- Keep the first shared blocks in canonical order: `AccountSettingsCard`, then
+  `TokenList`, then `InviteList` when those capabilities are available. Put
+  app-specific `SettingsSection` blocks after them.
 - Do not turn unrelated settings into a generic JSON/KV table to fit these
   components. They standardize presentation only.
 - Slotted controls retain their own loading, disabled, validation, and error

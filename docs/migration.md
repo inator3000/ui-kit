@@ -38,6 +38,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
 | Page heading | `PageHeader` | title, subtitle, page actions |
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
+| Date range filter | `FilterDateRange` | date values and query serialization |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
 | Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
 | Metric hierarchy | `MetricGrid`, `MetricCard`, `Eyebrow` | values, formatting, finance/domain meaning |
@@ -49,7 +50,11 @@ Do not copy compiled ui-kit CSS into the app.
 | Ranked breakdown | `RankedBarRow` | ranking, formatted values, glyphs, and tones |
 | Mobile primary action | `FloatingActionButton` | action semantics and modal state |
 | Context action menu | `ActionMenu` | options, permissions, and handlers |
+| Interactive list row | `InteractiveRow` | domain row content, trailing values, and actions |
 | Responsive detail surface | `ResponsiveDrawer` | selected entity and drawer body content |
+| Responsive primary action | `ResponsivePageAction` | action semantics and modal state |
+| Loading presentation | `LoadingState` | fetch lifecycle and error handling |
+| Modal toggle | `ToggleField` | setting value and domain copy |
 | Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
 | Standard modal | `ModalCard` / `.inator-modal-card` | form state and submission |
 | Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
@@ -239,6 +244,7 @@ Available modifiers:
 
 - `.inator-page-card--flush` removes card padding;
 - `.inator-page-card--interactive` supplies shared transition behavior;
+- `.inator-page-card--overflow-visible` allows intentional overlays to escape the card;
 - `.inator-page-card__body` supplies the standard header-to-body gap;
 - `.inator-section-header--flush` omits standard padding/divider.
 
@@ -251,6 +257,8 @@ hard-coded `20px`/`16px` values.
 
 Prefer component props for new code. Keep app-specific typography selectors
 scoped under the domain class instead of redefining shared surface geometry.
+Use `overflow="visible"` only for content that deliberately paints beyond the
+card; the default remains `hidden`.
 
 ## 7. Search and detailed filters
 
@@ -289,6 +297,10 @@ the control surface stays identical to fields inside `FilterPopover`. For
 two-part ranges use `:columns="2"` and label each control
 for assistive technology. Search text does not count toward the detailed-filter
 badge, and resetting detailed filters does not clear search.
+
+Use `FilterDateRange` for the standard pair of start/end date pickers. It owns
+the two-column surface, accessible labels, placement, and ordered endpoint
+selection. Keep timezone conversion and URL serialization in the application.
 
 ## 8. Modals and fields
 
@@ -352,6 +364,12 @@ may provide a `tone`, icon, or dot indicator; use
 `hide-indicators-on-mobile` when four or more labels need the extra width.
 Use `size="small"` when the picker sits beside toolbar buttons or inside a
 compact filter row; the default `medium` size remains appropriate for forms.
+Wrap it in `<FormField group>` so the label renders as a semantic
+`fieldset`/`legend`; ordinary single controls keep the default label mode.
+
+Use `ToggleField` for a standard inset boolean row inside a modal. Settings
+pages should keep using `SettingsRow`; purpose-specific popover switches may
+keep their own plain layout.
 
 Apply `.inator-modal-control-surface` only to other domain-specific custom
 interactive panels inside a modal. It keeps their enabled surface and subtle
@@ -407,6 +425,9 @@ ellipsis trigger, placement, accessibility label, and generic option contract:
 <ActionMenu :options="actions" aria-label="Record actions" @select="runAction" />
 ```
 
+For a programmatically controlled menu, set `trigger="manual"` and bind
+`v-model:show`. Other triggers continue to update the same model internally.
+
 `MobileActionMenu` remains a deprecated behavior-compatible alias during
 migration. Do not use it in new code; replace imports and markup with
 `ActionMenu` when touching an existing consumer.
@@ -430,6 +451,14 @@ Use `ResponsiveDrawer` for a detail panel that becomes a mobile bottom sheet.
 breakpoint. The component owns layer/surface/header/close behavior, safe-area
 insets, scrolling, animation through Naive UI, and swipe-down close for bottom
 placement. The app owns title/subtitle values and body/footer content.
+Set `height-preset="viewport"` for scrollable sheets so long bodies scroll
+inside a definite viewport-bounded height. The default `content` preset keeps
+auto-height behavior; an explicit `height` always wins.
+
+Use `InteractiveRow` when a full row activates one action while contextual
+buttons remain separate siblings. It owns button semantics, divider,
+hover/focus hit area, action reveal, indentation, and mobile action policy.
+Domain layout stays in the leading/content/trailing/action slots.
 
 ## 11. Grouped histories and ranked breakdowns
 
@@ -450,8 +479,9 @@ mobile layout.
 
 ## 12. Page actions and responsive behavior
 
-- Put the page's primary desktop action in `PageHeader`.
-- Use `FloatingActionButton` for the same primary action on compact screens.
+- Put `ResponsivePageAction` in `PageHeader` when one action should render as an
+  inline desktop button and a compact-screen FAB.
+- Use separate `ActionButton` / `FloatingActionButton` only when their behavior differs.
 - Hide the FAB while its modal is open and preserve the action's disabled state.
 - Keep contextual actions (row actions, Asset/Trade, section add buttons) near
   their content instead of moving every action into the FAB.
@@ -459,6 +489,11 @@ mobile layout.
   behavior. The canonical breakpoint is `767px`; do not introduce `760px` media
   queries or duplicate the number in TypeScript.
 - Do not recreate shared mobile drawer, header, or page-gutter breakpoints.
+
+Use `LoadingState` as the content of a card for standard initial loading. It
+deliberately does not own the card, retry/error state, or data lifecycle. Use
+`.inator-tertiary-link` for quiet navigation while keeping consumer font size
+and spacing local.
 
 ## 13. Settings, auth, and transport
 

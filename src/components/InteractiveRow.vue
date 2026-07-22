@@ -1,0 +1,209 @@
+<script setup lang="ts">
+import { computed, useSlots } from 'vue'
+
+const props = withDefaults(defineProps<{
+  interactive?: boolean
+  disabled?: boolean
+  last?: boolean
+  indent?: number
+  hoverable?: boolean
+  actionMode?: 'append' | 'replace-trailing'
+  actionsOnMobile?: boolean
+  ariaLabel?: string
+}>(), {
+  interactive: true,
+  disabled: false,
+  last: false,
+  indent: 0,
+  hoverable: true,
+  actionMode: 'append',
+  actionsOnMobile: false,
+  ariaLabel: '',
+})
+
+const emit = defineEmits<{
+  activate: [event: MouseEvent]
+}>()
+
+const slots = useSlots()
+const rowStyle = computed(() => ({
+  '--inator-interactive-row-indent': `${Math.max(0, props.indent) * 22}px`,
+}))
+</script>
+
+<template>
+  <div
+    class="inator-interactive-row"
+    :class="[
+      `inator-interactive-row--actions-${actionMode}`,
+      {
+        'inator-interactive-row--interactive': interactive,
+        'inator-interactive-row--disabled': disabled,
+        'inator-interactive-row--last': last,
+        'inator-interactive-row--hoverable': hoverable,
+        'inator-interactive-row--has-actions': slots.actions && !disabled,
+        'inator-interactive-row--actions-mobile': actionsOnMobile,
+      },
+    ]"
+    :style="rowStyle"
+  >
+    <button
+      v-if="interactive"
+      type="button"
+      class="inator-interactive-row__main"
+      :disabled="disabled"
+      :aria-label="ariaLabel || undefined"
+      @click="emit('activate', $event)"
+    >
+      <span class="inator-interactive-row__leading"><slot name="leading" /></span>
+      <span class="inator-interactive-row__content"><slot /></span>
+      <span class="inator-interactive-row__trailing"><slot name="trailing" /></span>
+    </button>
+
+    <div v-else class="inator-interactive-row__main">
+      <span class="inator-interactive-row__leading"><slot name="leading" /></span>
+      <span class="inator-interactive-row__content"><slot /></span>
+      <span class="inator-interactive-row__trailing"><slot name="trailing" /></span>
+    </div>
+
+    <div v-if="slots.actions && !disabled" class="inator-interactive-row__actions">
+      <slot name="actions" />
+    </div>
+  </div>
+</template>
+
+<style>
+.inator-interactive-row {
+  --inator-interactive-row-block-padding: 10px;
+  --inator-interactive-row-inline-padding: 0px;
+  --inator-interactive-row-gap: 12px;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  padding:
+    var(--inator-interactive-row-block-padding)
+    var(--inator-interactive-row-inline-padding)
+    var(--inator-interactive-row-block-padding)
+    calc(var(--inator-interactive-row-inline-padding) + var(--inator-interactive-row-indent));
+  border-bottom: 1px solid var(--color-divider, #1f1f23);
+}
+
+.inator-interactive-row--last {
+  border-bottom-color: transparent;
+}
+
+.inator-interactive-row::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--inator-interactive-row-radius, 7px);
+  background: transparent;
+  pointer-events: none;
+  transition: background-color .15s ease;
+}
+
+.inator-interactive-row__main {
+  appearance: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  gap: var(--inator-interactive-row-gap);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.inator-interactive-row__main {
+  width: 100%;
+  cursor: pointer;
+}
+
+button.inator-interactive-row__main:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #fbbf24) 55%, transparent);
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+
+.inator-interactive-row__leading,
+.inator-interactive-row__content,
+.inator-interactive-row__trailing {
+  display: block;
+  min-width: 0;
+}
+
+.inator-interactive-row__leading,
+.inator-interactive-row__trailing {
+  flex: none;
+}
+
+.inator-interactive-row__trailing {
+  transition: opacity .15s ease, transform .15s ease;
+}
+
+.inator-interactive-row__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+
+.inator-interactive-row--actions-replace-trailing {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.inator-interactive-row--actions-replace-trailing .inator-interactive-row__actions {
+  position: absolute;
+  top: 50%;
+  right: var(--inator-interactive-row-inline-padding);
+  transform: translateY(-50%);
+}
+
+.inator-interactive-row--hoverable:hover::before,
+.inator-interactive-row--hoverable:focus-within::before {
+  background: rgba(255, 255, 255, .018);
+}
+
+.inator-interactive-row--has-actions:hover .inator-interactive-row__actions,
+.inator-interactive-row--has-actions:focus-within .inator-interactive-row__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.inator-interactive-row--actions-replace-trailing:hover .inator-interactive-row__trailing,
+.inator-interactive-row--actions-replace-trailing:focus-within .inator-interactive-row__trailing {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+
+.inator-interactive-row--disabled {
+  opacity: .55;
+}
+
+@media (max-width: 767px) {
+  .inator-interactive-row:not(.inator-interactive-row--actions-mobile) .inator-interactive-row__actions {
+    display: none;
+  }
+
+  .inator-interactive-row:not(.inator-interactive-row--actions-mobile):hover .inator-interactive-row__trailing,
+  .inator-interactive-row:not(.inator-interactive-row--actions-mobile):focus-within .inator-interactive-row__trailing {
+    opacity: 1;
+    transform: none;
+  }
+
+  .inator-interactive-row--actions-mobile .inator-interactive-row__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+</style>

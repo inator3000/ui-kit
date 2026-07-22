@@ -8,6 +8,7 @@ export { default as ActionButton } from './ActionButton.vue'
 export { default as SoftButton } from './SoftButton.vue'
 export { default as FileDropzone } from './FileDropzone.vue'
 export { default as PageHeader } from './PageHeader.vue'
+export { default as ResponsivePageAction } from './ResponsivePageAction.vue'
 export { default as FilterPopover } from './FilterPopover.vue'
 export { default as FilterToolbar } from './FilterToolbar.vue'
 export { default as FilterField } from './FilterField.vue'
@@ -24,7 +25,11 @@ export { default as EntityAvatar } from './EntityAvatar.vue'
 export { default as Sparkline } from './Sparkline.vue'
 export { default as DateGroupHeader } from './DateGroupHeader.vue'
 export { default as RankedBarRow } from './RankedBarRow.vue'
+export { default as InteractiveRow } from './InteractiveRow.vue'
+export { default as LoadingState } from './LoadingState.vue'
+export { default as ToggleField } from './ToggleField.vue'
 export { default as FormField } from './FormField.vue'
+export { default as FilterDateRange } from './FilterDateRange.vue'
 export { default as ModalCard } from './ModalCard.vue'
 export { default as ModalFooter } from './ModalFooter.vue'
 export { default as SegmentedPicker } from './SegmentedPicker.vue'
@@ -35,7 +40,11 @@ export { default as ActionMenu } from './ActionMenu.vue'
 export type { ActionMenuOption, ActionMenuTrigger } from './actionMenu'
 /** @deprecated Use ActionMenu. */
 export { default as MobileActionMenu } from './MobileActionMenu.vue'
-export { default as ResponsiveDrawer, type ResponsiveDrawerPlacement } from './ResponsiveDrawer.vue'
+export {
+  default as ResponsiveDrawer,
+  type ResponsiveDrawerHeightPreset,
+  type ResponsiveDrawerPlacement,
+} from './ResponsiveDrawer.vue'
 export { default as FloatingActionButton } from './FloatingActionButton.vue'
 export { default as MeasurementExplorer } from './MeasurementExplorer.vue'
 export { default as MeasurementEventModal } from './MeasurementEventModal.vue'
@@ -73,3 +82,14 @@ export { default as InviteRevealModal } from './invites/InviteRevealModal.vue'
 export { default as RevokeInviteModal } from './invites/RevokeInviteModal.vue'
 export { default as InviteCodeChip } from './invites/InviteCodeChip.vue'
 export { default as InviteStatusChip } from './invites/InviteStatusChip.vue'
+export type {
+  CredentialExpiryPreset,
+  InviteCreatePayload,
+  InviteListItem,
+  InviteRevealMeta,
+  InviteStatus,
+  TokenCreatePayload,
+  TokenListItem,
+  TokenRevealMeta,
+  TokenStatus,
+} from './credentialTypes'

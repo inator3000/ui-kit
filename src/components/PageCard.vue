@@ -5,6 +5,7 @@
     :class="{
       'inator-page-card--flush': flush,
       'inator-page-card--interactive': interactive,
+      'inator-page-card--overflow-visible': overflow === 'visible',
     }"
     :style="padding === undefined ? undefined : { '--inator-page-card-padding': `${padding}px` }"
   >
@@ -19,11 +20,13 @@ withDefaults(defineProps<{
   padding?: number
   flush?: boolean
   interactive?: boolean
+  overflow?: 'hidden' | 'visible'
 }>(), {
   as: 'section',
   padding: undefined,
   flush: false,
   interactive: false,
+  overflow: 'hidden',
 })
 </script>
 
@@ -39,6 +42,10 @@ withDefaults(defineProps<{
 
 .inator-page-card--flush {
   padding: 0;
+}
+
+.inator-page-card--overflow-visible {
+  overflow: visible;
 }
 
 .inator-page-card__body {

@@ -16,28 +16,18 @@
     copy-link (url: string)        — user picked copy link (only when baseUrl is set)
 -->
 <template>
-  <section class="ak-list-card">
-    <header class="ak-list-head">
-      <div class="ak-list-title">
-        <h2>{{ title }}</h2>
-        <span v-if="invites.length" class="ak-list-count">({{ invites.length }})</span>
-      </div>
-      <p class="ak-list-sub">{{ subtitle }}</p>
-      <ActionButton
-        class="ak-list-action"
-        size="small"
-        :disabled="loading"
-        @click="$emit('generate')"
-      >New invite</ActionButton>
-    </header>
-
-    <div v-if="loading" class="ak-empty ak-empty--loading">Loading invites…</div>
-
-    <!-- empty state -->
-    <div v-else-if="!invites.length" class="ak-empty">No invites yet.</div>
-
-    <!-- list -->
-    <table v-else class="ak-table">
+  <CredentialListShell
+    :title="title"
+    :subtitle="subtitle"
+    :count="invites.length ? `(${invites.length})` : ''"
+    action-label="New invite"
+    empty-label="No invites yet."
+    loading-label="Loading invites"
+    :loading="loading"
+    :empty="!invites.length"
+    @action="$emit('generate')"
+  >
+    <table class="ak-table">
       <thead>
         <tr>
           <th class="ak-col-code">Code</th>
@@ -77,29 +67,28 @@
         </tr>
       </tbody>
     </table>
-  </section>
+  </CredentialListShell>
 </template>
 
 <script setup lang="ts">
 import { h } from 'vue'
-import ActionButton from '../ActionButton.vue'
 import ActionMenu from '../ActionMenu.vue'
+import type { ActionMenuOption } from '../actionMenu'
+import CredentialListShell from '../credentials/CredentialListShell.vue'
+import {
+  buildInviteShareUrl,
+  formatCredentialTime,
+  useCredentialClipboard,
+} from '../credentials/credentialUtils'
+import type { InviteListItem, InviteStatus } from '../credentialTypes'
 import InviteCodeChip   from './InviteCodeChip.vue'
 import InviteStatusChip from './InviteStatusChip.vue'
 
-export type InviteStatus = 'unused' | 'redeemed' | 'expired' | 'revoked'
-export interface Invite {
-  code: string
-  note: string
-  status: InviteStatus
-  created: string
-  expires: string | null
-  redeemed_at?: string | null
-  redeemed_as?: string | null
-}
+export type { InviteStatus }
+export type Invite = InviteListItem
 
 const props = withDefaults(defineProps<{
-  invites: Invite[]
+  invites: InviteListItem[]
   baseUrl?: string
   title?: string
   subtitle?: string
@@ -112,13 +101,15 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   (e: 'generate'): void
-  (e: 'revoke',    inv: Invite): void
+  (e: 'revoke',    inv: InviteListItem): void
   (e: 'copy-code', code: string): void
   (e: 'copy-link', url: string): void
 }>()
 
-function rowOptions(inv: Invite) {
-  const items: any[] = [{ label: 'Copy code', key: 'copy-code' }]
+const { copy } = useCredentialClipboard<'code' | 'link'>()
+
+function rowOptions(inv: InviteListItem): ActionMenuOption[] {
+  const items: ActionMenuOption[] = [{ label: 'Copy code', key: 'copy-code' }]
   if (props.baseUrl && inv.status === 'unused') {
     items.push({ label: 'Copy share link', key: 'copy-link' })
   }
@@ -134,132 +125,27 @@ function rowOptions(inv: Invite) {
   return items
 }
 
-async function _copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    return false
-  }
-}
-
 function relTime(iso: string | null, future = false): string {
-  if (!iso) return 'never'
-  const now = Date.now()
-  const then = new Date(iso.replace(' ', 'T') + (iso.includes('T') || iso.includes(' ') ? '' : 'T00:00:00') + (iso.endsWith('Z') ? '' : 'Z')).getTime()
-  const diff = future ? (then - now) / 1000 : (now - then) / 1000
-  const suffix = future ? '' : ' ago'
-  const prefix = future ? 'in ' : ''
-  if (diff < -60) return 'expired' // future date already in the past
-  if (Math.abs(diff) < 60) return future ? 'soon' : 'just now'
-  if (Math.abs(diff) < 3600) return `${prefix}${Math.round(Math.abs(diff) / 60)}m${suffix}`
-  if (Math.abs(diff) < 86400) return `${prefix}${Math.round(Math.abs(diff) / 3600)}h${suffix}`
-  if (Math.abs(diff) < 86400 * 30) return `${prefix}${Math.round(Math.abs(diff) / 86400)}d${suffix}`
-  return iso.slice(0, 10)
+  return formatCredentialTime(iso, future ? 'future' : 'past')
 }
 
-function onRowAction(key: string | number, inv: Invite) {
+function onRowAction(key: string | number, inv: InviteListItem) {
   if (key === 'copy-code') {
-    void _copy(inv.code)
+    void copy(inv.code, 'code')
     emit('copy-code', inv.code)
   }
   if (key === 'copy-link') {
-    const url = `${props.baseUrl}/register?invite=${inv.code}`
-    void _copy(url)
-    emit('copy-link', url)
+    const url = buildInviteShareUrl(props.baseUrl ?? '', inv.code)
+    if (url) {
+      void copy(url, 'link')
+      emit('copy-link', url)
+    }
   }
   if (key === 'revoke') emit('revoke', inv)
 }
 </script>
 
 <style scoped>
-.ak-list-card {
-  background: var(--color-surface-1, #1c1c20);
-  border: 1px solid var(--color-border, #2a2a2e);
-  border-radius: var(--inator-page-card-radius, 14px);
-  overflow: hidden;
-}
-.ak-list-head {
-  padding: 18px var(--inator-page-card-padding, 20px);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas:
-    'title action'
-    'subtitle action';
-  align-items: center;
-  column-gap: 14px;
-  row-gap: 6px;
-  border-bottom: 1px solid var(--color-border, #2a2a2e);
-}
-.ak-list-title {
-  grid-area: title;
-  min-width: 0;
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-.ak-list-title h2 {
-  margin: 0;
-  font-size: var(--inator-font-section);
-  font-weight: 600;
-  letter-spacing: -0.3px;
-  color: var(--color-text-strong, #e2e3e5);
-}
-.ak-list-count {
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  color: var(--color-text-dim, #90909a);
-  font-size: var(--inator-font-body);
-}
-.ak-list-sub {
-  grid-area: subtitle;
-  margin: 0;
-  font-size: var(--inator-font-body);
-  color: var(--color-text-mute, #a0a0a8);
-  line-height: 1.5;
-  max-width: 520px;
-}
-.ak-list-action {
-  grid-area: action;
-  justify-self: end;
-}
-
-.ak-empty {
-  min-height: 58px;
-  padding: 14px var(--inator-page-card-padding, 20px);
-  display: flex;
-  align-items: center;
-  font-size: var(--inator-font-body);
-  background: var(--color-surface-inset, #17171b);
-  color: var(--color-text, #cccccc);
-  font-weight: 500;
-}
-.ak-empty--loading {
-  color: var(--color-text-mute, #a0a0a8);
-  font-weight: 400;
-}
-
-.ak-table { width: 100%; border-collapse: separate; border-spacing: 0; }
-.ak-table thead th {
-  text-align: left;
-  padding: 10px var(--inator-page-card-padding, 20px);
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-label);
-  font-weight: 600;
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
-  color: var(--color-text-dim, #90909a);
-  border-bottom: 1px solid var(--color-border, #2a2a2e);
-  background: rgba(255,255,255,.012);
-}
-.ak-table tbody td {
-  padding: 12px var(--inator-page-card-padding, 20px);
-  vertical-align: middle;
-  border-bottom: 1px solid var(--color-divider, #1f1f23);
-  font-size: var(--inator-font-body);
-}
-.ak-table tbody tr:last-child td { border-bottom: none; }
-.ak-table tbody tr:hover { background: rgba(255,255,255,.018); }
-
 .ak-for { width: 100%; max-width: 0; min-width: 0; overflow: hidden; color: var(--color-text-strong, #e2e3e5); }
 .ak-for-content { display: flex; width: 100%; max-width: 480px; align-items: center; min-width: 0; }
 .ak-text,
@@ -272,17 +158,6 @@ function onRowAction(key: string | number, inv: Invite) {
   color: var(--color-text-dim, #90909a);
   font-size: var(--inator-font-caption);
 }
-.ak-row-sub {
-  display: none;
-  margin-top: 3px;
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-label);
-  font-weight: 600;
-  letter-spacing: .5px;
-  color: var(--color-text-mute, #a0a0a8);
-  white-space: nowrap;
-}
-.ak-meta { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-caption); color: var(--color-text-mute, #a0a0a8); white-space: nowrap; }
 .ak-col-created,
 .ak-col-expires,
 .ak-col-status { text-align: center !important; }
@@ -294,18 +169,9 @@ function onRowAction(key: string | number, inv: Invite) {
   width: 1%;
   white-space: nowrap;
 }
-.ak-actions { text-align: right; }
-
-/* Start compacting before the table can squeeze the row menu off-screen. */
 @media (max-width: 1180px) {
-  .ak-table thead th,
-  .ak-table tbody td { padding-left: 14px; padding-right: 14px; }
   .ak-for-content { gap: 8px; flex-wrap: nowrap; }
   .ak-redeemed-as { margin-left: 0; }
-  .ak-actions {
-    padding-left: 8px !important;
-    white-space: nowrap;
-  }
 }
 
 @media (max-width: 900px) {
@@ -313,43 +179,7 @@ function onRowAction(key: string | number, inv: Invite) {
   .ak-col-expires { display: none; }
 }
 
-/* Mobile becomes a compact identity list instead of squeezing desktop columns. */
 @media (max-width: 640px) {
-  .ak-list-head {
-    padding: 14px var(--inator-page-card-padding, 16px);
-    grid-template-areas:
-      'title action'
-      'subtitle subtitle';
-    column-gap: 6px;
-    row-gap: 8px;
-  }
-  .ak-list-title { flex-wrap: nowrap; column-gap: 6px; }
-  .ak-list-title h2 { white-space: nowrap; }
-  .ak-list-count { font-size: var(--inator-font-caption); white-space: nowrap; }
-  .ak-list-sub { max-width: none; }
-  .ak-empty {
-    min-height: 0;
-    padding: 14px var(--inator-page-card-padding, 16px);
-    color: var(--color-text-mute, #a0a0a8);
-    font-weight: 400;
-  }
-  .ak-table,
-  .ak-table tbody { display: block; }
-  .ak-table thead { display: none; }
-  .ak-table tbody tr {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    align-items: center;
-    column-gap: 10px;
-    padding: 0 var(--inator-page-card-padding, 16px);
-    border-bottom: 1px solid var(--color-divider, #1f1f23);
-  }
-  .ak-table tbody tr:last-child { border-bottom: none; }
-  .ak-table tbody td {
-    min-width: 0;
-    padding: 11px 0;
-    border-bottom: none;
-  }
   .ak-for { grid-column: 1; width: auto; max-width: none; overflow: visible; }
   .ak-for-content {
     width: 100%;
@@ -372,7 +202,6 @@ function onRowAction(key: string | number, inv: Invite) {
     width: auto;
     padding-left: 0 !important;
   }
-  .ak-row-sub { display: block; }
   .ak-redeemed-as { display: none; }
 }
 </style>

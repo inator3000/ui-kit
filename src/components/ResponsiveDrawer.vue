@@ -5,6 +5,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 
 export type ResponsiveDrawerPlacement = 'auto' | 'left' | 'right' | 'top' | 'bottom'
+export type ResponsiveDrawerHeightPreset = 'content' | 'viewport'
 
 const props = withDefaults(defineProps<{
   title?: string
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<{
   placement?: ResponsiveDrawerPlacement
   width?: number | string
   height?: number | string
+  heightPreset?: ResponsiveDrawerHeightPreset
   closable?: boolean
   maskClosable?: boolean
   swipeToClose?: boolean
@@ -20,7 +22,8 @@ const props = withDefaults(defineProps<{
   subtitle: '',
   placement: 'auto',
   width: 560,
-  height: 'auto',
+  height: undefined,
+  heightPreset: 'content',
   closable: true,
   maskClosable: true,
   swipeToClose: true,
@@ -31,6 +34,11 @@ const isMobile = useMediaQuery(`(max-width: ${INATOR_MOBILE_BREAKPOINT}px)`)
 const resolvedPlacement = computed(() => props.placement === 'auto'
   ? (isMobile.value ? 'bottom' : 'right')
   : props.placement)
+const resolvedHeight = computed(() => {
+  if (props.height !== undefined) return props.height
+  if (!['top', 'bottom'].includes(resolvedPlacement.value)) return undefined
+  return props.heightPreset === 'viewport' ? 'min(82dvh, 760px)' : 'auto'
+})
 const bottomSwipeEnabled = computed(() => props.swipeToClose && resolvedPlacement.value === 'bottom')
 
 const SWIPE_CLOSE_THRESHOLD_PX = 72
@@ -124,7 +132,7 @@ watch(show, (visible) => {
     v-model:show="show"
     :placement="resolvedPlacement"
     :width="width"
-    :height="height"
+    :height="resolvedHeight"
     :mask-closable="maskClosable"
     class="inator-responsive-drawer"
     :class="[

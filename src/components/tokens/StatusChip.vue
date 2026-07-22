@@ -11,8 +11,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import ToneChip from '../ToneChip.vue'
+import type { TokenStatus } from '../credentialTypes'
 
-type Status = 'active' | 'expired' | 'revoked'
+type Status = TokenStatus
 
 const props = defineProps<{ status: Status }>()
 

@@ -106,6 +106,18 @@ h2 {
   font-size: var(--inator-font-title);
 }
 
+.inator-tertiary-link {
+  color: var(--color-text-dim, #90909a);
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color .15s ease;
+}
+
+.inator-tertiary-link:hover,
+.inator-tertiary-link:focus-visible {
+  color: var(--color-text-muted, #a0a0a8);
+}
+
 /* Custom scrollbar */
 *::-webkit-scrollbar,
 ::-webkit-scrollbar {

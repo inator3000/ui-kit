@@ -14,13 +14,27 @@ test('ActionMenu owns the generic dropdown contract and default trigger', async 
   assert.match(component, /<n-dropdown/)
   assert.match(component, /:placement="placement"/)
   assert.match(component, /:trigger="trigger"/)
+  assert.match(component, /defineModel<boolean>\('show'/)
+  assert.match(component, /v-model:show="show"/)
   assert.match(component, /<slot name="trigger"/)
   assert.match(component, /EllipsisVerticalOutline/)
   assert.match(component, /emit\('select', key/)
 
   assert.match(legacy, /@deprecated Use ActionMenu/)
   assert.match(legacy, /import ActionMenu from '\.\/ActionMenu\.vue'/)
+  assert.match(legacy, /defineModel<boolean>\('show'/)
+  assert.match(legacy, /v-model:show="show"/)
   assert.doesNotMatch(legacy, /NDropdown/)
+})
+
+test('FormField uses a fieldset and legend for grouped controls', async () => {
+  const source = await readFile(new URL('../src/components/FormField.vue', import.meta.url), 'utf8')
+
+  assert.match(source, /group\?: boolean/)
+  assert.match(source, /<fieldset v-if="group"/)
+  assert.match(source, /<legend class="inator-form-field__label">/)
+  assert.match(source, /<label v-else/)
+  assert.match(source, /\.inator-form-field--group \{[^}]*border: 0;/s)
 })
 
 test('ResponsiveDrawer owns adaptive placement, slots, safe areas and swipe close', async () => {
@@ -39,6 +53,11 @@ test('ResponsiveDrawer owns adaptive placement, slots, safe areas and swipe clos
   assert.match(source, /@pointerdown="onPointerDown"/)
   assert.match(source, /@touchstart\.passive="onTouchStart"/)
   assert.match(source, /env\(safe-area-inset-bottom/)
+  assert.match(source, /ResponsiveDrawerHeightPreset = 'content' \| 'viewport'/)
+  assert.match(source, /heightPreset: 'content'/)
+  assert.match(source, /if \(props\.height !== undefined\) return props\.height/)
+  assert.match(source, /props\.heightPreset === 'viewport' \? 'min\(82dvh, 760px\)' : 'auto'/)
+  assert.match(source, /:height="resolvedHeight"/)
 })
 
 test('useConfirmAction resolves every confirmation path exactly once', async () => {

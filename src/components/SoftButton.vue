@@ -4,6 +4,7 @@
     :class="[
       `ak-soft-button--${size}`,
       `ak-soft-button--${tone}`,
+      `ak-soft-button--${variant}`,
       {
         'ak-soft-button--icon-only': iconOnly,
         'ak-soft-button--loading': loading,
@@ -34,10 +35,12 @@ withDefaults(defineProps<{
   htmlType?: 'button' | 'submit' | 'reset'
   size?: 'tiny' | 'small' | 'medium'
   tone?: 'neutral' | 'danger'
+  variant?: 'soft' | 'quiet'
 }>(), {
   htmlType: 'button',
   size: 'small',
   tone: 'neutral',
+  variant: 'soft',
 })
 
 const emit = defineEmits<{
@@ -47,6 +50,7 @@ const emit = defineEmits<{
 
 <style scoped>
 .ak-soft-button {
+  --ak-soft-button-focus-color: var(--color-brand, #fb7185);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -71,7 +75,7 @@ const emit = defineEmits<{
 }
 
 .ak-soft-button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #fb7185) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ak-soft-button-focus-color) 40%, transparent);
   outline-offset: 2px;
 }
 
@@ -104,6 +108,15 @@ const emit = defineEmits<{
   padding-left: 0;
 }
 
+.ak-soft-button--danger {
+  --ak-soft-button-focus-color: var(--color-danger, var(--color-error, #ff8fa1));
+}
+
+.ak-soft-button--quiet {
+  border-color: transparent;
+  background: transparent;
+}
+
 .ak-soft-button--tiny.ak-soft-button--icon-only {
   width: 28px;
   min-width: 28px;
@@ -120,10 +133,19 @@ const emit = defineEmits<{
     background: rgba(255, 255, 255, .075);
   }
 
+  .ak-soft-button--quiet:hover:not(:disabled) {
+    border-color: transparent;
+    background: rgba(255, 255, 255, .055);
+  }
+
   .ak-soft-button--danger:hover:not(:disabled) {
-    border-color: color-mix(in srgb, var(--color-brand, #fb7185) 56%, transparent);
-    background: color-mix(in srgb, var(--color-brand, #fb7185) 13%, transparent);
-    color: var(--color-brand, #fb7185);
+    border-color: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 56%, transparent);
+    background: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 13%, transparent);
+    color: var(--color-danger, var(--color-error, #ff8fa1));
+  }
+
+  .ak-soft-button--quiet.ak-soft-button--danger:hover:not(:disabled) {
+    border-color: transparent;
   }
 }
 

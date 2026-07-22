@@ -3,15 +3,23 @@ withDefaults(defineProps<{
   title?: string
   subtitle?: string
   eyebrow?: string
+  collapseActionsOnMobile?: boolean
 }>(), {
   title: '',
   subtitle: '',
   eyebrow: '',
+  collapseActionsOnMobile: false,
 })
 </script>
 
 <template>
-  <header class="ak-page-header" :class="{ 'ak-page-header--has-mobile-actions': $slots['mobile-actions'] }">
+  <header
+    class="ak-page-header"
+    :class="{
+      'ak-page-header--has-mobile-actions': $slots['mobile-actions'],
+      'ak-page-header--collapse-actions-mobile': collapseActionsOnMobile,
+    }"
+  >
     <div class="ak-page-header__copy">
       <div v-if="eyebrow" class="ak-page-header__eyebrow">{{ eyebrow }}</div>
       <div class="ak-page-header__title-row">
@@ -135,6 +143,10 @@ withDefaults(defineProps<{
   }
 
   .ak-page-header--has-mobile-actions .ak-page-header__actions {
+    display: none;
+  }
+
+  .ak-page-header--collapse-actions-mobile .ak-page-header__actions {
     display: none;
   }
 

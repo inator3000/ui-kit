@@ -1,87 +1,72 @@
-<!--
-  RevokeTokenModal.vue — destructive confirmation with type-to-confirm gate.
-
-  Requires the user to type 'revoke' (case-insensitive) before the
-  confirm button is enabled. Prevents accidental clicks.
-
-  props:
-    token:        Token        — token being revoked (id, name, prefix, last4, …)
-    loading:      boolean
-    confirmWord:  string       — defaults to 'revoke'
-
-  emits:
-    close
-    confirm                    — user typed the word + clicked confirm
--->
+<!-- Destructive token confirmation with a type-to-confirm gate. -->
 <template>
-  <n-modal :show="true" @update:show="onShow" mask-closable :auto-focus="false">
-    <div class="ak-modal ak-modal-narrow">
-      <header class="ak-modal-head">
-        <h2>Revoke token?</h2>
-        <SoftButton icon-only size="tiny" aria-label="Close" @click="$emit('close')">
-          <template #icon><n-icon :component="CloseOutline" :size="14" /></template>
-        </SoftButton>
-      </header>
+  <ModalCard
+    :show="true"
+    title="Revoke token?"
+    size="narrow"
+    :auto-focus="false"
+    @update:show="onShow"
+  >
+    <p class="ak-revoke-copy">
+      <b>{{ token.name }}</b> will stop working immediately. Anything using it
+      will start failing with <code class="ak-code-inline">401 Unauthorized</code>.
+    </p>
 
-      <p class="ak-revoke-copy">
-        <b>{{ token.name }}</b> will stop working immediately. Anything using it
-        will start failing with <code class="ak-code-inline">401 Unauthorized</code>.
-      </p>
-
-      <div class="ak-token-summary">
-        <div class="ak-token-row">
-          <n-icon :component="KeyOutline" :size="16" class="ak-key-icon" />
-          <div class="ak-token-meta">
-            <div class="ak-token-name">{{ token.name }}</div>
-            <MaskedToken :prefix="token.prefix" :last4="token.last4" :mask="12" />
-          </div>
-        </div>
-        <div class="ak-token-info">
-          last used {{ token.last_used ? timeAgo(token.last_used) : 'never' }} ·
-          created {{ timeAgo(token.created) }}
+    <div class="ak-token-summary">
+      <div class="ak-token-row">
+        <n-icon :component="KeyOutline" :size="16" class="ak-key-icon" />
+        <div class="ak-token-meta">
+          <div class="ak-token-name">{{ token.name }}</div>
+          <MaskedToken :prefix="token.prefix" :last4="token.last4" :mask="12" />
         </div>
       </div>
+      <div class="ak-token-info">
+        last used {{ formatCredentialTime(token.last_used) }} ·
+        created {{ formatCredentialTime(token.created) }}
+      </div>
+    </div>
 
-      <div class="ak-field">
-        <label>
-          Type <code class="ak-confirm-word">{{ confirmWord }}</code> to confirm
-        </label>
+    <div class="ak-confirm-field">
+      <FormField :label="`Type ${confirmWord} to confirm`">
         <n-input
           v-model:value="typed"
           :placeholder="confirmWord"
           :input-props="{ style: `font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; letter-spacing: .4px` }"
         />
-      </div>
-
-      <footer class="ak-modal-foot">
-        <span class="ak-kbd">esc to cancel</span>
-        <div class="ak-foot-actions">
-          <SoftButton @click="$emit('close')">Cancel</SoftButton>
-          <SoftButton
-            tone="danger"
-            :disabled="!canSubmit"
-            :loading="loading"
-            @click="$emit('confirm')"
-          >
-            Revoke token
-          </SoftButton>
-        </div>
-      </footer>
+      </FormField>
     </div>
-  </n-modal>
+
+    <template #footer>
+      <ModalFooter>
+        <template #meta>esc to cancel</template>
+        <SoftButton @click="$emit('close')">Cancel</SoftButton>
+        <SoftButton
+          tone="danger"
+          :disabled="!canSubmit"
+          :loading="loading"
+          @click="$emit('confirm')"
+        >
+          Revoke token
+        </SoftButton>
+      </ModalFooter>
+    </template>
+  </ModalCard>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { NIcon, NInput, NModal } from 'naive-ui'
-import { CloseOutline, KeyOutline } from '@vicons/ionicons5'
+import { NIcon, NInput } from 'naive-ui'
+import { KeyOutline } from '@vicons/ionicons5'
+import FormField from '../FormField.vue'
+import ModalCard from '../ModalCard.vue'
+import ModalFooter from '../ModalFooter.vue'
 import SoftButton from '../SoftButton.vue'
+import type { TokenListItem } from '../credentialTypes'
+import { formatCredentialTime } from '../credentials/credentialUtils'
 import MaskedToken from './MaskedToken.vue'
-import { timeAgo } from '../../composables/useTimeAgo'
-import type { Token } from './TokenList.vue'
 
 const props = withDefaults(defineProps<{
-  token: Token
+  token: TokenListItem
   loading?: boolean
   confirmWord?: string
 }>(), {
@@ -103,41 +88,19 @@ function onShow(show: boolean) {
 </script>
 
 <style scoped>
-.ak-modal {
-  width: 560px;
-  max-width: 95vw;
-  background: var(--color-surface-1, #1c1c20);
-  border: 1px solid var(--color-border, #2a2a2e);
-  border-radius: 14px;
-  padding: 22px 24px 20px;
-  box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4);
-  color: var(--color-text-strong, #e2e3e5);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-}
-.ak-modal-narrow { width: 440px; }
-.ak-modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-.ak-modal-head h2 {
-  margin: 0;
-  font-size: var(--inator-font-section);
-  font-weight: 600;
-  letter-spacing: -0.3px;
-}
 .ak-revoke-copy {
-  margin: 14px 0 0;
-  font-size: var(--inator-font-control);
+  margin: 0;
   color: var(--color-text, #cccccc);
+  font-size: var(--inator-font-control);
   line-height: 1.55;
 }
+
 .ak-revoke-copy b { color: var(--color-text-strong, #e2e3e5); }
+
 .ak-code-inline {
-  background: rgba(255,255,255,.04);
   padding: 1px 5px;
   border-radius: 4px;
+  background: rgba(255,255,255,.04);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-body);
 }
@@ -145,16 +108,14 @@ function onShow(show: boolean) {
 .ak-token-summary {
   margin-top: 14px;
   padding: 12px 14px;
+  border: 1px solid var(--color-divider, #1f1f23);
   border-radius: 8px;
   background: rgba(255,255,255,.025);
-  border: 1px solid var(--color-divider, #1f1f23);
 }
-.ak-token-row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
+
+.ak-token-row { display: flex; align-items: center; gap: 10px; }
 .ak-key-icon { color: var(--color-text-dim, #90909a); }
+
 .ak-token-meta {
   flex: 1;
   min-width: 0;
@@ -163,43 +124,19 @@ function onShow(show: boolean) {
   gap: 10px;
   flex-wrap: wrap;
 }
-.ak-token-name { font-size: var(--inator-font-control); font-weight: 500; color: var(--color-text-strong, #e2e3e5); }
+
+.ak-token-name {
+  color: var(--color-text-strong, #e2e3e5);
+  font-size: var(--inator-font-control);
+  font-weight: 500;
+}
+
 .ak-token-info {
   margin-top: 10px;
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-body);
   color: var(--color-text-mute, #a0a0a8);
-}
-
-.ak-field {
-  margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.ak-field label {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-body);
-  color: var(--color-text, #cccccc);
-  font-weight: 600;
-}
-.ak-confirm-word {
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  color: var(--color-danger, #ff8fa1);
 }
 
-.ak-modal-foot {
-  margin-top: 22px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-divider, #1f1f23);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.ak-kbd {
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-caption);
-  color: var(--color-text-dim, #90909a);
-}
-.ak-foot-actions { display: flex; gap: 8px; }
-
+.ak-confirm-field { margin-top: 14px; }
 </style>

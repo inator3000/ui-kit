@@ -52,10 +52,26 @@ test('entity avatar derives initials and falls back when an image fails', async 
   assert.match(avatar, /size\?: number \| 'sm' \| 'md' \| 'lg'/)
   assert.match(avatar, /shape\?: 'circle' \| 'rounded'/)
   assert.match(avatar, /tone\?: 'neutral' \| 'brand'/)
+  assert.match(avatar, /initials\?: string/)
   assert.match(avatar, /@error="imageFailed = true"/)
   assert.match(avatar, /watch\(\(\) => props\.src/)
   assert.match(avatar, /Array\.from/)
   assert.match(avatar, /role="img"/)
+})
+
+test('account settings delegates avatar fallback and image handling to EntityAvatar', async () => {
+  const source = await readFile(
+    new URL('../src/components/settings/AccountSettingsCard.vue', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(source, /import EntityAvatar from '\.\.\/EntityAvatar\.vue'/)
+  assert.match(source, /<EntityAvatar/)
+  assert.match(source, /:initials="initials"/)
+  assert.match(source, /:src="avatarSrc"/)
+  assert.match(source, /\.ak-account-settings__avatar \{[^}]*width: 44px;[^}]*height: 44px;[^}]*overflow: hidden;/s)
+  assert.match(source, /\.ak-account-settings__avatar :deep\(img\) \{[^}]*object-fit: cover;/s)
+  assert.doesNotMatch(source, /fallbackInitials/)
 })
 
 test('sparkline filters invalid values and handles empty, single and equal series', async () => {
@@ -91,4 +107,51 @@ test('date and ranked row primitives own responsive and progress semantics', asy
   assert.match(row, /<slot name="label">/)
   assert.match(row, /<slot name="value">/)
   assert.match(row, /@media \(max-width: 767px\)/)
+})
+
+test('interactive rows own semantic activation, action reveal and mobile fallbacks', async () => {
+  const row = await component('InteractiveRow')
+
+  assert.match(row, /<button[\s\S]*class="inator-interactive-row__main"/)
+  assert.match(row, /<slot name="leading"/)
+  assert.match(row, /<slot name="trailing"/)
+  assert.match(row, /<slot name="actions"/)
+  assert.match(row, /actionMode\?: 'append' \| 'replace-trailing'/)
+  assert.match(row, /actionsOnMobile\?: boolean/)
+  assert.match(row, /@click="emit\('activate', \$event\)"/)
+  assert.match(row, /v-if="slots\.actions && !disabled"/)
+  assert.match(row, /:focus-within \.inator-interactive-row__actions/)
+  assert.match(row, /@media \(max-width: 767px\)/)
+})
+
+test('filter date range enforces ordered endpoints inside the shared filter surface', async () => {
+  const range = await component('FilterDateRange')
+
+  assert.match(range, /defineModel<number \| null>\('start'/)
+  assert.match(range, /defineModel<number \| null>\('end'/)
+  assert.match(range, /<FilterField[\s\S]*:columns="2"/)
+  assert.match(range, /timestamp > end\.value/)
+  assert.match(range, /timestamp < start\.value/)
+  assert.match(range, /placement="bottom-start"/)
+  assert.match(range, /placement="bottom-end"/)
+})
+
+test('responsive page action, loading state and toggle field keep narrow contracts', async () => {
+  const [action, loading, toggle] = await Promise.all([
+    component('ResponsivePageAction'),
+    component('LoadingState'),
+    component('ToggleField'),
+  ])
+
+  assert.match(action, /<ActionButton/)
+  assert.match(action, /<FloatingActionButton/)
+  assert.match(action, /floatingHidden\?: boolean/)
+  assert.match(action, /@media \(max-width: 767px\)/)
+  assert.match(loading, /role="status"/)
+  assert.match(loading, /<n-spin/)
+  assert.match(loading, /size\?: 'compact' \| 'default'/)
+  assert.match(toggle, /defineModel<boolean>/)
+  assert.match(toggle, /role="group"/)
+  assert.match(toggle, /:aria-labelledby="labelId"/)
+  assert.match(toggle, /<n-switch/)
 })

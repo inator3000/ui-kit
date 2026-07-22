@@ -26,6 +26,7 @@ import { computed, ref, watch } from 'vue'
 
 const props = withDefaults(defineProps<{
   name?: string
+  initials?: string
   src?: string
   alt?: string
   size?: number | 'sm' | 'md' | 'lg'
@@ -34,6 +35,7 @@ const props = withDefaults(defineProps<{
   color?: string
 }>(), {
   name: '',
+  initials: '',
   src: '',
   alt: '',
   size: 'md',
@@ -64,6 +66,7 @@ const avatarStyle = computed(() => ({
 const showImage = computed(() => Boolean(props.src) && !imageFailed.value)
 
 const initials = computed(() => {
+  if (props.initials.trim()) return Array.from(props.initials.trim()).slice(0, 3).join('').toUpperCase()
   const parts = props.name.trim().split(/\s+/).filter(Boolean)
   if (parts.length > 1) {
     return `${Array.from(parts[0] ?? '')[0] ?? ''}${Array.from(parts.at(-1) ?? '')[0] ?? ''}`.toUpperCase()

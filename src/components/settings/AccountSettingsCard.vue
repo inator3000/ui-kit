@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import EntityAvatar from '../EntityAvatar.vue'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   ariaLabel?: string
   avatarSrc?: string
   caption?: string
@@ -16,10 +16,6 @@ const props = withDefaults(defineProps<{
   secondary: '',
 })
 
-const fallbackInitials = computed(() => {
-  if (props.initials.trim()) return props.initials.trim().slice(0, 3).toUpperCase()
-  return props.username.trim().slice(0, 2).toUpperCase() || 'IN'
-})
 </script>
 
 <template>
@@ -27,8 +23,14 @@ const fallbackInitials = computed(() => {
     <div class="ak-account-settings__identity">
       <div class="ak-account-settings__avatar" aria-hidden="true">
         <slot name="avatar">
-          <img v-if="avatarSrc" :src="avatarSrc" alt="">
-          <span v-else>{{ fallbackInitials }}</span>
+          <EntityAvatar
+            :name="username || 'IN'"
+            :initials="initials"
+            :src="avatarSrc"
+            :size="44"
+            shape="rounded"
+            tone="brand"
+          />
         </slot>
       </div>
 
@@ -79,14 +81,13 @@ const fallbackInitials = computed(() => {
   height: 44px;
   overflow: hidden;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--color-brand, #7dd3fc) 34%, transparent);
   border-radius: 11px;
-  background: color-mix(in srgb, var(--color-brand, #7dd3fc) 11%, transparent);
-  color: var(--color-brand, #7dd3fc);
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-control, 14px);
-  font-weight: 800;
-  letter-spacing: .03em;
+}
+
+.ak-account-settings__avatar :deep(.inator-entity-avatar) {
+  width: 100%;
+  height: 100%;
+  flex-basis: 100%;
 }
 
 .ak-account-settings__avatar :deep(img) {

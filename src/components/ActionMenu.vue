@@ -32,6 +32,8 @@ const props = withDefaults(defineProps<{
   trigger: 'click',
 })
 
+const show = defineModel<boolean>('show', { default: false })
+
 const emit = defineEmits<{
   select: [key: string | number, option: ActionMenuOption]
 }>()
@@ -47,6 +49,7 @@ function select(key: string | number, option: DropdownOption) {
 
 <template>
   <n-dropdown
+    v-model:show="show"
     :options="dropdownOptions"
     :trigger="trigger"
     :placement="placement"

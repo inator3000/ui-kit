@@ -1,0 +1,130 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import test from 'node:test'
+
+const read = path => readFile(new URL(path, import.meta.url), 'utf8')
+
+test('credential contracts are centralized outside component implementations', async () => {
+  const [types, tokenList, inviteList] = await Promise.all([
+    read('../src/components/credentialTypes.ts'),
+    read('../src/components/tokens/TokenList.vue'),
+    read('../src/components/invites/InviteList.vue'),
+  ])
+
+  for (const contract of [
+    'TokenStatus',
+    'TokenListItem',
+    'InviteStatus',
+    'InviteListItem',
+    'TokenCreatePayload',
+    'InviteCreatePayload',
+    'TokenRevealMeta',
+    'InviteRevealMeta',
+  ]) {
+    assert.match(types, new RegExp(`export (?:type|interface) ${contract}\\b`))
+  }
+
+  assert.match(types, /id: EntityId/)
+  assert.match(tokenList, /import type \{ TokenListItem \} from '\.\.\/credentialTypes'/)
+  assert.match(inviteList, /import type \{ InviteListItem, InviteStatus \} from '\.\.\/credentialTypes'/)
+})
+
+test('token and invite lists share card and responsive table geometry', async () => {
+  const [shell, tokenList, inviteList] = await Promise.all([
+    read('../src/components/credentials/CredentialListShell.vue'),
+    read('../src/components/tokens/TokenList.vue'),
+    read('../src/components/invites/InviteList.vue'),
+  ])
+
+  for (const source of [tokenList, inviteList]) {
+    assert.match(source, /<CredentialListShell/)
+    assert.match(source, /class="ak-table"/)
+    assert.doesNotMatch(source, /\.ak-list-card\s*\{/)
+    assert.doesNotMatch(source, /\.ak-list-head\s*\{/)
+    assert.doesNotMatch(source, /\.ak-empty\s*\{/)
+    assert.doesNotMatch(source, /\.ak-table thead th\s*\{/)
+  }
+
+  assert.match(shell, /padding: 18px var\(--inator-page-card-padding, 20px\)/)
+  assert.match(shell, /@media \(max-width: 1180px\)/)
+  assert.match(shell, /@media \(max-width: 640px\)/)
+  assert.match(shell, /grid-template-columns: minmax\(0, 1fr\) auto auto/)
+  assert.match(shell, /role="status"/)
+  assert.match(shell, /:aria-busy="loading \|\| undefined"/)
+
+  assert.match(tokenList, /max-width: 480px/)
+  assert.match(inviteList, /max-width: 480px/)
+  assert.match(tokenList, /@media \(max-width: 900px\)/)
+  assert.match(inviteList, /@media \(max-width: 900px\)/)
+})
+
+test('credential modals compose the shared modal primitives', async () => {
+  const paths = [
+    '../src/components/tokens/CreateTokenModal.vue',
+    '../src/components/tokens/TokenRevealModal.vue',
+    '../src/components/tokens/RevokeTokenModal.vue',
+    '../src/components/invites/GenerateInviteModal.vue',
+    '../src/components/invites/InviteRevealModal.vue',
+    '../src/components/invites/RevokeInviteModal.vue',
+  ]
+  const sources = await Promise.all(paths.map(read))
+
+  for (const source of sources) {
+    assert.match(source, /<ModalCard/)
+    assert.match(source, /<ModalFooter/)
+    assert.doesNotMatch(source, /<n-modal/)
+    assert.doesNotMatch(source, /class="ak-modal(?:\s+ak-modal-narrow)?"/)
+    assert.doesNotMatch(source, /\.ak-modal\s*\{/)
+  }
+
+  assert.match(sources[0], /<FormField label="Name">/)
+  assert.match(sources[0], /<FormField label="Expires in" group>/)
+  assert.match(sources[2], /<FormField :label="`Type \$\{confirmWord\} to confirm`">/)
+  assert.match(sources[3], /<FormField label="For" optional>/)
+  assert.match(sources[3], /<FormField label="Expires in" group>/)
+  assert.match(sources[1], /<slot name="quickStart">/)
+  assert.match(sources[1], /:mask-closable="false"/)
+})
+
+test('credential time, URL and clipboard behavior share one helper', async () => {
+  const [helper, tokenList, inviteList, tokenReveal, inviteReveal, revokeToken, revokeInvite] = await Promise.all([
+    read('../src/components/credentials/credentialUtils.ts'),
+    read('../src/components/tokens/TokenList.vue'),
+    read('../src/components/invites/InviteList.vue'),
+    read('../src/components/tokens/TokenRevealModal.vue'),
+    read('../src/components/invites/InviteRevealModal.vue'),
+    read('../src/components/tokens/RevokeTokenModal.vue'),
+    read('../src/components/invites/RevokeInviteModal.vue'),
+  ])
+
+  assert.match(helper, /export function formatCredentialTime/)
+  assert.match(helper, /\(\?:Z\|\[\+-\]\\d\{2\}:\?\\d\{2\}\)\$/)
+  assert.match(helper, /return 'expired'/)
+  assert.match(helper, /return 'soon'/)
+  assert.match(helper, /replace\(\/\\\/\+\$\/, ''\)/)
+  assert.match(helper, /encodeURIComponent\(code\)/)
+  assert.match(helper, /export function useCredentialClipboard/)
+  assert.match(helper, /clearTimeout\(resetTimer\)/)
+  assert.match(helper, /onScopeDispose\(reset\)/)
+
+  for (const source of [tokenList, inviteList, revokeToken, revokeInvite]) {
+    assert.match(source, /formatCredentialTime/)
+  }
+  for (const source of [inviteList, tokenReveal, inviteReveal]) {
+    assert.match(source, /useCredentialClipboard/)
+    assert.doesNotMatch(source, /navigator\.clipboard\.writeText/)
+  }
+  assert.match(inviteList, /buildInviteShareUrl/)
+  assert.match(inviteReveal, /buildInviteShareUrl/)
+  assert.match(inviteList, /void copy\(inv\.code, 'code'\)\s+emit\('copy-code', inv\.code\)/)
+  assert.match(inviteList, /void copy\(url, 'link'\)\s+emit\('copy-link', url\)/)
+})
+
+test('settings documentation keeps shared credential cards in canonical order', async () => {
+  const docs = await read('../docs/settings.md')
+
+  assert.match(
+    docs,
+    /`AccountSettingsCard`, then\s+`TokenList`, then `InviteList`[\s\S]*app-specific `SettingsSection` blocks after them/,
+  )
+})

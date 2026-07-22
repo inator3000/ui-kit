@@ -24,13 +24,23 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'RankedBarRow',
     'ActionMenu',
     'ResponsiveDrawer',
+    'InteractiveRow',
+    'FilterDateRange',
+    'ResponsivePageAction',
+    'LoadingState',
+    'ToggleField',
   ]) {
     assert.match(components, new RegExp(`\\b${name}\\b`))
     assert.match(root, new RegExp(`\\b${name}\\b`))
     assert.match(declarations, new RegExp(`\\b${name}\\b`))
   }
 
-  for (const name of ['ActionMenuOption', 'ActionMenuTrigger', 'ResponsiveDrawerPlacement']) {
+  for (const name of [
+    'ActionMenuOption',
+    'ActionMenuTrigger',
+    'ResponsiveDrawerHeightPreset',
+    'ResponsiveDrawerPlacement',
+  ]) {
     assert.match(components, new RegExp(`\\b${name}\\b`))
     assert.match(root, new RegExp(`\\b${name}\\b`))
     assert.match(declarations, new RegExp(`\\b${name}\\b`))
@@ -44,6 +54,30 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
 
   assert.match(root, /export \{ INATOR_MOBILE_BREAKPOINT \} from '\.\/constants'/)
   assert.match(declarations, /INATOR_MOBILE_BREAKPOINT/)
+})
+
+test('credential list contracts are public without generic Token or Invite collisions', async () => {
+  const [components, root, declarations] = await Promise.all([
+    read('../src/components/index.ts'),
+    read('../src/index.ts'),
+    read('../dist/index.d.ts'),
+  ])
+
+  for (const name of [
+    'CredentialExpiryPreset',
+    'InviteCreatePayload',
+    'InviteListItem',
+    'InviteRevealMeta',
+    'InviteStatus',
+    'TokenCreatePayload',
+    'TokenListItem',
+    'TokenRevealMeta',
+    'TokenStatus',
+  ]) {
+    assert.match(components, new RegExp(`\\b${name}\\b`))
+    assert.match(root, new RegExp(`\\b${name}\\b`))
+    assert.match(declarations, new RegExp(`\\b${name}\\b`))
+  }
 })
 
 test('ModalCard exposes rich heading and footer slots without changing simple-title fallback', async () => {
