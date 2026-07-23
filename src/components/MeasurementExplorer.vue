@@ -150,6 +150,10 @@ function validDateKey(value: string | null | undefined): value is string {
   return typeof value === 'string' && measurementDateKeyTimestamp(value, false, effectiveTimeZone.value) !== null
 }
 
+const customRangeInvalid = computed(() => validDateKey(customPickerStart.value)
+  && validDateKey(customPickerEnd.value)
+  && customPickerStart.value > customPickerEnd.value)
+
 function normalizeInitialRange(from: string | null | undefined, to: string | null | undefined): MeasurementDateRange {
   const nextFrom = validDateKey(from) ? from : null
   const nextTo = validDateKey(to) ? to : null
@@ -724,7 +728,7 @@ function showCustomRange() {
 function commitCustomRange() {
   const nextFrom = validDateKey(customPickerStart.value) ? customPickerStart.value : null
   const nextTo = validDateKey(customPickerEnd.value) ? customPickerEnd.value : null
-  if (nextFrom !== null && nextTo !== null && nextFrom > nextTo) return
+  if (customRangeInvalid.value) return
   applyRange({
     dateFrom: nextFrom,
     dateTo: nextTo,
@@ -1109,6 +1113,8 @@ watch(selectedChartSummary, () => {
             <div v-if="rangePreset === 'custom'" class="measurement-date-pickers">
               <input
                 :value="customPickerStart ?? ''"
+                :max="customPickerEnd ?? undefined"
+                :aria-invalid="customRangeInvalid"
                 type="date"
                 aria-label="Chart range start date"
                 @input="updateCustomStart"
@@ -1116,11 +1122,16 @@ watch(selectedChartSummary, () => {
               <span>–</span>
               <input
                 :value="customPickerEnd ?? ''"
+                :min="customPickerStart ?? undefined"
+                :aria-invalid="customRangeInvalid"
                 type="date"
                 aria-label="Chart range end date"
                 @input="updateCustomEnd"
               >
             </div>
+            <small v-if="rangePreset === 'custom' && customRangeInvalid" class="measurement-date-range-error" role="alert">
+              Start date must be on or before end date.
+            </small>
             <div class="measurement-range-actions">
               <button v-if="rangePreset !== 'all'" type="button" @click="chooseRangePreset('all')">Reset</button>
               <n-button quaternary size="small" aria-label="Copy link to current chart view" @click="requestCopyView">
@@ -1345,6 +1356,7 @@ watch(selectedChartSummary, () => {
 .measurement-date-pickers { display: inline-flex; min-width: min(100%, 310px); align-items: center; gap: 6px; color: var(--text-color-3, #90909a); }
 .measurement-date-pickers input { min-width: 128px; min-height: 30px; flex: 1; border: 1px solid var(--border-color, rgba(255,255,255,.12)); border-radius: 7px; padding: 3px 8px; color: var(--text-color-1, #fff); color-scheme: dark; background: var(--color-surface-inset, #17171b); font: inherit; font-size: var(--inator-font-caption); }
 .measurement-date-pickers input:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
+.measurement-date-range-error { width: 100%; color: var(--color-danger, #ff8fa1); font-size: var(--inator-font-caption); font-weight: 650; }
 .measurement-range-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .measurement-compare-hint { color: var(--text-color-3, #777780); font-size: var(--inator-font-label); font-weight: 400; white-space: nowrap; }
 .measurement-compare-hint--error { color: var(--color-danger, #ff8fa1); }
