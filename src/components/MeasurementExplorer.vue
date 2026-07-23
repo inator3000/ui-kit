@@ -1,24 +1,35 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { TrashOutline } from '@vicons/ionicons5'
+import { CopyOutline, TrashOutline } from '@vicons/ionicons5'
 import { NButton, NDrawer, NDrawerContent, NIcon, NPopconfirm, NSpin } from 'naive-ui'
 import type { EntityId } from '../types'
 import type {
+  MeasurementDateRange,
+  MeasurementDateRangePreset,
   MeasurementDefinition,
   MeasurementEvent,
   MeasurementGroup,
   MeasurementGroupMember,
+  MeasurementMissingTarget,
   MeasurementRepository,
+  MeasurementViewLinkPayload,
 } from './measurementTypes'
 import {
   buildMeasurementAxisScale,
   latestMeasurementSnapshot,
   measurementChartDateOptions,
+  measurementDateKeyTimestamp,
+  measurementDateKeyInTimeZone,
+  measurementEventDateKey,
+  measurementEventsInDateRange,
   measurementEventChartTimestamp,
   measurementImportDateOnlyMetadata,
   measurementEventsForGroup,
+  measurementPresetDateRange,
   type MeasurementChartAxis,
 } from './measurementModel'
+
+const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
 
 const props = withDefaults(defineProps<{
   repository: MeasurementRepository
@@ -28,12 +39,26 @@ const props = withDefaults(defineProps<{
   seriesColors?: string[]
   initialGroupId?: EntityId | null
   initialEventId?: EntityId | null
+  initialDefinitionId?: EntityId | null
+  initialDateFrom?: string | null
+  initialDateTo?: string | null
+  compact?: boolean
+  showGroupNavigation?: boolean
+  showHistory?: boolean
+  timezone?: string
 }>(), {
   loading: false,
   deletingId: null,
   allowDelete: true,
   initialGroupId: null,
   initialEventId: null,
+  initialDefinitionId: null,
+  initialDateFrom: null,
+  initialDateTo: null,
+  compact: false,
+  showGroupNavigation: true,
+  showHistory: true,
+  timezone: '',
   seriesColors: () => [
     'var(--color-brand, var(--primary-color, #ff805d))',
     'var(--color-accent, #67c6ff)',
@@ -47,12 +72,28 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   delete: [event: MeasurementEvent]
   'update:activeGroupId': [groupId: EntityId | null]
+  'update:selectedDefinitionId': [definitionId: EntityId | null]
+  'update:pinnedEventId': [eventId: EntityId | null]
+  'update:dateRange': [range: MeasurementDateRange]
+  targetMissing: [target: MeasurementMissingTarget]
+  copyEvent: [event: MeasurementEvent, definition: MeasurementDefinition | null]
+  copyView: [payload: MeasurementViewLinkPayload]
 }>()
 const selectedGroupId = ref<EntityId | null>(null)
 const selectedDefinitionId = ref<EntityId | null>(null)
 const comparedDefinitionIds = ref<EntityId[]>([])
 const previewEventId = ref<EntityId | null>(null)
 const pinnedEventId = ref<EntityId | null>(null)
+const dateFrom = ref<string | null>(null)
+const dateTo = ref<string | null>(null)
+const rangePreset = ref<MeasurementDateRangePreset>('all')
+const customPickerStart = ref<string | null>(null)
+const customPickerEnd = ref<string | null>(null)
+const brushStartX = ref<number | null>(null)
+const brushCurrentX = ref<number | null>(null)
+const brushPointerId = ref<number | null>(null)
+const brushMoved = ref(false)
+const ignoredInitialEventId = ref<EntityId | null>(null)
 const comparisonNotice = ref('')
 const historyOpen = ref(false)
 const chartSvg = ref<SVGSVGElement | null>(null)
@@ -62,6 +103,18 @@ const chartWidth = ref(760)
 let chartObserver: ResizeObserver | null = null
 let selectionValueObserver: ResizeObserver | null = null
 let comparisonNoticeTimer: ReturnType<typeof setTimeout> | null = null
+let lastMissingTargetKey: string | null = null
+let suppressNextChartClick = false
+
+const effectiveTimeZone = computed(() => {
+  const requested = props.timezone || browserTimeZone
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: requested }).format()
+    return requested
+  } catch {
+    return 'UTC'
+  }
+})
 
 const groups = computed(() => props.repository.groups
   .filter((group) => group.members.some((member) => !member.definition.hidden))
@@ -75,6 +128,55 @@ const selectedMember = computed(() => visibleMembers.value.find((member) => memb
   ?? visibleMembers.value[0]
   ?? null)
 const groupEvents = computed(() => measurementEventsForGroup(props.repository.events, selectedGroup.value))
+const visibleGroupEvents = computed(() => measurementEventsInDateRange(
+  groupEvents.value,
+  dateFrom.value,
+  dateTo.value,
+  effectiveTimeZone.value,
+))
+const requestedEventMissing = computed(() => props.initialEventId !== null
+  && props.initialEventId !== ignoredInitialEventId.value
+  && selectedGroup.value !== null
+  && !props.loading
+  && !groupEvents.value.some((event) => event.id === props.initialEventId))
+
+function validDateKey(value: string | null | undefined): value is string {
+  return typeof value === 'string' && measurementDateKeyTimestamp(value, false, effectiveTimeZone.value) !== null
+}
+
+function normalizeInitialRange(from: string | null | undefined, to: string | null | undefined): MeasurementDateRange {
+  const nextFrom = validDateKey(from) ? from : null
+  const nextTo = validDateKey(to) ? to : null
+  if (nextFrom !== null && nextTo !== null && nextFrom > nextTo) {
+    return { dateFrom: null, dateTo: null, preset: 'all' }
+  }
+  return {
+    dateFrom: nextFrom,
+    dateTo: nextTo,
+    preset: nextFrom === null && nextTo === null ? 'all' : 'custom',
+  }
+}
+
+function applyRange(range: MeasurementDateRange, notify = true) {
+  dateFrom.value = range.dateFrom
+  dateTo.value = range.dateTo
+  rangePreset.value = range.preset
+  customPickerStart.value = range.dateFrom
+  customPickerEnd.value = range.dateTo
+  previewEventId.value = null
+  if (notify) emit('update:dateRange', { ...range })
+}
+
+watch(
+  [() => props.initialDateFrom, () => props.initialDateTo, effectiveTimeZone],
+  ([from, to]) => {
+    const normalized = normalizeInitialRange(from, to)
+    if (dateFrom.value === normalized.dateFrom && dateTo.value === normalized.dateTo) return
+    applyRange(normalized, false)
+  },
+  { immediate: true },
+)
+
 function visibleEventValues(event: MeasurementEvent) {
   return visibleMembers.value.flatMap((member) => {
     const value = event.values.find((item) => item.definition_id === member.definition.id)
@@ -82,7 +184,7 @@ function visibleEventValues(event: MeasurementEvent) {
   })
 }
 
-const historyEvents = computed(() => [...groupEvents.value]
+const historyEvents = computed(() => [...visibleGroupEvents.value]
   .filter((event) => visibleEventValues(event).length > 0)
   .reverse())
 const recentHistoryEvents = computed(() => historyEvents.value.slice(0, 3))
@@ -116,8 +218,8 @@ const rightAxisUnit = computed(() => chartMembers.value.find((member) => member.
 const chartTitle = computed(() => selectedGroup.value?.chart_mode === 'all' || chartMembers.value.length > 1
   ? selectedGroup.value?.name
   : selectedMember.value?.definition.name)
-const snapshotActive = computed(() => previewEventId.value !== null || pinnedEventId.value !== null)
-const selectionMode = computed(() => previewEventId.value !== null ? 'Preview' : pinnedEventId.value !== null ? 'Snapshot' : 'Latest')
+const snapshotActive = computed(() => previewEventId.value !== null || pinnedEventId.value !== null || requestedEventMissing.value)
+const selectionMode = computed(() => requestedEventMissing.value ? 'Unavailable' : previewEventId.value !== null ? 'Preview' : pinnedEventId.value !== null ? 'Snapshot' : 'Latest')
 
 watch([groups, () => props.initialGroupId], ([rows, initialGroupId]) => {
   const requested = rows.find((group) => group.id === initialGroupId)
@@ -131,14 +233,21 @@ watch(
   { immediate: true, flush: 'sync' },
 )
 
-watch(selectedGroup, (group) => {
+watch([selectedGroup, () => props.initialDefinitionId], ([group, initialDefinitionId]) => {
   historyOpen.value = false
   comparedDefinitionIds.value = []
   clearComparisonNotice()
   const members = (group?.members ?? []).filter((member) => !member.definition.hidden)
+  const requested = members.find((member) => member.definition.id === initialDefinitionId)
   const primary = members.find((member) => member.is_primary) ?? members[0]
-  selectedDefinitionId.value = primary?.definition.id ?? null
+  selectedDefinitionId.value = requested?.definition.id ?? primary?.definition.id ?? null
 }, { immediate: true })
+
+watch(
+  selectedDefinitionId,
+  (definitionId) => emit('update:selectedDefinitionId', definitionId),
+  { immediate: true, flush: 'sync' },
+)
 
 function latestValue(member: MeasurementGroupMember, group: MeasurementGroup | null = selectedGroup.value) {
   const events = [...measurementEventsForGroup(props.repository.events, group)].reverse()
@@ -179,17 +288,21 @@ function formatNumber(value: number, definition: MeasurementDefinition) {
 }
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+    timeZone: effectiveTimeZone.value,
+  }).format(new Date(value))
 }
 
 function eventCalendarDate(event: MeasurementEvent) {
-  return new Date(measurementEventChartTimestamp(event))
+  return new Date(measurementEventChartTimestamp(event, effectiveTimeZone.value))
 }
 
 function eventDisplayDate(event: MeasurementEvent) {
   const importedDate = measurementImportDateOnlyMetadata(event)
   return importedDate
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(eventCalendarDate(event))
+    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: effectiveTimeZone.value }).format(eventCalendarDate(event))
     : formatDate(event.measured_at)
 }
 
@@ -200,6 +313,7 @@ function eventPrecisionLabel(event: MeasurementEvent) {
     minute: '2-digit',
     second: '2-digit',
     timeZoneName: 'short',
+    timeZone: effectiveTimeZone.value,
   }).format(new Date(event.measured_at))
   return `Date only · technical time ${technicalTime}`
 }
@@ -252,7 +366,7 @@ function hiddenInlineHistoryValueCount(event: MeasurementEvent) {
 function axisDate(timestamp: number, span: number, containsDateOnly: boolean) {
   return new Intl.DateTimeFormat(
     undefined,
-    measurementChartDateOptions(span, containsDateOnly),
+    { ...measurementChartDateOptions(span, containsDateOnly), timeZone: effectiveTimeZone.value },
   ).format(new Date(timestamp))
 }
 
@@ -289,9 +403,9 @@ const chart = computed(() => {
     definition: member.definition,
     axis: member.chart_axis,
     color: props.seriesColors[seriesIndex % props.seriesColors.length],
-    rows: groupEvents.value.flatMap((event) => {
+    rows: visibleGroupEvents.value.flatMap((event) => {
       const value = event.values.find((item) => item.definition_id === member.definition.id)
-      return value ? [{ event, value: value.value, timestamp: measurementEventChartTimestamp(event) }] : []
+      return value ? [{ event, value: value.value, timestamp: measurementEventChartTimestamp(event, effectiveTimeZone.value) }] : []
     }),
   }))
   const hasRightAxis = raw.some((item) => item.axis === 'right' && (
@@ -309,12 +423,19 @@ const chart = computed(() => {
   const groupTimestamps = raw
     .flatMap((item) => item.rows.map((row) => row.timestamp))
     .filter((timestamp) => Number.isFinite(timestamp))
-  const minTime = groupTimestamps.length ? Math.min(...groupTimestamps) : 0
-  const maxTime = groupTimestamps.length ? Math.max(...groupTimestamps) : 0
+  const rangeMinTime = dateFrom.value === null ? null : measurementDateKeyTimestamp(dateFrom.value, false, effectiveTimeZone.value)
+  const rangeMaxTime = dateTo.value === null ? null : measurementDateKeyTimestamp(dateTo.value, true, effectiveTimeZone.value)
+  let minTime = rangeMinTime ?? (groupTimestamps.length ? Math.min(...groupTimestamps) : 0)
+  let maxTime = rangeMaxTime ?? (groupTimestamps.length ? Math.max(...groupTimestamps) : 0)
+  if (maxTime < minTime) {
+    if (rangeMinTime !== null && rangeMaxTime === null) maxTime = minTime + 86_400_000
+    else if (rangeMaxTime !== null && rangeMinTime === null) minTime = maxTime - 86_400_000
+  }
   const timeRange = maxTime - minTime
   const x = (timestamp: number) => plot.left + (timeRange ? (timestamp - minTime) / timeRange : 0.5) * (plot.right - plot.left)
   const xCount = timeRange === 0 ? 1 : compact ? 3 : 5
-  const xTicks = groupTimestamps.length
+  const hasTimeDomain = groupTimestamps.length > 0 || (rangeMinTime !== null && rangeMaxTime !== null)
+  const xTicks = hasTimeDomain
     ? Array.from({ length: xCount }, (_, index) => {
       const ratio = xCount === 1 ? 0.5 : index / (xCount - 1)
       const timestamp = minTime + timeRange * ratio
@@ -368,12 +489,14 @@ const chart = computed(() => {
   }
 })
 
-const latestChartEvent = computed(() => [...groupEvents.value].reverse()
+const latestChartEvent = computed(() => [...visibleGroupEvents.value].reverse()
   .find((event) => chartMembers.value.some((member) => event.values.some((value) => value.definition_id === member.definition.id))) ?? null)
 
 const selectedEvent = computed(() => {
   const selectedId = previewEventId.value ?? pinnedEventId.value
-  return groupEvents.value.find((event) => event.id === selectedId) ?? latestChartEvent.value
+  if (selectedId !== null) return groupEvents.value.find((event) => event.id === selectedId) ?? null
+  if (requestedEventMissing.value) return null
+  return latestChartEvent.value
 })
 
 const selectedChartValues = computed(() => chartMembers.value.map((member) => ({
@@ -460,24 +583,184 @@ function selectedSeriesValue(definition: MeasurementDefinition) {
 
 const selectedX = computed(() => {
   const event = selectedEvent.value
-  const timestamp = event ? measurementEventChartTimestamp(event) : Number.NaN
+  const timestamp = event ? measurementEventChartTimestamp(event, effectiveTimeZone.value) : Number.NaN
   if (!Number.isFinite(timestamp) || !chart.value.xTicks.length) return null
   const timeRange = chart.value.maxTime - chart.value.minTime
+  if (timestamp < chart.value.minTime || timestamp > chart.value.maxTime) return null
   return chart.value.plot.left + (timeRange ? (timestamp - chart.value.minTime) / timeRange : 0.5) * (chart.value.plot.right - chart.value.plot.left)
 })
 
 watch(groupEvents, (events) => {
   const eventIds = new Set(events.map((event) => event.id))
   if (previewEventId.value !== null && !eventIds.has(previewEventId.value)) previewEventId.value = null
-  if (pinnedEventId.value !== null && !eventIds.has(pinnedEventId.value)) pinnedEventId.value = null
+  if (pinnedEventId.value !== null && !eventIds.has(pinnedEventId.value)) setPinnedEvent(null)
 }, { immediate: true })
 
+watch(() => props.initialEventId, (initialEventId, previous) => {
+  if (initialEventId !== previous) ignoredInitialEventId.value = null
+})
+
 watch([() => props.initialEventId, groupEvents], ([initialEventId, events]) => {
-  if (initialEventId !== null && events.some((event) => event.id === initialEventId)) {
+  if (initialEventId === null) {
+    if (pinnedEventId.value !== null) setPinnedEvent(null, false)
+    return
+  }
+  if (initialEventId !== ignoredInitialEventId.value && events.some((event) => event.id === initialEventId)) {
     previewEventId.value = null
-    pinnedEventId.value = initialEventId
+    setPinnedEvent(initialEventId, false)
   }
 }, { immediate: true })
+
+watch(requestedEventMissing, (missing) => {
+  if (!missing || props.initialEventId === null) {
+    lastMissingTargetKey = null
+    return
+  }
+  const target: MeasurementMissingTarget = {
+    kind: 'event',
+    id: props.initialEventId,
+    groupId: selectedGroup.value?.id ?? null,
+  }
+  const key = `${target.groupId ?? ''}:${target.id}`
+  if (key === lastMissingTargetKey) return
+  lastMissingTargetKey = key
+  emit('targetMissing', target)
+}, { immediate: true })
+
+const rangePresetOptions: Array<{ value: Exclude<MeasurementDateRangePreset, 'custom'>; label: string }> = [
+  { value: '7d', label: '7d' },
+  { value: '30d', label: '30d' },
+  { value: '90d', label: '90d' },
+  { value: '1y', label: '1y' },
+  { value: 'all', label: 'All' },
+]
+
+function chooseRangePreset(preset: Exclude<MeasurementDateRangePreset, 'custom'>) {
+  applyRange({ ...measurementPresetDateRange(preset, new Date(), effectiveTimeZone.value), preset })
+}
+
+function showCustomRange() {
+  rangePreset.value = 'custom'
+  if (customPickerStart.value === null && groupEvents.value.length) {
+    customPickerStart.value = measurementEventDateKey(groupEvents.value[0], effectiveTimeZone.value)
+  }
+  if (customPickerEnd.value === null && groupEvents.value.length) {
+    customPickerEnd.value = measurementEventDateKey(groupEvents.value[groupEvents.value.length - 1], effectiveTimeZone.value)
+  }
+}
+
+function commitCustomRange() {
+  const nextFrom = validDateKey(customPickerStart.value) ? customPickerStart.value : null
+  const nextTo = validDateKey(customPickerEnd.value) ? customPickerEnd.value : null
+  if (nextFrom !== null && nextTo !== null && nextFrom > nextTo) return
+  applyRange({
+    dateFrom: nextFrom,
+    dateTo: nextTo,
+    preset: nextFrom === null && nextTo === null ? 'all' : 'custom',
+  })
+}
+
+function updateCustomStart(event: Event) {
+  customPickerStart.value = (event.target as HTMLInputElement).value || null
+  commitCustomRange()
+}
+
+function updateCustomEnd(event: Event) {
+  customPickerEnd.value = (event.target as HTMLInputElement).value || null
+  commitCustomRange()
+}
+
+function copyFocusedDefinition() {
+  return selectedGroup.value?.chart_mode === 'all' ? null : selectedMember.value?.definition ?? null
+}
+
+function requestCopyEvent(event: MeasurementEvent) {
+  emit('copyEvent', event, copyFocusedDefinition())
+}
+
+function requestCopyView() {
+  if (!selectedGroup.value) return
+  emit('copyView', {
+    groupId: selectedGroup.value.id,
+    definitionId: selectedGroup.value.chart_mode === 'all' ? null : selectedMember.value?.definition.id ?? null,
+    dateFrom: dateFrom.value,
+    dateTo: dateTo.value,
+  })
+}
+
+function chartPointerX(event: PointerEvent | MouseEvent) {
+  const svg = event.currentTarget as SVGSVGElement
+  const bounds = svg.getBoundingClientRect()
+  if (!bounds.width) return null
+  return ((event.clientX - bounds.left) / bounds.width) * chart.value.width
+}
+
+function beginBrush(event: PointerEvent) {
+  if (event.button !== 0 || chart.value.maxTime <= chart.value.minTime) return
+  const x = chartPointerX(event)
+  if (x === null || x < chart.value.plot.left || x > chart.value.plot.right) return
+  brushPointerId.value = event.pointerId
+  brushStartX.value = x
+  brushCurrentX.value = x
+  brushMoved.value = false
+  chartSvg.value?.setPointerCapture?.(event.pointerId)
+}
+
+function updateBrush(event: PointerEvent) {
+  if (brushPointerId.value !== event.pointerId || brushStartX.value === null) {
+    previewAt(event)
+    return
+  }
+  const x = chartPointerX(event)
+  if (x === null) return
+  brushCurrentX.value = Math.max(chart.value.plot.left, Math.min(chart.value.plot.right, x))
+  brushMoved.value = Math.abs(brushCurrentX.value - brushStartX.value) >= 6
+  if (brushMoved.value) {
+    previewEventId.value = null
+    event.preventDefault()
+  }
+}
+
+function finishBrush(event: PointerEvent) {
+  if (brushPointerId.value !== event.pointerId || brushStartX.value === null || brushCurrentX.value === null) return
+  const start = Math.max(chart.value.plot.left, Math.min(chart.value.plot.right, brushStartX.value))
+  const end = Math.max(chart.value.plot.left, Math.min(chart.value.plot.right, brushCurrentX.value))
+  const moved = brushMoved.value && Math.abs(end - start) >= 8
+  chartSvg.value?.releasePointerCapture?.(event.pointerId)
+  brushPointerId.value = null
+  brushStartX.value = null
+  brushCurrentX.value = null
+  brushMoved.value = false
+  if (!moved) return
+
+  const plotWidth = chart.value.plot.right - chart.value.plot.left
+  const domain = chart.value.maxTime - chart.value.minTime
+  const fromTime = chart.value.minTime + ((Math.min(start, end) - chart.value.plot.left) / plotWidth) * domain
+  const toTime = chart.value.minTime + ((Math.max(start, end) - chart.value.plot.left) / plotWidth) * domain
+  applyRange({
+    dateFrom: measurementDateKeyInTimeZone(new Date(fromTime), effectiveTimeZone.value),
+    dateTo: measurementDateKeyInTimeZone(new Date(toTime), effectiveTimeZone.value),
+    preset: 'custom',
+  })
+  suppressNextChartClick = true
+  setTimeout(() => { suppressNextChartClick = false }, 0)
+}
+
+function cancelBrush(event: PointerEvent) {
+  if (brushPointerId.value !== event.pointerId) return
+  brushPointerId.value = null
+  brushStartX.value = null
+  brushCurrentX.value = null
+  brushMoved.value = false
+}
+
+const brushOverlay = computed(() => {
+  if (!brushMoved.value || brushStartX.value === null || brushCurrentX.value === null) return null
+  return {
+    x: Math.min(brushStartX.value, brushCurrentX.value),
+    width: Math.abs(brushCurrentX.value - brushStartX.value),
+  }
+})
 
 function eventIdAt(event: PointerEvent | MouseEvent) {
   const svg = event.currentTarget as SVGSVGElement
@@ -494,13 +777,14 @@ function previewAt(event: PointerEvent) {
 }
 
 function pinAt(event: MouseEvent) {
+  if (suppressNextChartClick) return
   if (pinnedEventId.value !== null) {
     resetSnapshot()
     return
   }
   const eventId = eventIdAt(event)
   if (eventId === null) return
-  pinnedEventId.value = eventId
+  setPinnedEvent(eventId)
   previewEventId.value = null
 }
 
@@ -510,7 +794,17 @@ function clearPreview() {
 
 function resetSnapshot() {
   previewEventId.value = null
-  pinnedEventId.value = null
+  ignoredInitialEventId.value = props.initialEventId
+  setPinnedEvent(null, true, props.initialEventId !== null)
+}
+
+function setPinnedEvent(eventId: EntityId | null, notify = true, forceNotify = false) {
+  if (pinnedEventId.value === eventId) {
+    if (notify && forceNotify) emit('update:pinnedEventId', eventId)
+    return
+  }
+  pinnedEventId.value = eventId
+  if (notify) emit('update:pinnedEventId', eventId)
 }
 
 function moveSelection(event: KeyboardEvent) {
@@ -519,17 +813,19 @@ function moveSelection(event: KeyboardEvent) {
     return
   }
   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-  const events = groupEvents.value.filter((row) => chartMembers.value.some((member) => row.values.some((value) => value.definition_id === member.definition.id)))
+  const events = visibleGroupEvents.value.filter((row) => chartMembers.value.some((member) => row.values.some((value) => value.definition_id === member.definition.id)))
   if (!events.length) return
   event.preventDefault()
   const current = Math.max(0, events.findIndex((row) => row.id === selectedEvent.value?.id))
   const index = event.key === 'Home' ? 0 : event.key === 'End' ? events.length - 1 : event.key === 'ArrowLeft' ? Math.max(0, current - 1) : Math.min(events.length - 1, current + 1)
   previewEventId.value = null
-  pinnedEventId.value = events[index].id
+  setPinnedEvent(events[index].id)
 }
 
 function chooseGroup(group: MeasurementGroup) {
-  resetSnapshot()
+  ignoredInitialEventId.value = props.initialEventId
+  previewEventId.value = null
+  setPinnedEvent(null, true, props.initialEventId !== null)
   selectedGroupId.value = group.id
 }
 
@@ -624,8 +920,8 @@ watch(selectedChartSummary, () => {
 
 <template>
   <n-spin :show="loading">
-    <div v-if="groups.length" class="measurement-explorer">
-      <nav class="measurement-groups" aria-label="Measurement groups">
+    <div v-if="groups.length" class="measurement-explorer" :class="{ 'measurement-explorer--compact': compact }">
+      <nav v-if="showGroupNavigation" class="measurement-groups" aria-label="Measurement groups">
         <button
           v-for="group in groups"
           :key="group.id"
@@ -650,6 +946,7 @@ watch(selectedChartSummary, () => {
             <div class="measurement-selection__mode">
               <span>{{ selectionMode }}</span>
               <button v-if="pinnedEventId !== null" type="button" @click="resetSnapshot">Back to latest</button>
+              <button v-if="pinnedEventId !== null && selectedEvent" type="button" @click="requestCopyEvent(selectedEvent)">Copy link</button>
             </div>
             <strong
               ref="selectionValueEl"
@@ -661,6 +958,11 @@ watch(selectedChartSummary, () => {
             </span>
           </div>
         </header>
+
+        <div v-if="requestedEventMissing" class="measurement-target-missing" role="alert">
+          <span>Requested measurement event is unavailable.</span>
+          <button type="button" @click="resetSnapshot">Show latest</button>
+        </div>
 
         <div v-if="selectedGroup.chart_mode !== 'all' && visibleMembers.length > 1" class="measurement-members">
           <button
@@ -706,14 +1008,57 @@ watch(selectedChartSummary, () => {
               <span v-for="target in chart.targets" :key="`target-${target.definitionId}`" class="measurement-target-label"><i :style="{ background: target.color }" />{{ target.label }}</span>
             </div>
           </div>
+          <div class="measurement-range-toolbar">
+            <div class="measurement-range-presets" role="group" aria-label="Chart date range">
+              <button
+                v-for="option in rangePresetOptions"
+                :key="option.value"
+                type="button"
+                :class="{ 'measurement-range-preset--active': rangePreset === option.value }"
+                :aria-pressed="rangePreset === option.value"
+                @click="chooseRangePreset(option.value)"
+              >{{ option.label }}</button>
+              <button
+                type="button"
+                :class="{ 'measurement-range-preset--active': rangePreset === 'custom' }"
+                :aria-pressed="rangePreset === 'custom'"
+                @click="showCustomRange"
+              >Custom</button>
+            </div>
+            <div v-if="rangePreset === 'custom'" class="measurement-date-pickers">
+              <input
+                :value="customPickerStart ?? ''"
+                type="date"
+                aria-label="Chart range start date"
+                @input="updateCustomStart"
+              >
+              <span>–</span>
+              <input
+                :value="customPickerEnd ?? ''"
+                type="date"
+                aria-label="Chart range end date"
+                @input="updateCustomEnd"
+              >
+            </div>
+            <div class="measurement-range-actions">
+              <button v-if="rangePreset !== 'all'" type="button" @click="chooseRangePreset('all')">Reset</button>
+              <n-button quaternary size="small" aria-label="Copy link to current chart view" @click="requestCopyView">
+                <template #icon><n-icon :component="CopyOutline" /></template>
+                Copy view
+              </n-button>
+            </div>
+          </div>
           <svg
             ref="chartSvg"
             class="measurement-chart"
             :viewBox="`0 0 ${chart.width} ${chart.height}`"
             role="img"
             tabindex="0"
-            :aria-label="`${selectedGroup.name} trend. Hover to preview, click to pin, click again to resume preview, and use arrow keys to move between events.`"
-            @pointermove="previewAt"
+            :aria-label="`${selectedGroup.name} trend. Hover to preview, click to pin, drag horizontally to zoom, and use arrow keys to move between events.`"
+            @pointerdown="beginBrush"
+            @pointermove="updateBrush"
+            @pointerup="finishBrush"
+            @pointercancel="cancelBrush"
             @pointerleave="clearPreview"
             @click="pinAt"
             @keydown="moveSelection"
@@ -760,12 +1105,20 @@ watch(selectedChartSummary, () => {
                 <circle :cx="point.x" :cy="point.y" r="3" :fill="series.color" />
               </g>
             </template>
+            <rect
+              v-if="brushOverlay"
+              :x="brushOverlay.x"
+              :y="chart.plot.top"
+              :width="brushOverlay.width"
+              :height="chart.plot.bottom - chart.plot.top"
+              class="measurement-brush-selection"
+            />
             <line v-if="selectedX !== null" :x1="selectedX" :x2="selectedX" :y1="chart.plot.top" :y2="chart.plot.bottom" class="measurement-cursor" />
             <text v-if="!chart.series.length" :x="chart.width / 2" :y="chart.height / 2" text-anchor="middle" class="measurement-empty-chart">No measurements yet</text>
           </svg>
         </div>
 
-        <div class="measurement-history">
+        <div v-if="showHistory" class="measurement-history">
           <div class="measurement-history__title"><span class="measurement-eyebrow">History</span><strong>{{ historyEvents.length }} events</strong></div>
           <div v-if="historyEvents.length" class="measurement-history__list">
             <article v-for="event in recentHistoryEvents" :key="event.id" class="measurement-history-row">
@@ -780,14 +1133,19 @@ watch(selectedChartSummary, () => {
                 </span>
                 <span v-if="hiddenInlineHistoryValueCount(event)" class="measurement-history-values__more">+{{ hiddenInlineHistoryValueCount(event) }} more</span>
               </div>
-              <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
-                <template #trigger>
-                  <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
-                    <template #icon><n-icon :component="TrashOutline" /></template>
-                  </n-button>
-                </template>
-                {{ deleteConfirmation(event) }}
-              </n-popconfirm>
+              <div class="measurement-history-actions">
+                <n-button quaternary circle size="small" aria-label="Copy link to measurement event" @click="requestCopyEvent(event)">
+                  <template #icon><n-icon :component="CopyOutline" /></template>
+                </n-button>
+                <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
+                  <template #trigger>
+                    <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
+                      <template #icon><n-icon :component="TrashOutline" /></template>
+                    </n-button>
+                  </template>
+                  {{ deleteConfirmation(event) }}
+                </n-popconfirm>
+              </div>
             </article>
             <button v-if="historyDrawerAvailable" type="button" class="measurement-history__view-all" @click="historyOpen = true">
               View all · {{ historyEvents.length }}
@@ -800,7 +1158,7 @@ watch(selectedChartSummary, () => {
     <div v-else-if="loading" class="measurement-repository-empty" role="status" aria-live="polite">Loading measurements…</div>
     <div v-else class="measurement-repository-empty" role="status">No measurement groups available.</div>
 
-    <n-drawer v-model:show="historyOpen" placement="right" width="min(620px, 100vw)">
+    <n-drawer v-if="showHistory" v-model:show="historyOpen" placement="right" width="min(620px, 100vw)">
       <n-drawer-content :title="`${selectedGroup?.name ?? 'Measurement'} history`" closable>
         <div class="measurement-history-drawer">
           <section v-for="month in historyMonths" :key="month.label" class="measurement-history-month">
@@ -817,14 +1175,19 @@ watch(selectedChartSummary, () => {
                     <strong>{{ formatNumber(item.value.value, item.definition) }}</strong>
                   </span>
                 </div>
-                <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
-                  <template #trigger>
-                    <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
-                      <template #icon><n-icon :component="TrashOutline" /></template>
-                    </n-button>
-                  </template>
-                  {{ deleteConfirmation(event) }}
-                </n-popconfirm>
+                <div class="measurement-history-actions">
+                  <n-button quaternary circle size="small" aria-label="Copy link to measurement event" @click="requestCopyEvent(event)">
+                    <template #icon><n-icon :component="CopyOutline" /></template>
+                  </n-button>
+                  <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
+                    <template #trigger>
+                      <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
+                        <template #icon><n-icon :component="TrashOutline" /></template>
+                      </n-button>
+                    </template>
+                    {{ deleteConfirmation(event) }}
+                  </n-popconfirm>
+                </div>
               </article>
             </div>
           </section>
@@ -847,6 +1210,9 @@ watch(selectedChartSummary, () => {
 .measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, var(--color-surface-1, #1d1d20)); overflow: hidden; }
 .measurement-panel__header { min-height: 109px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-panel__header h2 { margin: 3px 0 0; font-size: var(--inator-font-title); }
+.measurement-target-missing { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid color-mix(in srgb, var(--color-warning, #fbbf24) 30%, transparent); color: var(--color-warning, #fbbf24); background: color-mix(in srgb, var(--color-warning, #fbbf24) 8%, transparent); font-size: var(--inator-font-caption); font-weight: 700; }
+.measurement-target-missing button { appearance: none; flex: none; border: 0; padding: 2px; color: inherit; background: transparent; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.measurement-target-missing button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); letter-spacing: .14em; text-transform: uppercase; }
 .measurement-selection { display: grid; min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
 .measurement-selection__value { display: block; max-width: 100%; overflow: hidden; font-size: var(--inator-font-control); white-space: nowrap; }
@@ -889,6 +1255,16 @@ watch(selectedChartSummary, () => {
 .measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
 .measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
 .measurement-chart-title > div:first-child { display: grid; gap: 4px; }
+.measurement-range-toolbar { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 4px; }
+.measurement-range-presets { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: var(--color-surface-inset, #17171b); }
+.measurement-range-presets button, .measurement-range-actions > button { appearance: none; min-height: 28px; border: 0; border-radius: 7px; padding: 4px 9px; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: var(--inator-font-caption); font-weight: 650; }
+.measurement-range-presets button:hover, .measurement-range-actions > button:hover { color: var(--text-color-1, #fff); }
+.measurement-range-presets button:focus-visible, .measurement-range-actions > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
+.measurement-range-presets button.measurement-range-preset--active { color: var(--text-color-1, #fff); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 22%, transparent); }
+.measurement-date-pickers { display: inline-flex; min-width: min(100%, 310px); align-items: center; gap: 6px; color: var(--text-color-3, #90909a); }
+.measurement-date-pickers input { min-width: 128px; min-height: 30px; flex: 1; border: 1px solid var(--border-color, rgba(255,255,255,.12)); border-radius: 7px; padding: 3px 8px; color: var(--text-color-1, #fff); color-scheme: dark; background: var(--color-surface-inset, #17171b); font: inherit; font-size: var(--inator-font-caption); }
+.measurement-date-pickers input:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
+.measurement-range-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .measurement-compare-hint { color: var(--text-color-3, #777780); font-size: var(--inator-font-label); font-weight: 400; white-space: nowrap; }
 .measurement-compare-hint--error { color: var(--color-danger, #ff8fa1); }
 .measurement-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
@@ -902,6 +1278,7 @@ watch(selectedChartSummary, () => {
 .measurement-grid-line { stroke: var(--border-color, rgba(255,255,255,.08)); stroke-width: 1; }
 .measurement-target-band { opacity: .11; pointer-events: none; }
 .measurement-target-boundary { stroke-width: 1; stroke-dasharray: 5 4; opacity: .42; pointer-events: none; }
+.measurement-brush-selection { fill: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 24%, transparent); stroke: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 76%, transparent); stroke-width: 1; pointer-events: none; }
 .measurement-axis-label { fill: var(--text-color-3, #777780); font-size: var(--inator-font-label); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .measurement-cursor { stroke: var(--text-color-2, #c8c8cf); stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; pointer-events: none; }
 .measurement-selected-point { pointer-events: none; }
@@ -919,6 +1296,7 @@ watch(selectedChartSummary, () => {
 .measurement-history-values span { display: inline-flex; gap: 5px; align-items: baseline; }
 .measurement-history-values strong { color: var(--text-color-1, #fff); font-size: var(--inator-font-caption); font-variant-numeric: tabular-nums; }
 .measurement-history-values span.measurement-history-values__more { color: var(--text-color-2, #c8c8cf); font-weight: 700; }
+.measurement-history-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .measurement-history__view-all { width: 100%; min-height: 38px; border: 0; border-top: 1px solid var(--border-color, rgba(255,255,255,.07)); padding: 10px 0 0; color: var(--color-brand, var(--primary-color, #ff805d)); background: transparent; cursor: pointer; font: inherit; font-size: var(--inator-font-caption); font-weight: 700; text-align: center; }
 .measurement-history__view-all:hover { color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 76%, white); }
 .measurement-history__view-all:focus-visible { border-radius: 7px; outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 60%, transparent); outline-offset: 2px; }
@@ -926,6 +1304,10 @@ watch(selectedChartSummary, () => {
 .measurement-history-month { display: grid; gap: 6px; }
 .measurement-history-month > header { position: sticky; top: 0; z-index: 1; padding: 5px 0 7px; color: var(--text-color-3, #90909a); background: var(--color-surface-1, #1d1d20); font-size: var(--inator-font-caption); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .measurement-history__empty, .measurement-repository-empty { color: var(--text-color-3, #90909a); padding: 32px; text-align: center; }
+.measurement-explorer--compact { gap: 10px; }
+.measurement-explorer--compact .measurement-panel__header { min-height: 82px; padding: 13px 16px; }
+.measurement-explorer--compact .measurement-chart-card { padding: 14px 14px 6px; }
+.measurement-explorer--compact .measurement-chart { min-height: 205px; }
 @media (max-width: 640px) {
   .measurement-panel__header { align-items: flex-start; padding: 16px; }
   .measurement-selection { max-width: 55%; }
@@ -933,7 +1315,13 @@ watch(selectedChartSummary, () => {
   .measurement-chart-card, .measurement-history { padding-left: 14px; padding-right: 14px; }
   .measurement-history-row { grid-template-columns: 1fr auto; gap: 10px; }
   .measurement-history-values { grid-column: 1 / -1; grid-row: 2; }
+  .measurement-history-actions { grid-column: 2; grid-row: 1; }
   .measurement-compare-hint { display: none; }
+  .measurement-range-toolbar { align-items: stretch; }
+  .measurement-range-presets { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .measurement-range-presets button { padding-inline: 4px; }
+  .measurement-date-pickers { width: 100%; }
+  .measurement-range-actions { width: 100%; justify-content: flex-end; }
 }
 @media (max-width: 360px) {
   .measurement-panel__header { flex-direction: column; align-items: stretch; gap: 12px; }

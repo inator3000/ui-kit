@@ -1,4 +1,5 @@
 import type {
+  MeasurementDateRangePreset,
   MeasurementEvent,
   MeasurementGroup,
 } from './measurementTypes'
@@ -28,18 +29,136 @@ export function measurementImportDateOnlyMetadata(event: MeasurementEvent): Meas
 
 /**
  * Date-only imports use a calendar coordinate instead of their reviewed
- * technical timestamp. Browser-local noon keeps the source calendar date
- * stable when axis labels are rendered; measured_at remains the event ordering
- * and tie-break value.
+ * technical timestamp. Noon in the requested IANA zone keeps the source
+ * calendar date stable when axis labels are rendered; measured_at remains the
+ * event ordering and tie-break value.
  */
-export function measurementEventChartTimestamp(event: MeasurementEvent): number {
+function defaultMeasurementTimeZone() {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+}
+
+function zonedDateTimeTimestamp(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  millisecond: number,
+  timeZone: string,
+) {
+  const desired = Date.UTC(year, month - 1, day, hour, minute, second, millisecond)
+  let timestamp = desired
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  })
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const parts = Object.fromEntries(
+      formatter.formatToParts(new Date(timestamp))
+        .filter((part) => part.type !== 'literal')
+        .map((part) => [part.type, Number(part.value)]),
+    )
+    const represented = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second, millisecond)
+    timestamp += desired - represented
+  }
+  return timestamp
+}
+
+export function measurementEventChartTimestamp(event: MeasurementEvent, timeZone = defaultMeasurementTimeZone()): number {
   const importedDate = measurementImportDateOnlyMetadata(event)
   if (!importedDate) return Date.parse(event.measured_at)
   const [year, month, day] = importedDate.measuredOn.split('-').map(Number)
-  const calendarDate = new Date(0)
-  calendarDate.setFullYear(year, month - 1, day)
-  calendarDate.setHours(12, 0, 0, 0)
-  return calendarDate.getTime()
+  return zonedDateTimeTimestamp(year, month, day, 12, 0, 0, 0, timeZone)
+}
+
+export function measurementDateKeyInTimeZone(value: Date, timeZone = defaultMeasurementTimeZone()): string {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(value)
+      .filter((part) => part.type !== 'literal')
+      .map((part) => [part.type, part.value]),
+  )
+  return `${parts.year}-${parts.month}-${parts.day}`
+}
+
+/** Calendar date used by range filters; date-only imports never cross zones. */
+export function measurementEventDateKey(event: MeasurementEvent, timeZone = defaultMeasurementTimeZone()): string {
+  return measurementImportDateOnlyMetadata(event)?.measuredOn
+    ?? measurementDateKeyInTimeZone(new Date(event.measured_at), timeZone)
+}
+
+export function measurementDateKeyTimestamp(
+  value: string,
+  endOfDay = false,
+  timeZone = defaultMeasurementTimeZone(),
+): number | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
+  const [year, month, day] = value.split('-').map(Number)
+  const calendarCheck = new Date(Date.UTC(year, month - 1, day))
+  if (`${calendarCheck.getUTCFullYear()}-${String(calendarCheck.getUTCMonth() + 1).padStart(2, '0')}-${String(calendarCheck.getUTCDate()).padStart(2, '0')}` !== value) {
+    return null
+  }
+  if (endOfDay) {
+    calendarCheck.setUTCDate(calendarCheck.getUTCDate() + 1)
+    return zonedDateTimeTimestamp(
+      calendarCheck.getUTCFullYear(),
+      calendarCheck.getUTCMonth() + 1,
+      calendarCheck.getUTCDate(),
+      0,
+      0,
+      0,
+      0,
+      timeZone,
+    ) - 1
+  }
+  return zonedDateTimeTimestamp(
+    year,
+    month,
+    day,
+    0,
+    0,
+    0,
+    0,
+    timeZone,
+  )
+}
+
+export function measurementEventsInDateRange(
+  events: MeasurementEvent[],
+  dateFrom: string | null,
+  dateTo: string | null,
+  timeZone = defaultMeasurementTimeZone(),
+) {
+  return events.filter((event) => {
+    const key = measurementEventDateKey(event, timeZone)
+    return (dateFrom === null || key >= dateFrom) && (dateTo === null || key <= dateTo)
+  })
+}
+
+export function measurementPresetDateRange(
+  preset: Exclude<MeasurementDateRangePreset, 'custom'>,
+  today = new Date(),
+  timeZone = defaultMeasurementTimeZone(),
+): { dateFrom: string | null; dateTo: string | null } {
+  if (preset === 'all') return { dateFrom: null, dateTo: null }
+  const [year, month, day] = measurementDateKeyInTimeZone(today, timeZone).split('-').map(Number)
+  const end = new Date(Date.UTC(year, month - 1, day, 12))
+  const start = new Date(end)
+  if (preset === '1y') start.setUTCFullYear(start.getUTCFullYear() - 1)
+  else start.setUTCDate(start.getUTCDate() - ({ '7d': 6, '30d': 29, '90d': 89 } as const)[preset])
+  const utcDateKey = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`
+  return { dateFrom: utcDateKey(start), dateTo: utcDateKey(end) }
 }
 
 export function measurementChartDateOptions(

@@ -18,6 +18,7 @@ export {
   MeasurementExplorer, MeasurementEventModal,
   type MeasurementDefinition, type MeasurementEventDraft, type MeasurementEvent, type MeasurementGroup,
   type MeasurementGroupMember, type MeasurementRepository, type MeasurementValue,
+  type MeasurementDateRange, type MeasurementDateRangePreset, type MeasurementMissingTarget, type MeasurementViewLinkPayload,
   BatchActionBar, BatchRunner,
   navIcons, resolveNavIcon, type NavIconName,
   InatorLogo,

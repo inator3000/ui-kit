@@ -15,6 +15,7 @@ import {
 
 const selectedGroupId: EntityId | null = route.query.group_id?.toString() ?? null
 const selectedEventId: EntityId | null = route.query.event_id?.toString() ?? null
+const selectedDefinitionId: EntityId | null = route.query.definition_id?.toString() ?? null
 ```
 
 `MeasurementDefinition.id`, `MeasurementGroup.id`, `MeasurementEvent.id`,
@@ -23,10 +24,46 @@ must preserve IDs as opaque strings: do not pass them through `Number`,
 `parseInt`, arithmetic, or number-keyed collections.
 
 `MeasurementExplorer` accepts UUID strings for `initialGroupId`,
-`initialEventId`, and `deletingId`. It emits `update:activeGroupId` whenever its
-visible active group changes, allowing host actions to open entry flows in the
-same group context. `MeasurementEventModal` emits UUID strings in
+`initialEventId`, `initialDefinitionId`, and `deletingId`. It emits
+`update:activeGroupId`, `update:selectedDefinitionId`, and
+`update:pinnedEventId` whenever committed navigation changes. An unknown
+requested event is never replaced by the latest event: the component renders
+an unavailable state and emits `targetMissing` so the host can perform a
+guaranteed lookup or show a durable not-found result. `MeasurementEventModal`
+emits UUID strings in
 `MeasurementEventDraft.group_id` and each value's `definition_id`.
+
+## Date ranges, links, and embedded charts
+
+The explorer defaults to `All` and supports `7d`, `30d`, `90d`, `1y`,
+`Custom`, and horizontal brush zoom. `initialDateFrom` and `initialDateTo` are
+inclusive `YYYY-MM-DD` calendar dates. A committed preset, picker change, or
+brush emits `update:dateRange` with:
+
+```ts
+type MeasurementDateRange = {
+  dateFrom: string | null
+  dateTo: string | null
+  preset: '7d' | '30d' | '90d' | '1y' | 'all' | 'custom'
+}
+```
+
+Pass the URL/API IANA zone through `timezone`; exact timestamps are assigned to
+calendar days in that zone, while imported date-only observations always keep
+their source `measured_on`. This makes the same permalink reproducible in
+browsers with different local zones. Chart points, history rows, and event
+counts use the visible range. Group summaries can continue to show the global
+latest value.
+
+The shared component does not construct application URLs. `copyEvent` emits
+the physical event plus an optional focused definition. `copyView` emits the
+active group, focused definition, and inclusive date strings. The host owns
+route serialization and clipboard feedback.
+
+For a compact condition/report preview, reuse the same component with
+`compact`, `showGroupNavigation=false`, `showHistory=false`, and
+`allowDelete=false`. This preserves the full chart implementation, including
+dual axes and date-only behavior, without duplicating it in the host.
 
 ## Composite captures
 

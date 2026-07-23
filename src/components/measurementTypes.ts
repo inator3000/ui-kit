@@ -71,6 +71,27 @@ export interface MeasurementRepository {
   events: MeasurementEvent[]
 }
 
+export type MeasurementDateRangePreset = '7d' | '30d' | '90d' | '1y' | 'all' | 'custom'
+
+export interface MeasurementDateRange {
+  dateFrom: string | null
+  dateTo: string | null
+  preset: MeasurementDateRangePreset
+}
+
+export interface MeasurementViewLinkPayload {
+  groupId: EntityId
+  definitionId: EntityId | null
+  dateFrom: string | null
+  dateTo: string | null
+}
+
+export interface MeasurementMissingTarget {
+  kind: 'event'
+  id: EntityId
+  groupId: EntityId | null
+}
+
 export interface MeasurementEventDraft {
   group_id: EntityId
   values: Array<{

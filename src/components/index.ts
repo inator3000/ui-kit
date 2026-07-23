@@ -56,6 +56,10 @@ export type {
   MeasurementGroupMember,
   MeasurementRepository,
   MeasurementValue,
+  MeasurementDateRange,
+  MeasurementDateRangePreset,
+  MeasurementMissingTarget,
+  MeasurementViewLinkPayload,
 } from './measurementTypes'
 export { default as PullToRefresh } from './PullToRefresh.vue'
 export { default as BatchActionBar } from './BatchActionBar.vue'

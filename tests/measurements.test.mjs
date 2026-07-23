@@ -179,7 +179,70 @@ test('date-only imports preserve calendar precision in measurement history', asy
   assert.match(explorer, /Date only · technical time/)
   assert.match(explorer, /Technical timestamp \$\{event\.measured_at\} is used only for ordering/)
   assert.match(explorer, /eventDisplayDate\(event\)/)
-  assert.equal((explorer.match(/measurementEventChartTimestamp\(event\)/g) ?? []).length, 3)
+  assert.equal((explorer.match(/measurementEventChartTimestamp\(event, effectiveTimeZone\.value\)/g) ?? []).length, 3)
   assert.match(explorer, /const hasDateOnlyEvents = raw\.some/)
   assert.match(explorer, /axisDate\(timestamp, timeRange, hasDateOnlyEvents\)/)
+})
+
+test('measurement date ranges preserve explicit timezone and date-only calendar semantics', async () => {
+  const model = await measurementModel()
+  const exact = event('night', 'bp', '2023-08-03T00:02:00+03:00', [['sys', 120]])
+  const dateOnly = {
+    ...event('date-only', 'bp', '2023-08-03T09:30:00+03:00', [['sys', 118]]),
+    metadata: {
+      measurement_import: {
+        date_precision: 'date',
+        measured_on: '2023-08-03',
+      },
+    },
+  }
+
+  assert.equal(model.measurementEventDateKey(exact, 'Europe/Kyiv'), '2023-08-03')
+  assert.equal(model.measurementEventDateKey(exact, 'America/Los_Angeles'), '2023-08-02')
+  assert.equal(model.measurementEventDateKey(dateOnly, 'America/Los_Angeles'), '2023-08-03')
+  assert.deepEqual(
+    model.measurementEventsInDateRange([exact, dateOnly], '2023-08-03', '2023-08-03', 'Europe/Kyiv').map(row => row.id),
+    ['night', 'date-only'],
+  )
+  assert.deepEqual(
+    model.measurementEventsInDateRange([exact, dateOnly], '2023-08-03', '2023-08-03', 'America/Los_Angeles').map(row => row.id),
+    ['date-only'],
+  )
+  assert.equal(
+    model.measurementDateKeyInTimeZone(new Date(model.measurementDateKeyTimestamp('2023-08-03', false, 'Europe/Kyiv')), 'Europe/Kyiv'),
+    '2023-08-03',
+  )
+  assert.deepEqual(
+    model.measurementPresetDateRange('7d', new Date('2024-01-01T00:30:00Z'), 'America/Los_Angeles'),
+    { dateFrom: '2023-12-25', dateTo: '2023-12-31' },
+  )
+})
+
+test('measurement explorer exposes reproducible deep-link, range, copy, and embed contracts', async () => {
+  const explorer = await component('MeasurementExplorer')
+
+  assert.match(explorer, /initialDefinitionId\?: EntityId \| null/)
+  assert.match(explorer, /initialDateFrom\?: string \| null/)
+  assert.match(explorer, /initialDateTo\?: string \| null/)
+  assert.match(explorer, /timezone\?: string/)
+  assert.match(explorer, /compact\?: boolean/)
+  assert.match(explorer, /showGroupNavigation\?: boolean/)
+  assert.match(explorer, /showHistory\?: boolean/)
+  assert.match(explorer, /'update:selectedDefinitionId': \[definitionId: EntityId \| null\]/)
+  assert.match(explorer, /'update:pinnedEventId': \[eventId: EntityId \| null\]/)
+  assert.match(explorer, /'update:dateRange': \[range: MeasurementDateRange\]/)
+  assert.match(explorer, /targetMissing: \[target: MeasurementMissingTarget\]/)
+  assert.match(explorer, /copyEvent: \[event: MeasurementEvent, definition: MeasurementDefinition \| null\]/)
+  assert.match(explorer, /copyView: \[payload: MeasurementViewLinkPayload\]/)
+  assert.match(explorer, /measurementEventsInDateRange\(/)
+  assert.match(explorer, /const historyEvents = computed\(\(\) => \[\.\.\.visibleGroupEvents\.value\]/)
+  assert.match(explorer, /rows: visibleGroupEvents\.value\.flatMap/)
+  assert.match(explorer, /Requested measurement event is unavailable\./)
+  assert.match(explorer, /if \(requestedEventMissing\.value\) return null/)
+  assert.match(explorer, /@pointerdown="beginBrush"/)
+  assert.match(explorer, /@pointerup="finishBrush"/)
+  assert.match(explorer, /v-if="brushOverlay"/)
+  assert.match(explorer, /\.measurement-chart \{[^}]*touch-action: pan-y;/)
+  assert.match(explorer, /emit\('copyEvent', event, copyFocusedDefinition\(\)\)/)
+  assert.match(explorer, /emit\('copyView', \{/)
 })
