@@ -198,7 +198,11 @@ const historyDrawerAvailable = computed(() => historyEvents.value.length > recen
 const historyMonths = computed(() => {
   const months = new Map<string, MeasurementEvent[]>()
   historyEvents.value.forEach((event) => {
-    const label = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' }).format(eventCalendarDate(event))
+    const label = new Intl.DateTimeFormat(undefined, {
+      month: 'long',
+      year: 'numeric',
+      timeZone: effectiveTimeZone.value,
+    }).format(eventCalendarDate(event))
     const events = months.get(label) ?? []
     events.push(event)
     months.set(label, events)
@@ -262,7 +266,22 @@ function latestValue(member: MeasurementGroupMember, group: MeasurementGroup | n
   return null
 }
 
+const selectedRangeCompositeSnapshot = computed(() => {
+  const group = selectedGroup.value
+  if (!group || group.chart_mode !== 'all') return null
+  return latestMeasurementSnapshot(
+    visibleGroupEvents.value,
+    group,
+    visibleMembers.value.map((member) => member.definition.id),
+  )
+})
+
 function selectedRangeLatestValue(member: MeasurementGroupMember) {
+  if (selectedGroup.value?.chart_mode === 'all') {
+    const event = selectedRangeCompositeSnapshot.value
+    const value = event?.values.find((item) => item.definition_id === member.definition.id)
+    return event && value ? { event, value } : null
+  }
   for (const event of [...visibleGroupEvents.value].reverse()) {
     const value = event.values.find((item) => item.definition_id === member.definition.id)
     if (value) return { event, value }
