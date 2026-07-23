@@ -164,7 +164,11 @@ function applyRange(range: MeasurementDateRange, notify = true) {
   customPickerStart.value = range.dateFrom
   customPickerEnd.value = range.dateTo
   previewEventId.value = null
-  if (notify) emit('update:dateRange', { ...range })
+  if (notify) {
+    ignoredInitialEventId.value = props.initialEventId
+    setPinnedEvent(null, true, props.initialEventId !== null)
+    emit('update:dateRange', { ...range })
+  }
 }
 
 watch(
@@ -252,6 +256,14 @@ watch(
 function latestValue(member: MeasurementGroupMember, group: MeasurementGroup | null = selectedGroup.value) {
   const events = [...measurementEventsForGroup(props.repository.events, group)].reverse()
   for (const event of events) {
+    const value = event.values.find((item) => item.definition_id === member.definition.id)
+    if (value) return { event, value }
+  }
+  return null
+}
+
+function selectedRangeLatestValue(member: MeasurementGroupMember) {
+  for (const event of [...visibleGroupEvents.value].reverse()) {
     const value = event.values.find((item) => item.definition_id === member.definition.id)
     if (value) return { event, value }
   }
@@ -513,7 +525,7 @@ function updateSelectionValueOverflow() {
 }
 
 function displayedValue(member: MeasurementGroupMember) {
-  if (!snapshotActive.value) return latestValue(member)
+  if (!snapshotActive.value) return selectedRangeLatestValue(member)
   const event = selectedEvent.value
   const value = event?.values.find((item) => item.definition_id === member.definition.id)
   return event && value ? { event, value } : null
@@ -522,7 +534,7 @@ function displayedValue(member: MeasurementGroupMember) {
 type ComparisonTone = 'neutral' | 'toward-target' | 'away-from-target'
 
 function memberValues(member: MeasurementGroupMember) {
-  return groupEvents.value.flatMap((event) => {
+  return visibleGroupEvents.value.flatMap((event) => {
     const value = event.values.find((item) => item.definition_id === member.definition.id)
     return value ? [{ event, value }] : []
   })
@@ -554,7 +566,7 @@ function comparison(member: MeasurementGroupMember): { label: string; tone: Comp
   const displayed = displayedValue(member)
   if (!displayed) return { label: snapshotActive.value ? 'Not measured' : 'No measurements', tone: 'neutral' }
 
-  const latest = latestValue(member)
+  const latest = selectedRangeLatestValue(member)
   const comparingWithLatest = snapshotActive.value && latest?.event.id !== displayed.event.id
   const reference = comparingWithLatest
     ? latest
