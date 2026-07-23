@@ -179,6 +179,29 @@ test('date-only imports preserve calendar precision in measurement history', asy
     measuredAtRaw: '03.04.2020',
   })
   assert.equal(model.measurementImportDateOnlyMetadata({ ...imported, metadata: {} }), null)
+  const impossibleDate = {
+    ...imported,
+    measured_at: '2023-03-01T00:30:00Z',
+    metadata: {
+      measurement_import: {
+        date_precision: 'date',
+        measured_on: '2023-02-29',
+      },
+    },
+  }
+  const validLeapDate = {
+    ...impossibleDate,
+    metadata: {
+      measurement_import: {
+        date_precision: 'date',
+        measured_on: '2024-02-29',
+      },
+    },
+  }
+  assert.equal(model.measurementImportDateOnlyMetadata(impossibleDate), null)
+  assert.equal(model.measurementEventChartTimestamp(impossibleDate, 'UTC'), Date.parse(impossibleDate.measured_at))
+  assert.equal(model.measurementEventDateKey(impossibleDate, 'America/Los_Angeles'), '2023-02-28')
+  assert.equal(model.measurementImportDateOnlyMetadata(validLeapDate)?.measuredOn, '2024-02-29')
   assert.equal(model.measurementEventChartTimestamp(imported), new Date(2020, 3, 3, 12).getTime())
   assert.equal(model.measurementEventChartTimestamp({
     ...imported,

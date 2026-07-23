@@ -17,7 +17,9 @@ export function measurementImportDateOnlyMetadata(event: MeasurementEvent): Meas
   const metadata = event.metadata?.measurement_import
   if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null
   const value = metadata as Record<string, unknown>
-  if (value.date_precision !== 'date' || typeof value.measured_on !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.measured_on)) {
+  if (value.date_precision !== 'date'
+    || typeof value.measured_on !== 'string'
+    || measurementDateKeyTimestamp(value.measured_on, false, 'UTC') === null) {
     return null
   }
   return {
