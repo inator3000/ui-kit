@@ -48,6 +48,11 @@ export const api = {
 `healthinator_access_token` and `healthinator_refresh_token`. A custom
 `ApiStorage` can be injected for another persistence mechanism or tests.
 
+`handleAuthExpiry` performs one hard redirect for concurrent expiry failures
+outside the login route. On the login route itself it clears credentials and
+resolves normally, allowing `/auth/me` or similar session probes to return
+their original `401` instead of remaining pending.
+
 ## Request behavior
 
 - Authenticated requests add the current bearer token by default.
