@@ -56,7 +56,8 @@ Do not copy compiled ui-kit CSS into the app.
 | Loading presentation | `LoadingState` | fetch lifecycle and error handling |
 | Modal toggle | `ToggleField` | setting value and domain copy |
 | Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
-| Standard modal | `ModalCard` / `.inator-modal-card` | form state and submission |
+| Async mutation | `useAsyncAction` | validation, API operation, success/error handling |
+| Standard modal | `ModalCard` / `.inator-modal-card` | form state and `busy` binding |
 | Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
 | Modal actions | `ModalFooter` / `.inator-modal-footer` | buttons and destructive actions |
 | Form label/error | `FormField` | control, validation state, domain help |
@@ -312,14 +313,15 @@ Use `ModalCard` for standard Naive UI card modals:
   title="Edit record"
   subtitle="Changes apply immediately"
   size="compact"
+  :busy="saving"
 >
   <FormField label="Name" :error="errors.name">
     <n-input v-model:value="form.name" />
   </FormField>
   <template #footer>
     <ModalFooter>
-      <SoftButton @click="show = false">Cancel</SoftButton>
-      <ActionButton @click="save">Save</ActionButton>
+      <SoftButton :disabled="saving" @click="show = false">Cancel</SoftButton>
+      <ActionButton :loading="saving" @click="submit">Save</ActionButton>
     </ModalFooter>
   </template>
 </ModalCard>
@@ -331,6 +333,47 @@ Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`.
 `ModalFooter` for actions. Keep date/user context in `#subtitle`, not as the
 first row of the form body. `ModalCard` owns close behavior, header hierarchy,
 surface, width, scroll bounds, and control styling.
+
+For create/edit forms, wrap the complete mutation lifecycle in
+`useAsyncAction` and bind its `pending` ref to `ModalCard.busy` and the submit
+button. The guard starts synchronously, so repeated clicks share one promise
+and cannot start duplicate requests. Return values and thrown/rejected errors
+pass through unchanged; `pending` resets after success or failure so the action
+can be retried.
+
+```vue
+<script setup lang="ts">
+import { ActionButton, ModalCard, useAsyncAction } from '@inator/ui-kit'
+import { ref } from 'vue'
+
+const show = ref(false)
+
+const { pending: saving, run: submit } = useAsyncAction(async () => {
+  const created = await api.createRecord(form.value)
+  show.value = false
+  return created
+})
+</script>
+
+<template>
+  <ModalCard v-model:show="show" title="New record" :busy="saving">
+    <form @submit.prevent="submit">
+      <!-- fields -->
+      <ActionButton html-type="submit" :loading="saving" :disabled="saving">
+        Save
+      </ActionButton>
+    </form>
+  </ModalCard>
+</template>
+```
+
+While `busy` is true, `ModalCard` exposes `aria-busy`, hides its close control,
+and ignores mask, Escape, and `update:show=false` dismissal attempts. Still
+bind `pending` to app-owned cancel/destructive buttons inside custom slots,
+because those buttons mutate application state directly rather than using the
+modal's dismissal contract. Keep request-key validation and stale-response
+sequencing in the application unless the same generic contract has multiple
+consumers.
 
 Existing `n-modal preset="card"` markup may use the equivalent classes:
 
@@ -559,6 +602,8 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Use `--inator-page-card-radius` for outer surfaces that remain custom.
 - [ ] Replace duplicated modal base CSS with shared modal primitives/classes.
 - [ ] Move standard modal context into `#subtitle` and actions into `#footer`.
+- [ ] Wrap modal mutations with `useAsyncAction` and bind `pending` to
+      `ModalCard.busy` plus action buttons.
 - [ ] Replace local field wrappers with `FormField` where contracts match.
 - [ ] Replace repeated KPI wrappers with `MetricGrid` / `MetricCard` / `Eyebrow`.
 - [ ] Replace local empty surfaces, chip shapes, avatars, and sparklines with

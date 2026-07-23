@@ -46,7 +46,16 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     assert.match(declarations, new RegExp(`\\b${name}\\b`))
   }
 
-  for (const name of ['useConfirmAction', 'ConfirmAction', 'ConfirmActionOptions', 'ConfirmActionTone']) {
+  for (const name of [
+    'useAsyncAction',
+    'AsyncActionHandler',
+    'AsyncActionRunner',
+    'AsyncActionState',
+    'useConfirmAction',
+    'ConfirmAction',
+    'ConfirmActionOptions',
+    'ConfirmActionTone',
+  ]) {
     assert.match(composables, new RegExp(`\\b${name}\\b`))
     assert.match(root, new RegExp(`\\b${name}\\b`))
     assert.match(declarations, new RegExp(`\\b${name}\\b`))
@@ -89,6 +98,18 @@ test('ModalCard exposes rich heading and footer slots without changing simple-ti
   assert.match(source, /<slot name="footer" \/>/)
   assert.match(source, /:title="hasRichHeader \? undefined : title"/)
   assert.match(source, /hasRichHeader = computed/)
+})
+
+test('ModalCard blocks every built-in dismissal path while busy', async () => {
+  const source = await read('../src/components/ModalCard.vue')
+
+  assert.match(source, /busy\?: boolean/)
+  assert.match(source, /:aria-busy="busy \? 'true' : undefined"/)
+  assert.match(source, /:closable="!busy && closable"/)
+  assert.match(source, /:mask-closable="!busy && maskClosable"/)
+  assert.match(source, /:close-on-esc="!busy && closeOnEsc"/)
+  assert.match(source, /@update:show="onUpdateShow"/)
+  assert.match(source, /if \(props\.busy && !value\) return/)
 })
 
 test('token and invite status adapters preserve their props while delegating shape to ToneChip', async () => {

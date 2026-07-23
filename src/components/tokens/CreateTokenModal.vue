@@ -6,6 +6,7 @@
     subtitle="long-lived bearer credential"
     size="compact"
     :auto-focus="false"
+    :busy="loading"
     @update:show="onShow"
   >
     <div class="ak-credential-fields">
@@ -14,6 +15,7 @@
           v-model:value="name"
           placeholder="e.g. home-server sync"
           autofocus
+          :disabled="loading"
         />
         <span class="ak-credential-help">you'll see this in the list — pick something memorable.</span>
       </FormField>
@@ -24,6 +26,7 @@
           :options="expiryOptions"
           aria-label="Token expiry"
           hide-indicators-on-mobile
+          :disabled="loading"
         />
         <span class="ak-credential-help">shorter expiries are safer. you can always rotate later.</span>
       </FormField>
@@ -31,8 +34,8 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta>esc to close</template>
-        <SoftButton @click="$emit('close')">Cancel</SoftButton>
+        <template #meta>{{ loading ? 'creating…' : 'esc to close' }}</template>
+        <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <ActionButton
           :disabled="!canSubmit"
           :loading="loading"

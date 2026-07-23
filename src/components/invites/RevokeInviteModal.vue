@@ -5,6 +5,7 @@
     title="Revoke invite?"
     size="narrow"
     :auto-focus="false"
+    :busy="loading"
     @update:show="onShow"
   >
     <p class="ak-revoke-copy">
@@ -25,8 +26,8 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta>esc to cancel</template>
-        <SoftButton @click="$emit('close')">Cancel</SoftButton>
+        <template #meta>{{ loading ? 'revoking…' : 'esc to cancel' }}</template>
+        <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <SoftButton tone="danger" :loading="loading" @click="$emit('confirm')">
           Revoke invite
         </SoftButton>

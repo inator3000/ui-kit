@@ -6,6 +6,7 @@
     subtitle="single-use code · self-hosted access"
     size="compact"
     :auto-focus="false"
+    :busy="loading"
     @update:show="onShow"
   >
     <div class="ak-credential-fields">
@@ -14,6 +15,7 @@
           v-model:value="note"
           placeholder="e.g. asuka"
           autofocus
+          :disabled="loading"
         />
         <span class="ak-credential-help">
           just a note for yourself — the recipient picks their own username on signup.
@@ -26,6 +28,7 @@
           :options="expiryOptions"
           aria-label="Invite expiry"
           hide-indicators-on-mobile
+          :disabled="loading"
         />
         <span class="ak-credential-help">after this, the code stops working even if unused.</span>
       </FormField>
@@ -33,8 +36,8 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta>esc to close</template>
-        <SoftButton @click="$emit('close')">Cancel</SoftButton>
+        <template #meta>{{ loading ? 'generating…' : 'esc to close' }}</template>
+        <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <ActionButton :loading="loading" @click="submit">Generate invite</ActionButton>
       </ModalFooter>
     </template>

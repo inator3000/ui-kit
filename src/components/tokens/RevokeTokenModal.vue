@@ -5,6 +5,7 @@
     title="Revoke token?"
     size="narrow"
     :auto-focus="false"
+    :busy="loading"
     @update:show="onShow"
   >
     <p class="ak-revoke-copy">
@@ -32,14 +33,15 @@
           v-model:value="typed"
           :placeholder="confirmWord"
           :input-props="{ style: `font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; letter-spacing: .4px` }"
+          :disabled="loading"
         />
       </FormField>
     </div>
 
     <template #footer>
       <ModalFooter>
-        <template #meta>esc to cancel</template>
-        <SoftButton @click="$emit('close')">Cancel</SoftButton>
+        <template #meta>{{ loading ? 'revoking…' : 'esc to cancel' }}</template>
+        <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <SoftButton
           tone="danger"
           :disabled="!canSubmit"

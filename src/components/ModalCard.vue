@@ -4,11 +4,13 @@
     :show="show"
     preset="card"
     :title="hasRichHeader ? undefined : title"
-    :closable="closable"
-    :mask-closable="maskClosable"
+    :closable="!busy && closable"
+    :mask-closable="!busy && maskClosable"
+    :close-on-esc="!busy && closeOnEsc"
+    :aria-busy="busy ? 'true' : undefined"
     class="inator-modal-card"
     :class="`inator-modal-card--${size}`"
-    @update:show="emit('update:show', $event)"
+    @update:show="onUpdateShow"
   >
     <template v-if="hasRichHeader" #header>
       <div class="inator-modal-card__heading">
@@ -38,12 +40,16 @@ const props = withDefaults(defineProps<{
   size?: 'narrow' | 'compact' | 'medium' | 'default' | 'wide'
   closable?: boolean
   maskClosable?: boolean
+  closeOnEsc?: boolean
+  busy?: boolean
 }>(), {
   title: '',
   subtitle: '',
   size: 'default',
   closable: true,
   maskClosable: true,
+  closeOnEsc: true,
+  busy: false,
 })
 
 const emit = defineEmits<{
@@ -52,6 +58,11 @@ const emit = defineEmits<{
 
 const slots = useSlots()
 const hasRichHeader = computed(() => !!props.subtitle || !!slots.title || !!slots.subtitle)
+
+function onUpdateShow(value: boolean) {
+  if (props.busy && !value) return
+  emit('update:show', value)
+}
 </script>
 
 <style>

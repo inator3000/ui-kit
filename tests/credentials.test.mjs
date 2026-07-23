@@ -86,6 +86,29 @@ test('credential modals compose the shared modal primitives', async () => {
   assert.match(sources[1], /:mask-closable="false"/)
 })
 
+test('credential mutation modals lock dismissal and controls while loading', async () => {
+  const [createToken, generateInvite, revokeToken, revokeInvite] = await Promise.all([
+    read('../src/components/tokens/CreateTokenModal.vue'),
+    read('../src/components/invites/GenerateInviteModal.vue'),
+    read('../src/components/tokens/RevokeTokenModal.vue'),
+    read('../src/components/invites/RevokeInviteModal.vue'),
+  ])
+
+  for (const source of [createToken, generateInvite, revokeToken, revokeInvite]) {
+    assert.match(source, /<ModalCard[\s\S]*:busy="loading"/)
+    assert.match(
+      source,
+      /<SoftButton :disabled="loading" @click="\$emit\('close'\)">Cancel<\/SoftButton>/,
+    )
+  }
+
+  for (const source of [createToken, generateInvite]) {
+    assert.match(source, /<n-input[\s\S]*:disabled="loading"/)
+    assert.match(source, /<SegmentedPicker[\s\S]*:disabled="loading"/)
+  }
+  assert.match(revokeToken, /<n-input[\s\S]*:disabled="loading"/)
+})
+
 test('credential time, URL and clipboard behavior share one helper', async () => {
   const [helper, tokenList, inviteList, tokenReveal, inviteReveal, revokeToken, revokeInvite] = await Promise.all([
     read('../src/components/credentials/credentialUtils.ts'),
