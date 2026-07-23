@@ -87,7 +87,7 @@ export interface MeasurementViewLinkPayload {
 }
 
 export interface MeasurementMissingTarget {
-  kind: 'event'
+  kind: 'event' | 'definition'
   id: EntityId
   groupId: EntityId | null
 }

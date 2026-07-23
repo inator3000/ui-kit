@@ -103,7 +103,8 @@ const chartWidth = ref(760)
 let chartObserver: ResizeObserver | null = null
 let selectionValueObserver: ResizeObserver | null = null
 let comparisonNoticeTimer: ReturnType<typeof setTimeout> | null = null
-let lastMissingTargetKey: string | null = null
+let lastMissingEventTargetKey: string | null = null
+let lastMissingDefinitionTargetKey: string | null = null
 let suppressNextChartClick = false
 
 const effectiveTimeZone = computed(() => {
@@ -123,10 +124,15 @@ const selectedGroup = computed(() => groups.value.find((group) => group.id === s
 const visibleMembers = computed(() => (selectedGroup.value?.members ?? [])
   .filter((member) => !member.definition.hidden)
   .sort((a, b) => (a.definition.display_order ?? a.sort_order) - (b.definition.display_order ?? b.sort_order)))
-const selectedMember = computed(() => visibleMembers.value.find((member) => member.definition.id === selectedDefinitionId.value)
-  ?? visibleMembers.value.find((member) => member.is_primary)
-  ?? visibleMembers.value[0]
-  ?? null)
+const requestedDefinitionMissing = computed(() => props.initialDefinitionId !== null
+  && !props.loading
+  && !visibleMembers.value.some((member) => member.definition.id === props.initialDefinitionId))
+const selectedMember = computed(() => requestedDefinitionMissing.value
+  ? null
+  : visibleMembers.value.find((member) => member.definition.id === selectedDefinitionId.value)
+    ?? visibleMembers.value.find((member) => member.is_primary)
+    ?? visibleMembers.value[0]
+    ?? null)
 const groupEvents = computed(() => measurementEventsForGroup(props.repository.events, selectedGroup.value))
 const visibleGroupEvents = computed(() => measurementEventsInDateRange(
   groupEvents.value,
@@ -216,18 +222,29 @@ const comparedMembers = computed(() => comparedDefinitionIds.value.flatMap((defi
     ? [member]
     : []
 }))
-const chartMembers = computed(() => selectedGroup.value?.chart_mode === 'all'
-  ? visibleMembers.value
-  : selectedMember.value
-    ? [selectedMember.value, ...comparedMembers.value]
-    : [])
+const chartMembers = computed(() => requestedDefinitionMissing.value
+  ? []
+  : selectedGroup.value?.chart_mode === 'all'
+    ? visibleMembers.value
+    : selectedMember.value
+      ? [selectedMember.value, ...comparedMembers.value]
+      : [])
 const leftAxisUnit = computed(() => chartMembers.value.find((member) => member.chart_axis === 'left')?.definition.display_unit ?? '')
 const rightAxisUnit = computed(() => chartMembers.value.find((member) => member.chart_axis === 'right')?.definition.display_unit ?? '')
 const chartTitle = computed(() => selectedGroup.value?.chart_mode === 'all' || chartMembers.value.length > 1
   ? selectedGroup.value?.name
   : selectedMember.value?.definition.name)
-const snapshotActive = computed(() => previewEventId.value !== null || pinnedEventId.value !== null || requestedEventMissing.value)
-const selectionMode = computed(() => requestedEventMissing.value ? 'Unavailable' : previewEventId.value !== null ? 'Preview' : pinnedEventId.value !== null ? 'Snapshot' : 'Latest')
+const snapshotActive = computed(() => previewEventId.value !== null
+  || pinnedEventId.value !== null
+  || requestedEventMissing.value
+  || requestedDefinitionMissing.value)
+const selectionMode = computed(() => requestedEventMissing.value || requestedDefinitionMissing.value
+  ? 'Unavailable'
+  : previewEventId.value !== null
+    ? 'Preview'
+    : pinnedEventId.value !== null
+      ? 'Snapshot'
+      : 'Latest')
 
 watch([groups, () => props.initialGroupId], ([rows, initialGroupId]) => {
   const requested = rows.find((group) => group.id === initialGroupId)
@@ -241,19 +258,23 @@ watch(
   { immediate: true, flush: 'sync' },
 )
 
-watch([selectedGroup, () => props.initialDefinitionId], ([group, initialDefinitionId]) => {
+watch([selectedGroup, () => props.initialDefinitionId, visibleMembers], ([, initialDefinitionId, members]) => {
   historyOpen.value = false
   comparedDefinitionIds.value = []
   clearComparisonNotice()
-  const members = (group?.members ?? []).filter((member) => !member.definition.hidden)
   const requested = members.find((member) => member.definition.id === initialDefinitionId)
   const primary = members.find((member) => member.is_primary) ?? members[0]
-  selectedDefinitionId.value = requested?.definition.id ?? primary?.definition.id ?? null
+  selectedDefinitionId.value = initialDefinitionId !== null
+    ? requested?.definition.id ?? null
+    : primary?.definition.id ?? null
 }, { immediate: true })
 
 watch(
   selectedDefinitionId,
-  (definitionId) => emit('update:selectedDefinitionId', definitionId),
+  (definitionId) => {
+    if (props.initialDefinitionId !== null && (props.loading || requestedDefinitionMissing.value)) return
+    emit('update:selectedDefinitionId', definitionId)
+  },
   { immediate: true, flush: 'sync' },
 )
 
@@ -526,7 +547,7 @@ const latestChartEvent = computed(() => [...visibleGroupEvents.value].reverse()
 const selectedEvent = computed(() => {
   const selectedId = previewEventId.value ?? pinnedEventId.value
   if (selectedId !== null) return groupEvents.value.find((event) => event.id === selectedId) ?? null
-  if (requestedEventMissing.value) return null
+  if (requestedEventMissing.value || requestedDefinitionMissing.value) return null
   return latestChartEvent.value
 })
 
@@ -644,7 +665,7 @@ watch([() => props.initialEventId, groupEvents], ([initialEventId, events]) => {
 
 watch(requestedEventMissing, (missing) => {
   if (!missing || props.initialEventId === null) {
-    lastMissingTargetKey = null
+    lastMissingEventTargetKey = null
     return
   }
   const target: MeasurementMissingTarget = {
@@ -653,10 +674,30 @@ watch(requestedEventMissing, (missing) => {
     groupId: selectedGroup.value?.id ?? null,
   }
   const key = `${target.groupId ?? ''}:${target.id}`
-  if (key === lastMissingTargetKey) return
-  lastMissingTargetKey = key
+  if (key === lastMissingEventTargetKey) return
+  lastMissingEventTargetKey = key
   emit('targetMissing', target)
 }, { immediate: true })
+
+watch(
+  [requestedDefinitionMissing, () => props.initialDefinitionId, () => selectedGroup.value?.id ?? null],
+  ([missing, initialDefinitionId, groupId]) => {
+    if (!missing || initialDefinitionId === null) {
+      lastMissingDefinitionTargetKey = null
+      return
+    }
+    const target: MeasurementMissingTarget = {
+      kind: 'definition',
+      id: initialDefinitionId,
+      groupId,
+    }
+    const key = `${target.groupId ?? ''}:${target.id}`
+    if (key === lastMissingDefinitionTargetKey) return
+    lastMissingDefinitionTargetKey = key
+    emit('targetMissing', target)
+  },
+  { immediate: true },
+)
 
 const rangePresetOptions: Array<{ value: Exclude<MeasurementDateRangePreset, 'custom'>; label: string }> = [
   { value: '7d', label: '7d' },
@@ -829,6 +870,10 @@ function resetSnapshot() {
   setPinnedEvent(null, true, props.initialEventId !== null)
 }
 
+function requestClearMissingDefinition() {
+  emit('update:selectedDefinitionId', null)
+}
+
 function setPinnedEvent(eventId: EntityId | null, notify = true, forceNotify = false) {
   if (pinnedEventId.value === eventId) {
     if (notify && forceNotify) emit('update:pinnedEventId', eventId)
@@ -995,7 +1040,12 @@ watch(selectedChartSummary, () => {
           <button type="button" @click="resetSnapshot">Show latest</button>
         </div>
 
-        <div v-if="selectedGroup.chart_mode !== 'all' && visibleMembers.length > 1" class="measurement-members">
+        <div v-if="requestedDefinitionMissing" class="measurement-target-missing" role="alert">
+          <span>Requested measurement parameter is unavailable in this group.</span>
+          <button type="button" @click="requestClearMissingDefinition">Show default parameter</button>
+        </div>
+
+        <div v-if="!requestedDefinitionMissing && selectedGroup.chart_mode !== 'all' && visibleMembers.length > 1" class="measurement-members">
           <button
             v-for="member in visibleMembers"
             :key="member.definition.id"
@@ -1020,7 +1070,7 @@ watch(selectedChartSummary, () => {
           </button>
         </div>
 
-        <div class="measurement-chart-card">
+        <div v-if="!requestedDefinitionMissing" class="measurement-chart-card">
           <div class="measurement-chart-title">
             <div>
               <span class="measurement-eyebrow">Trend</span>
@@ -1355,6 +1405,9 @@ watch(selectedChartSummary, () => {
   .measurement-range-actions { width: 100%; justify-content: flex-end; }
 }
 @media (max-width: 360px) {
+  .measurement-date-pickers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .measurement-date-pickers input { width: 100%; min-width: 0; }
+  .measurement-date-pickers > span { display: none; }
   .measurement-panel__header { flex-direction: column; align-items: stretch; gap: 12px; }
   .measurement-selection { width: 100%; max-width: none; justify-items: start; text-align: left; }
   .measurement-selection__mode { justify-content: flex-start; }

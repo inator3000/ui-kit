@@ -27,11 +27,15 @@ must preserve IDs as opaque strings: do not pass them through `Number`,
 `initialEventId`, `initialDefinitionId`, and `deletingId`. It emits
 `update:activeGroupId`, `update:selectedDefinitionId`, and
 `update:pinnedEventId` whenever committed navigation changes. An unknown
-requested event is never replaced by the latest event: the component renders
-an unavailable state and emits `targetMissing` so the host can perform a
-guaranteed lookup or show a durable not-found result. `MeasurementEventModal`
-emits UUID strings in
-`MeasurementEventDraft.group_id` and each value's `definition_id`.
+requested event is never replaced by the latest event, and a missing or
+group-incompatible requested definition is never replaced by the primary
+parameter. The component renders an unavailable state and emits
+`targetMissing` with `kind: 'event' | 'definition'` so the host can perform a
+guaranteed lookup or show a durable not-found result. A missing definition
+keeps the chart unavailable until the host clears `initialDefinitionId`; the
+`Show default parameter` action requests that by emitting
+`update:selectedDefinitionId` with `null`. `MeasurementEventModal` emits UUID
+strings in `MeasurementEventDraft.group_id` and each value's `definition_id`.
 
 ## Date ranges, links, and embedded charts
 

@@ -199,7 +199,7 @@ export function measurementEventsForGroup(events: MeasurementEvent[], group: Mea
   if (!group) return []
   return events
     .filter((event) => measurementEventBelongsToGroup(event, group))
-    .sort((a, b) => a.measured_at.localeCompare(b.measured_at))
+    .sort((a, b) => a.measured_at.localeCompare(b.measured_at) || a.id.localeCompare(b.id))
 }
 
 export function latestMeasurementSnapshot(

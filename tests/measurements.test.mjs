@@ -90,6 +90,23 @@ test('foreign composite events project only into groups whose required definitio
   )
 })
 
+test('measurement group events use the backend measured-at and id order', async () => {
+  const model = await measurementModel()
+  const weight = definition('weight', 'weight', 'kg')
+  const group = {
+    id: 'weight-group', key: 'weight', name: 'Weight', kind: 'metric', chart_mode: 'primary',
+    origin: 'system', sort_order: 0, members: [member(weight, true)],
+  }
+  const measuredAt = '2026-07-22T10:00:00Z'
+  const laterId = event('019f0000-0000-7000-9000-000000000002', group.id, measuredAt, [['weight', 72]])
+  const earlierId = event('019f0000-0000-7000-9000-000000000001', group.id, measuredAt, [['weight', 71]])
+
+  assert.deepEqual(
+    model.measurementEventsForGroup([laterId, earlierId], group).map(row => row.id),
+    [earlierId.id, laterId.id],
+  )
+})
+
 test('composite group summary uses one latest complete snapshot and never borrows an older optional value', async () => {
   const model = await measurementModel()
   const sys = definition('sys', 'systolic_bp', 'mmHg')
@@ -221,6 +238,7 @@ test('measurement date ranges preserve explicit timezone and date-only calendar 
 
 test('measurement explorer exposes reproducible deep-link, range, copy, and embed contracts', async () => {
   const explorer = await component('MeasurementExplorer')
+  const types = await readFile(new URL('../src/components/measurementTypes.ts', import.meta.url), 'utf8')
 
   assert.match(explorer, /initialDefinitionId\?: EntityId \| null/)
   assert.match(explorer, /initialDateFrom\?: string \| null/)
@@ -233,6 +251,14 @@ test('measurement explorer exposes reproducible deep-link, range, copy, and embe
   assert.match(explorer, /'update:pinnedEventId': \[eventId: EntityId \| null\]/)
   assert.match(explorer, /'update:dateRange': \[range: MeasurementDateRange\]/)
   assert.match(explorer, /targetMissing: \[target: MeasurementMissingTarget\]/)
+  assert.match(types, /kind: 'event' \| 'definition'/)
+  assert.match(explorer, /const requestedDefinitionMissing = computed\(\(\) => props\.initialDefinitionId !== null[\s\S]*!visibleMembers\.value\.some/)
+  assert.match(explorer, /selectedDefinitionId\.value = initialDefinitionId !== null\s*\? requested\?\.definition\.id \?\? null\s*: primary\?\.definition\.id \?\? null/)
+  assert.match(explorer, /if \(props\.initialDefinitionId !== null && \(props\.loading \|\| requestedDefinitionMissing\.value\)\) return/)
+  assert.match(explorer, /kind: 'definition',\s*id: initialDefinitionId/)
+  assert.match(explorer, /Requested measurement parameter is unavailable in this group\./)
+  assert.match(explorer, /emit\('update:selectedDefinitionId', null\)/)
+  assert.match(explorer, /v-if="!requestedDefinitionMissing" class="measurement-chart-card"/)
   assert.match(explorer, /copyEvent: \[event: MeasurementEvent, definition: MeasurementDefinition \| null\]/)
   assert.match(explorer, /copyView: \[payload: MeasurementViewLinkPayload\]/)
   assert.match(explorer, /measurementEventsInDateRange\(/)
@@ -247,11 +273,12 @@ test('measurement explorer exposes reproducible deep-link, range, copy, and embe
   assert.match(explorer, /const latest = selectedRangeLatestValue\(member\)/)
   assert.match(explorer, /const latest = member \? latestValue\(member, group\) : null/)
   assert.match(explorer, /Requested measurement event is unavailable\./)
-  assert.match(explorer, /if \(requestedEventMissing\.value\) return null/)
+  assert.match(explorer, /if \(requestedEventMissing\.value \|\| requestedDefinitionMissing\.value\) return null/)
   assert.match(explorer, /@pointerdown="beginBrush"/)
   assert.match(explorer, /@pointerup="finishBrush"/)
   assert.match(explorer, /v-if="brushOverlay"/)
   assert.match(explorer, /\.measurement-chart \{[^}]*touch-action: pan-y;/)
+  assert.match(explorer, /@media \(max-width: 360px\) \{[\s\S]*\.measurement-date-pickers \{[^}]*grid-template-columns: minmax\(0, 1fr\);[\s\S]*\.measurement-date-pickers input \{[^}]*min-width: 0;/)
   assert.match(explorer, /emit\('copyEvent', event, copyFocusedDefinition\(\)\)/)
   assert.match(explorer, /emit\('copyView', \{/)
 })
