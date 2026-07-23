@@ -12,6 +12,19 @@ export interface MeasurementImportDateOnlyMetadata {
   measuredAtRaw: string | null
 }
 
+const measurementTimeZoneAliases: Readonly<Record<string, string>> = {
+  'Europe/Kiev': 'Europe/Kyiv',
+}
+
+/**
+ * Browsers can still expose the retired Europe/Kiev identifier even when
+ * their Intl implementation accepts Europe/Kyiv. Keep shared chart state on
+ * the current IANA identifier so hosts can safely reuse it in API URLs.
+ */
+export function canonicalMeasurementTimeZone(timeZone: string): string {
+  return measurementTimeZoneAliases[timeZone] ?? timeZone
+}
+
 /** Preserve the source's calendar precision while the technical timestamp orders events. */
 export function measurementImportDateOnlyMetadata(event: MeasurementEvent): MeasurementImportDateOnlyMetadata | null {
   const metadata = event.metadata?.measurement_import
@@ -36,7 +49,7 @@ export function measurementImportDateOnlyMetadata(event: MeasurementEvent): Meas
  * event ordering and tie-break value.
  */
 function defaultMeasurementTimeZone() {
-  return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+  return canonicalMeasurementTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC')
 }
 
 function zonedDateTimeTimestamp(

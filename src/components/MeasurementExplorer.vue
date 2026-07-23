@@ -16,6 +16,7 @@ import type {
 } from './measurementTypes'
 import {
   buildMeasurementAxisScale,
+  canonicalMeasurementTimeZone,
   latestMeasurementSnapshot,
   measurementChartDateOptions,
   measurementDateKeyTimestamp,
@@ -29,7 +30,9 @@ import {
   type MeasurementChartAxis,
 } from './measurementModel'
 
-const browserTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+const browserTimeZone = canonicalMeasurementTimeZone(
+  Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+)
 
 const props = withDefaults(defineProps<{
   repository: MeasurementRepository
@@ -108,7 +111,7 @@ let lastMissingDefinitionTargetKey: string | null = null
 let suppressNextChartClick = false
 
 const effectiveTimeZone = computed(() => {
-  const requested = props.timezone || browserTimeZone
+  const requested = canonicalMeasurementTimeZone(props.timezone || browserTimeZone)
   try {
     new Intl.DateTimeFormat('en', { timeZone: requested }).format()
     return requested

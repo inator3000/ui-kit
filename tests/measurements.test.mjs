@@ -239,6 +239,9 @@ test('measurement date ranges preserve explicit timezone and date-only calendar 
   }
 
   assert.equal(model.measurementEventDateKey(exact, 'Europe/Kyiv'), '2023-08-03')
+  assert.equal(model.canonicalMeasurementTimeZone('Europe/Kiev'), 'Europe/Kyiv')
+  assert.equal(model.canonicalMeasurementTimeZone('Europe/Kyiv'), 'Europe/Kyiv')
+  assert.equal(model.canonicalMeasurementTimeZone('America/Los_Angeles'), 'America/Los_Angeles')
   assert.equal(model.measurementEventDateKey(exact, 'America/Los_Angeles'), '2023-08-02')
   assert.equal(model.measurementEventDateKey(dateOnly, 'America/Los_Angeles'), '2023-08-03')
   assert.deepEqual(
@@ -267,6 +270,8 @@ test('measurement explorer exposes reproducible deep-link, range, copy, and embe
   assert.match(explorer, /initialDateFrom\?: string \| null/)
   assert.match(explorer, /initialDateTo\?: string \| null/)
   assert.match(explorer, /timezone\?: string/)
+  assert.match(explorer, /canonicalMeasurementTimeZone\(\s*Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| 'UTC'/)
+  assert.match(explorer, /canonicalMeasurementTimeZone\(props\.timezone \|\| browserTimeZone\)/)
   assert.match(explorer, /compact\?: boolean/)
   assert.match(explorer, /showGroupNavigation\?: boolean/)
   assert.match(explorer, /showHistory\?: boolean/)
