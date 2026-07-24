@@ -138,8 +138,9 @@ test('filter date range enforces ordered endpoints inside the shared filter surf
 })
 
 test('responsive page action, loading state and toggle field keep narrow contracts', async () => {
-  const [action, loading, toggle] = await Promise.all([
+  const [action, floatingAction, loading, toggle] = await Promise.all([
     component('ResponsivePageAction'),
+    component('FloatingActionButton'),
     component('LoadingState'),
     component('ToggleField'),
   ])
@@ -148,6 +149,11 @@ test('responsive page action, loading state and toggle field keep narrow contrac
   assert.match(action, /<FloatingActionButton/)
   assert.match(action, /floatingHidden\?: boolean/)
   assert.match(action, /@media \(max-width: 767px\)/)
+  assert.match(floatingAction, /max-width: min\(\s*180px,/)
+  assert.match(floatingAction, /env\(safe-area-inset-left\)/)
+  assert.match(floatingAction, /env\(safe-area-inset-right\)/)
+  assert.match(floatingAction, /text-overflow: ellipsis/)
+  assert.doesNotMatch(floatingAction, /max-width: 110px/)
   assert.match(loading, /role="status"/)
   assert.match(loading, /<n-spin/)
   assert.match(loading, /size\?: 'compact' \| 'default'/)

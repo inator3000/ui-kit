@@ -84,8 +84,17 @@ onBeforeUnmount(() => {
     transition: gap .18s ease, padding .18s ease, background-color .15s, border-color .15s, color .15s, opacity .15s;
   }
   :global(.ak-floating-action .ak-action-button__label) {
-    max-width: 110px;
+    max-width: min(
+      180px,
+      calc(
+        100vw
+        - 84px
+        - env(safe-area-inset-left)
+        - env(safe-area-inset-right)
+      )
+    );
     overflow: hidden;
+    text-overflow: ellipsis;
     opacity: 1;
     transition: max-width .18s ease, opacity .14s ease;
   }
