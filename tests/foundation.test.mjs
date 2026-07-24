@@ -55,3 +55,29 @@ test('shell and page primitives share the canonical 767px mobile breakpoint', as
   const constants = await readFile(new URL('../src/constants.ts', import.meta.url), 'utf8')
   assert.match(constants, /INATOR_MOBILE_BREAKPOINT = 767/)
 })
+
+test('mobile navigation keeps utility actions and footer at the viewport bottom', async () => {
+  const layout = await readFile(
+    new URL('../src/layout/AppLayout.vue', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(layout, /:body-content-style="mobileDrawerBodyContentStyle"/)
+  assert.doesNotMatch(layout, /<n-drawer-content[\s\S]{0,240}:body-style=/)
+  assert.match(
+    layout,
+    /const mobileDrawerBodyContentStyle:[\s\S]*\.\.\.siderContentStyle[\s\S]*boxSizing: 'border-box'[\s\S]*padding: '0'/,
+  )
+  assert.match(
+    layout,
+    /const menuScrollStyle:[\s\S]*flex: '1'[\s\S]*minHeight: '0'[\s\S]*overflowY: 'auto'/,
+  )
+  assert.match(
+    layout,
+    /const bottomNavStyle:[\s\S]*marginTop: 'auto'[\s\S]*flexShrink: '0'/,
+  )
+  assert.match(
+    layout,
+    /max\(12px, env\(safe-area-inset-bottom, 0px\)\)/,
+  )
+})

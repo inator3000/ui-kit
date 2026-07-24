@@ -180,6 +180,12 @@ const bottomNavStyle: CSSProperties = {
   flexShrink: '0',
 }
 
+const mobileDrawerBodyContentStyle: CSSProperties = {
+  ...siderContentStyle,
+  boxSizing: 'border-box',
+  padding: '0',
+}
+
 const desktopContentStyle: CSSProperties = {
   padding: '24px',
   minHeight: '0',
@@ -339,7 +345,10 @@ function reloadPage() {
           placement="left"
           :auto-focus="false"
         >
-          <n-drawer-content :native-scrollbar="false" :body-style="{ padding: '0', ...siderContentStyle }">
+          <n-drawer-content
+            :native-scrollbar="false"
+            :body-content-style="mobileDrawerBodyContentStyle"
+          >
             <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
               <div
                 @click="() => { drawerOpen = false; router.push('/') }"
@@ -367,7 +376,7 @@ function reloadPage() {
                     :indent="16"
                     @update:value="onMobileMenuSelect"
                   />
-                  <div style="padding: 12px; text-align: center; font-size: var(--inator-brand-footer-font-size, 11px); color: var(--inator-brand-footer-color, #555); line-height: 1.6">
+                  <div style="padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px)); text-align: center; font-size: var(--inator-brand-footer-font-size, 11px); color: var(--inator-brand-footer-color, #555); line-height: 1.6">
                     <slot name="footer" />
                   </div>
                 </div>
