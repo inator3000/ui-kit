@@ -15,17 +15,15 @@ import VersionFooter from './VersionFooter.vue'
 withDefaults(defineProps<{
   misakaColor?: string
   asukaColor?: string
-  versionDisplay?: 'full' | 'semver-count'
 }>(), {
   misakaColor: 'var(--color-brand, #ffffff)',
   asukaColor: '#f2c97d',
-  versionDisplay: 'full',
 })
 </script>
 
 <template>
   <div class="inator-brand-footer">
-    <VersionFooter :display="versionDisplay" />
+    <VersionFooter />
     <div>
       built by
       <a

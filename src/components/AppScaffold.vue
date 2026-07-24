@@ -29,7 +29,7 @@
       <slot name="brand"><InatorLogo :name="brandName" :size="20" /></slot>
     </template>
     <template #footer>
-      <slot name="footer"><BrandFooter :version-display="versionDisplay" /></slot>
+      <slot name="footer"><BrandFooter /></slot>
     </template>
     <n-dialog-provider>
       <slot />
@@ -65,7 +65,6 @@ withDefaults(defineProps<{
   themeOverrides?: GlobalThemeOverrides
   locale?: any
   dateLocale?: any
-  versionDisplay?: 'full' | 'semver-count'
 }>(), {
   publicPage: false,
   bottomMenuOptions: () => [],
@@ -75,7 +74,6 @@ withDefaults(defineProps<{
   themeOverrides: () => ({}),
   locale: undefined,
   dateLocale: undefined,
-  versionDisplay: 'semver-count',
 })
 
 const emit = defineEmits<{

@@ -19,7 +19,6 @@ const props = withDefaults(defineProps<{
   eyebrow?: string
   headline?: string
   tagline?: string
-  versionDisplay?: 'full' | 'semver-count'
   backdrop?: AuthBackdropVariant
 }>(), {
   logoSize: 22,
@@ -28,7 +27,6 @@ const props = withDefaults(defineProps<{
   eyebrow: undefined,
   headline: undefined,
   tagline: undefined,
-  versionDisplay: 'full',
   backdrop: undefined,
 })
 
@@ -59,7 +57,7 @@ const effectiveHeadline = computed(() => props.headline ?? (props.mode === 'regi
     </div>
 
     <footer class="brand-footer-wrap">
-      <BrandFooter :version-display="versionDisplay" />
+      <BrandFooter />
     </footer>
   </div>
 </template>

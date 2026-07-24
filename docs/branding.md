@@ -139,10 +139,12 @@ ui-kit (see Fonts); no `<link>` in `index.html` required.
 `var(--color-brand, #ffffff)`, asuka link gets the shared `#f2c97d`.
 Override per-call via `misaka-color` / `asuka-color` props.
 
-The compact `semver-count` display uses `vX.Y.Z-N` (for example,
-`v0.1.0-144`). Footer typography is owned by ui-kit and uses the shared
-`--inator-brand-footer-font-size` token (`11px` by default), so it remains
-identical in sidebars and auth pages across projects.
+`VersionFooter` fetches `/api/version` and renders its canonical `version`
+field verbatim (for example, `1.1.0` or `1.0.2+150.g9c6611b4`). It never adds a
+leading `v` or reconstructs a version from Git metadata. Footer typography is
+owned by ui-kit and uses the shared `--inator-brand-footer-font-size` token
+(`11px` by default), so it remains identical in sidebars and auth pages across
+projects.
 
 ## Auth Pages — `AuthPageTemplate`
 

@@ -1,35 +1,28 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 
-const props = withDefaults(defineProps<{
-  display?: 'full' | 'semver-count'
-}>(), {
-  display: 'full',
-})
-
-const versionInfo = ref('')
-const versionFull = ref('')
+const version = ref('')
 
 onMounted(async () => {
   try {
-    const res = await fetch('/api/version')
-    const v = await res.json()
-    if (props.display === 'semver-count') {
-      const rawTag = String(v.tag || v.version || 'dev').replace(/^v(?=\d)/, '')
-      const tag = rawTag === 'dev' ? rawTag : `v${rawTag}`
-      const commits = Number(v.commits_since_tag || 0)
-      versionInfo.value = commits > 0 ? `${tag}-${commits}` : tag
-      versionFull.value = v.commit && v.commit !== 'unknown' && v.commit !== 'dev' ? String(v.commit) : ''
-    } else {
-      versionInfo.value = v.full
-      versionFull.value = `${v.tag} (${v.commit}) +${v.commits_since_tag} commits`
+    const response = await fetch('/api/version')
+    if (!response.ok) return
+
+    const payload: unknown = await response.json()
+    if (
+      typeof payload === 'object'
+      && payload !== null
+      && 'version' in payload
+      && typeof payload.version === 'string'
+    ) {
+      version.value = payload.version
     }
   } catch {}
 })
 </script>
 
 <template>
-  <div v-if="versionInfo" class="inator-version-footer" :title="versionFull">{{ versionInfo }}</div>
+  <div v-if="version" class="inator-version-footer">{{ version }}</div>
 </template>
 
 <style scoped>

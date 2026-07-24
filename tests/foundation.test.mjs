@@ -17,6 +17,27 @@ test('application scaffold avoids nested config and message providers', async ()
   assert.doesNotMatch(layout, /<n-dialog-provider/)
 })
 
+test('version footer renders the canonical API version without legacy reconstruction', async () => {
+  const [versionFooter, brandFooter, authPage, scaffold] = await Promise.all([
+    readFile(new URL('../src/components/VersionFooter.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/BrandFooter.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/auth/AuthPageTemplate.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(versionFooter, /fetch\('\/api\/version'\)/)
+  assert.match(versionFooter, /typeof payload\.version === 'string'/)
+  assert.match(versionFooter, /\{\{ version \}\}/)
+  assert.doesNotMatch(
+    versionFooter,
+    /commits_since_tag|versionFull|semver-count|payload\.tag|payload\.commit|payload\.full/,
+  )
+
+  for (const source of [versionFooter, brandFooter, authPage, scaffold]) {
+    assert.doesNotMatch(source, /versionDisplay|version-display|semver-count/)
+  }
+})
+
 test('shell and page primitives share the canonical 767px mobile breakpoint', async () => {
   const files = [
     '../src/styles/base.css',
