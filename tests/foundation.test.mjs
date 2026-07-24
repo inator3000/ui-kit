@@ -2,6 +2,26 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
+function relativeLuminance(hex) {
+  const channels = hex
+    .slice(1)
+    .match(/.{2}/g)
+    .map(channel => Number.parseInt(channel, 16) / 255)
+    .map(channel => (
+      channel <= 0.04045
+        ? channel / 12.92
+        : ((channel + 0.055) / 1.055) ** 2.4
+    ))
+
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
+}
+
+function contrastRatio(first, second) {
+  const lighter = Math.max(relativeLuminance(first), relativeLuminance(second))
+  const darker = Math.min(relativeLuminance(first), relativeLuminance(second))
+  return (lighter + 0.05) / (darker + 0.05)
+}
+
 test('application scaffold avoids nested config and message providers', async () => {
   const [scaffold, layout] = await Promise.all([
     readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
@@ -35,6 +55,29 @@ test('version footer renders the canonical API version without legacy reconstruc
 
   for (const source of [versionFooter, brandFooter, authPage, scaffold]) {
     assert.doesNotMatch(source, /versionDisplay|version-display|semver-count/)
+  }
+})
+
+test('small footer text meets WCAG AA on desktop and mobile shell surfaces', async () => {
+  const [base, layout, brandFooter, versionFooter] = await Promise.all([
+    readFile(new URL('../src/styles/base.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/BrandFooter.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/VersionFooter.vue', import.meta.url), 'utf8'),
+  ])
+
+  const footerColor = base.match(/--inator-brand-footer-color:\s*(#[\da-f]{6})/i)?.[1]
+  const desktopSurface = layout.match(/siderColor:\s*'(#[\da-f]{6})'/i)?.[1]
+  const mobileSurface = layout.match(/modalColor:\s*'(#[\da-f]{6})'/i)?.[1]
+
+  assert.ok(footerColor)
+  assert.ok(desktopSurface)
+  assert.ok(mobileSurface)
+  assert.ok(contrastRatio(footerColor, desktopSurface) >= 4.5)
+  assert.ok(contrastRatio(footerColor, mobileSurface) >= 4.5)
+
+  for (const source of [layout, brandFooter, versionFooter]) {
+    assert.match(source, /var\(--inator-brand-footer-color, #898992\)/)
   }
 })
 
