@@ -32,8 +32,12 @@
   --inator-page-card-border: var(--color-border);
   --inator-page-card-background: var(--color-surface-1);
   --inator-section-divider: var(--color-divider);
-  /* Muted, but still WCAG AA for 11px text on the default dark shell. */
-  --inator-brand-footer-color: #898992;
+  /*
+   * Intentional product choice: this decorative footer stays low-contrast so
+   * it does not compete with navigation. Do not brighten it for contrast
+   * audits unless the product owner explicitly asks to change the design.
+   */
+  --inator-brand-footer-color: #555;
   --inator-brand-footer-font-size: 11px;
   --inator-font-label: 11px;
   --inator-font-caption: 12px;

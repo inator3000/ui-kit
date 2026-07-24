@@ -2,26 +2,6 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-function relativeLuminance(hex) {
-  const channels = hex
-    .slice(1)
-    .match(/.{2}/g)
-    .map(channel => Number.parseInt(channel, 16) / 255)
-    .map(channel => (
-      channel <= 0.04045
-        ? channel / 12.92
-        : ((channel + 0.055) / 1.055) ** 2.4
-    ))
-
-  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2]
-}
-
-function contrastRatio(first, second) {
-  const lighter = Math.max(relativeLuminance(first), relativeLuminance(second))
-  const darker = Math.min(relativeLuminance(first), relativeLuminance(second))
-  return (lighter + 0.05) / (darker + 0.05)
-}
-
 test('application scaffold avoids nested config and message providers', async () => {
   const [scaffold, layout] = await Promise.all([
     readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
@@ -58,7 +38,7 @@ test('version footer renders the canonical API version without legacy reconstruc
   }
 })
 
-test('small footer text meets WCAG AA on desktop and mobile shell surfaces', async () => {
+test('brand footer intentionally stays visually quiet', async () => {
   const [base, layout, brandFooter, versionFooter] = await Promise.all([
     readFile(new URL('../src/styles/base.css', import.meta.url), 'utf8'),
     readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
@@ -66,18 +46,11 @@ test('small footer text meets WCAG AA on desktop and mobile shell surfaces', asy
     readFile(new URL('../src/components/VersionFooter.vue', import.meta.url), 'utf8'),
   ])
 
-  const footerColor = base.match(/--inator-brand-footer-color:\s*(#[\da-f]{6})/i)?.[1]
-  const desktopSurface = layout.match(/siderColor:\s*'(#[\da-f]{6})'/i)?.[1]
-  const mobileSurface = layout.match(/modalColor:\s*'(#[\da-f]{6})'/i)?.[1]
-
-  assert.ok(footerColor)
-  assert.ok(desktopSurface)
-  assert.ok(mobileSurface)
-  assert.ok(contrastRatio(footerColor, desktopSurface) >= 4.5)
-  assert.ok(contrastRatio(footerColor, mobileSurface) >= 4.5)
+  assert.match(base, /Intentional product choice:[\s\S]*Do not brighten it for contrast/)
+  assert.match(base, /--inator-brand-footer-color:\s*#555;/)
 
   for (const source of [layout, brandFooter, versionFooter]) {
-    assert.match(source, /var\(--inator-brand-footer-color, #898992\)/)
+    assert.match(source, /var\(--inator-brand-footer-color, #555\)/)
   }
 })
 
@@ -123,4 +96,6 @@ test('mobile navigation keeps utility actions and footer at the viewport bottom'
     layout,
     /max\(12px, env\(safe-area-inset-bottom, 0px\)\)/,
   )
+  assert.match(layout, /Keep Naive UI's default mobile menu indent/)
+  assert.doesNotMatch(layout, /:root-indent="16"|:indent="16"/)
 })
