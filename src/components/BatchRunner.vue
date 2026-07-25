@@ -14,7 +14,7 @@ import {
   NTooltip,
   useMessage,
 } from 'naive-ui'
-import type { SelectGroupOption, SelectOption } from 'naive-ui'
+import type { SelectGroupOption, SelectOption, SelectProps } from 'naive-ui'
 import ActionButton from './ActionButton.vue'
 import FormField from './FormField.vue'
 import ModalCard from './ModalCard.vue'
@@ -100,6 +100,58 @@ defineSlots<{
 
 const message = useMessage()
 const countFormatter = new Intl.NumberFormat()
+const actionSelectMenuProps: NonNullable<SelectProps['menuProps']> = {
+  class: 'inator-batch-runner__action-menu',
+}
+const actionSelectThemeOverrides: NonNullable<SelectProps['themeOverrides']> = {
+  menuBoxShadow: '0 18px 48px rgba(0, 0, 0, .52), 0 4px 14px rgba(0, 0, 0, .28)',
+  peers: {
+    InternalSelection: {
+      heightSmall: '32px',
+      borderRadius: '8px',
+      fontSizeSmall: 'var(--inator-font-body, 13px)',
+      fontWeight: '700',
+      textColor: 'var(--color-text-strong, #e2e3e5)',
+      textColorDisabled: 'var(--color-text-disabled, #66666d)',
+      placeholderColor: 'var(--color-text-muted, #a0a0a8)',
+      placeholderColorDisabled: 'var(--color-text-disabled, #66666d)',
+      color: 'rgba(255, 255, 255, .045)',
+      colorDisabled: 'rgba(255, 255, 255, .015)',
+      colorActive: 'color-mix(in srgb, var(--color-brand, #fbbf24) 7%, rgba(255, 255, 255, .045))',
+      border: '1px solid rgba(255, 255, 255, .1)',
+      borderHover: '1px solid rgba(255, 255, 255, .18)',
+      borderActive: '1px solid color-mix(in srgb, var(--color-brand, #fbbf24) 60%, transparent)',
+      borderFocus: '1px solid color-mix(in srgb, var(--color-brand, #fbbf24) 60%, transparent)',
+      boxShadowHover: 'none',
+      boxShadowActive: '0 0 0 2px color-mix(in srgb, var(--color-brand, #fbbf24) 18%, transparent)',
+      boxShadowFocus: '0 0 0 2px color-mix(in srgb, var(--color-brand, #fbbf24) 18%, transparent)',
+      caretColor: 'var(--color-brand, #fbbf24)',
+      arrowColor: 'var(--color-text-muted, #a0a0a8)',
+      arrowColorDisabled: 'var(--color-text-disabled, #66666d)',
+      loadingColor: 'var(--color-brand, #fbbf24)',
+      paddingSingle: '0 30px 0 11px',
+      arrowSize: '14px',
+    },
+    InternalSelectMenu: {
+      optionFontSizeSmall: 'var(--inator-font-body, 13px)',
+      optionHeightSmall: '34px',
+      borderRadius: '10px',
+      color: 'var(--color-surface-2, #222226)',
+      groupHeaderTextColor: 'var(--color-text-dim, #90909a)',
+      actionDividerColor: 'var(--color-border, #2a2a2e)',
+      optionTextColor: 'var(--color-text, #cccccc)',
+      optionTextColorPressed: 'var(--color-text-strong, #e2e3e5)',
+      optionTextColorDisabled: 'var(--color-text-disabled, #66666d)',
+      optionTextColorActive: 'var(--color-brand, #fbbf24)',
+      optionCheckColor: 'var(--color-brand, #fbbf24)',
+      optionColorPending: 'rgba(255, 255, 255, .055)',
+      optionColorActive: 'color-mix(in srgb, var(--color-brand, #fbbf24) 10%, transparent)',
+      optionColorActivePending: 'color-mix(in srgb, var(--color-brand, #fbbf24) 15%, transparent)',
+      paddingSmall: '6px',
+      optionPaddingSmall: '0 9px',
+    },
+  },
+}
 
 const runDisabled = computed(() => !props.action || props.selected.length === 0)
 const selectionLabel = computed(() => {
@@ -237,6 +289,8 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           placeholder="Choose action"
           aria-label="Batch action"
           size="small"
+          :menu-props="actionSelectMenuProps"
+          :theme-overrides="actionSelectThemeOverrides"
           :max-tag-count="1"
           @update:value="(v) => $emit('update:action', v)"
         />
@@ -523,5 +577,20 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
     flex-direction: column;
     gap: 2px;
   }
+}
+</style>
+
+<style>
+.inator-batch-runner__action-menu {
+  overflow: hidden;
+  border: 1px solid var(--inator-page-card-border, var(--color-border, #2a2a2e));
+}
+
+.inator-batch-runner__action-menu .n-base-select-group-header {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: var(--inator-font-label, 11px);
+  font-weight: 650;
+  letter-spacing: .07em;
+  text-transform: uppercase;
 }
 </style>
