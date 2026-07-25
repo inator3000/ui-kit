@@ -11,6 +11,7 @@ import {
   NInputNumber,
   NProgress,
   NSelect,
+  NTooltip,
   useMessage,
 } from 'naive-ui'
 import type { SelectGroupOption, SelectOption } from 'naive-ui'
@@ -183,16 +184,21 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
         >
           Select all
         </SoftButton>
-        <SoftButton
-          v-if="showSelectByLogin"
-          size="small"
-          variant="quiet"
-          :disabled="running"
-          @click="openSelectByLoginModal"
-        >
-          <template #icon><n-icon :component="ClipboardOutline" /></template>
+        <n-tooltip v-if="showSelectByLogin" trigger="hover">
+          <template #trigger>
+            <SoftButton
+              icon-only
+              size="small"
+              variant="quiet"
+              :disabled="running"
+              aria-label="Paste logins"
+              @click="openSelectByLoginModal"
+            >
+              <template #icon><n-icon :component="ClipboardOutline" /></template>
+            </SoftButton>
+          </template>
           Paste logins
-        </SoftButton>
+        </n-tooltip>
       </div>
 
       <div class="inator-batch-runner__execution">
