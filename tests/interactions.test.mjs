@@ -38,6 +38,7 @@ test('BatchRunner uses the shared responsive batch-action design contract', asyn
   assert.match(source, /class="inator-batch-runner__action-select inator-filter-field"/)
   assert.match(source, /NSelect,/)
   assert.match(source, /<n-select/)
+  assert.match(source, /--inator-filter-control-boundary: transparent/)
   assert.doesNotMatch(source, /SelectInput|actionSelectMenuThemeOverrides|actionSelectMenuProps/)
   const actionSelect = source.match(/<n-select[\s\S]*?\/>/)?.[0]
   assert.ok(actionSelect)

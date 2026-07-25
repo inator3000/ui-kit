@@ -427,6 +427,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
 }
 
 .inator-batch-runner__action-select {
+  --inator-filter-control-boundary: transparent;
   width: min(100%, 260px);
   min-width: 180px;
 }
