@@ -289,6 +289,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           placeholder="Choose action"
           aria-label="Batch action"
           size="small"
+          menu-size="small"
           :menu-props="actionSelectMenuProps"
           :theme-overrides="actionSelectThemeOverrides"
           :max-tag-count="1"

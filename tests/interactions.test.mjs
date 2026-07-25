@@ -43,6 +43,7 @@ test('BatchRunner uses the shared responsive batch-action design contract', asyn
   assert.match(source, /class: 'inator-batch-runner__action-menu'/)
   assert.match(source, /:menu-props="actionSelectMenuProps"/)
   assert.match(source, /:theme-overrides="actionSelectThemeOverrides"/)
+  assert.match(source, /menu-size="small"/)
   assert.match(source, /\.inator-batch-runner__action-menu \.n-base-select-group-header/)
   assert.match(source, /<ToneChip :tone="selected\.length \? 'info' : 'neutral'">/)
   assert.match(source, /selectionTotal\?: number \| null/)
