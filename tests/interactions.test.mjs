@@ -27,6 +27,29 @@ test('ActionMenu owns the generic dropdown contract and default trigger', async 
   assert.doesNotMatch(legacy, /NDropdown/)
 })
 
+test('BatchRunner uses the shared responsive batch-action design contract', async () => {
+  const source = await readFile(
+    new URL('../src/components/BatchRunner.vue', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(source, /class="inator-batch-runner"/)
+  assert.match(source, /class="inator-batch-runner__toolbar"/)
+  assert.match(source, /class="inator-batch-runner__action-select"/)
+  assert.match(source, /<ToneChip :tone="selected\.length \? 'info' : 'neutral'">/)
+  assert.match(source, /<ActionButton[\s\S]*v-if="!running"[\s\S]*Run action/)
+  assert.match(source, /<SoftButton[\s\S]*v-else[\s\S]*tone="danger"[\s\S]*Cancel/)
+  assert.match(source, /ClipboardOutline/)
+  assert.match(source, /OptionsOutline/)
+  assert.match(source, /<ModalCard[\s\S]*title="Select by login"/)
+  assert.match(source, /showLogAction: false/)
+  assert.match(source, /v-if="showLogAction"/)
+  assert.match(source, /@media \(max-width: 767px\)/)
+  assert.match(source, /grid-template-columns: minmax\(0, 1fr\) auto/)
+  assert.doesNotMatch(source, /<n-modal|<n-button|<n-tag|📋|⚙|✓|✗/)
+  assert.doesNotMatch(source, /style="/)
+})
+
 test('FormField uses a fieldset and legend for grouped controls', async () => {
   const source = await readFile(new URL('../src/components/FormField.vue', import.meta.url), 'utf8')
 

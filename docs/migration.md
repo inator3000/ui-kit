@@ -483,6 +483,13 @@ For a programmatically controlled menu, set `trigger="manual"` and bind
 migration. Do not use it in new code; replace imports and markup with
 `ActionMenu` when touching an existing consumer.
 
+Use `BatchRunner` for list-wide actions that operate on selected rows. It owns
+the selection toolbar, action picker, explicit Run/Cancel step, progress and
+result helpers, and the select-by-login modal. Keep the two-step
+`NSelect`-then-Run interaction for destructive actions; do not turn it into an
+immediate contextual menu. Set `show-log-action` only when the consumer handles
+the `show-log` event.
+
 Use `useConfirmAction` instead of `window.confirm` or app-local Naive dialog
 boilerplate. It resolves exactly once for confirm, cancel, close, and backdrop:
 

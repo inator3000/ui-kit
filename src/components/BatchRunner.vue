@@ -1,10 +1,25 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
 import { computed, ref } from 'vue'
 import {
-  NButton, NInputNumber, NModal, NInput, NProgress, NSelect, NSpace, NTag, NTooltip,
+  ClipboardOutline,
+  OptionsOutline,
+  PlayOutline,
+} from '@vicons/ionicons5'
+import {
+  NIcon,
+  NInput,
+  NInputNumber,
+  NProgress,
+  NSelect,
   useMessage,
 } from 'naive-ui'
 import type { SelectGroupOption, SelectOption } from 'naive-ui'
+import ActionButton from './ActionButton.vue'
+import FormField from './FormField.vue'
+import ModalCard from './ModalCard.vue'
+import ModalFooter from './ModalFooter.vue'
+import SoftButton from './SoftButton.vue'
+import ToneChip from './ToneChip.vue'
 
 type ActionOpt = SelectOption | SelectGroupOption
 
@@ -20,7 +35,7 @@ const props = withDefaults(
     items: T[]
     /** Available actions for the dropdown (n-select options, supports groups). */
     actions: ActionOpt[]
-    /** Run is in flight — disables inputs, swaps Run for Cancel. */
+    /** Run is in flight — disables inputs and swaps Run for Cancel. */
     running?: boolean
     /** Progress totals for the in-flight batch. */
     progress?: { current: number; total: number; succeeded: number; failed: number } | null
@@ -28,10 +43,12 @@ const props = withDefaults(
     lastResult?: { login?: string; account_id?: number | string; type?: string; error?: string } | null
     /** Full results array — enables the Show Log + Select OK/Failed + Copy failed buttons under the progress block. */
     results?: { account_id?: number | string; login?: string; type?: string; [k: string]: any }[]
-    /** Show the small 📋 (select-by-login) button. Pops a built-in paste modal. */
+    /** Show the select-by-login button. Pops a built-in paste modal. */
     showSelectByLogin?: boolean
-    /** Show the ⚙ (configure visible actions) button. Caller handles the click. */
+    /** Show the configure-visible-actions button. Caller handles the click. */
     showConfigure?: boolean
+    /** Show an app-owned full-log action. Hidden unless the caller handles show-log. */
+    showLogAction?: boolean
     /** Field on item that holds the unique key, default 'id'. */
     keyField?: keyof T & string
     /** Field on item that holds the user-visible login, default 'login'. */
@@ -48,6 +65,7 @@ const props = withDefaults(
     results: () => [],
     showSelectByLogin: false,
     showConfigure: false,
+    showLogAction: false,
     keyField: 'id' as any,
     loginField: 'login' as any,
     minConcurrency: 1,
@@ -151,134 +169,321 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
 </script>
 
 <template>
-  <div>
-    <n-space
-      align="center"
-      size="small"
-      style="padding: 12px; border: 1px solid #333; border-radius: 8px; background: rgba(255,255,255,0.02)"
-    >
-      <n-button size="small" :disabled="running" @click="selectAll">Select All</n-button>
-      <n-button
-        v-if="showSelectByLogin"
-        size="small"
-        :disabled="running"
-        title="Select by pasting logins"
-        @click="openSelectByLoginModal"
-      >
-        📋
-      </n-button>
-      <n-tag size="small">{{ selected.length }} selected</n-tag>
-
-      <n-select
-        :value="action"
-        :options="actions as any"
-        :disabled="running"
-        filterable
-        placeholder="Action"
-        size="small"
-        style="width: 220px"
-        :max-tag-count="1"
-        @update:value="(v) => $emit('update:action', v)"
-      />
-      <n-button
-        v-if="showConfigure"
-        size="small"
-        quaternary
-        title="Configure visible actions"
-        @click="$emit('configure-actions')"
-      >
-        ⚙
-      </n-button>
-
-      <n-input-number
-        v-if="concurrency !== undefined"
-        :value="concurrency"
-        :min="minConcurrency"
-        :max="maxConcurrency"
-        size="small"
-        style="width: 100px"
-        :disabled="running"
-        @update:value="(v) => $emit('update:concurrency', v)"
-      >
-        <template #prefix>×</template>
-      </n-input-number>
-
-      <n-button
-        type="warning"
-        size="small"
-        :loading="running"
-        :disabled="runDisabled"
-        @click="$emit('run')"
-      >
-        Run Batch
-      </n-button>
-      <n-button v-if="running" type="error" size="small" @click="$emit('cancel')">
-        Cancel
-      </n-button>
-    </n-space>
-
-    <div v-if="showProgressBlock" style="margin-top: 12px">
-      <n-space align="center" size="small">
-        <span style="font-size: var(--inator-font-control)">
-          {{ progress?.current ?? 0 }}/{{ progress?.total ?? 0 }}
-          — <span style="color: #18a058">{{ progress?.succeeded ?? 0 }} ok</span>
-          <span v-if="(progress?.failed ?? 0) > 0" style="color: #d03050">
-            / {{ progress?.failed }} failed
-          </span>
-        </span>
-        <n-progress
-          v-if="(progress?.total ?? 0) > 0"
-          type="line"
-          :percentage="progressPct"
-          :show-indicator="false"
-          style="flex: 1; min-width: 200px"
-        />
-      </n-space>
-      <div
-        v-if="lastResult"
-        style="margin-top: 4px; font-size: var(--inator-font-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap"
-        :style="{ color: lastResult.type === 'success' ? '#18a058' : '#d03050' }"
-      >
-        {{ lastResult.login || `ID ${lastResult.account_id}` }}:
-        {{ lastResult.type === 'success' ? '✓' : `✗ ${lastResult.error || ''}` }}
+  <section class="inator-batch-runner" aria-label="Batch actions">
+    <div class="inator-batch-runner__toolbar">
+      <div class="inator-batch-runner__selection">
+        <ToneChip :tone="selected.length ? 'info' : 'neutral'">
+          {{ selected.length }} selected
+        </ToneChip>
+        <SoftButton
+          v-if="selected.length < items.length"
+          size="small"
+          :disabled="running || items.length === 0"
+          @click="selectAll"
+        >
+          Select all
+        </SoftButton>
+        <SoftButton
+          v-if="showSelectByLogin"
+          size="small"
+          variant="quiet"
+          :disabled="running"
+          @click="openSelectByLoginModal"
+        >
+          <template #icon><n-icon :component="ClipboardOutline" /></template>
+          Paste logins
+        </SoftButton>
       </div>
 
-      <n-space v-if="results.length > 0" size="small" style="margin-top: 6px">
-        <n-button size="tiny" quaternary @click="$emit('show-log')">
-          Full Log ({{ results.length }})
-        </n-button>
-        <n-tooltip v-if="!running && failedCount > 0">
-          <template #trigger>
-            <n-button size="tiny" quaternary @click="copyFailedLogins">📋</n-button>
-          </template>
-          Copy failed logins
-        </n-tooltip>
-        <n-tooltip v-if="!running && failedCount > 0">
-          <template #trigger>
-            <n-button size="tiny" quaternary @click="selectFromResults('fail')">✗</n-button>
-          </template>
-          Select failed
-        </n-tooltip>
-        <n-tooltip v-if="!running && succeededCount > 0">
-          <template #trigger>
-            <n-button size="tiny" quaternary @click="selectFromResults('success')">✓</n-button>
-          </template>
-          Select succeeded
-        </n-tooltip>
-      </n-space>
+      <div class="inator-batch-runner__execution">
+        <n-select
+          class="inator-batch-runner__action-select"
+          :value="action"
+          :options="actions as any"
+          :disabled="running"
+          filterable
+          placeholder="Choose action"
+          aria-label="Batch action"
+          size="small"
+          :max-tag-count="1"
+          @update:value="(v) => $emit('update:action', v)"
+        />
+        <SoftButton
+          v-if="showConfigure"
+          icon-only
+          size="small"
+          variant="quiet"
+          aria-label="Configure visible actions"
+          title="Configure visible actions"
+          @click="$emit('configure-actions')"
+        >
+          <template #icon><n-icon :component="OptionsOutline" /></template>
+        </SoftButton>
+
+        <n-input-number
+          v-if="concurrency !== undefined"
+          class="inator-batch-runner__concurrency"
+          :value="concurrency"
+          :min="minConcurrency"
+          :max="maxConcurrency"
+          size="small"
+          aria-label="Batch concurrency"
+          :disabled="running"
+          @update:value="(v) => $emit('update:concurrency', v)"
+        >
+          <template #prefix>×</template>
+        </n-input-number>
+
+        <ActionButton
+          v-if="!running"
+          size="small"
+          :disabled="runDisabled"
+          @click="$emit('run')"
+        >
+          <template #icon><n-icon :component="PlayOutline" /></template>
+          Run action
+        </ActionButton>
+        <SoftButton
+          v-else
+          size="small"
+          tone="danger"
+          @click="$emit('cancel')"
+        >
+          Cancel
+        </SoftButton>
+      </div>
     </div>
 
-    <n-modal v-model:show="showSelectByLoginModal" preset="card" title="Select by login" style="width: 420px">
-      <n-input
-        v-model:value="selectByLoginText"
-        type="textarea"
-        placeholder="login&#10;login:password&#10;login2:password2"
-        :rows="10"
-        style="font-family: monospace"
+    <div
+      v-if="showProgressBlock"
+      class="inator-batch-runner__progress"
+      aria-live="polite"
+    >
+      <div class="inator-batch-runner__progress-heading">
+        <span class="inator-batch-runner__progress-count">
+          {{ progress?.current ?? 0 }}/{{ progress?.total ?? 0 }}
+        </span>
+        <div class="inator-batch-runner__progress-summary">
+          <ToneChip compact tone="success">
+            {{ progress?.succeeded ?? 0 }} ok
+          </ToneChip>
+          <ToneChip v-if="(progress?.failed ?? 0) > 0" compact tone="danger">
+            {{ progress?.failed }} failed
+          </ToneChip>
+        </div>
+      </div>
+      <n-progress
+        v-if="(progress?.total ?? 0) > 0"
+        class="inator-batch-runner__progress-bar"
+        type="line"
+        :percentage="progressPct"
+        :show-indicator="false"
       />
-      <n-button type="primary" size="small" @click="applySelectByLogin" style="margin-top: 8px" block>
-        Select matching
-      </n-button>
-    </n-modal>
-  </div>
+      <div
+        v-if="lastResult"
+        class="inator-batch-runner__last-result"
+        :class="`inator-batch-runner__last-result--${lastResult.type === 'success' ? 'success' : 'danger'}`"
+      >
+        <span class="inator-batch-runner__last-result-name">
+          {{ lastResult.login || `ID ${lastResult.account_id}` }}
+        </span>
+        <span>
+          {{ lastResult.type === 'success' ? 'Completed' : lastResult.error || 'Failed' }}
+        </span>
+      </div>
+
+      <div v-if="results.length > 0" class="inator-batch-runner__result-actions">
+        <SoftButton
+          v-if="showLogAction"
+          size="tiny"
+          variant="quiet"
+          @click="$emit('show-log')"
+        >
+          Full log ({{ results.length }})
+        </SoftButton>
+        <SoftButton
+          v-if="!running && failedCount > 0"
+          size="tiny"
+          variant="quiet"
+          @click="copyFailedLogins"
+        >
+          Copy failed
+        </SoftButton>
+        <SoftButton
+          v-if="!running && failedCount > 0"
+          size="tiny"
+          variant="quiet"
+          @click="selectFromResults('fail')"
+        >
+          Select failed
+        </SoftButton>
+        <SoftButton
+          v-if="!running && succeededCount > 0"
+          size="tiny"
+          variant="quiet"
+          @click="selectFromResults('success')"
+        >
+          Select succeeded
+        </SoftButton>
+      </div>
+    </div>
+
+    <ModalCard
+      v-model:show="showSelectByLoginModal"
+      title="Select by login"
+      size="narrow"
+    >
+      <FormField
+        label="Account logins"
+        hint="One per line; login:password is also accepted"
+      >
+        <n-input
+          v-model:value="selectByLoginText"
+          class="inator-batch-runner__login-input"
+          type="textarea"
+          placeholder="login@example.com&#10;login2@example.com:password"
+          :rows="10"
+        />
+      </FormField>
+      <ModalFooter>
+        <SoftButton @click="showSelectByLoginModal = false">Cancel</SoftButton>
+        <ActionButton @click="applySelectByLogin">Select matching</ActionButton>
+      </ModalFooter>
+    </ModalCard>
+  </section>
 </template>
+
+<style scoped>
+.inator-batch-runner {
+  overflow: hidden;
+  border: 1px solid var(--inator-page-card-border, var(--color-border));
+  border-radius: var(--inator-page-card-radius, 14px);
+  background: var(--inator-page-card-background, var(--color-surface-1));
+  color: var(--color-text);
+}
+
+.inator-batch-runner__toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(320px, 1fr);
+  align-items: center;
+  gap: 12px 18px;
+  padding: 12px 14px;
+}
+
+.inator-batch-runner__selection,
+.inator-batch-runner__execution,
+.inator-batch-runner__progress-heading,
+.inator-batch-runner__progress-summary,
+.inator-batch-runner__result-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.inator-batch-runner__selection,
+.inator-batch-runner__result-actions {
+  flex-wrap: wrap;
+}
+
+.inator-batch-runner__execution {
+  justify-content: flex-end;
+}
+
+.inator-batch-runner__action-select {
+  width: min(100%, 260px);
+  min-width: 180px;
+}
+
+.inator-batch-runner__concurrency {
+  width: 92px;
+  flex: 0 0 92px;
+}
+
+.inator-batch-runner__progress {
+  display: grid;
+  gap: 9px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--inator-section-divider, var(--color-divider));
+  background: var(--color-surface-inset, rgba(0, 0, 0, .12));
+}
+
+.inator-batch-runner__progress-heading {
+  justify-content: space-between;
+}
+
+.inator-batch-runner__progress-count {
+  color: var(--color-text-strong);
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  font-size: var(--inator-font-caption);
+  font-weight: 700;
+}
+
+.inator-batch-runner__progress-bar {
+  min-width: 0;
+}
+
+.inator-batch-runner__last-result {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--color-text-muted);
+  font-size: var(--inator-font-body);
+}
+
+.inator-batch-runner__last-result--success {
+  color: var(--color-success, #5be7a9);
+}
+
+.inator-batch-runner__last-result--danger {
+  color: var(--color-danger, #ff8fa1);
+}
+
+.inator-batch-runner__last-result-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inator-batch-runner__login-input {
+  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+}
+
+@media (max-width: 767px) {
+  .inator-batch-runner__toolbar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    padding: 12px;
+  }
+
+  .inator-batch-runner__execution {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    justify-content: stretch;
+  }
+
+  .inator-batch-runner__action-select {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .inator-batch-runner__concurrency {
+    width: 100%;
+    grid-column: 1 / -1;
+  }
+
+  .inator-batch-runner__progress {
+    padding: 12px;
+  }
+
+  .inator-batch-runner__last-result {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+</style>
