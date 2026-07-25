@@ -233,7 +233,6 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           :value="action"
           :options="actions as any"
           :disabled="running"
-          :bordered="false"
           filterable
           placeholder="Choose action"
           aria-label="Batch action"
