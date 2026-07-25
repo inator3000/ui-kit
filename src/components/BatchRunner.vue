@@ -233,6 +233,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           :value="action"
           :options="actions as any"
           :disabled="running"
+          :bordered="false"
           filterable
           placeholder="Choose action"
           aria-label="Batch action"
@@ -430,10 +431,6 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
   --inator-filter-control-boundary: transparent;
   width: min(100%, 260px);
   min-width: 180px;
-}
-
-.inator-batch-runner__action-select :deep(.n-base-selection__border) {
-  border-color: transparent;
 }
 
 .inator-batch-runner__concurrency {

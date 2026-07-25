@@ -39,12 +39,11 @@ test('BatchRunner uses the shared responsive batch-action design contract', asyn
   assert.match(source, /NSelect,/)
   assert.match(source, /<n-select/)
   assert.match(source, /--inator-filter-control-boundary: transparent/)
-  assert.match(source, /n-base-selection__border/)
-  assert.match(source, /border-color: transparent/)
-  assert.doesNotMatch(source, /n-base-selection__state-border/)
+  assert.doesNotMatch(source, /n-base-selection__(?:state-)?border/)
   assert.doesNotMatch(source, /SelectInput|actionSelectMenuThemeOverrides|actionSelectMenuProps/)
   const actionSelect = source.match(/<n-select[\s\S]*?\/>/)?.[0]
   assert.ok(actionSelect)
+  assert.match(actionSelect, /:bordered="false"/)
   assert.doesNotMatch(
     actionSelect,
     /:menu-props=|:theme-overrides=|menu-size=|size="small"|max-tag-count/,
