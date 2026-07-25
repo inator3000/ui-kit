@@ -484,8 +484,13 @@ migration. Do not use it in new code; replace imports and markup with
 `ActionMenu` when touching an existing consumer.
 
 Use `BatchRunner` for list-wide actions that operate on selected rows. It owns
-the selection toolbar, action picker, explicit Run/Cancel step, progress and
-result helpers, and the select-by-login modal. Keep the two-step
+the selection count, action picker, explicit Run/Cancel step, progress and
+result helpers, and the select-by-login modal. The owning table controls its
+header checkbox. For remote pagination, expose a server-aware
+`Select all matching` action through the `selection-actions` slot only after
+all currently loaded rows are selected; do not imply that loaded rows are the
+whole result set. Pass `resolve-by-login` when pasted logins must resolve
+against remote pages instead of only the supplied `items`. Keep the two-step
 `NSelect`-then-Run interaction for destructive actions; do not turn it into an
 immediate contextual menu. Set `show-log-action` only when the consumer handles
 the `show-log` event.

@@ -32,7 +32,7 @@ const props = withDefaults(
     action: string | null
     /** v-model:concurrency — parallelism for the run (omit input if undefined) */
     concurrency?: number | null
-    /** Whole list (for Select All / select-by-login). */
+    /** Currently available rows used by the built-in select-by-login modal. */
     items: T[]
     /** Available actions for the dropdown (n-select options, supports groups). */
     actions: ActionOpt[]
@@ -46,6 +46,8 @@ const props = withDefaults(
     results?: { account_id?: number | string; login?: string; type?: string; [k: string]: any }[]
     /** Show the select-by-login button. Pops a built-in paste modal. */
     showSelectByLogin?: boolean
+    /** Optional server-aware resolver for logins outside the currently loaded rows. */
+    resolveByLogin?: (logins: string[]) => Promise<(number | string)[]>
     /** Show the configure-visible-actions button. Caller handles the click. */
     showConfigure?: boolean
     /** Show an app-owned full-log action. Hidden unless the caller handles show-log. */
@@ -65,6 +67,7 @@ const props = withDefaults(
     lastResult: null,
     results: () => [],
     showSelectByLogin: false,
+    resolveByLogin: undefined,
     showConfigure: false,
     showLogAction: false,
     keyField: 'id' as any,
@@ -75,7 +78,11 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  (e: 'update:selected', v: (number | string)[]): void
+  (
+    e: 'update:selected',
+    v: (number | string)[],
+    meta?: { source: 'paste' | 'results' },
+  ): void
   (e: 'update:action', v: string | null): void
   (e: 'update:concurrency', v: number | null): void
   (e: 'run'): void
@@ -84,9 +91,11 @@ const emit = defineEmits<{
   (e: 'show-log'): void
 }>()
 
-const message = useMessage()
+defineSlots<{
+  'selection-actions'(): unknown
+}>()
 
-const selectAll = () => emit('update:selected', props.items.map((it) => it[props.keyField]))
+const message = useMessage()
 
 const runDisabled = computed(() => !props.action || props.selected.length === 0)
 const progressPct = computed(() => {
@@ -101,6 +110,7 @@ const showProgressBlock = computed(
 // ─── Select by login ───────────────────────────────────────────────
 const showSelectByLoginModal = ref(false)
 const selectByLoginText = ref('')
+const resolvingByLogin = ref(false)
 
 function openSelectByLoginModal() {
   const idSet = new Set(props.selected)
@@ -111,18 +121,31 @@ function openSelectByLoginModal() {
   showSelectByLoginModal.value = true
 }
 
-function applySelectByLogin() {
+async function applySelectByLogin() {
+  if (resolvingByLogin.value) return
   const lines = selectByLoginText.value.split('\n').map((l) => l.trim()).filter(Boolean)
   // Accept "login" or "login:password..." format
-  const wanted = new Set(lines.map((l) => l.split(':')[0].toLowerCase()))
-  const matched = props.items.filter((it) => wanted.has(String(it[props.loginField] ?? '').toLowerCase()))
-  emit('update:selected', matched.map((it) => it[props.keyField]))
-  showSelectByLoginModal.value = false
-  selectByLoginText.value = ''
-  if (matched.length > 0) {
-    message.success(`Selected ${matched.length} accounts`)
-  } else {
-    message.warning('No matching accounts found')
+  const logins = lines.map((l) => l.split(':')[0])
+  const wanted = new Set(logins.map((login) => login.toLowerCase()))
+  resolvingByLogin.value = true
+  try {
+    const matchedIds = props.resolveByLogin
+      ? await props.resolveByLogin(logins)
+      : props.items
+        .filter((it) => wanted.has(String(it[props.loginField] ?? '').toLowerCase()))
+        .map((it) => it[props.keyField])
+    emit('update:selected', matchedIds, { source: 'paste' })
+    showSelectByLoginModal.value = false
+    selectByLoginText.value = ''
+    if (matchedIds.length > 0) {
+      message.success(`Selected ${matchedIds.length} accounts`)
+    } else {
+      message.warning('No matching accounts found')
+    }
+  } catch (error) {
+    message.error(error instanceof Error ? error.message : 'Accounts could not be resolved')
+  } finally {
+    resolvingByLogin.value = false
   }
 }
 
@@ -161,7 +184,7 @@ function selectFromResults(matchType: 'success' | 'fail') {
     message.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
     return
   }
-  emit('update:selected', ids)
+  emit('update:selected', ids, { source: 'results' })
   message.info(`Selected ${ids.length} ${matchType === 'success' ? 'OK' : 'failed'}`)
 }
 
@@ -176,14 +199,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
         <ToneChip :tone="selected.length ? 'info' : 'neutral'">
           {{ selected.length }} selected
         </ToneChip>
-        <SoftButton
-          v-if="selected.length < items.length"
-          size="small"
-          :disabled="running || items.length === 0"
-          @click="selectAll"
-        >
-          Select all
-        </SoftButton>
+        <slot name="selection-actions" />
         <n-tooltip v-if="showSelectByLogin" trigger="hover">
           <template #trigger>
             <SoftButton
@@ -338,6 +354,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
       v-model:show="showSelectByLoginModal"
       title="Select by login"
       size="narrow"
+      :busy="resolvingByLogin"
     >
       <FormField
         label="Account logins"
@@ -349,11 +366,16 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           type="textarea"
           placeholder="login@example.com&#10;login2@example.com:password"
           :rows="10"
+          :disabled="resolvingByLogin"
         />
       </FormField>
       <ModalFooter>
-        <SoftButton @click="showSelectByLoginModal = false">Cancel</SoftButton>
-        <ActionButton @click="applySelectByLogin">Select matching</ActionButton>
+        <SoftButton :disabled="resolvingByLogin" @click="showSelectByLoginModal = false">
+          Cancel
+        </SoftButton>
+        <ActionButton :loading="resolvingByLogin" @click="applySelectByLogin">
+          Select matching
+        </ActionButton>
       </ModalFooter>
     </ModalCard>
   </section>
