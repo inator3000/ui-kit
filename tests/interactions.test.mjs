@@ -35,16 +35,16 @@ test('BatchRunner uses the shared responsive batch-action design contract', asyn
 
   assert.match(source, /class="inator-batch-runner"/)
   assert.match(source, /class="inator-batch-runner__toolbar"/)
-  assert.match(source, /class="inator-batch-runner__action-select"/)
-  assert.match(source, /import SelectInput from '\.\/SelectInput\.vue'/)
-  assert.match(source, /<SelectInput/)
-  assert.match(source, /const actionSelectMenuThemeOverrides: NonNullable<SelectProps\['themeOverrides'\]>/)
-  assert.match(source, /optionColorActive: 'color-mix/)
-  assert.match(source, /class: 'inator-batch-runner__action-menu'/)
-  assert.match(source, /:menu-props="actionSelectMenuProps"/)
-  assert.match(source, /:theme-overrides="actionSelectMenuThemeOverrides"/)
-  assert.match(source, /menu-size="small"/)
-  assert.match(source, /\.inator-batch-runner__action-menu \.n-base-select-group-header/)
+  assert.match(source, /class="inator-batch-runner__action-select inator-filter-field"/)
+  assert.match(source, /NSelect,/)
+  assert.match(source, /<n-select/)
+  assert.doesNotMatch(source, /SelectInput|actionSelectMenuThemeOverrides|actionSelectMenuProps/)
+  const actionSelect = source.match(/<n-select[\s\S]*?\/>/)?.[0]
+  assert.ok(actionSelect)
+  assert.doesNotMatch(
+    actionSelect,
+    /:menu-props=|:theme-overrides=|menu-size=|size="small"|max-tag-count/,
+  )
   assert.match(source, /<ToneChip :tone="selected\.length \? 'info' : 'neutral'">/)
   assert.match(source, /selectionTotal\?: number \| null/)
   assert.match(source, /const selectionLabel = computed/)
@@ -74,27 +74,19 @@ test('BatchRunner uses the shared responsive batch-action design contract', asyn
   assert.doesNotMatch(source, /style="/)
 })
 
-test('SelectInput owns the canonical quiet select-control surface', async () => {
-  const [component, componentExports, rootExports] = await Promise.all([
-    readFile(new URL('../src/components/SelectInput.vue', import.meta.url), 'utf8'),
+test('the kit reuses Naive UI select instead of owning a competing select surface', async () => {
+  const [batchRunner, componentExports, rootExports] = await Promise.all([
+    readFile(new URL('../src/components/BatchRunner.vue', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/index.ts', import.meta.url), 'utf8'),
     readFile(new URL('../src/index.ts', import.meta.url), 'utf8'),
   ])
 
-  assert.match(component, /<n-select/)
-  assert.match(component, /class="inator-select-input"/)
-  assert.match(component, /v-bind="\$attrs"/)
-  assert.match(component, /v-model:value="value"/)
-  assert.match(component, /heightSmall: '32px'/)
-  assert.match(component, /fontWeight: '500'/)
-  assert.match(component, /color: 'rgba\(255, 255, 255, \.05\)'/)
-  assert.match(component, /colorActive: 'rgba\(255, 255, 255, \.05\)'/)
-  assert.match(component, /border: '1px solid rgba\(255, 255, 255, \.065\)'/)
-  assert.match(component, /placeholderColor: 'rgba\(255, 255, 255, \.5\)'/)
-  assert.match(component, /InternalSelectMenu:/)
-  assert.match(componentExports, /export \{ default as SelectInput \} from '\.\/SelectInput\.vue'/)
-  assert.match(rootExports, /SearchInput, SelectInput,/)
-  assert.doesNotMatch(component, /rgba\(255, 255, 255, \.1\)/)
+  assert.match(batchRunner, /NSelect,/)
+  assert.match(batchRunner, /<n-select/)
+  assert.match(batchRunner, /class="inator-batch-runner__action-select inator-filter-field"/)
+  assert.doesNotMatch(batchRunner, /SelectInput/)
+  assert.doesNotMatch(componentExports, /SelectInput/)
+  assert.doesNotMatch(rootExports, /SelectInput/)
 })
 
 test('FormField uses a fieldset and legend for grouped controls', async () => {

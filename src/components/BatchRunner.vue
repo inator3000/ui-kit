@@ -10,15 +10,15 @@ import {
   NInput,
   NInputNumber,
   NProgress,
+  NSelect,
   NTooltip,
   useMessage,
 } from 'naive-ui'
-import type { SelectGroupOption, SelectOption, SelectProps } from 'naive-ui'
+import type { SelectGroupOption, SelectOption } from 'naive-ui'
 import ActionButton from './ActionButton.vue'
 import FormField from './FormField.vue'
 import ModalCard from './ModalCard.vue'
 import ModalFooter from './ModalFooter.vue'
-import SelectInput from './SelectInput.vue'
 import SoftButton from './SoftButton.vue'
 import ToneChip from './ToneChip.vue'
 
@@ -100,32 +100,6 @@ defineSlots<{
 
 const message = useMessage()
 const countFormatter = new Intl.NumberFormat()
-const actionSelectMenuProps: NonNullable<SelectProps['menuProps']> = {
-  class: 'inator-batch-runner__action-menu',
-}
-const actionSelectMenuThemeOverrides: NonNullable<SelectProps['themeOverrides']> = {
-  menuBoxShadow: '0 18px 48px rgba(0, 0, 0, .52), 0 4px 14px rgba(0, 0, 0, .28)',
-  peers: {
-    InternalSelectMenu: {
-      optionFontSizeSmall: 'var(--inator-font-body, 13px)',
-      optionHeightSmall: '34px',
-      borderRadius: '10px',
-      color: 'var(--color-surface-2, #222226)',
-      groupHeaderTextColor: 'var(--color-text-dim, #90909a)',
-      actionDividerColor: 'var(--color-border, #2a2a2e)',
-      optionTextColor: 'var(--color-text, #cccccc)',
-      optionTextColorPressed: 'var(--color-text-strong, #e2e3e5)',
-      optionTextColorDisabled: 'var(--color-text-disabled, #66666d)',
-      optionTextColorActive: 'var(--color-brand, #fbbf24)',
-      optionCheckColor: 'var(--color-brand, #fbbf24)',
-      optionColorPending: 'rgba(255, 255, 255, .055)',
-      optionColorActive: 'color-mix(in srgb, var(--color-brand, #fbbf24) 10%, transparent)',
-      optionColorActivePending: 'color-mix(in srgb, var(--color-brand, #fbbf24) 15%, transparent)',
-      paddingSmall: '6px',
-      optionPaddingSmall: '0 9px',
-    },
-  },
-}
 
 const runDisabled = computed(() => !props.action || props.selected.length === 0)
 const selectionLabel = computed(() => {
@@ -254,19 +228,14 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
       </div>
 
       <div class="inator-batch-runner__execution">
-        <SelectInput
-          class="inator-batch-runner__action-select"
+        <n-select
+          class="inator-batch-runner__action-select inator-filter-field"
           :value="action"
           :options="actions as any"
           :disabled="running"
           filterable
           placeholder="Choose action"
           aria-label="Batch action"
-          size="small"
-          menu-size="small"
-          :menu-props="actionSelectMenuProps"
-          :theme-overrides="actionSelectMenuThemeOverrides"
-          :max-tag-count="1"
           @update:value="(v) => $emit('update:action', typeof v === 'string' ? v : null)"
         />
         <SoftButton
@@ -552,20 +521,5 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
     flex-direction: column;
     gap: 2px;
   }
-}
-</style>
-
-<style>
-.inator-batch-runner__action-menu {
-  overflow: hidden;
-  border: 1px solid var(--inator-page-card-border, var(--color-border, #2a2a2e));
-}
-
-.inator-batch-runner__action-menu .n-base-select-group-header {
-  font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: var(--inator-font-label, 11px);
-  font-weight: 650;
-  letter-spacing: .07em;
-  text-transform: uppercase;
 }
 </style>

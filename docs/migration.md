@@ -38,7 +38,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
 | Page heading | `PageHeader`, `DashboardHeader` | title, informative subtitle, page actions |
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
-| Standard select | `SelectInput` | domain values, options and menu content |
+| Standard select | `FilterField` + `NSelect` from `naive-ui` | domain values, options and menu content |
 | Date range filter | `FilterDateRange` | date values and query serialization |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
 | Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
@@ -486,13 +486,15 @@ migration. Do not use it in new code; replace imports and markup with
 
 Use `BatchRunner` for list-wide actions that operate on selected rows. It owns
 the selection count, action picker, explicit Run/Cancel step, progress and
-result helpers, and the select-by-login modal. The owning table controls its
-header checkbox. For remote pagination, expose a server-aware
+result helpers, and the select-by-login modal. Its action picker deliberately
+reuses the same native `NSelect` and shared filter-control surface as inline
+application filters instead of defining a competing select theme. The owning
+table controls its header checkbox. For remote pagination, expose a server-aware
 `Select all matching` action through the `selection-actions` slot only after
 all currently loaded rows are selected; do not imply that loaded rows are the
 whole result set. Pass `resolve-by-login` when pasted logins must resolve
 against remote pages instead of only the supplied `items`. Keep the two-step
-`SelectInput`-then-Run interaction for destructive actions; do not turn it into an
+`NSelect`-then-Run interaction for destructive actions; do not turn it into an
 immediate contextual menu. Set `show-log-action` only when the consumer handles
 the `show-log` event.
 
