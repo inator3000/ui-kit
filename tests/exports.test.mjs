@@ -29,6 +29,7 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'ResponsivePageAction',
     'LoadingState',
     'ToggleField',
+    'DashboardHeader',
   ]) {
     assert.match(components, new RegExp(`\\b${name}\\b`))
     assert.match(root, new RegExp(`\\b${name}\\b`))

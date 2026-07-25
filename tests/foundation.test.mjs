@@ -99,3 +99,17 @@ test('mobile navigation keeps utility actions and footer at the viewport bottom'
   assert.match(layout, /Keep Naive UI's default mobile menu indent/)
   assert.doesNotMatch(layout, /:root-indent="16"|:indent="16"/)
 })
+
+test('mobile top bar omits branding while desktop and drawer keep it', async () => {
+  const layout = await readFile(
+    new URL('../src/layout/AppLayout.vue', import.meta.url),
+    'utf8',
+  )
+  const brandOutlets = layout.match(/<slot\b[^>]*\bname="brand"/g) ?? []
+  const mobileTopBar = layout.match(/<!-- MOBILE standard layout -->([\s\S]*?)<n-drawer/)?.[1] ?? ''
+
+  assert.equal(brandOutlets.length, 2)
+  assert.match(layout, /<!-- DESKTOP layout -->[\s\S]*<slot v-else name="brand"/)
+  assert.match(layout, /<n-drawer[\s\S]*<slot name="brand"/)
+  assert.doesNotMatch(mobileTopBar, /<slot name="brand"/)
+})

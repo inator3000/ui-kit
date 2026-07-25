@@ -17,6 +17,24 @@ test('shared page cards own responsive padding and header-to-body rhythm', async
   assert.match(css, /\.inator-page-card--overflow-visible\{overflow:visible\}/)
 })
 
+test('page headers reserve the canonical desktop rhythm and collapse it on mobile', async () => {
+  const [css, source] = await Promise.all([
+    readFile(new URL('../dist/index.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/PageHeader.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(css, /--inator-page-header-min-height:56\.7px/)
+  assert.match(
+    css,
+    /\.ak-page-header__copy[^,{]*\{[^}]*min-height:var\(--inator-page-header-min-height,56\.7px\)/,
+  )
+  assert.match(
+    css,
+    /@media \((?:max-width:767px|width<=767px)\)\{[\s\S]*?\.ak-page-header__copy[^}]*\{[^}]*min-height:0/,
+  )
+  assert.match(source, /v-if="subtitle\.trim\(\) \|\| \$slots\.subtitle"/)
+})
+
 test('shared settings surfaces consume the canonical card inset', async () => {
   const css = await readFile(new URL('../dist/index.css', import.meta.url), 'utf8')
 

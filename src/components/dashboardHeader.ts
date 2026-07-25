@@ -1,0 +1,32 @@
+export function dashboardGreeting(input: Date | number = Date.now()): string {
+  const date = input instanceof Date ? input : new Date(input)
+  const hour = date.getHours()
+  if (hour < 5) return 'Late night'
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  if (hour < 22) return 'Good evening'
+  return 'Late night'
+}
+
+export function dashboardIsoWeek(input: Date | number = Date.now()): number {
+  const local = input instanceof Date ? input : new Date(input)
+  const date = new Date(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()))
+  const weekday = date.getUTCDay() || 7
+  date.setUTCDate(date.getUTCDate() + 4 - weekday)
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1))
+  return Math.ceil((((date.getTime() - yearStart.getTime()) / 86_400_000) + 1) / 7)
+}
+
+export function dashboardDateLabel(
+  input: Date | number = Date.now(),
+  locale = 'en-US',
+): string {
+  const date = input instanceof Date ? input : new Date(input)
+  const calendarDate = date.toLocaleString(locale, {
+    weekday: 'short',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  })
+  return `${calendarDate} · week ${dashboardIsoWeek(date)}`
+}

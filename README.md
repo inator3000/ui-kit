@@ -27,7 +27,8 @@ import '@inator/ui-kit/style.css'
 
 See [docs/branding.md](docs/branding.md) for layout and branding conventions,
 [docs/api-client.md](docs/api-client.md) for the shared transport/session
-client, and [docs/settings.md](docs/settings.md) for Settings page primitives.
+client, [docs/dashboard.md](docs/dashboard.md) for the canonical dashboard
+heading, and [docs/settings.md](docs/settings.md) for Settings page primitives.
 
 Use [docs/migration.md](docs/migration.md) as the canonical checklist when
 moving another Inator frontend onto the shared shell, page surfaces, modals,

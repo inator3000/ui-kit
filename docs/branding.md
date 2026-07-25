@@ -234,8 +234,10 @@ own fixed controls.
 ## Low-level layout — `AppLayout`
 
 `NLayoutSider` + content on desktop. Below the **mobile breakpoint**
-(default `767px`) it switches to a header bar with a hamburger +
-slide-in `NDrawer` containing the same menu, brand, and footer slots.
+(default `767px`) it switches to a compact hamburger-only header bar plus a
+slide-in `NDrawer` containing the menu, brand, and footer slots. The persistent
+mobile top bar intentionally omits the logo; product identity remains in the
+drawer, auth pages, manifest, and PWA splash.
 Selecting an item in the drawer auto-closes it. Use `AppLayout` directly only
 when `AppScaffold` cannot represent the application shell.
 
@@ -259,12 +261,13 @@ safe-area-aware bottom padding, and page-level section spacing.
 
 ```vue
 <PageShell :padding-bottom="96" content-class="health-dashboard-page">
-  <PageHeader title="Dashboard" subtitle="Your health at a glance." />
+  <DashboardHeader :username="auth.user?.username ?? ''" />
   <PageCard>...</PageCard>
 </PageShell>
 ```
 
-See [migration.md](migration.md) for the complete page, card, section-header,
+See [dashboard.md](dashboard.md) for the dashboard greeting/subtitle contract
+and [migration.md](migration.md) for the complete page, card, section-header,
 modal, and token migration rules.
 
 For ad-hoc responsive logic in your own components: `useMediaQuery`.

@@ -6,7 +6,7 @@ export {
   menuItem, menuGroup, menuDivider,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
-  ActionButton, SoftButton, FileDropzone, PageHeader, ResponsivePageAction,
+  ActionButton, SoftButton, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,
   FilterPopover, FilterToolbar, FilterField, FilterDateRange, SearchInput,
   PageShell, PageCard, SectionHeader,
   Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,

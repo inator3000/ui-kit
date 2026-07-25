@@ -36,7 +36,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Brand/theme | `InatorLogo`, `BrandFooter`, `createInatorTheme` | brand colors and app name |
 | Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm` | API calls, copy, invite rules |
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
-| Page heading | `PageHeader` | title, subtitle, page actions |
+| Page heading | `PageHeader`, `DashboardHeader` | title, informative subtitle, page actions |
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
 | Date range filter | `FilterDateRange` | date values and query serialization |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
@@ -140,10 +140,18 @@ Remove local wrappers such as `money-page`, `money-page-shell`, `health-page`,
 
 ```vue
 <PageShell :padding-bottom="96" content-class="documents-page">
-  <PageHeader title="Documents" subtitle="Stored health records." />
+  <PageHeader title="Documents" :subtitle="`${documents.length} documents`" />
   <PageCard>...</PageCard>
 </PageShell>
 ```
+
+`PageHeader.subtitle` is reserved for useful information that is not already
+visible elsewhere on the page: counts, active ranges, current status, or a
+warning. Remove generic copy such as “Manage documents” and title restatements.
+Desktop title copy keeps the canonical `56.7px` two-line rhythm when the
+subtitle is absent; mobile removes that reserved height. Root dashboards use
+`DashboardHeader` so greeting, local date, and ISO week never drift between
+applications. See [dashboard.md](dashboard.md).
 
 `PageShell` owns:
 
@@ -595,7 +603,10 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Replace hand-written theme overrides with `createInatorTheme`.
 - [ ] Use `PageShell` on every authenticated route.
 - [ ] Remove per-view max-width, outer gutter, and top-padding CSS.
-- [ ] Use `PageHeader` for page title/subtitle/actions.
+- [ ] Use `PageHeader` for page title/actions and only non-duplicated,
+      informational subtitles.
+- [ ] Use `DashboardHeader` for the authenticated root dashboard greeting,
+      local date, and ISO week.
 - [ ] Use `PageCard` / `.inator-page-card` for every outer page card.
 - [ ] Use `SectionHeader` / `.inator-section-header` for shared card headings.
 - [ ] Use `--inator-page-section-gap` for nested page-level stacks.

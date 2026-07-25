@@ -30,7 +30,7 @@ withDefaults(defineProps<{
           <slot name="mobile-actions" />
         </div>
       </div>
-      <p v-if="subtitle || $slots.subtitle" class="ak-page-header__subtitle">
+      <p v-if="subtitle.trim() || $slots.subtitle" class="ak-page-header__subtitle">
         <slot name="subtitle">{{ subtitle }}</slot>
       </p>
       <div v-if="$slots.meta" class="ak-page-header__meta">
@@ -55,6 +55,7 @@ withDefaults(defineProps<{
 .ak-page-header__copy {
   position: relative;
   min-width: 0;
+  min-height: var(--inator-page-header-min-height, 56.7px);
   padding-left: 14px;
 }
 
@@ -132,6 +133,10 @@ withDefaults(defineProps<{
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
+  }
+
+  .ak-page-header__copy {
+    min-height: 0;
   }
 
   .ak-page-header__actions {
