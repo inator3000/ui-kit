@@ -234,10 +234,11 @@ own fixed controls.
 ## Low-level layout — `AppLayout`
 
 `NLayoutSider` + content on desktop. Below the **mobile breakpoint**
-(default `767px`) it switches to a compact hamburger-only header bar plus a
+(default `767px`) it switches to a compact header with the hamburger and app
+brand, plus a
 slide-in `NDrawer` containing the menu, brand, and footer slots. The persistent
-mobile top bar intentionally omits the logo; product identity remains in the
-drawer, auth pages, manifest, and PWA splash.
+mobile brand fills the space required by the menu control and links back to the
+dashboard; the drawer repeats it as navigation context.
 Selecting an item in the drawer auto-closes it. Use `AppLayout` directly only
 when `AppScaffold` cannot represent the application shell.
 

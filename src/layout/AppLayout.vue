@@ -316,6 +316,12 @@ function reloadPage() {
           >
             <n-icon :component="MenuOutline" :size="22" />
           </button>
+          <div
+            @click="router.push('/')"
+            style="cursor: pointer; flex: 1; min-width: 0"
+          >
+            <slot name="brand" :collapsed="false" />
+          </div>
         </header>
         <div
           ref="mobileScrollRef"
