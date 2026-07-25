@@ -432,10 +432,8 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
   min-width: 180px;
 }
 
-.inator-batch-runner__action-select :deep(.n-base-selection__border),
-.inator-batch-runner__action-select :deep(.n-base-selection__state-border) {
-  border-color: transparent !important;
-  box-shadow: none !important;
+.inator-batch-runner__action-select :deep(.n-base-selection__border) {
+  border-color: transparent;
 }
 
 .inator-batch-runner__concurrency {
