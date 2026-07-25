@@ -38,6 +38,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
 | Page heading | `PageHeader`, `DashboardHeader` | title, informative subtitle, page actions |
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
+| Standard select | `SelectInput` | domain values, options and menu content |
 | Date range filter | `FilterDateRange` | date values and query serialization |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
 | Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
@@ -491,7 +492,7 @@ header checkbox. For remote pagination, expose a server-aware
 all currently loaded rows are selected; do not imply that loaded rows are the
 whole result set. Pass `resolve-by-login` when pasted logins must resolve
 against remote pages instead of only the supplied `items`. Keep the two-step
-`NSelect`-then-Run interaction for destructive actions; do not turn it into an
+`SelectInput`-then-Run interaction for destructive actions; do not turn it into an
 immediate contextual menu. Set `show-log-action` only when the consumer handles
 the `show-log` event.
 

@@ -10,7 +10,6 @@ import {
   NInput,
   NInputNumber,
   NProgress,
-  NSelect,
   NTooltip,
   useMessage,
 } from 'naive-ui'
@@ -19,6 +18,7 @@ import ActionButton from './ActionButton.vue'
 import FormField from './FormField.vue'
 import ModalCard from './ModalCard.vue'
 import ModalFooter from './ModalFooter.vue'
+import SelectInput from './SelectInput.vue'
 import SoftButton from './SoftButton.vue'
 import ToneChip from './ToneChip.vue'
 
@@ -103,35 +103,9 @@ const countFormatter = new Intl.NumberFormat()
 const actionSelectMenuProps: NonNullable<SelectProps['menuProps']> = {
   class: 'inator-batch-runner__action-menu',
 }
-const actionSelectThemeOverrides: NonNullable<SelectProps['themeOverrides']> = {
+const actionSelectMenuThemeOverrides: NonNullable<SelectProps['themeOverrides']> = {
   menuBoxShadow: '0 18px 48px rgba(0, 0, 0, .52), 0 4px 14px rgba(0, 0, 0, .28)',
   peers: {
-    InternalSelection: {
-      heightSmall: '32px',
-      borderRadius: '8px',
-      fontSizeSmall: 'var(--inator-font-body, 13px)',
-      fontWeight: '700',
-      textColor: 'var(--color-text-strong, #e2e3e5)',
-      textColorDisabled: 'var(--color-text-disabled, #66666d)',
-      placeholderColor: 'var(--color-text-muted, #a0a0a8)',
-      placeholderColorDisabled: 'var(--color-text-disabled, #66666d)',
-      color: 'rgba(255, 255, 255, .045)',
-      colorDisabled: 'rgba(255, 255, 255, .015)',
-      colorActive: 'color-mix(in srgb, var(--color-brand, #fbbf24) 7%, rgba(255, 255, 255, .045))',
-      border: '1px solid rgba(255, 255, 255, .1)',
-      borderHover: '1px solid rgba(255, 255, 255, .18)',
-      borderActive: '1px solid color-mix(in srgb, var(--color-brand, #fbbf24) 60%, transparent)',
-      borderFocus: '1px solid color-mix(in srgb, var(--color-brand, #fbbf24) 60%, transparent)',
-      boxShadowHover: 'none',
-      boxShadowActive: '0 0 0 2px color-mix(in srgb, var(--color-brand, #fbbf24) 18%, transparent)',
-      boxShadowFocus: '0 0 0 2px color-mix(in srgb, var(--color-brand, #fbbf24) 18%, transparent)',
-      caretColor: 'var(--color-brand, #fbbf24)',
-      arrowColor: 'var(--color-text-muted, #a0a0a8)',
-      arrowColorDisabled: 'var(--color-text-disabled, #66666d)',
-      loadingColor: 'var(--color-brand, #fbbf24)',
-      paddingSingle: '0 30px 0 11px',
-      arrowSize: '14px',
-    },
     InternalSelectMenu: {
       optionFontSizeSmall: 'var(--inator-font-body, 13px)',
       optionHeightSmall: '34px',
@@ -280,7 +254,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
       </div>
 
       <div class="inator-batch-runner__execution">
-        <n-select
+        <SelectInput
           class="inator-batch-runner__action-select"
           :value="action"
           :options="actions as any"
@@ -291,9 +265,9 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           size="small"
           menu-size="small"
           :menu-props="actionSelectMenuProps"
-          :theme-overrides="actionSelectThemeOverrides"
+          :theme-overrides="actionSelectMenuThemeOverrides"
           :max-tag-count="1"
-          @update:value="(v) => $emit('update:action', v)"
+          @update:value="(v) => $emit('update:action', typeof v === 'string' ? v : null)"
         />
         <SoftButton
           v-if="showConfigure"

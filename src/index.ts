@@ -7,7 +7,7 @@ export {
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton,
   ActionButton, SoftButton, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,
-  FilterPopover, FilterToolbar, FilterField, FilterDateRange, SearchInput,
+  FilterPopover, FilterToolbar, FilterField, FilterDateRange, SearchInput, SelectInput,
   PageShell, PageCard, SectionHeader,
   Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,
   DateGroupHeader, RankedBarRow, InteractiveRow, LoadingState, ToggleField,
