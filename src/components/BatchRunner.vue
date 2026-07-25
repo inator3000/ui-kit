@@ -28,6 +28,8 @@ const props = withDefaults(
   defineProps<{
     /** v-model:selected — currently checked row keys */
     selected: (number | string)[]
+    /** Total rows matching the active scope; omit when the total is unknown. */
+    selectionTotal?: number | null
     /** v-model:action — currently picked action id */
     action: string | null
     /** v-model:concurrency — parallelism for the run (omit input if undefined) */
@@ -61,6 +63,7 @@ const props = withDefaults(
     maxConcurrency?: number
   }>(),
   {
+    selectionTotal: null,
     concurrency: undefined,
     running: false,
     progress: null,
@@ -96,8 +99,15 @@ defineSlots<{
 }>()
 
 const message = useMessage()
+const countFormatter = new Intl.NumberFormat()
 
 const runDisabled = computed(() => !props.action || props.selected.length === 0)
+const selectionLabel = computed(() => {
+  const selected = countFormatter.format(props.selected.length)
+  return props.selectionTotal === null
+    ? `${selected} selected`
+    : `${selected}/${countFormatter.format(props.selectionTotal)} selected`
+})
 const progressPct = computed(() => {
   const p = props.progress
   if (!p || p.total === 0) return 0
@@ -197,7 +207,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
     <div class="inator-batch-runner__toolbar">
       <div class="inator-batch-runner__selection">
         <ToneChip :tone="selected.length ? 'info' : 'neutral'">
-          {{ selected.length }} selected
+          {{ selectionLabel }}
         </ToneChip>
         <slot name="selection-actions" />
         <n-tooltip v-if="showSelectByLogin" trigger="hover">
