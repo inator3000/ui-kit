@@ -6,11 +6,13 @@ const props = withDefaults(defineProps<{
   hint?: string
   columns?: 2 | 3 | 4 | 5
   ariaLabel?: string
+  inline?: boolean
 }>(), {
   title: 'Credentials',
   hint: 'Click a value to copy',
   columns: 4,
   ariaLabel: '',
+  inline: false,
 })
 
 const itemsStyle = computed(() => ({
@@ -22,10 +24,11 @@ const titleId = useId()
 <template>
   <section
     class="inator-credential-strip"
-    :aria-label="ariaLabel || undefined"
-    :aria-labelledby="ariaLabel ? undefined : titleId"
+    :class="{ 'inator-credential-strip--inline': inline }"
+    :aria-label="ariaLabel || (inline ? title : undefined)"
+    :aria-labelledby="ariaLabel || inline ? undefined : titleId"
   >
-    <header class="inator-credential-strip__header">
+    <header v-if="!inline" class="inator-credential-strip__header">
       <h2 :id="titleId" class="inator-credential-strip__title">{{ title }}</h2>
       <span v-if="hint" class="inator-credential-strip__hint">{{ hint }}</span>
     </header>
@@ -88,14 +91,29 @@ const titleId = useId()
   border-top: 1px solid var(--color-divider);
 }
 
+.inator-credential-strip--inline {
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--inator-page-card-background) 98%, white);
+}
+
+.inator-credential-strip--inline .inator-credential-strip__items {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  background: transparent;
+}
+
 @media (max-width: 900px) {
-  .inator-credential-strip__items {
+  .inator-credential-strip:not(.inator-credential-strip--inline) .inator-credential-strip__items {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 340px) {
-  .inator-credential-strip__items {
+  .inator-credential-strip:not(.inator-credential-strip--inline) .inator-credential-strip__items {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -29,7 +29,7 @@ test('credential contracts are centralized outside component implementations', a
   assert.match(inviteList, /import type \{ InviteListItem, InviteStatus \} from '\.\.\/credentialTypes'/)
 })
 
-test('credential strip owns compact responsive copy-on-click presentation', async () => {
+test('credential strip owns compact responsive and inline copy presentation', async () => {
   const [strip, item, copy] = await Promise.all([
     read('../src/components/CredentialStrip.vue'),
     read('../src/components/CredentialStripItem.vue'),
@@ -39,10 +39,16 @@ test('credential strip owns compact responsive copy-on-click presentation', asyn
   assert.match(strip, /columns\?: 2 \| 3 \| 4 \| 5/)
   assert.match(strip, /Click a value to copy/)
   assert.match(strip, /grid-template-columns: repeat\(var\(--inator-credential-strip-columns\)/)
+  assert.match(strip, /inline\?: boolean/)
+  assert.match(strip, /inator-credential-strip--inline/)
+  assert.match(strip, /<header v-if="!inline"/)
+  assert.match(strip, /flex-wrap: wrap/)
+  assert.match(strip, /gap: 4px 12px/)
   assert.match(strip, /@media \(max-width: 900px\)/)
   assert.match(strip, /@media \(max-width: 340px\)/)
   assert.doesNotMatch(strip, /@media \(max-width: 420px\)/)
-  assert.match(strip, /:aria-labelledby="ariaLabel \? undefined : titleId"/)
+  assert.match(strip, /:aria-label="ariaLabel \|\| \(inline \? title : undefined\)"/)
+  assert.match(strip, /:aria-labelledby="ariaLabel \|\| inline \? undefined : titleId"/)
   assert.match(strip, /<h2 :id="titleId"/)
   assert.match(strip, /<slot name="footer"/)
 
@@ -51,6 +57,9 @@ test('credential strip owns compact responsive copy-on-click presentation', asyn
   assert.match(item, /v-if="value"/)
   assert.match(item, /Not configured/)
   assert.doesNotMatch(item, /:deep/)
+  assert.match(item, /inator-credential-strip--inline \.inator-credential-strip-item/)
+  assert.match(item, /flex-direction: row/)
+  assert.match(item, /inator-credential-strip-item__label::after/)
   assert.match(copy, /:aria-label="`Copy \$\{label\}`"/)
   assert.match(copy, /:title="`Copy \$\{label\}`"/)
 })

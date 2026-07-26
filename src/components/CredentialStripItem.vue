@@ -86,4 +86,39 @@ withDefaults(defineProps<{
   color: var(--color-text-muted);
   font-size: var(--inator-font-control);
 }
+
+.inator-credential-strip--inline .inator-credential-strip-item {
+  max-width: min(360px, 72vw);
+  min-height: 0;
+  align-items: center;
+  justify-content: flex-start;
+  flex: 0 0 auto;
+  flex-direction: row;
+  gap: 5px;
+  padding: 0;
+  background: transparent;
+}
+
+.inator-credential-strip--inline .inator-credential-strip-item__label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.inator-credential-strip--inline .inator-credential-strip-item__label::after {
+  content: ':';
+}
+
+.inator-credential-strip--inline
+  .inator-credential-strip-item
+  .inator-credential-strip-item__copy.n-button {
+  max-width: min(260px, 54vw);
+  height: 28px;
+  margin-left: 0;
+  padding: 0 4px;
+}
+
+.inator-credential-strip--inline .inator-credential-strip-item__empty {
+  min-height: 28px;
+  white-space: nowrap;
+}
 </style>
