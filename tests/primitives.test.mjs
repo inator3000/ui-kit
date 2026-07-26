@@ -121,6 +121,12 @@ test('interactive rows own semantic activation, action reveal and mobile fallbac
   assert.match(row, /actionsOnMobile\?: boolean/)
   assert.match(row, /@click="emit\('activate', \$event\)"/)
   assert.match(row, /v-if="slots\.actions && !disabled"/)
+  assert.match(row, /'inator-interactive-row--trailing-only': !slots\.leading && Boolean\(slots\.trailing\)/)
+  assert.match(
+    row,
+    /\.inator-interactive-row--trailing-only \.inator-interactive-row__main\s*\{[^}]*padding-inline-end: var\(--inator-interactive-row-gap\);/,
+  )
+  assert.match(row, /\.inator-interactive-row--hoverable:hover::before/)
   assert.match(row, /:focus-within \.inator-interactive-row__actions/)
   assert.match(row, /@media \(max-width: 767px\)/)
 })

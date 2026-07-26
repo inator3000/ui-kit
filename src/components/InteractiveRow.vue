@@ -43,6 +43,7 @@ const rowStyle = computed(() => ({
         'inator-interactive-row--hoverable': hoverable,
         'inator-interactive-row--has-actions': slots.actions && !disabled,
         'inator-interactive-row--actions-mobile': actionsOnMobile,
+        'inator-interactive-row--trailing-only': !slots.leading && Boolean(slots.trailing),
       },
     ]"
     :style="rowStyle"
@@ -146,6 +147,10 @@ button.inator-interactive-row__main:focus-visible {
 
 .inator-interactive-row__trailing {
   transition: opacity .15s ease, transform .15s ease;
+}
+
+.inator-interactive-row--trailing-only .inator-interactive-row__main {
+  padding-inline-end: var(--inator-interactive-row-gap);
 }
 
 .inator-interactive-row__actions {
