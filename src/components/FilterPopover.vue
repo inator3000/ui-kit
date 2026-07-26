@@ -98,10 +98,12 @@ const emit = defineEmits<{
 
 .inator-filter-popover__count {
   display: inline-grid;
-  min-width: 18px;
-  height: 18px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
   margin-left: 1px;
-  padding: 0 5px;
+  padding: 0 4px;
   place-items: center;
   border-radius: 999px;
   background: var(--color-brand);

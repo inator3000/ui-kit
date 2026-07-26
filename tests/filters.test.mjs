@@ -36,6 +36,18 @@ test('shared filter fields own labels, split ranges and control surfaces', async
   assert.doesNotMatch(popover, /\.inator-filter-popover \.n-base-selection/)
 })
 
+test('active filter badge fits every shared button size without changing toolbar height', async () => {
+  const popover = await readFile(
+    new URL('../src/components/FilterPopover.vue', import.meta.url),
+    'utf8',
+  )
+
+  assert.match(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?box-sizing:\s*border-box;/)
+  assert.match(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?min-width:\s*16px;/)
+  assert.match(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?height:\s*16px;/)
+  assert.doesNotMatch(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?height:\s*18px;/)
+})
+
 test('segmented pickers inherit filter surfaces before modal fallbacks', async () => {
   const picker = await readFile(new URL('../src/components/SegmentedPicker.vue', import.meta.url), 'utf8')
 
