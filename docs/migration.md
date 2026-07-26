@@ -61,7 +61,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Standard modal | `ModalCard` / `.inator-modal-card` | form state and `busy` binding |
 | Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
 | Modal actions | `ModalFooter` / `.inator-modal-footer` | buttons and destructive actions |
-| Form label/error | `FormField` | control, validation state, domain help |
+| Form label/error and page control surface | `FormField` | control, validation state, domain help |
 | Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
 | Tokens/invites | `TokenList`, `InviteList` and their modals | API methods and permissions |
 | Transport/session | `createApiClient`, `createWorkspaceStore` | endpoint types and domain methods |
@@ -342,6 +342,17 @@ Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`.
 `ModalFooter` for actions. Keep date/user context in `#subtitle`, not as the
 first row of the form body. `ModalCard` owns close behavior, header hierarchy,
 surface, width, scroll bounds, and control styling.
+
+For a mutation form rendered directly inside a page card, add `surface` to
+`FormField`. This applies the same shared control background, boundary,
+placeholder, disabled state, and radius without app-local deep CSS. Omit it
+inside `ModalCard`, which already owns those styles.
+
+```vue
+<FormField label="Name" surface>
+  <n-input v-model:value="form.name" />
+</FormField>
+```
 
 For create/edit forms, wrap the complete mutation lifecycle in
 `useAsyncAction` and bind its `pending` ref to `ModalCard.busy` and the submit

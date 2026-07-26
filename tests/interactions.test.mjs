@@ -92,14 +92,18 @@ test('the kit reuses Naive UI select instead of owning a competing select surfac
   assert.doesNotMatch(rootExports, /SelectInput/)
 })
 
-test('FormField uses a fieldset and legend for grouped controls', async () => {
+test('FormField owns grouped semantics and an opt-in page control surface', async () => {
   const source = await readFile(new URL('../src/components/FormField.vue', import.meta.url), 'utf8')
 
   assert.match(source, /group\?: boolean/)
-  assert.match(source, /<fieldset v-if="group"/)
+  assert.match(source, /surface\?: boolean/)
+  assert.match(source, /<fieldset\s+v-if="group"/)
   assert.match(source, /<legend class="inator-form-field__label">/)
-  assert.match(source, /<label v-else/)
+  assert.match(source, /<label\s+v-else/)
   assert.match(source, /\.inator-form-field--group \{[^}]*border: 0;/s)
+  assert.match(source, /'inator-form-field--surface': surface/)
+  assert.match(source, /\.inator-form-field--surface :deep\(\.n-input\)/)
+  assert.match(source, /--inator-form-control-boundary/)
 })
 
 test('ResponsiveDrawer owns adaptive placement, slots, safe areas and swipe close', async () => {

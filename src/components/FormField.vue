@@ -1,5 +1,9 @@
 <template>
-  <fieldset v-if="group" class="inator-form-field inator-form-field--group">
+  <fieldset
+    v-if="group"
+    class="inator-form-field inator-form-field--group"
+    :class="{ 'inator-form-field--surface': surface }"
+  >
     <legend class="inator-form-field__label">
       {{ label }}
       <span v-if="optional" class="inator-form-field__meta">optional</span>
@@ -9,7 +13,11 @@
     <span v-if="error" class="inator-form-field__error">{{ error }}</span>
   </fieldset>
 
-  <label v-else class="inator-form-field">
+  <label
+    v-else
+    class="inator-form-field"
+    :class="{ 'inator-form-field--surface': surface }"
+  >
     <span class="inator-form-field__label">
       {{ label }}
       <span v-if="optional" class="inator-form-field__meta">optional</span>
@@ -27,6 +35,7 @@ defineProps<{
   optional?: boolean
   hint?: string
   error?: string
+  surface?: boolean
 }>()
 </script>
 
@@ -65,5 +74,44 @@ defineProps<{
 .inator-form-field__error {
   color: var(--color-error, #ff6b81);
   font-size: var(--inator-font-label);
+}
+
+.inator-form-field--surface {
+  --inator-form-control-background: rgba(255,255,255,.05);
+  --inator-form-control-disabled-background: rgba(255,255,255,.015);
+  --inator-form-control-boundary: rgba(255,255,255,.065);
+  --inator-form-control-placeholder: rgba(255,255,255,.5);
+}
+
+.inator-form-field--surface :deep(.n-input) {
+  border-radius: 9px;
+  background: var(--inator-form-control-background);
+}
+
+.inator-form-field--surface :deep(.n-base-selection) {
+  border-radius: 9px;
+}
+
+.inator-form-field--surface :deep(.n-base-selection-label),
+.inator-form-field--surface :deep(.n-base-selection-tags) {
+  background-color: var(--inator-form-control-background);
+}
+
+.inator-form-field--surface :deep(.n-input:not(.n-input--disabled)),
+.inator-form-field--surface :deep(.n-base-selection:not(.n-base-selection--disabled) .n-base-selection-label),
+.inator-form-field--surface :deep(.n-base-selection:not(.n-base-selection--disabled) .n-base-selection-tags) {
+  box-shadow: inset 0 0 0 1px var(--inator-form-control-boundary);
+}
+
+.inator-form-field--surface :deep(.n-input:not(.n-input--disabled) .n-input__placeholder),
+.inator-form-field--surface :deep(.n-base-selection:not(.n-base-selection--disabled) .n-base-selection-placeholder),
+.inator-form-field--surface :deep(.n-base-selection:not(.n-base-selection--disabled) .n-base-suffix__arrow) {
+  color: var(--inator-form-control-placeholder);
+}
+
+.inator-form-field--surface :deep(.n-input.n-input--disabled),
+.inator-form-field--surface :deep(.n-base-selection.n-base-selection--disabled .n-base-selection-label),
+.inator-form-field--surface :deep(.n-base-selection.n-base-selection--disabled .n-base-selection-tags) {
+  background-color: var(--inator-form-control-disabled-background);
 }
 </style>
