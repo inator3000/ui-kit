@@ -29,6 +29,29 @@ test('credential contracts are centralized outside component implementations', a
   assert.match(inviteList, /import type \{ InviteListItem, InviteStatus \} from '\.\.\/credentialTypes'/)
 })
 
+test('credential strip owns compact responsive copy-on-click presentation', async () => {
+  const [strip, item, copy] = await Promise.all([
+    read('../src/components/CredentialStrip.vue'),
+    read('../src/components/CredentialStripItem.vue'),
+    read('../src/components/CopyButton.vue'),
+  ])
+
+  assert.match(strip, /columns\?: 2 \| 3 \| 4 \| 5/)
+  assert.match(strip, /Click a value to copy/)
+  assert.match(strip, /grid-template-columns: repeat\(var\(--inator-credential-strip-columns\)/)
+  assert.match(strip, /@media \(max-width: 900px\)/)
+  assert.match(strip, /@media \(max-width: 420px\)/)
+  assert.match(strip, /<slot name="footer"/)
+
+  assert.match(item, /<CopyButton/)
+  assert.match(item, /:mask="secret"/)
+  assert.match(item, /v-if="value"/)
+  assert.match(item, /Not configured/)
+  assert.doesNotMatch(item, /:deep/)
+  assert.match(copy, /:aria-label="`Copy \$\{label\}`"/)
+  assert.match(copy, /:title="`Copy \$\{label\}`"/)
+})
+
 test('token and invite lists share card and responsive table geometry', async () => {
   const [shell, tokenList, inviteList] = await Promise.all([
     read('../src/components/credentials/CredentialListShell.vue'),

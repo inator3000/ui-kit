@@ -18,6 +18,8 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'MetricCard',
     'EmptyState',
     'ToneChip',
+    'CredentialStrip',
+    'CredentialStripItem',
     'EntityAvatar',
     'Sparkline',
     'DateGroupHeader',

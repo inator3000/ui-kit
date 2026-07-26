@@ -5,7 +5,7 @@ export { AppLayout } from './layout'
 export {
   menuItem, menuGroup, menuDivider,
   VersionFooter, BrandFooter,
-  TimeAgo, CopyButton,
+  TimeAgo, CopyButton, CredentialStrip, CredentialStripItem,
   ActionButton, SoftButton, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,
   FilterPopover, FilterToolbar, FilterField, FilterDateRange, SearchInput,
   PageShell, PageCard, SectionHeader,

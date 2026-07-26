@@ -39,6 +39,8 @@ async function copy() {
     :size="size"
     :quaternary="quaternary"
     :disabled="!value"
+    :aria-label="`Copy ${label}`"
+    :title="`Copy ${label}`"
     @click="copy"
   >
     <span v-if="mono" style="font-family: monospace; letter-spacing: 1px">
