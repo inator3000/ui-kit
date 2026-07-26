@@ -64,6 +64,36 @@ test('credential strip owns compact responsive and inline copy presentation', as
   assert.match(copy, /:title="`Copy \$\{label\}`"/)
 })
 
+test('credential bar reproduces the Steaminator compact account strip exactly', async () => {
+  const [bar, item] = await Promise.all([
+    read('../src/components/CredentialBar.vue'),
+    read('../src/components/CredentialBarItem.vue'),
+  ])
+
+  assert.match(bar, /trailingLabel\?: string/)
+  assert.match(bar, /<slot name="trailing"/)
+  assert.match(bar, /justify-content: space-between/)
+  assert.match(bar, /flex-wrap: wrap/)
+  assert.match(bar, /gap: 4px 8px/)
+  assert.match(bar, /padding: 8px 12px/)
+  assert.match(bar, /border: 1px solid #333/)
+  assert.match(bar, /border-radius: 6px/)
+  assert.match(bar, /background: rgba\(255, 255, 255, \.02\)/)
+  assert.match(bar, /font-size: 12px/)
+  assert.match(bar, /font-weight: 400/)
+  assert.match(bar, /color: #999/)
+  assert.doesNotMatch(bar, /min-height/)
+  assert.doesNotMatch(bar, /@media/)
+
+  assert.match(item, /display: contents/)
+  assert.match(item, /size="tiny"/)
+  assert.match(item, /:mask="secret"/)
+  assert.match(item, /:mono="mono"/)
+  assert.doesNotMatch(item, /mono \|\| secret/)
+  assert.match(item, /v-if="value \|\| display"/)
+  assert.match(item, /Not configured/)
+})
+
 test('token and invite lists share card and responsive table geometry', async () => {
   const [shell, tokenList, inviteList] = await Promise.all([
     read('../src/components/credentials/CredentialListShell.vue'),

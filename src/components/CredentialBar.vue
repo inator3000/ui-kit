@@ -1,0 +1,59 @@
+<script setup lang="ts">
+withDefaults(defineProps<{
+  ariaLabel?: string
+  trailingLabel?: string
+}>(), {
+  ariaLabel: 'Credentials',
+  trailingLabel: '',
+})
+</script>
+
+<template>
+  <section class="inator-credential-bar" role="group" :aria-label="ariaLabel">
+    <div class="inator-credential-bar__items">
+      <slot />
+    </div>
+    <div
+      v-if="trailingLabel || $slots.trailing"
+      class="inator-credential-bar__trailing"
+    >
+      <span v-if="trailingLabel" class="inator-credential-bar__label">
+        {{ trailingLabel }}:
+      </span>
+      <slot name="trailing" />
+    </div>
+  </section>
+</template>
+
+<style>
+.inator-credential-bar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  padding: 8px 12px;
+  border: 1px solid #333;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .02);
+}
+
+.inator-credential-bar__items,
+.inator-credential-bar__trailing {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+.inator-credential-bar__label {
+  color: #999;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+</style>

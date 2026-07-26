@@ -4,6 +4,8 @@ export { default as BrandFooter } from './BrandFooter.vue'
 export { default as TimeAgo } from './TimeAgo.vue'
 // useNowTick is also re-exported from composables; importing from here is fine too.
 export { default as CopyButton } from './CopyButton.vue'
+export { default as CredentialBar } from './CredentialBar.vue'
+export { default as CredentialBarItem } from './CredentialBarItem.vue'
 export { default as CredentialStrip } from './CredentialStrip.vue'
 export { default as CredentialStripItem } from './CredentialStripItem.vue'
 export { default as ActionButton } from './ActionButton.vue'

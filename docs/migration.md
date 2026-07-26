@@ -46,6 +46,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Empty presentation | `EmptyState` | empty copy, icon, and recovery actions |
 | Semantic chip shape | `ToneChip` | domain status-to-tone/icon mapping |
 | Entity identity | `EntityAvatar` | image URL, display name, and entity semantics |
+| Compact credentials | `CredentialBar`, `CredentialBarItem` | values, masking, optional trailing domain controls |
 | Compact trend | `Sparkline` | data series, colors, and analytical meaning |
 | Grouped history | `DateGroupHeader` | grouping, date labels, totals, and actions |
 | Ranked breakdown | `RankedBarRow` | ranking, formatted values, glyphs, and tones |
@@ -478,6 +479,14 @@ Use `EntityAvatar` for image/fallback initials, size, and circle/rounded shape.
 The application decides which entities receive an avatar and provides the name,
 image URL, and optional domain color. Use `Sparkline` for compact generic series;
 the application owns the values, status color, label, and interpretation.
+
+Use `CredentialBar` for the compact Steaminator-style account credential row.
+It owns the exact 8px/12px surface inset, 4px/8px wrapping rhythm, 12px labels,
+tiny copy controls, and optional right-aligned `trailing` slot. Compose ordinary
+label/value pairs with `CredentialBarItem`; place countdowns, download actions,
+links, or other domain controls directly in the default or `trailing` slots.
+Secrets mask their display but always copy the original value. Keep notes or
+long descriptive content in a separate surface below the bar.
 
 ## 10. Context actions, confirmations, and responsive detail surfaces
 
