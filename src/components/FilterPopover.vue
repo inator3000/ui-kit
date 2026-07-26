@@ -98,7 +98,6 @@ const emit = defineEmits<{
 
 .inator-filter-popover__count {
   display: inline-grid;
-  flex: 0 0 auto;
   box-sizing: border-box;
   min-width: 16px;
   height: 16px;
@@ -112,5 +111,6 @@ const emit = defineEmits<{
   font-size: var(--inator-font-label);
   font-weight: 750;
   line-height: 1;
+  vertical-align: text-bottom;
 }
 </style>

@@ -45,6 +45,7 @@ test('active filter badge fits every shared button size without changing toolbar
   assert.match(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?box-sizing:\s*border-box;/)
   assert.match(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?min-width:\s*16px;/)
   assert.match(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?height:\s*16px;/)
+  assert.match(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?vertical-align:\s*text-bottom;/)
   assert.doesNotMatch(popover, /\.inator-filter-popover__count\s*\{[\s\S]*?height:\s*18px;/)
 })
 
