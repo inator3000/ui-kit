@@ -9,6 +9,7 @@ withDefaults(defineProps<{
   loading?: boolean
   size?: 'small' | 'medium'
   floatingHidden?: boolean
+  floatingCompact?: boolean
   collapseAfter?: number
 }>(), {
   ariaLabel: '',
@@ -16,6 +17,7 @@ withDefaults(defineProps<{
   loading: false,
   size: 'medium',
   floatingHidden: false,
+  floatingCompact: false,
   collapseAfter: 96,
 })
 
@@ -41,6 +43,7 @@ const emit = defineEmits<{
     :aria-label="ariaLabel || label"
     :hidden="floatingHidden"
     :disabled="disabled || loading"
+    :compact="floatingCompact"
     :collapse-after="collapseAfter"
     @click="emit('click', $event)"
   >

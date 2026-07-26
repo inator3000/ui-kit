@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import ActionButton from './ActionButton.vue'
 
 const props = withDefaults(defineProps<{
@@ -7,11 +7,13 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   hidden?: boolean
   disabled?: boolean
+  compact?: boolean
   collapseAfter?: number
 }>(), {
   ariaLabel: '',
   hidden: false,
   disabled: false,
+  compact: false,
   collapseAfter: 96,
 })
 
@@ -19,12 +21,13 @@ const emit = defineEmits<{
   click: [event: MouseEvent]
 }>()
 
-const compact = ref(false)
+const scrollCompact = ref(false)
+const compact = computed(() => props.compact || scrollCompact.value)
 let scrollTarget: HTMLElement | Window | null = null
 
 function updateCompact() {
   const scrollTop = scrollTarget instanceof HTMLElement ? scrollTarget.scrollTop : window.scrollY
-  compact.value = scrollTop > props.collapseAfter
+  scrollCompact.value = scrollTop > props.collapseAfter
 }
 
 function connectScrollTarget() {

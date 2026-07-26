@@ -550,6 +550,9 @@ mobile layout.
 - Put `ResponsivePageAction` in `PageHeader` when one action should render as an
   inline desktop button and a compact-screen FAB.
 - Use separate `ActionButton` / `FloatingActionButton` only when their behavior differs.
+- Set `floating-compact` when the page scrolls inside a fixed internal viewport
+  (for example, a virtual list), so the FAB stays icon-only instead of waiting
+  for outer-page scroll. Always provide an icon for a forced-compact FAB.
 - Hide the FAB while its modal is open and preserve the action's disabled state.
 - Keep contextual actions (row actions, Asset/Trade, section add buttons) near
   their content instead of moving every action into the FAB.
