@@ -114,3 +114,25 @@ test('mobile top bar keeps branding beside the required menu control', async () 
   assert.match(mobileTopBar, /<slot name="brand"/)
   assert.match(mobileTopBar, /aria-label="Open menu"[\s\S]*<slot name="brand"/)
 })
+
+test('every clickable layout brand is a keyboard-operable home button', async () => {
+  const layout = await readFile(
+    new URL('../src/layout/AppLayout.vue', import.meta.url),
+    'utf8',
+  )
+  const brandButtons = layout.match(
+    /<button[^>]*class="ak-app-brand-home ak-app-brand-home--(?:desktop|mobile|drawer)"[^>]*>[\s\S]*?<\/button>/g,
+  ) ?? []
+
+  assert.equal(brandButtons.length, 3)
+  for (const button of brandButtons) {
+    assert.match(button, /type="button"/)
+    assert.match(button, /:aria-label="homeAriaLabel"/)
+    assert.match(button, /<slot (?:v-else )?name="brand"/)
+  }
+  assert.match(layout, /homeAriaLabel\?: string/)
+  assert.match(layout, /homeAriaLabel: 'Go to home'/)
+  assert.match(layout, /function goHome\(closeDrawer = false\)/)
+  assert.match(layout, /\.ak-app-brand-home:focus-visible/)
+  assert.doesNotMatch(layout, /<div[^>]*@click="(?:router\.push|.*goHome)/)
+})

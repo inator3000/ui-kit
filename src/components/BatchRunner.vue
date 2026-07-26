@@ -40,6 +40,10 @@ const props = withDefaults(
     actions: ActionOpt[]
     /** Run is in flight — disables inputs and swaps Run for Cancel. */
     running?: boolean
+    /** App-owned interaction lock, for example while resolving a selection. */
+    disabled?: boolean
+    /** App-owned pending state. Disables controls and exposes aria-busy. */
+    pending?: boolean
     /** Progress totals for the in-flight batch. */
     progress?: { current: number; total: number; succeeded: number; failed: number } | null
     /** Most recent result for the inline last-row line. */
@@ -66,6 +70,8 @@ const props = withDefaults(
     selectionTotal: null,
     concurrency: undefined,
     running: false,
+    disabled: false,
+    pending: false,
     progress: null,
     lastResult: null,
     results: () => [],
@@ -95,13 +101,16 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  'selection-actions'(): unknown
+  'selection-actions'(props: { disabled: boolean; pending: boolean }): unknown
 }>()
 
 const message = useMessage()
 const countFormatter = new Intl.NumberFormat()
 
-const runDisabled = computed(() => !props.action || props.selected.length === 0)
+const controlsDisabled = computed(() => props.disabled || props.pending)
+const runDisabled = computed(
+  () => controlsDisabled.value || !props.action || props.selected.length === 0,
+)
 const selectionLabel = computed(() => {
   const selected = countFormatter.format(props.selected.length)
   return props.selectionTotal === null
@@ -123,6 +132,7 @@ const selectByLoginText = ref('')
 const resolvingByLogin = ref(false)
 
 function openSelectByLoginModal() {
+  if (controlsDisabled.value || props.running) return
   const idSet = new Set(props.selected)
   selectByLoginText.value = props.items
     .filter((it) => idSet.has(it[props.keyField]))
@@ -132,7 +142,7 @@ function openSelectByLoginModal() {
 }
 
 async function applySelectByLogin() {
-  if (resolvingByLogin.value) return
+  if (resolvingByLogin.value || controlsDisabled.value) return
   const lines = selectByLoginText.value.split('\n').map((l) => l.trim()).filter(Boolean)
   // Accept "login" or "login:password..." format
   const logins = lines.map((l) => l.split(':')[0])
@@ -144,6 +154,7 @@ async function applySelectByLogin() {
       : props.items
         .filter((it) => wanted.has(String(it[props.loginField] ?? '').toLowerCase()))
         .map((it) => it[props.keyField])
+    if (controlsDisabled.value) return
     emit('update:selected', matchedIds, { source: 'paste' })
     showSelectByLoginModal.value = false
     selectByLoginText.value = ''
@@ -203,20 +214,36 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
 </script>
 
 <template>
-  <section class="inator-batch-runner" aria-label="Batch actions">
+  <section
+    class="inator-batch-runner"
+    aria-label="Batch actions"
+    :aria-busy="pending || undefined"
+    :aria-disabled="controlsDisabled || undefined"
+  >
     <div class="inator-batch-runner__toolbar">
       <div class="inator-batch-runner__selection">
         <ToneChip :tone="selected.length ? 'info' : 'neutral'">
           {{ selectionLabel }}
         </ToneChip>
-        <slot name="selection-actions" />
+        <span
+          v-if="$slots['selection-actions']"
+          class="inator-batch-runner__selection-actions"
+          :inert="controlsDisabled"
+          :aria-disabled="controlsDisabled || undefined"
+        >
+          <slot
+            name="selection-actions"
+            :disabled="controlsDisabled"
+            :pending="pending"
+          />
+        </span>
         <n-tooltip v-if="showSelectByLogin" trigger="hover">
           <template #trigger>
             <SoftButton
               icon-only
               size="small"
               variant="quiet"
-              :disabled="running"
+              :disabled="running || controlsDisabled"
               aria-label="Paste logins"
               @click="openSelectByLoginModal"
             >
@@ -232,7 +259,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           class="inator-batch-runner__action-select inator-filter-field"
           :value="action"
           :options="actions as any"
-          :disabled="running"
+          :disabled="running || controlsDisabled"
           filterable
           placeholder="Choose action"
           aria-label="Batch action"
@@ -245,6 +272,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           variant="quiet"
           aria-label="Configure visible actions"
           title="Configure visible actions"
+          :disabled="running || controlsDisabled"
           @click="$emit('configure-actions')"
         >
           <template #icon><n-icon :component="OptionsOutline" /></template>
@@ -258,7 +286,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           :max="maxConcurrency"
           size="small"
           aria-label="Batch concurrency"
-          :disabled="running"
+          :disabled="running || controlsDisabled"
           @update:value="(v) => $emit('update:concurrency', v)"
         >
           <template #prefix>×</template>
@@ -327,6 +355,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           v-if="showLogAction"
           size="tiny"
           variant="quiet"
+          :disabled="controlsDisabled"
           @click="$emit('show-log')"
         >
           Full log ({{ results.length }})
@@ -335,6 +364,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           v-if="!running && failedCount > 0"
           size="tiny"
           variant="quiet"
+          :disabled="controlsDisabled"
           @click="copyFailedLogins"
         >
           Copy failed
@@ -343,6 +373,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           v-if="!running && failedCount > 0"
           size="tiny"
           variant="quiet"
+          :disabled="controlsDisabled"
           @click="selectFromResults('fail')"
         >
           Select failed
@@ -351,6 +382,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           v-if="!running && succeededCount > 0"
           size="tiny"
           variant="quiet"
+          :disabled="controlsDisabled"
           @click="selectFromResults('success')"
         >
           Select succeeded
@@ -362,7 +394,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
       v-model:show="showSelectByLoginModal"
       title="Select by login"
       size="narrow"
-      :busy="resolvingByLogin"
+      :busy="resolvingByLogin || controlsDisabled"
     >
       <FormField
         label="Account logins"
@@ -374,14 +406,21 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
           type="textarea"
           placeholder="login@example.com&#10;login2@example.com:password"
           :rows="10"
-          :disabled="resolvingByLogin"
+          :disabled="resolvingByLogin || controlsDisabled"
         />
       </FormField>
       <ModalFooter>
-        <SoftButton :disabled="resolvingByLogin" @click="showSelectByLoginModal = false">
+        <SoftButton
+          :disabled="resolvingByLogin || controlsDisabled"
+          @click="showSelectByLoginModal = false"
+        >
           Cancel
         </SoftButton>
-        <ActionButton :loading="resolvingByLogin" @click="applySelectByLogin">
+        <ActionButton
+          :loading="resolvingByLogin"
+          :disabled="controlsDisabled"
+          @click="applySelectByLogin"
+        >
           Select matching
         </ActionButton>
       </ModalFooter>
@@ -407,6 +446,7 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
 }
 
 .inator-batch-runner__selection,
+.inator-batch-runner__selection-actions,
 .inator-batch-runner__execution,
 .inator-batch-runner__progress-heading,
 .inator-batch-runner__progress-summary,
@@ -415,6 +455,10 @@ const succeededCount = computed(() => props.results.filter((r) => r.type === 'su
   min-width: 0;
   align-items: center;
   gap: 8px;
+}
+
+.inator-batch-runner__selection-actions[aria-disabled="true"] {
+  opacity: .55;
 }
 
 .inator-batch-runner__selection,

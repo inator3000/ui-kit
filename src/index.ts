@@ -11,7 +11,7 @@ export {
   PageShell, PageCard, SectionHeader,
   Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,
   DateGroupHeader, RankedBarRow, InteractiveRow, LoadingState, ToggleField,
-  FormField, ModalCard, ModalFooter, SegmentedPicker, type SegmentedPickerOption, type SegmentedPickerValue, AppScaffold,
+  FormField, FormStack, InlineNotice, ModalCard, ModalFooter, SegmentedPicker, type SegmentedPickerOption, type SegmentedPickerValue, AppScaffold,
   ActionMenu, type ActionMenuOption, type ActionMenuTrigger, MobileActionMenu,
   ResponsiveDrawer, type ResponsiveDrawerHeightPreset, type ResponsiveDrawerPlacement,
   FloatingActionButton, PullToRefresh,

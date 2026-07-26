@@ -261,53 +261,83 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const refreshOptions = options.refresh === false ? null : options.refresh ?? {}
   const workspaceOptions = options.workspace === false ? null : options.workspace ?? null
   const workspaceHeaderName = workspaceOptions?.headerName?.trim() || 'X-Workspace-ID'
-  let refreshInFlight: Promise<boolean> | null = null
+  let authGeneration = 0
+  let refreshInFlight: { generation: number; promise: Promise<boolean> } | null = null
   let expiryInFlight: Promise<void> | null = null
 
   const getAccessToken = () => storage.getItem(accessKey)
   const getRefreshToken = () => storage.getItem(refreshKey)
   const setTokens = (accessToken: string, refreshToken: string) => {
+    authGeneration += 1
+    refreshInFlight = null
     storage.setItem(accessKey, accessToken)
     storage.setItem(refreshKey, refreshToken)
   }
   const clearTokens = () => {
+    authGeneration += 1
+    refreshInFlight = null
     storage.removeItem(accessKey)
     storage.removeItem(refreshKey)
   }
 
-  async function performRefresh(): Promise<boolean> {
+  async function performRefresh(generation: number): Promise<boolean> {
     if (!refreshOptions) return false
     const refreshToken = getRefreshToken()
     if (!refreshToken) return false
+    const authStateIsCurrent = () => (
+      authGeneration === generation
+      && getRefreshToken() === refreshToken
+    )
     const path = refreshOptions.path ?? '/auth/refresh'
     const headers = mergeHeaders(options.defaultHeaders)
     if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
-    const response = await fetcher(joinUrl(baseUrl, path), {
-      method: 'POST',
-      headers,
-      body: JSON.stringify((refreshOptions.createBody ?? ((token: string) => ({ refresh_token: token })))(refreshToken)),
-    })
+    let response: Response
+    try {
+      response = await fetcher(joinUrl(baseUrl, path), {
+        method: 'POST',
+        headers,
+        body: JSON.stringify((refreshOptions.createBody ?? ((token: string) => ({ refresh_token: token })))(refreshToken)),
+      })
+    } catch (error) {
+      if (!authStateIsCurrent()) return false
+      throw error
+    }
+    if (!authStateIsCurrent()) return false
     if (response.status === 401 || response.status === 403) {
       clearTokens()
       return false
     }
-    if (!response.ok) throw await apiError(response, 'POST')
-    const payload = await parseSuccess<unknown>(response, 'json', 'POST')
+    if (!response.ok) {
+      const error = await apiError(response, 'POST')
+      if (!authStateIsCurrent()) return false
+      throw error
+    }
+    let payload: unknown
+    try {
+      payload = await parseSuccess<unknown>(response, 'json', 'POST')
+    } catch (error) {
+      if (!authStateIsCurrent()) return false
+      throw error
+    }
     const tokens = (refreshOptions.parseTokens ?? defaultTokenParser)(payload)
+    if (!authStateIsCurrent()) return false
     setTokens(tokens.accessToken, tokens.refreshToken)
     return true
   }
 
   function refreshTokens(): Promise<boolean> {
-    if (refreshInFlight) return refreshInFlight
-    refreshInFlight = (async () => {
+    const generation = authGeneration
+    if (refreshInFlight?.generation === generation) return refreshInFlight.promise
+    let promise!: Promise<boolean>
+    promise = (async () => {
       try {
-        return await performRefresh()
+        return await performRefresh(generation)
       } finally {
-        refreshInFlight = null
+        if (refreshInFlight?.promise === promise) refreshInFlight = null
       }
     })()
-    return refreshInFlight
+    refreshInFlight = { generation, promise }
+    return promise
   }
 
   async function authExpired(error: ApiError): Promise<never> {
@@ -363,6 +393,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (workspaceId) headers.set(workspaceHeaderName, workspaceId)
     }
     const method = (fetchOptions.method ?? 'GET').toUpperCase()
+    const requestAuthGeneration = authGeneration
     const response = await fetcher(joinUrl(baseUrl, withQuery(path, query)), {
       ...fetchOptions,
       method,
@@ -373,8 +404,17 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (response.status === 401 && auth && refresh && refreshOptions) {
       if (attempt === 0) {
         const currentAccessToken = getAccessToken()
-        const tokenWasAlreadyReplaced = Boolean(currentAccessToken && currentAccessToken !== accessToken)
-        if (tokenWasAlreadyReplaced || await refreshTokens()) {
+        const authWasAlreadyReplaced = Boolean(
+          currentAccessToken
+          && (currentAccessToken !== accessToken || authGeneration !== requestAuthGeneration),
+        )
+        const refreshed = authWasAlreadyReplaced ? false : await refreshTokens()
+        const latestAccessToken = getAccessToken()
+        const authWasReplacedDuringRefresh = Boolean(
+          latestAccessToken
+          && (latestAccessToken !== accessToken || authGeneration !== requestAuthGeneration),
+        )
+        if (authWasAlreadyReplaced || refreshed || authWasReplacedDuringRefresh) {
           return requestAttempt<T>(path, requestOptions, 1)
         }
       }

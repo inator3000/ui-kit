@@ -1,10 +1,14 @@
 <template>
   <component
     :is="as"
+    :type="as === 'button' ? 'button' : undefined"
     class="inator-tone-chip"
     :class="[
       `inator-tone-chip--${tone}`,
-      { 'inator-tone-chip--compact': compact },
+      {
+        'inator-tone-chip--compact': compact,
+        'inator-tone-chip--interactive': as === 'button' || as === 'a',
+      },
     ]"
     :style="color ? { '--inator-tone-chip-color': color } : undefined"
   >
@@ -63,6 +67,20 @@ withDefaults(defineProps<{
   gap: 5px;
   padding: 3px 7px;
   font-size: 10px;
+}
+
+.inator-tone-chip--interactive {
+  cursor: pointer;
+  text-decoration: none;
+}
+
+button.inator-tone-chip {
+  appearance: none;
+}
+
+.inator-tone-chip--interactive:focus-visible {
+  outline: 2px solid var(--color-brand, #fbbf24);
+  outline-offset: 2px;
 }
 
 .inator-tone-chip__leading {

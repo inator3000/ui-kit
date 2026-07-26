@@ -38,6 +38,12 @@ withDefaults(defineProps<{
   display: contents;
 }
 
+.inator-credential-bar-item__copy {
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
+
 .inator-credential-bar-item__empty {
   color: #999;
   font-size: 12px;

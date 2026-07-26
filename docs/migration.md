@@ -63,6 +63,8 @@ Do not copy compiled ui-kit CSS into the app.
 | Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
 | Modal actions | `ModalFooter` / `.inator-modal-footer` | buttons and destructive actions |
 | Form label/error and page control surface | `FormField` | control, validation state, domain help |
+| Form field spacing | `FormStack` | field order, values, and validation state |
+| Inline feedback | `InlineNotice` | message copy, retry/action behavior, and severity |
 | Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
 | Tokens/invites | `TokenList`, `InviteList` and their modals | API methods and permissions |
 | Transport/session | `createApiClient`, `createWorkspaceStore` | endpoint types and domain methods |
@@ -325,9 +327,11 @@ Use `ModalCard` for standard Naive UI card modals:
   size="compact"
   :busy="saving"
 >
-  <FormField label="Name" :error="errors.name">
-    <n-input v-model:value="form.name" />
-  </FormField>
+  <FormStack>
+    <FormField label="Name" :error="errors.name">
+      <n-input v-model:value="form.name" />
+    </FormField>
+  </FormStack>
   <template #footer>
     <ModalFooter>
       <SoftButton :disabled="saving" @click="show = false">Cancel</SoftButton>
@@ -336,6 +340,30 @@ Use `ModalCard` for standard Naive UI card modals:
   </template>
 </ModalCard>
 ```
+
+Use `FormStack` around a sequence of modal or page-form fields instead of
+copying a local `display: grid; gap: 14px` wrapper. Its default gap is 14px,
+and `gap` accepts a number of pixels or any CSS length when a domain form has a
+real density requirement. It also keeps shared date pickers and number inputs
+at full field width.
+
+Use `InlineNotice` for non-blocking load warnings, recoverable errors, and
+contextual information:
+
+```vue
+<InlineNotice tone="warning">
+  Existing records may be out of date.
+  <template #action>
+    <SoftButton size="tiny" @click="reload">Retry</SoftButton>
+  </template>
+</InlineNotice>
+```
+
+`warning` and `info` default to `role="status"`; `error` defaults to
+`role="alert"`. Pass an explicit `role` when urgency differs from visual tone,
+such as a warning-colored pagination failure that must be announced
+immediately. Keep retry or other controls in the `#action` slot rather than
+recreating the notice layout.
 
 Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`.
 `title`/`subtitle` props cover the standard heading. Use the `#title` and
@@ -656,6 +684,8 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Wrap modal mutations with `useAsyncAction` and bind `pending` to
       `ModalCard.busy` plus action buttons.
 - [ ] Replace local field wrappers with `FormField` where contracts match.
+- [ ] Replace repeated field-stack grids with `FormStack`.
+- [ ] Replace repeated warning/retry surfaces with `InlineNotice`.
 - [ ] Replace repeated KPI wrappers with `MetricGrid` / `MetricCard` / `Eyebrow`.
 - [ ] Replace local empty surfaces, chip shapes, avatars, and sparklines with
       `EmptyState`, `ToneChip`, `EntityAvatar`, and `Sparkline`.
@@ -680,7 +710,7 @@ with different lifecycle rules are not yet a safe presentation primitive.
 Suggested residue search (adapt names for the source app):
 
 ```bash
-rg -n 'app-page|app-shell|local-modal-card|local-modal-actions|local-section-head' src
+rg -n 'app-page|app-shell|local-modal-card|local-modal-actions|local-section-head|modal-fields|refresh-warning|settings-warning' src
 ```
 
 ## 16. Documentation rule for future extractions

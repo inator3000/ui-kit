@@ -49,6 +49,14 @@ withDefaults(defineProps<{
   gap: 4px 8px;
 }
 
+.inator-credential-bar__items {
+  flex: 1 1 auto;
+}
+
+.inator-credential-bar__trailing {
+  flex: 0 1 auto;
+}
+
 .inator-credential-bar__label {
   color: #999;
   font-size: 12px;

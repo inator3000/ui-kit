@@ -60,8 +60,15 @@ test('credential strip owns compact responsive and inline copy presentation', as
   assert.match(item, /inator-credential-strip--inline \.inator-credential-strip-item/)
   assert.match(item, /flex-direction: row/)
   assert.match(item, /inator-credential-strip-item__label::after/)
-  assert.match(copy, /:aria-label="`Copy \$\{label\}`"/)
-  assert.match(copy, /:title="`Copy \$\{label\}`"/)
+  assert.match(copy, /const displayText = computed/)
+  assert.match(copy, /props\.mask \? '\*\*\*\*'/)
+  assert.match(copy, /const accessibleLabel = computed/)
+  assert.match(copy, /`Copy \$\{props\.label\}: masked`/)
+  assert.match(copy, /`Copy \$\{props\.label\}: \$\{displayText\.value\}`/)
+  assert.match(copy, /:aria-label="accessibleLabel"/)
+  assert.match(copy, /:title="accessibleLabel"/)
+  assert.match(copy, /\.inator-copy-button \{[^}]*min-width: 0;[^}]*max-width: 100%;[^}]*flex-shrink: 1;[^}]*overflow: hidden;/s)
+  assert.match(copy, /\.inator-copy-button__value \{[^}]*text-overflow: ellipsis;[^}]*white-space: nowrap;/s)
 })
 
 test('credential bar reproduces the Steaminator compact account strip exactly', async () => {
@@ -82,6 +89,7 @@ test('credential bar reproduces the Steaminator compact account strip exactly', 
   assert.match(bar, /font-size: 12px/)
   assert.match(bar, /font-weight: 400/)
   assert.match(bar, /color: #999/)
+  assert.match(bar, /\.inator-credential-bar__items \{[^}]*flex: 1 1 auto;/s)
   assert.doesNotMatch(bar, /min-height/)
   assert.doesNotMatch(bar, /@media/)
 
@@ -89,6 +97,7 @@ test('credential bar reproduces the Steaminator compact account strip exactly', 
   assert.match(item, /size="tiny"/)
   assert.match(item, /:mask="secret"/)
   assert.match(item, /:mono="mono"/)
+  assert.match(item, /\.inator-credential-bar-item__copy \{[^}]*min-width: 0;[^}]*max-width: 100%;[^}]*flex: 0 1 auto;/s)
   assert.doesNotMatch(item, /mono \|\| secret/)
   assert.match(item, /v-if="value \|\| display"/)
   assert.match(item, /Not configured/)

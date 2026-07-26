@@ -188,6 +188,102 @@ test('concurrent 401 responses share one refresh and rotate both tokens', async 
   assert.equal(client.getRefreshToken(), 'new-refresh')
 })
 
+test('clearing tokens invalidates a pending refresh without resurrecting the session', async () => {
+  const tokenStorage = storage({
+    logout_access_token: 'old-access',
+    logout_refresh_token: 'old-refresh',
+  })
+  let resolveRefresh
+  const refreshResponse = new Promise(resolve => { resolveRefresh = resolve })
+  const client = createApiClient({
+    storageNamespace: 'logout',
+    storage: tokenStorage,
+    fetch: async (url) => {
+      assert.equal(url, '/api/auth/refresh')
+      return refreshResponse
+    },
+  })
+
+  const pendingRefresh = client.refreshTokens()
+  client.clearTokens()
+  resolveRefresh(json({ access_token: 'stale-access', refresh_token: 'stale-refresh' }))
+
+  assert.equal(await pendingRefresh, false)
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(client.getRefreshToken(), null)
+})
+
+test('setting a new session detaches a stale refresh and preserves the replacement tokens', async () => {
+  const tokenStorage = storage({
+    switch_access_token: 'old-access',
+    switch_refresh_token: 'old-refresh',
+  })
+  const pendingResponses = []
+  const client = createApiClient({
+    storageNamespace: 'switch',
+    storage: tokenStorage,
+    fetch: async (url, init = {}) => {
+      assert.equal(url, '/api/auth/refresh')
+      const refreshToken = JSON.parse(init.body).refresh_token
+      return await new Promise(resolve => pendingResponses.push({ refreshToken, resolve }))
+    },
+  })
+
+  const staleRefresh = client.refreshTokens()
+  assert.equal(pendingResponses[0].refreshToken, 'old-refresh')
+
+  client.setTokens('replacement-access', 'replacement-refresh')
+  const replacementRefresh = client.refreshTokens()
+  assert.equal(pendingResponses[1].refreshToken, 'replacement-refresh')
+
+  pendingResponses[1].resolve(json({
+    access_token: 'rotated-replacement-access',
+    refresh_token: 'rotated-replacement-refresh',
+  }))
+  assert.equal(await replacementRefresh, true)
+
+  pendingResponses[0].resolve(json({
+    access_token: 'stale-access',
+    refresh_token: 'stale-refresh',
+  }))
+  assert.equal(await staleRefresh, false)
+  assert.equal(client.getAccessToken(), 'rotated-replacement-access')
+  assert.equal(client.getRefreshToken(), 'rotated-replacement-refresh')
+})
+
+test('an account switch during automatic refresh retries with the replacement session', async () => {
+  const tokenStorage = storage({
+    account_switch_access_token: 'old-access',
+    account_switch_refresh_token: 'old-refresh',
+  })
+  let resolveRefresh
+  let expiryCalls = 0
+  const client = createApiClient({
+    storageNamespace: 'account_switch',
+    storage: tokenStorage,
+    onAuthExpired: () => { expiryCalls += 1 },
+    fetch: async (url, init = {}) => {
+      if (url === '/api/auth/refresh') {
+        return await new Promise(resolve => { resolveRefresh = resolve })
+      }
+      const authorization = new Headers(init.headers).get('authorization')
+      return authorization === 'Bearer replacement-access'
+        ? json({ authorization })
+        : json({ detail: 'Expired' }, { status: 401 })
+    },
+  })
+
+  const request = client.get('/resource')
+  await new Promise(resolve => setTimeout(resolve, 0))
+  client.setTokens('replacement-access', 'replacement-refresh')
+  resolveRefresh(json({ access_token: 'stale-access', refresh_token: 'stale-refresh' }))
+
+  assert.deepEqual(await request, { authorization: 'Bearer replacement-access' })
+  assert.equal(expiryCalls, 0)
+  assert.equal(client.getAccessToken(), 'replacement-access')
+  assert.equal(client.getRefreshToken(), 'replacement-refresh')
+})
+
 test('an authenticated request retries exactly once after refresh', async () => {
   const tokenStorage = storage({
     retry_access_token: 'old-access',

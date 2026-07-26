@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { NButton, useMessage } from 'naive-ui'
 
 const props = withDefaults(
@@ -22,6 +23,14 @@ const props = withDefaults(
 )
 
 const message = useMessage()
+const displayText = computed(() => (
+  props.mask ? '****' : (props.display ?? props.value ?? '')
+))
+const accessibleLabel = computed(() => (
+  props.mask
+    ? `Copy ${props.label}: masked`
+    : `Copy ${props.label}: ${displayText.value}`
+))
 
 async function copy() {
   if (!props.value) return
@@ -36,18 +45,46 @@ async function copy() {
 
 <template>
   <n-button
+    class="inator-copy-button"
     :size="size"
     :quaternary="quaternary"
     :disabled="!value"
-    :aria-label="`Copy ${label}`"
-    :title="`Copy ${label}`"
+    :aria-label="accessibleLabel"
+    :title="accessibleLabel"
     @click="copy"
   >
-    <span v-if="mono" style="font-family: monospace; letter-spacing: 1px">
-      {{ mask ? '****' : (display ?? value ?? '') }}
+    <span
+      class="inator-copy-button__value"
+      :class="{ 'inator-copy-button__value--mono': mono }"
+    >
+      {{ displayText }}
     </span>
-    <template v-else>
-      {{ mask ? '****' : (display ?? value ?? '') }}
-    </template>
   </n-button>
 </template>
+
+<style scoped>
+.inator-copy-button {
+  min-width: 0;
+  max-width: 100%;
+  flex-shrink: 1;
+  overflow: hidden;
+}
+
+.inator-copy-button :deep(.n-button__content) {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.inator-copy-button__value {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inator-copy-button__value--mono {
+  font-family: monospace;
+  letter-spacing: 1px;
+}
+</style>

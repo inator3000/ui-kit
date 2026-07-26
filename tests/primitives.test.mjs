@@ -44,6 +44,9 @@ test('empty state and tone chip expose shared interaction and semantic tone cont
   assert.match(chip, /--inator-tone-chip-color/)
   assert.match(chip, /<slot name="leading">/)
   assert.match(chip, /inator-tone-chip__dot/)
+  assert.match(chip, /:type="as === 'button' \? 'button' : undefined"/)
+  assert.match(chip, /'inator-tone-chip--interactive': as === 'button' \|\| as === 'a'/)
+  assert.match(chip, /\.inator-tone-chip--interactive:focus-visible/)
 })
 
 test('entity avatar derives initials and falls back when an image fails', async () => {
@@ -174,4 +177,29 @@ test('responsive page action, loading state and toggle field keep narrow contrac
   assert.match(toggle, /role="group"/)
   assert.match(toggle, /:aria-labelledby="labelId"/)
   assert.match(toggle, /<n-switch/)
+})
+
+test('inline notices and form stacks own repeated feedback and field geometry', async () => {
+  const [notice, stack] = await Promise.all([
+    component('InlineNotice'),
+    component('FormStack'),
+  ])
+
+  assert.match(notice, /tone\?: 'info' \| 'warning' \| 'error'/)
+  assert.match(notice, /role\?: 'status' \| 'alert'/)
+  assert.match(notice, /props\.role \?\? \(props\.tone === 'error' \? 'alert' : 'status'\)/)
+  assert.match(notice, /aria-atomic="true"/)
+  assert.match(notice, /v-if="\$slots\.action"/)
+  assert.match(notice, /<slot name="action"/)
+  assert.match(notice, /inator-inline-notice--info/)
+  assert.match(notice, /inator-inline-notice--error/)
+  assert.match(notice, /overflow-wrap: anywhere/)
+
+  assert.match(stack, /as\?: string/)
+  assert.match(stack, /gap\?: number \| string/)
+  assert.match(stack, /gap: 14/)
+  assert.match(stack, /<component[\s\S]*:is="as"[\s\S]*class="inator-form-stack"/)
+  assert.match(stack, /gap: var\(--inator-form-stack-gap, 14px\)/)
+  assert.match(stack, /:deep\(\.n-input-number\)/)
+  assert.match(stack, /:deep\(\.n-date-picker\)/)
 })

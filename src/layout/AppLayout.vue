@@ -42,6 +42,8 @@ const props = withDefaults(defineProps<{
   faviconSrc?: string
   faviconAlt?: string
   faviconSize?: number
+  /** Accessible label for brand controls that navigate to the home route. */
+  homeAriaLabel?: string
   /** Persists the desktop sidebar's collapsed state across reloads. */
   persistSidebar?: boolean
   sidebarStorageKey?: string
@@ -50,6 +52,7 @@ const props = withDefaults(defineProps<{
   faviconSrc: '/favicon.svg',
   faviconAlt: 'App icon',
   faviconSize: 32,
+  homeAriaLabel: 'Go to home',
   persistSidebar: true,
   sidebarStorageKey: 'inator:app-layout:sidebar-collapsed',
 })
@@ -215,6 +218,11 @@ function reloadPage() {
     window.setTimeout(() => window.location.reload(), 180)
   })
 }
+
+function goHome(closeDrawer = false) {
+  if (closeDrawer) drawerOpen.value = false
+  void router.push('/')
+}
 </script>
 
 <template>
@@ -241,7 +249,12 @@ function reloadPage() {
           :style="siderFrameStyle"
         >
           <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
-            <div @click="router.push('/')" style="display: block; padding: 20px 16px; text-align: center; user-select: none; cursor: pointer; color: inherit">
+            <button
+              type="button"
+              class="ak-app-brand-home ak-app-brand-home--desktop"
+              :aria-label="homeAriaLabel"
+              @click="goHome()"
+            >
               <img
                 v-if="collapsed"
                 :src="faviconSrc"
@@ -251,7 +264,7 @@ function reloadPage() {
                 class="ak-app-sider__favicon"
               >
               <slot v-else name="brand" :collapsed="false" />
-            </div>
+            </button>
             <div :style="menuScrollStyle">
               <n-menu
                 :options="menuOptions"
@@ -316,12 +329,14 @@ function reloadPage() {
           >
             <n-icon :component="MenuOutline" :size="22" />
           </button>
-          <div
-            @click="router.push('/')"
-            style="cursor: pointer; flex: 1; min-width: 0"
+          <button
+            type="button"
+            class="ak-app-brand-home ak-app-brand-home--mobile"
+            :aria-label="homeAriaLabel"
+            @click="goHome()"
           >
             <slot name="brand" :collapsed="false" />
-          </div>
+          </button>
         </header>
         <div
           ref="mobileScrollRef"
@@ -350,12 +365,14 @@ function reloadPage() {
             :body-content-style="mobileDrawerBodyContentStyle"
           >
             <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
-              <div
-                @click="() => { drawerOpen = false; router.push('/') }"
-                style="padding: 20px 16px; text-align: center; cursor: pointer; user-select: none"
+              <button
+                type="button"
+                class="ak-app-brand-home ak-app-brand-home--drawer"
+                :aria-label="homeAriaLabel"
+                @click="goHome(true)"
               >
                 <slot name="brand" :collapsed="false" />
-              </div>
+              </button>
               <div :style="menuScrollStyle">
                 <!-- Keep Naive UI's default mobile menu indent: the breathing
                      room is intentional and makes the drawer feel less dense. -->
@@ -397,6 +414,36 @@ function reloadPage() {
   display: block;
   margin: 0 auto;
   object-fit: contain;
+}
+
+.ak-app-brand-home {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+}
+
+.ak-app-brand-home--desktop,
+.ak-app-brand-home--drawer {
+  padding: 20px 16px;
+  text-align: center;
+}
+
+.ak-app-brand-home--mobile {
+  flex: 1;
+  padding: 0;
+  text-align: left;
+}
+
+.ak-app-brand-home:focus-visible {
+  outline: 2px solid var(--color-brand, #fbbf24);
+  outline-offset: -2px;
 }
 
 .ak-app-mobile-content-scroll {
