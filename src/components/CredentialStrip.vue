@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 
 const props = withDefaults(defineProps<{
   title?: string
@@ -16,15 +16,17 @@ const props = withDefaults(defineProps<{
 const itemsStyle = computed(() => ({
   '--inator-credential-strip-columns': String(props.columns),
 }))
+const titleId = useId()
 </script>
 
 <template>
   <section
     class="inator-credential-strip"
-    :aria-label="ariaLabel || title"
+    :aria-label="ariaLabel || undefined"
+    :aria-labelledby="ariaLabel ? undefined : titleId"
   >
     <header class="inator-credential-strip__header">
-      <strong class="inator-credential-strip__title">{{ title }}</strong>
+      <h2 :id="titleId" class="inator-credential-strip__title">{{ title }}</h2>
       <span v-if="hint" class="inator-credential-strip__hint">{{ hint }}</span>
     </header>
     <div class="inator-credential-strip__items" :style="itemsStyle">
@@ -56,8 +58,10 @@ const itemsStyle = computed(() => ({
 
 .inator-credential-strip__title {
   flex: 0 0 auto;
+  margin: 0;
   color: var(--color-text-strong);
   font-size: var(--inator-font-section);
+  font-weight: 700;
   letter-spacing: -.3px;
 }
 
@@ -90,13 +94,7 @@ const itemsStyle = computed(() => ({
   }
 }
 
-@media (max-width: 420px) {
-  .inator-credential-strip__header {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 2px;
-  }
-
+@media (max-width: 340px) {
   .inator-credential-strip__items {
     grid-template-columns: minmax(0, 1fr);
   }

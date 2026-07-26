@@ -40,7 +40,10 @@ test('credential strip owns compact responsive copy-on-click presentation', asyn
   assert.match(strip, /Click a value to copy/)
   assert.match(strip, /grid-template-columns: repeat\(var\(--inator-credential-strip-columns\)/)
   assert.match(strip, /@media \(max-width: 900px\)/)
-  assert.match(strip, /@media \(max-width: 420px\)/)
+  assert.match(strip, /@media \(max-width: 340px\)/)
+  assert.doesNotMatch(strip, /@media \(max-width: 420px\)/)
+  assert.match(strip, /:aria-labelledby="ariaLabel \? undefined : titleId"/)
+  assert.match(strip, /<h2 :id="titleId"/)
   assert.match(strip, /<slot name="footer"/)
 
   assert.match(item, /<CopyButton/)
