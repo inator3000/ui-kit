@@ -43,7 +43,8 @@ const rowStyle = computed(() => ({
         'inator-interactive-row--hoverable': hoverable,
         'inator-interactive-row--has-actions': slots.actions && !disabled,
         'inator-interactive-row--actions-mobile': actionsOnMobile,
-        'inator-interactive-row--trailing-only': !slots.leading && Boolean(slots.trailing),
+        'inator-interactive-row--has-leading': Boolean(slots.leading),
+        'inator-interactive-row--has-trailing': Boolean(slots.trailing),
       },
     ]"
     :style="rowStyle"
@@ -56,15 +57,15 @@ const rowStyle = computed(() => ({
       :aria-label="ariaLabel || undefined"
       @click="emit('activate', $event)"
     >
-      <span class="inator-interactive-row__leading"><slot name="leading" /></span>
+      <span v-if="slots.leading" class="inator-interactive-row__leading"><slot name="leading" /></span>
       <span class="inator-interactive-row__content"><slot /></span>
-      <span class="inator-interactive-row__trailing"><slot name="trailing" /></span>
+      <span v-if="slots.trailing" class="inator-interactive-row__trailing"><slot name="trailing" /></span>
     </button>
 
     <div v-else class="inator-interactive-row__main">
-      <span class="inator-interactive-row__leading"><slot name="leading" /></span>
+      <span v-if="slots.leading" class="inator-interactive-row__leading"><slot name="leading" /></span>
       <span class="inator-interactive-row__content"><slot /></span>
-      <span class="inator-interactive-row__trailing"><slot name="trailing" /></span>
+      <span v-if="slots.trailing" class="inator-interactive-row__trailing"><slot name="trailing" /></span>
     </div>
 
     <div v-if="slots.actions && !disabled" class="inator-interactive-row__actions">
@@ -76,7 +77,7 @@ const rowStyle = computed(() => ({
 <style>
 .inator-interactive-row {
   --inator-interactive-row-block-padding: 10px;
-  --inator-interactive-row-inline-padding: 0px;
+  --inator-interactive-row-inline-padding: 12px;
   --inator-interactive-row-gap: 12px;
   position: relative;
   isolation: isolate;
@@ -110,7 +111,7 @@ const rowStyle = computed(() => ({
 .inator-interactive-row__main {
   appearance: none;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   min-width: 0;
   gap: var(--inator-interactive-row-gap);
@@ -120,6 +121,18 @@ const rowStyle = computed(() => ({
   color: inherit;
   font: inherit;
   text-align: left;
+}
+
+.inator-interactive-row--has-leading .inator-interactive-row__main {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.inator-interactive-row--has-trailing .inator-interactive-row__main {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.inator-interactive-row--has-leading.inator-interactive-row--has-trailing .inator-interactive-row__main {
+  grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
 button.inator-interactive-row__main {
@@ -149,8 +162,8 @@ button.inator-interactive-row__main:focus-visible {
   transition: opacity .15s ease, transform .15s ease;
 }
 
-.inator-interactive-row--trailing-only .inator-interactive-row__main {
-  padding-inline-end: var(--inator-interactive-row-gap);
+.inator-interactive-row--has-actions.inator-interactive-row--actions-append {
+  column-gap: var(--inator-interactive-row-gap);
 }
 
 .inator-interactive-row__actions {
@@ -196,6 +209,10 @@ button.inator-interactive-row__main:focus-visible {
 }
 
 @media (max-width: 767px) {
+  .inator-interactive-row--has-actions.inator-interactive-row--actions-append:not(.inator-interactive-row--actions-mobile) {
+    column-gap: 0;
+  }
+
   .inator-interactive-row:not(.inator-interactive-row--actions-mobile) .inator-interactive-row__actions {
     display: none;
   }

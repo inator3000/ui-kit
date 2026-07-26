@@ -121,11 +121,14 @@ test('interactive rows own semantic activation, action reveal and mobile fallbac
   assert.match(row, /actionsOnMobile\?: boolean/)
   assert.match(row, /@click="emit\('activate', \$event\)"/)
   assert.match(row, /v-if="slots\.actions && !disabled"/)
-  assert.match(row, /'inator-interactive-row--trailing-only': !slots\.leading && Boolean\(slots\.trailing\)/)
-  assert.match(
-    row,
-    /\.inator-interactive-row--trailing-only \.inator-interactive-row__main\s*\{[^}]*padding-inline-end: var\(--inator-interactive-row-gap\);/,
-  )
+  assert.match(row, /'inator-interactive-row--has-leading': Boolean\(slots\.leading\)/)
+  assert.match(row, /'inator-interactive-row--has-trailing': Boolean\(slots\.trailing\)/)
+  assert.match(row, /v-if="slots\.leading" class="inator-interactive-row__leading"/)
+  assert.match(row, /v-if="slots\.trailing" class="inator-interactive-row__trailing"/)
+  assert.match(row, /--inator-interactive-row-inline-padding: 12px/)
+  assert.match(row, /\.inator-interactive-row--has-leading \.inator-interactive-row__main/)
+  assert.match(row, /\.inator-interactive-row--has-trailing \.inator-interactive-row__main/)
+  assert.doesNotMatch(row, /inator-interactive-row--trailing-only/)
   assert.match(row, /\.inator-interactive-row--hoverable:hover::before/)
   assert.match(row, /:focus-within \.inator-interactive-row__actions/)
   assert.match(row, /@media \(max-width: 767px\)/)
