@@ -15,6 +15,7 @@
           v-model:value="name"
           placeholder="e.g. home-server sync"
           autofocus
+          :maxlength="128"
           :disabled="loading"
         />
         <span class="ak-credential-help">you'll see this in the list — pick something memorable.</span>

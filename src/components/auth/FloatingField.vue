@@ -37,6 +37,7 @@
         :type="effectiveType"
         :value="modelValue ?? ''"
         :autocomplete="autocomplete"
+        :maxlength="maxlength"
         :placeholder="placeholder ?? ' '"
         :style="mono ? { letterSpacing: '1px' } : null"
         @input="onInput"
@@ -85,6 +86,7 @@ const props = withDefaults(defineProps<{
   label:        string
   type?:        'text' | 'password' | 'email' | 'tel' | 'url'
   autocomplete?: string
+  maxlength?:    number
   autoFocus?:   boolean
   mono?:        boolean
   invalid?:     boolean

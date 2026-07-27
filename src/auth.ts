@@ -31,6 +31,15 @@ export interface AuthSessionController<User> {
    * invalid session. Only an explicit auth failure clears credentials.
    */
   load: () => Promise<AuthSessionLoadResult<User>>
+  /**
+   * Issue and apply a new credential pair as one latest-wins operation, then
+   * load its user projection. Superseded login/registration responses never
+   * install credentials or clear a newer session.
+   */
+  authenticate: <Credentials>(
+    issueCredentials: () => PromiseLike<Credentials>,
+    applyCredentials: (credentials: Credentials) => void,
+  ) => Promise<AuthSessionLoadResult<User>>
   /** Supersede pending loads without otherwise changing local state. */
   invalidate: () => void
   /** Supersede pending loads, remove credentials, and apply an anonymous user. */
@@ -95,7 +104,23 @@ export function createAuthSessionController<User>({
     }
   }
 
-  return { load, invalidate, clear }
+  const authenticate = async <Credentials>(
+    issueCredentials: () => PromiseLike<Credentials>,
+    applyCredentials: (credentials: Credentials) => void,
+  ): Promise<AuthSessionLoadResult<User>> => {
+    const generation = ++requestGeneration
+    try {
+      const credentials = await issueCredentials()
+      if (generation !== requestGeneration) return { status: 'stale' }
+      applyCredentials(credentials)
+    } catch (error) {
+      if (generation !== requestGeneration) return { status: 'stale' }
+      throw error
+    }
+    return load()
+  }
+
+  return { load, authenticate, invalidate, clear }
 }
 
 /**

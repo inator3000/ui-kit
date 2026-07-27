@@ -15,6 +15,7 @@
           v-model:value="note"
           placeholder="e.g. asuka"
           autofocus
+          :maxlength="128"
           :disabled="loading"
         />
         <span class="ak-credential-help">

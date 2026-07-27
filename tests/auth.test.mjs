@@ -148,6 +148,67 @@ test('clearing a session invalidates an in-flight user load', async () => {
   assert.deepEqual(applied, [null])
 })
 
+test('credential exchange is latest-wins before credentials are installed', async () => {
+  const pendingCredentials = []
+  const installed = []
+  const applied = []
+  const session = createAuthSessionController({
+    loadUser: async () => ({ id: installed.at(-1) }),
+    hasCredentials: () => installed.length > 0,
+    clearCredentials: () => {},
+    applyUser: value => applied.push(value),
+  })
+
+  const first = session.authenticate(
+    () => new Promise(resolve => pendingCredentials.push(resolve)),
+    credentials => installed.push(credentials),
+  )
+  const second = session.authenticate(
+    () => new Promise(resolve => pendingCredentials.push(resolve)),
+    credentials => installed.push(credentials),
+  )
+
+  pendingCredentials[1]('new-session')
+  assert.deepEqual(await second, {
+    status: 'authenticated',
+    user: { id: 'new-session' },
+  })
+  pendingCredentials[0]('stale-session')
+  assert.deepEqual(await first, { status: 'stale' })
+  assert.deepEqual(installed, ['new-session'])
+  assert.deepEqual(applied, [{ id: 'new-session' }])
+})
+
+test('logout invalidates pending credential success and failure', async () => {
+  const pendingCredentials = []
+  const installed = []
+  let clearCalls = 0
+  const session = createAuthSessionController({
+    loadUser: async () => ({ id: 'unexpected' }),
+    hasCredentials: () => installed.length > 0,
+    clearCredentials: () => { clearCalls += 1 },
+    applyUser: () => {},
+  })
+
+  const staleSuccess = session.authenticate(
+    () => new Promise(resolve => pendingCredentials.push({ resolve })),
+    credentials => installed.push(credentials),
+  )
+  session.clear()
+  pendingCredentials[0].resolve('stale-session')
+  assert.deepEqual(await staleSuccess, { status: 'stale' })
+
+  const staleFailure = session.authenticate(
+    () => new Promise((_, reject) => pendingCredentials.push({ reject })),
+    credentials => installed.push(credentials),
+  )
+  session.clear()
+  pendingCredentials[1].reject(apiError(401))
+  assert.deepEqual(await staleFailure, { status: 'stale' })
+  assert.deepEqual(installed, [])
+  assert.equal(clearCalls, 2)
+})
+
 test('session controller applies anonymous state when no credentials exist', async () => {
   const applied = []
   let loadCalls = 0

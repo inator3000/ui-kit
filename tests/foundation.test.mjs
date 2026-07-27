@@ -2,6 +2,27 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
+test('shared auth fields enforce backend request bounds before submit', async () => {
+  const [field, signIn, signUp] = await Promise.all([
+    readFile(new URL('../src/components/auth/FloatingField.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/auth/SignInForm.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/auth/SignUpForm.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(field, /:maxlength="maxlength"/)
+  assert.match(field, /maxlength\?:\s+number/)
+  assert.match(signIn, /:maxlength="64"/)
+  assert.match(signIn, /:maxlength="72"/)
+  assert.match(signIn, /new TextEncoder\(\)\.encode\(value\)\.length/)
+  assert.match(signIn, /!passwordTooLong\.value/)
+  assert.match(signUp, /:maxlength="64"/)
+  assert.match(signUp, /:maxlength="255"/)
+  assert.match(signUp, /:maxlength="72"/)
+  assert.match(signUp, /inviteTooLong/)
+  assert.match(signUp, /emailTooLong/)
+  assert.match(signUp, /passwordTooLong/)
+})
+
 test('application scaffold avoids nested config and message providers', async () => {
   const [scaffold, layout] = await Promise.all([
     readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),

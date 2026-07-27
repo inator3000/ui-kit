@@ -196,6 +196,14 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
 }
 
+function absoluteOrigin(value: string, base?: string): string | null {
+  try {
+    return base ? new URL(value, base).origin : new URL(value).origin
+  } catch {
+    return null
+  }
+}
+
 function timeoutSignal(timeoutMs: number): AbortSignal {
   if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(timeoutMs)
 
@@ -289,6 +297,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const namespace = options.storageNamespace.trim().replace(/_+$/, '')
   if (!namespace) throw new TypeError('storageNamespace is required')
   const baseUrl = options.baseUrl ?? '/api'
+  const browserLocation = typeof globalThis.location === 'undefined'
+    ? undefined
+    : globalThis.location.href
+  const trustedOrigin = absoluteOrigin(baseUrl, browserLocation)
   const storage = options.storage ?? defaultStorage()
   const fetcher = options.fetch ?? globalThis.fetch
   if (typeof fetcher !== 'function') throw new TypeError('A fetch implementation is required')
@@ -308,22 +320,34 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const workspaceOptions = options.workspace === false ? null : options.workspace ?? null
   const workspaceHeaderName = workspaceOptions?.headerName?.trim() || 'X-Workspace-ID'
   let authGeneration = 0
+  let sessionGeneration = 0
   let refreshInFlight: { generation: number; promise: Promise<boolean> } | null = null
-  let expiryInFlight: Promise<void> | null = null
+  let expiryInFlight: {
+    sessionGeneration: number
+    promise: Promise<void>
+  } | null = null
 
   const getAccessToken = () => storage.getItem(accessKey)
   const getRefreshToken = () => storage.getItem(refreshKey)
-  const setTokens = (accessToken: string, refreshToken: string) => {
+  const storeTokens = (accessToken: string, refreshToken: string) => {
     authGeneration += 1
     refreshInFlight = null
     storage.setItem(accessKey, accessToken)
     storage.setItem(refreshKey, refreshToken)
   }
-  const clearTokens = () => {
+  const removeTokens = () => {
     authGeneration += 1
     refreshInFlight = null
     storage.removeItem(accessKey)
     storage.removeItem(refreshKey)
+  }
+  const setTokens = (accessToken: string, refreshToken: string) => {
+    sessionGeneration += 1
+    storeTokens(accessToken, refreshToken)
+  }
+  const clearTokens = () => {
+    sessionGeneration += 1
+    removeTokens()
   }
 
   const sessionRequestSignal = (path: string, signal?: AbortSignal | null): AbortSignal | undefined => {
@@ -361,7 +385,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (response.status === 401 || response.status === 403) {
       // A forbidden refresh response explicitly rejects this refresh
       // credential; ordinary domain 403 responses never reach this branch.
-      clearTokens()
+      removeTokens()
       return false
     }
     if (!response.ok) {
@@ -378,7 +402,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     const tokens = (refreshOptions.parseTokens ?? defaultTokenParser)(payload)
     if (!authStateIsCurrent()) return false
-    setTokens(tokens.accessToken, tokens.refreshToken)
+    // Refresh rotation belongs to the same logical authenticated session.
+    // Explicit setTokens() calls represent login/account replacement instead.
+    storeTokens(tokens.accessToken, tokens.refreshToken)
     return true
   }
 
@@ -397,18 +423,48 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     return promise
   }
 
-  async function authExpired(error: ApiError): Promise<never> {
-    clearTokens()
-    if (!expiryInFlight) {
-      expiryInFlight = (async () => {
-        try {
-          await options.onAuthExpired?.({ error, clearTokens })
-        } finally {
-          expiryInFlight = null
-        }
-      })()
+  function staleSessionError(): Error {
+    const error = new Error(
+      'Authenticated session changed while the request was in flight',
+    )
+    error.name = 'AbortError'
+    return error
+  }
+
+  async function authExpired(
+    error: ApiError,
+    expectedSessionGeneration: number,
+  ): Promise<never> {
+    if (sessionGeneration !== expectedSessionGeneration) {
+      throw staleSessionError()
     }
-    await expiryInFlight
+
+    clearTokens()
+    const expiredSessionGeneration = sessionGeneration
+    if (expiryInFlight?.sessionGeneration !== expiredSessionGeneration) {
+      const clearExpiredTokens = () => {
+        if (sessionGeneration === expiredSessionGeneration) removeTokens()
+      }
+      const expiry: {
+        sessionGeneration: number
+        promise: Promise<void>
+      } = {
+        sessionGeneration: expiredSessionGeneration,
+        promise: Promise.resolve(),
+      }
+      expiryInFlight = expiry
+      expiry.promise = Promise.resolve()
+        .then(() => options.onAuthExpired?.({
+            error,
+            clearTokens: clearExpiredTokens,
+          }))
+        .then(() => undefined)
+        .finally(() => {
+          if (expiryInFlight === expiry) expiryInFlight = null
+        })
+    }
+    const expiry = expiryInFlight
+    if (expiry) await expiry.promise
     throw error
   }
 
@@ -427,6 +483,16 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     const scope = requestScope?.(path)
     const auth = requestAuth ?? scope?.auth ?? true
     const workspace = requestWorkspace ?? scope?.workspace ?? true
+    const requestOrigin = absoluteOrigin(path)
+    if (
+      requestOrigin
+      && requestOrigin !== trustedOrigin
+      && (auth || workspace)
+    ) {
+      throw new TypeError(
+        'Cross-origin requests require auth: false and workspace: false',
+      )
+    }
     const hasJson = Object.prototype.hasOwnProperty.call(requestOptions, 'json')
     if (hasJson && requestBody !== undefined && requestBody !== null) {
       throw new TypeError('Use either json or body, not both')
@@ -454,6 +520,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     const method = (fetchOptions.method ?? 'GET').toUpperCase()
     const requestAuthGeneration = authGeneration
+    const requestSessionGeneration = sessionGeneration
     const response = await fetcher(joinUrl(baseUrl, withQuery(path, query)), {
       ...fetchOptions,
       method,
@@ -462,24 +529,39 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       signal: sessionRequestSignal(path, fetchOptions.signal),
     })
 
+    if (auth && sessionGeneration !== requestSessionGeneration) {
+      throw staleSessionError()
+    }
+
     if (response.status === 401 && auth && refresh && refreshOptions) {
+      if (sessionGeneration !== requestSessionGeneration) {
+        throw staleSessionError()
+      }
       if (attempt === 0) {
         const currentAccessToken = getAccessToken()
-        const authWasAlreadyReplaced = Boolean(
+        const authWasAlreadyRefreshed = Boolean(
           currentAccessToken
+          && sessionGeneration === requestSessionGeneration
           && (currentAccessToken !== accessToken || authGeneration !== requestAuthGeneration),
         )
-        const refreshed = authWasAlreadyReplaced ? false : await refreshTokens()
+        const refreshed = authWasAlreadyRefreshed ? false : await refreshTokens()
+        if (sessionGeneration !== requestSessionGeneration) {
+          throw staleSessionError()
+        }
         const latestAccessToken = getAccessToken()
         const authWasReplacedDuringRefresh = Boolean(
           latestAccessToken
+          && sessionGeneration === requestSessionGeneration
           && (latestAccessToken !== accessToken || authGeneration !== requestAuthGeneration),
         )
-        if (authWasAlreadyReplaced || refreshed || authWasReplacedDuringRefresh) {
+        if (authWasAlreadyRefreshed || refreshed || authWasReplacedDuringRefresh) {
           return requestAttempt<T>(path, requestOptions, 1)
         }
       }
-      return authExpired(await apiError(response, method))
+      return authExpired(
+        await apiError(response, method),
+        requestSessionGeneration,
+      )
     }
     if (!response.ok) throw await apiError(response, method)
     return parseSuccess<T>(response, responseType, method)

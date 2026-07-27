@@ -301,3 +301,65 @@ test('clear aborts a pending mutation and removes secret and modal state', async
   assert.equal(manager.creating.value, false)
   assert.equal(manager.reveal.value, null)
 })
+
+test('clear during a create refresh makes the outer mutation stale', async () => {
+  const refresh = deferred()
+  const manager = useTokenManager({
+    list() {
+      return refresh.promise
+    },
+    create() {
+      return Promise.resolve({
+        item: token('created'),
+        reveal: { token: 'secret-once', meta: { name: 'Deploy' } },
+      })
+    },
+    revoke() {
+      throw new Error('not used')
+    },
+  })
+
+  manager.openCreate()
+  const result = manager.create({ name: 'Deploy', expiresIn: 'never' })
+  await Promise.resolve()
+  await Promise.resolve()
+  manager.clear()
+  refresh.resolve([token('created')])
+
+  assert.deepEqual(await result, { status: 'stale' })
+  assert.deepEqual(manager.tokens.value, [])
+  assert.equal(manager.reveal.value, null)
+  assert.equal(manager.creating.value, false)
+})
+
+test('clear during a revoke refresh makes the outer mutation stale', async () => {
+  const refresh = deferred()
+  let listCalls = 0
+  const manager = useTokenManager({
+    list() {
+      listCalls += 1
+      return listCalls === 1
+        ? Promise.resolve([token('target')])
+        : refresh.promise
+    },
+    create() {
+      throw new Error('not used')
+    },
+    revoke() {
+      return Promise.resolve()
+    },
+  })
+
+  await manager.load()
+  manager.openRevoke(manager.tokens.value[0])
+  const result = manager.revoke()
+  await Promise.resolve()
+  await Promise.resolve()
+  manager.clear()
+  refresh.resolve([])
+
+  assert.deepEqual(await result, { status: 'stale' })
+  assert.deepEqual(manager.tokens.value, [])
+  assert.equal(manager.revokeTarget.value, null)
+  assert.equal(manager.revoking.value, false)
+})

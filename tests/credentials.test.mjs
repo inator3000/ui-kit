@@ -162,9 +162,11 @@ test('credential modals compose the shared modal primitives', async () => {
   }
 
   assert.match(sources[0], /<FormField label="Name">/)
+  assert.match(sources[0], /:maxlength="128"/)
   assert.match(sources[0], /<FormField label="Expires in" group>/)
   assert.match(sources[2], /<FormField :label="`Type \$\{confirmWord\} to confirm`">/)
   assert.match(sources[3], /<FormField label="For" optional>/)
+  assert.match(sources[3], /:maxlength="128"/)
   assert.match(sources[3], /<FormField label="Expires in" group>/)
   assert.match(sources[1], /<slot name="quickStart">/)
   assert.match(sources[1], /:mask-closable="false"/)

@@ -249,6 +249,7 @@ export function useCredentialManager<Item, CreatePayload, Reveal>(
         reveal.value = created.reveal
         createOpen.value = false
         const refresh = await load()
+        if (requestLifecycle !== lifecycle) return { status: 'stale' }
         return { status: 'applied', value: created, refresh }
       })
       .catch((error): CredentialManagerMutationResult<
@@ -314,6 +315,7 @@ export function useCredentialManager<Item, CreatePayload, Reveal>(
         )
         revokeTarget.value = null
         const refresh = await load()
+        if (requestLifecycle !== lifecycle) return { status: 'stale' }
         return { status: 'applied', value: undefined, refresh }
       })
       .catch((error): CredentialManagerMutationResult<undefined, Item> => {

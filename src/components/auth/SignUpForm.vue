@@ -33,18 +33,20 @@
       v-model="invite"
       label="Invite code"
       mono
-      :invalid="error === 'bad-invite'"
+      :maxlength="64"
+      :invalid="error === 'bad-invite' || inviteTooLong"
       :hint="error !== 'bad-invite' ? inviteHint : undefined"
-      :error="error === 'bad-invite' ? `That invite code doesn't exist or has been used already.` : undefined"
+      :error="inviteError"
     />
 
     <FloatingField
       v-model="username"
       label="Username"
       autocomplete="username"
+      :maxlength="64"
       :auto-focus="!showInvite"
-      :invalid="error === 'username-taken'"
-      :error="error === 'username-taken' ? 'Already taken — pick another.' : undefined"
+      :invalid="error === 'username-taken' || usernameTooLong"
+      :error="usernameError"
     />
 
     <FloatingField
@@ -53,9 +55,10 @@
       label="Email"
       type="email"
       autocomplete="email"
-      :invalid="error === 'invalid-email'"
+      :maxlength="255"
+      :invalid="error === 'invalid-email' || emailTooLong"
       :hint="error !== 'invalid-email' ? (requireEmail ? undefined : 'Optional — only used for password recovery.') : undefined"
-      :error="error === 'invalid-email' ? 'That email looks malformed.' : undefined"
+      :error="emailError"
     />
 
     <div>
@@ -64,8 +67,9 @@
         label="Password"
         type="password"
         autocomplete="new-password"
-        :invalid="error === 'weak-password'"
-        :error="error === 'weak-password' ? `Pick something stronger — at least ${minPasswordLength} characters.` : undefined"
+        :maxlength="72"
+        :invalid="error === 'weak-password' || passwordTooLong"
+        :error="passwordError"
       />
       <PasswordStrengthMeter v-if="password" :password="password" />
     </div>
@@ -127,11 +131,45 @@ const username = ref('')
 const email    = ref('')
 const password = ref('')
 
+const utf8Length = (value: string) => new TextEncoder().encode(value).length
+const inviteTooLong = computed(() => invite.value.length > 64)
+const usernameTooLong = computed(() => username.value.length > 64)
+const emailTooLong = computed(() => email.value.length > 255)
+const passwordTooLong = computed(() => utf8Length(password.value) > 72)
+const inviteError = computed(() => {
+  if (inviteTooLong.value) return 'Invite code must be at most 64 characters.'
+  if (props.error === 'bad-invite') {
+    return `That invite code doesn't exist or has been used already.`
+  }
+  return undefined
+})
+const usernameError = computed(() => {
+  if (usernameTooLong.value) return 'Username must be at most 64 characters.'
+  if (props.error === 'username-taken') return 'Already taken — pick another.'
+  return undefined
+})
+const emailError = computed(() => {
+  if (emailTooLong.value) return 'Email must be at most 255 characters.'
+  if (props.error === 'invalid-email') return 'That email looks malformed.'
+  return undefined
+})
+const passwordError = computed(() => {
+  if (passwordTooLong.value) return 'Password must be at most 72 UTF-8 bytes.'
+  if (props.error === 'weak-password') {
+    return `Pick something stronger — at least ${props.minPasswordLength} characters.`
+  }
+  return undefined
+})
+
 const canSubmit = computed(() => {
   if (props.showInvite && !invite.value) return false
+  if (inviteTooLong.value) return false
   if (!username.value) return false
+  if (usernameTooLong.value) return false
   if (props.showEmail && props.requireEmail && !email.value) return false
+  if (emailTooLong.value) return false
   if (password.value.length < props.minPasswordLength) return false
+  if (passwordTooLong.value) return false
   return true
 })
 

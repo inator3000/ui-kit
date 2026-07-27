@@ -132,6 +132,57 @@ test('request handles JSON, FormData, text, blob, and empty responses', async ()
   assert.equal(await client.delete('/empty', { auth: false }), undefined)
 })
 
+test('absolute cross-origin requests cannot inherit auth or workspace context', async () => {
+  const tokenStorage = storage({
+    origin_access_token: 'access',
+    origin_refresh_token: 'refresh',
+  })
+  const calls = []
+  const client = createApiClient({
+    baseUrl: 'https://api.example/v1',
+    storageNamespace: 'origin',
+    storage: tokenStorage,
+    workspace: { getActiveWorkspaceId: () => 'workspace-1' },
+    fetch: async (url, init = {}) => {
+      calls.push({
+        url,
+        authorization: new Headers(init.headers).get('authorization'),
+        workspace: new Headers(init.headers).get('x-workspace-id'),
+      })
+      return json({ ok: true })
+    },
+  })
+
+  await assert.rejects(
+    client.get('https://external.example/collect'),
+    /Cross-origin requests require auth: false and workspace: false/,
+  )
+  assert.equal(calls.length, 0)
+
+  assert.deepEqual(
+    await client.get('https://external.example/public', {
+      auth: false,
+      workspace: false,
+    }),
+    { ok: true },
+  )
+  assert.deepEqual(calls[0], {
+    url: 'https://external.example/public',
+    authorization: null,
+    workspace: null,
+  })
+
+  assert.deepEqual(
+    await client.get('https://api.example/v1/private'),
+    { ok: true },
+  )
+  assert.deepEqual(calls[1], {
+    url: 'https://api.example/v1/private',
+    authorization: 'Bearer access',
+    workspace: 'workspace-1',
+  })
+})
+
 test('ApiError extracts FastAPI validation details', async () => {
   const client = createApiClient({
     storageNamespace: 'validation',
@@ -251,13 +302,14 @@ test('setting a new session detaches a stale refresh and preserves the replaceme
   assert.equal(client.getRefreshToken(), 'rotated-replacement-refresh')
 })
 
-test('an account switch during automatic refresh retries with the replacement session', async () => {
+test('an account switch during automatic refresh cancels the stale request', async () => {
   const tokenStorage = storage({
     account_switch_access_token: 'old-access',
     account_switch_refresh_token: 'old-refresh',
   })
   let resolveRefresh
   let expiryCalls = 0
+  let resourceCalls = 0
   const client = createApiClient({
     storageNamespace: 'account_switch',
     storage: tokenStorage,
@@ -266,6 +318,7 @@ test('an account switch during automatic refresh retries with the replacement se
       if (url === '/api/auth/refresh') {
         return await new Promise(resolve => { resolveRefresh = resolve })
       }
+      resourceCalls += 1
       const authorization = new Headers(init.headers).get('authorization')
       return authorization === 'Bearer replacement-access'
         ? json({ authorization })
@@ -278,8 +331,87 @@ test('an account switch during automatic refresh retries with the replacement se
   client.setTokens('replacement-access', 'replacement-refresh')
   resolveRefresh(json({ access_token: 'stale-access', refresh_token: 'stale-refresh' }))
 
-  assert.deepEqual(await request, { authorization: 'Bearer replacement-access' })
+  await assert.rejects(request, error => error?.name === 'AbortError')
   assert.equal(expiryCalls, 0)
+  assert.equal(resourceCalls, 1)
+  assert.equal(client.getAccessToken(), 'replacement-access')
+  assert.equal(client.getRefreshToken(), 'replacement-refresh')
+})
+
+test('an account switch cancels a successful in-flight mutation from the previous user', async () => {
+  const tokenStorage = storage({
+    mutation_switch_access_token: 'old-access',
+    mutation_switch_refresh_token: 'old-refresh',
+  })
+  let resolveMutation
+  let expiryCalls = 0
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'mutation_switch',
+    storage: tokenStorage,
+    onAuthExpired: () => { expiryCalls += 1 },
+    fetch: async (url, init = {}) => {
+      calls.push({
+        url,
+        authorization: new Headers(init.headers).get('authorization'),
+        body: init.body,
+      })
+      return await new Promise(resolve => { resolveMutation = resolve })
+    },
+  })
+
+  const request = client.post('/records', { owner: 'old-user' })
+  await new Promise(resolve => setTimeout(resolve, 0))
+  client.setTokens('replacement-access', 'replacement-refresh')
+  resolveMutation(json({ saved: true }))
+
+  await assert.rejects(request, error => error?.name === 'AbortError')
+  assert.deepEqual(calls, [{
+    url: '/api/records',
+    authorization: 'Bearer old-access',
+    body: JSON.stringify({ owner: 'old-user' }),
+  }])
+  assert.equal(expiryCalls, 0)
+  assert.equal(client.getAccessToken(), 'replacement-access')
+  assert.equal(client.getRefreshToken(), 'replacement-refresh')
+})
+
+test('a delayed expiry callback cannot clear a newly logged-in session', async () => {
+  const tokenStorage = storage({
+    delayed_expiry_access_token: 'old-access',
+    delayed_expiry_refresh_token: 'old-refresh',
+  })
+  let announceExpiry
+  const expiryStarted = new Promise(resolve => { announceExpiry = resolve })
+  let releaseExpiry
+  const expiryRelease = new Promise(resolve => { releaseExpiry = resolve })
+  let expiryCalls = 0
+  const client = createApiClient({
+    storageNamespace: 'delayed_expiry',
+    storage: tokenStorage,
+    onAuthExpired: async ({ clearTokens }) => {
+      expiryCalls += 1
+      announceExpiry()
+      await expiryRelease
+      clearTokens()
+    },
+    fetch: async (url) => (
+      url === '/api/auth/refresh'
+        ? json({ detail: 'Refresh rejected' }, { status: 401 })
+        : json({ detail: 'Expired' }, { status: 401 })
+    ),
+  })
+
+  const request = client.get('/private')
+  await expiryStarted
+  client.setTokens('replacement-access', 'replacement-refresh')
+  releaseExpiry()
+
+  await assert.rejects(
+    request,
+    error => error instanceof ApiError && error.status === 401,
+  )
+  assert.equal(expiryCalls, 1)
   assert.equal(client.getAccessToken(), 'replacement-access')
   assert.equal(client.getRefreshToken(), 'replacement-refresh')
 })

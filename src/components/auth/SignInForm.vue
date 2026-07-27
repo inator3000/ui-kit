@@ -19,9 +19,10 @@
       v-model="username"
       label="Username"
       autocomplete="username"
+      :maxlength="64"
       auto-focus
-      :invalid="error === 'unknown-user'"
-      :error="error === 'unknown-user' ? 'No account with that username.' : undefined"
+      :invalid="error === 'unknown-user' || usernameTooLong"
+      :error="usernameError"
     />
 
     <FloatingField
@@ -29,8 +30,9 @@
       label="Password"
       type="password"
       autocomplete="current-password"
-      :invalid="error === 'wrong-password'"
-      :error="error === 'wrong-password' ? 'Wrong password. Try again.' : undefined"
+      :maxlength="72"
+      :invalid="error === 'wrong-password' || passwordTooLong"
+      :error="passwordError"
     />
 
     <div v-if="genericError" class="ak-generic-error">{{ genericError }}</div>
@@ -68,7 +70,25 @@ const emit = defineEmits<{
 const username = ref('')
 const password = ref('')
 
-const canSubmit = computed(() => !!username.value && !!password.value)
+const utf8Length = (value: string) => new TextEncoder().encode(value).length
+const usernameTooLong = computed(() => username.value.length > 64)
+const passwordTooLong = computed(() => utf8Length(password.value) > 72)
+const usernameError = computed(() => {
+  if (usernameTooLong.value) return 'Username must be at most 64 characters.'
+  if (props.error === 'unknown-user') return 'No account with that username.'
+  return undefined
+})
+const passwordError = computed(() => {
+  if (passwordTooLong.value) return 'Password must be at most 72 UTF-8 bytes.'
+  if (props.error === 'wrong-password') return 'Wrong password. Try again.'
+  return undefined
+})
+const canSubmit = computed(() =>
+  Boolean(username.value)
+  && Boolean(password.value)
+  && !usernameTooLong.value
+  && !passwordTooLong.value
+)
 
 const FIELD_ERRORS = ['wrong-password', 'unknown-user']
 const genericError = computed(() =>
