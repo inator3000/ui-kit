@@ -94,6 +94,39 @@ test('session controller contracts are exported from root and API entry points',
   }
 })
 
+test('transport foundations are exported from root and API entry points', async () => {
+  const [rootDeclarations, apiDeclarations] = await Promise.all([
+    read('../dist/index.d.ts'),
+    read('../dist/api/index.d.ts'),
+  ])
+
+  for (const name of [
+    'DEFAULT_SESSION_REQUEST_TIMEOUT_MS',
+    'ApiSessionOptions',
+    'createRequestScope',
+    'requestEndpointPath',
+    'requestPathMatches',
+    'requestScope',
+    'RequestPathMatcher',
+    'RequestScope',
+    'RequestScopeOptions',
+    'RequestScopeResolver',
+    'errorMessage',
+    'requestFailureMessage',
+    'isAuthenticationFailure',
+    'isAuthorizationFailure',
+    'isClientFailure',
+    'isServerFailure',
+    'isNotFoundFailure',
+    'isConflictFailure',
+    'isTimeoutFailure',
+    'isAbortFailure',
+  ]) {
+    assert.match(apiDeclarations, new RegExp(`\\b${name}\\b`))
+  }
+  assert.match(rootDeclarations, /export \* from '\.\/api\/index'/)
+})
+
 test('credential list contracts are public without generic Token or Invite collisions', async () => {
   const [components, root, declarations] = await Promise.all([
     read('../src/components/index.ts'),

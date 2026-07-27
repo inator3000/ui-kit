@@ -1,0 +1,90 @@
+import { ApiError } from './client'
+
+export interface RequestFailureMessageOptions {
+  /** Message used instead of exposing a server-side 5xx response. */
+  serviceUnavailable?: string
+  /** Message used when a configured request deadline expires. */
+  timeout?: string
+  /** Prefix used for network/runtime errors that have a message. */
+  unreachablePrefix?: string
+}
+
+const DEFAULT_SERVICE_UNAVAILABLE_MESSAGE =
+  'The service is temporarily unavailable. Try again in a moment.'
+const DEFAULT_TIMEOUT_MESSAGE =
+  'The service took too long to respond. Try again.'
+const DEFAULT_UNREACHABLE_PREFIX =
+  'Couldn’t reach the service.'
+
+export function hasApiStatus(error: unknown, status: number): error is ApiError {
+  return error instanceof ApiError && error.status === status
+}
+
+/** A 401 means the supplied credentials are absent, expired, or rejected. */
+export function isAuthenticationFailure(error: unknown): error is ApiError {
+  return hasApiStatus(error, 401)
+}
+
+/** A 403 means credentials were understood but lack permission for the action. */
+export function isAuthorizationFailure(error: unknown): error is ApiError {
+  return hasApiStatus(error, 403)
+}
+
+export function isClientFailure(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500
+}
+
+export function isServerFailure(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status >= 500
+}
+
+export function isNotFoundFailure(error: unknown): error is ApiError {
+  return hasApiStatus(error, 404)
+}
+
+export function isConflictFailure(error: unknown): error is ApiError {
+  return hasApiStatus(error, 409)
+}
+
+function hasErrorName(error: unknown, name: string): boolean {
+  return Boolean(error && typeof error === 'object' && 'name' in error && error.name === name)
+}
+
+export function isTimeoutFailure(error: unknown): boolean {
+  return hasErrorName(error, 'TimeoutError')
+}
+
+export function isAbortFailure(error: unknown): boolean {
+  return hasErrorName(error, 'AbortError')
+}
+
+/** Preserve a useful API/runtime message while retaining a caller-owned fallback. */
+export function errorMessage(error: unknown, fallback: string): string {
+  if (error instanceof ApiError) return error.detail || fallback
+  if (error instanceof Error && error.message) return error.message
+  if (typeof error === 'string' && error) return error
+  return fallback
+}
+
+/**
+ * Return safe presentation copy for an API request failure. Expected 4xx
+ * details remain visible, while 5xx, timeouts, and transport failures receive
+ * stable user-facing messages.
+ */
+export function requestFailureMessage(
+  error: unknown,
+  fallback: string,
+  options: RequestFailureMessageOptions = {},
+): string {
+  if (isServerFailure(error)) {
+    return options.serviceUnavailable ?? DEFAULT_SERVICE_UNAVAILABLE_MESSAGE
+  }
+  if (error instanceof ApiError) return error.detail || fallback
+  if (isTimeoutFailure(error)) return options.timeout ?? DEFAULT_TIMEOUT_MESSAGE
+  if (isAbortFailure(error)) return fallback
+  if (error instanceof Error && error.message) {
+    const prefix = options.unreachablePrefix ?? DEFAULT_UNREACHABLE_PREFIX
+    return prefix ? `${prefix} ${error.message}` : error.message
+  }
+  return fallback
+}

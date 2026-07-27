@@ -67,7 +67,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Inline feedback | `InlineNotice` | message copy, retry/action behavior, and severity |
 | Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
 | Tokens/invites | `TokenList`, `InviteList` and their modals | API methods and permissions |
-| Transport/session | `createApiClient`, `createWorkspaceStore` | endpoint types and domain methods |
+| Transport/session | `createApiClient`, `createRequestScope`, `createWorkspaceStore`, shared failure helpers | endpoint types, domain methods, and app-specific path additions |
 
 Component form is preferred for new markup. Global utility classes exist for
 large existing templates where wrapping everything in a component would add
@@ -641,8 +641,13 @@ detail overrides instead of preserving slightly different copy in every app.
 
 Use `AuthPageTemplate`, `SignInForm`, and `SignUpForm` for public auth pages.
 Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
-error normalization, and workspace headers. See [settings.md](settings.md),
-[branding.md](branding.md), and [api-client.md](api-client.md).
+15-second session deadlines, error normalization, and workspace headers.
+Install `createRequestScope` on the client, add only application-specific
+public/system paths, and delete local path classifiers, session-timeout fetch
+wrappers, and copied `requestFailureMessage`/status predicates. A `401`
+invalidates authentication; a `403` is authorization failure and must preserve
+credentials. See [settings.md](settings.md), [branding.md](branding.md), and
+[api-client.md](api-client.md).
 
 ## 14. What remains application-owned
 
@@ -698,6 +703,12 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Standardize shared mobile CSS/JS behavior on `767px` and
       `INATOR_MOBILE_BREAKPOINT`.
 - [ ] Use shared Settings, token, invite, auth, and API primitives when relevant.
+- [ ] Install `createRequestScope` on `createApiClient`; keep only app-specific
+      public/workspace-free additions in the consumer.
+- [ ] Remove local `fetchWithSessionTimeout`; rely on the client's default 15s
+      `/auth/me` and refresh deadline.
+- [ ] Replace copied API status/message helpers with shared classifiers and
+      `requestFailureMessage`; never classify `403` as invalid credentials.
 - [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`.
 - [ ] Remove shared account/token/invite caption, title, and subtitle overrides.
 - [ ] Remove dead local components and legacy CSS selectors.

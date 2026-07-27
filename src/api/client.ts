@@ -1,4 +1,11 @@
 import type { WorkspaceProvider } from './workspace'
+import {
+  requestPathMatches,
+  type RequestPathMatcher,
+  type RequestScopeResolver,
+} from './scope'
+
+export const DEFAULT_SESSION_REQUEST_TIMEOUT_MS = 15_000
 
 export interface ApiStorage {
   getItem(key: string): string | null
@@ -30,6 +37,16 @@ export interface ApiWorkspaceOptions extends WorkspaceProvider {
   headerName?: string
 }
 
+export interface ApiSessionOptions {
+  /** Session request deadline. Defaults to 15 seconds; false disables it. */
+  timeoutMs?: number | false
+  /**
+   * Session bootstrap endpoints. Defaults to `/auth/me`; the configured
+   * refresh endpoint is always treated as session traffic.
+   */
+  paths?: readonly RequestPathMatcher[]
+}
+
 export interface ApiClientOptions {
   baseUrl?: string
   /**
@@ -41,6 +58,13 @@ export interface ApiClientOptions {
   fetch?: typeof globalThis.fetch
   defaultHeaders?: HeadersInit | (() => HeadersInit)
   refresh?: false | ApiRefreshOptions
+  /**
+   * Apply a deadline to session bootstrap and refresh traffic. Enabled with a
+   * 15-second deadline by default; set false to preserve unbounded requests.
+   */
+  session?: false | ApiSessionOptions
+  /** Resolve default auth/workspace flags from the endpoint path. */
+  requestScope?: false | RequestScopeResolver
   /** Add active workspace context to authenticated requests by default. */
   workspace?: false | ApiWorkspaceOptions
   onAuthExpired?: (context: ApiAuthExpiredContext) => void | Promise<void>
@@ -172,6 +196,19 @@ function joinUrl(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
 }
 
+function timeoutSignal(timeoutMs: number): AbortSignal {
+  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(timeoutMs)
+
+  const controller = new AbortController()
+  globalThis.setTimeout(() => {
+    const reason = typeof DOMException === 'function'
+      ? new DOMException(`The operation timed out after ${timeoutMs} ms`, 'TimeoutError')
+      : Object.assign(new Error(`The operation timed out after ${timeoutMs} ms`), { name: 'TimeoutError' })
+    controller.abort(reason)
+  }, timeoutMs)
+  return controller.signal
+}
+
 function messageFromValue(value: unknown): string {
   if (typeof value === 'string') return value
   if (Array.isArray(value)) {
@@ -259,6 +296,15 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const accessKey = `${namespace}_access_token`
   const refreshKey = `${namespace}_refresh_token`
   const refreshOptions = options.refresh === false ? null : options.refresh ?? {}
+  const sessionOptions = options.session === false ? null : options.session ?? {}
+  const configuredSessionTimeout = sessionOptions?.timeoutMs ?? DEFAULT_SESSION_REQUEST_TIMEOUT_MS
+  const sessionTimeoutMs = configuredSessionTimeout === false ? null : configuredSessionTimeout
+  if (sessionTimeoutMs !== null && (!Number.isFinite(sessionTimeoutMs) || sessionTimeoutMs <= 0)) {
+    throw new TypeError('session.timeoutMs must be a positive finite number or false')
+  }
+  const sessionPaths = sessionOptions?.paths ?? ['/auth/me']
+  const refreshPath = refreshOptions?.path ?? '/auth/refresh'
+  const requestScope = options.requestScope === false ? null : options.requestScope ?? null
   const workspaceOptions = options.workspace === false ? null : options.workspace ?? null
   const workspaceHeaderName = workspaceOptions?.headerName?.trim() || 'X-Workspace-ID'
   let authGeneration = 0
@@ -280,6 +326,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     storage.removeItem(refreshKey)
   }
 
+  const sessionRequestSignal = (path: string, signal?: AbortSignal | null): AbortSignal | undefined => {
+    if (signal) return signal
+    if (sessionTimeoutMs === null || !sessionOptions) return undefined
+    const isSessionRequest = requestPathMatches(path, refreshPath)
+      || sessionPaths.some((matcher) => requestPathMatches(path, matcher))
+    return isSessionRequest ? timeoutSignal(sessionTimeoutMs) : undefined
+  }
+
   async function performRefresh(generation: number): Promise<boolean> {
     if (!refreshOptions) return false
     const refreshToken = getRefreshToken()
@@ -288,7 +342,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       authGeneration === generation
       && getRefreshToken() === refreshToken
     )
-    const path = refreshOptions.path ?? '/auth/refresh'
+    const path = refreshPath
     const headers = mergeHeaders(options.defaultHeaders)
     if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
     let response: Response
@@ -297,6 +351,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         method: 'POST',
         headers,
         body: JSON.stringify((refreshOptions.createBody ?? ((token: string) => ({ refresh_token: token })))(refreshToken)),
+        signal: sessionRequestSignal(path),
       })
     } catch (error) {
       if (!authStateIsCurrent()) return false
@@ -304,6 +359,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     if (!authStateIsCurrent()) return false
     if (response.status === 401 || response.status === 403) {
+      // A forbidden refresh response explicitly rejects this refresh
+      // credential; ordinary domain 403 responses never reach this branch.
       clearTokens()
       return false
     }
@@ -360,13 +417,16 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       json,
       query,
       responseType = 'auto',
-      auth = true,
+      auth: requestAuth,
       refresh = true,
       workspace: requestWorkspace,
       headers: requestHeaders,
       body: requestBody,
       ...fetchOptions
     } = requestOptions
+    const scope = requestScope?.(path)
+    const auth = requestAuth ?? scope?.auth ?? true
+    const workspace = requestWorkspace ?? scope?.workspace ?? true
     const hasJson = Object.prototype.hasOwnProperty.call(requestOptions, 'json')
     if (hasJson && requestBody !== undefined && requestBody !== null) {
       throw new TypeError('Use either json or body, not both')
@@ -387,7 +447,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     const accessToken = auth ? getAccessToken() : null
     if (accessToken && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${accessToken}`)
-    const includeWorkspace = auth && (requestWorkspace ?? true)
+    const includeWorkspace = auth && workspace
     if (includeWorkspace && workspaceOptions && !headers.has(workspaceHeaderName)) {
       const workspaceId = workspaceOptions.getActiveWorkspaceId()
       if (workspaceId) headers.set(workspaceHeaderName, workspaceId)
@@ -399,6 +459,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       method,
       headers,
       body,
+      signal: sessionRequestSignal(path, fetchOptions.signal),
     })
 
     if (response.status === 401 && auth && refresh && refreshOptions) {

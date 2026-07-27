@@ -1,5 +1,6 @@
 export {
   ApiError,
+  DEFAULT_SESSION_REQUEST_TIMEOUT_MS,
   createApiClient,
   isApiError,
   withQuery,
@@ -12,10 +13,37 @@ export {
   type ApiRefreshOptions,
   type ApiRequestOptions,
   type ApiResponseType,
+  type ApiSessionOptions,
   type ApiStorage,
   type ApiTokenPair,
   type ApiWorkspaceOptions,
 } from './client'
+
+export {
+  errorMessage,
+  hasApiStatus,
+  isAbortFailure,
+  isAuthenticationFailure,
+  isAuthorizationFailure,
+  isClientFailure,
+  isConflictFailure,
+  isNotFoundFailure,
+  isServerFailure,
+  isTimeoutFailure,
+  requestFailureMessage,
+  type RequestFailureMessageOptions,
+} from './errors'
+
+export {
+  createRequestScope,
+  requestEndpointPath,
+  requestPathMatches,
+  requestScope,
+  type RequestPathMatcher,
+  type RequestScope,
+  type RequestScopeOptions,
+  type RequestScopeResolver,
+} from './scope'
 
 export {
   createWorkspaceStore,

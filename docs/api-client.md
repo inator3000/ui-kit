@@ -9,8 +9,10 @@ the transport-only `@inator/ui-kit/api` entry point.
 import {
   createAuthSessionController,
   createApiClient,
+  createRequestScope,
   createWorkspaceStore,
   handleAuthExpiry,
+  requestFailureMessage,
   withQuery,
   type EntityId,
 } from '@inator/ui-kit'
@@ -19,9 +21,15 @@ export const workspaceStore = createWorkspaceStore({
   storageNamespace: 'healthinator',
 })
 
+const resolveScope = createRequestScope({
+  // Canonical auth/workspace paths are included automatically.
+  publicPaths: ['/version', '/health', '/ready'],
+})
+
 export const client = createApiClient({
   baseUrl: import.meta.env.VITE_API_URL ?? '/api',
   storageNamespace: 'healthinator',
+  requestScope: resolveScope,
   workspace: workspaceStore,
   onAuthExpired: ({ clearTokens }) => handleAuthExpiry({ clearTokens }),
 })
@@ -32,8 +40,8 @@ export const clearTokens = client.clearTokens
 
 export const api = {
   login: (body: { username: string; password: string }) =>
-    client.post<TokenPair>('/auth/login', body, { auth: false, refresh: false }),
-  me: () => client.get<User>('/auth/me', { workspace: false }),
+    client.post<TokenPair>('/auth/login', body),
+  me: () => client.get<User>('/auth/me'),
   records: (filters: RecordFilters) =>
     client.get<RecordPage>('/records', { query: { ...filters } }),
   createRecord: (body: RecordInput) =>
@@ -65,13 +73,37 @@ outside the login route. On the login route itself it clears credentials and
 resolves normally, allowing `/auth/me` or similar session probes to return
 their original `401` instead of remaining pending.
 
-## Session probes and sign-in errors
+## Session deadlines, probes, and sign-in errors
+
+`createApiClient` applies a 15-second deadline to `/auth/me` and the configured
+refresh endpoint by default. Domain requests remain unbounded unless the caller
+supplies its own `signal`. This replaces per-application
+`fetchWithSessionTimeout` wrappers:
+
+```ts
+createApiClient({
+  storageNamespace: 'example',
+  session: {
+    timeoutMs: 15_000,
+    paths: ['/session/me', '/bootstrap/*'],
+  },
+})
+```
+
+`paths` replaces the default `/auth/me` matcher; the configured refresh path is
+always included. Exact string rules do not match sibling routes, while a
+trailing `/*` matches both a collection and its descendants. An explicit
+request `signal` takes precedence over the default session deadline. Use
+`session: false` only for a compatibility exception that intentionally keeps
+session traffic unbounded.
 
 Use `createAuthSessionController` for bootstrap, retry, and the `/auth/me`
 step after login or registration. It deliberately distinguishes invalid
 credentials from an unavailable service:
 
-- `401`/`403` returns `anonymous`, clears credentials, and applies `null`.
+- `401` returns `anonymous`, clears credentials, and applies `null`;
+- `403` returns `unavailable` because the credentials were understood but the
+  operation was forbidden; it does not delete a valid session;
 - timeouts, network errors, and `5xx` return `unavailable` without clearing
   credentials or replacing the current user;
 - successful loads return `authenticated` and apply the user;
@@ -91,15 +123,48 @@ if (result.status === 'unavailable') {
 
 For the public login request itself, use the exported `isAuthFailure(error)`
 predicate before showing an invalid-credentials message. It returns `true`
-only for `ApiError` status `401` or `403`; network and server errors must use
-an unavailable-service message. Call `session.clear()` on logout so pending
-session probes are invalidated before they can mutate app state. If an app
-replaces credentials outside a new `session.load()`, call
+only for `ApiError` status `401`. A `403` is available separately through
+`isAuthorizationFailure`; treating it as a bad password or expired session
+would incorrectly log out an authenticated user. Network and server errors
+must use an unavailable-service message. Call `session.clear()` on logout so
+pending session probes are invalidated before they can mutate app state. If an
+app replaces credentials outside a new `session.load()`, call
 `session.invalidate()` before that replacement.
+
+## Error classification and presentation
+
+Use the shared status predicates instead of repeating `instanceof ApiError`
+checks in each API module:
+
+- `isAuthenticationFailure` / the compatible `isAuthFailure`: `401`;
+- `isAuthorizationFailure`: `403`;
+- `isClientFailure`: any `4xx`;
+- `isNotFoundFailure`: `404`;
+- `isConflictFailure`: `409`;
+- `isServerFailure`: any `5xx`;
+- `isTimeoutFailure` and `isAbortFailure`: transport deadline/cancellation.
+
+`errorMessage(error, fallback)` preserves a useful API/runtime message.
+`requestFailureMessage(error, fallback)` is the normal UI helper: it preserves
+expected `4xx` details, masks server internals behind stable unavailable copy,
+and gives timeouts/network failures consistent messages.
+
+```ts
+try {
+  await api.createRecord(input)
+} catch (error) {
+  message.error(requestFailureMessage(error, 'Record creation failed'))
+}
+```
+
+The optional third argument overrides the service-unavailable, timeout, or
+unreachable copy without changing classification.
 
 ## Request behavior
 
 - Authenticated requests add the current bearer token by default.
+- The optional `requestScope` resolver supplies endpoint-specific auth and
+  workspace defaults; explicit request flags still win.
 - Concurrent `401` responses share one refresh request. After token rotation,
   each original request is retried at most once.
 - `auth: false` sends no stored bearer token and never refreshes. Use it for
@@ -129,6 +194,38 @@ withQuery('/records?sort=newest#history', {
 
 `null`, `undefined`, and empty strings are omitted. Zero and `false` are kept;
 array values become repeated parameters and `Date` values use ISO 8601.
+
+## Canonical auth/workspace request scope
+
+`createRequestScope` owns the fleet-wide endpoint rules:
+
+- `/auth/login`, `/auth/register`, and `/auth/refresh` are public and
+  workspace-free;
+- `/auth/me`, `/workspaces`, `/workspaces/*`, `/invites`, and `/invites/*`
+  are authenticated but workspace-free;
+- everything else is authenticated and carries the active workspace.
+
+Queries, hashes, a trailing slash, and a missing leading slash are normalized.
+Exact strings cannot accidentally classify `/workspaceship`; use a trailing
+`/*`, `RegExp`, or callback for a subtree/custom contract.
+
+```ts
+const resolveScope = createRequestScope({
+  publicPaths: ['/version', /^\/health(?:\/|$)/],
+  workspaceFreePaths: ['/admin/*'],
+})
+
+const client = createApiClient({
+  storageNamespace: 'example',
+  requestScope: resolveScope,
+  workspace: workspaceStore,
+})
+```
+
+The configured arrays add to canonical rules. Set `includeDefaults: false`
+only when an application has a genuinely different auth contract. Omitting
+`requestScope` preserves the original client behavior where every request is
+authenticated/workspace-aware unless its call supplies explicit flags.
 
 ## Custom refresh contracts
 
@@ -175,14 +272,14 @@ that are absent from the latest bootstrap payload, and `clear` removes all
 tab-local workspace state on logout.
 
 When configured with a workspace store, the API client adds
-`X-Workspace-ID` to authenticated requests. It never adds the header to token
-refreshes or requests with `auth: false`. Use `workspace: false` for
-authenticated system endpoints such as `/auth/me`, workspace management,
-version, and health checks:
+`X-Workspace-ID` to scoped authenticated requests. It never adds the header to
+token refreshes or requests with `auth: false`. With `createRequestScope`,
+canonical auth, workspace-management, and invite endpoints opt out
+automatically. Explicit flags remain available for one-off application paths:
 
 ```ts
-client.get('/auth/me', { workspace: false })
-client.get('/workspaces', { workspace: false })
+client.get('/instance/config', { workspace: false })
+client.get('/public-export', { auth: false })
 ```
 
 If no active workspace is selected, the header is omitted so a backend may

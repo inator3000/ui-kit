@@ -1,4 +1,4 @@
-import { ApiError } from './api/client'
+import { isAuthenticationFailure } from './api/errors'
 
 export interface AuthExpiryOptions {
   clearTokens: () => void
@@ -39,9 +39,12 @@ export interface AuthSessionController<User> {
 
 let redirectInFlight: Promise<never> | null = null
 
-/** Return true only when the server explicitly rejects the credentials. */
+/**
+ * Return true only when credentials are absent, expired, or rejected (401).
+ * A 403 is an authorization failure and must not clear a valid session.
+ */
 export function isAuthFailure(error: unknown): boolean {
-  return error instanceof ApiError && (error.status === 401 || error.status === 403)
+  return isAuthenticationFailure(error)
 }
 
 /**

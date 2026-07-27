@@ -39,7 +39,7 @@ const apiError = status => new ApiError(
 
 test('auth failure classification excludes transport and service failures', () => {
   assert.equal(isAuthFailure(apiError(401)), true)
-  assert.equal(isAuthFailure(apiError(403)), true)
+  assert.equal(isAuthFailure(apiError(403)), false)
   assert.equal(isAuthFailure(apiError(500)), false)
   assert.equal(isAuthFailure(new TypeError('Network error')), false)
 })
@@ -78,6 +78,22 @@ test('session controller preserves a newly issued session when user loading is u
   let hasCredentials = true
   const applied = []
   const error = apiError(503)
+  const session = createAuthSessionController({
+    loadUser: async () => { throw error },
+    hasCredentials: () => hasCredentials,
+    clearCredentials: () => { hasCredentials = false },
+    applyUser: value => applied.push(value),
+  })
+
+  assert.deepEqual(await session.load(), { status: 'unavailable', error })
+  assert.equal(hasCredentials, true)
+  assert.deepEqual(applied, [])
+})
+
+test('session controller preserves credentials after a 403 authorization failure', async () => {
+  let hasCredentials = true
+  const applied = []
+  const error = apiError(403)
   const session = createAuthSessionController({
     loadUser: async () => { throw error },
     hasCredentials: () => hasCredentials,

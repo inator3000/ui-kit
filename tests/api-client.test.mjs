@@ -338,6 +338,52 @@ test('public and no-refresh requests expose 401 without refreshing', async () =>
   assert.equal(client.getAccessToken(), 'access')
 })
 
+test('a 403 authorization failure never refreshes or clears the session', async () => {
+  const tokenStorage = storage({
+    forbidden_access_token: 'access',
+    forbidden_refresh_token: 'refresh',
+  })
+  let expiryCalls = 0
+  let refreshCalls = 0
+  const client = createApiClient({
+    storageNamespace: 'forbidden',
+    storage: tokenStorage,
+    onAuthExpired: () => { expiryCalls += 1 },
+    fetch: async (url) => {
+      if (url === '/api/auth/refresh') refreshCalls += 1
+      return json({ detail: 'Insufficient role' }, { status: 403 })
+    },
+  })
+
+  await assert.rejects(
+    client.get('/admin'),
+    error => error instanceof ApiError && error.status === 403,
+  )
+  assert.equal(refreshCalls, 0)
+  assert.equal(expiryCalls, 0)
+  assert.equal(client.getAccessToken(), 'access')
+  assert.equal(client.getRefreshToken(), 'refresh')
+})
+
+test('a 401 or 403 from the refresh endpoint rejects that refresh credential', async () => {
+  for (const status of [401, 403]) {
+    const namespace = `refresh_rejected_${status}`
+    const tokenStorage = storage({
+      [`${namespace}_access_token`]: 'access',
+      [`${namespace}_refresh_token`]: 'refresh',
+    })
+    const client = createApiClient({
+      storageNamespace: namespace,
+      storage: tokenStorage,
+      fetch: async () => json({ detail: 'Refresh rejected' }, { status }),
+    })
+
+    assert.equal(await client.refreshTokens(), false)
+    assert.equal(client.getAccessToken(), null)
+    assert.equal(client.getRefreshToken(), null)
+  }
+})
+
 test('authenticated domain requests receive workspace context with explicit opt-outs', async () => {
   const tokenStorage = storage({
     workspace_access_token: 'access',
