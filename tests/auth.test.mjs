@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { handleAuthExpiry } from '../dist/api.js'
+import {
+  ApiError,
+  createAuthSessionController,
+  handleAuthExpiry,
+  isAuthFailure,
+} from '../dist/api.js'
 
 const setWindow = (pathname, {
   search = '',
@@ -20,6 +25,129 @@ const setWindow = (pathname, {
 
 test.after(() => {
   delete globalThis.window
+})
+
+const apiError = status => new ApiError(
+  new Response(JSON.stringify({ detail: 'Request failed' }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  }),
+  'Request failed',
+  { detail: 'Request failed' },
+  'GET',
+)
+
+test('auth failure classification excludes transport and service failures', () => {
+  assert.equal(isAuthFailure(apiError(401)), true)
+  assert.equal(isAuthFailure(apiError(403)), true)
+  assert.equal(isAuthFailure(apiError(500)), false)
+  assert.equal(isAuthFailure(new TypeError('Network error')), false)
+})
+
+test('session controller applies a successfully loaded user', async () => {
+  const applied = []
+  const user = { id: 'user-1' }
+  const session = createAuthSessionController({
+    loadUser: async () => user,
+    hasCredentials: () => true,
+    clearCredentials: () => assert.fail('valid credentials must not be cleared'),
+    applyUser: value => applied.push(value),
+  })
+
+  assert.deepEqual(await session.load(), { status: 'authenticated', user })
+  assert.deepEqual(applied, [user])
+})
+
+test('session controller clears credentials only after an explicit auth failure', async () => {
+  const applied = []
+  let clearCalls = 0
+  const error = apiError(401)
+  const session = createAuthSessionController({
+    loadUser: async () => { throw error },
+    hasCredentials: () => true,
+    clearCredentials: () => { clearCalls += 1 },
+    applyUser: value => applied.push(value),
+  })
+
+  assert.deepEqual(await session.load(), { status: 'anonymous', error })
+  assert.equal(clearCalls, 1)
+  assert.deepEqual(applied, [null])
+})
+
+test('session controller preserves a newly issued session when user loading is unavailable', async () => {
+  let hasCredentials = true
+  const applied = []
+  const error = apiError(503)
+  const session = createAuthSessionController({
+    loadUser: async () => { throw error },
+    hasCredentials: () => hasCredentials,
+    clearCredentials: () => { hasCredentials = false },
+    applyUser: value => applied.push(value),
+  })
+
+  assert.deepEqual(await session.load(), { status: 'unavailable', error })
+  assert.equal(hasCredentials, true)
+  assert.deepEqual(applied, [])
+})
+
+test('session controller ignores a stale load after a newer session wins', async () => {
+  const pending = []
+  const applied = []
+  const session = createAuthSessionController({
+    loadUser: () => new Promise(resolve => pending.push(resolve)),
+    hasCredentials: () => true,
+    clearCredentials: () => {},
+    applyUser: value => applied.push(value),
+  })
+
+  const first = session.load()
+  const second = session.load()
+  pending[1]({ id: 'new-user' })
+  assert.deepEqual(await second, {
+    status: 'authenticated',
+    user: { id: 'new-user' },
+  })
+  pending[0]({ id: 'old-user' })
+  assert.deepEqual(await first, { status: 'stale' })
+  assert.deepEqual(applied, [{ id: 'new-user' }])
+})
+
+test('clearing a session invalidates an in-flight user load', async () => {
+  let resolveLoad
+  let clearCalls = 0
+  const applied = []
+  const session = createAuthSessionController({
+    loadUser: () => new Promise(resolve => { resolveLoad = resolve }),
+    hasCredentials: () => true,
+    clearCredentials: () => { clearCalls += 1 },
+    applyUser: value => applied.push(value),
+  })
+
+  const pending = session.load()
+  session.clear()
+  resolveLoad({ id: 'stale-user' })
+
+  assert.deepEqual(await pending, { status: 'stale' })
+  assert.equal(clearCalls, 1)
+  assert.deepEqual(applied, [null])
+})
+
+test('session controller applies anonymous state when no credentials exist', async () => {
+  const applied = []
+  let loadCalls = 0
+  const session = createAuthSessionController({
+    loadUser: async () => {
+      loadCalls += 1
+      return { id: 'unexpected' }
+    },
+    hasCredentials: () => false,
+    clearCredentials: () => {},
+    applyUser: value => applied.push(value),
+  })
+
+  assert.deepEqual(await session.load(), { status: 'anonymous', error: null })
+  assert.equal(loadCalls, 0)
+  assert.deepEqual(applied, [null])
 })
 
 test('auth expiry resolves without redirecting when already on the login route', async () => {

@@ -1,10 +1,99 @@
+import { ApiError } from './api/client'
+
 export interface AuthExpiryOptions {
   clearTokens: () => void
   loginPath?: string
   preserveLocation?: boolean
 }
 
+export type AuthSessionLoadResult<User> =
+  | { status: 'authenticated'; user: User }
+  | { status: 'anonymous'; error: unknown | null }
+  | { status: 'unavailable'; error: unknown }
+  | { status: 'stale' }
+
+export interface AuthSessionControllerOptions<User> {
+  /** Fetch the authenticated user, normally through `/auth/me`. */
+  loadUser: () => Promise<User>
+  /** Whether locally persisted credentials are available. */
+  hasCredentials: () => boolean
+  /** Remove both access and refresh credentials. */
+  clearCredentials: () => void
+  /** Apply the accepted user projection to app-local state. */
+  applyUser: (user: User | null) => void
+  /** Override only when an application uses a non-HTTP auth contract. */
+  isAuthFailure?: (error: unknown) => boolean
+}
+
+export interface AuthSessionController<User> {
+  /**
+   * Load the current user without treating transport/server failures as an
+   * invalid session. Only an explicit auth failure clears credentials.
+   */
+  load: () => Promise<AuthSessionLoadResult<User>>
+  /** Supersede pending loads without otherwise changing local state. */
+  invalidate: () => void
+  /** Supersede pending loads, remove credentials, and apply an anonymous user. */
+  clear: () => void
+}
+
 let redirectInFlight: Promise<never> | null = null
+
+/** Return true only when the server explicitly rejects the credentials. */
+export function isAuthFailure(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403)
+}
+
+/**
+ * Coordinate `/auth/me` style session probes without coupling ui-kit to
+ * Pinia. Network errors, timeouts, and 5xx responses preserve credentials so
+ * the application can expose a retry path. A monotonically increasing request
+ * generation prevents stale probes from overwriting a newer session.
+ */
+export function createAuthSessionController<User>({
+  loadUser,
+  hasCredentials,
+  clearCredentials,
+  applyUser,
+  isAuthFailure: authFailure = isAuthFailure,
+}: AuthSessionControllerOptions<User>): AuthSessionController<User> {
+  let requestGeneration = 0
+
+  const invalidate = () => {
+    requestGeneration += 1
+  }
+
+  const clear = () => {
+    invalidate()
+    clearCredentials()
+    applyUser(null)
+  }
+
+  const load = async (): Promise<AuthSessionLoadResult<User>> => {
+    const generation = ++requestGeneration
+    if (!hasCredentials()) {
+      applyUser(null)
+      return { status: 'anonymous', error: null }
+    }
+
+    try {
+      const user = await loadUser()
+      if (generation !== requestGeneration) return { status: 'stale' }
+      applyUser(user)
+      return { status: 'authenticated', user }
+    } catch (error) {
+      if (generation !== requestGeneration) return { status: 'stale' }
+      if (authFailure(error)) {
+        clearCredentials()
+        applyUser(null)
+        return { status: 'anonymous', error }
+      }
+      return { status: 'unavailable', error }
+    }
+  }
+
+  return { load, invalidate, clear }
+}
 
 /**
  * Clear the local session and perform a hard redirect after both access and

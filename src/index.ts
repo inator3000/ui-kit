@@ -55,7 +55,15 @@ export {
 export { INATOR_MOBILE_BREAKPOINT } from './constants'
 
 // Auth/session helpers
-export { handleAuthExpiry, type AuthExpiryOptions } from './auth'
+export {
+  createAuthSessionController,
+  handleAuthExpiry,
+  isAuthFailure,
+  type AuthExpiryOptions,
+  type AuthSessionController,
+  type AuthSessionControllerOptions,
+  type AuthSessionLoadResult,
+} from './auth'
 
 // API/auth client
 export * from './api/index'

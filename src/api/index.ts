@@ -28,5 +28,13 @@ export {
   type WorkspaceStoreOptions,
 } from './workspace'
 
-export { handleAuthExpiry, type AuthExpiryOptions } from '../auth'
+export {
+  createAuthSessionController,
+  handleAuthExpiry,
+  isAuthFailure,
+  type AuthExpiryOptions,
+  type AuthSessionController,
+  type AuthSessionControllerOptions,
+  type AuthSessionLoadResult,
+} from '../auth'
 export type { EntityId } from '../types'

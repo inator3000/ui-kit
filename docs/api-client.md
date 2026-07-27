@@ -7,6 +7,7 @@ the transport-only `@inator/ui-kit/api` entry point.
 
 ```ts
 import {
+  createAuthSessionController,
   createApiClient,
   createWorkspaceStore,
   handleAuthExpiry,
@@ -42,6 +43,17 @@ export const api = {
   download: (id: EntityId) =>
     client.get<Blob>(`/files/${id}`, { responseType: 'blob' }),
 }
+
+export const session = createAuthSessionController({
+  loadUser: api.me,
+  hasCredentials: () => Boolean(client.getAccessToken()),
+  clearCredentials: client.clearTokens,
+  applyUser: (user) => {
+    authStore.user = user
+    if (user) workspaceStore.sync(user)
+    else workspaceStore.clear()
+  },
+})
 ```
 
 `storageNamespace: 'healthinator'` preserves the existing keys
@@ -52,6 +64,38 @@ export const api = {
 outside the login route. On the login route itself it clears credentials and
 resolves normally, allowing `/auth/me` or similar session probes to return
 their original `401` instead of remaining pending.
+
+## Session probes and sign-in errors
+
+Use `createAuthSessionController` for bootstrap, retry, and the `/auth/me`
+step after login or registration. It deliberately distinguishes invalid
+credentials from an unavailable service:
+
+- `401`/`403` returns `anonymous`, clears credentials, and applies `null`.
+- timeouts, network errors, and `5xx` return `unavailable` without clearing
+  credentials or replacing the current user;
+- successful loads return `authenticated` and apply the user;
+- a response superseded by a newer load or logout returns `stale` and cannot
+  overwrite the newer state.
+
+This keeps a transient `/auth/me` failure from logging out a valid saved
+session or deleting tokens that were just issued by login/registration. The
+caller owns presentation text and can expose a retry action:
+
+```ts
+const result = await session.load()
+if (result.status === 'unavailable') {
+  authStore.sessionError = 'The service could not finish loading your session.'
+}
+```
+
+For the public login request itself, use the exported `isAuthFailure(error)`
+predicate before showing an invalid-credentials message. It returns `true`
+only for `ApiError` status `401` or `403`; network and server errors must use
+an unavailable-service message. Call `session.clear()` on logout so pending
+session probes are invalidated before they can mutate app state. If an app
+replaces credentials outside a new `session.load()`, call
+`session.invalidate()` before that replacement.
 
 ## Request behavior
 

@@ -72,6 +72,28 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
   assert.match(declarations, /INATOR_MOBILE_BREAKPOINT/)
 })
 
+test('session controller contracts are exported from root and API entry points', async () => {
+  const [root, api, rootDeclarations, apiDeclarations] = await Promise.all([
+    read('../src/index.ts'),
+    read('../src/api/index.ts'),
+    read('../dist/index.d.ts'),
+    read('../dist/api/index.d.ts'),
+  ])
+
+  for (const name of [
+    'createAuthSessionController',
+    'isAuthFailure',
+    'AuthSessionController',
+    'AuthSessionControllerOptions',
+    'AuthSessionLoadResult',
+  ]) {
+    assert.match(root, new RegExp(`\\b${name}\\b`))
+    assert.match(api, new RegExp(`\\b${name}\\b`))
+    assert.match(rootDeclarations, new RegExp(`\\b${name}\\b`))
+    assert.match(apiDeclarations, new RegExp(`\\b${name}\\b`))
+  }
+})
+
 test('credential list contracts are public without generic Token or Invite collisions', async () => {
   const [components, root, declarations] = await Promise.all([
     read('../src/components/index.ts'),
