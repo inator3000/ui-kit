@@ -75,7 +75,7 @@ import StatusChip  from './StatusChip.vue'
 export type Token = TokenListItem
 
 const props = withDefaults(defineProps<{
-  tokens: TokenListItem[]
+  tokens: readonly TokenListItem[]
   title?: string
   subtitle?: string
   loading?: boolean

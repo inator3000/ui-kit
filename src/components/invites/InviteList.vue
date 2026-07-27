@@ -88,7 +88,7 @@ export type { InviteStatus }
 export type Invite = InviteListItem
 
 const props = withDefaults(defineProps<{
-  invites: InviteListItem[]
+  invites: readonly InviteListItem[]
   baseUrl?: string
   title?: string
   subtitle?: string

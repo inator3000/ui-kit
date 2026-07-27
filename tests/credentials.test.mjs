@@ -29,6 +29,16 @@ test('credential contracts are centralized outside component implementations', a
   assert.match(inviteList, /import type \{ InviteListItem, InviteStatus \} from '\.\.\/credentialTypes'/)
 })
 
+test('credential lists accept readonly manager projections', async () => {
+  const [tokens, invites] = await Promise.all([
+    read('../src/components/tokens/TokenList.vue'),
+    read('../src/components/invites/InviteList.vue'),
+  ])
+
+  assert.match(tokens, /tokens: readonly TokenListItem\[\]/)
+  assert.match(invites, /invites: readonly InviteListItem\[\]/)
+})
+
 test('credential strip owns compact responsive and inline copy presentation', async () => {
   const [strip, item, copy] = await Promise.all([
     read('../src/components/CredentialStrip.vue'),
