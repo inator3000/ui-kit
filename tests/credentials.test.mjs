@@ -225,3 +225,12 @@ test('settings documentation keeps shared credential cards in canonical order', 
     /`AccountSettingsCard`, then\s+`TokenList`, then `InviteList`[\s\S]*app-specific `SettingsSection` blocks after them/,
   )
 })
+
+test('credential controller documentation keeps endpoints and permissions injected', async () => {
+  const docs = await read('../docs/data-controllers.md')
+
+  assert.match(docs, /Every network method is injected by the application/)
+  assert.match(docs, /Applications still own permission checks and rendering/)
+  assert.match(docs, /successful mutation remains `applied` when its follow-up refresh fails/)
+  assert.match(docs, /`clear\(\)` aborts pending work and erases list, modal, error, and reveal state/)
+})

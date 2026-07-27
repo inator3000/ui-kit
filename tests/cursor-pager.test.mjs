@@ -1,0 +1,183 @@
+import assert from 'node:assert/strict'
+import test, { after } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { createServer } from 'vite'
+
+const vite = await createServer({
+  root: fileURLToPath(new URL('..', import.meta.url)),
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'silent',
+})
+const { useCursorPager } = await vite.ssrLoadModule('/src/composables/useCursorPager.ts')
+after(() => vite.close())
+
+const deferred = () => {
+  let resolve
+  let reject
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+  return { promise, reject, resolve }
+}
+
+test('useCursorPager resets, appends, and delegates domain item merging', async () => {
+  const calls = []
+  const pages = new Map([
+    [null, { items: [{ id: 'a' }, { id: 'b' }], next_cursor: 'page-2', has_more: true }],
+    ['page-2', { items: [{ id: 'b' }, { id: 'c' }], next_cursor: null, has_more: false }],
+  ])
+  const pager = useCursorPager({
+    fetchPage(cursor, context) {
+      calls.push({ cursor, context })
+      return Promise.resolve(pages.get(cursor))
+    },
+    mergeItems(current, incoming) {
+      return [...new Map([...current, ...incoming].map(item => [item.id, item])).values()]
+    },
+  })
+
+  assert.equal(pager.loaded.value, false)
+  assert.equal(pager.canAppend.value, false)
+
+  const reset = await pager.reset()
+  assert.equal(reset.status, 'applied')
+  assert.deepEqual(pager.items.value, [{ id: 'a' }, { id: 'b' }])
+  assert.equal(pager.loaded.value, true)
+  assert.equal(pager.nextCursor.value, 'page-2')
+  assert.equal(pager.hasMore.value, true)
+  assert.equal(pager.canAppend.value, true)
+
+  const appended = await pager.append()
+  assert.equal(appended.status, 'applied')
+  assert.deepEqual(pager.items.value, [{ id: 'a' }, { id: 'b' }, { id: 'c' }])
+  assert.equal(pager.nextCursor.value, null)
+  assert.equal(pager.hasMore.value, false)
+  assert.equal(pager.canAppend.value, false)
+  assert.deepEqual(calls.map(call => [call.cursor, call.context.phase]), [
+    [null, 'reset'],
+    ['page-2', 'append'],
+  ])
+  assert.equal(calls.every(call => call.context.signal instanceof AbortSignal), true)
+
+  assert.deepEqual(await pager.append(), { status: 'skipped', reason: 'complete' })
+})
+
+test('useCursorPager shares an append request and leaves its cursor retryable after failure', async () => {
+  const appendRequest = deferred()
+  let appendCalls = 0
+  const pager = useCursorPager({
+    fetchPage(cursor) {
+      if (cursor === null) {
+        return Promise.resolve({ items: ['first'], next_cursor: 'next', has_more: true })
+      }
+      appendCalls += 1
+      return appendRequest.promise
+    },
+  })
+
+  await pager.reset()
+  const first = pager.append()
+  const second = pager.append()
+  assert.equal(first, second)
+  assert.equal(pager.loadingMore.value, true)
+  assert.equal(pager.canAppend.value, false)
+
+  const failure = new Error('network unavailable')
+  appendRequest.reject(failure)
+  const result = await first
+  assert.equal(result.status, 'failed')
+  assert.equal(result.error, failure)
+  assert.equal(appendCalls, 1)
+  assert.equal(pager.loadingMore.value, false)
+  assert.equal(pager.hasMore.value, true)
+  assert.equal(pager.nextCursor.value, 'next')
+  assert.equal(pager.loadMoreError.value, 'network unavailable')
+  assert.equal(pager.canAppend.value, true)
+})
+
+test('useCursorPager rejects repeated cursor cycles without appending a partial page', async () => {
+  const pager = useCursorPager({
+    fetchPage(cursor) {
+      if (cursor === null) {
+        return Promise.resolve({ items: ['first'], next_cursor: 'page-a', has_more: true })
+      }
+      if (cursor === 'page-a') {
+        return Promise.resolve({ items: ['second'], next_cursor: 'page-b', has_more: true })
+      }
+      return Promise.resolve({ items: ['cycle-page'], next_cursor: 'page-a', has_more: true })
+    },
+  })
+
+  await pager.reset()
+  assert.equal((await pager.append()).status, 'applied')
+  const cycle = await pager.append()
+
+  assert.equal(cycle.status, 'failed')
+  assert.deepEqual(pager.items.value, ['first', 'second'])
+  assert.equal(pager.hasMore.value, false)
+  assert.equal(pager.nextCursor.value, null)
+  assert.match(pager.loadMoreError.value, /requires a new next_cursor "page-a"/)
+})
+
+test('a reset aborts and invalidates stale reset and append responses', async () => {
+  const firstReset = deferred()
+  const staleAppend = deferred()
+  const freshReset = deferred()
+  const latestReset = deferred()
+  const contexts = []
+  let resetCalls = 0
+  const pager = useCursorPager({
+    fetchPage(cursor, context) {
+      contexts.push({ cursor, context })
+      if (cursor === 'old-next') return staleAppend.promise
+      resetCalls += 1
+      return [firstReset, freshReset, latestReset][resetCalls - 1].promise
+    },
+  })
+
+  const staleResetPromise = pager.reset()
+  await Promise.resolve()
+  const freshResetPromise = pager.reset()
+  await Promise.resolve()
+  assert.equal(contexts[0].context.signal.aborted, true)
+  freshReset.resolve({ items: ['old'], next_cursor: 'old-next', has_more: true })
+  firstReset.resolve({ items: ['never-applied'], next_cursor: null, has_more: false })
+  assert.equal((await staleResetPromise).status, 'stale')
+  assert.equal((await freshResetPromise).status, 'applied')
+
+  const appendPromise = pager.append()
+  await Promise.resolve()
+  const latestResetPromise = pager.reset()
+  assert.equal(contexts.find(call => call.cursor === 'old-next').context.signal.aborted, true)
+  staleAppend.resolve({ items: ['stale-append'], next_cursor: null, has_more: false })
+  latestReset.resolve({ items: ['latest'], next_cursor: null, has_more: false })
+
+  assert.equal((await appendPromise).status, 'stale')
+  assert.equal((await latestResetPromise).status, 'applied')
+  assert.deepEqual(pager.items.value, ['latest'])
+})
+
+test('clear aborts pending work and restores the empty pager state', async () => {
+  const request = deferred()
+  let signal
+  const pager = useCursorPager({
+    fetchPage(_cursor, context) {
+      signal = context.signal
+      return request.promise
+    },
+  })
+
+  const resultPromise = pager.reset()
+  await Promise.resolve()
+  pager.clear()
+  assert.equal(signal.aborted, true)
+  request.resolve({ items: ['stale'], next_cursor: null, has_more: false })
+
+  assert.equal((await resultPromise).status, 'stale')
+  assert.deepEqual(pager.items.value, [])
+  assert.equal(pager.loaded.value, false)
+  assert.equal(pager.loading.value, false)
+  assert.equal(pager.loadError.value, null)
+})

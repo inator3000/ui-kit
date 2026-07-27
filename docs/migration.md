@@ -59,6 +59,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Modal toggle | `ToggleField` | setting value and domain copy |
 | Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
 | Async mutation | `useAsyncAction` | validation, API operation, success/error handling |
+| Cursor pagination | `useCursorPager` | endpoint filters, page fetcher, optional keyed merge |
 | Standard modal | `ModalCard` / `.inator-modal-card` | form state and `busy` binding |
 | Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
 | Modal actions | `ModalFooter` / `.inator-modal-footer` | buttons and destructive actions |
@@ -66,12 +67,16 @@ Do not copy compiled ui-kit CSS into the app.
 | Form field spacing | `FormStack` | field order, values, and validation state |
 | Inline feedback | `InlineNotice` | message copy, retry/action behavior, and severity |
 | Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
-| Tokens/invites | `TokenList`, `InviteList` and their modals | API methods and permissions |
+| Tokens/invites | lists/modals plus `useTokenManager` / `useInviteManager` | injected API methods, response adapters, permissions, toast copy |
 | Transport/session | `createApiClient`, `createRequestScope`, `createWorkspaceStore`, shared failure helpers | endpoint types, domain methods, and app-specific path additions |
 
 Component form is preferred for new markup. Global utility classes exist for
 large existing templates where wrapping everything in a component would add
 noise without changing behavior.
+
+The data lifecycle migration contracts, including old-ref mappings and
+stale-request behavior, are documented in
+[data-controllers.md](data-controllers.md).
 
 ## 3. Application shell and theme
 

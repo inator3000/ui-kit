@@ -1,16 +1,23 @@
 # Settings UI primitives
 
-`@inator/ui-kit` provides presentation primitives for consistent Settings
-pages. They deliberately do not define a settings table, API contract, or
-storage model. Domain settings remain typed and owned by each app.
+`@inator/ui-kit` provides presentation primitives and injected lifecycle
+controllers for consistent Settings pages. They do not define a settings
+table, endpoint path, permission model, or storage model. Domain settings
+remain typed and owned by each app.
 
 ```ts
 import {
   AccountSettingsCard,
   SettingsRow,
   SettingsSection,
+  useInviteManager,
+  useTokenManager,
 } from '@inator/ui-kit'
 ```
+
+See [Shared data lifecycle controllers](data-controllers.md#token-and-invite-managers)
+for the canonical token/invite adapters, modal bindings, stale-request
+behavior, and migration map.
 
 ## AccountSettingsCard
 
@@ -112,8 +119,10 @@ the control fallback.
 
 ## Composition rules
 
-- Keep app-specific settings and secrets in the app. Fitnessinator owns the
-  Healthinator integration form; Healthinator owns invites and API-token flows.
+- Keep app-specific settings and endpoint adapters in the app. Fitnessinator
+  owns the Healthinator integration form. Token/invite permissions and API
+  methods remain app-owned but their repeated list/create/reveal/revoke state
+  should use `useTokenManager` and `useInviteManager`.
 - Keep the first shared blocks in canonical order: `AccountSettingsCard`, then
   `TokenList`, then `InviteList` when those capabilities are available. Put
   app-specific `SettingsSection` blocks after them.
