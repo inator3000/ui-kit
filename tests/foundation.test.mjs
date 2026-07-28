@@ -121,6 +121,31 @@ test('mobile navigation keeps utility actions and footer at the viewport bottom'
   assert.doesNotMatch(layout, /:root-indent="16"|:indent="16"/)
 })
 
+test('desktop and mobile application shells share one canonical content background', async () => {
+  const [base, layout] = await Promise.all([
+    readFile(new URL('../src/styles/base.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(
+    base,
+    /--inator-app-content-background:\s*var\(--color-surface-0\);/,
+  )
+  assert.match(
+    layout,
+    /const desktopContentStyle:[\s\S]*background: 'var\(--inator-app-content-background, #18181c\)'/,
+  )
+  assert.match(layout, /class="ak-app-mobile-layout"/)
+  assert.match(
+    layout,
+    /\.ak-app-mobile-layout,[\s\S]*\.ak-app-mobile-content-scroll\s*\{[\s\S]*background: var\(--inator-app-content-background, #18181c\);/,
+  )
+  assert.match(
+    layout,
+    /\.ak-app-mobile-focus\s*\{[\s\S]*background: var\(--inator-app-content-background, #18181c\);/,
+  )
+})
+
 test('mobile top bar keeps branding beside the required menu control', async () => {
   const layout = await readFile(
     new URL('../src/layout/AppLayout.vue', import.meta.url),

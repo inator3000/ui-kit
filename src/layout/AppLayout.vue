@@ -194,6 +194,7 @@ const desktopContentStyle: CSSProperties = {
   minHeight: '0',
   position: 'relative',
   zIndex: '0',
+  background: 'var(--inator-app-content-background, #18181c)',
 }
 
 const mobileContentFrameStyle: CSSProperties = {
@@ -313,11 +314,15 @@ function goHome(closeDrawer = false) {
       </main>
 
       <!-- MOBILE standard layout -->
-      <div v-else :style="{ ...viewportHeightStyle, display: 'flex', flexDirection: 'column', overflow: 'hidden' }">
+      <div
+        v-else
+        class="ak-app-mobile-layout"
+        :style="{ ...viewportHeightStyle, display: 'flex', flexDirection: 'column', overflow: 'hidden' }"
+      >
         <header
           style="display: flex; align-items: center; gap: 12px;
                  padding: 10px 14px; border-bottom: 1px solid #2a2a2e;
-                 background: #18181c; flex-shrink: 0"
+                 background: var(--inator-app-content-background, #18181c); flex-shrink: 0"
         >
           <button
             type="button"
@@ -451,6 +456,11 @@ function goHome(closeDrawer = false) {
   overscroll-behavior-y: contain;
 }
 
+.ak-app-mobile-layout,
+.ak-app-mobile-content-scroll {
+  background: var(--inator-app-content-background, #18181c);
+}
+
 .ak-app-mobile-focus {
   --inator-focus-safe-top: env(safe-area-inset-top, 0px);
   --inator-focus-safe-right: env(safe-area-inset-right, 0px);
@@ -463,7 +473,7 @@ function goHome(closeDrawer = false) {
   overflow: hidden;
   position: relative;
   isolation: isolate;
-  background: #18181c;
+  background: var(--inator-app-content-background, #18181c);
   padding: var(--inator-focus-safe-top) var(--inator-focus-safe-right)
     var(--inator-focus-safe-bottom) var(--inator-focus-safe-left);
 }
