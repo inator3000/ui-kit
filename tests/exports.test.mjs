@@ -63,6 +63,7 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'ConfirmActionOptions',
     'ConfirmActionTone',
     'useCursorPager',
+    'CountedCursorPage',
     'CursorPage',
     'CursorPager',
     'CursorPagerOptions',

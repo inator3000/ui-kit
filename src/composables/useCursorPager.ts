@@ -13,6 +13,11 @@ export interface CursorPage<T> {
   items: readonly T[]
   next_cursor: string | null
   has_more: boolean
+  total?: number | null
+}
+
+export interface CountedCursorPage<T> extends CursorPage<T> {
+  total: number | null
 }
 
 export type CursorPagerPhase = 'reset' | 'append'
@@ -48,6 +53,7 @@ export interface CursorPager<T> {
   loadMoreError: Readonly<Ref<string | null>>
   nextCursor: Readonly<Ref<string | null>>
   hasMore: Readonly<Ref<boolean>>
+  total: Readonly<Ref<number | null>>
   canAppend: ComputedRef<boolean>
   reset: () => Promise<CursorPagerResult<T>>
   append: () => Promise<CursorPagerResult<T>>
@@ -78,6 +84,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
   const loadMoreError = shallowRef<string | null>(null)
   const nextCursor = shallowRef<string | null>(null)
   const hasMore = shallowRef(false)
+  const total = shallowRef<number | null>(null)
   const seenCursors = new Set<string>()
   const mergeItems = options.mergeItems ?? defaultMergeItems<T>
   const formatError = options.errorMessage ?? defaultErrorMessage
@@ -131,6 +138,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
     loadMoreError.value = null
     nextCursor.value = null
     hasMore.value = false
+    total.value = null
 
     try {
       const page = await Promise.resolve().then(
@@ -146,6 +154,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
       loaded.value = true
       nextCursor.value = cursor
       hasMore.value = page.has_more
+      total.value = page.total ?? null
       if (cursor) seenCursors.add(cursor)
       return { status: 'applied', page }
     } catch (error) {
@@ -201,6 +210,9 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
         items.value = nextItems
         nextCursor.value = followingCursor
         hasMore.value = page.has_more
+        if (page.total !== null && page.total !== undefined) {
+          total.value = page.total
+        }
         if (followingCursor) seenCursors.add(followingCursor)
         return { status: 'applied', page }
       })
@@ -232,6 +244,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
     loadMoreError.value = null
     nextCursor.value = null
     hasMore.value = false
+    total.value = null
   }
 
   if (getCurrentScope()) onScopeDispose(clear)
@@ -245,6 +258,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
     loadMoreError: readonly(loadMoreError),
     nextCursor: readonly(nextCursor),
     hasMore: readonly(hasMore),
+    total: readonly(total),
     canAppend,
     reset,
     append,

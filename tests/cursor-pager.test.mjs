@@ -40,6 +40,7 @@ test('useCursorPager resets, appends, and delegates domain item merging', async 
 
   assert.equal(pager.loaded.value, false)
   assert.equal(pager.canAppend.value, false)
+  assert.equal(pager.total.value, null)
 
   const reset = await pager.reset()
   assert.equal(reset.status, 'applied')
@@ -54,6 +55,7 @@ test('useCursorPager resets, appends, and delegates domain item merging', async 
   assert.deepEqual(pager.items.value, [{ id: 'a' }, { id: 'b' }, { id: 'c' }])
   assert.equal(pager.nextCursor.value, null)
   assert.equal(pager.hasMore.value, false)
+  assert.equal(pager.total.value, null)
   assert.equal(pager.canAppend.value, false)
   assert.deepEqual(calls.map(call => [call.cursor, call.context.phase]), [
     [null, 'reset'],
@@ -62,6 +64,76 @@ test('useCursorPager resets, appends, and delegates domain item merging', async 
   assert.equal(calls.every(call => call.context.signal instanceof AbortSignal), true)
 
   assert.deepEqual(await pager.append(), { status: 'skipped', reason: 'complete' })
+})
+
+test('useCursorPager retains an opt-in total across uncounted continuation pages', async () => {
+  const pages = new Map([
+    [null, {
+      items: ['first'],
+      next_cursor: 'page-2',
+      has_more: true,
+      total: 113,
+    }],
+    ['page-2', {
+      items: ['second'],
+      next_cursor: 'page-3',
+      has_more: true,
+      total: null,
+    }],
+    ['page-3', {
+      items: ['third'],
+      next_cursor: null,
+      has_more: false,
+    }],
+  ])
+  const pager = useCursorPager({
+    fetchPage(cursor) {
+      return Promise.resolve(pages.get(cursor))
+    },
+  })
+
+  assert.equal((await pager.reset()).status, 'applied')
+  assert.equal(pager.total.value, 113)
+
+  assert.equal((await pager.append()).status, 'applied')
+  assert.equal(pager.total.value, 113)
+
+  assert.equal((await pager.append()).status, 'applied')
+  assert.equal(pager.total.value, 113)
+  assert.deepEqual(pager.items.value, ['first', 'second', 'third'])
+
+  pager.clear()
+  assert.equal(pager.total.value, null)
+})
+
+test('a failed counted reset cannot leave a total from an older scope', async () => {
+  const failedReset = deferred()
+  let resetCalls = 0
+  const pager = useCursorPager({
+    fetchPage() {
+      resetCalls += 1
+      if (resetCalls === 1) {
+        return Promise.resolve({
+          items: ['old'],
+          next_cursor: null,
+          has_more: false,
+          total: 8,
+        })
+      }
+      return failedReset.promise
+    },
+  })
+
+  assert.equal((await pager.reset()).status, 'applied')
+  assert.equal(pager.total.value, 8)
+
+  const resultPromise = pager.reset()
+  assert.equal(pager.total.value, null)
+  failedReset.reject(new Error('new scope unavailable'))
+
+  assert.equal((await resultPromise).status, 'failed')
+  assert.equal(pager.total.value, null)
+  assert.deepEqual(pager.items.value, ['old'])
 })
 
 test('useCursorPager shares an append request and leaves its cursor retryable after failure', async () => {
@@ -142,21 +214,44 @@ test('a reset aborts and invalidates stale reset and append responses', async ()
   const freshResetPromise = pager.reset()
   await Promise.resolve()
   assert.equal(contexts[0].context.signal.aborted, true)
-  freshReset.resolve({ items: ['old'], next_cursor: 'old-next', has_more: true })
-  firstReset.resolve({ items: ['never-applied'], next_cursor: null, has_more: false })
+  freshReset.resolve({
+    items: ['old'],
+    next_cursor: 'old-next',
+    has_more: true,
+    total: 8,
+  })
+  firstReset.resolve({
+    items: ['never-applied'],
+    next_cursor: null,
+    has_more: false,
+    total: 999,
+  })
   assert.equal((await staleResetPromise).status, 'stale')
   assert.equal((await freshResetPromise).status, 'applied')
+  assert.equal(pager.total.value, 8)
 
   const appendPromise = pager.append()
   await Promise.resolve()
   const latestResetPromise = pager.reset()
+  assert.equal(pager.total.value, null)
   assert.equal(contexts.find(call => call.cursor === 'old-next').context.signal.aborted, true)
-  staleAppend.resolve({ items: ['stale-append'], next_cursor: null, has_more: false })
-  latestReset.resolve({ items: ['latest'], next_cursor: null, has_more: false })
+  staleAppend.resolve({
+    items: ['stale-append'],
+    next_cursor: null,
+    has_more: false,
+    total: 500,
+  })
+  latestReset.resolve({
+    items: ['latest'],
+    next_cursor: null,
+    has_more: false,
+    total: 1,
+  })
 
   assert.equal((await appendPromise).status, 'stale')
   assert.equal((await latestResetPromise).status, 'applied')
   assert.deepEqual(pager.items.value, ['latest'])
+  assert.equal(pager.total.value, 1)
 })
 
 test('clear aborts pending work and restores the empty pager state', async () => {
@@ -180,4 +275,5 @@ test('clear aborts pending work and restores the empty pager state', async () =>
   assert.equal(pager.loaded.value, false)
   assert.equal(pager.loading.value, false)
   assert.equal(pager.loadError.value, null)
+  assert.equal(pager.total.value, null)
 })

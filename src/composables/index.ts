@@ -17,6 +17,7 @@ export {
 } from './useConfirmAction'
 export {
   useCursorPager,
+  type CountedCursorPage,
   type CursorPage,
   type CursorPager,
   type CursorPagerOptions,

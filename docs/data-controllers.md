@@ -20,8 +20,18 @@ interface CursorPage<T> {
   items: readonly T[]
   next_cursor: string | null
   has_more: boolean
+  total?: number | null
+}
+
+interface CountedCursorPage<T> extends CursorPage<T> {
+  total: number | null
 }
 ```
+
+`total` is opt-in because an exact filtered count can be expensive. Counted
+endpoints should return it on the first page and may return `null` on
+continuations. The pager captures an accepted first-page count and keeps it
+while appending pages whose count is `null` or omitted.
 
 Create one pager per independently filtered list:
 
@@ -49,6 +59,7 @@ const {
   loadMoreError,
   nextCursor,
   hasMore,
+  total,
 } = monitorsPager
 
 onMounted(() => void monitorsPager.reset())
@@ -64,14 +75,18 @@ Lifecycle guarantees:
   cursor chain immediately and replaces items only after the new first page is
   accepted. Existing items remain visible if that refresh fails.
 - `append()` shares one in-flight request, appends to the accepted current
-  generation, and leaves a network-failed cursor retryable.
+  generation, leaves a network-failed cursor retryable, and preserves the
+  accepted `total` when continuation pages omit it or return `null`.
 - `has_more: true` requires a non-empty cursor that has not appeared anywhere
   in the current chain. A repeated `A → B → A` cursor is rejected before its
   items are appended, and pagination stops until the next `reset()`.
 - `mergeItems` is application-owned. Omit it for simple concatenation; inject a
   keyed merge when pages can overlap.
-- `clear()` aborts work and eagerly restores empty state. Scope disposal calls
-  it automatically.
+- A new `reset()` clears the previous count immediately. Only its accepted
+  first page may install a new count, so stale or failed requests cannot leave
+  metadata from an older filter scope visible.
+- `clear()` aborts work and eagerly restores empty state, including `total`.
+  Scope disposal calls it automatically.
 
 Each method resolves to a discriminated result with `applied`, `failed`,
 `stale`, or `skipped` status. UI normally binds the exposed state; use the
