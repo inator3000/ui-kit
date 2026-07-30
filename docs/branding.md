@@ -127,7 +127,7 @@ project's brand color unless the products are intentionally paired.
 | `supColor` | string  | `"#f2c97d"`                      | Superscript color — keep default unless brand clashes |
 
 Renders in **JetBrains Mono Bold 700**. The font is self-hosted by
-ui-kit (see Fonts); no `<link>` in `index.html` required.
+`@inator/ui-kit/style.css` (see Fonts); no `<link>` in `index.html` required.
 
 ## Footer — `BrandFooter`
 
@@ -341,8 +341,9 @@ icons in app code.
 
 ## Fonts — self-hosted
 
-ui-kit ships **two variable fonts**, registered globally on first
-import. No Google Fonts `<link>` needed in `index.html`.
+ui-kit ships **two variable fonts**, registered globally by
+`@inator/ui-kit/style.css`. No Google Fonts `<link>` is needed in
+`index.html`.
 
 | Font                    | Size   | Subset                                                                                          |
 |-------------------------|--------|-------------------------------------------------------------------------------------------------|
@@ -352,6 +353,11 @@ import. No Google Fonts `<link>` needed in `index.html`.
 `base.css` sets `body { font-family: 'Inter', system-ui, ... }`. Any
 element with class `font-mono` or explicit `'JetBrains Mono'` picks up
 JBM.
+
+The WOFF2 binaries are emitted as standalone package assets rather than
+base64 inside `index.js`. Consumer bundlers resolve the relative URLs from
+`style.css`, fingerprint the files, and let browsers cache them independently
+from JavaScript.
 
 It also owns the shared application baseline: universal `border-box`
 sizing, root height/margins, text sizing, and inherited typography for
@@ -437,8 +443,8 @@ coherent on a phone home screen, while the colored glyph preserves quick
 recognition.
 
 SVG `<text>` is forbidden here. A favicon loads independently from app
-CSS and ui-kit's runtime font registration, so browsers may substitute a
-system font. Converting the glyph to a path makes it deterministic.
+CSS and ui-kit's font stylesheet, so browsers may substitute a system font.
+Converting the glyph to a path makes it deterministic.
 
 ### Generate `public/favicon.svg`
 

@@ -112,6 +112,8 @@ jobs:
           grep -qx 'package/dist/index.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/api.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/Inter-Variable.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/JetBrainsMono-Variable.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/api/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           expected_version="$(cat "$RUNNER_TEMP/inator-ui-kit-version.txt")"

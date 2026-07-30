@@ -4,8 +4,8 @@
  *
  * Renders the project prefix + "inator" + a "3000" superscript in
  * JetBrains Mono Bold. The font is registered globally by
- * the `@inator/ui-kit` entry point on first import — no per-project
- * setup needed.
+ * `@inator/ui-kit/style.css` — no per-project font service or external
+ * font host is needed.
  *
  * Props:
  *   name:  string — project prefix (e.g. "Steam", "Money", "Movie")

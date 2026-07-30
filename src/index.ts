@@ -98,10 +98,5 @@ export * from './api/index'
 // Shared domain contracts
 export type { EntityId } from './types'
 
-// Self-host JetBrains Mono (variable font, ~33 KB) — registers an
-// @font-face globally so consuming projects don't need a Google Fonts
-// <link> in their index.html.
-import './fonts'
-
 // Styles (bundled into style.css)
 import './styles'

@@ -1,0 +1,27 @@
+/*
+ * Shared self-hosted typography.
+ *
+ * Keep the font binaries as emitted package assets. Inlining WOFF2 data into
+ * the JavaScript entry makes every consumer parse roughly 140 kB of base64
+ * before the app can start and prevents the browser from caching fonts
+ * independently from component code.
+ */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src:
+    url('../assets/fonts/Inter-Variable.woff2?no-inline') format('woff2-variations'),
+    url('../assets/fonts/Inter-Variable.woff2?no-inline') format('woff2');
+}
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src:
+    url('../assets/fonts/JetBrainsMono-Variable.woff2?no-inline') format('woff2-variations'),
+    url('../assets/fonts/JetBrainsMono-Variable.woff2?no-inline') format('woff2');
+}
