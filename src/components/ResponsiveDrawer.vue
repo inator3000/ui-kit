@@ -6,6 +6,8 @@ import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 
 export type ResponsiveDrawerPlacement = 'auto' | 'left' | 'right' | 'top' | 'bottom'
 export type ResponsiveDrawerHeightPreset = 'content' | 'viewport'
+export type ResponsiveDrawerBodyMode = 'scroll' | 'fill'
+export type ResponsiveDrawerClosePlacement = 'header' | 'overlay'
 
 const props = withDefaults(defineProps<{
   title?: string
@@ -17,6 +19,10 @@ const props = withDefaults(defineProps<{
   closable?: boolean
   maskClosable?: boolean
   swipeToClose?: boolean
+  headerless?: boolean
+  fullViewport?: boolean
+  bodyMode?: ResponsiveDrawerBodyMode
+  closePlacement?: ResponsiveDrawerClosePlacement
 }>(), {
   title: '',
   subtitle: '',
@@ -27,6 +33,10 @@ const props = withDefaults(defineProps<{
   closable: true,
   maskClosable: true,
   swipeToClose: true,
+  headerless: false,
+  fullViewport: false,
+  bodyMode: 'scroll',
+  closePlacement: 'header',
 })
 
 const show = defineModel<boolean>({ default: false })
@@ -37,6 +47,7 @@ const resolvedPlacement = computed(() => props.placement === 'auto'
 const resolvedHeight = computed(() => {
   if (props.height !== undefined) return props.height
   if (!['top', 'bottom'].includes(resolvedPlacement.value)) return undefined
+  if (props.fullViewport) return '100dvh'
   return props.heightPreset === 'viewport' ? 'min(82dvh, 760px)' : 'auto'
 })
 const bottomSwipeEnabled = computed(() => props.swipeToClose && resolvedPlacement.value === 'bottom')
@@ -137,7 +148,13 @@ watch(show, (visible) => {
     class="inator-responsive-drawer"
     :class="[
       `inator-responsive-drawer--${resolvedPlacement}`,
-      { 'inator-responsive-drawer--has-footer': Boolean($slots.footer) },
+      {
+        'inator-responsive-drawer--has-footer': Boolean($slots.footer),
+        'inator-responsive-drawer--headerless': headerless,
+        'inator-responsive-drawer--full-viewport': fullViewport,
+        'inator-responsive-drawer--body-fill': bodyMode === 'fill',
+        'inator-responsive-drawer--close-overlay': closePlacement === 'overlay',
+      },
     ]"
   >
     <n-drawer-content
@@ -208,6 +225,15 @@ watch(show, (visible) => {
   border-radius: 0 0 var(--inator-page-card-radius) var(--inator-page-card-radius);
 }
 
+.inator-responsive-drawer--full-viewport.inator-responsive-drawer--bottom,
+.inator-responsive-drawer--full-viewport.inator-responsive-drawer--top {
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  border-radius: 0;
+}
+
 .inator-responsive-drawer .n-drawer-content {
   background: var(--color-surface-1);
 }
@@ -255,6 +281,43 @@ watch(show, (visible) => {
   gap: 4px;
 }
 
+.inator-responsive-drawer.inator-responsive-drawer--headerless.n-drawer .n-drawer-content .n-drawer-header {
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  flex: 0 0 0;
+  height: 0;
+  min-height: 0;
+  padding: 0;
+  border-bottom: 0;
+  overflow: visible;
+}
+
+.inator-responsive-drawer.inator-responsive-drawer--headerless .inator-responsive-drawer__header {
+  height: 0;
+  min-height: 0;
+  padding: 0;
+}
+
+.inator-responsive-drawer.inator-responsive-drawer--headerless .inator-responsive-drawer__heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  margin: -1px;
+  clip: rect(0, 0, 0, 0);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.inator-responsive-drawer.inator-responsive-drawer--close-overlay.n-drawer .n-drawer-content .n-drawer-header .n-drawer-header__close {
+  position: absolute;
+  z-index: 2;
+  top: var(--inator-responsive-drawer-close-top, 36px);
+  right: max(16px, env(safe-area-inset-right, 0px));
+}
+
 .inator-responsive-drawer__heading strong {
   overflow: hidden;
   color: var(--color-text-strong);
@@ -277,6 +340,17 @@ watch(show, (visible) => {
 
 .inator-responsive-drawer__scroll {
   min-height: 0;
+}
+
+.inator-responsive-drawer--body-fill .n-drawer-body-content-wrapper {
+  height: 100%;
+  min-height: 100%;
+}
+
+.inator-responsive-drawer--body-fill .inator-responsive-drawer__body {
+  display: flex;
+  height: 100%;
+  min-height: 100%;
 }
 
 .inator-responsive-drawer__body {
@@ -309,6 +383,15 @@ watch(show, (visible) => {
 
   .inator-responsive-drawer--bottom .inator-responsive-drawer__header {
     padding-top: 23px;
+  }
+
+  .inator-responsive-drawer.inator-responsive-drawer--headerless.inator-responsive-drawer--full-viewport.n-drawer .n-drawer-content .n-drawer-header {
+    flex-basis: env(safe-area-inset-top, 0px);
+    height: env(safe-area-inset-top, 0px);
+  }
+
+  .inator-responsive-drawer.inator-responsive-drawer--headerless.inator-responsive-drawer--full-viewport.inator-responsive-drawer--close-overlay.n-drawer .n-drawer-content .n-drawer-header .n-drawer-header__close {
+    top: calc(var(--inator-responsive-drawer-close-top, 34px) + env(safe-area-inset-top, 0px));
   }
 
   .inator-responsive-drawer__body {

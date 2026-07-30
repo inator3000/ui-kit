@@ -49,6 +49,8 @@ export type { ActionMenuOption, ActionMenuTrigger } from './actionMenu'
 export { default as MobileActionMenu } from './MobileActionMenu.vue'
 export {
   default as ResponsiveDrawer,
+  type ResponsiveDrawerBodyMode,
+  type ResponsiveDrawerClosePlacement,
   type ResponsiveDrawerHeightPreset,
   type ResponsiveDrawerPlacement,
 } from './ResponsiveDrawer.vue'
