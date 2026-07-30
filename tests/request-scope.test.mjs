@@ -54,12 +54,14 @@ test('canonical request scope keeps public auth and instance traffic isolated', 
     '/auth/login',
     '/auth/register?invite=one',
     '/auth/refresh#retry',
+    '/auth/logout',
   ]) {
     assert.deepEqual(requestScope(path), { auth: false, workspace: false })
   }
 
   for (const path of [
     '/auth/me',
+    '/auth/revoke-all',
     '/workspaces',
     '/workspaces/current',
     '/invites',

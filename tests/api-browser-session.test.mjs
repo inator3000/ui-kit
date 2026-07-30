@@ -1,0 +1,1047 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { ApiError, createApiClient } from '../dist/api.js'
+
+function storage(initial = {}) {
+  const values = new Map(Object.entries(initial))
+  const writes = []
+  return {
+    getItem: (key) => values.get(key) ?? null,
+    setItem: (key, value) => {
+      writes.push(['set', key, value])
+      values.set(key, value)
+    },
+    removeItem: (key) => {
+      writes.push(['remove', key])
+      values.delete(key)
+    },
+    values,
+    writes,
+  }
+}
+
+function json(body, init = {}) {
+  return new Response(JSON.stringify(body), {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...init.headers },
+  })
+}
+
+function deferred() {
+  let resolve
+  let reject
+  const promise = new Promise((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise
+    reject = rejectPromise
+  })
+  return { promise, resolve, reject }
+}
+
+const nextTurn = () => new Promise(resolve => setTimeout(resolve, 0))
+
+test('cookie session keeps access in memory and stages a persisted refresh migration', async () => {
+  const tokenStorage = storage({
+    secure_access_token: 'legacy-access',
+    secure_refresh_token: 'legacy-refresh',
+  })
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'secure',
+    storage: tokenStorage,
+    browserSession: { migrateLegacyRefresh: true },
+    fetch: async (url, init = {}) => {
+      calls.push({
+        url,
+        credentials: init.credentials,
+        authorization: new Headers(init.headers).get('authorization'),
+      })
+      return json({ ok: true })
+    },
+  })
+
+  assert.deepEqual(Object.fromEntries(tokenStorage.values), {
+    secure_refresh_token: 'legacy-refresh',
+  })
+  assert.deepEqual(tokenStorage.writes, [
+    ['remove', 'secure_access_token'],
+  ])
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(client.getRefreshToken(), null)
+  assert.equal(client.getCredentialState(), 'unknown')
+  assert.equal(client.hasCredentials(), true)
+
+  client.setTokensFromResponse({ access_token: 'memory-access' })
+  assert.equal(client.getAccessToken(), 'memory-access')
+  assert.equal(client.getRefreshToken(), null)
+  assert.match(
+    tokenStorage.values.get('secure_browser_session_state'),
+    /^present:/,
+  )
+  assert.equal(client.getCredentialState(), 'present')
+
+  await client.get('/records', { credentials: 'omit' })
+  assert.deepEqual(calls, [{
+    url: '/api/records',
+    credentials: 'include',
+    authorization: 'Bearer memory-access',
+  }])
+
+  client.clearTokens()
+  assert.equal(client.getAccessToken(), null)
+  assert.match(
+    tokenStorage.values.get('secure_browser_session_state'),
+    /^absent:/,
+  )
+  assert.equal(tokenStorage.values.has('secure_access_token'), false)
+  assert.equal(tokenStorage.values.has('secure_refresh_token'), false)
+  assert.equal(client.getCredentialState(), 'absent')
+  assert.equal(client.hasCredentials(), false)
+})
+
+test('cookie session bootstraps from the HttpOnly refresh cookie and retries once', async () => {
+  const calls = []
+  let resourceCalls = 0
+  const client = createApiClient({
+    storageNamespace: 'bootstrap',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url, init = {}) => {
+      const headers = new Headers(init.headers)
+      calls.push({
+        url,
+        body: init.body,
+        contentType: headers.get('content-type'),
+        credentials: init.credentials,
+        authorization: headers.get('authorization'),
+      })
+      if (url === '/api/auth/refresh') {
+        return json({ access_token: 'bootstrapped-access' })
+      }
+      resourceCalls += 1
+      return headers.get('authorization') === 'Bearer bootstrapped-access'
+        ? json({ id: 7 })
+        : json({ detail: 'Missing bearer' }, { status: 401 })
+    },
+  })
+
+  assert.equal(client.getCredentialState(), 'unknown')
+  assert.equal(client.hasCredentials(), true)
+  assert.deepEqual(await client.get('/auth/me'), { id: 7 })
+  assert.equal(client.getCredentialState(), 'present')
+  assert.equal(resourceCalls, 2)
+  assert.deepEqual(calls, [
+    {
+      url: '/api/auth/me',
+      body: undefined,
+      contentType: null,
+      credentials: 'include',
+      authorization: null,
+    },
+    {
+      url: '/api/auth/refresh',
+      body: undefined,
+      contentType: null,
+      credentials: 'include',
+      authorization: null,
+    },
+    {
+      url: '/api/auth/me',
+      body: undefined,
+      contentType: null,
+      credentials: 'include',
+      authorization: 'Bearer bootstrapped-access',
+    },
+  ])
+})
+
+test('cookie mode removes legacy localStorage tokens unless migration is explicitly enabled', () => {
+  const tokenStorage = storage({
+    clean_access_token: 'legacy-access',
+    clean_refresh_token: 'legacy-refresh',
+  })
+
+  const client = createApiClient({
+    storageNamespace: 'clean',
+    storage: tokenStorage,
+    browserSession: true,
+    fetch: async () => json({ access_token: 'unused' }),
+  })
+
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(client.getRefreshToken(), null)
+  assert.equal(tokenStorage.values.has('clean_access_token'), false)
+  assert.equal(tokenStorage.values.has('clean_refresh_token'), false)
+})
+
+test('cookie logout clears memory and expires the server cookie', async () => {
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'logout_cookie',
+    storage: storage(),
+    browserSession: { logoutPath: '/session/logout' },
+    fetch: async (url, init = {}) => {
+      calls.push({
+        url,
+        method: init.method,
+        credentials: init.credentials,
+        authorization: new Headers(init.headers).get('authorization'),
+      })
+      return json({ ok: true })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'access' })
+
+  await client.logout()
+
+  assert.equal(client.getAccessToken(), null)
+  assert.deepEqual(calls, [{
+    url: '/api/session/logout',
+    method: 'POST',
+    credentials: 'include',
+    authorization: null,
+  }])
+})
+
+test('cookie logout keeps local state cleared when the network fails', async () => {
+  const client = createApiClient({
+    storageNamespace: 'logout_failure',
+    storage: storage(),
+    browserSession: { migrateLegacyRefresh: true },
+    fetch: async () => {
+      throw new TypeError('offline')
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'access' })
+
+  await assert.rejects(client.logout(), /offline/)
+  assert.equal(client.getAccessToken(), null)
+})
+
+test('revoke-all is bearer protected, clears locally first, and cannot be undone by an older refresh', async () => {
+  const pendingRefresh = deferred()
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'revoke_all',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url, init = {}) => {
+      const headers = new Headers(init.headers)
+      calls.push({
+        url,
+        credentials: init.credentials,
+        authorization: headers.get('authorization'),
+      })
+      if (url === '/api/auth/refresh') return pendingRefresh.promise
+      return json({ ok: true })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'current-access' })
+
+  const refresh = client.refreshTokens()
+  await nextTurn()
+  const revoked = client.revokeAll()
+
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(client.getCredentialState(), 'absent')
+  pendingRefresh.resolve(json({ access_token: 'stale-rotated-access' }))
+
+  assert.equal(await refresh, false)
+  await revoked
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(client.hasCredentials(), false)
+  assert.deepEqual(calls, [
+    {
+      url: '/api/auth/refresh',
+      credentials: 'include',
+      authorization: null,
+    },
+    {
+      url: '/api/auth/revoke-all',
+      credentials: 'include',
+      authorization: 'Bearer current-access',
+    },
+  ])
+})
+
+test('revoke-all is not falsely emulated by legacy token storage', async () => {
+  const client = createApiClient({
+    storageNamespace: 'legacy_revoke_all',
+    storage: storage(),
+    fetch: async () => json({ ok: true }),
+  })
+
+  await assert.rejects(
+    client.revokeAll(),
+    /requires browserSession mode/,
+  )
+})
+
+test('cookie session migrates one persisted refresh token and deletes it only after success', async () => {
+  const tokenStorage = storage({
+    migration_access_token: 'legacy-access',
+    migration_refresh_token: 'legacy-refresh',
+  })
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'migration',
+    storage: tokenStorage,
+    browserSession: { migrateLegacyRefresh: true },
+    fetch: async (url, init = {}) => {
+      calls.push({
+        url,
+        body: init.body,
+        contentType: new Headers(init.headers).get('content-type'),
+        credentials: init.credentials,
+      })
+      return json({
+        access_token: 'cookie-access',
+        refresh_token: 'transitional-extra-ignored',
+      })
+    },
+  })
+
+  assert.equal(client.getCredentialState(), 'unknown')
+  assert.equal(tokenStorage.values.get('migration_refresh_token'), 'legacy-refresh')
+  assert.equal(await client.refreshTokens(), true)
+  assert.deepEqual(calls, [{
+    url: '/api/auth/refresh',
+    body: JSON.stringify({ refresh_token: 'legacy-refresh' }),
+    contentType: 'application/json',
+    credentials: 'include',
+  }])
+  assert.equal(tokenStorage.values.has('migration_refresh_token'), false)
+  assert.equal(client.getAccessToken(), 'cookie-access')
+  assert.equal(client.getCredentialState(), 'present')
+
+  await client.refreshTokens()
+  assert.equal(calls[1].body, undefined)
+  assert.equal(calls[1].contentType, null)
+})
+
+test('a logout tombstone blocks and deletes a staged legacy refresh token', async () => {
+  const tokenStorage = storage({
+    cached_refresh_token: 'legacy-refresh',
+    cached_browser_session_state: 'absent:older-client-logout',
+  })
+  let calls = 0
+  const client = createApiClient({
+    storageNamespace: 'cached',
+    storage: tokenStorage,
+    browserSession: { migrateLegacyRefresh: true },
+    fetch: async () => {
+      calls += 1
+      return json({ access_token: 'migrated-access' })
+    },
+  })
+
+  assert.equal(client.getCredentialState(), 'absent')
+  assert.equal(client.hasCredentials(), false)
+  assert.equal(tokenStorage.values.has('cached_refresh_token'), false)
+  assert.equal(await client.refreshTokens(), false)
+  assert.equal(calls, 0)
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(
+    tokenStorage.values.get('cached_browser_session_state'),
+    'absent:older-client-logout',
+  )
+})
+
+test('a persisted logout tombstone blocks cookie bootstrap after reload', async () => {
+  for (const logoutSucceeds of [true, false]) {
+    const sharedStorage = storage()
+    const calls = []
+    const firstClient = createApiClient({
+      storageNamespace: `reload_logout_${logoutSucceeds}`,
+      storage: sharedStorage,
+      browserSession: true,
+      fetch: async (url) => {
+        calls.push(url)
+        if (!logoutSucceeds) throw new TypeError('network unavailable')
+        return json({ ok: true })
+      },
+    })
+    firstClient.setTokensFromResponse({ access_token: 'memory-access' })
+
+    if (logoutSucceeds) {
+      await firstClient.logout()
+    } else {
+      await assert.rejects(firstClient.logout(), /network unavailable/)
+    }
+
+    const reloadedClient = createApiClient({
+      storageNamespace: `reload_logout_${logoutSucceeds}`,
+      storage: sharedStorage,
+      browserSession: true,
+      fetch: async (url) => {
+        calls.push(url)
+        return json({ access_token: 'should-not-bootstrap' })
+      },
+    })
+
+    assert.equal(reloadedClient.getCredentialState(), 'absent')
+    assert.equal(reloadedClient.hasCredentials(), false)
+    assert.equal(await reloadedClient.refreshTokens(), false)
+    assert.equal(reloadedClient.getAccessToken(), null)
+    assert.deepEqual(calls, ['/api/auth/logout'])
+  }
+})
+
+test('a logout tombstone remains durable when Web Locks are disabled', async () => {
+  const sharedStorage = storage()
+  const firstClient = createApiClient({
+    storageNamespace: 'no_locks',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async () => {
+      throw new TypeError('offline')
+    },
+  })
+  firstClient.setTokensFromResponse({ access_token: 'access' })
+  await assert.rejects(firstClient.logout(), /offline/)
+
+  const reloadedClient = createApiClient({
+    storageNamespace: 'no_locks',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async () => json({ access_token: 'must-not-return' }),
+  })
+
+  assert.equal(reloadedClient.getCredentialState(), 'absent')
+  assert.equal(reloadedClient.hasCredentials(), false)
+  assert.equal(await reloadedClient.refreshTokens(), false)
+})
+
+test('refresh 403 propagates without clearing credentials while 401 marks them absent', async () => {
+  const forbiddenStorage = storage({
+    forbidden_refresh_token: 'legacy-refresh',
+  })
+  const forbiddenBodies = []
+  const forbidden = createApiClient({
+    storageNamespace: 'forbidden',
+    storage: forbiddenStorage,
+    browserSession: { migrateLegacyRefresh: true },
+    fetch: async (_url, init = {}) => {
+      forbiddenBodies.push(init.body)
+      return json({ detail: 'Origin not allowed' }, { status: 403 })
+    },
+  })
+
+  await assert.rejects(
+    forbidden.refreshTokens(),
+    error => error instanceof ApiError && error.status === 403,
+  )
+  assert.equal(forbiddenStorage.values.get('forbidden_refresh_token'), 'legacy-refresh')
+  assert.equal(forbidden.getCredentialState(), 'unknown')
+  assert.equal(forbidden.hasCredentials(), true)
+  await assert.rejects(
+    forbidden.refreshTokens(),
+    error => error instanceof ApiError && error.status === 403,
+  )
+  assert.deepEqual(forbiddenBodies, [
+    JSON.stringify({ refresh_token: 'legacy-refresh' }),
+    JSON.stringify({ refresh_token: 'legacy-refresh' }),
+  ])
+  assert.equal(forbiddenStorage.values.get('forbidden_refresh_token'), 'legacy-refresh')
+
+  const rejectedStorage = storage({
+    rejected_refresh_token: 'legacy-refresh',
+  })
+  const rejected = createApiClient({
+    storageNamespace: 'rejected',
+    storage: rejectedStorage,
+    browserSession: { migrateLegacyRefresh: true },
+    fetch: async () => json({ detail: 'Expired' }, { status: 401 }),
+  })
+
+  assert.equal(await rejected.refreshTokens(), false)
+  assert.equal(rejectedStorage.values.has('rejected_refresh_token'), false)
+  assert.equal(rejected.getCredentialState(), 'absent')
+  assert.equal(rejected.hasCredentials(), false)
+})
+
+test('concurrent browser logins are serialized and only the latest request can install access', async () => {
+  const pending = []
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'login_order',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url, init = {}) => {
+      const response = deferred()
+      calls.push({ url, body: JSON.parse(init.body) })
+      pending.push(response)
+      return response.promise
+    },
+  })
+
+  const first = client.post('/auth/login', { username: 'first' }, {
+    auth: false,
+    workspace: false,
+  })
+  await nextTurn()
+  const second = client.post('/auth/login', { username: 'second' }, {
+    auth: false,
+    workspace: false,
+  })
+  await nextTurn()
+  assert.deepEqual(calls, [{
+    url: '/api/auth/login',
+    body: { username: 'first' },
+  }])
+
+  pending[0].resolve(json({ access_token: 'first-access' }))
+  await assert.rejects(first, error => error?.name === 'AbortError')
+  await nextTurn()
+  assert.deepEqual(calls.map(call => call.body.username), ['first', 'second'])
+
+  pending[1].resolve(json({ access_token: 'second-access' }))
+  const latestPayload = await second
+  client.setTokensFromResponse(latestPayload)
+  assert.equal(client.getAccessToken(), 'second-access')
+  assert.equal(client.getCredentialState(), 'present')
+})
+
+test('registration uses the same serialized cookie-mutation queue as login', async () => {
+  const registrationResponse = deferred()
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'register_order',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url) => {
+      calls.push(url)
+      return url === '/api/auth/register'
+        ? registrationResponse.promise
+        : json({ access_token: 'login-access' })
+    },
+  })
+
+  const registration = client.post('/auth/register', { username: 'first' }, {
+    auth: false,
+    workspace: false,
+  })
+  await nextTurn()
+  const login = client.post('/auth/login', { username: 'latest' }, {
+    auth: false,
+    workspace: false,
+  })
+  await nextTurn()
+  assert.deepEqual(calls, ['/api/auth/register'])
+
+  registrationResponse.resolve(json({ access_token: 'registration-access' }))
+  await assert.rejects(registration, error => error?.name === 'AbortError')
+  const payload = await login
+  client.setTokensFromResponse(payload)
+
+  assert.deepEqual(calls, ['/api/auth/register', '/api/auth/login'])
+  assert.equal(client.getAccessToken(), 'login-access')
+})
+
+test('an older completed login payload cannot replace a newer account', async () => {
+  let login = 0
+  const client = createApiClient({
+    storageNamespace: 'completed_login_order',
+    storage: storage(),
+    browserSession: true,
+    fetch: async () => {
+      login += 1
+      return json({ access_token: `account-${login}` })
+    },
+  })
+
+  const olderPayload = await client.post('/auth/login', { username: 'older' }, {
+    auth: false,
+    workspace: false,
+  })
+  const newerPayload = await client.post('/auth/login', { username: 'newer' }, {
+    auth: false,
+    workspace: false,
+  })
+  client.setTokensFromResponse(newerPayload)
+
+  assert.throws(
+    () => client.setTokensFromResponse(olderPayload),
+    error => error?.name === 'AbortError',
+  )
+  assert.equal(client.getAccessToken(), 'account-2')
+})
+
+test('logout runs after queued cookie mutations and blocks stale refresh resurrection', async () => {
+  const refreshResponse = deferred()
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'logout_race',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url) => {
+      calls.push(url)
+      if (url === '/api/auth/refresh') return refreshResponse.promise
+      return json({ ok: true })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'current-access' })
+
+  const refresh = client.refreshTokens()
+  await nextTurn()
+  const logout = client.logout()
+  assert.equal(client.getCredentialState(), 'absent')
+  assert.equal(client.getAccessToken(), null)
+  assert.deepEqual(calls, ['/api/auth/refresh'])
+  assert.equal(await client.refreshTokens(), false)
+
+  refreshResponse.resolve(json({ access_token: 'stale-refreshed-access' }))
+  assert.equal(await refresh, false)
+  await logout
+  assert.deepEqual(calls, ['/api/auth/refresh', '/api/auth/logout'])
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(client.getCredentialState(), 'absent')
+})
+
+test('a login requested during refresh wins and the stale refresh cannot restore the old account', async () => {
+  const refreshResponse = deferred()
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'refresh_login_race',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url) => {
+      calls.push(url)
+      if (url === '/api/auth/refresh') return refreshResponse.promise
+      return json({ access_token: 'new-account-access' })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'old-account-access' })
+
+  const refresh = client.refreshTokens()
+  await nextTurn()
+  const login = client.post('/auth/login', { username: 'new-account' }, {
+    auth: false,
+    workspace: false,
+  })
+
+  assert.deepEqual(calls, ['/api/auth/refresh'])
+  assert.equal(client.getAccessToken(), null)
+  refreshResponse.resolve(json({ access_token: 'stale-old-account-access' }))
+  assert.equal(await refresh, false)
+
+  const payload = await login
+  client.setTokensFromResponse(payload)
+
+  assert.deepEqual(calls, ['/api/auth/refresh', '/api/auth/login'])
+  assert.equal(client.getAccessToken(), 'new-account-access')
+  assert.equal(client.getCredentialState(), 'present')
+})
+
+test('a later cross-tab logout cancels an authentication request queued behind refresh', async () => {
+  const navigatorObject = globalThis.navigator ?? {}
+  const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const previousLocks = Object.getOwnPropertyDescriptor(navigatorObject, 'locks')
+  const lockTails = new Map()
+  Object.defineProperty(navigatorObject, 'locks', {
+    configurable: true,
+    value: {
+      request(name, callback) {
+        const previous = lockTails.get(name) ?? Promise.resolve()
+        const result = previous.then(callback, callback)
+        lockTails.set(name, result.then(() => undefined, () => undefined))
+        return result
+      },
+    },
+  })
+  if (!globalThis.navigator) {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: navigatorObject,
+    })
+  }
+
+  const refreshResponse = deferred()
+  const sharedStorage = storage()
+  const calls = []
+  const fetch = async (url) => {
+    calls.push(url)
+    if (url === '/api/auth/refresh') return refreshResponse.promise
+    if (url === '/api/auth/login') {
+      return json({ access_token: 'resurrected-access' })
+    }
+    return json({ ok: true })
+  }
+
+  try {
+    const firstTab = createApiClient({
+      storageNamespace: 'queued_login_logout',
+      storage: sharedStorage,
+      browserSession: true,
+      fetch,
+    })
+    firstTab.setTokensFromResponse({ access_token: 'old-access' })
+    const secondTab = createApiClient({
+      storageNamespace: 'queued_login_logout',
+      storage: sharedStorage,
+      browserSession: true,
+      fetch,
+    })
+
+    const refresh = firstTab.refreshTokens()
+    await nextTurn()
+    const login = firstTab.post('/auth/login', { username: 'new-account' }, {
+      auth: false,
+      workspace: false,
+    })
+    const logout = secondTab.logout()
+
+    refreshResponse.resolve(json({ access_token: 'stale-refreshed-access' }))
+    assert.equal(await refresh, false)
+    await logout
+    await assert.rejects(login, error => error?.name === 'AbortError')
+
+    assert.deepEqual(calls, ['/api/auth/refresh', '/api/auth/logout'])
+    assert.equal(firstTab.getAccessToken(), null)
+    assert.equal(firstTab.getCredentialState(), 'absent')
+    assert.match(
+      sharedStorage.values.get('queued_login_logout_browser_session_state'),
+      /^absent:/,
+    )
+  } finally {
+    if (previousLocks) {
+      Object.defineProperty(navigatorObject, 'locks', previousLocks)
+    } else {
+      delete navigatorObject.locks
+    }
+    if (!previousNavigator) {
+      delete globalThis.navigator
+    } else if (globalThis.navigator !== navigatorObject) {
+      Object.defineProperty(globalThis, 'navigator', previousNavigator)
+    }
+  }
+})
+
+test('Web Locks serialize refresh rotation across independent browser tabs', async () => {
+  const navigatorObject = globalThis.navigator ?? {}
+  const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const previousLocks = Object.getOwnPropertyDescriptor(navigatorObject, 'locks')
+  const lockTails = new Map()
+  Object.defineProperty(navigatorObject, 'locks', {
+    configurable: true,
+    value: {
+      request(name, callback) {
+        const previous = lockTails.get(name) ?? Promise.resolve()
+        const result = previous.then(callback, callback)
+        lockTails.set(name, result.then(() => undefined, () => undefined))
+        return result
+      },
+    },
+  })
+  if (!globalThis.navigator) {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: navigatorObject,
+    })
+  }
+
+  let activeRefreshes = 0
+  let maxActiveRefreshes = 0
+  let rotation = 0
+  const fetch = async (url, init = {}) => {
+    assert.equal(url, 'https://health.example/api/auth/refresh')
+    assert.equal(init.credentials, 'include')
+    activeRefreshes += 1
+    maxActiveRefreshes = Math.max(maxActiveRefreshes, activeRefreshes)
+    await new Promise(resolve => setTimeout(resolve, 10))
+    activeRefreshes -= 1
+    rotation += 1
+    return json({ access_token: `access-${rotation}` })
+  }
+
+  try {
+    const sharedStorage = storage()
+    const firstTab = createApiClient({
+      baseUrl: 'https://health.example/api',
+      storageNamespace: 'cross_tab',
+      storage: sharedStorage,
+      browserSession: true,
+      fetch,
+    })
+    const secondTab = createApiClient({
+      baseUrl: 'https://health.example/api',
+      storageNamespace: 'cross_tab',
+      storage: sharedStorage,
+      browserSession: true,
+      fetch,
+    })
+
+    const refreshResults = await Promise.all([
+      firstTab.refreshTokens(),
+      secondTab.refreshTokens(),
+    ])
+    assert.deepEqual(refreshResults, [true, true])
+    assert.equal(maxActiveRefreshes, 1)
+    assert.equal(rotation, 2)
+    assert.equal(firstTab.getCredentialState(), 'present')
+    assert.equal(secondTab.getCredentialState(), 'present')
+  } finally {
+    if (previousLocks) {
+      Object.defineProperty(navigatorObject, 'locks', previousLocks)
+    } else {
+      delete navigatorObject.locks
+    }
+    if (!previousNavigator) {
+      delete globalThis.navigator
+    } else if (globalThis.navigator !== navigatorObject) {
+      Object.defineProperty(globalThis, 'navigator', previousNavigator)
+    }
+  }
+})
+
+test('cross-tab logout invalidates an existing bearer and every deferred auth payload', async () => {
+  const navigatorObject = globalThis.navigator ?? {}
+  const previousNavigator = Object.getOwnPropertyDescriptor(globalThis, 'navigator')
+  const previousLocks = Object.getOwnPropertyDescriptor(navigatorObject, 'locks')
+  const lockTails = new Map()
+  Object.defineProperty(navigatorObject, 'locks', {
+    configurable: true,
+    value: {
+      request(name, callback) {
+        const previous = lockTails.get(name) ?? Promise.resolve()
+        const result = previous.then(callback, callback)
+        lockTails.set(name, result.then(() => undefined, () => undefined))
+        return result
+      },
+    },
+  })
+  if (!globalThis.navigator) {
+    Object.defineProperty(globalThis, 'navigator', {
+      configurable: true,
+      value: navigatorObject,
+    })
+  }
+
+  const sharedStorage = storage()
+  const calls = []
+  let login = 0
+  const fetch = async (url, init = {}) => {
+    calls.push({
+      url,
+      authorization: new Headers(init.headers).get('authorization'),
+    })
+    if (url === '/api/auth/login') {
+      login += 1
+      return json({ access_token: `account-${login}` })
+    }
+    if (url === '/api/auth/refresh') {
+      return json({ access_token: 'remote-account-refreshed' })
+    }
+    return json({ ok: true })
+  }
+
+  try {
+    const firstTab = createApiClient({
+      storageNamespace: 'cross_tab_logout',
+      storage: sharedStorage,
+      browserSession: true,
+      fetch,
+    })
+    const secondTab = createApiClient({
+      storageNamespace: 'cross_tab_logout',
+      storage: sharedStorage,
+      browserSession: true,
+      fetch,
+    })
+    const thirdTab = createApiClient({
+      storageNamespace: 'cross_tab_logout',
+      storage: sharedStorage,
+      browserSession: true,
+      fetch,
+    })
+
+    const loginPayload = await firstTab.post('/auth/login', {
+      username: 'account',
+    }, {
+      auth: false,
+      workspace: false,
+    })
+    firstTab.setTokensFromResponse(loginPayload)
+    assert.equal(firstTab.getAccessToken(), 'account-1')
+
+    await secondTab.logout()
+
+    assert.equal(firstTab.getAccessToken(), null)
+    assert.equal(firstTab.getCredentialState(), 'absent')
+    assert.throws(
+      () => firstTab.setTokensFromResponse(loginPayload),
+      error => error?.name === 'AbortError',
+    )
+
+    const remoteLoginPayload = await thirdTab.post('/auth/login', {
+      username: 'remote-account',
+    }, {
+      auth: false,
+      workspace: false,
+    })
+    thirdTab.setTokensFromResponse(remoteLoginPayload)
+
+    // The common `await client.logout(); session.clear()` integration must not
+    // tombstone the newer cross-tab login a second time.
+    secondTab.clearTokens()
+    assert.match(
+      sharedStorage.values.get('cross_tab_logout_browser_session_state'),
+      /^present:/,
+    )
+    assert.equal(await firstTab.refreshTokens(), true)
+    assert.equal(firstTab.getAccessToken(), 'remote-account-refreshed')
+    assert.equal(firstTab.getCredentialState(), 'present')
+
+    await firstTab.get('/records', { refresh: false })
+    assert.equal(
+      calls.at(-1).authorization,
+      'Bearer remote-account-refreshed',
+    )
+    assert.deepEqual(calls.map(call => call.url), [
+      '/api/auth/login',
+      '/api/auth/logout',
+      '/api/auth/login',
+      '/api/auth/refresh',
+      '/api/records',
+    ])
+  } finally {
+    if (previousLocks) {
+      Object.defineProperty(navigatorObject, 'locks', previousLocks)
+    } else {
+      delete navigatorObject.locks
+    }
+    if (!previousNavigator) {
+      delete globalThis.navigator
+    } else if (globalThis.navigator !== navigatorObject) {
+      Object.defineProperty(globalThis, 'navigator', previousNavigator)
+    }
+  }
+})
+
+test('a deferred authentication payload cannot reinstall access after logout', async () => {
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'deferred_login',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url) => {
+      calls.push(url)
+      return url === '/api/auth/login'
+        ? json({ access_token: 'late-access' })
+        : json({ ok: true })
+    },
+  })
+
+  const payload = await client.post('/auth/login', { username: 'user' }, {
+    auth: false,
+    workspace: false,
+  })
+  await client.logout()
+
+  assert.throws(
+    () => client.setTokensFromResponse(payload),
+    error => error?.name === 'AbortError',
+  )
+  assert.equal(client.getAccessToken(), null)
+  assert.deepEqual(calls, ['/api/auth/login', '/api/auth/logout'])
+})
+
+test('an explicit login after logout reopens the terminal browser session safely', async () => {
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'reauthenticate',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url) => {
+      calls.push(url)
+      return url === '/api/auth/logout'
+        ? json({ ok: true })
+        : json({ access_token: 'new-access' })
+    },
+  })
+
+  await client.logout()
+  const payload = await client.post('/auth/login', { username: 'new' }, {
+    auth: false,
+    workspace: false,
+  })
+  client.setTokensFromResponse(payload)
+
+  assert.deepEqual(calls, ['/api/auth/logout', '/api/auth/login'])
+  assert.equal(client.getAccessToken(), 'new-access')
+  assert.equal(client.getCredentialState(), 'present')
+})
+
+test('legacy mode still requires and persists a complete token pair', async () => {
+  const tokenStorage = storage()
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'legacy',
+    storage: tokenStorage,
+    fetch: async (url, init = {}) => {
+      calls.push({ url, credentials: init.credentials })
+      return json({ ok: true })
+    },
+  })
+
+  assert.equal(client.hasCredentials(), false)
+  assert.throws(
+    () => client.setTokensFromResponse({ access_token: 'access' }),
+    /access_token and refresh_token/,
+  )
+  assert.throws(() => client.setTokens('access'), /refreshToken is required/)
+
+  client.setTokensFromResponse({
+    access_token: 'access',
+    refresh_token: 'refresh',
+  })
+  assert.equal(client.hasCredentials(), true)
+  assert.equal(tokenStorage.values.get('legacy_access_token'), 'access')
+  assert.equal(tokenStorage.values.get('legacy_refresh_token'), 'refresh')
+
+  await client.get('/records')
+  assert.deepEqual(calls, [{ url: '/api/records', credentials: undefined }])
+
+  await client.logout()
+  assert.equal(calls.length, 1)
+  assert.equal(client.hasCredentials(), false)
+})
+
+test('cookie mode rejects disabled refresh support', () => {
+  assert.throws(
+    () => createApiClient({
+      storageNamespace: 'invalid_cookie',
+      storage: storage(),
+      browserSession: true,
+      refresh: false,
+      fetch: async () => json({ ok: true }),
+    }),
+    /requires refresh support/,
+  )
+})
+
+test('cookie mode rejects a cross-origin API base in browser runtimes', () => {
+  const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true,
+    value: { href: 'https://money.example.test/app' },
+  })
+  try {
+    assert.throws(
+      () => createApiClient({
+        baseUrl: 'https://api.example.test/api',
+        storageNamespace: 'cross_origin_cookie',
+        storage: storage(),
+        browserSession: true,
+        fetch: async () => json({ ok: true }),
+      }),
+      /requires a same-origin API base URL/,
+    )
+  } finally {
+    if (descriptor) {
+      Object.defineProperty(globalThis, 'location', descriptor)
+    } else {
+      delete globalThis.location
+    }
+  }
+})

@@ -15,9 +15,9 @@ export type AuthSessionLoadResult<User> =
 export interface AuthSessionControllerOptions<User> {
   /** Fetch the authenticated user, normally through `/auth/me`. */
   loadUser: () => Promise<User>
-  /** Whether locally persisted credentials are available. */
+  /** Whether a session probe should run; cookie mode may return true for unknown state. */
   hasCredentials: () => boolean
-  /** Remove both access and refresh credentials. */
+  /** Clear the client-owned credential/session state. */
   clearCredentials: () => void
   /** Apply the accepted user projection to app-local state. */
   applyUser: (user: User | null) => void
@@ -32,7 +32,7 @@ export interface AuthSessionController<User> {
    */
   load: () => Promise<AuthSessionLoadResult<User>>
   /**
-   * Issue and apply a new credential pair as one latest-wins operation, then
+   * Issue and apply new credentials as one latest-wins operation, then
    * load its user projection. Superseded login/registration responses never
    * install credentials or clear a newer session.
    */

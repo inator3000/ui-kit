@@ -68,6 +68,112 @@ export const session = createAuthSessionController({
 `healthinator_access_token` and `healthinator_refresh_token`. A custom
 `ApiStorage` can be injected for another persistence mechanism or tests.
 
+## HttpOnly refresh-cookie mode
+
+Set `browserSession: true` when the backend uses the shared
+`BrowserSessionConfig` contract:
+
+```ts
+export const client = createApiClient({
+  baseUrl: import.meta.env.VITE_API_URL ?? '/api',
+  storageNamespace: 'healthinator',
+  browserSession: true,
+  requestScope: resolveScope,
+  workspace: workspaceStore,
+  onAuthExpired: ({ clearTokens }) => handleAuthExpiry({ clearTokens }),
+})
+
+type AccessTokenResponse = { access_token: string }
+
+export const api = {
+  login: (body: { username: string; password: string }) =>
+    client.post<AccessTokenResponse>('/auth/login', body),
+  me: () => client.get<User>('/auth/me'),
+}
+
+export const session = createAuthSessionController({
+  loadUser: api.me,
+  // Cookie presence is intentionally invisible to JavaScript. Unknown state
+  // bootstraps through one refresh+retry; a definitive 401 marks it absent.
+  hasCredentials: client.hasCredentials,
+  clearCredentials: client.clearTokens,
+  applyUser: user => { authStore.user = user },
+})
+
+await session.authenticate(
+  () => api.login(credentials),
+  client.setTokensFromResponse,
+)
+```
+
+Cookie mode has the following invariants:
+
+- login/register/refresh parsing requires only `access_token`;
+- the access token exists only in the client instance's memory;
+- neither access nor refresh tokens are written to `localStorage`;
+- a non-secret opaque `present`/`absent` session revision is persisted under
+  the storage namespace so logout and account replacement invalidate other
+  tabs without exposing a credential;
+- old localStorage access/refresh tokens are deleted by default. During a
+  deliberately bounded migration window,
+  `browserSession: { migrateLegacyRefresh: true }` stages one old refresh
+  token for the transitional exchange. It is retained across transport/`403`
+  failures, deleted after success or a definitive `401`, and never allowed to
+  override a persisted logout tombstone;
+- `getCredentialState()` reports `unknown`, `present`, or `absent`;
+- same-origin API and auth calls use `credentials: 'include'`;
+- normal refresh sends no JSON body and rotates the HttpOnly cookie;
+- login, registration, refresh, logout, and revoke-all cookie mutations are
+  serialized within a tab and, where Web Locks are available, across tabs;
+- logout immediately publishes a durable tombstone before its network request,
+  blocks refresh after reload even if that request fails, and invalidates
+  older queued authentication responses;
+- only a refresh `401` expires credentials; a refresh `403` remains visible to
+  the caller without silently logging the user out;
+- a page reload has no access token; without a logout tombstone, the first
+  authenticated `401` performs one cookie refresh and retries the request;
+- browser-cookie mode requires a same-origin API base URL. This keeps
+  `credentials: 'include'` scoped to the application origin.
+
+Manual logout must expire the server cookie, not only clear JavaScript state:
+
+```ts
+session.invalidate()
+try {
+  await client.logout() // POST /auth/logout, then access memory is empty
+} finally {
+  session.clear() // idempotent after client.logout()
+}
+```
+
+Revoking every device/browser session is a separate bearer-protected action:
+
+```ts
+session.invalidate()
+try {
+  await client.revokeAll() // POST /auth/revoke-all with the current bearer
+} finally {
+  session.clear()
+}
+```
+
+`revokeAll()` captures the current in-memory access token, publishes the local
+logout tombstone, waits behind any older cookie rotation, then calls the
+server. An older refresh result cannot reinstall access while revoke-all is in
+flight. Legacy token-pair mode rejects this method rather than pretending that
+a local clear revoked server credentials.
+
+Use the `logoutPath` and `revokeAllPath` browser-session options for custom
+endpoints.
+`refresh.path` still configures the refresh endpoint. Cookie mode rejects
+`refresh: false`. `authenticationPaths` configures nonstandard login/register
+endpoints that mutate the session cookie. Apply auth responses with
+`setTokensFromResponse(payload)`: response identity prevents a deferred or
+superseded login from reinstalling access after logout/account switching. The
+default cross-tab coordination can be disabled only for constrained runtimes
+with `browserSession: { crossTab: false }`. Legacy mode still requires and
+persists a complete access/refresh pair.
+
 `handleAuthExpiry` performs one hard redirect for concurrent expiry failures
 outside the login route. On the login route itself it clears credentials and
 resolves normally, allowing `/auth/me` or similar session probes to return
@@ -199,10 +305,10 @@ array values become repeated parameters and `Date` values use ISO 8601.
 
 `createRequestScope` owns the fleet-wide endpoint rules:
 
-- `/auth/login`, `/auth/register`, and `/auth/refresh` are public and
-  workspace-free;
-- `/auth/me`, `/workspaces`, `/workspaces/*`, `/invites`, and `/invites/*`
-  are authenticated but workspace-free;
+- `/auth/login`, `/auth/register`, `/auth/refresh`, and `/auth/logout` are
+  public and workspace-free;
+- `/auth/me`, `/auth/revoke-all`, `/workspaces`, `/workspaces/*`, `/invites`,
+  and `/invites/*` are authenticated but workspace-free;
 - everything else is authenticated and carries the active workspace.
 
 Queries, hashes, a trailing slash, and a missing leading slash are normalized.
@@ -248,7 +354,8 @@ createApiClient({
 ```
 
 Set `refresh: false` on the client only when the application has no refresh
-credentials at all.
+credentials at all. In legacy mode a custom parser must return both
+`accessToken` and `refreshToken`; cookie mode accepts an access-only result.
 
 ## Workspace context
 

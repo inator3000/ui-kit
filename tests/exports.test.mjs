@@ -128,7 +128,11 @@ test('transport foundations are exported from root and API entry points', async 
 
   for (const name of [
     'DEFAULT_SESSION_REQUEST_TIMEOUT_MS',
+    'ApiAccessToken',
+    'ApiBrowserSessionOptions',
+    'ApiCredentialState',
     'ApiSessionOptions',
+    'ApiTokenSet',
     'createRequestScope',
     'requestEndpointPath',
     'requestPathMatches',

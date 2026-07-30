@@ -5,8 +5,11 @@ export {
   isApiError,
   withQuery,
   type ApiAuthExpiredContext,
+  type ApiAccessToken,
+  type ApiBrowserSessionOptions,
   type ApiClient,
   type ApiClientOptions,
+  type ApiCredentialState,
   type ApiQuery,
   type ApiQueryPrimitive,
   type ApiQueryValue,
@@ -16,6 +19,7 @@ export {
   type ApiSessionOptions,
   type ApiStorage,
   type ApiTokenPair,
+  type ApiTokenSet,
   type ApiWorkspaceOptions,
 } from './client'
 

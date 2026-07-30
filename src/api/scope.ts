@@ -26,10 +26,12 @@ const DEFAULT_PUBLIC_PATHS: readonly RequestPathMatcher[] = [
   '/auth/login',
   '/auth/register',
   '/auth/refresh',
+  '/auth/logout',
 ]
 
 const DEFAULT_WORKSPACE_FREE_PATHS: readonly RequestPathMatcher[] = [
   '/auth/me',
+  '/auth/revoke-all',
   '/workspaces/*',
   '/invites/*',
 ]

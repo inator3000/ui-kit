@@ -497,23 +497,37 @@ test('a 403 authorization failure never refreshes or clears the session', async 
   assert.equal(client.getRefreshToken(), 'refresh')
 })
 
-test('a 401 or 403 from the refresh endpoint rejects that refresh credential', async () => {
-  for (const status of [401, 403]) {
-    const namespace = `refresh_rejected_${status}`
-    const tokenStorage = storage({
-      [`${namespace}_access_token`]: 'access',
-      [`${namespace}_refresh_token`]: 'refresh',
-    })
-    const client = createApiClient({
-      storageNamespace: namespace,
-      storage: tokenStorage,
-      fetch: async () => json({ detail: 'Refresh rejected' }, { status }),
-    })
+test('only a 401 refresh response expires credentials; refresh 403 propagates', async () => {
+  const rejectedStorage = storage({
+    refresh_rejected_access_token: 'access',
+    refresh_rejected_refresh_token: 'refresh',
+  })
+  const rejected = createApiClient({
+    storageNamespace: 'refresh_rejected',
+    storage: rejectedStorage,
+    fetch: async () => json({ detail: 'Refresh rejected' }, { status: 401 }),
+  })
 
-    assert.equal(await client.refreshTokens(), false)
-    assert.equal(client.getAccessToken(), null)
-    assert.equal(client.getRefreshToken(), null)
-  }
+  assert.equal(await rejected.refreshTokens(), false)
+  assert.equal(rejected.getAccessToken(), null)
+  assert.equal(rejected.getRefreshToken(), null)
+
+  const forbiddenStorage = storage({
+    refresh_forbidden_access_token: 'access',
+    refresh_forbidden_refresh_token: 'refresh',
+  })
+  const forbidden = createApiClient({
+    storageNamespace: 'refresh_forbidden',
+    storage: forbiddenStorage,
+    fetch: async () => json({ detail: 'Origin forbidden' }, { status: 403 }),
+  })
+
+  await assert.rejects(
+    forbidden.refreshTokens(),
+    error => error instanceof ApiError && error.status === 403,
+  )
+  assert.equal(forbidden.getAccessToken(), 'access')
+  assert.equal(forbidden.getRefreshToken(), 'refresh')
 })
 
 test('authenticated domain requests receive workspace context with explicit opt-outs', async () => {
