@@ -132,8 +132,9 @@ Cookie mode has the following invariants:
   the caller without silently logging the user out;
 - a page reload has no access token; without a logout tombstone, the first
   authenticated `401` performs one cookie refresh and retries the request;
-- browser-cookie mode requires a same-origin API base URL. This keeps
-  `credentials: 'include'` scoped to the application origin.
+- cookie credentials are included only for the configured API origin.
+  Absolute cross-origin API bases remain explicit and still depend on the
+  backend's exact trusted-Origin/CORS policy.
 
 Manual logout must expire the server cookie, not only clear JavaScript state:
 
@@ -164,10 +165,13 @@ flight. Legacy token-pair mode rejects this method rather than pretending that
 a local clear revoked server credentials.
 
 Use the `logoutPath` and `revokeAllPath` browser-session options for custom
-endpoints.
-`refresh.path` still configures the refresh endpoint. Cookie mode rejects
-`refresh: false`. `authenticationPaths` configures nonstandard login/register
-endpoints that mutate the session cookie. Apply auth responses with
+endpoints. These paths and `refresh.path` must resolve to the configured API
+origin; construction fails before any credential can be sent when an absolute
+override points elsewhere. Every actual login/register/refresh/logout
+mutation is checked again at request time, including custom matcher rules.
+Cookie mode rejects `refresh: false`.
+`authenticationPaths` configures nonstandard login/register endpoints that
+mutate the session cookie. Apply auth responses with
 `setTokensFromResponse(payload)`: response identity prevents a deferred or
 superseded login from reinstalling access after logout/account switching. The
 default cross-tab coordination can be disabled only for constrained runtimes

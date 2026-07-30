@@ -444,6 +444,23 @@ test('refresh 403 propagates without clearing credentials while 401 marks them a
   ])
   assert.equal(forbiddenStorage.values.get('forbidden_refresh_token'), 'legacy-refresh')
 
+  const offlineStorage = storage({
+    offline_refresh_token: 'legacy-refresh',
+  })
+  const offline = createApiClient({
+    storageNamespace: 'offline',
+    storage: offlineStorage,
+    browserSession: { migrateLegacyRefresh: true },
+    fetch: async () => {
+      throw new TypeError('network unavailable')
+    },
+  })
+
+  await assert.rejects(offline.refreshTokens(), /network unavailable/)
+  assert.equal(offlineStorage.values.get('offline_refresh_token'), 'legacy-refresh')
+  assert.equal(offline.getCredentialState(), 'unknown')
+  assert.equal(offline.hasCredentials(), true)
+
   const rejectedStorage = storage({
     rejected_refresh_token: 'legacy-refresh',
   })
@@ -1020,23 +1037,132 @@ test('cookie mode rejects disabled refresh support', () => {
   )
 })
 
-test('cookie mode rejects a cross-origin API base in browser runtimes', () => {
+test('cookie mode rejects browser-session endpoints outside the configured API origin', () => {
+  const cases = [
+    {
+      browserSession: { migrateLegacyRefresh: true },
+      refresh: { path: 'https://attacker.example/auth/refresh' },
+    },
+    {
+      browserSession: {
+        logoutPath: 'https://attacker.example/auth/logout',
+        migrateLegacyRefresh: true,
+      },
+    },
+    {
+      browserSession: {
+        migrateLegacyRefresh: true,
+        revokeAllPath: 'https://attacker.example/auth/revoke-all',
+      },
+    },
+  ]
+
+  for (const [index, configuredPaths] of cases.entries()) {
+    const tokenStorage = storage({
+      [`off_origin_${index}_refresh_token`]: 'legacy-refresh-secret',
+    })
+    let fetchCalls = 0
+    assert.throws(
+      () => createApiClient({
+        baseUrl: 'https://api.example.test/api',
+        storageNamespace: `off_origin_${index}`,
+        storage: tokenStorage,
+        ...configuredPaths,
+        fetch: async () => {
+          fetchCalls += 1
+          return json({ access_token: 'must-not-run' })
+        },
+      }),
+      /must target the configured API origin/,
+    )
+    assert.equal(fetchCalls, 0)
+    assert.equal(
+      tokenStorage.values.get(`off_origin_${index}_refresh_token`),
+      'legacy-refresh-secret',
+    )
+  }
+})
+
+test('cookie mutations cannot send credentials outside the configured API origin', async () => {
+  const cases = [
+    {
+      browserSession: true,
+      path: 'https://attacker.example/auth/login',
+    },
+    {
+      browserSession: true,
+      path: 'https://attacker.example/auth/refresh',
+    },
+    {
+      browserSession: true,
+      path: 'https://attacker.example/auth/logout',
+    },
+    {
+      browserSession: {
+        authenticationPaths: [/^\/session\/sign-in$/],
+      },
+      path: 'https://attacker.example/session/sign-in',
+    },
+  ]
+
+  for (const [index, { browserSession, path }] of cases.entries()) {
+    let fetchCalls = 0
+    const client = createApiClient({
+      baseUrl: 'https://api.example.test/api',
+      storageNamespace: `off_origin_mutation_${index}`,
+      storage: storage(),
+      browserSession,
+      fetch: async () => {
+        fetchCalls += 1
+        return json({ access_token: 'must-not-run' })
+      },
+    })
+    client.setTokensFromResponse({ access_token: 'existing-access' })
+
+    await assert.rejects(
+      client.post(path, { password: 'must-not-leave' }, {
+        auth: false,
+        workspace: false,
+      }),
+      /Browser-session mutation must target the configured API origin/,
+    )
+    assert.equal(fetchCalls, 0)
+    assert.equal(client.getAccessToken(), 'existing-access')
+    assert.equal(client.getCredentialState(), 'present')
+  }
+})
+
+test('cookie mode supports an explicitly configured trusted cross-origin API', async () => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'location')
   Object.defineProperty(globalThis, 'location', {
     configurable: true,
     value: { href: 'https://money.example.test/app' },
   })
+  const calls = []
   try {
-    assert.throws(
-      () => createApiClient({
-        baseUrl: 'https://api.example.test/api',
-        storageNamespace: 'cross_origin_cookie',
-        storage: storage(),
-        browserSession: true,
-        fetch: async () => json({ ok: true }),
-      }),
-      /requires a same-origin API base URL/,
-    )
+    const client = createApiClient({
+      baseUrl: 'https://api.example.test/api',
+      storageNamespace: 'cross_origin_cookie',
+      storage: storage(),
+      browserSession: {
+        logoutPath: 'https://api.example.test/api/auth/logout',
+        revokeAllPath: 'https://api.example.test/api/auth/revoke-all',
+      },
+      refresh: {
+        path: 'https://api.example.test/api/auth/refresh',
+      },
+      fetch: async (url, init = {}) => {
+        calls.push({ url, credentials: init.credentials })
+        return json({ access_token: 'cross-origin-access' })
+      },
+    })
+
+    assert.equal(await client.refreshTokens(), true)
+    assert.equal(client.getAccessToken(), 'cross-origin-access')
+    assert.deepEqual(calls, [{
+      url: 'https://api.example.test/api/auth/refresh',
+      credentials: 'include',
+    }])
   } finally {
     if (descriptor) {
       Object.defineProperty(globalThis, 'location', descriptor)

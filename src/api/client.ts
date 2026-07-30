@@ -355,9 +355,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const browserLocation = typeof globalThis.location === 'undefined'
     ? undefined
     : globalThis.location.href
-  const browserOrigin = browserLocation
-    ? absoluteOrigin(browserLocation)
-    : null
   const trustedOrigin = absoluteOrigin(baseUrl, browserLocation)
   const storage = options.storage ?? defaultStorage()
   const fetcher = options.fetch ?? globalThis.fetch
@@ -369,15 +366,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const browserSessionOptions: ApiBrowserSessionOptions | null = options.browserSession === true
     ? {}
     : options.browserSession || null
-  if (
-    browserSessionOptions
-    && browserOrigin
-    && trustedOrigin !== browserOrigin
-  ) {
-    throw new TypeError(
-      'browserSession requires a same-origin API base URL',
-    )
-  }
   const browserCrossTab = Boolean(
     browserSessionOptions && browserSessionOptions.crossTab !== false,
   )
@@ -397,6 +385,24 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const revokeAllPath = browserSessionOptions?.revokeAllPath ?? '/auth/revoke-all'
   const authenticationPaths = browserSessionOptions?.authenticationPaths
     ?? ['/auth/login', '/auth/register']
+  const assertBrowserSessionEndpoint = (
+    path: string,
+    optionName: string,
+  ) => {
+    if (!browserSessionOptions) return
+    const endpointOrigin = absoluteOrigin(
+      joinUrl(baseUrl, path),
+      browserLocation,
+    )
+    if (endpointOrigin !== trustedOrigin) {
+      throw new TypeError(
+        `${optionName} must target the configured API origin`,
+      )
+    }
+  }
+  assertBrowserSessionEndpoint(refreshPath, 'refresh.path')
+  assertBrowserSessionEndpoint(logoutPath, 'browserSession.logoutPath')
+  assertBrowserSessionEndpoint(revokeAllPath, 'browserSession.revokeAllPath')
   const requestScope = options.requestScope === false ? null : options.requestScope ?? null
   const workspaceOptions = options.workspace === false ? null : options.workspace ?? null
   const workspaceHeaderName = workspaceOptions?.headerName?.trim() || 'X-Workspace-ID'
@@ -979,13 +985,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (!browserSessionOptions) return undefined
     const method = (requestOptions.method ?? 'GET').toUpperCase()
     if (method !== 'POST') return undefined
-    if (requestPathMatches(path, logoutPath)) return beginLogout()
+    if (requestPathMatches(path, logoutPath)) {
+      assertBrowserSessionEndpoint(path, 'Browser-session mutation')
+      return beginLogout()
+    }
     if (requestPathMatches(path, refreshPath)) {
+      assertBrowserSessionEndpoint(path, 'Browser-session mutation')
       return { kind: 'refresh', logoutEpoch }
     }
     if (!authenticationPaths.some((matcher) => requestPathMatches(path, matcher))) {
       return undefined
     }
+    assertBrowserSessionEndpoint(path, 'Browser-session mutation')
 
     const requestedAfterLogout = logoutTerminal
     const exchangeId = ++authenticationExchangeSequence
@@ -1079,6 +1090,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     attempt: number,
     cookieMutation?: CookieMutationContext,
   ): Promise<T> {
+    if (cookieMutation) {
+      assertBrowserSessionEndpoint(path, 'Browser-session mutation')
+    }
     const {
       json,
       query,
@@ -1276,7 +1290,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     return result
   }
 
-  const request = <T>(path: string, requestOptions: ApiRequestOptions = {}) => {
+  const request = async <T>(
+    path: string,
+    requestOptions: ApiRequestOptions = {},
+  ): Promise<T> => {
     const cookieMutation = prepareCookieMutation(path, requestOptions)
     return requestAttempt<T>(path, requestOptions, 0, cookieMutation)
   }
