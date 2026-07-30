@@ -30,8 +30,9 @@
   "scripts": {
     "build": "vite build",
     "prepare": "npm run build",
-    "test": "npm run build && node --test tests/*.test.mjs",
-    "typecheck": "vue-tsc -b"
+    "test": "npm run build && npm run typecheck:contracts && node --test tests/*.test.mjs",
+    "typecheck": "vue-tsc -b",
+    "typecheck:contracts": "vue-tsc -p tsconfig.type-tests.json"
   },
   "devDependencies": {
     "@types/node": "^24.12.0",

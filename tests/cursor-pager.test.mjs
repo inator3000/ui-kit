@@ -106,6 +106,38 @@ test('useCursorPager retains an opt-in total across uncounted continuation pages
   assert.equal(pager.total.value, null)
 })
 
+test('useCursorPager returns each extended page without erasing domain metadata', async () => {
+  const firstPage = {
+    items: ['first'],
+    next_cursor: 'page-2',
+    has_more: true,
+    dashboard: { average: 8.5 },
+    scope: 'personal',
+  }
+  const secondPage = {
+    items: ['second'],
+    next_cursor: null,
+    has_more: false,
+    dashboard: { average: 9 },
+    scope: 'shared',
+  }
+  const pager = useCursorPager({
+    fetchPage(cursor) {
+      return Promise.resolve(cursor === null ? firstPage : secondPage)
+    },
+  })
+
+  const reset = await pager.reset()
+  assert.equal(reset.status, 'applied')
+  assert.equal(reset.page, firstPage)
+  assert.deepEqual(reset.page.dashboard, { average: 8.5 })
+
+  const append = await pager.append()
+  assert.equal(append.status, 'applied')
+  assert.equal(append.page, secondPage)
+  assert.equal(append.page.scope, 'shared')
+})
+
 test('a failed counted reset cannot leave a total from an older scope', async () => {
   const failedReset = deferred()
   let resetCalls = 0

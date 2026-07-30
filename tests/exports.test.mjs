@@ -5,11 +5,12 @@ import test from 'node:test'
 const read = path => readFile(new URL(path, import.meta.url), 'utf8')
 
 test('new primitives, interaction contracts, composable and breakpoint are public exports', async () => {
-  const [components, composables, root, declarations] = await Promise.all([
+  const [components, composables, root, declarations, cursorPagerDeclarations] = await Promise.all([
     read('../src/components/index.ts'),
     read('../src/composables/index.ts'),
     read('../src/index.ts'),
     read('../dist/index.d.ts'),
+    read('../dist/composables/useCursorPager.d.ts'),
   ])
 
   for (const name of [
@@ -93,6 +94,19 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     assert.match(root, new RegExp(`\\b${name}\\b`))
     assert.match(declarations, new RegExp(`\\b${name}\\b`))
   }
+
+  assert.match(
+    cursorPagerDeclarations,
+    /interface CursorPagerOptions<T, TPage extends CursorPage<T> = CursorPage<T>>/,
+  )
+  assert.match(
+    cursorPagerDeclarations,
+    /type CursorPagerResult<T, TPage extends CursorPage<T> = CursorPage<T>>/,
+  )
+  assert.match(
+    cursorPagerDeclarations,
+    /interface CursorPager<T, TPage extends CursorPage<T> = CursorPage<T>>/,
+  )
 
   assert.match(root, /export \{ INATOR_MOBILE_BREAKPOINT \} from '\.\/constants'/)
   assert.match(declarations, /INATOR_MOBILE_BREAKPOINT/)

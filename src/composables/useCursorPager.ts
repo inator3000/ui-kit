@@ -27,24 +27,33 @@ export interface CursorPagerRequestContext {
   readonly signal: AbortSignal
 }
 
-export interface CursorPagerOptions<T> {
+export interface CursorPagerOptions<
+  T,
+  TPage extends CursorPage<T> = CursorPage<T>,
+> {
   fetchPage: (
     cursor: string | null,
     context: CursorPagerRequestContext,
-  ) => PromiseLike<CursorPage<T>>
+  ) => PromiseLike<TPage>
   mergeItems?: (current: readonly T[], incoming: readonly T[]) => readonly T[]
   errorMessage?: (error: unknown, phase: CursorPagerPhase) => string
 }
 
 export type CursorPagerSkipReason = 'busy' | 'complete' | 'missing-cursor'
 
-export type CursorPagerResult<T> =
-  | { status: 'applied'; page: CursorPage<T> }
+export type CursorPagerResult<
+  T,
+  TPage extends CursorPage<T> = CursorPage<T>,
+> =
+  | { status: 'applied'; page: TPage }
   | { status: 'failed'; error: unknown }
   | { status: 'stale' }
   | { status: 'skipped'; reason: CursorPagerSkipReason }
 
-export interface CursorPager<T> {
+export interface CursorPager<
+  T,
+  TPage extends CursorPage<T> = CursorPage<T>,
+> {
   items: Readonly<Ref<readonly T[]>>
   loaded: Readonly<Ref<boolean>>
   loading: Readonly<Ref<boolean>>
@@ -55,8 +64,8 @@ export interface CursorPager<T> {
   hasMore: Readonly<Ref<boolean>>
   total: Readonly<Ref<number | null>>
   canAppend: ComputedRef<boolean>
-  reset: () => Promise<CursorPagerResult<T>>
-  append: () => Promise<CursorPagerResult<T>>
+  reset: () => Promise<CursorPagerResult<T, TPage>>
+  append: () => Promise<CursorPagerResult<T, TPage>>
   clear: () => void
 }
 
@@ -75,7 +84,10 @@ function repeatedCursorError(cursor: string | null): Error {
   return new Error(`Invalid cursor page: has_more requires a new next_cursor${detail}`)
 }
 
-export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T> {
+export function useCursorPager<
+  T,
+  TPage extends CursorPage<T> = CursorPage<T>,
+>(options: CursorPagerOptions<T, TPage>): CursorPager<T, TPage> {
   const items = shallowRef<readonly T[]>([])
   const loaded = shallowRef(false)
   const loading = shallowRef(false)
@@ -92,7 +104,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
   let generation = 0
   let resetController: AbortController | null = null
   let appendController: AbortController | null = null
-  let appendExecution: Promise<CursorPagerResult<T>> | null = null
+  let appendExecution: Promise<CursorPagerResult<T, TPage>> | null = null
 
   function errorText(error: unknown, phase: CursorPagerPhase): string {
     try {
@@ -127,7 +139,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
     return cursor
   }
 
-  async function reset(): Promise<CursorPagerResult<T>> {
+  async function reset(): Promise<CursorPagerResult<T, TPage>> {
     const requestGeneration = invalidateRequests()
     const controller = new AbortController()
     resetController = controller
@@ -169,7 +181,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
     }
   }
 
-  function append(): Promise<CursorPagerResult<T>> {
+  function append(): Promise<CursorPagerResult<T, TPage>> {
     if (appendExecution) return appendExecution
     if (loading.value) {
       return Promise.resolve({ status: 'skipped', reason: 'busy' })
@@ -189,9 +201,9 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
     loadingMore.value = true
     loadMoreError.value = null
 
-    const execution: Promise<CursorPagerResult<T>> = Promise.resolve()
+    const execution: Promise<CursorPagerResult<T, TPage>> = Promise.resolve()
       .then(() => options.fetchPage(cursor, { phase: 'append', signal: controller.signal }))
-      .then((page): CursorPagerResult<T> => {
+      .then((page): CursorPagerResult<T, TPage> => {
         if (requestGeneration !== generation) return { status: 'stale' }
 
         let followingCursor: string | null
@@ -216,7 +228,7 @@ export function useCursorPager<T>(options: CursorPagerOptions<T>): CursorPager<T
         if (followingCursor) seenCursors.add(followingCursor)
         return { status: 'applied', page }
       })
-      .catch((error): CursorPagerResult<T> => {
+      .catch((error): CursorPagerResult<T, TPage> => {
         if (requestGeneration !== generation) return { status: 'stale' }
         loadMoreError.value = errorText(error, 'append')
         return { status: 'failed', error }

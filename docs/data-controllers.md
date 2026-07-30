@@ -69,6 +69,27 @@ watch(filters, () => void monitorsPager.reset())
 The API adapter above is illustrative: keep the real endpoint signature and
 filter serialization in the application.
 
+When an endpoint returns page-level metadata, pass the concrete page type as
+the second generic. The fetcher and every applied result retain that subtype:
+
+```ts
+interface MonitorPage extends CursorPage<CertMonitor> {
+  summary: MonitorSummary
+}
+
+const monitorsPager = useCursorPager<CertMonitor, MonitorPage>({
+  fetchPage: (cursor, { signal }) => api.listMonitors(
+    { cursor, limit: 50 },
+    { signal },
+  ),
+})
+
+const result = await monitorsPager.reset()
+if (result.status === 'applied') {
+  summary.value = result.page.summary
+}
+```
+
 Lifecycle guarantees:
 
 - `reset()` invalidates and aborts older reset/append requests. It resets the
