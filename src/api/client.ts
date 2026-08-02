@@ -49,10 +49,10 @@ export interface ApiBrowserSessionOptions {
   /**
    * Perform one transitional exchange with a refresh token left by the
    * legacy localStorage client. Disabled by default and ignored after a
-   * durable browser-session logout tombstone.
+   * browser-session logout observed in the current JavaScript realm.
    */
   migrateLegacyRefresh?: boolean
-  /** Coordinate cookie mutations across tabs through the Web Locks API. */
+  /** Coordinate cookie mutations through Web Locks and state through BroadcastChannel. */
   crossTab?: boolean
 }
 
@@ -81,6 +81,8 @@ export interface ApiClientOptions {
   /**
    * Prefix used for local token keys. `healthinator` produces
    * `healthinator_access_token` and `healthinator_refresh_token`.
+   * Browser-session mode uses it only to delete keys left by legacy clients;
+   * current credentials and cross-tab state never enter Web Storage.
    */
   storageNamespace: string
   storage?: ApiStorage
@@ -221,6 +223,36 @@ function defaultStorage(): ApiStorage {
     // Sandboxed browsers may expose localStorage while denying access to it.
   }
   return memoryStorage()
+}
+
+// Browser-session coordination deliberately lives outside Web Storage. The
+// in-memory map keeps clients in the same JavaScript realm coherent, while a
+// BroadcastChannel carries revisions between tabs. A full reload starts from
+// `unknown` and proves the HttpOnly cookie through `/auth/refresh`.
+const browserSessionMarkers = new Map<string, string>()
+const browserSessionChannels = new Map<string, BroadcastChannel>()
+
+function enableBrowserSessionBroadcast(key: string): void {
+  if (
+    browserSessionChannels.has(key)
+    || typeof globalThis.window === 'undefined'
+    || typeof globalThis.BroadcastChannel !== 'function'
+  ) return
+
+  const channel = new globalThis.BroadcastChannel(`inator-browser-session:${key}`)
+  channel.addEventListener('message', (event: MessageEvent<unknown>) => {
+    if (typeof event.data === 'string') browserSessionMarkers.set(key, event.data)
+  })
+  browserSessionChannels.set(key, channel)
+}
+
+function readSharedBrowserSessionMarker(key: string): string | null {
+  return browserSessionMarkers.get(key) ?? null
+}
+
+function writeSharedBrowserSessionMarker(key: string, marker: string): void {
+  browserSessionMarkers.set(key, marker)
+  browserSessionChannels.get(key)?.postMessage(marker)
 }
 
 function resolveHeaders(value: ApiClientOptions['defaultHeaders']): Headers {
@@ -371,6 +403,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const browserCrossTab = Boolean(
     browserSessionOptions && browserSessionOptions.crossTab !== false,
   )
+  const browserSessionCoordinationKey = `${namespace}:${trustedOrigin ?? 'same-origin'}`
+  if (browserSessionOptions && browserCrossTab) {
+    enableBrowserSessionBroadcast(browserSessionCoordinationKey)
+  }
   const refreshOptions = options.refresh === false ? null : options.refresh ?? {}
   if (browserSessionOptions && !refreshOptions) {
     throw new TypeError('browserSession requires refresh support')
@@ -443,30 +479,30 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if ((state !== 'present' && state !== 'absent') || !revision) return null
     return { raw, revision, state }
   }
-  const readBrowserSessionMarker = () => (
+  const readBrowserSessionMarkerRaw = () => (
     browserSessionOptions
-      ? parseBrowserSessionMarker(storage.getItem(browserStateKey))
+      ? readSharedBrowserSessionMarker(browserSessionCoordinationKey)
       : null
+  )
+  const readBrowserSessionMarker = () => (
+    parseBrowserSessionMarker(readBrowserSessionMarkerRaw())
   )
   const newBrowserSessionRevision = () => {
     const randomUuid = globalThis.crypto?.randomUUID?.()
     return randomUuid ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   }
   let observedBrowserSessionMarker = readBrowserSessionMarker()
-  // A persisted logout tombstone is authoritative across reloads, tabs, and
-  // the one-time legacy-token migration. It must never be possible for a
-  // stale localStorage credential to resurrect an explicitly ended session.
-  const persistedLogoutBlocksBootstrap = Boolean(
+  const sharedLogoutBlocksBootstrap = Boolean(
     observedBrowserSessionMarker?.state === 'absent',
   )
-  if (persistedLogoutBlocksBootstrap) {
+  if (sharedLogoutBlocksBootstrap) {
     storage.removeItem(refreshKey)
     legacyRefreshMigration = null
   }
-  let browserCredentialState: ApiCredentialState = persistedLogoutBlocksBootstrap
+  let browserCredentialState: ApiCredentialState = sharedLogoutBlocksBootstrap
     ? 'absent'
     : 'unknown'
-  if (persistedLogoutBlocksBootstrap) refreshBlocked = true
+  if (sharedLogoutBlocksBootstrap) refreshBlocked = true
   type BrowserLockManager = {
     request<T>(name: string, callback: () => T | PromiseLike<T>): Promise<T>
   }
@@ -490,6 +526,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     // A legacy bearer is never reused. A persisted legacy refresh token is
     // staged only when the consumer explicitly opts into one migration.
     storage.removeItem(accessKey)
+    // Older browser-session releases persisted a non-secret revision marker.
+    // Remove it once and never write it back.
+    storage.removeItem(browserStateKey)
     if (!browserSessionOptions.migrateLegacyRefresh) {
       storage.removeItem(refreshKey)
     }
@@ -505,7 +544,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       revision,
       state,
     }
-    storage.setItem(browserStateKey, marker.raw)
+    writeSharedBrowserSessionMarker(browserSessionCoordinationKey, marker.raw)
     observedBrowserSessionMarker = marker
     localBrowserMarkerSequences.set(marker.raw, activeCookieMutationSequence)
     if (localBrowserMarkerSequences.size > 16) {
@@ -757,15 +796,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       : getRefreshToken()
     if (!browserSessionOptions && !refreshToken) return false
     let expectedGeneration = generation
-    let browserStateAtStart = browserSessionOptions
-      ? storage.getItem(browserStateKey)
-      : null
+    let browserStateAtStart = readBrowserSessionMarkerRaw()
     let browserSessionRevision = parseBrowserSessionMarker(
       browserStateAtStart,
     )
     const authStateIsCurrent = () => (
       authGeneration === expectedGeneration
-      && (!browserSessionOptions || storage.getItem(browserStateKey) === browserStateAtStart)
+      && (!browserSessionOptions || readBrowserSessionMarkerRaw() === browserStateAtStart)
       && (
         browserSessionOptions
           ? !logoutTerminal && !refreshBlocked
@@ -791,7 +828,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     })
     const adoptQueuedBrowserSession = () => {
       if (!browserSessionOptions) return
-      const currentRaw = storage.getItem(browserStateKey)
+      const currentRaw = readBrowserSessionMarkerRaw()
       if (currentRaw === browserStateAtStart) return
       const currentMarker = parseBrowserSessionMarker(currentRaw)
       if (currentMarker?.state !== 'present') return
@@ -821,7 +858,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (
         browserSessionOptions
         && browserSessionRevision?.state !== 'present'
-        && storage.getItem(browserStateKey) === browserStateAtStart
+        && readBrowserSessionMarkerRaw() === browserStateAtStart
       ) {
         browserSessionRevision = writeBrowserSessionMarker('present')
       }
@@ -1026,9 +1063,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       exchangeId,
       logoutEpoch,
       requestedAfterLogout,
-      browserStateAtRequest: browserSessionOptions
-        ? storage.getItem(browserStateKey)
-        : null,
+      browserStateAtRequest: readBrowserSessionMarkerRaw(),
     }
   }
 
@@ -1036,7 +1071,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     mutation: Extract<CookieMutationContext, { kind: 'authenticate' }>,
   ): boolean => {
     if (!browserSessionOptions) return true
-    const currentRaw = storage.getItem(browserStateKey)
+    const currentRaw = readBrowserSessionMarkerRaw()
     if (currentRaw === mutation.browserStateAtRequest) return true
     if (!currentRaw || activeCookieMutationSequence === null) return false
     const localSequence = localBrowserMarkerSequences.get(currentRaw)
@@ -1182,7 +1217,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
             }
             const browserStateBefore = (
               browserSessionOptions && cookieMutation.kind === 'authenticate'
-            ) ? storage.getItem(browserStateKey) : null
+            ) ? readBrowserSessionMarkerRaw() : null
             if (
               cookieMutation.kind === 'authenticate'
               && cookieMutation.requestedAfterLogout
@@ -1203,7 +1238,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
               browserSessionOptions
               && cookieMutation.kind === 'authenticate'
               && mutationResponse.ok
-              && storage.getItem(browserStateKey) === browserStateBefore
+              && readBrowserSessionMarkerRaw() === browserStateBefore
             ) {
               const marker = writeBrowserSessionMarker('present')
               if (marker) {

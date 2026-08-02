@@ -21,6 +21,15 @@ function storage(initial = {}) {
   }
 }
 
+function assertNoBrowserSessionWrites(tokenStorage) {
+  assert.equal(
+    tokenStorage.writes.some(([operation, key]) => (
+      operation === 'set' && key.endsWith('_browser_session_state')
+    )),
+    false,
+  )
+}
+
 function json(body, init = {}) {
   return new Response(JSON.stringify(body), {
     ...init,
@@ -65,6 +74,7 @@ test('cookie session keeps access in memory and stages a persisted refresh migra
   })
   assert.deepEqual(tokenStorage.writes, [
     ['remove', 'secure_access_token'],
+    ['remove', 'secure_browser_session_state'],
   ])
   assert.equal(client.getAccessToken(), null)
   assert.equal(client.getRefreshToken(), null)
@@ -74,10 +84,7 @@ test('cookie session keeps access in memory and stages a persisted refresh migra
   client.setTokensFromResponse({ access_token: 'memory-access' })
   assert.equal(client.getAccessToken(), 'memory-access')
   assert.equal(client.getRefreshToken(), null)
-  assert.match(
-    tokenStorage.values.get('secure_browser_session_state'),
-    /^present:/,
-  )
+  assert.equal(tokenStorage.values.has('secure_browser_session_state'), false)
   assert.equal(client.getCredentialState(), 'present')
 
   await client.get('/records', { credentials: 'omit' })
@@ -89,10 +96,8 @@ test('cookie session keeps access in memory and stages a persisted refresh migra
 
   client.clearTokens()
   assert.equal(client.getAccessToken(), null)
-  assert.match(
-    tokenStorage.values.get('secure_browser_session_state'),
-    /^absent:/,
-  )
+  assert.equal(tokenStorage.values.has('secure_browser_session_state'), false)
+  assertNoBrowserSessionWrites(tokenStorage)
   assert.equal(tokenStorage.values.has('secure_access_token'), false)
   assert.equal(tokenStorage.values.has('secure_refresh_token'), false)
   assert.equal(client.getCredentialState(), 'absent')
@@ -199,14 +204,14 @@ test('cookie session restore adopts a concurrent cross-tab login instead of clea
     workspace: false,
   })
   secondTab.setTokensFromResponse(login)
-  const loginMarker = sharedStorage.values.get('restore_login_race_browser_session_state')
   staleRefresh.resolve(json({ access_token: 'stale-access' }))
 
   assert.equal(await restore, true)
   assert.equal(firstRefreshCalls, 2)
   assert.equal(firstTab.getAccessToken(), 'replacement-access')
   assert.equal(firstTab.getCredentialState(), 'present')
-  assert.equal(sharedStorage.values.get('restore_login_race_browser_session_state'), loginMarker)
+  assert.equal(sharedStorage.values.has('restore_login_race_browser_session_state'), false)
+  assertNoBrowserSessionWrites(sharedStorage)
 })
 
 test('cookie mode removes legacy localStorage tokens unless migration is explicitly enabled', () => {
@@ -373,7 +378,7 @@ test('cookie session migrates one persisted refresh token and deletes it only af
   assert.equal(calls[1].contentType, null)
 })
 
-test('a logout tombstone blocks and deletes a staged legacy refresh token', async () => {
+test('cookie mode deletes an obsolete persisted marker before migrating a legacy refresh token', async () => {
   const tokenStorage = storage({
     cached_refresh_token: 'legacy-refresh',
     cached_browser_session_state: 'absent:older-client-logout',
@@ -389,19 +394,18 @@ test('a logout tombstone blocks and deletes a staged legacy refresh token', asyn
     },
   })
 
-  assert.equal(client.getCredentialState(), 'absent')
-  assert.equal(client.hasCredentials(), false)
+  assert.equal(client.getCredentialState(), 'unknown')
+  assert.equal(client.hasCredentials(), true)
+  assert.equal(tokenStorage.values.has('cached_browser_session_state'), false)
+  assert.equal(tokenStorage.values.get('cached_refresh_token'), 'legacy-refresh')
+  assert.equal(await client.refreshTokens(), true)
+  assert.equal(calls, 1)
+  assert.equal(client.getAccessToken(), 'migrated-access')
   assert.equal(tokenStorage.values.has('cached_refresh_token'), false)
-  assert.equal(await client.refreshTokens(), false)
-  assert.equal(calls, 0)
-  assert.equal(client.getAccessToken(), null)
-  assert.equal(
-    tokenStorage.values.get('cached_browser_session_state'),
-    'absent:older-client-logout',
-  )
+  assertNoBrowserSessionWrites(tokenStorage)
 })
 
-test('a persisted logout tombstone blocks cookie bootstrap after reload', async () => {
+test('an in-memory logout tombstone blocks other clients in the same realm', async () => {
   for (const logoutSucceeds of [true, false]) {
     const sharedStorage = storage()
     const calls = []
@@ -438,10 +442,11 @@ test('a persisted logout tombstone blocks cookie bootstrap after reload', async 
     assert.equal(await reloadedClient.refreshTokens(), false)
     assert.equal(reloadedClient.getAccessToken(), null)
     assert.deepEqual(calls, ['/api/auth/logout'])
+    assertNoBrowserSessionWrites(sharedStorage)
   }
 })
 
-test('a logout tombstone remains durable when Web Locks are disabled', async () => {
+test('an in-memory logout tombstone is shared even when Web Locks are disabled', async () => {
   const sharedStorage = storage()
   const firstClient = createApiClient({
     storageNamespace: 'no_locks',
@@ -464,6 +469,81 @@ test('a logout tombstone remains durable when Web Locks are disabled', async () 
   assert.equal(reloadedClient.getCredentialState(), 'absent')
   assert.equal(reloadedClient.hasCredentials(), false)
   assert.equal(await reloadedClient.refreshTokens(), false)
+  assertNoBrowserSessionWrites(sharedStorage)
+})
+
+test('BroadcastChannel invalidates an open tab without persisting auth state', () => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  const previousBroadcastChannel = Object.getOwnPropertyDescriptor(
+    globalThis,
+    'BroadcastChannel',
+  )
+  const channels = []
+
+  class FakeBroadcastChannel {
+    listeners = []
+    messages = []
+
+    constructor(name) {
+      this.name = name
+      channels.push(this)
+    }
+
+    addEventListener(type, listener) {
+      if (type === 'message') this.listeners.push(listener)
+    }
+
+    postMessage(message) {
+      this.messages.push(message)
+    }
+  }
+
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {},
+  })
+  Object.defineProperty(globalThis, 'BroadcastChannel', {
+    configurable: true,
+    value: FakeBroadcastChannel,
+  })
+
+  try {
+    const tokenStorage = storage()
+    const client = createApiClient({
+      storageNamespace: 'broadcast_logout',
+      storage: tokenStorage,
+      browserSession: true,
+      fetch: async () => json({ access_token: 'unused' }),
+    })
+
+    client.setTokensFromResponse({ access_token: 'memory-access' })
+    assert.equal(channels.length, 1)
+    assert.match(channels[0].messages.at(-1), /^present:/)
+
+    for (const listener of channels[0].listeners) {
+      listener({ data: 'absent:remote-logout' })
+    }
+
+    assert.equal(client.getAccessToken(), null)
+    assert.equal(client.getCredentialState(), 'absent')
+    assert.equal(tokenStorage.values.size, 0)
+    assertNoBrowserSessionWrites(tokenStorage)
+  } finally {
+    if (previousWindow) {
+      Object.defineProperty(globalThis, 'window', previousWindow)
+    } else {
+      delete globalThis.window
+    }
+    if (previousBroadcastChannel) {
+      Object.defineProperty(
+        globalThis,
+        'BroadcastChannel',
+        previousBroadcastChannel,
+      )
+    } else {
+      delete globalThis.BroadcastChannel
+    }
+  }
 })
 
 test('refresh 403 propagates without clearing credentials while 401 marks them absent', async () => {
@@ -770,10 +850,8 @@ test('a later cross-tab logout cancels an authentication request queued behind r
     assert.deepEqual(calls, ['/api/auth/refresh', '/api/auth/logout'])
     assert.equal(firstTab.getAccessToken(), null)
     assert.equal(firstTab.getCredentialState(), 'absent')
-    assert.match(
-      sharedStorage.values.get('queued_login_logout_browser_session_state'),
-      /^absent:/,
-    )
+    assert.equal(sharedStorage.values.has('queued_login_logout_browser_session_state'), false)
+    assertNoBrowserSessionWrites(sharedStorage)
   } finally {
     if (previousLocks) {
       Object.defineProperty(navigatorObject, 'locks', previousLocks)
@@ -955,10 +1033,8 @@ test('cross-tab logout invalidates an existing bearer and every deferred auth pa
     // The common `await client.logout(); session.clear()` integration must not
     // tombstone the newer cross-tab login a second time.
     secondTab.clearTokens()
-    assert.match(
-      sharedStorage.values.get('cross_tab_logout_browser_session_state'),
-      /^present:/,
-    )
+    assert.equal(sharedStorage.values.has('cross_tab_logout_browser_session_state'), false)
+    assertNoBrowserSessionWrites(sharedStorage)
     assert.equal(await firstTab.refreshTokens(), true)
     assert.equal(firstTab.getAccessToken(), 'remote-account-refreshed')
     assert.equal(firstTab.getCredentialState(), 'present')

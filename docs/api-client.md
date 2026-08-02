@@ -112,15 +112,15 @@ Cookie mode has the following invariants:
 - login/register/refresh parsing requires only `access_token`;
 - the access token exists only in the client instance's memory;
 - neither access nor refresh tokens are written to `localStorage`;
-- a non-secret opaque `present`/`absent` session revision is persisted under
-  the storage namespace so logout and account replacement invalidate other
-  tabs without exposing a credential;
+- no browser-session marker or other auth state is written to Web Storage;
+  opaque `present`/`absent` revisions stay in memory and are propagated to
+  other open tabs through `BroadcastChannel`;
 - old localStorage access/refresh tokens are deleted by default. During a
   deliberately bounded migration window,
   `browserSession: { migrateLegacyRefresh: true }` stages one old refresh
   token for the transitional exchange. It is retained across transport/`403`
   failures, deleted after success or a definitive `401`, and never allowed to
-  override a persisted logout tombstone;
+  override a logout revision already observed by the current page;
 - `getCredentialState()` reports `unknown`, `present`, or `absent`;
 - `restoreSession()` exchanges the HttpOnly refresh cookie before the first
   user probe, avoiding an expected `/auth/me` 401 during application startup;
@@ -128,13 +128,14 @@ Cookie mode has the following invariants:
 - normal refresh sends no JSON body and rotates the HttpOnly cookie;
 - login, registration, refresh, logout, and revoke-all cookie mutations are
   serialized within a tab and, where Web Locks are available, across tabs;
-- logout immediately publishes a durable tombstone before its network request,
-  blocks refresh after reload even if that request fails, and invalidates
-  older queued authentication responses;
+- logout immediately publishes an in-memory revision before its network
+  request and invalidates older queued authentication responses in every open
+  tab. Durability across a full reload comes from the server-side family revoke
+  and expired cookies, not browser storage;
 - only a refresh `401` expires credentials; a refresh `403` remains visible to
   the caller without silently logging the user out;
-- a page reload has no access token; without a logout tombstone, the first
-  authenticated `401` performs one cookie refresh and retries the request;
+- a page reload has no access token or persisted auth marker; proactive restore
+  proves the HttpOnly cookie with one refresh before the first user probe;
 - cookie credentials are included only for the configured API origin.
   Absolute cross-origin API bases remain explicit and still depend on the
   backend's exact trusted-Origin/CORS policy.
@@ -162,7 +163,7 @@ try {
 ```
 
 `revokeAll()` captures the current in-memory access token, publishes the local
-logout tombstone, waits behind any older cookie rotation, then calls the
+logout revision, waits behind any older cookie rotation, then calls the
 server. An older refresh result cannot reinstall access while revoke-all is in
 flight. Legacy token-pair mode rejects this method rather than pretending that
 a local clear revoked server credentials.
