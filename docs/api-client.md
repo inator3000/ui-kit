@@ -93,9 +93,10 @@ export const api = {
 
 export const session = createAuthSessionController({
   loadUser: api.me,
-  // Cookie presence is intentionally invisible to JavaScript. Unknown state
-  // bootstraps through one refresh+retry; a definitive 401 marks it absent.
+  // Cookie presence is intentionally invisible to JavaScript. Restore the
+  // in-memory access token before probing `/auth/me`.
   hasCredentials: client.hasCredentials,
+  restoreSession: client.restoreSession,
   clearCredentials: client.clearTokens,
   applyUser: user => { authStore.user = user },
 })
@@ -121,6 +122,8 @@ Cookie mode has the following invariants:
   failures, deleted after success or a definitive `401`, and never allowed to
   override a persisted logout tombstone;
 - `getCredentialState()` reports `unknown`, `present`, or `absent`;
+- `restoreSession()` exchanges the HttpOnly refresh cookie before the first
+  user probe, avoiding an expected `/auth/me` 401 during application startup;
 - same-origin API and auth calls use `credentials: 'include'`;
 - normal refresh sends no JSON body and rotates the HttpOnly cookie;
 - login, registration, refresh, logout, and revoke-all cookie mutations are

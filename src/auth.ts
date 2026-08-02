@@ -17,6 +17,8 @@ export interface AuthSessionControllerOptions<User> {
   loadUser: () => Promise<User>
   /** Whether a session probe should run; cookie mode may return true for unknown state. */
   hasCredentials: () => boolean
+  /** Restore an in-memory access token before probing the current user. */
+  restoreSession?: () => Promise<boolean>
   /** Clear the client-owned credential/session state. */
   clearCredentials: () => void
   /** Apply the accepted user projection to app-local state. */
@@ -65,6 +67,7 @@ export function isAuthFailure(error: unknown): boolean {
 export function createAuthSessionController<User>({
   loadUser,
   hasCredentials,
+  restoreSession,
   clearCredentials,
   applyUser,
   isAuthFailure: authFailure = isAuthFailure,
@@ -89,6 +92,12 @@ export function createAuthSessionController<User>({
     }
 
     try {
+      if (restoreSession && !await restoreSession()) {
+        if (generation !== requestGeneration) return { status: 'stale' }
+        applyUser(null)
+        return { status: 'anonymous', error: null }
+      }
+      if (generation !== requestGeneration) return { status: 'stale' }
       const user = await loadUser()
       if (generation !== requestGeneration) return { status: 'stale' }
       applyUser(user)

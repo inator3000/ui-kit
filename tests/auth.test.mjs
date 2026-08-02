@@ -58,6 +58,70 @@ test('session controller applies a successfully loaded user', async () => {
   assert.deepEqual(applied, [user])
 })
 
+test('session controller restores credentials before loading the user', async () => {
+  const calls = []
+  const user = { id: 'user-1' }
+  const session = createAuthSessionController({
+    restoreSession: async () => {
+      calls.push('refresh')
+      return true
+    },
+    loadUser: async () => {
+      calls.push('me')
+      return user
+    },
+    hasCredentials: () => true,
+    clearCredentials: () => assert.fail('valid credentials must not be cleared'),
+    applyUser: () => {},
+  })
+
+  assert.deepEqual(await session.load(), { status: 'authenticated', user })
+  assert.deepEqual(calls, ['refresh', 'me'])
+})
+
+test('session controller skips the user probe without clearing a rejected shared session', async () => {
+  let loadCalls = 0
+  let clearCalls = 0
+  const applied = []
+  const session = createAuthSessionController({
+    restoreSession: async () => false,
+    loadUser: async () => {
+      loadCalls += 1
+      return { id: 'unexpected' }
+    },
+    hasCredentials: () => true,
+    clearCredentials: () => { clearCalls += 1 },
+    applyUser: value => applied.push(value),
+  })
+
+  assert.deepEqual(await session.load(), { status: 'anonymous', error: null })
+  assert.equal(loadCalls, 0)
+  assert.equal(clearCalls, 0)
+  assert.deepEqual(applied, [null])
+})
+
+test('session controller preserves credentials when restoration is unavailable', async () => {
+  const error = new TypeError('network unavailable')
+  let loadCalls = 0
+  let clearCalls = 0
+  const applied = []
+  const session = createAuthSessionController({
+    restoreSession: async () => { throw error },
+    loadUser: async () => {
+      loadCalls += 1
+      return { id: 'unexpected' }
+    },
+    hasCredentials: () => true,
+    clearCredentials: () => { clearCalls += 1 },
+    applyUser: value => applied.push(value),
+  })
+
+  assert.deepEqual(await session.load(), { status: 'unavailable', error })
+  assert.equal(loadCalls, 0)
+  assert.equal(clearCalls, 0)
+  assert.deepEqual(applied, [])
+})
+
 test('session controller clears credentials only after an explicit auth failure', async () => {
   const applied = []
   let clearCalls = 0

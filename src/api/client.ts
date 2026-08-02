@@ -144,6 +144,8 @@ export interface ApiClient {
   setTokensFromResponse(payload: unknown): void
   clearTokens(): void
   refreshTokens(): Promise<boolean>
+  /** Restore an access token before the initial session probe. */
+  restoreSession(): Promise<boolean>
   /** Clear local credentials and, in cookie mode, expire the server cookie. */
   logout(): Promise<void>
   /** Revoke every server-side browser session owned by the authenticated user. */
@@ -943,6 +945,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     return promise
   }
 
+  async function restoreSession(): Promise<boolean> {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (getAccessToken()) return true
+      if (!hasCredentials()) return false
+      if (await refreshTokens()) return true
+    }
+    // A refresh can become stale when another tab replaces the shared cookie
+    // session. Keep that newer session authoritative and let the user probe's
+    // normal retry path settle exceptionally busy cross-tab races.
+    return Boolean(getAccessToken()) || hasCredentials()
+  }
+
   function staleSessionError(): Error {
     const error = new Error(
       'Authenticated session changed while the request was in flight',
@@ -1353,6 +1367,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     setTokensFromResponse,
     clearTokens,
     refreshTokens,
+    restoreSession,
     logout,
     revokeAll,
   }

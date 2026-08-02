@@ -99,7 +99,7 @@ test('cookie session keeps access in memory and stages a persisted refresh migra
   assert.equal(client.hasCredentials(), false)
 })
 
-test('cookie session bootstraps from the HttpOnly refresh cookie and retries once', async () => {
+test('cookie session restores from the HttpOnly refresh cookie before the user probe', async () => {
   const calls = []
   let resourceCalls = 0
   const client = createApiClient({
@@ -127,17 +127,11 @@ test('cookie session bootstraps from the HttpOnly refresh cookie and retries onc
 
   assert.equal(client.getCredentialState(), 'unknown')
   assert.equal(client.hasCredentials(), true)
+  assert.equal(await client.restoreSession(), true)
   assert.deepEqual(await client.get('/auth/me'), { id: 7 })
   assert.equal(client.getCredentialState(), 'present')
-  assert.equal(resourceCalls, 2)
+  assert.equal(resourceCalls, 1)
   assert.deepEqual(calls, [
-    {
-      url: '/api/auth/me',
-      body: undefined,
-      contentType: null,
-      credentials: 'include',
-      authorization: null,
-    },
     {
       url: '/api/auth/refresh',
       body: undefined,
@@ -153,6 +147,66 @@ test('cookie session bootstraps from the HttpOnly refresh cookie and retries onc
       authorization: 'Bearer bootstrapped-access',
     },
   ])
+})
+
+test('cookie session restore stops before the user probe when no cookie exists', async () => {
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'anonymous_bootstrap',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url) => {
+      calls.push(url)
+      return json({ detail: 'Missing refresh cookie' }, { status: 401 })
+    },
+  })
+
+  assert.equal(await client.restoreSession(), false)
+  assert.deepEqual(calls, ['/api/auth/refresh'])
+  assert.equal(client.getCredentialState(), 'absent')
+  assert.equal(client.hasCredentials(), false)
+})
+
+test('cookie session restore adopts a concurrent cross-tab login instead of clearing it', async () => {
+  const sharedStorage = storage()
+  const staleRefresh = deferred()
+  let firstRefreshCalls = 0
+  const firstTab = createApiClient({
+    storageNamespace: 'restore_login_race',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async (url) => {
+      assert.equal(url, '/api/auth/refresh')
+      firstRefreshCalls += 1
+      if (firstRefreshCalls === 1) return staleRefresh.promise
+      return json({ access_token: 'replacement-access' })
+    },
+  })
+  const secondTab = createApiClient({
+    storageNamespace: 'restore_login_race',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async (url) => {
+      assert.equal(url, '/api/auth/login')
+      return json({ access_token: 'login-access' })
+    },
+  })
+
+  const restore = firstTab.restoreSession()
+  await nextTurn()
+  const login = await secondTab.post('/auth/login', { username: 'new-user' }, {
+    auth: false,
+    workspace: false,
+  })
+  secondTab.setTokensFromResponse(login)
+  const loginMarker = sharedStorage.values.get('restore_login_race_browser_session_state')
+  staleRefresh.resolve(json({ access_token: 'stale-access' }))
+
+  assert.equal(await restore, true)
+  assert.equal(firstRefreshCalls, 2)
+  assert.equal(firstTab.getAccessToken(), 'replacement-access')
+  assert.equal(firstTab.getCredentialState(), 'present')
+  assert.equal(sharedStorage.values.get('restore_login_race_browser_session_state'), loginMarker)
 })
 
 test('cookie mode removes legacy localStorage tokens unless migration is explicitly enabled', () => {
