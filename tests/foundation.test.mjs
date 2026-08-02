@@ -133,7 +133,7 @@ test('desktop and mobile application shells share one canonical content backgrou
   )
   assert.match(
     layout,
-    /const desktopContentStyle:[\s\S]*background: 'var\(--inator-app-content-background, #18181c\)'/,
+    /const desktopContentStyle = computed<[\s\S]*background: 'var\(--inator-app-content-background, #18181c\)'/,
   )
   assert.match(layout, /class="ak-app-mobile-layout"/)
   assert.match(
@@ -144,6 +144,22 @@ test('desktop and mobile application shells share one canonical content backgrou
     layout,
     /\.ak-app-mobile-focus\s*\{[\s\S]*background: var\(--inator-app-content-background, #18181c\);/,
   )
+})
+
+test('application scaffold exposes a first-class full-surface content mode', async () => {
+  const [scaffold, layout] = await Promise.all([
+    readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(scaffold, /contentMode\?: 'page' \| 'surface'/)
+  assert.match(scaffold, /:content-mode="contentMode"/)
+  assert.match(scaffold, /:content-max-width="contentMaxWidth"/)
+  assert.match(layout, /contentMode\?: 'page' \| 'surface'/)
+  assert.match(layout, /contentMode: 'page'/)
+  assert.match(layout, /const surfaceContent = computed/)
+  assert.match(layout, /padding: surfaceContent\.value \? '0' : '24px'/)
+  assert.match(layout, /\.ak-app-content-frame--surface > \*/)
 })
 
 test('mobile top bar keeps branding beside the required menu control', async () => {

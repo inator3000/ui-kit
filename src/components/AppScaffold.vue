@@ -20,6 +20,8 @@
     :menu-value="menuValue"
     :menu-expanded-keys="menuExpandedKeys"
     :focus-mode="focusMode"
+    :content-mode="contentMode"
+    :content-max-width="contentMaxWidth"
     :theme-overrides="themeOverrides"
     :locale="locale || enUS"
     :date-locale="dateLocale || dateEnUS"
@@ -61,6 +63,9 @@ withDefaults(defineProps<{
   menuExpandedKeys?: string[]
   /** Enables AppLayout's immersive mobile route surface. */
   focusMode?: boolean
+  /** Controls whether authenticated content is a padded page or full canvas. */
+  contentMode?: 'page' | 'surface'
+  contentMaxWidth?: number | string
   brandName: string
   themeOverrides?: GlobalThemeOverrides
   locale?: any
@@ -71,6 +76,8 @@ withDefaults(defineProps<{
   menuValue: undefined,
   menuExpandedKeys: () => [],
   focusMode: false,
+  contentMode: 'page',
+  contentMaxWidth: undefined,
   themeOverrides: () => ({}),
   locale: undefined,
   dateLocale: undefined,

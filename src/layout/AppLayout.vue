@@ -24,6 +24,12 @@ const props = withDefaults(defineProps<{
   siderWidth?: number
   collapsedWidth?: number
   contentMaxWidth?: number | string
+  /**
+   * `page` keeps the centered, padded document surface used by forms and
+   * dashboards. `surface` gives route content the complete available canvas,
+   * which is useful for maps, editors and other immersive tools.
+   */
+  contentMode?: 'page' | 'surface'
   themeOverrides?: GlobalThemeOverrides
   locale?: any
   dateLocale?: any
@@ -49,6 +55,7 @@ const props = withDefaults(defineProps<{
   sidebarStorageKey?: string
 }>(), {
   pullToRefresh: true,
+  contentMode: 'page',
   faviconSrc: '/favicon.svg',
   faviconAlt: 'App icon',
   faviconSize: 32,
@@ -80,6 +87,7 @@ const breakpoint = computed(() => props.mobileBreakpoint ?? INATOR_MOBILE_BREAKP
 const isMobile = useMediaQuery(`(max-width: ${breakpoint.value}px)`)
 const isCompactHeight = useMediaQuery('(max-height: 540px)')
 const immersiveFocus = computed(() => !!props.focusMode && (isMobile.value || isCompactHeight.value))
+const surfaceContent = computed(() => props.contentMode === 'surface')
 
 watch(immersiveFocus, focusMode => {
   if (focusMode) drawerOpen.value = false
@@ -189,13 +197,29 @@ const mobileDrawerBodyContentStyle: CSSProperties = {
   padding: '0',
 }
 
-const desktopContentStyle: CSSProperties = {
-  padding: '24px',
+const desktopContentStyle = computed<CSSProperties>(() => ({
+  padding: surfaceContent.value ? '0' : '24px',
   minHeight: '0',
   position: 'relative',
   zIndex: '0',
+  overflow: surfaceContent.value ? 'hidden' : undefined,
   background: 'var(--inator-app-content-background, #18181c)',
-}
+}))
+
+const contentFrameStyle = computed<CSSProperties>(() => surfaceContent.value
+  ? {
+      width: '100%',
+      height: '100%',
+      minWidth: '0',
+      minHeight: '0',
+      overflow: 'hidden',
+    }
+  : {
+      maxWidth: typeof props.contentMaxWidth === 'number'
+        ? `${props.contentMaxWidth}px`
+        : (props.contentMaxWidth ?? '1200px'),
+      margin: '0 auto',
+    })
 
 const mobileContentFrameStyle: CSSProperties = {
   flex: '1',
@@ -203,16 +227,16 @@ const mobileContentFrameStyle: CSSProperties = {
   position: 'relative',
 }
 
-const mobileContentScrollStyle: CSSProperties = {
+const mobileContentScrollStyle = computed<CSSProperties>(() => ({
   flex: '1',
   minHeight: '0',
   boxSizing: 'border-box',
-  overflowY: 'auto',
+  overflowY: surfaceContent.value ? 'hidden' : 'auto',
   overflowX: 'hidden',
-  padding: '16px',
+  padding: surfaceContent.value ? '0' : '16px',
   WebkitOverflowScrolling: 'touch',
   overscrollBehaviorY: 'contain',
-}
+}))
 
 function reloadPage() {
   window.requestAnimationFrame(() => {
@@ -296,7 +320,7 @@ function goHome(closeDrawer = false) {
           </div>
         </n-layout-sider>
         <n-layout-content :native-scrollbar="false" :style="desktopContentStyle">
-          <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
+          <div class="ak-app-content-frame" :class="{ 'ak-app-content-frame--surface': surfaceContent }" :style="contentFrameStyle">
             <slot />
           </div>
         </n-layout-content>
@@ -354,7 +378,7 @@ function goHome(closeDrawer = false) {
             indicator-top="64px"
             @refresh="reloadPage"
           >
-            <div :style="{ maxWidth: typeof contentMaxWidth === 'number' ? contentMaxWidth + 'px' : (contentMaxWidth ?? '1200px'), margin: '0 auto' }">
+            <div class="ak-app-content-frame" :class="{ 'ak-app-content-frame--surface': surfaceContent }" :style="contentFrameStyle">
               <slot />
             </div>
           </PullToRefresh>
@@ -454,6 +478,16 @@ function goHome(closeDrawer = false) {
 .ak-app-mobile-content-scroll {
   overflow-y: auto;
   overscroll-behavior-y: contain;
+}
+
+.ak-app-content-frame--surface {
+  display: flex;
+}
+
+.ak-app-content-frame--surface > * {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
 }
 
 .ak-app-mobile-layout,
