@@ -63,6 +63,7 @@ forgot.
 | Netruninator3000      | `#22d3ee`       | cyber cyan                         |
 | Dashinator3000        | `#f472b6`       | raspberry pink                     |
 | Fitnessinator3000     | `#a3e635`       | electric lime                      |
+| Cheatinator3000       | `#e7e800`       | sulfur yellow                      |
 | (shared superscript)  | `#f2c97d`       | `3000` superscript across all      |
 | (favicon background)  | `#1c1d20`       | dark rounded square                |
 
