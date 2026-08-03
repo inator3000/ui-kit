@@ -199,12 +199,33 @@ const mobileDrawerBodyContentStyle: CSSProperties = {
 
 const desktopContentStyle = computed<CSSProperties>(() => ({
   padding: surfaceContent.value ? '0' : '24px',
+  height: surfaceContent.value ? '100%' : undefined,
+  maxHeight: surfaceContent.value ? '100%' : undefined,
+  minWidth: '0',
   minHeight: '0',
   position: 'relative',
   zIndex: '0',
   overflow: surfaceContent.value ? 'hidden' : undefined,
   background: 'var(--inator-app-content-background, #18181c)',
 }))
+
+/**
+ * `native-scrollbar="false"` makes Naive UI insert an internal
+ * `.n-scrollbar-content` element. A percentage-height route cannot resolve
+ * through that element unless it also has a definite height. Keep this style
+ * on the content prop (rather than the NLayoutContent root) so desktop
+ * full-surface routes own the complete viewport at every viewport height.
+ */
+const desktopContentBodyStyle = computed<CSSProperties | undefined>(() => surfaceContent.value
+  ? {
+      display: 'flex',
+      width: '100%',
+      height: '100%',
+      minWidth: '0',
+      minHeight: '0',
+      overflow: 'hidden',
+    }
+  : undefined)
 
 const contentFrameStyle = computed<CSSProperties>(() => surfaceContent.value
   ? {
@@ -319,7 +340,11 @@ function goHome(closeDrawer = false) {
             </div>
           </div>
         </n-layout-sider>
-        <n-layout-content :native-scrollbar="false" :style="desktopContentStyle">
+        <n-layout-content
+          :native-scrollbar="false"
+          :style="desktopContentStyle"
+          :content-style="desktopContentBodyStyle"
+        >
           <div class="ak-app-content-frame" :class="{ 'ak-app-content-frame--surface': surfaceContent }" :style="contentFrameStyle">
             <slot />
           </div>

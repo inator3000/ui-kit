@@ -162,6 +162,41 @@ test('application scaffold exposes a first-class full-surface content mode', asy
   assert.match(layout, /\.ak-app-content-frame--surface > \*/)
 })
 
+test('desktop full-surface content has a definite viewport-height chain', async () => {
+  const layout = await readFile(
+    new URL('../src/layout/AppLayout.vue', import.meta.url),
+    'utf8',
+  )
+
+  // Desktop routes do not enter the compact-height immersive branch above
+  // 540px, so the regular NLayout/NScrollbar chain must carry a definite
+  // height all the way to the route component.
+  assert.match(
+    layout,
+    /const desktopLayoutStyle:[\s\S]*\.\.\.viewportHeightStyle[\s\S]*overflow: 'hidden'/,
+  )
+  assert.match(
+    layout,
+    /const desktopContentStyle = computed<[\s\S]*height: surfaceContent\.value \? '100%' : undefined[\s\S]*maxHeight: surfaceContent\.value \? '100%' : undefined/,
+  )
+  assert.match(
+    layout,
+    /const desktopContentBodyStyle = computed<CSSProperties \| undefined>[\s\S]*display: 'flex'[\s\S]*height: '100%'[\s\S]*minHeight: '0'[\s\S]*overflow: 'hidden'/,
+  )
+  assert.match(
+    layout,
+    /<n-layout-content[\s\S]*:content-style="desktopContentBodyStyle"[\s\S]*class="ak-app-content-frame"[\s\S]*:style="contentFrameStyle"/,
+  )
+  assert.match(
+    layout,
+    /const contentFrameStyle = computed<[\s\S]*width: '100%'[\s\S]*height: '100%'[\s\S]*minHeight: '0'/,
+  )
+  assert.match(
+    layout,
+    /\.ak-app-content-frame--surface > \*[\s\S]*flex: 1 1 auto;[\s\S]*min-height: 0;/,
+  )
+})
+
 test('mobile top bar keeps branding beside the required menu control', async () => {
   const layout = await readFile(
     new URL('../src/layout/AppLayout.vue', import.meta.url),
