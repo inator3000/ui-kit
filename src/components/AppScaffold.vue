@@ -20,6 +20,7 @@
     :menu-value="menuValue"
     :menu-expanded-keys="menuExpandedKeys"
     :focus-mode="focusMode"
+    :compact-height-focus="compactHeightFocus"
     :content-mode="contentMode"
     :content-max-width="contentMaxWidth"
     :favicon-src="faviconSrc"
@@ -66,6 +67,8 @@ withDefaults(defineProps<{
   menuExpandedKeys?: string[]
   /** Enables AppLayout's immersive mobile route surface. */
   focusMode?: boolean
+  /** Keeps legacy compact-landscape focus behavior; disable for desktop tools that need navigation. */
+  compactHeightFocus?: boolean
   /** Controls whether authenticated content is a padded page or full canvas. */
   contentMode?: 'page' | 'surface'
   contentMaxWidth?: number | string
@@ -83,6 +86,7 @@ withDefaults(defineProps<{
   menuValue: undefined,
   menuExpandedKeys: () => [],
   focusMode: false,
+  compactHeightFocus: true,
   contentMode: 'page',
   contentMaxWidth: undefined,
   faviconSrc: '/favicon.svg',

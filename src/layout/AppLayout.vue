@@ -44,6 +44,12 @@ const props = withDefaults(defineProps<{
    * remains unchanged.
    */
   focusMode?: boolean
+  /**
+   * Extends focus mode to viewports at or below 540px high even when they are
+   * wider than the mobile breakpoint. Disable this when short desktop windows
+   * must retain the global sidebar and navigation.
+   */
+  compactHeightFocus?: boolean
   /** Icon shown in place of the full brand while the desktop sider is collapsed. */
   faviconSrc?: string
   faviconAlt?: string
@@ -56,6 +62,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   pullToRefresh: true,
   contentMode: 'page',
+  compactHeightFocus: true,
   faviconSrc: '/favicon.svg',
   faviconAlt: 'App icon',
   faviconSize: 32,
@@ -86,7 +93,9 @@ const mobileScrollRef = ref<HTMLElement | null>(null)
 const breakpoint = computed(() => props.mobileBreakpoint ?? INATOR_MOBILE_BREAKPOINT)
 const isMobile = useMediaQuery(`(max-width: ${breakpoint.value}px)`)
 const isCompactHeight = useMediaQuery('(max-height: 540px)')
-const immersiveFocus = computed(() => !!props.focusMode && (isMobile.value || isCompactHeight.value))
+const immersiveFocus = computed(() => !!props.focusMode && (
+  isMobile.value || (props.compactHeightFocus && isCompactHeight.value)
+))
 const surfaceContent = computed(() => props.contentMode === 'surface')
 
 watch(immersiveFocus, focusMode => {

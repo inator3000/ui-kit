@@ -139,8 +139,12 @@ For an authenticated route that owns its complete mobile viewport (for example,
 a live workout or media controller), pass `:focus-mode="true"`. On mobile this
 removes the global header, drawer, page padding, pull-to-refresh, and page scroll,
 and renders the route in a safe-area-aware `100dvh` frame. Desktop navigation and
-layout remain unchanged; compact landscape viewports use the focus frame. The route must own its internal layout and any local
-overflow; destructive controls must not depend on swipe gestures.
+layout remain unchanged unless compact-height focus is enabled. The legacy
+default also enters focus mode at `height <= 540px`; set
+`:compact-height-focus="false"` when short desktop windows must retain the
+sidebar. Leave height focus enabled only for routes that own their navigation
+and escape controls. The route must own its internal overflow; destructive
+controls must not depend on swipe gestures.
 
 ## 4. Every authenticated route uses `PageShell`
 

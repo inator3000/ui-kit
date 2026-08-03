@@ -155,6 +155,9 @@ test('application scaffold exposes a first-class full-surface content mode', asy
   assert.match(scaffold, /contentMode\?: 'page' \| 'surface'/)
   assert.match(scaffold, /:content-mode="contentMode"/)
   assert.match(scaffold, /:content-max-width="contentMaxWidth"/)
+  assert.match(scaffold, /compactHeightFocus\?: boolean/)
+  assert.match(scaffold, /compactHeightFocus: true/)
+  assert.match(scaffold, /:compact-height-focus="compactHeightFocus"/)
   assert.match(layout, /contentMode\?: 'page' \| 'surface'/)
   assert.match(layout, /contentMode: 'page'/)
   assert.match(layout, /const surfaceContent = computed/)
@@ -186,9 +189,18 @@ test('desktop full-surface content has a definite viewport-height chain', async 
     'utf8',
   )
 
-  // Desktop routes do not enter the compact-height immersive branch above
-  // 540px, so the regular NLayout/NScrollbar chain must carry a definite
-  // height all the way to the route component.
+  // Consumers can preserve desktop navigation at every viewport height, so
+  // compact-height focus is an explicit, forwarded compatibility control.
+  assert.match(
+    layout,
+    /compactHeightFocus\?: boolean/,
+  )
+  assert.match(layout, /compactHeightFocus: true/)
+  assert.match(layout, /const isCompactHeight = useMediaQuery\('\(max-height: 540px\)'\)/)
+  assert.match(
+    layout,
+    /isMobile\.value \|\| \(props\.compactHeightFocus && isCompactHeight\.value\)/,
+  )
   assert.match(
     layout,
     /const desktopLayoutStyle:[\s\S]*\.\.\.viewportHeightStyle[\s\S]*overflow: 'hidden'/,
