@@ -162,6 +162,24 @@ test('application scaffold exposes a first-class full-surface content mode', asy
   assert.match(layout, /\.ak-app-content-frame--surface > \*/)
 })
 
+test('application scaffold forwards the collapsed desktop brand asset contract', async () => {
+  const [scaffold, layout] = await Promise.all([
+    readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(scaffold, /faviconSrc\?: string/)
+  assert.match(scaffold, /faviconAlt\?: string/)
+  assert.match(scaffold, /faviconSize\?: number/)
+  assert.match(scaffold, /faviconSrc: '\/favicon\.svg'/)
+  assert.match(scaffold, /faviconAlt: 'App icon'/)
+  assert.match(scaffold, /faviconSize: 32/)
+  assert.match(scaffold, /:favicon-src="faviconSrc"/)
+  assert.match(scaffold, /:favicon-alt="faviconAlt"/)
+  assert.match(scaffold, /:favicon-size="faviconSize"/)
+  assert.match(layout, /v-if="collapsed"[\s\S]*:src="faviconSrc"[\s\S]*:alt="faviconAlt"[\s\S]*:width="faviconSize"[\s\S]*:height="faviconSize"/)
+})
+
 test('desktop full-surface content has a definite viewport-height chain', async () => {
   const layout = await readFile(
     new URL('../src/layout/AppLayout.vue', import.meta.url),

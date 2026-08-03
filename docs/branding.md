@@ -161,9 +161,7 @@ import { AuthPageTemplate, SignInForm } from '@inator/ui-kit'
   <AuthPageTemplate
     logo-name="Steam"
     backdrop="steam"
-    eyebrow="sign in"
     headline="Welcome back."
-    tagline="Your app is waiting."
   >
     <SignInForm @submit="onSubmit" />
     <template #footer>
@@ -174,8 +172,8 @@ import { AuthPageTemplate, SignInForm } from '@inator/ui-kit'
 </template>
 ```
 
-Keep page-specific copy in `AuthPageTemplate` props; do not rebuild the
-stage, card chrome, logo, or footer with raw Naive UI components in
+Keep only useful page-specific copy in `AuthPageTemplate` props; do not rebuild
+the stage, card chrome, logo, or footer with raw Naive UI components in
 individual apps.
 
 Set `backdrop` to the project key (`dash`, `fitness`, `health`, `mail`,
@@ -210,6 +208,7 @@ const themeOverrides = createInatorTheme({
     :menu-options="menuOptions"
     :bottom-menu-options="bottomMenuOptions"
     :menu-value="menuValue"
+    favicon-src="/favicon.svg?v=2"
     brand-name="Health"
     :theme-overrides="themeOverrides"
     @menu-select="onMenuSelect"
@@ -222,6 +221,10 @@ const themeOverrides = createInatorTheme({
 
 Use the `brand` and `footer` slots only when an app genuinely needs something
 other than `InatorLogo` and `BrandFooter`.
+
+Pass a cache-versioned `favicon-src` when the collapsed desktop sidebar icon
+changes. `AppScaffold` forwards `favicon-src`, `favicon-alt`, and `favicon-size`
+to `AppLayout`; do not replace the shared collapsed-brand rendering locally.
 
 Set `focus-mode` for an authenticated route that must own the full mobile
 viewport. The mobile scaffold then omits its header, drawer, pull-to-refresh,
@@ -648,9 +651,7 @@ async function onSubmit({ username, password }) {
 <template>
   <AuthPageTemplate
     logo-name="Money"
-    eyebrow="sign in"
     headline="Welcome back."
-    tagline="Your data is waiting."
   >
     <SignInForm
       :loading="loading"
@@ -717,6 +718,15 @@ Emits: `submit({ invite, username, email, password })`.
   footer around auth pages.
 
 Auth microcopy convention:
+
+- `eyebrow` and `tagline` are optional and should be omitted by default;
+- do not add “sign in”, “create account”, generic welcome slogans, product
+  promises, or other marketing copy merely to fill the available slots;
+- keep a concise eyebrow or tagline only when it conveys durable context the
+  user needs before authenticating, such as a real environment/tenant boundary,
+  invite restriction, or security requirement;
+- put actionable warnings and recovery guidance beside the relevant field or in
+  the shared notice/error surface rather than in decorative auth copy.
 
 - Login footer: `no account?` + `use an invite`.
 - Register footer: `already have one?` + `sign in`.

@@ -22,6 +22,9 @@
     :focus-mode="focusMode"
     :content-mode="contentMode"
     :content-max-width="contentMaxWidth"
+    :favicon-src="faviconSrc"
+    :favicon-alt="faviconAlt"
+    :favicon-size="faviconSize"
     :theme-overrides="themeOverrides"
     :locale="locale || enUS"
     :date-locale="dateLocale || dateEnUS"
@@ -66,6 +69,10 @@ withDefaults(defineProps<{
   /** Controls whether authenticated content is a padded page or full canvas. */
   contentMode?: 'page' | 'surface'
   contentMaxWidth?: number | string
+  /** Cache-bust this URL when the collapsed desktop brand asset changes. */
+  faviconSrc?: string
+  faviconAlt?: string
+  faviconSize?: number
   brandName: string
   themeOverrides?: GlobalThemeOverrides
   locale?: any
@@ -78,6 +85,9 @@ withDefaults(defineProps<{
   focusMode: false,
   contentMode: 'page',
   contentMaxWidth: undefined,
+  faviconSrc: '/favicon.svg',
+  faviconAlt: 'App icon',
+  faviconSize: 32,
   themeOverrides: () => ({}),
   locale: undefined,
   dateLocale: undefined,

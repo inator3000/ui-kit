@@ -25,14 +25,37 @@ or ISO-week helpers in applications. Workspace scope already belongs to the
 authenticated session and should only appear when it carries useful,
 non-duplicated information.
 
-## Page subtitles
+## Page-header supporting copy
 
-Ordinary `PageHeader` subtitles are optional. Use one only for information not
-already visible on the page, such as counts, active ranges, current status, or
-warnings. Generic copy such as “Manage accounts” or a restatement of the page
-title should be omitted.
+`PageHeader` eyebrows and subtitles are optional and should be absent by
+default. Add one only when removing it would make the page meaningfully harder
+to interpret or act on:
+
+- an eyebrow may identify a real parent scope or mode that is not already clear
+  from navigation and the title;
+- a subtitle may carry changing or actionable context such as a relevant count,
+  active range, current status, or warning.
+
+Do not use either slot for a generic section label, title restatement, feature
+description, welcome slogan, or marketing copy such as “Manage accounts”. Put
+instructions beside the control they explain, and reserve warnings for the
+appropriate notice or status primitive. If the title and page content remain
+equally clear without the supporting line, omit it.
 
 On desktop the title block keeps the canonical `56.7px` two-line rhythm even
 when no subtitle is rendered, so actions retain their normal height and
 alignment. Mobile removes that reserved height; an absent subtitle consumes no
 space, while a real informational subtitle expands naturally.
+
+## Metric cards
+
+Use `MetricGrid` and `MetricCard` only for values that are dynamic or directly
+actionable: counts, rates, balances, capacity, health, recency, and comparable
+KPIs. A card must help the user notice a change, compare state, or decide what
+to do next.
+
+Do not turn static feature or implementation facts into metric cards. Labels
+such as “Transport / WSS / outbound only”, “Updates / signed / atomic A/B”, or
+“Storage / gzip / immutable chunks” are documentation, not metrics, and should
+normally be omitted from the dashboard. Put genuinely necessary technical
+details in a focused status/details view instead.

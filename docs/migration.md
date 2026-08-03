@@ -154,9 +154,14 @@ Remove local wrappers such as `money-page`, `money-page-shell`, `health-page`,
 </PageShell>
 ```
 
-`PageHeader.subtitle` is reserved for useful information that is not already
-visible elsewhere on the page: counts, active ranges, current status, or a
-warning. Remove generic copy such as “Manage documents” and title restatements.
+`PageHeader.eyebrow` and `PageHeader.subtitle` are absent by default. Use an
+eyebrow only for a real parent scope or mode that is not already clear from
+navigation and the title. Use a subtitle only for changing or actionable
+information that is not already visible elsewhere on the page: a relevant
+count, active range, current status, or warning. Remove generic section labels,
+feature descriptions, welcome slogans, copy such as “Manage documents”, and
+title restatements. If removing the line does not change how the user
+understands or acts on the page, do not render it.
 Desktop title copy keeps the canonical `56.7px` two-line rhythm when the
 subtitle is absent; mobile removes that reserved height. Root dashboards use
 `DashboardHeader` so greeting, local date, and ISO week never drift between
@@ -493,6 +498,14 @@ hierarchy, semantic tones, and interactive focus/hover states:
 </MetricGrid>
 ```
 
+A metric card must expose a dynamic or directly actionable value that helps the
+user notice change, compare state, or make a decision. Counts, rates, balances,
+capacity, health, and recency qualify. Static capabilities and implementation
+facts do not: do not build cards such as “Transport / WSS / outbound only”,
+“Updates / signed / atomic A/B”, or “Storage / gzip / immutable chunks”. Omit
+decorative feature inventory; place necessary technical detail in a focused
+status/details view or project documentation.
+
 Use `Eyebrow` for standalone uppercase micro-headings. Use `EmptyState` for
 both default and compact empty surfaces; its icon, copy, and actions remain
 application-owned:
@@ -681,8 +694,8 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Replace hand-written theme overrides with `createInatorTheme`.
 - [ ] Use `PageShell` on every authenticated route.
 - [ ] Remove per-view max-width, outer gutter, and top-padding CSS.
-- [ ] Use `PageHeader` for page title/actions and only non-duplicated,
-      informational subtitles.
+- [ ] Use `PageHeader` for page title/actions; omit eyebrow/subtitle unless it
+      adds non-duplicated, changing, or actionable context.
 - [ ] Use `DashboardHeader` for the authenticated root dashboard greeting,
       local date, and ISO week.
 - [ ] Use `PageCard` / `.inator-page-card` for every outer page card.
@@ -696,7 +709,8 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Replace local field wrappers with `FormField` where contracts match.
 - [ ] Replace repeated field-stack grids with `FormStack`.
 - [ ] Replace repeated warning/retry surfaces with `InlineNotice`.
-- [ ] Replace repeated KPI wrappers with `MetricGrid` / `MetricCard` / `Eyebrow`.
+- [ ] Replace repeated real KPI wrappers with `MetricGrid` / `MetricCard`; do
+      not turn static feature or implementation copy into metrics.
 - [ ] Replace local empty surfaces, chip shapes, avatars, and sparklines with
       `EmptyState`, `ToneChip`, `EntityAvatar`, and `Sparkline`.
 - [ ] Replace contextual dropdowns with `ActionMenu`; remove new uses of the
