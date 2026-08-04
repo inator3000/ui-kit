@@ -173,6 +173,9 @@ test('application scaffold exposes a first-class full-surface content mode', asy
   assert.match(scaffold, /compactHeightFocus\?: boolean/)
   assert.match(scaffold, /compactHeightFocus: true/)
   assert.match(scaffold, /:compact-height-focus="compactHeightFocus"/)
+  assert.match(scaffold, /desktopFocus\?: boolean/)
+  assert.match(scaffold, /desktopFocus: false/)
+  assert.match(scaffold, /:desktop-focus="desktopFocus"/)
   assert.match(layout, /contentMode\?: 'page' \| 'surface'/)
   assert.match(layout, /contentMode: 'page'/)
   assert.match(layout, /const surfaceContent = computed/)
@@ -240,6 +243,25 @@ test('desktop full-surface content has a definite viewport-height chain', async 
     layout,
     /\.ak-app-content-frame--surface > \*[\s\S]*flex: 1 1 auto;[\s\S]*min-height: 0;/,
   )
+})
+
+test('desktop focus is explicit and preserves existing application shells by default', async () => {
+  const [scaffold, layout] = await Promise.all([
+    readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(scaffold, /desktopFocus\?: boolean/)
+  assert.match(scaffold, /desktopFocus: false/)
+  assert.match(scaffold, /:desktop-focus="desktopFocus"/)
+  assert.match(layout, /desktopFocus\?: boolean/)
+  assert.match(layout, /desktopFocus: false/)
+  assert.match(
+    layout,
+    /props\.desktopFocus \|\| isMobile\.value \|\| \(props\.compactHeightFocus && isCompactHeight\.value\)/,
+  )
+  assert.match(layout, /v-if="!isMobile && !immersiveFocus"/)
+  assert.match(layout, /v-else-if="immersiveFocus"/)
 })
 
 test('mobile full-surface content bypasses the page pull-to-refresh wrapper', async () => {

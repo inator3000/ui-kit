@@ -20,6 +20,7 @@
     :menu-value="menuValue"
     :menu-expanded-keys="menuExpandedKeys"
     :focus-mode="focusMode"
+    :desktop-focus="desktopFocus"
     :compact-height-focus="compactHeightFocus"
     :content-mode="contentMode"
     :content-max-width="contentMaxWidth"
@@ -65,8 +66,10 @@ withDefaults(defineProps<{
   bottomMenuOptions?: MenuOption[]
   menuValue?: string
   menuExpandedKeys?: string[]
-  /** Enables AppLayout's immersive mobile route surface. */
+  /** Enables AppLayout's responsive immersive route surface. */
   focusMode?: boolean
+  /** Extends focus mode to desktop; disabled by default for existing apps. */
+  desktopFocus?: boolean
   /** Keeps legacy compact-landscape focus behavior; disable for desktop tools that need navigation. */
   compactHeightFocus?: boolean
   /** Controls whether authenticated content is a padded page or full canvas. */
@@ -86,6 +89,7 @@ withDefaults(defineProps<{
   menuValue: undefined,
   menuExpandedKeys: () => [],
   focusMode: false,
+  desktopFocus: false,
   compactHeightFocus: true,
   contentMode: 'page',
   contentMaxWidth: undefined,

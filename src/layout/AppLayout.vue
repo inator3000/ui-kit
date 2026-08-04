@@ -41,9 +41,14 @@ const props = withDefaults(defineProps<{
    * Renders authenticated route content as an immersive, non-scrolling
    * 100dvh surface on mobile. The global mobile header, navigation drawer,
    * content padding and pull-to-refresh wrapper are omitted. Desktop layout
-   * remains unchanged.
+   * remains unchanged unless `desktopFocus` is explicitly enabled.
    */
   focusMode?: boolean
+  /**
+   * Extends focus mode to desktop viewports. This is opt-in so applications
+   * keep their global sidebar unless they explicitly offer an expanded tool.
+   */
+  desktopFocus?: boolean
   /**
    * Extends focus mode to viewports at or below 540px high even when they are
    * wider than the mobile breakpoint. Disable this when short desktop windows
@@ -62,6 +67,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   pullToRefresh: true,
   contentMode: 'page',
+  desktopFocus: false,
   compactHeightFocus: true,
   faviconSrc: '/favicon.svg',
   faviconAlt: 'App icon',
@@ -94,7 +100,7 @@ const breakpoint = computed(() => props.mobileBreakpoint ?? INATOR_MOBILE_BREAKP
 const isMobile = useMediaQuery(`(max-width: ${breakpoint.value}px)`)
 const isCompactHeight = useMediaQuery('(max-height: 540px)')
 const immersiveFocus = computed(() => !!props.focusMode && (
-  isMobile.value || (props.compactHeightFocus && isCompactHeight.value)
+  props.desktopFocus || isMobile.value || (props.compactHeightFocus && isCompactHeight.value)
 ))
 const surfaceContent = computed(() => props.contentMode === 'surface')
 
