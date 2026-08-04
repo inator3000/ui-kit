@@ -42,6 +42,10 @@ instructions beside the control they explain, and reserve warnings for the
 appropriate notice or status primitive. If the title and page content remain
 equally clear without the supporting line, omit it.
 
+This convention applies to authenticated application pages. Public login and
+registration cards are the intentional exception: follow the useful
+headline/tagline/action guidance in [branding.md](branding.md#auth-pages--authpagetemplate).
+
 On desktop the title block keeps the canonical `56.7px` two-line rhythm even
 when no subtitle is rendered, so actions retain their normal height and
 alignment. Mobile removes that reserved height; an absent subtitle consumes no

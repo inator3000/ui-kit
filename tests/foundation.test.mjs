@@ -2,6 +2,21 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
+test('auth guidance keeps useful copy as an explicit page-header exception', async () => {
+  const [branding, dashboard, migration] = await Promise.all([
+    readFile(new URL('../docs/branding.md', import.meta.url), 'utf8'),
+    readFile(new URL('../docs/dashboard.md', import.meta.url), 'utf8'),
+    readFile(new URL('../docs/migration.md', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(branding, /Auth screens are the intentional exception/)
+  assert.match(branding, /headline="Sign in"/)
+  assert.match(branding, /tagline="Your library is waiting\."/)
+  assert.match(branding, />Create account<\/router-link>/)
+  assert.match(dashboard, /Public login and[\s\S]*intentional exception/)
+  assert.match(migration, /auth cards should include a clear[\s\S]*action headline/)
+})
+
 test('shared auth fields enforce backend request bounds before submit', async () => {
   const [field, signIn, signUp] = await Promise.all([
     readFile(new URL('../src/components/auth/FloatingField.vue', import.meta.url), 'utf8'),

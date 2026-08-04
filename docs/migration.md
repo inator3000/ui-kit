@@ -662,6 +662,10 @@ During migration, remove stale product-name, workspace, and implementation-
 detail overrides instead of preserving slightly different copy in every app.
 
 Use `AuthPageTemplate`, `SignInForm`, and `SignUpForm` for public auth pages.
+Unlike ordinary authenticated page headers, auth cards should include a clear
+action headline, a useful product-specific tagline, and an explicit alternate
+action (`Create account` or `Sign in`). Keep the eyebrow optional unless it
+communicates a real tenant, environment, invite, or security boundary.
 Use `createApiClient` and `createWorkspaceStore` for shared token refresh,
 15-second session deadlines, error normalization, and workspace headers.
 Install `createRequestScope` on the client, add only application-specific
@@ -700,6 +704,8 @@ with different lifecycle rules are not yet a safe presentation primitive.
 - [ ] Remove per-view max-width, outer gutter, and top-padding CSS.
 - [ ] Use `PageHeader` for page title/actions; omit eyebrow/subtitle unless it
       adds non-duplicated, changing, or actionable context.
+- [ ] Treat public auth cards as the documented exception: provide useful
+      headline/tagline/action copy through `AuthPageTemplate`.
 - [ ] Use `DashboardHeader` for the authenticated root dashboard greeting,
       local date, and ISO week.
 - [ ] Use `PageCard` / `.inator-page-card` for every outer page card.

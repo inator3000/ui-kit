@@ -162,20 +162,24 @@ import { AuthPageTemplate, SignInForm } from '@inator/ui-kit'
   <AuthPageTemplate
     logo-name="Steam"
     backdrop="steam"
-    headline="Welcome back."
+    headline="Sign in"
+    tagline="Your library is waiting."
   >
     <SignInForm @submit="onSubmit" />
     <template #footer>
       no account?
-      <router-link to="/register">use an invite</router-link>
+      <router-link to="/register">Create account</router-link>
     </template>
   </AuthPageTemplate>
 </template>
 ```
 
-Keep only useful page-specific copy in `AuthPageTemplate` props; do not rebuild
-the stage, card chrome, logo, or footer with raw Naive UI components in
-individual apps.
+Auth screens are the intentional exception to the authenticated-page rule that
+usually omits supporting copy. Give login/register cards a concise action
+headline, a useful product-specific tagline, and an explicit alternate action
+such as `Create account` or `Sign in`. Keep the copy specific to what the user
+is doing or returning to; do not rebuild the stage, card chrome, logo, or
+footer with raw Naive UI components in individual apps.
 
 Set `backdrop` to the project key (`dash`, `fitness`, `health`, `mail`,
 `money`, `movie`, `netrun`, `todo`, or `steam`) for the shared subtle
@@ -655,7 +659,8 @@ async function onSubmit({ username, password }) {
 <template>
   <AuthPageTemplate
     logo-name="Money"
-    headline="Welcome back."
+    headline="Sign in"
+    tagline="Your finances are ready."
   >
     <SignInForm
       :loading="loading"
@@ -664,7 +669,7 @@ async function onSubmit({ username, password }) {
     />
     <template #footer>
       no account?
-      <router-link to="/register">use an invite</router-link>
+      <router-link to="/register">Create account</router-link>
     </template>
   </AuthPageTemplate>
 </template>
@@ -723,17 +728,20 @@ Emits: `submit({ invite, username, email, password })`.
 
 Auth microcopy convention:
 
-- `eyebrow` and `tagline` are optional and should be omitted by default;
-- do not add “sign in”, “create account”, generic welcome slogans, product
-  promises, or other marketing copy merely to fill the available slots;
-- keep a concise eyebrow or tagline only when it conveys durable context the
-  user needs before authenticating, such as a real environment/tenant boundary,
-  invite restriction, or security requirement;
+- auth screens are an intentional exception to the ordinary `PageHeader`
+  convention: use `headline` as the clear action title (`Sign in` or
+  `Create account`) and `tagline` for one useful supporting sentence;
+- a tagline should set relevant product context, such as what the user will
+  return to after authenticating; omit it when it would only restate the title
+  or make an unsupported marketing promise;
+- keep `eyebrow` optional and reserve it for durable context the user needs
+  before authenticating, such as a real environment/tenant boundary, invite
+  restriction, or security requirement;
 - put actionable warnings and recovery guidance beside the relevant field or in
   the shared notice/error surface rather than in decorative auth copy.
 
-- Login footer: `no account?` + `use an invite`.
-- Register footer: `already have one?` + `sign in`.
+- Login footer: `no account?` + an explicit `Create account` action.
+- Register footer: `already have one?` + an explicit `Sign in` action.
 - Signup should read `?invite=` from the URL and pass it as
   `initialInvite`.
 
