@@ -227,6 +227,20 @@ test('desktop full-surface content has a definite viewport-height chain', async 
   )
 })
 
+test('mobile full-surface content bypasses the page pull-to-refresh wrapper', async () => {
+  const layout = await readFile(
+    new URL('../src/layout/AppLayout.vue', import.meta.url),
+    'utf8',
+  )
+
+  // PullToRefresh intentionally uses min-height so ordinary pages can grow.
+  // A map/canvas surface needs a direct percentage-height child instead.
+  assert.match(
+    layout,
+    /v-if="surfaceContent"[\s\S]*class="ak-app-content-frame ak-app-content-frame--surface"[\s\S]*<slot \/>[\s\S]*<PullToRefresh[\s\S]*v-else/,
+  )
+})
+
 test('mobile top bar keeps branding beside the required menu control', async () => {
   const layout = await readFile(
     new URL('../src/layout/AppLayout.vue', import.meta.url),

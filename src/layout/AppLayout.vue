@@ -406,7 +406,19 @@ function goHome(closeDrawer = false) {
           class="ak-app-mobile-content-scroll"
           :style="{ ...mobileContentFrameStyle, ...mobileContentScrollStyle }"
         >
+          <!-- Full-surface routes need an unbroken definite-height chain.
+               PullToRefresh intentionally owns only scrollable page content:
+               its min-height wrapper would otherwise collapse an absolutely
+               positioned surface (maps, consoles, canvases) to zero height. -->
+          <div
+            v-if="surfaceContent"
+            class="ak-app-content-frame ak-app-content-frame--surface"
+            :style="contentFrameStyle"
+          >
+            <slot />
+          </div>
           <PullToRefresh
+            v-else
             :disabled="pullToRefresh === false"
             :scroll-target="mobileScrollRef"
             indicator-top="64px"
