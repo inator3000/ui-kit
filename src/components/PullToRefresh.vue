@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
+import { usePullToRefreshGesture } from '../composables/usePullToRefreshGesture'
 
 const props = withDefaults(defineProps<{
   disabled?: boolean
@@ -25,26 +26,24 @@ const emit = defineEmits<{
 }>()
 
 const root = ref<HTMLElement | null>(null)
-const startX = ref(0)
-const startY = ref(0)
-const rawPullDistance = ref(0)
-const pullDistance = ref(0)
-const peakRawPullDistance = ref(0)
-const peakPullDistance = ref(0)
-const tracking = ref(false)
-const dragging = ref(false)
-const hasPulled = ref(false)
-const refreshing = ref(false)
-const debugEnabled = ref(false)
-const debugLines = ref<string[]>([])
-let scrollContainer: HTMLElement | null = null
-let touchStartListening = false
-
-const PULL_RESISTANCE = 0.86
-
-const progress = computed(() => Math.min(1, pullDistance.value / props.threshold))
-const ready = computed(() => pullDistance.value >= props.threshold)
-const indicatorVisible = computed(() => refreshing.value || pullDistance.value > 0)
+const {
+  debugEnabled,
+  debugLines,
+  dragging,
+  indicatorVisible,
+  progress,
+  pullDistance,
+  ready,
+  refreshing,
+} = usePullToRefreshGesture({
+  root,
+  disabled: () => props.disabled,
+  scrollTarget: () => props.scrollTarget,
+  threshold: () => props.threshold,
+  maxDistance: () => props.maxDistance,
+  debug: () => props.debug,
+  onRefresh: () => emit('refresh'),
+})
 const indicatorLabel = computed(() => {
   if (refreshing.value) return props.refreshLabel
   return ready.value ? props.releaseLabel : props.pullLabel
@@ -64,252 +63,6 @@ const contentStyle = computed(() => ({
   transform: `translate3d(0, ${refreshing.value ? 88 : pullDistance.value}px, 0)`,
   transition: dragging.value ? 'none' : 'transform 180ms ease',
 }))
-
-function isInteractiveTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return false
-  return Boolean(target.closest('input, textarea, select, button, [contenteditable="true"], .n-slider'))
-}
-
-function findNestedScrollableTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return null
-
-  const explicitIgnore = target.closest('[data-pull-refresh-ignore], .n-data-table, .n-scrollbar')
-  if (explicitIgnore instanceof HTMLElement) return explicitIgnore
-
-  const boundary = props.scrollTarget ?? root.value
-  let el: HTMLElement | null = target
-  while (el && el !== boundary && el !== document.body) {
-    const style = window.getComputedStyle(el)
-    const overflowX = style.overflowX
-    const overflowY = style.overflowY
-    const canScrollX = /(auto|scroll|overlay)/.test(overflowX) && el.scrollWidth > el.clientWidth + 1
-    const canScrollY = /(auto|scroll|overlay)/.test(overflowY) && el.scrollHeight > el.clientHeight + 1
-    if (canScrollX || canScrollY) return el
-    el = el.parentElement
-  }
-
-  return null
-}
-
-function describeTarget(target: EventTarget | null) {
-  if (!(target instanceof HTMLElement)) return String(target)
-  const tag = target.tagName.toLowerCase()
-  const id = target.id ? `#${target.id}` : ''
-  const className = String(target.className || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).join('.')
-  return `${tag}${id}${className ? `.${className}` : ''}`
-}
-
-function debugLog(message: string) {
-  if (!debugEnabled.value) return
-  debugLines.value = [
-    ...debugLines.value.slice(-7),
-    `${new Date().toLocaleTimeString()} ${message}`,
-  ]
-}
-
-function findScrollContainer() {
-  if (props.scrollTarget) return props.scrollTarget
-
-  let el = root.value?.parentElement ?? null
-  while (el && el !== document.body) {
-    const style = window.getComputedStyle(el)
-    const overflowY = style.overflowY
-    if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
-      return el
-    }
-    el = el.parentElement
-  }
-  return (document.scrollingElement as HTMLElement | null) ?? document.documentElement
-}
-
-function getScrollTop(el: HTMLElement | null) {
-  if (!el || el === document.documentElement || el === document.body) {
-    return window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0
-  }
-  return el.scrollTop
-}
-
-function resetPull() {
-  tracking.value = false
-  dragging.value = false
-  hasPulled.value = false
-  rawPullDistance.value = 0
-  pullDistance.value = 0
-  peakRawPullDistance.value = 0
-  peakPullDistance.value = 0
-}
-
-function rearmPull(touch: Touch) {
-  startX.value = touch.clientX
-  startY.value = touch.clientY
-  dragging.value = false
-  rawPullDistance.value = 0
-  pullDistance.value = 0
-  peakRawPullDistance.value = 0
-  peakPullDistance.value = 0
-}
-
-function beginRefresh() {
-  if (refreshing.value) return
-
-  debugLog('refresh: emit')
-  refreshing.value = true
-  tracking.value = false
-  dragging.value = false
-  rawPullDistance.value = props.threshold
-  pullDistance.value = props.threshold
-  peakRawPullDistance.value = props.threshold
-  peakPullDistance.value = props.threshold
-  emit('refresh')
-}
-
-function isInsidePullArea(target: EventTarget | null) {
-  if (!(target instanceof Node)) return false
-  return Boolean(root.value?.contains(target) || props.scrollTarget?.contains(target))
-}
-
-function onTouchStart(event: TouchEvent) {
-  tracking.value = false
-  const inside = isInsidePullArea(event.target)
-  const interactive = isInteractiveTarget(event.target)
-  const nestedScrollable = findNestedScrollableTarget(event.target)
-  debugLog(`start target=${describeTarget(event.target)} touches=${event.touches.length} inside=${inside} interactive=${interactive} nested=${describeTarget(nestedScrollable)}`)
-  if (
-    props.disabled ||
-    refreshing.value ||
-    event.touches.length !== 1 ||
-    interactive ||
-    nestedScrollable ||
-    !inside
-  ) {
-    debugLog(`start: ignored disabled=${props.disabled} refreshing=${refreshing.value}`)
-    return
-  }
-
-  scrollContainer = findScrollContainer()
-  const scrollTop = getScrollTop(scrollContainer)
-  if (scrollTop > 0) {
-    debugLog(`start: ignored scrollTop=${Math.round(scrollTop)}`)
-    return
-  }
-
-  startX.value = event.touches[0].clientX
-  startY.value = event.touches[0].clientY
-  tracking.value = true
-  dragging.value = false
-  hasPulled.value = false
-  rawPullDistance.value = 0
-  pullDistance.value = 0
-  peakRawPullDistance.value = 0
-  peakPullDistance.value = 0
-  debugLog(`start: tracking scrollTop=${Math.round(scrollTop)}`)
-}
-
-function onTouchMove(event: TouchEvent) {
-  if (!tracking.value) {
-    debugLog('move: ignored no tracking')
-    return
-  }
-
-  if (props.disabled || refreshing.value || event.touches.length !== 1) {
-    debugLog(`move: reset disabled=${props.disabled} refreshing=${refreshing.value} touches=${event.touches.length}`)
-    resetPull()
-    return
-  }
-
-  const touch = event.touches[0]
-  if (hasPulled.value && event.cancelable) event.preventDefault()
-
-  const scrollTop = getScrollTop(scrollContainer)
-  if (scrollTop > 0) {
-    rearmPull(touch)
-    debugLog(`move: wait scrollTop=${Math.round(scrollTop)} pulled=${hasPulled.value}`)
-    return
-  }
-
-  const deltaX = touch.clientX - startX.value
-  const deltaY = touch.clientY - startY.value
-  if (deltaY <= 0) {
-    rearmPull(touch)
-    debugLog(`move: rearm dy=${Math.round(deltaY)}`)
-    return
-  }
-  if (Math.abs(deltaX) > deltaY) {
-    debugLog(`move: horizontal dx=${Math.round(deltaX)} dy=${Math.round(deltaY)}`)
-    return
-  }
-
-  dragging.value = true
-  hasPulled.value = true
-  if (event.cancelable) event.preventDefault()
-  rawPullDistance.value = deltaY
-  const directPullDistance = Math.min(props.maxDistance, deltaY * PULL_RESISTANCE)
-  if (deltaY >= peakRawPullDistance.value) {
-    peakRawPullDistance.value = deltaY
-    peakPullDistance.value = directPullDistance
-    pullDistance.value = directPullDistance
-  } else {
-    const reverseDistance = peakRawPullDistance.value - deltaY
-    pullDistance.value = Math.max(0, peakPullDistance.value - reverseDistance * PULL_RESISTANCE)
-  }
-  debugLog(`move: dy=${Math.round(deltaY)} visual=${Math.round(pullDistance.value)} peak=${Math.round(peakRawPullDistance.value)} ready=${ready.value} threshold=${props.threshold}`)
-}
-
-function onTouchEnd() {
-  if (!tracking.value) return
-
-  if (!dragging.value) {
-    resetPull()
-    return
-  }
-
-  if (ready.value) {
-    beginRefresh()
-    return
-  }
-
-  resetPull()
-}
-
-function onTouchCancel() {
-  resetPull()
-}
-
-function addListeners() {
-  if (touchStartListening) return
-  touchStartListening = true
-  document.addEventListener('touchstart', onTouchStart, { passive: true, capture: true })
-  // Keep the non-passive move listener installed before a gesture starts.
-  // Adding it from touchstart can be too late for the browser to keep later
-  // touchmove events cancelable, which makes native scrolling leak through.
-  document.addEventListener('touchmove', onTouchMove, { passive: false, capture: true })
-  document.addEventListener('touchend', onTouchEnd, true)
-  document.addEventListener('touchcancel', onTouchCancel, true)
-  debugLog('listeners: touchstart document capture')
-}
-
-function removeListeners() {
-  if (!touchStartListening) return
-  document.removeEventListener('touchstart', onTouchStart, true)
-  document.removeEventListener('touchmove', onTouchMove, true)
-  document.removeEventListener('touchend', onTouchEnd, true)
-  document.removeEventListener('touchcancel', onTouchCancel, true)
-  touchStartListening = false
-}
-
-onMounted(() => {
-  debugEnabled.value = Boolean(
-    props.debug ||
-    window.location.search.includes('ptrDebug=1') ||
-    window.localStorage?.getItem('akPullRefreshDebug') === '1',
-  )
-  addListeners()
-  debugLog(`mounted scrollTarget=${Boolean(props.scrollTarget)} root=${Boolean(root.value)}`)
-})
-
-onBeforeUnmount(() => {
-  removeListeners()
-})
 </script>
 
 <template>

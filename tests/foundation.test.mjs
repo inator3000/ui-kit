@@ -278,6 +278,19 @@ test('mobile full-surface content bypasses the page pull-to-refresh wrapper', as
   )
 })
 
+test('pull-to-refresh keeps presentation separate from its gesture state machine', async () => {
+  const [component, gesture] = await Promise.all([
+    readFile(new URL('../src/components/PullToRefresh.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/composables/usePullToRefreshGesture.ts', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(component, /usePullToRefreshGesture\(/)
+  assert.doesNotMatch(component, /document\.addEventListener\('touch/)
+  assert.match(gesture, /document\.addEventListener\('touchmove'/)
+  assert.ok(component.split('\n').length <= 190)
+  assert.ok(gesture.split('\n').length <= 330)
+})
+
 test('mobile top bar keeps branding beside the required menu control', async () => {
   const layout = await readFile(
     new URL('../src/layout/AppLayout.vue', import.meta.url),
