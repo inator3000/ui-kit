@@ -74,6 +74,13 @@ export type {
 export { default as PullToRefresh } from './PullToRefresh.vue'
 export { default as BatchActionBar } from './BatchActionBar.vue'
 export { default as BatchRunner } from './BatchRunner.vue'
+export { default as BatchRunnerCore } from './BatchRunnerCore.vue'
+export type {
+  AccountBatchResult,
+  BatchRunnerActionOption,
+  BatchRunnerProgress,
+  BatchRunnerResultPresentation,
+} from './batchRunnerContracts'
 export { navIcons, resolveNavIcon, type NavIconName } from './navIcons'
 export { default as InatorLogo } from './InatorLogo.vue'
 export { default as AuthCard } from './auth/AuthCard.vue'

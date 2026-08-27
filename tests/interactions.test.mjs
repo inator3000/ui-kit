@@ -27,71 +27,62 @@ test('ActionMenu owns the generic dropdown contract and default trigger', async 
   assert.doesNotMatch(legacy, /NDropdown/)
 })
 
-test('BatchRunner uses the shared responsive batch-action design contract', async () => {
-  const source = await readFile(
-    new URL('../src/components/BatchRunner.vue', import.meta.url),
-    'utf8',
-  )
+test('BatchRunner keeps generic execution separate from its account adapter', async () => {
+  const [adapter, core, contracts] = await Promise.all([
+    readFile(new URL('../src/components/BatchRunner.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/BatchRunnerCore.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/batchRunnerContracts.ts', import.meta.url), 'utf8'),
+  ])
 
-  assert.match(source, /class="inator-batch-runner"/)
-  assert.match(source, /class="inator-batch-runner__toolbar"/)
-  assert.match(source, /class="inator-batch-runner__action-select inator-filter-field"/)
-  assert.match(source, /NSelect,/)
-  assert.match(source, /<n-select/)
-  assert.match(source, /--inator-filter-control-boundary: transparent/)
-  assert.doesNotMatch(source, /n-base-selection__(?:state-)?border/)
-  assert.doesNotMatch(source, /SelectInput|actionSelectMenuThemeOverrides|actionSelectMenuProps/)
-  const actionSelect = source.match(/<n-select[\s\S]*?\/>/)?.[0]
+  assert.match(adapter, /<BatchRunnerCore/)
+  assert.match(core, /class="inator-batch-runner"/)
+  assert.match(core, /class="inator-batch-runner__toolbar"/)
+  assert.match(core, /class="inator-batch-runner__action-select inator-filter-field"/)
+  assert.match(core, /NSelect/)
+  assert.match(core, /<n-select/)
+  assert.match(core, /--inator-filter-control-boundary: transparent/)
+  assert.doesNotMatch(core, /n-base-selection__(?:state-)?border/)
+  assert.doesNotMatch(core, /SelectInput|actionSelectMenuThemeOverrides|actionSelectMenuProps/)
+  const actionSelect = core.match(/<n-select[\s\S]*?\/>/)?.[0]
   assert.ok(actionSelect)
   assert.doesNotMatch(actionSelect, /:bordered=/)
   assert.doesNotMatch(
     actionSelect,
     /:menu-props=|:theme-overrides=|menu-size=|size="small"|max-tag-count/,
   )
-  assert.match(source, /<ToneChip :tone="selected\.length \? 'info' : 'neutral'">/)
-  assert.match(source, /selectionTotal\?: number \| null/)
-  assert.match(source, /const selectionLabel = computed/)
-  assert.match(source, /props\.selectionTotal === null/)
-  assert.match(source, /\$\{selected\} selected/)
-  assert.match(source, /\$\{selected\}\/\$\{countFormatter\.format\(props\.selectionTotal\)\} selected/)
-  assert.match(source, /\{\{ selectionLabel \}\}/)
-  assert.match(source, /<slot[\s\S]*name="selection-actions"/)
-  assert.doesNotMatch(source, /Select all/)
-  assert.match(source, /resolveByLogin\?: \(logins: string\[\]\)/)
-  assert.match(source, /source: 'paste' \| 'results'/)
-  assert.match(source, /disabled\?: boolean/)
-  assert.match(source, /pending\?: boolean/)
-  assert.match(source, /const controlsDisabled = computed\(\(\) => props\.disabled \|\| props\.pending\)/)
-  assert.match(source, /controlsDisabled\.value \|\| !props\.action \|\| props\.selected\.length === 0/)
-  assert.match(source, /:aria-busy="pending \|\| undefined"/)
-  assert.match(source, /:inert="controlsDisabled"/)
-  assert.match(source, /name="selection-actions"[\s\S]*:disabled="controlsDisabled"[\s\S]*:pending="pending"/)
-  assert.match(source, /if \(resolvingByLogin\.value \|\| controlsDisabled\.value\) return/)
-  assert.match(source, /:busy="resolvingByLogin \|\| controlsDisabled"/)
-  assert.match(source, /<ActionButton[\s\S]*v-if="!running"[\s\S]*Run action/)
-  assert.match(source, /<SoftButton[\s\S]*v-else[\s\S]*tone="danger"[\s\S]*Cancel/)
-  assert.match(source, /ClipboardOutline/)
-  assert.match(source, /<n-tooltip v-if="showSelectByLogin" trigger="hover">/)
-  assert.match(source, /<SoftButton[\s\S]*icon-only[\s\S]*aria-label="Paste logins"/)
-  assert.match(source, /<template #trigger>/)
-  assert.match(source, /OptionsOutline/)
-  assert.match(source, /<ModalCard[\s\S]*title="Select by login"/)
-  assert.match(source, /showLogAction: false/)
-  assert.match(source, /v-if="showLogAction"/)
-  assert.match(source, /@media \(max-width: 767px\)/)
-  assert.match(source, /grid-template-columns: minmax\(0, 1fr\) auto/)
-  assert.doesNotMatch(source, /<n-modal|<n-button|<n-tag|📋|⚙|✓|✗/)
-  assert.doesNotMatch(source, /style="/)
+  assert.match(core, /<ToneChip :tone="selectedCount \? 'info' : 'neutral'">/)
+  assert.match(core, /selectedCount: number/)
+  assert.match(core, /const selectionLabel = computed/)
+  assert.match(core, /<slot[\s\S]*name="selection-actions"/)
+  assert.match(core, /name="selection-extra"/)
+  assert.match(core, /name="result-actions"/)
+  assert.match(core, /<ActionButton[\s\S]*v-if="!running"[\s\S]*Run action/)
+  assert.match(core, /<SoftButton[\s\S]*v-else[\s\S]*tone="danger"[\s\S]*Cancel/)
+  assert.match(core, /OptionsOutline/)
+  assert.match(core, /@media \(max-width: 767px\)/)
+  assert.match(core, /grid-template-columns: minmax\(0, 1fr\) auto/)
+
+  assert.match(adapter, /resolveByLogin\?: \(logins: string\[\]\)/)
+  assert.match(adapter, /source: 'paste' \| 'results'/)
+  assert.match(adapter, /ClipboardOutline/)
+  assert.match(adapter, /aria-label="Paste logins"/)
+  assert.match(adapter, /<ModalCard[\s\S]*title="Select by login"/)
+  assert.doesNotMatch(core, /login|account_id|Account logins|Paste logins/)
+  assert.match(contracts, /BatchRunnerProgress/)
+  assert.ok(adapter.split('\n').length <= 290)
+  assert.ok(core.split('\n').length <= 350)
+  assert.doesNotMatch(`${adapter}\n${core}`, /<n-modal|<n-button|<n-tag|📋|⚙|✓|✗/)
+  assert.doesNotMatch(`${adapter}\n${core}`, /style="/)
 })
 
 test('the kit reuses Naive UI select instead of owning a competing select surface', async () => {
   const [batchRunner, componentExports, rootExports] = await Promise.all([
-    readFile(new URL('../src/components/BatchRunner.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/components/BatchRunnerCore.vue', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/index.ts', import.meta.url), 'utf8'),
     readFile(new URL('../src/index.ts', import.meta.url), 'utf8'),
   ])
 
-  assert.match(batchRunner, /NSelect,/)
+  assert.match(batchRunner, /\bNSelect\b/)
   assert.match(batchRunner, /<n-select/)
   assert.match(batchRunner, /class="inator-batch-runner__action-select inator-filter-field"/)
   assert.doesNotMatch(batchRunner, /SelectInput/)

@@ -38,6 +38,7 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'InlineNotice',
     'NotFoundPage',
     'DashboardHeader',
+    'BatchRunnerCore',
   ]) {
     assert.match(components, new RegExp(`\\b${name}\\b`))
     assert.match(root, new RegExp(`\\b${name}\\b`))
@@ -49,6 +50,10 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'ActionMenuTrigger',
     'ResponsiveDrawerHeightPreset',
     'ResponsiveDrawerPlacement',
+    'BatchRunnerActionOption',
+    'BatchRunnerProgress',
+    'BatchRunnerResultPresentation',
+    'AccountBatchResult',
   ]) {
     assert.match(components, new RegExp(`\\b${name}\\b`))
     assert.match(root, new RegExp(`\\b${name}\\b`))
