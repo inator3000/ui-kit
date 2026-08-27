@@ -2,6 +2,18 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
+async function readAppLayoutSources() {
+  const [facade, desktop, mobile, focus, geometry, styles] = await Promise.all([
+    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppDesktopLayout.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppMobileLayout.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/AppFocusLayout.vue', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/useAppContentLayout.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../src/layout/appLayout.css', import.meta.url), 'utf8'),
+  ])
+  return { facade, desktop, mobile, focus, geometry, styles }
+}
+
 test('auth guidance keeps useful copy as an explicit page-header exception', async () => {
   const [branding, dashboard, migration] = await Promise.all([
     readFile(new URL('../docs/branding.md', import.meta.url), 'utf8'),
@@ -75,9 +87,9 @@ test('version footer renders the canonical API version without legacy reconstruc
 })
 
 test('brand footer intentionally stays visually quiet', async () => {
-  const [base, layout, brandFooter, versionFooter] = await Promise.all([
+  const [base, { desktop, mobile }, brandFooter, versionFooter] = await Promise.all([
     readFile(new URL('../src/styles/base.css', import.meta.url), 'utf8'),
-    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+    readAppLayoutSources(),
     readFile(new URL('../src/components/BrandFooter.vue', import.meta.url), 'utf8'),
     readFile(new URL('../src/components/VersionFooter.vue', import.meta.url), 'utf8'),
   ])
@@ -85,7 +97,7 @@ test('brand footer intentionally stays visually quiet', async () => {
   assert.match(base, /Intentional product choice:[\s\S]*Do not brighten it for contrast/)
   assert.match(base, /--inator-brand-footer-color:\s*#555;/)
 
-  for (const source of [layout, brandFooter, versionFooter]) {
+  for (const source of [desktop, mobile, brandFooter, versionFooter]) {
     assert.match(source, /var\(--inator-brand-footer-color, #555\)/)
   }
 })
@@ -109,37 +121,34 @@ test('shell and page primitives share the canonical 767px mobile breakpoint', as
 })
 
 test('mobile navigation keeps utility actions and footer at the viewport bottom', async () => {
-  const layout = await readFile(
-    new URL('../src/layout/AppLayout.vue', import.meta.url),
-    'utf8',
-  )
+  const { mobile, geometry } = await readAppLayoutSources()
 
-  assert.match(layout, /:body-content-style="mobileDrawerBodyContentStyle"/)
-  assert.doesNotMatch(layout, /<n-drawer-content[\s\S]{0,240}:body-style=/)
+  assert.match(mobile, /:body-content-style="mobileDrawerBodyContentStyle"/)
+  assert.doesNotMatch(mobile, /<n-drawer-content[\s\S]{0,240}:body-style=/)
   assert.match(
-    layout,
+    geometry,
     /const mobileDrawerBodyContentStyle:[\s\S]*\.\.\.siderContentStyle[\s\S]*boxSizing: 'border-box'[\s\S]*padding: '0'/,
   )
   assert.match(
-    layout,
+    geometry,
     /const menuScrollStyle:[\s\S]*flex: '1'[\s\S]*minHeight: '0'[\s\S]*overflowY: 'auto'/,
   )
   assert.match(
-    layout,
+    geometry,
     /const bottomNavStyle:[\s\S]*marginTop: 'auto'[\s\S]*flexShrink: '0'/,
   )
   assert.match(
-    layout,
+    mobile,
     /max\(12px, env\(safe-area-inset-bottom, 0px\)\)/,
   )
-  assert.match(layout, /Keep Naive UI's default mobile menu indent/)
-  assert.doesNotMatch(layout, /:root-indent="16"|:indent="16"/)
+  assert.match(mobile, /Keep Naive UI's default mobile menu indent/)
+  assert.doesNotMatch(mobile, /:root-indent="16"|:indent="16"/)
 })
 
 test('desktop and mobile application shells share one canonical content background', async () => {
-  const [base, layout] = await Promise.all([
+  const [base, { mobile, geometry, styles }] = await Promise.all([
     readFile(new URL('../src/styles/base.css', import.meta.url), 'utf8'),
-    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+    readAppLayoutSources(),
   ])
 
   assert.match(
@@ -147,24 +156,24 @@ test('desktop and mobile application shells share one canonical content backgrou
     /--inator-app-content-background:\s*var\(--color-surface-0\);/,
   )
   assert.match(
-    layout,
+    geometry,
     /const desktopContentStyle = computed<[\s\S]*background: 'var\(--inator-app-content-background, #18181c\)'/,
   )
-  assert.match(layout, /class="ak-app-mobile-layout"/)
+  assert.match(mobile, /class="ak-app-mobile-layout"/)
   assert.match(
-    layout,
+    styles,
     /\.ak-app-mobile-layout,[\s\S]*\.ak-app-mobile-content-scroll\s*\{[\s\S]*background: var\(--inator-app-content-background, #18181c\);/,
   )
   assert.match(
-    layout,
+    styles,
     /\.ak-app-mobile-focus\s*\{[\s\S]*background: var\(--inator-app-content-background, #18181c\);/,
   )
 })
 
 test('application scaffold exposes a first-class full-surface content mode', async () => {
-  const [scaffold, layout] = await Promise.all([
+  const [scaffold, { facade, geometry, styles }] = await Promise.all([
     readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
-    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+    readAppLayoutSources(),
   ])
 
   assert.match(scaffold, /contentMode\?: 'page' \| 'surface'/)
@@ -176,17 +185,16 @@ test('application scaffold exposes a first-class full-surface content mode', asy
   assert.match(scaffold, /desktopFocus\?: boolean/)
   assert.match(scaffold, /desktopFocus: false/)
   assert.match(scaffold, /:desktop-focus="desktopFocus"/)
-  assert.match(layout, /contentMode\?: 'page' \| 'surface'/)
-  assert.match(layout, /contentMode: 'page'/)
-  assert.match(layout, /const surfaceContent = computed/)
-  assert.match(layout, /padding: surfaceContent\.value \? '0' : '24px'/)
-  assert.match(layout, /\.ak-app-content-frame--surface > \*/)
+  assert.match(facade, /contentMode\?: 'page' \| 'surface'/)
+  assert.match(facade, /contentMode: 'page'/)
+  assert.match(geometry, /padding: surfaceContent\.value \? '0' : '24px'/)
+  assert.match(styles, /\.ak-app-content-frame--surface > \*/)
 })
 
 test('application scaffold forwards the collapsed desktop brand asset contract', async () => {
-  const [scaffold, layout] = await Promise.all([
+  const [scaffold, { desktop }] = await Promise.all([
     readFile(new URL('../src/components/AppScaffold.vue', import.meta.url), 'utf8'),
-    readFile(new URL('../src/layout/AppLayout.vue', import.meta.url), 'utf8'),
+    readAppLayoutSources(),
   ])
 
   assert.match(scaffold, /faviconSrc\?: string/)
@@ -198,49 +206,46 @@ test('application scaffold forwards the collapsed desktop brand asset contract',
   assert.match(scaffold, /:favicon-src="faviconSrc"/)
   assert.match(scaffold, /:favicon-alt="faviconAlt"/)
   assert.match(scaffold, /:favicon-size="faviconSize"/)
-  assert.match(layout, /v-if="collapsed"[\s\S]*:src="faviconSrc"[\s\S]*:alt="faviconAlt"[\s\S]*:width="faviconSize"[\s\S]*:height="faviconSize"/)
+  assert.match(desktop, /v-if="collapsed"[\s\S]*:src="faviconSrc"[\s\S]*:alt="faviconAlt"[\s\S]*:width="faviconSize"[\s\S]*:height="faviconSize"/)
 })
 
 test('desktop full-surface content has a definite viewport-height chain', async () => {
-  const layout = await readFile(
-    new URL('../src/layout/AppLayout.vue', import.meta.url),
-    'utf8',
-  )
+  const { facade, desktop, geometry, styles } = await readAppLayoutSources()
 
   // Consumers can preserve desktop navigation at every viewport height, so
   // compact-height focus is an explicit, forwarded compatibility control.
   assert.match(
-    layout,
+    facade,
     /compactHeightFocus\?: boolean/,
   )
-  assert.match(layout, /compactHeightFocus: true/)
-  assert.match(layout, /const isCompactHeight = useMediaQuery\('\(max-height: 540px\)'\)/)
+  assert.match(facade, /compactHeightFocus: true/)
+  assert.match(facade, /const isCompactHeight = useMediaQuery\('\(max-height: 540px\)'\)/)
   assert.match(
-    layout,
+    facade,
     /isMobile\.value \|\| \(props\.compactHeightFocus && isCompactHeight\.value\)/,
   )
   assert.match(
-    layout,
+    geometry,
     /const desktopLayoutStyle:[\s\S]*\.\.\.viewportHeightStyle[\s\S]*overflow: 'hidden'/,
   )
   assert.match(
-    layout,
+    geometry,
     /const desktopContentStyle = computed<[\s\S]*height: surfaceContent\.value \? '100%' : undefined[\s\S]*maxHeight: surfaceContent\.value \? '100%' : undefined/,
   )
   assert.match(
-    layout,
+    geometry,
     /const desktopContentBodyStyle = computed<CSSProperties \| undefined>[\s\S]*display: 'flex'[\s\S]*height: '100%'[\s\S]*minHeight: '0'[\s\S]*overflow: 'hidden'/,
   )
   assert.match(
-    layout,
+    desktop,
     /<n-layout-content[\s\S]*:content-style="desktopContentBodyStyle"[\s\S]*class="ak-app-content-frame"[\s\S]*:style="contentFrameStyle"/,
   )
   assert.match(
-    layout,
+    geometry,
     /const contentFrameStyle = computed<[\s\S]*width: '100%'[\s\S]*height: '100%'[\s\S]*minHeight: '0'/,
   )
   assert.match(
-    layout,
+    styles,
     /\.ak-app-content-frame--surface > \*[\s\S]*flex: 1 1 auto;[\s\S]*min-height: 0;/,
   )
 })
@@ -265,15 +270,12 @@ test('desktop focus is explicit and preserves existing application shells by def
 })
 
 test('mobile full-surface content bypasses the page pull-to-refresh wrapper', async () => {
-  const layout = await readFile(
-    new URL('../src/layout/AppLayout.vue', import.meta.url),
-    'utf8',
-  )
+  const { mobile } = await readAppLayoutSources()
 
   // PullToRefresh intentionally uses min-height so ordinary pages can grow.
   // A map/canvas surface needs a direct percentage-height child instead.
   assert.match(
-    layout,
+    mobile,
     /v-if="surfaceContent"[\s\S]*class="ak-app-content-frame ak-app-content-frame--surface"[\s\S]*<slot \/>[\s\S]*<PullToRefresh[\s\S]*v-else/,
   )
 })
@@ -292,26 +294,20 @@ test('pull-to-refresh keeps presentation separate from its gesture state machine
 })
 
 test('mobile top bar keeps branding beside the required menu control', async () => {
-  const layout = await readFile(
-    new URL('../src/layout/AppLayout.vue', import.meta.url),
-    'utf8',
-  )
-  const brandOutlets = layout.match(/<slot\b[^>]*\bname="brand"/g) ?? []
-  const mobileTopBar = layout.match(/<!-- MOBILE standard layout -->([\s\S]*?)<n-drawer/)?.[1] ?? ''
+  const { desktop, mobile } = await readAppLayoutSources()
+  const brandOutlets = `${desktop}\n${mobile}`.match(/<slot\b[^>]*\bname="brand"/g) ?? []
+  const mobileTopBar = mobile.match(/<!-- MOBILE standard layout -->([\s\S]*?)<n-drawer/)?.[1] ?? ''
 
   assert.equal(brandOutlets.length, 3)
-  assert.match(layout, /<!-- DESKTOP layout -->[\s\S]*<slot v-else name="brand"/)
-  assert.match(layout, /<n-drawer[\s\S]*<slot name="brand"/)
+  assert.match(desktop, /<!-- DESKTOP layout -->[\s\S]*<slot v-else name="brand"/)
+  assert.match(mobile, /<n-drawer[\s\S]*<slot name="brand"/)
   assert.match(mobileTopBar, /<slot name="brand"/)
   assert.match(mobileTopBar, /aria-label="Open menu"[\s\S]*<slot name="brand"/)
 })
 
 test('every clickable layout brand is a keyboard-operable home button', async () => {
-  const layout = await readFile(
-    new URL('../src/layout/AppLayout.vue', import.meta.url),
-    'utf8',
-  )
-  const brandButtons = layout.match(
+  const { facade, desktop, mobile, styles } = await readAppLayoutSources()
+  const brandButtons = `${desktop}\n${mobile}`.match(
     /<button[^>]*class="ak-app-brand-home ak-app-brand-home--(?:desktop|mobile|drawer)"[^>]*>[\s\S]*?<\/button>/g,
   ) ?? []
 
@@ -321,9 +317,35 @@ test('every clickable layout brand is a keyboard-operable home button', async ()
     assert.match(button, /:aria-label="homeAriaLabel"/)
     assert.match(button, /<slot (?:v-else )?name="brand"/)
   }
-  assert.match(layout, /homeAriaLabel\?: string/)
-  assert.match(layout, /homeAriaLabel: 'Go to home'/)
-  assert.match(layout, /function goHome\(closeDrawer = false\)/)
-  assert.match(layout, /\.ak-app-brand-home:focus-visible/)
-  assert.doesNotMatch(layout, /<div[^>]*@click="(?:router\.push|.*goHome)/)
+  assert.match(facade, /homeAriaLabel\?: string/)
+  assert.match(facade, /homeAriaLabel: 'Go to home'/)
+  assert.match(facade, /function goHome\(closeDrawer = false\)/)
+  assert.match(styles, /\.ak-app-brand-home:focus-visible/)
+  assert.doesNotMatch(`${desktop}\n${mobile}`, /<div[^>]*@click="(?:router\.push|.*goHome)/)
+})
+
+test('AppLayout delegates bounded desktop, mobile, focus, and geometry internals', async () => {
+  const { facade, desktop, mobile, focus, geometry } = await readAppLayoutSources()
+
+  assert.match(facade, /import AppDesktopLayout from '.\/AppDesktopLayout\.vue'/)
+  assert.match(facade, /import AppMobileLayout from '.\/AppMobileLayout\.vue'/)
+  assert.match(facade, /import AppFocusLayout from '.\/AppFocusLayout\.vue'/)
+  const publicBrandOutlets = facade.match(/<slot\b[^>]*\bname="brand"[^>]*:collapsed=/g) ?? []
+  assert.equal(publicBrandOutlets.length, 2)
+  assert.doesNotMatch(facade, /<n-layout-sider|<n-drawer|<PullToRefresh/)
+  assert.match(desktop, /<n-layout-sider/)
+  assert.doesNotMatch(desktop, /<n-drawer|<PullToRefresh/)
+  assert.match(mobile, /<n-drawer/)
+  assert.match(mobile, /<PullToRefresh/)
+  assert.doesNotMatch(mobile, /<n-layout-sider/)
+  assert.match(desktop, /useAppContentLayout\(/)
+  assert.match(mobile, /useAppContentLayout\(/)
+  assert.match(geometry, /export function useAppContentLayout\(/)
+  assert.match(focus, /class="ak-app-mobile-focus"/)
+
+  assert.ok(facade.split('\n').length <= 230)
+  assert.ok(desktop.split('\n').length <= 150)
+  assert.ok(mobile.split('\n').length <= 190)
+  assert.ok(focus.split('\n').length <= 30)
+  assert.ok(geometry.split('\n').length <= 130)
 })
