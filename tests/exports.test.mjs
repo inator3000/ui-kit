@@ -161,6 +161,21 @@ test('session controller contracts are exported from root and API entry points',
   }
 })
 
+test('canonical API context is exported from root and API entry points', async () => {
+  const [rootDeclarations, apiDeclarations] = await Promise.all([
+    read('../dist/index.d.ts'),
+    read('../dist/api/index.d.ts'),
+  ])
+  for (const name of [
+    'createInatorApiContext',
+    'InatorApiContext',
+    'InatorApiContextOptions',
+  ]) {
+    assert.match(apiDeclarations, new RegExp(`\\b${name}\\b`))
+  }
+  assert.match(rootDeclarations, /export \* from '\.\/api\/index'/)
+})
+
 test('transport foundations are exported from root and API entry points', async () => {
   const [rootDeclarations, apiDeclarations] = await Promise.all([
     read('../dist/index.d.ts'),

@@ -61,6 +61,12 @@ export {
 } from './workspace'
 
 export {
+  createInatorApiContext,
+  type InatorApiContext,
+  type InatorApiContextOptions,
+} from './context'
+
+export {
   createAuthSessionController,
   handleAuthExpiry,
   isAuthFailure,

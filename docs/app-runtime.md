@@ -21,6 +21,21 @@ The runtime entry point currently owns:
 - streaming SSE decoding across arbitrary chunk boundaries;
 - the common auth guard and document-title router lifecycle.
 
+API bootstrap wiring stays in the `api` subpath:
+
+```ts
+import { createInatorApiContext } from '@inator/ui-kit/api'
+
+const { transport, workspaceStore, clearTokens } = createInatorApiContext({
+  baseUrl: '/api',
+  storageNamespace: 'exampleinator',
+})
+```
+
+The context installs browser-cookie sessions, the canonical request scope,
+workspace propagation, and coordinated auth-expiry cleanup. Endpoint adapters
+and auth/application stores remain local.
+
 `NotFoundPage` is exported by the main package because it is a visual
 primitive. Register it as each application's catch-all route and keep the route
 definition local.
