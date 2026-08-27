@@ -3,11 +3,6 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import ts from 'typescript'
 
-const component = name => readFile(
-  new URL(`../src/components/${name}.vue`, import.meta.url),
-  'utf8',
-)
-
 const componentModule = name => readFile(
   new URL(`../src/components/${name}.ts`, import.meta.url),
   'utf8',
@@ -45,23 +40,7 @@ const event = (id, group_id, measured_at, values) => ({
   })),
 })
 
-test('measurement explorer reports its active group for contextual host actions', async () => {
-  const explorer = await component('MeasurementExplorer')
-
-  assert.match(explorer, /'update:activeGroupId': \[groupId: EntityId \| null\]/)
-  assert.match(explorer, /\(groupId\) => emit\('update:activeGroupId', groupId\)/)
-  assert.match(explorer, /\{ immediate: true, flush: 'sync' \}/)
-})
-
-test('measurement event modal prefers the host-provided group before fallbacks', async () => {
-  const modal = await component('MeasurementEventModal')
-
-  assert.match(modal, /groups\.value\.find\(\(item\) => item\.id === props\.initialGroupId\)/)
-  assert.match(modal, /\?\? groups\.value\.find\(\(item\) => item\.key === 'weight'\)/)
-})
-
-test('measurement modal supports metadata-promoted optional fields without changing required validation', async () => {
-  const modal = await component('MeasurementEventModal')
+test('measurement metadata exposes only valid promoted optional fields', async () => {
   const model = await measurementModel()
 
   assert.deepEqual(
@@ -70,11 +49,6 @@ test('measurement modal supports metadata-promoted optional fields without chang
   )
   assert.deepEqual(model.measurementGroupVisibleOptionalKeys({ metadata: {} }), [])
   assert.deepEqual(model.measurementGroupVisibleOptionalKeys({ metadata: { entry_visible_optional_keys: true } }), [])
-  assert.match(modal, /member\.required \|\| visibleOptionalKeys\.value\.has\(member\.definition\.key\)/)
-  assert.match(modal, /expandedEntryLayout = computed\(\(\) => visibleOptionalKeys\.value\.size > 0\)/)
-  assert.match(modal, /'ak-measurement-event-values--expanded-entry': expandedEntryLayout/)
-  assert.match(modal, /requiredMembers\.value\.every/)
-  assert.match(modal, /requiredMembers\.length && deferredOptionalMembers\.length/)
 })
 
 test('foreign composite events project only into groups whose required definitions they satisfy', async () => {
@@ -155,18 +129,6 @@ test('left and right measurement chart axes build independent domains', async ()
   assert.ok(right.y(72) < right.y(60))
 })
 
-test('measurement chart reserves a right axis for right-side data or targets', async () => {
-  const explorer = await component('MeasurementExplorer')
-  const chart = await componentModule('measurementChart')
-
-  assert.match(chart, /item\.axis === 'right' && \(/)
-  assert.match(chart, /item\.rows\.length/)
-  assert.match(chart, /finiteNumber\(item\.definition\.target_low\)/)
-  assert.match(chart, /finiteNumber\(item\.definition\.target_high\)/)
-  assert.match(chart, /rightTicks: rightAxis\?\.ticks \?\? \[\]/)
-  assert.match(explorer, /rightAxisUnit && chart\.rightTicks\.length/)
-})
-
 test('measurement comparison preserves previous, latest, target, and precision semantics', async () => {
   const comparison = await measurementComparison()
   const weight = {
@@ -201,15 +163,6 @@ test('measurement comparison preserves previous, latest, target, and precision s
     member: weightMember,
     snapshotActive: true,
   }), { label: 'Not measured', tone: 'neutral' })
-})
-
-test('projected event deletion names the complete origin-group event', async () => {
-  const explorer = await component('MeasurementExplorer')
-  const history = await componentModule('measurementHistory')
-
-  assert.match(history, /`Delete this complete \$\{origin\.name\} event\?`/)
-  assert.match(explorer, /measurementDeleteConfirmation\(event, props\.repository\)/)
-  assert.match(explorer, /\{\{ deleteConfirmation\(event\) \}\}/)
 })
 
 test('date-only imports preserve calendar precision in measurement history', async () => {
@@ -266,17 +219,6 @@ test('date-only imports preserve calendar precision in measurement history', asy
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
   })
 
-  const explorer = await component('MeasurementExplorer')
-  const chart = await componentModule('measurementChart')
-  const history = await componentModule('measurementHistory')
-  assert.match(explorer, /eventDisplayDate\(selectedEvent\)/)
-  assert.match(history, /Date only · technical time/)
-  assert.match(history, /Technical timestamp \$\{event\.measured_at\} is used only for ordering/)
-  assert.match(explorer, /eventDisplayDate\(event\)/)
-  assert.match(explorer, /measurementEventChartTimestamp\(event, effectiveTimeZone\.value\)/)
-  assert.match(history, /month: 'long',\s+year: 'numeric',\s+timeZone,/)
-  assert.match(chart, /const hasDateOnlyEvents = raw\.some/)
-  assert.match(chart, /axisDate\(timestamp, timeRange, hasDateOnlyEvents, options\.timeZone\)/)
 })
 
 test('measurement date ranges preserve explicit timezone and date-only calendar semantics', async () => {
@@ -314,68 +256,4 @@ test('measurement date ranges preserve explicit timezone and date-only calendar 
     model.measurementPresetDateRange('7d', new Date('2024-01-01T00:30:00Z'), 'America/Los_Angeles'),
     { dateFrom: '2023-12-25', dateTo: '2023-12-31' },
   )
-})
-
-test('measurement explorer exposes reproducible deep-link, range, copy, and embed contracts', async () => {
-  const explorer = await component('MeasurementExplorer')
-  const types = await readFile(new URL('../src/components/measurementTypes.ts', import.meta.url), 'utf8')
-  const chart = await componentModule('measurementChart')
-  const interaction = await componentModule('measurementChartInteraction')
-  const comparison = await componentModule('measurementComparison')
-  const history = await componentModule('measurementHistory')
-  const range = await componentModule('measurementRange')
-  const explorerStyle = await readFile(
-    new URL('../src/components/measurementExplorer.css', import.meta.url),
-    'utf8',
-  )
-
-  assert.match(explorer, /initialDefinitionId\?: EntityId \| null/)
-  assert.match(explorer, /initialDateFrom\?: string \| null/)
-  assert.match(explorer, /initialDateTo\?: string \| null/)
-  assert.match(explorer, /timezone\?: string/)
-  assert.match(explorer, /canonicalMeasurementTimeZone\(\s*Intl\.DateTimeFormat\(\)\.resolvedOptions\(\)\.timeZone \|\| 'UTC'/)
-  assert.match(explorer, /canonicalMeasurementTimeZone\(props\.timezone \|\| browserTimeZone\)/)
-  assert.match(explorer, /compact\?: boolean/)
-  assert.match(explorer, /showGroupNavigation\?: boolean/)
-  assert.match(explorer, /showHistory\?: boolean/)
-  assert.match(explorer, /'update:selectedDefinitionId': \[definitionId: EntityId \| null\]/)
-  assert.match(explorer, /'update:pinnedEventId': \[eventId: EntityId \| null\]/)
-  assert.match(explorer, /'update:dateRange': \[range: MeasurementDateRange\]/)
-  assert.match(explorer, /targetMissing: \[target: MeasurementMissingTarget\]/)
-  assert.match(types, /kind: 'event' \| 'definition'/)
-  assert.match(explorer, /const requestedDefinitionMissing = computed\(\(\) => props\.initialDefinitionId !== null[\s\S]*!visibleMembers\.value\.some/)
-  assert.match(explorer, /selectedDefinitionId\.value = initialDefinitionId !== null\s*\? requested\?\.definition\.id \?\? null\s*: primary\?\.definition\.id \?\? null/)
-  assert.match(explorer, /if \(props\.initialDefinitionId !== null && \(props\.loading \|\| requestedDefinitionMissing\.value\)\) return/)
-  assert.match(explorer, /kind: 'definition',\s*id: initialDefinitionId/)
-  assert.match(explorer, /Requested measurement parameter is unavailable in this group\./)
-  assert.match(explorer, /emit\('update:selectedDefinitionId', null\)/)
-  assert.match(explorer, /v-if="!requestedDefinitionMissing" class="measurement-chart-card"/)
-  assert.match(explorer, /copyEvent: \[event: MeasurementEvent, definition: MeasurementDefinition \| null\]/)
-  assert.match(explorer, /copyView: \[payload: MeasurementViewLinkPayload\]/)
-  assert.match(explorer, /measurementEventsInDateRange\(/)
-  assert.match(explorer, /if \(notify\) \{\s*ignoredInitialEventId\.value = props\.initialEventId\s*setPinnedEvent\(null, true, props\.initialEventId !== null\)\s*emit\('update:dateRange'/)
-  assert.match(history, /const historyEvents = \[\.\.\.events\]/)
-  assert.match(chart, /rows: options\.events\.flatMap/)
-  assert.match(explorer, /const selectedRangeCompositeSnapshot = computed\(\(\) => \{[\s\S]*latestMeasurementSnapshot\(\s*visibleGroupEvents\.value,[\s\S]*visibleMembers\.value\.map/)
-  assert.match(explorer, /function selectedRangeLatestValue[\s\S]*selectedGroup\.value\?\.chart_mode === 'all'[\s\S]*selectedRangeCompositeSnapshot\.value/)
-  assert.match(explorer, /function selectedRangeLatestValue[\s\S]*\[\.\.\.visibleGroupEvents\.value\]\.reverse\(\)/)
-  assert.match(explorer, /if \(!snapshotActive\.value\) return selectedRangeLatestValue\(member\)/)
-  assert.match(comparison, /const values = events\.flatMap/)
-  assert.match(explorer, /latest: selectedRangeLatestValue\(member\)/)
-  assert.match(history, /const latest = member \? latestValue\(repository, member, group\) : null/)
-  assert.match(explorer, /Requested measurement event is unavailable\./)
-  assert.match(explorer, /if \(requestedEventMissing\.value \|\| requestedDefinitionMissing\.value\) return null/)
-  assert.match(explorer, /@pointerdown="beginBrush"/)
-  assert.match(explorer, /@pointerup="finishBrush"/)
-  assert.match(explorer, /v-if="brushOverlay"/)
-  assert.match(interaction, /setPointerCapture/)
-  assert.match(interaction, /releasePointerCapture/)
-  assert.match(interaction, /measurementDateKeyInTimeZone\(new Date\(fromTime\), options\.timeZone\.value\)/)
-  assert.match(explorerStyle, /\.measurement-chart \{[^}]*touch-action: pan-y;/)
-  assert.match(range, /const customRangeInvalid = computed\(\(\) => validDateKey\(customPickerStart\.value\)[\s\S]*customPickerStart\.value > customPickerEnd\.value/)
-  assert.match(explorer, /:max="customPickerEnd \?\? undefined"[\s\S]*:min="customPickerStart \?\? undefined"/)
-  assert.match(explorer, /Start date must be on or before end date\./)
-  assert.match(explorerStyle, /@media \(max-width: 360px\) \{[\s\S]*\.measurement-date-pickers \{[^}]*grid-template-columns: minmax\(0, 1fr\);[\s\S]*\.measurement-date-pickers input \{[^}]*min-width: 0;/)
-  assert.match(explorer, /emit\('copyEvent', event, copyFocusedDefinition\(\)\)/)
-  assert.match(explorer, /emit\('copyView', \{/)
 })

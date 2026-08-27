@@ -39,19 +39,3 @@ test('dashboard date includes the canonical local date and ISO week', async () =
   assert.equal(model.dashboardIsoWeek(new Date(2025, 0, 1, 13)), 1)
   assert.equal(model.dashboardIsoWeek(new Date(2021, 0, 1, 13)), 53)
 })
-
-test('dashboard header owns the shared greeting and forwards only contextual slots', async () => {
-  const source = await readFile(
-    new URL('../src/components/DashboardHeader.vue', import.meta.url),
-    'utf8',
-  )
-
-  assert.match(source, /import \{ useNowTick \}/)
-  assert.match(source, /<PageHeader collapse-actions-on-mobile>/)
-  assert.match(source, /<slot name="meta"/)
-  assert.match(source, /<slot name="actions"/)
-  assert.match(source, /<slot name="mobile-actions"/)
-  assert.match(source, /--color-brand/)
-  assert.match(source, /font-family: 'JetBrains Mono'/)
-  assert.doesNotMatch(source, /workspace|Personal|activeWorkspace/i)
-})

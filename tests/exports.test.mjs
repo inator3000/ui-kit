@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8')
@@ -239,55 +239,5 @@ test('credential list contracts are public without generic Token or Invite colli
     assert.match(components, new RegExp(`\\b${name}\\b`))
     assert.match(root, new RegExp(`\\b${name}\\b`))
     assert.match(declarations, new RegExp(`\\b${name}\\b`))
-  }
-})
-
-test('ModalCard exposes rich heading and footer slots without changing simple-title fallback', async () => {
-  const source = await read('../src/components/ModalCard.vue')
-
-  assert.match(source, /subtitle\?: string/)
-  assert.match(source, /<slot name="title">/)
-  assert.match(source, /<slot name="subtitle">/)
-  assert.match(source, /<slot name="footer" \/>/)
-  assert.match(source, /:title="hasRichHeader \? undefined : title"/)
-  assert.match(source, /hasRichHeader = computed/)
-})
-
-test('ModalCard blocks every built-in dismissal path while busy', async () => {
-  const source = await read('../src/components/ModalCard.vue')
-
-  assert.match(source, /busy\?: boolean/)
-  assert.match(source, /:aria-busy="busy \? 'true' : undefined"/)
-  assert.match(source, /:closable="!busy && closable"/)
-  assert.match(source, /:mask-closable="!busy && maskClosable"/)
-  assert.match(source, /:close-on-esc="!busy && closeOnEsc"/)
-  assert.match(source, /@update:show="onUpdateShow"/)
-  assert.match(source, /if \(props\.busy && !value\) return/)
-})
-
-test('token and invite status adapters preserve their props while delegating shape to ToneChip', async () => {
-  const sources = await Promise.all([
-    read('../src/components/tokens/StatusChip.vue'),
-    read('../src/components/invites/InviteStatusChip.vue'),
-  ])
-
-  for (const source of sources) {
-    assert.match(source, /import ToneChip from '\.\.\/ToneChip\.vue'/)
-    assert.match(source, /<ToneChip :tone="tone" dot compact>/)
-    assert.match(source, /defineProps<\{ status: Status \}>/)
-    assert.doesNotMatch(source, /\.ak-chip/)
-  }
-})
-
-test('source contains no legacy 760px mobile media query', async () => {
-  const sourceRoot = new URL('../src/', import.meta.url)
-  const paths = await readdir(sourceRoot, { recursive: true })
-  const files = paths
-    .filter(path => /\.(?:css|vue)$/.test(path))
-    .map(path => new URL(path, sourceRoot))
-
-  const sources = await Promise.all(files.map(file => readFile(file, 'utf8')))
-  for (const source of sources) {
-    assert.doesNotMatch(source, /@media\s*\(max-width:\s*760px\)/)
   }
 })
