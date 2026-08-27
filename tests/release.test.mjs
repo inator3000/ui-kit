@@ -21,8 +21,18 @@ test('publisher refuses an existing immutable package version', async () => {
   const preflight = workflow.indexOf('npm view "@inator/ui-kit" versions')
   const refusal = workflow.indexOf('already exists; refusing overwrite')
   const publish = workflow.indexOf('npm publish "$RUNNER_TEMP/inator-ui-kit.tgz"')
+  const registryPack = workflow.indexOf(
+    'npm pack "@inator/ui-kit@$package_version"',
+  )
+  const contentCheck = workflow.indexOf('diff -ru --no-dereference')
+  const registryIntegrity = workflow.indexOf(
+    'inator-ui-kit-registry-integrity.txt',
+  )
 
   assert.ok(preflight >= 0)
   assert.ok(refusal > preflight)
   assert.ok(publish > refusal)
+  assert.ok(registryPack > publish)
+  assert.ok(contentCheck > registryPack)
+  assert.ok(registryIntegrity > contentCheck)
 })

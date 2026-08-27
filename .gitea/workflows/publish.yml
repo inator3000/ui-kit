@@ -187,3 +187,31 @@ jobs:
             --ignore-scripts \
             --registry "$NPM_REGISTRY" \
             --tag "$dist_tag"
+          verify_dir="$(mktemp -d "${RUNNER_TEMP:?}/inator-ui-kit-registry.XXXXXX")"
+          registry_archive_name="$(
+            npm pack "@inator/ui-kit@$package_version" \
+              --silent \
+              --ignore-scripts \
+              --registry "$NPM_REGISTRY" \
+              --pack-destination "$verify_dir"
+          )"
+          registry_archive="$verify_dir/$registry_archive_name"
+          test -s "$registry_archive"
+          mkdir "$verify_dir/source" "$verify_dir/registry"
+          tar -xzf "$RUNNER_TEMP/inator-ui-kit.tgz" -C "$verify_dir/source"
+          tar -xzf "$registry_archive" -C "$verify_dir/registry"
+          diff -ru --no-dereference \
+            "$verify_dir/source/package" \
+            "$verify_dir/registry/package"
+          registry_version="$(
+            npm view "@inator/ui-kit@$package_version" version \
+              --registry "$NPM_REGISTRY"
+          )"
+          registry_integrity="$(
+            npm view "@inator/ui-kit@$package_version" dist.integrity \
+              --registry "$NPM_REGISTRY"
+          )"
+          test "$registry_version" = "$package_version"
+          [[ "$registry_integrity" =~ ^sha512-[A-Za-z0-9+/]+={0,2}$ ]]
+          printf '%s\n' "$registry_integrity" \
+            > "$RUNNER_TEMP/inator-ui-kit-registry-integrity.txt"
