@@ -140,7 +140,8 @@ jobs:
           set -euo pipefail
           test -n "$REGISTRY_PASSWORD"
           npm_config="$(mktemp "${RUNNER_TEMP:?}/inator-ui-kit-npmrc.XXXXXX")"
-          trap 'rm -f "$npm_config"' EXIT
+          versions_error=""
+          trap 'rm -f "$npm_config"; [ -z "$versions_error" ] || rm -f "$versions_error"' EXIT
           chmod 600 "$npm_config"
           export NPM_CONFIG_USERCONFIG="$npm_config"
           printf '%s\n' \
@@ -154,6 +155,32 @@ jobs:
             *-*) dist_tag="beta" ;;
             *) dist_tag="latest" ;;
           esac
+          versions_error="$(mktemp "${RUNNER_TEMP:?}/inator-ui-kit-versions.XXXXXX")"
+          if published_versions="$(
+            npm view "@inator/ui-kit" versions \
+              --json \
+              --registry "$NPM_REGISTRY" \
+              2>"$versions_error"
+          )"; then
+            if PUBLISHED_VERSIONS="$published_versions" \
+              PACKAGE_VERSION="$package_version" \
+              node -e '
+                const versions = JSON.parse(process.env.PUBLISHED_VERSIONS)
+                const published = Array.isArray(versions) ? versions : [versions]
+                if (published.includes(process.env.PACKAGE_VERSION)) process.exit(1)
+              '
+            then
+              :
+            else
+              echo "Package version $package_version already exists; refusing overwrite" >&2
+              exit 1
+            fi
+          elif ! grep -q 'E404' "$versions_error"; then
+            echo "Could not verify that package version $package_version is unused" >&2
+            sed -E 's#(//[^:]+:)[^@]+@#\1***@#g' "$versions_error" >&2
+            exit 1
+          fi
+          rm -f "$versions_error"
           publish_dir="$(mktemp -d "${RUNNER_TEMP:?}/inator-ui-kit-publish.XXXXXX")"
           cd "$publish_dir"
           npm publish "$RUNNER_TEMP/inator-ui-kit.tgz" \
