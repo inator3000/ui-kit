@@ -1,380 +1,54 @@
-import type { WorkspaceProvider } from './workspace'
 import {
-  requestPathMatches,
-  type RequestPathMatcher,
-  type RequestScopeResolver,
-} from './scope'
+  DEFAULT_SESSION_REQUEST_TIMEOUT_MS,
+  type ApiBrowserSessionOptions,
+  type ApiClient,
+  type ApiClientOptions,
+  type ApiCredentialState,
+  type ApiRequestOptions,
+  type ApiTokenSet,
+} from './contracts'
+import { requestPathMatches } from './scope'
+import {
+  defaultApiStorage,
+  enableBrowserSessionBroadcast,
+  readSharedBrowserSessionMarker,
+  writeSharedBrowserSessionMarker,
+} from './session-storage'
+import {
+  ApiError,
+  absoluteOrigin,
+  apiError,
+  browserTokenParser,
+  defaultTokenParser,
+  isFormData,
+  joinUrl,
+  mergeHeaders,
+  parseSuccess,
+  timeoutSignal,
+  withQuery,
+} from './transport'
 
-export const DEFAULT_SESSION_REQUEST_TIMEOUT_MS = 15_000
-
-export interface ApiStorage {
-  getItem(key: string): string | null
-  setItem(key: string, value: string): void
-  removeItem(key: string): void
-}
-
-export interface ApiTokenPair {
-  accessToken: string
-  refreshToken: string
-}
-
-export interface ApiAccessToken {
-  accessToken: string
-}
-
-export type ApiTokenSet = ApiAccessToken | ApiTokenPair
-export type ApiCredentialState = 'unknown' | 'present' | 'absent'
-
-export interface ApiRefreshOptions {
-  /** Refresh endpoint relative to `baseUrl`. */
-  path?: string
-  /** Request payload builder. Defaults to `{ refresh_token: token }`. */
-  createBody?: (refreshToken: string) => unknown
-  /** Maps the refresh response to tokens stored by the client. */
-  parseTokens?: (payload: unknown) => ApiTokenPair
-}
-
-export interface ApiBrowserSessionOptions {
-  /** Endpoint that expires the HttpOnly refresh cookie. */
-  logoutPath?: string
-  /** Bearer-protected endpoint that revokes every browser session for the user. */
-  revokeAllPath?: string
-  /**
-   * Login and registration endpoints whose cookie mutations must be ordered.
-   * Defaults to `/auth/login` and `/auth/register`.
-   */
-  authenticationPaths?: readonly RequestPathMatcher[]
-  /** Maps login/register/refresh output to the in-memory access token. */
-  parseTokens?: (payload: unknown) => ApiAccessToken
-  /**
-   * Perform one transitional exchange with a refresh token left by the
-   * legacy localStorage client. Disabled by default and ignored after a
-   * browser-session logout observed in the current JavaScript realm.
-   */
-  migrateLegacyRefresh?: boolean
-  /** Coordinate cookie mutations through Web Locks and state through BroadcastChannel. */
-  crossTab?: boolean
-}
-
-export interface ApiAuthExpiredContext {
-  error: ApiError
-  clearTokens: () => void
-}
-
-export interface ApiWorkspaceOptions extends WorkspaceProvider {
-  /** Header used to carry workspace context. Defaults to X-Workspace-ID. */
-  headerName?: string
-}
-
-export interface ApiSessionOptions {
-  /** Session request deadline. Defaults to 15 seconds; false disables it. */
-  timeoutMs?: number | false
-  /**
-   * Session bootstrap endpoints. Defaults to `/auth/me`; the configured
-   * refresh endpoint is always treated as session traffic.
-   */
-  paths?: readonly RequestPathMatcher[]
-}
-
-export interface ApiClientOptions {
-  baseUrl?: string
-  /**
-   * Prefix used for local token keys. `healthinator` produces
-   * `healthinator_access_token` and `healthinator_refresh_token`.
-   * Browser-session mode uses it only to delete keys left by legacy clients;
-   * current credentials and cross-tab state never enter Web Storage.
-   */
-  storageNamespace: string
-  storage?: ApiStorage
-  fetch?: typeof globalThis.fetch
-  defaultHeaders?: HeadersInit | (() => HeadersInit)
-  refresh?: false | ApiRefreshOptions
-  /**
-   * Keep the access token in memory and rotate the refresh token through an
-   * HttpOnly cookie. `true` uses `/auth/logout`; omitted preserves the legacy
-   * localStorage token-pair contract.
-   */
-  browserSession?: boolean | ApiBrowserSessionOptions
-  /**
-   * Apply a deadline to session bootstrap and refresh traffic. Enabled with a
-   * 15-second deadline by default; set false to preserve unbounded requests.
-   */
-  session?: false | ApiSessionOptions
-  /** Resolve default auth/workspace flags from the endpoint path. */
-  requestScope?: false | RequestScopeResolver
-  /** Add active workspace context to authenticated requests by default. */
-  workspace?: false | ApiWorkspaceOptions
-  onAuthExpired?: (context: ApiAuthExpiredContext) => void | Promise<void>
-}
-
-export type ApiResponseType = 'auto' | 'json' | 'text' | 'blob' | 'arrayBuffer' | 'response'
-
-export type ApiQueryPrimitive = string | number | boolean | Date | null | undefined
-export type ApiQueryValue = ApiQueryPrimitive | readonly ApiQueryPrimitive[]
-export type ApiQuery = Record<string, ApiQueryValue>
-
-export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'> {
-  headers?: HeadersInit
-  body?: BodyInit | null
-  /** JSON-serializes the value and sets Content-Type unless already set. */
-  json?: unknown
-  query?: ApiQuery
-  responseType?: ApiResponseType
-  /** Set false for login, registration, version, and other public endpoints. */
-  auth?: boolean
-  /** Set false when the caller must receive and handle a 401 directly. */
-  refresh?: boolean
-  /** Set false for auth, version, health, and workspace-management endpoints. */
-  workspace?: boolean
-}
-
-export interface ApiClient {
-  request<T>(path: string, options?: ApiRequestOptions): Promise<T>
-  get<T>(path: string, options?: ApiRequestOptions): Promise<T>
-  post<T>(path: string, json?: unknown, options?: ApiRequestOptions): Promise<T>
-  put<T>(path: string, json?: unknown, options?: ApiRequestOptions): Promise<T>
-  patch<T>(path: string, json?: unknown, options?: ApiRequestOptions): Promise<T>
-  delete<T>(path: string, options?: ApiRequestOptions): Promise<T>
-  getAccessToken(): string | null
-  getRefreshToken(): string | null
-  /** Browser-cookie state is unknown until a refresh, login, or logout resolves. */
-  getCredentialState(): ApiCredentialState
-  /** True when a session probe should run. Unknown browser-cookie state counts as true. */
-  hasCredentials(): boolean
-  setTokens(accessToken: string, refreshToken: string): void
-  /** Parse login/register output according to the configured session mode. */
-  setTokensFromResponse(payload: unknown): void
-  clearTokens(): void
-  refreshTokens(): Promise<boolean>
-  /** Restore an access token before the initial session probe. */
-  restoreSession(): Promise<boolean>
-  /** Clear local credentials and, in cookie mode, expire the server cookie. */
-  logout(): Promise<void>
-  /** Revoke every server-side browser session owned by the authenticated user. */
-  revokeAll(): Promise<void>
-}
-
-export class ApiError extends Error {
-  readonly name = 'ApiError'
-  readonly status: number
-  readonly statusText: string
-  readonly detail: string
-  readonly body: unknown
-  readonly url: string
-  readonly method: string
-  readonly response: Response
-
-  constructor(response: Response, detail: string, body: unknown, method: string) {
-    super(detail || `HTTP ${response.status}`)
-    this.status = response.status
-    this.statusText = response.statusText
-    this.detail = detail || `HTTP ${response.status}`
-    this.body = body
-    this.url = response.url
-    this.method = method
-    this.response = response
-  }
-}
-
-export function isApiError(error: unknown): error is ApiError {
-  return error instanceof ApiError
-}
-
-function queryValue(value: Exclude<ApiQueryPrimitive, null | undefined>): string {
-  return value instanceof Date ? value.toISOString() : String(value)
-}
-
-/** Append encoded query values while preserving an existing query and hash. */
-export function withQuery(path: string, values: ApiQuery = {}): string {
-  const hashIndex = path.indexOf('#')
-  const hash = hashIndex >= 0 ? path.slice(hashIndex) : ''
-  const pathWithoutHash = hashIndex >= 0 ? path.slice(0, hashIndex) : path
-  const queryIndex = pathWithoutHash.indexOf('?')
-  const pathname = queryIndex >= 0 ? pathWithoutHash.slice(0, queryIndex) : pathWithoutHash
-  const params = new URLSearchParams(queryIndex >= 0 ? pathWithoutHash.slice(queryIndex + 1) : '')
-
-  for (const [key, rawValue] of Object.entries(values)) {
-    const items = Array.isArray(rawValue) ? rawValue : [rawValue]
-    const populated = items.filter(
-      (item): item is Exclude<ApiQueryPrimitive, null | undefined> => item !== null && item !== undefined && item !== '',
-    )
-    if (!populated.length) continue
-    params.delete(key)
-    for (const item of populated) params.append(key, queryValue(item))
-  }
-
-  const encoded = params.toString()
-  return `${pathname}${encoded ? `?${encoded}` : ''}${hash}`
-}
-
-function memoryStorage(): ApiStorage {
-  const values = new Map<string, string>()
-  return {
-    getItem: (key) => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
-    removeItem: (key) => values.delete(key),
-  }
-}
-
-function defaultStorage(): ApiStorage {
-  try {
-    if (typeof globalThis.localStorage !== 'undefined') return globalThis.localStorage
-  } catch {
-    // Sandboxed browsers may expose localStorage while denying access to it.
-  }
-  return memoryStorage()
-}
-
-// Browser-session coordination deliberately lives outside Web Storage. The
-// in-memory map keeps clients in the same JavaScript realm coherent, while a
-// BroadcastChannel carries revisions between tabs. A full reload starts from
-// `unknown` and proves the HttpOnly cookie through `/auth/refresh`.
-const browserSessionMarkers = new Map<string, string>()
-const browserSessionChannels = new Map<string, BroadcastChannel>()
-
-function enableBrowserSessionBroadcast(key: string): void {
-  if (
-    browserSessionChannels.has(key)
-    || typeof globalThis.window === 'undefined'
-    || typeof globalThis.BroadcastChannel !== 'function'
-  ) return
-
-  const channel = new globalThis.BroadcastChannel(`inator-browser-session:${key}`)
-  channel.addEventListener('message', (event: MessageEvent<unknown>) => {
-    if (typeof event.data === 'string') browserSessionMarkers.set(key, event.data)
-  })
-  browserSessionChannels.set(key, channel)
-}
-
-function readSharedBrowserSessionMarker(key: string): string | null {
-  return browserSessionMarkers.get(key) ?? null
-}
-
-function writeSharedBrowserSessionMarker(key: string, marker: string): void {
-  browserSessionMarkers.set(key, marker)
-  browserSessionChannels.get(key)?.postMessage(marker)
-}
-
-function resolveHeaders(value: ApiClientOptions['defaultHeaders']): Headers {
-  return new Headers(typeof value === 'function' ? value() : value)
-}
-
-function mergeHeaders(defaults: ApiClientOptions['defaultHeaders'], requestHeaders?: HeadersInit): Headers {
-  const headers = resolveHeaders(defaults)
-  new Headers(requestHeaders).forEach((value, key) => headers.set(key, value))
-  return headers
-}
-
-function isFormData(value: unknown): value is FormData {
-  return typeof FormData !== 'undefined' && value instanceof FormData
-}
-
-function joinUrl(baseUrl: string, path: string): string {
-  if (/^[a-z][a-z\d+.-]*:\/\//i.test(path)) return path
-  if (!baseUrl) return path
-  return `${baseUrl.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`
-}
-
-function absoluteOrigin(value: string, base?: string): string | null {
-  try {
-    return base ? new URL(value, base).origin : new URL(value).origin
-  } catch {
-    return null
-  }
-}
-
-function timeoutSignal(timeoutMs: number): AbortSignal {
-  if (typeof AbortSignal.timeout === 'function') return AbortSignal.timeout(timeoutMs)
-
-  const controller = new AbortController()
-  globalThis.setTimeout(() => {
-    const reason = typeof DOMException === 'function'
-      ? new DOMException(`The operation timed out after ${timeoutMs} ms`, 'TimeoutError')
-      : Object.assign(new Error(`The operation timed out after ${timeoutMs} ms`), { name: 'TimeoutError' })
-    controller.abort(reason)
-  }, timeoutMs)
-  return controller.signal
-}
-
-function messageFromValue(value: unknown): string {
-  if (typeof value === 'string') return value
-  if (Array.isArray(value)) {
-    const messages = value.map(messageFromValue).filter(Boolean)
-    return messages.join(' · ')
-  }
-  if (value && typeof value === 'object') {
-    if ('msg' in value && typeof value.msg === 'string') return value.msg
-    if ('detail' in value) return messageFromValue(value.detail)
-    if ('message' in value && typeof value.message === 'string') {
-      const nested = 'errors' in value ? messageFromValue(value.errors) : ''
-      return nested ? `${value.message}: ${nested}` : value.message
-    }
-    try {
-      return JSON.stringify(value)
-    } catch {
-      return ''
-    }
-  }
-  return value === null || value === undefined ? '' : String(value)
-}
-
-async function responsePayload(response: Response): Promise<{ body: unknown; text: string }> {
-  const text = await response.text()
-  if (!text) return { body: null, text: '' }
-  const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
-  if (contentType.includes('json') || /^\s*[\[{]/.test(text)) {
-    try {
-      const body: unknown = JSON.parse(text)
-      return { body, text }
-    } catch {
-      // Return the source text when a server mislabels an invalid JSON body.
-    }
-  }
-  return { body: text, text }
-}
-
-async function apiError(response: Response, method: string): Promise<ApiError> {
-  const { body, text } = await responsePayload(response)
-  return new ApiError(response, messageFromValue(body) || text || `HTTP ${response.status}`, body, method)
-}
-
-function defaultTokenParser(payload: unknown): ApiTokenPair {
-  if (!payload || typeof payload !== 'object') throw new TypeError('Refresh response must be an object')
-  const accessToken = 'access_token' in payload ? payload.access_token : undefined
-  const refreshToken = 'refresh_token' in payload ? payload.refresh_token : undefined
-  if (typeof accessToken !== 'string' || !accessToken || typeof refreshToken !== 'string' || !refreshToken) {
-    throw new TypeError('Refresh response must contain access_token and refresh_token')
-  }
-  return { accessToken, refreshToken }
-}
-
-function browserTokenParser(payload: unknown): ApiAccessToken {
-  if (!payload || typeof payload !== 'object') throw new TypeError('Auth response must be an object')
-  const accessToken = 'access_token' in payload ? payload.access_token : undefined
-  if (typeof accessToken !== 'string' || !accessToken) {
-    throw new TypeError('Auth response must contain access_token')
-  }
-  return { accessToken }
-}
-
-async function parseSuccess<T>(response: Response, responseType: ApiResponseType, method: string): Promise<T> {
-  if (responseType === 'response') return response as T
-  if (response.status === 204 || response.status === 205 || method === 'HEAD') return undefined as T
-  if (responseType === 'blob') return await response.blob() as T
-  if (responseType === 'arrayBuffer') return await response.arrayBuffer() as T
-
-  const contentType = response.headers.get('content-type')?.toLowerCase() ?? ''
-  if (responseType === 'text') return await response.text() as T
-  if (responseType === 'json' || contentType.includes('json')) {
-    const text = await response.text()
-    return (text ? JSON.parse(text) : undefined) as T
-  }
-  if (contentType.startsWith('text/') || !contentType) {
-    const text = await response.text()
-    return (text || undefined) as T
-  }
-  return await response.blob() as T
-}
+export { DEFAULT_SESSION_REQUEST_TIMEOUT_MS } from './contracts'
+export type {
+  ApiAccessToken,
+  ApiAuthExpiredContext,
+  ApiBrowserSessionOptions,
+  ApiClient,
+  ApiClientOptions,
+  ApiCredentialState,
+  ApiQuery,
+  ApiQueryPrimitive,
+  ApiQueryValue,
+  ApiRefreshOptions,
+  ApiRequestOptions,
+  ApiResponseType,
+  ApiSessionOptions,
+  ApiStorage,
+  ApiTokenPair,
+  ApiTokenSet,
+  ApiWorkspaceOptions,
+} from './contracts'
+export { ApiError, isApiError, withQuery } from './transport'
 
 /**
  * Create an endpoint-agnostic API client. The client owns credential storage
@@ -390,7 +64,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     ? undefined
     : globalThis.location.href
   const trustedOrigin = absoluteOrigin(baseUrl, browserLocation)
-  const storage = options.storage ?? defaultStorage()
+  const storage = options.storage ?? defaultApiStorage()
   const fetcher = options.fetch ?? globalThis.fetch
   if (typeof fetcher !== 'function') throw new TypeError('A fetch implementation is required')
 

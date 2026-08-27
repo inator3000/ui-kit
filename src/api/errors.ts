@@ -1,4 +1,4 @@
-import { ApiError } from './client'
+import { ApiError } from './transport'
 
 export interface RequestFailureMessageOptions {
   /** Message used instead of exposing a server-side 5xx response. */
