@@ -36,6 +36,7 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'ToggleField',
     'FormStack',
     'InlineNotice',
+    'NotFoundPage',
     'DashboardHeader',
   ]) {
     assert.match(components, new RegExp(`\\b${name}\\b`))
@@ -110,6 +111,32 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
 
   assert.match(root, /export \{ INATOR_MOBILE_BREAKPOINT \} from '\.\/constants'/)
   assert.match(declarations, /INATOR_MOBILE_BREAKPOINT/)
+})
+
+test('application runtime has root and dedicated subpath exports', async () => {
+  const [root, runtime, rootDeclarations, runtimeDeclarations] = await Promise.all([
+    read('../src/index.ts'),
+    read('../src/runtime/index.ts'),
+    read('../dist/index.d.ts'),
+    read('../dist/runtime/index.d.ts'),
+  ])
+
+  for (const name of [
+    'firstQueryValue',
+    'safeNextPath',
+    'createLatestRequestGate',
+    'createAbortableRequestGate',
+    'createDurableMutationGate',
+    'collectCursorItems',
+    'createSseDecoder',
+    'consumeSse',
+    'installInatorRouterLifecycle',
+  ]) {
+    assert.match(runtime, new RegExp(`\\b${name}\\b`))
+    assert.match(rootDeclarations, new RegExp(`\\b${name}\\b`))
+    assert.match(runtimeDeclarations, new RegExp(`\\b${name}\\b`))
+  }
+  assert.match(root, /from '\.\/runtime\/index'/)
 })
 
 test('session controller contracts are exported from root and API entry points', async () => {

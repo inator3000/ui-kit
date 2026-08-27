@@ -20,6 +20,10 @@
       "import": "./dist/api.js",
       "types": "./dist/api/index.d.ts"
     },
+    "./runtime": {
+      "import": "./dist/runtime.js",
+      "types": "./dist/runtime/index.d.ts"
+    },
     "./style.css": "./dist/index.css"
   },
   "files": [

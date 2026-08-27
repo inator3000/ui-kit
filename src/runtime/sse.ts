@@ -1,0 +1,92 @@
+export interface ServerSentEvent {
+  readonly data: string
+  readonly event: string | null
+  readonly id: string | null
+}
+
+export interface SseDecoder {
+  push(chunk: string): void
+  finish(): void
+}
+
+export function createSseDecoder(
+  onEvent: (event: ServerSentEvent) => void,
+): SseDecoder {
+  let line = ''
+  let data: string[] = []
+  let event: string | null = null
+  let id: string | null = null
+  let pendingCarriageReturn = false
+
+  const dispatch = () => {
+    if (data.length) onEvent({ data: data.join('\n'), event, id })
+    data = []
+    event = null
+  }
+
+  const consumeLine = () => {
+    if (!line) {
+      dispatch()
+      return
+    }
+    if (line.startsWith(':')) return
+    const separator = line.indexOf(':')
+    const field = separator < 0 ? line : line.slice(0, separator)
+    let value = separator < 0 ? '' : line.slice(separator + 1)
+    if (value.startsWith(' ')) value = value.slice(1)
+    if (field === 'data') data.push(value)
+    else if (field === 'event') event = value
+    else if (field === 'id' && !value.includes('\0')) id = value
+  }
+
+  const newline = () => {
+    consumeLine()
+    line = ''
+  }
+
+  return {
+    push(chunk) {
+      for (const character of chunk) {
+        if (pendingCarriageReturn) {
+          pendingCarriageReturn = false
+          newline()
+          if (character === '\n') continue
+        }
+        if (character === '\r') pendingCarriageReturn = true
+        else if (character === '\n') newline()
+        else line += character
+      }
+    },
+    finish() {
+      if (pendingCarriageReturn) {
+        pendingCarriageReturn = false
+        newline()
+      }
+      if (line) newline()
+      dispatch()
+    },
+  }
+}
+
+export async function consumeSse(
+  response: Response,
+  signal: AbortSignal,
+  onEvent: (event: ServerSentEvent) => void,
+): Promise<void> {
+  if (!response.body) throw new Error('Event stream is unavailable')
+  const reader = response.body.getReader()
+  const textDecoder = new TextDecoder()
+  const decoder = createSseDecoder(onEvent)
+  try {
+    while (!signal.aborted) {
+      const { value, done } = await reader.read()
+      if (done) break
+      decoder.push(textDecoder.decode(value, { stream: true }))
+    }
+    decoder.push(textDecoder.decode())
+    decoder.finish()
+  } finally {
+    if (signal.aborted) await reader.cancel().catch(() => undefined)
+    reader.releaseLock()
+  }
+}

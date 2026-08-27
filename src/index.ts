@@ -8,7 +8,7 @@ export {
   TimeAgo, CopyButton, CredentialBar, CredentialBarItem, CredentialStrip, CredentialStripItem,
   ActionButton, SoftButton, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,
   FilterPopover, FilterToolbar, FilterField, FilterDateRange, SearchInput,
-  PageShell, PageCard, SectionHeader,
+  PageShell, PageCard, NotFoundPage, SectionHeader,
   Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,
   DateGroupHeader, RankedBarRow, InteractiveRow, LoadingState, ToggleField,
   FormField, FormStack, InlineNotice, ModalCard, ModalFooter, SegmentedPicker, type SegmentedPickerOption, type SegmentedPickerValue, AppScaffold,
@@ -80,6 +80,33 @@ export {
 } from './composables'
 
 export { INATOR_MOBILE_BREAKPOINT } from './constants'
+
+// Shared application runtime helpers
+export {
+  firstQueryValue,
+  safeNextPath,
+  createAbortableRequestGate,
+  createDurableMutationGate,
+  createLatestRequestGate,
+  collectCursorItems,
+  consumeSse,
+  createSseDecoder,
+  installInatorRouterLifecycle,
+  type QueryValue,
+  type SafeNextPathOptions,
+  type AbortableRequestGate,
+  type AbortableRequestToken,
+  type DurableMutationGate,
+  type DurableMutationLease,
+  type LatestRequestGate,
+  type LatestRequestToken,
+  type CollectCursorItemsOptions,
+  type CursorCollectionPage,
+  type ServerSentEvent,
+  type SseDecoder,
+  type InatorRouterLifecycle,
+  type InatorRouterLifecycleOptions,
+} from './runtime/index'
 
 // Auth/session helpers
 export {
