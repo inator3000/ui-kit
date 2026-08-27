@@ -5,7 +5,6 @@ import { NButton, NDrawer, NDrawerContent, NIcon, NPopconfirm, NSpin } from 'nai
 import type { EntityId } from '../types'
 import type {
   MeasurementDateRange,
-  MeasurementDateRangePreset,
   MeasurementDefinition,
   MeasurementEvent,
   MeasurementGroup,
@@ -15,20 +14,27 @@ import type {
   MeasurementViewLinkPayload,
 } from './measurementTypes'
 import {
-  buildMeasurementAxisScale,
   canonicalMeasurementTimeZone,
   latestMeasurementSnapshot,
-  measurementChartDateOptions,
-  measurementDateKeyTimestamp,
-  measurementDateKeyInTimeZone,
-  measurementEventDateKey,
   measurementEventsInDateRange,
   measurementEventChartTimestamp,
-  measurementImportDateOnlyMetadata,
   measurementEventsForGroup,
-  measurementPresetDateRange,
-  type MeasurementChartAxis,
 } from './measurementModel'
+import { buildMeasurementChart } from './measurementChart'
+import { useMeasurementChartInteraction } from './measurementChartInteraction'
+import {
+  buildMeasurementHistory,
+  formatMeasurementValue,
+  inlineMeasurementHistoryValueLimit,
+  measurementDeleteConfirmation,
+  measurementEventContextLabel,
+  measurementEventDateTitle,
+  measurementEventDisplayDate,
+  measurementEventPrecisionLabel,
+  measurementGroupSummary,
+  visibleMeasurementEventValues,
+} from './measurementHistory'
+import { useMeasurementRange } from './measurementRange'
 
 const browserTimeZone = canonicalMeasurementTimeZone(
   Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
@@ -87,15 +93,6 @@ const selectedDefinitionId = ref<EntityId | null>(null)
 const comparedDefinitionIds = ref<EntityId[]>([])
 const previewEventId = ref<EntityId | null>(null)
 const pinnedEventId = ref<EntityId | null>(null)
-const dateFrom = ref<string | null>(null)
-const dateTo = ref<string | null>(null)
-const rangePreset = ref<MeasurementDateRangePreset>('all')
-const customPickerStart = ref<string | null>(null)
-const customPickerEnd = ref<string | null>(null)
-const brushStartX = ref<number | null>(null)
-const brushCurrentX = ref<number | null>(null)
-const brushPointerId = ref<number | null>(null)
-const brushMoved = ref(false)
 const ignoredInitialEventId = ref<EntityId | null>(null)
 const comparisonNotice = ref('')
 const historyOpen = ref(false)
@@ -108,7 +105,6 @@ let selectionValueObserver: ResizeObserver | null = null
 let comparisonNoticeTimer: ReturnType<typeof setTimeout> | null = null
 let lastMissingEventTargetKey: string | null = null
 let lastMissingDefinitionTargetKey: string | null = null
-let suppressNextChartClick = false
 
 const effectiveTimeZone = computed(() => {
   const requested = canonicalMeasurementTimeZone(props.timezone || browserTimeZone)
@@ -137,6 +133,33 @@ const selectedMember = computed(() => requestedDefinitionMissing.value
     ?? visibleMembers.value[0]
     ?? null)
 const groupEvents = computed(() => measurementEventsForGroup(props.repository.events, selectedGroup.value))
+const {
+  applyRange,
+  chooseRangePreset,
+  customPickerEnd,
+  customPickerStart,
+  customRangeInvalid,
+  dateFrom,
+  dateTo,
+  rangePreset,
+  rangePresetOptions,
+  showCustomRange,
+  updateCustomEnd,
+  updateCustomStart,
+} = useMeasurementRange({
+  initialDateFrom: () => props.initialDateFrom,
+  initialDateTo: () => props.initialDateTo,
+  timeZone: effectiveTimeZone,
+  groupEvents,
+  onApply(range, notify) {
+    previewEventId.value = null
+    if (notify) {
+      ignoredInitialEventId.value = props.initialEventId
+      setPinnedEvent(null, true, props.initialEventId !== null)
+      emit('update:dateRange', { ...range })
+    }
+  },
+})
 const visibleGroupEvents = computed(() => measurementEventsInDateRange(
   groupEvents.value,
   dateFrom.value,
@@ -149,79 +172,19 @@ const requestedEventMissing = computed(() => props.initialEventId !== null
   && !props.loading
   && !groupEvents.value.some((event) => event.id === props.initialEventId))
 
-function validDateKey(value: string | null | undefined): value is string {
-  return typeof value === 'string' && measurementDateKeyTimestamp(value, false, effectiveTimeZone.value) !== null
-}
-
-const customRangeInvalid = computed(() => validDateKey(customPickerStart.value)
-  && validDateKey(customPickerEnd.value)
-  && customPickerStart.value > customPickerEnd.value)
-
-function normalizeInitialRange(from: string | null | undefined, to: string | null | undefined): MeasurementDateRange {
-  const nextFrom = validDateKey(from) ? from : null
-  const nextTo = validDateKey(to) ? to : null
-  if (nextFrom !== null && nextTo !== null && nextFrom > nextTo) {
-    return { dateFrom: null, dateTo: null, preset: 'all' }
-  }
-  return {
-    dateFrom: nextFrom,
-    dateTo: nextTo,
-    preset: nextFrom === null && nextTo === null ? 'all' : 'custom',
-  }
-}
-
-function applyRange(range: MeasurementDateRange, notify = true) {
-  dateFrom.value = range.dateFrom
-  dateTo.value = range.dateTo
-  rangePreset.value = range.preset
-  customPickerStart.value = range.dateFrom
-  customPickerEnd.value = range.dateTo
-  previewEventId.value = null
-  if (notify) {
-    ignoredInitialEventId.value = props.initialEventId
-    setPinnedEvent(null, true, props.initialEventId !== null)
-    emit('update:dateRange', { ...range })
-  }
-}
-
-watch(
-  [() => props.initialDateFrom, () => props.initialDateTo, effectiveTimeZone],
-  ([from, to]) => {
-    const normalized = normalizeInitialRange(from, to)
-    if (dateFrom.value === normalized.dateFrom && dateTo.value === normalized.dateTo) return
-    applyRange(normalized, false)
-  },
-  { immediate: true },
-)
-
 function visibleEventValues(event: MeasurementEvent) {
-  return visibleMembers.value.flatMap((member) => {
-    const value = event.values.find((item) => item.definition_id === member.definition.id)
-    return value ? [{ value, definition: member.definition }] : []
-  })
+  return visibleMeasurementEventValues(event, visibleMembers.value)
 }
 
-const historyEvents = computed(() => [...visibleGroupEvents.value]
-  .filter((event) => visibleEventValues(event).length > 0)
-  .reverse())
-const recentHistoryEvents = computed(() => historyEvents.value.slice(0, 3))
-const INLINE_HISTORY_VALUE_LIMIT = 4
-const historyDrawerAvailable = computed(() => historyEvents.value.length > recentHistoryEvents.value.length
-  || recentHistoryEvents.value.some((event) => visibleEventValues(event).length > INLINE_HISTORY_VALUE_LIMIT))
-const historyMonths = computed(() => {
-  const months = new Map<string, MeasurementEvent[]>()
-  historyEvents.value.forEach((event) => {
-    const label = new Intl.DateTimeFormat(undefined, {
-      month: 'long',
-      year: 'numeric',
-      timeZone: effectiveTimeZone.value,
-    }).format(eventCalendarDate(event))
-    const events = months.get(label) ?? []
-    events.push(event)
-    months.set(label, events)
-  })
-  return [...months].map(([label, events]) => ({ label, events }))
-})
+const history = computed(() => buildMeasurementHistory(
+  visibleGroupEvents.value,
+  visibleMembers.value,
+  effectiveTimeZone.value,
+))
+const historyEvents = computed(() => history.value.events)
+const recentHistoryEvents = computed(() => history.value.recentEvents)
+const historyDrawerAvailable = computed(() => history.value.drawerAvailable)
+const historyMonths = computed(() => history.value.months)
 const comparedMembers = computed(() => comparedDefinitionIds.value.flatMap((definitionId) => {
   const member = visibleMembers.value.find((item) => item.definition.id === definitionId)
   return member && member.definition.id !== selectedMember.value?.definition.id
@@ -285,15 +248,6 @@ watch(
   { immediate: true, flush: 'sync' },
 )
 
-function latestValue(member: MeasurementGroupMember, group: MeasurementGroup | null = selectedGroup.value) {
-  const events = [...measurementEventsForGroup(props.repository.events, group)].reverse()
-  for (const event of events) {
-    const value = event.values.find((item) => item.definition_id === member.definition.id)
-    if (value) return { event, value }
-  }
-  return null
-}
-
 const selectedRangeCompositeSnapshot = computed(() => {
   const group = selectedGroup.value
   if (!group || group.chart_mode !== 'all') return null
@@ -317,71 +271,24 @@ function selectedRangeLatestValue(member: MeasurementGroupMember) {
   return null
 }
 
-function primaryMember(group: MeasurementGroup) {
-  return group.members.find((member) => member.is_primary && !member.definition.hidden)
-    ?? group.members.find((member) => !member.definition.hidden)
-    ?? null
-}
-
 function groupSummary(group: MeasurementGroup) {
-  if (group.chart_mode !== 'all') {
-    const member = primaryMember(group)
-    const latest = member ? latestValue(member, group) : null
-    return member && latest ? formatNumber(latest.value.value, member.definition) : 'No data'
-  }
-  const members = group.members.filter((member) => !member.definition.hidden)
-  const snapshot = latestMeasurementSnapshot(
-    props.repository.events,
-    group,
-    members.map((member) => member.definition.id),
-  )
-  const values = members.flatMap((member) => {
-    const value = snapshot?.values.find((item) => item.definition_id === member.definition.id)
-    return value ? [formatNumber(value.value, member.definition)] : []
-  })
-  return values.length ? values.join(' / ') : 'No data'
+  return measurementGroupSummary(props.repository, group)
 }
 
 function formatNumber(value: number, definition: MeasurementDefinition) {
-  return `${value.toFixed(definition.decimals)}${definition.display_unit ? ` ${definition.display_unit}` : ''}`
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: effectiveTimeZone.value,
-  }).format(new Date(value))
-}
-
-function eventCalendarDate(event: MeasurementEvent) {
-  return new Date(measurementEventChartTimestamp(event, effectiveTimeZone.value))
+  return formatMeasurementValue(value, definition)
 }
 
 function eventDisplayDate(event: MeasurementEvent) {
-  const importedDate = measurementImportDateOnlyMetadata(event)
-  return importedDate
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: effectiveTimeZone.value }).format(eventCalendarDate(event))
-    : formatDate(event.measured_at)
+  return measurementEventDisplayDate(event, effectiveTimeZone.value)
 }
 
 function eventPrecisionLabel(event: MeasurementEvent) {
-  if (!measurementImportDateOnlyMetadata(event)) return ''
-  const technicalTime = new Intl.DateTimeFormat(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    timeZoneName: 'short',
-    timeZone: effectiveTimeZone.value,
-  }).format(new Date(event.measured_at))
-  return `Date only · technical time ${technicalTime}`
+  return measurementEventPrecisionLabel(event, effectiveTimeZone.value)
 }
 
 function eventDateTitle(event: MeasurementEvent) {
-  const importedDate = measurementImportDateOnlyMetadata(event)
-  if (!importedDate) return undefined
-  const source = importedDate.measuredAtRaw ? ` Source: ${importedDate.measuredAtRaw}.` : ''
-  return `Source precision is date only (${importedDate.measuredOn}).${source} Technical timestamp ${event.measured_at} is used only for ordering.`
+  return measurementEventDateTitle(event)
 }
 
 function formatDelta(value: number, definition: MeasurementDefinition) {
@@ -390,162 +297,52 @@ function formatDelta(value: number, definition: MeasurementDefinition) {
   return `${sign}${rounded}${definition.display_unit ? ` ${definition.display_unit}` : ''}`
 }
 
-function sourceLabel(event: MeasurementEvent) {
-  if (event.source === 'xiaomi-scale') return 'Xiaomi scale'
-  if (event.source === 'xiaomi-profile') return 'Xiaomi profile'
-  return event.source || 'manual'
-}
-
-function eventOriginGroup(event: MeasurementEvent) {
-  return props.repository.groups.find((group) => group.id === event.group_id) ?? null
-}
-
 function eventContextLabel(event: MeasurementEvent) {
-  const origin = eventOriginGroup(event)
-  return origin && origin.id !== selectedGroup.value?.id
-    ? `${sourceLabel(event)} · ${origin.name}`
-    : sourceLabel(event)
+  return measurementEventContextLabel(event, props.repository, selectedGroup.value)
 }
 
 function deleteConfirmation(event: MeasurementEvent) {
-  const origin = eventOriginGroup(event)
-  return origin
-    ? `Delete this complete ${origin.name} event?`
-    : 'Delete this complete measurement event?'
+  return measurementDeleteConfirmation(event, props.repository)
 }
 
 function inlineHistoryValues(event: MeasurementEvent) {
-  return visibleEventValues(event).slice(0, INLINE_HISTORY_VALUE_LIMIT)
+  return visibleEventValues(event).slice(0, inlineMeasurementHistoryValueLimit)
 }
 
 function hiddenInlineHistoryValueCount(event: MeasurementEvent) {
-  return Math.max(0, visibleEventValues(event).length - INLINE_HISTORY_VALUE_LIMIT)
-}
-
-function axisDate(timestamp: number, span: number, containsDateOnly: boolean) {
-  return new Intl.DateTimeFormat(
-    undefined,
-    { ...measurementChartDateOptions(span, containsDateOnly), timeZone: effectiveTimeZone.value },
-  ).format(new Date(timestamp))
-}
-
-type ChartPoint = { x: number; y: number; value: number; eventId: EntityId; measuredAt: string }
-type ChartSeries = { definition: MeasurementDefinition; axis: MeasurementChartAxis; color: string; points: ChartPoint[]; path: string }
-type ChartTarget = {
-  definitionId: EntityId
-  axis: MeasurementChartAxis
-  top: number
-  bottom: number
-  lowY: number | null
-  highY: number | null
-  color: string
-  label: string
+  return Math.max(0, visibleEventValues(event).length - inlineMeasurementHistoryValueLimit)
 }
 
 function finiteNumber(value: number | null | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value)
 }
 
-function targetLabel(definition: MeasurementDefinition, low: number | null, high: number | null, includeName = false) {
-  const prefix = includeName ? `${definition.short_name || definition.name} · ` : ''
-  const unit = definition.display_unit ? ` ${definition.display_unit}` : ''
-  if (low !== null && high !== null) return `${prefix}Target ${low.toFixed(definition.decimals)}–${high.toFixed(definition.decimals)}${unit}`
-  if (low !== null) return `${prefix}Target ≥ ${low.toFixed(definition.decimals)}${unit}`
-  return `${prefix}Target ≤ ${high!.toFixed(definition.decimals)}${unit}`
-}
-
-const chart = computed(() => {
-  const width = Math.max(chartWidth.value, 280)
-  const compact = width < 560
-  const height = compact ? 225 : 270
-  const raw = chartMembers.value.map((member, seriesIndex) => ({
-    definition: member.definition,
-    axis: member.chart_axis,
-    color: props.seriesColors[seriesIndex % props.seriesColors.length],
-    rows: visibleGroupEvents.value.flatMap((event) => {
-      const value = event.values.find((item) => item.definition_id === member.definition.id)
-      return value ? [{ event, value: value.value, timestamp: measurementEventChartTimestamp(event, effectiveTimeZone.value) }] : []
-    }),
-  }))
-  const hasRightAxis = raw.some((item) => item.axis === 'right' && (
-    item.rows.length
-    || finiteNumber(item.definition.target_low)
-    || finiteNumber(item.definition.target_high)
-  ))
-  const hasDateOnlyEvents = raw.some((item) => item.rows.some((row) => measurementImportDateOnlyMetadata(row.event)))
-  const plot = {
-    left: compact ? 46 : 58,
-    right: width - (hasRightAxis ? compact ? 44 : 54 : compact ? 10 : 18),
-    top: 20,
-    bottom: height - 40,
-  }
-  const groupTimestamps = raw
-    .flatMap((item) => item.rows.map((row) => row.timestamp))
-    .filter((timestamp) => Number.isFinite(timestamp))
-  const rangeMinTime = dateFrom.value === null ? null : measurementDateKeyTimestamp(dateFrom.value, false, effectiveTimeZone.value)
-  const rangeMaxTime = dateTo.value === null ? null : measurementDateKeyTimestamp(dateTo.value, true, effectiveTimeZone.value)
-  let minTime = rangeMinTime ?? (groupTimestamps.length ? Math.min(...groupTimestamps) : 0)
-  let maxTime = rangeMaxTime ?? (groupTimestamps.length ? Math.max(...groupTimestamps) : 0)
-  if (maxTime < minTime) {
-    if (rangeMinTime !== null && rangeMaxTime === null) maxTime = minTime + 86_400_000
-    else if (rangeMaxTime !== null && rangeMinTime === null) minTime = maxTime - 86_400_000
-  }
-  const timeRange = maxTime - minTime
-  const x = (timestamp: number) => plot.left + (timeRange ? (timestamp - minTime) / timeRange : 0.5) * (plot.right - plot.left)
-  const xCount = timeRange === 0 ? 1 : compact ? 3 : 5
-  const hasTimeDomain = groupTimestamps.length > 0 || (rangeMinTime !== null && rangeMaxTime !== null)
-  const xTicks = hasTimeDomain
-    ? Array.from({ length: xCount }, (_, index) => {
-      const ratio = xCount === 1 ? 0.5 : index / (xCount - 1)
-      const timestamp = minTime + timeRange * ratio
-      return { x: plot.left + ratio * (plot.right - plot.left), label: axisDate(timestamp, timeRange, hasDateOnlyEvents), anchor: index === 0 ? 'start' : index === xCount - 1 ? 'end' : 'middle' }
-    })
-    : []
-  const allRows = raw.flatMap((series) => series.rows).filter((row) => Number.isFinite(row.timestamp))
-  const rawTargets = raw.flatMap((item) => {
-    const low = finiteNumber(item.definition.target_low) ? item.definition.target_low : null
-    const high = finiteNumber(item.definition.target_high) ? item.definition.target_high : null
-    return low === null && high === null ? [] : [{ definition: item.definition, axis: item.axis, color: item.color, low, high }]
-  })
-  const axisScale = (axis: MeasurementChartAxis) => buildMeasurementAxisScale([
-    ...raw.filter((item) => item.axis === axis).flatMap((item) => item.rows.map((row) => row.value)),
-    ...rawTargets.filter((target) => target.axis === axis)
-      .flatMap((target) => [target.low, target.high].filter((value): value is number => value !== null)),
-  ], plot.top, plot.bottom)
-  const leftAxis = axisScale('left')
-  const rightAxis = axisScale('right')
-  const axes = { left: leftAxis, right: rightAxis }
-  if (!allRows.length) return {
-    width, height, plot, series: [] as ChartSeries[], targets: [] as ChartTarget[], xTicks,
-    leftTicks: leftAxis?.ticks ?? [], rightTicks: rightAxis?.ticks ?? [],
-    gridTicks: leftAxis?.ticks.length ? leftAxis.ticks : rightAxis?.ticks ?? [], minTime, maxTime,
-  }
-  const series: ChartSeries[] = raw.map((item) => {
-    const scale = axes[item.axis]
-    const points = item.rows.map((row) => ({
-      x: x(row.timestamp), y: scale?.y(row.value) ?? plot.bottom, value: row.value, eventId: row.event.id, measuredAt: row.event.measured_at,
-    }))
-    return { definition: item.definition, axis: item.axis, color: item.color, points, path: points.map((point, index) => `${index ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ') }
-  })
-  const targets: ChartTarget[] = rawTargets.flatMap((target) => {
-    const scale = axes[target.axis]
-    if (!scale) return []
-    return [{
-      definitionId: target.definition.id,
-      axis: target.axis,
-      top: scale.y(target.high ?? scale.max),
-      bottom: scale.y(target.low ?? scale.min),
-      lowY: target.low === null ? null : scale.y(target.low),
-      highY: target.high === null ? null : scale.y(target.high),
-      color: target.color,
-      label: targetLabel(target.definition, target.low, target.high, raw.length > 1),
-    }]
-  })
-  return {
-    width, height, plot, series, targets, xTicks,
-    leftTicks: leftAxis?.ticks ?? [], rightTicks: rightAxis?.ticks ?? [],
-    gridTicks: leftAxis?.ticks.length ? leftAxis.ticks : rightAxis?.ticks ?? [], minTime, maxTime,
-  }
+const chart = computed(() => buildMeasurementChart({
+  width: chartWidth.value,
+  members: chartMembers.value,
+  events: visibleGroupEvents.value,
+  seriesColors: props.seriesColors,
+  dateFrom: dateFrom.value,
+  dateTo: dateTo.value,
+  timeZone: effectiveTimeZone.value,
+}))
+const {
+  beginBrush,
+  brushOverlay,
+  cancelBrush,
+  clearPreview,
+  finishBrush,
+  pinAt,
+  updateBrush,
+} = useMeasurementChartInteraction({
+  chart,
+  chartSvg,
+  previewEventId,
+  pinnedEventId,
+  timeZone: effectiveTimeZone,
+  applyRange,
+  pinEvent: (eventId) => setPinnedEvent(eventId),
+  resetSnapshot,
 })
 
 const latestChartEvent = computed(() => [...visibleGroupEvents.value].reverse()
@@ -706,49 +503,6 @@ watch(
   { immediate: true },
 )
 
-const rangePresetOptions: Array<{ value: Exclude<MeasurementDateRangePreset, 'custom'>; label: string }> = [
-  { value: '7d', label: '7d' },
-  { value: '30d', label: '30d' },
-  { value: '90d', label: '90d' },
-  { value: '1y', label: '1y' },
-  { value: 'all', label: 'All' },
-]
-
-function chooseRangePreset(preset: Exclude<MeasurementDateRangePreset, 'custom'>) {
-  applyRange({ ...measurementPresetDateRange(preset, new Date(), effectiveTimeZone.value), preset })
-}
-
-function showCustomRange() {
-  rangePreset.value = 'custom'
-  if (customPickerStart.value === null && groupEvents.value.length) {
-    customPickerStart.value = measurementEventDateKey(groupEvents.value[0], effectiveTimeZone.value)
-  }
-  if (customPickerEnd.value === null && groupEvents.value.length) {
-    customPickerEnd.value = measurementEventDateKey(groupEvents.value[groupEvents.value.length - 1], effectiveTimeZone.value)
-  }
-}
-
-function commitCustomRange() {
-  const nextFrom = validDateKey(customPickerStart.value) ? customPickerStart.value : null
-  const nextTo = validDateKey(customPickerEnd.value) ? customPickerEnd.value : null
-  if (customRangeInvalid.value) return
-  applyRange({
-    dateFrom: nextFrom,
-    dateTo: nextTo,
-    preset: nextFrom === null && nextTo === null ? 'all' : 'custom',
-  })
-}
-
-function updateCustomStart(event: Event) {
-  customPickerStart.value = (event.target as HTMLInputElement).value || null
-  commitCustomRange()
-}
-
-function updateCustomEnd(event: Event) {
-  customPickerEnd.value = (event.target as HTMLInputElement).value || null
-  commitCustomRange()
-}
-
 function copyFocusedDefinition() {
   return selectedGroup.value?.chart_mode === 'all' ? null : selectedMember.value?.definition ?? null
 }
@@ -765,110 +519,6 @@ function requestCopyView() {
     dateFrom: dateFrom.value,
     dateTo: dateTo.value,
   })
-}
-
-function chartPointerX(event: PointerEvent | MouseEvent) {
-  const svg = event.currentTarget as SVGSVGElement
-  const bounds = svg.getBoundingClientRect()
-  if (!bounds.width) return null
-  return ((event.clientX - bounds.left) / bounds.width) * chart.value.width
-}
-
-function beginBrush(event: PointerEvent) {
-  if (event.button !== 0 || chart.value.maxTime <= chart.value.minTime) return
-  const x = chartPointerX(event)
-  if (x === null || x < chart.value.plot.left || x > chart.value.plot.right) return
-  brushPointerId.value = event.pointerId
-  brushStartX.value = x
-  brushCurrentX.value = x
-  brushMoved.value = false
-  chartSvg.value?.setPointerCapture?.(event.pointerId)
-}
-
-function updateBrush(event: PointerEvent) {
-  if (brushPointerId.value !== event.pointerId || brushStartX.value === null) {
-    previewAt(event)
-    return
-  }
-  const x = chartPointerX(event)
-  if (x === null) return
-  brushCurrentX.value = Math.max(chart.value.plot.left, Math.min(chart.value.plot.right, x))
-  brushMoved.value = Math.abs(brushCurrentX.value - brushStartX.value) >= 6
-  if (brushMoved.value) {
-    previewEventId.value = null
-    event.preventDefault()
-  }
-}
-
-function finishBrush(event: PointerEvent) {
-  if (brushPointerId.value !== event.pointerId || brushStartX.value === null || brushCurrentX.value === null) return
-  const start = Math.max(chart.value.plot.left, Math.min(chart.value.plot.right, brushStartX.value))
-  const end = Math.max(chart.value.plot.left, Math.min(chart.value.plot.right, brushCurrentX.value))
-  const moved = brushMoved.value && Math.abs(end - start) >= 8
-  chartSvg.value?.releasePointerCapture?.(event.pointerId)
-  brushPointerId.value = null
-  brushStartX.value = null
-  brushCurrentX.value = null
-  brushMoved.value = false
-  if (!moved) return
-
-  const plotWidth = chart.value.plot.right - chart.value.plot.left
-  const domain = chart.value.maxTime - chart.value.minTime
-  const fromTime = chart.value.minTime + ((Math.min(start, end) - chart.value.plot.left) / plotWidth) * domain
-  const toTime = chart.value.minTime + ((Math.max(start, end) - chart.value.plot.left) / plotWidth) * domain
-  applyRange({
-    dateFrom: measurementDateKeyInTimeZone(new Date(fromTime), effectiveTimeZone.value),
-    dateTo: measurementDateKeyInTimeZone(new Date(toTime), effectiveTimeZone.value),
-    preset: 'custom',
-  })
-  suppressNextChartClick = true
-  setTimeout(() => { suppressNextChartClick = false }, 0)
-}
-
-function cancelBrush(event: PointerEvent) {
-  if (brushPointerId.value !== event.pointerId) return
-  brushPointerId.value = null
-  brushStartX.value = null
-  brushCurrentX.value = null
-  brushMoved.value = false
-}
-
-const brushOverlay = computed(() => {
-  if (!brushMoved.value || brushStartX.value === null || brushCurrentX.value === null) return null
-  return {
-    x: Math.min(brushStartX.value, brushCurrentX.value),
-    width: Math.abs(brushCurrentX.value - brushStartX.value),
-  }
-})
-
-function eventIdAt(event: PointerEvent | MouseEvent) {
-  const svg = event.currentTarget as SVGSVGElement
-  const bounds = svg.getBoundingClientRect()
-  const points = chart.value.series.flatMap((series) => series.points)
-  if (!bounds.width || !points.length) return null
-  const pointerX = ((event.clientX - bounds.left) / bounds.width) * chart.value.width
-  return points.reduce((nearest, point) => Math.abs(point.x - pointerX) < Math.abs(nearest.x - pointerX) ? point : nearest).eventId
-}
-
-function previewAt(event: PointerEvent) {
-  if (event.pointerType === 'touch' || pinnedEventId.value !== null) return
-  previewEventId.value = eventIdAt(event)
-}
-
-function pinAt(event: MouseEvent) {
-  if (suppressNextChartClick) return
-  if (pinnedEventId.value !== null) {
-    resetSnapshot()
-    return
-  }
-  const eventId = eventIdAt(event)
-  if (eventId === null) return
-  setPinnedEvent(eventId)
-  previewEventId.value = null
-}
-
-function clearPreview() {
-  previewEventId.value = null
 }
 
 function resetSnapshot() {
