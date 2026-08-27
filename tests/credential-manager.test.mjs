@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test, { after } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
@@ -14,6 +15,20 @@ const {
   useTokenManager,
 } = await vite.ssrLoadModule('/src/composables/useCredentialManager.ts')
 after(() => vite.close())
+
+test('credential adapters keep domain shapes outside the generic lifecycle engine', async () => {
+  const [facade, engine] = await Promise.all([
+    readFile(new URL('../src/composables/useCredentialManager.ts', import.meta.url), 'utf8'),
+    readFile(new URL('../src/composables/credentialManagerEngine.ts', import.meta.url), 'utf8'),
+  ])
+
+  assert.match(facade, /from '.\/credentialManagerEngine'/)
+  assert.match(facade, /TokenListItem/)
+  assert.match(facade, /InviteListItem/)
+  assert.doesNotMatch(engine, /TokenListItem|InviteListItem|credentialTypes/)
+  assert.ok(facade.split('\n').length <= 100)
+  assert.ok(engine.split('\n').length <= 360)
+})
 
 const deferred = () => {
   let resolve
