@@ -21,6 +21,14 @@ async function measurementModel() {
   return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
 }
 
+async function measurementComparison() {
+  const source = await componentModule('measurementComparison')
+  const { outputText } = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
+  })
+  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
+}
+
 const definition = (id, key, unit = '') => ({
   id, key, name: key, value_type: 'number', canonical_unit: unit, display_unit: unit,
   decimals: 0, origin: 'system', hidden: false, editable: false,
@@ -159,6 +167,42 @@ test('measurement chart reserves a right axis for right-side data or targets', a
   assert.match(explorer, /rightAxisUnit && chart\.rightTicks\.length/)
 })
 
+test('measurement comparison preserves previous, latest, target, and precision semantics', async () => {
+  const comparison = await measurementComparison()
+  const weight = {
+    ...definition('weight', 'weight', 'kg'),
+    decimals: 1,
+    target_low: 70,
+    target_high: 72,
+  }
+  const weightMember = member(weight, true)
+  const older = event('older', 'weight', '2026-07-22T10:00:00Z', [['weight', 70]])
+  const latest = event('latest', 'weight', '2026-07-22T11:00:00Z', [['weight', 71]])
+  const at = row => ({ event: row, value: row.values[0] })
+
+  assert.deepEqual(comparison.measurementMemberComparison({
+    displayed: at(latest),
+    events: [older, latest],
+    latest: at(latest),
+    member: weightMember,
+    snapshotActive: false,
+  }), { label: '+1.0 kg', tone: 'toward-target' })
+  assert.deepEqual(comparison.measurementMemberComparison({
+    displayed: at(older),
+    events: [older, latest],
+    latest: at(latest),
+    member: weightMember,
+    snapshotActive: true,
+  }), { label: '−1.0 kg vs latest', tone: 'away-from-target' })
+  assert.deepEqual(comparison.measurementMemberComparison({
+    displayed: null,
+    events: [older, latest],
+    latest: at(latest),
+    member: weightMember,
+    snapshotActive: true,
+  }), { label: 'Not measured', tone: 'neutral' })
+})
+
 test('projected event deletion names the complete origin-group event', async () => {
   const explorer = await component('MeasurementExplorer')
   const history = await componentModule('measurementHistory')
@@ -277,8 +321,13 @@ test('measurement explorer exposes reproducible deep-link, range, copy, and embe
   const types = await readFile(new URL('../src/components/measurementTypes.ts', import.meta.url), 'utf8')
   const chart = await componentModule('measurementChart')
   const interaction = await componentModule('measurementChartInteraction')
+  const comparison = await componentModule('measurementComparison')
   const history = await componentModule('measurementHistory')
   const range = await componentModule('measurementRange')
+  const explorerStyle = await readFile(
+    new URL('../src/components/measurementExplorer.css', import.meta.url),
+    'utf8',
+  )
 
   assert.match(explorer, /initialDefinitionId\?: EntityId \| null/)
   assert.match(explorer, /initialDateFrom\?: string \| null/)
@@ -311,8 +360,8 @@ test('measurement explorer exposes reproducible deep-link, range, copy, and embe
   assert.match(explorer, /function selectedRangeLatestValue[\s\S]*selectedGroup\.value\?\.chart_mode === 'all'[\s\S]*selectedRangeCompositeSnapshot\.value/)
   assert.match(explorer, /function selectedRangeLatestValue[\s\S]*\[\.\.\.visibleGroupEvents\.value\]\.reverse\(\)/)
   assert.match(explorer, /if \(!snapshotActive\.value\) return selectedRangeLatestValue\(member\)/)
-  assert.match(explorer, /function memberValues[\s\S]*return visibleGroupEvents\.value\.flatMap/)
-  assert.match(explorer, /const latest = selectedRangeLatestValue\(member\)/)
+  assert.match(comparison, /const values = events\.flatMap/)
+  assert.match(explorer, /latest: selectedRangeLatestValue\(member\)/)
   assert.match(history, /const latest = member \? latestValue\(repository, member, group\) : null/)
   assert.match(explorer, /Requested measurement event is unavailable\./)
   assert.match(explorer, /if \(requestedEventMissing\.value \|\| requestedDefinitionMissing\.value\) return null/)
@@ -322,11 +371,11 @@ test('measurement explorer exposes reproducible deep-link, range, copy, and embe
   assert.match(interaction, /setPointerCapture/)
   assert.match(interaction, /releasePointerCapture/)
   assert.match(interaction, /measurementDateKeyInTimeZone\(new Date\(fromTime\), options\.timeZone\.value\)/)
-  assert.match(explorer, /\.measurement-chart \{[^}]*touch-action: pan-y;/)
+  assert.match(explorerStyle, /\.measurement-chart \{[^}]*touch-action: pan-y;/)
   assert.match(range, /const customRangeInvalid = computed\(\(\) => validDateKey\(customPickerStart\.value\)[\s\S]*customPickerStart\.value > customPickerEnd\.value/)
   assert.match(explorer, /:max="customPickerEnd \?\? undefined"[\s\S]*:min="customPickerStart \?\? undefined"/)
   assert.match(explorer, /Start date must be on or before end date\./)
-  assert.match(explorer, /@media \(max-width: 360px\) \{[\s\S]*\.measurement-date-pickers \{[^}]*grid-template-columns: minmax\(0, 1fr\);[\s\S]*\.measurement-date-pickers input \{[^}]*min-width: 0;/)
+  assert.match(explorerStyle, /@media \(max-width: 360px\) \{[\s\S]*\.measurement-date-pickers \{[^}]*grid-template-columns: minmax\(0, 1fr\);[\s\S]*\.measurement-date-pickers input \{[^}]*min-width: 0;/)
   assert.match(explorer, /emit\('copyEvent', event, copyFocusedDefinition\(\)\)/)
   assert.match(explorer, /emit\('copyView', \{/)
 })

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { CopyOutline, TrashOutline } from '@vicons/ionicons5'
 import { NButton, NDrawer, NDrawerContent, NIcon, NPopconfirm, NSpin } from 'naive-ui'
 import type { EntityId } from '../types'
@@ -22,6 +22,8 @@ import {
 } from './measurementModel'
 import { buildMeasurementChart } from './measurementChart'
 import { useMeasurementChartInteraction } from './measurementChartInteraction'
+import { measurementMemberComparison } from './measurementComparison'
+import { useMeasurementExplorerLayout } from './measurementExplorerLayout'
 import {
   buildMeasurementHistory,
   formatMeasurementValue,
@@ -100,8 +102,6 @@ const chartSvg = ref<SVGSVGElement | null>(null)
 const selectionValueEl = ref<HTMLElement | null>(null)
 const selectionValueOverflowing = ref(false)
 const chartWidth = ref(760)
-let chartObserver: ResizeObserver | null = null
-let selectionValueObserver: ResizeObserver | null = null
 let comparisonNoticeTimer: ReturnType<typeof setTimeout> | null = null
 let lastMissingEventTargetKey: string | null = null
 let lastMissingDefinitionTargetKey: string | null = null
@@ -291,12 +291,6 @@ function eventDateTitle(event: MeasurementEvent) {
   return measurementEventDateTitle(event)
 }
 
-function formatDelta(value: number, definition: MeasurementDefinition) {
-  const rounded = Math.abs(value).toFixed(definition.decimals)
-  const sign = value > 0 ? '+' : value < 0 ? '−' : ''
-  return `${sign}${rounded}${definition.display_unit ? ` ${definition.display_unit}` : ''}`
-}
-
 function eventContextLabel(event: MeasurementEvent) {
   return measurementEventContextLabel(event, props.repository, selectedGroup.value)
 }
@@ -311,10 +305,6 @@ function inlineHistoryValues(event: MeasurementEvent) {
 
 function hiddenInlineHistoryValueCount(event: MeasurementEvent) {
   return Math.max(0, visibleEventValues(event).length - inlineMeasurementHistoryValueLimit)
-}
-
-function finiteNumber(value: number | null | undefined): value is number {
-  return typeof value === 'number' && Number.isFinite(value)
 }
 
 const chart = computed(() => buildMeasurementChart({
@@ -363,11 +353,6 @@ const selectedChartSummary = computed(() => selectedChartValues.value.map((item)
   `${item.definition.short_name || item.definition.name} ${item.value ? formatNumber(item.value.value, item.definition) : '—'}`
 )).join(' · '))
 
-function updateSelectionValueOverflow() {
-  const element = selectionValueEl.value
-  selectionValueOverflowing.value = Boolean(element && element.scrollWidth > element.clientWidth + 1)
-}
-
 function displayedValue(member: MeasurementGroupMember) {
   if (!snapshotActive.value) return selectedRangeLatestValue(member)
   const event = selectedEvent.value
@@ -375,56 +360,14 @@ function displayedValue(member: MeasurementGroupMember) {
   return event && value ? { event, value } : null
 }
 
-type ComparisonTone = 'neutral' | 'toward-target' | 'away-from-target'
-
-function memberValues(member: MeasurementGroupMember) {
-  return visibleGroupEvents.value.flatMap((event) => {
-    const value = event.values.find((item) => item.definition_id === member.definition.id)
-    return value ? [{ event, value }] : []
+function comparison(member: MeasurementGroupMember) {
+  return measurementMemberComparison({
+    displayed: displayedValue(member),
+    events: visibleGroupEvents.value,
+    latest: selectedRangeLatestValue(member),
+    member,
+    snapshotActive: snapshotActive.value,
   })
-}
-
-function previousValue(member: MeasurementGroupMember, eventId: EntityId) {
-  const values = memberValues(member)
-  const index = values.findIndex((item) => item.event.id === eventId)
-  return index > 0 ? values[index - 1] : null
-}
-
-function targetPoint(definition: MeasurementDefinition) {
-  const low = finiteNumber(definition.target_low) ? definition.target_low : null
-  const high = finiteNumber(definition.target_high) ? definition.target_high : null
-  if (low !== null && high !== null) return (low + high) / 2
-  return low ?? high
-}
-
-function comparisonTone(current: number, reference: number, definition: MeasurementDefinition): ComparisonTone {
-  const target = targetPoint(definition)
-  if (target === null) return 'neutral'
-  const threshold = 0.5 * 10 ** -definition.decimals
-  const distanceChange = Math.abs(current - target) - Math.abs(reference - target)
-  if (Math.abs(distanceChange) < threshold) return 'neutral'
-  return distanceChange < 0 ? 'toward-target' : 'away-from-target'
-}
-
-function comparison(member: MeasurementGroupMember): { label: string; tone: ComparisonTone } {
-  const displayed = displayedValue(member)
-  if (!displayed) return { label: snapshotActive.value ? 'Not measured' : 'No measurements', tone: 'neutral' }
-
-  const latest = selectedRangeLatestValue(member)
-  const comparingWithLatest = snapshotActive.value && latest?.event.id !== displayed.event.id
-  const reference = comparingWithLatest
-    ? latest
-    : previousValue(member, displayed.event.id)
-  const comparisonSuffix = comparingWithLatest ? ' vs latest' : ''
-
-  if (!reference) return { label: 'No previous value', tone: 'neutral' }
-  const delta = displayed.value.value - reference.value.value
-  const threshold = 0.5 * 10 ** -member.definition.decimals
-  if (Math.abs(delta) < threshold) return { label: `No change${comparisonSuffix}`, tone: 'neutral' }
-  return {
-    label: `${formatDelta(delta, member.definition)}${comparisonSuffix}`,
-    tone: comparisonTone(displayed.value.value, reference.value.value, member.definition),
-  }
 }
 
 const memberComparisons = computed(() => new Map(visibleMembers.value.map((member) => [member.definition.id, comparison(member)])))
@@ -618,37 +561,16 @@ function chooseMember(member: MeasurementGroupMember, event: MouseEvent) {
   clearComparisonNotice()
 }
 
-function updateChartWidth() {
-  const width = chartSvg.value?.getBoundingClientRect().width
-  if (width && Math.abs(width - chartWidth.value) >= 1) chartWidth.value = Math.round(width)
-}
-
-onMounted(() => {
-  chartObserver = new ResizeObserver(updateChartWidth)
-  if (chartSvg.value) chartObserver.observe(chartSvg.value)
-  selectionValueObserver = new ResizeObserver(updateSelectionValueOverflow)
-  if (selectionValueEl.value) selectionValueObserver.observe(selectionValueEl.value)
-  updateChartWidth()
-  updateSelectionValueOverflow()
+useMeasurementExplorerLayout({
+  chartSvg,
+  chartWidth,
+  selectedChartSummary,
+  selectionValueEl,
+  selectionValueOverflowing,
 })
 onBeforeUnmount(() => {
-  chartObserver?.disconnect()
-  selectionValueObserver?.disconnect()
   clearComparisonNotice()
 })
-watch(chartSvg, (svg, previous) => {
-  if (previous) chartObserver?.unobserve(previous)
-  if (svg) chartObserver?.observe(svg)
-  updateChartWidth()
-})
-watch(selectionValueEl, (element, previous) => {
-  if (previous) selectionValueObserver?.unobserve(previous)
-  if (element) selectionValueObserver?.observe(element)
-  void nextTick(updateSelectionValueOverflow)
-})
-watch(selectedChartSummary, () => {
-  void nextTick(updateSelectionValueOverflow)
-}, { flush: 'post' })
 </script>
 
 <template>
@@ -942,139 +864,4 @@ watch(selectedChartSummary, () => {
   </n-spin>
 </template>
 
-<style scoped>
-.measurement-explorer { display: grid; gap: 18px; }
-.measurement-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
-.measurement-group-card, .measurement-member { appearance: none; color: inherit; text-align: left; cursor: pointer; border: 1px solid var(--border-color, rgba(255,255,255,.1)); background: var(--card-color, var(--color-surface-1, #1d1d20)); transition: border-color .18s ease, background .18s ease, transform .18s ease; }
-.measurement-group-card { min-width: 0; min-height: 82px; border-radius: 14px; padding: 14px 16px; display: grid; align-content: space-between; gap: 8px; overflow: hidden; }
-.measurement-group-card span { display: block; min-width: 0; overflow: hidden; color: var(--text-color-3, #90909a); font-size: var(--inator-font-body); white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
-.measurement-group-card strong { display: block; min-width: 0; overflow: hidden; white-space: nowrap; font-size: var(--inator-font-section); -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
-.measurement-group-card:hover, .measurement-member:hover { border-color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 45%, transparent); transform: translateY(-1px); }
-.measurement-group-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 70%, transparent); outline-offset: 2px; }
-.measurement-group-card--active { border-color: var(--color-brand, var(--primary-color, #ff805d)); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 10%, transparent); }
-.measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, var(--color-surface-1, #1d1d20)); overflow: hidden; }
-.measurement-panel__header { min-height: 109px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
-.measurement-panel__header h2 { margin: 3px 0 0; font-size: var(--inator-font-title); }
-.measurement-target-missing { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid color-mix(in srgb, var(--color-warning, #fbbf24) 30%, transparent); color: var(--color-warning, #fbbf24); background: color-mix(in srgb, var(--color-warning, #fbbf24) 8%, transparent); font-size: var(--inator-font-caption); font-weight: 700; }
-.measurement-target-missing button { appearance: none; flex: none; border: 0; padding: 2px; color: inherit; background: transparent; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
-.measurement-target-missing button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); letter-spacing: .14em; text-transform: uppercase; }
-.measurement-selection { display: grid; min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
-.measurement-selection__value { display: block; max-width: 100%; overflow: hidden; font-size: var(--inator-font-control); white-space: nowrap; }
-.measurement-selection__value--overflowing { -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
-.measurement-selection > span { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
-.measurement-selection__mode { display: flex; min-height: 24px; align-items: center; justify-content: flex-end; gap: 8px; }
-.measurement-selection__mode > span { color: var(--color-brand, var(--primary-color, #ff805d)); font-size: var(--inator-font-label); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.measurement-selection__mode button { appearance: none; flex: none; min-height: 24px; margin: -4px; border: 0; border-radius: 5px; padding: 4px; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: var(--inator-font-caption); white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
-.measurement-selection__mode button:hover { color: var(--text-color-1, #fff); }
-.measurement-selection__mode button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
-.measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; background: var(--color-surface-inset, #17171b); border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
-.measurement-member { min-width: 0; min-height: 92px; overflow: hidden; border: 0; background: var(--color-surface-inset, #17171b); padding: 14px 16px; display: grid; gap: 4px; box-shadow: inset -1px -1px var(--border-color, rgba(255,255,255,.08)); transform: none; }
-.measurement-member > span {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-color-3, #90909a);
-  font-size: var(--inator-font-caption);
-  white-space: nowrap;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
-}
-.measurement-member strong { font-size: var(--inator-font-heading); font-variant-numeric: tabular-nums; }
-.measurement-member__value { display: block; min-width: 0; overflow: hidden; white-space: nowrap; -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
-.measurement-member small { color: var(--text-color-3, #777780); font-size: var(--inator-font-label); }
-.measurement-member small.measurement-member__comparison {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-color-3, var(--color-text-muted, #a0a0a8));
-  white-space: nowrap;
-  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%);
-}
-.measurement-member small.measurement-member__comparison--toward-target { color: var(--color-success, #5be7a9); }
-.measurement-member small.measurement-member__comparison--away-from-target { color: var(--color-danger, #ff8fa1); }
-.measurement-member--missing { opacity: .62; }
-.measurement-member--active { box-shadow: inset -1px -1px var(--border-color, rgba(255,255,255,.08)), inset 0 -2px var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))); background: color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))) 7%, var(--color-surface-inset, #17171b)); }
-.measurement-member:focus-visible { outline: 2px solid color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--primary-color, #ff805d))) 72%, transparent); outline-offset: -3px; }
-.measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
-.measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
-.measurement-chart-title > div:first-child { display: grid; gap: 4px; }
-.measurement-range-toolbar { display: flex; min-width: 0; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 4px; }
-.measurement-range-presets { display: inline-flex; flex-wrap: wrap; gap: 3px; padding: 3px; border-radius: 9px; background: var(--color-surface-inset, #17171b); }
-.measurement-range-presets button, .measurement-range-actions > button { appearance: none; min-height: 28px; border: 0; border-radius: 7px; padding: 4px 9px; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: var(--inator-font-caption); font-weight: 650; }
-.measurement-range-presets button:hover, .measurement-range-actions > button:hover { color: var(--text-color-1, #fff); }
-.measurement-range-presets button:focus-visible, .measurement-range-actions > button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
-.measurement-range-presets button.measurement-range-preset--active { color: var(--text-color-1, #fff); background: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 22%, transparent); }
-.measurement-date-pickers { display: inline-flex; min-width: min(100%, 310px); align-items: center; gap: 6px; color: var(--text-color-3, #90909a); }
-.measurement-date-pickers input { min-width: 128px; min-height: 30px; flex: 1; border: 1px solid var(--border-color, rgba(255,255,255,.12)); border-radius: 7px; padding: 3px 8px; color: var(--text-color-1, #fff); color-scheme: dark; background: var(--color-surface-inset, #17171b); font: inherit; font-size: var(--inator-font-caption); }
-.measurement-date-pickers input:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 65%, transparent); outline-offset: 1px; }
-.measurement-date-range-error { width: 100%; color: var(--color-danger, #ff8fa1); font-size: var(--inator-font-caption); font-weight: 650; }
-.measurement-range-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
-.measurement-compare-hint { color: var(--text-color-3, #777780); font-size: var(--inator-font-label); font-weight: 400; white-space: nowrap; }
-.measurement-compare-hint--error { color: var(--color-danger, #ff8fa1); }
-.measurement-legend { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
-.measurement-legend span { display: inline-flex; align-items: center; gap: 5px; }
-.measurement-legend i { width: 7px; height: 7px; border-radius: 50%; }
-.measurement-legend b { color: var(--text-color-1, #fff); font-weight: 600; font-variant-numeric: tabular-nums; }
-.measurement-target-label { color: var(--text-color-2, #c8c8cf); }
-.measurement-target-label i { opacity: .45; box-shadow: 0 0 0 1px currentColor; }
-.measurement-chart { display: block; width: 100%; min-height: 225px; outline: none; touch-action: pan-y; }
-.measurement-chart:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 75%, transparent); }
-.measurement-grid-line { stroke: var(--border-color, rgba(255,255,255,.08)); stroke-width: 1; }
-.measurement-target-band { opacity: .11; pointer-events: none; }
-.measurement-target-boundary { stroke-width: 1; stroke-dasharray: 5 4; opacity: .42; pointer-events: none; }
-.measurement-brush-selection { fill: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 24%, transparent); stroke: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 76%, transparent); stroke-width: 1; pointer-events: none; }
-.measurement-axis-label { fill: var(--text-color-3, #777780); font-size: var(--inator-font-label); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-.measurement-cursor { stroke: var(--text-color-2, #c8c8cf); stroke-width: 1; stroke-dasharray: 3 3; opacity: .75; pointer-events: none; }
-.measurement-selected-point { pointer-events: none; }
-.measurement-empty-chart { fill: var(--text-color-3, #777780); font-size: var(--inator-font-body); }
-.measurement-history { padding: 18px 20px 20px; }
-.measurement-history__title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-.measurement-history__title strong { font-size: var(--inator-font-caption); color: var(--text-color-3, #90909a); }
-.measurement-history__list { display: grid; }
-.measurement-history-row { display: grid; grid-template-columns: minmax(150px, .8fr) minmax(220px, 1.8fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border-color, rgba(255,255,255,.07)); }
-.measurement-history-row > div:first-child { display: grid; gap: 3px; }
-.measurement-history-row > div:first-child strong { font-size: var(--inator-font-body); }
-.measurement-history-row > div:first-child span { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
-.measurement-date-only { color: var(--color-warning, #fbbf24); font-weight: 700; }
-.measurement-history-values { display: flex; flex-wrap: wrap; gap: 7px 14px; font-size: var(--inator-font-caption); color: var(--text-color-3, #90909a); }
-.measurement-history-values span { display: inline-flex; gap: 5px; align-items: baseline; }
-.measurement-history-values strong { color: var(--text-color-1, #fff); font-size: var(--inator-font-caption); font-variant-numeric: tabular-nums; }
-.measurement-history-values span.measurement-history-values__more { color: var(--text-color-2, #c8c8cf); font-weight: 700; }
-.measurement-history-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
-.measurement-history__view-all { width: 100%; min-height: 38px; border: 0; border-top: 1px solid var(--border-color, rgba(255,255,255,.07)); padding: 10px 0 0; color: var(--color-brand, var(--primary-color, #ff805d)); background: transparent; cursor: pointer; font: inherit; font-size: var(--inator-font-caption); font-weight: 700; text-align: center; }
-.measurement-history__view-all:hover { color: color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 76%, white); }
-.measurement-history__view-all:focus-visible { border-radius: 7px; outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, #ff805d)) 60%, transparent); outline-offset: 2px; }
-.measurement-history-drawer { display: grid; gap: 22px; }
-.measurement-history-month { display: grid; gap: 6px; }
-.measurement-history-month > header { position: sticky; top: 0; z-index: 1; padding: 5px 0 7px; color: var(--text-color-3, #90909a); background: var(--color-surface-1, #1d1d20); font-size: var(--inator-font-caption); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.measurement-history__empty, .measurement-repository-empty { color: var(--text-color-3, #90909a); padding: 32px; text-align: center; }
-.measurement-explorer--compact { gap: 10px; }
-.measurement-explorer--compact .measurement-panel__header { min-height: 82px; padding: 13px 16px; }
-.measurement-explorer--compact .measurement-chart-card { padding: 14px 14px 6px; }
-.measurement-explorer--compact .measurement-chart { min-height: 205px; }
-@media (max-width: 640px) {
-  .measurement-panel__header { align-items: flex-start; padding: 16px; }
-  .measurement-selection { max-width: 55%; }
-  .measurement-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .measurement-chart-card, .measurement-history { padding-left: 14px; padding-right: 14px; }
-  .measurement-history-row { grid-template-columns: 1fr auto; gap: 10px; }
-  .measurement-history-values { grid-column: 1 / -1; grid-row: 2; }
-  .measurement-history-actions { grid-column: 2; grid-row: 1; }
-  .measurement-compare-hint { display: none; }
-  .measurement-range-toolbar { align-items: stretch; }
-  .measurement-range-presets { width: 100%; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .measurement-range-presets button { padding-inline: 4px; }
-  .measurement-date-pickers { width: 100%; }
-  .measurement-range-actions { width: 100%; justify-content: flex-end; }
-}
-@media (max-width: 360px) {
-  .measurement-date-pickers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .measurement-date-pickers input { width: 100%; min-width: 0; }
-  .measurement-date-pickers > span { display: none; }
-  .measurement-panel__header { flex-direction: column; align-items: stretch; gap: 12px; }
-  .measurement-selection { width: 100%; max-width: none; justify-items: start; text-align: left; }
-  .measurement-selection__mode { justify-content: flex-start; }
-}
-</style>
+<style scoped src="./measurementExplorer.css"></style>
