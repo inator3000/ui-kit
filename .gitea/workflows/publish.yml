@@ -215,3 +215,14 @@ jobs:
           [[ "$registry_integrity" =~ ^sha512-[A-Za-z0-9+/]+={0,2}$ ]]
           printf '%s\n' "$registry_integrity" \
             > "$RUNNER_TEMP/inator-ui-kit-registry-integrity.txt"
+
+  release-ready:
+    name: release-ready
+    if: ${{ always() }}
+    needs: package
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require successful package gate
+        env:
+          PACKAGE_RESULT: ${{ needs.package.result }}
+        run: test "${PACKAGE_RESULT}" = success
