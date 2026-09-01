@@ -1,35 +1,31 @@
 import {
+  DEFAULT_SESSION_REQUEST_TIMEOUT_MS,
+  type ApiBrowserSessionOptions,
   type ApiClient,
   type ApiClientOptions,
   type ApiCredentialState,
   type ApiRequestOptions,
   type ApiTokenSet,
 } from './contracts'
-import {
-  createCookieMutationQueue,
-  newBrowserSessionRevision,
-  parseBrowserSessionMarker,
-  staleSessionError,
-  type BrowserLockManager,
-  type BrowserSessionMarker,
-  type BrowserSessionState,
-} from './browser-session'
-import { resolveApiClientOptions } from './client-options'
-import { createApiRefreshController } from './client-refresh'
-import { prepareApiRequest } from './request-attempt'
 import { requestPathMatches } from './scope'
 import {
+  defaultApiStorage,
+  enableBrowserSessionBroadcast,
   readSharedBrowserSessionMarker,
   writeSharedBrowserSessionMarker,
 } from './session-storage'
 import {
   ApiError,
+  absoluteOrigin,
   apiError,
   browserTokenParser,
   defaultTokenParser,
+  isFormData,
+  joinUrl,
   mergeHeaders,
   parseSuccess,
   timeoutSignal,
+  withQuery,
 } from './transport'
 
 export { DEFAULT_SESSION_REQUEST_TIMEOUT_MS } from './contracts'
@@ -61,34 +57,70 @@ export { ApiError, isApiError, withQuery } from './transport'
  * consuming apps keep their domain-specific endpoint functions and types.
  */
 export function createApiClient(options: ApiClientOptions): ApiClient {
-  const {
-    accessKey,
-    assertBrowserSessionEndpoint,
-    authenticationPaths,
-    baseUrl,
-    browserCrossTab,
-    browserSessionCoordinationKey,
-    browserSessionOptions,
-    browserStateKey,
-    fetcher,
-    logoutPath,
-    namespace,
-    refreshKey,
-    refreshOptions,
-    refreshPath,
-    requestScope,
-    revokeAllPath,
-    sessionOptions,
-    sessionPaths,
-    sessionTimeoutMs,
-    storage,
-    trustedOrigin,
-    workspaceHeaderName,
-    workspaceOptions,
-  } = resolveApiClientOptions(options)
+  const namespace = options.storageNamespace.trim().replace(/_+$/, '')
+  if (!namespace) throw new TypeError('storageNamespace is required')
+  const baseUrl = options.baseUrl ?? '/api'
+  const browserLocation = typeof globalThis.location === 'undefined'
+    ? undefined
+    : globalThis.location.href
+  const trustedOrigin = absoluteOrigin(baseUrl, browserLocation)
+  const storage = options.storage ?? defaultApiStorage()
+  const fetcher = options.fetch ?? globalThis.fetch
+  if (typeof fetcher !== 'function') throw new TypeError('A fetch implementation is required')
+
+  const accessKey = `${namespace}_access_token`
+  const refreshKey = `${namespace}_refresh_token`
+  const browserStateKey = `${namespace}_browser_session_state`
+  const browserSessionOptions: ApiBrowserSessionOptions | null = options.browserSession === true
+    ? {}
+    : options.browserSession || null
+  const browserCrossTab = Boolean(
+    browserSessionOptions && browserSessionOptions.crossTab !== false,
+  )
+  const browserSessionCoordinationKey = `${namespace}:${trustedOrigin ?? 'same-origin'}`
+  if (browserSessionOptions && browserCrossTab) {
+    enableBrowserSessionBroadcast(browserSessionCoordinationKey)
+  }
+  const refreshOptions = options.refresh === false ? null : options.refresh ?? {}
+  if (browserSessionOptions && !refreshOptions) {
+    throw new TypeError('browserSession requires refresh support')
+  }
+  const sessionOptions = options.session === false ? null : options.session ?? {}
+  const configuredSessionTimeout = sessionOptions?.timeoutMs ?? DEFAULT_SESSION_REQUEST_TIMEOUT_MS
+  const sessionTimeoutMs = configuredSessionTimeout === false ? null : configuredSessionTimeout
+  if (sessionTimeoutMs !== null && (!Number.isFinite(sessionTimeoutMs) || sessionTimeoutMs <= 0)) {
+    throw new TypeError('session.timeoutMs must be a positive finite number or false')
+  }
+  const sessionPaths = sessionOptions?.paths ?? ['/auth/me']
+  const refreshPath = refreshOptions?.path ?? '/auth/refresh'
+  const logoutPath = browserSessionOptions?.logoutPath ?? '/auth/logout'
+  const revokeAllPath = browserSessionOptions?.revokeAllPath ?? '/auth/revoke-all'
+  const authenticationPaths = browserSessionOptions?.authenticationPaths
+    ?? ['/auth/login', '/auth/register']
+  const assertBrowserSessionEndpoint = (
+    path: string,
+    optionName: string,
+  ) => {
+    if (!browserSessionOptions) return
+    const endpointOrigin = absoluteOrigin(
+      joinUrl(baseUrl, path),
+      browserLocation,
+    )
+    if (endpointOrigin !== trustedOrigin) {
+      throw new TypeError(
+        `${optionName} must target the configured API origin`,
+      )
+    }
+  }
+  assertBrowserSessionEndpoint(refreshPath, 'refresh.path')
+  assertBrowserSessionEndpoint(logoutPath, 'browserSession.logoutPath')
+  assertBrowserSessionEndpoint(revokeAllPath, 'browserSession.revokeAllPath')
+  const requestScope = options.requestScope === false ? null : options.requestScope ?? null
+  const workspaceOptions = options.workspace === false ? null : options.workspace ?? null
+  const workspaceHeaderName = workspaceOptions?.headerName?.trim() || 'X-Workspace-ID'
   let authGeneration = 0
   let sessionGeneration = 0
-  let invalidateRefresh: () => void = () => undefined
+  let refreshInFlight: { generation: number; promise: Promise<boolean> } | null = null
   let expiryInFlight: {
     sessionGeneration: number
     promise: Promise<void>
@@ -97,12 +129,30 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   let legacyRefreshMigration = browserSessionOptions?.migrateLegacyRefresh
     ? storage.getItem(refreshKey)
     : null
+  let cookieMutationTail: Promise<void> = Promise.resolve()
+  let cookieMutationSequence = 0
+  let activeCookieMutationSequence: number | null = null
   const localBrowserMarkerSequences = new Map<string, number | null>()
   let logoutEpoch = 0
   let logoutTerminal = false
   let refreshBlocked = false
   let authenticationExchangeSequence = 0
   let latestAuthenticationExchange = 0
+  type BrowserSessionState = 'present' | 'absent'
+  type BrowserSessionMarker = {
+    raw: string
+    revision: string
+    state: BrowserSessionState
+  }
+  const parseBrowserSessionMarker = (raw: string | null): BrowserSessionMarker | null => {
+    if (!raw) return null
+    const separator = raw.indexOf(':')
+    if (separator <= 0) return null
+    const state = raw.slice(0, separator)
+    const revision = raw.slice(separator + 1)
+    if ((state !== 'present' && state !== 'absent') || !revision) return null
+    return { raw, revision, state }
+  }
   const readBrowserSessionMarkerRaw = () => (
     browserSessionOptions
       ? readSharedBrowserSessionMarker(browserSessionCoordinationKey)
@@ -111,6 +161,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const readBrowserSessionMarker = () => (
     parseBrowserSessionMarker(readBrowserSessionMarkerRaw())
   )
+  const newBrowserSessionRevision = () => {
+    const randomUuid = globalThis.crypto?.randomUUID?.()
+    return randomUuid ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  }
   let observedBrowserSessionMarker = readBrowserSessionMarker()
   const sharedLogoutBlocksBootstrap = Boolean(
     observedBrowserSessionMarker?.state === 'absent',
@@ -123,6 +177,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     ? 'absent'
     : 'unknown'
   if (sharedLogoutBlocksBootstrap) refreshBlocked = true
+  type BrowserLockManager = {
+    request<T>(name: string, callback: () => T | PromiseLike<T>): Promise<T>
+  }
   const browserLockManager: BrowserLockManager | undefined = (
     browserCrossTab
     && typeof globalThis.navigator !== 'undefined'
@@ -132,10 +189,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       }).locks
     : undefined
   const browserLockName = `${namespace}:inator-browser-session:${trustedOrigin ?? 'same-origin'}`
-  const cookieMutationQueue = createCookieMutationQueue(
-    browserLockManager,
-    browserLockName,
-  )
   const responseAuthenticationExchange = new WeakMap<object, {
     id: number
     logoutEpoch: number
@@ -167,7 +220,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     writeSharedBrowserSessionMarker(browserSessionCoordinationKey, marker.raw)
     observedBrowserSessionMarker = marker
-    localBrowserMarkerSequences.set(marker.raw, cookieMutationQueue.activeSequence())
+    localBrowserMarkerSequences.set(marker.raw, activeCookieMutationSequence)
     if (localBrowserMarkerSequences.size > 16) {
       const oldest = localBrowserMarkerSequences.keys().next().value
       if (oldest !== undefined) localBrowserMarkerSequences.delete(oldest)
@@ -187,7 +240,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     observedBrowserSessionMarker = marker
     authGeneration += 1
     sessionGeneration += 1
-    if (!preserveRefresh) invalidateRefresh()
+    if (!preserveRefresh) refreshInFlight = null
     memoryAccessToken = null
     if (marker.state === 'absent') {
       browserCredentialState = 'absent'
@@ -241,7 +294,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       throw new TypeError('refreshToken is required in legacy session mode')
     }
     authGeneration += 1
-    invalidateRefresh()
+    refreshInFlight = null
     if (browserSessionOptions) {
       syncBrowserSessionMarker()
       if (browserSessionOptions) {
@@ -283,7 +336,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       writeBrowserSessionMarker('absent')
     }
     authGeneration += 1
-    invalidateRefresh()
+    refreshInFlight = null
     memoryAccessToken = null
     storage.removeItem(accessKey)
     if (browserSessionOptions) {
@@ -363,6 +416,27 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     removeTokens({ publishBrowserState: Boolean(browserSessionOptions) })
   }
 
+  const enqueueCookieMutation = <T>(operation: () => Promise<T>): Promise<T> => {
+    const sequence = ++cookieMutationSequence
+    const run = async () => {
+      const previousSequence = activeCookieMutationSequence
+      activeCookieMutationSequence = sequence
+      try {
+        return await operation()
+      } finally {
+        activeCookieMutationSequence = previousSequence
+      }
+    }
+    const execute = () => (
+      browserLockManager
+        ? browserLockManager.request(browserLockName, run)
+        : run()
+    )
+    const result = cookieMutationTail.then(execute, execute)
+    cookieMutationTail = result.then(() => undefined, () => undefined)
+    return result
+  }
+
   const sessionRequestSignal = (path: string, signal?: AbortSignal | null): AbortSignal | undefined => {
     if (signal) return signal
     if (sessionTimeoutMs === null || !sessionOptions) return undefined
@@ -371,42 +445,237 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     return isSessionRequest ? timeoutSignal(sessionTimeoutMs) : undefined
   }
 
-  const refreshController = createApiRefreshController({
-    baseUrl,
-    browserSessionOptions,
-    defaultHeaders: options.defaultHeaders,
-    enqueueCookieMutation: cookieMutationQueue.enqueue,
-    fetcher,
-    getAccessToken,
-    getRefreshToken,
-    hasCredentials,
-    parseTokens,
-    readBrowserSessionMarkerRaw,
-    refreshOptions,
-    refreshPath,
-    removeTokens,
-    sessionRequestSignal,
-    state: {
-      get authGeneration() { return authGeneration },
-      get browserCredentialState() { return browserCredentialState },
-      set browserCredentialState(value) { browserCredentialState = value },
-      get legacyRefreshMigration() { return legacyRefreshMigration },
-      set legacyRefreshMigration(value) { legacyRefreshMigration = value },
-      get logoutTerminal() { return logoutTerminal },
-      set logoutTerminal(value) { logoutTerminal = value },
-      get memoryAccessToken() { return memoryAccessToken },
-      set memoryAccessToken(value) { memoryAccessToken = value },
-      get observedBrowserSessionMarker() { return observedBrowserSessionMarker },
-      set observedBrowserSessionMarker(value) { observedBrowserSessionMarker = value },
-      get refreshBlocked() { return refreshBlocked },
-      set refreshBlocked(value) { refreshBlocked = value },
-    },
-    storeTokens,
-    syncBrowserSessionMarker,
-    writeBrowserSessionMarker,
-  })
-  invalidateRefresh = refreshController.invalidateRefresh
-  const { refreshTokens, restoreSession } = refreshController
+  async function performRefresh(generation: number): Promise<boolean> {
+    if (!refreshOptions) return false
+    syncBrowserSessionMarker()
+    if (
+      browserSessionOptions
+      && logoutTerminal
+      && observedBrowserSessionMarker?.state === 'present'
+    ) {
+      // A newer successful login/register in another tab intentionally
+      // establishes a different shared cookie session.
+      logoutTerminal = false
+    }
+    if (
+      browserSessionOptions
+      && (
+        logoutTerminal
+        || refreshBlocked
+        || browserCredentialState === 'absent'
+      )
+    ) return false
+    const refreshToken = browserSessionOptions
+      ? legacyRefreshMigration
+      : getRefreshToken()
+    if (!browserSessionOptions && !refreshToken) return false
+    let expectedGeneration = generation
+    let browserStateAtStart = readBrowserSessionMarkerRaw()
+    let browserSessionRevision = parseBrowserSessionMarker(
+      browserStateAtStart,
+    )
+    const authStateIsCurrent = () => (
+      authGeneration === expectedGeneration
+      && (!browserSessionOptions || readBrowserSessionMarkerRaw() === browserStateAtStart)
+      && (
+        browserSessionOptions
+          ? !logoutTerminal && !refreshBlocked
+          : getRefreshToken() === refreshToken
+      )
+    )
+    const path = refreshPath
+    const headers = mergeHeaders(options.defaultHeaders)
+    if ((!browserSessionOptions || refreshToken) && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json')
+    }
+    const fetchRefresh = () => fetcher(joinUrl(baseUrl, path), {
+      method: 'POST',
+      headers,
+      body: browserSessionOptions && !refreshToken
+        ? undefined
+        : JSON.stringify(
+            (refreshOptions.createBody
+              ?? ((token: string) => ({ refresh_token: token })))(refreshToken!),
+          ),
+      credentials: browserSessionOptions ? 'include' : undefined,
+      signal: sessionRequestSignal(path),
+    })
+    const adoptQueuedBrowserSession = () => {
+      if (!browserSessionOptions) return
+      const currentRaw = readBrowserSessionMarkerRaw()
+      if (currentRaw === browserStateAtStart) return
+      const currentMarker = parseBrowserSessionMarker(currentRaw)
+      if (currentMarker?.state !== 'present') return
+
+      if (memoryAccessToken === null && browserCredentialState !== 'present') {
+        // Another cold tab established the shared cookie session while this
+        // refresh waited for the Web Lock. It is safe to adopt without
+        // invalidating the request that initiated this bootstrap.
+        observedBrowserSessionMarker = currentMarker
+        browserCredentialState = 'unknown'
+        refreshBlocked = false
+      } else {
+        // A live local identity was replaced before this refresh began its
+        // network exchange. Clear it, but preserve this queued single-flight
+        // refresh so it can bootstrap the newer shared cookie.
+        syncBrowserSessionMarker({ preserveRefresh: true })
+        expectedGeneration = authGeneration
+      }
+      browserStateAtStart = currentRaw
+      browserSessionRevision = currentMarker
+    }
+    const installBrowserRefresh = async (response: Response): Promise<boolean> => {
+      if (!response.ok || !authStateIsCurrent()) return false
+      const payload = await parseSuccess<unknown>(response, 'json', 'POST')
+      const tokens = parseTokens(payload)
+      if (!authStateIsCurrent()) return false
+      if (
+        browserSessionOptions
+        && browserSessionRevision?.state !== 'present'
+        && readBrowserSessionMarkerRaw() === browserStateAtStart
+      ) {
+        browserSessionRevision = writeBrowserSessionMarker('present')
+      }
+      try {
+        storeTokens(
+          tokens.accessToken,
+          'refreshToken' in tokens ? tokens.refreshToken : undefined,
+          {
+            migrated: Boolean(refreshToken),
+            browserSessionRevision: browserSessionRevision?.revision,
+          },
+        )
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return false
+        throw error
+      }
+      return true
+    }
+    let response: Response
+    let browserRefreshInstalled = false
+    let browserRefreshRejected = false
+    try {
+      if (browserSessionOptions) {
+        const result = await enqueueCookieMutation(async () => {
+            adoptQueuedBrowserSession()
+            if (!authStateIsCurrent()) {
+              throw staleSessionError()
+            }
+            const queuedResponse = await fetchRefresh()
+            const rejected = (
+              queuedResponse.status === 401
+              && authStateIsCurrent()
+            )
+            if (rejected) {
+              refreshBlocked = true
+              removeTokens({ publishBrowserState: true })
+            }
+            return {
+              response: queuedResponse,
+              installed: rejected
+                ? false
+                : await installBrowserRefresh(queuedResponse),
+              rejected,
+            }
+          })
+        response = result.response
+        browserRefreshInstalled = result.installed
+        browserRefreshRejected = result.rejected
+      } else {
+        response = await fetchRefresh()
+      }
+    } catch (error) {
+      if (!authStateIsCurrent()) return false
+      throw error
+    }
+    if (browserRefreshInstalled) return true
+    if (browserRefreshRejected) return false
+    if (!authStateIsCurrent()) return false
+    if (response.status === 401) {
+      if (browserSessionOptions) refreshBlocked = true
+      removeTokens({ publishBrowserState: Boolean(browserSessionOptions) })
+      return false
+    }
+    if (response.status === 403) {
+      const error = await apiError(response, 'POST')
+      if (!authStateIsCurrent()) return false
+      throw error
+    }
+    if (!response.ok) {
+      const error = await apiError(response, 'POST')
+      if (!authStateIsCurrent()) return false
+      throw error
+    }
+    if (browserSessionOptions) return false
+    let payload: unknown
+    try {
+      payload = await parseSuccess<unknown>(response, 'json', 'POST')
+    } catch (error) {
+      if (!authStateIsCurrent()) return false
+      throw error
+    }
+    const tokens = parseTokens(payload)
+    if (!authStateIsCurrent()) return false
+    // Refresh rotation belongs to the same logical authenticated session.
+    // Explicit setTokens() calls represent login/account replacement instead.
+    try {
+      storeTokens(
+        tokens.accessToken,
+        'refreshToken' in tokens ? tokens.refreshToken : undefined,
+        {
+          migrated: false,
+        },
+      )
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') return false
+      throw error
+    }
+    return true
+  }
+
+  function refreshTokens(): Promise<boolean> {
+    syncBrowserSessionMarker()
+    if (
+      browserSessionOptions
+      && logoutTerminal
+      && observedBrowserSessionMarker?.state === 'present'
+    ) {
+      logoutTerminal = false
+    }
+    const generation = authGeneration
+    if (refreshInFlight?.generation === generation) return refreshInFlight.promise
+    let promise!: Promise<boolean>
+    promise = (async () => {
+      try {
+        return await performRefresh(generation)
+      } finally {
+        if (refreshInFlight?.promise === promise) refreshInFlight = null
+      }
+    })()
+    refreshInFlight = { generation, promise }
+    return promise
+  }
+
+  async function restoreSession(): Promise<boolean> {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      if (getAccessToken()) return true
+      if (!hasCredentials()) return false
+      if (await refreshTokens()) return true
+    }
+    // A refresh can become stale when another tab replaces the shared cookie
+    // session. Keep that newer session authoritative and let the user probe's
+    // normal retry path settle exceptionally busy cross-tab races.
+    return Boolean(getAccessToken()) || hasCredentials()
+  }
+
+  function staleSessionError(): Error {
+    const error = new Error(
+      'Authenticated session changed while the request was in flight',
+    )
+    error.name = 'AbortError'
+    return error
+  }
+
   type CookieMutationContext =
     | {
         kind: 'authenticate'
@@ -459,7 +728,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     latestAuthenticationExchange = exchangeId
     sessionGeneration += 1
     authGeneration += 1
-    invalidateRefresh()
+    refreshInFlight = null
     memoryAccessToken = null
     browserCredentialState = 'unknown'
     refreshBlocked = true
@@ -478,7 +747,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (!browserSessionOptions) return true
     const currentRaw = readBrowserSessionMarkerRaw()
     if (currentRaw === mutation.browserStateAtRequest) return true
-    const activeCookieMutationSequence = cookieMutationQueue.activeSequence()
     if (!currentRaw || activeCookieMutationSequence === null) return false
     const localSequence = localBrowserMarkerSequences.get(currentRaw)
     return (
@@ -549,30 +817,72 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       assertBrowserSessionEndpoint(path, 'Browser-session mutation')
     }
     const {
-      accessToken,
-      auth,
-      fetchRequest,
-      method,
-      refresh,
-      responseType,
-    } = prepareApiRequest(path, requestOptions, {
-      baseUrl,
-      browserSession: Boolean(browserSessionOptions),
-      defaultHeaders: options.defaultHeaders,
-      fetcher,
-      getAccessToken,
-      requestScope,
-      sessionRequestSignal,
-      trustedOrigin,
-      workspaceHeaderName,
-      workspaceOptions,
-    })
+      json,
+      query,
+      responseType = 'auto',
+      auth: requestAuth,
+      refresh = true,
+      workspace: requestWorkspace,
+      headers: requestHeaders,
+      body: requestBody,
+      ...fetchOptions
+    } = requestOptions
+    const scope = requestScope?.(path)
+    const auth = requestAuth ?? scope?.auth ?? true
+    const workspace = requestWorkspace ?? scope?.workspace ?? true
+    const requestOrigin = absoluteOrigin(path)
+    if (
+      requestOrigin
+      && requestOrigin !== trustedOrigin
+      && (auth || workspace)
+    ) {
+      throw new TypeError(
+        'Cross-origin requests require auth: false and workspace: false',
+      )
+    }
+    const hasJson = Object.prototype.hasOwnProperty.call(requestOptions, 'json')
+    if (hasJson && requestBody !== undefined && requestBody !== null) {
+      throw new TypeError('Use either json or body, not both')
+    }
+
+    const headers = mergeHeaders(options.defaultHeaders, requestHeaders)
+    let body = requestBody
+    if (hasJson) {
+      const encoded = JSON.stringify(json)
+      if (encoded === undefined) throw new TypeError('json must be JSON-serializable')
+      body = encoded
+      if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+    }
+    if (isFormData(body) && !new Headers(requestHeaders).has('Content-Type')) {
+      // A configured JSON default must not suppress the browser-generated
+      // multipart boundary. Callers may still provide an explicit header.
+      headers.delete('Content-Type')
+    }
+    const accessToken = auth ? getAccessToken() : null
+    if (accessToken && !headers.has('Authorization')) headers.set('Authorization', `Bearer ${accessToken}`)
+    const includeWorkspace = auth && workspace
+    if (includeWorkspace && workspaceOptions && !headers.has(workspaceHeaderName)) {
+      const workspaceId = workspaceOptions.getActiveWorkspaceId()
+      if (workspaceId) headers.set(workspaceHeaderName, workspaceId)
+    }
+    const method = (fetchOptions.method ?? 'GET').toUpperCase()
     const requestAuthGeneration = authGeneration
     const requestSessionGeneration = sessionGeneration
+    const browserCredentials: RequestCredentials | undefined = (
+      browserSessionOptions && (!requestOrigin || requestOrigin === trustedOrigin)
+    ) ? 'include' : undefined
+    const fetchRequest = () => fetcher(joinUrl(baseUrl, withQuery(path, query)), {
+      ...fetchOptions,
+      method,
+      headers,
+      body,
+      credentials: browserCredentials ?? fetchOptions.credentials,
+      signal: sessionRequestSignal(path, fetchOptions.signal),
+    })
     let response: Response
     try {
       response = cookieMutation
-        ? await cookieMutationQueue.enqueue(async () => {
+        ? await enqueueCookieMutation(async () => {
             if (
               cookieMutation.kind === 'authenticate'
               && !authenticationMarkerIsCurrent(cookieMutation)

@@ -70,3 +70,37 @@ test('canonical API context accepts app-specific scope additions', async () => {
   assert.equal(requests[0].init.headers.has('Authorization'), false)
   assert.equal(requests[0].init.headers.has('X-Workspace-ID'), false)
 })
+
+test('a successful browser refresh continues to the authenticated user probe', async () => {
+  const requests = []
+  const context = createInatorApiContext({
+    storageNamespace: 'testinator-session-restore',
+    storage: storage(),
+    workspaceStorage: storage(),
+    fetch: async (input, init) => {
+      requests.push({ input, init })
+      if (input.endsWith('/auth/refresh')) {
+        return new Response(JSON.stringify({ access_token: 'restored-access' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      if (input.endsWith('/auth/me')) {
+        return new Response(JSON.stringify({ id: '7', username: 'misaka', is_admin: true }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      throw new Error(`Unexpected request: ${input}`)
+    },
+  })
+
+  assert.equal(await context.transport.restoreSession(), true)
+  const user = await context.transport.get('/auth/me')
+
+  assert.equal(user.username, 'misaka')
+  assert.deepEqual(requests.map(request => request.input), [
+    '/api/auth/refresh',
+    '/api/auth/me',
+  ])
+})
