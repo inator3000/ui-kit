@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { OptionsOutline, PlayOutline } from '@vicons/ionicons5'
-import { NIcon, NInputNumber, NProgress, NSelect } from 'naive-ui'
+import { NIcon, NProgress, NSelect } from 'naive-ui'
 import type {
   BatchRunnerActionOption,
   BatchRunnerProgress,
   BatchRunnerResultPresentation,
 } from './batchRunnerContracts'
 import ActionButton from './ActionButton.vue'
+import NumberStepper from './NumberStepper.vue'
 import SoftButton from './SoftButton.vue'
 import ToneChip from './ToneChip.vue'
 
@@ -136,19 +137,19 @@ function updateAction(value: unknown): void {
           <template #icon><n-icon :component="OptionsOutline" /></template>
         </SoftButton>
 
-        <n-input-number
+        <NumberStepper
           v-if="concurrency !== undefined"
           class="inator-batch-runner__concurrency"
-          :value="concurrency"
+          :model-value="concurrency"
           :min="minConcurrency"
           :max="maxConcurrency"
-          size="small"
+          prefix="×"
           aria-label="Batch concurrency"
+          decrease-label="Decrease batch concurrency"
+          increase-label="Increase batch concurrency"
           :disabled="running || controlsDisabled"
-          @update:value="(value) => $emit('update:concurrency', value)"
-        >
-          <template #prefix>×</template>
-        </n-input-number>
+          @update:model-value="(value) => $emit('update:concurrency', value)"
+        />
 
         <ActionButton
           v-if="!running"
@@ -268,7 +269,7 @@ function updateAction(value: unknown): void {
   min-width: 180px;
 }
 
-.inator-batch-runner__concurrency { width: 92px; flex: 0 0 92px; }
+.inator-batch-runner__concurrency { width: 112px; flex: 0 0 112px; }
 
 .inator-batch-runner__progress {
   display: grid;
