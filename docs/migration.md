@@ -318,8 +318,9 @@ filters. Do not recreate the search icon/surface, funnel icon, count badge,
 reset footer, popover width, toolbar layout, or filter-label CSS locally.
 `NSelect` and `NDatePicker` remain low-level controls inside `FilterField`, so
 apps retain their complete domain-specific APIs while ui-kit owns the popover
-content inset and scoped filter surface. `FilterField` can also be used for
-always-visible inline filters;
+single surface inset and scoped filter surface. Do not add app-local popover
+padding, because it will stack with the shared inset. `FilterField` can also be
+used for always-visible inline filters;
 the control surface stays identical to fields inside `FilterPopover`. For
 two-part ranges use `:columns="2"` and label each control
 for assistive technology. Search text does not count toward the detailed-filter

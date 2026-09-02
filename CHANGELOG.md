@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.11 — 2026-09-02
+
+- Apply the filter popover inset through the Naive UI surface theme instead of
+  nesting it inside the native padding. The resulting single 14px/16px inset
+  keeps filters clear of the border without making the panel oversized.
+
 ## 0.2.10 — 2026-09-02
 
 - Give shared filter popovers a canonical 20px internal inset so fields,

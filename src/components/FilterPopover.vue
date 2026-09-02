@@ -5,7 +5,7 @@
       trigger="click"
       :placement="placement"
       :width="width"
-      content-class="inator-filter-popover-surface"
+      :theme-overrides="filterPopoverThemeOverrides"
     >
       <template #trigger>
         <SoftButton class="inator-filter-popover__trigger" :size="buttonSize">
@@ -55,6 +55,10 @@ withDefaults(defineProps<{
 
 const show = defineModel<boolean>('show', { default: false })
 
+const filterPopoverThemeOverrides = {
+  padding: '14px 16px',
+}
+
 const emit = defineEmits<{
   (event: 'reset'): void
 }>()
@@ -68,10 +72,6 @@ const emit = defineEmits<{
 
 .inator-filter-popover-host > .inator-filter-popover__trigger {
   width: 100%;
-}
-
-.inator-filter-popover-surface {
-  padding: 20px !important;
 }
 
 .inator-filter-popover {
