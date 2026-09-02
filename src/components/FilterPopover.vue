@@ -56,6 +56,7 @@ withDefaults(defineProps<{
 const show = defineModel<boolean>('show', { default: false })
 
 const filterPopoverThemeOverrides = {
+  borderRadius: '14px',
   padding: '14px 16px',
 }
 
