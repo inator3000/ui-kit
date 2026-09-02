@@ -7,7 +7,6 @@
       'inator-page-card--interactive': interactive,
       'inator-page-card--overflow-visible': overflow === 'visible',
     }"
-    :style="padding === undefined ? undefined : { '--inator-page-card-padding': `${padding}px` }"
   >
     <slot />
   </component>
@@ -16,14 +15,11 @@
 <script setup lang="ts">
 withDefaults(defineProps<{
   as?: string
-  /** @deprecated Prefer the canonical responsive padding or `flush`. */
-  padding?: number
   flush?: boolean
   interactive?: boolean
   overflow?: 'hidden' | 'visible'
 }>(), {
   as: 'section',
-  padding: undefined,
   flush: false,
   interactive: false,
   overflow: 'hidden',

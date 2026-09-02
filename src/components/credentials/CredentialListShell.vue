@@ -7,6 +7,7 @@
       </div>
       <p class="ak-list-sub">{{ subtitle }}</p>
       <ActionButton
+        v-if="actionVisible"
         class="ak-list-action"
         size="small"
         :disabled="loading"
@@ -39,10 +40,12 @@ withDefaults(defineProps<{
   count?: string
   loading?: boolean
   empty?: boolean
+  actionVisible?: boolean
 }>(), {
   count: '',
   loading: false,
   empty: false,
+  actionVisible: true,
 })
 
 const emit = defineEmits<{

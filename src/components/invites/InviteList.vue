@@ -20,11 +20,12 @@
     :title="title"
     :subtitle="subtitle"
     :count="invites.length ? `(${invites.length})` : ''"
-    action-label="New invite"
-    empty-label="No invites yet."
-    loading-label="Loading invites"
+    :action-label="actionLabel"
+    :empty-label="emptyLabel"
+    :loading-label="loadingLabel"
     :loading="loading"
     :empty="!invites.length"
+    :action-visible="canGenerate"
     @action="$emit('generate')"
   >
     <table class="ak-table">
@@ -93,10 +94,20 @@ const props = withDefaults(defineProps<{
   title?: string
   subtitle?: string
   loading?: boolean
+  actionLabel?: string
+  emptyLabel?: string
+  loadingLabel?: string
+  canGenerate?: boolean
+  canRevoke?: boolean
 }>(), {
   title: 'Invites',
   subtitle: 'This is an invite-only instance — there are no public signups.',
   loading: false,
+  actionLabel: 'New invite',
+  emptyLabel: 'No invites yet.',
+  loadingLabel: 'Loading invites',
+  canGenerate: true,
+  canRevoke: true,
 })
 
 const emit = defineEmits<{
@@ -113,7 +124,7 @@ function rowOptions(inv: InviteListItem): ActionMenuOption[] {
   if (props.baseUrl && inv.status === 'unused') {
     items.push({ label: 'Copy share link', key: 'copy-link' })
   }
-  if (inv.status === 'unused') {
+  if (props.canRevoke && inv.status === 'unused') {
     items.push({ type: 'divider', key: 'd1' })
     items.push({
       // naive-ui treats `label` as a render fn when it's a function — passing

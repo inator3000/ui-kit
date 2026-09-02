@@ -8,7 +8,7 @@ test('stable release version and lock stay exact', async () => {
     readFile(new URL('../package-lock.json', import.meta.url), 'utf8').then(JSON.parse),
   ])
 
-  assert.equal(manifest.version, '0.2.8')
+  assert.equal(manifest.version, '0.2.9')
   assert.equal(lock.version, manifest.version)
   assert.equal(lock.packages[''].version, manifest.version)
 })

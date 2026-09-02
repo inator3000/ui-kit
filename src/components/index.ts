@@ -44,11 +44,22 @@ export { default as ModalFooter } from './ModalFooter.vue'
 export { default as SegmentedPicker } from './SegmentedPicker.vue'
 export type { SegmentedPickerOption, SegmentedPickerValue } from './segmentedPicker'
 export { default as AppScaffold } from './AppScaffold.vue'
-export { AccountSettingsCard, SettingsRow, SettingsSection } from './settings'
+export {
+  AccountSettingsCard,
+  InviteSettingsPanel,
+  SettingsRow,
+  SettingsSection,
+  TokenSettingsPanel,
+  type CredentialSettingsNoticeTone,
+  type InviteSettingsCreateResult,
+  type InviteSettingsLoadResult,
+  type InviteSettingsRevokeResult,
+  type TokenSettingsCreateResult,
+  type TokenSettingsLoadResult,
+  type TokenSettingsRevokeResult,
+} from './settings'
 export { default as ActionMenu } from './ActionMenu.vue'
 export type { ActionMenuOption, ActionMenuTrigger } from './actionMenu'
-/** @deprecated Use ActionMenu. */
-export { default as MobileActionMenu } from './MobileActionMenu.vue'
 export {
   default as ResponsiveDrawer,
   type ResponsiveDrawerBodyMode,

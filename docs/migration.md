@@ -245,9 +245,8 @@ Use `PageCard` for a normal outer surface:
 ```
 
 The body helper owns the standard header-to-content gap. Do not replace it
-with local `margin-top` utilities. Default card padding is responsive; keep the
-numeric `padding` prop only for compatibility with existing deliberate
-exceptions, not as a per-page density control.
+with local `margin-top` utilities. Default card padding is responsive. Use
+`flush` for an edge-to-edge card instead of overriding its numeric padding.
 
 Use `flush` when the card body owns edge-to-edge rows or tables:
 
@@ -550,9 +549,8 @@ ellipsis trigger, placement, accessibility label, and generic option contract:
 For a programmatically controlled menu, set `trigger="manual"` and bind
 `v-model:show`. Other triggers continue to update the same model internally.
 
-`MobileActionMenu` remains a deprecated behavior-compatible alias during
-migration. Do not use it in new code; replace imports and markup with
-`ActionMenu` when touching an existing consumer.
+`MobileActionMenu` was removed in 0.2.9. Import `ActionMenu` directly; it owns
+the same responsive trigger behavior and supports controlled `v-model:show`.
 
 Use `BatchRunner` for list-wide actions that operate on selected rows. It owns
 the selection count, action picker, explicit Run/Cancel step, progress and
@@ -746,15 +744,16 @@ differences are not yet a safe shared primitive.
       not turn static feature or implementation copy into metrics.
 - [ ] Replace local empty surfaces, chip shapes, avatars, and sparklines with
       `EmptyState`, `ToneChip`, `EntityAvatar`, and `Sparkline`.
-- [ ] Replace contextual dropdowns with `ActionMenu`; remove new uses of the
-      deprecated `MobileActionMenu` alias.
+- [ ] Replace contextual dropdowns with `ActionMenu`; remove legacy
+      `MobileActionMenu` imports before pinning 0.2.9.
 - [ ] Replace `window.confirm`/dialog boilerplate with `useConfirmAction`.
 - [ ] Replace hand-built bottom sheets with `ResponsiveDrawer`.
 - [ ] Replace repeated history/ranking presentation with `DateGroupHeader` and
       `RankedBarRow` where the contracts match.
 - [ ] Standardize shared mobile CSS/JS behavior on `767px` and
       `INATOR_MOBILE_BREAKPOINT`.
-- [ ] Use shared Settings, token, invite, auth, and API primitives when relevant.
+- [ ] Use `TokenSettingsPanel` / `InviteSettingsPanel` for the standard
+      credential lifecycle; keep endpoint adapters, permissions, and toasts local.
 - [ ] Install `createRequestScope` on `createApiClient`; keep only app-specific
       public/workspace-free additions in the consumer.
 - [ ] Remove local `fetchWithSessionTimeout`; rely on the client's default 15s

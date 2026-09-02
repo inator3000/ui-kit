@@ -17,11 +17,12 @@
     :title="title"
     :subtitle="subtitle"
     :count="tokens.length ? `(${activeCount} active)` : ''"
-    action-label="Create token"
-    empty-label="No API tokens yet."
-    loading-label="Loading API tokens"
+    :action-label="actionLabel"
+    :empty-label="emptyLabel"
+    :loading-label="loadingLabel"
     :loading="loading"
     :empty="!tokens.length"
+    :action-visible="canCreate"
     @action="$emit('create')"
   >
     <table class="ak-table">
@@ -32,7 +33,7 @@
           <th class="ak-col-used">Last used</th>
           <th class="ak-col-created">Created</th>
           <th class="ak-col-status">Status</th>
-          <th class="ak-col-actions"></th>
+          <th v-if="canRevoke" class="ak-col-actions"></th>
         </tr>
       </thead>
       <tbody>
@@ -49,7 +50,7 @@
           <td class="ak-meta ak-col-used">{{ relTime(t.last_used) }}</td>
           <td class="ak-meta ak-col-created">{{ relTime(t.created) }}</td>
           <td class="ak-col-status"><StatusChip :status="t.status" /></td>
-          <td class="ak-actions">
+          <td v-if="canRevoke" class="ak-actions">
             <ActionMenu
               :options="rowOptions(t)"
               :disabled="t.status !== 'active'"
@@ -79,10 +80,20 @@ const props = withDefaults(defineProps<{
   title?: string
   subtitle?: string
   loading?: boolean
+  actionLabel?: string
+  emptyLabel?: string
+  loadingLabel?: string
+  canCreate?: boolean
+  canRevoke?: boolean
 }>(), {
   title: 'API tokens',
   subtitle: 'Long-lived bearer tokens for CLI tools, scripts, and integrations.',
   loading: false,
+  actionLabel: 'Create token',
+  emptyLabel: 'No API tokens yet.',
+  loadingLabel: 'Loading API tokens',
+  canCreate: true,
+  canRevoke: true,
 })
 
 const emit = defineEmits<{

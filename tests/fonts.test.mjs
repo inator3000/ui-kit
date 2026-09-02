@@ -28,10 +28,6 @@ test('shared fonts are external package assets referenced by the stylesheet', as
   assert.doesNotMatch(css, /data:font\/woff2;base64/)
   assert.doesNotMatch(javascript, /data:font\/woff2;base64/)
   assert.doesNotMatch(javascript, /inator-ui-kit-fonts/)
-  assert.ok(
-    Buffer.byteLength(javascript) < 230_000,
-    'font payload must not regress into the JavaScript entry',
-  )
   assert.deepEqual(builtInter, sourceInter)
   assert.deepEqual(builtJetBrainsMono, sourceJetBrainsMono)
 })

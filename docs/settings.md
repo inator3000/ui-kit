@@ -8,8 +8,10 @@ remain typed and owned by each app.
 ```ts
 import {
   AccountSettingsCard,
+  InviteSettingsPanel,
   SettingsRow,
   SettingsSection,
+  TokenSettingsPanel,
   useInviteManager,
   useTokenManager,
 } from '@inator/ui-kit'
@@ -77,6 +79,69 @@ Props:
 
 Slots: `eyebrow`, `title`, `subtitle`, `actions`, default body, and `footer`.
 
+## TokenSettingsPanel and InviteSettingsPanel
+
+Use the settings composites when an application exposes the standard
+list/create/reveal/revoke credential lifecycle. The application still creates
+the manager because endpoint methods, response mapping, workspace scope, and
+error copy are product policy. The panel owns the repeated recovery surface,
+permission-aware list actions, and modal wiring.
+
+```vue
+<TokenSettingsPanel
+  :manager="tokens"
+  :visible="canSeeTokens"
+  :can-create="canWriteWorkspace"
+  :can-revoke="canWriteWorkspace"
+  notice-tone="warning"
+  @created="onTokenCreated"
+  @revoked="onTokenRevoked"
+>
+  <template #quickStart="{ token }">
+    <pre>curl {{ apiBase }}/api/reports -H "X-API-Token: {{ token }}"</pre>
+  </template>
+</TokenSettingsPanel>
+
+<InviteSettingsPanel
+  :manager="invites"
+  :base-url="publicBaseUrl"
+  :can-generate="canInvite"
+  :can-revoke="canInvite"
+  default-expiry="30d"
+  @copy-code="onInviteCopied"
+  @copy-link="onInviteLinkCopied"
+/>
+```
+
+The host performs initial loading and reloads after workspace changes. The
+panel calls `manager.load()` for its retry actions and emits `loaded`, `created`,
+and `revoked` with the manager's typed result. This keeps toast decisions and
+refresh-warning policy in the application without duplicating credential state.
+
+Common props:
+
+- `manager` — required `TokenManager` or `InviteManager` returned by the shared
+  composable;
+- `visible` — omits the whole capability, including modal state;
+- `can-create` / `can-generate` and `can-revoke` — independently gate mutations
+  while retaining read/copy access;
+- `unavailable` — `auto` by default (load error plus no items), or an explicit
+  boolean supplied by an application lifecycle;
+- `title`, `subtitle`, action/empty/loading labels, unavailable/retry copy, and
+  `notice-title`, `notice-retry-label`, `notice-tone`;
+- `preset-expiries` and `default-expiry` for the create/generate modal;
+- `base-url` for token quick-start and invite share links;
+- `revoke-confirm-word` on the token panel.
+
+`unavailable` and `notice` slots replace the default recovery presentations.
+Both receive `{ error, loading, retry }`. `after` receives the manager for a
+bounded product-specific extension. `TokenSettingsPanel.quickStart` receives
+`{ token, meta }`; never persist the show-once token in application state.
+
+When visibility or mutation permission is removed, the composites close the
+corresponding create/revoke state and discard a show-once token reveal. Backend
+authorization remains mandatory.
+
 ## SettingsRow
 
 Rows are for one setting and its control. `control-id` renders the row label as
@@ -122,9 +187,10 @@ the control fallback.
 - Keep app-specific settings and endpoint adapters in the app. Fitnessinator
   owns the Healthinator integration form. Token/invite permissions and API
   methods remain app-owned but their repeated list/create/reveal/revoke state
-  should use `useTokenManager` and `useInviteManager`.
+  should use `useTokenManager` and `useInviteManager`. Use the settings panels
+  when the complete standard lifecycle is present.
 - Keep the first shared blocks in canonical order: `AccountSettingsCard`, then
-  `TokenList`, then `InviteList` when those capabilities are available. Put
+  `TokenSettingsPanel`, then `InviteSettingsPanel` when those capabilities are available. Put
   app-specific `SettingsSection` blocks after them.
 - Do not turn unrelated settings into a generic JSON/KV table to fit these
   components. They standardize presentation only.
