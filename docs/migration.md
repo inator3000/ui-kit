@@ -676,11 +676,14 @@ credentials. See [settings.md](settings.md), [branding.md](branding.md), and
 [api-client.md](api-client.md).
 
 Use `createAuthStoreController` only where the session/workspace lifecycle
-matches. Revoking every server session is an optional capability: omit
-`revokeAllSessions` when the backend has no such endpoint, check
-`canLogoutEverywhere`, and do not substitute ordinary logout. When configured,
-`logoutEverywhere` remains a required method and existing consumers keep their
-current contract.
+matches. The established `AuthStoreMessages`, `AuthStoreControllerOptions`, and
+`AuthStoreController` contracts remain revoke-capable: they require the
+revoke-all endpoint/message and expose `logoutEverywhere`; the factory's
+`AuthStoreControllerWithRevoke` subtype adds the `true` capability marker. A
+backend without that endpoint uses the separately named `AuthStoreControllerWithoutRevokeOptions`
+and `AuthStoreControllerWithoutRevoke` contracts. Capability-driven adapters
+can use the corresponding `AuthStoreControllerCapability*` union types and
+check `canLogoutEverywhere`. Never substitute ordinary logout for revoke-all.
 
 Use `useAuthPageController` to remove public-page request generations and
 branching without moving the router or product behavior into ui-kit. It owns
@@ -688,6 +691,9 @@ loading/error state, saved-session retry availability, first-value invite query
 normalization, and the `authenticated` / `created-unverified` / `rejected` /
 `failed` / `stale` outcomes. Inject endpoint closures, navigation callbacks,
 error mapping, warning/error toasts, and product copy from the application.
+Only endpoint request failures pass through `mapError` and `onError`. Injected
+navigation/toast callback failures propagate to the caller and are not
+reclassified as authentication failures; loading state still settles.
 
 ## 14. What remains application-owned
 

@@ -79,11 +79,15 @@ export {
   createAuthStoreController,
   type AuthStoreController,
   type AuthStoreControllerBase,
+  type AuthStoreControllerCapability,
+  type AuthStoreControllerCapabilityOptions,
   type AuthStoreControllerOptions,
   type AuthStoreControllerWithRevoke,
   type AuthStoreControllerWithRevokeOptions,
   type AuthStoreControllerWithoutRevoke,
+  type AuthStoreControllerWithoutRevokeOptions,
   type AuthStoreMessages,
+  type AuthStoreMessagesWithoutRevoke,
   type AuthWorkspaceAdapter,
 } from './auth-store'
 export {

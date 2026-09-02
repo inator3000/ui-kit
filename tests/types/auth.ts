@@ -1,7 +1,13 @@
 import {
   createAuthStoreController,
   useAuthPageController,
+  type AuthStoreController,
+  type AuthStoreControllerCapability,
+  type AuthStoreControllerCapabilityOptions,
   type AuthStoreControllerOptions,
+  type AuthStoreControllerWithoutRevoke,
+  type AuthStoreControllerWithoutRevokeOptions,
+  type AuthStoreMessages,
   type AuthWorkspaceAdapter,
 } from '../../src/api'
 
@@ -15,7 +21,7 @@ const workspace: AuthWorkspaceAdapter<User, string> = {
   setActiveWorkspace: id => id,
 }
 
-const messages = {
+const messagesWithoutRevoke = {
   restoreUnavailable: 'restore unavailable',
   retryRejected: 'retry rejected',
   authenticateUnavailable: 'authenticate unavailable',
@@ -23,30 +29,46 @@ const messages = {
   logoutUnavailable: 'logout unavailable',
 }
 
-const baseOptions = {
+const messages: AuthStoreMessages = {
+  ...messagesWithoutRevoke,
+  revokeUnavailable: 'revoke unavailable',
+}
+
+const sharedOptions = {
   loadUser: async (): Promise<User> => ({ id: 'user-1' }),
   hasCredentials: () => true,
   clearCredentials: () => {},
   logoutSession: async () => {},
   workspace,
-  messages,
 }
 
-const localLogout = createAuthStoreController<User, string>(baseOptions)
+const legacyOptions: AuthStoreControllerOptions<User, string> = {
+  ...sharedOptions,
+  revokeAllSessions: async () => {},
+  messages,
+}
+const globalLogout = createAuthStoreController(legacyOptions)
+const legacyController: AuthStoreController<User, string> = globalLogout
+const globalCapability: true = globalLogout.canLogoutEverywhere
+const globalLogoutResult: Promise<void> = globalLogout.logoutEverywhere()
+const legacyLogoutResult: Promise<void> = legacyController.logoutEverywhere()
+
+const localOptions: AuthStoreControllerWithoutRevokeOptions<User, string> = {
+  ...sharedOptions,
+  messages: messagesWithoutRevoke,
+}
+const localLogout: AuthStoreControllerWithoutRevoke<User, string> =
+  createAuthStoreController(localOptions)
 const localCapability: false = localLogout.canLogoutEverywhere
 const missingGlobalLogout: undefined = localLogout.logoutEverywhere
 
-const globalLogout = createAuthStoreController<User, string>({
-  ...baseOptions,
-  revokeAllSessions: async () => {},
-  messages: { ...messages, revokeUnavailable: 'revoke unavailable' },
-})
-const globalCapability: true = globalLogout.canLogoutEverywhere
-const globalLogoutResult: Promise<void> = globalLogout.logoutEverywhere()
-
-const dynamicOptions: AuthStoreControllerOptions<User, string> = baseOptions
-const dynamicLogout = createAuthStoreController(dynamicOptions)
-if (dynamicLogout.canLogoutEverywhere) void dynamicLogout.logoutEverywhere()
+function createCapability(
+  options: AuthStoreControllerCapabilityOptions<User, string>,
+): AuthStoreControllerCapability<User, string> {
+  const controller = createAuthStoreController(options)
+  if (controller.canLogoutEverywhere) void controller.logoutEverywhere()
+  return controller
+}
 
 const page = useAuthPageController({ inviteQuery: () => ['INVITE-1', 'INVITE-2'] })
 const loginResult = page.authenticate(async () => true, {
@@ -59,7 +81,8 @@ void [
   missingGlobalLogout,
   globalCapability,
   globalLogoutResult,
-  dynamicLogout,
+  legacyLogoutResult,
+  createCapability,
   loginResult,
   registrationResult,
 ]

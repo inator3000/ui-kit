@@ -102,7 +102,17 @@ export function useAuthPageController({
     loading.value = true
     error.value = null
     try {
-      const authenticated = await request()
+      let authenticated: boolean | null
+      try {
+        authenticated = await request()
+      } catch (requestError) {
+        if (!token.isCurrent()) return { status: 'stale' }
+        const message = callbacks.mapError?.(requestError) ?? null
+        error.value = message
+        await callbacks.onError?.(requestError, message)
+        return { status: 'failed', error: requestError, message }
+      }
+
       if (!token.isCurrent() || authenticated === null) return { status: 'stale' }
       if (authenticated) {
         await callbacks.onAuthenticated?.()
@@ -113,12 +123,6 @@ export function useAuthPageController({
       error.value = message
       await callbacks.onRejected?.(message)
       return { status: 'rejected', message }
-    } catch (requestError) {
-      if (!token.isCurrent()) return { status: 'stale' }
-      const message = callbacks.mapError?.(requestError) ?? null
-      error.value = message
-      await callbacks.onError?.(requestError, message)
-      return { status: 'failed', error: requestError, message }
     } finally {
       if (token.isCurrent()) loading.value = false
     }
@@ -132,7 +136,17 @@ export function useAuthPageController({
     loading.value = true
     error.value = null
     try {
-      const authenticated = await request()
+      let authenticated: boolean | null
+      try {
+        authenticated = await request()
+      } catch (requestError) {
+        if (!token.isCurrent()) return { status: 'stale' }
+        const message = callbacks.mapError?.(requestError) ?? null
+        error.value = message
+        await callbacks.onError?.(requestError, message)
+        return { status: 'failed', error: requestError, message }
+      }
+
       if (!token.isCurrent() || authenticated === null) return { status: 'stale' }
       if (authenticated) {
         await callbacks.onAuthenticated?.()
@@ -142,12 +156,6 @@ export function useAuthPageController({
       const message = sessionError()
       await callbacks.onCreatedUnverified?.(message)
       return { status: 'created-unverified', message }
-    } catch (requestError) {
-      if (!token.isCurrent()) return { status: 'stale' }
-      const message = callbacks.mapError?.(requestError) ?? null
-      error.value = message
-      await callbacks.onError?.(requestError, message)
-      return { status: 'failed', error: requestError, message }
     } finally {
       if (token.isCurrent()) loading.value = false
     }

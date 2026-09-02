@@ -98,6 +98,58 @@ test('auth page distinguishes an unverified account from a registration failure'
   ])
 })
 
+test('auth page propagates navigation callbacks without reclassifying them as request failures', async () => {
+  for (const [name, invoke] of [
+    [
+      'authenticated',
+      (page, callbackError, requestCallbacks) => page.authenticate(async () => true, {
+        ...requestCallbacks,
+        onAuthenticated: () => { throw callbackError },
+      }),
+    ],
+    [
+      'created-unverified',
+      (page, callbackError, requestCallbacks) => page.register(async () => false, {
+        ...requestCallbacks,
+        onCreatedUnverified: () => { throw callbackError },
+      }),
+    ],
+  ]) {
+    const callbackError = new Error(`${name} navigation failed`)
+    const requestEvents = []
+    const page = useAuthPageController()
+    const result = invoke(page, callbackError, {
+      mapError: () => {
+        requestEvents.push('mapped')
+        return 'mapped as auth error'
+      },
+      onError: () => requestEvents.push('reported'),
+    })
+
+    await assert.rejects(result, error => error === callbackError)
+    assert.equal(page.loading.value, false)
+    assert.equal(page.error.value, null)
+    assert.deepEqual(requestEvents, [])
+  }
+})
+
+test('auth page propagates a failing error callback after preserving the request error state', async () => {
+  const requestError = new Error('service unavailable')
+  const callbackError = new Error('toast failed')
+  const page = useAuthPageController()
+
+  const result = page.authenticate(async () => {
+    throw requestError
+  }, {
+    mapError: error => error === requestError ? 'Sign-in failed' : null,
+    onError: () => { throw callbackError },
+  })
+
+  await assert.rejects(result, error => error === callbackError)
+  assert.equal(page.loading.value, false)
+  assert.equal(page.error.value, 'Sign-in failed')
+})
+
 test('auth page suppresses stale callbacks and keeps the newest request loading', async () => {
   const first = deferred()
   const second = deferred()

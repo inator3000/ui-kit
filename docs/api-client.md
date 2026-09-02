@@ -236,12 +236,20 @@ if (result.status === 'unavailable') {
 ```
 
 `createAuthStoreController` composes that session behavior with workspace
-selection and logout without depending on Pinia. A backend that supports
-server-wide revocation passes `revokeAllSessions` and `revokeUnavailable`; the
-returned controller then has `canLogoutEverywhere: true` and a required
-`logoutEverywhere()` method. If the endpoint is absent, omit both values. The
-controller exposes `canLogoutEverywhere: false` and no global-logout method;
-ordinary logout is never presented as a revoke-all substitute.
+selection and logout without depending on Pinia. Its established
+`AuthStoreMessages`, `AuthStoreControllerOptions`, and `AuthStoreController`
+types remain source-compatible revoke-capable contracts: they require
+`revokeAllSessions` plus `revokeUnavailable`, and expose
+`logoutEverywhere()`. The factory's more specific
+`AuthStoreControllerWithRevoke` return also exposes
+`canLogoutEverywhere: true` for capability-aware code.
+
+If the backend has no revoke-all endpoint, use
+`AuthStoreControllerWithoutRevokeOptions`; the returned
+`AuthStoreControllerWithoutRevoke` exposes `canLogoutEverywhere: false` and no
+global-logout method. Code accepting either shape can use
+`AuthStoreControllerCapabilityOptions` and `AuthStoreControllerCapability`.
+Ordinary logout is never presented as a revoke-all substitute.
 
 Public login and registration pages can use `useAuthPageController`:
 
@@ -284,6 +292,10 @@ retry state, invite query normalization, and session-result branching. Router
 callbacks, endpoint payload mapping, error/toast copy, and product-specific
 verification flows remain application-owned. Call `invalidate()` when a page
 must suppress all callbacks from an outstanding request.
+Only failures thrown by the endpoint request closure are passed through
+`mapError` and `onError`. Failures from injected navigation, warning, or toast
+callbacks propagate unchanged; they are not mislabeled as auth failures, and
+the controller still resets `loading` in its `finally` path.
 
 For the public login request itself, use the exported `isAuthFailure(error)`
 predicate before showing an invalid-credentials message. It returns `true`
