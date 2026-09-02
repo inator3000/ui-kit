@@ -12,7 +12,7 @@ export interface AuthStoreMessages {
   authenticateUnavailable: string
   authenticateRejected: string
   logoutUnavailable: string
-  revokeUnavailable: string
+  revokeUnavailable?: string
 }
 
 export interface AuthWorkspaceAdapter<User, WorkspaceId> {
@@ -27,14 +27,14 @@ export interface AuthStoreControllerOptions<User, WorkspaceId> {
   restoreSession?: () => Promise<boolean>
   clearCredentials: () => void
   logoutSession: () => Promise<unknown>
-  revokeAllSessions: () => Promise<unknown>
+  revokeAllSessions?: () => Promise<unknown>
   workspace: AuthWorkspaceAdapter<User, WorkspaceId>
   messages: AuthStoreMessages
   onUserApplied?: (user: User | null) => void
   isAuthFailure?: (error: unknown) => boolean
 }
 
-export interface AuthStoreController<User, WorkspaceId> {
+export interface AuthStoreControllerBase<User, WorkspaceId> {
   user: Ref<User | null>
   activeWorkspaceId: Ref<WorkspaceId | null>
   ready: Ref<boolean>
@@ -57,7 +57,28 @@ export interface AuthStoreController<User, WorkspaceId> {
   ) => Promise<boolean | null>
   refreshUser: () => Promise<User>
   logout: () => Promise<void>
+}
+
+export interface AuthStoreControllerWithRevoke<User, WorkspaceId>
+  extends AuthStoreControllerBase<User, WorkspaceId> {
+  readonly canLogoutEverywhere: true
   logoutEverywhere: () => Promise<void>
+}
+
+export interface AuthStoreControllerWithoutRevoke<User, WorkspaceId>
+  extends AuthStoreControllerBase<User, WorkspaceId> {
+  readonly canLogoutEverywhere: false
+  logoutEverywhere?: never
+}
+
+export type AuthStoreController<User, WorkspaceId> =
+  | AuthStoreControllerWithRevoke<User, WorkspaceId>
+  | AuthStoreControllerWithoutRevoke<User, WorkspaceId>
+
+export interface AuthStoreControllerWithRevokeOptions<User, WorkspaceId>
+  extends AuthStoreControllerOptions<User, WorkspaceId> {
+  revokeAllSessions: () => Promise<unknown>
+  messages: AuthStoreMessages & { revokeUnavailable: string }
 }
 
 /**
@@ -65,6 +86,15 @@ export interface AuthStoreController<User, WorkspaceId> {
  * Apps retain their endpoint payloads and product-specific hooks while sharing
  * session retry, workspace synchronization, and logout error semantics.
  */
+export function createAuthStoreController<User, WorkspaceId>(
+  options: AuthStoreControllerWithRevokeOptions<User, WorkspaceId>,
+): AuthStoreControllerWithRevoke<User, WorkspaceId>
+export function createAuthStoreController<User, WorkspaceId>(
+  options: AuthStoreControllerOptions<User, WorkspaceId> & { revokeAllSessions?: undefined },
+): AuthStoreControllerWithoutRevoke<User, WorkspaceId>
+export function createAuthStoreController<User, WorkspaceId>(
+  options: AuthStoreControllerOptions<User, WorkspaceId>,
+): AuthStoreController<User, WorkspaceId>
 export function createAuthStoreController<User, WorkspaceId>({
   loadUser,
   hasCredentials,
@@ -187,7 +217,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     ready.value = true
   }
 
-  return {
+  const controller: AuthStoreControllerBase<User, WorkspaceId> = {
     user,
     activeWorkspaceId,
     ready,
@@ -202,6 +232,19 @@ export function createAuthStoreController<User, WorkspaceId>({
     authenticate,
     refreshUser,
     logout: () => performLogout(logoutSession, messages.logoutUnavailable),
-    logoutEverywhere: () => performLogout(revokeAllSessions, messages.revokeUnavailable),
+  }
+
+  if (!revokeAllSessions) {
+    return { ...controller, canLogoutEverywhere: false }
+  }
+
+  const revokeUnavailable = messages.revokeUnavailable
+  if (revokeUnavailable === undefined) {
+    throw new Error('revokeUnavailable is required when revokeAllSessions is configured')
+  }
+  return {
+    ...controller,
+    canLogoutEverywhere: true,
+    logoutEverywhere: () => performLogout(revokeAllSessions, revokeUnavailable),
   }
 }

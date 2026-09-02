@@ -96,6 +96,8 @@ test('successful global logout clears credentials, user, and workspace', async (
   const { instance, events } = controller()
   await instance.bootstrap()
 
+  assert.equal(instance.canLogoutEverywhere, true)
+
   await instance.logoutEverywhere()
 
   assert.equal(instance.user.value, null)
@@ -104,6 +106,24 @@ test('successful global logout clears credentials, user, and workspace', async (
   assert.deepEqual(events, [
     'workspace:workspace-1',
     'revoke',
+    'credentials-cleared',
+    'workspace-cleared',
+  ])
+})
+
+test('auth stores without a revoke-all endpoint expose no global logout action', async () => {
+  const { instance, events } = controller({ revokeAllSessions: undefined })
+  await instance.bootstrap()
+
+  assert.equal(instance.canLogoutEverywhere, false)
+  assert.equal(instance.logoutEverywhere, undefined)
+
+  await instance.logout()
+
+  assert.equal(instance.user.value, null)
+  assert.deepEqual(events, [
+    'workspace:workspace-1',
+    'logout',
     'credentials-cleared',
     'workspace-cleared',
   ])

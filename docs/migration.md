@@ -34,7 +34,7 @@ Do not copy compiled ui-kit CSS into the app.
 | Provider/layout shell | `AppScaffold` | auth state, routes, navigation handlers |
 | Sidebar/drawer | `AppLayout` | use directly only for exceptional shells |
 | Brand/theme | `InatorLogo`, `BrandFooter`, `createInatorTheme` | brand colors and app name |
-| Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm` | API calls, copy, invite rules |
+| Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm`, `useAuthPageController` | endpoint payloads, copy, navigation, toast/error mapping |
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
 | Page heading | `PageHeader`, `DashboardHeader` | title, informative subtitle, page actions |
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
@@ -675,6 +675,20 @@ invalidates authentication; a `403` is authorization failure and must preserve
 credentials. See [settings.md](settings.md), [branding.md](branding.md), and
 [api-client.md](api-client.md).
 
+Use `createAuthStoreController` only where the session/workspace lifecycle
+matches. Revoking every server session is an optional capability: omit
+`revokeAllSessions` when the backend has no such endpoint, check
+`canLogoutEverywhere`, and do not substitute ordinary logout. When configured,
+`logoutEverywhere` remains a required method and existing consumers keep their
+current contract.
+
+Use `useAuthPageController` to remove public-page request generations and
+branching without moving the router or product behavior into ui-kit. It owns
+loading/error state, saved-session retry availability, first-value invite query
+normalization, and the `authenticated` / `created-unverified` / `rejected` /
+`failed` / `stale` outcomes. Inject endpoint closures, navigation callbacks,
+error mapping, warning/error toasts, and product copy from the application.
+
 ## 14. What remains application-owned
 
 Do not extract a component merely because two files contain a `<div>` or a
@@ -691,8 +705,9 @@ grid. Keep these local unless their behavior and contract genuinely match:
 - brand palette and app-specific status semantics.
 
 Auth-store factories should only be shared after their bootstrap, registration,
-logout, refresh, and workspace contracts are identical. Similar-looking stores
-with different lifecycle rules are not yet a safe presentation primitive.
+logout, refresh, and workspace contracts are identical. The optional revoke-all
+capability is the bounded exception; similar-looking stores with other lifecycle
+differences are not yet a safe shared primitive.
 
 ## 15. Migration checklist
 
@@ -706,6 +721,8 @@ with different lifecycle rules are not yet a safe presentation primitive.
       adds non-duplicated, changing, or actionable context.
 - [ ] Treat public auth cards as the documented exception: provide useful
       headline/tagline/action copy through `AuthPageTemplate`.
+- [ ] Replace login/register request counters with `useAuthPageController`;
+      keep endpoint payloads, navigation, copy, toasts, and error mapping local.
 - [ ] Use `DashboardHeader` for the authenticated root dashboard greeting,
       local date, and ISO week.
 - [ ] Use `PageCard` / `.inator-page-card` for every outer page card.

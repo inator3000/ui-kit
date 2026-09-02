@@ -235,6 +235,56 @@ if (result.status === 'unavailable') {
 }
 ```
 
+`createAuthStoreController` composes that session behavior with workspace
+selection and logout without depending on Pinia. A backend that supports
+server-wide revocation passes `revokeAllSessions` and `revokeUnavailable`; the
+returned controller then has `canLogoutEverywhere: true` and a required
+`logoutEverywhere()` method. If the endpoint is absent, omit both values. The
+controller exposes `canLogoutEverywhere: false` and no global-logout method;
+ordinary logout is never presented as a revoke-all substitute.
+
+Public login and registration pages can use `useAuthPageController`:
+
+```ts
+const page = useAuthPageController({
+  initialError: auth.sessionError,
+  sessionError: () => auth.sessionError,
+  hasCredentials,
+  inviteQuery: () => route.query.invite,
+})
+
+await page.authenticate(
+  () => auth.login(username, password),
+  {
+    onAuthenticated: () => router.push(safeNextPath(route.query.next)),
+    mapError: error => isAuthFailure(error)
+      ? 'wrong-password'
+      : requestFailureMessage(error, 'Sign-in failed'),
+    onError: (error, text) => {
+      if (!isAuthFailure(error) && text) message.error(text)
+    },
+  },
+)
+
+await page.register(
+  () => auth.register(appOwnedPayload),
+  {
+    onAuthenticated: () => router.push('/'),
+    onCreatedUnverified: text => {
+      message.warning(text ?? 'Account created. Sign in to continue.')
+      return router.replace('/login')
+    },
+    mapError: appOwnedRegistrationError,
+  },
+)
+```
+
+The controller owns latest-request gating, loading/error refs, saved-session
+retry state, invite query normalization, and session-result branching. Router
+callbacks, endpoint payload mapping, error/toast copy, and product-specific
+verification flows remain application-owned. Call `invalidate()` when a page
+must suppress all callbacks from an outstanding request.
+
 For the public login request itself, use the exported `isAuthFailure(error)`
 predicate before showing an invalid-credentials message. It returns `true`
 only for `ApiError` status `401`. A `403` is available separately through

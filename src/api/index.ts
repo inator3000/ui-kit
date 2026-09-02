@@ -78,8 +78,27 @@ export {
 export {
   createAuthStoreController,
   type AuthStoreController,
+  type AuthStoreControllerBase,
   type AuthStoreControllerOptions,
+  type AuthStoreControllerWithRevoke,
+  type AuthStoreControllerWithRevokeOptions,
+  type AuthStoreControllerWithoutRevoke,
   type AuthStoreMessages,
   type AuthWorkspaceAdapter,
 } from './auth-store'
+export {
+  useAuthPageController,
+  type AuthPageActionResult,
+  type AuthPageAuthenticationCallbacks,
+  type AuthPageAuthenticationResult,
+  type AuthPageCallback,
+  type AuthPageController,
+  type AuthPageControllerOptions,
+  type AuthPageErrorCallback,
+  type AuthPageFailureCallbacks,
+  type AuthPageMessageCallback,
+  type AuthPageRegistrationCallbacks,
+  type AuthPageRegistrationResult,
+  type AuthPageSessionRequest,
+} from './auth-page'
 export type { EntityId } from '../types'
