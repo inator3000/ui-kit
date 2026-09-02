@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.10 — 2026-09-02
+
+- Give shared filter popovers a canonical 20px internal inset so fields,
+  toggles, and reset actions do not crowd the surface boundary.
+
 ## 0.2.9 — 2026-09-02
 
 - Add `TokenSettingsPanel` and `InviteSettingsPanel` composites around the

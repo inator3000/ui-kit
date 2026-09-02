@@ -5,6 +5,7 @@
       trigger="click"
       :placement="placement"
       :width="width"
+      content-class="inator-filter-popover-surface"
     >
       <template #trigger>
         <SoftButton class="inator-filter-popover__trigger" :size="buttonSize">
@@ -67,6 +68,10 @@ const emit = defineEmits<{
 
 .inator-filter-popover-host > .inator-filter-popover__trigger {
   width: 100%;
+}
+
+.inator-filter-popover-surface {
+  padding: 20px !important;
 }
 
 .inator-filter-popover {
