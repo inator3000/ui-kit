@@ -1,0 +1,110 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { createAuthStoreController } from '../dist/api.js'
+
+const messages = {
+  restoreUnavailable: 'restore unavailable',
+  retryRejected: 'retry rejected',
+  authenticateUnavailable: 'authenticate unavailable',
+  authenticateRejected: 'authenticate rejected',
+  logoutUnavailable: 'logout unavailable',
+  revokeUnavailable: 'revoke unavailable',
+}
+
+function controller(overrides = {}) {
+  let credentials = true
+  let currentUser = { id: 'user-1', workspace: 'workspace-1' }
+  const events = []
+  const instance = createAuthStoreController({
+    loadUser: async () => currentUser,
+    hasCredentials: () => credentials,
+    clearCredentials: () => {
+      credentials = false
+      events.push('credentials-cleared')
+    },
+    logoutSession: async () => events.push('logout'),
+    revokeAllSessions: async () => events.push('revoke'),
+    workspace: {
+      sync: (user) => {
+        events.push(`workspace:${user.workspace}`)
+        return user.workspace
+      },
+      clear: () => events.push('workspace-cleared'),
+      setActiveWorkspace: (id) => id,
+    },
+    messages,
+    ...overrides,
+  })
+  return {
+    instance,
+    events,
+    setUser: (user) => {
+      currentUser = user
+    },
+  }
+}
+
+test('auth store bootstrap applies the user and synchronizes its workspace', async () => {
+  const { instance, events } = controller()
+
+  await instance.bootstrap()
+
+  assert.deepEqual(instance.user.value, { id: 'user-1', workspace: 'workspace-1' })
+  assert.equal(instance.activeWorkspaceId.value, 'workspace-1')
+  assert.equal(instance.ready.value, true)
+  assert.equal(instance.sessionError.value, null)
+  assert.deepEqual(events, ['workspace:workspace-1'])
+})
+
+test('auth store exposes retry after an unavailable session without clearing credentials', async () => {
+  let unavailable = true
+  const { instance, events } = controller({
+    loadUser: async () => {
+      if (unavailable) throw new Error('offline')
+      return { id: 'user-1', workspace: 'workspace-1' }
+    },
+  })
+
+  await instance.bootstrap()
+  assert.equal(instance.sessionError.value, messages.restoreUnavailable)
+  assert.equal(instance.ready.value, true)
+  assert.deepEqual(events, [])
+
+  unavailable = false
+  assert.equal(await instance.retrySession(), true)
+  assert.equal(instance.sessionError.value, null)
+  assert.deepEqual(events, ['workspace:workspace-1'])
+})
+
+test('failed logout preserves the accepted user and reports the configured error', async () => {
+  const { instance, events } = controller({
+    logoutSession: async () => {
+      throw new Error('offline')
+    },
+  })
+  await instance.bootstrap()
+
+  await assert.rejects(instance.logout(), /offline/)
+
+  assert.equal(instance.user.value?.id, 'user-1')
+  assert.equal(instance.sessionError.value, messages.logoutUnavailable)
+  assert.deepEqual(events, ['workspace:workspace-1'])
+})
+
+test('successful global logout clears credentials, user, and workspace', async () => {
+  const { instance, events } = controller()
+  await instance.bootstrap()
+
+  await instance.logoutEverywhere()
+
+  assert.equal(instance.user.value, null)
+  assert.equal(instance.activeWorkspaceId.value, null)
+  assert.equal(instance.ready.value, true)
+  assert.deepEqual(events, [
+    'workspace:workspace-1',
+    'revoke',
+    'credentials-cleared',
+    'workspace-cleared',
+  ])
+})

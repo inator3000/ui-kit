@@ -75,4 +75,11 @@ export {
   type AuthSessionControllerOptions,
   type AuthSessionLoadResult,
 } from '../auth'
+export {
+  createAuthStoreController,
+  type AuthStoreController,
+  type AuthStoreControllerOptions,
+  type AuthStoreMessages,
+  type AuthWorkspaceAdapter,
+} from './auth-store'
 export type { EntityId } from '../types'
