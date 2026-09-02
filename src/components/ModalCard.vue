@@ -111,7 +111,7 @@ function onUpdateShow(value: boolean) {
   line-height: 1.45;
 }
 .inator-modal-card .n-base-close { border: 1px solid var(--color-border); border-radius: 8px; background: rgba(255,255,255,.035); }
-.inator-modal-card .n-card__content {
+.inator-modal-card .n-card-content {
   min-height: 0;
   max-height: none;
   overflow-y: auto;
@@ -200,7 +200,7 @@ function onUpdateShow(value: boolean) {
     max-height: calc(100dvh - 24px);
   }
   .inator-modal-card .n-card-header { padding: 16px 16px 7px; }
-  .inator-modal-card .n-card__content { padding: 9px 16px 16px; }
+  .inator-modal-card .n-card-content { padding: 9px 16px 16px; }
   .inator-modal-surface { padding: 16px; }
 }
 </style>
