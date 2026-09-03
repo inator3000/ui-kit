@@ -114,6 +114,40 @@ test('auth store exposes retry after an unavailable session without clearing cre
   assert.deepEqual(events, ['workspace:workspace-1'])
 })
 
+test('auth store supplies stable default messages and accepts partial overrides', async () => {
+  const defaulted = controller({
+    loadUser: async () => { throw new Error('offline') },
+    messages: undefined,
+  }).instance
+  await defaulted.bootstrap()
+  assert.equal(
+    defaulted.sessionError.value,
+    'Could not restore your session because the service is unavailable.',
+  )
+
+  const partiallyOverridden = controller({
+    loadUser: async () => { throw new Error('offline') },
+    messages: { restoreUnavailable: 'Custom restore failure' },
+  }).instance
+  await partiallyOverridden.bootstrap()
+  assert.equal(partiallyOverridden.sessionError.value, 'Custom restore failure')
+})
+
+test('authenticate accepts one operation-specific override and inherits the other default', async () => {
+  const { instance } = controller({
+    loadUser: async () => { throw new Error('offline') },
+    messages: undefined,
+  })
+
+  await instance.authenticate(
+    async () => 'credentials',
+    () => {},
+    { authenticateUnavailable: 'Account created, but loading failed.' },
+  )
+
+  assert.equal(instance.sessionError.value, 'Account created, but loading failed.')
+})
+
 test('failed logout preserves the accepted user and reports the configured error', async () => {
   const { instance, events } = controller({
     logoutSession: async () => {

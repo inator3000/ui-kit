@@ -17,6 +17,15 @@ export interface AuthStoreMessages {
   revokeUnavailable: AuthStoreMessage
 }
 
+export const DEFAULT_AUTH_STORE_MESSAGES: AuthStoreMessages = {
+  restoreUnavailable: 'Could not restore your session because the service is unavailable.',
+  retryRejected: null,
+  authenticateUnavailable: 'Sign-in succeeded, but the service could not load your session.',
+  authenticateRejected: null,
+  logoutUnavailable: 'Could not sign out. Try again.',
+  revokeUnavailable: 'Could not sign out other sessions. Try again.',
+}
+
 export type AuthStoreMessagesWithoutRevoke = Omit<AuthStoreMessages, 'revokeUnavailable'>
 
 export interface AuthWorkspaceAdapter<User, WorkspaceId> {
@@ -39,7 +48,7 @@ export interface AuthStoreControllerOptions<User, WorkspaceId> {
   logoutSession: () => Promise<unknown>
   revokeAllSessions: () => Promise<unknown>
   workspace: AuthWorkspaceAdapter<User, WorkspaceId>
-  messages: AuthStoreMessages
+  messages?: Partial<AuthStoreMessages>
   onUserApplied?: (
     user: User | null,
     context: AuthUserAppliedContext<User, WorkspaceId>,
@@ -54,7 +63,7 @@ export interface AuthStoreControllerWithoutRevokeOptions<User, WorkspaceId>
     'revokeAllSessions' | 'messages'
   > {
   revokeAllSessions?: never
-  messages: AuthStoreMessagesWithoutRevoke
+  messages?: Partial<AuthStoreMessagesWithoutRevoke>
 }
 
 export type AuthStoreControllerCapabilityOptions<User, WorkspaceId> =
@@ -80,7 +89,10 @@ export interface AuthStoreControllerBase<User, WorkspaceId> {
   authenticate: <Credentials>(
     issueCredentials: () => PromiseLike<Credentials>,
     applyCredentials: (credentials: Credentials) => void,
-    messages?: Pick<AuthStoreMessages, 'authenticateUnavailable' | 'authenticateRejected'>,
+    messages?: Partial<Pick<
+      AuthStoreMessages,
+      'authenticateUnavailable' | 'authenticateRejected'
+    >>,
   ) => Promise<boolean | null>
   refreshUser: () => Promise<User>
   logout: () => Promise<void>
@@ -131,11 +143,12 @@ export function createAuthStoreController<User, WorkspaceId>({
   logoutSession,
   revokeAllSessions,
   workspace,
-  messages,
+  messages: messageOverrides,
   onUserApplied,
   beforeLogout,
   isAuthFailure,
 }: AuthStoreControllerCapabilityOptions<User, WorkspaceId>): AuthStoreControllerCapability<User, WorkspaceId> {
+  const messages = { ...DEFAULT_AUTH_STORE_MESSAGES, ...messageOverrides }
   const user = ref<User | null>(null) as Ref<User | null>
   const activeWorkspaceId = ref<WorkspaceId | null>(null) as Ref<WorkspaceId | null>
   const ready = ref(false)
@@ -214,11 +227,12 @@ export function createAuthStoreController<User, WorkspaceId>({
   const authenticate = async <Credentials>(
     issueCredentials: () => PromiseLike<Credentials>,
     applyCredentials: (credentials: Credentials) => void,
-    authMessages: Pick<
+    authMessageOverrides: Partial<Pick<
       AuthStoreMessages,
       'authenticateUnavailable' | 'authenticateRejected'
-    > = messages,
+    >> = {},
   ) => {
+    const authMessages = { ...messages, ...authMessageOverrides }
     sessionError.value = null
     const result = await session.authenticate(issueCredentials, applyCredentials)
     return applySessionResult(
@@ -276,16 +290,10 @@ export function createAuthStoreController<User, WorkspaceId>({
     return { ...controller, canLogoutEverywhere: false }
   }
 
-  const revokeUnavailable = 'revokeUnavailable' in messages
-    ? messages.revokeUnavailable
-    : undefined
-  if (revokeUnavailable === undefined) {
-    throw new Error('revokeUnavailable is required when revokeAllSessions is configured')
-  }
   return {
     ...controller,
     canLogoutEverywhere: true,
-    logoutEverywhere: () => performLogout(revokeAllSessions, revokeUnavailable),
+    logoutEverywhere: () => performLogout(revokeAllSessions, messages.revokeUnavailable),
   }
 }
 

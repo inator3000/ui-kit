@@ -47,6 +47,10 @@ const legacyOptions: AuthStoreControllerOptions<User, string> = {
   revokeAllSessions: async () => {},
   messages,
 }
+createAuthStoreController({
+  ...sharedOptions,
+  revokeAllSessions: async () => {},
+})
 const globalLogout = createAuthStoreController(legacyOptions)
 const legacyController: AuthStoreController<User, string> = globalLogout
 const globalCapability: true = globalLogout.canLogoutEverywhere
@@ -69,6 +73,11 @@ const localOptions: AuthStoreControllerWithoutRevokeOptions<User, string> = {
 }
 const localLogout: AuthStoreControllerWithoutRevoke<User, string> =
   createAuthStoreController(localOptions)
+createAuthStoreController(sharedOptions).authenticate(
+  async () => 'credentials',
+  () => {},
+  { authenticateUnavailable: 'custom unavailable' },
+)
 const localCapability: false = localLogout.canLogoutEverywhere
 const missingGlobalLogout: undefined = localLogout.logoutEverywhere
 

@@ -76,6 +76,7 @@ export {
   type AuthSessionLoadResult,
 } from '../auth'
 export {
+  DEFAULT_AUTH_STORE_MESSAGES,
   createAuthStoreController,
   type AuthStoreController,
   type AuthStoreControllerBase,
