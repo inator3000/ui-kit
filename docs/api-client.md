@@ -251,6 +251,12 @@ global-logout method. Code accepting either shape can use
 `AuthStoreControllerCapabilityOptions` and `AuthStoreControllerCapability`.
 Ordinary logout is never presented as a revoke-all substitute.
 
+Product behavior can extend the shared lifecycle without forking it.
+`onUserApplied(user, context)` receives the previous user/workspace and the
+new active workspace after synchronization; `beforeLogout` runs before the
+session is invalidated. Use these hooks for domain-store rebinding or a
+bounded best-effort flush, while keeping endpoint and product policy local.
+
 Public login and registration pages can use `useAuthPageController`:
 
 ```ts

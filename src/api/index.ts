@@ -88,6 +88,7 @@ export {
   type AuthStoreControllerWithoutRevokeOptions,
   type AuthStoreMessages,
   type AuthStoreMessagesWithoutRevoke,
+  type AuthUserAppliedContext,
   type AuthWorkspaceAdapter,
 } from './auth-store'
 export {

@@ -57,6 +57,43 @@ test('auth store bootstrap applies the user and synchronizes its workspace', asy
   assert.deepEqual(events, ['workspace:workspace-1'])
 })
 
+test('auth store lifecycle hooks receive the workspace transition and run before logout', async () => {
+  const applied = []
+  const { instance, events } = controller({
+    onUserApplied: (user, context) => applied.push({ user, context }),
+    beforeLogout: async () => events.push('before-logout'),
+  })
+
+  await instance.bootstrap()
+  await instance.logout()
+
+  assert.deepEqual(events, [
+    'workspace:workspace-1',
+    'before-logout',
+    'logout',
+    'credentials-cleared',
+    'workspace-cleared',
+  ])
+  assert.deepEqual(applied, [
+    {
+      user: { id: 'user-1', workspace: 'workspace-1' },
+      context: {
+        previousUser: null,
+        previousWorkspaceId: null,
+        activeWorkspaceId: 'workspace-1',
+      },
+    },
+    {
+      user: null,
+      context: {
+        previousUser: { id: 'user-1', workspace: 'workspace-1' },
+        previousWorkspaceId: 'workspace-1',
+        activeWorkspaceId: null,
+      },
+    },
+  ])
+})
+
 test('auth store exposes retry after an unavailable session without clearing credentials', async () => {
   let unavailable = true
   const { instance, events } = controller({

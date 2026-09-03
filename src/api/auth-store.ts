@@ -23,6 +23,12 @@ export interface AuthWorkspaceAdapter<User, WorkspaceId> {
   setActiveWorkspace: (id: WorkspaceId | null) => WorkspaceId | null
 }
 
+export interface AuthUserAppliedContext<User, WorkspaceId> {
+  previousUser: User | null
+  previousWorkspaceId: WorkspaceId | null
+  activeWorkspaceId: WorkspaceId | null
+}
+
 export interface AuthStoreControllerOptions<User, WorkspaceId> {
   loadUser: () => Promise<User>
   hasCredentials: () => boolean
@@ -32,7 +38,11 @@ export interface AuthStoreControllerOptions<User, WorkspaceId> {
   revokeAllSessions: () => Promise<unknown>
   workspace: AuthWorkspaceAdapter<User, WorkspaceId>
   messages: AuthStoreMessages
-  onUserApplied?: (user: User | null) => void
+  onUserApplied?: (
+    user: User | null,
+    context: AuthUserAppliedContext<User, WorkspaceId>,
+  ) => void
+  beforeLogout?: () => void | Promise<void>
   isAuthFailure?: (error: unknown) => boolean
 }
 
@@ -121,6 +131,7 @@ export function createAuthStoreController<User, WorkspaceId>({
   workspace,
   messages,
   onUserApplied,
+  beforeLogout,
   isAuthFailure,
 }: AuthStoreControllerCapabilityOptions<User, WorkspaceId>): AuthStoreControllerCapability<User, WorkspaceId> {
   const user = ref<User | null>(null) as Ref<User | null>
@@ -130,6 +141,8 @@ export function createAuthStoreController<User, WorkspaceId>({
   const isAuthenticated = computed(() => user.value != null)
 
   const applyUser = (nextUser: User | null) => {
+    const previousUser = user.value
+    const previousWorkspaceId = activeWorkspaceId.value
     user.value = nextUser
     if (nextUser) {
       activeWorkspaceId.value = workspace.sync(nextUser)
@@ -137,7 +150,11 @@ export function createAuthStoreController<User, WorkspaceId>({
       workspace.clear()
       activeWorkspaceId.value = null
     }
-    onUserApplied?.(nextUser)
+    onUserApplied?.(nextUser, {
+      previousUser,
+      previousWorkspaceId,
+      activeWorkspaceId: activeWorkspaceId.value,
+    })
   }
 
   const setActiveWorkspace = (id: WorkspaceId | null) => {
@@ -221,6 +238,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     revoke: () => Promise<unknown>,
     unavailableMessage: string,
   ) => {
+    await beforeLogout?.()
     session.invalidate()
     sessionError.value = null
     try {

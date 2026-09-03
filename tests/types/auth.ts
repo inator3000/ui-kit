@@ -52,6 +52,16 @@ const legacyController: AuthStoreController<User, string> = globalLogout
 const globalCapability: true = globalLogout.canLogoutEverywhere
 const globalLogoutResult: Promise<void> = globalLogout.logoutEverywhere()
 const legacyLogoutResult: Promise<void> = legacyController.logoutEverywhere()
+createAuthStoreController({
+  ...legacyOptions,
+  onUserApplied: (user, context) => {
+    user satisfies User | null
+    context.previousUser satisfies User | null
+    context.previousWorkspaceId satisfies string | null
+    context.activeWorkspaceId satisfies string | null
+  },
+  beforeLogout: async () => {},
+})
 
 const localOptions: AuthStoreControllerWithoutRevokeOptions<User, string> = {
   ...sharedOptions,
