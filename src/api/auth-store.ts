@@ -6,13 +6,15 @@ import {
   type AuthSessionLoadResult,
 } from '../auth'
 
+export type AuthStoreMessage = string | null | ((error: unknown) => string | null)
+
 export interface AuthStoreMessages {
-  restoreUnavailable: string
-  retryRejected: string
-  authenticateUnavailable: string
-  authenticateRejected: string
-  logoutUnavailable: string
-  revokeUnavailable: string
+  restoreUnavailable: AuthStoreMessage
+  retryRejected: AuthStoreMessage
+  authenticateUnavailable: AuthStoreMessage
+  authenticateRejected: AuthStoreMessage
+  logoutUnavailable: AuthStoreMessage
+  revokeUnavailable: AuthStoreMessage
 }
 
 export type AuthStoreMessagesWithoutRevoke = Omit<AuthStoreMessages, 'revokeUnavailable'>
@@ -70,8 +72,8 @@ export interface AuthStoreControllerBase<User, WorkspaceId> {
   setActiveWorkspace: (id: WorkspaceId | null) => WorkspaceId | null
   applySessionResult: (
     result: AuthSessionLoadResult<User>,
-    unavailableMessage: string,
-    authFailureMessage?: string | null,
+    unavailableMessage: AuthStoreMessage,
+    authFailureMessage?: AuthStoreMessage,
   ) => boolean | null
   bootstrap: () => Promise<void>
   retrySession: () => Promise<boolean | null>
@@ -173,8 +175,8 @@ export function createAuthStoreController<User, WorkspaceId>({
 
   const applySessionResult = (
     result: AuthSessionLoadResult<User>,
-    unavailableMessage: string,
-    authFailureMessage: string | null = null,
+    unavailableMessage: AuthStoreMessage,
+    authFailureMessage: AuthStoreMessage = null,
   ): boolean | null => {
     if (result.status === 'stale') return null
     if (result.status === 'authenticated') {
@@ -183,17 +185,19 @@ export function createAuthStoreController<User, WorkspaceId>({
       return true
     }
     if (result.status === 'unavailable') {
-      sessionError.value = unavailableMessage
+      sessionError.value = resolveMessage(unavailableMessage, result.error)
     } else if (result.status === 'anonymous') {
-      sessionError.value = result.error ? authFailureMessage : null
+      sessionError.value = result.error
+        ? resolveMessage(authFailureMessage, result.error)
+        : null
     }
     ready.value = true
     return false
   }
 
   const loadSessionUser = async (
-    unavailableMessage: string,
-    authFailureMessage: string | null = null,
+    unavailableMessage: AuthStoreMessage,
+    authFailureMessage: AuthStoreMessage = null,
   ) => applySessionResult(await session.load(), unavailableMessage, authFailureMessage)
 
   const bootstrap = async () => {
@@ -236,7 +240,7 @@ export function createAuthStoreController<User, WorkspaceId>({
 
   const performLogout = async (
     revoke: () => Promise<unknown>,
-    unavailableMessage: string,
+    unavailableMessage: AuthStoreMessage,
   ) => {
     await beforeLogout?.()
     session.invalidate()
@@ -244,7 +248,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     try {
       await revoke()
     } catch (error) {
-      sessionError.value = unavailableMessage
+      sessionError.value = resolveMessage(unavailableMessage, error)
       throw error
     }
     session.clear()
@@ -283,4 +287,8 @@ export function createAuthStoreController<User, WorkspaceId>({
     canLogoutEverywhere: true,
     logoutEverywhere: () => performLogout(revokeAllSessions, revokeUnavailable),
   }
+}
+
+function resolveMessage(message: AuthStoreMessage, error: unknown): string | null {
+  return typeof message === 'function' ? message(error) : message
 }

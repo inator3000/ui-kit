@@ -129,6 +129,27 @@ test('failed logout preserves the accepted user and reports the configured error
   assert.deepEqual(events, ['workspace:workspace-1'])
 })
 
+test('auth store messages may map the concrete request failure or opt out', async () => {
+  const { instance } = controller({
+    loadUser: async () => {
+      throw new Error('offline')
+    },
+    logoutSession: async () => {
+      throw new Error('logout offline')
+    },
+    messages: {
+      ...messages,
+      restoreUnavailable: (error) => `restore: ${error.message}`,
+      logoutUnavailable: null,
+    },
+  })
+
+  await instance.bootstrap()
+  assert.equal(instance.sessionError.value, 'restore: offline')
+  await assert.rejects(instance.logout(), /logout offline/)
+  assert.equal(instance.sessionError.value, null)
+})
+
 test('successful global logout clears credentials, user, and workspace', async () => {
   const { instance, events } = controller()
   await instance.bootstrap()
