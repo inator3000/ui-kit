@@ -176,3 +176,24 @@ h2 {
 .n-scrollbar-rail::-webkit-scrollbar-track {
   background: transparent !important;
 }
+
+/* Keep paginated data tables visually contained inside their card surface. */
+.n-data-table__pagination {
+  justify-content: center;
+  margin: 0 !important;
+  padding: 14px 16px;
+  border-top: 1px solid rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .018);
+}
+
+.n-data-table__pagination .n-pagination {
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .n-data-table__pagination {
+    padding: 12px;
+  }
+}

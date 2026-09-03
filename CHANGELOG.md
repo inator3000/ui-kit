@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.15 — 2026-09-03
+
+- Standardize paginated data-table footers with centered controls, a clear
+  divider, and responsive padding.
+
 ## 0.2.11 — 2026-09-02
 
 - Apply the filter popover inset through the Naive UI surface theme instead of
