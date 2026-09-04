@@ -34,6 +34,7 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'ResponsivePageAction',
     'LoadingState',
     'ToggleField',
+    'FormSelect',
     'FormStack',
     'InlineNotice',
     'NotFoundPage',
@@ -48,6 +49,8 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
   }
 
   for (const name of [
+    'FormSelectOption',
+    'FormSelectValue',
     'ActionMenuOption',
     'ActionMenuTrigger',
     'ResponsiveDrawerHeightPreset',
