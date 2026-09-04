@@ -1,0 +1,120 @@
+.inator-confirm-dialog.n-dialog {
+  --n-action-space: 8px;
+  width: min(480px, calc(100vw - 28px));
+  overflow: hidden;
+  padding: 0;
+  border: 1px solid var(--color-border, #2a2a2e);
+  border-radius: var(--inator-page-card-radius, 14px);
+  background: var(--color-surface-1, #1d1d20);
+  color: var(--color-text, #cccccc);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
+}
+
+.inator-confirm-dialog .inator-confirm-dialog__title {
+  min-height: 23px;
+  padding: 18px 56px 0 22px;
+  color: var(--color-text-strong, #e2e3e5);
+  font-size: var(--inator-font-heading, 18px);
+  font-weight: 800;
+  letter-spacing: -.3px;
+  line-height: 1.25;
+}
+
+.inator-confirm-dialog .inator-confirm-dialog__content {
+  margin: 0;
+  padding: 10px 22px 18px;
+  color: var(--color-text-muted, #a0a0a8);
+  font-size: var(--inator-font-control, 14px);
+  line-height: 1.55;
+}
+
+.inator-confirm-dialog .inator-confirm-dialog__actions {
+  align-items: center;
+  gap: 8px;
+  padding: 16px 22px 20px;
+  border-top: 1px solid var(--color-divider, #1f1f23);
+}
+
+.inator-confirm-dialog .inator-confirm-dialog__actions > *:not(:last-child) {
+  margin-right: 0;
+}
+
+.inator-confirm-dialog .n-dialog__close.n-base-close {
+  top: 13px;
+  right: 14px;
+  margin: 0;
+  border: 1px solid var(--color-border, #2a2a2e);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .035);
+  color: var(--color-text-muted, #a0a0a8);
+}
+
+.inator-confirm-dialog .n-dialog__close.n-base-close:hover,
+.inator-confirm-dialog .n-dialog__close.n-base-close:focus-visible {
+  border-color: rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .07);
+  color: var(--color-text-strong, #e2e3e5);
+}
+
+.inator-confirm-dialog--danger .inator-confirm-dialog__confirm.ak-soft-button {
+  border-color: color-mix(
+    in srgb,
+    var(--color-danger, var(--color-error, #ff8fa1)) 42%,
+    transparent
+  );
+  background: color-mix(
+    in srgb,
+    var(--color-danger, var(--color-error, #ff8fa1)) 10%,
+    transparent
+  );
+  color: var(--color-danger, var(--color-error, #ff8fa1));
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .inator-confirm-dialog--danger .inator-confirm-dialog__confirm.ak-soft-button:hover:not(:disabled) {
+    border-color: color-mix(
+      in srgb,
+      var(--color-danger, var(--color-error, #ff8fa1)) 62%,
+      transparent
+    );
+    background: color-mix(
+      in srgb,
+      var(--color-danger, var(--color-error, #ff8fa1)) 17%,
+      transparent
+    );
+    color: var(--color-danger, var(--color-error, #ff8fa1));
+  }
+}
+
+@media (max-width: 520px) {
+  .inator-confirm-dialog.n-dialog {
+    width: calc(100vw - 24px);
+  }
+
+  .inator-confirm-dialog .inator-confirm-dialog__title {
+    padding: 16px 52px 0 16px;
+  }
+
+  .inator-confirm-dialog .inator-confirm-dialog__content {
+    padding: 9px 16px 16px;
+  }
+
+  .inator-confirm-dialog .inator-confirm-dialog__actions {
+    padding: 14px 16px 16px;
+  }
+
+  .inator-confirm-dialog .inator-confirm-dialog__actions > * {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .inator-confirm-dialog .inator-confirm-dialog__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .inator-confirm-dialog .inator-confirm-dialog__actions > * {
+    width: 100%;
+  }
+}

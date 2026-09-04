@@ -1,4 +1,7 @@
-import { useDialog } from 'naive-ui'
+import { Fragment, h } from 'vue'
+import { useDialog, type DialogApi, type DialogOptions, type DialogReactive } from 'naive-ui'
+import ActionButton from '../components/ActionButton.vue'
+import SoftButton from '../components/SoftButton.vue'
 
 export type ConfirmActionTone = 'warning' | 'danger'
 
@@ -12,31 +15,84 @@ export type ConfirmActionOptions = {
 
 export type ConfirmAction = (options: ConfirmActionOptions) => Promise<boolean>
 
-export function useConfirmAction(): ConfirmAction {
-  const dialog = useDialog()
+type ConfirmDialogApi = Pick<DialogApi, 'create'>
 
+type ConfirmDialogHandlers = {
+  cancel: () => void
+  confirm: () => void
+  dismiss: () => void
+}
+
+export function createConfirmDialogOptions(
+  options: ConfirmActionOptions,
+  handlers: ConfirmDialogHandlers,
+): DialogOptions {
+  const tone = options.tone ?? 'warning'
+  const confirmButton = tone === 'danger'
+    ? h(SoftButton, {
+        class: 'inator-confirm-dialog__confirm',
+        size: 'medium',
+        tone: 'danger',
+        onClick: handlers.confirm,
+      }, () => options.confirmLabel ?? 'Confirm')
+    : h(ActionButton, {
+        class: 'inator-confirm-dialog__confirm',
+        size: 'medium',
+        onClick: handlers.confirm,
+      }, () => options.confirmLabel ?? 'Confirm')
+
+  return {
+    type: 'default',
+    class: ['inator-confirm-dialog', `inator-confirm-dialog--${tone}`],
+    titleClass: 'inator-confirm-dialog__title',
+    contentClass: 'inator-confirm-dialog__content',
+    actionClass: 'inator-confirm-dialog__actions',
+    title: options.title,
+    content: options.content,
+    showIcon: false,
+    closable: true,
+    closeFocusable: true,
+    maskClosable: true,
+    closeOnEsc: true,
+    action: () => h(Fragment, null, [
+      h(SoftButton, {
+        class: 'inator-confirm-dialog__cancel',
+        size: 'medium',
+        onClick: handlers.cancel,
+      }, () => options.cancelLabel ?? 'Cancel'),
+      confirmButton,
+    ]),
+    onClose: handlers.dismiss,
+    onMaskClick: handlers.dismiss,
+    onEsc: handlers.dismiss,
+    onAfterLeave: handlers.dismiss,
+  }
+}
+
+export function createConfirmAction(dialog: ConfirmDialogApi): ConfirmAction {
   return (options) => new Promise<boolean>((resolve) => {
     let settled = false
+    let activeDialog: DialogReactive | undefined
+
     const settle = (result: boolean) => {
       if (settled) return
       settled = true
       resolve(result)
     }
 
-    const tone = options.tone ?? 'warning'
-    const openDialog = tone === 'danger' ? dialog.error : dialog.warning
-    openDialog({
-      title: options.title,
-      content: options.content,
-      positiveText: options.confirmLabel ?? 'Confirm',
-      negativeText: options.cancelLabel ?? 'Cancel',
-      closable: true,
-      maskClosable: true,
-      positiveButtonProps: { type: tone === 'danger' ? 'error' : 'warning' },
-      onPositiveClick: () => settle(true),
-      onNegativeClick: () => settle(false),
-      onClose: () => settle(false),
-      onMaskClick: () => settle(false),
-    })
+    const choose = (result: boolean) => {
+      settle(result)
+      activeDialog?.destroy()
+    }
+
+    activeDialog = dialog.create(createConfirmDialogOptions(options, {
+      cancel: () => choose(false),
+      confirm: () => choose(true),
+      dismiss: () => settle(false),
+    }))
   })
+}
+
+export function useConfirmAction(): ConfirmAction {
+  return createConfirmAction(useDialog())
 }
