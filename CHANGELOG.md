@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.17 — 2026-09-04
+
+- Align shared table pagination controls to the right edge of the footer.
+
 ## 0.2.16 — 2026-09-04
 
 - Add `TablePagination` with shared page controls and an Inator dropdown for

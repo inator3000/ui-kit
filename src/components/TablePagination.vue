@@ -50,7 +50,7 @@ watch(pageCount, count => {
 .inator-table-pagination {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px;
   padding: 14px 16px;
