@@ -23,11 +23,24 @@ type ConfirmDialogHandlers = {
   dismiss: () => void
 }
 
+type FocusTarget = {
+  focus: (options?: FocusOptions) => void
+}
+
 export function createConfirmDialogOptions(
   options: ConfirmActionOptions,
   handlers: ConfirmDialogHandlers,
 ): DialogOptions {
   const tone = options.tone ?? 'warning'
+  let cancelButton: FocusTarget | undefined
+
+  const captureCancelButton = (component: unknown) => {
+    const element = (component as { $el?: unknown } | null)?.$el ?? component
+    cancelButton = element && typeof (element as FocusTarget).focus === 'function'
+      ? element as FocusTarget
+      : undefined
+  }
+
   const confirmButton = tone === 'danger'
     ? h(SoftButton, {
         class: 'inator-confirm-dialog__confirm',
@@ -52,10 +65,12 @@ export function createConfirmDialogOptions(
     showIcon: false,
     closable: true,
     closeFocusable: true,
+    autoFocus: false,
     maskClosable: true,
     closeOnEsc: true,
     action: () => h(Fragment, null, [
       h(SoftButton, {
+        ref: captureCancelButton,
         class: 'inator-confirm-dialog__cancel',
         size: 'medium',
         onClick: handlers.cancel,
@@ -65,6 +80,7 @@ export function createConfirmDialogOptions(
     onClose: handlers.dismiss,
     onMaskClick: handlers.dismiss,
     onEsc: handlers.dismiss,
+    onAfterEnter: () => cancelButton?.focus({ preventScroll: true }),
     onAfterLeave: handlers.dismiss,
   }
 }

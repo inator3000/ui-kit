@@ -47,6 +47,7 @@ test('danger confirmation uses the shared dialog surface and resolves true', asy
   assert.equal(harness.options.type, 'default')
   assert.equal(harness.options.showIcon, false)
   assert.equal(harness.options.closeFocusable, true)
+  assert.equal(harness.options.autoFocus, false)
   assert.deepEqual(harness.options.class, [
     'inator-confirm-dialog',
     'inator-confirm-dialog--danger',
@@ -63,6 +64,33 @@ test('danger confirmation uses the shared dialog surface and resolves true', asy
   buttons[1].props.onClick()
   assert.equal(await result, true)
   assert.equal(harness.destroyCalls, 1)
+})
+
+test('confirmation initially focuses the safe cancel action without removing the close control from tab order', async () => {
+  const harness = dialogHarness()
+  const result = harness.confirm({
+    title: 'Remove workspace member?',
+    content: 'asuka will immediately lose access.',
+    tone: 'danger',
+  })
+  const [cancelButton] = harness.options.action().children
+  const focusCalls = []
+
+  cancelButton.props.ref({
+    $el: {
+      focus(options) {
+        focusCalls.push(options)
+      },
+    },
+  })
+  harness.options.onAfterEnter()
+
+  assert.deepEqual(focusCalls, [{ preventScroll: true }])
+  assert.equal(harness.options.closeFocusable, true)
+  assert.equal(harness.options.autoFocus, false)
+
+  harness.options.onClose()
+  assert.equal(await result, false)
 })
 
 test('cancel, close, mask, escape and teardown resolve false without double settlement', async (t) => {

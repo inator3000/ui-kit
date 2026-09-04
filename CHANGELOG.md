@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.20 — 2026-09-04
+
+- Focus the safe cancel action when a confirmation dialog opens while keeping
+  its close control in the normal keyboard tab order.
+
 ## 0.2.17 — 2026-09-04
 
 - Align shared table pagination controls to the right edge of the footer.
