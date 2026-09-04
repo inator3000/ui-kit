@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.16 — 2026-09-04
+
+- Add `TablePagination` with shared page controls and an Inator dropdown for
+  selecting the number of rows per page.
+
 ## 0.2.15 — 2026-09-03
 
 - Standardize paginated data-table footers with centered controls, a clear
