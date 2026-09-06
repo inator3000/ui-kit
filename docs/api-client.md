@@ -151,8 +151,8 @@ session.clear()
 try {
   await pendingLogout
 } catch {
-  // Stay signed out locally. Report that server sign-out is unconfirmed and
-  // offer a retry when connected; do not claim the session is still active.
+  // Keep this page signed out. Report that server sign-out is unconfirmed;
+  // reloading may restore the cookie session. Offer a retry when connected.
 }
 ```
 
@@ -254,10 +254,12 @@ global-logout method. Code accepting either shape can use
 `AuthStoreControllerCapabilityOptions` and `AuthStoreControllerCapability`.
 Ordinary logout is never presented as a revoke-all substitute.
 
-Both actions clear the accepted user/workspace locally before awaiting remote
-completion. Rejection reports **unconfirmed remote revocation**, not a still
-authenticated local session. Keep that warning visible on the signed-out page;
-a successful retry clears it. A late logout completion cannot clear a newer
+Both actions clear the accepted user/workspace in the current page before awaiting
+remote completion. Rejection reports **unconfirmed remote revocation**, not a still
+authenticated page-local session. A failed request may leave the HttpOnly cookie
+valid: reloading can restore the session. Keep that caveat and a retry action
+visible on the signed-out page; a successful retry clears the warning.
+A late logout completion cannot clear a newer
 signed-in account. Protected responses revalidate the session after consuming
 their body as well as after headers, so delayed bodies from an old account are
 rejected with `AbortError` after logout/account switching.

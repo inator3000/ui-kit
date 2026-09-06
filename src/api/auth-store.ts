@@ -22,8 +22,8 @@ export const DEFAULT_AUTH_STORE_MESSAGES: AuthStoreMessages = {
   retryRejected: null,
   authenticateUnavailable: 'Sign-in succeeded, but the service could not load your session.',
   authenticateRejected: null,
-  logoutUnavailable: 'Signed out on this device, but server sign-out could not be confirmed. Retry when connected.',
-  revokeUnavailable: 'Signed out on this device, but signing out other sessions could not be confirmed.',
+  logoutUnavailable: 'Local session cleared, but server sign-out could not be confirmed. Reloading may restore the session. Retry when connected.',
+  revokeUnavailable: 'Local session cleared, but signing out other sessions could not be confirmed. Reloading may restore the session. Retry when connected.',
 }
 
 export type AuthStoreMessagesWithoutRevoke = Omit<AuthStoreMessages, 'revokeUnavailable'>
@@ -95,7 +95,7 @@ export interface AuthStoreControllerBase<User, WorkspaceId> {
     >>,
   ) => Promise<boolean | null>
   refreshUser: () => Promise<User>
-  /** Local state is cleared immediately; rejection means remote revocation is unconfirmed. */
+  /** Page-local state is cleared immediately; failed remote revocation can allow restoration after reload. */
   logout: () => Promise<void>
 }
 

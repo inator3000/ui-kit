@@ -200,7 +200,8 @@ test('real cookie transport and auth store agree while offline logout is pending
   const rejection = assert.rejects(pending, /offline/)
   rejectLogout(new TypeError('offline'))
   await rejection
-  assert.match(instance.sessionError.value, /Signed out on this device.*could not be confirmed/)
+  assert.match(instance.sessionError.value, /Local session cleared.*could not be confirmed/)
+  assert.match(instance.sessionError.value, /Reloading may restore the session/)
   connected = true
   await instance.logout()
   assert.equal(instance.sessionError.value, null)

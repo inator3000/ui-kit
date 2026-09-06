@@ -31,6 +31,7 @@
       ]"
     >
       <input
+        :id="fieldId"
         ref="inputEl"
         class="ak-float-input"
         :class="{ 'ak-mono': mono }"
@@ -39,10 +40,12 @@
         :autocomplete="autocomplete"
         :maxlength="maxlength"
         :placeholder="placeholder ?? ' '"
+        :aria-invalid="invalid || undefined"
+        :aria-describedby="(invalid && error) || hint ? descriptionId : undefined"
         :style="mono ? { letterSpacing: '1px' } : null"
         @input="onInput"
       />
-      <span class="ak-float-label">{{ label }}</span>
+      <label :for="fieldId" class="ak-float-label">{{ label }}</label>
 
       <!-- suffix: custom slot OR built-in password eye-toggle -->
       <template v-if="$slots.suffix">
@@ -53,7 +56,7 @@
         type="button"
         class="ak-float-suffix"
         :title="show ? 'Hide password' : 'Show password'"
-        tabindex="-1"
+        :aria-pressed="show"
         @click="show = !show"
       >
         <n-icon :component="show ? EyeOffOutline : EyeOutline" :size="16" />
@@ -65,14 +68,14 @@
       class="ak-field-meta"
       :class="{ 'ak-error': invalid && error }"
     >
-      <span class="ak-hint">{{ invalid && error ? error : hint }}</span>
+      <span :id="descriptionId" class="ak-hint">{{ invalid && error ? error : hint }}</span>
       <a v-if="action" class="ak-action" @click="action.onClick">{{ action.label }}</a>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, onMounted, useSlots } from 'vue'
+import { computed, ref, onMounted, useId, useSlots } from 'vue'
 import { NIcon } from 'naive-ui'
 import { EyeOutline, EyeOffOutline } from '@vicons/ionicons5'
 
@@ -103,6 +106,8 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
+const fieldId = useId()
+const descriptionId = `${fieldId}-description`
 const show = ref(false)
 const inputEl = ref<HTMLInputElement | null>(null)
 
@@ -168,7 +173,6 @@ onMounted(() => {
   font-size: var(--inator-font-control);
   line-height: 18px;
   color: var(--color-text-mute, #a0a0a8);
-  pointer-events: none;
   transition: top .15s, font-size .15s, color .15s, letter-spacing .15s;
   font-family: 'Inter', system-ui, sans-serif;
 }
