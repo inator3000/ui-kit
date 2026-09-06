@@ -958,6 +958,23 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       throw staleSessionError()
     }
 
+    const readCurrentResponse = async <Payload>(read: () => Promise<Payload>): Promise<Payload> => {
+      try {
+        return await read()
+      } finally {
+        // Headers may precede a streamed body by seconds. Check at delivery,
+        // including error/malformed bodies, before exposing the old account's
+        // response to consumers.
+        syncBrowserSessionMarker()
+        if (
+          (auth && sessionGeneration !== requestSessionGeneration)
+          || (cookieMutation?.kind === 'authenticate' && !cookieMutationIsCurrent(cookieMutation))
+        ) {
+          throw staleSessionError()
+        }
+      }
+    }
+
     if (response.status === 401 && auth && refresh && refreshOptions) {
       if (sessionGeneration !== requestSessionGeneration) {
         throw staleSessionError()
@@ -984,7 +1001,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         }
       }
       return authExpired(
-        await apiError(response, method),
+        await readCurrentResponse(() => apiError(response, method)),
         requestSessionGeneration,
       )
     }
@@ -996,9 +1013,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         browserCredentialState = 'absent'
         refreshBlocked = true
       }
-      throw await apiError(response, method)
+      throw await readCurrentResponse(() => apiError(response, method))
     }
-    const result = await parseSuccess<T>(response, responseType, method)
+    const result = await readCurrentResponse(() => parseSuccess<T>(response, responseType, method))
     if (
       cookieMutation?.kind === 'authenticate'
       && result

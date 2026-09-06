@@ -7,7 +7,7 @@ export interface TokenListItem {
   name: string
   prefix: string
   last4: string
-  created: string
+  created: string | null
   last_used: string | null
   status: TokenStatus
 }
@@ -18,7 +18,7 @@ export interface InviteListItem {
   code: string
   note: string
   status: InviteStatus
-  created: string
+  created: string | null
   expires: string | null
   redeemed_at?: string | null
   redeemed_as?: string | null

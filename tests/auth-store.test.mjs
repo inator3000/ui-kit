@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { createAuthStoreController } from '../dist/api.js'
+import { createAuthStoreController, createInatorApiContext } from '../dist/api.js'
 
 const messages = {
   restoreUnavailable: 'restore unavailable',
@@ -148,7 +148,7 @@ test('authenticate accepts one operation-specific override and inherits the othe
   assert.equal(instance.sessionError.value, 'Account created, but loading failed.')
 })
 
-test('failed logout preserves the accepted user and reports the configured error', async () => {
+test('failed logout clears the accepted user and reports unconfirmed remote revocation', async () => {
   const { instance, events } = controller({
     logoutSession: async () => {
       throw new Error('offline')
@@ -158,9 +158,68 @@ test('failed logout preserves the accepted user and reports the configured error
 
   await assert.rejects(instance.logout(), /offline/)
 
-  assert.equal(instance.user.value?.id, 'user-1')
+  assert.equal(instance.user.value, null)
+  assert.equal(instance.isAuthenticated.value, false)
+  assert.equal(instance.activeWorkspaceId.value, null)
+  assert.equal(instance.ready.value, true)
   assert.equal(instance.sessionError.value, messages.logoutUnavailable)
-  assert.deepEqual(events, ['workspace:workspace-1'])
+  assert.ok(events.includes('credentials-cleared'))
+  assert.ok(events.includes('workspace-cleared'))
+})
+
+test('real cookie transport and auth store agree while offline logout is pending and after retry', async () => {
+  let rejectLogout
+  let connected = false
+  const context = createInatorApiContext({
+    storageNamespace: 'store-offline-logout',
+    storage: { getItem: () => null, setItem() {}, removeItem() {} },
+    authExpiry: false,
+    fetch: async (url) => {
+      if (url.endsWith('/auth/logout')) {
+        if (connected) return new Response(null, { status: 204 })
+        return new Promise((_, reject) => { rejectLogout = reject })
+      }
+      return Response.json({ id: 'alice', workspaces: [], default_workspace_id: null })
+    },
+  })
+  context.transport.setTokens('fixture-access')
+  const instance = createAuthStoreController({
+    loadUser: () => context.transport.get('/auth/me'),
+    hasCredentials: context.transport.hasCredentials,
+    restoreSession: context.transport.restoreSession,
+    clearCredentials: context.clearTokens,
+    logoutSession: context.transport.logout,
+    workspace: context.workspaceStore,
+  })
+  await instance.bootstrap()
+  const pending = instance.logout()
+  await new Promise(resolve => setTimeout(resolve, 0))
+  assert.equal(instance.isAuthenticated.value, false)
+  assert.equal(context.transport.hasCredentials(), false)
+  assert.equal(await context.transport.restoreSession(), false)
+  const rejection = assert.rejects(pending, /offline/)
+  rejectLogout(new TypeError('offline'))
+  await rejection
+  assert.match(instance.sessionError.value, /Signed out on this device.*could not be confirmed/)
+  connected = true
+  await instance.logout()
+  assert.equal(instance.sessionError.value, null)
+  assert.equal(instance.user.value, null)
+})
+
+test('completion of an old logout does not clear a newer signed-in account', async () => {
+  let finishLogout
+  const { instance } = controller({
+    logoutSession: () => new Promise(resolve => { finishLogout = resolve }),
+  })
+  await instance.bootstrap()
+  const pending = instance.logout()
+  await Promise.resolve()
+  instance.applyUser({ id: 'new-user', workspace: 'new-workspace' })
+  finishLogout()
+  await pending
+  assert.equal(instance.user.value.id, 'new-user')
+  assert.equal(instance.activeWorkspaceId.value, 'new-workspace')
 })
 
 test('auth store messages may map the concrete request failure or opt out', async () => {

@@ -140,14 +140,19 @@ Cookie mode has the following invariants:
   Absolute cross-origin API bases remain explicit and still depend on the
   backend's exact trusted-Origin/CORS policy.
 
-Manual logout must expire the server cookie, not only clear JavaScript state:
+Manual logout requests server-cookie revocation and immediately clears local
+state. Start the request first (revoke-all may need the bearer), then clear the
+accepted user without waiting for the network:
 
 ```ts
 session.invalidate()
+const pendingLogout = client.logout() // local transport state is already empty
+session.clear()
 try {
-  await client.logout() // POST /auth/logout, then access memory is empty
-} finally {
-  session.clear() // idempotent after client.logout()
+  await pendingLogout
+} catch {
+  // Stay signed out locally. Report that server sign-out is unconfirmed and
+  // offer a retry when connected; do not claim the session is still active.
 }
 ```
 
@@ -155,11 +160,9 @@ Revoking every device/browser session is a separate bearer-protected action:
 
 ```ts
 session.invalidate()
-try {
-  await client.revokeAll() // POST /auth/revoke-all with the current bearer
-} finally {
-  session.clear()
-}
+const pendingRevoke = client.revokeAll() // captures the current bearer
+session.clear()
+await pendingRevoke // rejection means remote revocation remains unconfirmed
 ```
 
 `revokeAll()` captures the current in-memory access token, publishes the local
@@ -250,6 +253,14 @@ If the backend has no revoke-all endpoint, use
 global-logout method. Code accepting either shape can use
 `AuthStoreControllerCapabilityOptions` and `AuthStoreControllerCapability`.
 Ordinary logout is never presented as a revoke-all substitute.
+
+Both actions clear the accepted user/workspace locally before awaiting remote
+completion. Rejection reports **unconfirmed remote revocation**, not a still
+authenticated local session. Keep that warning visible on the signed-out page;
+a successful retry clears it. A late logout completion cannot clear a newer
+signed-in account. Protected responses revalidate the session after consuming
+their body as well as after headers, so delayed bodies from an old account are
+rejected with `AbortError` after logout/account switching.
 
 Product behavior can extend the shared lifecycle without forking it.
 `onUserApplied(user, context)` receives the previous user/workspace and the

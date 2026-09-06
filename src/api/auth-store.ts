@@ -22,8 +22,8 @@ export const DEFAULT_AUTH_STORE_MESSAGES: AuthStoreMessages = {
   retryRejected: null,
   authenticateUnavailable: 'Sign-in succeeded, but the service could not load your session.',
   authenticateRejected: null,
-  logoutUnavailable: 'Could not sign out. Try again.',
-  revokeUnavailable: 'Could not sign out other sessions. Try again.',
+  logoutUnavailable: 'Signed out on this device, but server sign-out could not be confirmed. Retry when connected.',
+  revokeUnavailable: 'Signed out on this device, but signing out other sessions could not be confirmed.',
 }
 
 export type AuthStoreMessagesWithoutRevoke = Omit<AuthStoreMessages, 'revokeUnavailable'>
@@ -95,6 +95,7 @@ export interface AuthStoreControllerBase<User, WorkspaceId> {
     >>,
   ) => Promise<boolean | null>
   refreshUser: () => Promise<User>
+  /** Local state is cleared immediately; rejection means remote revocation is unconfirmed. */
   logout: () => Promise<void>
 }
 
@@ -259,14 +260,24 @@ export function createAuthStoreController<User, WorkspaceId>({
     await beforeLogout?.()
     session.invalidate()
     sessionError.value = null
+    // Start revocation before clearing: revoke-all may need the current bearer.
+    // It must not keep an authenticated UI alive while the transport has
+    // already entered terminal logout, including offline/error responses.
+    let revocation: Promise<unknown>
     try {
-      await revoke()
+      revocation = revoke()
     } catch (error) {
-      sessionError.value = resolveMessage(unavailableMessage, error)
-      throw error
+      revocation = Promise.reject(error)
     }
     session.clear()
     ready.value = true
+    try {
+      await revocation
+    } catch (error) {
+      // A new login can complete while remote sign-out is still pending.
+      if (!user.value) sessionError.value = resolveMessage(unavailableMessage, error)
+      throw error
+    }
   }
 
   const controller: AuthStoreControllerBase<User, WorkspaceId> = {
