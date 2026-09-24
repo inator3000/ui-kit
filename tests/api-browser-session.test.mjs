@@ -323,6 +323,86 @@ test('revoke-all is bearer protected, clears locally first, and cannot be undone
   ])
 })
 
+test('revoke-all renews a lapsed bearer through the refresh cookie without reinstalling it', async () => {
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'revoke_all_lapsed',
+    storage: storage(),
+    browserSession: true,
+    fetch: async (url, init = {}) => {
+      const authorization = new Headers(init.headers).get('authorization')
+      calls.push({ url, credentials: init.credentials, authorization })
+      if (url === '/api/auth/refresh') return json({ access_token: 'renewed-access' })
+      if (url === '/api/auth/revoke-all') {
+        return authorization === 'Bearer renewed-access'
+          ? json({ ok: true })
+          : json({ detail: 'Browser session expired or revoked' }, { status: 401 })
+      }
+      return json({ ok: true })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'lapsed-access' })
+
+  const revoked = client.revokeAll()
+  // Still signed out on this tab at once, before any answer.
+  assert.equal(client.getAccessToken(), null)
+  await revoked
+
+  assert.equal(client.getAccessToken(), null)
+  assert.equal(client.hasCredentials(), false)
+  assert.deepEqual(calls, [
+    { url: '/api/auth/revoke-all', credentials: 'include', authorization: 'Bearer lapsed-access' },
+    { url: '/api/auth/refresh', credentials: 'include', authorization: null },
+    { url: '/api/auth/revoke-all', credentials: 'include', authorization: 'Bearer renewed-access' },
+  ])
+})
+
+test('revoke-all reports the first rejection when the bearer cannot be renewed', async () => {
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'revoke_all_unrenewable',
+    storage: storage(),
+    browserSession: true,
+    fetch: async url => {
+      calls.push(url)
+      if (url === '/api/auth/refresh') {
+        return json({ detail: 'Missing refresh cookie' }, { status: 401 })
+      }
+      return json({ detail: 'Browser session expired or revoked' }, { status: 401 })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'lapsed-access' })
+
+  await assert.rejects(
+    client.revokeAll(),
+    error => error instanceof ApiError
+      && error.status === 401
+      && error.detail === 'Browser session expired or revoked',
+  )
+  assert.equal(client.getAccessToken(), null)
+  assert.deepEqual(calls, ['/api/auth/revoke-all', '/api/auth/refresh'])
+})
+
+test('revoke-all renews only a rejected bearer, not a failed request', async () => {
+  const calls = []
+  const client = createApiClient({
+    storageNamespace: 'revoke_all_unavailable',
+    storage: storage(),
+    browserSession: true,
+    fetch: async url => {
+      calls.push(url)
+      return json({ detail: 'Service unavailable' }, { status: 503 })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'current-access' })
+
+  await assert.rejects(
+    client.revokeAll(),
+    error => error instanceof ApiError && error.status === 503,
+  )
+  assert.deepEqual(calls, ['/api/auth/revoke-all'])
+})
+
 test('revoke-all is not falsely emulated by legacy token storage', async () => {
   const client = createApiClient({
     storageNamespace: 'legacy_revoke_all',

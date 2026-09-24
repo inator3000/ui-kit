@@ -168,7 +168,12 @@ await pendingRevoke // rejection means remote revocation remains unconfirmed
 `revokeAll()` captures the current in-memory access token, publishes the local
 logout revision, waits behind any older cookie rotation, then calls the
 server. An older refresh result cannot reinstall access while revoke-all is in
-flight. Legacy token-pair mode rejects this method rather than pretending that
+flight. When the server rejects the captured token with 401 — typically one
+that lapsed while the tab sat idle, since access tokens are short-lived and
+bound to their session — `revokeAll()` proves the session once with the
+refresh cookie and retries with the token that yields. That token is never
+stored; if the renewal fails too, the first rejection is what `revokeAll()`
+reports. Legacy token-pair mode rejects this method rather than pretending that
 a local clear revoked server credentials.
 
 Use the `logoutPath` and `revokeAllPath` browser-session options for custom

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.2.22 — 2026-09-24
+
+- `revokeAll()` no longer fails from a tab whose access token lapsed while it
+  sat idle: on a 401 it proves the session once with the refresh cookie and
+  retries with the token that yields, without storing it. Other failures, and
+  a renewal that fails too, are reported as before. Backend kit 0.2.8 shortens
+  access tokens to ten minutes, which made the lapsed case the common one.
+
+## 0.2.21 — 2026-09-06
+
+- Reject response bodies that arrive after the session changed, and finish the
+  local sign-out even when the server call fails.
+- Label floating form controls for assistive technology and explain that a
+  failed server sign-out may be restored by a reload.
+
 ## 0.2.20 — 2026-09-04
 
 - Focus the safe cancel action when a confirmation dialog opens while keeping

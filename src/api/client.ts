@@ -1060,22 +1060,52 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     const accessToken = getAccessToken()
     const cookieMutation = beginLogout()
-    const headers = mergeHeaders(options.defaultHeaders)
-    if (accessToken && !headers.has('Authorization')) {
-      headers.set('Authorization', `Bearer ${accessToken}`)
+    const revokeWith = (bearer: string | null) => {
+      const headers = mergeHeaders(options.defaultHeaders)
+      if (bearer && !headers.has('Authorization')) {
+        headers.set('Authorization', `Bearer ${bearer}`)
+      }
+      return requestAttempt<unknown>(
+        revokeAllPath,
+        {
+          method: 'POST',
+          headers,
+          auth: false,
+          refresh: false,
+          workspace: false,
+        },
+        0,
+        cookieMutation,
+      )
     }
-    await requestAttempt<unknown>(
-      revokeAllPath,
-      {
-        method: 'POST',
-        headers,
-        auth: false,
-        refresh: false,
-        workspace: false,
-      },
-      0,
-      cookieMutation,
-    )
+    try {
+      await revokeWith(accessToken)
+    } catch (error) {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error
+      // Access tokens are short-lived and bound to their session, so the one
+      // a tab kept while idle may have lapsed although the session is live.
+      // Prove the session once with the refresh cookie, inside this sign-out,
+      // and revoke with the token that yields. It is never stored: this tab
+      // is already signed out, and nothing may reinstall access here.
+      let renewed: string
+      try {
+        const payload = await requestAttempt<unknown>(
+          refreshPath,
+          {
+            method: 'POST',
+            auth: false,
+            refresh: false,
+            workspace: false,
+          },
+          0,
+          cookieMutation,
+        )
+        renewed = parseTokens(payload).accessToken
+      } catch {
+        throw error
+      }
+      await revokeWith(renewed)
+    }
   }
 
   return {
