@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.24 — 2026-09-24
 
 - `TokenList` can show one column of the application's own: give the
   `extraColumn` slot, which receives `{ token }`, and title it with
