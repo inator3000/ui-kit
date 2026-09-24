@@ -5,6 +5,8 @@ import { createServer } from 'vite'
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
+import { createApiClient, requestFailureMessage } from '../dist/api.js'
+
 const vite = await createServer({
   root: fileURLToPath(new URL('..', import.meta.url)),
   server: { middlewareMode: true },
@@ -19,6 +21,9 @@ const { default: InviteSettingsPanel } = await vite.ssrLoadModule(
 )
 const { useInviteManager } = await vite.ssrLoadModule(
   '/src/composables/useCredentialManager.ts',
+)
+const { createCredentialSettingsActions } = await vite.ssrLoadModule(
+  '/src/components/settings/credentialSettings.ts',
 )
 after(() => vite.close())
 
@@ -90,3 +95,68 @@ test('the invite settings panel generates with the kit presets and its default e
     ],
   )
 })
+
+/** An API client whose every request gets the given backend error response. */
+function refusingApi(status, detail) {
+  const values = new Map()
+  return createApiClient({
+    baseUrl: '/api',
+    storageNamespace: 'invites',
+    storage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: key => values.delete(key),
+    },
+    fetch: async () => new Response(JSON.stringify({ detail }), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    }),
+  })
+}
+
+for (const [status, detail] of [
+  [409, 'You already have 5 unused invites (limit 5). Revoke one or wait for one to expire.'],
+  [400, 'Invites can last at most 30 days'],
+]) {
+  test(`a ${status} from POST /invites keeps the backend detail as the failure message`, async () => {
+    const api = refusingApi(status, detail)
+    // The documented wiring: an adapter over the API client, with
+    // requestFailureMessage turning a failure into copy.
+    const manager = useInviteManager({
+      list: async () => [],
+      create: async (payload, { signal }) => {
+        const invite = await api.post('/invites', payload, { auth: false, signal })
+        return {
+          item: invite,
+          reveal: { code: invite.code, meta: { note: invite.note, expiresIn: payload.expiresIn } },
+        }
+      },
+      revoke: async () => {},
+      errorMessage: error => requestFailureMessage(error, 'Invite generation failed'),
+    })
+    // What InviteSettingsPanel emits as `created`, and what its modal submits.
+    const created = []
+    const actions = createCredentialSettingsActions({
+      manager: () => manager,
+      visible: () => true,
+      canCreate: () => true,
+      canRevoke: () => true,
+      onCreated: result => created.push(result),
+    })
+    assert.equal(actions.openCreate(), true)
+
+    const result = await actions.create({ note: '', expiresIn: '7d' })
+
+    assert.equal(result.status, 'failed')
+    assert.deepEqual(created, [result])
+    // Applications toast either the manager's createError or
+    // requestFailureMessage(result.error); both carry the backend detail.
+    assert.equal(manager.createError.value, detail)
+    assert.equal(requestFailureMessage(result.error, 'Invite generation failed'), detail)
+    // Nothing was created, and the generate modal is still open to try again.
+    assert.equal(manager.reveal.value, null)
+    assert.deepEqual(manager.invites.value, [])
+    assert.equal(manager.createOpen.value, true)
+    assert.deepEqual(expiryChoices(await render(InviteSettingsPanel, { manager })), kitDefaults)
+  })
+}
