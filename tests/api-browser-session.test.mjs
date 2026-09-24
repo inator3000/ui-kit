@@ -483,7 +483,10 @@ test('revoke-all drops a renewal minted after another tab signed in', async () =
   firstTab.setTokensFromResponse({ access_token: 'lapsed-access' })
 
   const revoked = firstTab.revokeAll()
-  while (!firstTabCalls.includes('/api/auth/refresh')) await nextTurn()
+  for (let turn = 0; turn < 50 && !firstTabCalls.includes('/api/auth/refresh'); turn += 1) {
+    await nextTurn()
+  }
+  assert.ok(firstTabCalls.includes('/api/auth/refresh'), 'the renewal never started')
   const login = await secondTab.post('/auth/login', { username: 'second-account' }, {
     auth: false,
     workspace: false,
