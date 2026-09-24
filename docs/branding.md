@@ -821,8 +821,9 @@ listed above Revoke, and picking one emits `rowAction` with the item's key and
 the token. The list only reports the choice: confirming it and calling the API
 stay with the application. Return no items for a token that has no action; a
 row whose menu would be empty shows it disabled, as it already does for a
-revoked token. With `can-revoke="false"` the menu holds only these items. Any
-key is free for the application, `revoke` included.
+revoked token. With `can-revoke="false"` the menu holds only these items. Every
+key is the application's to use, `revoke` included, except
+`inator-token-revoke`: that one belongs to the kit's own Revoke item.
 
 ```vue
 <TokenList

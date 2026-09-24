@@ -121,7 +121,8 @@ defineSlots<{
   extraColumn?(props: { token: TokenListItem }): unknown
 }>()
 
-// Namespaced so an application's own `revoke` item stays its own action.
+// Namespaced so an application's own `revoke` item stays its own action. It is
+// the one key `rowActions` may not use; docs/branding.md says so.
 const REVOKE_KEY = 'inator-token-revoke'
 
 const activeCount = computed(() => props.tokens.filter(t => t.status === 'active').length)

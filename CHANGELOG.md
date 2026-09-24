@@ -8,7 +8,8 @@
   name on narrow screens. A list without the slot renders as before.
 - `TokenList` takes the application's own items for each row's ⋮ menu:
   `row-actions` returns them per token, they are listed above Revoke, and
-  picking one emits `rowAction` with the item's key and the token. With
+  picking one emits `rowAction` with the item's key and the token. Any key
+  but `inator-token-revoke`, the kit's own Revoke, is the application's. With
   `can-revoke="false"` they still get a menu of their own. A list without
   `row-actions` renders and behaves as before.
 
