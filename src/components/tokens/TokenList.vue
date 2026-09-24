@@ -4,9 +4,14 @@
   Renders an empty state if `tokens` is empty.
 
   props:
-    tokens:    Token[]
-    title:     string  (default 'API tokens')
-    subtitle:  string  (default short blurb)
+    tokens:           Token[]
+    title:            string  (default 'API tokens')
+    subtitle:         string  (default short blurb)
+    extraColumnTitle: string  (header of the `extraColumn` slot's column)
+
+  slots:
+    extraColumn { token } — one more cell per row, before Status; the column
+                            only renders when this slot is given
 
   emits:
     create                          — user clicked "Create token"
@@ -32,6 +37,7 @@
           <th>Name</th>
           <th class="ak-col-used">Last used</th>
           <th class="ak-col-created">Created</th>
+          <th v-if="$slots.extraColumn" class="ak-col-extra">{{ extraColumnTitle }}</th>
           <th class="ak-col-status">Status</th>
           <th v-if="canRevoke" class="ak-col-actions"></th>
         </tr>
@@ -49,6 +55,9 @@
           </td>
           <td class="ak-meta ak-col-used">{{ relTime(t.last_used) }}</td>
           <td class="ak-meta ak-col-created">{{ relTime(t.created) }}</td>
+          <td v-if="$slots.extraColumn" class="ak-col-extra">
+            <slot name="extraColumn" :token="t" />
+          </td>
           <td class="ak-col-status"><StatusChip :status="t.status" /></td>
           <td v-if="canRevoke" class="ak-actions">
             <ActionMenu
@@ -85,6 +94,7 @@ const props = withDefaults(defineProps<{
   loadingLabel?: string
   canCreate?: boolean
   canRevoke?: boolean
+  extraColumnTitle?: string
 }>(), {
   title: 'API tokens',
   subtitle: 'Long-lived bearer tokens for CLI tools, scripts, and integrations.',
@@ -94,11 +104,16 @@ const props = withDefaults(defineProps<{
   loadingLabel: 'Loading API tokens',
   canCreate: true,
   canRevoke: true,
+  extraColumnTitle: '',
 })
 
 const emit = defineEmits<{
   (e: 'create'): void
   (e: 'revoke', token: TokenListItem): void
+}>()
+
+defineSlots<{
+  extraColumn?(props: { token: TokenListItem }): unknown
 }>()
 
 const activeCount = computed(() => props.tokens.filter(t => t.status === 'active').length)
@@ -125,6 +140,7 @@ const relTime = formatCredentialTime
 .ak-col-token,
 .ak-col-used,
 .ak-col-created,
+.ak-col-extra,
 .ak-col-status,
 .ak-col-actions {
   width: 1%;
@@ -132,6 +148,7 @@ const relTime = formatCredentialTime
 }
 .ak-col-used,
 .ak-col-created,
+.ak-col-extra,
 .ak-col-status { text-align: center !important; }
 
 @media (max-width: 900px) {
@@ -152,6 +169,16 @@ const relTime = formatCredentialTime
     grid-column: 3;
     width: auto;
     padding-left: 0 !important;
+  }
+  /* The extra cell drops under the name, across the row. */
+  tr:has(> .ak-col-extra) > td:not(.ak-col-extra) { padding-bottom: 4px !important; }
+  .ak-col-extra {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    width: auto;
+    padding-top: 0 !important;
+    text-align: left !important;
+    white-space: normal;
   }
 }
 </style>

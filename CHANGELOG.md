@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `TokenList` can show one column of the application's own: give the
+  `extraColumn` slot, which receives `{ token }`, and title it with
+  `extra-column-title`. It sits before Status and drops under the token's
+  name on narrow screens. A list without the slot renders as before.
+
 ## 0.2.23 — 2026-09-24
 
 - `GenerateInviteModal`, and with it `InviteSettingsPanel`, offers invite

@@ -809,6 +809,25 @@ and authenticates long-lived API tokens with `X-API-Token`. Pass `base-url`
 only when the API is hosted on a different origin. The `quickStart` slot remains
 available for an app-specific endpoint or a completely custom example.
 
+An application that knows more about a token than the kit does can show it in
+one extra column. Give the `extraColumn` slot, which receives `{ token }`, and
+name the column with `extra-column-title`. The column sits before Status; on
+narrow screens its cell drops under the token's name. Without the slot the list
+has no such column.
+
+```vue
+<TokenList
+  :tokens="tokens"
+  extra-column-title="Scope"
+  @create="tokenManager.openCreate"
+  @revoke="tokenManager.openRevoke"
+>
+  <template #extraColumn="{ token }">
+    <ToneChip compact>{{ scopes[token.id] }}</ToneChip>
+  </template>
+</TokenList>
+```
+
 Theming is inherited from your project's `--color-brand` / `--color-surface-*`
 vars — same convention as the auth components.
 

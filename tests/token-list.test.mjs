@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict'
+import test, { after } from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { createServer } from 'vite'
+import { createSSRApp, h } from 'vue'
+import { renderToString } from 'vue/server-renderer'
+
+const vite = await createServer({
+  root: fileURLToPath(new URL('..', import.meta.url)),
+  server: { middlewareMode: true },
+  appType: 'custom',
+  logLevel: 'silent',
+  // Node 22 imports the CommonJS entries of naive-ui and vueuc and cannot
+  // detect their named exports; let Vite load their ES module builds instead.
+  ssr: { noExternal: ['naive-ui', 'vueuc'] },
+})
+const { default: TokenList } = await vite.ssrLoadModule('/src/components/tokens/TokenList.vue')
+const { default: ActionMenu } = await vite.ssrLoadModule('/src/components/ActionMenu.vue')
+// Naive UI's popover styles need a server-side style collector.
+const { setup: collectStyles } = await vite.ssrLoadModule('@css-render/vue3-ssr')
+after(() => vite.close())
+
+const tokens = [
+  {
+    id: 1,
+    name: 'deploy bot',
+    prefix: 'tok_a',
+    last4: '0001',
+    created: null,
+    last_used: null,
+    status: 'active',
+  },
+  {
+    id: 2,
+    name: 'old laptop',
+    prefix: 'tok_b',
+    last4: '0002',
+    created: null,
+    last_used: null,
+    status: 'revoked',
+  },
+]
+
+const text = html => html.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, '').trim()
+
+/**
+ * Render the list server-side. Returns its HTML and, per row, the ⋮ menu a
+ * user would open there: what it offers, whether it opens, and a `choose`
+ * that picks an item the way the menu reports a click.
+ */
+async function render(props, slots) {
+  const menus = []
+  const app = createSSRApp({ render: () => h(TokenList, props, slots) })
+  collectStyles(app)
+  app.mixin({
+    created() {
+      if (this.$.type === ActionMenu) menus.push(this.$)
+    },
+  })
+  const html = await renderToString(app)
+  const rows = await Promise.all(menus.map(async menu => {
+    const { options, disabled } = menu.props
+    const items = await Promise.all(options.map(async option => (
+      typeof option.label === 'function'
+        ? text(await renderToString(createSSRApp({ render: option.label })))
+        : String(option.label)
+    )))
+    const choose = label => {
+      const option = options[items.indexOf(label)]
+      assert.ok(option, `no menu item ${label}`)
+      menu.vnode.props.onSelect(option.key, option)
+    }
+    return { disabled, items, choose }
+  }))
+  return { html, rows }
+}
+
+function headers(html) {
+  const head = html.match(/<thead\b[^>]*>([\s\S]*?)<\/thead>/)[1]
+  return [...head.matchAll(/<th\b[^>]*>([\s\S]*?)<\/th>/g)].map(([, cell]) => text(cell))
+}
+
+function rowCells(html) {
+  const body = html.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/)[1]
+  return [...body.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/g)].map(([, row]) => (
+    [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)].map(([, cell]) => text(cell))
+  ))
+}
+
+function recorder() {
+  const events = []
+  return {
+    events,
+    listeners: {
+      onRevoke: token => events.push(['revoke', token.id]),
+      onRowAction: (key, token) => events.push(['rowAction', key, token.id]),
+    },
+  }
+}
+
+test('a list given neither an extra column nor row actions keeps its columns and revoke menu', async () => {
+  const { events, listeners } = recorder()
+  const { html, rows } = await render({ tokens, ...listeners })
+
+  assert.deepEqual(headers(html), ['Token', 'Name', 'Last used', 'Created', 'Status', ''])
+  assert.deepEqual(rowCells(html).map(cells => cells.length), [6, 6])
+  assert.deepEqual(rows.map(({ disabled, items }) => ({ disabled, items })), [
+    { disabled: false, items: ['Revoke'] },
+    { disabled: true, items: [] },
+  ])
+
+  rows[0].choose('Revoke')
+  assert.deepEqual(events, [['revoke', 1]])
+})
+
+test('a read-only list without row actions still has no actions column', async () => {
+  const { html, rows } = await render({ tokens, canRevoke: false })
+
+  assert.deepEqual(headers(html), ['Token', 'Name', 'Last used', 'Created', 'Status'])
+  assert.deepEqual(rows, [])
+})
+
+test('the extra column shows its title and the slot content for each token, before Status', async () => {
+  const { html } = await render(
+    { tokens, extraColumnTitle: 'Scope' },
+    { extraColumn: ({ token }) => h('span', `scope of ${token.name}`) },
+  )
+
+  assert.deepEqual(headers(html), ['Token', 'Name', 'Last used', 'Created', 'Scope', 'Status', ''])
+  const cells = rowCells(html)
+  assert.deepEqual(cells.map(row => row[4]), ['scope of deploy bot', 'scope of old laptop'])
+  assert.deepEqual(cells.map(row => row[5]), ['active', 'revoked'])
+})
