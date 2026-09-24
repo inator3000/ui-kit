@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.23 — 2026-09-24
+
+- `GenerateInviteModal`, and with it `InviteSettingsPanel`, offers invite
+  lifetimes of 1 day, 7 days and 30 days, 7 days still selected. `never` is no
+  longer a default choice: backend kit 0.2.9 refuses invite lifetimes over 30
+  days, `never` included, unless the application lifts that limit. Such an
+  application can still pass its own `preset-expiries`.
+- Backend kit 0.2.9 answers a creator at the unused-invite cap with 409 and a
+  lifetime over the limit with 400. Both details already reach the invite
+  manager's `createError` and `requestFailureMessage(result.error)`, which is
+  what applications toast, and the generate modal stays open; a test now
+  covers both.
+
 ## 0.2.22 — 2026-09-24
 
 - `revokeAll()` no longer fails from a tab whose access token lapsed while it
