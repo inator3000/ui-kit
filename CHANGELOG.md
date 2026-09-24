@@ -6,6 +6,11 @@
   `extraColumn` slot, which receives `{ token }`, and title it with
   `extra-column-title`. It sits before Status and drops under the token's
   name on narrow screens. A list without the slot renders as before.
+- `TokenList` takes the application's own items for each row's ⋮ menu:
+  `row-actions` returns them per token, they are listed above Revoke, and
+  picking one emits `rowAction` with the item's key and the token. With
+  `can-revoke="false"` they still get a menu of their own. A list without
+  `row-actions` renders and behaves as before.
 
 ## 0.2.23 — 2026-09-24
 

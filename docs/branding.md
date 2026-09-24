@@ -815,12 +815,23 @@ name the column with `extra-column-title`. The column sits before Status; on
 narrow screens its cell drops under the token's name. Without the slot the list
 has no such column.
 
+Its own row actions go in the same ⋮ menu as Revoke. `row-actions` returns the
+items for one token (`ActionMenuOption[]`, the `ActionMenu` shape); they are
+listed above Revoke, and picking one emits `rowAction` with the item's key and
+the token. The list only reports the choice: confirming it and calling the API
+stay with the application. Return no items for a token that has no action; a
+row whose menu would be empty shows it disabled, as it already does for a
+revoked token. With `can-revoke="false"` the menu holds only these items. Any
+key is free for the application, `revoke` included.
+
 ```vue
 <TokenList
   :tokens="tokens"
   extra-column-title="Scope"
+  :row-actions="t => (scopes[t.id] === 'full' ? [{ key: 'narrow', label: 'Restrict' }] : [])"
   @create="tokenManager.openCreate"
   @revoke="tokenManager.openRevoke"
+  @row-action="(key, t) => key === 'narrow' && confirmNarrow(t)"
 >
   <template #extraColumn="{ token }">
     <ToneChip compact>{{ scopes[token.id] }}</ToneChip>

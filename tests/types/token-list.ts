@@ -1,10 +1,14 @@
 import { h } from 'vue'
-import { TokenList, type TokenListItem } from '../../src'
+import { TokenList, type ActionMenuOption, type TokenListItem } from '../../src'
+
+const narrow: ActionMenuOption = { key: 'narrow', label: 'Restrict' }
 
 const list = h(TokenList, {
   tokens: [],
   extraColumnTitle: 'Scope',
+  rowActions: (token: TokenListItem) => (token.status === 'active' ? [narrow] : []),
   onRevoke: (token: TokenListItem) => token.id,
+  onRowAction: (key: string | number, token: TokenListItem) => [key, token.id],
 })
 
 type TokenListSlots = InstanceType<typeof TokenList>['$slots']
@@ -17,5 +21,8 @@ const unchanged = h(TokenList, {
   onCreate: () => undefined,
   onRevoke: (token: TokenListItem) => token.id,
 })
+
+// @ts-expect-error row actions are menu items, not labels
+h(TokenList, { tokens: [], rowActions: () => ['Restrict'] })
 
 void [list, extraColumn, unchanged]

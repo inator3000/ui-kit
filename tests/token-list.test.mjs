@@ -131,3 +131,53 @@ test('the extra column shows its title and the slot content for each token, befo
   assert.deepEqual(cells.map(row => row[4]), ['scope of deploy bot', 'scope of old laptop'])
   assert.deepEqual(cells.map(row => row[5]), ['active', 'revoked'])
 })
+
+test('row actions join the menu above Revoke and report their key with the token', async () => {
+  const { events, listeners } = recorder()
+  const { rows } = await render({
+    tokens,
+    ...listeners,
+    rowActions: token => (token.status === 'active' ? [{ key: 'narrow', label: 'Restrict' }] : []),
+  })
+
+  assert.deepEqual(rows.map(({ disabled, items }) => ({ disabled, items })), [
+    { disabled: false, items: ['Restrict', 'Revoke'] },
+    { disabled: true, items: [] },
+  ])
+
+  rows[0].choose('Restrict')
+  rows[0].choose('Revoke')
+  assert.deepEqual(events, [['rowAction', 'narrow', 1], ['revoke', 1]])
+})
+
+test('row actions give a read-only list a menu without Revoke', async () => {
+  const { events, listeners } = recorder()
+  const { html, rows } = await render({
+    tokens,
+    ...listeners,
+    canRevoke: false,
+    rowActions: () => [{ key: 'details', label: 'Details' }],
+  })
+
+  assert.deepEqual(headers(html), ['Token', 'Name', 'Last used', 'Created', 'Status', ''])
+  assert.deepEqual(rows.map(({ disabled, items }) => ({ disabled, items })), [
+    { disabled: false, items: ['Details'] },
+    { disabled: false, items: ['Details'] },
+  ])
+
+  rows[1].choose('Details')
+  assert.deepEqual(events, [['rowAction', 'details', 2]])
+})
+
+test('an application item keyed revoke is the application’s action, not the kit’s revoke', async () => {
+  const { events, listeners } = recorder()
+  const { rows } = await render({
+    tokens,
+    ...listeners,
+    rowActions: () => [{ key: 'revoke', label: 'Revoke elsewhere' }],
+  })
+
+  rows[0].choose('Revoke elsewhere')
+  rows[0].choose('Revoke')
+  assert.deepEqual(events, [['rowAction', 'revoke', 1], ['revoke', 1]])
+})

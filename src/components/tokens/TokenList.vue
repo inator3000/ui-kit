@@ -8,14 +8,16 @@
     title:            string  (default 'API tokens')
     subtitle:         string  (default short blurb)
     extraColumnTitle: string  (header of the `extraColumn` slot's column)
+    rowActions:       (token) => ActionMenuOption[]  (items above Revoke)
 
   slots:
     extraColumn { token } — one more cell per row, before Status; the column
                             only renders when this slot is given
 
   emits:
-    create                          — user clicked "Create token"
-    revoke   (token: TokenListItem) — user clicked revoke in the row menu
+    create                               — user clicked "Create token"
+    revoke    (token: TokenListItem)     — user clicked revoke in the row menu
+    rowAction (key, token: TokenListItem) — user picked a `rowActions` item
 -->
 <template>
   <CredentialListShell
@@ -39,11 +41,11 @@
           <th class="ak-col-created">Created</th>
           <th v-if="$slots.extraColumn" class="ak-col-extra">{{ extraColumnTitle }}</th>
           <th class="ak-col-status">Status</th>
-          <th v-if="canRevoke" class="ak-col-actions"></th>
+          <th v-if="hasActions" class="ak-col-actions"></th>
         </tr>
       </thead>
       <tbody>
-        <tr v-for="t in tokens" :key="t.id">
+        <tr v-for="{ token: t, options } in rows" :key="t.id">
           <td class="ak-col-token">
             <span class="ak-token-full"><MaskedToken :prefix="t.prefix" :last4="t.last4" :mask="12" /></span>
           </td>
@@ -59,10 +61,10 @@
             <slot name="extraColumn" :token="t" />
           </td>
           <td class="ak-col-status"><StatusChip :status="t.status" /></td>
-          <td v-if="canRevoke" class="ak-actions">
+          <td v-if="hasActions" class="ak-actions">
             <ActionMenu
-              :options="rowOptions(t)"
-              :disabled="t.status !== 'active'"
+              :options="options"
+              :disabled="!options.length"
               aria-label="Token actions"
               @select="key => onRowAction(key, t)"
             />
@@ -76,6 +78,7 @@
 <script setup lang="ts">
 import { computed, h } from 'vue'
 import ActionMenu from '../ActionMenu.vue'
+import type { ActionMenuOption } from '../actionMenu'
 import CredentialListShell from '../credentials/CredentialListShell.vue'
 import { formatCredentialTime } from '../credentials/credentialUtils'
 import type { TokenListItem } from '../credentialTypes'
@@ -95,6 +98,7 @@ const props = withDefaults(defineProps<{
   canCreate?: boolean
   canRevoke?: boolean
   extraColumnTitle?: string
+  rowActions?: (token: TokenListItem) => readonly ActionMenuOption[]
 }>(), {
   title: 'API tokens',
   subtitle: 'Long-lived bearer tokens for CLI tools, scripts, and integrations.',
@@ -110,24 +114,36 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (e: 'create'): void
   (e: 'revoke', token: TokenListItem): void
+  (e: 'rowAction', key: string | number, token: TokenListItem): void
 }>()
 
 defineSlots<{
   extraColumn?(props: { token: TokenListItem }): unknown
 }>()
 
+// Namespaced so an application's own `revoke` item stays its own action.
+const REVOKE_KEY = 'inator-token-revoke'
+
 const activeCount = computed(() => props.tokens.filter(t => t.status === 'active').length)
 
-function rowOptions(token: TokenListItem) {
-  if (token.status !== 'active') return []
-  return [{
-    label: () => h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'),
-    key: 'revoke',
-  }]
+const hasActions = computed(() => props.canRevoke || Boolean(props.rowActions))
+
+function rowOptions(token: TokenListItem): ActionMenuOption[] {
+  const options = [...(props.rowActions?.(token) ?? [])]
+  if (props.canRevoke && token.status === 'active') {
+    options.push({
+      label: () => h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'),
+      key: REVOKE_KEY,
+    })
+  }
+  return options
 }
 
+const rows = computed(() => props.tokens.map(token => ({ token, options: rowOptions(token) })))
+
 function onRowAction(key: string | number, token: TokenListItem) {
-  if (key === 'revoke') emit('revoke', token)
+  if (key === REVOKE_KEY) emit('revoke', token)
+  else emit('rowAction', key, token)
 }
 
 const relTime = formatCredentialTime
