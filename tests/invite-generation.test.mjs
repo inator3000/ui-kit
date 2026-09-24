@@ -12,6 +12,9 @@ const vite = await createServer({
   server: { middlewareMode: true },
   appType: 'custom',
   logLevel: 'silent',
+  // Node 22 imports the CommonJS entries of naive-ui and vueuc and cannot
+  // detect their named exports; let Vite load their ES module builds instead.
+  ssr: { noExternal: ['naive-ui', 'vueuc'] },
 })
 const { default: GenerateInviteModal } = await vite.ssrLoadModule(
   '/src/components/invites/GenerateInviteModal.vue',
