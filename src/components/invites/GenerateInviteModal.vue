@@ -61,11 +61,11 @@ const props = withDefaults(defineProps<{
   defaultExpiry?: string
   loading?: boolean
 }>(), {
+  // Backend kit 0.2.9 refuses invite lifetimes over 30 days, "never" included.
   presetExpiries: () => [
     ['1d', '1 day'],
     ['7d', '7 days'],
     ['30d', '30 days'],
-    ['never', 'never'],
   ],
   defaultExpiry: '7d',
   loading: false,

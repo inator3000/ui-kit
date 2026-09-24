@@ -133,6 +133,11 @@ Common props:
 - `base-url` for token quick-start and invite share links;
 - `revoke-confirm-word` on the token panel.
 
+The invite modal offers 1 day, 7 days and 30 days, with 7 days selected. It
+does not offer `never`: backend kit 0.2.9 refuses invite lifetimes longer than
+30 days, `never` included, unless the application lifts that limit. An
+application that does can pass its own `preset-expiries`.
+
 `unavailable` and `notice` slots replace the default recovery presentations.
 Both receive `{ error, loading, retry }`. `after` receives the manager for a
 bounded product-specific extension. `TokenSettingsPanel.quickStart` receives
