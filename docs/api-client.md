@@ -173,7 +173,10 @@ that lapsed while the tab sat idle, since access tokens are short-lived and
 bound to their session — `revokeAll()` proves the session once with the
 refresh cookie and retries with the token that yields. That token is never
 stored; if the renewal fails too, the first rejection is what `revokeAll()`
-reports. Legacy token-pair mode rejects this method rather than pretending that
+reports. It renews only a token this tab actually held, and only while no other
+tab has signed in since the sign-out began (checked before the refresh and
+again before the retry): after such a sign-in the cookie belongs to the other
+account, and renewing would sign that account out everywhere. Legacy token-pair mode rejects this method rather than pretending that
 a local clear revoked server credentials.
 
 Use the `logoutPath` and `revokeAllPath` browser-session options for custom

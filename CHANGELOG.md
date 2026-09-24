@@ -4,8 +4,10 @@
 
 - `revokeAll()` no longer fails from a tab whose access token lapsed while it
   sat idle: on a 401 it proves the session once with the refresh cookie and
-  retries with the token that yields, without storing it. Other failures, and
-  a renewal that fails too, are reported as before. Backend kit 0.2.8 shortens
+  retries with the token that yields, without storing it. It renews only a
+  token the tab held, and never once another tab has signed in, since the
+  cookie would then belong to the other account. Other failures, and a
+  renewal that fails too, are reported as before. Backend kit 0.2.8 shortens
   access tokens to ten minutes, which made the lapsed case the common one.
 
 ## 0.2.21 — 2026-09-06

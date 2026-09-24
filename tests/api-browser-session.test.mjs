@@ -383,6 +383,122 @@ test('revoke-all reports the first rejection when the bearer cannot be renewed',
   assert.deepEqual(calls, ['/api/auth/revoke-all', '/api/auth/refresh'])
 })
 
+test('revoke-all never renews for a session another tab has replaced', async () => {
+  const sharedStorage = storage()
+  const firstTabCalls = []
+  const firstTab = createApiClient({
+    storageNamespace: 'revoke_all_replaced',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async (url, init = {}) => {
+      firstTabCalls.push({ url, authorization: new Headers(init.headers).get('authorization') })
+      if (url === '/api/auth/refresh') return json({ access_token: 'second-account-access' })
+      return json({ detail: 'Not authenticated' }, { status: 401 })
+    },
+  })
+  const secondTab = createApiClient({
+    storageNamespace: 'revoke_all_replaced',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async () => json({ access_token: 'second-account-login' }),
+  })
+  firstTab.setTokensFromResponse({ access_token: 'first-account-access' })
+  const login = await secondTab.post('/auth/login', { username: 'second-account' }, {
+    auth: false,
+    workspace: false,
+  })
+  secondTab.setTokensFromResponse(login)
+
+  // The cookie now belongs to the second account: renewing would sign that
+  // account out everywhere.
+  await assert.rejects(
+    firstTab.revokeAll(),
+    error => error instanceof ApiError && error.status === 401,
+  )
+  // One call, with no bearer: the second account's token is never minted.
+  assert.deepEqual(firstTabCalls, [
+    { url: '/api/auth/revoke-all', authorization: null },
+  ])
+})
+
+test('revoke-all does not renew once another tab signs in while it is answered', async () => {
+  const sharedStorage = storage()
+  const firstRevoke = deferred()
+  const firstTabCalls = []
+  const firstTab = createApiClient({
+    storageNamespace: 'revoke_all_login_race',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async url => {
+      firstTabCalls.push(url)
+      if (url === '/api/auth/revoke-all') return firstRevoke.promise
+      return json({ access_token: 'second-account-access' })
+    },
+  })
+  const secondTab = createApiClient({
+    storageNamespace: 'revoke_all_login_race',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async () => json({ access_token: 'second-account-login' }),
+  })
+  firstTab.setTokensFromResponse({ access_token: 'lapsed-access' })
+
+  const revoked = firstTab.revokeAll()
+  await nextTurn()
+  const login = await secondTab.post('/auth/login', { username: 'second-account' }, {
+    auth: false,
+    workspace: false,
+  })
+  secondTab.setTokensFromResponse(login)
+  firstRevoke.resolve(json({ detail: 'Browser session expired or revoked' }, { status: 401 }))
+
+  await assert.rejects(
+    revoked,
+    error => error instanceof ApiError && error.status === 401,
+  )
+  assert.deepEqual(firstTabCalls, ['/api/auth/revoke-all'])
+  assert.equal(secondTab.getAccessToken(), 'second-account-login')
+})
+
+test('revoke-all drops a renewal minted after another tab signed in', async () => {
+  const sharedStorage = storage()
+  const pendingRefresh = deferred()
+  const firstTabCalls = []
+  const firstTab = createApiClient({
+    storageNamespace: 'revoke_all_refresh_race',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async url => {
+      firstTabCalls.push(url)
+      if (url === '/api/auth/refresh') return pendingRefresh.promise
+      return json({ detail: 'Browser session expired or revoked' }, { status: 401 })
+    },
+  })
+  const secondTab = createApiClient({
+    storageNamespace: 'revoke_all_refresh_race',
+    storage: sharedStorage,
+    browserSession: { crossTab: false },
+    fetch: async () => json({ access_token: 'second-account-login' }),
+  })
+  firstTab.setTokensFromResponse({ access_token: 'lapsed-access' })
+
+  const revoked = firstTab.revokeAll()
+  while (!firstTabCalls.includes('/api/auth/refresh')) await nextTurn()
+  const login = await secondTab.post('/auth/login', { username: 'second-account' }, {
+    auth: false,
+    workspace: false,
+  })
+  secondTab.setTokensFromResponse(login)
+  // The cookie answered for the account that signed in meanwhile.
+  pendingRefresh.resolve(json({ access_token: 'second-account-access' }))
+
+  await assert.rejects(
+    revoked,
+    error => error instanceof ApiError && error.status === 401,
+  )
+  assert.deepEqual(firstTabCalls, ['/api/auth/revoke-all', '/api/auth/refresh'])
+})
+
 test('revoke-all renews only a rejected bearer, not a failed request', async () => {
   const calls = []
   const client = createApiClient({

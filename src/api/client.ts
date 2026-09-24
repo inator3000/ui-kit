@@ -1060,6 +1060,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
     const accessToken = getAccessToken()
     const cookieMutation = beginLogout()
+    // The tombstone this sign-out published. Another tab that signs in
+    // replaces it, and from then on the refresh cookie is not this account's.
+    const tombstone = readBrowserSessionMarkerRaw()
+    const sameSignedOutSession = () => (
+      tombstone !== null && readBrowserSessionMarkerRaw() === tombstone
+    )
     const revokeWith = (bearer: string | null) => {
       const headers = mergeHeaders(options.defaultHeaders)
       if (bearer && !headers.has('Authorization')) {
@@ -1081,12 +1087,22 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     try {
       await revokeWith(accessToken)
     } catch (error) {
-      if (!(error instanceof ApiError) || error.status !== 401) throw error
+      if (
+        !accessToken
+        || !(error instanceof ApiError)
+        || error.status !== 401
+        || !sameSignedOutSession()
+      ) {
+        throw error
+      }
       // Access tokens are short-lived and bound to their session, so the one
       // a tab kept while idle may have lapsed although the session is live.
       // Prove the session once with the refresh cookie, inside this sign-out,
       // and revoke with the token that yields. It is never stored: this tab
-      // is already signed out, and nothing may reinstall access here.
+      // is already signed out, and nothing may reinstall access here. Renew
+      // only for a bearer this tab held, and only while no other tab has
+      // signed in since: the cookie would then mint a token for the other
+      // account, and revoke-all would sign that account out everywhere.
       let renewed: string
       try {
         const payload = await requestAttempt<unknown>(
@@ -1104,6 +1120,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       } catch {
         throw error
       }
+      if (!sameSignedOutSession()) throw error
       await revokeWith(renewed)
     }
   }
