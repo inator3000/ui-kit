@@ -1,13 +1,17 @@
 import { h } from 'vue'
 import {
   InviteSettingsPanel,
+  PasswordSettingsPanel,
   TokenSettingsPanel,
+  createApiClient,
   useInviteManager,
+  usePasswordChange,
   useTokenManager,
   type CredentialSettingsNoticeTone,
   type InviteSettingsCreateResult,
   type InviteSettingsLoadResult,
   type InviteSettingsRevokeResult,
+  type PasswordChangeResult,
   type TokenSettingsCreateResult,
   type TokenSettingsLoadResult,
   type TokenSettingsRevokeResult,
@@ -79,4 +83,15 @@ const quickStart: NonNullable<TokenPanelSlots['quickStart']> = ({ token, meta })
   h('pre', `${meta.name}: ${token}`)
 )
 
-void [tokenPanel, invitePanel, quickStart]
+const passwordChange = usePasswordChange({
+  api: createApiClient({ storageNamespace: 'types', browserSession: true }),
+})
+
+const passwordPanel = h(PasswordSettingsPanel, {
+  manager: passwordChange,
+  successMessage: 'Password changed.',
+  onChanged: () => undefined,
+  onFailed: (result: Extract<PasswordChangeResult, { status: 'failed' }>) => result.error,
+})
+
+void [tokenPanel, invitePanel, quickStart, passwordPanel]

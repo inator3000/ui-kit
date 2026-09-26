@@ -1,0 +1,116 @@
+import { computed, readonly, shallowRef, type ComputedRef, type Ref } from 'vue'
+import type { ApiClient } from '../api/contracts'
+import { requestFailureMessage } from '../api/errors'
+
+/** The backend kit's password-change route, relative to the API base URL. */
+export const PASSWORD_CHANGE_PATH = '/auth/password'
+
+export interface PasswordChangeOptions {
+  /** The application's API client, e.g. `createInatorApiContext(...).transport`. */
+  api: Pick<ApiClient, 'post'>
+  /** Route relative to the client's base URL. Defaults to `/auth/password`. */
+  path?: string
+  /** Turns a failed request into copy. Defaults to `requestFailureMessage`. */
+  errorMessage?: (error: unknown) => string
+}
+
+export type PasswordChangeResult =
+  | { status: 'applied' }
+  | { status: 'failed'; error: unknown }
+  | { status: 'invalid'; reason: 'incomplete' | 'mismatch' }
+  | { status: 'busy' }
+
+export interface PasswordChange {
+  currentPassword: Ref<string>
+  newPassword: Ref<string>
+  confirmPassword: Ref<string>
+  /** A confirmation has been typed and differs from the new password. */
+  mismatch: ComputedRef<boolean>
+  /** Every field is filled, the confirmation matches, and nothing is in flight. */
+  canSubmit: ComputedRef<boolean>
+  submitting: Readonly<Ref<boolean>>
+  /** The last refusal as copy; the server's message for a 4xx. */
+  error: Readonly<Ref<string | null>>
+  /** The last submission changed the password. Cleared by the next one. */
+  changed: Readonly<Ref<boolean>>
+  submit: () => Promise<PasswordChangeResult>
+  /** Clear the fields and any outcome. */
+  reset: () => void
+}
+
+/**
+ * Form state for the backend kit's `POST /auth/password`. The request carries
+ * the bearer of the calling browser session; on success the server signs out
+ * every other session and keeps this one.
+ */
+export function usePasswordChange(options: PasswordChangeOptions): PasswordChange {
+  const path = options.path ?? PASSWORD_CHANGE_PATH
+  const formatError = options.errorMessage
+    ?? ((error: unknown) => requestFailureMessage(error, 'Password change failed.'))
+  const currentPassword = shallowRef('')
+  const newPassword = shallowRef('')
+  const confirmPassword = shallowRef('')
+  const submitting = shallowRef(false)
+  const error = shallowRef<string | null>(null)
+  const changed = shallowRef(false)
+
+  const mismatch = computed(() => (
+    confirmPassword.value !== '' && confirmPassword.value !== newPassword.value
+  ))
+  const complete = computed(() => (
+    currentPassword.value !== '' && newPassword.value !== '' && confirmPassword.value !== ''
+  ))
+  const canSubmit = computed(() => complete.value && !mismatch.value && !submitting.value)
+
+  function clearFields(): void {
+    currentPassword.value = ''
+    newPassword.value = ''
+    confirmPassword.value = ''
+  }
+
+  async function submit(): Promise<PasswordChangeResult> {
+    if (submitting.value) return { status: 'busy' }
+    changed.value = false
+    if (!complete.value) return { status: 'invalid', reason: 'incomplete' }
+    if (mismatch.value) return { status: 'invalid', reason: 'mismatch' }
+    submitting.value = true
+    error.value = null
+    try {
+      await options.api.post(
+        path,
+        {
+          current_password: currentPassword.value,
+          new_password: newPassword.value,
+        },
+        { workspace: false },
+      )
+    } catch (failure) {
+      error.value = formatError(failure)
+      return { status: 'failed', error: failure }
+    } finally {
+      submitting.value = false
+    }
+    clearFields()
+    changed.value = true
+    return { status: 'applied' }
+  }
+
+  function reset(): void {
+    clearFields()
+    error.value = null
+    changed.value = false
+  }
+
+  return {
+    currentPassword,
+    newPassword,
+    confirmPassword,
+    mismatch,
+    canSubmit,
+    submitting: readonly(submitting),
+    error: readonly(error),
+    changed: readonly(changed),
+    submit,
+    reset,
+  }
+}

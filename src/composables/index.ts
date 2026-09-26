@@ -4,6 +4,13 @@ export { useNowTick } from './useNowTick'
 export { useMediaQuery } from './useMediaQuery'
 export { usePasswordStrength } from './usePasswordStrength'
 export {
+  PASSWORD_CHANGE_PATH,
+  usePasswordChange,
+  type PasswordChange,
+  type PasswordChangeOptions,
+  type PasswordChangeResult,
+} from './usePasswordChange'
+export {
   useAsyncAction,
   type AsyncActionHandler,
   type AsyncActionRunner,
