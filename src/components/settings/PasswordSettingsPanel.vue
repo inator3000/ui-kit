@@ -13,6 +13,16 @@
       novalidate
       @submit.prevent="submit"
     >
+      <!-- Tells a password manager which saved account the change updates. -->
+      <input
+        v-if="username"
+        type="text"
+        name="username"
+        autocomplete="username"
+        :value="username"
+        hidden
+        readonly
+      >
       <FormField :label="currentLabel">
         <n-input
           v-model:value="manager.currentPassword.value"
@@ -76,6 +86,8 @@ import SettingsSection from './SettingsSection.vue'
 
 const props = withDefaults(defineProps<{
   manager: PasswordChange
+  /** The signed-in username, for password managers; not shown. */
+  username?: string
   visible?: boolean
   title?: string
   subtitle?: string

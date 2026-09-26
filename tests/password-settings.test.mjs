@@ -173,3 +173,16 @@ test('a failure after a success replaces the success message', async () => {
   assert.match(html, /at least 6 characters/)
   assert.doesNotMatch(html, /Password changed/)
 })
+
+test('the panel names the signed-in account for password managers without showing it', async () => {
+  const { api } = signedInApi(noContent)
+  const manager = usePasswordChange({ api })
+
+  const html = await render({ manager, username: 'asuka' })
+
+  const [field] = html.match(/<input[^>]*autocomplete="username"[^>]*>/) ?? []
+  assert.ok(field, 'no username field')
+  assert.match(field, /\bvalue="asuka"/)
+  assert.match(field, /\bhidden\b/)
+  assert.doesNotMatch(text(html), /asuka/)
+})
