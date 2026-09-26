@@ -7,8 +7,9 @@
   current, new and confirm fields, submit blocked until the confirmation
   matches, the server's refusal shown through `requestFailureMessage`, and on
   success the fields cleared and a message that every other device was signed
-  out. The route needs the backend kit release that adds it. Place the panel
-  after `InviteSettingsPanel`; see `docs/settings.md`.
+  out. Pass `username` so a password manager updates the right saved login.
+  The route needs the backend kit release that adds it. Place the panel after
+  `InviteSettingsPanel`; see `docs/settings.md`.
 
 ## 0.2.24 — 2026-09-24
 

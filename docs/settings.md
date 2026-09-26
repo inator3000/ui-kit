@@ -162,7 +162,11 @@ const password = usePasswordChange({ api: transport })
 ```
 
 ```vue
-<PasswordSettingsPanel :manager="password" @changed="toast.success('Password changed')" />
+<PasswordSettingsPanel
+  :manager="password"
+  :username="auth.user.username"
+  @changed="toast.success('Password changed')"
+/>
 ```
 
 The panel has current, new and confirm fields. It keeps the submit button
@@ -175,7 +179,9 @@ refuses, too many attempts), the kit's service-unavailable copy for a 5xx. The
 typed passwords stay so the user can correct them. On success the fields are
 cleared and the panel says that every other device was signed out: the server
 revokes every other browser session in the same transaction. This tab stays
-signed in, and API tokens keep working.
+signed in, and API tokens keep working. A token created from a stolen session
+survives the change too, so the default subtitle asks the user to revoke any
+they do not recognise; keep that advice if you replace the copy.
 
 `usePasswordChange` options:
 
@@ -193,13 +199,17 @@ to `{ status: 'applied' }`, `{ status: 'failed', error }`,
 `{ status: 'invalid', reason: 'incomplete' | 'mismatch' }` or
 `{ status: 'busy' }`.
 
-Panel props: `manager` (required), `visible`, `title`, `subtitle`,
+Panel props: `manager` (required), `username` (the signed-in account, put in a
+hidden `autocomplete="username"` field so a password manager updates the right
+saved login), `visible`, `title`, `subtitle`,
 `current-label`, `new-label`, `confirm-label`, `submit-label`,
 `mismatch-message`, `success-message`. Events: `changed` after a successful
 change and `failed` with the failed result, for applications that toast.
 
-The backend side, and the `.ci/smoke.json` entry an application adds for the
-route, are described in backend kit's README under "Password change".
+The backend side is described in backend kit's README under "Password
+change". The application also adds `"POST /api/auth/password"` to
+`api.tagged_operations.auth` in `.ci/smoke.json`, creating `tagged_operations`
+if the file has none yet.
 
 ## SettingsRow
 

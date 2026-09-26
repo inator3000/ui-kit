@@ -767,8 +767,9 @@ differences are not yet a safe shared primitive.
 - [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`
       → `Password`.
 - [ ] Add `PasswordSettingsPanel` with `usePasswordChange({ api })` once the
-      backend is on a kit with `POST /auth/password`, and list
-      `POST /api/auth/password` under `tagged_operations.auth` in `.ci/smoke.json`.
+      backend is on a kit with `POST /auth/password`, and add
+      `"POST /api/auth/password"` to `api.tagged_operations.auth` in
+      `.ci/smoke.json`, creating `tagged_operations` if the file has none yet.
 - [ ] Remove shared account/token/invite caption, title, and subtitle overrides.
 - [ ] Remove dead local components and legacy CSS selectors.
 - [ ] Run typecheck, production build, tests, production dependency audit, and
