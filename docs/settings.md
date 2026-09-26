@@ -9,10 +9,12 @@ remain typed and owned by each app.
 import {
   AccountSettingsCard,
   InviteSettingsPanel,
+  PasswordSettingsPanel,
   SettingsRow,
   SettingsSection,
   TokenSettingsPanel,
   useInviteManager,
+  usePasswordChange,
   useTokenManager,
 } from '@inator/ui-kit'
 ```
@@ -147,6 +149,58 @@ When visibility or mutation permission is removed, the composites close the
 corresponding create/revoke state and discard a show-once token reveal. Backend
 authorization remains mandatory.
 
+## PasswordSettingsPanel
+
+The password panel lets a signed-in user change their password through backend
+kit's `POST /auth/password`. The kit owns the route, so unlike the credential
+panels there is no endpoint adapter to write: the application passes its API
+client to `usePasswordChange` and renders the panel.
+
+```ts
+const { transport } = createInatorApiContext({ storageNamespace: 'moneyinator' })
+const password = usePasswordChange({ api: transport })
+```
+
+```vue
+<PasswordSettingsPanel :manager="password" @changed="toast.success('Password changed')" />
+```
+
+The panel has current, new and confirm fields. It keeps the submit button
+disabled until all three are filled and the confirmation matches, and shows a
+mismatch under the confirm field without sending anything. It posts
+`{ current_password, new_password }` with the tab's bearer token. A refusal
+appears in the panel as `requestFailureMessage` renders it: the server's message
+for a 4xx (wrong current password, a new password the registration policy
+refuses, too many attempts), the kit's service-unavailable copy for a 5xx. The
+typed passwords stay so the user can correct them. On success the fields are
+cleared and the panel says that every other device was signed out: the server
+revokes every other browser session in the same transaction. This tab stays
+signed in, and API tokens keep working.
+
+`usePasswordChange` options:
+
+- `api` — the application's client (`createInatorApiContext(...).transport` or
+  `createApiClient(...)`); only `post` is used;
+- `path` — defaults to `/auth/password` (`PASSWORD_CHANGE_PATH`), relative to
+  the client's `baseUrl`;
+- `errorMessage` — `(error) => string`, `requestFailureMessage` by default. The
+  refusal's stable code is on the returned `ApiError` as
+  `error.body.detail.code` when the application wants its own copy per code.
+
+The controller exposes the three field refs, `mismatch`, `canSubmit`,
+`submitting`, `error`, `changed`, `submit()` and `reset()`. `submit()` resolves
+to `{ status: 'applied' }`, `{ status: 'failed', error }`,
+`{ status: 'invalid', reason: 'incomplete' | 'mismatch' }` or
+`{ status: 'busy' }`.
+
+Panel props: `manager` (required), `visible`, `title`, `subtitle`,
+`current-label`, `new-label`, `confirm-label`, `submit-label`,
+`mismatch-message`, `success-message`. Events: `changed` after a successful
+change and `failed` with the failed result, for applications that toast.
+
+The backend side, and the `.ci/smoke.json` entry an application adds for the
+route, are described in backend kit's README under "Password change".
+
 ## SettingsRow
 
 Rows are for one setting and its control. `control-id` renders the row label as
@@ -195,8 +249,9 @@ the control fallback.
   should use `useTokenManager` and `useInviteManager`. Use the settings panels
   when the complete standard lifecycle is present.
 - Keep the first shared blocks in canonical order: `AccountSettingsCard`, then
-  `TokenSettingsPanel`, then `InviteSettingsPanel` when those capabilities are available. Put
-  app-specific `SettingsSection` blocks after them.
+  `TokenSettingsPanel`, then `InviteSettingsPanel` when those capabilities are
+  available, then `PasswordSettingsPanel`. Put app-specific `SettingsSection`
+  blocks after them.
 - Do not turn unrelated settings into a generic JSON/KV table to fit these
   components. They standardize presentation only.
 - Slotted controls retain their own loading, disabled, validation, and error

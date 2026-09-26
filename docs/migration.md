@@ -764,7 +764,11 @@ differences are not yet a safe shared primitive.
       `/auth/me` and refresh deadline.
 - [ ] Replace copied API status/message helpers with shared classifiers and
       `requestFailureMessage`; never classify `403` as invalid credentials.
-- [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`.
+- [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`
+      → `Password`.
+- [ ] Add `PasswordSettingsPanel` with `usePasswordChange({ api })` once the
+      backend is on a kit with `POST /auth/password`, and list
+      `POST /api/auth/password` under `tagged_operations.auth` in `.ci/smoke.json`.
 - [ ] Remove shared account/token/invite caption, title, and subtitle overrides.
 - [ ] Remove dead local components and legacy CSS selectors.
 - [ ] Run typecheck, production build, tests, production dependency audit, and

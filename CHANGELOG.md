@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `PasswordSettingsPanel` and `usePasswordChange({ api })` let a signed-in
+  user change their password through backend kit's `POST /auth/password`:
+  current, new and confirm fields, submit blocked until the confirmation
+  matches, the server's refusal shown through `requestFailureMessage`, and on
+  success the fields cleared and a message that every other device was signed
+  out. The route needs the backend kit release that adds it. Place the panel
+  after `InviteSettingsPanel`; see `docs/settings.md`.
+
 ## 0.2.24 — 2026-09-24
 
 - `TokenList` can show one column of the application's own: give the
