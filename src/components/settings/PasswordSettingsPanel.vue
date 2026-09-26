@@ -6,8 +6,9 @@
     :busy="manager.submitting.value"
     padded
   >
-    <form
+    <FormStack
       :id="formId"
+      as="form"
       class="inator-password-settings"
       novalidate
       @submit.prevent="submit"
@@ -48,7 +49,7 @@
       <InlineNotice v-else-if="manager.changed.value" tone="info">
         {{ successMessage }}
       </InlineNotice>
-    </form>
+    </FormStack>
 
     <template #footer>
       <ActionButton
@@ -69,6 +70,7 @@ import { NInput } from 'naive-ui'
 import type { PasswordChange, PasswordChangeResult } from '../../composables/usePasswordChange'
 import ActionButton from '../ActionButton.vue'
 import FormField from '../FormField.vue'
+import FormStack from '../FormStack.vue'
 import InlineNotice from '../InlineNotice.vue'
 import SettingsSection from './SettingsSection.vue'
 
@@ -111,9 +113,6 @@ async function submit(): Promise<void> {
 
 <style scoped>
 .inator-password-settings {
-  display: flex;
   max-width: 420px;
-  flex-direction: column;
-  gap: 14px;
 }
 </style>
