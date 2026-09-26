@@ -88,7 +88,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   visible: true,
   title: 'Password',
-  subtitle: 'Changing it signs out every other device. API tokens keep working.',
+  subtitle: 'Changing it signs out every other device. API tokens keep working; revoke any you don’t recognise.',
   currentLabel: 'Current password',
   newLabel: 'New password',
   confirmLabel: 'Confirm new password',
