@@ -207,9 +207,11 @@ saved login), `visible`, `title`, `subtitle`,
 change and `failed` with the failed result, for applications that toast.
 
 The backend side is described in backend kit's README under "Password
-change". The application also adds `"POST /api/auth/password"` to
-`api.tagged_operations.auth` in `.ci/smoke.json`, creating `tagged_operations`
-if the file has none yet.
+change"; the route ships in backend kit 0.3.0. When the application's
+`.ci/smoke.json` declares `api.tagged_operations`, it also adds
+`"POST /api/auth/password"` to the `auth` list there: that inventory is exact,
+so deploy smoke fails on an operation it does not list. A file without
+`tagged_operations` needs no entry.
 
 ## SettingsRow
 
