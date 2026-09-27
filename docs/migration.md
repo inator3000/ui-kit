@@ -764,11 +764,11 @@ differences are not yet a safe shared primitive.
       `/auth/me` and refresh deadline.
 - [ ] Replace copied API status/message helpers with shared classifiers and
       `requestFailureMessage`; never classify `403` as invalid credentials.
-- [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`
-      → `Password`.
-- [ ] Add `PasswordSettingsPanel` with `usePasswordChange({ api })` and
-      `:username="auth.user.username"` once the backend is on backend kit
-      0.3.0, which serves `POST /auth/password`. If `.ci/smoke.json` declares
+- [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`.
+- [ ] Put `PasswordChangeButton` with `usePasswordChange({ api })` and
+      `:username="auth.user.username"` in `AccountSettingsCard`'s `actions`,
+      before the sign-out action, once the backend is on backend kit 0.3.0,
+      which serves `POST /auth/password`. If `.ci/smoke.json` declares
       `api.tagged_operations`, add `"POST /api/auth/password"` to its `auth`
       list; a file without `tagged_operations` needs no entry.
 - [ ] Remove shared account/token/invite caption, title, and subtitle overrides.

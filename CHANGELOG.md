@@ -9,6 +9,13 @@
   policy, rate limit) show in the dialog; on success it closes and emits
   `changed` for the application's toast. Closing the dialog forgets what was
   typed. See `docs/settings.md`.
+- Breaking: removed `PasswordSettingsPanel`. To migrate, delete the panel and
+  put `<PasswordChangeButton :manager="password" :username="auth.user.username"
+  @changed="…toast…" />` first in `AccountSettingsCard`'s `actions` slot; the
+  `usePasswordChange({ api })` manager stays as it is. The panel said "every
+  other device has been signed out" itself; the dialog closes instead, so
+  toast on `changed`. Its `successMessage` prop has no counterpart and
+  `subtitle` becomes `description`.
 
 ## 0.3.1 — 2026-09-27
 

@@ -51,7 +51,6 @@ export {
   AccountSettingsCard,
   InviteSettingsPanel,
   PasswordChangeButton,
-  PasswordSettingsPanel,
   SettingsRow,
   SettingsSection,
   TokenSettingsPanel,

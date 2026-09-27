@@ -33,7 +33,7 @@ export {
   type CredentialExpiryPreset,
   type InviteCreatePayload, type InviteListItem, type InviteRevealMeta, type InviteStatus,
   type TokenCreatePayload, type TokenListItem, type TokenRevealMeta, type TokenStatus,
-  SettingsSection, SettingsRow, AccountSettingsCard, TokenSettingsPanel, InviteSettingsPanel, PasswordChangeButton, PasswordSettingsPanel,
+  SettingsSection, SettingsRow, AccountSettingsCard, TokenSettingsPanel, InviteSettingsPanel, PasswordChangeButton,
   type CredentialSettingsNoticeTone,
   type TokenSettingsLoadResult, type TokenSettingsCreateResult, type TokenSettingsRevokeResult,
   type InviteSettingsLoadResult, type InviteSettingsCreateResult, type InviteSettingsRevokeResult,
