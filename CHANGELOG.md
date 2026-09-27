@@ -14,8 +14,9 @@
   @changed="…toast…" />` first in `AccountSettingsCard`'s `actions` slot; the
   `usePasswordChange({ api })` manager stays as it is. The panel said "every
   other device has been signed out" itself; the dialog closes instead, so
-  toast on `changed`. Its `successMessage` prop has no counterpart and
-  `subtitle` becomes `description`.
+  toast on `changed`. Its `successMessage` and `visible` props have no
+  counterpart (wrap the button in `v-if` instead), and `subtitle` becomes
+  `description`.
 - On screens up to 640px `AccountSettingsCard` puts its actions on a row of
   their own under the identity, and the buttons share that row or wrap into
   full-width rows. Beside the identity, two actions left the username no room
