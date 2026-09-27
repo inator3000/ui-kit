@@ -126,9 +126,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     promise: Promise<void>
   } | null = null
   let memoryAccessToken: string | null = null
-  let legacyRefreshMigration = browserSessionOptions?.migrateLegacyRefresh
-    ? storage.getItem(refreshKey)
-    : null
   let cookieMutationTail: Promise<void> = Promise.resolve()
   let cookieMutationSequence = 0
   let activeCookieMutationSequence: number | null = null
@@ -171,7 +168,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   )
   if (sharedLogoutBlocksBootstrap) {
     storage.removeItem(refreshKey)
-    legacyRefreshMigration = null
   }
   let browserCredentialState: ApiCredentialState = sharedLogoutBlocksBootstrap
     ? 'absent'
@@ -197,15 +193,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const responseBrowserSessionRevision = new WeakMap<Response, string>()
 
   if (browserSessionOptions) {
-    // A legacy bearer is never reused. A persisted legacy refresh token is
-    // staged only when the consumer explicitly opts into one migration.
+    // Tokens persisted by the legacy localStorage client are never reused.
     storage.removeItem(accessKey)
+    storage.removeItem(refreshKey)
     // Older browser-session releases persisted a non-secret revision marker.
     // Remove it once and never write it back.
     storage.removeItem(browserStateKey)
-    if (!browserSessionOptions.migrateLegacyRefresh) {
-      storage.removeItem(refreshKey)
-    }
   }
 
   const writeBrowserSessionMarker = (
@@ -246,7 +239,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       browserCredentialState = 'absent'
       refreshBlocked = true
       storage.removeItem(refreshKey)
-      legacyRefreshMigration = null
     } else {
       browserCredentialState = 'unknown'
       refreshBlocked = false
@@ -273,19 +265,12 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const hasCredentials = () => (
     getCredentialState() !== 'absent'
   )
-  const finishLegacyMigration = () => {
-    if (!browserSessionOptions || legacyRefreshMigration === null) return
-    storage.removeItem(refreshKey)
-    legacyRefreshMigration = null
-  }
   const storeTokens = (
     accessToken: string,
     refreshToken?: string,
     {
-      migrated = false,
       browserSessionRevision,
     }: {
-      migrated?: boolean
       browserSessionRevision?: string
     } = {},
   ) => {
@@ -317,18 +302,15 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       memoryAccessToken = accessToken
       browserCredentialState = 'present'
       refreshBlocked = false
-      if (migrated) finishLegacyMigration()
       return
     }
     storage.setItem(accessKey, accessToken)
     storage.setItem(refreshKey, refreshToken!)
   }
   const removeTokens = ({
-    removeLegacyMigration = true,
     state = 'absent',
     publishBrowserState = false,
   }: {
-    removeLegacyMigration?: boolean
     state?: ApiCredentialState
     publishBrowserState?: boolean
   } = {}) => {
@@ -341,7 +323,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     storage.removeItem(accessKey)
     if (browserSessionOptions) {
       browserCredentialState = state
-      if (removeLegacyMigration) finishLegacyMigration()
       return
     }
     storage.removeItem(refreshKey)
@@ -350,7 +331,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (browserSessionOptions) {
       if (logoutTerminal) throw staleSessionError()
       sessionGeneration += 1
-      storeTokens(accessToken, refreshToken, { migrated: true })
+      storeTokens(accessToken, refreshToken)
       return
     }
     sessionGeneration += 1
@@ -391,10 +372,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       storeTokens(
         tokens.accessToken,
         'refreshToken' in tokens ? tokens.refreshToken : undefined,
-        {
-          migrated: true,
-          browserSessionRevision: exchange?.browserSessionRevision,
-        },
+        { browserSessionRevision: exchange?.browserSessionRevision },
       )
       return
     }
@@ -465,9 +443,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         || browserCredentialState === 'absent'
       )
     ) return false
-    const refreshToken = browserSessionOptions
-      ? legacyRefreshMigration
-      : getRefreshToken()
+    const refreshToken = getRefreshToken()
     if (!browserSessionOptions && !refreshToken) return false
     let expectedGeneration = generation
     let browserStateAtStart = readBrowserSessionMarkerRaw()
@@ -485,13 +461,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     )
     const path = refreshPath
     const headers = mergeHeaders(options.defaultHeaders)
-    if ((!browserSessionOptions || refreshToken) && !headers.has('Content-Type')) {
+    if (!browserSessionOptions && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json')
     }
     const fetchRefresh = () => fetcher(joinUrl(baseUrl, path), {
       method: 'POST',
       headers,
-      body: browserSessionOptions && !refreshToken
+      body: browserSessionOptions
         ? undefined
         : JSON.stringify(
             (refreshOptions.createBody
@@ -540,10 +516,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         storeTokens(
           tokens.accessToken,
           'refreshToken' in tokens ? tokens.refreshToken : undefined,
-          {
-            migrated: Boolean(refreshToken),
-            browserSessionRevision: browserSessionRevision?.revision,
-          },
+          { browserSessionRevision: browserSessionRevision?.revision },
         )
       } catch (error) {
         if (error instanceof Error && error.name === 'AbortError') return false
@@ -622,9 +595,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       storeTokens(
         tokens.accessToken,
         'refreshToken' in tokens ? tokens.refreshToken : undefined,
-        {
-          migrated: false,
-        },
       )
     } catch (error) {
       if (error instanceof Error && error.name === 'AbortError') return false

@@ -43,12 +43,6 @@ export interface ApiBrowserSessionOptions {
   authenticationPaths?: readonly RequestPathMatcher[]
   /** Maps login/register/refresh output to the in-memory access token. */
   parseTokens?: (payload: unknown) => ApiAccessToken
-  /**
-   * Perform one transitional exchange with a refresh token left by the
-   * legacy localStorage client. Disabled by default and ignored after a
-   * browser-session logout observed in the current JavaScript realm.
-   */
-  migrateLegacyRefresh?: boolean
   /** Coordinate cookie mutations through Web Locks and state through BroadcastChannel. */
   crossTab?: boolean
 }

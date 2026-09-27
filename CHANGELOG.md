@@ -10,6 +10,14 @@
   out. Pass `username` so a password manager updates the right saved login.
   The route needs the backend kit release that adds it. Place the panel after
   `InviteSettingsPanel`; see `docs/settings.md`.
+- Removed `browserSession: { migrateLegacyRefresh }`, the one-time exchange
+  that sent a refresh token left in `localStorage` by the legacy client to
+  `/auth/refresh` in the body. Backend kit 0.3.0 refuses that request (401
+  `Missing refresh token`) and no Inator application set the option. A
+  browser-session client now always deletes those stored tokens when it is
+  created and refreshes only through the HttpOnly cookie. An application that
+  still passes the option gets a type error; delete it. The client for the
+  stateless token pair (no `browserSession`) is unchanged.
 
 ## 0.2.24 — 2026-09-24
 

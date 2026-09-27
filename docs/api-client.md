@@ -115,12 +115,8 @@ Cookie mode has the following invariants:
 - no browser-session marker or other auth state is written to Web Storage;
   opaque `present`/`absent` revisions stay in memory and are propagated to
   other open tabs through `BroadcastChannel`;
-- old localStorage access/refresh tokens are deleted by default. During a
-  deliberately bounded migration window,
-  `browserSession: { migrateLegacyRefresh: true }` stages one old refresh
-  token for the transitional exchange. It is retained across transport/`403`
-  failures, deleted after success or a definitive `401`, and never allowed to
-  override a logout revision already observed by the current page;
+- access/refresh tokens left in `localStorage` by the legacy client are
+  deleted when the client is created and never sent to the server;
 - `getCredentialState()` reports `unknown`, `present`, or `absent`;
 - `restoreSession()` exchanges the HttpOnly refresh cookie before the first
   user probe, avoiding an expected `/auth/me` 401 during application startup;

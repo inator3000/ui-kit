@@ -49,7 +49,7 @@ function deferred() {
 
 const nextTurn = () => new Promise(resolve => setTimeout(resolve, 0))
 
-test('cookie session keeps access in memory and stages a persisted refresh migration', async () => {
+test('cookie session keeps access in memory and deletes persisted legacy tokens', async () => {
   const tokenStorage = storage({
     secure_access_token: 'legacy-access',
     secure_refresh_token: 'legacy-refresh',
@@ -58,7 +58,7 @@ test('cookie session keeps access in memory and stages a persisted refresh migra
   const client = createApiClient({
     storageNamespace: 'secure',
     storage: tokenStorage,
-    browserSession: { migrateLegacyRefresh: true },
+    browserSession: true,
     fetch: async (url, init = {}) => {
       calls.push({
         url,
@@ -69,11 +69,10 @@ test('cookie session keeps access in memory and stages a persisted refresh migra
     },
   })
 
-  assert.deepEqual(Object.fromEntries(tokenStorage.values), {
-    secure_refresh_token: 'legacy-refresh',
-  })
+  assert.deepEqual(Object.fromEntries(tokenStorage.values), {})
   assert.deepEqual(tokenStorage.writes, [
     ['remove', 'secure_access_token'],
+    ['remove', 'secure_refresh_token'],
     ['remove', 'secure_browser_session_state'],
   ])
   assert.equal(client.getAccessToken(), null)
@@ -214,23 +213,46 @@ test('cookie session restore adopts a concurrent cross-tab login instead of clea
   assertNoBrowserSessionWrites(sharedStorage)
 })
 
-test('cookie mode removes legacy localStorage tokens unless migration is explicitly enabled', () => {
-  const tokenStorage = storage({
-    clean_access_token: 'legacy-access',
-    clean_refresh_token: 'legacy-refresh',
-  })
+test('cookie mode never sends a legacy localStorage refresh token to the server', async () => {
+  // Backend kit 0.3.0 refuses a body refresh token in browser-session mode.
+  // The removed migrateLegacyRefresh option must not bring the exchange back.
+  for (const browserSession of [true, { migrateLegacyRefresh: true }]) {
+    const tokenStorage = storage({
+      clean_access_token: 'legacy-access',
+      clean_refresh_token: 'legacy-refresh',
+    })
+    const calls = []
 
-  const client = createApiClient({
-    storageNamespace: 'clean',
-    storage: tokenStorage,
-    browserSession: true,
-    fetch: async () => json({ access_token: 'unused' }),
-  })
+    const client = createApiClient({
+      storageNamespace: 'clean',
+      storage: tokenStorage,
+      browserSession,
+      fetch: async (url, init = {}) => {
+        const headers = new Headers(init.headers)
+        calls.push({
+          url,
+          body: init.body,
+          contentType: headers.get('content-type'),
+          authorization: headers.get('authorization'),
+        })
+        return json({ access_token: 'cookie-access' })
+      },
+    })
 
-  assert.equal(client.getAccessToken(), null)
-  assert.equal(client.getRefreshToken(), null)
-  assert.equal(tokenStorage.values.has('clean_access_token'), false)
-  assert.equal(tokenStorage.values.has('clean_refresh_token'), false)
+    assert.equal(client.getAccessToken(), null)
+    assert.equal(client.getRefreshToken(), null)
+    assert.equal(tokenStorage.values.has('clean_access_token'), false)
+    assert.equal(tokenStorage.values.has('clean_refresh_token'), false)
+
+    assert.equal(await client.restoreSession(), true)
+    assert.deepEqual(calls, [{
+      url: '/api/auth/refresh',
+      body: undefined,
+      contentType: null,
+      authorization: null,
+    }])
+    assert.equal(client.getAccessToken(), 'cookie-access')
+  }
 })
 
 test('cookie logout clears memory and expires the server cookie', async () => {
@@ -266,7 +288,7 @@ test('cookie logout keeps local state cleared when the network fails', async () 
   const client = createApiClient({
     storageNamespace: 'logout_failure',
     storage: storage(),
-    browserSession: { migrateLegacyRefresh: true },
+    browserSession: true,
     fetch: async () => {
       throw new TypeError('offline')
     },
@@ -535,72 +557,29 @@ test('revoke-all is not falsely emulated by legacy token storage', async () => {
   )
 })
 
-test('cookie session migrates one persisted refresh token and deletes it only after success', async () => {
-  const tokenStorage = storage({
-    migration_access_token: 'legacy-access',
-    migration_refresh_token: 'legacy-refresh',
-  })
-  const calls = []
-  const client = createApiClient({
-    storageNamespace: 'migration',
-    storage: tokenStorage,
-    browserSession: { migrateLegacyRefresh: true },
-    fetch: async (url, init = {}) => {
-      calls.push({
-        url,
-        body: init.body,
-        contentType: new Headers(init.headers).get('content-type'),
-        credentials: init.credentials,
-      })
-      return json({
-        access_token: 'cookie-access',
-        refresh_token: 'transitional-extra-ignored',
-      })
-    },
-  })
-
-  assert.equal(client.getCredentialState(), 'unknown')
-  assert.equal(tokenStorage.values.get('migration_refresh_token'), 'legacy-refresh')
-  assert.equal(await client.refreshTokens(), true)
-  assert.deepEqual(calls, [{
-    url: '/api/auth/refresh',
-    body: JSON.stringify({ refresh_token: 'legacy-refresh' }),
-    contentType: 'application/json',
-    credentials: 'include',
-  }])
-  assert.equal(tokenStorage.values.has('migration_refresh_token'), false)
-  assert.equal(client.getAccessToken(), 'cookie-access')
-  assert.equal(client.getCredentialState(), 'present')
-
-  await client.refreshTokens()
-  assert.equal(calls[1].body, undefined)
-  assert.equal(calls[1].contentType, null)
-})
-
-test('cookie mode deletes an obsolete persisted marker before migrating a legacy refresh token', async () => {
+test('cookie mode deletes an obsolete persisted marker and restores from the cookie', async () => {
   const tokenStorage = storage({
     cached_refresh_token: 'legacy-refresh',
     cached_browser_session_state: 'absent:older-client-logout',
   })
-  let calls = 0
+  const bodies = []
   const client = createApiClient({
     storageNamespace: 'cached',
     storage: tokenStorage,
-    browserSession: { migrateLegacyRefresh: true },
-    fetch: async () => {
-      calls += 1
-      return json({ access_token: 'migrated-access' })
+    browserSession: true,
+    fetch: async (_url, init = {}) => {
+      bodies.push(init.body)
+      return json({ access_token: 'cookie-access' })
     },
   })
 
   assert.equal(client.getCredentialState(), 'unknown')
   assert.equal(client.hasCredentials(), true)
   assert.equal(tokenStorage.values.has('cached_browser_session_state'), false)
-  assert.equal(tokenStorage.values.get('cached_refresh_token'), 'legacy-refresh')
-  assert.equal(await client.refreshTokens(), true)
-  assert.equal(calls, 1)
-  assert.equal(client.getAccessToken(), 'migrated-access')
   assert.equal(tokenStorage.values.has('cached_refresh_token'), false)
+  assert.equal(await client.refreshTokens(), true)
+  assert.deepEqual(bodies, [undefined])
+  assert.equal(client.getAccessToken(), 'cookie-access')
   assertNoBrowserSessionWrites(tokenStorage)
 })
 
@@ -746,14 +725,11 @@ test('BroadcastChannel invalidates an open tab without persisting auth state', (
 })
 
 test('refresh 403 propagates without clearing credentials while 401 marks them absent', async () => {
-  const forbiddenStorage = storage({
-    forbidden_refresh_token: 'legacy-refresh',
-  })
   const forbiddenBodies = []
   const forbidden = createApiClient({
     storageNamespace: 'forbidden',
-    storage: forbiddenStorage,
-    browserSession: { migrateLegacyRefresh: true },
+    storage: storage(),
+    browserSession: true,
     fetch: async (_url, init = {}) => {
       forbiddenBodies.push(init.body)
       return json({ detail: 'Origin not allowed' }, { status: 403 })
@@ -764,48 +740,35 @@ test('refresh 403 propagates without clearing credentials while 401 marks them a
     forbidden.refreshTokens(),
     error => error instanceof ApiError && error.status === 403,
   )
-  assert.equal(forbiddenStorage.values.get('forbidden_refresh_token'), 'legacy-refresh')
   assert.equal(forbidden.getCredentialState(), 'unknown')
   assert.equal(forbidden.hasCredentials(), true)
   await assert.rejects(
     forbidden.refreshTokens(),
     error => error instanceof ApiError && error.status === 403,
   )
-  assert.deepEqual(forbiddenBodies, [
-    JSON.stringify({ refresh_token: 'legacy-refresh' }),
-    JSON.stringify({ refresh_token: 'legacy-refresh' }),
-  ])
-  assert.equal(forbiddenStorage.values.get('forbidden_refresh_token'), 'legacy-refresh')
+  assert.deepEqual(forbiddenBodies, [undefined, undefined])
 
-  const offlineStorage = storage({
-    offline_refresh_token: 'legacy-refresh',
-  })
   const offline = createApiClient({
     storageNamespace: 'offline',
-    storage: offlineStorage,
-    browserSession: { migrateLegacyRefresh: true },
+    storage: storage(),
+    browserSession: true,
     fetch: async () => {
       throw new TypeError('network unavailable')
     },
   })
 
   await assert.rejects(offline.refreshTokens(), /network unavailable/)
-  assert.equal(offlineStorage.values.get('offline_refresh_token'), 'legacy-refresh')
   assert.equal(offline.getCredentialState(), 'unknown')
   assert.equal(offline.hasCredentials(), true)
 
-  const rejectedStorage = storage({
-    rejected_refresh_token: 'legacy-refresh',
-  })
   const rejected = createApiClient({
     storageNamespace: 'rejected',
-    storage: rejectedStorage,
-    browserSession: { migrateLegacyRefresh: true },
+    storage: storage(),
+    browserSession: true,
     fetch: async () => json({ detail: 'Expired' }, { status: 401 }),
   })
 
   assert.equal(await rejected.refreshTokens(), false)
-  assert.equal(rejectedStorage.values.has('rejected_refresh_token'), false)
   assert.equal(rejected.getCredentialState(), 'absent')
   assert.equal(rejected.hasCredentials(), false)
 })
@@ -1369,20 +1332,14 @@ test('cookie mode rejects disabled refresh support', () => {
 test('cookie mode rejects browser-session endpoints outside the configured API origin', () => {
   const cases = [
     {
-      browserSession: { migrateLegacyRefresh: true },
+      browserSession: true,
       refresh: { path: 'https://attacker.example/auth/refresh' },
     },
     {
-      browserSession: {
-        logoutPath: 'https://attacker.example/auth/logout',
-        migrateLegacyRefresh: true,
-      },
+      browserSession: { logoutPath: 'https://attacker.example/auth/logout' },
     },
     {
-      browserSession: {
-        migrateLegacyRefresh: true,
-        revokeAllPath: 'https://attacker.example/auth/revoke-all',
-      },
+      browserSession: { revokeAllPath: 'https://attacker.example/auth/revoke-all' },
     },
   ]
 
