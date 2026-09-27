@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-09-27
+
+A minor release on 0.x: it removes the client half of the legacy body refresh.
+Pair it with backend kit 0.3.0.
 
 - `PasswordSettingsPanel` and `usePasswordChange({ api })` let a signed-in
   user change their password through backend kit's `POST /auth/password`:
@@ -8,8 +11,10 @@
   matches, the server's refusal shown through `requestFailureMessage`, and on
   success the fields cleared and a message that every other device was signed
   out. Pass `username` so a password manager updates the right saved login.
-  The route needs the backend kit release that adds it. Place the panel after
-  `InviteSettingsPanel`; see `docs/settings.md`.
+  The route ships in backend kit 0.3.0. Place the panel after
+  `InviteSettingsPanel` and pass `:username="auth.user.username"`; an
+  application whose `.ci/smoke.json` declares `api.tagged_operations` adds
+  `"POST /api/auth/password"` to its `auth` list. See `docs/settings.md`.
 - Removed `browserSession: { migrateLegacyRefresh }`, the one-time exchange
   that sent a refresh token left in `localStorage` by the legacy client to
   `/auth/refresh` in the body. Backend kit 0.3.0 refuses that request (401
