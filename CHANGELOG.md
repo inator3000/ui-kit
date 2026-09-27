@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 — 2026-09-27
+
+- `PasswordSettingsPanel` no longer shows naive-ui's "Please Input" in its
+  empty fields, nor adds it to their accessible names ("New password Please
+  Input"); the labels name the fields. Nothing to change in an application.
+
 ## 0.3.0 — 2026-09-27
 
 A minor release on 0.x: it removes the client half of the legacy body refresh.
