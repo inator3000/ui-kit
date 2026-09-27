@@ -145,10 +145,17 @@ withDefaults(defineProps<{
 }
 
 @media (max-width: 640px) {
+  /* Actions get their own row: beside the identity, two buttons leave the
+     username no room on a phone. */
   .ak-account-settings {
-    align-items: flex-start;
+    flex-direction: column;
+    align-items: stretch;
     gap: 14px;
     padding: 15px var(--inator-page-card-padding, 16px);
+  }
+
+  .ak-account-settings__actions > * {
+    flex: 1 1 auto;
   }
 
   .ak-account-settings__avatar {

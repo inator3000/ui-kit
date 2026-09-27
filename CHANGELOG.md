@@ -16,6 +16,10 @@
   other device has been signed out" itself; the dialog closes instead, so
   toast on `changed`. Its `successMessage` prop has no counterpart and
   `subtitle` becomes `description`.
+- On screens up to 640px `AccountSettingsCard` puts its actions on a row of
+  their own under the identity, and the buttons share that row or wrap into
+  full-width rows. Beside the identity, two actions left the username no room
+  on a phone.
 
 ## 0.3.1 — 2026-09-27
 
