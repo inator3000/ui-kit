@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-09-27
+
+A minor release on 0.x with one breaking change: the password change moves
+from `PasswordSettingsPanel`, now removed, into a dialog opened from the
+account card. Only moneyinator3000 used the panel.
 
 - `PasswordChangeButton` puts the password change in the account card: a
   "Change password" button for `AccountSettingsCard`'s `actions` slot that
