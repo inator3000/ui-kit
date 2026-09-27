@@ -1,0 +1,185 @@
+<!-- "Change password" action for AccountSettingsCard; the form is a modal. -->
+<template>
+  <SoftButton v-bind="$attrs" :disabled="disabled" @click="openDialog">{{ label }}</SoftButton>
+
+  <ModalCard
+    v-if="open"
+    :show="true"
+    :title="title"
+    size="compact"
+    :auto-focus="false"
+    :busy="manager.submitting.value"
+    @update:show="onShow"
+  >
+    <form
+      :id="formId"
+      class="ak-password-change"
+      novalidate
+      @submit.prevent="submit"
+    >
+      <p v-if="description" class="ak-password-change__description">{{ description }}</p>
+      <!-- Tells a password manager which saved account the change updates. -->
+      <input
+        v-if="username"
+        type="text"
+        name="username"
+        autocomplete="username"
+        :value="username"
+        hidden
+        readonly
+      >
+      <!-- An empty placeholder keeps naive-ui's "Please Input" out of the
+           fields and their accessible names; the labels say it all. -->
+      <FormField :label="currentLabel">
+        <n-input
+          v-model:value="manager.currentPassword.value"
+          type="password"
+          placeholder=""
+          show-password-on="click"
+          ref="currentInput"
+          :input-props="{ autocomplete: 'current-password', name: 'current-password' }"
+          :disabled="manager.submitting.value"
+        />
+      </FormField>
+      <FormField :label="newLabel">
+        <n-input
+          v-model:value="manager.newPassword.value"
+          type="password"
+          placeholder=""
+          show-password-on="click"
+          :input-props="{ autocomplete: 'new-password', name: 'new-password' }"
+          :disabled="manager.submitting.value"
+        />
+      </FormField>
+      <FormField
+        :label="confirmLabel"
+        :error="manager.mismatch.value ? mismatchMessage : undefined"
+      >
+        <n-input
+          v-model:value="manager.confirmPassword.value"
+          type="password"
+          placeholder=""
+          show-password-on="click"
+          :input-props="{ autocomplete: 'new-password', name: 'confirm-password' }"
+          :disabled="manager.submitting.value"
+        />
+      </FormField>
+      <InlineNotice v-if="manager.error.value" tone="error">
+        {{ manager.error.value }}
+      </InlineNotice>
+    </form>
+
+    <template #footer>
+      <ModalFooter>
+        <template #meta>{{ manager.submitting.value ? 'changing…' : 'esc to close' }}</template>
+        <SoftButton :disabled="manager.submitting.value" @click="closeDialog">
+          {{ cancelLabel }}
+        </SoftButton>
+        <ActionButton
+          html-type="submit"
+          :form="formId"
+          :disabled="!manager.canSubmit.value"
+          :loading="manager.submitting.value"
+        >
+          {{ submitLabel }}
+        </ActionButton>
+      </ModalFooter>
+    </template>
+  </ModalCard>
+</template>
+
+<script setup lang="ts">
+import { nextTick, shallowRef, useId, useTemplateRef } from 'vue'
+import { NInput, type InputInst } from 'naive-ui'
+import type { PasswordChange, PasswordChangeResult } from '../../composables/usePasswordChange'
+import ActionButton from '../ActionButton.vue'
+import FormField from '../FormField.vue'
+import InlineNotice from '../InlineNotice.vue'
+import ModalCard from '../ModalCard.vue'
+import ModalFooter from '../ModalFooter.vue'
+import SoftButton from '../SoftButton.vue'
+
+// Two roots (the button and its modal): attributes belong on the button.
+defineOptions({ inheritAttrs: false })
+
+const props = withDefaults(defineProps<{
+  manager: PasswordChange
+  /** The signed-in username, for password managers; not shown. */
+  username?: string
+  disabled?: boolean
+  label?: string
+  title?: string
+  description?: string
+  currentLabel?: string
+  newLabel?: string
+  confirmLabel?: string
+  cancelLabel?: string
+  submitLabel?: string
+  mismatchMessage?: string
+}>(), {
+  username: '',
+  disabled: false,
+  label: 'Change password',
+  title: 'Change password',
+  description: 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.',
+  currentLabel: 'Current password',
+  newLabel: 'New password',
+  confirmLabel: 'Confirm new password',
+  cancelLabel: 'Cancel',
+  submitLabel: 'Change password',
+  mismatchMessage: 'The new passwords do not match.',
+})
+
+const emit = defineEmits<{
+  changed: []
+  failed: [result: Extract<PasswordChangeResult, { status: 'failed' }>]
+}>()
+
+const formId = `inator-password-change-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+const open = shallowRef(false)
+const currentInput = useTemplateRef<InputInst>('currentInput')
+
+async function openDialog(): Promise<void> {
+  open.value = true
+  // The autofocus attribute is honoured once per page load, not per dialog.
+  await nextTick()
+  currentInput.value?.focus()
+}
+
+// ModalCard ignores Esc, the mask and its close button while busy, and
+// Cancel is disabled, so an in-flight change cannot be dismissed.
+function closeDialog(): void {
+  open.value = false
+  // Nothing typed or refused survives into the next dialog.
+  props.manager.reset()
+}
+
+function onShow(show: boolean): void {
+  if (!show) closeDialog()
+}
+
+async function submit(): Promise<void> {
+  const result = await props.manager.submit()
+  if (result.status === 'applied') {
+    closeDialog()
+    emit('changed')
+  } else if (result.status === 'failed') {
+    emit('failed', result)
+  }
+}
+</script>
+
+<style scoped>
+.ak-password-change {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ak-password-change__description {
+  margin: 0;
+  color: var(--color-text-muted, #a0a0a8);
+  font-size: var(--inator-font-body, 13px);
+  line-height: 1.45;
+}
+</style>

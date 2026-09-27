@@ -1,0 +1,319 @@
+import assert from 'node:assert/strict'
+import test, { after, afterEach } from 'node:test'
+import {
+  button,
+  closeDom,
+  dialog,
+  loadModule,
+  mount,
+  pressEscape,
+  settle,
+  type,
+} from './support/dom.mjs'
+
+const { default: PasswordChangeButton } = await loadModule(
+  '/src/components/settings/PasswordChangeButton.vue',
+)
+const { usePasswordChange } = await loadModule('/src/composables/usePasswordChange.ts')
+const { createApiClient } = await loadModule('/src/api/index.ts')
+after(closeDom)
+
+let mounted
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  await settle()
+})
+
+/**
+ * The kit's API client signed in as a browser tab, answering every request
+ * with `respond` and recording what it was sent.
+ */
+function signedInApi(respond) {
+  const requests = []
+  const values = new Map()
+  const api = createApiClient({
+    baseUrl: '/api',
+    storageNamespace: 'password',
+    storage: {
+      getItem: key => values.get(key) ?? null,
+      setItem: (key, value) => values.set(key, value),
+      removeItem: key => values.delete(key),
+    },
+    fetch: async (url, init) => {
+      requests.push({
+        url: String(url),
+        method: init.method,
+        authorization: new Headers(init.headers).get('Authorization'),
+        body: JSON.parse(init.body),
+      })
+      return respond()
+    },
+  })
+  api.setTokens('access-1', 'refresh-1')
+  return { api, requests }
+}
+
+const noContent = () => new Response(null, { status: 204 })
+
+function refusal(status, detail) {
+  return () => new Response(JSON.stringify({ detail }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
+
+/** Mount the button the way an application's settings page does. */
+function renderButton(respond, props = {}) {
+  const { api, requests } = signedInApi(respond)
+  const events = []
+  const manager = usePasswordChange({ api })
+  mounted = mount(PasswordChangeButton, {
+    manager,
+    username: 'asuka',
+    onChanged: () => events.push('changed'),
+    onFailed: result => events.push(['failed', result.error.status]),
+    ...props,
+  })
+  return { events, manager, requests }
+}
+
+async function openDialog() {
+  button('Change password').click()
+  await settle()
+  const modal = dialog()
+  assert.ok(modal, 'the dialog did not open')
+  return modal
+}
+
+function field(modal, name) {
+  return modal.querySelector(`input[name="${name}"]`)
+}
+
+function fields(modal) {
+  return {
+    current: field(modal, 'current-password'),
+    next: field(modal, 'new-password'),
+    confirm: field(modal, 'confirm-password'),
+  }
+}
+
+async function fill(modal, { current = 'old secret', next = 'new secret', confirm = next } = {}) {
+  const inputs = fields(modal)
+  type(inputs.current, current)
+  type(inputs.next, next)
+  type(inputs.confirm, confirm)
+  await settle()
+}
+
+async function submit(modal) {
+  button('Change password', modal).click()
+  await settle()
+}
+
+function modalText(modal) {
+  return modal.textContent.replace(/\s+/g, ' ').trim()
+}
+
+test('the button opens a dialog with empty current, new and confirm password fields', async () => {
+  renderButton(noContent)
+  assert.ok(dialog() === undefined, 'the dialog is open')
+  assert.equal(document.querySelectorAll('input[type="password"]').length, 0)
+
+  const modal = await openDialog()
+
+  assert.match(modalText(modal), /Change password/)
+  assert.match(modalText(modal), /Other devices will be signed out\. API tokens keep working/)
+  const inputs = fields(modal)
+  for (const input of Object.values(inputs)) {
+    assert.equal(input.type, 'password')
+    assert.equal(input.value, '')
+  }
+  assert.equal(inputs.current.autocomplete, 'current-password')
+  assert.equal(inputs.next.autocomplete, 'new-password')
+  assert.equal(inputs.confirm.autocomplete, 'new-password')
+  assert.ok(document.activeElement === inputs.current, 'the current password field is not focused')
+})
+
+test('the dialog names the signed-in account for password managers without showing it', async () => {
+  renderButton(noContent)
+
+  const modal = await openDialog()
+
+  const account = modal.querySelector('input[autocomplete="username"]')
+  assert.ok(account, 'no username field')
+  assert.equal(account.value, 'asuka')
+  assert.equal(account.hidden, true)
+  assert.doesNotMatch(modalText(modal), /asuka/)
+})
+
+test('the empty password fields carry no stock placeholder', async () => {
+  renderButton(noContent)
+
+  const modal = await openDialog()
+
+  // naive-ui fills an input without a placeholder with its locale's
+  // "Please Input", which also ends up in the field's accessible name.
+  assert.doesNotMatch(modalText(modal), /Please Input/)
+  for (const input of Object.values(fields(modal))) {
+    assert.equal(input.getAttribute('placeholder') ?? '', '')
+  }
+})
+
+test('submitting posts the current and new password to /auth/password as the signed-in tab', async () => {
+  const { requests } = renderButton(noContent)
+  const modal = await openDialog()
+  await fill(modal)
+
+  await submit(modal)
+
+  assert.deepEqual(requests, [{
+    url: '/api/auth/password',
+    method: 'POST',
+    authorization: 'Bearer access-1',
+    body: { current_password: 'old secret', new_password: 'new secret' },
+  }])
+})
+
+test('pressing Enter in a field submits the form', async () => {
+  const { requests } = renderButton(noContent)
+  const modal = await openDialog()
+  await fill(modal)
+
+  modal.querySelector('form').requestSubmit()
+  await settle()
+
+  assert.equal(requests.length, 1)
+})
+
+test('a confirmation that differs from the new password is shown and sends nothing', async () => {
+  const { requests } = renderButton(noContent)
+  const modal = await openDialog()
+  await fill(modal, { next: 'new secret', confirm: 'new secrte' })
+
+  assert.match(modalText(modal), /The new passwords do not match\./)
+  assert.equal(button('Change password', modal).disabled, true)
+  modal.querySelector('form').requestSubmit()
+  await settle()
+  assert.deepEqual(requests, [])
+
+  type(fields(modal).confirm, 'new secret')
+  await settle()
+  assert.doesNotMatch(modalText(modal), /do not match/)
+  assert.equal(button('Change password', modal).disabled, false)
+})
+
+for (const [status, detail, shown] of [
+  [400, {
+    code: 'current_password_invalid',
+    message: 'The current password is incorrect',
+  }, 'The current password is incorrect'],
+  [422, {
+    code: 'password_policy_violation',
+    message: 'The new password must be at least 6 characters and at most 72 UTF-8 bytes',
+    params: { min_length: 6, max_bytes: 72 },
+  }, 'The new password must be at least 6 characters and at most 72 UTF-8 bytes'],
+  [429, {
+    code: 'password_change_rate_limited',
+    message: 'Too many password attempts',
+  }, 'Too many password attempts'],
+]) {
+  test(`a ${status} refusal is shown in the open dialog and the typed passwords are kept`, async () => {
+    const { events } = renderButton(refusal(status, detail))
+    const modal = await openDialog()
+    await fill(modal, { current: 'wrong secret' })
+
+    await submit(modal)
+
+    assert.ok(dialog() === modal, 'the dialog closed')
+    assert.match(modalText(modal), new RegExp(shown))
+    assert.equal(fields(modal).current.value, 'wrong secret')
+    assert.equal(fields(modal).next.value, 'new secret')
+    assert.deepEqual(events, [['failed', status]])
+  })
+}
+
+test('a server failure is shown as the kit’s service-unavailable copy', async () => {
+  renderButton(refusal(500, 'Traceback: something private'))
+  const modal = await openDialog()
+  await fill(modal)
+
+  await submit(modal)
+
+  assert.match(
+    modalText(modal),
+    /The service is temporarily unavailable\. Try again in a moment\./,
+  )
+  assert.doesNotMatch(modalText(modal), /Traceback/)
+})
+
+test('a successful change closes the dialog, reports it, and the next dialog is empty', async () => {
+  const { events, manager } = renderButton(noContent)
+  const modal = await openDialog()
+  await fill(modal)
+
+  await submit(modal)
+
+  assert.ok(dialog() === undefined, 'the dialog is open')
+  assert.deepEqual(events, ['changed'])
+  assert.equal(manager.currentPassword.value, '')
+  assert.equal(manager.newPassword.value, '')
+  assert.equal(manager.confirmPassword.value, '')
+
+  const reopened = await openDialog()
+  for (const input of Object.values(fields(reopened))) assert.equal(input.value, '')
+})
+
+test('cancelling after a refusal forgets the typed passwords and the error', async () => {
+  const { manager } = renderButton(refusal(400, {
+    code: 'current_password_invalid',
+    message: 'The current password is incorrect',
+  }))
+  const modal = await openDialog()
+  await fill(modal, { current: 'wrong secret' })
+  await submit(modal)
+  assert.match(modalText(modal), /The current password is incorrect/)
+
+  button('Cancel', modal).click()
+  await settle()
+  assert.ok(dialog() === undefined, 'the dialog is open')
+  assert.equal(manager.currentPassword.value, '')
+  assert.equal(manager.error.value, null)
+
+  const reopened = await openDialog()
+  assert.doesNotMatch(modalText(reopened), /incorrect/)
+  for (const input of Object.values(fields(reopened))) assert.equal(input.value, '')
+})
+
+test('Escape closes the dialog and forgets what was typed', async () => {
+  const { manager } = renderButton(noContent)
+  const modal = await openDialog()
+  await fill(modal, { next: 'new secret', confirm: 'mismatch' })
+
+  pressEscape()
+  await settle()
+  assert.ok(dialog() === undefined, 'the dialog is open')
+  assert.equal(manager.newPassword.value, '')
+
+  const reopened = await openDialog()
+  assert.doesNotMatch(modalText(reopened), /do not match/)
+  for (const input of Object.values(fields(reopened))) assert.equal(input.value, '')
+})
+
+test('the dialog cannot be dismissed while the change is in flight', async () => {
+  let answer
+  const { events } = renderButton(() => new Promise(resolve => { answer = resolve }))
+  const modal = await openDialog()
+  await fill(modal)
+  await submit(modal)
+
+  assert.equal(button('Cancel', modal).disabled, true)
+  pressEscape()
+  await settle()
+  assert.ok(dialog() === modal, 'the dialog closed')
+
+  answer(noContent())
+  await settle()
+  assert.ok(dialog() === undefined, 'the dialog is open')
+  assert.deepEqual(events, ['changed'])
+})

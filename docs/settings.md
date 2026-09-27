@@ -9,6 +9,7 @@ remain typed and owned by each app.
 import {
   AccountSettingsCard,
   InviteSettingsPanel,
+  PasswordChangeButton,
   PasswordSettingsPanel,
   SettingsRow,
   SettingsSection,
@@ -148,6 +149,61 @@ bounded product-specific extension. `TokenSettingsPanel.quickStart` receives
 When visibility or mutation permission is removed, the composites close the
 corresponding create/revoke state and discard a show-once token reveal. Backend
 authorization remains mandatory.
+
+## PasswordChangeButton
+
+The signed-in user changes their password through backend kit's
+`POST /auth/password` from a button in the account card. The button opens a
+dialog with current, new and confirm fields. The kit owns the route, so there
+is no endpoint adapter to write: the application passes its API client to
+`usePasswordChange` and puts the button in `AccountSettingsCard`'s `actions`
+slot, before any sign-out action.
+
+```ts
+const { transport } = createInatorApiContext({ storageNamespace: 'moneyinator' })
+const password = usePasswordChange({ api: transport })
+```
+
+```vue
+<AccountSettingsCard :username="auth.user.username">
+  <template #actions>
+    <PasswordChangeButton
+      :manager="password"
+      :username="auth.user.username"
+      @changed="message.success('Password changed. Other devices were signed out.')"
+    />
+    <SoftButton tone="danger" @click="signOutEverywhere">Sign out everywhere</SoftButton>
+  </template>
+</AccountSettingsCard>
+```
+
+The dialog opens with the current password field focused. Its submit button
+stays disabled until all three fields are filled and the confirmation matches;
+a mismatch shows under the confirm field and nothing is sent. The request
+carries `{ current_password, new_password }` and the tab's bearer token. A
+refusal appears in the dialog as `requestFailureMessage` renders it: the
+server's message for a 4xx (400 wrong current password, 422 a new password the
+registration policy refuses, 429 too many attempts), the kit's
+service-unavailable copy for a 5xx. The dialog stays open with what was typed,
+so the user can correct it.
+
+On success the dialog closes and the button emits `changed`. As with the token
+and invite panels, the confirmation is the application's toast. The server has
+revoked every other browser session in the same transaction; this tab stays
+signed in and API tokens keep working. A token created from a stolen session
+survives the change too, so the dialog's default description asks the user to
+revoke any they do not recognise; keep that advice if you replace the copy.
+
+Cancel, Esc, the close button and the mask close the dialog and forget what was
+typed and any refusal, so the next dialog opens empty. None of them works while
+the request is in flight.
+
+Props: `manager` (required), `username` (the signed-in account, put in a hidden
+`autocomplete="username"` field so a password manager updates the right saved
+login), `disabled`, `label` (the button), `title`, `description`,
+`current-label`, `new-label`, `confirm-label`, `cancel-label`, `submit-label`,
+`mismatch-message`. Events: `changed` after a successful change and `failed`
+with the failed result. Attributes such as `class` land on the button.
 
 ## PasswordSettingsPanel
 

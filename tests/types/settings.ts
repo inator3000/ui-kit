@@ -1,6 +1,7 @@
 import { h } from 'vue'
 import {
   InviteSettingsPanel,
+  PasswordChangeButton,
   PasswordSettingsPanel,
   TokenSettingsPanel,
   createApiClient,
@@ -94,4 +95,12 @@ const passwordPanel = h(PasswordSettingsPanel, {
   onFailed: (result: Extract<PasswordChangeResult, { status: 'failed' }>) => result.error,
 })
 
-void [tokenPanel, invitePanel, quickStart, passwordPanel]
+const passwordButton = h(PasswordChangeButton, {
+  manager: passwordChange,
+  username: 'asuka',
+  description: 'Other devices will be signed out.',
+  onChanged: () => undefined,
+  onFailed: (result: Extract<PasswordChangeResult, { status: 'failed' }>) => result.error,
+})
+
+void [tokenPanel, invitePanel, quickStart, passwordPanel, passwordButton]

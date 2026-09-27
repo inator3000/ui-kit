@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `PasswordChangeButton` puts the password change in the account card: a
+  "Change password" button for `AccountSettingsCard`'s `actions` slot that
+  opens a dialog with current, new and confirm fields, driven by the same
+  `usePasswordChange` controller. Refusals (wrong current password, password
+  policy, rate limit) show in the dialog; on success it closes and emits
+  `changed` for the application's toast. Closing the dialog forgets what was
+  typed. See `docs/settings.md`.
+
 ## 0.3.1 — 2026-09-27
 
 - `PasswordSettingsPanel` no longer shows naive-ui's "Please Input" in its

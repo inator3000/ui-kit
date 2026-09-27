@@ -50,6 +50,7 @@ export { default as AppScaffold } from './AppScaffold.vue'
 export {
   AccountSettingsCard,
   InviteSettingsPanel,
+  PasswordChangeButton,
   PasswordSettingsPanel,
   SettingsRow,
   SettingsSection,
