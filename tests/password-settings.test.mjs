@@ -186,3 +186,17 @@ test('the panel names the signed-in account for password managers without showin
   assert.match(field, /\bhidden\b/)
   assert.doesNotMatch(text(html), /asuka/)
 })
+
+test('the empty password fields are named by their labels alone, with no stock placeholder', async () => {
+  const { api } = signedInApi(noContent)
+  const manager = usePasswordChange({ api })
+
+  const html = await render({ manager, username: 'asuka' })
+
+  // naive-ui fills an input without a placeholder with its locale's
+  // "Please Input", which also ends up in the field's accessible name.
+  assert.doesNotMatch(text(html), /Please Input/)
+  const fields = html.match(/<input[^>]*type="password"[^>]*>/g) ?? []
+  assert.equal(fields.length, 3)
+  for (const field of fields) assert.doesNotMatch(field, /\bplaceholder="[^"]+"/)
+})

@@ -23,10 +23,13 @@
         hidden
         readonly
       >
+      <!-- An empty placeholder keeps naive-ui's "Please Input" out of the
+           fields and their accessible names; the labels say it all. -->
       <FormField :label="currentLabel">
         <n-input
           v-model:value="manager.currentPassword.value"
           type="password"
+          placeholder=""
           show-password-on="click"
           :input-props="{ autocomplete: 'current-password', name: 'current-password' }"
           :disabled="manager.submitting.value"
@@ -36,6 +39,7 @@
         <n-input
           v-model:value="manager.newPassword.value"
           type="password"
+          placeholder=""
           show-password-on="click"
           :input-props="{ autocomplete: 'new-password', name: 'new-password' }"
           :disabled="manager.submitting.value"
@@ -48,6 +52,7 @@
         <n-input
           v-model:value="manager.confirmPassword.value"
           type="password"
+          placeholder=""
           show-password-on="click"
           :input-props="{ autocomplete: 'new-password', name: 'confirm-password' }"
           :disabled="manager.submitting.value"
