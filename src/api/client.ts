@@ -166,9 +166,6 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const sharedLogoutBlocksBootstrap = Boolean(
     observedBrowserSessionMarker?.state === 'absent',
   )
-  if (sharedLogoutBlocksBootstrap) {
-    storage.removeItem(refreshKey)
-  }
   let browserCredentialState: ApiCredentialState = sharedLogoutBlocksBootstrap
     ? 'absent'
     : 'unknown'
