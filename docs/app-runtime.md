@@ -19,7 +19,24 @@ The runtime entry point currently owns:
 - latest-request, abortable-request, and durable-mutation gates;
 - bounded cursor collection with cycle detection;
 - streaming SSE decoding across arbitrary chunk boundaries;
+- saving a `Blob` as a file download;
 - the common auth guard and document-title router lifecycle.
+
+## Saving a file
+
+`downloadBlob(blob, filename)` saves a blob through a hidden anchor attached to
+the document, then removes the anchor. The object URL stays alive for a minute
+after the click (`{ revokeAfterMs }` changes that): a browser reads it after the
+click, not during it, so revoking it at once can cancel the download or hand a
+save dialog that is still open a dead URL. Use it instead of an app-local
+`createObjectURL` / `click` / `revokeObjectURL` sequence.
+
+```ts
+import { downloadBlob } from '@inator/ui-kit/runtime'
+
+const { blob, filename } = await api.exportAccounts(ids)
+downloadBlob(blob, filename ?? 'accounts.zip')
+```
 
 API bootstrap wiring stays in the `api` subpath:
 

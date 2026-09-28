@@ -9,6 +9,12 @@
   `onResync` and `onConnectionChange` hooks. It is steaminator3000's
   `streamEvents`, so steam can switch to it with no behaviour change. See
   `docs/api-client.md`.
+- `downloadBlob(blob, filename, { revokeAfterMs })` in
+  `@inator/ui-kit/runtime` saves a blob as a file and revokes its object URL a
+  minute after the click, not during it: a URL revoked at once can cancel the
+  download or leave a still-open save dialog with a dead URL. Replace
+  app-local `createObjectURL` / `click` / `revokeObjectURL` helpers with it.
+  See `docs/app-runtime.md`.
 
 ## 0.4.0 — 2026-09-27
 

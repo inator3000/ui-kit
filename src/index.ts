@@ -102,6 +102,8 @@ export {
   consumeSse,
   createSseDecoder,
   installInatorRouterLifecycle,
+  downloadBlob,
+  type DownloadBlobOptions,
   type QueryValue,
   type SafeNextPathOptions,
   type AbortableRequestGate,

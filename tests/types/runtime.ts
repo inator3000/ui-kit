@@ -4,6 +4,7 @@ import {
   collectCursorItems,
   createAbortableRequestGate,
   createLatestRequestGate,
+  downloadBlob,
   installInatorRouterLifecycle,
   safeNextPath,
   type CursorCollectionPage,
@@ -33,3 +34,8 @@ installInatorRouterLifecycle({
   isAuthenticated: () => true,
   appTitle: 'Inator',
 })
+
+downloadBlob(new Blob(['x']), 'x.txt')
+downloadBlob(new Blob(['x']), 'x.txt', { revokeAfterMs: 5_000 })
+// @ts-expect-error the filename is required
+downloadBlob(new Blob(['x']))

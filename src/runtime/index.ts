@@ -1,3 +1,4 @@
+export { downloadBlob, type DownloadBlobOptions } from './download'
 export {
   firstQueryValue,
   safeNextPath,
