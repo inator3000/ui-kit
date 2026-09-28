@@ -149,7 +149,7 @@ export function openEventStream(
               message: error instanceof Error ? error.message : String(error),
               ...(isApiError(error) ? { status: error.status } : {}),
             }
-            onEvent(failure)
+            notify(() => onEvent(failure))
           }
           return
         }

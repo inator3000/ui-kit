@@ -243,6 +243,24 @@ test('a throwing shouldReconnect ends the stream', async t => {
   assert.deepEqual(events, [])
 })
 
+test('a handler that throws on the final error report does not reject', async t => {
+  fakeTimers(t, { auto: true })
+  const rejections = []
+  const onRejection = reason => rejections.push(reason)
+  process.on('unhandledRejection', onRejection)
+  t.after(() => process.off('unhandledRejection', onRejection))
+  const { request } = scriptedRequest([503])
+  const seen = []
+  openEventStream(request, '/jobs/7/events', data => {
+    seen.push(data.type)
+    throw new Error('handler bug on error')
+  })
+  await flush()
+
+  assert.deepEqual(seen, ['error'])
+  assert.equal(rejections.length, 0)
+})
+
 test('retries keep at most one abort listener, and abort during a wait removes it', async t => {
   const timers = fakeTimers(t, { auto: false })
   const { request, calls } = scriptedRequest([503, 503, 503, 503, 503, 503])
