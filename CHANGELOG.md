@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.1 — 2026-09-28
+
+A patch release on 0.x: it only adds API.
 
 - `openEventStream(request, path, onEvent, options)` in `@inator/ui-kit/api`
   opens a server-sent event stream through the application's own request and,
