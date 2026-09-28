@@ -95,3 +95,18 @@ test('downloadBlob still removes the anchor and revokes the URL when the click t
   mock.timers.tick(60_000)
   assert.equal(live.size, 0)
 })
+
+test('downloadBlob refuses a delay a browser would turn into an immediate revoke', t => {
+  const live = fakeObjectUrls(t)
+  const clicks = recordClicks(t)
+
+  for (const revokeAfterMs of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 31]) {
+    assert.throws(
+      () => downloadBlob(new Blob(['x']), 'x.txt', { revokeAfterMs }),
+      TypeError,
+      `revokeAfterMs ${revokeAfterMs} was accepted`,
+    )
+  }
+  assert.equal(clicks.length, 0)
+  assert.equal(live.size, 0)
+})

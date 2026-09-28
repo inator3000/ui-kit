@@ -26,10 +26,12 @@ The runtime entry point currently owns:
 
 `downloadBlob(blob, filename)` saves a blob through a hidden anchor attached to
 the document, then removes the anchor. The object URL stays alive for a minute
-after the click (`{ revokeAfterMs }` changes that): a browser reads it after the
-click, not during it, so revoking it at once can cancel the download or hand a
-save dialog that is still open a dead URL. Use it instead of an app-local
-`createObjectURL` / `click` / `revokeObjectURL` sequence.
+after the click: a browser reads it after the click, not during it, so revoking
+it at once can cancel the download or hand a save dialog that is still open a
+dead URL. `{ revokeAfterMs }` changes the delay; it must be positive and at most
+2^31 − 1 ms, since a browser turns anything else into an immediate revoke. Use
+it instead of an app-local `createObjectURL` / `click` / `revokeObjectURL`
+sequence.
 
 ```ts
 import { downloadBlob } from '@inator/ui-kit/runtime'
