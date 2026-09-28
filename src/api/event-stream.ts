@@ -1,0 +1,157 @@
+import { consumeSse } from '../runtime/sse'
+import { isAbortFailure, isClientFailure } from './errors'
+import { isApiError } from './transport'
+
+/**
+ * The request an event stream is opened with: the application's own
+ * `transport.request`, so the stream carries the same session, workspace and
+ * refresh as every other call. It must resolve to the raw `Response`, and
+ * throw an `ApiError` for an HTTP failure.
+ */
+export type EventStreamRequest = (
+  path: string,
+  options: { signal: AbortSignal; responseType: 'response' },
+) => Promise<Response>
+
+/** What `onEvent` receives when `reportError` delivers the failure that ended a stream. */
+export interface EventStreamError {
+  readonly type: 'error'
+  readonly message: string
+  /** Only when the server answered, with the HTTP status of the answer. */
+  readonly status?: number
+}
+
+export interface EventStreamOptions {
+  /**
+   * Deliver the failure that ends the stream to `onEvent`, as an
+   * `EventStreamError`. Defaults to true. Without `reconnect` every failure
+   * ends the stream; with it only a refusal does (see `reconnect`), and every
+   * other failure is retried unreported.
+   */
+  reportError?: boolean
+  /**
+   * Keep the stream open across drops.
+   *
+   * A drop is a clean end, a network failure, a 5xx, a 408 or a 429. Any other
+   * 4xx is a refusal: the server has answered, and the same request gets the
+   * same answer. A refusal ends the stream for good, whatever
+   * `shouldReconnect` would say, and is delivered as the failure that ended it.
+   *
+   * From the client's side a server that closed the stream and one that
+   * dropped off the network look the same. A stream that never ends on its own
+   * (a cursor poll) needs `reconnect` alone. A stream that ends with its job
+   * needs `shouldReconnect` as well, or it is reopened at the shortest delay
+   * for as long as the page stays open.
+   */
+  reconnect?: boolean
+  /**
+   * Asked before every retry. Answering false ends the stream for good, the
+   * same as `abort()`. A connect that immediately ends still counts as a
+   * success and resets the backoff.
+   */
+  shouldReconnect?: () => boolean
+  /** Called whenever the live connection goes down or comes back up. */
+  onConnectionChange?: (connected: boolean) => void
+  /**
+   * Called after a reconnect, never after the first connect: the moment to
+   * re-read state the stream does not replay. It fires before the reopened
+   * stream is read, so a round trip started here can land after the replay
+   * has already moved the state on.
+   */
+  onResync?: () => void
+}
+
+export interface EventStream {
+  /** Close the stream and cancel any pending reconnect. */
+  abort(): void
+}
+
+// 1s, 2s, 4s, 8s, then every 15s. Long enough not to hammer a backend that is
+// restarting, short enough that a page left open comes back on its own.
+const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000]
+
+// 408 and 429 say "not now" rather than "no", so they are retried like a 5xx.
+function isRefusal(error: unknown): boolean {
+  return isClientFailure(error) && error.status !== 408 && error.status !== 429
+}
+
+/**
+ * Open a server-sent event stream and deliver each event's data, parsed as
+ * JSON, to `onEvent`. A frame that is not JSON is skipped, and an `onEvent`
+ * that throws does not end the stream.
+ *
+ * Events arrive as `unknown`: the stream's contract is `text/event-stream`, so
+ * the caller reads them with the types it expects.
+ */
+export function openEventStream(
+  request: EventStreamRequest,
+  path: string,
+  onEvent: (data: unknown) => void,
+  options: EventStreamOptions = {},
+): EventStream {
+  const reportError = options.reportError ?? true
+  const controller = new AbortController()
+  const { signal } = controller
+
+  function aborted(error?: unknown) {
+    return signal.aborted || isAbortFailure(error)
+  }
+
+  async function run() {
+    let attempt = 0
+    let everConnected = false
+    while (!signal.aborted) {
+      try {
+        const response = await request(path, { signal, responseType: 'response' })
+        if (signal.aborted) return
+        options.onConnectionChange?.(true)
+        if (everConnected) options.onResync?.()
+        everConnected = true
+        attempt = 0
+        await consumeSse(response, signal, ({ data }) => {
+          try {
+            onEvent(JSON.parse(data))
+          } catch {
+            // A malformed frame or a failing handler must not close a live stream.
+          }
+        })
+      } catch (error) {
+        if (aborted(error)) return
+        // A refusal ends even a reconnecting stream: asking again only gets it
+        // again, every 15s, for as long as the page stays open.
+        if (!options.reconnect || isRefusal(error)) {
+          if (reportError) {
+            const failure: EventStreamError = {
+              type: 'error',
+              message: error instanceof Error ? error.message : String(error),
+              ...(isApiError(error) ? { status: error.status } : {}),
+            }
+            onEvent(failure)
+          }
+          return
+        }
+      }
+      // Reached on a clean end of the stream as well as on a failure; only the
+      // caller knows which it was, and that is what `shouldReconnect` is for.
+      if (!options.reconnect || signal.aborted) return
+      if (options.shouldReconnect && !options.shouldReconnect()) return
+      options.onConnectionChange?.(false)
+      const delay = RECONNECT_DELAYS_MS[Math.min(attempt, RECONNECT_DELAYS_MS.length - 1)]
+      attempt += 1
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(finish, delay)
+        function finish() {
+          clearTimeout(timer)
+          // `{ once: true }` only removes the listener when abort fires, so a
+          // stream that never aborts would keep one live listener per retry.
+          signal.removeEventListener('abort', finish)
+          resolve()
+        }
+        signal.addEventListener('abort', finish, { once: true })
+      })
+    }
+  }
+
+  void run()
+  return { abort: () => controller.abort() }
+}

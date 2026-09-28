@@ -39,6 +39,14 @@ export {
 } from './errors'
 
 export {
+  openEventStream,
+  type EventStream,
+  type EventStreamError,
+  type EventStreamOptions,
+  type EventStreamRequest,
+} from './event-stream'
+
+export {
   createRequestScope,
   requestEndpointPath,
   requestPathMatches,

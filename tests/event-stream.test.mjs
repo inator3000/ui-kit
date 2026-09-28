@@ -1,0 +1,253 @@
+import assert from 'node:assert/strict'
+import { getEventListeners } from 'node:events'
+import test from 'node:test'
+
+import { ApiError, openEventStream } from '../dist/api.js'
+
+const encoder = new TextEncoder()
+const realSetImmediate = globalThis.setImmediate
+
+async function flush(rounds = 30) {
+  for (let i = 0; i < rounds; i += 1) await new Promise(resolve => realSetImmediate(resolve))
+}
+
+// Records every delay the stream waits for. `auto` fires each timer on the
+// next turn; otherwise the test fires them itself.
+function fakeTimers(t, { auto }) {
+  const realSetTimeout = globalThis.setTimeout
+  const realClearTimeout = globalThis.clearTimeout
+  const timers = []
+  globalThis.setTimeout = (callback, ms) => {
+    const timer = { callback, ms, cleared: false, fired: false }
+    timers.push(timer)
+    if (auto) realSetImmediate(() => timer.cleared || timer.callback())
+    return timer
+  }
+  globalThis.clearTimeout = timer => {
+    if (timer && typeof timer === 'object' && 'cleared' in timer) timer.cleared = true
+    else realClearTimeout(timer)
+  }
+  t.after(() => {
+    globalThis.setTimeout = realSetTimeout
+    globalThis.clearTimeout = realClearTimeout
+  })
+  return {
+    reset: () => timers.splice(0),
+    delays: () => timers.map(timer => timer.ms),
+    pending: () => timers.filter(timer => !timer.cleared && !timer.fired),
+    fire() {
+      for (const timer of this.pending()) {
+        timer.fired = true
+        timer.callback()
+      }
+    },
+  }
+}
+
+function eventBody(frames, signal, { hold = false } = {}) {
+  return new ReadableStream({
+    start(controller) {
+      for (const frame of frames) controller.enqueue(encoder.encode(`data: ${frame}\n\n`))
+      if (!hold) {
+        controller.close()
+        return
+      }
+      // What fetch does to a body when its request is aborted.
+      signal.addEventListener(
+        'abort',
+        () => controller.error(new DOMException('The operation was aborted.', 'AbortError')),
+        { once: true },
+      )
+    },
+  })
+}
+
+// A scripted `transport.request`: each call takes the next step. A number is
+// an HTTP failure with that status, 'network' a failed fetch, an array a
+// stream that sends those frames and ends, `{ hold }` one that stays open.
+// Past the script the request never settles.
+function scriptedRequest(steps) {
+  const calls = []
+  const request = async (path, options) => {
+    calls.push({ path, options })
+    const step = steps.shift()
+    if (step === undefined) return new Promise(() => {})
+    if (typeof step === 'number') {
+      throw new ApiError(new Response(null, { status: step }), `HTTP ${step}`, null, 'GET')
+    }
+    if (step === 'network') throw new TypeError('Failed to fetch')
+    const frames = Array.isArray(step) ? step : step.frames
+    return new Response(eventBody(frames, options.signal, { hold: !Array.isArray(step) }), {
+      headers: { 'Content-Type': 'text/event-stream' },
+    })
+  }
+  return { request, calls }
+}
+
+test('a dropped stream reconnects with backoff and resyncs before reading the reopened stream', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  const { request, calls } = scriptedRequest([
+    ['{"n":1}'],
+    503,
+    'network',
+    503,
+    503,
+    502,
+    ['{"n":2}'],
+  ])
+  const log = []
+  const stream = openEventStream(request, '/accounts/7/events', data => log.push(`event ${data.n}`), {
+    reconnect: true,
+    onResync: () => log.push('resync'),
+    onConnectionChange: connected => log.push(connected ? 'up' : 'down'),
+  })
+  await flush(80)
+  stream.abort()
+
+  assert.equal(calls.length, 8)
+  assert.ok(calls.every(call => call.path === '/accounts/7/events'))
+  // Consecutive failures back off; a successful connect resets the backoff.
+  assert.deepEqual(timers.delays(), [1000, 2000, 4000, 8000, 15000, 15000, 1000])
+  assert.deepEqual(
+    log.filter(entry => entry !== 'down'),
+    ['up', 'event 1', 'up', 'resync', 'event 2'],
+  )
+  assert.equal(log.filter(entry => entry === 'down').length, 7)
+})
+
+test('a refusal ends even a reconnecting stream and is reported', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  for (const status of [400, 401, 403, 404, 422]) {
+    timers.reset()
+    const { request, calls } = scriptedRequest([status, ['{"late":true}']])
+    const events = []
+    openEventStream(request, '/items/steam-send-items/9/events', data => events.push(data), {
+      reconnect: true,
+      shouldReconnect: () => true,
+    })
+    await flush()
+
+    assert.equal(calls.length, 1, `HTTP ${status} was retried`)
+    assert.deepEqual(timers.delays(), [], `HTTP ${status} scheduled a retry`)
+    assert.deepEqual(events, [{ type: 'error', message: `HTTP ${status}`, status }])
+  }
+})
+
+test('408, 429, 5xx and network failures are retried unreported', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  for (const failure of [408, 429, 500, 503, 'network']) {
+    timers.reset()
+    const { request, calls } = scriptedRequest([failure, ['{"ok":true}']])
+    const events = []
+    openEventStream(request, '/pipeline/events', data => events.push(data), {
+      reconnect: true,
+      shouldReconnect: () => calls.length < 2,
+    })
+    await flush()
+
+    assert.equal(calls.length, 2, `${failure} was not retried`)
+    assert.deepEqual(timers.delays(), [1000])
+    assert.deepEqual(events, [{ ok: true }], `${failure} was reported`)
+  }
+})
+
+test('without reconnect the first failure ends the stream and is reported unless muted', async t => {
+  const timers = fakeTimers(t, { auto: true })
+
+  const failed = scriptedRequest([503, []])
+  const failedEvents = []
+  openEventStream(failed.request, '/jobs/1/events', data => failedEvents.push(data))
+  const network = scriptedRequest(['network', []])
+  const networkEvents = []
+  openEventStream(network.request, '/jobs/2/events', data => networkEvents.push(data))
+  const muted = scriptedRequest([503, []])
+  const mutedEvents = []
+  openEventStream(muted.request, '/jobs/3/events', data => mutedEvents.push(data), {
+    reportError: false,
+  })
+  await flush()
+
+  assert.deepEqual([failed.calls.length, network.calls.length, muted.calls.length], [1, 1, 1])
+  assert.deepEqual(timers.delays(), [])
+  assert.deepEqual(failedEvents, [{ type: 'error', message: 'HTTP 503', status: 503 }])
+  assert.deepEqual(networkEvents, [{ type: 'error', message: 'Failed to fetch' }])
+  assert.deepEqual(mutedEvents, [])
+})
+
+test('shouldReconnect answering false ends the stream at its clean end', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  const { request, calls } = scriptedRequest([['{"done":true}'], ['{"again":true}']])
+  const events = []
+  const changes = []
+  openEventStream(request, '/jobs/4/events', data => events.push(data), {
+    reconnect: true,
+    shouldReconnect: () => false,
+    onConnectionChange: connected => changes.push(connected),
+  })
+  await flush()
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(timers.delays(), [])
+  assert.deepEqual(events, [{ done: true }])
+  assert.deepEqual(changes, [true])
+})
+
+test('a malformed frame or a throwing handler does not end a live stream', async t => {
+  fakeTimers(t, { auto: true })
+  const { request, calls } = scriptedRequest([['not json', '{"n":1}', '{"n":2}']])
+  const seen = []
+  openEventStream(request, '/jobs/5/events', data => {
+    seen.push(data.n)
+    if (data.n === 1) throw new Error('handler bug')
+  })
+  await flush()
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(seen, [1, 2])
+})
+
+test('retries keep at most one abort listener, and abort during a wait removes it', async t => {
+  const timers = fakeTimers(t, { auto: false })
+  const { request, calls } = scriptedRequest([503, 503, 503, 503, 503, 503])
+  const stream = openEventStream(request, '/accounts/8/events', () => {}, { reconnect: true })
+  const { signal } = calls[0].options
+
+  for (let retry = 1; retry <= 5; retry += 1) {
+    await flush()
+    assert.equal(calls.length, retry)
+    assert.equal(getEventListeners(signal, 'abort').length, 1, `retry ${retry}`)
+    timers.fire()
+  }
+  await flush()
+  assert.equal(calls.length, 6)
+  const [waiting] = timers.pending()
+
+  stream.abort()
+  await flush()
+  assert.equal(getEventListeners(signal, 'abort').length, 0)
+  assert.equal(waiting.cleared, true)
+  timers.fire()
+  await flush()
+  assert.equal(calls.length, 6)
+})
+
+test('abort closes a connected stream without reporting it or reconnecting', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  const { request, calls } = scriptedRequest([{ frames: ['{"n":1}'] }, ['{"n":2}']])
+  const events = []
+  const changes = []
+  const stream = openEventStream(request, '/accounts/9/events', data => events.push(data), {
+    reconnect: true,
+    onConnectionChange: connected => changes.push(connected),
+  })
+  await flush()
+  const { signal } = calls[0].options
+  stream.abort()
+  await flush()
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(timers.delays(), [])
+  assert.deepEqual(events, [{ n: 1 }])
+  assert.deepEqual(changes, [true])
+  assert.equal(getEventListeners(signal, 'abort').length, 0)
+})

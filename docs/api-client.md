@@ -394,6 +394,44 @@ withQuery('/records?sort=newest#history', {
 `null`, `undefined`, and empty strings are omitted. Zero and `false` are kept;
 array values become repeated parameters and `Date` values use ISO 8601.
 
+## Event streams
+
+`openEventStream` reads a `text/event-stream` endpoint through the
+application's own request, so the stream carries the same session, workspace
+and refresh as every other call. Each event's data reaches `onEvent` parsed as
+JSON, typed `unknown`; a frame that is not JSON is skipped, and a throwing
+handler does not close the stream.
+
+```ts
+import { openEventStream } from '@inator/ui-kit/api'
+
+const stream = openEventStream(transport.request, `/jobs/${id}/events`, onEvent, {
+  reconnect: true,
+  shouldReconnect: () => job.value?.status === 'running',
+  onResync: () => void reloadJob(),
+  onConnectionChange: connected => { live.value = connected },
+})
+onBeforeUnmount(() => stream.abort())
+```
+
+- Without `reconnect`, the first failure ends the stream.
+- With `reconnect`, a drop is retried after 1 s, 2 s, 4 s, 8 s, then every
+  15 s; a successful connect resets the delay. A drop is a clean end, a
+  network failure, a 5xx, a `408` or a `429`.
+- Any other 4xx is a refusal and ends even a reconnecting stream: the same
+  request would get the same answer.
+- The failure that ends a stream reaches `onEvent` as
+  `{ type: 'error', message, status? }` (`status` only for an HTTP answer);
+  `reportError: false` mutes it. `abort()` is never reported.
+- `shouldReconnect` is asked before every retry, and false ends the stream.
+  From the client, a stream that ended with its job looks like a drop, so a
+  job stream needs it; a stream that never ends on its own does not.
+- `onResync` fires after every reconnect, never after the first connect, and
+  before the reopened stream is read: re-read there whatever the stream does
+  not replay.
+- `abort()` also cancels a pending reconnect; a retrying stream never holds
+  more than one listener on its signal.
+
 ## Canonical auth/workspace request scope
 
 `createRequestScope` owns the fleet-wide endpoint rules:

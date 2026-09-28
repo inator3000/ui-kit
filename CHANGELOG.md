@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `openEventStream(request, path, onEvent, options)` in `@inator/ui-kit/api`
+  opens a server-sent event stream through the application's own request and,
+  with `reconnect`, keeps it open across drops: backoff 1 s, 2 s, 4 s, 8 s,
+  then 15 s; a 4xx other than 408/429 ends the stream; `shouldReconnect`,
+  `onResync` and `onConnectionChange` hooks. It is steaminator3000's
+  `streamEvents`, so steam can switch to it with no behaviour change. See
+  `docs/api-client.md`.
+
 ## 0.4.0 — 2026-09-27
 
 A minor release on 0.x with one breaking change: the password change moves
