@@ -45,8 +45,8 @@ export interface EventStreamOptions {
    */
   reconnect?: boolean
   /**
-   * Asked before every retry. Answering false ends the stream for good, the
-   * same as `abort()`. A connect that immediately ends still counts as a
+   * Asked before every retry. Answering false, or throwing, ends the stream
+   * for good, the same as `abort()`. A connect that immediately ends still counts as a
    * success and resets the backoff.
    */
   shouldReconnect?: () => boolean
@@ -77,8 +77,11 @@ function isRefusal(error: unknown): boolean {
 
 /**
  * Open a server-sent event stream and deliver each event's data, parsed as
- * JSON, to `onEvent`. A frame that is not JSON is skipped, and an `onEvent`
- * that throws does not end the stream.
+ * JSON, to `onEvent`. A frame that is not JSON is skipped, and an `onEvent`,
+ * `onConnectionChange` or `onResync` that throws does not end the stream.
+ * Only the data of an event is delivered: its `event:` name and `id:` are not,
+ * and a reconnect does not resume from the last id. A stream that multiplexes
+ * named events needs `consumeSse`.
  *
  * Events arrive as `unknown`: the stream's contract is `text/event-stream`, so
  * the caller reads them with the types it expects.
@@ -97,6 +100,25 @@ export function openEventStream(
     return signal.aborted || isAbortFailure(error)
   }
 
+  // The caller's hooks run between reads of a live stream. One that throws is
+  // a bug in the page, not a drop: treating it as one would leave the open
+  // body unread and uncancelled, and reconnect beside it.
+  function notify(hook: (() => void) | undefined) {
+    try {
+      hook?.()
+    } catch {
+      // Same as a throwing `onEvent`: the stream stays open.
+    }
+  }
+
+  function wantsReconnect() {
+    try {
+      return options.shouldReconnect?.() ?? true
+    } catch {
+      return false
+    }
+  }
+
   async function run() {
     let attempt = 0
     let everConnected = false
@@ -104,10 +126,11 @@ export function openEventStream(
       try {
         const response = await request(path, { signal, responseType: 'response' })
         if (signal.aborted) return
-        options.onConnectionChange?.(true)
-        if (everConnected) options.onResync?.()
+        const reconnected = everConnected
         everConnected = true
         attempt = 0
+        notify(() => options.onConnectionChange?.(true))
+        if (reconnected) notify(options.onResync)
         await consumeSse(response, signal, ({ data }) => {
           try {
             onEvent(JSON.parse(data))
@@ -134,8 +157,8 @@ export function openEventStream(
       // Reached on a clean end of the stream as well as on a failure; only the
       // caller knows which it was, and that is what `shouldReconnect` is for.
       if (!options.reconnect || signal.aborted) return
-      if (options.shouldReconnect && !options.shouldReconnect()) return
-      options.onConnectionChange?.(false)
+      if (!wantsReconnect()) return
+      notify(() => options.onConnectionChange?.(false))
       const delay = RECONNECT_DELAYS_MS[Math.min(attempt, RECONNECT_DELAYS_MS.length - 1)]
       attempt += 1
       await new Promise<void>((resolve) => {

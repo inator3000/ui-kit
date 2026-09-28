@@ -206,6 +206,43 @@ test('a malformed frame or a throwing handler does not end a live stream', async
   assert.deepEqual(seen, [1, 2])
 })
 
+test('a throwing connection hook neither drops the stream nor holds back the backoff reset', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  const { request, calls } = scriptedRequest([['{"n":1}'], 503, ['{"n":2}'], ['{"n":3}']])
+  const events = []
+  const hookBug = () => {
+    throw new Error('hook bug')
+  }
+  openEventStream(request, '/accounts/10/events', data => events.push(data), {
+    reconnect: true,
+    shouldReconnect: () => calls.length < 4,
+    onConnectionChange: hookBug,
+    onResync: hookBug,
+  })
+  await flush()
+
+  assert.equal(calls.length, 4)
+  assert.deepEqual(events, [{ n: 1 }, { n: 2 }, { n: 3 }])
+  assert.deepEqual(timers.delays(), [1000, 2000, 1000])
+})
+
+test('a throwing shouldReconnect ends the stream', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  const { request, calls } = scriptedRequest([503, ['{"late":true}']])
+  const events = []
+  openEventStream(request, '/jobs/6/events', data => events.push(data), {
+    reconnect: true,
+    shouldReconnect: () => {
+      throw new Error('store gone')
+    },
+  })
+  await flush()
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(timers.delays(), [])
+  assert.deepEqual(events, [])
+})
+
 test('retries keep at most one abort listener, and abort during a wait removes it', async t => {
   const timers = fakeTimers(t, { auto: false })
   const { request, calls } = scriptedRequest([503, 503, 503, 503, 503, 503])

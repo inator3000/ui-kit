@@ -400,7 +400,10 @@ array values become repeated parameters and `Date` values use ISO 8601.
 application's own request, so the stream carries the same session, workspace
 and refresh as every other call. Each event's data reaches `onEvent` parsed as
 JSON, typed `unknown`; a frame that is not JSON is skipped, and a throwing
-handler does not close the stream.
+`onEvent`, `onConnectionChange` or `onResync` does not close the stream. Only
+the data is delivered: an event's `event:` name and `id:` are dropped, and a
+reconnect does not send `Last-Event-ID`. A stream that multiplexes named events
+needs `consumeSse` instead.
 
 ```ts
 import { openEventStream } from '@inator/ui-kit/api'
@@ -423,7 +426,8 @@ onBeforeUnmount(() => stream.abort())
 - The failure that ends a stream reaches `onEvent` as
   `{ type: 'error', message, status? }` (`status` only for an HTTP answer);
   `reportError: false` mutes it. `abort()` is never reported.
-- `shouldReconnect` is asked before every retry, and false ends the stream.
+- `shouldReconnect` is asked before every retry, and false (or a throw) ends
+  the stream.
   From the client, a stream that ended with its job looks like a drop, so a
   job stream needs it; a stream that never ends on its own does not.
 - `onResync` fires after every reconnect, never after the first connect, and
