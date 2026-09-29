@@ -471,6 +471,11 @@ may provide a `tone`, icon, or dot indicator; use
 `hide-indicators-on-mobile` when four or more labels need the extra width.
 Use `size="small"` when the picker sits beside toolbar buttons or inside a
 compact filter row; the default `medium` size remains appropriate for forms.
+Segments share the width equally by default. When labels differ in length
+and one of them would be cut off on a phone (five statuses at 390px, one of
+them "Watching"), pass `fit="content"`: each segment is as wide as its label
+and the segments share the rest. Do not override the picker's
+`grid-template-columns` or read its `--inator-segment-count` from the app.
 Wrap it in `<FormField group>` so the label renders as a semantic
 `fieldset`/`legend`; ordinary single controls keep the default label mode.
 

@@ -4,6 +4,7 @@
     :class="{
       'inator-segmented-picker--small': size === 'small',
       'inator-segmented-picker--crowded': crowded,
+      'inator-segmented-picker--fit-content': fit === 'content',
       'inator-segmented-picker--hide-mobile-indicators': hideIndicatorsOnMobile,
       'inator-segmented-picker--disabled': disabled,
     }"
@@ -53,11 +54,18 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   hideIndicatorsOnMobile?: boolean
   size?: 'small' | 'medium'
+  /**
+   * `equal` (default): every segment gets the same width. `content`: each
+   * segment is as wide as its label and the segments share what is left, so
+   * a long label is not cut off beside short ones on a phone.
+   */
+  fit?: 'equal' | 'content'
 }>(), {
   disabled: false,
   ariaLabel: 'Choose an option',
   hideIndicatorsOnMobile: false,
   size: 'medium',
+  fit: 'equal',
 })
 
 const emit = defineEmits<{
@@ -136,6 +144,10 @@ function onKeydown(event: KeyboardEvent, index: number) {
   border-radius: 10px;
   background: var(--inator-filter-control-background, var(--inator-modal-control-background, rgba(255, 255, 255, .05)));
   box-shadow: inset 0 0 0 1px var(--inator-filter-control-boundary, var(--inator-modal-control-boundary, rgba(255, 255, 255, .065)));
+}
+
+.inator-segmented-picker--fit-content {
+  grid-template-columns: repeat(var(--inator-segment-count), auto);
 }
 
 .inator-segmented-picker__option {

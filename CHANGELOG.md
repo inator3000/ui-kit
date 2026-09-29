@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- `SegmentedPicker` takes `fit="content"`: each segment is as wide as its
+  label and the segments share the remaining width, instead of equal
+  columns that cut a long label ("Watchi…") beside short ones on a phone.
+  The default, `fit="equal"`, is unchanged. It replaces movieinator3000's
+  app CSS that rewrote the picker's grid through the private
+  `--inator-segment-count`; nothing to change in other applications. See
+  `docs/migration.md` (ui-kit#38).
+
 ## 0.5.2 — 2026-09-29
 
 A patch release on 0.x: it adds API and fixes two styles; nothing to change
