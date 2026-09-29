@@ -56,6 +56,8 @@ function updateValue(value: string | number | null, _option: SelectOption | null
 
 .inator-form-select :deep(.n-base-selection) {
   --n-border-radius: 9px !important;
-  background: var(--inator-form-select-background, var(--color-surface-inset));
+  /* naive-ui paints the field on the label; an opaque layer here would show
+     through its translucent fill and darken the select next to an NInput. */
+  background: var(--inator-form-select-background, transparent);
 }
 </style>
