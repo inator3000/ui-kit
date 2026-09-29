@@ -88,6 +88,9 @@ withDefaults(defineProps<{
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: 0;
+  /* A login or e-mail used as the title has no break point; wrap it anywhere
+     rather than cut it off on a phone. */
+  overflow-wrap: anywhere;
 }
 
 .ak-page-header__title-row {
