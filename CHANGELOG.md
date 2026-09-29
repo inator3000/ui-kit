@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.5.0 — 2026-09-29
+
+A minor release on 0.x with no breaking change for applications: it fixes
+`SearchInput`'s accessible name and adds `updateUser` to the auth store
+controller. The controller's exported types gain a method, hence the minor.
 
 - `SearchInput` puts its accessible name (`ariaLabel`, "Search" by default)
   on the text field instead of naive-ui's wrapper `div`, so screen readers
