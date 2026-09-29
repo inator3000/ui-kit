@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `openEventStream` hands each event's frame to `onEvent` as a second
+  argument: `{ event, id }`, the `event:` name (null for an unnamed event) and
+  the stream's last `id:` (`EventStreamFrame`, exported from
+  `@inator/ui-kit/api`). A stream that multiplexes named events, such as
+  netruninator3000's certificate stream, can use it instead of `consumeSse`.
+  The failure the kit reports arrives with a null frame, so it can no longer be
+  mistaken for a server event whose data has `type: 'error'`. A one-argument
+  `onEvent` keeps working unchanged. See `docs/api-client.md`.
+
 ## 0.5.0 — 2026-09-29
 
 A minor release on 0.x with no breaking change for applications: it fixes

@@ -42,6 +42,7 @@ export {
   openEventStream,
   type EventStream,
   type EventStreamError,
+  type EventStreamFrame,
   type EventStreamOptions,
   type EventStreamRequest,
 } from './event-stream'

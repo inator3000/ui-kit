@@ -21,6 +21,16 @@ export interface EventStreamError {
   readonly status?: number
 }
 
+/**
+ * Where an event came from, next to its data: the frame's `event:` name (null
+ * for an unnamed event, which `EventSource` calls "message") and the stream's
+ * last `id:`, which the SSE rules keep across events until the next `id:` line.
+ */
+export interface EventStreamFrame {
+  readonly event: string | null
+  readonly id: string | null
+}
+
 export interface EventStreamOptions {
   /**
    * Deliver the failure that ends the stream to `onEvent`, as an
@@ -77,11 +87,13 @@ function isRefusal(error: unknown): boolean {
 
 /**
  * Open a server-sent event stream and deliver each event's data, parsed as
- * JSON, to `onEvent`. A frame that is not JSON is skipped, and an `onEvent`,
- * `onConnectionChange` or `onResync` that throws does not end the stream.
- * Only the data of an event is delivered: its `event:` name and `id:` are not,
- * and a reconnect does not resume from the last id. A stream that multiplexes
- * named events needs `consumeSse`.
+ * JSON, to `onEvent`, with its `EventStreamFrame` (`event:` name and last
+ * `id:`) as the second argument; a stream that multiplexes named events
+ * switches on `frame.event`. The failure the kit itself reports arrives with
+ * `frame` null, so it cannot be mistaken for a server event. A frame that is
+ * not JSON is skipped, and an `onEvent`, `onConnectionChange` or `onResync`
+ * that throws does not end the stream. A reconnect does not resume from the
+ * last id.
  *
  * Events arrive as `unknown`: the stream's contract is `text/event-stream`, so
  * the caller reads them with the types it expects.
@@ -89,7 +101,7 @@ function isRefusal(error: unknown): boolean {
 export function openEventStream(
   request: EventStreamRequest,
   path: string,
-  onEvent: (data: unknown) => void,
+  onEvent: (data: unknown, frame: EventStreamFrame | null) => void,
   options: EventStreamOptions = {},
 ): EventStream {
   const reportError = options.reportError ?? true
@@ -131,9 +143,9 @@ export function openEventStream(
         attempt = 0
         notify(() => options.onConnectionChange?.(true))
         if (reconnected) notify(options.onResync)
-        await consumeSse(response, signal, ({ data }) => {
+        await consumeSse(response, signal, ({ data, event, id }) => {
           try {
-            onEvent(JSON.parse(data))
+            onEvent(JSON.parse(data), { event, id })
           } catch {
             // A malformed frame or a failing handler must not close a live stream.
           }
@@ -149,7 +161,7 @@ export function openEventStream(
               message: error instanceof Error ? error.message : String(error),
               ...(isApiError(error) ? { status: error.status } : {}),
             }
-            notify(() => onEvent(failure))
+            notify(() => onEvent(failure, null))
           }
           return
         }

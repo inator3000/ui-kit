@@ -3,6 +3,7 @@ import {
   openEventStream,
   type ApiRequestOptions,
   type EventStream,
+  type EventStreamFrame,
 } from '../../src/api'
 
 // The application's own transport opens a stream as it is.
@@ -26,3 +27,14 @@ openEventStream(request, '/accounts/1/events', () => {}, {
 
 // @ts-expect-error a request must resolve to the raw Response
 openEventStream(async (_path: string) => 'text', '/jobs/2/events', () => {})
+
+// A stream that multiplexes named events reads the frame; the kit's own
+// failure report is the only delivery without one.
+openEventStream(transport.request, '/cert/stream', (data: unknown, frame: EventStreamFrame | null) => {
+  if (frame === null) return
+  const name: string | null = frame.event
+  const lastId: string | null = frame.id
+  void [data, name, lastId]
+})
+// @ts-expect-error the frame is null for the kit's failure report
+openEventStream(transport.request, '/cert/stream', (_data: unknown, frame: EventStreamFrame) => void frame)

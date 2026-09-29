@@ -306,3 +306,27 @@ test('abort closes a connected stream without reporting it or reconnecting', asy
   assert.deepEqual(changes, [true])
   assert.equal(getEventListeners(signal, 'abort').length, 0)
 })
+
+test('each event arrives with its name and the last id, and the kit failure report with no frame', async t => {
+  fakeTimers(t, { auto: true })
+  const body = [
+    'event: ready\ndata: {"n":1}\n\n',
+    'id: 7\ndata: {"n":2}\n\n',
+    'event: upstream\ndata: {"n":3}\n\n',
+  ].join('')
+  const request = async () => new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
+  const received = []
+  openEventStream(request, '/cert/stream', (data, frame) => received.push([data, frame]))
+  const failed = scriptedRequest([503])
+  const failures = []
+  openEventStream(failed.request, '/cert/stream', (data, frame) => failures.push([data, frame]))
+  await flush()
+
+  assert.deepEqual(received, [
+    [{ n: 1 }, { event: 'ready', id: null }],
+    [{ n: 2 }, { event: null, id: '7' }],
+    // The SSE rules keep the last id until the next `id:` line.
+    [{ n: 3 }, { event: 'upstream', id: '7' }],
+  ])
+  assert.deepEqual(failures, [[{ type: 'error', message: 'HTTP 503', status: 503 }, null]])
+})
