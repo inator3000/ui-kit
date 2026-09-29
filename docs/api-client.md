@@ -268,6 +268,27 @@ signed-in account. Protected responses revalidate the session after consuming
 their body as well as after headers, so delayed bodies from an old account are
 rejected with `AbortError` after logout/account switching.
 
+A profile or settings save that returns the new user goes through
+`updateUser`, so a response cannot outlive its session:
+
+```ts
+async function updateProfile(data: UpdateMeIn, signal?: AbortSignal) {
+  return auth.updateUser(current => api.updateMe(data, signal))
+}
+```
+
+`updateUser(mutate)` passes the signed-in user to `mutate` and applies the
+user it resolves to, with the same workspace synchronization and
+`onUserApplied` hook as `applyUser`. It resolves to `null` and applies
+nothing when nobody is signed in (then `mutate` is not called) or when the
+session changed while the request ran: logout, sign-in, an account switch,
+a session reload, or an `applyUser` call. A failure is rethrown only while
+the session is still the one the request started in; after a change it
+resolves to `null` too, so a stale error is never shown to the next account.
+Overlapping updates in one session each apply in the order they finish. If
+the endpoint could answer for a different account, check the id in `mutate`
+and throw.
+
 Product behavior can extend the shared lifecycle without forking it.
 `onUserApplied(user, context)` receives the previous user/workspace and the
 new active workspace after synchronization; `beforeLogout` runs before the

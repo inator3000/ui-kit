@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- `SearchInput` puts its accessible name (`ariaLabel`, "Search" by default)
+  on the text field instead of naive-ui's wrapper `div`, so screen readers
+  announce it and `getByLabel(...)` / `getByRole('textbox', { name })` find
+  the field. `input-props` an application passes still apply; an
+  `aria-label` inside them wins. Nothing to change in an application; a test
+  that looked the wrapper up by its label now gets the `<input>`.
+- `createAuthStoreController` returns `updateUser(mutate)`: it runs a
+  profile or settings save with the signed-in user and applies the user it
+  returns, unless the session changed meanwhile (logout, sign-in, account
+  switch, reload); then the result, or the error, is ignored and the call
+  resolves to `null`. It replaces an application's own session-generation
+  guard around `applyUser`, such as movieinator3000's `updateProfile`. See
+  `docs/api-client.md`. Code that builds an `AuthStoreControllerBase` by
+  hand, a test double for example, adds the method.
+
 ## 0.4.1 — 2026-09-28
 
 A patch release on 0.x: it only adds API.
