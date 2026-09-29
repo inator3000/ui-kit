@@ -52,16 +52,19 @@ const list = useScopedLoader({
   throws is reported like a failed load, so an adapter can reject a response
   (`if (page.status === 'rejected') throw page.reason`) after applying the
   parts that did arrive.
-- `reset` runs when the scope changes (`resetOn: 'scope'`, the default: a
-  reload in the same scope keeps the old rows on screen) or before every load
-  (`resetOn: 'load'`, for a detail view that must not show the previous
-  record), and whenever there is no scope.
+- A scope change drops the request in flight, clears `loading` and `error`
+  and calls `reset` at once, before anything renders. `resetOn: 'scope'` (the
+  default) keeps the old rows on screen during a reload in the same scope;
+  `resetOn: 'load'` also calls `reset` before every load, for a detail view
+  that must not show the previous record. `reset` also runs whenever there is
+  no scope.
 - `load()` resolves `true` when the value was applied, the request was
   superseded, or there is no scope, and `false` only when this request failed
   and `error` is set. Use it for "Saved, but the list could not be refreshed".
-- The loader loads at once and on every scope change. `immediate: false`
-  leaves loading to explicit `load()` calls; scope changes still reset and
-  drop requests.
+- The loader loads at once and after every scope change, once per burst of
+  changes (a switch and a revert in the same tick reloads the original
+  scope). `immediate: false` leaves loading to explicit `load()` calls; a
+  scope change still drops the request and resets as above.
 
 `useRequestGate({ abortable, invalidateOn })` is the lifecycle half on its own,
 for requests that are not a load: a mutation, a dialog's preview, a lookup.

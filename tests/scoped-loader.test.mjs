@@ -210,12 +210,49 @@ test('immediate: false loads only when asked, and still follows the scope', asyn
   await settle()
   assert.deepEqual(view.calls, [])
 
-  const load = view.loader.load()
+  const first = view.loader.load()
+  view.calls[0].resolve(['w1 row'])
+  assert.equal(await first, true)
+  assert.deepEqual(view.rows.value, ['w1 row'])
+
+  const inFlight = view.loader.load()
+  assert.equal(view.loader.loading.value, true)
   view.workspaceId.value = 'w2'
-  view.calls[0].resolve(['w1 rows'])
-  assert.equal(await load, true)
+  assert.deepEqual(view.rows.value, [], 'the w1 rows are gone at once')
+  assert.deepEqual(view.resets, ['w2'])
+  assert.equal(view.loader.loading.value, false, 'the dropped request does not keep the view loading')
+  view.calls[1].resolve(['late w1 row'])
+  assert.equal(await inFlight, true)
+  await settle()
   assert.deepEqual(view.rows.value, [])
-  assert.equal(view.calls.length, 1, 'no automatic reload')
+  assert.equal(view.calls.length, 2, 'no automatic reload')
+
+  const failed = view.loader.load()
+  view.calls[2].reject(new Error('502'))
+  assert.equal(await failed, false)
+  assert.equal(view.loader.error.value, 'Rows could not be loaded: 502')
+  view.workspaceId.value = 'w3'
+  assert.equal(view.loader.error.value, null, 'the w2 error does not follow into w3')
+  view.scope.stop()
+})
+
+test('a switch and a revert in one tick reload the original scope', async () => {
+  const view = listView()
+  await settle()
+  view.calls[0].resolve(['w1 rows'])
+  await settle()
+  void view.loader.load()
+
+  view.workspaceId.value = 'w2'
+  view.workspaceId.value = 'w1'
+  await settle()
+
+  assert.deepEqual(view.calls.map(call => call.id), ['w1', 'w1', 'w1'])
+  assert.equal(view.calls[1].signal.aborted, true)
+  view.calls[2].resolve(['w1 again'])
+  await settle()
+  assert.deepEqual(view.rows.value, ['w1 again'])
+  assert.equal(view.loader.loading.value, false)
   view.scope.stop()
 })
 

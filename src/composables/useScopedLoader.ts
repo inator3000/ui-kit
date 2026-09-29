@@ -24,14 +24,18 @@ export interface ScopedLoaderOptions<S, T> {
   /** Clear the application's state; see `resetOn`. */
   reset?: () => void
   /**
-   * When `reset` runs besides "no scope": `'scope'` (default) when the scope
-   * changes, so a reload in the same scope keeps the old data on screen;
-   * `'load'` before every load.
+   * `reset` always runs when the scope changes and when there is no scope.
+   * `'scope'` (default): a reload in the same scope keeps the old data on
+   * screen; `'load'`: `reset` also runs before every load.
    */
   resetOn?: 'scope' | 'load'
   /** The text for `error` when a load fails, e.g. with `requestFailureMessage`. */
   errorMessage: (error: unknown) => string
-  /** Load now and whenever the scope changes. Default true; false: only `load()` loads. */
+  /**
+   * Load now and whenever the scope changes. Default true. With false only
+   * `load()` loads; a scope change still drops the request in flight and
+   * resets `loading`, `error` and the application's state.
+   */
   immediate?: boolean
 }
 
@@ -59,12 +63,23 @@ export function useScopedLoader<S, T>(options: ScopedLoaderOptions<S, T>): Scope
   const loading = ref(false)
   const error = ref<string | null>(null)
   const gate = useRequestGate({ abortable: true })
-  // A tuple scope is a new array on every evaluation; compare it by value so a
-  // re-evaluation with the same parts (a query change on the same route) keeps
-  // the request in flight.
-  watch(options.scope, (scope, previous) => {
-    if (!sameScope(scope, previous)) gate.invalidate()
-  }, { flush: 'sync' })
+  const scopeChanges = ref(0)
+  // Synchronously, so nothing of the old scope survives the change: drop its
+  // request, its state and its error. A tuple scope is a new array on every
+  // evaluation; compare it by value so a re-evaluation with the same parts (a
+  // query change on the same route) keeps the request in flight.
+  watch(
+    options.scope,
+    (scope, previous) => {
+      if (sameScope(scope, previous)) return
+      gate.invalidate()
+      loading.value = false
+      error.value = null
+      options.reset?.()
+      scopeChanges.value += 1
+    },
+    { flush: 'sync' },
+  )
 
   async function load(): Promise<boolean> {
     const scope = options.scope()
@@ -95,18 +110,10 @@ export function useScopedLoader<S, T>(options: ScopedLoaderOptions<S, T>): Scope
   }
 
   if (options.immediate ?? true) {
-    let started = false
-    watch(
-      options.scope,
-      (scope, previous) => {
-        if (started && sameScope(scope, previous)) return
-        started = true
-        // load() itself resets when there is no scope.
-        if (resetOn === 'scope' && scope !== null && scope !== undefined) options.reset?.()
-        void load()
-      },
-      { immediate: true },
-    )
+    // Before the next render, once per burst of changes: a switch and a
+    // revert in one tick (A → B → A) still reloads A, whose request the
+    // switch dropped.
+    watch(scopeChanges, () => void load(), { immediate: true })
   }
 
   return { loading: readonly(loading), error: readonly(error), load }
