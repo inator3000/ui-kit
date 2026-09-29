@@ -7,7 +7,7 @@
     :disabled="disabled"
     :placeholder="placeholder"
     :size="size"
-    :aria-label="ariaLabel"
+    :input-props="inputProps"
   >
     <template #prefix>
       <n-icon :component="SearchOutline" />
@@ -17,11 +17,12 @@
 
 <script setup lang="ts">
 import { SearchOutline } from '@vicons/ionicons5'
-import { NIcon, NInput } from 'naive-ui'
+import { NIcon, NInput, type InputProps } from 'naive-ui'
+import { computed, useAttrs } from 'vue'
 
 defineOptions({ inheritAttrs: false })
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   placeholder?: string
   ariaLabel?: string
   clearable?: boolean
@@ -36,6 +37,14 @@ withDefaults(defineProps<{
 })
 
 const value = defineModel<string>({ default: '' })
+
+// The name belongs on the text field a keyboard and a screen reader land on,
+// not on naive-ui's wrapper. Input props an application passes still apply.
+const attrs = useAttrs()
+const inputProps = computed(() => ({
+  'aria-label': props.ariaLabel,
+  ...((attrs['input-props'] ?? attrs.inputProps) as InputProps['inputProps']),
+}))
 </script>
 
 <style>
