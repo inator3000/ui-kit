@@ -23,8 +23,8 @@
       </div>
     </div>
 
-    <div v-if="$slots.value" class="inator-metric-card__value">
-      <slot name="value" />
+    <div v-if="$slots.value || value !== undefined" class="inator-metric-card__value">
+      <slot name="value">{{ displayValue }}</slot>
     </div>
 
     <div v-if="$slots.default" class="inator-metric-card__content">
@@ -38,9 +38,14 @@
 </template>
 
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { computed } from 'vue'
+import { formatCount } from '../runtime/numbers'
+
+const props = withDefaults(defineProps<{
   as?: string
   label?: string
+  /** A number is shown as a grouped count (`formatCount`), null as "—". The `value` slot wins. */
+  value?: number | string | null
   tone?: 'neutral' | 'brand' | 'positive' | 'negative' | 'info'
   surface?: 'inset' | 'page'
   valueSize?: 'sm' | 'md' | 'lg'
@@ -56,7 +61,12 @@ withDefaults(defineProps<{
   color: '',
   compact: false,
   interactive: false,
+  value: undefined,
 })
+
+const displayValue = computed(() => (
+  typeof props.value === 'string' ? props.value : formatCount(props.value)
+))
 </script>
 
 <style>

@@ -11,6 +11,7 @@ import ActionButton from './ActionButton.vue'
 import NumberStepper from './NumberStepper.vue'
 import SoftButton from './SoftButton.vue'
 import ToneChip from './ToneChip.vue'
+import { formatCount } from '../runtime/numbers'
 
 const props = withDefaults(defineProps<{
   selectedCount: number
@@ -58,16 +59,15 @@ defineSlots<{
   'result-actions'(props: { disabled: boolean; running: boolean }): unknown
 }>()
 
-const countFormatter = new Intl.NumberFormat()
 const controlsDisabled = computed(() => props.disabled || props.pending)
 const runDisabled = computed(
   () => controlsDisabled.value || !props.action || props.selectedCount === 0,
 )
 const selectionLabel = computed(() => {
-  const selected = countFormatter.format(props.selectedCount)
+  const selected = formatCount(props.selectedCount)
   return props.selectionTotal === null
     ? `${selected} selected`
-    : `${selected}/${countFormatter.format(props.selectionTotal)} selected`
+    : `${selected}/${formatCount(props.selectionTotal)} selected`
 })
 const progressPct = computed(() => {
   if (!props.progress || props.progress.total === 0) return 0

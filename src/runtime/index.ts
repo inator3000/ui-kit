@@ -1,4 +1,5 @@
 export { downloadBlob, type DownloadBlobOptions } from './download'
+export { formatCount, type FormatCountOptions } from './numbers'
 export {
   firstQueryValue,
   safeNextPath,
