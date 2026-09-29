@@ -23,9 +23,10 @@ export interface EventStreamError {
 
 /**
  * Where an event came from, next to its data: the frame's `event:` name (null
- * for an unnamed event, which `EventSource` calls "message") and the stream's
- * last `id:`, which the SSE rules keep across events, and this client across
- * reconnects, until the next `id:` line (an empty one clears it).
+ * for an unnamed event, which `EventSource` calls "message") and the id as of
+ * the last event delivered: the SSE rules keep it across events, and this
+ * client across reconnects, until the next `id:` line (an empty one clears
+ * it). An `id:` in a frame without data is seen only with the next event.
  */
 export interface EventStreamFrame {
   readonly event: string | null
@@ -135,8 +136,8 @@ export function openEventStream(
   async function run() {
     let attempt = 0
     let everConnected = false
-    // The SSE rules keep the last id for the whole stream, as EventSource's
-    // lastEventId does. Every connection gets a fresh decoder, so the id is
+    // The SSE rules keep the last id for the whole stream. Every connection
+    // gets a fresh decoder, so the id as of the last delivered event is
     // carried here across reconnects; an empty `id:` line clears it.
     let lastId: string | null = null
     while (!signal.aborted) {

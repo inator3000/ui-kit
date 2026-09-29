@@ -423,8 +423,9 @@ and refresh as every other call. Each event's data reaches `onEvent` parsed as
 JSON, typed `unknown`; a frame that is not JSON is skipped, and a throwing
 `onEvent`, `onConnectionChange` or `onResync` does not close the stream. The
 second argument is the event's frame, `{ event, id }`: its `event:` name (null
-for an unnamed event) and the stream's last `id:`, kept across events and
-reconnects like `EventSource`'s `lastEventId` (an empty `id:` clears it), so a
+for an unnamed event) and the id as of the last event delivered, kept across
+events and reconnects (an empty `id:` clears it; an `id:` in a frame without
+data counts from the next event, unlike `EventSource`'s `lastEventId`), so a
 stream that multiplexes named events switches on `frame.event`. A reconnect
 does not send `Last-Event-ID`: resuming is up to the application.
 
