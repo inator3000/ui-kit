@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.3 — 2026-09-29
+
+A patch release on 0.x: it only adds API; nothing to change in an
+application.
 
 - `SegmentedPicker` takes `fit="content"`: each segment is as wide as its
   label and the segments share the remaining width, instead of equal
