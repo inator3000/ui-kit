@@ -42,6 +42,10 @@ function controller(overrides = {}) {
     setUser: (user) => {
       currentUser = user
     },
+    /** Sign in through `authenticate`, as the login form does. */
+    signIn: () => instance.authenticate(async () => 'token', () => {
+      credentials = true
+    }),
   }
 }
 
@@ -279,4 +283,141 @@ test('auth stores without a revoke-all endpoint expose no global logout action',
     'credentials-cleared',
     'workspace-cleared',
   ])
+})
+
+/** A profile request the test finishes by hand, with the edit it was sent. */
+function pendingProfileRequest() {
+  const request = {}
+  request.promise = new Promise((resolve, reject) => {
+    request.resolve = resolve
+    request.reject = reject
+  })
+  return request
+}
+
+test('updateUser applies the saved profile and synchronizes its workspace', async () => {
+  const { instance, events } = controller()
+  await instance.bootstrap()
+  const saved = { id: 'user-1', workspace: 'workspace-2', email: 'new@example.test' }
+
+  const result = await instance.updateUser(async (current) => ({ ...current, ...saved }))
+
+  assert.deepEqual(result, saved)
+  assert.deepEqual(instance.user.value, saved)
+  assert.equal(instance.activeWorkspaceId.value, 'workspace-2')
+  assert.deepEqual(events.slice(-1), ['workspace:workspace-2'])
+})
+
+test('updateUser hands the request the user it was started for', async () => {
+  const { instance } = controller()
+  await instance.bootstrap()
+  const seen = []
+
+  await instance.updateUser(async (current) => {
+    seen.push(current.id)
+    return current
+  })
+
+  assert.deepEqual(seen, ['user-1'])
+})
+
+test('updateUser ignores a profile that arrives after logout', async () => {
+  const { instance } = controller()
+  await instance.bootstrap()
+  const request = pendingProfileRequest()
+
+  const pending = instance.updateUser(() => request.promise)
+  await instance.logout()
+  request.resolve({ id: 'user-1', workspace: 'workspace-1', email: 'late@example.test' })
+
+  assert.equal(await pending, null)
+  assert.equal(instance.user.value, null)
+  assert.equal(instance.isAuthenticated.value, false)
+})
+
+test('updateUser ignores a profile that arrives after another account signed in', async () => {
+  const { instance, setUser, signIn } = controller()
+  await instance.bootstrap()
+  const request = pendingProfileRequest()
+
+  const pending = instance.updateUser(() => request.promise)
+  await instance.logout()
+  setUser({ id: 'user-2', workspace: 'workspace-9' })
+  assert.equal(await signIn(), true)
+  request.resolve({ id: 'user-1', workspace: 'workspace-1', email: 'old@example.test' })
+
+  assert.equal(await pending, null)
+  assert.equal(instance.user.value.id, 'user-2')
+  assert.equal(instance.activeWorkspaceId.value, 'workspace-9')
+})
+
+test('updateUser ignores a profile that arrives after the same account signed in again', async () => {
+  const { instance, signIn } = controller()
+  await instance.bootstrap()
+  const request = pendingProfileRequest()
+
+  const pending = instance.updateUser(() => request.promise)
+  await instance.logout()
+  assert.equal(await signIn(), true)
+  const signedInAgain = instance.user.value
+  assert.equal(signedInAgain.id, 'user-1')
+  request.resolve({ id: 'user-1', workspace: 'workspace-1', email: 'old-session@example.test' })
+
+  assert.equal(await pending, null)
+  assert.ok(instance.user.value === signedInAgain, 'the stale profile replaced the new session')
+})
+
+test('updateUser does not report a failure that arrives after logout', async () => {
+  const { instance } = controller()
+  await instance.bootstrap()
+  const request = pendingProfileRequest()
+
+  const pending = instance.updateUser(() => request.promise)
+  await instance.logout()
+  request.reject(new Error('aborted'))
+
+  assert.equal(await pending, null)
+})
+
+test('updateUser reports a failure of the current session', async () => {
+  const { instance } = controller()
+  await instance.bootstrap()
+
+  await assert.rejects(
+    instance.updateUser(async () => {
+      throw new Error('email taken')
+    }),
+    /email taken/,
+  )
+  assert.equal(instance.user.value.id, 'user-1')
+})
+
+test('updateUser does not start a request without a signed-in user', async () => {
+  const { instance } = controller()
+  let started = false
+
+  const result = await instance.updateUser(async (current) => {
+    started = true
+    return current
+  })
+
+  assert.equal(result, null)
+  assert.equal(started, false)
+  assert.equal(instance.user.value, null)
+})
+
+test('overlapping updateUser calls in one session both apply, in the order they finish', async () => {
+  const { instance } = controller()
+  await instance.bootstrap()
+  const first = pendingProfileRequest()
+  const second = pendingProfileRequest()
+
+  const firstPending = instance.updateUser(() => first.promise)
+  const secondPending = instance.updateUser(() => second.promise)
+  first.resolve({ id: 'user-1', workspace: 'workspace-1', locale: 'en-US' })
+  assert.equal((await firstPending).locale, 'en-US')
+  second.resolve({ id: 'user-1', workspace: 'workspace-1', locale: 'uk-UA' })
+
+  assert.equal((await secondPending).locale, 'uk-UA')
+  assert.equal(instance.user.value.locale, 'uk-UA')
 })

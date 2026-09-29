@@ -78,6 +78,16 @@ export interface AuthStoreControllerBase<User, WorkspaceId> {
   isAuthenticated: ComputedRef<boolean>
   session: AuthSessionController<User>
   applyUser: (user: User | null) => void
+  /**
+   * Run a request that returns the saved version of the signed-in user (a
+   * profile or settings update) and apply its result. The result is ignored,
+   * and the call resolves to `null`, when the session changed while the
+   * request ran: logout, sign-in, an account switch, a session reload or an
+   * `applyUser` call. A failure is rethrown only if the session is still the
+   * one the request started in. Without a signed-in user the request is not
+   * started. Overlapping updates in one session each apply as they finish.
+   */
+  updateUser: (mutate: (current: User) => PromiseLike<User>) => Promise<User | null>
   setActiveWorkspace: (id: WorkspaceId | null) => WorkspaceId | null
   applySessionResult: (
     result: AuthSessionLoadResult<User>,
@@ -156,7 +166,11 @@ export function createAuthStoreController<User, WorkspaceId>({
   const sessionError = ref<string | null>(null)
   const isAuthenticated = computed(() => user.value != null)
 
-  const applyUser = (nextUser: User | null) => {
+  // Changes on every session transition, but not on a guarded update, so an
+  // update's result applies only to the session it was started in.
+  let sessionEpoch = 0
+
+  const setUser = (nextUser: User | null) => {
     const previousUser = user.value
     const previousWorkspaceId = activeWorkspaceId.value
     user.value = nextUser
@@ -171,6 +185,27 @@ export function createAuthStoreController<User, WorkspaceId>({
       previousWorkspaceId,
       activeWorkspaceId: activeWorkspaceId.value,
     })
+  }
+
+  const applyUser = (nextUser: User | null) => {
+    sessionEpoch += 1
+    setUser(nextUser)
+  }
+
+  const updateUser = async (mutate: (current: User) => PromiseLike<User>) => {
+    const current = user.value
+    if (current == null) return null
+    const epoch = sessionEpoch
+    let saved: User
+    try {
+      saved = await mutate(current)
+    } catch (error) {
+      if (epoch !== sessionEpoch) return null
+      throw error
+    }
+    if (epoch !== sessionEpoch) return null
+    setUser(saved)
+    return saved
   }
 
   const setActiveWorkspace = (id: WorkspaceId | null) => {
@@ -288,6 +323,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     isAuthenticated,
     session,
     applyUser,
+    updateUser,
     setActiveWorkspace,
     applySessionResult,
     bootstrap,
