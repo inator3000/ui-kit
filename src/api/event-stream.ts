@@ -24,7 +24,8 @@ export interface EventStreamError {
 /**
  * Where an event came from, next to its data: the frame's `event:` name (null
  * for an unnamed event, which `EventSource` calls "message") and the stream's
- * last `id:`, which the SSE rules keep across events until the next `id:` line.
+ * last `id:`, which the SSE rules keep across events, and this client across
+ * reconnects, until the next `id:` line (an empty one clears it).
  */
 export interface EventStreamFrame {
   readonly event: string | null
@@ -134,6 +135,10 @@ export function openEventStream(
   async function run() {
     let attempt = 0
     let everConnected = false
+    // The SSE rules keep the last id for the whole stream, as EventSource's
+    // lastEventId does. Every connection gets a fresh decoder, so the id is
+    // carried here across reconnects; an empty `id:` line clears it.
+    let lastId: string | null = null
     while (!signal.aborted) {
       try {
         const response = await request(path, { signal, responseType: 'response' })
@@ -144,8 +149,9 @@ export function openEventStream(
         notify(() => options.onConnectionChange?.(true))
         if (reconnected) notify(options.onResync)
         await consumeSse(response, signal, ({ data, event, id }) => {
+          if (id !== null) lastId = id === '' ? null : id
           try {
-            onEvent(JSON.parse(data), { event, id })
+            onEvent(JSON.parse(data), { event, id: lastId })
           } catch {
             // A malformed frame or a failing handler must not close a live stream.
           }

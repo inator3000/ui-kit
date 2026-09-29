@@ -330,3 +330,27 @@ test('each event arrives with its name and the last id, and the kit failure repo
   ])
   assert.deepEqual(failures, [[{ type: 'error', message: 'HTTP 503', status: 503 }, null]])
 })
+
+test('the last id survives a reconnect, and an empty id line clears it', async t => {
+  fakeTimers(t, { auto: true })
+  const bodies = [
+    'id: 7\ndata: {"n":1}\n\n',
+    'data: {"n":2}\n\n',
+    'id:\ndata: {"n":3}\n\n',
+  ]
+  const request = async () => {
+    const body = bodies.shift()
+    if (body === undefined) return new Promise(() => {})
+    return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
+  }
+  const ids = []
+  const stream = openEventStream(request, '/cert/stream', (data, frame) => ids.push([data.n, frame.id]), {
+    reconnect: true,
+  })
+  await flush(60)
+  stream.abort()
+
+  // Each body is its own connection: the id from the first reaches the
+  // second, as EventSource's lastEventId would.
+  assert.deepEqual(ids, [[1, '7'], [2, '7'], [3, null]])
+})
