@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.2 — 2026-09-29
+
+A patch release on 0.x: it adds API and fixes two styles; nothing to change
+in an application.
 
 - `useScopedLoader({ scope, load, apply, reset, resetOn, errorMessage })`
   loads data that belongs to the active workspace or a route id: the latest
