@@ -23,6 +23,19 @@ export {
   type ConfirmActionTone,
 } from './useConfirmAction'
 export {
+  useRequestGate,
+  type RequestGateOptions,
+  type ScopedAbortableRequestGate,
+  type ScopedGate,
+  type ScopedLatestRequestGate,
+} from './useRequestGate'
+export {
+  useScopedLoader,
+  type ScopedLoader,
+  type ScopedLoaderOptions,
+  type ScopedLoaderRequest,
+} from './useScopedLoader'
+export {
   useCursorPager,
   type CountedCursorPage,
   type CursorPage,
