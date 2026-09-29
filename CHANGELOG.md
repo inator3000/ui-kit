@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.1 — 2026-09-29
+
+A patch release on 0.x: it only adds API.
 
 - `openEventStream` hands each event's frame to `onEvent` as a second
   argument: `{ event, id }`, the `event:` name (null for an unnamed event) and
