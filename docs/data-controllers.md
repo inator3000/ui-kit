@@ -3,6 +3,8 @@
 `@inator/ui-kit` owns two repeated frontend lifecycles without taking ownership
 of application endpoints, filters, permissions, or response adapters:
 
+- `useScopedLoader` (with `useRequestGate`) for data that belongs to a
+  workspace or a route id;
 - `useCursorPager` for reset/append cursor pagination;
 - `useTokenManager` and `useInviteManager` for credential list and modal state.
 
@@ -10,6 +12,74 @@ Every network method is injected by the application. The supplied request
 context includes an `AbortSignal`; pass it through when the local transport
 supports cancellation. Generation checks still prevent a response from an
 older request from changing current state when cancellation is unavailable.
+
+## Scope-bound loads
+
+A list or detail view loads data that belongs to something the user can
+leave: the active workspace, a route id. `useScopedLoader` owns the lifecycle
+around `createLatestRequestGate` that such views otherwise repeat: the
+latest request wins, a response for a scope the user has left is dropped,
+`loading` and `error` follow the latest request, the view's state is cleared
+when the scope changes, and unmount drops whatever is still in flight.
+
+```ts
+import { useScopedLoader } from '@inator/ui-kit'
+import { requestFailureMessage } from '@inator/ui-kit/api'
+
+const domains = ref<Domain[]>([])
+const list = useScopedLoader({
+  scope: () => auth.activeWorkspaceId,
+  load: (_workspaceId, { signal }) => api.getDomains({ signal }),
+  apply: (next) => { domains.value = next },
+  reset: () => {
+    domains.value = []
+    showModal.value = false
+  },
+  errorMessage: (error) => requestFailureMessage(error, 'Domains could not be loaded'),
+})
+// list.loading, list.error, list.load()
+```
+
+- `scope` returns the workspace id, or a tuple such as
+  `[workspaceId, route.params.id]`; a tuple is compared by value, so a query
+  change that keeps the id neither reloads nor drops the request in flight.
+  `null` or `undefined` means there is nothing to load: the loader calls
+  `reset`, stays idle and `load()` resolves `true`.
+- `load` receives the scope and an `AbortSignal` that aborts when a newer load
+  starts, the scope changes or the owner unmounts. Pass it on when the
+  transport supports it; the gate drops the response either way.
+- `apply` runs only for the latest request of the current scope. An error it
+  throws is reported like a failed load, so an adapter can reject a response
+  (`if (page.status === 'rejected') throw page.reason`) after applying the
+  parts that did arrive.
+- `reset` runs when the scope changes (`resetOn: 'scope'`, the default: a
+  reload in the same scope keeps the old rows on screen) or before every load
+  (`resetOn: 'load'`, for a detail view that must not show the previous
+  record), and whenever there is no scope.
+- `load()` resolves `true` when the value was applied, the request was
+  superseded, or there is no scope, and `false` only when this request failed
+  and `error` is set. Use it for "Saved, but the list could not be refreshed".
+- The loader loads at once and on every scope change. `immediate: false`
+  leaves loading to explicit `load()` calls; scope changes still reset and
+  drop requests.
+
+`useRequestGate({ abortable, invalidateOn })` is the lifecycle half on its own,
+for requests that are not a load: a mutation, a dialog's preview, a lookup.
+It returns `createLatestRequestGate()` (or, with `abortable: true`,
+`createAbortableRequestGate()`) that is invalidated when the owning component
+or effect scope is disposed, and synchronously whenever a source in
+`invalidateOn` changes. `isScopeActive()` is false once the owner is gone.
+
+```ts
+const preview = useRequestGate({ abortable: true, invalidateOn: showModal })
+const request = preview.start()
+const result = await api.preview(file, { signal: request.signal })
+if (request.isCurrent()) previewResult.value = result
+```
+
+Pass several sources as an array (`invalidateOn: [routeId, workspaceId]`), not
+as a getter that builds a new array: such a getter changes on every
+re-evaluation.
 
 ## Cursor pagination
 

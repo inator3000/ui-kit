@@ -20,7 +20,18 @@ The runtime entry point currently owns:
 - bounded cursor collection with cycle detection;
 - streaming SSE decoding across arbitrary chunk boundaries;
 - saving a `Blob` as a file download;
+- grouping a count for display (`formatCount`);
 - the common auth guard and document-title router lifecycle.
+
+## Counts
+
+`formatCount(value, { empty, locale })` prints a count grouped for the reader's
+locale, the same as `value.toLocaleString()`: `1234567` → `1,234,567` in
+en-US, `1.234.567` in de-DE. `null`, `undefined`, `NaN` and infinities print
+`empty` (default `—`). Pass `locale` only when the product fixes one. It is
+exported from both `@inator/ui-kit` and `@inator/ui-kit/runtime`; use it for
+counters, table cells and chip text instead of an app-local `NumberFormat`.
+`MetricCard` applies it to a numeric `value` (see `docs/dashboard.md`).
 
 ## Saving a file
 

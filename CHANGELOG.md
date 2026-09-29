@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- `useScopedLoader({ scope, load, apply, reset, resetOn, errorMessage })`
+  loads data that belongs to the active workspace or a route id: the latest
+  request wins, a response for a scope the user has left is dropped, `loading`
+  and `error` follow the latest request, `reset` clears the view when the
+  scope changes, and unmount drops what is in flight. `load()` resolves
+  `false` only when the current request failed. It replaces the ~35-line
+  block around `createLatestRequestGate` that mailinator3000 repeats in seven
+  composables. See `docs/data-controllers.md`.
+- `useRequestGate({ abortable, invalidateOn })`: a latest or abortable
+  request gate invalidated on unmount and, synchronously, when a source in
+  `invalidateOn` changes, with `isScopeActive()`. It covers
+  healthinator3000's `useRequestOwner` / `useModalRequestOwner`.
+- `formatCount(value, { empty, locale })` in `@inator/ui-kit` and
+  `@inator/ui-kit/runtime` prints a count grouped for the reader's locale,
+  like `toLocaleString()`, and `—` for a missing one. `MetricCard` takes an
+  optional `value`: a number goes through `formatCount`, a string is shown as
+  given; the `value` slot still wins. Replaces the local copies in cheat,
+  steam, netrun, fitness, money and dash. See `docs/app-runtime.md`.
+- Fix: `FormSelect` no longer paints an opaque `--color-surface-inset` layer
+  under naive-ui's translucent selection, so it has the same fill as `NInput`
+  and `NSelect` in the same form (it was darker, e.g. 34,34,38 against
+  40,40,43 in a `ModalCard`). Apps that use `FormSelect` (cheat, dash, movie)
+  see their selects match the inputs next to them; nothing to change.
+- Fix: a `PageHeader` title with no break point (a login, an e-mail address)
+  wraps instead of being cut off at the right edge of a phone.
+
 ## 0.5.1 — 2026-09-29
 
 A patch release on 0.x: it only adds API.

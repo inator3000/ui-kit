@@ -63,3 +63,8 @@ such as “Transport / WSS / outbound only”, “Updates / signed / atomic A/B�
 “Storage / gzip / immutable chunks” are documentation, not metrics, and should
 normally be omitted from the dashboard. Put genuinely necessary technical
 details in a focused status/details view instead.
+
+A count can go straight into the card: `<MetricCard label="Accounts" :value="report.accounts.total" />`
+shows `1,234` (grouped by `formatCount` for the reader's locale), a string
+`value` as given and `null` as `—`. The `value` slot still wins for formatted
+money, units or markup.
