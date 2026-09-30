@@ -24,6 +24,7 @@ export {
 } from './client'
 
 export {
+  apiErrorCode,
   errorMessage,
   hasApiStatus,
   isAbortFailure,

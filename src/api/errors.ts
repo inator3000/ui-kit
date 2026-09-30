@@ -58,6 +58,23 @@ export function isAbortFailure(error: unknown): boolean {
   return hasErrorName(error, 'AbortError')
 }
 
+function isJsonObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+/**
+ * The machine-readable code of a failed request: `detail.code` of
+ * backend-kit's canonical error body, `{"detail": {"code", "message",
+ * "params"}}`. Branch on this where the status is not enough, never on the
+ * message, which is copy. Any other failure (a body without a code, a network
+ * error, a timeout) has none.
+ */
+export function apiErrorCode(error: unknown): string | undefined {
+  if (!(error instanceof ApiError) || !isJsonObject(error.body)) return undefined
+  const { detail } = error.body
+  return isJsonObject(detail) && typeof detail.code === 'string' ? detail.code : undefined
+}
+
 /** Preserve a useful API/runtime message while retaining a caller-owned fallback. */
 export function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) return error.detail || fallback

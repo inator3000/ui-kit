@@ -3,6 +3,7 @@ import test from 'node:test'
 
 import {
   ApiError,
+  apiErrorCode,
   errorMessage,
   hasApiStatus,
   isAbortFailure,
@@ -107,4 +108,20 @@ test('request failure messages allow application copy without changing classific
     }),
     'offline',
   )
+})
+
+test('apiErrorCode reads the code of the canonical error body and nothing else', () => {
+  const canonical = { detail: { code: 'send_job_not_found', message: 'Send job is gone', params: {} } }
+  const failure = new ApiError(new Response(null, { status: 404 }), 'Send job is gone', canonical, 'GET')
+  assert.equal(apiErrorCode(failure), 'send_job_not_found')
+
+  // FastAPI's own `{"detail": "Not Found"}`, a validation list, no body, a
+  // code that is not a string: no code.
+  assert.equal(apiErrorCode(apiError(404, 'Not Found')), undefined)
+  assert.equal(apiErrorCode(apiError(422, [{ loc: ['body'], msg: 'bad', type: 'value_error' }])), undefined)
+  assert.equal(apiErrorCode(new ApiError(new Response(null, { status: 502 }), '', null, 'GET')), undefined)
+  assert.equal(apiErrorCode(apiError(409, { code: 7, message: 'numeric' })), undefined)
+  // A failure that never reached the server has none either.
+  assert.equal(apiErrorCode(new TypeError('Failed to fetch')), undefined)
+  assert.equal(apiErrorCode({ body: canonical }), undefined)
 })

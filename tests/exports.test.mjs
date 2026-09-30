@@ -214,6 +214,7 @@ test('transport foundations are exported from root and API entry points', async 
     'RequestScope',
     'RequestScopeOptions',
     'RequestScopeResolver',
+    'apiErrorCode',
     'errorMessage',
     'requestFailureMessage',
     'isAuthenticationFailure',

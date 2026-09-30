@@ -1,5 +1,5 @@
 import { consumeSse } from '../runtime/sse'
-import { isAbortFailure, isClientFailure } from './errors'
+import { apiErrorCode, isAbortFailure, isClientFailure } from './errors'
 import { isApiError } from './transport'
 
 /**
@@ -19,6 +19,12 @@ export interface EventStreamError {
   readonly message: string
   /** Only when the server answered, with the HTTP status of the answer. */
   readonly status?: number
+  /**
+   * Only when the answer was backend-kit's canonical error body, with its
+   * `detail.code` (see `apiErrorCode`): what a page branches on where the
+   * status is not enough, such as a 404 for a job that is gone.
+   */
+  readonly code?: string
 }
 
 /**
@@ -163,10 +169,12 @@ export function openEventStream(
         // again, every 15s, for as long as the page stays open.
         if (!options.reconnect || isRefusal(error)) {
           if (reportError) {
+            const code = apiErrorCode(error)
             const failure: EventStreamError = {
               type: 'error',
               message: error instanceof Error ? error.message : String(error),
               ...(isApiError(error) ? { status: error.status } : {}),
+              ...(code === undefined ? {} : { code }),
             }
             notify(() => onEvent(failure, null))
           }

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `apiErrorCode(error)` in `@inator/ui-kit/api` returns `detail.code` of
+  backend-kit's canonical error body (`{"detail": {"code", "message",
+  "params"}}`), and nothing for any other failure: what a page branches on
+  instead of the message, which is copy. `EventStreamError` carries the same
+  `code` when the refusal that ended a stream had one. It replaces
+  steaminator3000's `apiErrorCode` and the request wrapper steam kept around
+  `openEventStream` only to add the code; cheatinator3000 and
+  healthinator3000 read the same field by hand. Nothing to change in an
+  application. See `docs/api-client.md`.
+
 ## 0.5.3 — 2026-09-29
 
 A patch release on 0.x: it only adds API; nothing to change in an

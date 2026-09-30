@@ -3,6 +3,7 @@ import {
   openEventStream,
   type ApiRequestOptions,
   type EventStream,
+  type EventStreamError,
   type EventStreamFrame,
 } from '../../src/api'
 
@@ -38,3 +39,17 @@ openEventStream(transport.request, '/cert/stream', (data: unknown, frame: EventS
 })
 // @ts-expect-error the frame is null for the kit's failure report
 openEventStream(transport.request, '/cert/stream', (_data: unknown, frame: EventStreamFrame) => void frame)
+
+// The kit's failure report carries the canonical error code when the server
+// sent one; a page branches on it where the status is not enough.
+const gone: EventStreamError = {
+  type: 'error',
+  message: 'Send job is gone',
+  status: 404,
+  code: 'send_job_not_found',
+}
+const code: string | undefined = gone.code
+void code
+// @ts-expect-error the code is the canonical body's string code
+const numeric: EventStreamError = { type: 'error', message: 'HTTP 404', code: 404 }
+void numeric

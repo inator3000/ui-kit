@@ -64,7 +64,8 @@ function eventBody(frames, signal, { hold = false } = {}) {
 
 // A scripted `transport.request`: each call takes the next step. A number is
 // an HTTP failure with that status, 'network' a failed fetch, an array a
-// stream that sends those frames and ends, `{ hold }` one that stays open.
+// stream that sends those frames and ends, `{ hold }` one that stays open,
+// `{ status, message, body }` an HTTP failure that answered with a body.
 // Past the script the request never settles.
 function scriptedRequest(steps) {
   const calls = []
@@ -76,6 +77,9 @@ function scriptedRequest(steps) {
       throw new ApiError(new Response(null, { status: step }), `HTTP ${step}`, null, 'GET')
     }
     if (step === 'network') throw new TypeError('Failed to fetch')
+    if (step.status !== undefined) {
+      throw new ApiError(new Response(null, { status: step.status }), step.message, step.body, 'GET')
+    }
     const frames = Array.isArray(step) ? step : step.frames
     return new Response(eventBody(frames, options.signal, { hold: !Array.isArray(step) }), {
       headers: { 'Content-Type': 'text/event-stream' },
@@ -131,6 +135,26 @@ test('a refusal ends even a reconnecting stream and is reported', async t => {
     assert.deepEqual(timers.delays(), [], `HTTP ${status} scheduled a retry`)
     assert.deepEqual(events, [{ type: 'error', message: `HTTP ${status}`, status }])
   }
+})
+
+test('a refusal that answered with the canonical error body reports its code', async t => {
+  fakeTimers(t, { auto: true })
+  const body = { detail: { code: 'send_job_not_found', message: 'Send job is gone', params: {} } }
+  const { request, calls } = scriptedRequest([{ status: 404, message: 'Send job is gone', body }])
+  const events = []
+  openEventStream(request, '/items/steam-send-items/9/events', (data, frame) => events.push({ data, frame }), {
+    reconnect: true,
+    shouldReconnect: () => true,
+  })
+  await flush()
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(events, [
+    {
+      data: { type: 'error', message: 'Send job is gone', status: 404, code: 'send_job_not_found' },
+      frame: null,
+    },
+  ])
 })
 
 test('408, 429, 5xx and network failures are retried unreported', async t => {

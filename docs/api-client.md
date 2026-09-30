@@ -380,6 +380,22 @@ try {
 The optional third argument overrides the service-unavailable, timeout, or
 unreachable copy without changing classification.
 
+`apiErrorCode(error)` returns the machine-readable code of a failed request:
+`detail.code` of backend-kit's canonical error body,
+`{"detail": {"code", "message", "params"}}`. Anything else (FastAPI's
+`{"detail": "Not Found"}`, a validation list, a network failure, a timeout)
+has none. Branch on the code where the status is not enough, never on the
+message, which is copy:
+
+```ts
+try {
+  await api.resendItems(jobId)
+} catch (error) {
+  if (apiErrorCode(error) === 'send_job_not_found') return forgetJob(jobId)
+  message.error(requestFailureMessage(error, 'Resend failed'))
+}
+```
+
 ## Request behavior
 
 - Authenticated requests add the current bearer token by default.
@@ -456,9 +472,11 @@ onBeforeUnmount(() => stream.abort())
 - Any other 4xx is a refusal and ends even a reconnecting stream: the same
   request would get the same answer.
 - The failure that ends a stream reaches `onEvent` as
-  `{ type: 'error', message, status? }` (`status` only for an HTTP answer)
-  with a null frame, which no server event has; `reportError: false` mutes
-  it. `abort()` is never reported.
+  `{ type: 'error', message, status?, code? }` with a null frame, which no
+  server event has: `status` only for an HTTP answer, `code` only when that
+  answer was the canonical error body (see `apiErrorCode`), so a page can tell
+  a job that is gone from any other 404. `reportError: false` mutes it.
+  `abort()` is never reported.
 - `shouldReconnect` is asked before every retry, and false (or a throw) ends
   the stream.
   From the client, a stream that ended with its job looks like a drop, so a
