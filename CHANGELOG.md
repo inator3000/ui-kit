@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.4 — 2026-09-30
+
+A patch release on 0.x: it only adds API; nothing to change in an
+application.
 
 - `apiErrorCode(error)` in `@inator/ui-kit/api` returns `detail.code` of
   backend-kit's canonical error body (`{"detail": {"code", "message",
