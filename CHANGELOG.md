@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.5 — 2026-10-01
+
+A patch release on 0.x: it only adds API; nothing to change in an
+application.
 
 - `formatCount(value, { unit })` names the unit after the count in the plural
   form the locale's `Intl.PluralRules` picks: `{ unit: ['event', 'events'] }`
