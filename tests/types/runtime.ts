@@ -5,6 +5,7 @@ import {
   createAbortableRequestGate,
   createLatestRequestGate,
   downloadBlob,
+  formatCount,
   installInatorRouterLifecycle,
   safeNextPath,
   type CursorCollectionPage,
@@ -39,3 +40,11 @@ downloadBlob(new Blob(['x']), 'x.txt')
 downloadBlob(new Blob(['x']), 'x.txt', { revokeAfterMs: 5_000 })
 // @ts-expect-error the filename is required
 downloadBlob(new Blob(['x']))
+
+const counted: string = formatCount(2, { unit: ['event', 'events'] })
+void counted
+formatCount(2, { unit: { one: 'file', few: 'files', other: 'files' } })
+// @ts-expect-error a unit record needs the `other` form
+formatCount(2, { unit: { one: 'file' } })
+// @ts-expect-error a unit tuple is [one, other]
+formatCount(2, { unit: ['event'] })

@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- `formatCount(value, { unit })` names the unit after the count in the plural
+  form the locale's `Intl.PluralRules` picks: `{ unit: ['event', 'events'] }`
+  gives `1 event`, `2 events`, `1,234 events`; a language with more forms
+  passes `{ one, few, many, other }` (`CountUnit`). It replaces hand-written
+  plurals such as moneyinator3000's "1 events" and "1 active months". Nothing
+  to change in an application; one that wants it replaces
+  `` `${formatCount(n)} events` `` (or `n === 1 ? … : …`) with
+  `formatCount(n, { unit: ['event', 'events'] })`. See `docs/app-runtime.md`.
+
 ## 0.5.4 — 2026-09-30
 
 A patch release on 0.x: it only adds API; nothing to change in an

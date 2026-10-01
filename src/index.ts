@@ -114,6 +114,7 @@ export {
   downloadBlob,
   formatCount,
   type DownloadBlobOptions,
+  type CountUnit,
   type FormatCountOptions,
   type QueryValue,
   type SafeNextPathOptions,
