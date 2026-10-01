@@ -598,8 +598,9 @@ auto-height behavior; an explicit `height` always wins.
 
 Use `InteractiveRow` when a full row activates one action while contextual
 buttons remain separate siblings. It owns button semantics, divider,
-hover/focus hit area, action reveal, a uniform 12px inline inset, indentation,
-and mobile action policy. Leading icons and trailing values share the same
+hover/focus hit area, action reveal, a 12px inline inset (the card padding as a
+direct row of a flush `PageCard`, below), indentation, and mobile action
+policy. Leading icons and trailing values share the same
 edge inset; tree indentation is added after that base inset. Domain layout
 stays in the leading/content/trailing/action slots.
 

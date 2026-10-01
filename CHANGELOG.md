@@ -9,8 +9,9 @@
   sat 8px further left). Rows anywhere else keep 12px. Upgrading: nothing to
   change where the rows should line up with 20px cards (netruninator3000,
   cheatinator3000's known players list). A flush card whose own header uses a
-  different inset sets `--inator-page-card-padding` on that card to it, e.g.
-  steaminator3000's account sidebar (header 12px):
+  different inset sets `--inator-page-card-padding` on that card to it, in its
+  own change before the bump (the variable does nothing to a flush card on an
+  older kit), e.g. steaminator3000's account sidebar (header 12px):
   `.steam-account-sidebar { --inator-page-card-padding: 12px; }`. Rows nested
   in another element inside the card (moneyinator3000's grouped transactions,
   mailinator3000's account detail) do not move. See `docs/migration.md`.

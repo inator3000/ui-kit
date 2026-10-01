@@ -25,9 +25,10 @@ afterEach(async () => {
   await settle()
 })
 
-async function rowInset(card) {
+async function rowInset(card, { wrapped = false } = {}) {
   const row = () => h(InteractiveRow, { interactive: false }, () => 'example.com')
-  mounted = mount({ render: () => (card ? h(PageCard, card, row) : row()) })
+  const content = wrapped ? () => h('div', null, row()) : row
+  mounted = mount({ render: () => (card ? h(PageCard, card, content) : row()) })
   await settle()
   const element = document.querySelector('.inator-interactive-row')
   assert.ok(element, 'the row renders')
@@ -67,4 +68,11 @@ test('InteractiveRow keeps its 12px inset outside a flush PageCard', async () =>
     mounted = undefined
     await settle()
   }
+})
+
+// moneyinator3000's grouped transactions and mailinator3000's account detail
+// wrap their rows in a div inside a flush card; they keep their 12px inset.
+test('InteractiveRow wrapped in another element of a flush PageCard keeps 12px', async () => {
+  const inset = await rowInset({ flush: true }, { wrapped: true })
+  assert.equal(inset.right, '12px')
 })
