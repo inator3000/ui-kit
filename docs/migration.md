@@ -603,6 +603,14 @@ and mobile action policy. Leading icons and trailing values share the same
 edge inset; tree indentation is added after that base inset. Domain layout
 stays in the leading/content/trailing/action slots.
 
+A list of rows goes straight into a `PageCard flush`, each row a direct child
+of the card. There the inset is the card's own padding
+(`--inator-page-card-padding`, 20px, 16px on mobile) instead of 12px, so row
+content lines up with the padded cards above and below the list. Do not wrap
+the rows in another element or override the inset per row; a row anywhere
+else keeps 12px. A flush card whose own header sits at another inset sets
+`--inator-page-card-padding` on that card, and its rows follow.
+
 ## 11. Grouped histories and ranked breakdowns
 
 Use `DateGroupHeader` for repeated activity/date sections. It owns heading,

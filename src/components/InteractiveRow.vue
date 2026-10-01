@@ -93,6 +93,15 @@ const rowStyle = computed(() => ({
   border-bottom: 1px solid var(--color-divider, #1f1f23);
 }
 
+/*
+ * A row of a flush PageCard takes the card's own inset (20px, 16px on mobile),
+ * so its content lines up with the padded cards above and below the list
+ * instead of sitting 8px further left. Rows anywhere else keep 12px.
+ */
+.inator-page-card--flush > .inator-interactive-row {
+  --inator-interactive-row-inline-padding: var(--inator-page-card-padding, 20px);
+}
+
 .inator-interactive-row--last {
   border-bottom-color: transparent;
 }
