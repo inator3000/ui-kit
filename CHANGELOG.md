@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.5.7 — 2026-10-01
+
+A patch release on 0.x: one fix; nothing to change in an application.
 
 - `useNowTick` refreshes its shared "now" when the first consumer mounts
   after every consumer had unmounted. Until now that page rendered relative
