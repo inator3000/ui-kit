@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.8 — 2026-10-01
+
+A patch release on 0.x: a layout fix, no API change. See the upgrading note
+below for a flush card whose own header is not inset 20px.
 
 - `InteractiveRow` as a direct row of a `PageCard flush` takes the card's
   padding (`--inator-page-card-padding`: 20px, 16px on mobile) as its inline
