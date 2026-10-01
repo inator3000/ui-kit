@@ -59,6 +59,8 @@ const tokenPanel = h(TokenSettingsPanel, {
   unavailable: 'auto',
   noticeTone: tone,
   defaultExpiry: '30d',
+  requireCurrentPassword: true,
+  currentPasswordLabel: 'Password',
   onLoaded: (result: TokenSettingsLoadResult) => result.status,
   onCreated: (result: TokenSettingsCreateResult) => result.status,
   onRevoked: (result: TokenSettingsRevokeResult) => result.status,

@@ -133,7 +133,9 @@ Common props:
   `notice-title`, `notice-retry-label`, `notice-tone`;
 - `preset-expiries` and `default-expiry` for the create/generate modal;
 - `base-url` for token quick-start and invite share links;
-- `revoke-confirm-word` on the token panel.
+- `revoke-confirm-word` on the token panel;
+- `require-current-password` (and `current-password-label`) on the token
+  panel: see below.
 
 The invite modal offers 1 day, 7 days and 30 days, with 7 days selected. It
 does not offer `never`: backend kit 0.2.9 refuses invite lifetimes longer than
@@ -144,6 +146,20 @@ application that does can pass its own `preset-expiries`.
 Both receive `{ error, loading, retry }`. `after` receives the manager for a
 bounded product-specific extension. `TokenSettingsPanel.quickStart` receives
 `{ token, meta }`; never persist the show-once token in application state.
+
+### Creating a token with the current password
+
+An access token lives minutes, an API token can live forever. A backend built
+with backend-kit `create_auth_bundle(..., token_requires_password=True)`
+requires the account's current password to mint one, so a stolen session or a
+browser left signed in cannot turn into a long-lived credential. Set
+`require-current-password` on `TokenSettingsPanel` in the same change: the
+create dialog then asks for the password (a `current-password` field) and the
+manager's `create` receives `{ name, expiresIn, currentPassword }`. Send that
+payload as it is; the backend reads `currentPassword`. A wrong password is a
+400 with `detail.code` `current_password_invalid`, as for the password
+change; the dialog stays open, and `manager.createError` carries the message.
+Without the prop nothing changes: no field, and no `currentPassword` key.
 
 When visibility or mutation permission is removed, the composites close the
 corresponding create/revoke state and discard a show-once token reveal. Backend

@@ -29,6 +29,11 @@ export type CredentialExpiryPreset = readonly [value: string, label: string]
 export interface TokenCreatePayload {
   name: string
   expiresIn: string
+  /**
+   * The account's current password, present only when the panel has
+   * `requireCurrentPassword` (backend-kit `token_requires_password`).
+   */
+  currentPassword?: string
 }
 
 export interface InviteCreatePayload {

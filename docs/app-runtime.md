@@ -40,7 +40,8 @@ counters, table cells and chip text instead of an app-local `NumberFormat`.
 with more forms passes one per category, `{ one, few, many, other }`, and a
 missing category falls back to `other`. A missing count prints `empty` alone.
 Use it instead of `n === 1 ? 'event' : 'events'` or a fixed plural ("1 events").
-`MetricCard` does not name a unit; put one in its label or slot.
+`MetricCard` does not name a unit; pass `formatCount(n, { unit })` as a string
+`value`, or use the `value` slot.
 
 ## Saving a file
 

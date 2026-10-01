@@ -21,6 +21,20 @@
         <span class="ak-credential-help">you'll see this in the list — pick something memorable.</span>
       </FormField>
 
+      <!-- An empty placeholder keeps naive-ui's "Please Input" out of the
+           field and its accessible name; the label says it all. -->
+      <FormField v-if="requireCurrentPassword" :label="currentPasswordLabel">
+        <n-input
+          v-model:value="currentPassword"
+          type="password"
+          placeholder=""
+          show-password-on="click"
+          :input-props="{ autocomplete: 'current-password', name: 'current-password' }"
+          :disabled="loading"
+        />
+        <span class="ak-credential-help">a token outlives this session, so it asks for your password.</span>
+      </FormField>
+
       <FormField label="Expires in" group>
         <SegmentedPicker
           v-model="expiry"
@@ -64,6 +78,9 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   loading?: boolean
+  /** Ask for the current password and send it as `currentPassword`. */
+  requireCurrentPassword?: boolean
+  currentPasswordLabel?: string
 }>(), {
   presetExpiries: () => [
     ['7d', '7 days'],
@@ -74,6 +91,8 @@ const props = withDefaults(defineProps<{
   ],
   defaultExpiry: '90d',
   loading: false,
+  requireCurrentPassword: false,
+  currentPasswordLabel: 'Current password',
 })
 
 const emit = defineEmits<{
@@ -82,6 +101,7 @@ const emit = defineEmits<{
 }>()
 
 const name = ref('')
+const currentPassword = ref('')
 const expiry = ref(props.defaultExpiry)
 const expiryOptions = computed(() => props.presetExpiries.map(([value, label]) => ({
   value,
@@ -90,11 +110,16 @@ const expiryOptions = computed(() => props.presetExpiries.map(([value, label]) =
   indicator: false,
 })))
 
-const canSubmit = computed(() => Boolean(name.value.trim()))
+const canSubmit = computed(() => Boolean(
+  name.value.trim() && (!props.requireCurrentPassword || currentPassword.value),
+))
 
 function submit() {
   if (!canSubmit.value || props.loading) return
-  emit('submit', { name: name.value.trim(), expiresIn: expiry.value })
+  const payload: TokenCreatePayload = { name: name.value.trim(), expiresIn: expiry.value }
+  // Only when asked: a backend without the option has no such field.
+  if (props.requireCurrentPassword) payload.currentPassword = currentPassword.value
+  emit('submit', payload)
 }
 
 function onShow(show: boolean) {

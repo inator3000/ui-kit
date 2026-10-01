@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- `TokenSettingsPanel` (and `CreateTokenModal`) take
+  `requireCurrentPassword`: the create dialog asks for the current password
+  and the payload carries `currentPassword`, for a backend built with
+  backend-kit `create_auth_bundle(..., token_requires_password=True)`
+  (backend-kit#46), which refuses a token without it. `TokenCreatePayload`
+  gains the optional `currentPassword`. Nothing to change in an application
+  that does not set the prop. One that turns on the backend option sets
+  `require-current-password` on its `TokenSettingsPanel` in the same change
+  and sends the create payload as it is (moneyinator3000 first, audit
+  A-P2-1). See `docs/settings.md`.
+- docs: `MetricCard` names no unit; pass `formatCount(n, { unit })` as its
+  string `value`.
+
 ## 0.5.5 — 2026-10-01
 
 A patch release on 0.x: it only adds API; nothing to change in an

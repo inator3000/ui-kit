@@ -64,6 +64,8 @@
       :preset-expiries="presetExpiries"
       :default-expiry="defaultExpiry"
       :loading="manager.creating.value"
+      :require-current-password="requireCurrentPassword"
+      :current-password-label="currentPasswordLabel"
       @close="actions.closeCreate"
       @submit="actions.create"
     />
@@ -138,6 +140,12 @@ const props = withDefaults(defineProps<{
   defaultExpiry?: string
   baseUrl?: string
   revokeConfirmWord?: string
+  /**
+   * Ask for the current password when creating a token, for a backend built
+   * with backend-kit `create_auth_bundle(token_requires_password=True)`.
+   */
+  requireCurrentPassword?: boolean
+  currentPasswordLabel?: string
 }>(), {
   visible: true,
   canCreate: true,
@@ -156,6 +164,8 @@ const props = withDefaults(defineProps<{
   noticeTone: 'warning',
   defaultExpiry: '90d',
   revokeConfirmWord: 'revoke',
+  requireCurrentPassword: false,
+  currentPasswordLabel: 'Current password',
 })
 
 const emit = defineEmits<{
