@@ -31,6 +31,7 @@ en-US, `1.234.567` in de-DE. `null`, `undefined`, `NaN` and infinities print
 `empty` (default `—`). Pass `locale` only when the product fixes one. It is
 exported from both `@inator/ui-kit` and `@inator/ui-kit/runtime`; use it for
 counters, table cells and chip text instead of an app-local `NumberFormat`.
+`MetricCard` applies it to a numeric `value` (see `docs/dashboard.md`).
 
 `unit` names what is counted, in the plural form the count needs:
 `formatCount(1, { unit: ['event', 'events'] })` is `1 event`, `2` gives
@@ -39,7 +40,7 @@ counters, table cells and chip text instead of an app-local `NumberFormat`.
 with more forms passes one per category, `{ one, few, many, other }`, and a
 missing category falls back to `other`. A missing count prints `empty` alone.
 Use it instead of `n === 1 ? 'event' : 'events'` or a fixed plural ("1 events").
-`MetricCard` applies it to a numeric `value` (see `docs/dashboard.md`).
+`MetricCard` does not name a unit; put one in its label or slot.
 
 ## Saving a file
 
