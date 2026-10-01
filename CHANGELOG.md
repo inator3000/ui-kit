@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.5.6 — 2026-10-01
+
+A patch release on 0.x: it only adds API; nothing to change in an
+application.
 
 - `TokenSettingsPanel` (and `CreateTokenModal`) take
   `requireCurrentPassword`: the create dialog asks for the current password
