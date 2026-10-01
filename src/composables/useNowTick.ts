@@ -20,6 +20,9 @@ export function useNowTick(): Ref<number> {
   }
   refCount++
   if (!timer) {
+    // The clock stood still while nobody watched: the first consumer after a
+    // pause must not render the time the last one left at until the next tick.
+    sharedNow.value = Date.now()
     timer = setInterval(() => {
       if (sharedNow) sharedNow.value = Date.now()
     }, TICK_MS)

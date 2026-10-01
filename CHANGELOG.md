@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `useNowTick` refreshes its shared "now" when the first consumer mounts
+  after every consumer had unmounted. Until now that page rendered relative
+  times against the moment the last consumer left (minutes or hours old)
+  until the first 10 s tick. Nothing to change in an application.
+
 ## 0.5.6 — 2026-10-01
 
 A patch release on 0.x: it only adds API; nothing to change in an
