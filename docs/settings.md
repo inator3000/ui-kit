@@ -221,6 +221,25 @@ promise that tokens keep working:
 
 The default description then reads "Other devices will be signed out and every
 API token will be revoked." A `description` the application passes still wins.
+
+To let the user decide on each change instead, set `offer-token-revocation`.
+The dialog then shows an unchecked "Also revoke all API tokens" checkbox
+under the fields. Checked, the request also carries `revoke_api_tokens: true`,
+and backend kit deletes every API token of the account in the transaction that
+stores the new password; the default description switches to the "every API
+token will be revoked" copy while it is checked. Unchecked, the request is the
+plain `{ current_password, new_password }`. This needs backend kit 0.16.0 or
+newer: an older backend ignores the field and keeps the tokens, so turn the
+prop on in the same change as the backend bump. With `revokes-tokens` there is
+no checkbox, because every change already revokes them.
+
+```vue
+<PasswordChangeButton :manager="passwordChange" :username="user.username" offer-token-revocation />
+```
+
+A refused change keeps the box as the user left it, like the typed passwords;
+success, Cancel and Esc clear it with the fields. The label is
+`revoke-tokens-label`.
 The application's own "Sign out everywhere" confirmation and its toasts are its
 copy; with `token_revoked_on_revoke_all=True` they should say that API tokens
 stop working too.
@@ -232,7 +251,9 @@ the request is in flight.
 Props: `manager` (required), `username` (the signed-in account, put in a hidden
 `autocomplete="username"` field so a password manager updates the right saved
 login), `disabled`, `revokes-tokens` (default description for a backend that
-also revokes API tokens), `label` (the button), `title`, `description`,
+also revokes API tokens), `offer-token-revocation` (the "Also revoke all API
+tokens" checkbox), `revoke-tokens-label`, `label` (the button), `title`,
+`description`,
 `current-label`, `new-label`, `confirm-label`, `cancel-label`, `submit-label`,
 `mismatch-message`. Events: `changed` after a successful change and `failed`
 with the failed result. Attributes such as `class` land on the button.
@@ -247,7 +268,9 @@ with the failed result. Attributes such as `class` land on the button.
   refusal's stable code is on the returned `ApiError` as
   `error.body.detail.code` when the application wants its own copy per code.
 
-The controller exposes the three field refs, `mismatch`, `canSubmit`,
+The controller exposes the three field refs, `revokeApiTokens` (the
+checkbox; sent only while `true`, cleared with the fields), `mismatch`,
+`canSubmit`,
 `submitting`, `error`, `changed`, `submit()` and `reset()`. `submit()` resolves
 to `{ status: 'applied' }`, `{ status: 'failed', error }`,
 `{ status: 'invalid', reason: 'incomplete' | 'mismatch' }` or

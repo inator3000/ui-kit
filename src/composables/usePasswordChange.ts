@@ -24,6 +24,12 @@ export interface PasswordChange {
   currentPassword: Ref<string>
   newPassword: Ref<string>
   confirmPassword: Ref<string>
+  /**
+   * Also end every API token of the account with this change (backend-kit
+   * 0.16.0 `revoke_api_tokens`; an older backend ignores it). Sent only
+   * while true; cleared with the fields.
+   */
+  revokeApiTokens: Ref<boolean>
   /** A confirmation has been typed and differs from the new password. */
   mismatch: ComputedRef<boolean>
   /** Every field is filled, the confirmation matches, and nothing is in flight. */
@@ -50,6 +56,7 @@ export function usePasswordChange(options: PasswordChangeOptions): PasswordChang
   const currentPassword = shallowRef('')
   const newPassword = shallowRef('')
   const confirmPassword = shallowRef('')
+  const revokeApiTokens = shallowRef(false)
   const submitting = shallowRef(false)
   const error = shallowRef<string | null>(null)
   const changed = shallowRef(false)
@@ -66,6 +73,7 @@ export function usePasswordChange(options: PasswordChangeOptions): PasswordChang
     currentPassword.value = ''
     newPassword.value = ''
     confirmPassword.value = ''
+    revokeApiTokens.value = false
   }
 
   async function submit(): Promise<PasswordChangeResult> {
@@ -81,6 +89,8 @@ export function usePasswordChange(options: PasswordChangeOptions): PasswordChang
         {
           current_password: currentPassword.value,
           new_password: newPassword.value,
+          // Absent unless asked: the request stays what every backend knows.
+          ...(revokeApiTokens.value ? { revoke_api_tokens: true } : {}),
         },
         { workspace: false },
       )
@@ -105,6 +115,7 @@ export function usePasswordChange(options: PasswordChangeOptions): PasswordChang
     currentPassword,
     newPassword,
     confirmPassword,
+    revokeApiTokens,
     mismatch,
     canSubmit,
     submitting: readonly(submitting),

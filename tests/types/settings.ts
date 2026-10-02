@@ -89,11 +89,15 @@ const passwordChange = usePasswordChange({
   api: createApiClient({ storageNamespace: 'types', browserSession: true }),
 })
 
+passwordChange.revokeApiTokens.value = true
+
 const passwordButton = h(PasswordChangeButton, {
   manager: passwordChange,
   username: 'asuka',
   description: 'Other devices will be signed out.',
   revokesTokens: true,
+  offerTokenRevocation: true,
+  revokeTokensLabel: 'Also revoke all API tokens',
   onChanged: () => undefined,
   onFailed: (result: Extract<PasswordChangeResult, { status: 'failed' }>) => result.error,
 })

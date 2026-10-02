@@ -248,3 +248,63 @@ h2 {
     padding-right: 12px !important;
   }
 }
+
+/*
+ * A native checkbox in naive-ui's checkbox geometry (16px, 2px radius) for
+ * kit components that must not pull naive's checkbox into an application's
+ * initial bundle: PasswordChangeButton's token checkbox and selectionColumn.
+ * Checked and mixed fill with --color-brand.
+ */
+.inator-checkbox {
+  --inator-checkbox-color: var(--color-brand, #fbbf24);
+  appearance: none;
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  /* Visible against the surfaces, as naive-ui's dark checkbox border is. */
+  border: 1px solid color-mix(in srgb, var(--color-text-dim) 60%, transparent);
+  border-radius: 2px;
+  background: var(--color-input-bg);
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.inator-checkbox::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  background: var(--color-surface-0);
+  clip-path: polygon(14% 44%, 0 59%, 41% 100%, 100% 23%, 84% 9%, 40% 70%);
+  transform: scale(0);
+  transition: transform .12s ease;
+}
+
+.inator-checkbox:indeterminate::before {
+  height: 2px;
+  clip-path: none;
+}
+
+.inator-checkbox:checked,
+.inator-checkbox:indeterminate {
+  border-color: var(--inator-checkbox-color);
+  background: var(--inator-checkbox-color);
+}
+
+.inator-checkbox:checked::before,
+.inator-checkbox:indeterminate::before {
+  transform: scale(1);
+}
+
+.inator-checkbox:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--inator-checkbox-color) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.inator-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: .5;
+}

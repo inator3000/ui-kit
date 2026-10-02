@@ -64,6 +64,18 @@
           :disabled="manager.submitting.value"
         />
       </FormField>
+      <!-- A native checkbox (the kit's .inator-checkbox): naive-ui's would
+           pull its checkbox into every app's initial bundle with this button. -->
+      <label v-if="offerTokenRevocation && !revokesTokens" class="ak-password-change__revoke">
+        <input
+          v-model="manager.revokeApiTokens.value"
+          class="inator-checkbox"
+          type="checkbox"
+          name="revoke-api-tokens"
+          :disabled="manager.submitting.value"
+        >
+        <span>{{ revokeTokensLabel }}</span>
+      </label>
       <InlineNotice v-if="manager.error.value" tone="error">
         {{ manager.error.value }}
       </InlineNotice>
@@ -109,7 +121,7 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   label?: string
   title?: string
-  /** Text under the title. Default: what happens to other sessions and API tokens, per `revokesTokens`. */
+  /** Text under the title. Default: what happens to other sessions and API tokens, per `revokesTokens` and the checkbox. */
   description?: string
   /**
    * The backend also revokes every API token on a password change (backend-kit
@@ -117,6 +129,14 @@ const props = withDefaults(defineProps<{
    * default description says so instead of "API tokens keep working".
    */
   revokesTokens?: boolean
+  /**
+   * Offer an unchecked "Also revoke all API tokens" checkbox that sends
+   * `revoke_api_tokens` with the change. Needs backend-kit 0.16.0 or newer,
+   * which honours the field; an older one ignores it and keeps the tokens.
+   * Not shown with `revokesTokens`, where every change revokes them.
+   */
+  offerTokenRevocation?: boolean
+  revokeTokensLabel?: string
   currentLabel?: string
   newLabel?: string
   confirmLabel?: string
@@ -130,6 +150,8 @@ const props = withDefaults(defineProps<{
   title: 'Change password',
   description: undefined,
   revokesTokens: false,
+  offerTokenRevocation: false,
+  revokeTokensLabel: 'Also revoke all API tokens',
   currentLabel: 'Current password',
   newLabel: 'New password',
   confirmLabel: 'Confirm new password',
@@ -143,7 +165,10 @@ const emit = defineEmits<{
   failed: [result: Extract<PasswordChangeResult, { status: 'failed' }>]
 }>()
 
-const shownDescription = computed(() => props.description ?? (props.revokesTokens
+const revokesTokensNow = computed(() => props.revokesTokens
+  || (props.offerTokenRevocation && props.manager.revokeApiTokens.value))
+
+const shownDescription = computed(() => props.description ?? (revokesTokensNow.value
   ? 'Other devices will be signed out and every API token will be revoked.'
   : 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.'))
 
@@ -186,6 +211,21 @@ async function submit(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.ak-password-change__revoke {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  color: var(--color-text, #e8e8ec);
+  font-size: var(--inator-font-body, 13px);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.ak-password-change__revoke:has(input:disabled) {
+  cursor: not-allowed;
 }
 
 .ak-password-change__description {

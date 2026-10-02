@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test, { after, afterEach } from 'node:test'
 import {
+  accessibleName,
   button,
   closeDom,
   dialog,
@@ -336,4 +337,118 @@ test('an application description wins over the revokesTokens copy', async () => 
 
   assert.match(text, /Your sessions end\./)
   assert.doesNotMatch(text, /API token/)
+})
+
+const REVOKE_LABEL = 'Also revoke all API tokens'
+
+function revokeCheckbox(modal) {
+  return [...modal.querySelectorAll('input[type="checkbox"], [role="checkbox"]')]
+    .find(candidate => accessibleName(candidate) === REVOKE_LABEL)
+}
+
+function isChecked(checkbox) {
+  return checkbox.matches('input') ? checkbox.checked : checkbox.getAttribute('aria-checked') === 'true'
+}
+
+test('without offerTokenRevocation the dialog has no API token checkbox', async () => {
+  renderButton(noContent)
+
+  const modal = await openDialog()
+
+  assert.equal(modal.querySelectorAll('input[type="checkbox"], [role="checkbox"]').length, 0)
+  assert.doesNotMatch(modalText(modal), /Also revoke/)
+})
+
+test('the offered API token checkbox is named, unchecked, and an unchecked change sends no revocation', async () => {
+  const { requests } = renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+
+  const checkbox = revokeCheckbox(modal)
+  assert.ok(checkbox, `no checkbox named "${REVOKE_LABEL}"`)
+  assert.equal(isChecked(checkbox), false)
+  assert.match(modalText(modal), /API tokens keep working/)
+  await fill(modal)
+  await submit(modal)
+
+  assert.deepEqual(requests.map(request => request.body), [
+    { current_password: 'old secret', new_password: 'new secret' },
+  ])
+})
+
+test('checking the box asks the backend to revoke every API token and says so', async () => {
+  const { requests } = renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+
+  revokeCheckbox(modal).click()
+  await settle()
+  assert.equal(isChecked(revokeCheckbox(modal)), true)
+  assert.match(modalText(modal), /Other devices will be signed out and every API token will be revoked\./)
+  assert.doesNotMatch(modalText(modal), /keep working/)
+  await fill(modal)
+  await submit(modal)
+
+  assert.deepEqual(requests.map(request => request.body), [
+    { current_password: 'old secret', new_password: 'new secret', revoke_api_tokens: true },
+  ])
+})
+
+test('a refused change keeps the box checked; a successful one unchecks it for the next dialog', async () => {
+  let answer = refusal(400, {
+    code: 'current_password_invalid',
+    message: 'The current password is incorrect',
+  })
+  const { requests } = renderButton(() => answer(), { offerTokenRevocation: true })
+  const modal = await openDialog()
+  revokeCheckbox(modal).click()
+  await fill(modal, { current: 'wrong secret' })
+
+  await submit(modal)
+  assert.match(modalText(modal), /The current password is incorrect/)
+  assert.equal(isChecked(revokeCheckbox(modal)), true)
+
+  answer = noContent
+  type(fields(modal).current, 'old secret')
+  await settle()
+  await submit(modal)
+  assert.ok(dialog() === undefined, 'the dialog is open')
+  assert.equal(requests.at(-1).body.revoke_api_tokens, true)
+
+  const reopened = await openDialog()
+  assert.equal(isChecked(revokeCheckbox(reopened)), false)
+})
+
+test('cancelling forgets a checked box', async () => {
+  renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+  revokeCheckbox(modal).click()
+  await settle()
+
+  button('Cancel', modal).click()
+  await settle()
+
+  const reopened = await openDialog()
+  assert.equal(isChecked(revokeCheckbox(reopened)), false)
+})
+
+test('with revokesTokens there is no checkbox: every change already revokes the tokens', async () => {
+  renderButton(noContent, { offerTokenRevocation: true, revokesTokens: true })
+
+  const modal = await openDialog()
+
+  assert.equal(revokeCheckbox(modal), undefined)
+  assert.match(modalText(modal), /every API token will be revoked/)
+})
+
+test('usePasswordChange sends the revocation only while revokeApiTokens is set', async () => {
+  const { api, requests } = signedInApi(noContent)
+  const manager = usePasswordChange({ api })
+  manager.currentPassword.value = 'old secret'
+  manager.newPassword.value = 'new secret'
+  manager.confirmPassword.value = 'new secret'
+  manager.revokeApiTokens.value = true
+
+  assert.deepEqual(await manager.submit(), { status: 'applied' })
+
+  assert.equal(requests[0].body.revoke_api_tokens, true)
+  assert.equal(manager.revokeApiTokens.value, false)
 })
