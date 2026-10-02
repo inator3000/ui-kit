@@ -697,6 +697,22 @@ Set `height-preset="viewport"` for scrollable sheets so long bodies scroll
 inside a definite viewport-bounded height. The default `content` preset keeps
 auto-height behavior; an explicit `height` always wins.
 
+Use `InteractiveRow` when a full row activates one action while contextual
+buttons remain separate siblings. It owns button semantics, divider,
+hover/focus hit area, action reveal, a 12px inline inset (the card padding as a
+direct row of a flush `PageCard`, below), indentation, and mobile action
+policy. Leading icons and trailing values share the same
+edge inset; tree indentation is added after that base inset. Domain layout
+stays in the leading/content/trailing/action slots.
+
+A list of rows goes straight into a `PageCard flush`, each row a direct child
+of the card. There the inset is the card's own padding
+(`--inator-page-card-padding`, 20px, 16px on mobile) instead of 12px, so row
+content lines up with the padded cards above and below the list. Do not wrap
+the rows in another element or override the inset per row; a row anywhere
+else keeps 12px. A flush card whose own header sits at another inset sets
+`--inator-page-card-padding` on that card, and its rows follow.
+
 ### Popups on phones: bottom sheets
 
 Below `INATOR_MOBILE_BREAKPOINT` (767px) every kit popup opens as a bottom
@@ -740,22 +756,6 @@ to the viewport meta, so the page itself shrinks above the keyboard:
 
 Keyboard-only hints ("esc to close") go in a `.inator-keyboard-hint`
 element: it is hidden on touch screens without a mouse.
-
-Use `InteractiveRow` when a full row activates one action while contextual
-buttons remain separate siblings. It owns button semantics, divider,
-hover/focus hit area, action reveal, a 12px inline inset (the card padding as a
-direct row of a flush `PageCard`, below), indentation, and mobile action
-policy. Leading icons and trailing values share the same
-edge inset; tree indentation is added after that base inset. Domain layout
-stays in the leading/content/trailing/action slots.
-
-A list of rows goes straight into a `PageCard flush`, each row a direct child
-of the card. There the inset is the card's own padding
-(`--inator-page-card-padding`, 20px, 16px on mobile) instead of 12px, so row
-content lines up with the padded cards above and below the list. Do not wrap
-the rows in another element or override the inset per row; a row anywhere
-else keeps 12px. A flush card whose own header sits at another inset sets
-`--inator-page-card-padding` on that card, and its rows follow.
 
 ## 11. Grouped histories and ranked breakdowns
 
