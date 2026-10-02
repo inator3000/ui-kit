@@ -277,7 +277,7 @@ h2 {
   content: '';
   width: 10px;
   height: 10px;
-  background: var(--color-surface-0);
+  background: var(--color-brand-fg, var(--color-surface-0));
   clip-path: polygon(14% 44%, 0 59%, 41% 100%, 100% 23%, 84% 9%, 40% 70%);
   transform: scale(0);
   transition: transform .12s ease;
