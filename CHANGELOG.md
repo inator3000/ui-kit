@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.5.11 — 2026-10-02
+
+A patch release on 0.x. Nothing to change in an application on
+inator-backend-kit 0.14.0 or newer.
+
+- `SignUpForm` shows its invite hint. `invitePlaceholder` never reached the
+  invite input, and `FloatingField` painted every placeholder transparent,
+  so the hint was declared but never seen. Now the focused, empty invite
+  field shows it in the dim text colour; with the label inside the field
+  (not focused) it stays hidden, as before.
+- The default hint is `WI-XXXX-XXXX-XXXX`, the shape inator-backend-kit
+  0.14.0 and newer issue (it was `WI-XXXX-XX`). An application still on an
+  older backend kit passes the old shape:
+
+  ```vue
+  <SignUpForm invite-placeholder="WI-XXXX-XX" @submit="register" />
+  ```
+
+  Applications that already pass their own `invite-placeholder` (for example
+  `DASH-XXXX`) now see it in the focused field.
+- `FloatingField` `placeholder` follows the same rule: visible once the label
+  has floated, hidden while the label sits inside the field.
+
 ## 0.5.10 — 2026-10-02
 
 A patch release on 0.x: it adds API and fixes two accessibility gaps.
