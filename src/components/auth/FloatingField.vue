@@ -12,8 +12,9 @@
     hint             string                  — small text below the field
     error            string                  — small text below when invalid (replaces hint)
     action           { label, onClick }      — text link at the right of the meta row
-    placeholder      string                  — only used for non-empty placeholders;
-                                                 default is invisible so the label takes over
+    placeholder      string                  — hint shown once the label has floated
+                                                 (focused and empty); hidden while the
+                                                 label sits inside the field
 
   Slots:
     suffix                                   — custom suffix node (override password eye-toggle)
@@ -165,6 +166,7 @@ onMounted(() => {
 .ak-float-input.ak-mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
 .ak-floating.ak-has-suffix .ak-float-input { padding-right: 42px; }
 .ak-float-input::placeholder { color: transparent; }
+.ak-floating:focus-within .ak-float-input::placeholder { color: var(--color-text-dim, #90909a); }
 
 .ak-float-label {
   position: absolute;

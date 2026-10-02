@@ -694,7 +694,7 @@ Emits: `submit({ username, password })`.
 | `showInvite`        | boolean             | `true`             | Hide if the project allows open signup |
 | `initialInvite`     | string              | `''`               | Pre-fill from a `?invite=` URL parameter |
 | `inviteHint`        | string              | "Ask whoever runs…" | |
-| `invitePlaceholder` | string              | `'WI-XXXX-XX'`     | |
+| `invitePlaceholder` | string              | `'WI-XXXX-XXXX-XXXX'` | Shown in the focused, empty invite field. The default is the shape inator-backend-kit ≥ 0.14.0 issues; an app on an older backend kit passes `'WI-XXXX-XX'` |
 | `showEmail`         | boolean             | `true`             | |
 | `requireEmail`      | boolean             | `false`            | |
 | `minPasswordLength` | number              | `6`                | |

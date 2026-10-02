@@ -5,7 +5,9 @@
     loading            boolean         — disables submit + shows "Creating…"
     error              string | null   — error code/message (see Errors below)
     showInvite         boolean = true  — show invite-code field
-    invitePlaceholder  string          — placeholder hint for invite (e.g. 'WI-XXXX-XX')
+    invitePlaceholder  string          — hint shown in the focused, empty invite field
+                                         (default 'WI-XXXX-XXXX-XXXX', the shape
+                                         inator-backend-kit >= 0.14.0 issues)
     inviteHint         string          — helper text under invite when no error
     showEmail          boolean = true  — show email field
     requireEmail       boolean = false — make email required (and remove "optional" hint)
@@ -33,6 +35,7 @@
       v-model="invite"
       label="Invite code"
       mono
+      :placeholder="invitePlaceholder"
       :maxlength="64"
       :invalid="error === 'bad-invite' || inviteTooLong"
       :hint="error !== 'bad-invite' ? inviteHint : undefined"
@@ -108,7 +111,7 @@ const props = withDefaults(defineProps<{
   loading:           false,
   error:             null,
   showInvite:        true,
-  invitePlaceholder: 'WI-XXXX-XX',
+  invitePlaceholder: 'WI-XXXX-XXXX-XXXX',
   inviteHint:        'Ask whoever runs this for one — no public signups.',
   initialInvite:     '',
   showEmail:         true,
