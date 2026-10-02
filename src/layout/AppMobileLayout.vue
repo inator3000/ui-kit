@@ -33,6 +33,7 @@ const emit = defineEmits<{
 }>()
 
 const mobileScrollRef = ref<HTMLElement | null>(null)
+const drawerBodyRef = ref<HTMLElement | null>(null)
 const surfaceContent = computed(() => props.contentMode === 'surface')
 const contentMaxWidth = computed(() => props.contentMaxWidth)
 const { contentFrameStyle, mobileContentScrollStyle } = useAppContentLayout(
@@ -52,6 +53,15 @@ function selectMenu(key: string) {
 function goHome(closeDrawer: boolean) {
   if (closeDrawer) drawerVisible.value = false
   emit('home', closeDrawer)
+}
+
+// naive-ui's own auto-focus skips <button> elements and parks focus on a
+// hidden sentinel, so the drawer moves focus to its first control itself.
+// Closing it returns focus to "Open menu" (naive-ui's focus trap does that).
+function focusDrawer() {
+  drawerBodyRef.value
+    ?.querySelector<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ?.focus()
 }
 
 function reloadPage() {
@@ -122,12 +132,14 @@ function reloadPage() {
       :width="280"
       placement="left"
       :auto-focus="false"
+      aria-label="Menu"
+      @after-enter="focusDrawer"
     >
       <n-drawer-content
         :native-scrollbar="false"
         :body-content-style="mobileDrawerBodyContentStyle"
       >
-        <div style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
+        <div ref="drawerBodyRef" style="display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden">
           <button
             type="button"
             class="ak-app-brand-home ak-app-brand-home--drawer"
