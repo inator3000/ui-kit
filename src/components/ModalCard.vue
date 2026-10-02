@@ -186,7 +186,6 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   font-weight: 500;
   line-height: 1.45;
 }
-.inator-modal-card .n-base-close { border: 1px solid var(--color-border); border-radius: 8px; background: rgba(255,255,255,.035); }
 .inator-modal-card .n-card-content {
   min-height: 0;
   max-height: none;
@@ -300,7 +299,12 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
 }
 .n-modal.inator-modal-card--sheet.inator-modal-card--dragging { transition: none; }
 .inator-modal-card--sheet .n-card-header { position: static; padding: 22px 18px 8px; }
-.inator-modal-card--sheet .n-card-header__close { align-self: flex-start; margin-top: 3px; }
+/* On the first line of the title, even when the title wraps: half the
+   difference between the title's line and the 18px glyph. */
+.inator-modal-card.inator-modal-card--sheet .n-card-header .n-card-header__close {
+  align-self: flex-start;
+  margin-top: calc((1.25 * var(--inator-font-heading) - 18px) / 2);
+}
 .inator-modal-card--sheet .inator-modal-card__heading { touch-action: none; user-select: none; }
 .inator-modal-card__handle {
   position: absolute;

@@ -825,7 +825,7 @@ onBeforeUnmount(() => {
     <div v-else-if="loading" class="measurement-repository-empty" role="status" aria-live="polite">Loading measurements…</div>
     <div v-else class="measurement-repository-empty" role="status">No measurement groups available.</div>
 
-    <n-drawer v-if="showHistory" v-model:show="historyOpen" placement="right" width="min(620px, 100vw)">
+    <n-drawer v-if="showHistory" v-model:show="historyOpen" class="inator-measurement-history" placement="right" width="min(620px, 100vw)">
       <n-drawer-content :title="`${selectedGroup?.name ?? 'Measurement'} history`" closable>
         <div class="measurement-history-drawer">
           <section v-for="month in historyMonths" :key="month.label" class="measurement-history-month">

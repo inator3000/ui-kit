@@ -39,21 +39,12 @@
   margin-right: 0;
 }
 
+/* close-button.css draws it; this centres its 32px on the title's first
+   line (the title's top padding plus half its line, less half the button). */
 .inator-confirm-dialog .n-dialog__close.n-base-close {
-  top: 13px;
-  right: 14px;
+  top: calc(18px + (1.25 * var(--inator-font-heading, 18px) - 32px) / 2);
+  right: 10px;
   margin: 0;
-  border: 1px solid var(--color-border, #2a2a2e);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, .035);
-  color: var(--color-text-muted, #a0a0a8);
-}
-
-.inator-confirm-dialog .n-dialog__close.n-base-close:hover,
-.inator-confirm-dialog .n-dialog__close.n-base-close:focus-visible {
-  border-color: rgba(255, 255, 255, .16);
-  background: rgba(255, 255, 255, .07);
-  color: var(--color-text-strong, #e2e3e5);
 }
 
 .inator-confirm-dialog--danger .inator-confirm-dialog__confirm.ak-soft-button {
@@ -173,5 +164,5 @@
 }
 
 .inator-confirm-dialog--sheet .n-dialog__close.n-base-close {
-  top: 15px;
+  top: calc(20px + (1.25 * var(--inator-font-heading, 18px) - 32px) / 2);
 }
