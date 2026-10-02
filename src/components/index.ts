@@ -1,4 +1,9 @@
 export { menuItem, menuGroup, menuDivider } from './menuHelper'
+export {
+  SELECTION_COLUMN_KEY,
+  selectionColumn,
+  type SelectionColumnOptions,
+} from './selectionColumn'
 export { default as VersionFooter } from './VersionFooter.vue'
 export { default as BrandFooter } from './BrandFooter.vue'
 export { default as TimeAgo } from './TimeAgo.vue'

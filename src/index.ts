@@ -4,6 +4,7 @@ export { AppLayout } from './layout'
 // Components
 export {
   menuItem, menuGroup, menuDivider,
+  SELECTION_COLUMN_KEY, selectionColumn, type SelectionColumnOptions,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton, CredentialBar, CredentialBarItem, CredentialStrip, CredentialStripItem,
   ActionButton, SoftButton, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,

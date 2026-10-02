@@ -70,6 +70,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Context action menu | `ActionMenu` | options, permissions, and handlers |
 | Interactive list row | `InteractiveRow` | domain row content, trailing values, and actions |
 | Data table look | kit stylesheet (`.n-data-table` rules) | columns, cell content, and `max-height` |
+| Table selection and near-end loading | `selectionColumn`, `useTableAutoLoad` | row keys, row names, selection state, pager |
 | Selection action card | `BatchActionBar persistent`, `BatchRunner` | actions, permissions, and handlers |
 | Responsive detail surface | `ResponsiveDrawer` | selected entity and drawer body content |
 | Responsive primary action | `ResponsivePageAction` | action semantics and modal state |
@@ -309,6 +310,34 @@ do not copy these rules into the application. A table that should scroll
 inside the page takes `:max-height` from `useTableHeight(offset)`, where the
 offset is everything on the page above and below the table at the desktop
 breakpoint.
+
+A selectable table uses `selectionColumn` instead of naive-ui's
+`{ type: 'selection' }`, whose checkboxes have no accessible name: a screen
+reader says only "checkbox" for every row. The kit's column names each one.
+Its cells keep naive-ui's selection geometry; the boxes are native inputs
+styled by the kit stylesheet (`.inator-checkbox`, filled with
+`--color-brand`), so the column adds nothing of naive-ui's to the bundle:
+
+```ts
+const columns: DataTableColumns<Domain> = [
+  selectionColumn<Domain>({
+    rowKey: domain => domain.id,
+    rows: () => shownDomains.value,
+    checkedRowKeys: () => selectedIds.value,
+    onUpdateCheckedRowKeys: (keys) => { selectedIds.value = keys.map(String) },
+    rowLabel: domain => `Select ${domain.root_domain}`,
+    disabled: () => deleting.value,
+  }),
+  // ...the other columns
+]
+```
+
+The column owns the checked state it reads and reports, so drop the table's
+`checked-row-keys` and `@update:checked-row-keys`. The header checkbox
+("Select all rows", `allLabel`) selects or clears the shown, enabled rows and
+keeps selected keys of rows not shown; shift-click extends from the last
+clicked row, as in naive-ui. Near-end loading for such a table is
+`useTableAutoLoad` ([data-controllers.md](data-controllers.md)).
 
 Prefer component props for new code. Keep app-specific typography selectors
 scoped under the domain class instead of redefining shared surface geometry.
