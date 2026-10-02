@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.9 — 2026-10-02
+
+A release on 0.x that adds API and changes how data tables look. Read the
+upgrading note before the bump if an application has a naive-ui data table.
+
+- The kit stylesheet carries the fleet data-table look that
+  steaminator3000 and netruninator3000 kept in their own CSS: mono uppercase
+  column titles on a lifted header row, body-size cell text, a row hover,
+  and first/last cells inset by `--inator-page-card-padding` so a table in a
+  `PageCard flush` lines up with the cards around it (inner cell edges 12px
+  below 760px). See `docs/migration.md` §6.
+- `BatchActionBar` takes `persistent`: the bar stays on the page as a card
+  with "0 selected" and disables the helpers that need a selection instead
+  of hiding them, so selecting rows moves nothing below it. `helpers` picks
+  the built-in helpers it shows. Without `persistent` the bar behaves as
+  before. New type `BatchActionBarHelper`.
+
+Upgrading: every `NDataTable` in an application takes this look on the
+bump, with nothing to change in the application. Applications whose tables
+have no styling of their own change visibly: mailinator3000's six tables
+get the mono uppercase headers, the hover and the card-padding gutter. Look
+at them after the bump; a table that must keep naive-ui's plain look needs a
+scoped override. steaminator3000's rules in `frontend/src/styles/tailwind.css`
+are the same rules and can be deleted with the bump; netruninator3000 drops
+its gutter copy in `DomainInventoryPanel.vue`.
+
 ## 0.5.8 — 2026-10-01
 
 A patch release on 0.x: a layout fix, no API change. See the upgrading note
