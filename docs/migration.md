@@ -27,6 +27,22 @@ import '@inator/ui-kit/style.css'
 
 Do not copy compiled ui-kit CSS into the app.
 
+`style.css` carries the styles of every kit component. An application that
+does not use `MeasurementExplorer` or `MeasurementEventModal` can import
+`core.css` instead, which is the same stylesheet without them (about 23 kB
+smaller, 3 kB gzip). An application that uses them imports both, `core.css`
+first:
+
+```ts
+import '@inator/ui-kit/style/core.css'
+import '@inator/ui-kit/style/measurements.css' // only with MeasurementExplorer
+```
+
+Together the two carry exactly the rules of `style.css`. An application that
+imports `core.css` alone and renders the explorer gets an unstyled explorer,
+so switch only after checking `MeasurementExplorer`/`MeasurementEventModal`
+are not imported anywhere in the application. `style.css` stays the default.
+
 ## 2. Shared ownership map
 
 | Concern | Shared API | Application responsibility |
