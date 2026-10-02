@@ -1,5 +1,88 @@
 # Changelog
 
+## 0.5.10 — 2026-10-02
+
+A patch release on 0.x: it adds API and fixes two accessibility gaps.
+Nothing to change in an application; screen readers announce two things
+differently (below). From the movieinator3000 audit of 2026-10-02.
+
+- New directive `vFocusLabel` names the element a keyboard actually lands
+  on inside a naive-ui date picker, time picker or slider. `aria-label` on
+  `NDatePicker`/`NSlider` lands on an outer `<div>` that never takes focus,
+  and a `FormField` label does not reach it either, so the field was
+  announced without a name. The directive names exactly one element per
+  field (the picker's input wrapper, given `role="group"`; each slider
+  handle), so Playwright `getByLabel(label)` still finds one element with
+  the `<input>` inside. See `docs/migration.md` §8.
+
+  ```vue
+  <script setup lang="ts">
+  import { vFocusLabel } from '@inator/ui-kit'
+  </script>
+  <template>
+    <n-date-picker v-model:value="watchedOn" type="date" v-focus-label="'Watch date'" />
+    <n-slider v-model:value="rating" :min="1" :max="10" v-focus-label="'Rating'" />
+  </template>
+  ```
+
+  movieinator3000 replaces `v-inner-label` (`lib/innerLabel.ts`) with it.
+- `FilterDateRange` names its two pickers that way: Tab on "Start date" now
+  announces "Start date" (it was a blank group). The label moved from the
+  picker's outer `<div>` to its input wrapper; nothing looks different.
+- `formatCount` takes `copyLocale`, the language the unit words are written
+  in, separate from the number locale. Default: `locale`, as before.
+
+  ```ts
+  formatCount(21, { locale: 'uk-UA', copyLocale: 'en', unit: ['watch', 'watches'] }) // "21 watches"
+  formatCount(1, { locale: 'ja-JP', copyLocale: 'en', unit: ['watch', 'watches'] })  // "1 watch"
+  ```
+
+  movieinator3000 replaces `formatCountOf(n, unit, locale)` with
+  `formatCount(n, { locale, copyLocale: 'en', unit })`.
+- New `formatDuration(minutes, { locale, copyLocale, unitDisplay, empty })`
+  writes minutes as hours and minutes, dropping a zero part: `222` → "3h
+  42m", `180` → "3h", `42` → "42m". Digits from `locale`, unit words from
+  `copyLocale`. Also exported from `@inator/ui-kit/runtime`. See
+  `docs/app-runtime.md`.
+
+  ```ts
+  formatDuration(222, { locale: 'uk-UA', copyLocale: 'en' })   // "3h 42m" (not "3г 42х")
+  formatDuration(74045, { locale: 'de-DE', copyLocale: 'en' }) // "1.234h 5m"
+  ```
+
+  movieinator3000 replaces `formatWatchTime(m, locale)` with
+  `formatDuration(m, { locale, copyLocale: 'en' })` and `formatHours(h,
+  locale)` with `formatDuration(h * 60, { locale, copyLocale: 'en' })`.
+  Visible there: "0h 42m" becomes "42m", "3h 0m" becomes "3h", and an
+  average of "0h" becomes "0m".
+- The mobile menu (`AppLayout` below 768px) moves focus to its first
+  control, the brand "Home" button, when it opens, and is announced as
+  "Menu". Until now focus stayed on "Open menu" behind the open drawer.
+  Closing it returns focus to "Open menu", as before. A focus ring shows
+  only after keyboard use.
+- `PasswordChangeButton` takes `revokes-tokens`: the default description
+  then reads "Other devices will be signed out and every API token will be
+  revoked." instead of "API tokens keep working". Set it in the same change
+  that turns on backend-kit `token_revoked_on_password_change=True`; an
+  application `description` still wins. See `docs/settings.md`.
+
+  ```vue
+  <PasswordChangeButton :manager="passwordChange" :username="user.username" revokes-tokens />
+  ```
+- New opt-in stylesheets: `@inator/ui-kit/style/core.css` is `style.css`
+  without `MeasurementExplorer` and `MeasurementEventModal` (103.6 kB
+  instead of 126.8 kB raw, 15.9 kB instead of 18.9 kB gzip), and
+  `@inator/ui-kit/style/measurements.css` carries only those two. Together
+  they are exactly `style.css`, which stays the default.
+
+  ```ts
+  import '@inator/ui-kit/style/core.css'
+  import '@inator/ui-kit/style/measurements.css' // only with MeasurementExplorer
+  ```
+
+  movieinator3000 (no explorer) switches its `style.css` import to
+  `core.css`: its kit stylesheet goes from 126.6 kB to 103.4 kB raw.
+
 ## 0.5.9 — 2026-10-02
 
 A release on 0.x that adds API and changes how data tables look. Read the
