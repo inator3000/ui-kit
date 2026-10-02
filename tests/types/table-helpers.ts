@@ -1,4 +1,4 @@
-import { h, shallowRef } from 'vue'
+import { h, shallowRef, useTemplateRef } from 'vue'
 import { NDataTable, type DataTableColumns, type DataTableRowKey } from 'naive-ui'
 import {
   selectionColumn,
@@ -45,6 +45,9 @@ const table = h(NDataTable, {
   data: pager.items.value as Domain[],
   onScroll: autoLoad.onScroll,
 })
+
+// useTemplateRef, as the docs show it, fits the container too.
+useTemplateRef<HTMLElement>('tableBox') satisfies Parameters<typeof useTableAutoLoad>[1]['container']
 
 // @ts-expect-error the container is required: without it nothing re-checks after a delete.
 useTableAutoLoad(pager, { aheadPx: 400 })
