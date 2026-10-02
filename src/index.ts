@@ -44,6 +44,11 @@ export { createInatorTheme, type InatorThemeColors } from './theme'
 // Composables
 export {
   useTableHeight,
+  TABLE_AUTO_LOAD_AHEAD_PX,
+  useTableAutoLoad,
+  type TableAutoLoad,
+  type TableAutoLoadOptions,
+  type TableAutoLoadPager,
   timeAgo,
   useNowTick,
   useMediaQuery,

@@ -1,4 +1,11 @@
 export { useTableHeight } from './useTableHeight'
+export {
+  TABLE_AUTO_LOAD_AHEAD_PX,
+  useTableAutoLoad,
+  type TableAutoLoad,
+  type TableAutoLoadOptions,
+  type TableAutoLoadPager,
+} from './useTableAutoLoad'
 export { timeAgo } from './useTimeAgo'
 export { useNowTick } from './useNowTick'
 export { useMediaQuery } from './useMediaQuery'
