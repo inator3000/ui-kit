@@ -169,6 +169,12 @@ test('a sheet the application keeps open springs back after the swipe', async ()
   assert.equal(getComputedStyle(dialog()).transform, 'translateY(0px)', 'and it is back on the bottom edge')
 })
 
+test('a modal mounted already open on a phone is a sheet from its first render', () => {
+  mounted = mount(ModalCard, { show: true, title: 'Log watch' })
+  // No await: what the first frame shows.
+  assert.equal(getComputedStyle(dialog()).position, 'fixed')
+})
+
 test('a busy sheet, or one the application keeps open, ignores the swipe', async () => {
   for (const props of [{ busy: true }, { maskClosable: false }, { closable: false }]) {
     const { closes } = await openModal(props)
@@ -236,6 +242,38 @@ test('the sheet sits on top of the on-screen keyboard and leaves room above it',
   viewport.open(PHONE.height)
   await settle()
   assert.equal(getComputedStyle(sheet).bottom, '0px')
+})
+
+/**
+ * Lay out the open sheet's body like a phone: it ends 100 px above the
+ * visual viewport's bottom (the footer); the "confirm" field sits at
+ * 620–660 in it, visible until a keyboard opens.
+ */
+function layOutSheet(viewport) {
+  const field = dialog().querySelector('input[name="confirm"]')
+  const body = scrollingAncestor(field)
+  const bodyBottom = () => viewport.height - 100
+  Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 900 })
+  Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => bodyBottom() - 200 })
+  body.getBoundingClientRect = () => ({ top: 200, bottom: bodyBottom(), left: 0, right: 390, height: bodyBottom() - 200, width: 390 })
+  field.getBoundingClientRect = () => {
+    const top = 620 - body.scrollTop
+    return { top, bottom: top + 40, left: 16, right: 374, height: 40, width: 358 }
+  }
+  return { field, body, bodyBottom }
+}
+
+test('a field focused while the keyboard is open is scrolled into view at once', async () => {
+  const viewport = mockVisualViewport()
+  await openModal()
+  const { field, bodyBottom } = layOutSheet(viewport)
+  viewport.open(508)
+  await settle()
+
+  field.focus()
+  await settle()
+  const { top, bottom } = field.getBoundingClientRect()
+  assert.ok(top >= 200 && bottom <= bodyBottom(), `the field is visible (${top}–${bottom} in 200–${bodyBottom()})`)
 })
 
 test('a focused field the keyboard covers is scrolled back into view inside the sheet', async () => {
@@ -393,6 +431,33 @@ test('on a phone the action menu is an action sheet that works by keyboard', asy
   assert.deepEqual(selected, ['watched'], 'Escape and Cancel select nothing')
 })
 
+test('the action sheet is closed, and focus back on its button, when the application gets select', async () => {
+  const show = ref(false)
+  let focusAtSelect
+  let shownAtSelect
+  mounted = mount({
+    render: () => h(ActionMenu, {
+      options: [{ key: 'delete', label: 'Delete' }],
+      ariaLabel: 'Change status',
+      show: show.value,
+      'onUpdate:show': (value) => { show.value = value },
+      // Where a confirmation opened from here would take focus from.
+      onSelect: () => {
+        focusAtSelect = document.activeElement
+        shownAtSelect = show.value
+      },
+    }),
+  })
+  await settle()
+  const trigger = await openMenu()
+
+  button('Delete', dialog()).click()
+  await settleTransition()
+  // (ok(), not equal(): a failing equal() would print two whole DOM trees.)
+  assert.ok(focusAtSelect === trigger, `focus was on ${focusAtSelect?.outerHTML.slice(0, 80)}`)
+  assert.equal(shownAtSelect, false)
+})
+
 test('a disabled action menu does not open its sheet', async () => {
   renderMenu({ disabled: true })
   await settle()
@@ -441,3 +506,27 @@ test('on a phone the filters open in a sheet with Reset and Done', async () => {
   assert.equal(dialog(), undefined)
 })
 
+test('the filter sheet sits on top of the on-screen keyboard', async () => {
+  const viewport = mockVisualViewport()
+  const show = ref(false)
+  mounted = mount({
+    render: () => h(FilterPopover, {
+      show: show.value,
+      'onUpdate:show': (value) => { show.value = value },
+    }, { default: () => h('label', ['Title', h('input', { name: 'title' })]) }),
+  })
+  await settle()
+  button('Filters').click()
+  await settleTransition()
+  const sheet = dialog()
+  assert.equal(getComputedStyle(sheet).bottom, '0px')
+
+  sheet.querySelector('input[name="title"]').focus()
+  viewport.open(508)
+  await settle()
+  assert.equal(getComputedStyle(sheet).bottom, '336px')
+
+  viewport.open(PHONE.height)
+  await settle()
+  assert.equal(getComputedStyle(sheet).bottom, '0px')
+})
