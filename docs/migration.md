@@ -697,6 +697,50 @@ Set `height-preset="viewport"` for scrollable sheets so long bodies scroll
 inside a definite viewport-bounded height. The default `content` preset keeps
 auto-height behavior; an explicit `height` always wins.
 
+### Popups on phones: bottom sheets
+
+Below `INATOR_MOBILE_BREAKPOINT` (767px) every kit popup opens as a bottom
+sheet: `ModalCard` (and every kit dialog built on it: password change,
+tokens, invites, `BatchRunner`'s select-by-login), the `useConfirmAction`
+dialog, `FilterPopover` and `ActionMenu`. Desktop is unchanged.
+
+- `ModalCard` spans the width, rests on the bottom edge with rounded top
+  corners, and grows with its content up to 92dvh; its body scrolls and its
+  `footer` slot stays below the body with full-width buttons and the bottom
+  safe-area inset. Its grab handle and a downward swipe close it, except
+  while `busy` and when `closable` or `mask-closable` is off (a swipe is a
+  dismissal, like a backdrop tap).
+- The `useConfirmAction` dialog is a compact sheet: title, text, and the two
+  buttons stacked at full width, confirm above Cancel.
+- `FilterPopover` opens its fields in a sheet titled by `label`, with Reset
+  (`reset-label`) and Done (`done-label`) at the bottom.
+- `ActionMenu` opens an action sheet: one 52px row per option (groups and
+  submenus become a heading over their options, dividers a rule), then a
+  Cancel row (`cancel-label`). The sheet is named by `aria-label`.
+- Behind a sheet the page is dimmed more and lightly blurred.
+- The sheets stay dialogs: `role="dialog"`, `aria-modal`, named by their
+  title, focus moves in and returns to the control that opened them, Escape
+  closes them.
+
+Opt out per instance where a popup must stay centred (or a popover):
+`<ModalCard :mobile-sheet="false">`, `<FilterPopover :mobile-sheet="false">`,
+`<ActionMenu :mobile-sheet="false">`, `confirmAction({ ..., mobileSheet: false })`.
+
+**On-screen keyboard.** `useKeyboardInset(element, active)` keeps a sheet
+above the keyboard: it reads the VisualViewport API and writes
+`--inator-keyboard-inset` and `--inator-visual-viewport-height` on the sheet,
+and scrolls the focused field into view inside it. `ModalCard` and bottom
+`ResponsiveDrawer`s use it; a hand-built sheet can too. iOS Safari needs
+nothing else. For Android Chrome add `interactive-widget=resizes-content`
+to the viewport meta, so the page itself shrinks above the keyboard:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+```
+
+Keyboard-only hints ("esc to close") go in a `.inator-keyboard-hint`
+element: it is hidden on touch screens without a mouse.
+
 Use `InteractiveRow` when a full row activates one action while contextual
 buttons remain separate siblings. It owns button semantics, divider,
 hover/focus hit area, action reveal, a 12px inline inset (the card padding as a
