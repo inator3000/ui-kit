@@ -100,6 +100,9 @@ export {
 
 export { INATOR_MOBILE_BREAKPOINT } from './constants'
 
+// Directives
+export { vFocusLabel } from './directives/focusLabel'
+
 // Shared application runtime helpers
 export {
   firstQueryValue,

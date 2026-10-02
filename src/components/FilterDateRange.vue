@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NDatePicker } from 'naive-ui'
+import { vFocusLabel } from '../directives/focusLabel'
 import FilterField from './FilterField.vue'
 
 const props = withDefaults(defineProps<{
@@ -43,7 +44,7 @@ function isEndDisabled(timestamp: number) {
       :is-date-disabled="isStartDisabled"
       :clearable="clearable"
       :input-readonly="inputReadonly"
-      :aria-label="startAriaLabel"
+      v-focus-label="startAriaLabel"
       :placeholder="startPlaceholder"
       placement="bottom-start"
     />
@@ -54,7 +55,7 @@ function isEndDisabled(timestamp: number) {
       :is-date-disabled="isEndDisabled"
       :clearable="clearable"
       :input-readonly="inputReadonly"
-      :aria-label="endAriaLabel"
+      v-focus-label="endAriaLabel"
       :placeholder="endPlaceholder"
       placement="bottom-end"
     />

@@ -94,3 +94,49 @@ export function pressEscape() {
   const target = document.activeElement ?? document.body
   target.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }))
 }
+
+const NATIVE_FOCUSABLE = 'a[href], button, input, select, textarea'
+
+/**
+ * The elements Tab visits inside `scope`, in document order: what a keyboard
+ * user lands on, not what carries a label.
+ */
+export function tabStops(scope = document.body) {
+  return [...scope.querySelectorAll(`${NATIVE_FOCUSABLE}, [tabindex]`)].filter((element) => {
+    if (element.hasAttribute('disabled')) return false
+    const tabindex = element.getAttribute('tabindex')
+    if (tabindex !== null) return Number(tabindex) >= 0
+    return element.matches(NATIVE_FOCUSABLE)
+  })
+}
+
+const NAMED_FROM_LABEL = new Set(['INPUT', 'SELECT', 'TEXTAREA', 'BUTTON', 'METER', 'OUTPUT', 'PROGRESS'])
+const NATIVE_ROLE = new Set(['A', 'BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'])
+
+/**
+ * A small accessible-name computation: aria-labelledby, then aria-label, then
+ * a `<label>`. aria-label counts only on an element with a role (ARIA forbids
+ * naming a generic `<div>`, and screen readers skip it), so a test cannot pass
+ * on a label that nobody hears.
+ */
+export function accessibleName(element) {
+  const labelledBy = element.getAttribute('aria-labelledby')
+  if (labelledBy) {
+    return labelledBy.split(/\s+/)
+      .map(id => document.getElementById(id)?.textContent ?? '')
+      .join(' ').replace(/\s+/g, ' ').trim()
+  }
+  const ariaLabel = element.getAttribute('aria-label')?.trim()
+  if (ariaLabel && (element.hasAttribute('role') || NATIVE_ROLE.has(element.tagName))) return ariaLabel
+  if (NAMED_FROM_LABEL.has(element.tagName)) {
+    const label = (element.id && document.querySelector(`label[for="${element.id}"]`)) || element.closest('label')
+    if (label) return label.textContent.replace(/\s+/g, ' ').trim()
+  }
+  return ''
+}
+
+/** Press Enter in the focused element, as a keyboard does. */
+export function pressEnter() {
+  const target = document.activeElement ?? document.body
+  target.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }))
+}

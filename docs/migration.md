@@ -375,6 +375,31 @@ and `gap` accepts a number of pixels or any CSS length when a domain form has a
 real density requirement. It also keeps shared date pickers and number inputs
 at full field width.
 
+Name naive-ui date pickers, time pickers and sliders with `v-focus-label`, not
+`aria-label`. naive-ui puts `aria-label` on an outer `<div>` that never takes
+focus: Tab lands on the picker's input wrapper (its `<input>` is
+`tabindex="-1"` until Enter) or on the slider handle, which a screen reader
+then announces without a name. A `FormField` label does not reach them either,
+because a `<label>` only names its first `<input>`.
+
+```vue
+<script setup lang="ts">
+import { vFocusLabel } from '@inator/ui-kit'
+</script>
+
+<template>
+  <FormField label="Watch date">
+    <n-date-picker v-model:value="watchedOn" type="date" v-focus-label="'Watch date'" />
+  </FormField>
+  <n-slider v-model:value="rating" :min="1" :max="10" v-focus-label="'Rating'" />
+</template>
+```
+
+The directive puts the label on exactly one element per field (the picker's
+focus stop, given `role="group"`; each slider handle), so Playwright's
+`getByLabel('Watch date')` still finds one element with the `<input>` inside.
+`FilterDateRange` names its two pickers this way.
+
 Use `InlineNotice` for non-blocking load warnings, recoverable errors, and
 contextual information:
 
