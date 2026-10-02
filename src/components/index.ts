@@ -93,6 +93,7 @@ export { default as BatchRunner } from './BatchRunner.vue'
 export { default as BatchRunnerCore } from './BatchRunnerCore.vue'
 export type {
   AccountBatchResult,
+  BatchActionBarHelper,
   BatchRunnerActionOption,
   BatchRunnerProgress,
   BatchRunnerResultPresentation,

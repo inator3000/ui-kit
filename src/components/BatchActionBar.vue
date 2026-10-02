@@ -1,6 +1,10 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
 import { computed } from 'vue'
 import { NButton, NSpace, useMessage } from 'naive-ui'
+import SoftButton from './SoftButton.vue'
+import ToneChip from './ToneChip.vue'
+import type { BatchActionBarHelper } from './batchRunnerContracts'
+import { formatCount } from '../runtime/numbers'
 
 const props = withDefaults(
   defineProps<{
@@ -16,8 +20,24 @@ const props = withDefaults(
     results?: { account_id?: number | string; login?: string; type?: string; [k: string]: any }[]
     /** Disable all built-in buttons (e.g. while a batch is running). */
     busy?: boolean
+    /**
+     * Keep the bar on the page with nothing selected: a card that shows
+     * "0 selected" and disables the helpers that need a selection, so
+     * selecting rows does not push the content below it down. Off by default:
+     * the bar appears with the first selected row.
+     */
+    persistent?: boolean
+    /** Built-in helpers a persistent bar shows, in this order. */
+    helpers?: readonly BatchActionBarHelper[]
   }>(),
-  { keyField: 'id' as any, loginField: 'login' as any, results: () => [], busy: false },
+  {
+    keyField: 'id' as any,
+    loginField: 'login' as any,
+    results: () => [],
+    busy: false,
+    persistent: false,
+    helpers: () => ['select-all', 'copy', 'clear'],
+  },
 )
 
 const emit = defineEmits<{
@@ -96,11 +116,69 @@ function copyFromResults(matchType: 'success' | 'fail') {
 }
 
 const hasResults = computed(() => (props.results?.length ?? 0) > 0)
+const selectedLabel = computed(() => `${formatCount(selectedCount.value)} selected`)
 </script>
 
 <template>
+  <section
+    v-if="persistent"
+    class="inator-batch-action-bar"
+    aria-label="Selected rows"
+  >
+    <div class="inator-batch-action-bar__selection">
+      <ToneChip :tone="selectedCount ? 'info' : 'neutral'" aria-live="polite">
+        {{ selectedLabel }}
+      </ToneChip>
+      <template v-for="helper in helpers" :key="helper">
+        <SoftButton
+          v-if="helper === 'select-all'"
+          size="small"
+          variant="quiet"
+          :disabled="busy || items.length === 0 || selectedCount >= items.length"
+          @click="selectAll"
+        >
+          Select All
+        </SoftButton>
+        <SoftButton
+          v-else-if="helper === 'copy'"
+          size="small"
+          variant="quiet"
+          :disabled="busy || selectedCount === 0"
+          @click="copySelectedLogins"
+        >
+          Copy Logins
+        </SoftButton>
+        <SoftButton
+          v-else-if="helper === 'clear'"
+          size="small"
+          variant="quiet"
+          :disabled="busy || selectedCount === 0"
+          @click="clearSelection"
+        >
+          Clear
+        </SoftButton>
+      </template>
+    </div>
+    <div class="inator-batch-action-bar__actions">
+      <slot :selected="selected" :busy="busy" />
+    </div>
+    <div v-if="hasResults" class="inator-batch-action-bar__results">
+      <SoftButton size="small" variant="quiet" :disabled="busy" @click="$emit('show-log')">
+        Show Log ({{ results.length }})
+      </SoftButton>
+      <SoftButton size="small" variant="quiet" :disabled="busy" @click="selectFromResults('success')">
+        Select OK
+      </SoftButton>
+      <SoftButton size="small" variant="quiet" :disabled="busy" @click="selectFromResults('fail')">
+        Select Failed
+      </SoftButton>
+      <SoftButton size="small" variant="quiet" :disabled="busy" @click="copyFromResults('fail')">
+        Copy Failed
+      </SoftButton>
+    </div>
+  </section>
   <div
-    v-if="selectedCount > 0 || hasResults"
+    v-else-if="selectedCount > 0 || hasResults"
     style="margin-bottom: 8px; padding: 6px 10px; background: rgba(99, 226, 183, 0.05); border: 1px solid #2a3a2a; border-radius: 6px"
   >
     <n-space size="small" align="center" :wrap-item="false" wrap>
@@ -157,3 +235,49 @@ const hasResults = computed(() => (props.results?.length ?? 0) > 0)
     </n-space>
   </div>
 </template>
+
+<style scoped>
+/* The same card as BatchRunner's toolbar, so a page's action card looks the
+   same whichever of the two it uses. */
+.inator-batch-action-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--inator-page-card-border, var(--color-border));
+  border-radius: var(--inator-page-card-radius, 14px);
+  background: var(--inator-page-card-background, var(--color-surface-1));
+  color: var(--color-text);
+}
+
+.inator-batch-action-bar__selection,
+.inator-batch-action-bar__actions,
+.inator-batch-action-bar__results {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.inator-batch-action-bar__actions {
+  margin-left: auto;
+  justify-content: flex-end;
+}
+
+.inator-batch-action-bar__actions:empty { display: none; }
+
+.inator-batch-action-bar__results {
+  flex-basis: 100%;
+  padding-top: 10px;
+  border-top: 1px solid var(--inator-section-divider, var(--color-divider));
+}
+
+@media (max-width: 767px) {
+  .inator-batch-action-bar {
+    gap: 10px;
+    padding: 12px;
+  }
+}
+</style>

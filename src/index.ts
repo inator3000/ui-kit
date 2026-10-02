@@ -21,7 +21,7 @@ export {
   type MeasurementGroupMember, type MeasurementRepository, type MeasurementValue,
   type MeasurementDateRange, type MeasurementDateRangePreset, type MeasurementMissingTarget, type MeasurementViewLinkPayload,
   BatchActionBar, BatchRunner, BatchRunnerCore,
-  type AccountBatchResult, type BatchRunnerActionOption, type BatchRunnerProgress,
+  type AccountBatchResult, type BatchActionBarHelper, type BatchRunnerActionOption, type BatchRunnerProgress,
   type BatchRunnerResultPresentation,
   navIcons, resolveNavIcon, type NavIconName,
   InatorLogo,

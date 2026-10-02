@@ -2,6 +2,9 @@ import type { SelectGroupOption, SelectOption } from 'naive-ui'
 
 export type BatchRunnerActionOption = SelectOption | SelectGroupOption
 
+/** A built-in selection helper of a persistent `BatchActionBar`. */
+export type BatchActionBarHelper = 'select-all' | 'copy' | 'clear'
+
 export interface BatchRunnerProgress {
   current: number
   total: number

@@ -53,6 +53,8 @@ Do not copy compiled ui-kit CSS into the app.
 | Mobile primary action | `FloatingActionButton` | action semantics and modal state |
 | Context action menu | `ActionMenu` | options, permissions, and handlers |
 | Interactive list row | `InteractiveRow` | domain row content, trailing values, and actions |
+| Data table look | kit stylesheet (`.n-data-table` rules) | columns, cell content, and `max-height` |
+| Selection action card | `BatchActionBar persistent`, `BatchRunner` | actions, permissions, and handlers |
 | Responsive detail surface | `ResponsiveDrawer` | selected entity and drawer body content |
 | Responsive primary action | `ResponsivePageAction` | action semantics and modal state |
 | Loading presentation | `LoadingState` | fetch lifecycle and error handling |
@@ -280,6 +282,17 @@ content and adapt at the same mobile breakpoint. Rows and tables may compact
 at their own responsive breakpoints, but outer card headers, padded settings
 bodies, and empty states should consume the shared card inset instead of
 hard-coded `20px`/`16px` values.
+
+A naive-ui `NDataTable` takes the fleet table look from the kit stylesheet,
+with no class or prop: mono uppercase column titles on a lifted header row,
+body text at `--inator-font-body`, a row hover, and the first and last cells
+inset by `--inator-page-card-padding` so a table in a `PageCard flush` lines
+up with the cards around it. Below 760px the inner cell edges close up to
+12px. Put the table straight into the flush card with `:bordered="false"`;
+do not copy these rules into the application. A table that should scroll
+inside the page takes `:max-height` from `useTableHeight(offset)`, where the
+offset is everything on the page above and below the table at the desktop
+breakpoint.
 
 Prefer component props for new code. Keep app-specific typography selectors
 scoped under the domain class instead of redefining shared surface geometry.
@@ -572,6 +585,24 @@ against remote pages instead of only the supplied `items`. Keep the two-step
 `NSelect`-then-Run interaction for destructive actions; do not turn it into an
 immediate contextual menu. Set `show-log-action` only when the consumer handles
 the `show-log` event.
+
+`BatchActionBar` is the lighter selection bar: a count, Select All / Copy
+Logins / Clear helpers, and the page's own buttons in its default slot. By
+default it appears with the first selected row. Set `persistent` to keep it
+on the page as a card with "0 selected" (the same card as `BatchRunner`'s
+toolbar): helpers that need a selection are disabled instead of hidden, so
+selecting rows adds no element and moves nothing below the bar. Disable the
+slot's own buttons at zero from the slot's `selected` prop. `helpers` picks
+which built-in helpers a persistent bar shows (`['clear']` for a list
+without logins):
+
+```vue
+<BatchActionBar v-model:selected="selectedIds" :items="rows" persistent :helpers="['clear']">
+  <template #default="{ selected }">
+    <SoftButton tone="danger" :disabled="!selected.length" @click="remove">Delete</SoftButton>
+  </template>
+</BatchActionBar>
+```
 
 Use `useConfirmAction` instead of `window.confirm` or app-local Naive dialog
 boilerplate. It resolves exactly once for confirm, cancel, close, and backdrop:

@@ -55,6 +55,7 @@ test('new primitives, interaction contracts, composable and breakpoint are publi
     'ActionMenuTrigger',
     'ResponsiveDrawerHeightPreset',
     'ResponsiveDrawerPlacement',
+    'BatchActionBarHelper',
     'BatchRunnerActionOption',
     'BatchRunnerProgress',
     'BatchRunnerResultPresentation',
