@@ -1,5 +1,79 @@
 # Changelog
 
+## 0.6.0 — 2026-10-02
+
+A minor release on 0.x: on phones every kit popup becomes a bottom sheet.
+Nothing to change in an application's code; read the upgrading note, the
+change is visible. From a report of 2026-10-02 (movieinator3000's
+"Change password" on a phone: a centred card the keyboard covered, over a
+barely dimmed page); movieinator3000 adopts it first.
+
+- Below `INATOR_MOBILE_BREAKPOINT` (767px) `ModalCard` is a bottom sheet:
+  full width on the bottom edge, rounded top corners, a grab handle,
+  swipe down to close (not while `busy`, nor with `closable` or
+  `mask-closable` off), title and subtitle with the close button, a
+  scrolling body, the `footer` slot below the body with full-width 44px
+  buttons and the bottom safe-area inset, content height up to 92dvh. It
+  slides up instead of scaling in. Every kit dialog built on it follows
+  (password change, create/reveal/revoke token, generate/reveal/revoke
+  invite, `BatchRunner`'s select-by-login).
+- New `useKeyboardInset(element, active)` and `keyboardInset()`: from the
+  VisualViewport API a sheet sits on top of the on-screen keyboard (iOS
+  Safari; Android Chrome without `interactive-widget`) and the focused
+  field is scrolled into view inside it, so the keyboard never hides the
+  field being typed in or the submit button. `ModalCard` and bottom
+  `ResponsiveDrawer`s use it.
+- The `useConfirmAction` dialog is a compact sheet: title, text, and the
+  two buttons stacked at full width, confirm above Cancel (Cancel keeps the
+  initial focus).
+- `FilterPopover` opens its fields in a sheet titled by `label`, with
+  Reset and Done (new `done-label`) at the bottom.
+- `ActionMenu` opens an action sheet: one 52px row per option, groups and
+  submenus as a heading over their options, then a Cancel row (new
+  `cancel-label`); arrow keys move between the rows. The sheet is named by
+  `aria-label`, which it also shows as its muted title.
+- A darker, lightly blurred scrim behind every sheet (also behind bottom
+  `ResponsiveDrawer`s).
+- Opt out per instance: `mobile-sheet="false"` on `ModalCard`,
+  `FilterPopover` and `ActionMenu`, `mobileSheet: false` in
+  `confirmAction(...)`.
+- Accessibility: the sheets stay modal dialogs (focus moves in and returns,
+  Escape closes). `ModalCard` and `ResponsiveDrawer` are now named by their
+  title on every viewport (the dialog had no accessible name before; a
+  plain `title` becomes its `aria-label`), unless the application names
+  them. A `ResponsiveDrawer` whose focus trap left focus outside the
+  drawer now moves it to the drawer's first control.
+- Bottom `ResponsiveDrawer`s (phones) drop naive-ui's own header, body and
+  footer padding (24px a side) under the kit's, which naive-ui's selectors
+  used to add on top, and line the close button up with the title. A
+  `content`-height bottom drawer grows with its body; it used to show only
+  the header and footer.
+- The kit dialogs' "esc to close" / "esc to cancel" footer hints are hidden
+  on touch screens without a mouse; new class `.inator-keyboard-hint` does
+  the same for an application's hints.
+- `useMediaQuery` reads the query when it is created, so a component
+  mounted already open starts in the right layout.
+
+Upgrading: on phones every `ModalCard`, confirmation, `FilterPopover` and
+`ActionMenu` of the application turns into a bottom sheet on the bump, and
+bottom `ResponsiveDrawer`s lose their extra 24px side padding. Look at each
+popup at 390px. A popup that must stay a centred dialog takes the opt-out:
+
+```vue
+<ModalCard v-model:show="open" title="Pick a seat" :mobile-sheet="false">…</ModalCard>
+```
+
+Add `interactive-widget=resizes-content` to the viewport meta of
+`index.html` so Android Chrome shrinks the page above the keyboard:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+```
+
+A browser test that closed a phone popover by clicking its trigger again
+now finds the trigger behind the sheet's scrim: close the sheet (Done,
+Cancel, Escape) instead. See `docs/migration.md` §10.
+
 ## 0.5.12 — 2026-10-02
 
 A patch release on 0.x: it adds API. Nothing to change in an application.
