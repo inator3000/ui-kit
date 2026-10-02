@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.6.1 — 2026-10-02
+
+A patch release: the close × of every kit popup loses its frame. Nothing to
+change in an application's code; the change is visible. From a report
+of 2026-10-02 (movieinator3000's "Change password" sheet on a phone: the
+framed × clashed with the rest of the popup).
+
+- The close button of `ModalCard` (and every kit dialog built on it), the
+  `useConfirmAction` dialog, `ResponsiveDrawer`, `MeasurementEventModal` and
+  the `MeasurementExplorer` history drawer is a bare 18px icon in the muted
+  text colour: no border and no resting background, on desktops and in the
+  phone sheets alike. The drawer's × was in naive's icon colour and is now
+  muted like the others.
+- Hover lays a soft 32px round background under it and raises it to the
+  strong text colour. Keyboard focus does the same and adds a brand-coloured
+  ring; focus that does not come from the keyboard (a drawer focuses its ×
+  when it opens) no longer makes it look hovered. The confirm dialog's × is
+  in the Tab order, as before, and now shows that ring when Tab reaches it;
+  the ModalCard × stays out of the Tab order, as before (Esc closes it).
+- The tap target is 40px square around the icon and stops where the title
+  ends (the title keeps 11px clear of the ×).
+- The × is centred on the first line of the title: the confirm dialog's sat
+  5.25px high (on desktops and in the phone sheet), the `ModalCard` sheet's
+  2.25px high.
+
 ## 0.6.0 — 2026-10-02
 
 A minor release on 0.x: on phones every kit popup becomes a bottom sheet.
