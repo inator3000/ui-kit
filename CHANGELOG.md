@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.5.12 — 2026-10-02
+
+A patch release on 0.x: it adds API. Nothing to change in an application.
+From the netruninator3000 audit of 2026-10-02; netruninator3000 adopts all
+three first.
+
+- `PasswordChangeButton` takes `offer-token-revocation`: the dialog shows an
+  unchecked "Also revoke all API tokens" checkbox (`revoke-tokens-label`).
+  Checked, the request also carries `revoke_api_tokens: true` and the default
+  description says every API token will be revoked; unchecked, the request
+  is unchanged. It needs inator-backend-kit 0.16.0 or newer, which deletes
+  the tokens with the new password; an older backend ignores the field and
+  keeps them, so turn the prop on in the same change as the backend bump.
+  The box is kept after a refusal and cleared on success, Cancel and Esc;
+  with `revokes-tokens` it is not shown. `usePasswordChange` exposes it as
+  `revokeApiTokens`. It is a native checkbox, so the button adds nothing of
+  naive-ui's to an application's initial bundle. See `docs/settings.md`.
+
+  ```vue
+  <PasswordChangeButton :manager="password" :username="user.username" offer-token-revocation />
+  ```
+- New `useTableAutoLoad(pager, { container, aheadPx, rows })` loads a
+  height-bounded `NDataTable`'s next page when its body is scrolled within
+  `aheadPx` (default 400) of the last row, and without a scroll while the
+  rows do not reach that far (first page, every page, rows removed
+  locally). Never while a page loads, past the last page, or after a failed
+  page until the application retries it. A table mounted hidden (`v-show`,
+  an inactive tab) loads only its first page; call `check()` when it is
+  shown. See `docs/data-controllers.md`.
+  netruninator3000 replaces the scroll code in `DomainInventoryPanel.vue`;
+  mailinator3000 can replace `isNearScrollEnd` in `utils/accounts.ts`.
+- New `selectionColumn({ rowKey, rows, checkedRowKeys, onUpdateCheckedRowKeys,
+  rowLabel })` replaces naive-ui's `{ type: 'selection' }` column, whose
+  checkboxes a screen reader announces only as "checkbox". Each one is named
+  ("Select <row>", the header "Select all rows"), with naive's select-all,
+  mixed state, disabled rows and shift-click ranges. The application keeps
+  its selected keys; drop the table's `checked-row-keys`. See
+  `docs/migration.md` §6. Visible on adoption: the boxes are the kit's native
+  `.inator-checkbox` (16px, 2px radius like naive's, checked and mixed filled
+  with `--color-brand`, the tick in `--color-brand-fg` like a primary
+  button's label), not naive's, which keeps naive's checkbox out of the
+  initial bundle; the cells keep naive's selection geometry.
+- New `.inator-checkbox` in the kit stylesheet: a native checkbox in
+  naive-ui's checkbox geometry, used by the two items above.
+
 ## 0.5.11 — 2026-10-02
 
 A patch release on 0.x. Nothing to change in an application on
