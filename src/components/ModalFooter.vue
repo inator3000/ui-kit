@@ -22,6 +22,12 @@
 .inator-modal-footer__actions > .ak-soft-button,
 .inator-modal-footer__actions > .ak-action-button { height: 36px; min-height: 36px; }
 
+/* "esc to close" means nothing without a keyboard. */
+@media (hover: none) and (pointer: coarse) {
+  .inator-keyboard-hint { display: none; }
+  .inator-modal-footer__meta:has(> .inator-keyboard-hint:only-child) { display: none; }
+}
+
 @media (max-width: 520px) {
   .inator-modal-footer { align-items: stretch; flex-direction: column; }
   .inator-modal-footer__actions > * { flex: 1 1 auto; }

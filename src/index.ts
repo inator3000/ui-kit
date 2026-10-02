@@ -102,6 +102,9 @@ export {
   type TokenManager,
   type TokenManagerOptions,
   type TokenManagerReveal,
+  keyboardInset,
+  useKeyboardInset,
+  type KeyboardInsetViewport,
 } from './composables'
 
 export { INATOR_MOBILE_BREAKPOINT } from './constants'

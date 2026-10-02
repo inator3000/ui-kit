@@ -83,7 +83,7 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta>{{ manager.submitting.value ? 'changing…' : 'esc to close' }}</template>
+        <template #meta><template v-if="manager.submitting.value">changing…</template><span v-else class="inator-keyboard-hint">esc to close</span></template>
         <SoftButton :disabled="manager.submitting.value" @click="closeDialog">
           {{ cancelLabel }}
         </SoftButton>

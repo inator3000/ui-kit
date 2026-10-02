@@ -49,7 +49,7 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta>{{ loading ? 'creating…' : 'esc to close' }}</template>
+        <template #meta><template v-if="loading">creating…</template><span v-else class="inator-keyboard-hint">esc to close</span></template>
         <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <ActionButton
           :disabled="!canSubmit"

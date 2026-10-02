@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { NDrawer, NDrawerContent } from 'naive-ui'
+import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
+import { useSwipeToClose } from '../composables/useSwipeToClose'
 import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 
 export type ResponsiveDrawerPlacement = 'auto' | 'left' | 'right' | 'top' | 'bottom'
@@ -52,89 +54,37 @@ const resolvedHeight = computed(() => {
 })
 const bottomSwipeEnabled = computed(() => props.swipeToClose && resolvedPlacement.value === 'bottom')
 
-const SWIPE_CLOSE_THRESHOLD_PX = 72
-const swipeStartX = ref<number | null>(null)
-const swipeStartY = ref<number | null>(null)
-const swipeCurrentX = ref<number | null>(null)
-const swipeCurrentY = ref<number | null>(null)
-const activePointerId = ref<number | null>(null)
-
-function startSwipe(clientX: number, clientY: number) {
-  if (!bottomSwipeEnabled.value) return
-  swipeStartX.value = clientX
-  swipeStartY.value = clientY
-  swipeCurrentX.value = clientX
-  swipeCurrentY.value = clientY
-}
-
-function moveSwipe(clientX: number, clientY: number) {
-  if (swipeStartY.value === null) return
-  swipeCurrentX.value = clientX
-  swipeCurrentY.value = clientY
-}
-
-function resetSwipe() {
-  swipeStartX.value = null
-  swipeStartY.value = null
-  swipeCurrentX.value = null
-  swipeCurrentY.value = null
-  activePointerId.value = null
-}
-
-function finishSwipe() {
-  if (
-    swipeStartX.value === null
-    || swipeStartY.value === null
-    || swipeCurrentX.value === null
-    || swipeCurrentY.value === null
-  ) {
-    resetSwipe()
-    return
-  }
-
-  const deltaX = swipeCurrentX.value - swipeStartX.value
-  const deltaY = swipeCurrentY.value - swipeStartY.value
-  if (deltaY >= SWIPE_CLOSE_THRESHOLD_PX && deltaY > Math.abs(deltaX)) show.value = false
-  resetSwipe()
-}
-
-function onPointerDown(event: PointerEvent) {
-  if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
-  activePointerId.value = event.pointerId
-  startSwipe(event.clientX, event.clientY)
-}
-
-function onPointerMove(event: PointerEvent) {
-  if (event.pointerId !== activePointerId.value) return
-  moveSwipe(event.clientX, event.clientY)
-}
-
-function onPointerUp(event: PointerEvent) {
-  if (event.pointerId !== activePointerId.value) return
-  moveSwipe(event.clientX, event.clientY)
-  finishSwipe()
-}
-
-function onTouchStart(event: TouchEvent) {
-  // Pointer events also produce touch events in modern browsers. Let the
-  // active pointer path own that gesture so it can only close once.
-  if (activePointerId.value !== null) return
-  const touch = event.touches[0]
-  if (touch) startSwipe(touch.clientX, touch.clientY)
-}
-
-function onTouchMove(event: TouchEvent) {
-  if (activePointerId.value !== null) return
-  const touch = event.touches[0]
-  if (touch) moveSwipe(touch.clientX, touch.clientY)
-}
-
-function onTouchEnd() {
-  if (activePointerId.value === null) finishSwipe()
-}
+const swipe = useSwipeToClose(() => bottomSwipeEnabled.value, () => { show.value = false })
 
 watch(show, (visible) => {
-  if (!visible) resetSwipe()
+  if (visible) swipe.reset()
+})
+
+// A bottom sheet stays above the on-screen keyboard.
+const drawerElement = shallowRef<HTMLElement | null>(null)
+const headerElement = useTemplateRef<HTMLElement>('header')
+watch(headerElement, (element) => {
+  drawerElement.value = element?.closest<HTMLElement>('.n-drawer') ?? null
+})
+useKeyboardInset(drawerElement, computed(() => show.value && resolvedPlacement.value === 'bottom'))
+
+// naive-ui's focus trap can activate before the drawer's content exists and
+// then parks focus on its own sentinel outside the dialog. Once the drawer
+// is in, move focus to its first control unless something inside has it.
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+function focusInside() {
+  const element = drawerElement.value
+  if (!element || element.contains(document.activeElement)) return
+  element.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
+}
+
+// The dialog is announced by its title unless the application names it.
+const attrs = useAttrs()
+const slots = useSlots()
+const titleId = useId()
+const labelledBy = computed(() => {
+  if (attrs['aria-label'] || attrs['aria-labelledby'] || slots.header || !props.title) return undefined
+  return titleId
 })
 </script>
 
@@ -145,11 +95,14 @@ watch(show, (visible) => {
     :width="width"
     :height="resolvedHeight"
     :mask-closable="maskClosable"
+    :aria-labelledby="labelledBy"
+    @after-enter="focusInside"
     class="inator-responsive-drawer"
     :class="[
       `inator-responsive-drawer--${resolvedPlacement}`,
       {
         'inator-responsive-drawer--has-footer': Boolean($slots.footer),
+        'inator-responsive-drawer--content-height': resolvedHeight === 'auto',
         'inator-responsive-drawer--headerless': headerless,
         'inator-responsive-drawer--full-viewport': fullViewport,
         'inator-responsive-drawer--body-fill': bodyMode === 'fill',
@@ -164,15 +117,16 @@ watch(show, (visible) => {
     >
       <template #header>
         <div
+          ref="header"
           class="inator-responsive-drawer__header"
-          @pointerdown="onPointerDown"
-          @pointermove="onPointerMove"
-          @pointerup="onPointerUp"
-          @pointercancel="resetSwipe"
-          @touchstart.passive="onTouchStart"
-          @touchmove.passive="onTouchMove"
-          @touchend="onTouchEnd"
-          @touchcancel="resetSwipe"
+          @pointerdown="swipe.handlers.onPointerdown"
+          @pointermove="swipe.handlers.onPointermove"
+          @pointerup="swipe.handlers.onPointerup"
+          @pointercancel="swipe.handlers.onPointercancel"
+          @touchstart.passive="swipe.handlers.onTouchstart"
+          @touchmove.passive="swipe.handlers.onTouchmove"
+          @touchend="swipe.handlers.onTouchend"
+          @touchcancel="swipe.handlers.onTouchcancel"
         >
           <span
             v-if="bottomSwipeEnabled"
@@ -181,7 +135,7 @@ watch(show, (visible) => {
           />
           <slot name="header" :title="title" :subtitle="subtitle">
             <div class="inator-responsive-drawer__heading">
-              <strong v-if="title">{{ title }}</strong>
+              <strong v-if="title" :id="titleId">{{ title }}</strong>
               <div v-if="subtitle || $slots.subtitle" class="inator-responsive-drawer__subtitle">
                 <slot name="subtitle" :subtitle="subtitle">{{ subtitle }}</slot>
               </div>
@@ -213,9 +167,35 @@ watch(show, (visible) => {
 
 .inator-responsive-drawer--bottom {
   max-height: min(82vh, 760px);
-  max-height: min(82dvh, 760px);
+  max-height: min(82dvh, 760px, calc(var(--inator-visual-viewport-height, 100dvh) - 12px));
   overflow: hidden;
   border-radius: var(--inator-page-card-radius) var(--inator-page-card-radius) 0 0;
+}
+
+/* naive-ui pads its drawer header, body and footer (24px a side) under
+   the kit's own padding, and its selectors outrank the kit's. As a bottom
+   sheet the drawer uses the kit's padding only, like the other sheets. */
+.inator-responsive-drawer--bottom.n-drawer {
+  --n-header-padding: 0;
+  --n-body-padding: 0;
+  --n-footer-padding: 0;
+}
+
+/* The close button lines up with the title, below the grab handle. */
+.inator-responsive-drawer--bottom.n-drawer .n-drawer-content .n-drawer-header .n-drawer-header__close {
+  align-self: flex-start;
+  margin-top: 26px;
+}
+
+/* Sized by its content: the body grows with it and scrolls past the cap. */
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-content .n-drawer-body {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+/* Above the on-screen keyboard (useKeyboardInset). */
+.inator-responsive-drawer--bottom.n-drawer--bottom-placement:not(.inator-responsive-drawer--full-viewport) {
+  bottom: var(--inator-keyboard-inset, 0px);
 }
 
 .inator-responsive-drawer--top {

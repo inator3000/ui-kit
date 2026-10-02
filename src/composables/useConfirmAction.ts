@@ -2,6 +2,7 @@ import { Fragment, h } from 'vue'
 import { useDialog, type DialogApi, type DialogOptions, type DialogReactive } from 'naive-ui'
 import ActionButton from '../components/ActionButton.vue'
 import SoftButton from '../components/SoftButton.vue'
+import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 
 export type ConfirmActionTone = 'warning' | 'danger'
 
@@ -11,6 +12,11 @@ export type ConfirmActionOptions = {
   confirmLabel?: string
   cancelLabel?: string
   tone?: ConfirmActionTone
+  /**
+   * Below the kit's mobile breakpoint the dialog is a compact bottom sheet.
+   * `false` keeps this one a centred dialog on phones too.
+   */
+  mobileSheet?: boolean
 }
 
 export type ConfirmAction = (options: ConfirmActionOptions) => Promise<boolean>
@@ -27,11 +33,18 @@ type FocusTarget = {
   focus: (options?: FocusOptions) => void
 }
 
+function isMobileViewport(): boolean {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia(`(max-width: ${INATOR_MOBILE_BREAKPOINT}px)`).matches
+}
+
 export function createConfirmDialogOptions(
   options: ConfirmActionOptions,
   handlers: ConfirmDialogHandlers,
 ): DialogOptions {
   const tone = options.tone ?? 'warning'
+  const sheet = options.mobileSheet !== false && isMobileViewport()
   let cancelButton: FocusTarget | undefined
 
   const captureCancelButton = (component: unknown) => {
@@ -56,7 +69,7 @@ export function createConfirmDialogOptions(
 
   return {
     type: 'default',
-    class: ['inator-confirm-dialog', `inator-confirm-dialog--${tone}`],
+    class: ['inator-confirm-dialog', `inator-confirm-dialog--${tone}`, ...(sheet ? ['inator-confirm-dialog--sheet'] : [])],
     titleClass: 'inator-confirm-dialog__title',
     contentClass: 'inator-confirm-dialog__content',
     actionClass: 'inator-confirm-dialog__actions',
@@ -68,15 +81,17 @@ export function createConfirmDialogOptions(
     autoFocus: false,
     maskClosable: true,
     closeOnEsc: true,
-    action: () => h(Fragment, null, [
-      h(SoftButton, {
+    action: () => {
+      const cancelButton = h(SoftButton, {
         ref: captureCancelButton,
         class: 'inator-confirm-dialog__cancel',
         size: 'medium',
         onClick: handlers.cancel,
-      }, () => options.cancelLabel ?? 'Cancel'),
-      confirmButton,
-    ]),
+      }, () => options.cancelLabel ?? 'Cancel')
+      // A sheet stacks its buttons with Cancel last, nearest the thumb's
+      // resting place; the document order follows what is seen.
+      return h(Fragment, null, sheet ? [confirmButton, cancelButton] : [cancelButton, confirmButton])
+    },
     onClose: handlers.dismiss,
     onMaskClick: handlers.dismiss,
     onEsc: handlers.dismiss,

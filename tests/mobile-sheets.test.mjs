@@ -1,0 +1,430 @@
+// On a phone every kit popup is a bottom sheet: ModalCard, the
+// useConfirmAction dialog, FilterPopover and ActionMenu. These tests drive
+// them the way a finger or a keyboard does, at 390 px and at desktop width.
+import assert from 'node:assert/strict'
+import test, { after, afterEach, beforeEach } from 'node:test'
+import {
+  accessibleName,
+  button,
+  closeDom,
+  dialog,
+  loadModule,
+  mount,
+  pressEscape,
+  settle,
+} from './support/dom.mjs'
+import { useBuiltStyles } from './support/styles.mjs'
+
+const { h, ref } = await import('vue')
+const { NDialogProvider } = await import('naive-ui')
+const { default: ModalCard } = await loadModule('/src/components/ModalCard.vue')
+const { default: ModalFooter } = await loadModule('/src/components/ModalFooter.vue')
+const { default: ActionMenu } = await loadModule('/src/components/ActionMenu.vue')
+const { default: FilterPopover } = await loadModule('/src/components/FilterPopover.vue')
+const { useConfirmAction } = await loadModule('/src/composables/useConfirmAction.ts')
+const { keyboardInset } = await loadModule('/src/composables/useKeyboardInset.ts')
+useBuiltStyles()
+after(closeDom)
+
+const PHONE = { width: 390, height: 844 }
+const DESKTOP = { width: 1280, height: 900 }
+
+let mounted
+beforeEach(() => window.happyDOM.setViewport(PHONE))
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  delete window.visualViewport
+  await settle()
+  await wait(350)
+})
+
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
+
+/** Long enough for an enter or leave transition to finish. */
+async function settleTransition() {
+  await settle()
+  await wait(350)
+  await settle()
+}
+
+/** A ModalCard form like PasswordChangeButton's, with a trigger to return focus to. */
+function renderModal(props = {}) {
+  const show = ref(false)
+  const closes = []
+  mounted = mount({
+    render: () => [
+      h('button', { type: 'button', class: 'opener', onClick: () => { show.value = true } }, 'Open'),
+      h(ModalCard, {
+        show: show.value,
+        title: 'Change password',
+        size: 'compact',
+        'onUpdate:show': (value) => {
+          closes.push(value)
+          show.value = value
+        },
+        ...props,
+      }, {
+        default: () => h('form', [
+          h('label', ['Current password', h('input', { type: 'password', name: 'current' })]),
+          h('label', ['New password', h('input', { type: 'password', name: 'new' })]),
+          h('label', ['Confirm', h('input', { type: 'password', name: 'confirm' })]),
+        ]),
+        footer: () => h(ModalFooter, null, () => [
+          h('button', { type: 'button' }, 'Cancel'),
+          h('button', { type: 'submit' }, 'Change password'),
+        ]),
+      }),
+    ],
+  })
+  return { show, closes }
+}
+
+async function openModal(props) {
+  const harness = renderModal(props)
+  const opener = document.querySelector('.opener')
+  opener.focus()
+  opener.click()
+  await settleTransition()
+  return { ...harness, opener }
+}
+
+function pointer(type, target, clientY, clientX = 100) {
+  target.dispatchEvent(new window.PointerEvent(type, {
+    bubbles: true,
+    pointerId: 1,
+    pointerType: 'touch',
+    isPrimary: true,
+    clientX,
+    clientY,
+  }))
+}
+
+/** Drag the sheet's handle (its header) down by `distance` px and let go. */
+async function swipeDown(distance, sideways = 0) {
+  const handle = dialog().querySelector('[role="heading"][aria-level="2"]').parentElement
+  pointer('pointerdown', handle, 300)
+  pointer('pointermove', handle, 300 + distance / 2, 100 + sideways / 2)
+  pointer('pointerup', handle, 300 + distance, 100 + sideways)
+  await settle()
+}
+
+/** The nearest ancestor that scrolls its overflow, as the browser would. */
+function scrollingAncestor(element) {
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (['auto', 'scroll'].includes(getComputedStyle(node).overflowY)) return node
+  }
+  return null
+}
+
+test('on a phone the modal is a bottom sheet named by its title', async () => {
+  const { opener } = await openModal()
+  const sheet = dialog()
+
+  assert.equal(sheet.getAttribute('aria-modal'), 'true')
+  assert.equal(accessibleName(sheet), 'Change password')
+  const style = getComputedStyle(sheet)
+  assert.equal(style.position, 'fixed')
+  assert.equal(style.left, '0px')
+  assert.equal(style.right, '0px')
+  assert.ok(sheet.contains(document.activeElement), 'focus moved into the sheet')
+
+  pressEscape()
+  await settleTransition()
+  assert.equal(dialog(), undefined)
+  assert.equal(document.activeElement, opener, 'focus returned to the button that opened it')
+})
+
+test('the footer stays outside the scrolling body, so it is never scrolled away', async () => {
+  await openModal()
+  const submit = button('Change password', dialog())
+  const field = dialog().querySelector('input[name="confirm"]')
+
+  const body = scrollingAncestor(field)
+  assert.ok(body && dialog().contains(body), 'the form scrolls inside the sheet')
+  assert.ok(!body.contains(submit), 'the submit button is not inside the scrolling body')
+  assert.ok(dialog().contains(submit))
+})
+
+test('swiping the sheet down closes it; a short or sideways drag does not', async () => {
+  const { closes } = await openModal()
+
+  await swipeDown(30)
+  await swipeDown(90, 200)
+  assert.deepEqual(closes, [], 'neither a short nor a sideways drag closes')
+
+  await swipeDown(120)
+  assert.deepEqual(closes, [false])
+})
+
+test('a busy sheet, or one the application keeps open, ignores the swipe', async () => {
+  for (const props of [{ busy: true }, { maskClosable: false }, { closable: false }]) {
+    const { closes } = await openModal(props)
+    await swipeDown(160)
+    assert.deepEqual(closes, [], JSON.stringify(props))
+    mounted.unmount()
+    mounted = undefined
+    await settleTransition()
+  }
+})
+
+test('on a desktop, and with mobile-sheet off, the modal stays a centred dialog', async () => {
+  for (const [viewport, props] of [[DESKTOP, {}], [PHONE, { mobileSheet: false }]]) {
+    window.happyDOM.setViewport(viewport)
+    const { closes } = await openModal(props)
+    assert.notEqual(getComputedStyle(dialog()).position, 'fixed', JSON.stringify(props))
+    assert.equal(accessibleName(dialog()), 'Change password')
+    // The footer is where it always was: after the form, in the card body.
+    assert.ok(scrollingAncestor(button('Change password', dialog()))?.contains(dialog().querySelector('form')))
+    // No handle to drag.
+    const heading = [...dialog().querySelectorAll('[role="heading"]')].at(-1)
+    pointer('pointerdown', heading, 300)
+    pointer('pointerup', heading, 500)
+    await settle()
+    assert.deepEqual(closes, [])
+    mounted.unmount()
+    mounted = undefined
+    await settleTransition()
+  }
+})
+
+test('keyboardInset is the part of the layout viewport the keyboard covers', () => {
+  assert.equal(keyboardInset(844, { height: 844, offsetTop: 0 }), 0, 'no keyboard')
+  assert.equal(keyboardInset(844, { height: 508, offsetTop: 0 }), 336, 'iOS keyboard')
+  assert.equal(keyboardInset(844, { height: 508, offsetTop: 120 }), 216, 'iOS scrolled the visual viewport')
+  assert.equal(keyboardInset(508, { height: 508, offsetTop: 0 }), 0, 'Android resizes-content shrank the layout')
+  assert.equal(keyboardInset(844, undefined), 0, 'no VisualViewport API')
+})
+
+/** A VisualViewport the test resizes the way an opening keyboard does. */
+function mockVisualViewport() {
+  const viewport = new window.EventTarget()
+  viewport.height = PHONE.height
+  viewport.offsetTop = 0
+  viewport.open = (height) => {
+    viewport.height = height
+    viewport.dispatchEvent(new window.Event('resize'))
+  }
+  window.visualViewport = viewport
+  return viewport
+}
+
+test('the sheet sits on top of the on-screen keyboard and leaves room above it', async () => {
+  const viewport = mockVisualViewport()
+  await openModal()
+  const sheet = dialog()
+  assert.equal(getComputedStyle(sheet).bottom, '0px')
+
+  viewport.open(508)
+  await settle()
+  assert.equal(sheet.style.getPropertyValue('--inator-keyboard-inset'), '336px')
+  assert.equal(sheet.style.getPropertyValue('--inator-visual-viewport-height'), '508px')
+  assert.equal(getComputedStyle(sheet).bottom, '336px')
+
+  viewport.open(PHONE.height)
+  await settle()
+  assert.equal(getComputedStyle(sheet).bottom, '0px')
+})
+
+test('a focused field the keyboard covers is scrolled back into view inside the sheet', async () => {
+  const viewport = mockVisualViewport()
+  await openModal()
+  const field = dialog().querySelector('input[name="confirm"]')
+  const body = scrollingAncestor(field)
+  // The body ends 100 px above the visual viewport's bottom (the footer);
+  // the field sits at 620–660 in it, visible until the keyboard opens.
+  const bodyBottom = () => viewport.height - 100
+  Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 900 })
+  Object.defineProperty(body, 'clientHeight', { configurable: true, get: () => bodyBottom() - 200 })
+  body.getBoundingClientRect = () => ({ top: 200, bottom: bodyBottom(), left: 0, right: 390, height: bodyBottom() - 200, width: 390 })
+  field.getBoundingClientRect = () => {
+    const top = 620 - body.scrollTop
+    return { top, bottom: top + 40, left: 16, right: 374, height: 40, width: 358 }
+  }
+
+  field.focus()
+  await settle()
+  assert.equal(body.scrollTop, 0, 'a visible field is left where it is')
+
+  viewport.open(508)
+  await settle()
+  const { top, bottom } = field.getBoundingClientRect()
+  assert.ok(top >= 200 && bottom <= bodyBottom(), `the field is visible (${top}–${bottom} in 200–${bodyBottom()})`)
+})
+
+/** Mount `setup` under a dialog provider, as an application's root does. */
+function withDialogs(setup) {
+  mounted = mount({
+    render: () => h(NDialogProvider, null, { default: () => h({ setup }) }),
+  })
+}
+
+test('the confirm dialog is a compact sheet that works by keyboard', async () => {
+  let confirm
+  withDialogs(() => {
+    confirm = useConfirmAction()
+    return () => h('button', { type: 'button', class: 'opener' }, 'Delete')
+  })
+  await settle()
+
+  const result = confirm({ title: 'Delete watch event?', content: 'Remove Oct 2?', confirmLabel: 'Delete', tone: 'danger' })
+  await settleTransition()
+  const sheet = dialog()
+  assert.equal(getComputedStyle(sheet).position, 'fixed')
+  assert.equal(getComputedStyle(sheet).bottom, '0px')
+  assert.match(sheet.textContent, /Delete watch event\?/)
+  assert.match(sheet.textContent, /Remove Oct 2\?/)
+  // The safe choice has focus; the buttons read top to bottom: Delete, Cancel.
+  assert.equal(document.activeElement, button('Cancel', sheet))
+  const actions = [...sheet.querySelectorAll('.inator-confirm-dialog__actions button')].map(b => b.textContent.trim())
+  assert.deepEqual(actions, ['Delete', 'Cancel'])
+
+  pressEscape()
+  assert.equal(await result, false)
+  await settleTransition()
+
+  const second = confirm({ title: 'Delete watch event?', content: 'Remove Oct 2?', confirmLabel: 'Delete', tone: 'danger' })
+  await settleTransition()
+  const remove = button('Delete', dialog())
+  remove.focus()
+  remove.click() // what Enter or Space does on a focused button
+  assert.equal(await second, true)
+})
+
+test('the confirm dialog stays centred on a desktop and with mobileSheet: false', async () => {
+  let confirm
+  withDialogs(() => {
+    confirm = useConfirmAction()
+    return () => null
+  })
+  await settle()
+  for (const [viewport, options] of [[DESKTOP, {}], [PHONE, { mobileSheet: false }]]) {
+    window.happyDOM.setViewport(viewport)
+    const result = confirm({ title: 'Sure?', content: 'Really.', ...options })
+    await settleTransition()
+    assert.notEqual(getComputedStyle(dialog()).position, 'fixed')
+    const actions = [...dialog().querySelectorAll('.inator-confirm-dialog__actions button')].map(b => b.textContent.trim())
+    assert.deepEqual(actions, ['Cancel', 'Confirm'])
+    pressEscape()
+    assert.equal(await result, false)
+    await settleTransition()
+  }
+})
+
+function renderMenu(props = {}) {
+  const selected = []
+  mounted = mount({
+    render: () => h('div', [
+      h(ActionMenu, {
+        options: [
+          { key: 'plan', label: 'Plan to watch' },
+          { key: 'watched', label: 'Watched' },
+          { key: 'archived', label: 'Archived', disabled: true },
+          { key: 'dropped', label: 'Dropped' },
+        ],
+        ariaLabel: 'Change status',
+        onSelect: key => selected.push(key),
+        ...props,
+      }),
+    ]),
+  })
+  return selected
+}
+
+async function openMenu() {
+  const trigger = document.querySelector('[aria-label="Change status"]')
+  trigger.focus()
+  trigger.click()
+  await settleTransition()
+  return trigger
+}
+
+function pressKey(key) {
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key, code: key, bubbles: true }))
+}
+
+test('on a phone the action menu is an action sheet that works by keyboard', async () => {
+  const selected = renderMenu()
+  await settle()
+  const trigger = await openMenu()
+
+  const sheet = dialog()
+  assert.equal(sheet.getAttribute('aria-modal'), 'true')
+  assert.equal(accessibleName(sheet), 'Change status')
+  const rows = [...sheet.querySelectorAll('button')].map(b => b.textContent.trim())
+  assert.deepEqual(rows, ['Plan to watch', 'Watched', 'Archived', 'Dropped', 'Cancel'])
+  assert.equal(button('Archived', sheet).disabled, true)
+  assert.ok(sheet.contains(document.activeElement), 'focus moved into the sheet')
+
+  // Arrow keys walk the actions and skip the disabled one.
+  button('Watched', sheet).focus()
+  pressKey('ArrowDown')
+  assert.equal(document.activeElement, button('Dropped', sheet))
+  pressKey('ArrowUp')
+  assert.equal(document.activeElement, button('Watched', sheet))
+
+  document.activeElement.click()
+  await settleTransition()
+  assert.deepEqual(selected, ['watched'])
+  assert.equal(dialog(), undefined)
+  assert.equal(document.activeElement, trigger)
+
+  await openMenu()
+  pressEscape()
+  await settleTransition()
+  assert.equal(dialog(), undefined)
+
+  await openMenu()
+  button('Cancel', dialog()).click()
+  await settleTransition()
+  assert.equal(dialog(), undefined)
+  assert.deepEqual(selected, ['watched'], 'Escape and Cancel select nothing')
+})
+
+test('a disabled action menu does not open its sheet', async () => {
+  renderMenu({ disabled: true })
+  await settle()
+  await openMenu()
+  assert.equal(dialog(), undefined)
+})
+
+test('on a desktop the action menu stays a dropdown', async () => {
+  window.happyDOM.setViewport(DESKTOP)
+  const selected = renderMenu()
+  await settle()
+  await openMenu()
+
+  assert.equal(dialog(), undefined)
+  const option = [...document.querySelectorAll('.n-dropdown-option')].find(o => o.textContent.trim() === 'Watched')
+  assert.ok(option, 'the dropdown lists the actions')
+  option.querySelector('.n-dropdown-option-body').click()
+  await settle()
+  assert.deepEqual(selected, ['watched'])
+})
+
+test('on a phone the filters open in a sheet with Reset and Done', async () => {
+  const show = ref(false)
+  const resets = []
+  mounted = mount({
+    render: () => h(FilterPopover, {
+      show: show.value,
+      'onUpdate:show': (value) => { show.value = value },
+      activeCount: 2,
+      onReset: () => resets.push('reset'),
+    }, { default: () => h('label', ['Genre', h('select', [h('option', 'Drama')])]) }),
+  })
+  await settle()
+
+  button("Filters 2").click()
+  await settleTransition()
+  const sheet = dialog()
+  assert.equal(accessibleName(sheet), 'Filters')
+  assert.ok(sheet.querySelector('select'), 'the fields are in the sheet')
+
+  button('Reset filters', sheet).click()
+  assert.deepEqual(resets, ['reset'])
+  button('Done', sheet).click()
+  await settleTransition()
+  assert.equal(show.value, false)
+  assert.equal(dialog(), undefined)
+})

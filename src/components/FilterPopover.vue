@@ -1,6 +1,38 @@
 <template>
   <span class="inator-filter-popover-host">
+    <template v-if="sheet">
+      <SoftButton
+        class="inator-filter-popover__trigger"
+        :size="buttonSize"
+        aria-haspopup="dialog"
+        :aria-expanded="show ? 'true' : 'false'"
+        @click="show = !show"
+      >
+        <template #icon><n-icon :component="FunnelOutline" /></template>
+        {{ label }}
+        <span v-if="activeCount > 0" class="inator-filter-popover__count">{{ activeCount }}</span>
+      </SoftButton>
+      <ResponsiveDrawer
+        v-model="show"
+        placement="bottom"
+        :title="label"
+        class="inator-filter-popover-sheet"
+      >
+        <div class="inator-filter-popover" role="group" :aria-label="`${label} panel`">
+          <div class="inator-filter-popover__fields">
+            <slot />
+          </div>
+        </div>
+        <template #footer>
+          <div class="inator-filter-popover__sheet-actions">
+            <SoftButton :disabled="activeCount <= 0" @click="emit('reset')">{{ resetLabel }}</SoftButton>
+            <ActionButton @click="show = false">{{ doneLabel }}</ActionButton>
+          </div>
+        </template>
+      </ResponsiveDrawer>
+    </template>
     <n-popover
+      v-else
       v-model:show="show"
       trigger="click"
       :placement="placement"
@@ -33,27 +65,43 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
 import { FunnelOutline } from '@vicons/ionicons5'
 import { NIcon, NPopover } from 'naive-ui'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { INATOR_MOBILE_BREAKPOINT } from '../constants'
+import ActionButton from './ActionButton.vue'
+import ResponsiveDrawer from './ResponsiveDrawer.vue'
 import SoftButton from './SoftButton.vue'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   activeCount?: number
   label?: string
   resetLabel?: string
+  /** The sheet's button that closes it (phones). */
+  doneLabel?: string
   width?: number
   placement?: 'bottom-start' | 'bottom-end'
   buttonSize?: 'tiny' | 'small' | 'medium'
+  /**
+   * Below the kit's mobile breakpoint the filters open in a bottom sheet.
+   * `false` keeps the popover on phones too.
+   */
+  mobileSheet?: boolean
 }>(), {
   activeCount: 0,
   label: 'Filters',
   resetLabel: 'Reset filters',
+  doneLabel: 'Done',
   width: 320,
   placement: 'bottom-end',
   buttonSize: 'medium',
+  mobileSheet: true,
 })
 
 const show = defineModel<boolean>('show', { default: false })
+const isMobile = useMediaQuery(`(max-width: ${INATOR_MOBILE_BREAKPOINT}px)`)
+const sheet = computed(() => props.mobileSheet && isMobile.value)
 
 const filterPopoverThemeOverrides = {
   borderRadius: '14px',
@@ -100,6 +148,18 @@ const emit = defineEmits<{
 
 .inator-filter-popover__reset {
   width: 100%;
+}
+
+.inator-filter-popover__sheet-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.inator-filter-popover__sheet-actions > * {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  min-height: 44px;
 }
 
 .inator-filter-popover__count {

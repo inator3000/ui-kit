@@ -1,20 +1,38 @@
 <template>
   <n-modal
-    v-bind="$attrs"
+    v-bind="{ ...labelAttrs, ...$attrs }"
     :show="show"
     preset="card"
-    :title="hasRichHeader ? undefined : title"
+    :title="ownHeader ? undefined : title"
     :closable="!busy && closable"
     :mask-closable="!busy && maskClosable"
     :close-on-esc="!busy && closeOnEsc"
     :aria-busy="busy ? 'true' : undefined"
     class="inator-modal-card"
-    :class="`inator-modal-card--${size}`"
+    :class="[
+      `inator-modal-card--${size}`,
+      {
+        'inator-modal-card--sheet': sheet,
+        'inator-modal-card--dragging': sheet && swipe.dragging.value,
+      },
+    ]"
     @update:show="onUpdateShow"
   >
-    <template v-if="hasRichHeader" #header>
-      <div class="inator-modal-card__heading">
-        <div class="inator-modal-card__title" role="heading" aria-level="2">
+    <template v-if="ownHeader" #header>
+      <div
+        ref="heading"
+        class="inator-modal-card__heading"
+        @pointerdown="swipe.handlers.onPointerdown"
+        @pointermove="swipe.handlers.onPointermove"
+        @pointerup="swipe.handlers.onPointerup"
+        @pointercancel="swipe.handlers.onPointercancel"
+        @touchstart.passive="swipe.handlers.onTouchstart"
+        @touchmove.passive="swipe.handlers.onTouchmove"
+        @touchend="swipe.handlers.onTouchend"
+        @touchcancel="swipe.handlers.onTouchcancel"
+      >
+        <span v-if="swipeEnabled" class="inator-modal-card__handle" aria-hidden="true" />
+        <div :id="titleId" class="inator-modal-card__title" role="heading" aria-level="2">
           <slot name="title">{{ title }}</slot>
         </div>
         <div v-if="subtitle || $slots.subtitle" class="inator-modal-card__subtitle">
@@ -23,13 +41,20 @@
       </div>
     </template>
     <slot />
-    <slot name="footer" />
+    <slot v-if="!sheet" name="footer" />
+    <template v-if="sheet && $slots.footer" #footer>
+      <slot name="footer" />
+    </template>
   </n-modal>
 </template>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
+import { computed, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { NModal } from 'naive-ui'
+import { useKeyboardInset } from '../composables/useKeyboardInset'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { useSwipeToClose } from '../composables/useSwipeToClose'
+import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 
 defineOptions({ inheritAttrs: false })
 
@@ -42,6 +67,11 @@ const props = withDefaults(defineProps<{
   maskClosable?: boolean
   closeOnEsc?: boolean
   busy?: boolean
+  /**
+   * Below the kit's mobile breakpoint the card is a bottom sheet. `false`
+   * keeps this one a centred dialog on phones too.
+   */
+  mobileSheet?: boolean
 }>(), {
   title: '',
   subtitle: '',
@@ -50,6 +80,7 @@ const props = withDefaults(defineProps<{
   maskClosable: true,
   closeOnEsc: true,
   busy: false,
+  mobileSheet: true,
 })
 
 const emit = defineEmits<{
@@ -57,12 +88,49 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
+const attrs = useAttrs()
+const isMobile = useMediaQuery(`(max-width: ${INATOR_MOBILE_BREAKPOINT}px)`)
+const sheet = computed(() => props.mobileSheet && isMobile.value)
 const hasRichHeader = computed(() => !!props.subtitle || !!slots.title || !!slots.subtitle)
+// A sheet always draws its own header: it carries the grab handle.
+const ownHeader = computed(() => sheet.value || hasRichHeader.value)
+
+// The dialog is announced by its title unless the application names it.
+const titleId = useId()
+const labelAttrs = computed(() => {
+  if (attrs['aria-label'] || attrs['aria-labelledby']) return {}
+  if (ownHeader.value) return { 'aria-labelledby': titleId }
+  return props.title ? { 'aria-label': props.title } : {}
+})
 
 function onUpdateShow(value: boolean) {
   if (props.busy && !value) return
   emit('update:show', value)
 }
+
+// Swiping the sheet down closes it, like the mask: never while busy, nor
+// when the application keeps the dialog open.
+const swipeEnabled = computed(() => sheet.value && !props.busy && props.closable && props.maskClosable)
+const swipe = useSwipeToClose(() => swipeEnabled.value, () => onUpdateShow(false))
+watch(() => props.show, (visible) => {
+  if (visible) swipe.reset()
+})
+
+// The sheet stays above the on-screen keyboard.
+const cardElement = shallowRef<HTMLElement | null>(null)
+const heading = useTemplateRef<HTMLElement>('heading')
+watch(heading, (element) => {
+  cardElement.value = element?.closest<HTMLElement>('.inator-modal-card') ?? null
+})
+useKeyboardInset(cardElement, computed(() => props.show && sheet.value))
+
+// The sheet follows the finger. Written on the element, like the keyboard
+// variables, so a re-render of the card's own style never drops it.
+watch([cardElement, swipe.offset], ([element, offset]) => {
+  if (!element) return
+  if (offset > 0) element.style.setProperty('--inator-sheet-drag', `${offset}px`)
+  else element.style.removeProperty('--inator-sheet-drag')
+})
 </script>
 
 <style>
@@ -187,6 +255,94 @@ function onUpdateShow(value: boolean) {
 .inator-modal-surface .inator-modal-control-surface {
   background: var(--inator-modal-control-background);
   box-shadow: inset 0 0 0 1px var(--inator-modal-control-boundary);
+}
+
+/* Bottom sheet (phones). The card leaves the centred flow and sits on the
+   bottom edge, above the on-screen keyboard (useKeyboardInset writes the
+   two viewport variables). */
+.n-modal.inator-modal-card.inator-modal-card--sheet {
+  position: fixed;
+  right: 0;
+  bottom: var(--inator-keyboard-inset, 0px);
+  left: 0;
+  width: 100%;
+  max-width: none;
+  max-height: 92vh;
+  max-height: min(92dvh, calc(var(--inator-visual-viewport-height, 100dvh) - 12px));
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--inator-sheet-background, var(--color-surface-1));
+  box-shadow: 0 -12px 40px rgba(0,0,0,.45);
+  transform: translateY(var(--inator-sheet-drag, 0px));
+}
+.n-modal.inator-modal-card--sheet.fade-in-scale-up-transition-enter-active,
+.n-modal.inator-modal-card--sheet.fade-in-scale-up-transition-leave-active {
+  transition: transform .28s cubic-bezier(.32, .72, 0, 1);
+}
+.n-modal.inator-modal-card--sheet.fade-in-scale-up-transition-enter-from,
+.n-modal.inator-modal-card--sheet.fade-in-scale-up-transition-leave-to {
+  opacity: 1;
+  transform: translateY(100%);
+}
+.n-modal.inator-modal-card--sheet.fade-in-scale-up-transition-enter-to,
+.n-modal.inator-modal-card--sheet.fade-in-scale-up-transition-leave-from {
+  opacity: 1;
+  transform: translateY(var(--inator-sheet-drag, 0px));
+}
+.n-modal.inator-modal-card--sheet.inator-modal-card--dragging { transition: none; }
+.inator-modal-card--sheet .n-card-header { position: static; padding: 22px 18px 8px; }
+.inator-modal-card--sheet .n-card-header__close { align-self: flex-start; margin-top: 3px; }
+.inator-modal-card--sheet .inator-modal-card__heading { touch-action: none; user-select: none; }
+.inator-modal-card__handle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-muted) 58%, transparent);
+  transform: translateX(-50%);
+}
+.inator-modal-card--sheet .n-card-content { flex: 1 1 auto; padding: 8px 18px 16px; }
+.inator-modal-card--sheet .n-card__footer {
+  flex: 0 0 auto;
+  padding: 12px 18px max(12px, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--color-divider);
+}
+/* The keyboard covers the home indicator: no safe-area gap above it. */
+.inator-modal-card--sheet[data-inator-keyboard] .n-card__footer {
+  padding-bottom: 12px;
+}
+.inator-modal-card--sheet .n-card__footer .inator-modal-footer,
+.inator-modal-card--sheet .n-card-content > .inator-modal-footer:last-child {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border-top: 0;
+}
+.inator-modal-card--sheet .n-card-content > .inator-modal-footer:last-child {
+  position: sticky;
+  bottom: -16px;
+  margin: 16px -18px -16px;
+  padding: 12px 18px 16px;
+  border-top: 1px solid var(--color-divider);
+  background: inherit;
+}
+.inator-modal-card--sheet .inator-modal-footer__meta { text-align: center; }
+.inator-modal-card--sheet .inator-modal-footer__actions > * { flex: 1 1 0; min-width: 0; }
+.inator-modal-card--sheet .inator-modal-footer__actions > .ak-soft-button,
+.inator-modal-card--sheet .inator-modal-footer__actions > .ak-action-button { height: 44px; min-height: 44px; }
+
+/* A darker, lightly blurred scrim behind every sheet. */
+.n-modal-body-wrapper:has(.inator-modal-card--sheet) .n-modal-mask,
+.n-modal-body-wrapper:has(.inator-confirm-dialog--sheet) .n-modal-mask,
+.n-drawer-container:has(.inator-responsive-drawer--bottom) .n-drawer-mask {
+  background-color: rgba(0,0,0,.62);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
 }
 
 @media (max-width: 640px) {

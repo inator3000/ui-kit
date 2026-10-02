@@ -118,3 +118,60 @@
     width: 100%;
   }
 }
+
+/* Compact bottom sheet (phones; useConfirmAction decides when it opens). */
+.n-modal.inator-confirm-dialog.inator-confirm-dialog--sheet.n-dialog {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 18px 18px 0 0;
+  background: var(--inator-sheet-background, var(--color-surface-1, #1d1d20));
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, .45);
+  transform: none;
+}
+
+.n-modal.inator-confirm-dialog--sheet.fade-in-scale-up-transition-enter-active,
+.n-modal.inator-confirm-dialog--sheet.fade-in-scale-up-transition-leave-active {
+  transition: transform .28s cubic-bezier(.32, .72, 0, 1);
+}
+
+.n-modal.inator-confirm-dialog--sheet.fade-in-scale-up-transition-enter-from,
+.n-modal.inator-confirm-dialog--sheet.fade-in-scale-up-transition-leave-to {
+  opacity: 1;
+  transform: translateY(100%);
+}
+
+.n-modal.inator-confirm-dialog--sheet.fade-in-scale-up-transition-enter-to,
+.n-modal.inator-confirm-dialog--sheet.fade-in-scale-up-transition-leave-from {
+  opacity: 1;
+  transform: none;
+}
+
+.inator-confirm-dialog--sheet .inator-confirm-dialog__title {
+  padding: 20px 56px 0 18px;
+}
+
+.inator-confirm-dialog--sheet .inator-confirm-dialog__content {
+  padding: 8px 18px 16px;
+}
+
+.inator-confirm-dialog.inator-confirm-dialog--sheet .inator-confirm-dialog__actions {
+  align-items: stretch;
+  flex-direction: column;
+  padding: 14px 18px max(14px, env(safe-area-inset-bottom, 0px));
+}
+
+.inator-confirm-dialog.inator-confirm-dialog--sheet .inator-confirm-dialog__actions > * {
+  width: 100%;
+  height: 44px;
+  min-height: 44px;
+}
+
+.inator-confirm-dialog--sheet .n-dialog__close.n-base-close {
+  top: 15px;
+}

@@ -37,7 +37,7 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta>{{ loading ? 'generating…' : 'esc to close' }}</template>
+        <template #meta><template v-if="loading">generating…</template><span v-else class="inator-keyboard-hint">esc to close</span></template>
         <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <ActionButton :loading="loading" @click="submit">Generate invite</ActionButton>
       </ModalFooter>

@@ -26,7 +26,7 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta>{{ loading ? 'revoking…' : 'esc to cancel' }}</template>
+        <template #meta><template v-if="loading">revoking…</template><span v-else class="inator-keyboard-hint">esc to cancel</span></template>
         <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <SoftButton tone="danger" :loading="loading" @click="$emit('confirm')">
           Revoke invite
