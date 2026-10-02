@@ -116,6 +116,12 @@ function copyFromResults(matchType: 'success' | 'fail') {
 }
 
 const hasResults = computed(() => (props.results?.length ?? 0) > 0)
+// By membership, not by count: the selection may still hold keys of rows a
+// filter has since hidden.
+const allItemsSelected = computed(() => {
+  const selected = new Set(props.selected)
+  return props.items.every((item) => selected.has(item[props.keyField]))
+})
 const selectedLabel = computed(() => `${formatCount(selectedCount.value)} selected`)
 </script>
 
@@ -134,7 +140,7 @@ const selectedLabel = computed(() => `${formatCount(selectedCount.value)} select
           v-if="helper === 'select-all'"
           size="small"
           variant="quiet"
-          :disabled="busy || items.length === 0 || selectedCount >= items.length"
+          :disabled="busy || allItemsSelected"
           @click="selectAll"
         >
           Select All

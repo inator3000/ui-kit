@@ -32,11 +32,12 @@ const columns = [
   { title: 'Site', key: 'site' },
 ]
 
-function inCard(card) {
+function inCard(card, table) {
   return {
     render: () => h(NConfigProvider, { theme: darkTheme }, () =>
       h(PageCard, { flush: true, ...card }, () =>
         h(NDataTable, {
+          ...table,
           columns,
           data: [{ id: 1, name: 'example.com', seen: 3, site: 'open' }],
           rowKey: row => row.id,
@@ -45,8 +46,8 @@ function inCard(card) {
   }
 }
 
-async function renderTable(card = {}) {
-  mounted = mount(inCard(card))
+async function renderTable(card = {}, table = {}) {
+  mounted = mount(inCard(card, table))
   await settle()
   const cells = selector => [...document.querySelectorAll(selector)].map(cell => getComputedStyle(cell))
   return {
@@ -84,11 +85,12 @@ test('a data table follows a padding its card sets for itself', async () => {
   assert.equal(body.at(-1).paddingRight, '14px')
 })
 
-// On a phone the outer cells stay on the (16px) card padding and the inner
-// cells close up to 12px, so more columns fit before the table scrolls.
+// On a phone the outer cells stay on the (16px) card padding and every inner
+// cell edge is 12px, whatever the table's size: a small table pads its cells
+// 8px on its own (a default one already pads 12px).
 test('a data table on a phone keeps the card inset outside and 12px inside', async () => {
   setViewport(390)
-  const { heads, body } = await renderTable()
+  const { heads, body } = await renderTable({}, { size: 'small' })
   for (const row of [heads, body]) {
     assert.equal(row.at(0).paddingLeft, '16px')
     assert.equal(row.at(0).paddingRight, '12px')

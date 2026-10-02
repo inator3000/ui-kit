@@ -93,3 +93,14 @@ test('a persistent BatchActionBar shows only the helpers a page asks for', async
   await renderBar({ persistent: true, helpers: ['clear'] })
   assert.deepEqual(buttons(), ['Clear', 'Delete'])
 })
+
+test('Select All stays available while the selection holds only rows a filter hid', async () => {
+  const selected = await renderBar({ persistent: true })
+  selected.value = [7, 8, 9]
+  await settle()
+  assert.equal(button('Select All').disabled, false)
+
+  button('Select All').click()
+  await settle()
+  assert.deepEqual(selected.value, [1, 2, 3])
+})
