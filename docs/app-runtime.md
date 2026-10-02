@@ -20,7 +20,7 @@ The runtime entry point currently owns:
 - bounded cursor collection with cycle detection;
 - streaming SSE decoding across arbitrary chunk boundaries;
 - saving a `Blob` as a file download;
-- grouping a count for display (`formatCount`);
+- grouping a count and a duration for display (`formatCount`, `formatDuration`);
 - the common auth guard and document-title router lifecycle.
 
 ## Counts
@@ -42,6 +42,40 @@ missing category falls back to `other`. A missing count prints `empty` alone.
 Use it instead of `n === 1 ? 'event' : 'events'` or a fixed plural ("1 events").
 `MetricCard` does not name a unit; pass `formatCount(n, { unit })` as a string
 `value`, or use the `value` slot.
+
+`copyLocale` is the language the unit words are written in, when it differs
+from the number locale. An application whose copy is English on every account
+passes `copyLocale: 'en'` and keeps the reader's `locale` for the digits:
+
+```ts
+formatCount(21, { locale: 'uk-UA', copyLocale: 'en', unit: ['watch', 'watches'] }) // "21 watches"
+formatCount(1, { locale: 'ja-JP', copyLocale: 'en', unit: ['watch', 'watches'] })  // "1 watch"
+formatCount(1234, { locale: 'de-DE', copyLocale: 'en', unit: ['watch', 'watches'] }) // "1.234 watches"
+```
+
+Without it the plural follows `locale`, which gives "21 watch" in uk-UA
+(Ukrainian `one`) and "1 watches" in ja-JP (no `one`). The default is `locale`,
+as before.
+
+## Durations
+
+`formatDuration(minutes, { empty, locale, copyLocale, unitDisplay })` writes a
+number of minutes as hours and minutes, dropping a zero part: `222` → `3h 42m`,
+`180` → `3h`, `42` → `42m`, `0` → `0m`. Hours are the largest unit; minutes are
+rounded. The digits and grouping come from `locale`, the unit words from
+`copyLocale` (default `locale`), with `Intl`'s `unitDisplay` (default
+`'narrow'`):
+
+```ts
+formatDuration(74045, { locale: 'uk-UA', copyLocale: 'en' })  // "1 234h 5m"
+formatDuration(74045, { locale: 'de-DE', copyLocale: 'en' })  // "1.234h 5m"
+formatDuration(222, { locale: 'uk-UA' })                      // "3г 42х"
+formatDuration(222, { locale: 'en-US', unitDisplay: 'long' }) // "3 hours 42 minutes"
+```
+
+Use it for watch time, run time and similar totals inside English copy instead
+of an app-local `Intl.NumberFormat(locale, { style: 'unit' })`, which puts the
+reader's unit abbreviations ("3г 42х") into an English sentence.
 
 ## Saving a file
 

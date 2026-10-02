@@ -12,6 +12,13 @@ export interface FormatCountOptions {
   empty?: string
   /** BCP 47 locale. Default: the browser's locale, like `toLocaleString()`. */
   locale?: string
+  /**
+   * The language `unit` is written in, when it differs from the number
+   * locale: an application whose copy is English everywhere passes `'en'`
+   * and gets "21 watches" with uk-UA digits instead of the Ukrainian plural
+   * category ("21 watch"). Default: `locale`.
+   */
+  copyLocale?: string
   /** Name the unit after the number, in the plural form the count needs. */
   unit?: CountUnit
 }
@@ -34,9 +41,61 @@ function unitFor(value: number, unit: CountUnit, locale: string | undefined): st
  */
 export function formatCount(
   value: number | null | undefined,
-  { empty = '—', locale, unit }: FormatCountOptions = {},
+  { empty = '—', locale, copyLocale = locale, unit }: FormatCountOptions = {},
 ): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return empty
   const count = (locale === undefined ? defaultCounts : new Intl.NumberFormat(locale)).format(value)
-  return unit === undefined ? count : `${count} ${unitFor(value, unit, locale)}`
+  return unit === undefined ? count : `${count} ${unitFor(value, unit, copyLocale)}`
+}
+
+export interface FormatDurationOptions {
+  /** Text for a missing or non-finite value. Default: an em dash. */
+  empty?: string
+  /** BCP 47 locale for the digits and grouping. Default: the browser's locale. */
+  locale?: string
+  /**
+   * The language of the unit words ("h", "m"), when it differs from the
+   * number locale: `'en'` for English copy. Default: `locale`.
+   */
+  copyLocale?: string
+  /** `Intl` unit width: "3h 42m", "3 hr 42 min", "3 hours 42 minutes". Default: `'narrow'`. */
+  unitDisplay?: 'narrow' | 'short' | 'long'
+}
+
+const NUMBER_PARTS = new Set(['integer', 'group', 'decimal', 'fraction'])
+
+/** `value` in `unit`, worded in `copyLocale` with the number written for `locale`. */
+function formatUnit(value: number, unit: 'hour' | 'minute', options: FormatDurationOptions): string {
+  const { locale, copyLocale = locale, unitDisplay = 'narrow' } = options
+  const parts = new Intl.NumberFormat(copyLocale, { style: 'unit', unit, unitDisplay }).formatToParts(value)
+  const first = parts.findIndex(part => NUMBER_PARTS.has(part.type))
+  // Some languages write a lone unit without the number ("دقيقة" for 1).
+  if (first === -1) return parts.map(part => part.value).join('')
+  let last = first
+  while (last + 1 < parts.length && NUMBER_PARTS.has(parts[last + 1].type)) last += 1
+  const number = (locale === undefined ? defaultCounts : new Intl.NumberFormat(locale)).format(value)
+  return [...parts.slice(0, first).map(part => part.value), number, ...parts.slice(last + 1).map(part => part.value)].join('')
+}
+
+/**
+ * A duration given in minutes, as hours and minutes: 222 → "3h 42m",
+ * 180 → "3h", 42 → "42m", 0 → "0m" in English. The digits and grouping come
+ * from `locale`, the unit words from `copyLocale`, so English copy on a uk-UA
+ * account reads "1 234h 5m" instead of "1 234г 5х". Minutes are rounded to
+ * whole minutes; hours are the largest unit. `null`, `undefined`, `NaN` and
+ * infinities give `empty`.
+ */
+export function formatDuration(
+  minutes: number | null | undefined,
+  options: FormatDurationOptions = {},
+): string {
+  if (minutes === null || minutes === undefined || !Number.isFinite(minutes)) return options.empty ?? '—'
+  const total = Math.round(Math.abs(minutes))
+  const hours = Math.floor(total / 60)
+  const rest = total % 60
+  const words = [
+    ...(hours > 0 ? [formatUnit(hours, 'hour', options)] : []),
+    ...(rest > 0 || hours === 0 ? [formatUnit(rest, 'minute', options)] : []),
+  ].join(' ')
+  return minutes < 0 && total > 0 ? `-${words}` : words
 }

@@ -1,5 +1,5 @@
 export { downloadBlob, type DownloadBlobOptions } from './download'
-export { formatCount, type CountUnit, type FormatCountOptions } from './numbers'
+export { formatCount, formatDuration, type CountUnit, type FormatCountOptions, type FormatDurationOptions } from './numbers'
 export {
   firstQueryValue,
   safeNextPath,
