@@ -49,7 +49,7 @@ async function settleTransition() {
 }
 
 /** A ModalCard form like PasswordChangeButton's, with a trigger to return focus to. */
-function renderModal(props = {}) {
+function renderModal(props = {}, { refuseClose = false } = {}) {
   const show = ref(false)
   const closes = []
   mounted = mount({
@@ -61,7 +61,7 @@ function renderModal(props = {}) {
         size: 'compact',
         'onUpdate:show': (value) => {
           closes.push(value)
-          show.value = value
+          if (!(refuseClose && !value)) show.value = value
         },
         ...props,
       }, {
@@ -80,8 +80,8 @@ function renderModal(props = {}) {
   return { show, closes }
 }
 
-async function openModal(props) {
-  const harness = renderModal(props)
+async function openModal(props, options) {
+  const harness = renderModal(props, options)
   const opener = document.querySelector('.opener')
   opener.focus()
   opener.click()
@@ -155,6 +155,18 @@ test('swiping the sheet down closes it; a short or sideways drag does not', asyn
 
   await swipeDown(120)
   assert.deepEqual(closes, [false])
+})
+
+test('a sheet the application keeps open springs back after the swipe', async () => {
+  // An unsaved-changes guard: the application refuses update:show(false).
+  const { closes } = await openModal({}, { refuseClose: true })
+
+  await swipeDown(120)
+  await settle()
+
+  assert.deepEqual(closes, [false], 'the swipe asked to close')
+  assert.ok(dialog(), 'the application kept it open')
+  assert.equal(getComputedStyle(dialog()).transform, 'translateY(0px)', 'and it is back on the bottom edge')
 })
 
 test('a busy sheet, or one the application keeps open, ignores the swipe', async () => {
@@ -428,3 +440,4 @@ test('on a phone the filters open in a sheet with Reset and Done', async () => {
   assert.equal(show.value, false)
   assert.equal(dialog(), undefined)
 })
+

@@ -49,7 +49,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { NModal } from 'naive-ui'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -111,7 +111,15 @@ function onUpdateShow(value: boolean) {
 // Swiping the sheet down closes it, like the mask: never while busy, nor
 // when the application keeps the dialog open.
 const swipeEnabled = computed(() => sheet.value && !props.busy && props.closable && props.maskClosable)
-const swipe = useSwipeToClose(() => swipeEnabled.value, () => onUpdateShow(false))
+const swipe = useSwipeToClose(() => swipeEnabled.value, () => {
+  onUpdateShow(false)
+  // `show` is the application's: when it keeps the sheet open (an
+  // unsaved-changes guard), the sheet springs back instead of staying
+  // where the finger let go.
+  void nextTick(() => {
+    if (props.show) swipe.reset()
+  })
+})
 watch(() => props.show, (visible) => {
   if (visible) swipe.reset()
 })
