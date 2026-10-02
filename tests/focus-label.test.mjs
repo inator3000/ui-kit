@@ -4,7 +4,7 @@ import { accessibleName, closeDom, loadModule, mount, pressEnter, settle, tabSto
 
 // After the harness: Vue must see its document when it is first evaluated.
 const { h, ref, withDirectives } = await import('vue')
-const { NDatePicker, NSlider } = await import('naive-ui')
+const { NDatePicker, NForm, NFormItem, NInput, NSlider } = await loadModule('naive-ui')
 
 const { default: FilterDateRange } = await loadModule('/src/components/FilterDateRange.vue')
 after(closeDom)
@@ -57,7 +57,6 @@ test('FilterDateRange: an application finds each picker by its label as one elem
 })
 
 const { vFocusLabel } = await loadModule('/src/directives/focusLabel.ts')
-const { NForm, NFormItem, NInput } = await import('naive-ui')
 
 /** Render `component` with `props` and `v-focus-label="label"`. */
 function labelled(component, props, label) {
