@@ -165,7 +165,7 @@ onMounted(() => {
 }
 .ak-float-input.ak-mono { font-family: 'JetBrains Mono', 'Courier New', monospace; }
 .ak-floating.ak-has-suffix .ak-float-input { padding-right: 42px; }
-.ak-float-input::placeholder { color: transparent; }
+.ak-float-input::placeholder { color: transparent; transition: color .15s; }
 .ak-floating:focus-within .ak-float-input::placeholder { color: var(--color-text-dim, #90909a); }
 
 .ak-float-label {
