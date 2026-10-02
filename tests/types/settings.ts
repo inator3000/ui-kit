@@ -93,6 +93,7 @@ const passwordButton = h(PasswordChangeButton, {
   manager: passwordChange,
   username: 'asuka',
   description: 'Other devices will be signed out.',
+  revokesTokens: true,
   onChanged: () => undefined,
   onFailed: (result: Extract<PasswordChangeResult, { status: 'failed' }>) => result.error,
 })

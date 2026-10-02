@@ -17,7 +17,7 @@
       novalidate
       @submit.prevent="submit"
     >
-      <p v-if="description" class="ak-password-change__description">{{ description }}</p>
+      <p v-if="shownDescription" class="ak-password-change__description">{{ shownDescription }}</p>
       <!-- Tells a password manager which saved account the change updates. -->
       <input
         v-if="username"
@@ -89,7 +89,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, shallowRef, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue'
 import { NInput, type InputInst } from 'naive-ui'
 import type { PasswordChange, PasswordChangeResult } from '../../composables/usePasswordChange'
 import ActionButton from '../ActionButton.vue'
@@ -109,7 +109,14 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   label?: string
   title?: string
+  /** Text under the title. Default: what happens to other sessions and API tokens, per `revokesTokens`. */
   description?: string
+  /**
+   * The backend also revokes every API token on a password change (backend-kit
+   * `create_auth_bundle(..., token_revoked_on_password_change=True)`); the
+   * default description says so instead of "API tokens keep working".
+   */
+  revokesTokens?: boolean
   currentLabel?: string
   newLabel?: string
   confirmLabel?: string
@@ -121,7 +128,8 @@ const props = withDefaults(defineProps<{
   disabled: false,
   label: 'Change password',
   title: 'Change password',
-  description: 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.',
+  description: undefined,
+  revokesTokens: false,
   currentLabel: 'Current password',
   newLabel: 'New password',
   confirmLabel: 'Confirm new password',
@@ -134,6 +142,10 @@ const emit = defineEmits<{
   changed: []
   failed: [result: Extract<PasswordChangeResult, { status: 'failed' }>]
 }>()
+
+const shownDescription = computed(() => props.description ?? (props.revokesTokens
+  ? 'Other devices will be signed out and every API token will be revoked.'
+  : 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.'))
 
 const formId = `inator-password-change-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 const open = shallowRef(false)

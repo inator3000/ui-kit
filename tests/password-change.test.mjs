@@ -317,3 +317,23 @@ test('the dialog cannot be dismissed while the change is in flight', async () =>
   assert.ok(dialog() === undefined, 'the dialog is open')
   assert.deepEqual(events, ['changed'])
 })
+
+test('with revokesTokens the dialog says API tokens are revoked too', async () => {
+  // For a backend built with backend-kit token_revoked_on_password_change:
+  // telling the user their tokens keep working would be false.
+  renderButton(noContent, { revokesTokens: true })
+
+  const text = modalText(await openDialog())
+
+  assert.match(text, /Other devices will be signed out and every API token will be revoked\./)
+  assert.doesNotMatch(text, /keep working/)
+})
+
+test('an application description wins over the revokesTokens copy', async () => {
+  renderButton(noContent, { revokesTokens: true, description: 'Your sessions end.' })
+
+  const text = modalText(await openDialog())
+
+  assert.match(text, /Your sessions end\./)
+  assert.doesNotMatch(text, /API token/)
+})

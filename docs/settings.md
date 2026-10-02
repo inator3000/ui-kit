@@ -209,13 +209,30 @@ signed in and API tokens keep working. A token created from a stolen session
 survives the change too, so the dialog's default description asks the user to
 revoke any they do not recognise; keep that advice if you replace the copy.
 
+A backend built with backend-kit
+`create_auth_bundle(..., token_revoked_on_password_change=True)` revokes the
+account's API tokens in the same change. Set `revokes-tokens` on the button in
+the same change that turns the backend option on, so the dialog does not
+promise that tokens keep working:
+
+```vue
+<PasswordChangeButton :manager="passwordChange" :username="user.username" revokes-tokens />
+```
+
+The default description then reads "Other devices will be signed out and every
+API token will be revoked." A `description` the application passes still wins.
+The application's own "Sign out everywhere" confirmation and its toasts are its
+copy; with `token_revoked_on_revoke_all=True` they should say that API tokens
+stop working too.
+
 Cancel, Esc, the close button and the mask close the dialog and forget what was
 typed and any refusal, so the next dialog opens empty. None of them works while
 the request is in flight.
 
 Props: `manager` (required), `username` (the signed-in account, put in a hidden
 `autocomplete="username"` field so a password manager updates the right saved
-login), `disabled`, `label` (the button), `title`, `description`,
+login), `disabled`, `revokes-tokens` (default description for a backend that
+also revokes API tokens), `label` (the button), `title`, `description`,
 `current-label`, `new-label`, `confirm-label`, `cancel-label`, `submit-label`,
 `mismatch-message`. Events: `changed` after a successful change and `failed`
 with the failed result. Attributes such as `class` land on the button.
