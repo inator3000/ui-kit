@@ -13,7 +13,7 @@ const AHEAD_PX = 100
 
 // happy-dom lays nothing out, so the table body reports the height its rows
 // would take in a browser: ROW_PX per shown row in a VIEWPORT_PX window.
-const layout = { rows: 0, scrollTop: 0 }
+const layout = { rows: 0, scrollTop: 0, hidden: false }
 const isTableBody = element => element.classList?.contains('v-vl')
 function inheritedDescriptor(prototype, name) {
   for (let owner = prototype; owner; owner = Object.getPrototypeOf(owner)) {
@@ -31,6 +31,7 @@ const patched = ['scrollHeight', 'clientHeight', 'scrollTop'].map((name) => {
     configurable: true,
     get() {
       if (!isTableBody(this)) return original?.get?.call(this) ?? 0
+      if (layout.hidden) return 0
       if (name === 'scrollHeight') return layout.rows * ROW_PX
       if (name === 'clientHeight') return VIEWPORT_PX
       return layout.scrollTop
@@ -57,6 +58,7 @@ afterEach(async () => {
   mounted = undefined
   layout.rows = 0
   layout.scrollTop = 0
+  layout.hidden = false
   await settle()
 })
 
@@ -93,7 +95,7 @@ function renderTable(backend) {
       const rows = computed(() => pager.items.value.filter(row => !hidden.value.has(row.id)))
       const container = shallowRef(null)
       const autoLoad = useTableAutoLoad(pager, { container, aheadPx: AHEAD_PX, rows: () => rows.value })
-      Object.assign(state, { pager, hidden, rows })
+      Object.assign(state, { pager, hidden, rows, autoLoad })
       void pager.reset()
       return () => {
         layout.rows = rows.value.length
@@ -197,6 +199,21 @@ test('a failed page stops auto-load until the application retries it', async () 
   // Scrolled to 250 px, 15 rows end 50 px below the view: auto-load is back.
   assert.deepEqual(backend.requests.slice(3), ['10', '15'])
   assert.equal(rows.value.length, 20)
+})
+
+test('a hidden table loads only the first page until it is shown and checked', async () => {
+  // Mounted under v-show or in an inactive tab: the body measures 0.
+  layout.hidden = true
+  const backend = server({ total: 100 })
+  const { autoLoad, rows } = renderTable(backend)
+  await settle()
+  assert.deepEqual(backend.requests, [null])
+
+  layout.hidden = false
+  autoLoad.check()
+  await settle()
+  assert.deepEqual(backend.requests, [null, '5', '10'])
+  assert.equal(rows.value.length, 15)
 })
 
 test('a negative look-ahead counts as none: the next page loads at the very end', async () => {

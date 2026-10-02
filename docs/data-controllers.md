@@ -224,6 +224,9 @@ const autoLoad = useTableAutoLoad(pager, { container: tableBox, aheadPx: 400, ro
   `pager.append()`; auto-load resumes once that page loads.
 - `container` is required: it is how the table is measured when nothing
   scrolled. `check()` measures on demand.
+- A table that is mounted hidden (`v-show`, a collapsed card, a tab rendered
+  with `display-directive="show"`) has no height and loads nothing past the
+  first page; call `check()` when it is shown.
 - Scrolling back to the top for a new search stays with the application
   (`DataTableInst.scrollTo({ top: 0 })`).
 

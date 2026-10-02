@@ -57,7 +57,8 @@ function tableBody(container: HTMLElement): HTMLElement | null {
  * each page and when rows are removed locally. Nothing is requested while a
  * page is loading, after the last page, or after a failed page until the
  * application retries it (`pager.append()`), so a broken server is not
- * polled by scrolling.
+ * polled by scrolling. A hidden table (no height) loads nothing more; call
+ * `check()` when it is shown.
  */
 export function useTableAutoLoad(
   pager: TableAutoLoadPager,
@@ -67,6 +68,9 @@ export function useTableAutoLoad(
   const rows = options.rows ?? (() => pager.items.value)
 
   function nearEnd(body: HTMLElement): boolean {
+    // A hidden table (v-show, a collapsed card, an inactive tab) measures 0
+    // everywhere and would look near its end after every page.
+    if (body.clientHeight === 0) return false
     return body.scrollHeight - body.scrollTop - body.clientHeight <= aheadPx
   }
 
