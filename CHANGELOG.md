@@ -2,8 +2,8 @@
 
 ## 0.6.4 — 2026-10-03
 
-A patch release: `AutoLoadMore` looks ahead inside the kit's app layouts.
-Nothing to change in an application.
+A patch release: `AutoLoadMore` looks ahead inside the kit's app layouts and
+stops walking pages that add nothing. Nothing to change in an application.
 
 - `AutoLoadMore` / `usePageAutoLoad` (0.6.3) measured the sentinel against
   the viewport, but the kit's app layouts scroll their content area, not the
@@ -14,6 +14,14 @@ Nothing to change in an application.
   at the nearest ancestor that scrolls vertically (the viewport when there
   is none), and the look-ahead counts from that box's bottom edge. A list
   directly in the window scroll behaves as before.
+- A page that adds no items (all of it filtered or merged away) leaves the
+  end of the list where it was, so auto-load asked for the next one at
+  once, and again, for as long as the server said there was more. Now such
+  a page pauses auto-load and the "Load more" button shows; a press, or a
+  reset of the pager (a new search), resumes it. It reads the pager's
+  `items`: `useCursorPager`'s result has them, an adapter may pass `items`.
+  `usePageAutoLoad` returns `paused` and `loadNext()` for an application
+  that draws the row itself.
 
 ## 0.6.3 — 2026-10-03
 
