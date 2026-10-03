@@ -121,7 +121,13 @@ const props = withDefaults(defineProps<{
   disabled?: boolean
   label?: string
   title?: string
-  /** Text under the title. Default: what happens to other sessions and API tokens, per `revokesTokens` and the checkbox. */
+  /**
+   * Text under the title, used as given. Default: other devices are signed
+   * out, plus what happens to API tokens: with `revokesTokens` that they are
+   * revoked, without the checkbox that they keep working. With
+   * `offerTokenRevocation` the default is only "Other devices will be signed
+   * out." and does not change with the checkbox, which says the rest.
+   */
   description?: string
   /**
    * The backend also revokes every API token on a password change (backend-kit
@@ -165,12 +171,14 @@ const emit = defineEmits<{
   failed: [result: Extract<PasswordChangeResult, { status: 'failed' }>]
 }>()
 
-const revokesTokensNow = computed(() => props.revokesTokens
-  || (props.offerTokenRevocation && props.manager.revokeApiTokens.value))
-
-const shownDescription = computed(() => props.description ?? (revokesTokensNow.value
-  ? 'Other devices will be signed out and every API token will be revoked.'
-  : 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.'))
+const shownDescription = computed(() => {
+  if (props.description !== undefined) return props.description
+  if (props.revokesTokens) return 'Other devices will be signed out and every API token will be revoked.'
+  // The checkbox says what happens to API tokens: text that changed with it
+  // would jump while the user decides.
+  if (props.offerTokenRevocation) return 'Other devices will be signed out.'
+  return 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.'
+})
 
 const formId = `inator-password-change-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 const open = shallowRef(false)

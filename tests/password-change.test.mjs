@@ -319,6 +319,14 @@ test('the dialog cannot be dismissed while the change is in flight', async () =>
   assert.deepEqual(events, ['changed'])
 })
 
+test('without the API token checkbox the dialog says API tokens keep working', async () => {
+  renderButton(noContent)
+
+  const text = modalText(await openDialog())
+
+  assert.match(text, /Other devices will be signed out\. API tokens keep working; revoke any you don’t recognise\./)
+})
+
 test('with revokesTokens the dialog says API tokens are revoked too', async () => {
   // For a backend built with backend-kit token_revoked_on_password_change:
   // telling the user their tokens keep working would be false.
@@ -366,7 +374,6 @@ test('the offered API token checkbox is named, unchecked, and an unchecked chang
   const checkbox = revokeCheckbox(modal)
   assert.ok(checkbox, `no checkbox named "${REVOKE_LABEL}"`)
   assert.equal(isChecked(checkbox), false)
-  assert.match(modalText(modal), /API tokens keep working/)
   await fill(modal)
   await submit(modal)
 
@@ -375,15 +382,30 @@ test('the offered API token checkbox is named, unchecked, and an unchecked chang
   ])
 })
 
-test('checking the box asks the backend to revoke every API token and says so', async () => {
+test('with the checkbox offered the text above it stays the same whether it is ticked or not', async () => {
+  // The checkbox itself says what happens to API tokens; text that changed
+  // with it would jump while the user decides.
+  renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+  const textAboveCheckbox = () => modalText(modal).split(REVOKE_LABEL)[0]
+
+  assert.match(textAboveCheckbox(), /Other devices will be signed out\./)
+  assert.doesNotMatch(textAboveCheckbox(), /API token/)
+  revokeCheckbox(modal).click()
+  await settle()
+
+  assert.equal(isChecked(revokeCheckbox(modal)), true)
+  assert.match(textAboveCheckbox(), /Other devices will be signed out\./)
+  assert.doesNotMatch(textAboveCheckbox(), /API token/)
+})
+
+test('checking the box asks the backend to revoke every API token', async () => {
   const { requests } = renderButton(noContent, { offerTokenRevocation: true })
   const modal = await openDialog()
 
   revokeCheckbox(modal).click()
   await settle()
   assert.equal(isChecked(revokeCheckbox(modal)), true)
-  assert.match(modalText(modal), /Other devices will be signed out and every API token will be revoked\./)
-  assert.doesNotMatch(modalText(modal), /keep working/)
   await fill(modal)
   await submit(modal)
 

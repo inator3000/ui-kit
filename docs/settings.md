@@ -226,8 +226,9 @@ To let the user decide on each change instead, set `offer-token-revocation`.
 The dialog then shows an unchecked "Also revoke all API tokens" checkbox
 under the fields. Checked, the request also carries `revoke_api_tokens: true`,
 and backend kit deletes every API token of the account in the transaction that
-stores the new password; the default description switches to the "every API
-token will be revoked" copy while it is checked. Unchecked, the request is the
+stores the new password. The default description is then just "Other devices
+will be signed out." and stays the same whether the box is checked or not: the
+checkbox says what happens to API tokens. Unchecked, the request is the
 plain `{ current_password, new_password }`. This needs backend kit 0.16.0 or
 newer: an older backend ignores the field and keeps the tokens, so turn the
 prop on in the same change as the backend bump. With `revokes-tokens` there is
