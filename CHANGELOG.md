@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.2 — 2026-10-03
+
+A patch release: the password dialog's text stops changing with the
+"Also revoke all API tokens" checkbox. Nothing to change in an application's
+code; the change is visible. From a report of 2026-10-03
+(netruninator3000's Change password dialog: the text under the title flipped
+when the box was ticked).
+
+- `PasswordChangeButton` with `offer-token-revocation` (and without
+  `revokes-tokens`): the default description is "Other devices will be
+  signed out." whether the checkbox is ticked or not; the checkbox says what
+  happens to API tokens. It used to read "… API tokens keep working; revoke
+  any you don’t recognise." unticked and "… and every API token will be
+  revoked." ticked. Without the checkbox, and with `revokes-tokens`, the
+  default is unchanged; a `description` the application passes is still used
+  as is.
+- netruninator3000 passes the same text through `description` while it is on
+  0.5.x and can drop the prop when it moves to 0.6.2 or newer.
+
 ## 0.6.1 — 2026-10-02
 
 A patch release: the close × of every kit popup loses its frame. Nothing to
