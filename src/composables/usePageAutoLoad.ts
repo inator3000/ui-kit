@@ -40,8 +40,9 @@ export interface PageAutoLoadPager {
 export interface PageAutoLoadOptions {
   /**
    * How far below the bottom of the scrolling box (or the viewport) the
-   * sentinel may still be when the next page is asked for. Default `PAGE_AUTO_LOAD_AHEAD_PX` (600); negative counts as 0.
-   * A ref or getter is followed.
+   * sentinel may still be when the next page is asked for. Default
+   * `PAGE_AUTO_LOAD_AHEAD_PX` (600); negative counts as 0. A ref or getter
+   * is followed.
    */
   aheadPx?: MaybeRefOrGetter<number | undefined>
 }
@@ -66,15 +67,19 @@ const SCROLLING = new Set(['auto', 'scroll', 'overlay'])
 
 /**
  * The box the list scrolls in: the nearest ancestor that scrolls vertically
- * (the kit's app layouts scroll their content area, not the window), or
+ * now (the kit's app layouts scroll their content area, not the window), or
  * `null` for the viewport. The look-ahead (rootMargin) only stretches the
  * observer's root: measured against the viewport, a sentinel below a
- * scrolling box's edge is clipped and never counts as near.
+ * scrolling box's edge is clipped and never counts as near. An ancestor
+ * whose content does not overflow it is passed over: CSS turns overflow-y
+ * `visible` into `auto` next to `overflow-x: hidden`, and such a wrapper
+ * grows with the list, so as a root it would hold the sentinel forever.
  */
 function scrollRoot(element: HTMLElement): HTMLElement | null {
   const view = element.ownerDocument.defaultView
   for (let node = element.parentElement; node; node = node.parentElement) {
     if (node === element.ownerDocument.body || node === element.ownerDocument.documentElement) break
+    if (node.scrollHeight - node.clientHeight <= 1) continue
     if (view && SCROLLING.has(view.getComputedStyle(node).overflowY)) return node
   }
   return null
@@ -104,6 +109,7 @@ export function usePageAutoLoad(
   const supported = shallowRef(false)
   const paused = shallowRef(false)
   let observer: IntersectionObserver | null = null
+  let observerRoot: HTMLElement | null = null
   // How many items there were when the page in flight was asked for.
   let sizeAtRequest: number | null = null
 
@@ -140,8 +146,9 @@ export function usePageAutoLoad(
   function connect(): void {
     observer?.disconnect()
     const element = sentinel.value
+    observerRoot = element ? scrollRoot(element) : null
     observer = new IntersectionObserver(onIntersect, {
-      root: element ? scrollRoot(element) : null,
+      root: observerRoot,
       rootMargin: `0px 0px ${aheadPx()}px 0px`,
     })
     if (element) observer.observe(element)
@@ -150,6 +157,11 @@ export function usePageAutoLoad(
   function check(): void {
     const element = sentinel.value
     if (!observer || !element) return
+    // The list may have grown into its box's scrolling (or shrunk out of it).
+    if (scrollRoot(element) !== observerRoot) {
+      connect()
+      return
+    }
     // A fresh observe() reports the sentinel's current position once, so a
     // list that still ends within reach after a page asks for the next one.
     observer.unobserve(element)

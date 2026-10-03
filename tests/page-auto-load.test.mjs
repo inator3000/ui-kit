@@ -23,7 +23,35 @@ const VIEWPORT_PX = 800
 // list scrolls inside a VIEWPORT_PX box (as in the kit's app layouts): the
 // rootMargin stretches only the observer's root, so an observer rooted at the
 // viewport sees the sentinel clipped at the box's edge, without look-ahead.
-const layout = { scrollY: 0, hidden: false, box: false }
+// With `layout.wrapper` the list sits in an `overflow-x: hidden` wrapper,
+// whose overflow-y CSS computes to `auto`, but which grows with the list: as
+// a root it would hold the sentinel at any length.
+const layout = { scrollY: 0, hidden: false, box: false, wrapper: false }
+const listHeight = () => document.querySelectorAll('.item').length * ITEM_PX
+
+// The heights of the two boxes, which happy-dom does not lay out.
+function inheritedDescriptor(prototype, name) {
+  for (let owner = prototype; owner; owner = Object.getPrototypeOf(owner)) {
+    const descriptor = Object.getOwnPropertyDescriptor(owner, name)
+    if (descriptor) return descriptor
+  }
+  return undefined
+}
+const patched = ['scrollHeight', 'clientHeight'].map((name) => {
+  const own = Object.getOwnPropertyDescriptor(window.HTMLElement.prototype, name)
+  const original = inheritedDescriptor(window.HTMLElement.prototype, name)
+  Object.defineProperty(window.HTMLElement.prototype, name, {
+    configurable: true,
+    get() {
+      if (this.classList?.contains('wrapper')) return listHeight()
+      if (this.classList?.contains('scroll-box')) {
+        return name === 'clientHeight' ? VIEWPORT_PX : Math.max(VIEWPORT_PX, listHeight())
+      }
+      return original?.get?.call(this) ?? 0
+    },
+  })
+  return [name, own]
+})
 const observers = new Set()
 
 class FakeIntersectionObserver {
@@ -38,7 +66,9 @@ class FakeIntersectionObserver {
 
   intersecting() {
     if (layout.hidden) return false
-    const top = document.querySelectorAll('.item').length * ITEM_PX - layout.scrollY
+    // An unbounded root holds everything in it.
+    if (this.root?.classList.contains('wrapper')) return true
+    const top = listHeight() - layout.scrollY
     const box = layout.box ? document.querySelector('.scroll-box') : null
     if (box && this.root !== box) return top <= VIEWPORT_PX
     return top <= VIEWPORT_PX + this.bottomMargin
@@ -78,6 +108,10 @@ installObserver(FakeIntersectionObserver)
 
 after(async () => {
   installObserver(nativeObserver)
+  for (const [name, original] of patched) {
+    if (original) Object.defineProperty(window.HTMLElement.prototype, name, original)
+    else delete window.HTMLElement.prototype[name]
+  }
   await closeDom()
 })
 
@@ -88,6 +122,7 @@ afterEach(async () => {
   layout.scrollY = 0
   layout.hidden = false
   layout.box = false
+  layout.wrapper = false
   installObserver(FakeIntersectionObserver)
   await settle()
 })
@@ -122,6 +157,9 @@ function renderFeed(backend, props = {}) {
           ...pager.items.value.map(item => h('article', { class: 'item', key: item.id }, `Title ${item.id}`)),
           h(AutoLoadMore, { pager, ...props }),
         ])
+        if (layout.wrapper) {
+          return h('div', { class: 'wrapper', style: 'overflow-x: hidden; overflow-y: auto' }, page)
+        }
         if (!layout.box) return page
         return h('div', { class: 'scroll-box', style: 'overflow-y: auto' }, h('section', page))
       }
@@ -163,6 +201,17 @@ test('inside a scrolling box the look-ahead counts from the box, not the viewpor
   await settle()
 
   assert.deepEqual(backend.requests, [null, '5', '10'])
+  await scrollTo(150)
+  assert.deepEqual(backend.requests.slice(3), ['15'])
+})
+
+test('a wrapper that only hides horizontal overflow is not taken for the scrolling box', async () => {
+  layout.wrapper = true
+  const backend = server({ total: 100 })
+  renderFeed(backend)
+  await settle()
+
+  assert.deepEqual(backend.requests, [null, '5', '10'], 'the window scroll stays the reference')
   await scrollTo(150)
   assert.deepEqual(backend.requests.slice(3), ['15'])
 })

@@ -11,9 +11,11 @@ stops walking pages that add nothing. Nothing to change in an application.
   `.ak-app-mobile-content-scroll` on phones). The look-ahead only stretches
   the observer's root, so inside that area the next page was asked for only
   once the end of the list was already on screen. The observer is now rooted
-  at the nearest ancestor that scrolls vertically (the viewport when there
-  is none), and the look-ahead counts from that box's bottom edge. A list
-  directly in the window scroll behaves as before.
+  at the nearest ancestor with `overflow-y` auto or scroll whose content is
+  taller than it, looked up again after every page (the viewport when there
+  is none), and the look-ahead counts from that box's bottom edge. A wrapper
+  that grows with the list, such as one with only `overflow-x: hidden`, is
+  passed over. A list directly in the window scroll behaves as before.
 - A page that adds no items (all of it filtered or merged away) leaves the
   end of the list where it was, so auto-load asked for the next one at
   once, and again, for as long as the server said there was more. Now such
