@@ -530,3 +530,78 @@ test('the filter sheet sits on top of the on-screen keyboard', async () => {
   await settle()
   assert.equal(getComputedStyle(sheet).bottom, '0px')
 })
+
+/** The mask naive draws behind the open popup, the element a tap outside lands on. */
+function scrimBehind(popup) {
+  const container = popup.closest('.n-modal-container, .n-drawer-container')
+  return container?.querySelector('.n-modal-mask, .n-drawer-mask')
+}
+
+/** The alpha of a computed colour: `rgba(r, g, b, a)`, `#rrggbbaa`, or opaque. */
+function alpha(color) {
+  const hex = /^#([0-9a-f]{8})$/i.exec(color)
+  if (hex) return parseInt(hex[1].slice(6), 16) / 255
+  const rgba = /^rgba\([^)]*,\s*([\d.]+)\)$/.exec(color)
+  return rgba ? Number(rgba[1]) : 1
+}
+
+function scrimLooks(popup) {
+  const mask = scrimBehind(popup)
+  assert.ok(mask, 'the popup has a mask behind it')
+  const style = getComputedStyle(mask)
+  return { alpha: alpha(style.backgroundColor), blur: /blur\(/.test(style.backdropFilter ?? '') }
+}
+
+const sheetOpeners = {
+  'ModalCard': async () => {
+    await openModal()
+  },
+  'confirm dialog': async () => {
+    let confirm
+    withDialogs(() => {
+      confirm = useConfirmAction()
+      return () => null
+    })
+    await settle()
+    void confirm({ title: 'Delete watch event?', content: 'Remove Oct 2?', confirmLabel: 'Delete', tone: 'danger' })
+    await settleTransition()
+  },
+  'ActionMenu': async () => {
+    renderMenu()
+    await settle()
+    await openMenu()
+  },
+  'FilterPopover': async () => {
+    const show = ref(false)
+    mounted = mount({
+      render: () => h(FilterPopover, { show: show.value, 'onUpdate:show': (value) => { show.value = value } }, {
+        default: () => h('label', ['Genre', h('select', [h('option', 'Drama')])]),
+      }),
+    })
+    await settle()
+    button('Filters').click()
+    await settleTransition()
+  },
+}
+
+for (const [name, open] of Object.entries(sheetOpeners)) {
+  test(`on a phone the page behind the ${name} sheet is dimmed darker and blurred`, async () => {
+    await open()
+    const scrim = scrimLooks(dialog())
+    assert.ok(scrim.alpha >= 0.6, `${name}: the scrim is the sheets' darker one (alpha ${scrim.alpha})`)
+    assert.ok(scrim.blur, `${name}: the page behind is blurred`)
+  })
+}
+
+test('on a desktop the modal and the confirm dialog keep naive\'s lighter scrim, without blur', async () => {
+  window.happyDOM.setViewport(DESKTOP)
+  for (const name of ['ModalCard', 'confirm dialog']) {
+    await sheetOpeners[name]()
+    const scrim = scrimLooks(dialog())
+    assert.ok(scrim.alpha < 0.6, `${name}: naive's scrim (alpha ${scrim.alpha})`)
+    assert.ok(!scrim.blur, `${name}: no blur`)
+    mounted.unmount()
+    mounted = undefined
+    await settleTransition()
+  }
+})
