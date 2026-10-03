@@ -21,7 +21,8 @@ adopts it first.
   "Loading more…". Without `IntersectionObserver` the button is always
   shown. The pager is `useCursorPager`'s result, or anything with
   `hasMore`, `canAppend`, `loadingMore`, `loadMoreError` (refs or getters)
-  and `append()`. See `docs/data-controllers.md`.
+  and `append()`; a pager or `ahead-px` that changes is followed. See
+  `docs/data-controllers.md`.
 
   ```vue
   <div class="grid">
