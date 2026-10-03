@@ -71,6 +71,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Interactive list row | `InteractiveRow` | domain row content, trailing values, and actions |
 | Data table look | kit stylesheet (`.n-data-table` rules) | columns, cell content, and `max-height` |
 | Table selection and near-end loading | `selectionColumn`, `useTableAutoLoad` | row keys, row names, selection state, pager |
+| Page-scroll near-end loading (grids, feeds) | `AutoLoadMore`, `usePageAutoLoad` | items, pager, labels |
 | Selection action card | `BatchActionBar persistent`, `BatchRunner` | actions, permissions, and handlers |
 | Responsive detail surface | `ResponsiveDrawer` | selected entity and drawer body content |
 | Responsive primary action | `ResponsivePageAction` | action semantics and modal state |

@@ -6,6 +6,13 @@ export {
   type TableAutoLoadOptions,
   type TableAutoLoadPager,
 } from './useTableAutoLoad'
+export {
+  PAGE_AUTO_LOAD_AHEAD_PX,
+  usePageAutoLoad,
+  type PageAutoLoad,
+  type PageAutoLoadOptions,
+  type PageAutoLoadPager,
+} from './usePageAutoLoad'
 export { timeAgo } from './useTimeAgo'
 export { useNowTick } from './useNowTick'
 export { useMediaQuery } from './useMediaQuery'

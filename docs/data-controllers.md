@@ -5,8 +5,9 @@ of application endpoints, filters, permissions, or response adapters:
 
 - `useScopedLoader` (with `useRequestGate`) for data that belongs to a
   workspace or a route id;
-- `useCursorPager` for reset/append cursor pagination, and `useTableAutoLoad`
-  to load its next page as a table nears its end;
+- `useCursorPager` for reset/append cursor pagination, with `AutoLoadMore` to
+  load its next page as the page scroll nears the end of a list and
+  `useTableAutoLoad` to load it as a table nears its end;
 - `useTokenManager` and `useInviteManager` for credential list and modal state.
 
 Every network method is injected by the application. The supplied request
@@ -229,6 +230,65 @@ const autoLoad = useTableAutoLoad(pager, { container: tableBox, aheadPx: 400, ro
   first page; call `check()` when it is shown.
 - Scrolling back to the top for a new search stays with the application
   (`DataTableInst.scrollTo({ top: 0 })`).
+
+### Loading the next page as the page scroll nears the end
+
+A list that grows with the page itself (a card grid, a feed) puts
+`AutoLoadMore` right after its last item. It asks for the next page once it
+is within `aheadPx` (default 600, `PAGE_AUTO_LOAD_AHEAD_PX`) below the
+viewport, through an `IntersectionObserver`; there is no scroll handler to
+write:
+
+```vue
+<script setup lang="ts">
+import { AutoLoadMore, useCursorPager } from '@inator/ui-kit'
+
+const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.listTitles({ cursor }, { signal }) })
+</script>
+
+<template>
+  <div class="grid">
+    <TitleCard v-for="title in pager.items.value" :key="title.id" :title="title" />
+  </div>
+  <AutoLoadMore :pager="pager" :ahead-px="800" />
+</template>
+```
+
+- While the list does not fill the screen, the next page follows the last
+  one without a scroll (after the first page and every later one, and when a
+  retry succeeds).
+- It never asks while a page loads, past the last page, or after a failed
+  page. A failed page shows its `loadMoreError` with a visible "Try again"
+  button, which retries it; auto-load resumes once that page loads.
+- The keyboard and screen readers keep a way to the next page: the row holds
+  a "Load more" button that stays in the Tab order and shows when the
+  keyboard reaches it ("Try again" after a failure is the same button, so
+  focus stays on it from page to page), and a status that says
+  "Loading more…" while a page loads. Without `IntersectionObserver` the
+  button is always shown and nothing loads by itself.
+- `label`, `loading-label` and `retry-label` change the texts.
+- The pager is anything with `hasMore`, `canAppend`, `loadingMore`,
+  `loadMoreError` (refs or getters) and `append()`; `useCursorPager`'s
+  result fits as it is. A pager of numbered pages adapts with getters:
+
+  ```ts
+  const tmdbPager: PageAutoLoadPager = {
+    hasMore: () => page.value < totalPages.value,
+    canAppend: () => page.value < totalPages.value && !searching.value,
+    loadingMore: () => searching.value && page.value > 1,
+    loadMoreError: () => moreError.value,
+    append: () => loadPage(page.value + 1),
+  }
+  ```
+
+- The page (the window) is what scrolls; a list inside its own scrolling
+  box is not measured against that box. A height-bounded table uses
+  `useTableAutoLoad` above.
+- A list that is mounted hidden (`display: none`) loads nothing past its
+  first page; call `check()` on the component (or on `usePageAutoLoad`'s
+  result) when it is shown. `usePageAutoLoad(pager, { aheadPx })` is the
+  composable under the component, for an application that draws the row
+  itself: bind its `sentinel` to the element after the last item.
 
 ## Token and invite managers
 

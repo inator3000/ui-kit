@@ -1,0 +1,113 @@
+import {
+  nextTick,
+  onBeforeUnmount,
+  onMounted,
+  shallowRef,
+  toValue,
+  watch,
+  type MaybeRefOrGetter,
+  type ShallowRef,
+} from 'vue'
+
+/** Ask for the next page this far before the end of the list comes into view. */
+export const PAGE_AUTO_LOAD_AHEAD_PX = 600
+
+/**
+ * What page-scroll auto-load needs of a pager; `useCursorPager`'s result fits.
+ * Each field may be a ref or a getter, so an application can adapt a pager of
+ * its own (numbered pages, a store) without wrapping it in a cursor pager.
+ */
+export interface PageAutoLoadPager {
+  /** Another page exists. */
+  hasMore: MaybeRefOrGetter<boolean>
+  /** Another page exists and can be asked for now (none is loading). */
+  canAppend: MaybeRefOrGetter<boolean>
+  /** A page is loading. */
+  loadingMore: MaybeRefOrGetter<boolean>
+  /** Why the last page failed; auto-load waits for a retry while it is set. */
+  loadMoreError: MaybeRefOrGetter<string | null | undefined>
+  /** Load the next page (also the retry of a failed one). */
+  append: () => PromiseLike<unknown> | unknown
+}
+
+export interface PageAutoLoadOptions {
+  /**
+   * How far below the viewport the sentinel may still be when the next page
+   * is asked for. Default `PAGE_AUTO_LOAD_AHEAD_PX` (600); negative counts as 0.
+   */
+  aheadPx?: number
+}
+
+export interface PageAutoLoad {
+  /** Bind to the element right after the last item (`ref="sentinel"`). */
+  sentinel: ShallowRef<HTMLElement | null>
+  /** `false` without `IntersectionObserver`: show a "Load more" button instead. */
+  supported: Readonly<ShallowRef<boolean>>
+  /** Measure again now and ask for the next page if the sentinel is within reach. */
+  check: () => void
+}
+
+/**
+ * Near-end loading for a list that grows with the page scroll (a card grid, a
+ * feed): an `IntersectionObserver` watches a sentinel after the last item and
+ * asks for the next page once it is within `aheadPx` below the viewport. While
+ * the content does not fill the screen, the next page follows the last one
+ * without a scroll. Nothing is asked for while a page is loading, past the
+ * last page, or after a failed page until the application retries it
+ * (`pager.append()`), so a broken server is not polled. A hidden sentinel
+ * (`display: none`) loads nothing. `AutoLoadMore` renders the sentinel with a
+ * keyboard path, a retry and a status for screen readers.
+ */
+export function usePageAutoLoad(
+  pager: PageAutoLoadPager,
+  options: PageAutoLoadOptions = {},
+): PageAutoLoad {
+  const aheadPx = Math.max(0, options.aheadPx ?? PAGE_AUTO_LOAD_AHEAD_PX)
+  const sentinel = shallowRef<HTMLElement | null>(null)
+  const supported = shallowRef(false)
+  let observer: IntersectionObserver | null = null
+
+  const ready = () =>
+    toValue(pager.canAppend)
+    && !toValue(pager.loadingMore)
+    && !toValue(pager.loadMoreError)
+
+  function onIntersect(entries: IntersectionObserverEntry[]): void {
+    const entry = entries[entries.length - 1]
+    if (entry?.isIntersecting && ready()) void pager.append()
+  }
+
+  function check(): void {
+    const element = sentinel.value
+    if (!observer || !element) return
+    // A fresh observe() reports the sentinel's current position once, so a
+    // list that still ends within reach after a page asks for the next one.
+    observer.unobserve(element)
+    observer.observe(element)
+  }
+
+  watch(sentinel, (current, previous) => {
+    if (previous) observer?.unobserve(previous)
+    if (current) observer?.observe(current)
+  })
+
+  // A page that loaded (or a retry that cleared the error) makes the pager
+  // ready again; the new items render before the sentinel is measured.
+  watch(ready, (isReady) => {
+    if (isReady) void nextTick(check)
+  }, { flush: 'post' })
+
+  onMounted(() => {
+    if (typeof IntersectionObserver === 'undefined') return
+    supported.value = true
+    observer = new IntersectionObserver(onIntersect, { rootMargin: `0px 0px ${aheadPx}px 0px` })
+    if (sentinel.value) observer.observe(sentinel.value)
+  })
+
+  onBeforeUnmount(() => {
+    observer?.disconnect()
+    observer = null
+  })
+
+  return { sentinel, supported, check }
+}
