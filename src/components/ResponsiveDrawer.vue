@@ -193,11 +193,11 @@ const labelledBy = computed(() => {
   min-height: 0;
 }
 
-/* The darker, lightly blurred scrim of every sheet (ModalCard's). */
+/* The darker, lightly blurred scrim of every sheet (base.css). */
 .n-drawer-container:has(.inator-responsive-drawer--bottom) .n-drawer-mask {
-  background-color: rgba(0,0,0,.62);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background-color: var(--inator-sheet-scrim);
+  -webkit-backdrop-filter: var(--inator-sheet-scrim-blur);
+  backdrop-filter: var(--inator-sheet-scrim-blur);
 }
 
 /* Above the on-screen keyboard (useKeyboardInset). */

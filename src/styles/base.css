@@ -10,6 +10,9 @@
   --color-border: #2a2a2e;
   --color-divider: #1f1f23;
   --inator-app-content-background: var(--color-surface-0);
+  /* The scrim behind every phone sheet (ModalCard, confirm, bottom drawers). */
+  --inator-sheet-scrim: rgba(0, 0, 0, .62);
+  --inator-sheet-scrim-blur: blur(3px);
 
   --inator-color-text-strong: #e2e3e5;
   --inator-color-text: #cccccc;

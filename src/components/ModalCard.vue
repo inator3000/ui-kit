@@ -348,13 +348,14 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
 .inator-modal-card--sheet .inator-modal-footer__actions > .ak-soft-button,
 .inator-modal-card--sheet .inator-modal-footer__actions > .ak-action-button { height: 44px; min-height: 44px; }
 
-/* A darker, lightly blurred scrim behind every sheet. naive 2.45 draws the
-   modal mask next to the body wrapper, 2.44 inside it: both are inside the
-   container. ResponsiveDrawer gives its bottom drawers the same scrim. */
+/* A darker, lightly blurred scrim behind every sheet (base.css). naive
+   2.45 draws the modal mask next to the body wrapper, 2.44 inside it: both
+   are inside the container. ResponsiveDrawer gives its bottom drawers the
+   same scrim. */
 .n-modal-container:has(.inator-modal-card--sheet, .inator-confirm-dialog--sheet) .n-modal-mask {
-  background-color: rgba(0,0,0,.62);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background-color: var(--inator-sheet-scrim);
+  -webkit-backdrop-filter: var(--inator-sheet-scrim-blur);
+  backdrop-filter: var(--inator-sheet-scrim-blur);
 }
 
 @media (max-width: 640px) {
