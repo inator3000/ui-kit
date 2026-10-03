@@ -41,7 +41,18 @@
   transform: translate(-50%, -50%);
 }
 
-/* Naive lays the hover background on any focus. A popup focuses its close
+/* In card and drawer headers the × follows the title in a row; keep the
+   title 11px clear so the tap target ends where the title does. */
+:is(
+  .inator-modal-card,
+  .inator-responsive-drawer,
+  .ak-measurement-event-modal,
+  .inator-measurement-history
+) :is(.n-card-header .n-card-header__close, .n-drawer-header .n-drawer-header__close) {
+  margin-left: 11px;
+}
+
+/* Naive lays the hover background on any focus. A drawer focuses its close
    button when it opens, so only keyboard focus (or the pointer) shows it. */
 :is(
   .inator-modal-card,
