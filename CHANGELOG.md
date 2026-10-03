@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.5 — 2026-10-03
+
+A patch release, visible on phones. Nothing to change in an application.
+
+- The darker, lightly blurred scrim that 0.6.0 put behind every phone sheet
+  now also shows behind `ModalCard` sheets and the `useConfirmAction`
+  confirm sheet. Since naive-ui 2.45 the modal mask sits beside the body
+  wrapper, not inside it, and the kit's rule looked only inside, so these
+  sheets kept naive's lighter mask (black at 40 %, no blur) instead of
+  black at 62 % with a 3 px blur. The rule now anchors on
+  `.n-modal-container` and works with naive-ui 2.44 and 2.45. The
+  `ActionMenu`, `FilterPopover` and other bottom `ResponsiveDrawer` sheets
+  already had it and look the same. Desktop dialogs are unchanged.
+- The kit's own tests run on naive-ui 2.45.3, the version the applications
+  install (the peer range stays `>=2.44`).
+
 ## 0.6.4 — 2026-10-03
 
 A patch release: `AutoLoadMore` looks ahead inside the kit's app layouts and
