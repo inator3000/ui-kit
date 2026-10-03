@@ -260,6 +260,14 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
 - It never asks while a page loads, past the last page, or after a failed
   page. A failed page shows its `loadMoreError` with a visible "Try again"
   button, which retries it; auto-load resumes once that page loads.
+- A page that adds no items (every result filtered or merged away, as a
+  search that mixes in results the application drops can do) leaves the
+  end of the list where it was. Rather than asking again at once for as
+  long as the server says there is more, auto-load pauses and the
+  "Load more" button shows; a press asks for the next page and resumes
+  auto-load, and so does a reset of the pager (a new search). This needs
+  the pager's `items`, which `useCursorPager` has; an adapter passes them as
+  `items`.
 - The keyboard and screen readers keep a way to the next page: the row holds
   a "Load more" button that stays in the Tab order and shows when the
   keyboard reaches it ("Try again" after a failure is the same button, so
@@ -281,6 +289,7 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
     loadingMore: () => searching.value && page.value > 1,
     loadMoreError: () => moreError.value,
     append: () => loadPage(page.value + 1),
+    items: () => results.value,
   }
   ```
 
@@ -293,7 +302,8 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
   first page; call `check()` on the component (or on `usePageAutoLoad`'s
   result) when it is shown. `usePageAutoLoad(pager, { aheadPx })` is the
   composable under the component, for an application that draws the row
-  itself: bind its `sentinel` to the element after the last item; `pager`
+  itself: bind its `sentinel` to the element after the last item, show a
+  button that calls `loadNext()` at least while `paused` is true; `pager`
   and `aheadPx` may be refs or getters.
 
 ## Token and invite managers

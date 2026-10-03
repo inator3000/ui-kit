@@ -28,13 +28,19 @@ export interface PageAutoLoadPager {
   loadMoreError: MaybeRefOrGetter<string | null | undefined>
   /** Load the next page (also the retry of a failed one). */
   append: () => PromiseLike<unknown> | unknown
+  /**
+   * The items loaded so far (`useCursorPager`'s `items`). With it, a page
+   * that adds none (every result filtered or merged away) pauses auto-load
+   * until the next page is asked for by hand, instead of asking again at once
+   * for as long as the server says there is more.
+   */
+  items?: MaybeRefOrGetter<readonly unknown[]>
 }
 
 export interface PageAutoLoadOptions {
   /**
    * How far below the bottom of the scrolling box (or the viewport) the
-   * sentinel may still be when the next page
-   * is asked for. Default `PAGE_AUTO_LOAD_AHEAD_PX` (600); negative counts as 0.
+   * sentinel may still be when the next page is asked for. Default `PAGE_AUTO_LOAD_AHEAD_PX` (600); negative counts as 0.
    * A ref or getter is followed.
    */
   aheadPx?: MaybeRefOrGetter<number | undefined>
@@ -47,6 +53,13 @@ export interface PageAutoLoad {
   supported: Readonly<ShallowRef<boolean>>
   /** Measure again now and ask for the next page if the sentinel is within reach. */
   check: () => void
+  /**
+   * A page added no items: auto-load waits for `loadNext()`. Cleared by
+   * `loadNext()`, a reset of the pager (a new search) and another pager.
+   */
+  paused: Readonly<ShallowRef<boolean>>
+  /** Ask for the next page now (a "Load more" or "Try again" press). */
+  loadNext: () => void
 }
 
 const SCROLLING = new Set(['auto', 'scroll', 'overlay'])
@@ -75,7 +88,8 @@ function scrollRoot(element: HTMLElement): HTMLElement | null {
  * the content does not fill the screen, the next page follows the last one
  * without a scroll. Nothing is asked for while a page is loading, past the
  * last page, or after a failed page until the application retries it
- * (`pager.append()`), so a broken server is not polled. A hidden sentinel
+ * (`pager.append()`), so a broken server is not polled; given the pager's
+ * `items`, a page that adds none pauses it until `loadNext()`. A hidden sentinel
  * (`display: none`) loads nothing. `AutoLoadMore` renders the sentinel with a
  * keyboard path, a retry and a status for screen readers. The pager may be a
  * ref or a getter; a pager swapped in is checked at once.
@@ -88,18 +102,39 @@ export function usePageAutoLoad(
   const aheadPx = () => Math.max(0, toValue(options.aheadPx) ?? PAGE_AUTO_LOAD_AHEAD_PX)
   const sentinel = shallowRef<HTMLElement | null>(null)
   const supported = shallowRef(false)
+  const paused = shallowRef(false)
   let observer: IntersectionObserver | null = null
+  // How many items there were when the page in flight was asked for.
+  let sizeAtRequest: number | null = null
 
-  const ready = () => {
+  const size = () => {
+    const items = pager().items
+    return items === undefined ? null : toValue(items).length
+  }
+  /** No page loading, none failed, and another one to ask for. */
+  const idle = () => {
     const current = pager()
     return toValue(current.canAppend)
       && !toValue(current.loadingMore)
       && !toValue(current.loadMoreError)
   }
+  const ready = () => idle() && !paused.value
+
+  function request(): void {
+    sizeAtRequest = size()
+    void pager().append()
+  }
+
+  function loadNext(): void {
+    const current = pager()
+    if (toValue(current.loadingMore) || !toValue(current.canAppend)) return
+    paused.value = false
+    request()
+  }
 
   function onIntersect(entries: IntersectionObserverEntry[]): void {
     const entry = entries[entries.length - 1]
-    if (entry?.isIntersecting && ready()) void pager().append()
+    if (entry?.isIntersecting && ready()) request()
   }
 
   function connect(): void {
@@ -125,12 +160,29 @@ export function usePageAutoLoad(
   watch(sentinel, () => { if (observer) connect() })
 
   // A page that loaded (or a retry that cleared the error) makes the pager
-  // ready again; the new items render before the sentinel is measured.
-  watch(ready, (isReady) => {
-    if (isReady) void nextTick(check)
+  // ready again; the new items render before the sentinel is measured. A
+  // page that added nothing leaves the sentinel where it was, still within
+  // reach: asking again at once would walk every remaining page.
+  watch(idle, (isIdle) => {
+    if (!isIdle) {
+      // Not a page of ours loading: a reset (a new search) or the last page.
+      if (!toValue(pager().loadingMore)) {
+        sizeAtRequest = null
+        paused.value = false
+      }
+      return
+    }
+    const before = sizeAtRequest
+    sizeAtRequest = null
+    if (before !== null && size() === before) paused.value = true
+    else void nextTick(check)
   }, { flush: 'post' })
   // Another pager (a different list in the same place) may be within reach.
-  watch(pager, () => { void nextTick(check) }, { flush: 'post' })
+  watch(pager, () => {
+    sizeAtRequest = null
+    paused.value = false
+    void nextTick(check)
+  }, { flush: 'post' })
   // rootMargin is fixed per observer: a new look-ahead needs a new one.
   watch(aheadPx, () => { if (observer) connect() })
 
@@ -145,5 +197,5 @@ export function usePageAutoLoad(
     observer = null
   })
 
-  return { sentinel, supported, check }
+  return { sentinel, supported, check, paused, loadNext }
 }

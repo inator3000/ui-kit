@@ -92,15 +92,18 @@ afterEach(async () => {
   await settle()
 })
 
-/** A server with `total` items in pages of `pageSize`; `fail(cursor)` fails a page. */
-function server({ total, pageSize = 5, fail = () => false }) {
+/**
+ * A server with `total` items in pages of `pageSize`; `fail(cursor)` fails a
+ * page, `empty(cursor)` answers one with no items (and more to come).
+ */
+function server({ total, pageSize = 5, fail = () => false, empty = () => false }) {
   const requests = []
   async function fetchPage(cursor) {
     requests.push(cursor)
     if (fail(cursor)) throw new Error('Could not load more titles')
     const start = cursor === null ? 0 : Number(cursor)
     const end = Math.min(total, start + pageSize)
-    const items = Array.from({ length: end - start }, (_, index) => ({ id: start + index }))
+    const items = empty(cursor) ? [] : Array.from({ length: end - start }, (_, index) => ({ id: start + index }))
     return { items, next_cursor: end < total ? String(end) : null, has_more: end < total }
   }
   return { requests, fetchPage }
@@ -459,4 +462,44 @@ test('a changed ahead-px is followed', async () => {
   ahead.value = 600
   await settle()
   assert.deepEqual(backend.requests, [null, '5', '10'])
+})
+
+test('a page that adds nothing pauses auto-load and shows "Load more"; a press resumes', async () => {
+  // The pages after 5 come back empty (all filtered out) while more follow.
+  let emptyPages = true
+  const backend = server({ total: 100, empty: cursor => emptyPages && cursor !== null && Number(cursor) >= 5 })
+  const { pager } = renderFeed(backend)
+  await settle()
+  assert.deepEqual(backend.requests, [null, '5'], 'one empty page, then no more by itself')
+  assert.equal(pager.items.value.length, 5)
+
+  await scrollTo(10)
+  await scrollTo(0)
+  assert.equal(backend.requests.length, 2, 'nor by scrolling')
+  const more = button('Load more')
+  assert.equal(visuallyHidden(more), false, 'the button shows')
+
+  emptyPages = false
+  more.click()
+  await settle()
+  // The press brings 5 items; auto-load is back and fills the screen.
+  assert.deepEqual(backend.requests.slice(2), ['10', '15'])
+  assert.equal(pager.items.value.length, 15)
+  assert.equal(visuallyHidden(button('Load more')), true)
+})
+
+test('a new search after a pause loads by itself again', async () => {
+  // Search "a" has an empty second page; search "b" has none.
+  let term = 'a'
+  const backend = server({ total: 100, empty: cursor => term === 'a' && cursor === '5' })
+  const { pager } = renderFeed(backend)
+  await settle()
+  assert.deepEqual(backend.requests, [null, '5'])
+
+  term = 'b'
+  await pager.reset()
+  await settle()
+  assert.deepEqual(backend.requests.slice(2), [null, '5', '10'])
+  assert.equal(pager.items.value.length, 15)
+  assert.equal(visuallyHidden(button('Load more')), true)
 })

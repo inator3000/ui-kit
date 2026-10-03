@@ -29,6 +29,7 @@ const numbered: PageAutoLoadPager = {
   loadingMore: loading,
   loadMoreError: () => null,
   append: () => { page.value += 1 },
+  items: () => [] as readonly Title[],
 }
 usePageAutoLoad(numbered)
 // The pager and the look-ahead may be getters or refs.
@@ -37,4 +38,4 @@ usePageAutoLoad(() => numbered, { aheadPx: shallowRef(800) })
 // @ts-expect-error a pager without append cannot load anything.
 usePageAutoLoad({ hasMore: true, canAppend: true, loadingMore: false, loadMoreError: null })
 
-void [AutoLoadMore, autoLoad.sentinel, autoLoad.check, autoLoad.supported]
+void [AutoLoadMore, autoLoad.sentinel, autoLoad.check, autoLoad.supported, autoLoad.paused.value, autoLoad.loadNext]

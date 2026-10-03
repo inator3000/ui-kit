@@ -18,15 +18,16 @@ const props = withDefaults(defineProps<{
   retryLabel: 'Try again',
 })
 
-const { sentinel, supported, check } = usePageAutoLoad(() => props.pager, { aheadPx: () => props.aheadPx })
+const { sentinel, supported, check, paused, loadNext } = usePageAutoLoad(() => props.pager, { aheadPx: () => props.aheadPx })
 
 const hasMore = computed(() => toValue(props.pager.hasMore))
 const loadingMore = computed(() => toValue(props.pager.loadingMore))
 const error = computed(() => toValue(props.pager.loadMoreError) || '')
 const shown = computed(() => hasMore.value || loadingMore.value || !!error.value)
 // With an observer the button only shows when the keyboard reaches it: the
-// next page comes by scrolling. Without one it is the way to the next page.
-const quiet = computed(() => supported.value && !error.value)
+// next page comes by scrolling. Without one, after a failed page and while
+// auto-load is paused, it is the way to the next page.
+const quiet = computed(() => supported.value && !error.value && !paused.value)
 
 function bindSentinel(element: unknown): void {
   sentinel.value = element instanceof HTMLElement ? element : null
@@ -34,7 +35,7 @@ function bindSentinel(element: unknown): void {
 
 function load(): void {
   if (loadingMore.value || !toValue(props.pager.canAppend)) return
-  void props.pager.append()
+  loadNext()
 }
 
 defineExpose({ check })
