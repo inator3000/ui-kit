@@ -13,6 +13,8 @@ A patch release, visible on phones. Nothing to change in an application.
   `.n-modal-container` and works with naive-ui 2.44 and 2.45. The
   `ActionMenu`, `FilterPopover` and other bottom `ResponsiveDrawer` sheets
   already had it and look the same. Desktop dialogs are unchanged.
+  Both rules read the new `--inator-sheet-scrim` (colour) and
+  `--inator-sheet-scrim-blur` (backdrop filter) tokens in `base.css`.
 - The kit's own tests run on naive-ui 2.45.3, the version the applications
   install (the peer range stays `>=2.44`).
 
