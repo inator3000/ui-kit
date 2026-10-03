@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.6.3 — 2026-10-03
+
+A patch release on 0.x: it adds API. Nothing to change in an application.
+From a request of 2026-10-03 (movieinator3000's Library: load the
+next page while scrolling instead of a "Load more" button); movieinator3000
+adopts it first.
+
+- New `AutoLoadMore` component (and `usePageAutoLoad` under it): put it
+  right after the last item of a list that grows with the page scroll (a
+  card grid, a feed) and it loads the next page once it is within `ahead-px`
+  (default 600, `PAGE_AUTO_LOAD_AHEAD_PX`) below the viewport, through an
+  `IntersectionObserver`. While the list does not fill the screen the next
+  page follows without a scroll. The rules are `useTableAutoLoad`'s: never
+  while a page loads, past the last page, or after a failed page until it
+  is retried. A failed page shows its error and a visible, focusable
+  "Try again"; keyboard and screen-reader users keep a "Load more" button
+  in the Tab order (shown when the keyboard reaches it; the same button
+  becomes "Try again", so focus stays on it) and a status that says
+  "Loading more…". Without `IntersectionObserver` the button is always
+  shown. The pager is `useCursorPager`'s result, or anything with
+  `hasMore`, `canAppend`, `loadingMore`, `loadMoreError` (refs or getters)
+  and `append()`. See `docs/data-controllers.md`.
+
+  ```vue
+  <div class="grid">
+    <TitleCard v-for="title in pager.items.value" :key="title.id" :title="title" />
+  </div>
+  <AutoLoadMore :pager="pager" :ahead-px="800" />
+  ```
+- moneyinator3000's own sentinel in
+  `frontend/src/views/transactions/useTransactionFeed.ts` (the
+  `IntersectionObserver` around `loadMoreSentinel`) and its "Load more" row
+  in `TransactionFeed.vue` can give way to `AutoLoadMore` when that app
+  next bumps; it is the money application's call. Unlike the kit's, that
+  copy asks again for a failed page each time the sentinel scrolls back
+  into reach, and stops after one page while the list is shorter than the
+  screen (the observer reports only crossings).
+
 ## 0.6.2 — 2026-10-03
 
 A patch release: the password dialog's text stops changing with the
