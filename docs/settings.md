@@ -206,8 +206,9 @@ On success the dialog closes and the button emits `changed`. As with the token
 and invite panels, the confirmation is the application's toast. The server has
 revoked every other browser session in the same transaction; this tab stays
 signed in and API tokens keep working. A token created from a stolen session
-survives the change too, so the dialog's default description asks the user to
-revoke any they do not recognise; keep that advice if you replace the copy.
+survives the change too, so without `offer-token-revocation` the dialog's
+default description asks the user to revoke any they do not recognise; keep
+that advice if you replace that copy.
 
 A backend built with backend-kit
 `create_auth_bundle(..., token_revoked_on_password_change=True)` revokes the
