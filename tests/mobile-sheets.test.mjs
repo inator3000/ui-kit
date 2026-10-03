@@ -537,12 +537,21 @@ function scrimBehind(popup) {
   return container?.querySelector('.n-modal-mask, .n-drawer-mask')
 }
 
-/** The alpha of a computed colour: `rgba(r, g, b, a)`, `#rrggbbaa`, or opaque. */
+/**
+ * The alpha of a computed colour. The minifier writes the kit's colours in
+ * the shortest form (`#0006`, `#0000009e`), so every hex length counts; a
+ * format it cannot read fails the test instead of passing as opaque.
+ */
 function alpha(color) {
-  const hex = /^#([0-9a-f]{8})$/i.exec(color)
-  if (hex) return parseInt(hex[1].slice(6), 16) / 255
-  const rgba = /^rgba\([^)]*,\s*([\d.]+)\)$/.exec(color)
-  return rgba ? Number(rgba[1]) : 1
+  const hex = /^#([0-9a-f]{3,8})$/i.exec(color)?.[1]
+  if (hex?.length === 3 || hex?.length === 6) return 1
+  if (hex?.length === 4) return parseInt(hex[3].repeat(2), 16) / 255
+  if (hex?.length === 8) return parseInt(hex.slice(6), 16) / 255
+  const rgb = /^rgba?\(([^)]*)\)$/.exec(color)?.[1].split(/[\s,/]+/).filter(Boolean)
+  if (rgb?.length === 3) return 1
+  if (rgb?.length === 4) return rgb[3].endsWith('%') ? Number.parseFloat(rgb[3]) / 100 : Number(rgb[3])
+  if (color === 'transparent') return 0
+  assert.fail(`unparsed colour ${color}`)
 }
 
 function scrimLooks(popup) {
