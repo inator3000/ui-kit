@@ -13,6 +13,7 @@ const { NDialogProvider } = await import('naive-ui')
 const { default: ModalCard } = await loadModule('/src/components/ModalCard.vue')
 const { default: ResponsiveDrawer } = await loadModule('/src/components/ResponsiveDrawer.vue')
 const { default: MeasurementEventModal } = await loadModule('/src/components/MeasurementEventModal.vue')
+const { default: MeasurementExplorer } = await loadModule('/src/components/MeasurementExplorer.vue')
 const { useConfirmAction } = await loadModule('/src/composables/useConfirmAction.ts')
 useBuiltStyles()
 after(closeDom)
@@ -79,6 +80,34 @@ const popups = {
     await settleTransition()
     return document.querySelector('.ak-measurement-event-modal .n-base-close')
   },
+  'the measurement history drawer': async () => {
+    mounted = mount({ render: () => h(MeasurementExplorer, { repository: weightHistory(5), timezone: 'UTC' }) })
+    await settle()
+    const viewAll = document.querySelector('.measurement-history__view-all')
+    assert.ok(viewAll, 'more events than the inline history shows offer "View all"')
+    viewAll.click()
+    await settleTransition()
+    return document.querySelector('.n-drawer .n-base-close')
+  },
+}
+
+// One weight series with `count` daily events: more than the three the
+// explorer lists inline, so its history opens in a drawer.
+function weightHistory(count) {
+  const definition = {
+    id: 'weight', key: 'weight', name: 'Weight', value_type: 'quantity', canonical_unit: 'kg', display_unit: 'kg',
+    decimals: 1, origin: 'system', hidden: false, editable: true,
+  }
+  const group = {
+    id: 'weight-group', key: 'weight', name: 'Weight', kind: 'panel', chart_mode: 'primary', origin: 'system',
+    sort_order: 0, members: [{ sort_order: 0, is_primary: true, required: true, chart_axis: 'left', definition }],
+  }
+  const events = Array.from({ length: count }, (_, day) => ({
+    id: `e${day}`, group_id: group.id, measured_at: `2026-09-${String(day + 1).padStart(2, '0')}T08:00:00Z`,
+    source: 'manual',
+    values: [{ id: `v${day}`, definition_id: definition.id, key: 'weight', value: 70 + day / 10, provenance: 'manual' }],
+  }))
+  return { groups: [group], events }
 }
 
 for (const [viewport, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
