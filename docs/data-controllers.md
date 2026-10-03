@@ -236,8 +236,8 @@ const autoLoad = useTableAutoLoad(pager, { container: tableBox, aheadPx: 400, ro
 A list that grows with the page itself (a card grid, a feed) puts
 `AutoLoadMore` right after its last item. It asks for the next page once it
 is within `aheadPx` (default 600, `PAGE_AUTO_LOAD_AHEAD_PX`) below the
-viewport, through an `IntersectionObserver`; there is no scroll handler to
-write:
+bottom of the box it scrolls in, through an `IntersectionObserver`; there
+is no scroll handler to write:
 
 ```vue
 <script setup lang="ts">
@@ -284,9 +284,11 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
   }
   ```
 
-- The page (the window) is what scrolls; a list inside its own scrolling
-  box is not measured against that box. A height-bounded table uses
-  `useTableAutoLoad` above.
+- The look-ahead counts from the bottom of the box the list scrolls in: the
+  nearest ancestor that scrolls vertically (the kit's app layouts scroll
+  their content area: naive's layout scrollbar on desktops,
+  `.ak-app-mobile-content-scroll` on phones), else the viewport. A
+  height-bounded table uses `useTableAutoLoad` above.
 - A list that is mounted hidden (`display: none`) loads nothing past its
   first page; call `check()` on the component (or on `usePageAutoLoad`'s
   result) when it is shown. `usePageAutoLoad(pager, { aheadPx })` is the

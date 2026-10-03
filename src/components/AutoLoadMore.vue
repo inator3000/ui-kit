@@ -6,7 +6,7 @@ import SoftButton from './SoftButton.vue'
 
 const props = withDefaults(defineProps<{
   pager: PageAutoLoadPager
-  /** How far below the viewport the next page is asked for; default 600. */
+  /** How far below the scrolling box's bottom the next page is asked for; default 600. */
   aheadPx?: number
   label?: string
   loadingLabel?: string

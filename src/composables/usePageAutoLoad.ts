@@ -32,7 +32,8 @@ export interface PageAutoLoadPager {
 
 export interface PageAutoLoadOptions {
   /**
-   * How far below the viewport the sentinel may still be when the next page
+   * How far below the bottom of the scrolling box (or the viewport) the
+   * sentinel may still be when the next page
    * is asked for. Default `PAGE_AUTO_LOAD_AHEAD_PX` (600); negative counts as 0.
    * A ref or getter is followed.
    */
@@ -48,10 +49,29 @@ export interface PageAutoLoad {
   check: () => void
 }
 
+const SCROLLING = new Set(['auto', 'scroll', 'overlay'])
+
+/**
+ * The box the list scrolls in: the nearest ancestor that scrolls vertically
+ * (the kit's app layouts scroll their content area, not the window), or
+ * `null` for the viewport. The look-ahead (rootMargin) only stretches the
+ * observer's root: measured against the viewport, a sentinel below a
+ * scrolling box's edge is clipped and never counts as near.
+ */
+function scrollRoot(element: HTMLElement): HTMLElement | null {
+  const view = element.ownerDocument.defaultView
+  for (let node = element.parentElement; node; node = node.parentElement) {
+    if (node === element.ownerDocument.body || node === element.ownerDocument.documentElement) break
+    if (view && SCROLLING.has(view.getComputedStyle(node).overflowY)) return node
+  }
+  return null
+}
+
 /**
  * Near-end loading for a list that grows with the page scroll (a card grid, a
  * feed): an `IntersectionObserver` watches a sentinel after the last item and
- * asks for the next page once it is within `aheadPx` below the viewport. While
+ * asks for the next page once it is within `aheadPx` below the bottom of the
+ * box the list scrolls in (the nearest scrolling ancestor, else the viewport). While
  * the content does not fill the screen, the next page follows the last one
  * without a scroll. Nothing is asked for while a page is loading, past the
  * last page, or after a failed page until the application retries it
@@ -84,8 +104,12 @@ export function usePageAutoLoad(
 
   function connect(): void {
     observer?.disconnect()
-    observer = new IntersectionObserver(onIntersect, { rootMargin: `0px 0px ${aheadPx()}px 0px` })
-    if (sentinel.value) observer.observe(sentinel.value)
+    const element = sentinel.value
+    observer = new IntersectionObserver(onIntersect, {
+      root: element ? scrollRoot(element) : null,
+      rootMargin: `0px 0px ${aheadPx()}px 0px`,
+    })
+    if (element) observer.observe(element)
   }
 
   function check(): void {
@@ -97,10 +121,8 @@ export function usePageAutoLoad(
     observer.observe(element)
   }
 
-  watch(sentinel, (current, previous) => {
-    if (previous) observer?.unobserve(previous)
-    if (current) observer?.observe(current)
-  })
+  // A new sentinel may sit in another scrolling box.
+  watch(sentinel, () => { if (observer) connect() })
 
   // A page that loaded (or a retry that cleared the error) makes the pager
   // ready again; the new items render before the sentinel is measured.

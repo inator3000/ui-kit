@@ -19,8 +19,11 @@ const VIEWPORT_PX = 800
 // page here is a column of ITEM_PX items with the sentinel right after them,
 // seen through a VIEWPORT_PX window scrolled to `layout.scrollY`; the observer
 // reports as a browser's does: once after observe(), then on every crossing of
-// the viewport's bottom edge pushed down by the rootMargin.
-const layout = { scrollY: 0, hidden: false }
+// the root's bottom edge pushed down by the rootMargin. With `layout.box` the
+// list scrolls inside a VIEWPORT_PX box (as in the kit's app layouts): the
+// rootMargin stretches only the observer's root, so an observer rooted at the
+// viewport sees the sentinel clipped at the box's edge, without look-ahead.
+const layout = { scrollY: 0, hidden: false, box: false }
 const observers = new Set()
 
 class FakeIntersectionObserver {
@@ -28,6 +31,7 @@ class FakeIntersectionObserver {
     this.callback = callback
     // "0px 0px <bottom>px 0px"
     this.bottomMargin = Number.parseFloat(String(options.rootMargin ?? '0px').split(/\s+/)[2] ?? '0')
+    this.root = options.root ?? null
     this.targets = new Map()
     observers.add(this)
   }
@@ -35,6 +39,8 @@ class FakeIntersectionObserver {
   intersecting() {
     if (layout.hidden) return false
     const top = document.querySelectorAll('.item').length * ITEM_PX - layout.scrollY
+    const box = layout.box ? document.querySelector('.scroll-box') : null
+    if (box && this.root !== box) return top <= VIEWPORT_PX
     return top <= VIEWPORT_PX + this.bottomMargin
   }
 
@@ -81,6 +87,7 @@ afterEach(async () => {
   mounted = undefined
   layout.scrollY = 0
   layout.hidden = false
+  layout.box = false
   installObserver(FakeIntersectionObserver)
   await settle()
 })
@@ -107,10 +114,14 @@ function renderFeed(backend, props = {}) {
       const pager = useCursorPager({ fetchPage: backend.fetchPage })
       Object.assign(state, { pager })
       void pager.reset()
-      return () => h('main', [
-        ...pager.items.value.map(item => h('article', { class: 'item', key: item.id }, `Title ${item.id}`)),
-        h(AutoLoadMore, { pager, ...props }),
-      ])
+      return () => {
+        const page = h('main', [
+          ...pager.items.value.map(item => h('article', { class: 'item', key: item.id }, `Title ${item.id}`)),
+          h(AutoLoadMore, { pager, ...props }),
+        ])
+        if (!layout.box) return page
+        return h('div', { class: 'scroll-box', style: 'overflow-y: auto' }, h('section', page))
+      }
     },
   }
   mounted = mount(Feed)
@@ -140,6 +151,17 @@ test('pages load without a scroll until the list reaches past the look-ahead', a
 
   assert.deepEqual(backend.requests, [null, '5', '10'])
   assert.equal(items(), 15)
+})
+
+test('inside a scrolling box the look-ahead counts from the box, not the viewport', async () => {
+  layout.box = true
+  const backend = server({ total: 100 })
+  renderFeed(backend)
+  await settle()
+
+  assert.deepEqual(backend.requests, [null, '5', '10'])
+  await scrollTo(150)
+  assert.deepEqual(backend.requests.slice(3), ['15'])
 })
 
 test('scrolling near the end loads the next page once', async () => {
