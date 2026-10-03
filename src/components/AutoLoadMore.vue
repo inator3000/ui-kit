@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{
   retryLabel: 'Try again',
 })
 
-const { sentinel, supported, check } = usePageAutoLoad(props.pager, { aheadPx: props.aheadPx })
+const { sentinel, supported, check } = usePageAutoLoad(() => props.pager, { aheadPx: () => props.aheadPx })
 
 const hasMore = computed(() => toValue(props.pager.hasMore))
 const loadingMore = computed(() => toValue(props.pager.loadingMore))
@@ -45,7 +45,6 @@ defineExpose({ check })
     :ref="bindSentinel"
     class="inator-auto-load"
     :class="{ 'inator-auto-load--shown': shown }"
-    :aria-busy="loadingMore || undefined"
   >
     <span v-if="loadingMore" class="inator-auto-load__loading" aria-hidden="true">
       <n-spin size="small" />

@@ -34,8 +34,9 @@ export interface PageAutoLoadOptions {
   /**
    * How far below the viewport the sentinel may still be when the next page
    * is asked for. Default `PAGE_AUTO_LOAD_AHEAD_PX` (600); negative counts as 0.
+   * A ref or getter is followed.
    */
-  aheadPx?: number
+  aheadPx?: MaybeRefOrGetter<number | undefined>
 }
 
 export interface PageAutoLoad {
@@ -56,25 +57,35 @@ export interface PageAutoLoad {
  * last page, or after a failed page until the application retries it
  * (`pager.append()`), so a broken server is not polled. A hidden sentinel
  * (`display: none`) loads nothing. `AutoLoadMore` renders the sentinel with a
- * keyboard path, a retry and a status for screen readers.
+ * keyboard path, a retry and a status for screen readers. The pager may be a
+ * ref or a getter; a pager swapped in is checked at once.
  */
 export function usePageAutoLoad(
-  pager: PageAutoLoadPager,
+  source: MaybeRefOrGetter<PageAutoLoadPager>,
   options: PageAutoLoadOptions = {},
 ): PageAutoLoad {
-  const aheadPx = Math.max(0, options.aheadPx ?? PAGE_AUTO_LOAD_AHEAD_PX)
+  const pager = () => toValue(source)
+  const aheadPx = () => Math.max(0, toValue(options.aheadPx) ?? PAGE_AUTO_LOAD_AHEAD_PX)
   const sentinel = shallowRef<HTMLElement | null>(null)
   const supported = shallowRef(false)
   let observer: IntersectionObserver | null = null
 
-  const ready = () =>
-    toValue(pager.canAppend)
-    && !toValue(pager.loadingMore)
-    && !toValue(pager.loadMoreError)
+  const ready = () => {
+    const current = pager()
+    return toValue(current.canAppend)
+      && !toValue(current.loadingMore)
+      && !toValue(current.loadMoreError)
+  }
 
   function onIntersect(entries: IntersectionObserverEntry[]): void {
     const entry = entries[entries.length - 1]
-    if (entry?.isIntersecting && ready()) void pager.append()
+    if (entry?.isIntersecting && ready()) void pager().append()
+  }
+
+  function connect(): void {
+    observer?.disconnect()
+    observer = new IntersectionObserver(onIntersect, { rootMargin: `0px 0px ${aheadPx()}px 0px` })
+    if (sentinel.value) observer.observe(sentinel.value)
   }
 
   function check(): void {
@@ -96,12 +107,15 @@ export function usePageAutoLoad(
   watch(ready, (isReady) => {
     if (isReady) void nextTick(check)
   }, { flush: 'post' })
+  // Another pager (a different list in the same place) may be within reach.
+  watch(pager, () => { void nextTick(check) }, { flush: 'post' })
+  // rootMargin is fixed per observer: a new look-ahead needs a new one.
+  watch(aheadPx, () => { if (observer) connect() })
 
   onMounted(() => {
     if (typeof IntersectionObserver === 'undefined') return
     supported.value = true
-    observer = new IntersectionObserver(onIntersect, { rootMargin: `0px 0px ${aheadPx}px 0px` })
-    if (sentinel.value) observer.observe(sentinel.value)
+    connect()
   })
 
   onBeforeUnmount(() => {

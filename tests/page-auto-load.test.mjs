@@ -213,7 +213,7 @@ test('a failed page shows a retry, stops auto-load until it is retried, then res
   assert.equal(document.activeElement, button('Load more'))
 })
 
-test('the keyboard reaches a "Load more" button that loads the next page, and the status says so', async () => {
+test('the keyboard reaches a "Load more" button that loads the next page, and the status says so', async (t) => {
   let release
   const backend = server({ total: 100 })
   const gated = {
@@ -236,7 +236,12 @@ test('the keyboard reaches a "Load more" button that loads the next page, and th
   more.focus()
   more.click()
   await settle()
+  t.after(() => release?.())
   assert.equal(status(), 'Loading more…')
+  // A busy ancestor would let a screen reader hold the message back until
+  // loading ends, when it is empty again.
+  const busy = document.querySelector('[role="status"]').closest('[aria-busy="true"]')
+  assert.equal(busy === null, true, 'no busy element around the status')
   assert.equal(more.getAttribute('aria-disabled'), 'true')
   more.click() // a second press while the page loads asks for nothing
   await settle()
@@ -325,4 +330,111 @@ test('a pager of numbered pages fits through getters', async () => {
   // Every page is 400px; 1400px of reach takes all three.
   assert.deepEqual(requests, [1, 2, 3])
   assert.equal(items(), 12)
+})
+
+/** A pager of numbered pages whose append() asks every time it is called. */
+function numberedPager({ totalPages = 5, perPage = 4 } = {}) {
+  const requests = []
+  const pages = shallowRef([])
+  const loading = shallowRef(false)
+  const gates = []
+  async function next() {
+    loading.value = true
+    const page = pages.value.length + 1
+    requests.push(page)
+    await new Promise((resolve) => { gates.push(resolve) })
+    pages.value = [...pages.value, Array.from({ length: perPage }, (_, index) => `${page}-${index}`)]
+    loading.value = false
+  }
+  const hasMore = computed(() => pages.value.length < totalPages)
+  return {
+    requests,
+    pages,
+    release: () => { for (const open of gates.splice(0)) open() },
+    pager: {
+      hasMore: () => hasMore.value,
+      canAppend: () => hasMore.value && !loading.value,
+      loadingMore: loading,
+      loadMoreError: () => null,
+      append: next,
+    },
+  }
+}
+
+test('a second press while a page loads asks for nothing, even from a pager without its own guard', async (t) => {
+  installObserver(undefined)
+  const numbered = numberedPager()
+  numbered.pages.value = [['1-0']]
+  mounted = mount({
+    render: () => h('main', [h(AutoLoadMore, { pager: numbered.pager })]),
+  })
+  await settle()
+
+  const more = button('Load more')
+  more.click()
+  await settle()
+  more.click()
+  more.click()
+  t.after(numbered.release)
+  await settle()
+  assert.deepEqual(numbered.requests, [2])
+
+  numbered.release()
+  await settle()
+  assert.deepEqual(numbered.requests, [2])
+})
+
+test('a pager swapped in is the one that loads', async () => {
+  const first = server({ total: 100 })
+  const second = server({ total: 100 })
+  const showSecond = shallowRef(false)
+  mounted = mount({
+    setup() {
+      const pagerA = useCursorPager({ fetchPage: first.fetchPage })
+      const pagerB = useCursorPager({ fetchPage: second.fetchPage })
+      void pagerA.reset()
+      void pagerB.reset()
+      return () => {
+        const shown = showSecond.value ? pagerB : pagerA
+        return h('main', [
+          ...shown.items.value.map(item => h('article', { class: 'item', key: item.id })),
+          h(AutoLoadMore, { pager: shown }),
+        ])
+      }
+    },
+  })
+  await settle()
+  assert.deepEqual(first.requests, [null, '5', '10'])
+  assert.deepEqual(second.requests, [null])
+
+  // The second list shows its first 5 items: short of the screen.
+  showSecond.value = true
+  await settle()
+  assert.deepEqual(second.requests, [null, '5', '10'])
+  assert.deepEqual(first.requests, [null, '5', '10'])
+
+  await scrollTo(150)
+  assert.deepEqual(second.requests.slice(3), ['15'])
+  assert.equal(first.requests.length, 3)
+})
+
+test('a changed ahead-px is followed', async () => {
+  const backend = server({ total: 100 })
+  const ahead = shallowRef(0)
+  mounted = mount({
+    setup() {
+      const pager = useCursorPager({ fetchPage: backend.fetchPage })
+      void pager.reset()
+      return () => h('main', [
+        ...pager.items.value.map(item => h('article', { class: 'item', key: item.id })),
+        h(AutoLoadMore, { pager, aheadPx: ahead.value }),
+      ])
+    },
+  })
+  await settle()
+  assert.deepEqual(backend.requests, [null, '5'])
+
+  ahead.value = 600
+  await settle()
+  assert.deepEqual(backend.requests, [null, '5', '10'])
 })
