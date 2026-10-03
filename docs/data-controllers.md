@@ -300,8 +300,7 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
   the viewport. A wrapper that grows with the list (one with only
   `overflow-x: hidden`, whose `overflow-y` CSS computes to auto) is passed
   over. The box is looked up again after every page, as the list grows into
-  its scrolling. A
-  height-bounded table uses `useTableAutoLoad` above.
+  its scrolling. A height-bounded table uses `useTableAutoLoad` above.
 - A list that is mounted hidden (`display: none`) loads nothing past its
   first page; call `check()` on the component (or on `usePageAutoLoad`'s
   result) when it is shown. `usePageAutoLoad(pager, { aheadPx })` is the

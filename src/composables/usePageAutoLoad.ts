@@ -189,6 +189,11 @@ export function usePageAutoLoad(
     if (before !== null && size() === before) paused.value = true
     else void nextTick(check)
   }, { flush: 'post' })
+  // A page that ended without leaving the pager idle (the last page, a
+  // failure, a reset that took over) is not compared with what comes next.
+  watch(() => toValue(pager().loadingMore), (now, was) => {
+    if (was && !now && !idle()) sizeAtRequest = null
+  }, { flush: 'sync' })
   // Another pager (a different list in the same place) may be within reach.
   watch(pager, () => {
     sizeAtRequest = null

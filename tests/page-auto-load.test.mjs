@@ -552,3 +552,36 @@ test('a new search after a pause loads by itself again', async () => {
   assert.equal(pager.items.value.length, 15)
   assert.equal(visuallyHidden(button('Load more')), true)
 })
+
+// A new search must not inherit the count of the page asked for before it.
+for (const [name, aBehaviour] of [
+  ['after the last page of the old one', { total: 7 }],
+  ['while a page of the old one is on its way', { hangAt: '5' }],
+  ['after a failed page of the old one', { failAt: '5' }],
+]) {
+  test(`a new search ${name} loads by itself`, async (t) => {
+    let term = 'a'
+    let release
+    const requests = []
+    const fetchPage = async (cursor) => {
+      requests.push(`${term}:${cursor}`)
+      const total = term === 'a' ? (aBehaviour.total ?? 100) : 100
+      if (term === 'a' && cursor === aBehaviour.hangAt) await new Promise((resolve) => { release = resolve })
+      if (term === 'a' && cursor === aBehaviour.failAt) throw new Error('Could not load more titles')
+      const start = cursor === null ? 0 : Number(cursor)
+      const end = Math.min(total, start + 5)
+      const items = Array.from({ length: end - start }, (_, index) => ({ id: `${term}${start + index}` }))
+      return { items, next_cursor: end < total ? String(end) : null, has_more: end < total }
+    }
+    t.after(() => release?.())
+    const { pager } = renderFeed({ requests, fetchPage })
+    await settle()
+    assert.deepEqual(requests, ['a:null', 'a:5'])
+
+    term = 'b'
+    await pager.reset()
+    await settle()
+    assert.deepEqual(requests.slice(2), ['b:null', 'b:5', 'b:10'])
+    assert.equal(pager.items.value.length, 15)
+  })
+}
