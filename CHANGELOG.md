@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.4 — 2026-10-03
+
+A patch release: `AutoLoadMore` looks ahead inside the kit's app layouts.
+Nothing to change in an application.
+
+- `AutoLoadMore` / `usePageAutoLoad` (0.6.3) measured the sentinel against
+  the viewport, but the kit's app layouts scroll their content area, not the
+  window (naive's layout scrollbar on desktops,
+  `.ak-app-mobile-content-scroll` on phones). The look-ahead only stretches
+  the observer's root, so inside that area the next page was asked for only
+  once the end of the list was already on screen. The observer is now rooted
+  at the nearest ancestor that scrolls vertically (the viewport when there
+  is none), and the look-ahead counts from that box's bottom edge. A list
+  directly in the window scroll behaves as before.
+
 ## 0.6.3 — 2026-10-03
 
 A patch release on 0.x: it adds API. Nothing to change in an application.
