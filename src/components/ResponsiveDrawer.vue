@@ -159,6 +159,7 @@ const labelledBy = computed(() => {
 
 <style>
 .inator-responsive-drawer {
+  --inator-responsive-drawer-header-top: 19px;
   border-color: var(--color-border);
   background: var(--color-surface-1);
   color: var(--color-text-strong);
@@ -181,10 +182,14 @@ const labelledBy = computed(() => {
   --n-footer-padding: 0;
 }
 
-/* The close button lines up with the title, below the grab handle. */
-.inator-responsive-drawer--bottom.n-drawer .n-drawer-content .n-drawer-header .n-drawer-header__close {
+/* The close button sits on the first line of the title, even when the
+   title wraps (a custom header): the header's top padding plus half the
+   difference between the title's line and the 18px glyph. Naive draws the
+   button `position: relative`, so it takes no `top` offset here. */
+.inator-responsive-drawer:not(.inator-responsive-drawer--headerless):not(.inator-responsive-drawer--close-overlay).n-drawer .n-drawer-content .n-drawer-header .n-drawer-header__close {
   align-self: flex-start;
-  margin-top: 26px;
+  top: 0;
+  margin-top: calc(var(--inator-responsive-drawer-header-top) + (1.25 * var(--inator-font-heading) - 18px) / 2);
 }
 
 /* Sized by its content: the body grows with it and scrolls past the cap. */
@@ -243,11 +248,14 @@ const labelledBy = computed(() => {
 .inator-responsive-drawer__header {
   position: relative;
   min-width: 0;
-  padding: 19px 56px 16px 20px;
+  padding: var(--inator-responsive-drawer-header-top) 56px 16px 20px;
+}
+
+.inator-responsive-drawer--bottom {
+  --inator-responsive-drawer-header-top: 24px;
 }
 
 .inator-responsive-drawer--bottom .inator-responsive-drawer__header {
-  padding-top: 24px;
   touch-action: pan-x;
 }
 
@@ -364,12 +372,16 @@ const labelledBy = computed(() => {
     right: max(16px, env(safe-area-inset-right, 0px));
   }
 
-  .inator-responsive-drawer__header {
-    padding: 17px 52px 14px 16px;
+  .inator-responsive-drawer {
+    --inator-responsive-drawer-header-top: 17px;
   }
 
-  .inator-responsive-drawer--bottom .inator-responsive-drawer__header {
-    padding-top: 23px;
+  .inator-responsive-drawer--bottom {
+    --inator-responsive-drawer-header-top: 23px;
+  }
+
+  .inator-responsive-drawer__header {
+    padding: var(--inator-responsive-drawer-header-top) 52px 14px 16px;
   }
 
   .inator-responsive-drawer.inator-responsive-drawer--headerless.inator-responsive-drawer--full-viewport.n-drawer .n-drawer-content .n-drawer-header {

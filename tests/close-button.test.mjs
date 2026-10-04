@@ -118,3 +118,41 @@ for (const [viewport, size] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     })
   }
 }
+
+// ui-kit#56: in a drawer header the × sits on the first line of the title,
+// as in the ModalCard sheet; on phones it sat ~21px lower, on the header's
+// divider. happy-dom does not lay out, so the test places the button the way
+// the browser does: a flex item at the top of the header (align-self:
+// flex-start), moved by its margin and, being position: relative, by `top`.
+
+/** A computed length: `12px` or a `calc()` of px lengths and plain numbers. */
+function px(value) {
+  const expression = value.replace(/^calc/, '').replace(/(-?[\d.]+)px/g, '$1')
+  assert.match(expression, /^[\d.\s()+\-*/]+$/, `a length in px (${value})`)
+  return Function(`return (${expression})`)()
+}
+
+const drawerHeaders = {
+  'a phone (bottom sheet)': [PHONE, 'auto'],
+  'a phone (side drawer)': [PHONE, 'right'],
+  'a desktop (side drawer)': [DESKTOP, 'auto'],
+  'a desktop (bottom drawer)': [DESKTOP, 'bottom'],
+}
+
+for (const [where, [size, placement]] of Object.entries(drawerHeaders)) {
+  test(`ResponsiveDrawer on ${where}: the × is centred on the title's first line`, async () => {
+    window.happyDOM.setViewport(size)
+    mounted = mount({ render: () => h(ResponsiveDrawer, { modelValue: true, title: 'Filters', placement }, { default: () => 'Body' }) })
+    await settleTransition()
+
+    const close = getComputedStyle(document.querySelector('.inator-responsive-drawer .n-drawer-header__close'))
+    const header = getComputedStyle(document.querySelector('.inator-responsive-drawer__header'))
+    const title = getComputedStyle(document.querySelector('.inator-responsive-drawer__heading strong'))
+    assert.equal(close.alignSelf, 'flex-start', 'the × starts at the top of the header row')
+
+    const offset = close.position === 'relative' && close.top !== 'auto' ? px(close.top) : 0
+    const closeCentre = px(close.marginTop) + offset + px(close.height) / 2
+    const lineCentre = px(header.paddingTop) + Number(title.lineHeight) * px(title.fontSize) / 2
+    assert.ok(Math.abs(closeCentre - lineCentre) <= 1, `× centre ${closeCentre}px, title line centre ${lineCentre}px`)
+  })
+}
