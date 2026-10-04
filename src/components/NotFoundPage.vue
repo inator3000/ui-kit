@@ -39,7 +39,7 @@ const router = useRouter()
             <SoftButton v-if="showBack" @click="router.back()">
               {{ backLabel }}
             </SoftButton>
-            <ActionButton @click="router.push(homePath)">
+            <ActionButton :to="homePath">
               {{ homeLabel }}
             </ActionButton>
           </slot>

@@ -1,9 +1,30 @@
 <template>
+  <RouterLink v-if="to !== undefined" v-slot="{ href, navigate, isExactActive }" :to="to" custom>
+    <a
+      class="ak-action-button"
+      :class="classes"
+      :href="inert ? undefined : href"
+      :role="inert ? 'link' : undefined"
+      :aria-disabled="inert || undefined"
+      :aria-current="isExactActive ? 'page' : undefined"
+      :aria-busy="loading || undefined"
+      @click="follow($event, navigate)"
+    >
+      <span v-if="loading" class="ak-action-button__spinner" aria-hidden="true" />
+      <span v-else-if="$slots.icon" class="ak-action-button__icon">
+        <slot name="icon" />
+      </span>
+      <span class="ak-action-button__label">
+        <slot />
+      </span>
+    </a>
+  </RouterLink>
   <button
+    v-else
     class="ak-action-button"
-    :class="[`ak-action-button--${size}`, { 'ak-action-button--loading': loading }]"
+    :class="classes"
     :type="htmlType"
-    :disabled="disabled || loading"
+    :disabled="inert"
     :aria-busy="loading || undefined"
     @click="emit('click', $event)"
   >
@@ -18,19 +39,43 @@
 </template>
 
 <script setup lang="ts">
-withDefaults(defineProps<{
+import { computed } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+
+const props = withDefaults(defineProps<{
   disabled?: boolean
   loading?: boolean
   htmlType?: 'button' | 'submit' | 'reset'
   size?: 'small' | 'medium'
+  /**
+   * Makes the button a link to this route: an `<a href>` that opens in a new
+   * tab and reads as a link, with the button's look. While `disabled` or
+   * `loading` the link has no `href` and cannot be followed.
+   */
+  to?: RouteLocationRaw
 }>(), {
   htmlType: 'button',
   size: 'medium',
+  to: undefined,
 })
 
 const emit = defineEmits<{
   (event: 'click', value: MouseEvent): void
 }>()
+
+const inert = computed(() => props.disabled || props.loading)
+const classes = computed(() => [`ak-action-button--${props.size}`, { 'ak-action-button--loading': props.loading }])
+
+// RouterLink's navigate leaves modified and middle clicks to the browser
+// (new tab, new window) and skips a click a listener prevented.
+function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
+  if (inert.value) {
+    event.preventDefault()
+    return
+  }
+  emit('click', event)
+  void navigate(event)
+}
 </script>
 
 <style scoped>
@@ -56,20 +101,21 @@ const emit = defineEmits<{
   letter-spacing: 0;
   line-height: 1.2;
   padding: 9px 14px;
+  text-decoration: none;
   transition: background-color .15s, border-color .15s, color .15s, opacity .15s;
   user-select: none;
   white-space: nowrap;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ak-action-button:hover:not(:disabled) {
+  .ak-action-button:hover:not(:disabled, [aria-disabled="true"]) {
     color: var(--color-brand-fg, #1a1207);
     background: var(--color-brand, #fbbf24);
     border-color: var(--color-brand, #fbbf24);
   }
 }
 
-.ak-action-button:active:not(:disabled) {
+.ak-action-button:active:not(:disabled, [aria-disabled="true"]) {
   color: var(--color-brand-fg, #1a1207);
   background: color-mix(in oklab, var(--color-brand, #fbbf24), black 10%);
   border-color: color-mix(in oklab, var(--color-brand, #fbbf24), black 10%);
@@ -80,7 +126,7 @@ const emit = defineEmits<{
   outline-offset: 2px;
 }
 
-.ak-action-button:disabled {
+.ak-action-button:is(:disabled, [aria-disabled="true"]) {
   color: var(--color-text-disabled, #66666d);
   background: color-mix(in srgb, var(--color-text-disabled, #66666d) 10%, transparent);
   border-color: color-mix(in srgb, var(--color-text-disabled, #66666d) 32%, transparent);

@@ -112,7 +112,8 @@ and auth/application stores remain local.
 
 `NotFoundPage` is exported by the main package because it is a visual
 primitive. Register it as each application's catch-all route and keep the route
-definition local.
+definition local. Its home action is a link (`ActionButton` with `to`), so it
+opens in a new tab like any link.
 
 Prefer the dedicated `runtime` subpath in application infrastructure and
 controllers. The main package re-exports these helpers for compatibility.

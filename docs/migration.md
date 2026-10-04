@@ -797,6 +797,30 @@ mobile layout.
   queries or duplicate the number in TypeScript.
 - Do not recreate shared mobile drawer, header, or page-gutter breakpoints.
 
+### Actions that open another page
+
+An action that goes to another page ("See all", "View profile", "Back to
+library") is a link, not a button: give `SoftButton` or `ActionButton` a `to`
+(a vue-router `RouteLocationRaw`) instead of an `@click` that pushes a route.
+
+```vue
+<SoftButton size="tiny" :to="{ name: 'library', params: { user: username } }">
+  View library
+</SoftButton>
+```
+
+With `to` the component renders `<a href>` through `RouterLink`, so middle
+click, "open in new tab" and a screen reader's "link" work, and the link to the
+current page carries `aria-current="page"`. Sizes, tones, variants, the icon
+slot, hover and the focus ring stay the button's. A plain click navigates in
+the application and still emits `click`; a listener that calls
+`preventDefault()` keeps it from navigating. While `disabled` or `loading` the
+link has no `href` (`role="link"`, `aria-disabled="true"`, out of the tab
+order) and a click does nothing. `html-type` applies to buttons only. Do not
+style a `router-link` like a button (`text-brand hover:underline` plus an
+arrow) for these actions; keep plain links for links inside sentences, titles
+and rows.
+
 Use `LoadingState` as the content of a card for standard initial loading. It
 deliberately does not own the card, retry/error state, or data lifecycle. Use
 `.inator-tertiary-link` for quiet navigation while keeping consumer font size
