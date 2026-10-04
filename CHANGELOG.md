@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.6.6 — 2026-10-05
+
+A patch release on 0.x: one visible fix and two additions. Nothing to change
+in an application. From a request of 2026-10-04 (movieinator3000:
+"See all →"-style links become buttons); movieinator3000 adopts it first.
+
+- `ResponsiveDrawer`: the header × sits on the first line of the title, as in
+  the `ModalCard` sheet (ui-kit#56). On phones the bottom sheets
+  (`FilterPopover`, `ActionMenu` and every bottom `ResponsiveDrawer`) drew it
+  about 17–21 px lower, on the header divider: naive draws the close button
+  `position: relative`, so the phone `top: 16px` added to the sheet's
+  `margin-top: 26px`. Side drawers on desktops had the same 17 px drop from
+  their `top: 18px`. The button now takes the header's top padding (the new
+  `--inator-responsive-drawer-header-top`) plus half the difference between
+  the title line and the 18 px glyph, and no `top` offset. Headerless drawers
+  and `close-placement="overlay"` keep their placement.
+- `FilterToolbar` takes `search-input-props`, passed to its `SearchInput`'s
+  `input-props` (ui-kit#58): for example
+  `{ enterkeyhint: 'search', autocomplete: 'off' }`, so phones label the
+  Enter key "Search" and browsers keep form history off the results. The
+  field's `aria-label` stays `search-aria-label` unless these props set one.
+- `SoftButton` and `ActionButton` take `to` (a vue-router
+  `RouteLocationRaw`). With it they render a real link, `<a href>` through
+  `RouterLink`, with the button's look: sizes, tones, variants, the icon slot,
+  hover and the focus ring are unchanged, and middle click, "open in new tab"
+  and a screen reader's "link" work. A plain click navigates in the
+  application and still emits `click` (a listener that calls
+  `preventDefault()` stops the navigation); modified and middle clicks stay
+  with the browser. The link to the current page carries
+  `aria-current="page"`. While `disabled` or `loading` the link has no
+  `href`, `role="link"` and `aria-disabled="true"`, leaves the tab order and
+  ignores clicks. `html-type` applies to buttons only. Without `to` both are
+  the same buttons as before and need no router. See migration.md
+  "Actions that open another page".
+- `NotFoundPage`'s home action ("Dashboard" by default) is now such a link,
+  so it opens in a new tab; it looks the same.
+
 ## 0.6.5 — 2026-10-03
 
 A patch release, visible on phones. Nothing to change in an application.
