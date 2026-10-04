@@ -5,6 +5,7 @@
       :placeholder="searchPlaceholder"
       :aria-label="searchAriaLabel"
       :disabled="searchDisabled"
+      :input-props="searchInputProps"
     />
     <FilterPopover
       v-model:show="showFilters"
@@ -22,6 +23,8 @@
 </template>
 
 <script setup lang="ts">
+import type { InputProps } from 'naive-ui'
+
 import FilterPopover from './FilterPopover.vue'
 import SearchInput from './SearchInput.vue'
 
@@ -30,6 +33,8 @@ withDefaults(defineProps<{
   searchPlaceholder?: string
   searchAriaLabel?: string
   searchDisabled?: boolean
+  /** Attributes for the search text field (`enterkeyhint`, `autocomplete`, …); its `aria-label` is `searchAriaLabel` unless set here. */
+  searchInputProps?: InputProps['inputProps']
   filterLabel?: string
   resetLabel?: string
   popoverWidth?: number
@@ -40,6 +45,7 @@ withDefaults(defineProps<{
   searchPlaceholder: 'Search…',
   searchAriaLabel: 'Search',
   searchDisabled: false,
+  searchInputProps: undefined,
   filterLabel: 'Filters',
   resetLabel: 'Reset filters',
   popoverWidth: 320,

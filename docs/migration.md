@@ -372,6 +372,12 @@ filtering/query.
 </FilterToolbar>
 ```
 
+Attributes for the search text field go through `search-input-props`, for
+example `:search-input-props="{ enterkeyhint: 'search', autocomplete: 'off' }"`
+so phones label the Enter key "Search" and browsers keep their form history off
+the results. The field's `aria-label` stays `search-aria-label` unless these
+props set one.
+
 Use `SearchInput` directly only when a page needs shared search without detailed
 filters. Do not recreate the search icon/surface, funnel icon, count badge,
 reset footer, popover width, toolbar layout, or filter-label CSS locally.
