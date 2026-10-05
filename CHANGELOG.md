@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.8 — 2026-10-05
+
+A patch release on 0.x with one accessibility fix and nothing visible. From
+the Mailinator audit of 2026-10-05; mailinator3000 and steaminator3000 (the
+two applications with a `BatchRunner`) get it with the bump, without an edit.
+
+- `BatchRunner` / `BatchRunnerCore`: the "Batch action" select is announced
+  by its name. Its `aria-label` sat on the outer `<div>` of naive-ui's
+  select, which never takes focus: Tab landed on an unnamed wrapper, and
+  after Enter on the filter's text field, read as "edit text, blank". Both
+  are named "Batch action" now; the wrapper Tab lands on has `role="group"`,
+  as a date picker's does.
+- `v-focus-label` names naive-ui selects too (plain, filterable and
+  multiple): the wrapper Tab lands on, and the filter's text field. Use it
+  instead of `aria-label` on an `NSelect`. The name holds when a form
+  enables a select that was disabled at mount, and when `filterable` is
+  switched on later.
+
+Not covered yet: the kit's own `FormSelect`. Its `ariaLabel` still lands on
+the outer `<div>`, so its Tab stop is announced without a name (issue #68).
+Naming it changes what `getByLabel(label)` matches in an application, which
+this release promises not to do; it comes with its own upgrade note.
+
+Upgrading: no edit needed. `getByRole('region', { name: 'Batch actions' })
+.getByRole('textbox')` (mailinator3000) and finding the select component by
+its `aria-label` attribute (steaminator3000) work as before: the outer
+`aria-label` stays. A Playwright `getByLabel('Batch action')` would now match
+three elements; no application uses it, and `getByRole('group' | 'textbox',
+{ name: 'Batch action' })` finds exactly one each.
+
 ## 0.6.7 — 2026-10-05
 
 A patch release on 0.x with one visible change. From a request of
