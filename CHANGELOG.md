@@ -8,33 +8,37 @@ from the kit's look; make it a switch in a frame, like the other toggles);
 movieinator3000 adopts it first.
 
 - `PasswordChangeButton` with `offer-token-revocation`: "Also revoke all API
-  tokens" is now a `ToggleField` row, the framed row with naive's switch on
-  the right that settings dialogs use elsewhere, instead of a native
-  checkbox with a label. The row is as wide as the password fields and
-  carries a second line, "Scripts and integrations that use them stop
-  working." (new prop `revoke-tokens-description`). The rest is unchanged:
-  off by default, `revoke_api_tokens: true` only while it is on, kept after
-  a refusal, off again after success, Cancel and Esc, disabled while the
-  change is in flight, no row with `revokes-tokens`. `revoke-tokens-label`
-  still names it. The switch is naive's `NSwitch`, which the kit's
-  `ToggleField` already brought: in movieinator3000 it was in the initial
-  bundle before this release, and the initial JavaScript did not grow
-  (773 205 B against 774 017 B on 0.6.6). netruninator3000 and
-  steaminator3000 use `ToggleField` with the same `ui-kit` chunk group.
+  tokens" is now a switch in `ToggleField`'s framed row (border, radius,
+  fill, label and description type, switch on the right, vertically
+  centred), as wide as the password fields, with a second line "Scripts and
+  integrations that use them stop working." (new prop
+  `revoke-tokens-description`). The whole row is the label, so a tap on
+  its text toggles it too. The rest is unchanged: off by default,
+  `revoke_api_tokens: true` only while it is on, kept after a refusal, off
+  again after success, Cancel and Esc, disabled while the change is in
+  flight, no row with `revokes-tokens`, `revoke-tokens-label` names it.
+- The switch is a native checkbox with `role="switch"`, drawn by the new
+  `.inator-switch` class as naive-ui's medium dark `NSwitch` (40×22 rail,
+  18 px knob, on in `--color-brand`, the same focus glow, press stretch and
+  disabled opacity; measured equal in Chromium). Naive's own `NSwitch`
+  would have entered the initial bundle of every application that renders
+  the button without already using `ToggleField`: fitnessinator3000 +8 975 B
+  initial JS. With the native switch an application's
+  naive chunk is unchanged; movieinator3000's initial JS grows by 601 B
+  (the kit chunk) and the kit stylesheet by about 1 kB.
 - `ToggleField` links its description to the switch (`aria-describedby`), so
   a screen reader reads it after the label. The accessible name is still
   the label alone.
 
-Upgrading: a test that finds the option as a checkbox must find the switch
-instead. The element is a `[role="switch"]` named by `aria-labelledby` (the
-label text), with `aria-checked`; there is no `<label>`, no
-`input[type="checkbox"]` and no `input[name="revoke-api-tokens"]` any more.
-In Playwright use `getByRole('switch', { name: 'Also revoke all API tokens' })`
-(`check()` and `toBeChecked()` work on it); in a DOM test query
-`[role="switch"]` and match its `aria-labelledby` text, then `click()` it.
-Known: steaminator3000 `frontend/tests/components/settings-password.spec.ts`
-and netruninator3000 `frontend/src/views/settings/SettingsView.test.ts` (on
-0.5.12) look for a `<label>` with the text and its checkbox.
+Upgrading: a test that finds the option by its role must ask for a switch.
+In Playwright, `getByRole('checkbox', { name: 'Also revoke all API tokens' })`
+becomes `getByRole('switch', …)` (`check()`, `toBeChecked()` and Space work
+as before); the same for Testing Library's `getByRole`. Tests that find it
+in the DOM keep working: it is still an `input[type="checkbox"]` named
+`revoke-api-tokens` inside a `<label>` that holds the text, with `checked`
+(steaminator3000's `frontend/tests/components/settings-password.spec.ts` and
+netruninator3000's `frontend/src/views/settings/SettingsView.test.ts` look
+for it that way).
 
 ## 0.6.6 — 2026-10-05
 

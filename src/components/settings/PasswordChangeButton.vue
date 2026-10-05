@@ -64,13 +64,33 @@
           :disabled="manager.submitting.value"
         />
       </FormField>
-      <ToggleField
+      <!-- ToggleField's framed row around a native switch (the kit's
+           .inator-switch): naive's NSwitch would enter the initial bundle of
+           every app that renders this button. The whole row is the label; the
+           switch is named by the label line alone. -->
+      <label
         v-if="offerTokenRevocation && !revokesTokens"
-        v-model="manager.revokeApiTokens.value"
-        :label="revokeTokensLabel"
-        :description="revokeTokensDescription"
-        :disabled="manager.submitting.value"
-      />
+        class="inator-toggle-field ak-password-change__revoke"
+      >
+        <span class="inator-toggle-field__copy">
+          <span :id="revokeLabelId" class="inator-toggle-field__label">{{ revokeTokensLabel }}</span>
+          <span
+            v-if="revokeTokensDescription"
+            :id="revokeDescriptionId"
+            class="inator-toggle-field__description"
+          >{{ revokeTokensDescription }}</span>
+        </span>
+        <input
+          v-model="manager.revokeApiTokens.value"
+          class="inator-switch"
+          type="checkbox"
+          role="switch"
+          name="revoke-api-tokens"
+          :aria-labelledby="revokeLabelId"
+          :aria-describedby="revokeTokensDescription ? revokeDescriptionId : undefined"
+          :disabled="manager.submitting.value"
+        >
+      </label>
       <InlineNotice v-if="manager.error.value" tone="error">
         {{ manager.error.value }}
       </InlineNotice>
@@ -105,7 +125,6 @@ import InlineNotice from '../InlineNotice.vue'
 import ModalCard from '../ModalCard.vue'
 import ModalFooter from '../ModalFooter.vue'
 import SoftButton from '../SoftButton.vue'
-import ToggleField from '../ToggleField.vue'
 
 // Two roots (the button and its modal): attributes belong on the button.
 defineOptions({ inheritAttrs: false })
@@ -180,6 +199,8 @@ const shownDescription = computed(() => {
 })
 
 const formId = `inator-password-change-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+const revokeLabelId = `${formId}-revoke-label`
+const revokeDescriptionId = `${formId}-revoke-description`
 const open = shallowRef(false)
 const currentInput = useTemplateRef<InputInst>('currentInput')
 
@@ -218,6 +239,19 @@ async function submit(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.ak-password-change__revoke {
+  cursor: pointer;
+}
+
+.ak-password-change__revoke:has(input:disabled) {
+  cursor: not-allowed;
+}
+
+.ak-password-change__revoke .inator-toggle-field__label,
+.ak-password-change__revoke .inator-toggle-field__description {
+  display: block;
 }
 
 .ak-password-change__description {

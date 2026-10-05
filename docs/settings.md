@@ -225,8 +225,11 @@ API token will be revoked." A `description` the application passes still wins.
 
 To let the user decide on each change instead, set `offer-token-revocation`.
 The dialog then shows an "Also revoke all API tokens" switch under the fields,
-off by default: a `ToggleField` row as wide as the fields, with the line
-"Scripts and integrations that use them stop working." under the label. On,
+off by default, in `ToggleField`'s framed row as wide as the fields, with the
+line "Scripts and integrations that use them stop working." under the label.
+The switch is a native checkbox with `role="switch"` drawn as naive's
+`NSwitch` (the kit's `.inator-switch`), so the button adds nothing of naive's
+to an application's bundle, and the whole row is its label. On,
 the request also carries `revoke_api_tokens: true`, and backend kit deletes
 every API token of the account in the transaction that stores the new
 password. The default description is then just "Other devices will be signed
@@ -246,7 +249,8 @@ passwords; success, Cancel and Esc turn it off with the fields. It cannot be
 changed while the request is in flight. The label is `revoke-tokens-label`
 (also the switch's accessible name) and the line under it
 `revoke-tokens-description`. Find it in a test as
-`getByRole('switch', { name: 'Also revoke all API tokens' })`.
+`getByRole('switch', { name: 'Also revoke all API tokens' })`, or in the DOM
+as `input[name="revoke-api-tokens"]`.
 The application's own "Sign out everywhere" confirmation and its toasts are its
 copy; with `token_revoked_on_revoke_all=True` they should say that API tokens
 stop working too.

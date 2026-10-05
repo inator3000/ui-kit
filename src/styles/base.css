@@ -255,7 +255,7 @@ h2 {
 /*
  * A native checkbox in naive-ui's checkbox geometry (16px, 2px radius) for
  * kit components that must not pull naive's checkbox into an application's
- * initial bundle: PasswordChangeButton's token checkbox and selectionColumn.
+ * initial bundle: selectionColumn.
  * Checked and mixed fill with --color-brand.
  */
 .inator-checkbox {
@@ -310,4 +310,76 @@ h2 {
 .inator-checkbox:disabled {
   cursor: not-allowed;
   opacity: .5;
+}
+
+/*
+ * A native checkbox drawn as naive-ui's medium dark switch (NSwitch: 40x22
+ * rail, 18px knob 2px in, rail white at 20%, on filled with the primary
+ * colour, the same focus glow, press stretch and disabled opacity), for kit
+ * components that must not pull naive's switch into an application's
+ * initial bundle: PasswordChangeButton's token switch. Give it
+ * role="switch". On fills with --color-brand, the colour the kit theme
+ * passes to naive as primary.
+ */
+.inator-switch {
+  --inator-switch-color: var(--color-brand, #fbbf24);
+  --inator-switch-bezier: cubic-bezier(.4, 0, .2, 1);
+  appearance: none;
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 22px;
+  margin: 0;
+  border: 0;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, .2);
+  vertical-align: middle;
+  cursor: pointer;
+  transition:
+    opacity .3s var(--inator-switch-bezier),
+    background .3s var(--inator-switch-bezier),
+    box-shadow .3s var(--inator-switch-bezier);
+}
+
+.inator-switch::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 2px 4px 0 rgba(0, 0, 0, .4);
+  transition:
+    left .3s var(--inator-switch-bezier),
+    width .3s var(--inator-switch-bezier);
+}
+
+.inator-switch:checked {
+  background: var(--inator-switch-color);
+}
+
+.inator-switch:checked::before {
+  left: 20px;
+}
+
+/* naive stretches the knob to 24px while it is pressed. */
+.inator-switch:active:not(:disabled)::before {
+  width: 24px;
+}
+
+.inator-switch:checked:active:not(:disabled)::before {
+  left: 14px;
+}
+
+.inator-switch:focus {
+  outline: none;
+  box-shadow: 0 0 8px 0 color-mix(in srgb, var(--inator-switch-color) 30%, transparent);
+}
+
+.inator-switch:disabled {
+  cursor: not-allowed;
+  opacity: .38;
 }

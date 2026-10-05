@@ -9,6 +9,7 @@ import {
   mount,
   pressEscape,
   settle,
+  tabStops,
   type,
 } from './support/dom.mjs'
 
@@ -355,16 +356,7 @@ function revokeSwitch(modal) {
 }
 
 function isOn(control) {
-  return control.getAttribute('aria-checked') === 'true'
-}
-
-/** Focus the control and press Space, as a keyboard does. */
-async function pressSpace(control) {
-  control.focus()
-  for (const kind of ['keydown', 'keyup']) {
-    control.dispatchEvent(new window.KeyboardEvent(kind, { key: ' ', code: 'Space', bubbles: true }))
-  }
-  await settle()
+  return control.matches('input') ? control.checked : control.getAttribute('aria-checked') === 'true'
 }
 
 function description(control) {
@@ -450,15 +442,31 @@ test('turning the switch on asks the backend to revoke every API token', async (
   ])
 })
 
-test('Space on the focused switch turns it on and off', async () => {
-  const { requests } = renderButton(noContent, { offerTokenRevocation: true })
+// Space itself is the browser's: movieinator3000's Playwright spec presses it
+// in Chromium. Here: Tab reaches the switch right after the last field.
+test('Tab goes from the confirmation field to the switch', async () => {
+  renderButton(noContent, { offerTokenRevocation: true })
   const modal = await openDialog()
 
-  await pressSpace(revokeSwitch(modal))
+  const stops = tabStops(modal)
+  const confirm = stops.indexOf(field(modal, 'confirm-password'))
+  assert.notEqual(confirm, -1)
+  // A boolean: assert's diff of two DOM nodes never finishes.
+  assert.ok(stops[confirm + 1] === revokeSwitch(modal), 'Tab does not land on the switch after the last field')
+})
+
+test('a click anywhere on the row, its text included, turns the switch on and off', async () => {
+  const { requests } = renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+  const text = [...modal.querySelectorAll('span')].find(span => span.textContent === 'Scripts and integrations that use them stop working.')
+
+  text.click()
+  await settle()
   assert.equal(isOn(revokeSwitch(modal)), true)
-  await pressSpace(revokeSwitch(modal))
+  text.click()
+  await settle()
   assert.equal(isOn(revokeSwitch(modal)), false)
-  await pressSpace(revokeSwitch(modal))
+  text.click()
   await fill(modal)
   await submit(modal)
 
@@ -477,7 +485,6 @@ test('the switch cannot be changed while the change is in flight', async () => {
 
   const control = revokeSwitch(modal)
   control.click()
-  await pressSpace(control)
   await settle()
   assert.equal(isOn(revokeSwitch(modal)), false)
   assert.equal(control.getAttribute('aria-disabled') === 'true' || control.hasAttribute('disabled')
@@ -523,6 +530,23 @@ test('cancelling turns the switch off for the next dialog', async () => {
 
   const reopened = await openDialog()
   assert.equal(isOn(revokeSwitch(reopened)), false)
+})
+
+test('a test that finds the option as the checkbox inside its label still finds and ticks it', async () => {
+  // What steaminator3000 and netruninator3000 tests do (0.6.7 Upgrading).
+  const { requests } = renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+  const label = [...modal.querySelectorAll('label')]
+    .find(candidate => candidate.textContent.includes('Also revoke all API tokens'))
+  const box = label?.querySelector('input[type="checkbox"]')
+  assert.ok(box, 'no checkbox inside a label with the text')
+  assert.ok(box === modal.querySelector('input[name="revoke-api-tokens"]'), 'the checkbox lost its name')
+
+  box.click()
+  await fill(modal)
+  await submit(modal)
+
+  assert.equal(requests.at(-1).body.revoke_api_tokens, true)
 })
 
 test('with revokesTokens there is no switch: every change already revokes the tokens', async () => {
