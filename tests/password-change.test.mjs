@@ -349,31 +349,46 @@ test('an application description wins over the revokesTokens copy', async () => 
 
 const REVOKE_LABEL = 'Also revoke all API tokens'
 
-function revokeCheckbox(modal) {
-  return [...modal.querySelectorAll('input[type="checkbox"], [role="checkbox"]')]
+function revokeSwitch(modal) {
+  return [...modal.querySelectorAll('[role="switch"]')]
     .find(candidate => accessibleName(candidate) === REVOKE_LABEL)
 }
 
-function isChecked(checkbox) {
-  return checkbox.matches('input') ? checkbox.checked : checkbox.getAttribute('aria-checked') === 'true'
+function isOn(control) {
+  return control.getAttribute('aria-checked') === 'true'
 }
 
-test('without offerTokenRevocation the dialog has no API token checkbox', async () => {
+/** Focus the control and press Space, as a keyboard does. */
+async function pressSpace(control) {
+  control.focus()
+  for (const kind of ['keydown', 'keyup']) {
+    control.dispatchEvent(new window.KeyboardEvent(kind, { key: ' ', code: 'Space', bubbles: true }))
+  }
+  await settle()
+}
+
+function description(control) {
+  return (control.getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+    .map(id => document.getElementById(id)?.textContent ?? '')
+    .join(' ').replace(/\s+/g, ' ').trim()
+}
+
+test('without offerTokenRevocation the dialog has no API token switch', async () => {
   renderButton(noContent)
 
   const modal = await openDialog()
 
-  assert.equal(modal.querySelectorAll('input[type="checkbox"], [role="checkbox"]').length, 0)
+  assert.equal(modal.querySelectorAll('input[type="checkbox"], [role="checkbox"], [role="switch"]').length, 0)
   assert.doesNotMatch(modalText(modal), /Also revoke/)
 })
 
-test('the offered API token checkbox is named, unchecked, and an unchecked change sends no revocation', async () => {
+test('the offered API token switch is named, off, and a change with it off sends no revocation', async () => {
   const { requests } = renderButton(noContent, { offerTokenRevocation: true })
   const modal = await openDialog()
 
-  const checkbox = revokeCheckbox(modal)
-  assert.ok(checkbox, `no checkbox named "${REVOKE_LABEL}"`)
-  assert.equal(isChecked(checkbox), false)
+  const control = revokeSwitch(modal)
+  assert.ok(control, `no switch named "${REVOKE_LABEL}"`)
+  assert.equal(isOn(control), false)
   await fill(modal)
   await submit(modal)
 
@@ -382,30 +397,51 @@ test('the offered API token checkbox is named, unchecked, and an unchecked chang
   ])
 })
 
-test('with the checkbox offered the text above it stays the same whether it is ticked or not', async () => {
-  // The checkbox itself says what happens to API tokens; text that changed
+test('the switch says what revoking the API tokens breaks', async () => {
+  renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+
+  assert.equal(description(revokeSwitch(modal)), 'Scripts and integrations that use them stop working.')
+})
+
+test('the switch label and description follow the application\'s copy', async () => {
+  renderButton(noContent, {
+    offerTokenRevocation: true,
+    revokeTokensLabel: 'Revoke API keys too',
+    revokeTokensDescription: 'Your scripts sign in again.',
+  })
+  const modal = await openDialog()
+
+  const control = [...modal.querySelectorAll('[role="switch"]')]
+    .find(candidate => accessibleName(candidate) === 'Revoke API keys too')
+  assert.ok(control, 'no switch named "Revoke API keys too"')
+  assert.equal(description(control), 'Your scripts sign in again.')
+})
+
+test('with the switch offered the text above it stays the same whether it is on or not', async () => {
+  // The switch itself says what happens to API tokens; text that changed
   // with it would jump while the user decides.
   renderButton(noContent, { offerTokenRevocation: true })
   const modal = await openDialog()
-  const textAboveCheckbox = () => modalText(modal).split(REVOKE_LABEL)[0]
+  const textAboveSwitch = () => modalText(modal).split(REVOKE_LABEL)[0]
 
-  assert.match(textAboveCheckbox(), /Other devices will be signed out\./)
-  assert.doesNotMatch(textAboveCheckbox(), /API token/)
-  revokeCheckbox(modal).click()
+  assert.match(textAboveSwitch(), /Other devices will be signed out\./)
+  assert.doesNotMatch(textAboveSwitch(), /API token/)
+  revokeSwitch(modal).click()
   await settle()
 
-  assert.equal(isChecked(revokeCheckbox(modal)), true)
-  assert.match(textAboveCheckbox(), /Other devices will be signed out\./)
-  assert.doesNotMatch(textAboveCheckbox(), /API token/)
+  assert.equal(isOn(revokeSwitch(modal)), true)
+  assert.match(textAboveSwitch(), /Other devices will be signed out\./)
+  assert.doesNotMatch(textAboveSwitch(), /API token/)
 })
 
-test('checking the box asks the backend to revoke every API token', async () => {
+test('turning the switch on asks the backend to revoke every API token', async () => {
   const { requests } = renderButton(noContent, { offerTokenRevocation: true })
   const modal = await openDialog()
 
-  revokeCheckbox(modal).click()
+  revokeSwitch(modal).click()
   await settle()
-  assert.equal(isChecked(revokeCheckbox(modal)), true)
+  assert.equal(isOn(revokeSwitch(modal)), true)
   await fill(modal)
   await submit(modal)
 
@@ -414,19 +450,56 @@ test('checking the box asks the backend to revoke every API token', async () => 
   ])
 })
 
-test('a refused change keeps the box checked; a successful one unchecks it for the next dialog', async () => {
+test('Space on the focused switch turns it on and off', async () => {
+  const { requests } = renderButton(noContent, { offerTokenRevocation: true })
+  const modal = await openDialog()
+
+  await pressSpace(revokeSwitch(modal))
+  assert.equal(isOn(revokeSwitch(modal)), true)
+  await pressSpace(revokeSwitch(modal))
+  assert.equal(isOn(revokeSwitch(modal)), false)
+  await pressSpace(revokeSwitch(modal))
+  await fill(modal)
+  await submit(modal)
+
+  assert.equal(requests.at(-1).body.revoke_api_tokens, true)
+})
+
+test('the switch cannot be changed while the change is in flight', async () => {
+  let finish
+  const { requests } = renderButton(
+    () => new Promise(resolve => { finish = () => resolve(noContent()) }),
+    { offerTokenRevocation: true },
+  )
+  const modal = await openDialog()
+  await fill(modal)
+  await submit(modal)
+
+  const control = revokeSwitch(modal)
+  control.click()
+  await pressSpace(control)
+  await settle()
+  assert.equal(isOn(revokeSwitch(modal)), false)
+  assert.equal(control.getAttribute('aria-disabled') === 'true' || control.hasAttribute('disabled')
+    || control.classList.contains('n-switch--disabled'), true)
+  finish()
+  await settle()
+  assert.equal('revoke_api_tokens' in requests[0].body, false)
+})
+
+test('a refused change keeps the switch on; a successful one turns it off for the next dialog', async () => {
   let answer = refusal(400, {
     code: 'current_password_invalid',
     message: 'The current password is incorrect',
   })
   const { requests } = renderButton(() => answer(), { offerTokenRevocation: true })
   const modal = await openDialog()
-  revokeCheckbox(modal).click()
+  revokeSwitch(modal).click()
   await fill(modal, { current: 'wrong secret' })
 
   await submit(modal)
   assert.match(modalText(modal), /The current password is incorrect/)
-  assert.equal(isChecked(revokeCheckbox(modal)), true)
+  assert.equal(isOn(revokeSwitch(modal)), true)
 
   answer = noContent
   type(fields(modal).current, 'old secret')
@@ -436,28 +509,28 @@ test('a refused change keeps the box checked; a successful one unchecks it for t
   assert.equal(requests.at(-1).body.revoke_api_tokens, true)
 
   const reopened = await openDialog()
-  assert.equal(isChecked(revokeCheckbox(reopened)), false)
+  assert.equal(isOn(revokeSwitch(reopened)), false)
 })
 
-test('cancelling forgets a checked box', async () => {
+test('cancelling turns the switch off for the next dialog', async () => {
   renderButton(noContent, { offerTokenRevocation: true })
   const modal = await openDialog()
-  revokeCheckbox(modal).click()
+  revokeSwitch(modal).click()
   await settle()
 
   button('Cancel', modal).click()
   await settle()
 
   const reopened = await openDialog()
-  assert.equal(isChecked(revokeCheckbox(reopened)), false)
+  assert.equal(isOn(revokeSwitch(reopened)), false)
 })
 
-test('with revokesTokens there is no checkbox: every change already revokes the tokens', async () => {
+test('with revokesTokens there is no switch: every change already revokes the tokens', async () => {
   renderButton(noContent, { offerTokenRevocation: true, revokesTokens: true })
 
   const modal = await openDialog()
 
-  assert.equal(revokeCheckbox(modal), undefined)
+  assert.equal(modal.querySelectorAll('[role="switch"], input[type="checkbox"]').length, 0)
   assert.match(modalText(modal), /every API token will be revoked/)
 })
 

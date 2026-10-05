@@ -64,18 +64,13 @@
           :disabled="manager.submitting.value"
         />
       </FormField>
-      <!-- A native checkbox (the kit's .inator-checkbox): naive-ui's would
-           pull its checkbox into every app's initial bundle with this button. -->
-      <label v-if="offerTokenRevocation && !revokesTokens" class="ak-password-change__revoke">
-        <input
-          v-model="manager.revokeApiTokens.value"
-          class="inator-checkbox"
-          type="checkbox"
-          name="revoke-api-tokens"
-          :disabled="manager.submitting.value"
-        >
-        <span>{{ revokeTokensLabel }}</span>
-      </label>
+      <ToggleField
+        v-if="offerTokenRevocation && !revokesTokens"
+        v-model="manager.revokeApiTokens.value"
+        :label="revokeTokensLabel"
+        :description="revokeTokensDescription"
+        :disabled="manager.submitting.value"
+      />
       <InlineNotice v-if="manager.error.value" tone="error">
         {{ manager.error.value }}
       </InlineNotice>
@@ -110,6 +105,7 @@ import InlineNotice from '../InlineNotice.vue'
 import ModalCard from '../ModalCard.vue'
 import ModalFooter from '../ModalFooter.vue'
 import SoftButton from '../SoftButton.vue'
+import ToggleField from '../ToggleField.vue'
 
 // Two roots (the button and its modal): attributes belong on the button.
 defineOptions({ inheritAttrs: false })
@@ -124,9 +120,9 @@ const props = withDefaults(defineProps<{
   /**
    * Text under the title, used as given. Default: other devices are signed
    * out, plus what happens to API tokens: with `revokesTokens` that they are
-   * revoked, without the checkbox that they keep working. With
+   * revoked, without the switch that they keep working. With
    * `offerTokenRevocation` the default is only "Other devices will be signed
-   * out." and does not change with the checkbox, which says the rest.
+   * out." and does not change with the switch, which says the rest.
    */
   description?: string
   /**
@@ -136,13 +132,15 @@ const props = withDefaults(defineProps<{
    */
   revokesTokens?: boolean
   /**
-   * Offer an unchecked "Also revoke all API tokens" checkbox that sends
+   * Offer an "Also revoke all API tokens" switch, off by default, that sends
    * `revoke_api_tokens` with the change. Needs backend-kit 0.16.0 or newer,
    * which honours the field; an older one ignores it and keeps the tokens.
    * Not shown with `revokesTokens`, where every change revokes them.
    */
   offerTokenRevocation?: boolean
   revokeTokensLabel?: string
+  /** The line under the switch's label: what turning it on breaks. */
+  revokeTokensDescription?: string
   currentLabel?: string
   newLabel?: string
   confirmLabel?: string
@@ -158,6 +156,7 @@ const props = withDefaults(defineProps<{
   revokesTokens: false,
   offerTokenRevocation: false,
   revokeTokensLabel: 'Also revoke all API tokens',
+  revokeTokensDescription: 'Scripts and integrations that use them stop working.',
   currentLabel: 'Current password',
   newLabel: 'New password',
   confirmLabel: 'Confirm new password',
@@ -174,7 +173,7 @@ const emit = defineEmits<{
 const shownDescription = computed(() => {
   if (props.description !== undefined) return props.description
   if (props.revokesTokens) return 'Other devices will be signed out and every API token will be revoked.'
-  // The checkbox says what happens to API tokens: text that changed with it
+  // The switch says what happens to API tokens: text that changed with it
   // would jump while the user decides.
   if (props.offerTokenRevocation) return 'Other devices will be signed out.'
   return 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.'
@@ -219,21 +218,6 @@ async function submit(): Promise<void> {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.ak-password-change__revoke {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: fit-content;
-  color: var(--color-text, #e8e8ec);
-  font-size: var(--inator-font-body, 13px);
-  line-height: 1.45;
-  cursor: pointer;
-}
-
-.ak-password-change__revoke:has(input:disabled) {
-  cursor: not-allowed;
 }
 
 .ak-password-change__description {

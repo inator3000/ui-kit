@@ -224,24 +224,29 @@ The default description then reads "Other devices will be signed out and every
 API token will be revoked." A `description` the application passes still wins.
 
 To let the user decide on each change instead, set `offer-token-revocation`.
-The dialog then shows an unchecked "Also revoke all API tokens" checkbox
-under the fields. Checked, the request also carries `revoke_api_tokens: true`,
-and backend kit deletes every API token of the account in the transaction that
-stores the new password. The default description is then just "Other devices
-will be signed out." and stays the same whether the box is checked or not: the
-checkbox says what happens to API tokens. Unchecked, the request is the
-plain `{ current_password, new_password }`. This needs backend kit 0.16.0 or
-newer: an older backend ignores the field and keeps the tokens, so turn the
-prop on in the same change as the backend bump. With `revokes-tokens` there is
-no checkbox, because every change already revokes them.
+The dialog then shows an "Also revoke all API tokens" switch under the fields,
+off by default: a `ToggleField` row as wide as the fields, with the line
+"Scripts and integrations that use them stop working." under the label. On,
+the request also carries `revoke_api_tokens: true`, and backend kit deletes
+every API token of the account in the transaction that stores the new
+password. The default description is then just "Other devices will be signed
+out." and stays the same whether the switch is on or not: the switch says what
+happens to API tokens. Off, the request is the plain
+`{ current_password, new_password }`. This needs backend kit 0.16.0 or newer:
+an older backend ignores the field and keeps the tokens, so turn the prop on in
+the same change as the backend bump. With `revokes-tokens` there is no switch,
+because every change already revokes them.
 
 ```vue
 <PasswordChangeButton :manager="passwordChange" :username="user.username" offer-token-revocation />
 ```
 
-A refused change keeps the box as the user left it, like the typed passwords;
-success, Cancel and Esc clear it with the fields. The label is
-`revoke-tokens-label`.
+A refused change keeps the switch as the user left it, like the typed
+passwords; success, Cancel and Esc turn it off with the fields. It cannot be
+changed while the request is in flight. The label is `revoke-tokens-label`
+(also the switch's accessible name) and the line under it
+`revoke-tokens-description`. Find it in a test as
+`getByRole('switch', { name: 'Also revoke all API tokens' })`.
 The application's own "Sign out everywhere" confirmation and its toasts are its
 copy; with `token_revoked_on_revoke_all=True` they should say that API tokens
 stop working too.
@@ -254,7 +259,8 @@ Props: `manager` (required), `username` (the signed-in account, put in a hidden
 `autocomplete="username"` field so a password manager updates the right saved
 login), `disabled`, `revokes-tokens` (default description for a backend that
 also revokes API tokens), `offer-token-revocation` (the "Also revoke all API
-tokens" checkbox), `revoke-tokens-label`, `label` (the button), `title`,
+tokens" switch), `revoke-tokens-label`, `revoke-tokens-description`, `label`
+(the button), `title`,
 `description`,
 `current-label`, `new-label`, `confirm-label`, `cancel-label`, `submit-label`,
 `mismatch-message`. Events: `changed` after a successful change and `failed`
@@ -271,7 +277,7 @@ with the failed result. Attributes such as `class` land on the button.
   `error.body.detail.code` when the application wants its own copy per code.
 
 The controller exposes the three field refs, `revokeApiTokens` (the
-checkbox; sent only while `true`, cleared with the fields), `mismatch`,
+switch; sent only while `true`, cleared with the fields), `mismatch`,
 `canSubmit`,
 `submitting`, `error`, `changed`, `submit()` and `reset()`. `submit()` resolves
 to `{ status: 'applied' }`, `{ status: 'failed', error }`,
