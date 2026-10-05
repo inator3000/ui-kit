@@ -77,6 +77,16 @@ for (const [name, Component] of [['SoftButton', SoftButton], ['ActionButton', Ac
     assert.equal(clicks.length, 1)
   })
 
+  test(`${name} with to: a click listener that prevents the default keeps the page`, async () => {
+    const router = await mountWithRouter(() => h(Component, { to: '/library/asuka', onClick: event => event.preventDefault() }, { default: () => 'Library' }))
+
+    const event = click(onlyLink())
+    await settle()
+
+    assert.equal(router.currentRoute.value.fullPath, '/')
+    assert.ok(event.defaultPrevented)
+  })
+
   for (const [kind, init] of [['a ctrl click', { ctrlKey: true }], ['a cmd click', { metaKey: true }], ['a shift click', { shiftKey: true }], ['a middle click', { button: 1 }]]) {
     test(`${name} with to: ${kind} is left to the browser (new tab or window)`, async () => {
       const router = await mountWithRouter(() => h(Component, { to: '/library/asuka' }, { default: () => 'Library' }))

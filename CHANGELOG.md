@@ -14,8 +14,12 @@ in an application. From a request of 2026-10-04 (movieinator3000:
   `margin-top: 26px`. Side drawers on desktops had the same 17 px drop from
   their `top: 18px`. The button now takes the header's top padding (the new
   `--inator-responsive-drawer-header-top`) plus half the difference between
-  the title line and the 18 px glyph, and no `top` offset. Headerless drawers
-  and `close-placement="overlay"` keep their placement.
+  the title line and the 18 px glyph, and no `top` offset. An overlay ×
+  (`close-placement="overlay"`) on a bottom drawer drops the 26 px
+  `margin-top` that 0.6.0 also gave it and sits at
+  `--inator-responsive-drawer-close-top` again, as before 0.6.0 (fitness's
+  workout drawer, still on 0.5.x, sees no change). The header × of a
+  headerless bottom drawer loses the same 26 px.
 - `FilterToolbar` takes `search-input-props`, passed to its `SearchInput`'s
   `input-props` (ui-kit#58): for example
   `{ enterkeyhint: 'search', autocomplete: 'off' }`, so phones label the

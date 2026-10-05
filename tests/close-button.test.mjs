@@ -156,3 +156,29 @@ for (const [where, [size, placement]] of Object.entries(drawerHeaders)) {
     assert.ok(Math.abs(closeCentre - lineCentre) <= 1, `× centre ${closeCentre}px, title line centre ${lineCentre}px`)
   })
 }
+
+// An overlay × (close-placement="overlay") sits at the
+// --inator-responsive-drawer-close-top token from the drawer's top edge; the
+// header × rule above must not move it (0.6.0's bottom-sheet margin did, 26px).
+for (const [where, [size, placement]] of Object.entries({
+  'a phone (bottom sheet)': [PHONE, 'auto'],
+  'a desktop (bottom drawer)': [DESKTOP, 'bottom'],
+  'a desktop (side drawer)': [DESKTOP, 'auto'],
+})) {
+  test(`ResponsiveDrawer on ${where}: an overlay × sits at the close-top token`, async () => {
+    window.happyDOM.setViewport(size)
+    document.documentElement.style.setProperty('--inator-responsive-drawer-close-top', '44px')
+    try {
+      mounted = mount({
+        render: () => h(ResponsiveDrawer, { modelValue: true, title: 'Start workout', placement, closePlacement: 'overlay' }, { default: () => 'Body' }),
+      })
+      await settleTransition()
+
+      const close = getComputedStyle(document.querySelector('.inator-responsive-drawer .n-drawer-header__close'))
+      assert.equal(close.position, 'absolute')
+      assert.equal(px(close.top) + px(close.marginTop), 44)
+    } finally {
+      document.documentElement.style.removeProperty('--inator-responsive-drawer-close-top')
+    }
+  })
+}
