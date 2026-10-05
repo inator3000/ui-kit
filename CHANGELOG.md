@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.6.7 — 2026-10-05
+
+A patch release on 0.x with one visible change. From a request of
+2026-10-05 (movieinator3000's Change password dialog: the checkbox stood out
+from the kit's look; make it a switch in a frame, like the other toggles);
+movieinator3000 adopts it first.
+
+- `PasswordChangeButton` with `offer-token-revocation`: "Also revoke all API
+  tokens" is now a `ToggleField` row, the framed row with naive's switch on
+  the right that settings dialogs use elsewhere, instead of a native
+  checkbox with a label. The row is as wide as the password fields and
+  carries a second line, "Scripts and integrations that use them stop
+  working." (new prop `revoke-tokens-description`). The rest is unchanged:
+  off by default, `revoke_api_tokens: true` only while it is on, kept after
+  a refusal, off again after success, Cancel and Esc, disabled while the
+  change is in flight, no row with `revokes-tokens`. `revoke-tokens-label`
+  still names it. The switch is naive's `NSwitch`, which the kit's
+  `ToggleField` already brought: in movieinator3000 it was in the initial
+  bundle before this release, and the initial JavaScript did not grow
+  (773 205 B against 774 017 B on 0.6.6). netruninator3000 and
+  steaminator3000 use `ToggleField` with the same `ui-kit` chunk group.
+- `ToggleField` links its description to the switch (`aria-describedby`), so
+  a screen reader reads it after the label. The accessible name is still
+  the label alone.
+
+Upgrading: a test that finds the option as a checkbox must find the switch
+instead. The element is a `[role="switch"]` named by `aria-labelledby` (the
+label text), with `aria-checked`; there is no `<label>`, no
+`input[type="checkbox"]` and no `input[name="revoke-api-tokens"]` any more.
+In Playwright use `getByRole('switch', { name: 'Also revoke all API tokens' })`
+(`check()` and `toBeChecked()` work on it); in a DOM test query
+`[role="switch"]` and match its `aria-labelledby` text, then `click()` it.
+Known: steaminator3000 `frontend/tests/components/settings-password.spec.ts`
+and netruninator3000 `frontend/src/views/settings/SettingsView.test.ts` (on
+0.5.12) look for a `<label>` with the text and its checkbox.
+
 ## 0.6.6 — 2026-10-05
 
 A patch release on 0.x: one visible fix and two additions. Nothing to change
