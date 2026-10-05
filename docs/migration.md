@@ -571,7 +571,8 @@ Wrap it in `<FormField group>` so the label renders as a semantic
 
 Use `ToggleField` for a standard inset boolean row inside a modal. Settings
 pages should keep using `SettingsRow`; purpose-specific popover switches may
-keep their own plain layout.
+keep their own plain layout. The switch is named by `label` and described by
+`description` (or the `description` slot), so a screen reader reads both.
 
 Apply `.inator-modal-control-surface` only to other domain-specific custom
 interactive panels inside a modal. It keeps their enabled surface and subtle

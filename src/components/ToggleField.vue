@@ -15,13 +15,18 @@ withDefaults(defineProps<{
 
 const model = defineModel<boolean>({ default: false })
 const labelId = useId()
+const descriptionId = useId()
 </script>
 
 <template>
   <div class="inator-toggle-field" role="group" :aria-labelledby="labelId">
     <div class="inator-toggle-field__copy">
       <div :id="labelId" class="inator-toggle-field__label">{{ label }}</div>
-      <div v-if="description || $slots.description" class="inator-toggle-field__description">
+      <div
+        v-if="description || $slots.description"
+        :id="descriptionId"
+        class="inator-toggle-field__description"
+      >
         <slot name="description">{{ description }}</slot>
       </div>
     </div>
@@ -30,6 +35,7 @@ const labelId = useId()
       :size="size"
       :disabled="disabled"
       :aria-labelledby="labelId"
+      :aria-describedby="description || $slots.description ? descriptionId : undefined"
     />
   </div>
 </template>
