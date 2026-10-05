@@ -11,6 +11,7 @@ import ActionButton from './ActionButton.vue'
 import NumberStepper from './NumberStepper.vue'
 import SoftButton from './SoftButton.vue'
 import ToneChip from './ToneChip.vue'
+import { vFocusLabel } from '../directives/focusLabel'
 import { formatCount } from '../runtime/numbers'
 
 const props = withDefaults(defineProps<{
@@ -121,6 +122,7 @@ function updateAction(value: unknown): void {
           :disabled="running || controlsDisabled"
           filterable
           placeholder="Choose action"
+          v-focus-label="'Batch action'"
           aria-label="Batch action"
           @update:value="updateAction"
         />

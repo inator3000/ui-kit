@@ -4,7 +4,7 @@ import { accessibleName, closeDom, loadModule, mount, pressEnter, settle, tabSto
 
 // After the harness: Vue must see its document when it is first evaluated.
 const { h, ref, withDirectives } = await import('vue')
-const { NDatePicker, NForm, NFormItem, NInput, NSlider } = await loadModule('naive-ui')
+const { NDatePicker, NForm, NFormItem, NInput, NSelect, NSlider } = await loadModule('naive-ui')
 
 const { default: FilterDateRange } = await loadModule('/src/components/FilterDateRange.vue')
 after(closeDom)
@@ -116,3 +116,24 @@ test('vFocusLabel names the text field of a plain input', async () => {
 
   assert.deepEqual(namesOnTab(), ['Notes'])
 })
+
+const FRUIT = [{ label: 'Apple', value: 'apple' }, { label: 'Pear', value: 'pear' }]
+
+for (const [kind, props] of [
+  ['a select', {}],
+  ['a filterable select', { filterable: true }],
+  ['a select of several values', { multiple: true, value: ['apple'] }],
+  ['a filterable select of several values', { multiple: true, filterable: true, value: ['apple'] }],
+]) {
+  test(`vFocusLabel names where Tab lands in ${kind}, and every text field inside it`, async () => {
+    mounted = mount({
+      render: () => withDirectives(h(NSelect, { options: FRUIT, ...props }), [[vFocusLabel, 'Fruit']]),
+    })
+    await settle()
+
+    const stops = tabStops()
+    assert.ok(stops.length >= 1)
+    assert.deepEqual(stops.map(accessibleName), stops.map(() => 'Fruit'))
+    assert.deepEqual([...document.querySelectorAll('input')].map(accessibleName).filter(name => name !== 'Fruit'), [])
+  })
+}

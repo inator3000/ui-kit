@@ -427,12 +427,13 @@ and `gap` accepts a number of pixels or any CSS length when a domain form has a
 real density requirement. It also keeps shared date pickers and number inputs
 at full field width.
 
-Name naive-ui date pickers, time pickers and sliders with `v-focus-label`, not
-`aria-label`. naive-ui puts `aria-label` on an outer `<div>` that never takes
-focus: Tab lands on the picker's input wrapper (its `<input>` is
-`tabindex="-1"` until Enter) or on the slider handle, which a screen reader
-then announces without a name. A `FormField` label does not reach them either,
-because a `<label>` only names its first `<input>`.
+Name naive-ui date pickers, time pickers, sliders and selects with
+`v-focus-label`, not `aria-label`. naive-ui puts `aria-label` on an outer
+`<div>` that never takes focus: Tab lands on the picker's input wrapper (its
+`<input>` is `tabindex="-1"` until Enter), on the slider handle, or on the
+select's value wrapper, which a screen reader then announces without a name.
+A `FormField` label does not reach them either, because a `<label>` only
+names its first `<input>`.
 
 ```vue
 <script setup lang="ts">
@@ -451,6 +452,13 @@ The directive puts the label on exactly one element per field (the picker's
 focus stop, given `role="group"`; each slider handle), so Playwright's
 `getByLabel('Watch date')` still finds one element with the `<input>` inside.
 `FilterDateRange` names its two pickers this way.
+
+A select is the exception to "one element": Tab lands on its value wrapper
+(named, `role="group"`), and a filterable select moves focus to its filter's
+text field once it opens, so that field carries the label as well; without it
+a screen reader says "edit text, blank" there. Find such a select with
+`getByRole('group', { name })` or `getByRole('textbox', { name })`, not with
+`getByLabel`. `BatchRunner` names its "Batch action" select this way.
 
 Use `InlineNotice` for non-blocking load warnings, recoverable errors, and
 contextual information:
