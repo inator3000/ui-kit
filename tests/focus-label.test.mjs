@@ -137,3 +137,35 @@ for (const [kind, props] of [
     assert.deepEqual([...document.querySelectorAll('input')].map(accessibleName).filter(name => name !== 'Fruit'), [])
   })
 }
+
+for (const [kind, props] of [['a select', {}], ['a filterable select', { filterable: true }]]) {
+  test(`vFocusLabel names ${kind} that is disabled when it mounts, once a form enables it`, async () => {
+    // The form enables the select inside it; the select's root, which holds
+    // the directive, does not render again.
+    const disabled = ref(true)
+    const field = { render: () => h(NFormItem, { label: 'Fruit' }, () => withDirectives(h(NSelect, { options: FRUIT, ...props }), [[vFocusLabel, 'Fruit']])) }
+    mounted = mount({ render: () => h(NForm, { disabled: disabled.value }, () => h(field)) })
+    await settle()
+    assert.deepEqual(namesOnTab(), [])
+
+    disabled.value = false
+    await settle()
+
+    assert.deepEqual(namesOnTab(), ['Fruit'])
+  })
+}
+
+test('vFocusLabel names a select that becomes filterable, and plain again', async () => {
+  const filterable = ref(false)
+  mounted = mount({
+    render: () => withDirectives(h(NSelect, { options: FRUIT, filterable: filterable.value }), [[vFocusLabel, 'Fruit']]),
+  })
+  await settle()
+
+  for (const value of [true, false]) {
+    filterable.value = value
+    await settle()
+
+    assert.deepEqual(namesOnTab(), ['Fruit'], `filterable: ${value}`)
+  }
+})

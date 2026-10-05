@@ -2,7 +2,10 @@ import type { Directive } from 'vue'
 
 const TEXT_FIELD = 'input:not([type="hidden"]), textarea'
 // Where Tab lands in an `NSelect`: the wrapper of its value or of its tags.
-const SELECT_TAB_STOP = '.n-base-selection-label[tabindex], .n-base-selection-tags[tabindex]'
+// Matched whether or not it is focusable right now: naive-ui gives it its
+// `tabindex` after the select's root has rendered (a form that enables the
+// select, `filterable` switched on), when the directive does not run again.
+const SELECT_TAB_STOP = '.n-base-selection-label, .n-base-selection-tags'
 
 /**
  * The elements that take focus inside a naive-ui control, one per field: the
@@ -52,8 +55,8 @@ function name(root: HTMLElement, label: string | null | undefined) {
  * <n-select v-model:value="action" :options="actions" filterable v-focus-label="'Batch action'" />
  * ```
  *
- * A picker that is disabled when it mounts is named too. An empty label
- * leaves the control as it is.
+ * A picker or select that is disabled when it mounts is named too. An empty
+ * label leaves the control as it is.
  */
 export const vFocusLabel: Directive<HTMLElement, string | null | undefined> = {
   mounted: (el, binding) => name(el, binding.value),

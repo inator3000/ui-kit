@@ -435,6 +435,11 @@ select's value wrapper, which a screen reader then announces without a name.
 A `FormField` label does not reach them either, because a `<label>` only
 names its first `<input>`.
 
+The kit's own `FormSelect` is not there yet: its `ariaLabel` still lands on
+the outer `<div>` (ui-kit issue #68). Naming it changes what
+`getByLabel(label)` matches in an application, so it comes with its own
+release and an upgrade note.
+
 ```vue
 <script setup lang="ts">
 import { vFocusLabel } from '@inator/ui-kit'
