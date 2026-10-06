@@ -34,8 +34,16 @@ withDefaults(defineProps<{
 </template>
 
 <style>
+/* One box per label and value: the row breaks between items, never between
+   a label and its value. A value wider than the row is cut off beside its
+   label; the label keeps its width. */
 .inator-credential-bar-item {
-  display: contents;
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 8px;
 }
 
 .inator-credential-bar-item__copy {

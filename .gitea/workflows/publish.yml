@@ -80,6 +80,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      # The layout tests (tests/credential-bar.test.mjs) run in a real
+      # browser: the headless shell alone, with the system libraries it needs.
+      - name: Install Chromium for the layout tests
+        run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
+
       - name: Test API client
         run: node --test tests/*.test.mjs
 

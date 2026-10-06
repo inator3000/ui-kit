@@ -645,6 +645,9 @@ It owns the exact 8px/12px surface inset, 4px/8px wrapping rhythm, 12px labels,
 tiny copy controls, and optional right-aligned `trailing` slot. Compose ordinary
 label/value pairs with `CredentialBarItem`; place countdowns, download actions,
 links, or other domain controls directly in the default or `trailing` slots.
+The row breaks between items, never between a label and its value: a value
+wider than the row is cut off beside its label, and `trailing-label` stays
+beside the trailing content, which wraps in its own box.
 Secrets mask their display but always copy the original value. Keep notes or
 long descriptive content in a separate surface below the bar.
 

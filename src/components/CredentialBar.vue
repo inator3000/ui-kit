@@ -16,11 +16,15 @@ withDefaults(defineProps<{
     <div
       v-if="trailingLabel || $slots.trailing"
       class="inator-credential-bar__trailing"
+      :class="{ 'inator-credential-bar__trailing--labelled': trailingLabel }"
     >
-      <span v-if="trailingLabel" class="inator-credential-bar__label">
-        {{ trailingLabel }}:
-      </span>
-      <slot name="trailing" />
+      <template v-if="trailingLabel">
+        <span class="inator-credential-bar__label">{{ trailingLabel }}:</span>
+        <div v-if="$slots.trailing" class="inator-credential-bar__trailing-content">
+          <slot name="trailing" />
+        </div>
+      </template>
+      <slot v-else name="trailing" />
     </div>
   </section>
 </template>
@@ -40,7 +44,8 @@ withDefaults(defineProps<{
 }
 
 .inator-credential-bar__items,
-.inator-credential-bar__trailing {
+.inator-credential-bar__trailing,
+.inator-credential-bar__trailing-content {
   display: flex;
   min-width: 0;
   max-width: 100%;
@@ -55,6 +60,12 @@ withDefaults(defineProps<{
 
 .inator-credential-bar__trailing {
   flex: 0 1 auto;
+}
+
+/* The trailing label stays beside what it names: the content wraps inside
+   its own box, next to the label, instead of leaving the label behind. */
+.inator-credential-bar__trailing--labelled {
+  flex-wrap: nowrap;
 }
 
 .inator-credential-bar__label {
