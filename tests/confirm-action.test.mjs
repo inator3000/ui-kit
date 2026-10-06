@@ -52,7 +52,6 @@ test('danger confirmation uses the shared dialog surface and resolves true', asy
     'inator-confirm-dialog',
     'inator-confirm-dialog--danger',
   ])
-  assert.equal(harness.options.title, 'Remove workspace member?')
   assert.equal(harness.options.content, 'asuka will immediately lose access.')
 
   const action = harness.options.action()

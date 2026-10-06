@@ -1,4 +1,4 @@
-import { Fragment, h } from 'vue'
+import { Fragment, h, type VNode } from 'vue'
 import { useDialog, type DialogApi, type DialogOptions, type DialogReactive } from 'naive-ui'
 import ActionButton from '../components/ActionButton.vue'
 import SoftButton from '../components/SoftButton.vue'
@@ -33,6 +33,8 @@ type FocusTarget = {
   focus: (options?: FocusOptions) => void
 }
 
+let titleSequence = 0
+
 function isMobileViewport(): boolean {
   return typeof window !== 'undefined'
     && typeof window.matchMedia === 'function'
@@ -46,6 +48,14 @@ export function createConfirmDialogOptions(
   const tone = options.tone ?? 'warning'
   const sheet = options.mobileSheet !== false && isMobileViewport()
   let cancelButton: FocusTarget | undefined
+
+  // naive-ui renders role="dialog" without a name and takes none: the title
+  // names the dialog once both are in the document, as ModalCard's does.
+  titleSequence += 1
+  const titleId = `inator-confirm-dialog-title-${titleSequence}`
+  const nameDialog = (title: VNode) => {
+    (title.el as Element | null)?.closest('[role="dialog"]')?.setAttribute('aria-labelledby', titleId)
+  }
 
   const captureCancelButton = (component: unknown) => {
     const element = (component as { $el?: unknown } | null)?.$el ?? component
@@ -73,7 +83,7 @@ export function createConfirmDialogOptions(
     titleClass: 'inator-confirm-dialog__title',
     contentClass: 'inator-confirm-dialog__content',
     actionClass: 'inator-confirm-dialog__actions',
-    title: options.title,
+    title: () => h('span', { id: titleId, onVnodeMounted: nameDialog }, options.title),
     content: options.content,
     showIcon: false,
     closable: true,
