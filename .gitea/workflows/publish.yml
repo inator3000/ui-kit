@@ -80,14 +80,7 @@ jobs:
       - name: Build
         run: npm run build
 
-      # The layout tests (tests/credential-bar.test.mjs) run in a real
-      # browser: the headless shell alone, with the system libraries it needs.
-      - name: Install Chromium for the layout tests
-        run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
-
-      - name: Test API client
-        run: node --test tests/*.test.mjs
-
+      # Before anything is downloaded outside the lockfile (the browser below).
       - name: Create package archive
         shell: bash
         run: |
@@ -124,6 +117,16 @@ jobs:
             "$RUNNER_TEMP/inator-ui-kit-sbom.cdx.json" \
             > "$RUNNER_TEMP/inator-ui-kit-SHA256SUMS"
 
+      # The layout and accessibility-tree tests run in a real browser: the
+      # headless shell alone, with the system libraries it needs. It is
+      # downloaded without a pinned digest, so it is installed and run only
+      # after the archive above is packed and its checksum recorded.
+      - name: Install Chromium for the layout tests
+        run: node_modules/.bin/playwright-core install --with-deps --only-shell chromium
+
+      - name: Test API client
+        run: node --test tests/*.test.mjs
+
       # ChristopherHX/gitea-upload-artifact pinned Gitea v4 fork.
       - name: Upload package, inventory, and SBOM
         uses: https://github.com/ChristopherHX/gitea-upload-artifact@81f940d004763f986ba3582c007fd842dd5cb0d7
@@ -144,6 +147,7 @@ jobs:
         run: |
           set -euo pipefail
           test -n "$REGISTRY_PASSWORD"
+          sha256sum --check --quiet "$RUNNER_TEMP/inator-ui-kit-SHA256SUMS"
           npm_config="$(mktemp "${RUNNER_TEMP:?}/inator-ui-kit-npmrc.XXXXXX")"
           versions_error=""
           trap 'rm -f "$npm_config"; [ -z "$versions_error" ] || rm -f "$versions_error"' EXIT

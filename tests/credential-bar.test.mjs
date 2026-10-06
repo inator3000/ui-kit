@@ -122,6 +122,19 @@ test('trailing content still wraps among itself when the bar is narrow', { skip 
   assert.ok(await top(260, second) > await top(260, first), 'the second control moves below the first')
 })
 
+test('labelled trailing content stays inside the bar while it wraps', { skip }, async () => {
+  const pairs = CHECKED.trailing.map(({ text }) => ({ label: 'Bans', value: text }))
+  // From the width where the label and the widest control fit side by side:
+  // below it something has to stick out. A phone's bar (358 px) is inside.
+  const outside = []
+  for (let width = 240; width <= 1200; width += STEP) {
+    const { bar, pairs: measured } = await layout(width, CHECKED, pairs)
+    const right = Math.max(...measured.map(({ valueBox }) => valueBox.right))
+    if (right > bar.right + 0.5) outside.push(`${width}px: ${Math.round(right - bar.right)}px past the edge`)
+  }
+  assert.deepEqual(outside, [])
+})
+
 test('a value wider than the bar is cut off beside its whole label', { skip }, async () => {
   const pairs = pairsOf(MAIL)
   const roomy = (await layout(1600, { items: MAIL }, pairs)).pairs[0]
