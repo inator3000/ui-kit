@@ -312,8 +312,41 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
 ## Token and invite managers
 
 The typed managers compose directly with the shared credential components.
-They require normalized shared list items, so endpoint-specific fields stay in
-the adapter:
+An application on backend-kit's `/tokens` and `/invites` routes needs no
+adapter: `createKitRoutes` from `@inator/ui-kit/api` is the three calls of
+each manager, typed by the kit.
+
+```ts
+import { requestFailureMessage, useInviteManager, useTokenManager } from '@inator/ui-kit'
+import { createKitRoutes } from '@inator/ui-kit/api'
+
+const kit = createKitRoutes<User>(apiContext.transport)
+const tokenManager = useTokenManager({
+  ...kit.tokens,
+  errorMessage: (error, operation) => requestFailureMessage(error, `Tokens: ${operation} failed`),
+})
+const inviteManager = useInviteManager(kit.invites)
+```
+
+Replace one call and keep the rest when the application adds something of
+its own, for example the workspace's name in the reveal of a new token:
+
+```ts
+const tokenManager = useTokenManager({
+  ...kit.tokens,
+  async create(payload, context) {
+    const created = await kit.tokens.create(payload, context)
+    const name = `${created.item.name} · workspace: ${workspaceName.value}`
+    return { ...created, reveal: { ...created.reveal, meta: { ...created.reveal.meta, name } } }
+  },
+})
+```
+
+See [Kit-owned routes](api-client.md#kit-owned-routes) for what is sent.
+
+A hand-written adapter is still what an endpoint of the application's own
+needs. The managers require normalized shared list items, so
+endpoint-specific fields stay in the adapter:
 
 ```ts
 import {

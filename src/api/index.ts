@@ -118,4 +118,14 @@ export {
   type AuthPageRegistrationResult,
   type AuthPageSessionRequest,
 } from './auth-page'
+export {
+  createKitRoutes,
+  type KitApiToken,
+  type KitAuthUser,
+  type KitInvite,
+  type KitInviteRoutes,
+  type KitRouteContext,
+  type KitRoutes,
+  type KitTokenRoutes,
+} from './kit-routes'
 export type { EntityId } from '../types'

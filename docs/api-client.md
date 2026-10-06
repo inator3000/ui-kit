@@ -543,6 +543,53 @@ Set `refresh: false` on the client only when the application has no refresh
 credentials at all. In legacy mode a custom parser must return both
 `accessToken` and `refreshToken`; cookie mode accepts an access-only result.
 
+## Kit-owned routes
+
+backend-kit mounts `/auth/me`, `/tokens` and `/invites` in every application
+with the same response models, so the client for them is here, not in each
+application's `api/client.ts`:
+
+```ts
+import { createKitRoutes, type KitAuthUser } from '@inator/ui-kit/api'
+
+interface User extends KitAuthUser {
+  avatar_url: string | null
+  workspaces: WorkspaceMembership[]
+}
+
+export const kit = createKitRoutes<User>(apiContext.transport)
+
+const user = await kit.me()
+const tokens = await kit.tokens.list({ signal })
+```
+
+| Call | Request | Workspace context |
+|---|---|---|
+| `me()` | `GET /auth/me` | never |
+| `tokens.list()` | `GET /tokens` | the client's rule (the active workspace) |
+| `tokens.create(payload)` | `POST /tokens`, the payload as the body | the client's rule |
+| `tokens.revoke(token)` | `DELETE /tokens/{id}` | the client's rule |
+| `invites.list()` | `GET /invites` | never |
+| `invites.create(payload)` | `POST /invites`, the payload as the body | never |
+| `invites.revoke(invite)` | `DELETE /invites/{code}`, the code escaped | never |
+
+`tokens` and `invites` have the shape `useTokenManager` and
+`useInviteManager` take: `create` resolves to the list item (a token without
+its plaintext) and the one-time `reveal`. Every call takes `{ signal }`.
+
+The types are the kit's copy of backend-kit's `AuthMeCoreOut`, `ApiTokenOut`
+and `InviteOut` (`KitAuthUser`, `KitApiToken`, `KitInvite`). The type
+arguments name what an application adds: `createKitRoutes<User, Token>`. An
+application with generated OpenAPI types can hold the copy to its backend
+with one line, which stops compiling when the two differ:
+
+```ts
+const sameToken: KitApiToken = {} as components['schemas']['ApiTokenOut']
+```
+
+Routes backend-kit does not mount everywhere (token scopes, a profile
+`PATCH /auth/me`) stay in the application's client.
+
 ## Workspace context
 
 `createWorkspaceStore` keeps the selected workspace in `sessionStorage`, so
