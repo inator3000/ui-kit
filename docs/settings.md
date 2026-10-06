@@ -341,8 +341,11 @@ the control fallback.
 ## Composition rules
 
 - Keep app-specific settings and endpoint adapters in the app. Fitnessinator
-  owns the Healthinator integration form. Token/invite permissions and API
-  methods remain app-owned but their repeated list/create/reveal/revoke state
+  owns the Healthinator integration form. Token/invite permissions remain
+  app-owned, and so do routes of the application's own (token scopes); the
+  `/tokens` and `/invites` calls come from `createKitRoutes`
+  ([api-client.md](api-client.md#kit-owned-routes)), and their repeated
+  list/create/reveal/revoke state
   should use `useTokenManager` and `useInviteManager`. Use the settings panels
   when the complete standard lifecycle is present.
 - Keep the first shared blocks in canonical order: `AccountSettingsCard` (with

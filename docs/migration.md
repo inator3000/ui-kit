@@ -874,7 +874,9 @@ caption, title, or subtitle. App-owned `SettingsSection` blocks come after these
 three shared blocks.
 
 Use the shared token/invite create, reveal, and revoke modals. Keep backend
-permissions and API methods in the app.
+permissions in the app; the `/tokens` and `/invites` calls come from
+`createKitRoutes`, and only routes of the application's own (token scopes)
+stay in its client.
 
 `TokenList` and `InviteList` own their responsive table behavior, including
 early column collapse below `1180px`. On mobile they become compact identity
