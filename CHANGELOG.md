@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.6.9 — 2026-10-06
+
+A patch release on 0.x with one visible fix. From a request of
+2026-10-06 (mailinator3000's account page with a long login: "Proxy:" ended
+the first row of the credential bar and its address started the second);
+mailinator3000 adopts it first.
+
+- `CredentialBar`: a label never ends one row while its value starts the
+  next. A `CredentialBarItem` is one box now (it was `display: contents`),
+  so the row breaks between items only. A value wider than the row is cut
+  off with the copy button's ellipsis beside its whole label; it used to get
+  a row of its own under the label. A bar that fits one row looks as before
+  (the same 8 px between a label and its value as between items), and plain
+  children between items keep their place.
+- `CredentialBar` with `trailing-label`: the label stays beside the trailing
+  content. The content sits in a new `.inator-credential-bar__trailing-content`
+  box, wraps there when it is wider than the row, and the label is centred
+  on it. Without `trailing-label` the slot's content is a direct child of
+  `.inator-credential-bar__trailing`, as before.
+
+Upgrading: no edit needed in mailinator3000, steaminator3000 and
+cheatinator3000 (the three applications with a `CredentialBar`). A
+stylesheet that reached a label or a copy button as a direct child of
+`.inator-credential-bar__items`, or a trailing control as a direct child of
+a labelled `.inator-credential-bar__trailing`, has to go one level deeper;
+no application does.
+
+For the kit itself: its layout tests run in headless Chromium
+(`tests/support/browser.mjs`, `playwright-core` as a development
+dependency; `npx playwright-core install --only-shell chromium` once on a
+developer machine, skipped with the reason without it). The lockfile moves
+vue to 3.5.43 and source-map-js to 1.2.2 for the advisories of 2026-10-06;
+vue is a peer dependency, so an application's own copy is not touched.
+
 ## 0.6.8 — 2026-10-05
 
 A patch release on 0.x with one accessibility fix and nothing visible. From
