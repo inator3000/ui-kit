@@ -1,10 +1,9 @@
 import type { Directive } from 'vue'
 
 const TEXT_FIELD = 'input:not([type="hidden"]), textarea'
-// Where Tab lands in an `NSelect`: the wrapper of its value or of its tags.
-// Matched whether or not it is focusable right now: naive-ui gives it its
-// `tabindex` after the select's root has rendered (a form that enables the
-// select, `filterable` switched on), when the directive does not run again.
+// Where Tab lands in an `NSelect`: the wrapper of its value or of its tags,
+// whether or not it is focusable right now (a disabled select has no
+// `tabindex` until its form enables it).
 const SELECT_TAB_STOP = '.n-base-selection-label, .n-base-selection-tags'
 
 /**
@@ -32,16 +31,46 @@ function focusStops(root: HTMLElement): Element[] {
   return stops
 }
 
+function set(element: Element, attribute: string, value: string) {
+  if (element.getAttribute(attribute) !== value) element.setAttribute(attribute, value)
+}
+
+/**
+ * A select's Tab stop is announced as what it is: a combobox, open or closed,
+ * whose value is the chosen option. A named group would be read with its
+ * name alone, and the choice would go unheard. naive-ui's arrow sits in an
+ * element it calls an image named "loading" at all times; left audible, it
+ * would be read as part of every value.
+ */
+function describeSelect(stop: Element) {
+  const selection = stop.closest('.n-base-selection')
+  set(stop, 'role', 'combobox')
+  set(stop, 'aria-haspopup', 'listbox')
+  set(stop, 'aria-expanded', String(Boolean(selection?.classList.contains('n-base-selection--active'))))
+  set(stop, 'aria-disabled', String(Boolean(selection?.classList.contains('n-base-selection--disabled'))))
+  for (const arrow of stop.querySelectorAll('.n-base-loading')) set(arrow, 'aria-hidden', 'true')
+  // The filter's text field is announced when focus is in it, under the same
+  // name. Until then it would be read as part of the value: "Fruit Apple".
+  for (const field of stop.querySelectorAll(TEXT_FIELD)) {
+    if (field === document.activeElement) field.removeAttribute('aria-hidden')
+    else set(field, 'aria-hidden', 'true')
+  }
+}
+
 function name(root: HTMLElement, label: string | null | undefined) {
   if (!label) return
   for (const stop of focusStops(root)) {
+    if (stop.matches(SELECT_TAB_STOP)) describeSelect(stop)
     // A bare <div> with aria-label is a generic element, which ARIA does not
     // let carry a name; a group is announced with it, and the text field
     // inside it is announced as part of that group once Enter opens it.
-    if (stop.matches(`.n-input, ${SELECT_TAB_STOP}`) && !stop.hasAttribute('role')) stop.setAttribute('role', 'group')
-    if (stop.getAttribute('aria-label') !== label) stop.setAttribute('aria-label', label)
+    else if (stop.matches('.n-input') && !stop.hasAttribute('role')) stop.setAttribute('role', 'group')
+    set(stop, 'aria-label', label)
   }
 }
+
+type Named = { label: string | null | undefined, observer: MutationObserver, refresh: () => void }
+const named = new WeakMap<HTMLElement, Named>()
 
 /**
  * Names the element a keyboard and screen reader land on inside a naive-ui
@@ -57,8 +86,33 @@ function name(root: HTMLElement, label: string | null | undefined) {
  *
  * A picker or select that is disabled when it mounts is named too. An empty
  * label leaves the control as it is.
+ *
+ * naive-ui redraws the inside of a control on its own (a select that opens,
+ * is enabled by its form or becomes filterable), without the element that
+ * carries the directive updating: the control is watched, so the name and a
+ * select's state follow.
  */
 export const vFocusLabel: Directive<HTMLElement, string | null | undefined> = {
-  mounted: (el, binding) => name(el, binding.value),
-  updated: (el, binding) => name(el, binding.value),
+  mounted(el, binding) {
+    const refresh = () => name(el, state.label)
+    const state: Named = { label: binding.value, observer: new MutationObserver(refresh), refresh }
+    named.set(el, state)
+    refresh()
+    state.observer.observe(el, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] })
+    el.addEventListener('focusin', refresh)
+    el.addEventListener('focusout', refresh)
+  },
+  updated(el, binding) {
+    const state = named.get(el)
+    if (state) state.label = binding.value
+    name(el, binding.value)
+  },
+  unmounted(el) {
+    const state = named.get(el)
+    if (!state) return
+    state.observer.disconnect()
+    el.removeEventListener('focusin', state.refresh)
+    el.removeEventListener('focusout', state.refresh)
+    named.delete(el)
+  },
 }

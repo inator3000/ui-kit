@@ -435,10 +435,8 @@ select's value wrapper, which a screen reader then announces without a name.
 A `FormField` label does not reach them either, because a `<label>` only
 names its first `<input>`.
 
-The kit's own `FormSelect` is not there yet: its `ariaLabel` still lands on
-the outer `<div>` (ui-kit issue #68). Naming it changes what
-`getByLabel(label)` matches in an application, so it comes with its own
-release and an upgrade note.
+The kit's own `FormSelect` does this with its `ariaLabel` (`aria-label` in a
+template): pass the name there, without the directive.
 
 ```vue
 <script setup lang="ts">
@@ -458,12 +456,22 @@ focus stop, given `role="group"`; each slider handle), so Playwright's
 `getByLabel('Watch date')` still finds one element with the `<input>` inside.
 `FilterDateRange` names its two pickers this way.
 
-A select is the exception to "one element": Tab lands on its value wrapper
-(named, `role="group"`), and a filterable select moves focus to its filter's
-text field once it opens, so that field carries the label as well; without it
-a screen reader says "edit text, blank" there. Find such a select with
-`getByRole('group', { name })` or `getByRole('textbox', { name })`, not with
-`getByLabel`. `BatchRunner` names its "Batch action" select this way.
+A select's Tab stop is its value wrapper. The directive makes it a
+`role="combobox"` with the name, `aria-expanded` and `aria-disabled`, so a
+screen reader says "Rating, combo box, 7, collapsed": the name, what it is,
+the chosen option and whether the list is open. (A named group would be read
+with its name alone.) `getByLabel(name)` and `getByRole('combobox', { name })`
+find that one element.
+
+A filterable select is the exception to "one element": focus moves to its
+filter's text field once it opens, so that field carries the label as well;
+without it a screen reader says "edit text, blank" there. It is hidden from
+assistive technology until it has focus, so that it is not read as part of
+the value. Find a filterable select with `getByRole('combobox', { name })`
+(closed) or `getByRole('textbox', { name })` (open), not with `getByLabel`,
+which matches both. `FormSelect` and `BatchRunner` name their selects this
+way; `BatchRunner` also keeps `aria-label="Batch action"` on the select's
+outer element.
 
 Use `InlineNotice` for non-blocking load warnings, recoverable errors, and
 contextual information:

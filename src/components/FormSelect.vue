@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { NSelect, type SelectOption } from 'naive-ui'
+import { vFocusLabel } from '../directives/focusLabel'
 import type { FormSelectOption, FormSelectValue } from './formSelect'
 
 withDefaults(defineProps<{
@@ -42,8 +43,8 @@ function updateValue(value: string | number | null, _option: SelectOption | null
     :clearable="clearable"
     :filterable="filterable"
     :placeholder="placeholder"
+    v-focus-label="ariaLabel"
     :consistent-menu-width="consistentMenuWidth"
-    :aria-label="ariaLabel"
     @update:value="updateValue"
   />
 </template>
