@@ -478,9 +478,9 @@ way; `BatchRunner` also keeps `aria-label="Batch action"` on the select's
 outer element.
 
 A `multiple` select named with the directive is read with its tags' close
-buttons in the value ("US dollar close Euro close"): they stay reachable for
-assistive technology, because they are the only way to remove one tag
-without the keyboard. `FormSelect` has no `multiple`.
+buttons in the value ("US dollar close Euro close"). They are controls a
+user can activate, so the directive does not hide them from assistive
+technology as it hides the arrow. `FormSelect` has no `multiple`.
 
 Use `InlineNotice` for non-blocking load warnings, recoverable errors, and
 contextual information:
