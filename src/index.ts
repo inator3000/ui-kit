@@ -4,7 +4,8 @@ export { AppLayout } from './layout'
 // Components
 export {
   menuItem, menuGroup, menuDivider,
-  SELECTION_COLUMN_KEY, selectionColumn, type SelectionColumnOptions,
+  SELECTION_COLUMN_KEY, selectionColumn,
+  type SelectionColumnAction, type SelectionColumnChange, type SelectionColumnOptions,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton, CredentialBar, CredentialBarItem, CredentialStrip, CredentialStripItem,
   ActionButton, SoftButton, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,
@@ -63,6 +64,7 @@ export {
   usePasswordChange,
   type PasswordChange,
   type PasswordChangeOptions,
+  type PasswordChanged,
   type PasswordChangeResult,
   useAsyncAction,
   type AsyncActionHandler,

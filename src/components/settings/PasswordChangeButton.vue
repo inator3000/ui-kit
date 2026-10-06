@@ -118,7 +118,7 @@
 <script setup lang="ts">
 import { computed, nextTick, shallowRef, useId, useTemplateRef } from 'vue'
 import { NInput, type InputInst } from 'naive-ui'
-import type { PasswordChange, PasswordChangeResult } from '../../composables/usePasswordChange'
+import type { PasswordChange, PasswordChanged, PasswordChangeResult } from '../../composables/usePasswordChange'
 import ActionButton from '../ActionButton.vue'
 import FormField from '../FormField.vue'
 import InlineNotice from '../InlineNotice.vue'
@@ -185,7 +185,11 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  changed: []
+  /**
+   * `revokedApiTokens`: true with `revokesTokens`, else whether the "Also
+   * revoke all API tokens" switch was on. The switch is off again by now.
+   */
+  changed: [change: PasswordChanged]
   failed: [result: Extract<PasswordChangeResult, { status: 'failed' }>]
 }>()
 
@@ -227,7 +231,7 @@ async function submit(): Promise<void> {
   const result = await props.manager.submit()
   if (result.status === 'applied') {
     closeDialog()
-    emit('changed')
+    emit('changed', { revokedApiTokens: props.revokesTokens || result.revokedApiTokens })
   } else if (result.status === 'failed') {
     emit('failed', result)
   }

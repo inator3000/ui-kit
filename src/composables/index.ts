@@ -23,6 +23,7 @@ export {
   usePasswordChange,
   type PasswordChange,
   type PasswordChangeOptions,
+  type PasswordChanged,
   type PasswordChangeResult,
 } from './usePasswordChange'
 export {

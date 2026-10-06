@@ -28,12 +28,14 @@ function renderTable({ checked = [], locked = [], options = {} } = {}) {
   const rows = HOSTS.map((name, index) => ({ id: `id-${index}`, name }))
   const keys = shallowRef(checked)
   const updates = []
+  const changes = []
   const column = selectionColumn({
     rowKey: row => row.id,
     rows: () => rows,
     checkedRowKeys: () => keys.value,
-    onUpdateCheckedRowKeys: (next) => {
+    onUpdateCheckedRowKeys: (next, change) => {
       updates.push(next)
+      changes.push([change?.action, change?.rows.map(row => row.name)])
       keys.value = next
     },
     rowLabel: row => `Select ${row.name}`,
@@ -47,7 +49,7 @@ function renderTable({ checked = [], locked = [], options = {} } = {}) {
       rowKey: row => row.id,
     }),
   })
-  return { keys, updates }
+  return { changes, keys, updates }
 }
 
 function checkboxes() {
@@ -143,6 +145,42 @@ test('shift-click selects every selectable row between the last clicked one and 
 
   await click('Select alpha.example', { shiftKey: true })
   assert.deepEqual(keys.value, [])
+})
+
+// The keys alone cannot tell these apart: an application with an "all
+// matching" selection drops it on the header's clear, not on a row's.
+test('the application is told what changed the selection: a row, a range or the header', async () => {
+  const { changes } = renderTable({ locked: ['gamma.example'] })
+  await settle()
+
+  await click('Select beta.example')
+  await click('Select beta.example')
+  await click('Select alpha.example')
+  await click('Select delta.example', { shiftKey: true })
+  await click('Select alpha.example', { shiftKey: true })
+  await click('Select all rows')
+  await click('Select all rows')
+
+  const shown = ['alpha.example', 'beta.example', 'delta.example']
+  assert.deepEqual(changes, [
+    ['check', ['beta.example']],
+    ['uncheck', ['beta.example']],
+    ['check', ['alpha.example']],
+    ['check', shown],
+    ['uncheck', shown],
+    ['checkAll', shown],
+    ['uncheckAll', shown],
+  ])
+})
+
+test('unticking the last selected row is a row\'s uncheck, not the header\'s clear', async () => {
+  const { changes, keys } = renderTable({ checked: ['id-2'] })
+  await settle()
+
+  await click('Select gamma.example')
+
+  assert.deepEqual(keys.value, [])
+  assert.deepEqual(changes, [['uncheck', ['gamma.example']]])
 })
 
 test('with every row disabled the header cannot select anything', async () => {

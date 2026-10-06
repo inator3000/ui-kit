@@ -40,6 +40,20 @@ const columns: DataTableColumns<Domain> = [
   { title: 'Domain', key: 'root_domain' },
 ]
 
+// The callback may also read what changed the selection.
+const lastAction = { value: '' as 'check' | 'uncheck' | 'checkAll' | 'uncheckAll' | '' }
+const columnWithAction = selectionColumn<Domain>({
+  rowKey: domain => domain.id,
+  rows: () => pager.items.value,
+  checkedRowKeys: () => selected.value,
+  onUpdateCheckedRowKeys: (keys, { action, rows }) => {
+    selected.value = keys
+    lastAction.value = action
+    rows.map(domain => domain.root_domain satisfies string)
+  },
+  rowLabel: domain => `Select ${domain.root_domain}`,
+})
+
 const table = h(NDataTable, {
   columns,
   data: pager.items.value as Domain[],
@@ -52,4 +66,4 @@ useTemplateRef<HTMLElement>('tableBox') satisfies Parameters<typeof useTableAuto
 // @ts-expect-error the container is required: without it nothing re-checks after a delete.
 useTableAutoLoad(pager, { aheadPx: 400 })
 
-void [table, autoLoad.check]
+void [table, autoLoad.check, columnWithAction]

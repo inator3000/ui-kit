@@ -337,7 +337,10 @@ The column owns the checked state it reads and reports, so drop the table's
 `checked-row-keys` and `@update:checked-row-keys`. The header checkbox
 ("Select all rows", `allLabel`) selects or clears the shown, enabled rows and
 keeps selected keys of rows not shown; shift-click extends from the last
-clicked row, as in naive-ui. Near-end loading for such a table is
+clicked row, as in naive-ui. `onUpdateCheckedRowKeys(keys, { action, rows })`
+also says what was clicked, with naive-ui's names (`check`, `uncheck`,
+`checkAll`, `uncheckAll`) and the rows the click changed: the keys alone do
+not tell the header's clear from unticking the last row. Near-end loading for such a table is
 `useTableAutoLoad` ([data-controllers.md](data-controllers.md)).
 
 Prefer component props for new code. Keep app-specific typography selectors

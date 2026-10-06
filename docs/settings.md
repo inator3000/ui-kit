@@ -267,8 +267,10 @@ tokens" switch), `revoke-tokens-label`, `revoke-tokens-description`, `label`
 (the button), `title`,
 `description`,
 `current-label`, `new-label`, `confirm-label`, `cancel-label`, `submit-label`,
-`mismatch-message`. Events: `changed` after a successful change and `failed`
-with the failed result. Attributes such as `class` land on the button.
+`mismatch-message`. Events: `changed` after a successful change, with
+`{ revokedApiTokens }` (true with `revokes-tokens`, otherwise whether the
+switch was on: use it for the toast and to reload the token list; the switch
+is off again by then), and `failed` with the failed result. Attributes such as `class` land on the button.
 
 `usePasswordChange` options:
 
@@ -284,7 +286,8 @@ The controller exposes the three field refs, `revokeApiTokens` (the
 switch; sent only while `true`, cleared with the fields), `mismatch`,
 `canSubmit`,
 `submitting`, `error`, `changed`, `submit()` and `reset()`. `submit()` resolves
-to `{ status: 'applied' }`, `{ status: 'failed', error }`,
+to `{ status: 'applied', revokedApiTokens }` (whether `revokeApiTokens` was
+on when it was sent), `{ status: 'failed', error }`,
 `{ status: 'invalid', reason: 'incomplete' | 'mismatch' }` or
 `{ status: 'busy' }`.
 

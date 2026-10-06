@@ -2,6 +2,8 @@ export { menuItem, menuGroup, menuDivider } from './menuHelper'
 export {
   SELECTION_COLUMN_KEY,
   selectionColumn,
+  type SelectionColumnAction,
+  type SelectionColumnChange,
   type SelectionColumnOptions,
 } from './selectionColumn'
 export { default as VersionFooter } from './VersionFooter.vue'

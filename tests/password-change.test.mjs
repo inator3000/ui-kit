@@ -69,15 +69,19 @@ function refusal(status, detail) {
 function renderButton(respond, props = {}) {
   const { api, requests } = signedInApi(respond)
   const events = []
+  const changes = []
   const manager = usePasswordChange({ api })
   mounted = mount(PasswordChangeButton, {
     manager,
     username: 'asuka',
-    onChanged: () => events.push('changed'),
+    onChanged: (change) => {
+      events.push('changed')
+      changes.push(change)
+    },
     onFailed: result => events.push(['failed', result.error.status]),
     ...props,
   })
-  return { events, manager, requests }
+  return { changes, events, manager, requests }
 }
 
 async function openDialog() {
@@ -566,8 +570,45 @@ test('usePasswordChange sends the revocation only while revokeApiTokens is set',
   manager.confirmPassword.value = 'new secret'
   manager.revokeApiTokens.value = true
 
-  assert.deepEqual(await manager.submit(), { status: 'applied' })
+  assert.equal((await manager.submit()).status, 'applied')
 
   assert.equal(requests[0].body.revoke_api_tokens, true)
   assert.equal(manager.revokeApiTokens.value, false)
+})
+
+// What the application needs for its toast and to reload its token list;
+// the switch itself is cleared with the fields by then.
+for (const [setup, props, flip, revoked] of [
+  ['the switch left off', { offerTokenRevocation: true }, false, false],
+  ['the switch turned on', { offerTokenRevocation: true }, true, true],
+  ['no switch offered', {}, false, false],
+  ['a backend that revokes them on every change (revokesTokens)', { revokesTokens: true }, false, true],
+]) {
+  test(`the changed event says whether API tokens were revoked: ${setup}`, async () => {
+    const { changes, manager } = renderButton(noContent, props)
+    const modal = await openDialog()
+    await fill(modal)
+    if (flip) {
+      revokeSwitch(modal).click()
+      await settle()
+    }
+
+    await submit(modal)
+
+    assert.deepEqual(changes, [{ revokedApiTokens: revoked }])
+    assert.equal(manager.revokeApiTokens.value, false, 'the switch is cleared with the fields')
+  })
+}
+
+test('usePasswordChange reports with the applied result whether it asked for the tokens to be revoked', async () => {
+  for (const asked of [true, false]) {
+    const { api } = signedInApi(noContent)
+    const manager = usePasswordChange({ api })
+    manager.currentPassword.value = 'old secret'
+    manager.newPassword.value = 'new secret'
+    manager.confirmPassword.value = 'new secret'
+    manager.revokeApiTokens.value = asked
+
+    assert.deepEqual(await manager.submit(), { status: 'applied', revokedApiTokens: asked })
+  }
 })

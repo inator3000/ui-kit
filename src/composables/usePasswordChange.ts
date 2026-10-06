@@ -14,8 +14,15 @@ export interface PasswordChangeOptions {
   errorMessage?: (error: unknown) => string
 }
 
+/** What a password change did besides changing the password. */
+export interface PasswordChanged {
+  /** Every API token of the account ended with this change. */
+  revokedApiTokens: boolean
+}
+
 export type PasswordChangeResult =
-  | { status: 'applied' }
+  /** `revokedApiTokens`: `revokeApiTokens` was on when the change was sent. */
+  | ({ status: 'applied' } & PasswordChanged)
   | { status: 'failed'; error: unknown }
   | { status: 'invalid'; reason: 'incomplete' | 'mismatch' }
   | { status: 'busy' }
@@ -83,6 +90,8 @@ export function usePasswordChange(options: PasswordChangeOptions): PasswordChang
     if (mismatch.value) return { status: 'invalid', reason: 'mismatch' }
     submitting.value = true
     error.value = null
+    // Read before the fields, and this with them, are cleared on success.
+    const revokedApiTokens = revokeApiTokens.value
     try {
       await options.api.post(
         path,
@@ -90,7 +99,7 @@ export function usePasswordChange(options: PasswordChangeOptions): PasswordChang
           current_password: currentPassword.value,
           new_password: newPassword.value,
           // Absent unless asked: the request stays what every backend knows.
-          ...(revokeApiTokens.value ? { revoke_api_tokens: true } : {}),
+          ...(revokedApiTokens ? { revoke_api_tokens: true } : {}),
         },
         { workspace: false },
       )
@@ -102,7 +111,7 @@ export function usePasswordChange(options: PasswordChangeOptions): PasswordChang
     }
     clearFields()
     changed.value = true
-    return { status: 'applied' }
+    return { status: 'applied', revokedApiTokens }
   }
 
   function reset(): void {

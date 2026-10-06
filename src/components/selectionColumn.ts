@@ -4,6 +4,16 @@ import type { DataTableBaseColumn, DataTableRowKey } from 'naive-ui'
 /** The column key `selectionColumn` uses. */
 export const SELECTION_COLUMN_KEY = '__inator_selection'
 
+/** What the user did: naive-ui's names for its own selection column. */
+export type SelectionColumnAction = 'check' | 'uncheck' | 'checkAll' | 'uncheckAll'
+
+export interface SelectionColumnChange<T> {
+  /** A row checkbox (`check`, `uncheck`) or the header's (`checkAll`, `uncheckAll`). */
+  action: SelectionColumnAction
+  /** The rows this click changed: one row, a shift-click range, or the shown, enabled rows. */
+  rows: readonly T[]
+}
+
 export interface SelectionColumnOptions<T> {
   /** The table's `row-key`. */
   rowKey: (row: T) => DataTableRowKey
@@ -11,7 +21,11 @@ export interface SelectionColumnOptions<T> {
   rows: () => readonly T[]
   /** The selected keys; may include keys of rows the table does not show. */
   checkedRowKeys: () => readonly DataTableRowKey[]
-  onUpdateCheckedRowKeys: (keys: DataTableRowKey[]) => void
+  /**
+   * The new selection, and what changed it. The keys alone do not tell the
+   * header's "clear" from unticking the last row.
+   */
+  onUpdateCheckedRowKeys: (keys: DataTableRowKey[], change: SelectionColumnChange<T>) => void
   /** Each row checkbox's accessible name, e.g. `row => \`Select ${row.name}\``. */
   rowLabel: (row: T) => string
   /** The header checkbox's accessible name. Default "Select all rows". */
@@ -44,14 +58,15 @@ export function selectionColumn<T>(options: SelectionColumnOptions<T>): DataTabl
   const isDisabled = (row: T) => options.disabled?.(row) ?? false
   let lastClickedKey: DataTableRowKey | undefined
 
-  function update(rows: readonly T[], checked: boolean): void {
+  function update(rows: readonly T[], action: SelectionColumnAction): void {
+    const checked = action === 'check' || action === 'checkAll'
     const next = new Set(options.checkedRowKeys())
     for (const row of rows) {
       const key = options.rowKey(row)
       if (checked) next.add(key)
       else next.delete(key)
     }
-    options.onUpdateCheckedRowKeys([...next])
+    options.onUpdateCheckedRowKeys([...next], { action, rows })
   }
 
   function rowsBetween(fromKey: DataTableRowKey, toRow: T): readonly T[] {
@@ -67,7 +82,7 @@ export function selectionColumn<T>(options: SelectionColumnOptions<T>): DataTabl
       ? rowsBetween(lastClickedKey, row)
       : [row]
     lastClickedKey = options.rowKey(row)
-    update(targets, checked)
+    update(targets, checked ? 'check' : 'uncheck')
   }
 
   function headerState() {
@@ -114,7 +129,7 @@ export function selectionColumn<T>(options: SelectionColumnOptions<T>): DataTabl
       return checkbox(
         allLabel,
         { checked: all, indeterminate: some, disabled: selectable.length === 0 },
-        () => update(selectable, !all),
+        () => update(selectable, all ? 'uncheckAll' : 'checkAll'),
       )
     },
     render: (row: T) => checkbox(

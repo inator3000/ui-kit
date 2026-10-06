@@ -11,6 +11,7 @@ import {
   type InviteSettingsCreateResult,
   type InviteSettingsLoadResult,
   type InviteSettingsRevokeResult,
+  type PasswordChanged,
   type PasswordChangeResult,
   type TokenSettingsCreateResult,
   type TokenSettingsLoadResult,
@@ -102,4 +103,11 @@ const passwordButton = h(PasswordChangeButton, {
   onFailed: (result: Extract<PasswordChangeResult, { status: 'failed' }>) => result.error,
 })
 
-void [tokenPanel, invitePanel, quickStart, passwordButton]
+// A listener may also read what the change did.
+const passwordButtonWithOutcome = h(PasswordChangeButton, {
+  manager: passwordChange,
+  username: 'asuka',
+  onChanged: (change: PasswordChanged) => change.revokedApiTokens satisfies boolean,
+})
+
+void [tokenPanel, invitePanel, quickStart, passwordButton, passwordButtonWithOutcome]
