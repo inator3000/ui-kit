@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.6.10 — 2026-10-06
+
+A patch release on 0.x: two accessibility fixes, two callbacks that say more,
+nothing visible. From the Mailinator audit of 2026-10-05 (issues #67, #68,
+#69). An application that bumps without an edit keeps working; what a test
+may have to change is under "Upgrading".
+
+- `useConfirmAction`: a confirmation is named by its title. naive-ui gives
+  its `role="dialog"` no name, so a screen reader announced "dialog" and
+  nothing about what was to be deleted; the dialog now points at its title
+  with `aria-labelledby`, as the centred dialog and as the phone sheet.
+  `getByRole('dialog', { name: title })` finds it (#69).
+- `FormSelect`: the select is announced with its name, its value and whether
+  it is open. `ariaLabel` landed on the outer `<div>`, which never takes
+  focus, so Tab stopped on an unnamed element. The Tab stop is now a
+  `role="combobox"` named by `ariaLabel`, with `aria-expanded` and
+  `aria-disabled`; the outer `<div>` no longer carries `aria-label` (#68).
+- `v-focus-label` on a select gives the same shape (`role="combobox"`
+  instead of 0.6.8's `role="group"`): read from Chromium's accessibility
+  tree, a focused group exposes its name and not the chosen option; a
+  combobox exposes both, and collapsed / expanded. The element around
+  naive-ui's arrow (an image it always names "loading") and the filter's
+  text field while it has no focus are hidden from assistive technology.
+  The directive follows the control as naive-ui redraws it (opening,
+  enabling, `filterable` switched on later). `BatchRunner`'s "Batch action"
+  select gets this shape and keeps its outer `aria-label`.
+- `selectionColumn`: `onUpdateCheckedRowKeys(keys, { action, rows })` says
+  what was clicked, with naive-ui's names (`check`, `uncheck`, `checkAll`,
+  `uncheckAll`) and the rows the click changed. The keys alone do not tell
+  the header's clear from unticking the last row (#67).
+- `PasswordChangeButton`: `changed` carries `{ revokedApiTokens }`, and
+  `usePasswordChange().submit()` resolves to `{ status: 'applied',
+  revokedApiTokens }`. The switch is off again by the time the event
+  arrives, so an application had to wrap `submit()` to remember it (#67).
+
+Upgrading: no edit needed in application code; both callbacks keep working
+with the arguments they had. In tests:
+
+- A plain `FormSelect`: `getByLabel(label)` still matches one element, now
+  the Tab stop (a combobox) instead of the outer `<div>`. A test that read
+  the `aria-label` attribute from a `FormSelect`'s root element has to find
+  the combobox instead.
+- A **filterable** `FormSelect`: `getByLabel(label)` matches two elements
+  (the combobox and the filter's text field); use
+  `getByRole('combobox', { name })`, or `getByRole('textbox', { name })`
+  once it is open.
+- `getByRole('group', { name })` for a select named with `v-focus-label` or
+  for `BatchRunner`'s "Batch action" becomes `getByRole('combobox', { name })`.
+  No application uses the group form (checked 2026-10-06).
+- Optional: mailinator3000 can drop its key-count guess for the selection
+  action, and mailinator3000, netruninator3000, movieinator3000 and
+  steaminator3000 the `submit()` wrapper that remembers the revoke switch.
+
+Not checked: a spoken pass with a screen reader. The select's shape was read
+from Chromium's accessibility tree (role, name, value, expanded), which is
+what a screen reader is given, not what it says.
+
+For the kit itself (from the review of #70): a layout test asserts that
+labelled trailing content of a `CredentialBar` stays inside the bar while it
+wraps, and the publish workflow packs the archive and records its checksum
+before the test browser is downloaded, then checks that checksum before it
+publishes.
+
 ## 0.6.9 — 2026-10-06
 
 A patch release on 0.x with one visible fix. From a request of
@@ -33,6 +96,11 @@ dependency; `npx playwright-core install --only-shell chromium` once on a
 developer machine, skipped with the reason without it). The lockfile moves
 vue to 3.5.43 and source-map-js to 1.2.2 for the advisories of 2026-10-06;
 vue is a peer dependency, so an application's own copy is not touched.
+The package itself is compiled with vue 3.5.43's compiler, so `dist/index.js`
+differs from a build under the old lockfile: a conditional `<slot>` is
+emitted with its branch key as `renderSlot`'s sixth argument, which a vue
+runtime before 3.5.40 ignores (the review of #70 ran this build's tests on
+the 3.5.32 runtime: all pass).
 
 ## 0.6.8 — 2026-10-05
 
