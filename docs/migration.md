@@ -339,7 +339,8 @@ The column owns the checked state it reads and reports, so drop the table's
 keeps selected keys of rows not shown; shift-click extends from the last
 clicked row, as in naive-ui. `onUpdateCheckedRowKeys(keys, { action, rows })`
 also says what was clicked, with naive-ui's names (`check`, `uncheck`,
-`checkAll`, `uncheckAll`) and the rows the click changed: the keys alone do
+`checkAll`, `uncheckAll`) and the rows the click applied to, those already
+in that state included: the keys alone do
 not tell the header's clear from unticking the last row. Near-end loading for such a table is
 `useTableAutoLoad` ([data-controllers.md](data-controllers.md)).
 
@@ -475,6 +476,11 @@ the value. Find a filterable select with `getByRole('combobox', { name })`
 which matches both. `FormSelect` and `BatchRunner` name their selects this
 way; `BatchRunner` also keeps `aria-label="Batch action"` on the select's
 outer element.
+
+A `multiple` select named with the directive is read with its tags' close
+buttons in the value ("US dollar close Euro close"): they stay reachable for
+assistive technology, because they are the only way to remove one tag
+without the keyboard. `FormSelect` has no `multiple`.
 
 Use `InlineNotice` for non-blocking load warnings, recoverable errors, and
 contextual information:

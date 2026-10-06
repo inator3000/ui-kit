@@ -10,7 +10,10 @@ export type SelectionColumnAction = 'check' | 'uncheck' | 'checkAll' | 'uncheckA
 export interface SelectionColumnChange<T> {
   /** A row checkbox (`check`, `uncheck`) or the header's (`checkAll`, `uncheckAll`). */
   action: SelectionColumnAction
-  /** The rows this click changed: one row, a shift-click range, or the shown, enabled rows. */
+  /**
+   * The rows this click applied to: one row, a shift-click range, or the
+   * shown, enabled rows. Rows already in that state are among them.
+   */
   rows: readonly T[]
 }
 

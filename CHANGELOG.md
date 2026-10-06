@@ -28,8 +28,10 @@ may have to change is under "Upgrading".
   select gets this shape and keeps its outer `aria-label`.
 - `selectionColumn`: `onUpdateCheckedRowKeys(keys, { action, rows })` says
   what was clicked, with naive-ui's names (`check`, `uncheck`, `checkAll`,
-  `uncheckAll`) and the rows the click changed. The keys alone do not tell
-  the header's clear from unticking the last row (#67).
+  `uncheckAll`) and the rows the click applied to (also those already in
+  that state: a shift-click range, or the shown rows under a partly ticked
+  header). The keys alone do not tell the header's clear from unticking the
+  last row (#67).
 - `PasswordChangeButton`: `changed` carries `{ revokedApiTokens }`, and
   `usePasswordChange().submit()` resolves to `{ status: 'applied',
   revokedApiTokens }`. The switch is off again by the time the event
@@ -49,6 +51,15 @@ with the arguments they had. In tests:
 - `getByRole('group', { name })` for a select named with `v-focus-label` or
   for `BatchRunner`'s "Batch action" becomes `getByRole('combobox', { name })`.
   No application uses the group form (checked 2026-10-06).
+- `getByRole('textbox')` no longer finds the filter field of a **closed**
+  filterable select named by the kit (`BatchRunner`'s "Batch action", a
+  filterable `FormSelect`, `v-focus-label`): the field is hidden from
+  assistive technology until it has focus. This takes back what the 0.6.8
+  entry said of mailinator3000's locator: in
+  `frontend/tests/browser/accounts.spec.ts`,
+  `getByRole('region', { name: 'Batch actions' }).getByRole('textbox').click()`
+  becomes `….getByRole('combobox', { name: 'Batch action' }).click()`; the
+  option is then clicked by its text as before.
 - Optional: mailinator3000 can drop its key-count guess for the selection
   action, and mailinator3000, netruninator3000, movieinator3000 and
   steaminator3000 the `submit()` wrapper that remembers the revoke switch.
