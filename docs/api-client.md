@@ -581,7 +581,9 @@ The types are the kit's copy of backend-kit's `AuthMeCoreOut`, `ApiTokenOut`
 and `InviteOut` (`KitAuthUser`, `KitApiToken`, `KitInvite`). The type
 arguments name what an application adds: `createKitRoutes<User, Token>`. An
 application with generated OpenAPI types can hold the copy to its backend
-with one line, which stops compiling when the two differ:
+with one line. It stops compiling when the backend no longer returns a field
+the kit's type has, or returns it with another type; a field the backend
+adds does not show:
 
 ```ts
 const sameToken: KitApiToken = {} as components['schemas']['ApiTokenOut']
