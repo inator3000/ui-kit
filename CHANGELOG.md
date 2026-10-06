@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.6.11 — 2026-10-06
+
+A patch release on 0.x with one addition and nothing visible (the kit ships
+added API as a patch on 0.x). From the Mailinator audit of 2026-10-05 (issue
+#66): all ten applications carried the same hand-written client for the
+routes backend-kit mounts in each of them.
+
+- `createKitRoutes(client)` in `@inator/ui-kit/api`: `me()` for
+  `GET /auth/me`, and `tokens.{list,create,revoke}` and
+  `invites.{list,create,revoke}` for `/tokens` and `/invites`, in the shape
+  `useTokenManager` and `useInviteManager` take (`create` resolves to the
+  list item, a token without its plaintext, and the one-time `reveal`).
+  Every call takes `{ signal }`.
+- Types `KitAuthUser`, `KitApiToken` and `KitInvite`: the kit's copy of
+  backend-kit's `AuthMeCoreOut`, `ApiTokenOut` and `InviteOut`. The type
+  arguments name what an application adds:
+  `createKitRoutes<User, Token>(apiContext.transport)`. An application with
+  generated OpenAPI types can hold the copy to its backend with one line
+  (`docs/api-client.md`, "Kit-owned routes").
+
+Upgrading: nothing changes for an application that bumps without an edit.
+To adopt it (the full example is in `docs/data-controllers.md`):
+
+- In the application's `api/client.ts`, delete `me`, `listTokens`,
+  `createToken`, `revokeToken`, `listInvites`, `createInvite`,
+  `revokeInvite` and the types only they use, and export
+  `createKitRoutes<User>(apiContext.transport)` instead.
+- In the settings composable, delete the hand-written
+  `useTokenManager({ list, create, revoke })` and `useInviteManager({ … })`
+  adapters: `useTokenManager({ ...kit.tokens, errorMessage })`,
+  `useInviteManager({ ...kit.invites, errorMessage })`. Replace one call and
+  keep the rest where the application adds something (mailinator3000's
+  workspace name in the reveal of a new token).
+- What stays in the application: routes backend-kit does not mount
+  everywhere (steaminator3000's token scopes, a profile `PATCH /auth/me`).
+- Two things differ from some hand-written clients: `/auth/me` and
+  `/invites` are always sent without workspace context (`X-Workspace-ID`;
+  some applications send it on `/invites` today, where backend-kit's router
+  does not read it), and a token id or invite code is escaped in the path.
+
 ## 0.6.10 — 2026-10-06
 
 A patch release on 0.x: two accessibility fixes, two callbacks that say more,
