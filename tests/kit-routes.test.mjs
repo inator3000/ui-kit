@@ -10,7 +10,8 @@ after(closeDom)
 const WORKSPACE = '0199a000-0000-7000-8000-000000000001'
 
 const TOKEN = {
-  id: '0199a000-0000-7000-8000-00000000aaaa',
+  // Not a real id's shape: one that has to be escaped in a path.
+  id: 'token/7 #1',
   name: 'deploy',
   prefix: 'ink_',
   last4: 'f00d',
@@ -19,6 +20,8 @@ const TOKEN = {
   expires: '2027-01-04T12:00:00Z',
   status: 'active',
 }
+
+const TOKEN_PATH = `/api/tokens/${encodeURIComponent(TOKEN.id)}`
 
 const INVITE = {
   code: 'welcome/2026 #1',
@@ -80,22 +83,23 @@ test('tokens are listed, created and revoked in the active workspace', async () 
   const { kit, requests } = application({
     'GET /api/tokens': [TOKEN],
     'POST /api/tokens': { ...TOKEN, plaintext: 'ink_secret_f00d' },
-    [`DELETE /api/tokens/${TOKEN.id}`]: { ok: true },
+    [`DELETE ${TOKEN_PATH}`]: { ok: true },
   })
 
   assert.deepEqual(await kit.tokens.list(), [TOKEN])
-  const created = await kit.tokens.create({ name: 'deploy', expiresIn: '90d', currentPassword: 'hunter2' })
+  const created = await kit.tokens.create({ name: ' deploy ', expiresIn: '90d', currentPassword: 'hunter2' })
   await kit.tokens.revoke(TOKEN)
 
   assert.deepEqual(created, {
     item: TOKEN,
+    // The name as the backend stored it (trimmed), not as it was typed.
     reveal: { token: 'ink_secret_f00d', meta: { name: 'deploy', expires: TOKEN.expires } },
   })
   assert.deepEqual(sent(requests), [
     { call: 'GET /api/tokens', workspace: WORKSPACE },
     // The panel's payload is the body: backend-kit reads these names.
-    { call: 'POST /api/tokens', workspace: WORKSPACE, body: { name: 'deploy', expiresIn: '90d', currentPassword: 'hunter2' } },
-    { call: `DELETE /api/tokens/${TOKEN.id}`, workspace: WORKSPACE },
+    { call: 'POST /api/tokens', workspace: WORKSPACE, body: { name: ' deploy ', expiresIn: '90d', currentPassword: 'hunter2' } },
+    { call: `DELETE ${TOKEN_PATH}`, workspace: WORKSPACE },
   ])
 })
 
@@ -116,37 +120,54 @@ test('invites are listed, created and revoked outside any workspace, with the co
   })
 
   assert.deepEqual(await kit.invites.list(), [INVITE])
-  const created = await kit.invites.create({ note: 'for rei', expiresIn: '7d' })
+  const created = await kit.invites.create({ note: ' for rei ', expiresIn: '7d' })
   await kit.invites.revoke(INVITE)
 
   assert.deepEqual(created, {
     item: INVITE,
+    // The note as the backend stored it (trimmed), not as it was typed.
     reveal: { code: INVITE.code, meta: { note: 'for rei', expiresIn: '7d' } },
   })
   assert.deepEqual(sent(requests), [
     { call: 'GET /api/invites', workspace: null },
-    { call: 'POST /api/invites', workspace: null, body: { note: 'for rei', expiresIn: '7d' } },
+    { call: 'POST /api/invites', workspace: null, body: { note: ' for rei ', expiresIn: '7d' } },
     { call: `DELETE ${path}`, workspace: null },
   ])
 })
 
-test('a request is given up with the caller’s signal', async () => {
-  const { kit, requests } = application({ 'GET /api/tokens': [], 'GET /api/invites': [], 'GET /api/auth/me': {} })
+test('every request is given up with the caller’s signal', async () => {
+  const { kit, requests } = application({
+    'GET /api/auth/me': {},
+    'GET /api/tokens': [],
+    'POST /api/tokens': { ...TOKEN, plaintext: 'ink_secret_f00d' },
+    [`DELETE ${TOKEN_PATH}`]: { ok: true },
+    'GET /api/invites': [],
+    'POST /api/invites': INVITE,
+    [`DELETE /api/invites/${encodeURIComponent(INVITE.code)}`]: { ok: true },
+  })
   const controller = new AbortController()
+  const context = { signal: controller.signal }
 
-  await kit.tokens.list({ signal: controller.signal })
-  await kit.invites.list({ signal: controller.signal })
-  await kit.me({ signal: controller.signal })
+  await kit.me(context)
+  await kit.tokens.list(context)
+  await kit.tokens.create({ name: 'deploy', expiresIn: '90d' }, context)
+  await kit.tokens.revoke(TOKEN, context)
+  await kit.invites.list(context)
+  await kit.invites.create({ note: 'for rei', expiresIn: '7d' }, context)
+  await kit.invites.revoke(INVITE, context)
   controller.abort()
 
-  assert.deepEqual(requests.map(request => request.signal.aborted), [true, true, true])
+  assert.deepEqual(
+    requests.map(({ call, signal }) => [call.split(' ')[0], signal.aborted]),
+    [['GET', true], ['GET', true], ['POST', true], ['DELETE', true], ['GET', true], ['POST', true], ['DELETE', true]],
+  )
 })
 
 test('useTokenManager and useInviteManager run on the routes as they are', async () => {
   const { kit } = application({
     'GET /api/tokens': [TOKEN],
     'POST /api/tokens': { ...TOKEN, id: 'new', name: 'ci', plaintext: 'ink_new' },
-    [`DELETE /api/tokens/${TOKEN.id}`]: { ok: true },
+    [`DELETE ${TOKEN_PATH}`]: { ok: true },
     'GET /api/invites': [INVITE],
     [`DELETE /api/invites/${encodeURIComponent(INVITE.code)}`]: { ok: true },
   })

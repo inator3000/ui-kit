@@ -586,8 +586,13 @@ the kit's type has, or returns it with another type; a field the backend
 adds does not show:
 
 ```ts
-const sameToken: KitApiToken = {} as components['schemas']['ApiTokenOut']
+export const sameToken: KitApiToken = {} as components['schemas']['WorkspaceApiTokenOut']
 ```
+
+`WorkspaceApiTokenOut` is the schema an application with workspace tokens
+generates (backend-kit adds `workspace_id` to `ApiTokenOut` for it); one
+without workspaces has `ApiTokenOut`. The line is exported so that it counts
+as used under `noUnusedLocals`.
 
 Routes backend-kit does not mount everywhere (token scopes, a profile
 `PATCH /auth/me`) stay in the application's client.

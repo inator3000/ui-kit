@@ -87,7 +87,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Form field spacing | `FormStack` | field order, values, and validation state |
 | Inline feedback | `InlineNotice` | message copy, retry/action behavior, and severity |
 | Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
-| Tokens/invites | lists/modals plus `useTokenManager` / `useInviteManager` | injected API methods, response adapters, permissions, toast copy |
+| Tokens/invites | lists/modals plus `useTokenManager` / `useInviteManager`, and `createKitRoutes` for the `/tokens` and `/invites` calls | routes of its own (token scopes), permissions, toast copy |
 | Transport/session | `createApiClient`, `createRequestScope`, `createWorkspaceStore`, shared failure helpers | endpoint types, domain methods, and app-specific path additions |
 
 Component form is preferred for new markup. Global utility classes exist for
