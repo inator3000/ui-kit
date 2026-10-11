@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed, inject } from 'vue'
 import { NDatePicker } from 'naive-ui'
 import { vFocusLabel } from '../directives/focusLabel'
 import FilterField from './FilterField.vue'
+import { filterSheetKey } from './filterSheet'
 
 const props = withDefaults(defineProps<{
   label?: string
@@ -23,6 +25,13 @@ const props = withDefaults(defineProps<{
   inputReadonly: true,
 })
 
+// In the phone's filter sheet the calendars open on the page's top layer:
+// naive would draw them inside the sheet body, which cuts them off at the
+// sheet's top edge (month header and first week) whenever the sheet is
+// shorter than a calendar. In the desktop popover they stay where naive puts
+// them, so that picking a day is not a click outside the popover.
+const inSheet = inject(filterSheetKey, null)
+const calendarTarget = computed(() => (inSheet?.value ? 'body' : undefined))
 const start = defineModel<number | null>('start', { default: null })
 const end = defineModel<number | null>('end', { default: null })
 
@@ -47,6 +56,7 @@ function isEndDisabled(timestamp: number) {
       v-focus-label="startAriaLabel"
       :placeholder="startPlaceholder"
       placement="bottom-start"
+      :to="calendarTarget"
     />
     <n-date-picker
       v-model:value="end"
@@ -58,6 +68,7 @@ function isEndDisabled(timestamp: number) {
       v-focus-label="endAriaLabel"
       :placeholder="endPlaceholder"
       placement="bottom-end"
+      :to="calendarTarget"
     />
   </FilterField>
 </template>

@@ -65,12 +65,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, provide } from 'vue'
 import { FunnelOutline } from '@vicons/ionicons5'
 import { NIcon, NPopover } from 'naive-ui'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 import ActionButton from './ActionButton.vue'
+import { filterSheetKey } from './filterSheet'
 import ResponsiveDrawer from './ResponsiveDrawer.vue'
 import SoftButton from './SoftButton.vue'
 
@@ -102,6 +103,7 @@ const props = withDefaults(defineProps<{
 const show = defineModel<boolean>('show', { default: false })
 const isMobile = useMediaQuery(`(max-width: ${INATOR_MOBILE_BREAKPOINT}px)`)
 const sheet = computed(() => props.mobileSheet && isMobile.value)
+provide(filterSheetKey, sheet)
 
 const filterPopoverThemeOverrides = {
   borderRadius: '14px',
