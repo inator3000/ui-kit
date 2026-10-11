@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.14 — 2026-10-11
+
+A patch release with one fix, nothing to edit in an application. From the
+Healthinator3000 audit of 2026-10-11 (round 2, the ui-kit 0.6 bump).
+
+- `FilterDateRange` inside `FilterPopover`'s phone sheet opens its calendar
+  whole. Naive drew the calendar inside the sheet body, which cut it off at
+  the sheet's top edge whenever the sheet was shorter than the calendar: the
+  month header and the first week were hidden and could not be tapped (a
+  history filter with one date range and two selects, at 320 and 390 px). In
+  the sheet the calendars now open on the page's top layer, and a press on a
+  calendar keeps focus on its date field, so Escape still closes only the
+  calendar. The desktop popover is unchanged.
+
 ## 0.6.13 — 2026-10-11
 
 A patch release with one opt-in addition, nothing to edit in an application.

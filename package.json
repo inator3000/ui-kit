@@ -1,6 +1,6 @@
 {
   "name": "@inator/ui-kit",
-  "version": "0.6.13",
+  "version": "0.6.14",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
   "private": false,
