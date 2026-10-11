@@ -13,7 +13,10 @@ application. From the Fitnessinator3000 audit of 2026-10-11.
   load of its target, and Vite's `vite:preloadError` outside a navigation
   reloads the current page. A `sessionStorage` stamp per build and target
   allows one such load: a chunk the running build lacks reloads once and then
-  reaches the application's own error handling. Other errors are untouched.
+  reaches the application's own error handling. Other errors, a lazy module
+  that throws while it evaluates included, are never recovered, and what is
+  not recovered is still printed with `console.error` (vue-router stops
+  printing once any `onError` listener exists).
   New options: `window` (`null` turns the recovery off) and `buildId`
   (default: the URL of the entry module script). `docs/app-runtime.md`,
   "Chunks that are gone after a deploy".

@@ -40,7 +40,11 @@ A stamp in `sessionStorage` per build and target allows one such load. A chunk
 that is missing in the build the tab now runs reloads once, then the failure
 reaches the application's own error handling as before; the next deploy may
 recover the same target again. Without `sessionStorage` nothing reloads.
-Errors that are not chunk loads are never touched.
+Errors that are not chunk loads are never recovered: a lazy module that throws
+while it evaluates is a bug, not a deploy, and reloading would only lose the
+page's state. vue-router prints a navigation error only while no `onError`
+listener is registered, so the lifecycle prints what it does not recover with
+`console.error`, as vue-router did before.
 
 - `buildId` names the build in the stamp. The default is the URL of the
   page's entry module script, which changes with every build; pass a

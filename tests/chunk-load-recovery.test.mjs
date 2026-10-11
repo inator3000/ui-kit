@@ -172,3 +172,62 @@ test('after a failed navigation a later failed preload reloads the page the tab 
 
   assert.deepEqual(window.loads, [['reload', 'https://app.test/']])
 })
+
+/** console.error calls while `run` executes. */
+async function errorsDuring(run) {
+  const errors = []
+  const original = console.error
+  console.error = (...args) => { errors.push(args) }
+  try {
+    await run()
+  } finally {
+    console.error = original
+  }
+  return errors
+}
+
+// vue-router prints a navigation error only while no onError listener is
+// registered, and a RouterLink swallows the rejection. With the kit's listener
+// installed, what the kit does not recover must still leave its console line.
+test('an error the kit does not recover is still reported on the console', async () => {
+  const window = fakeWindow('https://app.test/')
+  const failure = new Error('view failed to initialise')
+  const { router } = await openApp(window, { history: async () => { throw failure } })
+
+  const errors = await errorsDuring(() => router.push('/history').catch(() => {}))
+
+  assert.deepEqual(errors, [[failure]])
+})
+
+test('a chunk error whose one reload is used up is reported on the console', async () => {
+  const storage = new Map()
+  await (await openApp(fakeWindow('https://app.test/', storage))).router.push('/history').catch(() => {})
+  const { router } = await openApp(fakeWindow('https://app.test/history', storage))
+
+  const errors = await errorsDuring(() => router.push('/history').catch(() => {}))
+
+  assert.equal(errors.length, 1)
+  assert.match(String(errors[0][0]), /dynamically imported module/)
+})
+
+test('a chunk error that starts a full page load is not reported', async () => {
+  const window = fakeWindow('https://app.test/')
+  const { router } = await openApp(window)
+
+  const errors = await errorsDuring(() => router.push('/history').catch(() => {}))
+
+  assert.deepEqual(errors, [])
+  assert.equal(window.loads.length, 1)
+})
+
+// Vite fires vite:preloadError for any rejected dynamic import, a module
+// that throws while it evaluates included: that is a bug, not a deploy, and
+// reloading would only lose the page's unsaved state.
+test('a lazy module that throws while it evaluates does not reload the page', async () => {
+  const window = fakeWindow('https://app.test/settings')
+  await openApp(window)
+
+  window.dispatch('vite:preloadError', new TypeError("Cannot read properties of undefined (reading 'map')"))
+
+  assert.deepEqual(window.loads, [])
+})

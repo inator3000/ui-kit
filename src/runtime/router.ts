@@ -128,30 +128,38 @@ function installChunkLoadRecovery(
     ?? ''
   let loading = false
 
-  function loadFullPage(path: string | null) {
-    if (loading) return
+  // Returns whether a full page load is under way.
+  function loadFullPage(path: string | null): boolean {
+    if (loading) return true
     const { location } = target
     const url = new URL(path === null ? location.href : router.resolve(path).href, location.href).href
     const stamp = `inator:chunk-reload ${build} ${url}`
     try {
-      if (target.sessionStorage.getItem(stamp) !== null) return
+      if (target.sessionStorage.getItem(stamp) !== null) return false
       target.sessionStorage.setItem(stamp, '1')
     } catch {
       // Without the stamp nothing guards against a reload loop.
-      return
+      return false
     }
     loading = true
     if (url === location.href) location.reload()
     else location.assign(url)
+    return true
   }
 
+  // vue-router prints a navigation error only while it has no onError
+  // listener, and a RouterLink swallows the rejection: report what is not
+  // recovered the way it did.
   const removeOnError = router.onError((error, to) => {
     navigation.target = null
-    if (isChunkLoadError(error)) loadFullPage(to.fullPath)
+    if (!isChunkLoadError(error) || !loadFullPage(to.fullPath)) console.error(error)
   })
-  // Vite reports every failed dynamic import of a build, a lazy component
-  // outside a navigation included.
-  const onPreloadError = () => loadFullPage(navigation.target)
+  // Vite reports every rejected dynamic import of a build, a lazy component
+  // outside a navigation included, and a module that throws while it
+  // evaluates too: only a chunk that cannot be loaded is recovered.
+  const onPreloadError = (event: Event) => {
+    if (isChunkLoadError((event as Event & { payload?: unknown }).payload)) loadFullPage(navigation.target)
+  }
   target.addEventListener('vite:preloadError', onPreloadError)
 
   return () => {
