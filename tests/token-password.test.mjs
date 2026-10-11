@@ -75,3 +75,36 @@ test('without the prop the dialog asks for no password and sends none', async ()
 
   assert.deepEqual(payloads, [{ name: 'cli', expiresIn: '90d' }])
 })
+
+test('with scopeOptions the user picks one scope and the payload carries it', async () => {
+  const { modal, payloads } = await renderPanel({
+    scopeOptions: [
+      ['all', 'Everything'],
+      ['measurements', 'Measurements', 'only measurement sync'],
+    ],
+  })
+  const picker = modal.querySelector('[aria-label="Token access"]')
+  assert.ok(picker, 'no scope picker')
+
+  type(modal.querySelector('input'), 'fitness')
+  await settle()
+  button('Measurements', modal).click()
+  await settle()
+  assert.match(modal.textContent, /only measurement sync/)
+  submitButton(modal).click()
+  await settle()
+
+  assert.deepEqual(payloads, [{ name: 'fitness', expiresIn: '90d', scopes: ['measurements'] }])
+})
+
+test('the first scope option is preselected', async () => {
+  const { modal, payloads } = await renderPanel({
+    scopeOptions: [['all', 'Everything'], ['measurements', 'Measurements']],
+  })
+  type(modal.querySelector('input'), 'cli')
+  await settle()
+  submitButton(modal).click()
+  await settle()
+
+  assert.deepEqual(payloads, [{ name: 'cli', expiresIn: '90d', scopes: ['all'] }])
+})

@@ -66,6 +66,7 @@
       :loading="manager.creating.value"
       :require-current-password="requireCurrentPassword"
       :current-password-label="currentPasswordLabel"
+      :scope-options="scopeOptions"
       @close="actions.closeCreate"
       @submit="actions.create"
     />
@@ -106,6 +107,7 @@ import type {
   CredentialExpiryPreset,
   TokenCreatePayload,
   TokenRevealMeta,
+  TokenScopeOption,
 } from '../credentialTypes'
 import EmptyState from '../EmptyState.vue'
 import InlineNotice from '../InlineNotice.vue'
@@ -146,6 +148,8 @@ const props = withDefaults(defineProps<{
    */
   requireCurrentPassword?: boolean
   currentPasswordLabel?: string
+  /** Scopes the create dialog offers, for backend-kit `token_scopes`. */
+  scopeOptions?: readonly TokenScopeOption[]
 }>(), {
   visible: true,
   canCreate: true,
@@ -166,6 +170,7 @@ const props = withDefaults(defineProps<{
   revokeConfirmWord: 'revoke',
   requireCurrentPassword: false,
   currentPasswordLabel: 'Current password',
+  scopeOptions: () => [],
 })
 
 const emit = defineEmits<{

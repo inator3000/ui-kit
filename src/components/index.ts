@@ -137,5 +137,6 @@ export type {
   TokenCreatePayload,
   TokenListItem,
   TokenRevealMeta,
+  TokenScopeOption,
   TokenStatus,
 } from './credentialTypes'

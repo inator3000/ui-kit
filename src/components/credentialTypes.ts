@@ -26,6 +26,12 @@ export interface InviteListItem {
 
 export type CredentialExpiryPreset = readonly [value: string, label: string]
 
+/**
+ * A scope the token dialog offers: the backend's scope name, its label, and
+ * an optional one-line help text shown while it is picked.
+ */
+export type TokenScopeOption = readonly [value: string, label: string, help?: string]
+
 export interface TokenCreatePayload {
   name: string
   expiresIn: string
@@ -34,6 +40,11 @@ export interface TokenCreatePayload {
    * `requireCurrentPassword` (backend-kit `token_requires_password`).
    */
   currentPassword?: string
+  /**
+   * The one scope the user picked, present only when the dialog has
+   * `scopeOptions` (backend-kit `token_scopes`).
+   */
+  scopes?: string[]
 }
 
 export interface InviteCreatePayload {

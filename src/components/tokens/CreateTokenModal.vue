@@ -35,6 +35,17 @@
         <span class="ak-credential-help">a token outlives this session, so it asks for your password.</span>
       </FormField>
 
+      <FormField v-if="scopeOptions.length" label="Access" group>
+        <SegmentedPicker
+          v-model="scope"
+          :options="scopePickerOptions"
+          aria-label="Token access"
+          hide-indicators-on-mobile
+          :disabled="loading"
+        />
+        <span v-if="scopeHelp" class="ak-credential-help">{{ scopeHelp }}</span>
+      </FormField>
+
       <FormField label="Expires in" group>
         <SegmentedPicker
           v-model="expiry"
@@ -72,7 +83,7 @@ import ModalCard from '../ModalCard.vue'
 import ModalFooter from '../ModalFooter.vue'
 import SegmentedPicker from '../SegmentedPicker.vue'
 import SoftButton from '../SoftButton.vue'
-import type { CredentialExpiryPreset, TokenCreatePayload } from '../credentialTypes'
+import type { CredentialExpiryPreset, TokenCreatePayload, TokenScopeOption } from '../credentialTypes'
 
 const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
@@ -81,6 +92,11 @@ const props = withDefaults(defineProps<{
   /** Ask for the current password and send it as `currentPassword`. */
   requireCurrentPassword?: boolean
   currentPasswordLabel?: string
+  /**
+   * Scopes to pick one from (backend-kit `token_scopes`, plus `all`); the
+   * first is preselected. Empty: no picker and no `scopes` in the payload.
+   */
+  scopeOptions?: readonly TokenScopeOption[]
 }>(), {
   presetExpiries: () => [
     ['7d', '7 days'],
@@ -93,6 +109,7 @@ const props = withDefaults(defineProps<{
   loading: false,
   requireCurrentPassword: false,
   currentPasswordLabel: 'Current password',
+  scopeOptions: () => [],
 })
 
 const emit = defineEmits<{
@@ -103,6 +120,14 @@ const emit = defineEmits<{
 const name = ref('')
 const currentPassword = ref('')
 const expiry = ref(props.defaultExpiry)
+const scope = ref(props.scopeOptions[0]?.[0] ?? '')
+const scopePickerOptions = computed(() => props.scopeOptions.map(([value, label]) => ({
+  value,
+  label,
+  tone: 'var(--color-brand, #fbbf24)',
+  indicator: false,
+})))
+const scopeHelp = computed(() => props.scopeOptions.find(([value]) => value === scope.value)?.[2] ?? '')
 const expiryOptions = computed(() => props.presetExpiries.map(([value, label]) => ({
   value,
   label,
@@ -119,6 +144,7 @@ function submit() {
   const payload: TokenCreatePayload = { name: name.value.trim(), expiresIn: expiry.value }
   // Only when asked: a backend without the option has no such field.
   if (props.requireCurrentPassword) payload.currentPassword = currentPassword.value
+  if (props.scopeOptions.length) payload.scopes = [scope.value]
   emit('submit', payload)
 }
 
