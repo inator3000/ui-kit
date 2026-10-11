@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.6.12 — 2026-10-11
+
+A patch release with one fix and one addition, nothing to edit in an
+application. From the Fitnessinator3000 audit of 2026-10-11.
+
+- `installInatorRouterLifecycle` recovers from a chunk that is gone after a
+  deploy (C-P1-2). Every push to main deploys and replaces the hashed chunks;
+  a tab that stayed open could not open a route it had not loaded yet: the
+  click did nothing, the console showed `Failed to fetch dynamically imported
+  module`. A navigation that fails on a chunk load now becomes one full page
+  load of its target, and Vite's `vite:preloadError` outside a navigation
+  reloads the current page. A `sessionStorage` stamp per build and target
+  allows one such load: a chunk the running build lacks reloads once and then
+  reaches the application's own error handling. Other errors are untouched.
+  New options: `window` (`null` turns the recovery off) and `buildId`
+  (default: the URL of the entry module script). `docs/app-runtime.md`,
+  "Chunks that are gone after a deploy".
+- `ResponsiveDrawer` declares `after-enter` and emits it after moving focus
+  inside (C-P2-2). Since 0.6.6 the drawer binds the event itself, and an
+  application's `@after-enter` fell through next to it: naive-ui's `NDrawer`
+  received an array and Vue warned `Invalid prop: type check failed for prop
+  "onAfterEnter"` on every opening. The listener now runs after focus is in
+  the drawer, so focusing a control of the application's own still wins.
+
+Upgrading: nothing changes for an application that bumps without an edit,
+and it gets both. An application with its own `vite:preloadError` or
+`router.onError` reload handler can delete it (none in the fleet today). A
+test that installs the lifecycle with a fake router in a DOM environment
+passes `window: null` or gives the fake an `onError`.
+
 ## 0.6.11 — 2026-10-06
 
 A patch release on 0.x with one addition and nothing visible (the kit ships
