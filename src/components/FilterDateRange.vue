@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted } from 'vue'
 import { NDatePicker } from 'naive-ui'
 import { vFocusLabel } from '../directives/focusLabel'
 import FilterField from './FilterField.vue'
@@ -32,6 +32,17 @@ const props = withDefaults(defineProps<{
 // them, so that picking a day is not a click outside the popover.
 const inSheet = inject(filterSheetKey, null)
 const calendarTarget = computed(() => (inSheet?.value ? 'body' : undefined))
+// Outside the sheet the calendar is also outside the sheet's focus trap: a
+// tap on its arrows or header would move focus to the sheet's close button,
+// and Escape would then close the whole sheet instead of the calendar. A
+// press on the calendar keeps focus on the date field instead.
+function keepFocusOnField(event: MouseEvent) {
+  if (inSheet?.value && (event.target as Element | null)?.closest?.('.n-date-panel')) {
+    event.preventDefault()
+  }
+}
+onMounted(() => document.addEventListener('mousedown', keepFocusOnField, true))
+onBeforeUnmount(() => document.removeEventListener('mousedown', keepFocusOnField, true))
 const start = defineModel<number | null>('start', { default: null })
 const end = defineModel<number | null>('end', { default: null })
 

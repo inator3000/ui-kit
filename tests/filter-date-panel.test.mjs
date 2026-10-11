@@ -12,13 +12,14 @@ before(async () => {
 })
 after(closeBrowser)
 
-/** Open the filters and the start date's calendar at `viewport`. */
-async function openCalendar(viewport) {
+/** Open the filters and the calendar of the `field` date at `viewport`. */
+async function openCalendar(viewport, field) {
   await page.setViewportSize(viewport)
   await page.evaluate(() => Object.assign(window.filterState, { show: false, start: null, end: null }))
   await page.getByRole('button', { name: /^Filters/ }).click()
-  await page.getByPlaceholder('Start').click()
-  const panel = page.locator('.n-date-panel')
+  await page.getByPlaceholder(field).click()
+  // A calendar still fading out from the previous case is not the one just opened.
+  const panel = page.locator('.n-date-panel:not([class*="-leave-"])')
   await panel.waitFor({ state: 'visible' })
   await page.waitForTimeout(400)
   return panel
@@ -39,16 +40,36 @@ async function wholeOnScreen(panel) {
   })
 }
 
-for (const [name, viewport] of [
+const viewports = [
   ['phone', { width: 390, height: 740 }],
   ['small phone', { width: 320, height: 740 }],
   ['desktop', { width: 1280, height: 720 }],
-]) {
-  test(`on a ${name} the date calendar opens whole and picks a day without closing the filters`, { skip }, async () => {
-    const panel = await openCalendar(viewport)
-    assert.equal(await wholeOnScreen(panel), true, 'month header and every day are visible and reachable')
-    await panel.locator('.n-date-panel-date:not(.n-date-panel-date--excluded)').filter({ hasText: /^1$/ }).first().click()
-    await page.waitForFunction(() => window.filterState.start !== null)
-    assert.equal(await page.evaluate(() => window.filterState.show), true, 'the filters stay open')
+]
+
+for (const [name, viewport] of viewports) {
+  for (const field of ['Start', 'End']) {
+    test(`on a ${name} the ${field} calendar opens whole and picks a day without closing the filters`, { skip }, async () => {
+      const panel = await openCalendar(viewport, field)
+      assert.equal(await wholeOnScreen(panel), true, 'month header and every day are visible and reachable')
+      await panel.locator('.n-date-panel-date:not(.n-date-panel-date--excluded)').filter({ hasText: /^1$/ }).first().click()
+      const picked = field === 'Start' ? 'start' : 'end'
+      await page.waitForFunction((key) => window.filterState[key] !== null, picked)
+      assert.equal(await page.evaluate(() => window.filterState.show), true, 'the filters stay open')
+    })
+  }
+}
+
+for (const [name, viewport] of viewports.slice(0, 2)) {
+  test(`on a ${name} paging the calendar keeps focus on the date field, and Escape closes only the calendar`, { skip }, async () => {
+    const panel = await openCalendar(viewport, 'Start')
+    await panel.locator('.n-date-panel-month__next').click()
+    assert.equal(
+      await page.evaluate(() => document.activeElement?.getAttribute('placeholder')),
+      'Start',
+      'focus stays on the date field',
+    )
+    await page.keyboard.press('Escape')
+    await panel.waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(() => window.filterState.show), true, 'the filter sheet stays open')
   })
 }
