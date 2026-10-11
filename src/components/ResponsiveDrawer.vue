@@ -42,6 +42,9 @@ const props = withDefaults(defineProps<{
 })
 
 const show = defineModel<boolean>({ default: false })
+// Declared so an application's listener runs after the kit's focus instead
+// of falling through to NDrawer next to it.
+const emit = defineEmits<{ 'after-enter': [] }>()
 const isMobile = useMediaQuery(`(max-width: ${INATOR_MOBILE_BREAKPOINT}px)`)
 const resolvedPlacement = computed(() => props.placement === 'auto'
   ? (isMobile.value ? 'bottom' : 'right')
@@ -74,8 +77,14 @@ useKeyboardInset(drawerElement, computed(() => show.value && resolvedPlacement.v
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 function focusInside() {
   const element = drawerElement.value
-  if (!element || element.contains(document.activeElement)) return
-  element.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
+  if (element && !element.contains(document.activeElement)) {
+    element.querySelector<HTMLElement>(FOCUSABLE)?.focus({ preventScroll: true })
+  }
+}
+
+function onAfterEnter() {
+  focusInside()
+  emit('after-enter')
 }
 
 // The dialog is announced by its title unless the application names it.
@@ -96,7 +105,7 @@ const labelledBy = computed(() => {
     :height="resolvedHeight"
     :mask-closable="maskClosable"
     :aria-labelledby="labelledBy"
-    @after-enter="focusInside"
+    @after-enter="onAfterEnter"
     class="inator-responsive-drawer"
     :class="[
       `inator-responsive-drawer--${resolvedPlacement}`,
