@@ -54,3 +54,15 @@ for (const width of [320, 390]) {
     assert.ok(boxes.every((box) => !box.clipped && box.height >= 44))
   })
 }
+
+test('at 320 px one action wider than the sheet stays inside it', { skip }, async () => {
+  const boxes = await actions(320, [
+    { label: 'Cancel' },
+    { label: 'Delete through 12/31/2026, 11:59:59 PM and everything before it' },
+  ])
+  for (const box of boxes) {
+    assert.ok(box.left >= 0 && box.right <= 320, `inside the sheet: ${box.left}…${box.right}`)
+    assert.ok(box.height >= 44)
+  }
+})
+

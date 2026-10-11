@@ -345,9 +345,11 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
 }
 .inator-modal-card--sheet .inator-modal-footer__meta { text-align: center; }
 /* The actions share a row while their labels fit and take more rows when
-   they do not: a label is never cut off or spills past its button. */
+   they do not, so a label is not cut off or spilled past its button. One
+   action wider than the sheet shrinks to it (a SoftButton label ellipsizes)
+   instead of growing past the screen edge. */
 .inator-modal-card--sheet .inator-modal-footer__actions { flex-wrap: wrap; }
-.inator-modal-card--sheet .inator-modal-footer__actions > * { flex: 1 1 0; min-width: max-content; }
+.inator-modal-card--sheet .inator-modal-footer__actions > * { flex: 1 1 max-content; min-width: 0; }
 .inator-modal-card--sheet .inator-modal-footer__actions > .ak-soft-button,
 .inator-modal-card--sheet .inator-modal-footer__actions > .ak-action-button { height: 44px; min-height: 44px; }
 
