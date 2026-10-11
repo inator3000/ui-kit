@@ -32,4 +32,5 @@ export {
   installInatorRouterLifecycle,
   type InatorRouterLifecycle,
   type InatorRouterLifecycleOptions,
+  type InatorRouterWindow,
 } from './router'

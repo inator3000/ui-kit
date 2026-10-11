@@ -21,7 +21,35 @@ The runtime entry point currently owns:
 - streaming SSE decoding across arbitrary chunk boundaries;
 - saving a `Blob` as a file download;
 - grouping a count and a duration for display (`formatCount`, `formatDuration`);
-- the common auth guard and document-title router lifecycle.
+- the common auth guard and document-title router lifecycle, with recovery
+  from a chunk that is gone after a deploy.
+
+## Chunks that are gone after a deploy
+
+Each deploy replaces the hashed chunks, and the server answers the previous
+build's names with 404. A tab that stayed open (a phone PWA stays open for
+days) cannot load a route it has not visited yet: without recovery the click
+does nothing and the console shows `Failed to fetch dynamically imported
+module`. `installInatorRouterLifecycle` handles it for every application that
+installs it: a navigation that fails on a chunk load becomes one full page load
+of its target (`location.assign`, base included), and Vite's
+`vite:preloadError` outside a navigation (a lazy dialog, a chart) reloads the
+current page.
+
+A stamp in `sessionStorage` per build and target allows one such load. A chunk
+that is missing in the build the tab now runs reloads once, then the failure
+reaches the application's own error handling as before; the next deploy may
+recover the same target again. Without `sessionStorage` nothing reloads.
+Errors that are not chunk loads are never touched.
+
+- `buildId` names the build in the stamp. The default is the URL of the
+  page's entry module script, which changes with every build; pass a
+  version string only when the entry URL does not change with the build.
+- `window: null` turns the recovery off (server rendering, tests that fake the
+  router). It is off where there is no `window`.
+- The full page load expects `createWebHistory`, which every Inator
+  application uses. Under hash history the load only changes the hash and
+  nothing is recovered.
 
 ## Counts
 
