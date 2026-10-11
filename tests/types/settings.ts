@@ -16,6 +16,7 @@ import {
   type TokenSettingsCreateResult,
   type TokenSettingsLoadResult,
   type TokenSettingsRevokeResult,
+  type TokenScopeOption,
 } from '../../src'
 
 const tokenManager = useTokenManager({
@@ -62,6 +63,10 @@ const tokenPanel = h(TokenSettingsPanel, {
   defaultExpiry: '30d',
   requireCurrentPassword: true,
   currentPasswordLabel: 'Password',
+  scopeOptions: [
+    ['all', 'Everything'],
+    ['measurements', 'Measurements', 'only the measurement sync'],
+  ] satisfies TokenScopeOption[],
   onLoaded: (result: TokenSettingsLoadResult) => result.status,
   onCreated: (result: TokenSettingsCreateResult) => result.status,
   onRevoked: (result: TokenSettingsRevokeResult) => result.status,

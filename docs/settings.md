@@ -135,7 +135,8 @@ Common props:
 - `base-url` for token quick-start and invite share links;
 - `revoke-confirm-word` on the token panel;
 - `require-current-password` (and `current-password-label`) on the token
-  panel: see below.
+  panel: see below;
+- `scope-options` on the token panel: see "Limiting a token to a scope".
 
 The invite modal offers 1 day, 7 days and 30 days, with 7 days selected. It
 does not offer `never`: backend kit 0.2.9 refuses invite lifetimes longer than
@@ -160,6 +161,18 @@ payload as it is; the backend reads `currentPassword`. A wrong password is a
 400 with `detail.code` `current_password_invalid`, as for the password
 change; the dialog stays open, and `manager.createError` carries the message.
 Without the prop nothing changes: no field, and no `currentPassword` key.
+
+### Limiting a token to a scope
+
+A token handed to another service usually needs a slice of the API. A backend
+built with backend-kit `create_auth_bundle(..., token_scopes=(...))` mints
+tokens narrower than `all`. Pass the same names, `all` included, as
+`scope-options` on `TokenSettingsPanel` (or `CreateTokenModal`): a list of
+`TokenScopeOption` tuples `[value, label, help?]`. The create dialog shows an
+"Access" picker, preselects the first option, shows the picked option's help
+line, and the manager's `create` receives `scopes: [value]` next to `name` and
+`expiresIn`. Send it as it is; a name the backend does not offer is a 422.
+Without the prop nothing changes: no picker, and no `scopes` key.
 
 When visibility or mutation permission is removed, the composites close the
 corresponding create/revoke state and discard a show-once token reveal. Backend
