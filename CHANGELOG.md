@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.15 — 2026-10-11
+
+A patch release with one fix, nothing to edit in an application. From the
+Healthinator3000 audit of 2026-10-11 (round 2).
+
+- The actions in a phone sheet's footer are shown whole. They were laid out
+  in one row at equal width, so three actions, or a two-word primary action,
+  did not fit at 320–390 px: a `SoftButton` label was cut to an ellipsis and
+  an `ActionButton` label spilled past its border and the sheet's edge. The
+  actions now share a row while their labels fit and wrap onto more rows when
+  they do not, still 44 px high; an action wider than the whole sheet is
+  shrunk to it and its label ellipsized.
+
 ## 0.6.14 — 2026-10-11
 
 A patch release with one fix, nothing to edit in an application. From the
