@@ -344,7 +344,10 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   background: inherit;
 }
 .inator-modal-card--sheet .inator-modal-footer__meta { text-align: center; }
-.inator-modal-card--sheet .inator-modal-footer__actions > * { flex: 1 1 0; min-width: 0; }
+/* The actions share a row while their labels fit and take more rows when
+   they do not: a label is never cut off or spills past its button. */
+.inator-modal-card--sheet .inator-modal-footer__actions { flex-wrap: wrap; }
+.inator-modal-card--sheet .inator-modal-footer__actions > * { flex: 1 1 0; min-width: max-content; }
 .inator-modal-card--sheet .inator-modal-footer__actions > .ak-soft-button,
 .inator-modal-card--sheet .inator-modal-footer__actions > .ak-action-button { height: 44px; min-height: 44px; }
 
