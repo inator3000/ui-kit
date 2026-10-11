@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.13 — 2026-10-11
+
+A patch release with one opt-in addition, nothing to edit in an application.
+From the Healthinator3000 audit of 2026-10-11 (A-P2-1, API-token scopes).
+
+- `CreateTokenModal` and `TokenSettingsPanel` take `scopeOptions`
+  (`TokenScopeOption` tuples `[value, label, help?]`, exported) for a backend
+  built with backend-kit `token_scopes` (0.22.0). The create dialog shows an
+  "Access" picker above "Expires in", preselects the first option, shows the
+  picked option's help line, and sends the pick as `scopes: [value]` next to
+  `name` and `expiresIn`. `TokenCreatePayload.scopes` is optional.
+  `docs/settings.md`, "Limiting a token to a scope".
+
+Upgrading: nothing changes without the prop: no picker and no `scopes` key
+in the payload.
+
 ## 0.6.12 — 2026-10-11
 
 A patch release with one fix and one addition, nothing to edit in an
