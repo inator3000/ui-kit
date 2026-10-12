@@ -16,6 +16,7 @@ export {
 export { timeAgo } from './useTimeAgo'
 export { useNowTick } from './useNowTick'
 export { useMediaQuery } from './useMediaQuery'
+export { usePolling, type Polling, type PollingOptions } from './usePolling'
 export { keyboardInset, useKeyboardInset, type KeyboardInsetViewport } from './useKeyboardInset'
 export { usePasswordStrength } from './usePasswordStrength'
 export {
