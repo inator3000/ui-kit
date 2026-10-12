@@ -37,6 +37,9 @@ test('parseLocalDate reads local midnight and refuses what is not a calendar day
 test('addLocalDays moves by calendar days across a month and a DST change', () => {
   assert.equal(addLocalDays('2026-01-31', 1), '2026-02-01')
   assert.equal(addLocalDays('2026-03-08', 1), '2026-03-09')
+  // The 25-hour day clocks fall back on: adding 24 hours stays on it.
+  assert.equal(addLocalDays('2026-11-01', 1), '2026-11-02')
+  assert.equal(addLocalDays('2026-11-02', -1), '2026-11-01')
   assert.equal(addLocalDays('2026-03-01', -1), '2026-02-28')
   assert.equal(addLocalDays('nope', 1), null)
 })
