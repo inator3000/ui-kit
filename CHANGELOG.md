@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-10-12
+
+A minor release with two new components, nothing to edit in an application.
 
 - `SignInPage` and `SignUpPage`: the whole login and register views. They
   wrap `AuthPageTemplate` and the forms in `useAuthPageController` with
