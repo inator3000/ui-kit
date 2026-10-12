@@ -201,7 +201,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 </script>
 
 <template>
-  <ModalCard :show="show" title="Log measurement event" size="compact" class="ak-measurement-event-modal" @update:show="emit('update:show', $event)">
+  <ModalCard :show="show" title="Log measurement event" size="compact" :busy="saving" class="ak-measurement-event-modal" @update:show="emit('update:show', $event)">
     <div v-if="groups.length" class="ak-measurement-event-form">
       <section class="ak-measurement-event-section">
         <span class="ak-measurement-event-label">Group</span>
@@ -269,7 +269,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 
     <template #footer>
       <ModalFooter>
-        <SoftButton @click="close">Cancel</SoftButton>
+        <SoftButton :disabled="saving" @click="close">Cancel</SoftButton>
         <ActionButton :loading="saving" :disabled="!canSubmit" @click="submit">
           <template #icon><n-icon :component="AddOutline" /></template>
           Log

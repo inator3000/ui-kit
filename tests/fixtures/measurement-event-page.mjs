@@ -1,5 +1,5 @@
 // A MeasurementEventModal over a one-group (weight) repository, for
-// measurement-event-modal.test.mjs. `window.setShown(true|false)` shows or hides it.
+// measurement-event-modal.test.mjs. `window.setShown(show, saving)` shows or hides it, saving or not.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { MeasurementEventModal } from '../../dist/index.js'
 
@@ -14,17 +14,20 @@ const repository = {
   }],
   events: [],
 }
-const state = reactive({ show: false })
+const state = reactive({ show: false, saving: false })
 
 createApp({
   render: () => h(MeasurementEventModal, {
     show: state.show,
     repository,
+    saving: state.saving,
     'onUpdate:show': (value) => { state.show = value },
   }),
 }).mount('#app')
 
-window.setShown = async (show) => {
+window.setShown = async (show, saving = false) => {
   state.show = show
+  state.saving = saving
   await nextTick()
 }
+window.isShown = () => state.show

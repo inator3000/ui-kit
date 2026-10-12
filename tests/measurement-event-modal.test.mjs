@@ -12,11 +12,11 @@ before(async () => {
 })
 after(closeBrowser)
 
-async function open(width, height) {
+async function open(width, height, saving = false) {
   await page.setViewportSize({ width, height })
   await page.evaluate(() => window.setShown(false))
   await page.waitForTimeout(350)
-  await page.evaluate(() => window.setShown(true))
+  await page.evaluate((busy) => window.setShown(true, busy), saving)
   const dialog = page.getByRole('dialog', { name: 'Log measurement event' })
   await dialog.waitFor({ state: 'visible', timeout: 5000 })
   await page.waitForTimeout(450)
@@ -48,3 +48,17 @@ test('on a desktop it is a centred card named by its title', { skip }, async () 
   assert.ok(box.y > 0 && box.y + box.height < 800, 'clear of the top and bottom edges')
   assert.equal((await actionHeights()).length, 2)
 })
+
+// A save in flight cannot be walked away from: the application is about to
+// close the dialog itself or show the error in it.
+for (const [viewport, width, height] of [['phone', 390, 844], ['desktop', 1280, 800]]) {
+  test(`on a ${viewport}, while saving, Esc, the mask and Cancel leave it open`, { skip }, async () => {
+    const dialog = await open(width, height, true)
+    assert.equal(await dialog.getAttribute('aria-busy'), 'true')
+    await page.keyboard.press('Escape')
+    await page.mouse.click(5, 5)
+    await page.waitForTimeout(400)
+    assert.equal(await page.evaluate(() => window.isShown()), true, 'still shown')
+    assert.equal(await dialog.getByRole('button', { name: 'Cancel' }).isDisabled(), true)
+  })
+}
