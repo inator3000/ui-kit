@@ -1,5 +1,21 @@
 export { downloadBlob, type DownloadBlobOptions } from './download'
-export { formatCount, formatDuration, type CountUnit, type FormatCountOptions, type FormatDurationOptions } from './numbers'
+export {
+  formatBytes,
+  formatCount,
+  formatDuration,
+  type CountUnit,
+  type FormatBytesOptions,
+  type FormatCountOptions,
+  type FormatDurationOptions,
+} from './numbers'
+export {
+  addLocalDays,
+  localDateKey,
+  localDayRange,
+  parseLocalDate,
+  type LocalDateKey,
+  type LocalDayRange,
+} from './dates'
 export {
   firstQueryValue,
   safeNextPath,
@@ -19,7 +35,10 @@ export {
 } from './requests'
 export {
   collectCursorItems,
+  collectCursorPages,
   type CollectCursorItemsOptions,
+  type CollectCursorPagesOptions,
+  type CursorCollection,
   type CursorCollectionPage,
 } from './pagination'
 export {

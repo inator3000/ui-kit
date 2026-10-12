@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { CloudUploadOutline, DocumentTextOutline, TrashOutline } from '@vicons/ionicons5'
 import { NIcon } from 'naive-ui'
 import SoftButton from './SoftButton.vue'
+import { formatBytes } from '../runtime/numbers'
 
 const props = withDefaults(defineProps<{
   modelValue: File[]
@@ -27,11 +28,6 @@ const input = ref<HTMLInputElement | null>(null)
 const dragDepth = ref(0)
 const dragging = computed(() => dragDepth.value > 0)
 
-function fileSize(bytes: number) {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`
-  return `${(bytes / 1024 ** 2).toFixed(1)} MB`
-}
 
 function matchesAccept(file: File) {
   if (!props.accept.trim()) return true
@@ -99,7 +95,7 @@ function removeFile(index: number) {
         <n-icon :component="DocumentTextOutline" />
         <div>
           <strong>{{ file.name }}</strong>
-          <small>{{ file.type || 'file' }} · {{ fileSize(file.size) }}</small>
+          <small>{{ file.type || 'file' }} · {{ formatBytes(file.size) }}</small>
         </div>
         <SoftButton icon-only size="tiny" tone="danger" :aria-label="`Remove ${file.name}`" @click="removeFile(index)">
           <template #icon><n-icon :component="TrashOutline" /></template>
