@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.10.2 — 2026-10-12
+
+A patch release: two fixes for the measurement dialog.
+
+### Fixed
+
+- `MeasurementEventModal` ("Log measurement event") is a kit dialog like the
+  others: it renders through `ModalCard` (compact size) with its Cancel / Log
+  actions in a `ModalFooter`. Below the kit's mobile breakpoint it is a
+  full-width bottom sheet with the grab handle, the keyboard inset and 44 px
+  actions instead of a centred card; on a desktop it stays a centred card,
+  now with the kit's card radius and footer divider. The dialog is announced
+  by its title (it had no accessible name). The `ak-measurement-event-modal`
+  class stays on the card.
+- While `saving` is true, `MeasurementEventModal` is a busy `ModalCard`
+  (`aria-busy`) and its Cancel is disabled: the mask, Esc, swipe-down, the
+  close button and Cancel no longer close it while a save is in flight. They
+  did before.
+
+### Upgrading
+
+- Nothing has to change. The dialog's CSS now comes from `ModalCard` and
+  `ModalFooter` in `core.css` (or `style.css`): an application that imports
+  `measurements.css` imports `core.css` with it, as `docs/migration.md`
+  says. An application that restyled the old card through
+  `.ak-measurement-event-modal .n-card-header`, `.n-card__content` or
+  `.ak-measurement-event-actions` should check its override: the actions are
+  a `.inator-modal-footer` now.
+
 ## 0.10.1 — 2026-10-12
 
 A patch release: one fix for bottom sheets on phones (#84).
