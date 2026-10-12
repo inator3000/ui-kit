@@ -248,3 +248,15 @@ when the file has no `largest_chunk_bytes`; the error names each chunk over it.
 gzip, request count) stay with the CI gate. It replaces an app-local
 `bundleSizeGuard` with its own copy of the limit.
 
+`vite.config.ts` now imports a file outside `frontend/`, so every place that
+builds or type-checks the frontend needs it. In the image, the frontend stage
+must copy it next to `frontend/` before `npm run typecheck` / `npm run build`,
+or the image build fails while CI on the repository passes:
+
+```dockerfile
+# Dockerfile.dev, frontend stage (WORKDIR /app/frontend)
+COPY frontend/ ./
+COPY .ci/frontend-tooling.json /app/.ci/frontend-tooling.json
+RUN npm run typecheck && npm run build
+```
+
