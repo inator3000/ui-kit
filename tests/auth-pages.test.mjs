@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, loadModule, settle, type } from './support/dom.mjs'
 
-const { createApp, h } = await import('vue')
+const { createApp, h, reactive } = await import('vue')
 const { createMemoryHistory, createRouter } = await import('vue-router')
 const { NMessageProvider } = await import('naive-ui')
 const { default: SignInPage } = await loadModule('/src/components/auth/SignInPage.vue')
@@ -22,6 +22,7 @@ afterEach(async () => {
 
 const Page = { render: () => h('p', 'page') }
 
+/** `props` may be reactive: the page re-renders when the test changes it. */
 async function mountPage(component, path, props) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -89,19 +90,34 @@ test('bad credentials mark the password; a server failure does not', async () =>
 
 test('a rejected sign-in shows the session error, and a saved session can be retried', async () => {
   let retries = 0
-  const router = await mountPage(SignInPage, '/login', {
-    login: async () => false,
-    sessionError: 'The service could not load your session.',
+  // The store sets its error while rejecting the sign-in.
+  const props = reactive({
+    login: async () => {
+      props.sessionError = 'The service could not load your session.'
+      return false
+    },
+    sessionError: null,
     hasCredentials: () => true,
     retrySession: async () => { retries += 1; return true },
     registerPath: '/register',
   })
-  assert.match(document.body.textContent, /could not load your session/)
+  const router = await mountPage(SignInPage, '/login', props)
+  assert.doesNotMatch(document.body.textContent, /could not load your session/)
   assert.equal(document.querySelector('a[href="/register"]')?.textContent, 'use an invite')
+
+  await submitSignIn()
+  assert.match(document.body.textContent, /could not load your session/, 'shown after the rejected sign-in')
+  assert.equal(router.currentRoute.value.path, '/login')
+
   button('Retry saved session').click()
   await settle()
   assert.equal(retries, 1)
   assert.equal(router.currentRoute.value.path, '/')
+})
+
+test('a session error the store already has is shown when the page opens', async () => {
+  await mountPage(SignInPage, '/login', { login: async () => true, sessionError: 'Session expired.' })
+  assert.match(document.body.textContent, /Session expired\./)
 })
 
 async function submitSignUp({ username = 'bob', password = 'long-enough-password' } = {}) {
@@ -116,19 +132,25 @@ test('the invite in the link is filled in and registration opens home', async ()
   const seen = []
   const router = await mountPage(SignUpPage, '/register?invite=WI-7HX9-AS3K-M2QD', {
     register: async details => { seen.push(details); return true },
+    homePath: '/start',
   })
   assert.equal(field('Invite code').value, 'WI-7HX9-AS3K-M2QD')
   await submitSignUp()
   assert.equal(seen[0].invite, 'WI-7HX9-AS3K-M2QD')
   assert.equal(seen[0].username, 'bob')
-  assert.equal(router.currentRoute.value.path, '/')
+  assert.equal(router.currentRoute.value.path, '/start')
   assert.equal(document.querySelector('a[href="/login"]')?.textContent, 'sign in')
 })
 
-test('an account created without a session goes to sign in', async () => {
-  const router = await mountPage(SignUpPage, '/register?invite=WI-1', { register: async () => false, homePath: '/start' })
+test('an account created without a session goes to sign in with a notice', async () => {
+  const router = await mountPage(SignUpPage, '/register?invite=WI-1', {
+    register: async () => false,
+    homePath: '/start',
+    loginPath: '/sign-in',
+  })
   await submitSignUp()
-  assert.equal(router.currentRoute.value.fullPath, '/login?next=/start')
+  assert.equal(router.currentRoute.value.fullPath, '/sign-in?next=/start')
+  assert.match(document.body.textContent, /Account created\. Sign in to continue\./)
 })
 
 test('a username of the wrong shape says so instead of "already taken"', async () => {
