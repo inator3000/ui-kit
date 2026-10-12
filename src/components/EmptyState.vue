@@ -74,13 +74,13 @@ button.inator-empty-state {
 }
 
 .inator-empty-state--interactive:hover {
-  border-color: color-mix(in srgb, var(--color-brand, #fbbf24) 45%, var(--color-border, #2a2a2e));
-  background: color-mix(in srgb, var(--color-brand, #fbbf24) 5%, transparent);
+  border-color: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 45%, var(--color-border, #2a2a2e));
+  background: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 5%, transparent);
   color: var(--color-text-strong, #e2e3e5);
 }
 
 .inator-empty-state--interactive:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #fbbf24) 58%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 58%, transparent);
   outline-offset: 2px;
 }
 
@@ -89,7 +89,7 @@ button.inator-empty-state {
   width: 36px;
   height: 36px;
   place-items: center;
-  color: var(--color-brand, #fbbf24);
+  color: var(--color-brand, var(--inator-color-text-muted));
   font-size: 24px;
 }
 

@@ -107,9 +107,9 @@ function removeFile(index: number) {
 
 <style scoped>
 .ak-file-dropzone-wrap { display: grid; gap: 8px; min-width: 0; }
-.ak-file-dropzone { display: flex; width: 100%; min-height: 74px; align-items: center; gap: 12px; box-sizing: border-box; padding: 14px; border: 1px dashed var(--color-border-strong, rgba(255,255,255,.16)); border-radius: 10px; background: color-mix(in srgb, var(--color-brand, #7dd3fc) 5%, transparent); color: var(--color-text-muted, #92949b); cursor: pointer; font: inherit; text-align: left; transition: border-color .16s ease, background .16s ease, color .16s ease; }
-.ak-file-dropzone:hover, .ak-file-dropzone--dragging { border-color: color-mix(in srgb, var(--color-brand, #7dd3fc) 55%, transparent); background: color-mix(in srgb, var(--color-brand, #7dd3fc) 9%, transparent); color: var(--color-text-strong, #e2e3e5); }
-.ak-file-dropzone:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, #7dd3fc) 45%, transparent); outline-offset: 2px; }
+.ak-file-dropzone { display: flex; width: 100%; min-height: 74px; align-items: center; gap: 12px; box-sizing: border-box; padding: 14px; border: 1px dashed var(--color-border-strong, rgba(255,255,255,.16)); border-radius: 10px; background: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 5%, transparent); color: var(--color-text-muted, #92949b); cursor: pointer; font: inherit; text-align: left; transition: border-color .16s ease, background .16s ease, color .16s ease; }
+.ak-file-dropzone:hover, .ak-file-dropzone--dragging { border-color: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 55%, transparent); background: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 9%, transparent); color: var(--color-text-strong, #e2e3e5); }
+.ak-file-dropzone:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 45%, transparent); outline-offset: 2px; }
 .ak-file-dropzone input { display: none; }
 .ak-file-dropzone__copy { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
 .ak-file-dropzone__copy b { color: var(--color-text-strong, #e2e3e5); font-size: var(--inator-font-control); }

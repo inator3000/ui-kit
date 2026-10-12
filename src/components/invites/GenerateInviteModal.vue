@@ -81,7 +81,7 @@ const expiry = ref(props.defaultExpiry)
 const expiryOptions = computed(() => props.presetExpiries.map(([value, label]) => ({
   value,
   label,
-  tone: 'var(--color-brand, #fbbf24)',
+  tone: 'var(--color-brand, var(--inator-color-text-muted))',
   indicator: false,
 })))
 

@@ -74,7 +74,7 @@ const cells = Array.from({ length: 30 }, (_, index) => index)
   position: absolute;
   inset: 0;
   overflow: hidden;
-  color: var(--color-brand, #fff);
+  color: var(--color-brand, var(--inator-color-text-muted));
   pointer-events: none;
 }
 .ak-auth-backdrop__glow {

@@ -82,7 +82,7 @@ const resolvedHeadingId = computed(() => props.headingId || generatedHeadingId)
 
 .ak-settings-section__eyebrow {
   margin-bottom: 6px;
-  color: var(--color-brand, #7dd3fc);
+  color: var(--color-brand, var(--inator-color-text-muted));
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-label, 11px);
   font-weight: 700;

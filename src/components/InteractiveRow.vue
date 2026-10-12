@@ -150,7 +150,7 @@ button.inator-interactive-row__main {
 }
 
 button.inator-interactive-row__main:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #fbbf24) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 55%, transparent);
   outline-offset: 3px;
   border-radius: 5px;
 }

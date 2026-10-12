@@ -83,5 +83,5 @@
   .inator-measurement-history
 ) .n-base-close:focus-visible::before {
   background-color: var(--n-close-color-hover);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, #63e2b7) 55%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 55%, transparent);
 }

@@ -35,7 +35,7 @@
 }
 
 .ak-app-brand-home:focus-visible {
-  outline: 2px solid var(--color-brand, #fbbf24);
+  outline: 2px solid var(--color-brand, var(--inator-color-text-muted));
   outline-offset: -2px;
 }
 

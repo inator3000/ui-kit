@@ -96,7 +96,7 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 
 <style scoped>
 .ak-soft-button {
-  --ak-soft-button-focus-color: var(--color-brand, #fb7185);
+  --ak-soft-button-focus-color: var(--color-brand, var(--inator-color-text-muted));
   display: inline-flex;
   align-items: center;
   justify-content: center;

@@ -124,14 +124,14 @@ const scope = ref(props.scopeOptions[0]?.[0] ?? '')
 const scopePickerOptions = computed(() => props.scopeOptions.map(([value, label]) => ({
   value,
   label,
-  tone: 'var(--color-brand, #fbbf24)',
+  tone: 'var(--color-brand, var(--inator-color-text-muted))',
   indicator: false,
 })))
 const scopeHelp = computed(() => props.scopeOptions.find(([value]) => value === scope.value)?.[2] ?? '')
 const expiryOptions = computed(() => props.presetExpiries.map(([value, label]) => ({
   value,
   label,
-  tone: 'var(--color-brand, #fbbf24)',
+  tone: 'var(--color-brand, var(--inator-color-text-muted))',
   indicator: false,
 })))
 

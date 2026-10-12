@@ -67,12 +67,12 @@ withDefaults(defineProps<{
   width: 3px;
   height: 30px;
   border-radius: 999px;
-  background: var(--color-brand, #7dd3fc);
+  background: var(--color-brand, var(--inator-color-text-muted));
 }
 
 .ak-page-header__eyebrow {
   margin-bottom: 6px;
-  color: var(--color-brand, #7dd3fc);
+  color: var(--color-brand, var(--inator-color-text-muted));
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-caption);
   font-weight: 700;

@@ -43,7 +43,7 @@ const dateLabel = computed(() => dashboardDateLabel(now.value, props.locale))
 
 <style scoped>
 .inator-dashboard-header__username {
-  color: var(--color-brand, #7dd3fc);
+  color: var(--color-brand, var(--inator-color-text-muted));
 }
 
 .inator-dashboard-header__date {

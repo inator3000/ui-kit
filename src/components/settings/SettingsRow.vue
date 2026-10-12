@@ -68,10 +68,10 @@ withDefaults(defineProps<{
   width: 34px;
   height: 34px;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--color-brand, #7dd3fc) 22%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 22%, transparent);
   border-radius: 9px;
-  background: color-mix(in srgb, var(--color-brand, #7dd3fc) 9%, transparent);
-  color: var(--color-brand, #7dd3fc);
+  background: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 9%, transparent);
+  color: var(--color-brand, var(--inator-color-text-muted));
   font-size: var(--inator-font-heading, 18px);
 }
 

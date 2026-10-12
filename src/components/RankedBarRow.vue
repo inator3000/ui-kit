@@ -37,7 +37,7 @@ const props = withDefaults(defineProps<{
   tone?: string
 }>(), {
   label: '',
-  tone: 'var(--color-brand, #fbbf24)',
+  tone: 'var(--color-brand, var(--inator-color-text-muted))',
 })
 
 const safeValue = computed(() => Number.isFinite(props.value) ? Math.max(0, props.value) : 0)

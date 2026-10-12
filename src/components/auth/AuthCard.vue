@@ -88,7 +88,7 @@ defineProps<{
   color: var(--color-text-dim, #90909a);
 }
 .ak-card-footer :deep(a) {
-  color: var(--color-brand, #fbbf24);
+  color: var(--color-brand, var(--inator-color-text-muted));
   cursor: pointer;
 }
 </style>

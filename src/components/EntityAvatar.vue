@@ -91,7 +91,7 @@ const initials = computed(() => {
 }
 
 .inator-entity-avatar--neutral { --inator-entity-avatar-tone: var(--color-text-muted, #a0a0a8); }
-.inator-entity-avatar--brand { --inator-entity-avatar-tone: var(--color-brand, #fbbf24); }
+.inator-entity-avatar--brand { --inator-entity-avatar-tone: var(--color-brand, var(--inator-color-text-muted)); }
 .inator-entity-avatar--circle { border-radius: 999px; }
 .inator-entity-avatar--rounded { border-radius: max(7px, calc(var(--inator-entity-avatar-size) * .24)); }
 

@@ -34,3 +34,20 @@ export function createInatorTheme(colors: InatorThemeColors): GlobalThemeOverrid
     },
   }
 }
+
+/**
+ * The CSS custom properties the kit's stylesheet and an application's
+ * Tailwind utilities read for the brand colour, from a theme made by
+ * `createInatorTheme`: `--color-brand`, `--color-brand-hover`,
+ * `--color-brand-pressed`. AppScaffold sets them on the document element from
+ * its `themeOverrides`, so the theme is where the colour is written down.
+ * Empty for a theme without a primary colour.
+ */
+export function inatorBrandCssVars(theme: GlobalThemeOverrides | undefined): Record<string, string> {
+  const common = theme?.common ?? {}
+  const vars: Record<string, string> = {}
+  if (common.primaryColor) vars['--color-brand'] = common.primaryColor
+  if (common.primaryColorHover) vars['--color-brand-hover'] = common.primaryColorHover
+  if (common.primaryColorPressed) vars['--color-brand-pressed'] = common.primaryColorPressed
+  return vars
+}

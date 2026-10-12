@@ -16,7 +16,7 @@ withDefaults(defineProps<{
   misakaColor?: string
   asukaColor?: string
 }>(), {
-  misakaColor: 'var(--color-brand, #ffffff)',
+  misakaColor: 'var(--color-brand, var(--inator-color-text-muted))',
   asukaColor: '#f2c97d',
 })
 </script>

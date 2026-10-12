@@ -107,8 +107,8 @@ function commitInput(event: Event): void {
 }
 
 .inator-number-stepper:focus-within {
-  border-color: color-mix(in srgb, var(--color-brand, #63e2b7) 48%, transparent);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, #63e2b7) 14%, transparent);
+  border-color: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 48%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 14%, transparent);
 }
 
 .inator-number-stepper--disabled { opacity: .48; }
@@ -159,7 +159,7 @@ function commitInput(event: Event): void {
 }
 
 .inator-number-stepper__button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #63e2b7) 44%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 44%, transparent);
   outline-offset: -3px;
 }
 

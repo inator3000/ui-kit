@@ -198,7 +198,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .inator-segmented-picker__option:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--inator-segment-tone, var(--color-brand, #fbbf24)) 62%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--inator-segment-tone, var(--color-brand, var(--inator-color-text-muted))) 62%, transparent);
   outline-offset: -2px;
 }
 

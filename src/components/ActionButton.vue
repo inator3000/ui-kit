@@ -86,13 +86,13 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   box-sizing: border-box;
   gap: 8px;
   min-height: 34px;
-  color: var(--color-brand, #fbbf24);
+  color: var(--color-brand, var(--inator-color-text-muted));
   background: color-mix(
     in srgb,
-    var(--color-brand, #fbbf24) 12%,
+    var(--color-brand, var(--inator-color-text-muted)) 12%,
     var(--color-surface-1, #1c1c20)
   );
-  border: 1px solid color-mix(in srgb, var(--color-brand, #fbbf24) 52%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 52%, transparent);
   border-radius: 8px;
   cursor: pointer;
   font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -110,19 +110,19 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 @media (hover: hover) and (pointer: fine) {
   .ak-action-button:hover:not(:disabled, [aria-disabled="true"]) {
     color: var(--color-brand-fg, #1a1207);
-    background: var(--color-brand, #fbbf24);
-    border-color: var(--color-brand, #fbbf24);
+    background: var(--color-brand, var(--inator-color-text-muted));
+    border-color: var(--color-brand, var(--inator-color-text-muted));
   }
 }
 
 .ak-action-button:active:not(:disabled, [aria-disabled="true"]) {
   color: var(--color-brand-fg, #1a1207);
-  background: color-mix(in oklab, var(--color-brand, #fbbf24), black 10%);
-  border-color: color-mix(in oklab, var(--color-brand, #fbbf24), black 10%);
+  background: color-mix(in oklab, var(--color-brand, var(--inator-color-text-muted)), black 10%);
+  border-color: color-mix(in oklab, var(--color-brand, var(--inator-color-text-muted)), black 10%);
 }
 
 .ak-action-button:focus-visible {
-  outline: 2px solid color-mix(in oklab, var(--color-brand, #fbbf24), white 18%);
+  outline: 2px solid color-mix(in oklab, var(--color-brand, var(--inator-color-text-muted)), white 18%);
   outline-offset: 2px;
 }
 

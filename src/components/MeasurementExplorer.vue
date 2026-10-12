@@ -71,7 +71,7 @@ const props = withDefaults(defineProps<{
   showHistory: true,
   timezone: '',
   seriesColors: () => [
-    'var(--color-brand, var(--primary-color, #ff805d))',
+    'var(--color-brand, var(--primary-color, var(--inator-color-text-muted)))',
     'var(--color-accent, #67c6ff)',
     '#9b8cff',
     '#7fd8a8',

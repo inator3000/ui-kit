@@ -29,7 +29,7 @@ withDefaults(defineProps<{
   text-transform: uppercase;
 }
 
-.inator-eyebrow--brand { --inator-eyebrow-color: var(--color-brand, #fbbf24); }
+.inator-eyebrow--brand { --inator-eyebrow-color: var(--color-brand, var(--inator-color-text-muted)); }
 .inator-eyebrow--muted { --inator-eyebrow-color: var(--color-text-muted, #a0a0a8); }
 .inator-eyebrow--dim { --inator-eyebrow-color: var(--color-text-dim, #90909a); }
 </style>

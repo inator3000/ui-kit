@@ -259,7 +259,7 @@ h2 {
  * Checked and mixed fill with --color-brand.
  */
 .inator-checkbox {
-  --inator-checkbox-color: var(--color-brand, #fbbf24);
+  --inator-checkbox-color: var(--color-brand, var(--inator-color-text-muted));
   appearance: none;
   display: inline-grid;
   flex: none;
@@ -322,7 +322,7 @@ h2 {
  * passes to naive as primary.
  */
 .inator-switch {
-  --inator-switch-color: var(--color-brand, #fbbf24);
+  --inator-switch-color: var(--color-brand, var(--inator-color-text-muted));
   --inator-switch-bezier: cubic-bezier(.4, 0, .2, 1);
   appearance: none;
   position: relative;

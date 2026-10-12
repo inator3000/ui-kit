@@ -189,7 +189,7 @@ onMounted(() => {
   text-transform: uppercase;
   font-family: 'JetBrains Mono', 'Courier New', monospace;
 }
-.ak-floating:focus-within .ak-float-label { color: var(--color-brand, #fbbf24); }
+.ak-floating:focus-within .ak-float-label { color: var(--color-brand, var(--inator-color-text-muted)); }
 .ak-floating.ak-invalid .ak-float-label { color: #ff8fa1 !important; }
 
 .ak-float-suffix {

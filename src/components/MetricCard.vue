@@ -92,7 +92,7 @@ button.inator-metric-card {
   text-align: left;
 }
 
-.inator-metric-card--brand { --inator-metric-card-tone: var(--color-brand, #fbbf24); }
+.inator-metric-card--brand { --inator-metric-card-tone: var(--color-brand, var(--inator-color-text-muted)); }
 .inator-metric-card--positive { --inator-metric-card-tone: var(--color-success, #5be7a9); }
 .inator-metric-card--negative { --inator-metric-card-tone: var(--color-danger, #ff8fa1); }
 .inator-metric-card--info { --inator-metric-card-tone: var(--color-info, #7dd3fc); }

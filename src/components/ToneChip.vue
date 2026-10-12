@@ -56,7 +56,7 @@ withDefaults(defineProps<{
   white-space: nowrap;
 }
 
-.inator-tone-chip--brand { --inator-tone-chip-tone: var(--color-brand, #fbbf24); }
+.inator-tone-chip--brand { --inator-tone-chip-tone: var(--color-brand, var(--inator-color-text-muted)); }
 .inator-tone-chip--info { --inator-tone-chip-tone: var(--color-info, #7dd3fc); }
 .inator-tone-chip--success { --inator-tone-chip-tone: var(--color-success, #5be7a9); }
 .inator-tone-chip--warning { --inator-tone-chip-tone: var(--color-warning, #fbbf24); }
@@ -79,7 +79,7 @@ button.inator-tone-chip {
 }
 
 .inator-tone-chip--interactive:focus-visible {
-  outline: 2px solid var(--color-brand, #fbbf24);
+  outline: 2px solid var(--color-brand, var(--inator-color-text-muted));
   outline-offset: 2px;
 }
 

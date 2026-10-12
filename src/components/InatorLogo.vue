@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<{
   sup?: string
   supColor?: string
 }>(), {
-  color: 'var(--color-brand, #ffffff)',
+  color: 'var(--color-brand, var(--inator-color-text-muted))',
   size: 18,
   sup: '3000',
   supColor: '#f2c97d',
