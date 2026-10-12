@@ -38,7 +38,24 @@ function stubComponents(stub: (id: string) => boolean): Plugin {
   }
 }
 
+/**
+ * `components/Foo.vue` → `components/Foo.component`, its script block
+ * `components/Foo.vue?vue&type=script&setup=true&lang` → `components/Foo.script`.
+ * A published `Foo.vue.js` is taken for a single-file component by the
+ * application's Vue plugin, `?` does not belong in a file name, and a bare
+ * `Foo` would clash with `foo.ts` on a case-insensitive file system.
+ */
+function moduleFileName(name: string): string {
+  const [path, query] = name.split('?', 2)
+  if (!path.endsWith('.vue')) return path
+  const base = path.slice(0, -'.vue'.length)
+  return `${base}.${query ? new URLSearchParams(query).get('type') ?? 'part' : 'component'}`
+}
+
 const cssSheets: Record<string, { entry: string, stub: (id: string) => boolean }> = {
+  // The full sheet too: one module per file (below) changes the order the
+  // library build writes its rules in, and the cascade depends on it.
+  'css-index': { entry: resolve(__dirname, 'src/index.ts'), stub: () => false },
   'css-core': { entry: resolve(__dirname, 'src/index.ts'), stub: id => MEASUREMENT_COMPONENTS.test(id) },
   'css-measurements': { entry: MEASUREMENT_ENTRY, stub: id => !MEASUREMENT_COMPONENTS.test(id) },
 }
@@ -85,6 +102,14 @@ export default defineConfig(({ mode }) => {
       },
       rollupOptions: {
         external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5'],
+        // One module per source file, so an application bundles only the
+        // components it imports (with "sideEffects" in package.json) and
+        // splits them by route, as it did from the raw sources before.
+        output: {
+          preserveModules: true,
+          preserveModulesRoot: 'src',
+          entryFileNames: chunk => `${moduleFileName(chunk.name)}.js`,
+        },
       },
     },
   }

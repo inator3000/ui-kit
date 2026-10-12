@@ -9,6 +9,11 @@
     "url": "https://gitea.misaka.ai/inator3000/ui-kit.git"
   },
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/styles/index.ts",
+    "./dist/styles/index.js"
+  ],
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
