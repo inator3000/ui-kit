@@ -5,10 +5,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-const [root, api, runtime] = await Promise.all([
+const [root, api, runtime, vite] = await Promise.all([
   import('../dist/index.js'),
   import('../dist/api.js'),
   import('../dist/runtime.js'),
+  import('../dist/vite.js'),
 ])
 
 function assertExports(entry, names, label) {
@@ -24,14 +25,16 @@ test('components, composables and the breakpoint are root exports', () => {
     'ToggleField', 'FormSelect', 'FormStack', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'BatchRunnerCore',
     'TokenSettingsPanel', 'InviteSettingsPanel',
     'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',
-    'useTokenManager',
+    'useTokenManager', 'usePolling',
   ], 'the root entry')
   assert.equal(root.INATOR_MOBILE_BREAKPOINT, 767)
 })
 
 const RUNTIME = [
   'firstQueryValue', 'safeNextPath', 'createLatestRequestGate', 'createAbortableRequestGate',
-  'createDurableMutationGate', 'collectCursorItems', 'createSseDecoder', 'consumeSse', 'installInatorRouterLifecycle',
+  'createDurableMutationGate', 'collectCursorItems', 'collectCursorPages', 'createSseDecoder', 'consumeSse',
+  'installInatorRouterLifecycle', 'formatBytes', 'formatCount', 'formatDuration', 'downloadBlob', 'localDateKey',
+  'parseLocalDate', 'addLocalDays', 'localDayRange',
 ]
 
 test('the application runtime is exported from the root and from /runtime', () => {
@@ -49,4 +52,8 @@ const API = [
 test('the API client is exported from the root and from /api', () => {
   assertExports(api, API, '/api')
   assertExports(root, API, 'the root entry')
+})
+
+test('the Vite build plugin is exported from /vite', () => {
+  assertExports(vite, ['inatorBundleBudget'], '/vite')
 })

@@ -17,10 +17,13 @@ The runtime entry point currently owns:
 
 - same-origin login redirect normalization;
 - latest-request, abortable-request, and durable-mutation gates;
-- bounded cursor collection with cycle detection;
+- bounded cursor collection with cycle detection, to the end or for a number
+  of pages with the cursor to continue from;
+- local calendar days for date-only API parameters and day ranges;
 - streaming SSE decoding across arbitrary chunk boundaries;
 - saving a `Blob` as a file download;
-- grouping a count and a duration for display (`formatCount`, `formatDuration`);
+- grouping a count, a duration and a byte size for display (`formatCount`,
+  `formatDuration`, `formatBytes`);
 - the common auth guard and document-title router lifecycle, with recovery
   from a chunk that is gone after a deploy.
 
@@ -109,6 +112,62 @@ Use it for watch time, run time and similar totals inside English copy instead
 of an app-local `Intl.NumberFormat(locale, { style: 'unit' })`, which puts the
 reader's unit abbreviations ("3г 42х") into an English sentence.
 
+## Byte sizes
+
+`formatBytes(bytes, { empty, locale, fractionDigits })` writes a size in steps
+of 1024 with the unit after it: `532` → `532 B`, `1536` → `1.5 KB`,
+`5 * 1024 ** 3` → `5.0 GB`. Sizes above bytes keep `fractionDigits` (default 1)
+so a column lines up, and a value that rounds up to 1024 is carried into the
+next unit (`1.0 MB`, never `1,024.0 KB`). A missing, negative or non-finite size
+gives `empty` (an em dash). `FileDropzone` lists its files with it.
+
+## Calendar days
+
+A date-only API parameter wants the reader's day, and `toISOString()` gives the
+UTC one: in the evening west of UTC it is already tomorrow. A `YYYY-MM-DD` string
+passed to `new Date()` is read as UTC midnight, which is yesterday evening there.
+
+- `localDateKey(value = Date.now())` → `'YYYY-MM-DD'` of the local day a
+  timestamp or `Date` falls on (`null` for an invalid date).
+- `parseLocalDate(key)` → local midnight of that day, or `null` when `key` is
+  not a real calendar day (`2026-02-30`, `2026-1-5`).
+- `addLocalDays(key, days)` → the key `days` later (or earlier), by calendar
+  day, across months and DST changes.
+- `localDayRange(start, end = start)` → `{ since, until }` ISO instants from
+  local midnight of the first day to local midnight after the last: an
+  **exclusive** `until`, so filter with `at < until`. Takes timestamps (what
+  `FilterDateRange` gives), dates or keys; `null` when a value is invalid or
+  `end` is before `start`. A 23- or 25-hour day stays whole.
+
+```ts
+import { localDateKey, localDayRange } from '@inator/ui-kit/runtime'
+
+const range = localDayRange(dateRange.value[0], dateRange.value[1])
+if (range) await api.listEvents({ since: range.since, until: range.until })
+await api.daySummary({ day: localDateKey() })
+```
+
+## Cursor collections
+
+`collectCursorItems(fetchPage, options)` reads every page and returns the
+items. `collectCursorPages(fetchPage, { pageLimit, cursor, maxPages, label,
+signal })` returns `{ items, nextCursor, hasMore, pages, firstPage }`: with
+`pageLimit` it stops after that many pages with the cursor to continue from, so
+a list can reload the pages it had shown and page on from there; `firstPage`
+keeps the endpoint's other fields (a `total`). Both throw on a repeated or
+missing cursor while `has_more` is true, and when `maxPages` (default 10 000)
+is exceeded.
+
+```ts
+const shown = await collectCursorPages(
+  cursor => api.listAccounts({ cursor, limit: 50 }),
+  { pageLimit: pagesShown, label: 'Accounts' },
+)
+accounts.value = shown.items
+nextCursor.value = shown.nextCursor
+total.value = shown.firstPage.total
+```
+
 ## Saving a file
 
 `downloadBlob(blob, filename)` saves a blob through a hidden anchor attached to
@@ -132,11 +191,26 @@ API bootstrap wiring stays in the `api` subpath:
 ```ts
 import { createInatorApiContext } from '@inator/ui-kit/api'
 
-const { transport, workspaceStore, clearTokens } = createInatorApiContext({
+export const {
+  transport,
+  workspaceStore,
+  clearTokens,
+  request,
+  hasCredentials,
+  restoreSession,
+  setTokensFromResponse,
+  logoutSession,
+  revokeAllSessions,
+} = createInatorApiContext({
   baseUrl: '/api',
   storageNamespace: 'exampleinator',
 })
 ```
+
+The session calls carry the names `createAuthStoreController` takes
+(`logoutSession` is `transport.logout`, `revokeAllSessions` is
+`transport.revokeAll`), so an application exports them in one destructuring
+instead of a line each.
 
 The context installs browser-cookie sessions, the canonical request scope,
 workspace propagation, and coordinated auth-expiry cleanup. Endpoint adapters
@@ -149,3 +223,28 @@ opens in a new tab like any link.
 
 Prefer the dedicated `runtime` subpath in application infrastructure and
 controllers. The main package re-exports these helpers for compatibility.
+
+## Chunk budget in `vite build`
+
+The ci-kit bundle budget reads its limits from the application's
+`.ci/frontend-tooling.json` and runs in CI. `inatorBundleBudget` from
+`@inator/ui-kit/vite` fails a local `vite build` on the same per-chunk number,
+so it is written once:
+
+```ts
+// frontend/vite.config.ts
+import tooling from '../.ci/frontend-tooling.json'
+import { inatorBundleBudget } from '@inator/ui-kit/vite'
+
+export default defineConfig({
+  plugins: [vue(), inatorBundleBudget(tooling)],
+})
+```
+
+Every JavaScript chunk (lazy views too) must stay within
+`bundle_budget.budgets.largest_chunk_bytes`, or `largest_initial_chunk_bytes`
+when the file has no `largest_chunk_bytes`; the error names each chunk over it.
+`{ maxChunkBytes }` overrides the number. The other budgets (initial totals,
+gzip, request count) stay with the CI gate. It replaces an app-local
+`bundleSizeGuard` with its own copy of the limit.
+

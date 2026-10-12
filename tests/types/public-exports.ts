@@ -71,6 +71,13 @@ export type {
   TokenSettingsLoadResult,
   TokenSettingsRevokeResult,
   TokenStatus,
+  Polling,
+  PollingOptions,
+  FormatBytesOptions,
+  LocalDateKey,
+  LocalDayRange,
+  CursorCollection,
+  CollectCursorPagesOptions,
 } from '../../src/index'
 
 // The page type of a cursor pager defaults to CursorPage<T>.

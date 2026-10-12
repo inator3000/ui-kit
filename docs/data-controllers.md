@@ -86,6 +86,34 @@ Pass several sources as an array (`invalidateOn: [routeId, workspaceId]`), not
 as a getter that builds a new array: such a getter changes on every
 re-evaluation.
 
+## Polling
+
+`usePolling(task, { intervalMs, immediate, pauseWhenHidden, enabled })` runs
+`task` now (unless `immediate: false`) and then `intervalMs` after each run
+ends, so:
+
+- one run at a time: a tick that falls inside a slow request is skipped, and
+  responses cannot come back out of order the way overlapping `setInterval`
+  requests can;
+- a hidden tab does not poll (`pauseWhenHidden`, default true) and runs at once
+  when it is shown again;
+- `enabled` (a ref or getter) pauses polling while it is false and runs at once
+  when it turns true;
+- a failing run does not stop polling: `task` shows its own error;
+- polling stops with the component or effect scope.
+
+It returns `{ running, refresh, stop, start }`. `refresh()` runs now unless a
+run is in flight and restarts the interval after it.
+
+```ts
+import { usePolling } from '@inator/ui-kit'
+
+const { running } = usePolling(load, { intervalMs: 30_000 })
+```
+
+Use it for auto-refreshing lists and status pages instead of
+`setInterval(load, N)`.
+
 ## Cursor pagination
 
 The canonical page contract is:
