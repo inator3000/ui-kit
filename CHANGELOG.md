@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- `SignInPage` and `SignUpPage`: the whole login and register views. They
+  wrap `AuthPageTemplate` and the forms in `useAuthPageController` with
+  `signInError` / `registrationError`, `safeNextPath` for `?next=`, the
+  invite from `?invite=`, the saved-session retry, the created-but-not-signed-in
+  path to the login page, and the footer links. Ten applications wrote these
+  views by hand (kits audit of 2026-10-12, X1).
+
+Upgrading: nothing changes until an application replaces its views with them
+(docs/migration.md, "Settings, auth, and transport").
+
 ## 0.7.0 — 2026-10-12
 
 A minor release from the kits audit of 2026-10-12: three fixes, and the glue

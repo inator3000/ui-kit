@@ -923,6 +923,47 @@ Only endpoint request failures pass through `mapError` and `onError`. Injected
 navigation/toast callback failures propagate to the caller and are not
 reclassified as authentication failures; loading state still settles.
 
+`SignInPage` and `SignUpPage` are the whole login and register views on top
+of these: replace an application's `LoginView` / `RegisterView` with one of
+them and the store's calls. Attributes other than their props (`backdrop`,
+`tagline`, …) go to `AuthPageTemplate`; the `brand`, `background` and `footer`
+slots pass through.
+
+```vue
+<!-- views/auth/LoginView.vue -->
+<SignInPage
+  logo-name="Health"
+  backdrop="health"
+  tagline="Your health overview is waiting."
+  :login="({ username, password }) => auth.login(username, password)"
+  :retry-session="auth.retrySession"
+  :session-error="auth.sessionError"
+  :has-credentials="hasCredentials"
+  register-path="/register"
+/>
+
+<!-- views/auth/RegisterView.vue -->
+<SignUpPage
+  logo-name="Health"
+  backdrop="health"
+  :register="({ invite, username, email, password }) =>
+    auth.register({ username, password, invite_code: invite, email: email || undefined })"
+  :session-error="auth.sessionError"
+  invite-hint="Paste the invite code from this instance admin."
+/>
+```
+
+`SignInPage` opens `safeNextPath(?next=)` (or `home-path`) after a sign-in,
+marks the password for bad credentials and shows any other failure in the
+form (`signInError`), shows the store's `session-error` at first and after a
+rejected sign-in, and offers **Retry saved session** while that error is set
+and `has-credentials()` is true. `register-path` adds "no account? use an
+invite". `SignUpPage` fills the invite from `?invite=`, opens `home-path` when
+the new account is signed in, and otherwise `login-path?next=<home-path>` with
+`created-message` as a notice; its failures go through `registrationError`. It
+links "already have one? sign in" to `login-path`. Both need a
+`NMessageProvider` above them, which `AppScaffold`'s public branch has.
+
 Use `signInError` and `registrationError` from `@inator/ui-kit/api` as
 `mapError` for `SignInForm` and `SignUpForm`. They read the error codes of
 inator-backend-kit ≥ 0.23 (`invalid_credentials`, `username_taken`,
