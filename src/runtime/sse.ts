@@ -6,6 +6,10 @@ export interface ServerSentEvent {
 
 export interface SseDecoder {
   push(chunk: string): void
+  /**
+   * End of stream. As in WHATWG EventSource, an event not yet ended by a
+   * blank line is discarded, never dispatched.
+   */
   finish(): void
 }
 
@@ -62,8 +66,9 @@ export function createSseDecoder(
         pendingCarriageReturn = false
         newline()
       }
-      if (line) newline()
-      dispatch()
+      line = ''
+      data = []
+      event = null
     },
   }
 }
@@ -76,15 +81,21 @@ export async function consumeSse(
   if (!response.body) throw new Error('Event stream is unavailable')
   const reader = response.body.getReader()
   const textDecoder = new TextDecoder()
-  const decoder = createSseDecoder(onEvent)
+  // A chunk can hold several events: once the signal is aborted, by a handler
+  // or by anyone else, the rest of it is not delivered either.
+  const decoder = createSseDecoder(event => {
+    if (!signal.aborted) onEvent(event)
+  })
   try {
     while (!signal.aborted) {
       const { value, done } = await reader.read()
       if (done) break
       decoder.push(textDecoder.decode(value, { stream: true }))
     }
-    decoder.push(textDecoder.decode())
-    decoder.finish()
+    if (!signal.aborted) {
+      decoder.push(textDecoder.decode())
+      decoder.finish()
+    }
   } finally {
     if (signal.aborted) await reader.cancel().catch(() => undefined)
     reader.releaseLock()

@@ -6,6 +6,7 @@ import {
   createAbortableRequestGate,
   createDurableMutationGate,
   createLatestRequestGate,
+  consumeSse,
   createSseDecoder,
   firstQueryValue,
   installInatorRouterLifecycle,
@@ -26,6 +27,18 @@ test('navigation helpers accept only same-origin relative targets', () => {
   assert.equal(safeNextPath('https://inator.test.evil.test', {
     origin: 'https://inator.test',
   }), '/')
+})
+
+// A protocol-relative result would be an open redirect the first time an
+// application hands it to location.assign() or an <a href>.
+test('a next path whose dot-segments collapse to //host falls back', () => {
+  for (const next of ['/.//evil.test', '/..//evil.test', '/a/..//evil.test?x#y', '//evil.test']) {
+    assert.equal(safeNextPath(next, {
+      origin: 'https://inator.test',
+      fallback: '/safe',
+    }), '/safe', next)
+  }
+  assert.equal(safeNextPath('/a/../b//c', { origin: 'https://inator.test' }), '/b//c')
 })
 
 test('latest and abortable request gates invalidate stale completions', () => {
@@ -97,6 +110,45 @@ test('SSE decoder handles split CRLF frames, comments and multi-line data', () =
     { id: '7', event: 'update', data: 'one\ntwo' },
     { id: '7', event: null, data: 'next' },
   ])
+})
+
+/** A response whose body is the given chunks, read one at a time. */
+function streamedResponse(chunks) {
+  const encoder = new TextEncoder()
+  return new Response(new ReadableStream({
+    pull(controller) {
+      if (chunks.length) controller.enqueue(encoder.encode(chunks.shift()))
+      else controller.close()
+    },
+  }))
+}
+
+// After abort() the caller has moved on (a new stream, a closed page): an
+// event delivered then lands in state that no longer expects it.
+test('consumeSse delivers no event after its signal is aborted', async () => {
+  const controller = new AbortController()
+  const seen = []
+  await consumeSse(
+    streamedResponse(['data: 1\n\ndata: 2\n\ndata: 3-partial', '\n\ndata: 4\n\n']),
+    controller.signal,
+    event => {
+      seen.push(event.data)
+      controller.abort()
+    },
+  )
+  assert.deepEqual(seen, ['1'])
+})
+
+// WHATWG: an event not ended by a blank line when the stream closes is
+// discarded, as EventSource does; a cut-off stream must not deliver half of one.
+test('consumeSse discards an unterminated event at the end of the stream', async () => {
+  const seen = []
+  await consumeSse(
+    streamedResponse(['data: whole\n\n', 'data: cut']),
+    new AbortController().signal,
+    event => seen.push(event.data),
+  )
+  assert.deepEqual(seen, ['whole'])
 })
 
 test('router lifecycle shares auth redirect and title behavior', async () => {

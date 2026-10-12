@@ -23,7 +23,9 @@ export function safeNextPath(
 
   try {
     const target = new URL(next, origin)
-    return target.origin === origin
+    // `/.//host` resolves on this origin to the path `//host`, which a
+    // browser reads as another host once it is used as a URL.
+    return target.origin === origin && !target.pathname.startsWith('//')
       ? `${target.pathname}${target.search}${target.hash}`
       : fallback
   } catch {
