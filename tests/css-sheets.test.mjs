@@ -43,6 +43,16 @@ test('core.css and measurements.css together carry every rule of style.css, once
   assert.deepEqual(count([...rules(core), ...rules(measurements)]), count(rules(full)))
 })
 
+test('style.css orders the rules it shares with core.css the same way', async () => {
+  // An application that moves from style.css to core.css must not see a
+  // cascade tie resolve differently. A library build with one module per
+  // file writes index.css in another order than the CSS-only passes.
+  const [full, core] = await Promise.all(['index.css', 'core.css'].map(read))
+  const coreRules = rules(core)
+  const shared = new Set(coreRules)
+  assert.deepEqual(rules(full).filter(rule => shared.has(rule)), coreRules)
+})
+
 test('core.css leaves out the measurement explorer, which measurements.css carries', async () => {
   // An application that does not use MeasurementExplorer should not
   // download its styles; one that does gets them from measurements.css.

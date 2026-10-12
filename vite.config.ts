@@ -53,8 +53,9 @@ function moduleFileName(name: string): string {
 }
 
 const cssSheets: Record<string, { entry: string, stub: (id: string) => boolean }> = {
-  // The full sheet too: one module per file (below) changes the order the
-  // library build writes its rules in, and the cascade depends on it.
+  // The full sheet too: with one module per file (below) the library build
+  // writes the same rules in another order. This pass keeps index.css
+  // byte-identical to the single-module build, so no cascade tie changes.
   'css-index': { entry: resolve(__dirname, 'src/index.ts'), stub: () => false },
   'css-core': { entry: resolve(__dirname, 'src/index.ts'), stub: id => MEASUREMENT_COMPONENTS.test(id) },
   'css-measurements': { entry: MEASUREMENT_ENTRY, stub: id => !MEASUREMENT_COMPONENTS.test(id) },

@@ -157,20 +157,17 @@ async function runSignOut() {
   // mounted without a session makes requests whose 401 reloads the app, and
   // the refresh cookie an unconfirmed sign-out left valid signs the user back
   // in. The second push covers a session cleared after the first navigation.
-  let signedOut: Promise<unknown>
+  // The outcome is read before navigating: a rejection while the login
+  // page's chunk loads must not surface as an unhandled one.
+  let failed: Promise<boolean>
   try {
-    signedOut = Promise.resolve(props.signOut())
-  } catch (error) {
-    signedOut = Promise.reject(error)
+    failed = Promise.resolve(props.signOut()).then(() => false, () => true)
+  } catch {
+    failed = Promise.resolve(true)
   }
   await openLoginPage()
-  try {
-    await signedOut
-  } catch {
-    signOutFailed.value = true
-  } finally {
-    signingOut.value = false
-  }
+  signOutFailed.value = await failed
+  signingOut.value = false
   await openLoginPage()
 }
 

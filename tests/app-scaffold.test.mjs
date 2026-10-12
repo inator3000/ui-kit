@@ -191,6 +191,31 @@ test('a sign-out that clears the session late still ends on the login page', asy
   assert.equal(context.router.currentRoute.value.path, '/login')
 })
 
+test('a sign-out refused while the login page loads is not an unhandled rejection', async () => {
+  // Rei #82: the login route is a lazy chunk in most apps; a 502 that came
+  // back before it loaded surfaced as "Uncaught (in promise)".
+  const unhandled = []
+  const onUnhandled = reason => unhandled.push(reason)
+  process.on('unhandledRejection', onUnhandled)
+  try {
+    const context = await mountScaffold('/settings', {
+      signOut: async () => {
+        context.live.authenticated = false
+        throw new Error('502 Bad Gateway')
+      },
+    })
+    context.router.beforeEach(() => new Promise(resolve => setTimeout(() => resolve(true), 20)))
+    clickMenu('Sign out')
+    await new Promise(resolve => setTimeout(resolve, 80))
+    await settle()
+    assert.equal(context.router.currentRoute.value.path, '/login')
+    assert.ok(document.querySelector('[role="alert"]'))
+  } finally {
+    process.off('unhandledRejection', onUnhandled)
+  }
+  assert.deepEqual(unhandled, [])
+})
+
 // X7: every application wrote its brand colour into createInatorTheme and
 // again into --color-brand; the theme is now the one place.
 test('the theme passed to AppScaffold sets the brand colour variables on the document', async () => {
