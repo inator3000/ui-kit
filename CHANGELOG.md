@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.10.0 — 2026-10-12
+
+A minor release: two public names no application uses are deprecated
+(K2-P3-3), for removal in 0.11.0. Nothing else changes.
+
+### Deprecated
+
+- `createAuthSessionController` (`@inator/ui-kit` and `@inator/ui-kit/api`):
+  no application calls it; `createAuthStoreController` runs the same session
+  probe, retry and sign-in. Calling it logs one `console.warn` per page load
+  and carries a TypeScript `@deprecated` tag.
+- `AppLayout`: no application renders it; `AppScaffold` renders the same
+  shell. Mounting it logs one `console.warn` per page load and carries a
+  `@deprecated` tag.
+
+`createAuthStoreController` and `AppScaffold` use the same code without the
+warning, so an application on them sees nothing.
+
+### Upgrading
+
+- Nothing has to change. An application that calls
+  `createAuthSessionController` or renders `AppLayout` itself moves to
+  `createAuthStoreController` / `AppScaffold` before 0.11.0.
+
 ## 0.9.0 — 2026-10-12
 
 A minor release: the package can be split by route, and three fixes from the
