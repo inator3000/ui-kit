@@ -48,7 +48,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Concern | Shared API | Application responsibility |
 | --- | --- | --- |
 | Provider/layout shell | `AppScaffold` | auth state, routes, navigation handlers |
-| Sidebar/drawer | `AppLayout` | use directly only for exceptional shells |
+| Sidebar/drawer | `AppScaffold` (renders `AppLayout`) | menu options; direct `AppLayout` use is deprecated (0.10.0, removed in 0.11.0) |
 | Brand/theme | `InatorLogo`, `BrandFooter`, `createInatorTheme` | brand colors and app name |
 | Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm`, `useAuthPageController` | endpoint payloads, copy, navigation, toast/error mapping |
 | Page geometry | `PageShell` | bottom clearance value and optional content class |

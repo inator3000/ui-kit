@@ -7,8 +7,8 @@ the transport-only `@inator/ui-kit/api` entry point.
 
 ```ts
 import {
-  createAuthSessionController,
   createApiClient,
+  createAuthStoreController,
   createRequestScope,
   createWorkspaceStore,
   handleAuthExpiry,
@@ -52,15 +52,13 @@ export const api = {
     client.get<Blob>(`/files/${id}`, { responseType: 'blob' }),
 }
 
-export const session = createAuthSessionController({
+export const auth = createAuthStoreController({
   loadUser: api.me,
   hasCredentials: () => Boolean(client.getAccessToken()),
   clearCredentials: client.clearTokens,
-  applyUser: (user) => {
-    authStore.user = user
-    if (user) workspaceStore.sync(user)
-    else workspaceStore.clear()
-  },
+  // Token mode keeps no server session: signing out drops the tokens.
+  logoutSession: async () => {},
+  workspace: workspaceStore,
 })
 ```
 
@@ -91,17 +89,19 @@ export const api = {
   me: () => client.get<User>('/auth/me'),
 }
 
-export const session = createAuthSessionController({
+export const auth = createAuthStoreController({
   loadUser: api.me,
   // Cookie presence is intentionally invisible to JavaScript. Restore the
   // in-memory access token before probing `/auth/me`.
   hasCredentials: client.hasCredentials,
   restoreSession: client.restoreSession,
   clearCredentials: client.clearTokens,
-  applyUser: user => { authStore.user = user },
+  logoutSession: client.logout,
+  revokeAllSessions: client.revokeAll,
+  workspace: workspaceStore,
 })
 
-await session.authenticate(
+await auth.authenticate(
   () => api.login(credentials),
   client.setTokensFromResponse,
 )
@@ -218,13 +218,14 @@ request `signal` takes precedence over the default session deadline. Use
 `session: false` only for a compatibility exception that intentionally keeps
 session traffic unbounded.
 
-> **Deprecated since 0.10.0, removed in 0.11.0.** No application uses
-> `createAuthSessionController`; `createAuthStoreController` runs the same
-> probe. Calling it logs a warning.
+> **Deprecated since 0.10.0, removed in 0.11.0:** `createAuthSessionController`,
+> the probe on its own. No application uses it; `createAuthStoreController`
+> runs the same probe. Calling it logs a warning.
 
-Use `createAuthSessionController` for bootstrap, retry, and the `/auth/me`
-step after login or registration. It deliberately distinguishes invalid
-credentials from an unavailable service:
+`auth.bootstrap()`, `auth.retrySession()` and `auth.authenticate()` run the
+`/auth/me` probe (`auth.session`) at startup, on retry, and after login or
+registration. It deliberately distinguishes invalid credentials from an
+unavailable service:
 
 - `401` returns `anonymous`, clears credentials, and applies `null`;
 - `403` returns `unavailable` because the credentials were understood but the
@@ -237,12 +238,13 @@ credentials from an unavailable service:
 
 This keeps a transient `/auth/me` failure from logging out a valid saved
 session or deleting tokens that were just issued by login/registration. The
-caller owns presentation text and can expose a retry action:
+store owns the presentation text (`AuthStoreMessages`) and the retry:
 
 ```ts
-const result = await session.load()
-if (result.status === 'unavailable') {
-  authStore.sessionError = 'The service could not finish loading your session.'
+await auth.bootstrap()
+if (auth.sessionError.value) {
+  // The service could not load the session: offer a retry.
+  await auth.retrySession()
 }
 ```
 

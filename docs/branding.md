@@ -281,8 +281,9 @@ brand, plus a
 slide-in `NDrawer` containing the menu, brand, and footer slots. The persistent
 mobile brand fills the space required by the menu control and links back to the
 dashboard; the drawer repeats it as navigation context.
-Selecting an item in the drawer auto-closes it. Use `AppLayout` directly only
-when `AppScaffold` cannot represent the application shell.
+Selecting an item in the drawer auto-closes it. Applications get it through
+`AppScaffold`; rendering `AppLayout` directly is deprecated (above) and has no
+replacement for an exceptional shell after 0.11.0.
 
 ```vue
 <AppLayout
@@ -337,9 +338,9 @@ menuGroup('CS2 Farm', '/farm', null, [ /* children */ ])
 
 ### Splitting primary nav from utility actions
 
-`AppLayout` accepts a second `bottom-menu-options` prop and renders
-it as its own `NMenu` pinned to the foot of the sider (and the
-mobile drawer). Use it for Settings / Sign out / anything that
+`AppScaffold` accepts a second `bottom-menu-options` prop and its
+layout renders it as its own `NMenu` pinned to the foot of the sider
+(and the mobile drawer). Use it for Settings / Sign out / anything that
 maintains the account rather than navigates the app — vertical
 separation reads cleaner than a dividerline.
 
@@ -358,7 +359,7 @@ const bottomMenuOptions = [
 ```
 
 ```vue
-<AppLayout
+<AppScaffold
   :menu-options="menuOptions"
   :bottom-menu-options="bottomMenuOptions"
   @menu-select="…"
@@ -778,7 +779,7 @@ Auth microcopy convention:
 
 ## Mobile
 
-`AppLayout` already handles the hamburger + drawer below `767px`.
+`AppScaffold`'s layout already handles the hamburger + drawer below `767px`.
 For the rest of your UI:
 
 - Page wrappers: prefer `px-4 sm:px-6 md:px-10 pt-5 sm:pt-7` over a
