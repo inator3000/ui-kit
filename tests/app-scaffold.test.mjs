@@ -84,9 +84,12 @@ test('activeMenuKey picks the longest route key that is the path or a parent of 
   assert.equal(activeMenuKey('/rules/42/edit?tab=1', ...both), '/rules')
   assert.equal(activeMenuKey('/lists/12', ...both), '/lists/12')
   assert.equal(activeMenuKey('/lists/12/tasks/3', ...both), '/lists/12')
-  assert.equal(activeMenuKey('/lists/123', ...both), '/', '/lists/12 is not a parent of /lists/123')
   assert.equal(activeMenuKey('/settings#tokens', ...both), '/settings')
   assert.equal(activeMenuKey('/rulesets', [menuItem('Plans', '/rules', null)]), undefined)
+  // Mail #80: a '/' key was everybody's parent, so the catch-all not-found
+  // page lit up the dashboard. '/' is the home page, not a prefix.
+  assert.equal(activeMenuKey('/no/such/page', ...both), undefined)
+  assert.equal(activeMenuKey('/lists/123', ...both), undefined, '/lists/12 is not a parent of /lists/123')
 })
 
 test('without menuValue the current route selects its menu item', async () => {
@@ -149,6 +152,43 @@ test('an unconfirmed sign-out still opens the login page, says so, and can be re
   await settle()
   assert.equal(calls, 2)
   assert.equal(document.querySelector('[role="alert"]'), null, 'gone once the server confirms')
+})
+
+// Movie #88: awaiting the server first left the private page mounted without
+// a session for as long as an unreachable server took to answer; its requests
+// then hit 401, the auth-expiry redirect reloaded the app, and the refresh
+// cookie the failed sign-out left valid signed the user back in.
+test('sign-out opens the login page before the server has answered', async () => {
+  let answer
+  const context = await mountScaffold('/settings', {
+    signOut: () => {
+      context.live.authenticated = false
+      return new Promise((resolve, reject) => { answer = { resolve, reject } })
+    },
+  })
+  clickMenu('Sign out')
+  await settle()
+  assert.equal(context.router.currentRoute.value.path, '/login', 'on the login page while the server is silent')
+  answer.reject(new Error('network down'))
+  await settle()
+  assert.equal(context.router.currentRoute.value.path, '/login')
+  assert.ok(document.querySelector('[role="alert"]'), 'the unconfirmed sign-out is still reported')
+})
+
+test('a sign-out that clears the session late still ends on the login page', async () => {
+  // An app's beforeLogout hook can keep the session alive past the first
+  // navigation; a guard then sends /login back home. The scaffold tries again.
+  const context = await mountScaffold('/settings', {
+    signOut: async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      context.live.authenticated = false
+    },
+  })
+  context.router.beforeEach(to => (to.path === '/login' && context.live.authenticated ? '/' : true))
+  clickMenu('Sign out')
+  await new Promise(resolve => setTimeout(resolve, 60))
+  await settle()
+  assert.equal(context.router.currentRoute.value.path, '/login')
 })
 
 // X7: every application wrote its brand colour into createInatorTheme and

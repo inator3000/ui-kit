@@ -90,9 +90,9 @@ const props = withDefaults(defineProps<{
   menuExpandedKeys?: string[]
   /**
    * Sign the user out when the `__logout` menu item is chosen: the auth
-   * store's `logout`. AppScaffold then opens `loginPath` whether or not the
-   * server confirmed it (the local session is cleared either way) and, when
-   * it did not, shows `signOutFailedMessage` there with a retry. Without it,
+   * store's `logout`. AppScaffold opens `loginPath` without waiting for the
+   * server (the local session is cleared either way) and, when the server
+   * does not confirm, shows `signOutFailedMessage` there with a retry. Without it,
    * `__logout` is emitted as `menu-select` like any other key.
    */
   signOut?: () => unknown
@@ -153,13 +153,28 @@ async function runSignOut() {
   if (!props.signOut || signingOut.value) return
   signingOut.value = true
   signOutFailed.value = false
+  // Open the login page before the server answers: a private page left
+  // mounted without a session makes requests whose 401 reloads the app, and
+  // the refresh cookie an unconfirmed sign-out left valid signs the user back
+  // in. The second push covers a session cleared after the first navigation.
+  let signedOut: Promise<unknown>
   try {
-    await props.signOut()
+    signedOut = Promise.resolve(props.signOut())
+  } catch (error) {
+    signedOut = Promise.reject(error)
+  }
+  await openLoginPage()
+  try {
+    await signedOut
   } catch {
     signOutFailed.value = true
   } finally {
     signingOut.value = false
   }
+  await openLoginPage()
+}
+
+async function openLoginPage() {
   if (route?.path !== props.loginPath) await router?.push(props.loginPath).catch(() => undefined)
 }
 

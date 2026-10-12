@@ -299,6 +299,28 @@ test('cookie logout keeps local state cleared when the network fails', async () 
   assert.equal(client.getAccessToken(), null)
 })
 
+// Movie #88: after a sign-out the server could not confirm, a request's 401
+// ran the auth-expiry redirect; the full reload then refreshed on the cookie
+// the failed sign-out left valid and signed the user back in.
+test('a 401 after sign-out does not run the auth-expiry redirect', async () => {
+  let expiryCalls = 0
+  const client = createApiClient({
+    storageNamespace: 'logout_then_401',
+    storage: storage(),
+    browserSession: true,
+    onAuthExpired: () => { expiryCalls += 1 },
+    fetch: async (url) => {
+      if (url === '/api/auth/logout') throw new TypeError('offline')
+      return json({ detail: 'Not authenticated' }, { status: 401 })
+    },
+  })
+  client.setTokensFromResponse({ access_token: 'access' })
+  await assert.rejects(client.logout(), /offline/)
+
+  await assert.rejects(client.request('/items'), error => error instanceof ApiError && error.status === 401)
+  assert.equal(expiryCalls, 0)
+})
+
 test('revoke-all is bearer protected, clears locally first, and cannot be undone by an older refresh', async () => {
   const pendingRefresh = deferred()
   const calls = []

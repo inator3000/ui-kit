@@ -746,6 +746,10 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     }
 
     clearTokens()
+    // The user signed out: the app opens its login page itself. A hard
+    // redirect here would reload the app, and after a sign-out the server
+    // could not confirm, the still-valid refresh cookie signs the user back in.
+    if (logoutTerminal) throw error
     const expiredSessionGeneration = sessionGeneration
     if (expiryInFlight?.sessionGeneration !== expiredSessionGeneration) {
       const clearExpiredTokens = () => {

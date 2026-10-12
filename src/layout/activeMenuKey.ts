@@ -21,7 +21,9 @@ export function activeMenuKey(path: string, ...menus: readonly (readonly MenuOpt
   let bestLength = -1
   for (const key of menus.flatMap(options => routeKeys(options))) {
     const base = key.length > 1 && key.endsWith('/') ? key.slice(0, -1) : key
-    const matches = base === '/' || pathname === base || pathname.startsWith(`${base}/`)
+    // '/' is the home page, not every page's parent: a not-found page must
+    // not select it.
+    const matches = pathname === base || (base !== '/' && pathname.startsWith(`${base}/`))
     if (matches && base.length > bestLength) {
       best = key
       bestLength = base.length
