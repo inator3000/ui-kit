@@ -104,3 +104,32 @@ test('a successful browser refresh continues to the authenticated user probe', a
     '/api/auth/me',
   ])
 })
+
+// Kits audit 2026-10-12, X10: every application re-exported these one by one
+// from `transport`; the context hands them out under the names
+// createAuthStoreController takes.
+test('the context hands out the session calls an auth store needs', async () => {
+  const requests = []
+  const { request, hasCredentials, restoreSession, logoutSession, revokeAllSessions, setTokensFromResponse } =
+    createInatorApiContext({
+      storageNamespace: 'testinator-session-calls',
+      storage: storage(),
+      workspaceStorage: storage(),
+      authExpiry: false,
+      fetch: async (input, init) => {
+        const path = new URL(input, 'https://inator.test').pathname
+        requests.push(`${init.method ?? 'GET'} ${path}`)
+        const body = path.endsWith('/auth/refresh') ? '{"access_token":"access","token_type":"bearer"}' : '{}'
+        return new Response(body, { status: 200, headers: { 'content-type': 'application/json' } })
+      },
+    })
+  assert.equal(typeof setTokensFromResponse, 'function')
+  assert.equal(hasCredentials(), true, 'a browser session may exist until a refresh says otherwise')
+  await request('/things')
+  assert.equal(await restoreSession(), true)
+  await logoutSession()
+  await revokeAllSessions()
+  assert.deepEqual(requests, [
+    'GET /api/things', 'POST /api/auth/refresh', 'POST /api/auth/logout', 'POST /api/auth/revoke-all',
+  ])
+})

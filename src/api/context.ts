@@ -43,7 +43,18 @@ export interface InatorApiContextOptions
 export interface InatorApiContext {
   readonly transport: ApiClient
   readonly workspaceStore: WorkspaceStore
+  /** Clear the client's credentials, the workspace and `onClearCredentials` state. */
   clearTokens(): void
+  // The transport's session calls under the names createAuthStoreController
+  // takes, so an application exports them with one destructuring.
+  readonly request: ApiClient['request']
+  readonly hasCredentials: ApiClient['hasCredentials']
+  readonly restoreSession: ApiClient['restoreSession']
+  readonly setTokensFromResponse: ApiClient['setTokensFromResponse']
+  /** `transport.logout`. */
+  readonly logoutSession: ApiClient['logout']
+  /** `transport.revokeAll`. */
+  readonly revokeAllSessions: ApiClient['revokeAll']
 }
 
 /**
@@ -99,5 +110,11 @@ export function createInatorApiContext({
     transport,
     workspaceStore,
     clearTokens: () => clearOwnedState(transport.clearTokens),
+    request: transport.request,
+    hasCredentials: transport.hasCredentials,
+    restoreSession: transport.restoreSession,
+    setTokensFromResponse: transport.setTokensFromResponse,
+    logoutSession: transport.logout,
+    revokeAllSessions: transport.revokeAll,
   }
 }
