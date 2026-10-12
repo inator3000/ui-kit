@@ -341,6 +341,32 @@ test('a contenteditable field the keyboard covers is scrolled into view', async 
   assert.ok(top >= 200 && bottom <= bodyBottom(), `the editor is visible (${top}–${bottom} in 200–${bodyBottom()})`)
 })
 
+// A checkbox opens no keyboard, so the kit leaves it to the browser; a select
+// is still a field the user fills in, and is revealed like a text input.
+test('a checkbox the keyboard covers is left alone, a select is scrolled into view', async () => {
+  const viewport = mockVisualViewport()
+  await openModal()
+  const { field, body, bodyBottom } = layOutSheet(viewport)
+  const checkbox = document.createElement('input')
+  checkbox.type = 'checkbox'
+  const select = document.createElement('select')
+  field.after(checkbox, select)
+  checkbox.getBoundingClientRect = field.getBoundingClientRect
+  select.getBoundingClientRect = field.getBoundingClientRect
+
+  checkbox.focus()
+  await settle()
+  viewport.open(508)
+  await settle()
+  await wait(350)
+  assert.equal(body.scrollTop, 0, 'the checkbox does not scroll the sheet')
+
+  select.focus()
+  await settle()
+  const { top, bottom } = select.getBoundingClientRect()
+  assert.ok(top >= 200 && bottom <= bodyBottom(), `the select is visible (${top}–${bottom} in 200–${bodyBottom()})`)
+})
+
 /** Mount `setup` under a dialog provider, as an application's root does. */
 function withDialogs(setup) {
   mounted = mount({
