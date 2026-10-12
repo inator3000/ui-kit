@@ -38,6 +38,12 @@ export {
   requestFailureMessage,
   type RequestFailureMessageOptions,
 } from './errors'
+export {
+  registrationError,
+  retryAfterSeconds,
+  signInError,
+  type AuthFormErrorOptions,
+} from './auth-errors'
 
 export {
   openEventStream,
