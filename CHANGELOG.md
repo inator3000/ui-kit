@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased
+
+Fixes from the kits audit of 2026-10-12 (K2-P2-1, K2-P2-2, K2-P2-3, K2-P3-1,
+K2-P3-6).
+
+- `consumeSse` (and so `openEventStream`) delivers no event once its signal is
+  aborted. A chunk holding several events used to deliver the rest of them
+  after a handler aborted the stream, and then the unfinished event at the end
+  of the chunk.
+- At the end of a stream, an event not ended by a blank line is discarded, as
+  WHATWG EventSource does: `createSseDecoder().finish()` no longer dispatches
+  it. A stream that is cut off no longer delivers half an event.
+- `safeNextPath` falls back for a `next` whose dot-segments collapse to a
+  protocol-relative path (`/.//evil.test`, `/a/..//evil.test`). It returned
+  `//evil.test`, which a browser opens on another host once it is used as a
+  URL (`location.assign`, `<a href>`); `router.push` kept it on the origin.
+- `useMediaQuery` reads `false` and listens to nothing where there is no
+  `window.matchMedia`, and `MeasurementEventModal` / `MeasurementExplorer`
+  follow no resize where there is no `ResizeObserver`. In jsdom, a component
+  test that opened a kit popup (`ModalCard`, `ActionMenu`, a confirm) threw
+  `window.matchMedia is not a function` since 0.6.0.
+- Peer dependency ranges have an upper bound: `vue <4`, `naive-ui <3`,
+  `vue-router <5`, `@vicons/ionicons5 <1`, so npm warns before a major the kit
+  was never built against.
+
+Upgrading: an application that stubs `window.matchMedia` in its test setup only
+for the kit can delete the stub. A server whose event stream ends without a
+blank line after its last event loses that event; the kit's backends end every
+event with one. Nothing else changes for an application.
+
 ## 0.6.15 — 2026-10-11
 
 A patch release with one fix, nothing to edit in an application. From the
