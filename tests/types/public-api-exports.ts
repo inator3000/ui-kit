@@ -1,0 +1,19 @@
+// The types an application imports from @inator/ui-kit/api (their runtime counterparts
+// are checked in tests/exports.test.mjs). This file compiles only while every
+// name below is exported there.
+export type {
+  ApiAccessToken,
+  ApiBrowserSessionOptions,
+  ApiCredentialState,
+  ApiSessionOptions,
+  ApiTokenSet,
+  AuthSessionController,
+  AuthSessionControllerOptions,
+  AuthSessionLoadResult,
+  InatorApiContext,
+  InatorApiContextOptions,
+  RequestPathMatcher,
+  RequestScope,
+  RequestScopeOptions,
+  RequestScopeResolver,
+} from '../../src/api/index'
