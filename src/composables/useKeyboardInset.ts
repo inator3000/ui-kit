@@ -39,6 +39,21 @@ export function revealInSheet(element: HTMLElement, boundary: HTMLElement): void
   }
 }
 
+/** Input types that never open an on-screen keyboard. */
+const NON_TEXT_INPUT_TYPES = new Set(['button', 'checkbox', 'color', 'file', 'hidden', 'image', 'radio', 'range', 'reset', 'submit'])
+
+/**
+ * Whether `element` is a field the keyboard types into. Only these are
+ * revealed: a focused container (a drawer focusing its form on open) may be
+ * taller than the sheet, and revealing it scrolls the sheet back to its top.
+ */
+function isTextEntry(element: HTMLElement): boolean {
+  if (element instanceof HTMLInputElement) return !NON_TEXT_INPUT_TYPES.has(element.type)
+  if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return true
+  const editable = element.closest('[contenteditable]')?.getAttribute('contenteditable')
+  return editable != null && editable !== 'false'
+}
+
 /**
  * Keeps a bottom sheet above the on-screen keyboard while `active`.
  *
@@ -46,9 +61,10 @@ export function revealInSheet(element: HTMLElement, boundary: HTMLElement): void
  * viewport) and `--inator-visual-viewport-height` on `target`, from the
  * VisualViewport API, so the sheet's CSS can sit on top of the keyboard
  * (iOS Safari, and Android Chrome without `interactive-widget`), and sets
- * `data-inator-keyboard` while the keyboard is open. When a field
- * inside the sheet takes focus, or the keyboard changes the viewport, the
- * focused field is scrolled into view inside the sheet.
+ * `data-inator-keyboard` while the keyboard is open. When a text field
+ * (input, textarea, select, contenteditable) inside the sheet takes focus, or
+ * the keyboard changes the viewport, the focused field is scrolled into view
+ * inside the sheet; other focused elements leave the sheet's scroll alone.
  */
 export function useKeyboardInset(
   target: Readonly<Ref<HTMLElement | null | undefined>>,
@@ -62,7 +78,7 @@ export function useKeyboardInset(
 
   function revealFocused() {
     const focused = document.activeElement
-    if (!element || !(focused instanceof HTMLElement) || !element.contains(focused)) return
+    if (!element || !(focused instanceof HTMLElement) || !element.contains(focused) || !isTextEntry(focused)) return
     revealInSheet(focused, element)
   }
 

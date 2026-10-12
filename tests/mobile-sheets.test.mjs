@@ -302,6 +302,45 @@ test('a focused field the keyboard covers is scrolled back into view inside the 
   assert.ok(top >= 200 && bottom <= bodyBottom(), `the field is visible (${top}–${bottom} in 200–${bodyBottom()})`)
 })
 
+// ui-kit#84: a drawer that focuses its whole form on open made the sheet jump
+// back to the top of a list the user had already scrolled.
+test('a focused container that is not a field keeps the sheet where the user scrolled it', async () => {
+  const viewport = mockVisualViewport()
+  await openModal()
+  const { body } = layOutSheet(viewport)
+  const form = dialog().querySelector('form')
+  form.tabIndex = -1
+  form.getBoundingClientRect = () => {
+    const top = 200 - body.scrollTop
+    return { top, bottom: top + 900, left: 0, right: 390, height: 900, width: 390 }
+  }
+  body.scrollTop = 300
+
+  form.focus()
+  await settle()
+  await wait(350)
+  viewport.open(508)
+  await settle()
+  assert.equal(body.scrollTop, 300)
+})
+
+test('a contenteditable field the keyboard covers is scrolled into view', async () => {
+  const viewport = mockVisualViewport()
+  await openModal()
+  const { field, bodyBottom } = layOutSheet(viewport)
+  const editor = document.createElement('div')
+  editor.setAttribute('contenteditable', 'true')
+  field.after(editor)
+  editor.getBoundingClientRect = field.getBoundingClientRect
+  viewport.open(508)
+  await settle()
+
+  editor.focus()
+  await settle()
+  const { top, bottom } = editor.getBoundingClientRect()
+  assert.ok(top >= 200 && bottom <= bodyBottom(), `the editor is visible (${top}–${bottom} in 200–${bodyBottom()})`)
+})
+
 /** Mount `setup` under a dialog provider, as an application's root does. */
 function withDialogs(setup) {
   mounted = mount({

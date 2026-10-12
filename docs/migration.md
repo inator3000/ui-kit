@@ -786,7 +786,9 @@ Opt out per instance where a popup must stay centred (or a popover):
 **On-screen keyboard.** `useKeyboardInset(element, active)` keeps a sheet
 above the keyboard: it reads the VisualViewport API and writes
 `--inator-keyboard-inset` and `--inator-visual-viewport-height` on the sheet,
-and scrolls the focused field into view inside it. `ModalCard` and bottom
+and scrolls the focused text field (input, textarea, select, contenteditable)
+into view inside it; a focused container, such as a form a drawer focuses on
+open, leaves the sheet's scroll alone. `ModalCard` and bottom
 `ResponsiveDrawer`s use it; a hand-built sheet can too. iOS Safari needs
 nothing else. For Android Chrome add `interactive-widget=resizes-content`
 to the viewport meta, so the page itself shrinks above the keyboard:
