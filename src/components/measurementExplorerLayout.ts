@@ -40,10 +40,13 @@ export function useMeasurementExplorerLayout({
   }
 
   onMounted(() => {
-    chartObserver = new ResizeObserver(updateChartWidth)
-    if (chartSvg.value) chartObserver.observe(chartSvg.value)
-    selectionValueObserver = new ResizeObserver(updateSelectionValueOverflow)
-    if (selectionValueEl.value) selectionValueObserver.observe(selectionValueEl.value)
+    // jsdom has no ResizeObserver: measure once, then follow no resize.
+    if (typeof ResizeObserver === 'function') {
+      chartObserver = new ResizeObserver(updateChartWidth)
+      if (chartSvg.value) chartObserver.observe(chartSvg.value)
+      selectionValueObserver = new ResizeObserver(updateSelectionValueOverflow)
+      if (selectionValueEl.value) selectionValueObserver.observe(selectionValueEl.value)
+    }
     updateChartWidth()
     updateSelectionValueOverflow()
   })

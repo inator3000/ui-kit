@@ -189,6 +189,9 @@ watch(groupScroller, (scroller, previous) => {
 })
 
 onMounted(() => {
+  // jsdom has no ResizeObserver: the scroll state is then updated only when
+  // the scroller changes.
+  if (typeof ResizeObserver !== 'function') return
   resizeObserver = new ResizeObserver(updateScrollState)
   if (groupScroller.value) resizeObserver.observe(groupScroller.value)
 })
