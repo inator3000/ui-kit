@@ -8,7 +8,6 @@
   .inator-modal-card,
   .inator-confirm-dialog,
   .inator-responsive-drawer,
-  .ak-measurement-event-modal,
   .inator-measurement-history
 ) .n-base-close {
   --n-close-size: 32px;
@@ -29,7 +28,6 @@
   .inator-modal-card,
   .inator-confirm-dialog,
   .inator-responsive-drawer,
-  .ak-measurement-event-modal,
   .inator-measurement-history
 ) .n-base-close::after {
   content: "";
@@ -46,7 +44,6 @@
 :is(
   .inator-modal-card,
   .inator-responsive-drawer,
-  .ak-measurement-event-modal,
   .inator-measurement-history
 ) :is(.n-card-header .n-card-header__close, .n-drawer-header .n-drawer-header__close) {
   margin-left: 11px;
@@ -58,7 +55,6 @@
   .inator-modal-card,
   .inator-confirm-dialog,
   .inator-responsive-drawer,
-  .ak-measurement-event-modal,
   .inator-measurement-history
 ) .n-base-close:focus:not(:focus-visible):not(:hover)::before {
   background-color: transparent;
@@ -68,7 +64,6 @@
   .inator-modal-card,
   .inator-confirm-dialog,
   .inator-responsive-drawer,
-  .ak-measurement-event-modal,
   .inator-measurement-history
 ) .n-base-close:focus-visible {
   outline: none;
@@ -79,7 +74,6 @@
   .inator-modal-card,
   .inator-confirm-dialog,
   .inator-responsive-drawer,
-  .ak-measurement-event-modal,
   .inator-measurement-history
 ) .n-base-close:focus-visible::before {
   background-color: var(--n-close-color-hover);

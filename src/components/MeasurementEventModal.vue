@@ -11,8 +11,10 @@ import {
   ScaleOutline,
   ThermometerOutline,
 } from '@vicons/ionicons5'
-import { NIcon, NModal } from 'naive-ui'
+import { NIcon } from 'naive-ui'
 import ActionButton from './ActionButton.vue'
+import ModalCard from './ModalCard.vue'
+import ModalFooter from './ModalFooter.vue'
 import SoftButton from './SoftButton.vue'
 import type { EntityId } from '../types'
 import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
@@ -199,7 +201,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 </script>
 
 <template>
-  <n-modal :show="show" preset="card" closable title="Log measurement event" class="ak-measurement-event-modal" @update:show="emit('update:show', $event)">
+  <ModalCard :show="show" title="Log measurement event" size="compact" class="ak-measurement-event-modal" @update:show="emit('update:show', $event)">
     <div v-if="groups.length" class="ak-measurement-event-form">
       <section class="ak-measurement-event-section">
         <span class="ak-measurement-event-label">Group</span>
@@ -265,21 +267,19 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
     </div>
     <p v-else class="ak-measurement-event-empty">No visible measurement groups are available.</p>
 
-    <div class="ak-measurement-event-actions">
-      <SoftButton @click="close">Cancel</SoftButton>
-      <ActionButton :loading="saving" :disabled="!canSubmit" @click="submit">
-        <template #icon><n-icon :component="AddOutline" /></template>
-        Log
-      </ActionButton>
-    </div>
-  </n-modal>
+    <template #footer>
+      <ModalFooter>
+        <SoftButton @click="close">Cancel</SoftButton>
+        <ActionButton :loading="saving" :disabled="!canSubmit" @click="submit">
+          <template #icon><n-icon :component="AddOutline" /></template>
+          Log
+        </ActionButton>
+      </ModalFooter>
+    </template>
+  </ModalCard>
 </template>
 
 <style scoped>
-:global(.ak-measurement-event-modal) { width: min(560px, calc(100vw - 28px)); border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 14px; background: var(--card-color, var(--color-surface-1, #1d1d20)); color: var(--text-color-1, #e2e3e5); box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4); }
-:global(.ak-measurement-event-modal .n-card-header) { padding: 18px 22px 8px; border-bottom: 0; }
-:global(.ak-measurement-event-modal .n-card-header__main) { font-size: var(--inator-font-heading); font-weight: 800; }
-:global(.ak-measurement-event-modal .n-card__content) { max-height: min(76vh, 760px); overflow-y: auto; padding: 10px 22px 20px; }
 .ak-measurement-event-form { display: grid; gap: 16px; }
 .ak-measurement-event-form label { display: grid; min-width: 0; gap: 6px; }
 .ak-measurement-event-form label > span, .ak-measurement-event-label { color: var(--text-color-3, #888); font-size: var(--inator-font-caption); }
@@ -312,12 +312,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 .ak-measurement-more small { display: inline-grid; min-width: 18px; height: 18px; place-items: center; border-radius: 999px; background: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 13%, transparent); color: var(--text-color-2, #ccc); font-size: var(--inator-font-label); }
 .ak-measurement-event-meta { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); gap: 12px; padding-top: 2px; }
 .ak-measurement-event-empty { margin: 8px 0; color: var(--text-color-3, #888); font-size: var(--inator-font-body); }
-.ak-measurement-event-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 22px; border-top: 1px solid var(--border-color, rgba(255,255,255,.08)); padding-top: 16px; }
 @media (max-width: 640px) {
-  :global(.ak-measurement-event-modal) { width: calc(100vw - 24px); }
-  :global(.ak-measurement-event-modal .n-card-header) { padding: 16px 16px 7px; }
-  :global(.ak-measurement-event-modal .n-card__content) { max-height: 78vh; padding: 9px 16px 16px; }
   .ak-measurement-event-values:not(.ak-measurement-event-values--expanded-entry), .ak-measurement-event-meta { grid-template-columns: minmax(0, 1fr); }
-  .ak-measurement-event-actions > * { flex: 1 1 auto; }
 }
 </style>
