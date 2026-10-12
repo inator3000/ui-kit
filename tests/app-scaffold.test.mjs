@@ -1,0 +1,167 @@
+// AppScaffold owns two things every application wrote around it (kits audit
+// 2026-10-12): which menu item the current page selects (X9: a chain of
+// route.path.startsWith in nine App.vue files) and what a sign-out does when
+// the server cannot confirm it (X2 / E2-P2-1: three applications stayed on a
+// shell-less private page with advice to "try again").
+import assert from 'node:assert/strict'
+import test, { after, afterEach } from 'node:test'
+import { closeDom, loadModule, settle } from './support/dom.mjs'
+
+const { createApp, h } = await import('vue')
+const { createMemoryHistory, createRouter } = await import('vue-router')
+const { default: AppScaffold } = await loadModule('/src/components/AppScaffold.vue')
+const { menuGroup, menuItem } = await loadModule('/src/components/menuHelper.ts')
+const { activeMenuKey } = await loadModule('/src/layout/activeMenuKey.ts')
+const { DEFAULT_AUTH_STORE_MESSAGES } = await loadModule('/src/api/auth-store.ts')
+after(closeDom)
+
+let mounted
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  await settle()
+})
+
+const Page = { render: () => h('p', { class: 'page' }, 'page') }
+const LoginPage = { render: () => h('p', { class: 'login' }, 'login') }
+
+const menu = [
+  menuItem('Timeline', '/', null),
+  menuItem('Plans', '/rules', null),
+  menuGroup('Lists', 'lists', null, [menuItem('Inbox', '/lists/1', null), menuItem('Work', '/lists/12', null)]),
+]
+const bottomMenu = [menuItem('Settings', '/settings', null), menuItem('Sign out', '__logout', null)]
+
+async function mountScaffold(path, props = {}) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/login', component: LoginPage },
+      { path: '/:rest(.*)*', component: Page },
+    ],
+  })
+  await router.push(path)
+  const state = { authenticated: true }
+  const selected = []
+  const root = document.createElement('div')
+  document.body.append(root)
+  const { reactive } = await import('vue')
+  const live = reactive(state)
+  const app = createApp({
+    render: () => h(AppScaffold, {
+      authenticated: live.authenticated,
+      brandName: 'Testinator',
+      menuOptions: menu,
+      bottomMenuOptions: bottomMenu,
+      menuExpandedKeys: ['lists'],
+      'onMenu-select': key => selected.push(key),
+      ...props,
+    }, {
+      default: () => h('main', { class: 'private' }, 'private'),
+      public: () => h('section', { class: 'public' }, router.currentRoute.value.path),
+    }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  return { router, live, selected }
+}
+
+function selectedLabels() {
+  return [...document.querySelectorAll('.n-menu-item-content--selected')].map(item => item.textContent.trim())
+}
+
+function clickMenu(label) {
+  const item = [...document.querySelectorAll('.n-menu-item-content')].find(node => node.textContent.trim() === label)
+  assert.ok(item, `menu item ${label}`)
+  item.click()
+}
+
+test('activeMenuKey picks the longest route key that is the path or a parent of it', () => {
+  const both = [menu, bottomMenu]
+  assert.equal(activeMenuKey('/', ...both), '/')
+  assert.equal(activeMenuKey('/rules/42/edit?tab=1', ...both), '/rules')
+  assert.equal(activeMenuKey('/lists/12', ...both), '/lists/12')
+  assert.equal(activeMenuKey('/lists/12/tasks/3', ...both), '/lists/12')
+  assert.equal(activeMenuKey('/lists/123', ...both), '/', '/lists/12 is not a parent of /lists/123')
+  assert.equal(activeMenuKey('/settings#tokens', ...both), '/settings')
+  assert.equal(activeMenuKey('/rulesets', [menuItem('Plans', '/rules', null)]), undefined)
+})
+
+test('without menuValue the current route selects its menu item', async () => {
+  const { router } = await mountScaffold('/lists/12/tasks/3')
+  assert.ok(selectedLabels().includes('Work'), selectedLabels().join())
+  await router.push('/settings')
+  await settle()
+  assert.ok(selectedLabels().includes('Settings'), selectedLabels().join())
+})
+
+test('menuValue still overrides the route', async () => {
+  await mountScaffold('/tasks/9', { menuValue: '/rules' })
+  assert.ok(selectedLabels().includes('Plans'), selectedLabels().join())
+})
+
+test('without signOut, Sign out is emitted like any other menu key', async () => {
+  const { selected } = await mountScaffold('/settings')
+  clickMenu('Sign out')
+  await settle()
+  assert.deepEqual(selected, ['__logout'])
+})
+
+test('a confirmed sign-out opens the login page without a notice', async () => {
+  let calls = 0
+  const context = await mountScaffold('/settings', {
+    signOut: async () => {
+      calls += 1
+      context.live.authenticated = false
+    },
+  })
+  clickMenu('Sign out')
+  await settle()
+  assert.equal(calls, 1)
+  assert.deepEqual(context.selected, [], 'the key is not emitted when AppScaffold signs out')
+  assert.equal(context.router.currentRoute.value.path, '/login')
+  assert.equal(document.querySelector('.public')?.textContent, '/login')
+  assert.equal(document.querySelector('[role="alert"]'), null)
+})
+
+test('an unconfirmed sign-out still opens the login page, says so, and can be retried', async () => {
+  let fail = true
+  let calls = 0
+  const context = await mountScaffold('/settings', {
+    signOut: async () => {
+      calls += 1
+      context.live.authenticated = false
+      if (fail) throw new Error('503 Service Unavailable')
+    },
+  })
+  clickMenu('Sign out')
+  await settle()
+  assert.equal(context.router.currentRoute.value.path, '/login', 'not left on a private page without its shell')
+  const alert = document.querySelector('[role="alert"]')
+  assert.ok(alert, 'the failure is shown')
+  assert.match(alert.textContent, new RegExp(DEFAULT_AUTH_STORE_MESSAGES.logoutUnavailable.slice(0, 40)))
+
+  fail = false
+  const retry = [...alert.querySelectorAll('button')].find(button => button.textContent.trim() === 'Retry sign-out')
+  retry.click()
+  await settle()
+  assert.equal(calls, 2)
+  assert.equal(document.querySelector('[role="alert"]'), null, 'gone once the server confirms')
+})
+
+// X7: every application wrote its brand colour into createInatorTheme and
+// again into --color-brand; the theme is now the one place.
+test('the theme passed to AppScaffold sets the brand colour variables on the document', async () => {
+  const { createInatorTheme } = await loadModule('/src/theme.ts')
+  const theme = createInatorTheme({ primary: '#d87557', primaryHover: '#e08b70', primaryPressed: '#b85f45' })
+  await mountScaffold('/', { themeOverrides: theme })
+  const style = document.documentElement.style
+  assert.equal(style.getPropertyValue('--color-brand'), '#d87557')
+  assert.equal(style.getPropertyValue('--color-brand-hover'), '#e08b70')
+  assert.equal(style.getPropertyValue('--color-brand-pressed'), '#b85f45')
+  mounted.unmount()
+  mounted = undefined
+  assert.equal(style.getPropertyValue('--color-brand'), '', 'removed with the scaffold')
+})

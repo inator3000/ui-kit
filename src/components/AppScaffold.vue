@@ -8,6 +8,15 @@
   >
     <n-message-provider>
       <n-dialog-provider>
+        <div v-if="signOutFailed && !authenticated" class="inator-sign-out-notice">
+          <InlineNotice tone="warning" role="alert">
+            {{ signOutFailedMessage }}
+            <template #action>
+              <SoftButton :loading="signingOut" @click="runSignOut">Retry sign-out</SoftButton>
+              <SoftButton variant="quiet" @click="signOutFailed = false">Dismiss</SoftButton>
+            </template>
+          </InlineNotice>
+        </div>
         <slot name="public" />
       </n-dialog-provider>
     </n-message-provider>
@@ -17,7 +26,7 @@
     v-else
     :menu-options="menuOptions"
     :bottom-menu-options="bottomMenuOptions"
-    :menu-value="menuValue"
+    :menu-value="selectedMenuKey"
     :menu-expanded-keys="menuExpandedKeys"
     :focus-mode="focusMode"
     :desktop-focus="desktopFocus"
@@ -30,7 +39,7 @@
     :theme-overrides="themeOverrides"
     :locale="locale || enUS"
     :date-locale="dateLocale || dateEnUS"
-    @menu-select="emit('menu-select', $event)"
+    @menu-select="onMenuSelect"
   >
     <template #brand>
       <slot name="brand"><InatorLogo :name="brandName" :size="20" /></slot>
@@ -55,17 +64,40 @@ import {
   type GlobalThemeOverrides,
   type MenuOption,
 } from 'naive-ui'
-import { AppLayout } from '../layout'
+import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { DEFAULT_AUTH_STORE_MESSAGES } from '../api/auth-store'
+import { inatorBrandCssVars } from '../theme'
+import { AppLayout, activeMenuKey } from '../layout'
 import BrandFooter from './BrandFooter.vue'
 import InatorLogo from './InatorLogo.vue'
+import InlineNotice from './InlineNotice.vue'
+import SoftButton from './SoftButton.vue'
 
-withDefaults(defineProps<{
+/** The menu key AppScaffold signs out on when it is given `signOut`. */
+const SIGN_OUT_KEY = '__logout'
+
+const props = withDefaults(defineProps<{
   authenticated: boolean
   publicPage?: boolean
   menuOptions: MenuOption[]
   bottomMenuOptions?: MenuOption[]
+  /**
+   * The selected menu key. Without it, the route menu key that is the current
+   * path or its longest parent path is selected (`activeMenuKey`).
+   */
   menuValue?: string
   menuExpandedKeys?: string[]
+  /**
+   * Sign the user out when the `__logout` menu item is chosen: the auth
+   * store's `logout`. AppScaffold then opens `loginPath` whether or not the
+   * server confirmed it (the local session is cleared either way) and, when
+   * it did not, shows `signOutFailedMessage` there with a retry. Without it,
+   * `__logout` is emitted as `menu-select` like any other key.
+   */
+  signOut?: () => unknown
+  loginPath?: string
+  signOutFailedMessage?: string
   /** Enables AppLayout's responsive immersive route surface. */
   focusMode?: boolean
   /** Extends focus mode to desktop; disabled by default for existing apps. */
@@ -88,6 +120,9 @@ withDefaults(defineProps<{
   bottomMenuOptions: () => [],
   menuValue: undefined,
   menuExpandedKeys: () => [],
+  signOut: undefined,
+  loginPath: '/login',
+  signOutFailedMessage: DEFAULT_AUTH_STORE_MESSAGES.logoutUnavailable as string,
   focusMode: false,
   desktopFocus: false,
   compactHeightFocus: true,
@@ -104,4 +139,65 @@ withDefaults(defineProps<{
 const emit = defineEmits<{
   'menu-select': [key: string]
 }>()
+
+const route = useRoute()
+const router = useRouter()
+
+const selectedMenuKey = computed(() => props.menuValue
+  ?? activeMenuKey(route?.path ?? '/', props.menuOptions, props.bottomMenuOptions))
+
+const signingOut = ref(false)
+const signOutFailed = ref(false)
+
+async function runSignOut() {
+  if (!props.signOut || signingOut.value) return
+  signingOut.value = true
+  signOutFailed.value = false
+  try {
+    await props.signOut()
+  } catch {
+    signOutFailed.value = true
+  } finally {
+    signingOut.value = false
+  }
+  if (route?.path !== props.loginPath) await router?.push(props.loginPath).catch(() => undefined)
+}
+
+function onMenuSelect(key: string) {
+  if (key === SIGN_OUT_KEY && props.signOut) void runSignOut()
+  else emit('menu-select', key)
+}
+
+// The brand colour of the theme, for the kit's stylesheet, an application's
+// Tailwind utilities and popups teleported out of this tree alike.
+let brandVars: string[] = []
+const clearBrandVars = () => {
+  if (typeof document === 'undefined') return
+  for (const name of brandVars) document.documentElement.style.removeProperty(name)
+  brandVars = []
+}
+watchEffect(() => {
+  if (typeof document === 'undefined') return
+  const vars = inatorBrandCssVars(props.themeOverrides)
+  clearBrandVars()
+  for (const [name, value] of Object.entries(vars)) document.documentElement.style.setProperty(name, value)
+  brandVars = Object.keys(vars)
+})
+onBeforeUnmount(clearBrandVars)
+
+// A new sign-in makes an old sign-out failure moot.
+watch(() => props.authenticated, authenticated => {
+  if (authenticated) signOutFailed.value = false
+})
 </script>
+
+<style scoped>
+.inator-sign-out-notice {
+  position: fixed;
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 3000;
+  width: min(560px, calc(100vw - 24px));
+  transform: translateX(-50%);
+}
+</style>
