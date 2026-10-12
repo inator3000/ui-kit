@@ -26,6 +26,7 @@ test('components, composables and the breakpoint are root exports', () => {
     'TokenSettingsPanel', 'InviteSettingsPanel',
     'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',
     'useTokenManager', 'usePolling', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',
+    'SignInPage', 'SignUpPage', 'SignInForm', 'SignUpForm', 'AuthPageTemplate',
   ], 'the root entry')
   assert.equal(root.INATOR_MOBILE_BREAKPOINT, 767)
 })

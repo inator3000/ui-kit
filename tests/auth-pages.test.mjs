@@ -1,0 +1,142 @@
+// SignInPage and SignUpPage (kits audit 2026-10-12, X1): the login and
+// register views ten applications wrote around useAuthPageController, each
+// mapping errors and the next path its own way.
+import assert from 'node:assert/strict'
+import test, { after, afterEach } from 'node:test'
+import { button, closeDom, loadModule, settle, type } from './support/dom.mjs'
+
+const { createApp, h } = await import('vue')
+const { createMemoryHistory, createRouter } = await import('vue-router')
+const { NMessageProvider } = await import('naive-ui')
+const { default: SignInPage } = await loadModule('/src/components/auth/SignInPage.vue')
+const { default: SignUpPage } = await loadModule('/src/components/auth/SignUpPage.vue')
+const { ApiError } = await loadModule('/src/api/transport.ts')
+after(closeDom)
+
+let mounted
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  await settle()
+})
+
+const Page = { render: () => h('p', 'page') }
+
+async function mountPage(component, path, props) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:rest(.*)*', component: Page }],
+  })
+  await router.push(path)
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(NMessageProvider, null, { default: () => h(component, { logoName: 'Testinator', ...props }) }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  return router
+}
+
+function field(label) {
+  const node = [...document.querySelectorAll('label')].find(candidate => candidate.textContent.trim() === label)
+  assert.ok(node, `the ${label} field`)
+  return document.getElementById(node.htmlFor)
+}
+
+async function submitSignIn(username = 'alice', password = 'secret-password') {
+  type(field('Username'), username)
+  type(field('Password'), password)
+  await settle()
+  document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }))
+  await settle()
+}
+
+function apiError(status, detail) {
+  const body = { detail }
+  return new ApiError(new Response(JSON.stringify(body), { status }), typeof detail === 'string' ? detail : detail.message, body, 'POST')
+}
+
+test('a sign-in opens the next path, and an unsafe next path opens home', async () => {
+  const seen = []
+  let router = await mountPage(SignInPage, '/login?next=/settings%3Ftab%3Dtokens', {
+    login: async credentials => { seen.push(credentials); return true },
+  })
+  await submitSignIn()
+  assert.deepEqual(seen, [{ username: 'alice', password: 'secret-password' }])
+  assert.equal(router.currentRoute.value.fullPath, '/settings?tab=tokens')
+  mounted.unmount()
+
+  router = await mountPage(SignInPage, '/login?next=/.//evil.test', { login: async () => true, homePath: '/home' })
+  await submitSignIn()
+  assert.equal(router.currentRoute.value.fullPath, '/home')
+})
+
+test('bad credentials mark the password; a server failure does not', async () => {
+  let failure = apiError(401, { code: 'invalid_credentials', message: 'Invalid credentials' })
+  const router = await mountPage(SignInPage, '/login', { login: async () => { throw failure } })
+  await submitSignIn()
+  assert.match(document.body.textContent, /Wrong password/)
+  assert.equal(router.currentRoute.value.path, '/login')
+
+  failure = apiError(502, 'Bad Gateway')
+  await submitSignIn()
+  assert.doesNotMatch(document.body.textContent, /Wrong password/)
+  assert.match(document.body.textContent, /unavailable/i)
+})
+
+test('a rejected sign-in shows the session error, and a saved session can be retried', async () => {
+  let retries = 0
+  const router = await mountPage(SignInPage, '/login', {
+    login: async () => false,
+    sessionError: 'The service could not load your session.',
+    hasCredentials: () => true,
+    retrySession: async () => { retries += 1; return true },
+    registerPath: '/register',
+  })
+  assert.match(document.body.textContent, /could not load your session/)
+  assert.equal(document.querySelector('a[href="/register"]')?.textContent, 'use an invite')
+  button('Retry saved session').click()
+  await settle()
+  assert.equal(retries, 1)
+  assert.equal(router.currentRoute.value.path, '/')
+})
+
+async function submitSignUp({ username = 'bob', password = 'long-enough-password' } = {}) {
+  type(field('Username'), username)
+  type(field('Password'), password)
+  await settle()
+  document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }))
+  await settle()
+}
+
+test('the invite in the link is filled in and registration opens home', async () => {
+  const seen = []
+  const router = await mountPage(SignUpPage, '/register?invite=WI-7HX9-AS3K-M2QD', {
+    register: async details => { seen.push(details); return true },
+  })
+  assert.equal(field('Invite code').value, 'WI-7HX9-AS3K-M2QD')
+  await submitSignUp()
+  assert.equal(seen[0].invite, 'WI-7HX9-AS3K-M2QD')
+  assert.equal(seen[0].username, 'bob')
+  assert.equal(router.currentRoute.value.path, '/')
+  assert.equal(document.querySelector('a[href="/login"]')?.textContent, 'sign in')
+})
+
+test('an account created without a session goes to sign in', async () => {
+  const router = await mountPage(SignUpPage, '/register?invite=WI-1', { register: async () => false, homePath: '/start' })
+  await submitSignUp()
+  assert.equal(router.currentRoute.value.fullPath, '/login?next=/start')
+})
+
+test('a username of the wrong shape says so instead of "already taken"', async () => {
+  const message = 'Username must contain between 2 and 64 characters'
+  await mountPage(SignUpPage, '/register?invite=WI-1', {
+    register: async () => { throw apiError(422, { code: 'username_invalid', message }) },
+  })
+  await submitSignUp({ username: 'a' })
+  assert.match(document.body.textContent, new RegExp(message))
+  assert.doesNotMatch(document.body.textContent, /Already taken/)
+})

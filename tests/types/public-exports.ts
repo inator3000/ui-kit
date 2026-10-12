@@ -78,6 +78,8 @@ export type {
   LocalDayRange,
   CursorCollection,
   CollectCursorPagesOptions,
+  SignInCredentials,
+  SignUpDetails,
 } from '../../src/index'
 
 // The page type of a cursor pager defaults to CursorPage<T>.

@@ -27,7 +27,7 @@ export {
   type BatchRunnerResultPresentation,
   navIcons, resolveNavIcon, type NavIconName,
   InatorLogo,
-  AuthCard, AuthLayout, AuthPageTemplate, AuthBackdrop, type AuthBackdropVariant, SignInForm, SignUpForm, FloatingField, PasswordStrengthMeter,
+  AuthCard, AuthLayout, AuthPageTemplate, AuthBackdrop, type AuthBackdropVariant, SignInForm, SignUpForm, SignInPage, SignUpPage, type SignInCredentials, type SignUpDetails, FloatingField, PasswordStrengthMeter,
   TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal,
   MaskedToken, TokenStatusChip,
   InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal,
