@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.10.1 — 2026-10-12
+
+A patch release: one fix for bottom sheets on phones (#84).
+
+### Fixed
+
+- `useKeyboardInset` (and so `ModalCard` and bottom `ResponsiveDrawer`s)
+  scrolls only a focused text field into view: an input (not a checkbox,
+  radio, button, range, colour or file input), textarea, select or
+  contenteditable element. A drawer that focuses its whole form on open no
+  longer scrolls a list the user has already scrolled back to the form's top
+  once the keyboard settles or the visual viewport changes.
+
+### Upgrading
+
+- Nothing has to change. An application that worked around the jump (for
+  example by focusing a field instead of the form, or by re-scrolling after
+  open) can drop the workaround.
+
 ## 0.10.0 — 2026-10-12
 
 A minor release: two public names no application uses are deprecated
