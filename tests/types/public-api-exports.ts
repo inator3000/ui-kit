@@ -16,4 +16,5 @@ export type {
   RequestScope,
   RequestScopeOptions,
   RequestScopeResolver,
+  AuthFormErrorOptions,
 } from '../../src/api/index'

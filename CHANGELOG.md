@@ -1,9 +1,63 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 — 2026-10-12
 
-Fixes from the kits audit of 2026-10-12 (K2-P2-1, K2-P2-2, K2-P2-3, K2-P3-1,
-K2-P3-6).
+A minor release from the kits audit of 2026-10-12: three fixes, and the glue
+every application wrote around the kit moves into it (sign-out, the selected
+menu item, sign-in and registration errors, calendar days, polling, byte sizes,
+cursor collections, the API context's session calls, the chunk budget in
+`vite build`, the brand colour). Everything new is opt-in except the brand
+colour variables and the menu selection when an app passes no `menu-value`;
+see "Upgrading" at the end.
+
+### Added
+
+- `AppScaffold` `sign-out`, `login-path`, `sign-out-failed-message`: with
+  `:sign-out="auth.logout"` the scaffold handles the `__logout` item itself.
+  It opens the login page whether or not the server confirmed the sign-out
+  (the local session is cleared either way) and, when it did not, shows the
+  auth store's "Local session cleared, but server sign-out could not be
+  confirmed…" text there with **Retry sign-out**. Three applications stayed on
+  a private page without its shell and told the user to try again; one showed
+  nothing.
+- `AppScaffold` selects the menu item of the current route when `menu-value`
+  is not given: the route key that is the path or its longest parent path,
+  segment by segment (`/lists/12/tasks` → `/lists/12`, `/rulesets` is not
+  `/rules`). `activeMenuKey(path, ...menus)` is the same rule as a function.
+- `signInError(error)` / `registrationError(error)` (`@inator/ui-kit/api`)
+  turn a failed sign-in or registration into the `error` of `SignInForm` /
+  `SignUpForm`. They read the codes of inator-backend-kit ≥ 0.23
+  (`invalid_credentials`, `username_taken`, `username_invalid`,
+  `password_policy_violation`, `invite_code_invalid`, the 429s with
+  `Retry-After`) and fall back to a plain 401 and the three fixed texts of an
+  older backend. A 502 is never "Wrong password", a one-letter username is not
+  "Already taken". `retryAfterSeconds(error)` reads the header.
+- `localDateKey`, `parseLocalDate`, `addLocalDays`, `localDayRange`
+  (`@inator/ui-kit/runtime`): the reader's calendar day as `YYYY-MM-DD` and
+  whole-day ranges with an exclusive end, across DST changes, from
+  `FilterDateRange` timestamps, dates or keys.
+- `formatBytes(bytes, { locale, fractionDigits, empty })`: "532 B", "1.5 KB",
+  "5.0 GB", carried into the next unit when it rounds up to 1024.
+- `collectCursorPages(fetchPage, { pageLimit, ... })` returns `{ items,
+  nextCursor, hasMore, pages, firstPage }`, so a list can reload the pages it
+  had shown and page on from there. `collectCursorItems` is unchanged.
+- `usePolling(task, { intervalMs, immediate, pauseWhenHidden, enabled })`: one
+  run at a time, the next interval after a run ends, nothing in a hidden tab,
+  stops with its scope.
+- `createInatorApiContext` also returns `request`, `hasCredentials`,
+  `restoreSession`, `setTokensFromResponse`, `logoutSession`
+  (`transport.logout`) and `revokeAllSessions` (`transport.revokeAll`), under
+  the names `createAuthStoreController` takes.
+- `@inator/ui-kit/vite`: `inatorBundleBudget(tooling)` fails `vite build` when a
+  JavaScript chunk is over `.ci/frontend-tooling.json`'s
+  `largest_chunk_bytes` (or `largest_initial_chunk_bytes`), the number the
+  ci-kit gate enforces, so it is written once.
+- `inatorBrandCssVars(theme)`; `AppScaffold` sets `--color-brand`,
+  `--color-brand-hover` and `--color-brand-pressed` on the document element
+  from its `theme-overrides`, so `createInatorTheme({ primary })` is the one
+  place the brand colour is written.
+
+### Fixed
 
 - `consumeSse` (and so `openEventStream`) delivers no event once its signal is
   aborted. A chunk holding several events used to deliver the rest of them
@@ -25,10 +79,33 @@ K2-P3-6).
   `vue-router <5`, `@vicons/ionicons5 <1`, so npm warns before a major the kit
   was never built against.
 
-Upgrading: an application that stubs `window.matchMedia` in its test setup only
-for the kit can delete the stub. A server whose event stream ends without a
-blank line after its last event loses that event; the kit's backends end every
-event with one. Nothing else changes for an application.
+### Changed
+
+- The kit's own brand-colour fallbacks (amber, mint, lime, sky, coral, white,
+  depending on the component) are one neutral `var(--inator-color-text-muted)`.
+  They show only where no `--color-brand` is set.
+- `FileDropzone` writes file sizes with `formatBytes`: digits in the reader's
+  locale ("1,5 KB" in Ukrainian) and GB above 1024 MB.
+- The publish workflow runs on Node 22.23.2, compiles `tests/types` (the public
+  type contracts) and runs the layout tests in the full Chromium.
+
+### Upgrading
+
+- Nothing has to change in an application. Bump, then adopt what replaces a
+  local copy: `:sign-out` (drop the `__logout` branch, the `logoutUnavailable`
+  override and any catch that stays on the page), drop `menu-value` chains that
+  only match path prefixes, `signInError` / `registrationError` as `mapError`,
+  the date helpers, `usePolling`, `formatBytes`, `collectCursorPages`, one
+  destructuring of the API context, `inatorBundleBudget` instead of a local
+  `bundleSizeGuard`, and the `:root { --color-brand }` copy.
+- The brand colour: while `AppScaffold` is mounted with a theme from
+  `createInatorTheme`, `--color-brand` is that theme's `primary`, over an
+  app's own `:root` value. If the two differed, the theme's colour now shows.
+- An application that passes no `menu-value` now gets a selected menu item.
+- An application that stubs `window.matchMedia` in its test setup only for the
+  kit can delete the stub.
+- A server whose event stream ends without a blank line after its last event
+  loses that event; the kit's backends end every event with one.
 
 ## 0.6.15 — 2026-10-11
 

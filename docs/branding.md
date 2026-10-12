@@ -47,10 +47,17 @@ font, mobile drawer, and icons flow from the kit plus the app's brand inputs.
 
 ## Brand color — one CSS variable
 
-Each project defines its identity by setting `--color-brand` (and
-optionally `--color-accent`) on `:root`. Everything in ui-kit that
-needs a brand color reads from there, falling back to `#ffffff` if you
-forgot.
+Each project's identity is the `primary` colour it passes to
+`createInatorTheme`. `AppScaffold` sets `--color-brand`,
+`--color-brand-hover` and `--color-brand-pressed` on the document element from
+the `theme-overrides` it is given (`inatorBrandCssVars(theme)` returns the same
+map), so the naive-ui theme, the kit's stylesheet, popups teleported to
+`<body>` and an application's Tailwind utilities read one value. An app no
+longer writes the colour into `:root` a second time; a Tailwind `@theme` entry
+for `--color-brand` only names the utility, its value is overridden while the
+scaffold is mounted. `--color-accent` and `--color-brand-fg` stay the app's.
+Everything in ui-kit that needs a brand colour reads `--color-brand`, with the
+neutral `--inator-color-text-muted` as the one fallback.
 
 | Project               | `--color-brand` | Notes                              |
 |-----------------------|-----------------|------------------------------------|
@@ -212,10 +219,10 @@ const themeOverrides = createInatorTheme({
     :public-page="isPublic"
     :menu-options="menuOptions"
     :bottom-menu-options="bottomMenuOptions"
-    :menu-value="menuValue"
     favicon-src="/favicon.svg?v=2"
     brand-name="Health"
     :theme-overrides="themeOverrides"
+    :sign-out="auth.logout"
     @menu-select="onMenuSelect"
   >
     <template #public><router-view /></template>
@@ -226,6 +233,26 @@ const themeOverrides = createInatorTheme({
 
 Use the `brand` and `footer` slots only when an app genuinely needs something
 other than `InatorLogo` and `BrandFooter`.
+
+**Selected menu item.** Without `menu-value`, `AppScaffold` selects the route
+key (a key starting with `/`, in either menu or a submenu) that is the current
+path or its longest parent path, segment by segment: `/lists/12/tasks/3`
+selects `/lists/12` over `/lists` and `/`, and `/rulesets` does not select
+`/rules`. Pass `menu-value` only for a page that belongs to a menu item outside
+its path (todo's `/tasks/:id` under `/history`); `activeMenuKey(path, menu,
+bottomMenu)` gives the default to fall back on.
+
+**Sign out.** With `:sign-out="auth.logout"`, choosing the `__logout` item
+calls it and then opens `login-path` (default `/login`), whether or not the
+server confirmed the sign-out: the store has cleared the local session either
+way, so the private page must not stay without its shell. When the server did
+not confirm it, the login page shows `sign-out-failed-message` (default: the
+auth store's `logoutUnavailable` text, "Local session cleared, but server
+sign-out could not be confirmed. Reloading may restore the session…") with a
+**Retry sign-out** button. `__logout` is then not emitted as `menu-select`; an
+app's handler keeps only its own keys. Do not override the store's
+`logoutUnavailable` with "Couldn't sign out… try again": the local sign-out did
+happen, and the text has to say that a reload can restore the session.
 
 Pass a cache-versioned `favicon-src` when the collapsed desktop sidebar icon
 changes. `AppScaffold` forwards `favicon-src`, `favicon-alt`, and `favicon-size`

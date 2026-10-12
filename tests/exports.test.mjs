@@ -25,7 +25,7 @@ test('components, composables and the breakpoint are root exports', () => {
     'ToggleField', 'FormSelect', 'FormStack', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'BatchRunnerCore',
     'TokenSettingsPanel', 'InviteSettingsPanel',
     'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',
-    'useTokenManager', 'usePolling',
+    'useTokenManager', 'usePolling', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',
   ], 'the root entry')
   assert.equal(root.INATOR_MOBILE_BREAKPOINT, 767)
 })
@@ -46,7 +46,8 @@ const API = [
   'createAuthSessionController', 'isAuthFailure', 'createInatorApiContext', 'DEFAULT_SESSION_REQUEST_TIMEOUT_MS',
   'createRequestScope', 'requestEndpointPath', 'requestPathMatches', 'requestScope', 'apiErrorCode', 'errorMessage',
   'requestFailureMessage', 'isAuthenticationFailure', 'isAuthorizationFailure', 'isClientFailure', 'isServerFailure',
-  'isNotFoundFailure', 'isConflictFailure', 'isTimeoutFailure', 'isAbortFailure',
+  'isNotFoundFailure', 'isConflictFailure', 'isTimeoutFailure', 'isAbortFailure', 'signInError', 'registrationError',
+  'retryAfterSeconds',
 ]
 
 test('the API client is exported from the root and from /api', () => {

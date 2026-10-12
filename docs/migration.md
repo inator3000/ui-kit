@@ -923,6 +923,31 @@ Only endpoint request failures pass through `mapError` and `onError`. Injected
 navigation/toast callback failures propagate to the caller and are not
 reclassified as authentication failures; loading state still settles.
 
+Use `signInError` and `registrationError` from `@inator/ui-kit/api` as
+`mapError` for `SignInForm` and `SignUpForm`. They read the error codes of
+inator-backend-kit ≥ 0.23 (`invalid_credentials`, `username_taken`,
+`username_or_email_taken`, `username_invalid`, `password_policy_violation`,
+`invite_code_invalid`, the three `*_rate_limited` / `invite_failures_exhausted`
+429s) and return the forms' field codes (`'wrong-password'`, `'username-taken'`,
+`'bad-invite'`, `'weak-password'`), a wait taken from `Retry-After`, or the
+server's own message; a 5xx, timeout or network failure gets
+`requestFailureMessage` copy, never a wrong-password mark. Against an older
+backend, a plain 401 is still a wrong password and its three fixed registration
+texts still mark their field; every other text is shown as it is. Delete
+app-local mappers that look for words like `username` in the message: a
+one-letter username is not "already taken".
+
+```ts
+await authenticate(() => auth.login(username, password), {
+  onAuthenticated,
+  mapError: error => signInError(error),
+})
+await register(() => auth.register(payload), {
+  onAuthenticated,
+  mapError: error => registrationError(error),
+})
+```
+
 ## 14. What remains application-owned
 
 Do not extract a component merely because two files contain a `<div>` or a

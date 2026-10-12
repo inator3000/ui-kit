@@ -1,5 +1,5 @@
 // Layout
-export { AppLayout } from './layout'
+export { AppLayout, activeMenuKey } from './layout'
 
 // Components
 export {
@@ -41,7 +41,7 @@ export {
   type InviteSettingsLoadResult, type InviteSettingsCreateResult, type InviteSettingsRevokeResult,
 } from './components'
 
-export { createInatorTheme, type InatorThemeColors } from './theme'
+export { createInatorTheme, inatorBrandCssVars, type InatorThemeColors } from './theme'
 
 // Composables
 export {
