@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.9.0 — 2026-10-12
+
+A minor release: the package can be split by route, and three fixes from the
+first applications on 0.7/0.8.
+
+### Changed
+
+- The build ships one JavaScript module per source file
+  (`dist/components/SoftButton.component.js`, …) and `package.json` declares
+  `"sideEffects"` (the stylesheets). An application's bundler now keeps only
+  the components it imports and puts a component that only a lazy route uses
+  into that route's chunk. With `dist/index.js` as one module, money's initial
+  JavaScript grew from 603 kB / 181.5 kB gzip to 924 kB / 260 kB without its
+  raw-source alias; on 0.9.0 it is 603 kB / 181.3 kB without it. The entry
+  points (`dist/index.js`, `api.js`, `runtime.js`, `vite.js`), the exports
+  and the three stylesheets are unchanged (the sheets byte for byte).
+- `activeMenuKey` / `AppScaffold`: a `/` menu key selects only `/`. It was the
+  parent of every path, so a not-found page selected the dashboard.
+
+### Fixed
+
+- `AppScaffold` sign-out opens the login page before the server answers, then
+  shows the "could not be confirmed" notice there. It waited for the server
+  first, and a private page left without a session made requests whose 401
+  reloaded the app.
+- No auth-expiry redirect after a sign-out: a 401 while the transport is
+  signed out rejects the request and leaves navigation to the app. The hard
+  reload it caused signed the user back in through the refresh cookie a
+  sign-out the server could not confirm had left valid (movie, 2026-10-12).
+
+### Docs
+
+- `docs/app-runtime.md`: with `inatorBundleBudget`, the image's frontend
+  stage must `COPY .ci/frontend-tooling.json`, or the image build fails while
+  repository CI passes.
+
+Upgrading:
+
+- An application with a raw-source alias for the kit
+  (`@inator/ui-kit` → `node_modules/@inator/ui-kit/src/index.ts`, money) can
+  drop it, together with the `api` / `runtime` / `style.css` aliases: all of
+  them or none, or `ApiError` exists twice (a 401 then reads "Couldn't reach
+  the service"). A chunk group or `moduleSideEffects` rule that matches
+  `@inator/ui-kit/src/` must match `@inator/ui-kit/dist/` instead
+  (`components/AppScaffold.vue` → `components/AppScaffold.`), or those modules
+  fall into the entry chunk.
+- A menu whose home key is `/` no longer highlights it on pages under no other
+  key. An app that wants the old behaviour passes `menu-value`.
+- An app's own sign-out wrapper that navigates first (movie) can go.
+- Code that relied on the hard redirect to `/login` after a 401 following a
+  sign-out must navigate itself (`AppScaffold` with `sign-out` does).
+
 ## 0.8.0 — 2026-10-12
 
 A minor release with two new components, nothing to edit in an application.
