@@ -218,6 +218,10 @@ request `signal` takes precedence over the default session deadline. Use
 `session: false` only for a compatibility exception that intentionally keeps
 session traffic unbounded.
 
+> **Deprecated since 0.10.0, removed in 0.11.0.** No application uses
+> `createAuthSessionController`; `createAuthStoreController` runs the same
+> probe. Calling it logs a warning.
+
 Use `createAuthSessionController` for bootstrap, retry, and the `/auth/me`
 step after login or registration. It deliberately distinguishes invalid
 credentials from an unavailable service:

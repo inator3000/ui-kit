@@ -1,4 +1,5 @@
 import { isAuthenticationFailure } from './api/errors'
+import { warnDeprecated } from './deprecation'
 
 export interface AuthExpiryOptions {
   clearTokens: () => void
@@ -60,11 +61,27 @@ export function isAuthFailure(error: unknown): boolean {
 
 /**
  * Coordinate `/auth/me` style session probes without coupling ui-kit to
- * Pinia. Network errors, timeouts, and 5xx responses preserve credentials so
+ * Pinia.
+ *
+ * @deprecated since 0.10.0, removed in 0.11.0: no application uses it.
+ * `createAuthStoreController` owns the session probe, retry and sign-in.
+ */
+export function createAuthSessionController<User>(
+  options: AuthSessionControllerOptions<User>,
+): AuthSessionController<User> {
+  warnDeprecated(
+    'createAuthSessionController',
+    'use createAuthStoreController, which owns the session probe',
+  )
+  return createSessionController(options)
+}
+
+/**
+ * The session probe behind `createAuthStoreController`. Network errors, timeouts, and 5xx responses preserve credentials so
  * the application can expose a retry path. A monotonically increasing request
  * generation prevents stale probes from overwriting a newer session.
  */
-export function createAuthSessionController<User>({
+export function createSessionController<User>({
   loadUser,
   hasCredentials,
   restoreSession,

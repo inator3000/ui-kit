@@ -1,7 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 
 import {
-  createAuthSessionController,
+  createSessionController,
   type AuthSessionController,
   type AuthSessionLoadResult,
 } from '../auth'
@@ -213,7 +213,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     return activeWorkspaceId.value
   }
 
-  const session = createAuthSessionController<User>({
+  const session = createSessionController<User>({
     loadUser,
     hasCredentials,
     restoreSession,

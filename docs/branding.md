@@ -271,6 +271,10 @@ and escape controls. Focus content can also consume
 
 ## Low-level layout — `AppLayout`
 
+> **Deprecated since 0.10.0, removed in 0.11.0.** No application renders
+> `AppLayout` itself; use `AppScaffold`, which renders it. Mounting it logs a
+> warning.
+
 `NLayoutSider` + content on desktop. Below the **mobile breakpoint**
 (default `767px`) it switches to a compact header with the hamburger and app
 brand, plus a
