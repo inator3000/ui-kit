@@ -11,13 +11,16 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 
 // CI installs Chromium (see the workflow), so a missing browser fails there.
 // Elsewhere the tests are skipped with the reason;
-// `npx playwright-core install --only-shell chromium` or
-// PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH provides one.
+// `npx playwright-core install chromium` or
+// PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH provides one. The full Chromium, not the
+// headless shell: the shell sets text about 4% wider than the browser users
+// have, so what wraps there is not what wraps for them.
 async function start() {
   try {
     return {
       browser: await chromium.launch({
         executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+        channel: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? undefined : 'chromium',
       }),
     }
   } catch (error) {
