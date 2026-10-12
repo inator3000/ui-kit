@@ -77,6 +77,11 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
+      # tests/types/*.ts pin the exported types and their generic defaults;
+      # vue-tsc -b above does not compile them.
+      - name: Type-check public type contracts
+        run: npm run typecheck:contracts
+
       - name: Build
         run: npm run build
 
