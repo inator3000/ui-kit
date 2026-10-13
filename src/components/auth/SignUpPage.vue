@@ -37,6 +37,7 @@ const props = withDefaults(defineProps<{
   inviteHint?: string
   showEmail?: boolean
   requireEmail?: boolean
+  emailHint?: string
   minPasswordLength?: number
   submitLabel?: string
   errorOptions?: AuthFormErrorOptions
@@ -50,6 +51,7 @@ const props = withDefaults(defineProps<{
   inviteHint: undefined,
   showEmail: true,
   requireEmail: false,
+  emailHint: undefined,
   minPasswordLength: undefined,
   submitLabel: undefined,
   errorOptions: () => ({}),
@@ -89,6 +91,7 @@ async function submit(details: SignUpDetails) {
       v-bind="{
         ...(invitePlaceholder === undefined ? {} : { invitePlaceholder }),
         ...(inviteHint === undefined ? {} : { inviteHint }),
+        ...(emailHint === undefined ? {} : { emailHint }),
         ...(minPasswordLength === undefined ? {} : { minPasswordLength }),
         ...(submitLabel === undefined ? {} : { submitLabel }),
       }"

@@ -11,6 +11,8 @@
     inviteHint         string          — helper text under invite when no error
     showEmail          boolean = true  — show email field
     requireEmail       boolean = false — make email required (and remove "optional" hint)
+    emailHint          string          — helper text under email when no error; default
+                                         'Optional.' (none when requireEmail); '' hides it
     minPasswordLength  number = 6
     submitLabel        string = 'Create account'
 
@@ -60,7 +62,7 @@
       autocomplete="email"
       :maxlength="255"
       :invalid="error === 'invalid-email' || emailTooLong"
-      :hint="error !== 'invalid-email' ? (requireEmail ? undefined : 'Optional — only used for password recovery.') : undefined"
+      :hint="error !== 'invalid-email' ? resolvedEmailHint : undefined"
       :error="emailError"
     />
 
@@ -105,6 +107,7 @@ const props = withDefaults(defineProps<{
   initialInvite?:    string
   showEmail?:        boolean
   requireEmail?:     boolean
+  emailHint?:        string
   minPasswordLength?: number
   submitLabel?:      string
 }>(), {
@@ -116,6 +119,7 @@ const props = withDefaults(defineProps<{
   initialInvite:     '',
   showEmail:         true,
   requireEmail:      false,
+  emailHint:         undefined,
   minPasswordLength: 6,
   submitLabel:       'Create account',
 })
@@ -133,6 +137,12 @@ const invite   = ref(props.initialInvite)
 const username = ref('')
 const email    = ref('')
 const password = ref('')
+
+// No inator application offers a password reset, so the default promises
+// nothing; an application that uses the address says so through emailHint.
+const resolvedEmailHint = computed(() =>
+  (props.emailHint ?? (props.requireEmail ? undefined : 'Optional.')) || undefined,
+)
 
 const utf8Length = (value: string) => new TextEncoder().encode(value).length
 const inviteTooLong = computed(() => invite.value.length > 64)

@@ -729,6 +729,7 @@ Emits: `submit({ username, password })`.
 | `invitePlaceholder` | string              | `'WI-XXXX-XXXX-XXXX'` | Shown in the focused, empty invite field. The default is the shape inator-backend-kit ≥ 0.14.0 issues; an app on an older backend kit passes `'WI-XXXX-XX'` |
 | `showEmail`         | boolean             | `true`             | |
 | `requireEmail`      | boolean             | `false`            | |
+| `emailHint`         | string              | `'Optional.'`      | Helper text under the email field. No hint by default when `requireEmail`; `''` hides it. `SignUpPage` passes it through |
 | `minPasswordLength` | number              | `6`                | |
 | `submitLabel`       | string              | `'Create account'` | |
 

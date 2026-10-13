@@ -162,3 +162,12 @@ test('a username of the wrong shape says so instead of "already taken"', async (
   assert.match(document.body.textContent, new RegExp(message))
   assert.doesNotMatch(document.body.textContent, /Already taken/)
 })
+
+test('the sign-up page passes the application\'s email hint to its form', async () => {
+  await mountPage(SignUpPage, '/register?invite=WI-1', {
+    register: async () => true,
+    emailHint: 'Optional. Shown to your workspace admins.',
+  })
+  const describedBy = field('Email').getAttribute('aria-describedby')
+  assert.equal(document.getElementById(describedBy)?.textContent.trim(), 'Optional. Shown to your workspace admins.')
+})
