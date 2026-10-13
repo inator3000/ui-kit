@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.11.0 — 2026-10-13
+
+A minor release: the sign-up email hint no longer promises a password
+recovery that no inator application offers, and an application can set its
+own.
+
+### Changed
+
+- The email field of `SignUpForm` (and so `SignUpPage`) says "Optional."
+  instead of "Optional — only used for password recovery." No inator
+  application has a password reset, so the old copy promised a way back in
+  that a user who forgot their password does not have (cheatinator3000
+  audit, 2026-10-13, C-P3-4). **Visible on every application's sign-up page
+  after the bump.**
+
+### Added
+
+- `emailHint` on `SignUpForm` and `SignUpPage`: the helper text under the
+  email field. Default `'Optional.'`; with `requireEmail` there is still no
+  hint unless the application gives one; `''` hides it.
+
+### Upgrading
+
+- Nothing has to change. An application that does use the address (for
+  example for a reset flow of its own) passes `email-hint="…"` to
+  `SignUpPage` to say so.
+
 ## 0.10.2 — 2026-10-12
 
 A patch release: two fixes for the measurement dialog.
