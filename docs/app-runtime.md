@@ -24,6 +24,7 @@ The runtime entry point currently owns:
 - saving a `Blob` as a file download;
 - grouping a count, a duration and a byte size for display (`formatCount`,
   `formatDuration`, `formatBytes`);
+- reading a typed decimal with a point or a comma (`parseDecimalInput`);
 - the common auth guard and document-title router lifecycle, with recovery
   from a chunk that is gone after a deploy.
 
@@ -120,6 +121,16 @@ of 1024 with the unit after it: `532` → `532 B`, `1536` → `1.5 KB`,
 so a column lines up, and a value that rounds up to 1024 is carried into the
 next unit (`1.0 MB`, never `1,024.0 KB`). A missing, negative or non-finite size
 gives `empty` (an em dash). `FileDropzone` lists its files with it.
+
+## Typed decimals
+
+`parseDecimalInput(text)` reads a number a person typed into a text field
+(`type="text" inputmode="decimal"`; a `type="number"` field drops the comma
+that phone keypads and many locales type, so "80,5" arrives as 805). One `.`
+or `,` is the decimal mark: `80,5` and `80.5` are `{ valid: true, value: 80.5 }`,
+blank is `{ valid: true, value: null }`. Anything else is `{ valid: false }`:
+`80,5,1`, `1e3`, and `1,000`, which is a thousand in some locales and one in
+others. Refuse an invalid field instead of saving it as no value.
 
 ## Calendar days
 

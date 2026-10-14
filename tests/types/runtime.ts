@@ -7,6 +7,7 @@ import {
   downloadBlob,
   formatCount,
   installInatorRouterLifecycle,
+  parseDecimalInput,
   safeNextPath,
   type CursorCollectionPage,
 } from '../../src/runtime'
@@ -48,3 +49,10 @@ formatCount(2, { unit: { one: 'file', few: 'files', other: 'files' } })
 formatCount(2, { unit: { one: 'file' } })
 // @ts-expect-error a unit tuple is [one, other]
 formatCount(2, { unit: ['event'] })
+
+// Only a valid reading carries a value; an invalid one has nothing to save.
+const typed = parseDecimalInput('80,5')
+const typedValue: number | null = typed.valid ? typed.value : null
+void typedValue
+// @ts-expect-error an invalid reading has no value
+void parseDecimalInput('80,5,1').value

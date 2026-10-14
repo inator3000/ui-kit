@@ -1,4 +1,5 @@
 export { downloadBlob, type DownloadBlobOptions } from './download'
+export { parseDecimalInput, type DecimalInput } from './decimals'
 export {
   formatBytes,
   formatCount,

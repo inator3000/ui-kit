@@ -76,6 +76,7 @@ export type {
   FormatBytesOptions,
   LocalDateKey,
   LocalDayRange,
+  DecimalInput,
   CursorCollection,
   CollectCursorPagesOptions,
   SignInCredentials,

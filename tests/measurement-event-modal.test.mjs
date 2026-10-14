@@ -62,3 +62,37 @@ for (const [viewport, width, height] of [['phone', 390, 844], ['desktop', 1280, 
     assert.equal(await dialog.getByRole('button', { name: 'Cancel' }).isDisabled(), true)
   })
 }
+
+// Phone keypads and many locales type a decimal comma. A number field drops
+// it, so "80,5" kg was logged as 805 kg; both separators are read now, and
+// text that is not one number is refused instead of saved as another value.
+async function typeWeight(text) {
+  const dialog = await open(390, 844)
+  await page.evaluate(() => { window.submitted = [] })
+  const field = dialog.getByLabel(/Weight/)
+  await field.click()
+  await page.keyboard.type(text)
+  return { dialog, field, log: dialog.getByRole('button', { name: 'Log' }) }
+}
+
+for (const [typed, value] of [['80,5', 80.5], ['78.5', 78.5]]) {
+  test(`"${typed}" typed on a phone is logged as ${value}`, { skip }, async () => {
+    const { field, log } = await typeWeight(typed)
+    assert.equal(await field.inputValue(), typed, 'the field keeps what was typed')
+    await log.click()
+    const submitted = await page.evaluate(() => window.submitted)
+    assert.equal(submitted.length, 1)
+    assert.deepEqual(submitted[0].values, [{ definition_id: 'weight', value, provenance: 'manual' }])
+  })
+}
+
+for (const typed of ['80,5,1', '1,000']) {
+  test(`"${typed}" is refused with a field error and cannot be logged`, { skip }, async () => {
+    const { dialog, field, log } = await typeWeight(typed)
+    assert.equal(await field.getAttribute('aria-invalid'), 'true')
+    await dialog.getByText('Enter one number, e.g. 80.5').waitFor({ state: 'visible', timeout: 2000 })
+    assert.equal(await log.isDisabled(), true)
+    await log.click({ force: true })
+    assert.deepEqual(await page.evaluate(() => window.submitted), [])
+  })
+}

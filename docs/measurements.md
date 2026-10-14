@@ -36,6 +36,8 @@ keeps the chart unavailable until the host clears `initialDefinitionId`; the
 `Show default parameter` action requests that by emitting
 `update:selectedDefinitionId` with `null`. `MeasurementEventModal` emits UUID
 strings in `MeasurementEventDraft.group_id` and each value's `definition_id`.
+Its value fields read a decimal comma as well as a point (`80,5` is 80.5) and
+refuse text that is not one number with a field error, with Log disabled.
 
 ## Date ranges, links, and embedded charts
 

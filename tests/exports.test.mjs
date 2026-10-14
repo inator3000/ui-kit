@@ -35,7 +35,7 @@ const RUNTIME = [
   'firstQueryValue', 'safeNextPath', 'createLatestRequestGate', 'createAbortableRequestGate',
   'createDurableMutationGate', 'collectCursorItems', 'collectCursorPages', 'createSseDecoder', 'consumeSse',
   'installInatorRouterLifecycle', 'formatBytes', 'formatCount', 'formatDuration', 'downloadBlob', 'localDateKey',
-  'parseLocalDate', 'addLocalDays', 'localDayRange',
+  'parseLocalDate', 'addLocalDays', 'localDayRange', 'parseDecimalInput',
 ]
 
 test('the application runtime is exported from the root and from /runtime', () => {

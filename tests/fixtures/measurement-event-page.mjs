@@ -1,5 +1,6 @@
 // A MeasurementEventModal over a one-group (weight) repository, for
-// measurement-event-modal.test.mjs. `window.setShown(show, saving)` shows or hides it, saving or not.
+// measurement-event-modal.test.mjs. `window.setShown(show, saving)` shows or hides it, saving or not;
+// `window.submitted` lists the drafts it emitted.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { MeasurementEventModal } from '../../dist/index.js'
 
@@ -15,6 +16,7 @@ const repository = {
   events: [],
 }
 const state = reactive({ show: false, saving: false })
+window.submitted = []
 
 createApp({
   render: () => h(MeasurementEventModal, {
@@ -22,6 +24,7 @@ createApp({
     repository,
     saving: state.saving,
     'onUpdate:show': (value) => { state.show = value },
+    onSubmit: (draft) => { window.submitted.push(draft) },
   }),
 }).mount('#app')
 

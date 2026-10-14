@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useId, watch } from 'vue'
 import {
   AddOutline,
   BodyOutline,
@@ -19,6 +19,7 @@ import SoftButton from './SoftButton.vue'
 import type { EntityId } from '../types'
 import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
 import { measurementGroupVisibleOptionalKeys } from './measurementModel'
+import { parseDecimalInput } from '../runtime/decimals'
 
 const props = withDefaults(defineProps<{
   show: boolean
@@ -42,6 +43,7 @@ const form = reactive({ measured_at: '', source: 'manual', notes: '' })
 const groupScroller = ref<HTMLElement | null>(null)
 const canScrollBack = ref(false)
 const canScrollForward = ref(false)
+const fieldIdPrefix = `ak-measurement-value-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 
 const groupPresentations = {
   weight: { label: 'Weight', icon: ScaleOutline },
@@ -81,18 +83,18 @@ function localNow() {
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
 }
 
-function numberOrNull(value: unknown) {
-  if (value === null || value === undefined) return null
-  const normalized = typeof value === 'string' ? value.trim() : value
-  if (normalized === '') return null
-  const result = Number(normalized)
-  return Number.isFinite(result) ? result : null
+// A text field rather than type="number": a number field drops the decimal
+// comma that phone keypads and many locales type, so "80,5" became 805.
+function isInvalid(id: EntityId) {
+  return !parseDecimalInput(values[id]).valid
 }
 
 function eventValues() {
   return members.value.flatMap((member) => {
-    const value = numberOrNull(values[member.definition.id])
-    return value === null ? [] : [{ definition_id: member.definition.id, value, provenance: 'manual' as const }]
+    const reading = parseDecimalInput(values[member.definition.id])
+    return reading.valid && reading.value !== null
+      ? [{ definition_id: member.definition.id, value: reading.value, provenance: 'manual' as const }]
+      : []
   })
 }
 
@@ -102,6 +104,7 @@ const canSubmit = computed(() => {
     group.value
     && form.measured_at
     && entered.length
+    && !members.value.some((member) => isInvalid(member.definition.id))
     && requiredMembers.value.every((member) => entered.some((value) => value.definition_id === member.definition.id)),
   )
 })
@@ -241,9 +244,19 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
         <label v-for="member in displayedMembers" :key="member.definition.id">
           <span>{{ member.definition.name }}<b v-if="member.required"> *</b></span>
           <div class="ak-measurement-unit-input">
-            <input v-model="values[member.definition.id]" class="ak-measurement-native-input ak-measurement-native-input--mono" type="number" :step="10 ** -member.definition.decimals">
+            <input
+              v-model="values[member.definition.id]"
+              class="ak-measurement-native-input ak-measurement-native-input--mono"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              :aria-invalid="isInvalid(member.definition.id) || undefined"
+              :aria-describedby="isInvalid(member.definition.id) ? `${fieldIdPrefix}-${member.definition.id}` : undefined"
+            >
             <small>{{ member.definition.display_unit }}</small>
           </div>
+          <small v-if="isInvalid(member.definition.id)" :id="`${fieldIdPrefix}-${member.definition.id}`" class="ak-measurement-field-error">Enter one number, e.g. 80.5</small>
         </label>
       </div>
 
@@ -304,7 +317,9 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 .ak-measurement-unit-input small { position: absolute; top: 50%; right: 12px; max-width: 58px; overflow: hidden; transform: translateY(-50%); color: var(--text-color-3, #888); font-size: var(--inator-font-caption); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
 .ak-measurement-native-input { width: 100%; min-width: 0; height: 34px; box-sizing: border-box; border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 9px; outline: none; background: var(--input-color, var(--color-surface-inset, #222226)); padding: 0 11px; color: var(--text-color-1, #e2e3e5); color-scheme: dark; font: inherit; }
 .ak-measurement-native-input--mono { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: var(--inator-font-body); }
+.ak-measurement-field-error { color: var(--color-danger, var(--color-error, #ff8fa1)); font-size: var(--inator-font-caption); }
 .ak-measurement-native-input:focus { border-color: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 62%, var(--border-color, rgba(255,255,255,.1))); }
+.ak-measurement-native-input[aria-invalid="true"] { border-color: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 62%, transparent); }
 .ak-measurement-more { display: inline-flex; min-height: 30px; justify-self: start; align-items: center; gap: 7px; border: 0; border-radius: 8px; background: transparent; padding: 6px 9px; color: var(--color-brand, var(--inator-color-text-muted)); cursor: pointer; font: inherit; font-size: var(--inator-font-caption); }
 .ak-measurement-more:hover { background: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 8%, transparent); }
 .ak-measurement-more :deep(.n-icon) { transition: transform .16s ease; }
