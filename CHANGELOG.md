@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.11.1 — 2026-10-14
+
+A patch release: the measurement dialog reads a decimal comma.
+
+### Fixed
+
+- `MeasurementEventModal` ("Log measurement event") saved "80,5" kg as 805 kg:
+  its value fields were `type="number"`, and Chromium drops the comma that
+  phone keypads and many locales type (×10 for one decimal, ×100 for `36,65`
+  °C). The fields are now text fields with `inputmode="decimal"` (the phone
+  still shows a number pad) that read `,` or `.` as the decimal mark. Text
+  that is not one number (`80,5,1`, `1,000`, `1e3`) gets a field error
+  ("Enter one number, e.g. 80.5") and Log stays disabled (healthinator3000
+  audit, 2026-10-14, C-P1-1). **Visible in every application's measurement
+  dialog after the bump:** the browser spin buttons are gone and the error
+  line is new.
+- One invalid parameter keeps the whole event from being logged (a valid
+  120/80 next to an unreadable pulse is not logged without the pulse), and a
+  collapsed extra parameter that holds text stays on screen.
+
+### Added
+
+- `parseDecimalInput(text)` in the root entry and `/runtime`: the parser the
+  dialog uses, for an application's own decimal fields (`{ valid: true,
+  value }` with `null` for blank, or `{ valid: false }`), and its
+  `DecimalInput` type.
+
+### Upgrading
+
+- Nothing has to change. A test that drives the dialog through
+  `getByRole('spinbutton')` or `input[type="number"]` finds a textbox now
+  (`getByLabel('<parameter name>')` works for both).
+
 ## 0.11.0 — 2026-10-13
 
 A minor release: the sign-up email hint no longer promises a password
