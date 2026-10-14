@@ -1,6 +1,7 @@
-// A MeasurementEventModal over a one-group (weight) repository, for
-// measurement-event-modal.test.mjs. `window.setShown(show, saving)` shows or hides it, saving or not;
-// `window.submitted` lists the drafts it emitted.
+// A MeasurementEventModal over a weight group and a blood-pressure group (two
+// required parameters, an optional pulse), for measurement-event-modal.test.mjs.
+// `window.setShown(show, saving, groupId)` shows or hides it, saving or not, on
+// a group (weight by default); `window.submitted` lists the drafts it emitted.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { MeasurementEventModal } from '../../dist/index.js'
 
@@ -15,7 +16,20 @@ const repository = {
   }],
   events: [],
 }
-const state = reactive({ show: false, saving: false })
+const bloodPressure = (key, name, required, order) => ({
+  sort_order: order, is_primary: order === 0, required, chart_axis: 'left',
+  definition: {
+    id: key, key, name, value_type: 'quantity', canonical_unit: key === 'pulse' ? 'bpm' : 'mmHg',
+    display_unit: key === 'pulse' ? 'bpm' : 'mmHg', decimals: 0, origin: 'system', hidden: false, editable: true,
+  },
+})
+repository.groups.push({
+  id: 'bp-group', key: 'blood_pressure', name: 'Blood pressure', kind: 'panel', chart_mode: 'primary',
+  origin: 'system', sort_order: 1,
+  members: [bloodPressure('systolic', 'Systolic', true, 0), bloodPressure('diastolic', 'Diastolic', true, 1),
+    bloodPressure('pulse', 'Pulse', false, 2)],
+})
+const state = reactive({ show: false, saving: false, groupId: null })
 window.submitted = []
 
 createApp({
@@ -23,14 +37,16 @@ createApp({
     show: state.show,
     repository,
     saving: state.saving,
+    initialGroupId: state.groupId,
     'onUpdate:show': (value) => { state.show = value },
     onSubmit: (draft) => { window.submitted.push(draft) },
   }),
 }).mount('#app')
 
-window.setShown = async (show, saving = false) => {
+window.setShown = async (show, saving = false, groupId = null) => {
   state.show = show
   state.saving = saving
+  state.groupId = groupId
   await nextTick()
 }
 window.isShown = () => state.show

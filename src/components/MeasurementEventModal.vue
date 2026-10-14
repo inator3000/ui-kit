@@ -74,13 +74,23 @@ const visibleOptionalKeys = computed(() => new Set(measurementGroupVisibleOption
 const expandedEntryLayout = computed(() => visibleOptionalKeys.value.size > 0)
 const deferredOptionalMembers = computed(() => optionalMembers.value
   .filter((member) => !visibleOptionalKeys.value.has(member.definition.key)))
+const hiddenOptionalCount = computed(() => deferredOptionalMembers.value
+  .filter((member) => !hasText(values[member.definition.id])).length)
+// A collapsed parameter that holds text stays on screen: it is still
+// submitted, or (when invalid) it is what keeps Log disabled.
 const displayedMembers = computed(() => requiredMembers.value.length && !showOptional.value
-  ? members.value.filter((member) => member.required || visibleOptionalKeys.value.has(member.definition.key))
+  ? members.value.filter((member) => member.required
+    || visibleOptionalKeys.value.has(member.definition.key)
+    || hasText(values[member.definition.id]))
   : members.value)
 
 function localNow() {
   const now = new Date()
   return new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+function hasText(value: string | number | null | undefined) {
+  return value !== null && value !== undefined && String(value).trim() !== ''
 }
 
 // A text field rather than type="number": a number field drops the decimal
@@ -241,23 +251,25 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
           'ak-measurement-event-values--expanded-entry': expandedEntryLayout,
         }"
       >
-        <label v-for="member in displayedMembers" :key="member.definition.id">
-          <span>{{ member.definition.name }}<b v-if="member.required"> *</b></span>
-          <div class="ak-measurement-unit-input">
-            <input
-              v-model="values[member.definition.id]"
-              class="ak-measurement-native-input ak-measurement-native-input--mono"
-              type="text"
-              inputmode="decimal"
-              autocomplete="off"
-              spellcheck="false"
-              :aria-invalid="isInvalid(member.definition.id) || undefined"
-              :aria-describedby="isInvalid(member.definition.id) ? `${fieldIdPrefix}-${member.definition.id}` : undefined"
-            >
-            <small>{{ member.definition.display_unit }}</small>
-          </div>
+        <div v-for="member in displayedMembers" :key="member.definition.id" class="ak-measurement-value-field">
+          <label>
+            <span>{{ member.definition.name }}<b v-if="member.required"> *</b></span>
+            <div class="ak-measurement-unit-input">
+              <input
+                v-model="values[member.definition.id]"
+                class="ak-measurement-native-input ak-measurement-native-input--mono"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                spellcheck="false"
+                :aria-invalid="isInvalid(member.definition.id) || undefined"
+                :aria-describedby="isInvalid(member.definition.id) ? `${fieldIdPrefix}-${member.definition.id}` : undefined"
+              >
+              <small>{{ member.definition.display_unit }}</small>
+            </div>
+          </label>
           <small v-if="isInvalid(member.definition.id)" :id="`${fieldIdPrefix}-${member.definition.id}`" class="ak-measurement-field-error">Enter one number, e.g. 80.5</small>
-        </label>
+        </div>
       </div>
 
       <button
@@ -269,7 +281,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       >
         <n-icon :component="AddOutline" :class="{ 'ak-measurement-more__icon--open': showOptional }" />
         <span>{{ showOptional ? 'Show default parameters' : 'Add more parameters' }}</span>
-        <small v-if="!showOptional">{{ deferredOptionalMembers.length }}</small>
+        <small v-if="!showOptional && hiddenOptionalCount">{{ hiddenOptionalCount }}</small>
       </button>
 
       <div class="ak-measurement-event-meta">
@@ -311,7 +323,9 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
 .ak-measurement-group-option :deep(.n-icon) { font-size: var(--inator-font-section); }
 .ak-measurement-event-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .ak-measurement-event-values--single { grid-template-columns: minmax(0, 1fr); }
-.ak-measurement-event-values--expanded-entry > label:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ak-measurement-event-values--expanded-entry > .ak-measurement-value-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
+/* Top-aligned, so an error line under one field does not shift its neighbour. */
+.ak-measurement-value-field { display: grid; min-width: 0; align-content: start; gap: 6px; }
 .ak-measurement-unit-input { position: relative; width: 100%; }
 .ak-measurement-unit-input input { width: 100%; padding-right: 72px; }
 .ak-measurement-unit-input small { position: absolute; top: 50%; right: 12px; max-width: 58px; overflow: hidden; transform: translateY(-50%); color: var(--text-color-3, #888); font-size: var(--inator-font-caption); text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
