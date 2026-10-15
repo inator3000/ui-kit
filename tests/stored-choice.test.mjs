@@ -66,6 +66,15 @@ test('the ref starts with the stored choice and stores every change', () => {
   assert.equal(period.value, '7d')
   assert.equal(storage.values.get('app.period'), '7d')
   assert.equal(useStoredChoice('app.period', PERIODS, '30d').value, '7d')
+
+  // Setting the current choice again is no change: nothing is written.
+  let writes = 0
+  const setItem = storage.setItem
+  storage.setItem = (key, value) => { writes += 1; setItem(key, value) }
+  period.value = '7d'
+  assert.equal(writes, 0)
+  period.value = 'today'
+  assert.equal(writes, 1)
 })
 
 // Sandboxed browsers expose localStorage and throw on every access; a full
