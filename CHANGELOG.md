@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.12.1 — 2026-10-15
+
+A patch release: an unconfirmed sign-out is reported once.
+
+### Fixed
+
+- Signing out while the server was unreachable showed "Local session
+  cleared, but server sign-out could not be confirmed…" twice on the login
+  page: `AppScaffold`'s notice with **Retry sign-out** and a red form error in
+  `SignInPage`, which shows the auth store's `sessionError` when it opens
+  (todoinator3000 audit 2, 2026-10-15, C-P3-2; steam has the same wiring).
+  `AppScaffold` now tells a `SignInPage` under it that it reports the
+  sign-out itself, from the click until the next sign-in, and the page does
+  not repeat it. A session error that is not a sign-out still shows when the
+  page opens, and a rejected sign-in still shows its message. **Visible on
+  every application's login page after an offline sign-out: the form error
+  is gone, the notice with its retry stays.**
+
+### Upgrading
+
+- Nothing has to change. A `SignInPage` outside `AppScaffold`, or an
+  application that calls `logout` without passing it as `AppScaffold`'s
+  `signOut`, behaves as before.
+
 ## 0.12.0 — 2026-10-15
 
 A minor release: a page's range in one line — `useRangePicker` remembers it
