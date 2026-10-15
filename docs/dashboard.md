@@ -27,7 +27,16 @@ The rendered contract is:
 
 A dashboard that shows its numbers for a chosen range (a reporting period, a
 timeline horizon) gives the header the range instead of placing a picker
-itself:
+itself, and keeps the range with `useStoredChoice` so it is the same on the
+next visit:
+
+```ts
+import { useStoredChoice } from '@inator/ui-kit'
+
+const periods = ['today', '7d', '30d'] as const
+const period = useStoredChoice('steaminator.dashboard.period', periods, '30d')
+watch(period, load) // the first load already uses the stored period
+```
 
 ```vue
 <DashboardHeader
@@ -43,8 +52,8 @@ itself:
 ```
 
 - Wide screens: a small `SegmentedPicker` with the options' `label`s, first in
-  the actions area (8px before any `#actions` content). It is as wide as its
-  labels; set `--inator-dashboard-range-min-width` on the header (for example
+  the actions area (8px before any `#actions` content, on the same row). It is
+  as wide as its labels; set `--inator-dashboard-range-min-width` on the header (for example
   `style="--inator-dashboard-range-min-width: 220px"`) to keep it wider.
 - Phones: a grey `SelectChip` with the current `label` and a chevron at the
   right edge of the greeting's first line, before any `#mobile-actions`
@@ -54,16 +63,22 @@ itself:
   and the username takes the second; at 430px "Good evening, misaka" is one
   line.
 - `range-label` names both controls (the chip reads "Reporting period: 30d")
-  and defaults to `Range`. Choosing the current option emits nothing.
-- The options' values decide the type: `range` must be one of them.
+  and defaults to `Range`. Choosing the current option emits nothing, on
+  either width.
+- The options' values decide the type: `range` must be one of them. A range
+  restored at run time must be checked against the options (an option may have
+  been removed since it was stored): `useStoredChoice` and `readStoredChoice`
+  do that and fall back to the default. A range outside the options shows a
+  chip without a label and no checked segment.
 - With fewer than two options nothing is rendered, and a header without
   `range-options` is unchanged.
 
 Do not mirror a picker into both `#actions` and `#mobile-actions`, and do not
 render it in `#meta` on phones: the first squeezes the greeting into a column
 beside the picker (a 21-character login took five lines at 390px), the second
-puts a full-width row under the date, 14px off the cards' edge. Persisting the
-chosen range (for example in `localStorage`) stays with the application.
+puts a full-width row under the date, 14px off the cards' edge. The range's
+state, its storage and the first load stay with the application (the header
+does not read or write storage).
 
 Do not append a workspace name such as `Personal` or recreate greeting, date,
 or ISO-week helpers in applications. Workspace scope already belongs to the

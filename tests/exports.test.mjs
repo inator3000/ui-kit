@@ -25,7 +25,7 @@ test('components, composables and the breakpoint are root exports', () => {
     'ToggleField', 'FormSelect', 'FormStack', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'SelectChip', 'BatchRunnerCore',
     'TokenSettingsPanel', 'InviteSettingsPanel',
     'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',
-    'useTokenManager', 'usePolling', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',
+    'useTokenManager', 'usePolling', 'useStoredChoice', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',
     'SignInPage', 'SignUpPage', 'SignInForm', 'SignUpForm', 'AuthPageTemplate',
   ], 'the root entry')
   assert.equal(root.INATOR_MOBILE_BREAKPOINT, 767)
@@ -35,7 +35,7 @@ const RUNTIME = [
   'firstQueryValue', 'safeNextPath', 'createLatestRequestGate', 'createAbortableRequestGate',
   'createDurableMutationGate', 'collectCursorItems', 'collectCursorPages', 'createSseDecoder', 'consumeSse',
   'installInatorRouterLifecycle', 'formatBytes', 'formatCount', 'formatDuration', 'downloadBlob', 'localDateKey',
-  'parseLocalDate', 'addLocalDays', 'localDayRange', 'parseDecimalInput',
+  'parseLocalDate', 'addLocalDays', 'localDayRange', 'parseDecimalInput', 'readStoredChoice', 'writeStoredChoice',
 ]
 
 test('the application runtime is exported from the root and from /runtime', () => {

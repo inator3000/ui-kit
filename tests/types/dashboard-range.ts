@@ -1,5 +1,5 @@
-import { h } from 'vue'
-import { DashboardHeader, SelectChip, type SelectChipOption } from '../../src'
+import { h, type Ref } from 'vue'
+import { DashboardHeader, SelectChip, useStoredChoice, type SelectChipOption } from '../../src'
 
 type Period = 'today' | '7d' | '30d'
 
@@ -55,3 +55,10 @@ DashboardHeader({ range: period, rangeOptions: yearly })
 SelectChip({ modelValue: period, options: periodOptions, 'onUpdate:modelValue': (value: Period) => value })
 // @ts-expect-error the chip's value is not one of its options' values
 SelectChip({ modelValue: period, options: yearly })
+
+// The range a dashboard remembers is typed by its choices.
+const storedPeriod: Ref<Period> = useStoredChoice('app.period', ['today', '7d', '30d'], '30d')
+const storedDays: Ref<1 | 30 | 365> = useStoredChoice('todo.range', [1, 30, 365], 30)
+void [storedPeriod, storedDays]
+// @ts-expect-error a stored range only takes one of its choices
+useStoredChoice('app.period', ['today', '7d', '30d'], '30d').value = '90d'

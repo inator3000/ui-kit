@@ -78,6 +78,7 @@ export type {
   LocalDateKey,
   LocalDayRange,
   DecimalInput,
+  StoredChoiceValue,
   CursorCollection,
   CollectCursorPagesOptions,
   SignInCredentials,

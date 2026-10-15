@@ -8,7 +8,9 @@ import {
   formatCount,
   installInatorRouterLifecycle,
   parseDecimalInput,
+  readStoredChoice,
   safeNextPath,
+  writeStoredChoice,
   type CursorCollectionPage,
 } from '../../src/runtime'
 
@@ -56,3 +58,13 @@ const typedValue: number | null = typed.valid ? typed.value : null
 void typedValue
 // @ts-expect-error an invalid reading has no value
 void parseDecimalInput('80,5,1').value
+
+// A stored choice comes back as one of the choices, typed as they are.
+const period: 'today' | '7d' | '30d' = readStoredChoice('app.period', ['today', '7d', '30d'], '30d')
+const days: 1 | 30 | 365 = readStoredChoice('todo.range', [1, 30, 365], 30)
+void [period, days]
+writeStoredChoice('todo.range', 365)
+// @ts-expect-error the default is one of the choices
+readStoredChoice('app.period', ['today', '7d'] as const, '90d')
+// @ts-expect-error only strings and numbers are stored
+writeStoredChoice('app.flag', true)

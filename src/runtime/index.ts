@@ -1,5 +1,6 @@
 export { downloadBlob, type DownloadBlobOptions } from './download'
 export { parseDecimalInput, type DecimalInput } from './decimals'
+export { readStoredChoice, writeStoredChoice, type StoredChoiceValue } from './storedChoice'
 export {
   formatBytes,
   formatCount,

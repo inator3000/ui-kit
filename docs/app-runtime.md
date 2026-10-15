@@ -25,6 +25,8 @@ The runtime entry point currently owns:
 - grouping a count, a duration and a byte size for display (`formatCount`,
   `formatDuration`, `formatBytes`);
 - reading a typed decimal with a point or a comma (`parseDecimalInput`);
+- a choice remembered in `localStorage` (`readStoredChoice`,
+  `writeStoredChoice`);
 - the common auth guard and document-title router lifecycle, with recovery
   from a chunk that is gone after a deploy.
 
@@ -178,6 +180,32 @@ accounts.value = shown.items
 nextCursor.value = shown.nextCursor
 total.value = shown.firstPage.total
 ```
+
+## A remembered choice
+
+A choice an application keeps between visits (a dashboard's range, a chart's
+mode) is one of a fixed set of values. `readStoredChoice(key, choices,
+fallback)` returns the stored value only when it is `String(choice)` of one of
+`choices`, and then that choice itself, so a number stored as `"365"` comes back
+as the number `365`; a missing value, any other text, or storage that is absent
+or throws gives `fallback`. `writeStoredChoice(key, value)` stores
+`String(value)` and is skipped where storage is unavailable. Neither throws or
+logs: there is no `localStorage` on the server or in node tests, and sandboxed
+browsers or a full quota throw on access.
+
+```ts
+import { readStoredChoice, writeStoredChoice } from '@inator/ui-kit/runtime'
+
+const horizon = readStoredChoice('todoinator_timeline_horizon_days', [1, 30, 365], 30)
+writeStoredChoice('todoinator_timeline_horizon_days', 365)
+```
+
+`useStoredChoice(key, choices, fallback)` (root entry, it is a Vue ref) starts
+with the stored choice at once, so the first request already uses it, and
+stores every change. It needs no component, so a store can own it. Use these
+instead of an app-local `localStorage` read with its own validation and
+`try`/`catch`. Keep the key when moving an existing setting, so a choice saved
+before still applies.
 
 ## Saving a file
 
