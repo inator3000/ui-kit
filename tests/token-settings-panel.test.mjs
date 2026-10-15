@@ -95,6 +95,24 @@ test('an expired token is deleted from the list after typing delete', async () =
   assert.match(names[0], /deploy bot/)
 })
 
+test('the panel asks for its own delete-confirm-word', async () => {
+  const server = await renderPanel([token(2, 'old script', 'expired')], { deleteConfirmWord: 'remove' })
+
+  await choose(await openRowMenu('old script'), 'Delete')
+  const modal = dialog()
+  const submit = button('Delete token', modal)
+
+  type(modal.querySelector('input'), 'delete')
+  await settle()
+  assert.equal(submit.disabled, true, 'deletable with the default word')
+
+  type(modal.querySelector('input'), 'remove')
+  await settle()
+  submit.click()
+  await settle()
+  assert.deepEqual(server.deleted, [2])
+})
+
 test('an active token still offers Revoke with its own confirmation', async () => {
   const server = await renderPanel([token(1, 'deploy bot', 'active'), token(2, 'old script', 'expired')])
 
