@@ -68,6 +68,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Ranked breakdown | `RankedBarRow` | ranking, formatted values, glyphs, and tones |
 | Mobile primary action | `FloatingActionButton` | action semantics and modal state |
 | Context action menu | `ActionMenu` | options, permissions, and handlers |
+| Single choice as a chip (phones) | `SelectChip`, `DashboardHeader` `range` | options, labels, and the chosen value |
 | Interactive list row | `InteractiveRow` | domain row content, trailing values, and actions |
 | Data table look | kit stylesheet (`.n-data-table` rules) | columns, cell content, and `max-height` |
 | Table selection and near-end loading | `selectionColumn`, `useTableAutoLoad` | row keys, row names, selection state, pager |
@@ -598,6 +599,11 @@ and the segments share the rest. Do not override the picker's
 `grid-template-columns` or read its `--inator-segment-count` from the app.
 Wrap it in `<FormField group>` so the label renders as a semantic
 `fieldset`/`legend`; ordinary single controls keep the default label mode.
+Where a row has no room for every segment (a dashboard's range on a phone),
+`SelectChip` shows the current option as a chip that opens `ActionMenu` (an
+action sheet on phones); it takes the same values with an optional longer
+`menuLabel` per option. A dashboard's range goes through `DashboardHeader`
+`range`/`range-options`, which renders both ([dashboard.md](dashboard.md#dashboard-range)).
 
 Use `ToggleField` for a standard inset boolean row inside a modal. Settings
 pages should keep using `SettingsRow`; purpose-specific popover switches may

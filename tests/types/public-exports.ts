@@ -61,6 +61,7 @@ export type {
   RequestScopeResolver,
   ResponsiveDrawerHeightPreset,
   ResponsiveDrawerPlacement,
+  SelectChipOption,
   TokenCreatePayload,
   TokenListItem,
   TokenManager,

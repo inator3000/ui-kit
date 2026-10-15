@@ -17,8 +17,53 @@ The rendered contract is:
 - `Good morning, username`, `Good afternoon, username`, `Good evening, username`,
   or `Late night, username`, based on browser-local time;
 - `Sat, July 25, 2026 · week 30`, based on the same local date;
+- the username on one line: a login too long for the line ends in `…`
+  (`misaka.mikoto-rail…` at 390px) and the full name is its `title`;
+- the dashboard's range, when it has one (below);
 - desktop actions in `#actions`, optional contextual metadata in `#meta`, and
   exceptional mobile-only controls in `#mobile-actions`.
+
+## Dashboard range
+
+A dashboard that shows its numbers for a chosen range (a reporting period, a
+timeline horizon) gives the header the range instead of placing a picker
+itself:
+
+```vue
+<DashboardHeader
+  :username="auth.user?.username"
+  v-model:range="period"
+  :range-options="[
+    { value: 'today', label: 'Today' },
+    { value: '7d', label: '7d', menuLabel: 'Last 7 days' },
+    { value: '30d', label: '30d', menuLabel: 'Last 30 days' },
+  ]"
+  range-label="Reporting period"
+/>
+```
+
+- Wide screens: a small `SegmentedPicker` with the options' `label`s, first in
+  the actions area (8px before any `#actions` content). It is as wide as its
+  labels; set `--inator-dashboard-range-min-width` on the header (for example
+  `style="--inator-dashboard-range-min-width: 220px"`) to keep it wider.
+- Phones: a grey `SelectChip` with the current `label` and a chevron at the
+  right edge of the greeting's first line, before any `#mobile-actions`
+  content. A tap opens the kit's action sheet titled `range-label`, one row per
+  option (`menuLabel ?? label`), the current one in the brand color with a
+  check mark. At 390px "Good evening," keeps the first line beside the chip
+  and the username takes the second; at 430px "Good evening, misaka" is one
+  line.
+- `range-label` names both controls (the chip reads "Reporting period: 30d")
+  and defaults to `Range`. Choosing the current option emits nothing.
+- The options' values decide the type: `range` must be one of them.
+- With fewer than two options nothing is rendered, and a header without
+  `range-options` is unchanged.
+
+Do not mirror a picker into both `#actions` and `#mobile-actions`, and do not
+render it in `#meta` on phones: the first squeezes the greeting into a column
+beside the picker (a 21-character login took five lines at 390px), the second
+puts a full-width row under the date, 14px off the cards' edge. Persisting the
+chosen range (for example in `localStorage`) stays with the application.
 
 Do not append a workspace name such as `Personal` or recreate greeting, date,
 or ISO-week helpers in applications. Workspace scope already belongs to the

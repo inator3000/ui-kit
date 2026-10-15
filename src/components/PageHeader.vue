@@ -82,6 +82,9 @@ withDefaults(defineProps<{
 }
 
 .ak-page-header__title {
+  /* Shrinks beside the mobile actions even when a part of it may not wrap
+     (DashboardHeader's one-line login). */
+  min-width: 0;
   margin: 0;
   color: var(--color-text-strong, #e2e3e5);
   font-size: var(--inator-font-page-title);

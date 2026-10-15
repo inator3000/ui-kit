@@ -54,6 +54,8 @@ export { default as ModalFooter } from './ModalFooter.vue'
 export { default as SegmentedPicker } from './SegmentedPicker.vue'
 export { default as TablePagination } from './TablePagination.vue'
 export type { SegmentedPickerOption, SegmentedPickerValue } from './segmentedPicker'
+export { default as SelectChip } from './SelectChip.vue'
+export type { SelectChipOption } from './selectChip'
 export { default as AppScaffold } from './AppScaffold.vue'
 export {
   AccountSettingsCard,
