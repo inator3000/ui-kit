@@ -1,5 +1,93 @@
 # Changelog
 
+## 0.12.0 — 2026-10-15
+
+A minor release: a page's range in one line — `useRangePicker` remembers it
+and `RangePicker` shows it (segments on wide screens, a grey chip with the
+action sheet on phones); `DashboardHeader` takes it, and the greeting's
+username keeps one line.
+
+### Added
+
+- `useRangePicker(storageKey, ranges, fallback)` in the root entry (with the
+  `RangeOption`, `RangePickerState` and `RangePickerSource` types): a page's
+  range and its choices. Each range is a token or an option object (`{ value, label,
+  menuLabel?, disabled? }`): `'today'` reads Today; `'<n>h'`, `'<n>d'`,
+  `'<n>w'` read `<n>h` on the chip and the segments and "Last <n> hours"
+  (days, weeks; "Last hour" for one) in the sheet; any other string or a
+  number is its own label. It returns `{ value, options, select }`: `value`
+  (a read-only ref) is the range stored under `storageKey` at once, so the
+  page's first request already uses it, or `fallback` when nothing valid is
+  stored; `select(value)` changes and stores it and does nothing for the
+  current range, a disabled one or a value that is not an option.
+  `storageKey: null` keeps the range for the page only. The values type the
+  range (`fallback` and option values must be among them).
+- `RangePicker` in the root entry: shows a `RangePickerState` anywhere (a
+  card's header, a chart). `mode="auto"` (default): a `SegmentedPicker` above
+  the kit's mobile breakpoint, a `SelectChip` with its action sheet at or
+  below it; `mode="segmented"` / `mode="chip"` keep one form. `aria-label`
+  (default `Range`) names it and titles the sheet, `size` sizes the segments.
+  It keeps no state and calls `range.select` only for a different range. It
+  and `DashboardHeader` take a `RangePickerSource<T>`: the state as
+  `useRangePicker` returns it or as a store's reactive state hands it out
+  (`value` unwrapped to the range), so a Pinia store may own it. See
+  [docs/dashboard.md](docs/dashboard.md#rangepicker).
+- `range` and `range-label` (default `Range`) on `DashboardHeader`: with a
+  `RangePickerState` of two or more options the header renders the range
+  itself — a small segmented `RangePicker` first in the actions on wide
+  screens (as wide as its labels, `--inator-dashboard-range-min-width` keeps
+  it wider, one row with the application's `#actions`) and the chip at the
+  right edge of the greeting's first line on phones, before any
+  `#mobile-actions` content. Without `range` nothing changes. See
+  [docs/dashboard.md](docs/dashboard.md#dashboard-range).
+- `SelectChip` (with its `SelectChipOption` type) in the root entry, the chip
+  `RangePicker` uses: shows the current option's `label` and a chevron and
+  opens `ActionMenu` with one row per option (`menuLabel ?? label`) — the
+  action sheet on phones, the dropdown elsewhere. The current option is in
+  the brand color with a check mark at the row's right edge; picking it again
+  emits nothing. `v-model`, `options`, `aria-label` (the chip reads
+  "<aria-label>: <label>" and the sheet is titled with it), `disabled`. The
+  look approved on 2026-10-15: 28px high, grey (`rgba(255,255,255,.05)`
+  with a `.08` border), `--color-text-strong` JetBrains Mono 600 13px.
+- A remembered choice in `localStorage`, the building block under
+  `useRangePicker`: `readStoredChoice(key, choices, fallback)` and
+  `writeStoredChoice(key, value)` in the root entry and `/runtime`,
+  `useStoredChoice(key, choices, fallback)` (a ref that starts with the
+  stored choice and stores every change) in the root entry. The stored text
+  counts only when it is `String(choice)` of one of `choices`, which is then
+  returned, so `"365"` reads back as the number `365`; missing, unknown,
+  absent or throwing storage gives `fallback`, and writes are skipped where
+  storage is unavailable, without throwing or logging. See
+  [docs/app-runtime.md](docs/app-runtime.md#a-remembered-choice).
+
+### Changed
+
+- The username in `DashboardHeader`'s greeting keeps one line: a login too
+  long for the line ends in "…" and the full login is its `title`. Beside
+  steaminator3000's mirrored period picker a 21-character login took five
+  lines of a 390px header and a 64-character one nine; now "Good evening,"
+  stays on the first line and the login takes at most the second
+  (`misaka.mikoto-rail…`). **Visible in every application's dashboard after
+  the bump, for a login that does not fit its line.**
+- `PageHeader`'s title may shrink beside `#mobile-actions` (`min-width: 0`).
+  A title that already wrapped anywhere looks the same.
+
+### Upgrading
+
+- Nothing has to change. A dashboard that mirrors a range picker into
+  `#actions` and `#mobile-actions`, or renders it in `#meta` on phones, moves
+  to `useRangePicker` + `DashboardHeader :range` and deletes its own copies
+  and its own `localStorage` code: steaminator3000 (the reporting period) and
+  todoinator3000 (the timeline horizon) do so now. todoinator3000 keeps its
+  key `todoinator_timeline_horizon_days`, so a saved choice still applies;
+  steaminator3000 never stored its period, so it starts remembering it under
+  the new key `steaminator.dashboard.period` (a period chosen before the
+  bump is not carried over). Other hand-made range pickers
+  (steaminator3000's farm XP range, for one) can move to `RangePicker` later.
+- An application that keeps any other choice in `localStorage` by hand (its
+  own validation and `try`/`catch`) can switch to `useStoredChoice` or
+  `readStoredChoice` / `writeStoredChoice` with the same key.
+
 ## 0.11.2 — 2026-10-15
 
 A patch release: an expired API token can be deleted.
