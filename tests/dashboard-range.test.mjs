@@ -110,6 +110,17 @@ test('picking the range that is already selected changes nothing', async () => {
   assert.equal(dialog(), undefined, 'the sheet still closes')
 })
 
+// An application that refetches or stores the range on `update:range` must not
+// do it again for a click on the segment that is already checked.
+test('on a desktop, clicking the current segment changes nothing', async () => {
+  window.happyDOM.setViewport(DESKTOP)
+  const ranges = renderHeader()
+  await settle()
+  button('30d', picker()).click()
+  await settle()
+  assert.deepEqual(ranges, [])
+})
+
 test('on a desktop the range is the segmented picker and the chip is gone', async () => {
   window.happyDOM.setViewport(DESKTOP)
   const ranges = renderHeader()

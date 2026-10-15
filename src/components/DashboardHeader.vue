@@ -45,7 +45,10 @@ const dateLabel = computed(() => dashboardDateLabel(now.value, props.locale))
 const hasRange = computed(() => props.rangeOptions.length >= 2)
 const pickerOptions = computed(() => props.rangeOptions.map(({ value, label, disabled }) => ({ value, label, disabled })))
 
+// The segmented picker emits a click on its checked segment too; the range
+// changes on neither width when the current option is picked again.
 function updateRange(value: T) {
+  if (value === props.range) return
   emit('update:range', value)
 }
 </script>

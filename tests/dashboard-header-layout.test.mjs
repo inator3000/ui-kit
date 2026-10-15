@@ -61,3 +61,24 @@ test('without a range a long login still takes one line on a phone', { skip }, a
   assert.ok(titleLines <= 2, `${titleLines} title lines`)
   assert.equal(name.cut, true)
 })
+
+// todoinator3000's own toolbar put its range picker and "New task" on two rows
+// of a 1280 px desktop header (2026-10-15). The header's range and an
+// application action share one row, also with a minimum picker width and on a
+// narrow desktop.
+test('on a desktop the range picker and an application action share one row', { skip }, async () => {
+  for (const [viewport, width, rangeMinWidth] of [[1280, 937, null], [1280, 937, 220], [800, 560, 220]]) {
+    await page.setViewportSize({ width: viewport, height: 800 })
+    const { picker, action, frame } = await page.evaluate(async (header) => {
+      await window.show({ range: true, action: true, ...header })
+      await document.fonts.ready
+      const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON()
+      return { picker: box('[role="radiogroup"]'), action: box('#app-action'), frame: box('#frame') }
+    }, { width, rangeMinWidth })
+    const label = `${viewport}px, picker min-width ${rangeMinWidth ?? 'none'}`
+    assert.ok(Math.abs((picker.top + picker.bottom) / 2 - (action.top + action.bottom) / 2) < 1, `${label}: one row`)
+    assert.ok(action.left >= picker.right + 7.5, `${label}: the action is right of the picker`)
+    assert.ok(Math.abs(action.right - frame.right) < 1, `${label}: the actions end at the header's right edge`)
+    if (rangeMinWidth) assert.ok(picker.width >= rangeMinWidth - 0.5, `${label}: picker ${picker.width}px`)
+  }
+})
