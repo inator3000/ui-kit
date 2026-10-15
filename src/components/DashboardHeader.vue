@@ -1,56 +1,38 @@
-<script setup lang="ts" generic="T extends SegmentedPickerValue">
+<script setup lang="ts" generic="T extends StoredChoiceValue">
 import { computed } from 'vue'
 import { useNowTick } from '../composables/useNowTick'
+import type { RangePickerState } from '../composables/useRangePicker'
+import type { StoredChoiceValue } from '../runtime/storedChoice'
 import PageHeader from './PageHeader.vue'
-import SegmentedPicker from './SegmentedPicker.vue'
-import SelectChip from './SelectChip.vue'
+import RangePicker from './RangePicker.vue'
 import {
   dashboardDateLabel,
   dashboardGreeting,
 } from './dashboardHeader'
-import type { SegmentedPickerValue } from './segmentedPicker'
-import type { SelectChipOption } from './selectChip'
 
 const props = withDefaults(defineProps<{
   username?: string | null
   locale?: string
   /**
-   * The dashboard's range (`v-model:range`), e.g. a reporting period: one of
-   * the options' values (they, not the range, decide the type).
+   * The dashboard's range (a reporting period, a timeline), from
+   * `useRangePicker`. With two or more options the header shows it: segments
+   * in the actions on wide screens, a chip on the greeting's line on phones.
    */
-  range?: NoInfer<T>
-  /**
-   * With two or more, the header shows the range: a segmented picker in the
-   * actions on wide screens, a chip on the greeting's line on phones.
-   */
-  rangeOptions?: readonly SelectChipOption<T>[]
+  range?: RangePickerState<T>
   /** Names the range control and titles its phone sheet. */
   rangeLabel?: string
 }>(), {
   username: '',
   locale: 'en-US',
   range: undefined,
-  rangeOptions: () => [],
   rangeLabel: 'Range',
 })
-
-const emit = defineEmits<{
-  (event: 'update:range', value: T): void
-}>()
 
 const now = useNowTick()
 const displayName = computed(() => props.username?.trim() ?? '')
 const greeting = computed(() => dashboardGreeting(now.value))
 const dateLabel = computed(() => dashboardDateLabel(now.value, props.locale))
-const hasRange = computed(() => props.rangeOptions.length >= 2)
-const pickerOptions = computed(() => props.rangeOptions.map(({ value, label, disabled }) => ({ value, label, disabled })))
-
-// The segmented picker emits a click on its checked segment too; the range
-// changes on neither width when the current option is picked again.
-function updateRange(value: T) {
-  if (value === props.range) return
-  emit('update:range', value)
-}
+const hasRange = computed(() => (props.range?.options.length ?? 0) >= 2)
 </script>
 
 <template>
@@ -65,25 +47,23 @@ function updateRange(value: T) {
       <slot name="meta" />
     </template>
     <template v-if="hasRange || $slots.actions" #actions>
-      <SegmentedPicker
-        v-if="hasRange"
+      <RangePicker
+        v-if="hasRange && range"
         class="inator-dashboard-header__range"
-        :model-value="range as T"
-        :options="pickerOptions"
+        :range="range"
         :aria-label="rangeLabel"
+        mode="segmented"
         size="small"
-        @update:model-value="updateRange"
       />
       <slot name="actions" />
     </template>
     <template v-if="hasRange || $slots['mobile-actions']" #mobile-actions>
       <div class="inator-dashboard-header__mobile-actions">
-        <SelectChip
-          v-if="hasRange"
-          :model-value="range as T"
-          :options="rangeOptions"
+        <RangePicker
+          v-if="hasRange && range"
+          :range="range"
           :aria-label="rangeLabel"
-          @update:model-value="updateRange"
+          mode="chip"
         />
         <slot name="mobile-actions" />
       </div>

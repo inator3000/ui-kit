@@ -56,6 +56,7 @@ export { default as TablePagination } from './TablePagination.vue'
 export type { SegmentedPickerOption, SegmentedPickerValue } from './segmentedPicker'
 export { default as SelectChip } from './SelectChip.vue'
 export type { SelectChipOption } from './selectChip'
+export { default as RangePicker } from './RangePicker.vue'
 export { default as AppScaffold } from './AppScaffold.vue'
 export {
   AccountSettingsCard,

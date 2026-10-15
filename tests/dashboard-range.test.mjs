@@ -8,7 +8,7 @@ import { accessibleName, button, closeDom, dialog, loadModule, mount, settle } f
 import { useBuiltStyles } from './support/styles.mjs'
 
 // The built package with its stylesheet, as an application receives it.
-const { DashboardHeader, SelectChip } = await loadModule('/dist/index.js')
+const { DashboardHeader, SelectChip, useRangePicker } = await loadModule('/dist/index.js')
 useBuiltStyles()
 after(closeDom)
 
@@ -46,14 +46,18 @@ function shown(element) {
   return true
 }
 
+/** A range state whose `select` calls are recorded, the way an application's own state (a store action) hears them. */
+function recordedRange(ranges, options = PERIODS, fallback = '30d') {
+  const state = useRangePicker(null, options, fallback)
+  return { ...state, select: value => { ranges.push(value); state.select(value) } }
+}
+
 function renderHeader(props = {}) {
   const ranges = []
   mounted = mount(DashboardHeader, {
     username: 'misaka',
-    range: '30d',
-    rangeOptions: PERIODS,
+    range: recordedRange(ranges),
     rangeLabel: 'Reporting period',
-    'onUpdate:range': value => ranges.push(value),
     ...props,
   })
   return ranges
@@ -96,6 +100,7 @@ test('on a phone the range is one chip on the greeting line, and its sheet picks
   button('Last 7 days', sheet).click()
   await settleTransition()
   assert.deepEqual(ranges, ['7d'])
+  assert.equal(trigger.textContent.trim(), '7d', 'the chip shows the new range')
   assert.equal(dialog(), undefined)
   assert.equal(document.activeElement, trigger, 'focus is back on the chip')
 })
@@ -110,8 +115,8 @@ test('picking the range that is already selected changes nothing', async () => {
   assert.equal(dialog(), undefined, 'the sheet still closes')
 })
 
-// An application that refetches or stores the range on `update:range` must not
-// do it again for a click on the segment that is already checked.
+// An application whose `select` refetches or stores the range must not do it
+// again for a click on the segment that is already checked.
 test('on a desktop, clicking the current segment changes nothing', async () => {
   window.happyDOM.setViewport(DESKTOP)
   const ranges = renderHeader()
@@ -140,9 +145,9 @@ test('on a desktop the range is the segmented picker and the chip is gone', asyn
 test('the range comes before the application\'s own actions', async () => {
   const { h } = await import('vue')
   mounted = mount({
-    render: () => h(DashboardHeader, { username: 'misaka', range: 30, rangeOptions: [
+    render: () => h(DashboardHeader, { username: 'misaka', range: useRangePicker(null, [
       { value: 1, label: 'Today' }, { value: 30, label: '30d' }, { value: 365, label: '365d' },
-    ], rangeLabel: 'Timeline range' }, {
+    ], 30), rangeLabel: 'Timeline range' }, {
       actions: () => h('button', { type: 'button' }, 'New task'),
       'mobile-actions': () => h('button', { type: 'button' }, 'More'),
     }),
@@ -155,10 +160,10 @@ test('the range comes before the application\'s own actions', async () => {
 })
 
 // Every other dashboard (and every #mobile-actions page) keeps its header.
-test('without range options the header renders neither picker nor chip', async () => {
+test('without a range the header renders neither picker nor chip', async () => {
   for (const viewport of [PHONE, DESKTOP]) {
     window.happyDOM.setViewport(viewport)
-    renderHeader({ rangeOptions: undefined, range: undefined })
+    renderHeader({ range: undefined })
     await settle()
     assert.equal(picker(), null)
     assert.equal(chip(), undefined)
@@ -175,7 +180,7 @@ test('without range options the header renders neither picker nor chip', async (
 // dashboard-header-layout.test.mjs), and says the whole name on hover.
 test('the username keeps one line and carries the full name as its title', async () => {
   const login = 'misaka.mikoto-tokiwadai-level5.railgun-sisters-network.no-20001x'
-  renderHeader({ username: login, rangeOptions: undefined })
+  renderHeader({ username: login, range: undefined })
   await settle()
   const name = document.querySelector('h1 .inator-dashboard-header__username')
   assert.equal(name.textContent, login)

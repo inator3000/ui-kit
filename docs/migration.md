@@ -68,7 +68,8 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Ranked breakdown | `RankedBarRow` | ranking, formatted values, glyphs, and tones |
 | Mobile primary action | `FloatingActionButton` | action semantics and modal state |
 | Context action menu | `ActionMenu` | options, permissions, and handlers |
-| Single choice as a chip (phones) | `SelectChip`, `DashboardHeader` `range` | options, labels, and the chosen value |
+| Range picker (segments, a chip on phones, remembered) | `useRangePicker`, `RangePicker`, `DashboardHeader` `range` | the ranges, the storage key, and the requests |
+| Single choice as a chip | `SelectChip` | options, labels, and the chosen value |
 | Interactive list row | `InteractiveRow` | domain row content, trailing values, and actions |
 | Data table look | kit stylesheet (`.n-data-table` rules) | columns, cell content, and `max-height` |
 | Table selection and near-end loading | `selectionColumn`, `useTableAutoLoad` | row keys, row names, selection state, pager |
@@ -602,8 +603,10 @@ Wrap it in `<FormField group>` so the label renders as a semantic
 Where a row has no room for every segment (a dashboard's range on a phone),
 `SelectChip` shows the current option as a chip that opens `ActionMenu` (an
 action sheet on phones); it takes the same values with an optional longer
-`menuLabel` per option. A dashboard's range goes through `DashboardHeader`
-`range`/`range-options`, which renders both ([dashboard.md](dashboard.md#dashboard-range)).
+`menuLabel` per option. A range (a reporting period, a chart's window) is
+`useRangePicker` with `RangePicker`, which renders both and remembers the
+choice; a dashboard's range goes through `DashboardHeader` `range`
+([dashboard.md](dashboard.md#rangepicker)).
 
 Use `ToggleField` for a standard inset boolean row inside a modal. Settings
 pages should keep using `SettingsRow`; purpose-specific popover switches may

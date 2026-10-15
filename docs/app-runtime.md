@@ -205,7 +205,9 @@ with the stored choice at once, so the first request already uses it, and
 stores every change. It needs no component, so a store can own it. Use these
 instead of an app-local `localStorage` read with its own validation and
 `try`/`catch`. Keep the key when moving an existing setting, so a choice saved
-before still applies.
+before still applies. A range the page offers with a picker is
+`useRangePicker` with `RangePicker` ([dashboard.md](dashboard.md#rangepicker)),
+which stores through these.
 
 ## Saving a file
 

@@ -4,13 +4,9 @@
 // `action: true` an application action beside them (todoinator3000's "New task"),
 // `rangeMinWidth` the picker's minimum width an application may set.
 import { createApp, h, nextTick, reactive } from 'vue'
-import { DashboardHeader } from '../../dist/index.js'
+import { DashboardHeader, useRangePicker } from '../../dist/index.js'
 
-const PERIODS = [
-  { value: 'today', label: 'Today' },
-  { value: '7d', label: '7d', menuLabel: 'Last 7 days' },
-  { value: '30d', label: '30d', menuLabel: 'Last 30 days' },
-]
+const period = useRangePicker(null, ['today', '7d', '30d'], '30d')
 
 const state = reactive({ width: 334, username: 'misaka', range: false, action: false, rangeMinWidth: null })
 
@@ -23,7 +19,7 @@ createApp({
     },
   }, h(DashboardHeader, {
     username: state.username,
-    ...(state.range ? { range: '30d', rangeOptions: PERIODS, rangeLabel: 'Reporting period' } : {}),
+    ...(state.range ? { range: period, rangeLabel: 'Reporting period' } : {}),
   }, state.action ? { actions: () => h('button', { id: 'app-action', type: 'button' }, 'New task') } : {})),
 }).mount('#app')
 

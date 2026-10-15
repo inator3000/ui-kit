@@ -26,59 +26,99 @@ The rendered contract is:
 ## Dashboard range
 
 A dashboard that shows its numbers for a chosen range (a reporting period, a
-timeline horizon) gives the header the range instead of placing a picker
-itself, and keeps the range with `useStoredChoice` so it is the same on the
-next visit:
+timeline horizon) makes the range with `useRangePicker` and gives it to the
+header; it does not place a picker itself. One line per application:
 
 ```ts
-import { useStoredChoice } from '@inator/ui-kit'
+import { useRangePicker } from '@inator/ui-kit'
 
-const periods = ['today', '7d', '30d'] as const
-const period = useStoredChoice('steaminator.dashboard.period', periods, '30d')
-watch(period, load) // the first load already uses the stored period
+const period = useRangePicker('steaminator.dashboard.period', ['today', '7d', '30d'], '30d')
+// the first request already uses the stored period
+const load = () => api.stats({ period: period.value.value })
+watch(period.value, load)
 ```
 
 ```vue
-<DashboardHeader
-  :username="auth.user?.username"
-  v-model:range="period"
-  :range-options="[
-    { value: 'today', label: 'Today' },
-    { value: '7d', label: '7d', menuLabel: 'Last 7 days' },
-    { value: '30d', label: '30d', menuLabel: 'Last 30 days' },
-  ]"
-  range-label="Reporting period"
-/>
+<DashboardHeader :username="auth.user?.username" :range="period" range-label="Reporting period" />
 ```
 
-- Wide screens: a small `SegmentedPicker` with the options' `label`s, first in
-  the actions area (8px before any `#actions` content, on the same row). It is
-  as wide as its labels; set `--inator-dashboard-range-min-width` on the header (for example
-  `style="--inator-dashboard-range-min-width: 220px"`) to keep it wider.
-- Phones: a grey `SelectChip` with the current `label` and a chevron at the
-  right edge of the greeting's first line, before any `#mobile-actions`
-  content. A tap opens the kit's action sheet titled `range-label`, one row per
-  option (`menuLabel ?? label`), the current one in the brand color with a
-  check mark. At 390px "Good evening," keeps the first line beside the chip
-  and the username takes the second; at 430px "Good evening, misaka" is one
-  line.
+The state lives in the composable, not in the header, because the page's
+first request needs the range before anything is rendered: `value` is the
+stored range at once (`fallback` when nothing valid is stored), and
+`select(value)` changes and stores it. `useRangePicker(null, …)` keeps the
+range for this page only. See [RangePicker](#rangepicker) for the tokens and
+for ranges outside a dashboard header.
+
+- Wide screens: a small segmented `RangePicker` with the options' `label`s,
+  first in the actions area (8px before any `#actions` content, on the same
+  row). It is as wide as its labels; set `--inator-dashboard-range-min-width`
+  on the header (for example `style="--inator-dashboard-range-min-width: 220px"`)
+  to keep it wider.
+- Phones: a grey chip with the current `label` and a chevron at the right edge
+  of the greeting's first line, before any `#mobile-actions` content. A tap
+  opens the kit's action sheet titled `range-label`, one row per option
+  (`menuLabel ?? label`), the current one in the brand color with a check
+  mark. At 390px "Good evening," keeps the first line beside the chip and the
+  username takes the second; at 430px "Good evening, misaka" is one line.
 - `range-label` names both controls (the chip reads "Reporting period: 30d")
-  and defaults to `Range`. Choosing the current option emits nothing, on
+  and defaults to `Range`. Choosing the current range selects nothing, on
   either width.
-- The options' values decide the type: `range` must be one of them. A range
-  restored at run time must be checked against the options (an option may have
-  been removed since it was stored): `useStoredChoice` and `readStoredChoice`
-  do that and fall back to the default. A range outside the options shows a
-  chip without a label and no checked segment.
 - With fewer than two options nothing is rendered, and a header without
-  `range-options` is unchanged.
+  `range` is unchanged.
 
 Do not mirror a picker into both `#actions` and `#mobile-actions`, and do not
 render it in `#meta` on phones: the first squeezes the greeting into a column
 beside the picker (a 21-character login took five lines at 390px), the second
-puts a full-width row under the date, 14px off the cards' edge. The range's
-state, its storage and the first load stay with the application (the header
-does not read or write storage).
+puts a full-width row under the date, 14px off the cards' edge.
+
+## RangePicker
+
+`RangePicker` shows a `RangePickerState` anywhere a page offers ranges (a
+card's header, a chart): segments above the kit's mobile breakpoint, the grey
+chip with its sheet at or below it (`mode="auto"`, the default), or one form
+at every width with `mode="segmented"` / `mode="chip"`. `aria-label` names it
+and titles the sheet; `size` sizes the segments. It keeps no state: a pick
+calls `range.select`.
+
+```vue
+<script setup lang="ts">
+const xpRange = useRangePicker('steaminator.farm.xp-range', ['24h', '7d', '30d'], '7d')
+</script>
+
+<PageCard>
+  <SectionHeader title="XP">
+    <template #actions>
+      <RangePicker :range="xpRange" aria-label="XP range" size="small" />
+    </template>
+  </SectionHeader>
+</PageCard>
+```
+
+`useRangePicker(storageKey, ranges, fallback)` takes each range as a token or
+as an option object:
+
+| Range | Chip and segments | Sheet row |
+| --- | --- | --- |
+| `'today'` | Today | Today |
+| `'1h'`, `'6h'` | 1h, 6h | Last hour, Last 6 hours |
+| `'1d'`, `'30d'` | 1d, 30d | Last day, Last 30 days |
+| `'1w'`, `'2w'` | 1w, 2w | Last week, Last 2 weeks |
+| any other string, a number | itself | itself |
+| `{ value, label, menuLabel?, disabled? }` | `label` | `menuLabel ?? label` |
+
+Objects say what tokens cannot (todoinator3000's horizon:
+`{ value: 30, label: '30d', menuLabel: 'Next 30 days' }`); the values, tokens
+or objects, type the range. A stored value counts only when it is one of the
+options (an option removed since is ignored). `select` changes nothing for the
+current range, a disabled one or a value that is not an option, and
+`RangePicker` calls it only for a different range, so an application that
+builds its own state (a store's action that refetches) hears only real
+changes. A store may keep the state in its reactive state: `RangePicker`
+reads `value` whether or not the store unwrapped it.
+
+The building blocks stay public: `SelectChip` (the chip with its menu, over
+`v-model`) and `readStoredChoice` / `writeStoredChoice` / `useStoredChoice`
+([app-runtime.md](app-runtime.md#a-remembered-choice)).
 
 Do not append a workspace name such as `Personal` or recreate greeting, date,
 or ISO-week helpers in applications. Workspace scope already belongs to the
