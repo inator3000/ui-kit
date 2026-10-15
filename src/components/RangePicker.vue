@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends StoredChoiceValue">
 import { computed, unref } from 'vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
-import type { RangePickerState } from '../composables/useRangePicker'
+import type { RangePickerSource } from '../composables/useRangePicker'
 import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 import type { StoredChoiceValue } from '../runtime/storedChoice'
 import SegmentedPicker from './SegmentedPicker.vue'
@@ -9,7 +9,7 @@ import SelectChip from './SelectChip.vue'
 
 const props = withDefaults(defineProps<{
   /** The range and its choices, from `useRangePicker`; the picker keeps no state of its own. */
-  range: RangePickerState<T>
+  range: RangePickerSource<T>
   /** Names the picker and titles the chip's phone sheet. */
   ariaLabel?: string
   /**

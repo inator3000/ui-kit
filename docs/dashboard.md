@@ -113,8 +113,13 @@ options (an option removed since is ignored). `select` changes nothing for the
 current range, a disabled one or a value that is not an option, and
 `RangePicker` calls it only for a different range, so an application that
 builds its own state (a store's action that refetches) hears only real
-changes. A store may keep the state in its reactive state: `RangePicker`
-reads `value` whether or not the store unwrapped it.
+changes.
+
+A store may keep the state in its reactive state (a Pinia setup store's
+member, an options store's `state()` field). The store unwraps the refs
+inside it, so there `value` is the range itself (`store.period.value`, not
+`.value.value`); `RangePicker` and `DashboardHeader` take the state either way,
+and their prop type, `RangePickerSource<T>`, says so.
 
 The building blocks stay public: `SelectChip` (the chip with its menu, over
 `v-model`) and `readStoredChoice` / `writeStoredChoice` / `useStoredChoice`

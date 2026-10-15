@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends StoredChoiceValue">
 import { computed } from 'vue'
 import { useNowTick } from '../composables/useNowTick'
-import type { RangePickerState } from '../composables/useRangePicker'
+import type { RangePickerSource } from '../composables/useRangePicker'
 import type { StoredChoiceValue } from '../runtime/storedChoice'
 import PageHeader from './PageHeader.vue'
 import RangePicker from './RangePicker.vue'
@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<{
    * `useRangePicker`. With two or more options the header shows it: segments
    * in the actions on wide screens, a chip on the greeting's line on phones.
    */
-  range?: RangePickerState<T>
+  range?: RangePickerSource<T>
   /** Names the range control and titles its phone sheet. */
   rangeLabel?: string
 }>(), {

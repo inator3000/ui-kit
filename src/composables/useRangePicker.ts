@@ -19,6 +19,19 @@ export interface RangePickerState<T extends StoredChoiceValue = StoredChoiceValu
   select(value: T): void
 }
 
+/**
+ * What `RangePicker` and `DashboardHeader` take: a `RangePickerState` as
+ * `useRangePicker` made it, or as a store's reactive state (Pinia's included)
+ * hands it out, its `value` unwrapped to the range itself.
+ */
+export type RangePickerSource<T extends StoredChoiceValue = StoredChoiceValue> =
+  | RangePickerState<T>
+  | {
+    readonly value: T
+    readonly options: readonly RangeOption<T>[]
+    select(value: T): void
+  }
+
 const UNITS = { h: 'hour', d: 'day', w: 'week' } as const
 
 /**

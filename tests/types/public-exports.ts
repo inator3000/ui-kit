@@ -56,6 +56,7 @@ export type {
   InviteSettingsRevokeResult,
   InviteStatus,
   RangeOption,
+  RangePickerSource,
   RangePickerState,
   RequestPathMatcher,
   RequestScope,

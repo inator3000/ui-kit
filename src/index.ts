@@ -63,6 +63,7 @@ export {
   useStoredChoice,
   useRangePicker,
   type RangeOption,
+  type RangePickerSource,
   type RangePickerState,
   usePolling,
   type Polling,

@@ -1,7 +1,7 @@
-import { h, type Ref } from 'vue'
+import { h, reactive, type Ref, type UnwrapRef } from 'vue'
 import {
   DashboardHeader, RangePicker, SelectChip, useRangePicker, useStoredChoice,
-  type RangePickerState, type SelectChipOption,
+  type RangePickerSource, type RangePickerState, type SelectChipOption,
 } from '../../src'
 
 type Period = 'today' | '7d' | '30d'
@@ -24,6 +24,21 @@ const horizon: RangePickerState<1 | 30 | 365> = useRangePicker('todoinator_timel
 ], 30)
 const todo = h(DashboardHeader<1 | 30 | 365>, { range: horizon })
 const card = h(RangePicker<1 | 30 | 365>, { range: horizon, ariaLabel: 'Timeline range', mode: 'chip' })
+
+// A store keeps the state in its reactive state (a setup store's member, an
+// options store's state() field): the refs come out unwrapped, typed as such,
+// and both components take it as it is.
+const store = reactive({ period: useRangePicker('steaminator.dashboard.period', ['today', '7d', '30d'], '30d') })
+const storedNow: Period = store.period.value
+const fromStore = h(DashboardHeader<Period>, { range: store.period, rangeLabel: 'Reporting period' })
+const pickerFromStore = h(RangePicker<Period>, { range: store.period })
+DashboardHeader({ range: store.period })
+RangePicker({ range: store.period })
+declare const optionsStoreState: UnwrapRef<{ horizon: RangePickerState<1 | 30 | 365> }>
+h(DashboardHeader<1 | 30 | 365>, { range: optionsStoreState.horizon })
+const source: RangePickerSource<Period> = store.period
+// @ts-expect-error a store's range is still one of the ranges
+h(RangePicker<Period>, { range: reactive({ p: useRangePicker('p', ['1y', '2y'], '1y') }).p })
 
 // Without a range the header is the greeting it always was.
 const plain = h(DashboardHeader, { username: 'misaka' })
@@ -56,7 +71,7 @@ h(RangePicker<Period>, { range: horizon })
 // @ts-expect-error a chip option needs a label
 h(SelectChip<Period>, { modelValue: period, options: [{ value: '7d' }] })
 
-void [periodNow, steam, todo, card, plain, chip]
+void [periodNow, steam, todo, card, plain, chip, storedNow, fromStore, pickerFromStore, source]
 
 // Inferred, as a template infers it (vue-tsc calls a generic component with
 // the props): the options decide the type, so a range of another type is
