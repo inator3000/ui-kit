@@ -8,7 +8,7 @@
     title:            string  (default 'API tokens')
     subtitle:         string  (default short blurb)
     extraColumnTitle: string  (header of the `extraColumn` slot's column)
-    rowActions:       (token) => ActionMenuOption[]  (items above Revoke)
+    rowActions:       (token) => ActionMenuOption[]  (items above Revoke/Delete)
 
   slots:
     extraColumn { token } — one more cell per row, before Status; the column
@@ -16,7 +16,8 @@
 
   emits:
     create                               — user clicked "Create token"
-    revoke    (token: TokenListItem)     — user clicked revoke in the row menu
+    revoke    (token: TokenListItem)     — user clicked Revoke (active token) or
+                                           Delete (expired token) in the row menu
     rowAction (key, token: TokenListItem) — user picked a `rowActions` item
 -->
 <template>
@@ -131,9 +132,12 @@ const hasActions = computed(() => props.canRevoke || Boolean(props.rowActions))
 
 function rowOptions(token: TokenListItem): ActionMenuOption[] {
   const options = [...(props.rowActions?.(token) ?? [])]
-  if (props.canRevoke && token.status === 'active') {
+  // An expired token no longer works, but it stays in the list until it is
+  // deleted; the same DELETE removes it, so the item only changes its name.
+  const label = token.status === 'active' ? 'Revoke' : token.status === 'expired' ? 'Delete' : null
+  if (props.canRevoke && label) {
     options.push({
-      label: () => h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, 'Revoke'),
+      label: () => h('span', { style: { color: 'var(--color-danger, #ff8fa1)' } }, label),
       key: REVOKE_KEY,
     })
   }

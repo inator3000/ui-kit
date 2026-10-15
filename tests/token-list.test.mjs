@@ -181,3 +181,29 @@ test('an application item keyed revoke is the application’s action, not the ki
   rows[0].choose('Revoke')
   assert.deepEqual(events, [['rowAction', 'revoke', 1], ['revoke', 1]])
 })
+
+test('an expired token offers Delete, which asks for the same removal as Revoke', async () => {
+  const { events, listeners } = recorder()
+  const expired = { ...tokens[0], id: 3, name: 'old script', status: 'expired' }
+  const { rows } = await render({ tokens: [tokens[0], expired, tokens[1]], ...listeners })
+
+  assert.deepEqual(rows.map(({ disabled, items }) => ({ disabled, items })), [
+    { disabled: false, items: ['Revoke'] },
+    { disabled: false, items: ['Delete'] },
+    { disabled: true, items: [] },
+  ])
+
+  rows[1].choose('Delete')
+  assert.deepEqual(events, [['revoke', 3]])
+})
+
+test('a read-only list offers neither Revoke nor Delete', async () => {
+  const expired = { ...tokens[0], id: 3, status: 'expired' }
+  const { rows } = await render({
+    tokens: [tokens[0], expired],
+    canRevoke: false,
+    rowActions: () => [{ key: 'details', label: 'Details' }],
+  })
+
+  assert.deepEqual(rows.map(({ items }) => items), [['Details'], ['Details']])
+})

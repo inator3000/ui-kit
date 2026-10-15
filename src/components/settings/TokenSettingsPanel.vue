@@ -90,6 +90,7 @@
       :token="manager.revokeTarget.value"
       :loading="manager.revoking.value"
       :confirm-word="revokeConfirmWord"
+      :delete-confirm-word="deleteConfirmWord"
       @close="actions.closeRevoke"
       @confirm="actions.revoke"
     />
@@ -142,6 +143,8 @@ const props = withDefaults(defineProps<{
   defaultExpiry?: string
   baseUrl?: string
   revokeConfirmWord?: string
+  /** What the user types to delete an expired token. */
+  deleteConfirmWord?: string
   /**
    * Ask for the current password when creating a token, for a backend built
    * with backend-kit `create_auth_bundle(token_requires_password=True)`.
@@ -168,6 +171,7 @@ const props = withDefaults(defineProps<{
   noticeTone: 'warning',
   defaultExpiry: '90d',
   revokeConfirmWord: 'revoke',
+  deleteConfirmWord: 'delete',
   requireCurrentPassword: false,
   currentPasswordLabel: 'Current password',
   scopeOptions: () => [],

@@ -837,6 +837,13 @@ async function onCreate(payload: { name: string; expiresIn: string }) {
 </template>
 ```
 
+An expired token stays in the list until it is deleted. Its ⋮ menu offers
+Delete instead of Revoke; Delete emits the same `revoke` event, because backend
+kit's `DELETE /tokens/{id}` removes a token whatever its status. Given an
+expired token, `RevokeTokenModal` asks "Delete token?", says the token already
+stopped working, and wants `delete-confirm-word` (default `delete`) typed
+instead of `confirm-word`. A revoked token has no menu item.
+
 The default Quick start snippet resolves its host from `window.location.origin`
 and authenticates long-lived API tokens with `X-API-Token`. Pass `base-url`
 only when the API is hosted on a different origin. The `quickStart` slot remains
@@ -856,7 +863,7 @@ stay with the application. Return no items for a token that has no action; a
 row whose menu would be empty shows it disabled, as it already does for a
 revoked token. With `can-revoke="false"` the menu holds only these items. Every
 key is the application's to use, `revoke` included, except
-`inator-token-revoke`: that one belongs to the kit's own Revoke item.
+`inator-token-revoke`: that one belongs to the kit's own Revoke/Delete item.
 
 ```vue
 <TokenList

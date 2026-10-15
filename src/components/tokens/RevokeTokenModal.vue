@@ -1,14 +1,22 @@
-<!-- Destructive token confirmation with a type-to-confirm gate. -->
+<!--
+  Destructive token confirmation with a type-to-confirm gate. An expired token
+  is deleted rather than revoked: it already stopped working, so the copy says
+  so and the user types `deleteConfirmWord` instead of `confirmWord`.
+-->
 <template>
   <ModalCard
     :show="true"
-    title="Revoke token?"
+    :title="expired ? 'Delete token?' : 'Revoke token?'"
     size="narrow"
     :auto-focus="false"
     :busy="loading"
     @update:show="onShow"
   >
-    <p class="ak-revoke-copy">
+    <p v-if="expired" class="ak-revoke-copy">
+      <b>{{ token.name }}</b> has expired and no longer works. Deleting it
+      removes it from this list.
+    </p>
+    <p v-else class="ak-revoke-copy">
       <b>{{ token.name }}</b> will stop working immediately. Anything using it
       will start failing with <code class="ak-code-inline">401 Unauthorized</code>.
     </p>
@@ -28,10 +36,10 @@
     </div>
 
     <div class="ak-confirm-field">
-      <FormField :label="`Type ${confirmWord} to confirm`">
+      <FormField :label="`Type ${word} to confirm`">
         <n-input
           v-model:value="typed"
-          :placeholder="confirmWord"
+          :placeholder="word"
           :input-props="{ style: `font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; letter-spacing: .4px` }"
           :disabled="loading"
         />
@@ -40,7 +48,7 @@
 
     <template #footer>
       <ModalFooter>
-        <template #meta><template v-if="loading">revoking…</template><span v-else class="inator-keyboard-hint">esc to cancel</span></template>
+        <template #meta><template v-if="loading">{{ expired ? 'deleting…' : 'revoking…' }}</template><span v-else class="inator-keyboard-hint">esc to cancel</span></template>
         <SoftButton :disabled="loading" @click="$emit('close')">Cancel</SoftButton>
         <SoftButton
           tone="danger"
@@ -48,7 +56,7 @@
           :loading="loading"
           @click="$emit('confirm')"
         >
-          Revoke token
+          {{ expired ? 'Delete token' : 'Revoke token' }}
         </SoftButton>
       </ModalFooter>
     </template>
@@ -71,9 +79,11 @@ const props = withDefaults(defineProps<{
   token: TokenListItem
   loading?: boolean
   confirmWord?: string
+  deleteConfirmWord?: string
 }>(), {
   loading: false,
   confirmWord: 'revoke',
+  deleteConfirmWord: 'delete',
 })
 
 const emit = defineEmits<{
@@ -81,8 +91,10 @@ const emit = defineEmits<{
   (e: 'confirm'): void
 }>()
 
+const expired = computed(() => props.token.status === 'expired')
+const word = computed(() => (expired.value ? props.deleteConfirmWord : props.confirmWord))
 const typed = ref('')
-const canSubmit = computed(() => typed.value.trim().toLowerCase() === props.confirmWord.toLowerCase())
+const canSubmit = computed(() => typed.value.trim().toLowerCase() === word.value.toLowerCase())
 
 function onShow(show: boolean) {
   if (!show) emit('close')

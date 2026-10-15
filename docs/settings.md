@@ -133,7 +133,8 @@ Common props:
   `notice-title`, `notice-retry-label`, `notice-tone`;
 - `preset-expiries` and `default-expiry` for the create/generate modal;
 - `base-url` for token quick-start and invite share links;
-- `revoke-confirm-word` on the token panel;
+- `revoke-confirm-word` and `delete-confirm-word` (typed to delete an expired
+  token) on the token panel;
 - `require-current-password` (and `current-password-label`) on the token
   panel: see below;
 - `scope-options` on the token panel: see "Limiting a token to a scope".
