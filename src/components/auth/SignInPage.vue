@@ -6,11 +6,13 @@
   AuthPageTemplate.
 -->
 <script setup lang="ts">
+import { inject } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { signInError, type AuthFormErrorOptions } from '../../api/auth-errors'
 import { useAuthPageController, type AuthPageSessionRequest } from '../../api/auth-page'
 import { safeNextPath } from '../../runtime/navigation'
 import SoftButton from '../SoftButton.vue'
+import { signOutReportKey } from '../signOutReport'
 import AuthPageTemplate from './AuthPageTemplate.vue'
 import type { SignInCredentials } from './authPages'
 import SignInForm from './SignInForm.vue'
@@ -24,7 +26,10 @@ const props = withDefaults(defineProps<{
   login: (credentials: SignInCredentials) => ReturnType<AuthPageSessionRequest>
   /** The auth store's retry of a saved session; offered while `sessionError` is set. */
   retrySession?: AuthPageSessionRequest
-  /** The auth store's `sessionError`: shown at first and when a sign-in is rejected. */
+  /**
+   * The auth store's `sessionError`: shown at first and when a sign-in is
+   * rejected. Not at first after an AppScaffold sign-out: its notice reports it.
+   */
   sessionError?: string | null
   /** Whether a saved session exists to retry (the API context's `hasCredentials`). */
   hasCredentials?: () => boolean
@@ -46,8 +51,9 @@ const props = withDefaults(defineProps<{
 
 const route = useRoute()
 const router = useRouter()
+const signOutReported = inject(signOutReportKey, null)
 const { authenticate, error, loading, retrySavedSession, savedSessionRetryAvailable } = useAuthPageController({
-  initialError: props.sessionError,
+  initialError: signOutReported?.value ? null : props.sessionError,
   sessionError: () => props.sessionError,
   hasCredentials: () => props.hasCredentials(),
 })

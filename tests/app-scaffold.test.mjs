@@ -8,7 +8,8 @@ import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 
 const { createApp, h } = await import('vue')
-const { createMemoryHistory, createRouter } = await import('vue-router')
+const { RouterView, createMemoryHistory, createRouter } = await import('vue-router')
+const { default: SignInPage } = await loadModule('/src/components/auth/SignInPage.vue')
 const { default: AppScaffold } = await loadModule('/src/components/AppScaffold.vue')
 const { menuGroup, menuItem } = await loadModule('/src/components/menuHelper.ts')
 const { activeMenuKey } = await loadModule('/src/layout/activeMenuKey.ts')
@@ -32,11 +33,11 @@ const menu = [
 ]
 const bottomMenu = [menuItem('Settings', '/settings', null), menuItem('Sign out', '__logout', null)]
 
-async function mountScaffold(path, props = {}) {
+async function mountScaffold(path, props = {}, loginPage = LoginPage) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/login', component: LoginPage },
+      { path: '/login', component: loginPage },
       { path: '/:rest(.*)*', component: Page },
     ],
   })
@@ -58,7 +59,7 @@ async function mountScaffold(path, props = {}) {
       ...props,
     }, {
       default: () => h('main', { class: 'private' }, 'private'),
-      public: () => h('section', { class: 'public' }, router.currentRoute.value.path),
+      public: () => [h('section', { class: 'public' }, router.currentRoute.value.path), h(RouterView)],
     }),
   })
   app.use(router)
@@ -229,4 +230,50 @@ test('the theme passed to AppScaffold sets the brand colour variables on the doc
   mounted.unmount()
   mounted = undefined
   assert.equal(style.getPropertyValue('--color-brand'), '', 'removed with the scaffold')
+})
+
+// Todoinator audit 2 (C-P3-2): offline, the scaffold's notice and the sign-in
+// form both said "Local session cleared, but server sign-out could not be
+// confirmed…": the auth store's logout keeps that message in `sessionError`,
+// which the sign-in page shows when it opens.
+function signInWithStore(store) {
+  return {
+    render: () => h(SignInPage, { logoName: 'Testinator', login: async () => false, sessionError: store.sessionError }),
+  }
+}
+
+function occurrences(text) {
+  return document.body.textContent.split(text).length - 1
+}
+
+test('an unconfirmed sign-out is reported once, with its retry, not again in the sign-in form', async () => {
+  const { reactive } = await import('vue')
+  const message = DEFAULT_AUTH_STORE_MESSAGES.logoutUnavailable
+  const store = reactive({ sessionError: null })
+  const context = await mountScaffold('/settings', {
+    signOut: async () => {
+      // As the auth store's logout offline: the session is gone at once and
+      // the revocation fails before the login page has opened.
+      context.live.authenticated = false
+      store.sessionError = message
+      throw new TypeError('Failed to fetch')
+    },
+  }, signInWithStore(store))
+  clickMenu('Sign out')
+  await settle()
+
+  assert.equal(context.router.currentRoute.value.path, '/login')
+  assert.ok(document.querySelector('form'), 'the sign-in form is shown')
+  assert.equal(occurrences(message), 1)
+  const alert = document.querySelector('[role="alert"]')
+  assert.ok([...alert.querySelectorAll('button')].some(node => node.textContent.trim() === 'Retry sign-out'))
+})
+
+test('a session error that is not a sign-out is still shown on the sign-in page', async () => {
+  const { reactive } = await import('vue')
+  const store = reactive({ sessionError: 'The service could not load your session.' })
+  await mountScaffold('/login', { authenticated: false }, signInWithStore(store))
+
+  assert.ok(document.querySelector('form'), 'the sign-in form is shown')
+  assert.equal(occurrences(store.sessionError), 1)
 })

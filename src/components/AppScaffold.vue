@@ -64,7 +64,7 @@ import {
   type GlobalThemeOverrides,
   type MenuOption,
 } from 'naive-ui'
-import { computed, onBeforeUnmount, ref, watch, watchEffect } from 'vue'
+import { computed, onBeforeUnmount, provide, readonly, ref, watch, watchEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { DEFAULT_AUTH_STORE_MESSAGES } from '../api/auth-store'
 import { inatorBrandCssVars } from '../theme'
@@ -74,6 +74,7 @@ import BrandFooter from './BrandFooter.vue'
 import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import SoftButton from './SoftButton.vue'
+import { signOutReportKey } from './signOutReport'
 
 /** The menu key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'
@@ -149,11 +150,16 @@ const selectedMenuKey = computed(() => props.menuValue
 
 const signingOut = ref(false)
 const signOutFailed = ref(false)
+// The notice below is the one report of an unconfirmed sign-out; the
+// sign-in page would otherwise show the store's copy of it in its form.
+const signOutReported = ref(false)
+provide(signOutReportKey, readonly(signOutReported))
 
 async function runSignOut() {
   if (!props.signOut || signingOut.value) return
   signingOut.value = true
   signOutFailed.value = false
+  signOutReported.value = true
   // Open the login page before the server answers: a private page left
   // mounted without a session makes requests whose 401 reloads the app, and
   // the refresh cookie an unconfirmed sign-out left valid signs the user back
@@ -200,7 +206,9 @@ onBeforeUnmount(clearBrandVars)
 
 // A new sign-in makes an old sign-out failure moot.
 watch(() => props.authenticated, authenticated => {
-  if (authenticated) signOutFailed.value = false
+  if (!authenticated) return
+  signOutFailed.value = false
+  signOutReported.value = false
 })
 </script>
 
