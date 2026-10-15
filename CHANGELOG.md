@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.11.2 — 2026-10-15
+
+A patch release: an expired API token can be deleted.
+
+### Fixed
+
+- `TokenList` offered nothing in the ⋮ menu of an expired token (Revoke only
+  appears for active ones), so a dead token stayed in the list for good. The
+  menu of an expired token now offers **Delete**, which emits the same
+  `revoke` event as Revoke; backend kit's `DELETE /tokens/{id}` already
+  deletes a token of any status (healthinator3000, 2026-10-15). A revoked
+  token still has no item, and `can-revoke="false"` hides both.
+- `RevokeTokenModal` given an expired token asks "Delete token?", says the
+  token has expired and no longer works (no "will stop working" warning),
+  and its button reads "Delete token". **Visible in every application's API
+  token list after the bump.**
+
+### Added
+
+- `deleteConfirmWord` on `RevokeTokenModal` and `TokenSettingsPanel`
+  (`delete-confirm-word`, default `delete`): the word typed to delete an
+  expired token. `confirmWord` / `revokeConfirmWord` stay the revoke word.
+
+### Upgrading
+
+- Nothing has to change. An application with its own success or error toast
+  for the `revoke` event ("Token revoked") may word it by the token's status:
+  the event now also comes for an expired token being deleted.
+
 ## 0.11.1 — 2026-10-14
 
 A patch release: the measurement dialog reads a decimal comma.
