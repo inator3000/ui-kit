@@ -277,3 +277,26 @@ test('a session error that is not a sign-out is still shown on the sign-in page'
   assert.ok(document.querySelector('form'), 'the sign-in form is shown')
   assert.equal(occurrences(store.sessionError), 1)
 })
+
+test('after a sign-out and a new sign-in, a later session error shows on the sign-in page again', async () => {
+  const { reactive } = await import('vue')
+  const store = reactive({ sessionError: null })
+  const context = await mountScaffold('/settings', {
+    signOut: async () => {
+      context.live.authenticated = false
+    },
+  }, signInWithStore(store))
+  clickMenu('Sign out')
+  await settle()
+  context.live.authenticated = true
+  await context.router.push('/settings')
+  await settle()
+
+  // The new session ends without a sign-out (a restore the server refused).
+  store.sessionError = 'The service could not load your session.'
+  context.live.authenticated = false
+  await context.router.push('/login')
+  await settle()
+
+  assert.equal(occurrences(store.sessionError), 1)
+})
