@@ -24,6 +24,7 @@ import {
   joinUrl,
   mergeHeaders,
   parseSuccess,
+  releaseBody,
   timeoutSignal,
   withQuery,
 } from './transport'
@@ -558,46 +559,51 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       if (!authStateIsCurrent()) return false
       throw error
     }
-    if (browserRefreshInstalled) return true
-    if (browserRefreshRejected) return false
-    if (!authStateIsCurrent()) return false
-    if (response.status === 401) {
-      if (browserSessionOptions) refreshBlocked = true
-      removeTokens({ publishBrowserState: Boolean(browserSessionOptions) })
-      return false
-    }
-    if (response.status === 403) {
-      const error = await apiError(response, 'POST')
-      if (!authStateIsCurrent()) return false
-      throw error
-    }
-    if (!response.ok) {
-      const error = await apiError(response, 'POST')
-      if (!authStateIsCurrent()) return false
-      throw error
-    }
-    if (browserSessionOptions) return false
-    let payload: unknown
     try {
-      payload = await parseSuccess<unknown>(response, 'json', 'POST')
-    } catch (error) {
+      if (browserRefreshInstalled) return true
+      if (browserRefreshRejected) return false
       if (!authStateIsCurrent()) return false
-      throw error
+      if (response.status === 401) {
+        if (browserSessionOptions) refreshBlocked = true
+        removeTokens({ publishBrowserState: Boolean(browserSessionOptions) })
+        return false
+      }
+      if (response.status === 403) {
+        const error = await apiError(response, 'POST')
+        if (!authStateIsCurrent()) return false
+        throw error
+      }
+      if (!response.ok) {
+        const error = await apiError(response, 'POST')
+        if (!authStateIsCurrent()) return false
+        throw error
+      }
+      if (browserSessionOptions) return false
+      let payload: unknown
+      try {
+        payload = await parseSuccess<unknown>(response, 'json', 'POST')
+      } catch (error) {
+        if (!authStateIsCurrent()) return false
+        throw error
+      }
+      const tokens = parseTokens(payload)
+      if (!authStateIsCurrent()) return false
+      // Refresh rotation belongs to the same logical authenticated session.
+      // Explicit setTokens() calls represent login/account replacement instead.
+      try {
+        storeTokens(
+          tokens.accessToken,
+          'refreshToken' in tokens ? tokens.refreshToken : undefined,
+        )
+      } catch (error) {
+        if (error instanceof Error && error.name === 'AbortError') return false
+        throw error
+      }
+      return true
+    } finally {
+      // Every path that returns without reading the response releases it.
+      await releaseBody(response)
     }
-    const tokens = parseTokens(payload)
-    if (!authStateIsCurrent()) return false
-    // Refresh rotation belongs to the same logical authenticated session.
-    // Explicit setTokens() calls represent login/account replacement instead.
-    try {
-      storeTokens(
-        tokens.accessToken,
-        'refreshToken' in tokens ? tokens.refreshToken : undefined,
-      )
-    } catch (error) {
-      if (error instanceof Error && error.name === 'AbortError') return false
-      throw error
-    }
-    return true
   }
 
   function refreshTokens(): Promise<boolean> {
@@ -909,12 +915,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       throw error
     }
 
+    // A response this attempt rejects without reading is released (#40).
+    const rejectUnread = async (error: Error): Promise<Error> => {
+      await releaseBody(response)
+      return error
+    }
+
     syncBrowserSessionMarker()
     if (
       cookieMutation?.kind === 'authenticate'
       && !cookieMutationIsCurrent(cookieMutation)
     ) {
-      throw staleSessionError()
+      throw await rejectUnread(staleSessionError())
     }
     if (
       browserSessionOptions
@@ -922,11 +934,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       && response.ok
       && !responseBrowserSessionRevision.has(response)
     ) {
-      throw staleSessionError()
+      throw await rejectUnread(staleSessionError())
     }
 
     if (auth && sessionGeneration !== requestSessionGeneration) {
-      throw staleSessionError()
+      throw await rejectUnread(staleSessionError())
     }
 
     const readCurrentResponse = async <Payload>(read: () => Promise<Payload>): Promise<Payload> => {
@@ -941,14 +953,14 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           (auth && sessionGeneration !== requestSessionGeneration)
           || (cookieMutation?.kind === 'authenticate' && !cookieMutationIsCurrent(cookieMutation))
         ) {
-          throw staleSessionError()
+          throw await rejectUnread(staleSessionError())
         }
       }
     }
 
     if (response.status === 401 && auth && refresh && refreshOptions) {
       if (sessionGeneration !== requestSessionGeneration) {
-        throw staleSessionError()
+        throw await rejectUnread(staleSessionError())
       }
       if (attempt === 0) {
         const currentAccessToken = getAccessToken()
@@ -959,7 +971,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         )
         const refreshed = authWasAlreadyRefreshed ? false : await refreshTokens()
         if (sessionGeneration !== requestSessionGeneration) {
-          throw staleSessionError()
+          throw await rejectUnread(staleSessionError())
         }
         const latestAccessToken = getAccessToken()
         const authWasReplacedDuringRefresh = Boolean(
@@ -968,6 +980,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           && (latestAccessToken !== accessToken || authGeneration !== requestAuthGeneration),
         )
         if (authWasAlreadyRefreshed || refreshed || authWasReplacedDuringRefresh) {
+          await releaseBody(response)
           return requestAttempt<T>(path, requestOptions, 1, cookieMutation)
         }
       }

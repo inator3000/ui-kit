@@ -142,6 +142,19 @@ export async function apiError(response: Response, method: string): Promise<ApiE
   return new ApiError(response, messageFromValue(body) || text || `HTTP ${response.status}`, body, method)
 }
 
+/**
+ * Cancel the body of a response the client drops unread. Chromium keeps an
+ * unread `no-store` response open until the request's timeout (#40).
+ */
+export async function releaseBody(response: Response): Promise<void> {
+  if (response.bodyUsed) return
+  try {
+    await response.body?.cancel()
+  } catch {
+    // The stream is already closed or errored: nothing is held.
+  }
+}
+
 export function defaultTokenParser(payload: unknown): ApiTokenPair {
   if (!payload || typeof payload !== 'object') throw new TypeError('Refresh response must be an object')
   const accessToken = 'access_token' in payload ? payload.access_token : undefined
