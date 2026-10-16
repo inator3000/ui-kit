@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.13.2 — 2026-10-16
+
+A patch release: three fixes from the open-issue triage.
+
+### Fixed
+
+- `FormSelect`, `SearchInput` and `ToggleField` follow a disabled `NForm`,
+  like the bare naive-ui controls (#72). Their `disabled` prop defaulted to
+  `false` and overrode the form, so in a form disabled while it saves these
+  three stayed editable. An explicit `disabled` (true or false) still wins.
+  **Visible wherever an application disables an `NForm`: these controls are
+  now greyed out with the rest of the form.**
+- `ModalCard` on a phone: a `ModalFooter` left at the end of the body
+  (instead of in `#footer`) has the sheet's colour (#63). It was
+  transparent, so the fields scrolling under it showed through the buttons.
+- `createApiClient` releases every response it drops unread (#40). On an
+  anonymous start, the browser-session refresh's 401 was never read or
+  cancelled, and Chromium kept the `no-store` request open until the
+  session timeout, 15 s on every anonymous page load. The 401 that triggers
+  a refresh, and a response that arrives after sign-out, are released too.
+
+### Upgrading
+
+- Nothing has to change. A form that relied on `FormSelect`, `SearchInput`
+  or `ToggleField` staying enabled inside a disabled `NForm` passes
+  `:disabled="false"` to them.
+
 ## 0.13.1 — 2026-10-16
 
 A patch release: the measurement explorer fits a phone.
