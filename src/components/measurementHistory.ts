@@ -79,11 +79,16 @@ function latestValue(
   return null
 }
 
-export function measurementGroupSummary(repository: MeasurementRepository, group: MeasurementGroup) {
+/**
+ * A group's latest values for its card, one string per value ("113 mmHg",
+ * "77 mmHg", "60 bpm"); empty when the group has no data. The card keeps each
+ * value on one line and lets a narrow card wrap between them.
+ */
+export function measurementGroupSummary(repository: MeasurementRepository, group: MeasurementGroup): string[] {
   if (group.chart_mode !== 'all') {
     const member = primaryMember(group)
     const latest = member ? latestValue(repository, member, group) : null
-    return member && latest ? formatMeasurementValue(latest.value.value, member.definition) : 'No data'
+    return member && latest ? [formatMeasurementValue(latest.value.value, member.definition)] : []
   }
   const members = group.members.filter((member) => !member.definition.hidden)
   const snapshot = latestMeasurementSnapshot(
@@ -91,11 +96,10 @@ export function measurementGroupSummary(repository: MeasurementRepository, group
     group,
     members.map((member) => member.definition.id),
   )
-  const values = members.flatMap((member) => {
+  return members.flatMap((member) => {
     const value = snapshot?.values.find((item) => item.definition_id === member.definition.id)
     return value ? [formatMeasurementValue(value.value, member.definition)] : []
   })
-  return values.length ? values.join(' / ') : 'No data'
 }
 
 export function measurementEventDisplayDate(event: MeasurementEvent, timeZone: string) {

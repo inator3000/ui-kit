@@ -587,7 +587,8 @@ onBeforeUnmount(() => {
           @click="chooseGroup(group)"
         >
           <span>{{ group.name }}</span>
-          <strong>{{ groupSummary(group) }}</strong>
+          <strong v-if="groupSummary(group).length"><template v-for="(value, index) in groupSummary(group)" :key="index"><template v-if="index"> / </template><span>{{ value }}</span></template></strong>
+          <strong v-else>No data</strong>
         </button>
       </nav>
 

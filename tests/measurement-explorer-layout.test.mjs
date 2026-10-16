@@ -56,6 +56,28 @@ test('on a phone the measurement panel with a snapshot fits the screen', { skip 
   }
 })
 
+// The blood-pressure card showed "113 mmHg / 77 mmH" on a phone.
+test('on a phone a group card shows all of its values', { skip }, async () => {
+  for (const width of [360, 390, 430]) {
+    await render(width, { pinned: true, source: LONG_SOURCE })
+    const cards = await page.evaluate(() => [...document.querySelectorAll('.measurement-group-card')].map((card) => {
+      const value = card.querySelector('strong')
+      const box = card.getBoundingClientRect()
+      return {
+        name: card.querySelector('span').textContent,
+        value: value.textContent,
+        cut: value.scrollWidth > value.clientWidth + 1 || value.scrollHeight > value.clientHeight + 1,
+        outside: [...value.querySelectorAll('span')].some(part => part.getBoundingClientRect().right > box.right),
+      }
+    }))
+    const pressure = cards.find(card => card.name === 'Blood pressure')
+    assert.equal(pressure.value, '113 mmHg / 77 mmHg / 60 bpm')
+    for (const card of cards) {
+      assert.equal(card.cut || card.outside, false, `${width}px: ${card.name} shows "${card.value}" cut off`)
+    }
+  }
+})
+
 test('on a desktop the snapshot stays beside the panel title', { skip }, async () => {
   await render(1280, { pinned: true, source: LONG_SOURCE })
   const { title, selection, header } = await page.evaluate(() => {
