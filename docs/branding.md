@@ -143,9 +143,12 @@ Renders in **JetBrains Mono Bold 700**. The font is self-hosted by
 <template #footer><BrandFooter /></template>
 ```
 
-`VersionFooter` + "built by misaka & asuka" credit. Misaka link gets
-`var(--color-brand, #ffffff)`, asuka link gets the shared `#f2c97d`.
-Override per-call via `misaka-color` / `asuka-color` props.
+`VersionFooter` + "built by misaka, asuka & rei" credit, each name a
+Telegram link that opens in a new tab. Misaka link gets
+`var(--color-brand, var(--inator-color-text-muted))`, asuka link red
+`#ff6b6b`, rei link blue `#6cb6ff`; "built by" itself stays
+`--inator-brand-footer-color` (`#555`). Override per-call via
+`misaka-color` / `asuka-color` / `rei-color` props.
 
 `VersionFooter` fetches `/api/version` and renders its canonical `version`
 field verbatim (for example, `1.1.0` or `1.0.2+150.g9c6611b4`). It never adds a

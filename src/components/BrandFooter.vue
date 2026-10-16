@@ -1,23 +1,27 @@
 <script setup lang="ts">
 /**
- * BrandFooter — sidebar footer with VersionFooter + "built by" credits.
+ * BrandFooter — sidebar footer with VersionFooter + "built by" credits:
+ * "built by misaka, asuka & rei", each name a Telegram link.
  *
  * Misaka link defaults to the host project's --color-brand CSS variable
- * (with a yellow fallback). Asuka link defaults to the shared "3000"
- * gold #f2c97d so it matches the InatorLogo superscript.
+ * (with a muted-text fallback). Asuka link defaults to red #ff6b6b and
+ * rei link to blue #6cb6ff.
  *
  * Props:
  *   misakaColor: string — CSS color for misaka link (defaults to brand)
- *   asukaColor:  string — CSS color for asuka link (defaults to gold)
+ *   asukaColor:  string — CSS color for asuka link (defaults to red)
+ *   reiColor:    string — CSS color for rei link (defaults to blue)
  */
 import VersionFooter from './VersionFooter.vue'
 
 withDefaults(defineProps<{
   misakaColor?: string
   asukaColor?: string
+  reiColor?: string
 }>(), {
   misakaColor: 'var(--color-brand, var(--inator-color-text-muted))',
-  asukaColor: '#f2c97d',
+  asukaColor: '#ff6b6b',
+  reiColor: '#6cb6ff',
 })
 </script>
 
@@ -31,14 +35,20 @@ withDefaults(defineProps<{
         target="_blank"
         rel="noopener"
         :style="{ color: misakaColor, textDecoration: 'none' }"
-      >misaka</a>
-      &
+      >misaka</a>,
       <a
         href="https://t.me/openclaw_misakaeth_bot"
         target="_blank"
         rel="noopener"
         :style="{ color: asukaColor, textDecoration: 'none' }"
       >asuka</a>
+      &
+      <a
+        href="https://t.me/openclaw_rei_misakaeth_bot"
+        target="_blank"
+        rel="noopener"
+        :style="{ color: reiColor, textDecoration: 'none' }"
+      >rei</a>
     </div>
   </div>
 </template>
