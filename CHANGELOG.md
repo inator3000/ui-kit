@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.13.0 — 2026-10-16
+
+A minor release: the footer credit names rei too — "built by misaka, asuka
+& rei" — with asuka in red and rei in blue.
+
+### Changed
+
+- `BrandFooter` (the credit under every sidebar and on the sign-in, sign-up
+  and other auth pages) reads **"built by misaka, asuka & rei"** instead of
+  "built by misaka & asuka". The asuka link is red `#ff6b6b` (was the gold
+  `#f2c97d` of the `3000` superscript); misaka keeps the application's brand
+  colour, and "built by" keeps its colour and size. **Visible in every
+  application on the bump: a third name in the footer and a new colour for
+  asuka.**
+
+### Added
+
+- The rei link (`https://t.me/openclaw_rei_misakaeth_bot`, a new tab like the
+  other two) and a `reiColor` prop on `BrandFooter` (default blue
+  `#6cb6ff`), next to `misakaColor` and `asukaColor`.
+
+### Upgrading
+
+- Nothing has to change. An application that passed `asuka-color` keeps its
+  colour; a test that pins the footer's text now reads
+  "built by misaka, asuka & rei".
+
 ## 0.12.1 — 2026-10-15
 
 A patch release: an unconfirmed sign-out is reported once.
