@@ -1,4 +1,5 @@
-.measurement-explorer { display: grid; gap: 18px; }
+/* minmax(0, 1fr): the panel is as wide as the page gives it, never as wide as its content asks. */
+.measurement-explorer { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .measurement-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
 .measurement-group-card, .measurement-member { appearance: none; color: inherit; text-align: left; cursor: pointer; border: 1px solid var(--border-color, rgba(255,255,255,.1)); background: var(--card-color, var(--color-surface-1, #1d1d20)); transition: border-color .18s ease, background .18s ease, transform .18s ease; }
 .measurement-group-card { min-width: 0; min-height: 82px; border-radius: 14px; padding: 14px 16px; display: grid; align-content: space-between; gap: 8px; overflow: hidden; }
@@ -7,18 +8,19 @@
 .measurement-group-card:hover, .measurement-member:hover { border-color: color-mix(in srgb, var(--color-brand, var(--primary-color, var(--inator-color-text-muted))) 45%, transparent); transform: translateY(-1px); }
 .measurement-group-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--primary-color, var(--inator-color-text-muted))) 70%, transparent); outline-offset: 2px; }
 .measurement-group-card--active { border-color: var(--color-brand, var(--primary-color, var(--inator-color-text-muted))); background: color-mix(in srgb, var(--color-brand, var(--primary-color, var(--inator-color-text-muted))) 10%, transparent); }
-.measurement-panel { border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, var(--color-surface-1, #1d1d20)); overflow: hidden; }
+.measurement-panel { min-width: 0; border: 1px solid var(--border-color, rgba(255,255,255,.1)); border-radius: 18px; background: var(--card-color, var(--color-surface-1, #1d1d20)); overflow: hidden; }
 .measurement-panel__header { min-height: 109px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,.08)); }
-.measurement-panel__header h2 { margin: 3px 0 0; font-size: var(--inator-font-title); }
+.measurement-panel__header > div:first-child { min-width: 0; }
+.measurement-panel__header h2 { margin: 3px 0 0; font-size: var(--inator-font-title); overflow-wrap: anywhere; }
 .measurement-target-missing { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; border-bottom: 1px solid color-mix(in srgb, var(--color-warning, #fbbf24) 30%, transparent); color: var(--color-warning, #fbbf24); background: color-mix(in srgb, var(--color-warning, #fbbf24) 8%, transparent); font-size: var(--inator-font-caption); font-weight: 700; }
 .measurement-target-missing button { appearance: none; flex: none; border: 0; padding: 2px; color: inherit; background: transparent; cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .measurement-target-missing button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .measurement-eyebrow { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); letter-spacing: .14em; text-transform: uppercase; }
-.measurement-selection { display: grid; min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
+.measurement-selection { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; max-width: 70%; justify-items: end; gap: 3px; text-align: right; }
 .measurement-selection__value { display: block; max-width: 100%; overflow: hidden; font-size: var(--inator-font-control); white-space: nowrap; }
 .measurement-selection__value--overflowing { -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 18px), transparent 100%); }
-.measurement-selection > span { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); }
-.measurement-selection__mode { display: flex; min-height: 24px; align-items: center; justify-content: flex-end; gap: 8px; }
+.measurement-selection > span { color: var(--text-color-3, #90909a); font-size: var(--inator-font-caption); overflow-wrap: anywhere; }
+.measurement-selection__mode { display: flex; flex-wrap: wrap; min-height: 24px; align-items: center; justify-content: flex-end; gap: 2px 8px; }
 .measurement-selection__mode > span { color: var(--color-brand, var(--primary-color, var(--inator-color-text-muted))); font-size: var(--inator-font-label); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .measurement-selection__mode button { appearance: none; flex: none; min-height: 24px; margin: -4px; border: 0; border-radius: 5px; padding: 4px; color: var(--text-color-3, #90909a); background: transparent; cursor: pointer; font: inherit; font-size: var(--inator-font-caption); white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
 .measurement-selection__mode button:hover { color: var(--text-color-1, #fff); }
@@ -110,8 +112,10 @@
 .measurement-explorer--compact .measurement-chart-card { padding: 14px 14px 6px; }
 .measurement-explorer--compact .measurement-chart { min-height: 205px; }
 @media (max-width: 640px) {
-  .measurement-panel__header { align-items: flex-start; padding: 16px; }
-  .measurement-selection { max-width: 55%; }
+  /* A phone has no room for the snapshot beside the title: it goes below it. */
+  .measurement-panel__header { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
+  .measurement-selection { width: 100%; max-width: none; justify-items: start; text-align: left; }
+  .measurement-selection__mode { justify-content: flex-start; }
   .measurement-members { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .measurement-chart-card, .measurement-history { padding-left: 14px; padding-right: 14px; }
   .measurement-history-row { grid-template-columns: 1fr auto; gap: 10px; }
@@ -128,7 +132,4 @@
   .measurement-date-pickers { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
   .measurement-date-pickers input { width: 100%; min-width: 0; }
   .measurement-date-pickers > span { display: none; }
-  .measurement-panel__header { flex-direction: column; align-items: stretch; gap: 12px; }
-  .measurement-selection { width: 100%; max-width: none; justify-items: start; text-align: left; }
-  .measurement-selection__mode { justify-content: flex-start; }
 }
