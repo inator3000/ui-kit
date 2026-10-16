@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.13.1 — 2026-10-16
+
+A patch release: the measurement explorer fits a phone.
+
+### Fixed
+
+- `MeasurementExplorer` with a pinned event (a snapshot) was wider than a
+  phone: the panel header kept "Snapshot · Back to latest · Copy link", the
+  value and the date with the source beside the title, and on an iPhone the
+  panel took that width, lost its right border and cut off the header and
+  the parameter grid (Healthinator3000, 2026-10-16). Below 641 px the
+  snapshot now sits **under the title, left-aligned**; its links wrap and a
+  long title or source name breaks instead of widening the panel. **Visible
+  on phones in every application that shows the explorer: the snapshot
+  block moves below the panel title.** Desktop is unchanged.
+- A group card summarising several values (Blood pressure "113 mmHg /
+  77 mmHg / 60 bpm") faded out the end on a narrow card. It now **wraps
+  between values**, never inside one, so the card can be a line taller.
+
+### Upgrading
+
+- Nothing has to change.
+
 ## 0.13.0 — 2026-10-16
 
 A minor release: the footer credit names rei too — "built by misaka, asuka
