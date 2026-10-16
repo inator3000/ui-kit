@@ -75,3 +75,20 @@ test('the 401 that triggered a successful refresh is released before the retry',
   assert.equal(expired.length, 1)
   assert.equal(expired[0].bodyUsed, true)
 })
+
+test('a response that arrives after sign-out is released, not delivered', async () => {
+  let response
+  const client = createApiClient({
+    storageNamespace: 'signout_release',
+    storage: storage({ signout_release_access_token: 'old', signout_release_refresh_token: 'old-refresh' }),
+    fetch: async () => {
+      // The user signs out while a poll is in flight.
+      client.clearTokens()
+      response = json({ ok: true })
+      return response
+    },
+  })
+
+  await assert.rejects(client.get('/resource'))
+  assert.equal(response.bodyUsed, true)
+})
