@@ -9,7 +9,9 @@ withDefaults(defineProps<{
   size?: 'small' | 'medium' | 'large'
 }>(), {
   description: '',
-  disabled: false,
+  // undefined, not false: naive-ui then takes the disabled state of the
+  // surrounding NForm / NFormItem, as it does for its own controls (#72).
+  disabled: undefined,
   size: 'medium',
 })
 
