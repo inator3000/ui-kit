@@ -341,7 +341,9 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   margin: 16px -18px -16px;
   padding: 12px 18px 16px;
   border-top: 1px solid var(--color-divider);
-  background: inherit;
+  /* The sheet's own colour: .n-card-content is transparent, so `inherit`
+     let the fields scrolling under the footer show through it (#63). */
+  background: var(--inator-sheet-background, var(--color-surface-1));
 }
 .inator-modal-card--sheet .inator-modal-footer__meta { text-align: center; }
 /* The actions share a row while their labels fit and take more rows when
