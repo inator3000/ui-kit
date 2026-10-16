@@ -21,17 +21,17 @@ const options = [{ label: 'Euro', value: 'eur' }]
 const controls = {
   FormSelect: {
     kit: (props) => h(FormSelect, { options, 'aria-label': 'Currency', ...props }),
-    bare: () => h(NSelect, { options }),
+    bare: (props) => h(NSelect, { options, ...props }),
     disabled: (root) => root.querySelector('.n-base-selection')?.classList.contains('n-base-selection--disabled'),
   },
   SearchInput: {
     kit: (props) => h(SearchInput, { 'aria-label': 'Search', ...props }),
-    bare: () => h(NInput),
+    bare: (props) => h(NInput, props),
     disabled: (root) => root.querySelector('input')?.disabled,
   },
   ToggleField: {
     kit: (props) => h(ToggleField, { label: 'Notify', ...props }),
-    bare: () => h(NSwitch),
+    bare: (props) => h(NSwitch, props),
     disabled: (root) => root.querySelector('.n-switch')?.classList.contains('n-switch--disabled'),
   },
 }
@@ -44,7 +44,7 @@ function render(formDisabled, child) {
 
 for (const [name, control] of Object.entries(controls)) {
   test(`${name} is disabled inside a disabled NForm, like the bare naive-ui control`, async () => {
-    render(true, control.bare)
+    render(true, () => control.bare())
     await settle()
     assert.equal(control.disabled(document.querySelector('.probe')), true, 'the bare control follows the form')
     mounted.unmount()
@@ -63,5 +63,16 @@ for (const [name, control] of Object.entries(controls)) {
     render(false, () => control.kit({ disabled: true }))
     await settle()
     assert.equal(control.disabled(document.querySelector('.probe')), true)
+  })
+
+  test(`${name} with an explicit disabled=false stays enabled inside a disabled NForm, like the bare naive-ui control`, async () => {
+    render(true, () => control.bare({ disabled: false }))
+    await settle()
+    assert.equal(control.disabled(document.querySelector('.probe')), false, 'the bare control keeps its own false')
+    mounted.unmount()
+
+    render(true, () => control.kit({ disabled: false }))
+    await settle()
+    assert.equal(control.disabled(document.querySelector('.probe')), false)
   })
 }
