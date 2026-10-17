@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.13.3 — 2026-10-17
+
+A patch release: popovers inside a dialog.
+
+### Fixed
+
+- A popover opened inside `ModalCard` — select menu, date picker calendar,
+  dropdown, popselect, tooltip — is shown whole and takes clicks where it
+  reaches past the dialog's edge, on desktop and on a phone's sheet. naive-ui
+  teleports popovers opened in a modal into the card, and the card's
+  `overflow: hidden` cut them off: a select showed two and a half options,
+  and a phone's calendar lost its last rows to the modal's scroll layer. The
+  card no longer clips; its body still scrolls. **Visible in every dialog
+  with a select or date field: long menus and calendars now hang over the
+  dialog's edge instead of ending at it.**
+
+### Upgrading
+
+- Nothing has to change. Workarounds for the clip — an inline `panel` date
+  picker, `to="body"` or a local menu height in a dialog — can be dropped.
+
 ## 0.13.2 — 2026-10-16
 
 A patch release: three fixes from the open-issue triage.
