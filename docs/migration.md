@@ -147,7 +147,12 @@ override beyond shared brand/status colors.
 Long selects inside `ModalCard` or `.inator-modal-surface` are capped to 5.5
 visible options and scroll inside their menu. Keep the default Naive UI
 teleport target and automatic top/bottom placement; do not add app-local menu
-height, `to="body"`, or modal overflow workarounds. Selects outside modals keep
+height, `to="body"`, or modal overflow workarounds. A popover opened inside
+`ModalCard` (select menu, date picker calendar, dropdown, popselect, tooltip)
+may reach past the card's edge and stays whole and clickable, on a phone's
+sheet too, so a date field there needs no inline `panel` picker.
+`.inator-modal-surface` scrolls itself and still clips its popovers: use
+`ModalCard` for a dialog with menus. Selects outside modals keep
 the standard menu height. Modal inputs and closed select controls also share
 the same moderately contrasted surface, inset boundary and placeholder tone;
 disabled controls are deliberately darker. Do not add local control-surface or

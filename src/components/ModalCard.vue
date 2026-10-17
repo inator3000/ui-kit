@@ -155,7 +155,10 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   max-height: min(900px, calc(100dvh - 28px));
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* Never clipped: naive teleports every popover opened in a modal (select
+     menu, calendar, dropdown, tooltip) into this card, so a clip here cuts
+     off whatever reaches past the card's edge. The body scrolls instead. */
+  overflow: visible;
   border: 1px solid var(--color-border);
   border-radius: var(--inator-page-card-radius);
   background: var(--color-surface-1);
