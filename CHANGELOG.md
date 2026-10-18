@@ -1,5 +1,32 @@
 # Changelog
 
+## Unreleased
+
+No changes yet.
+
+## 1.0.0 — 2026-10-18
+
+First stable release, promoting the 0.14.0 API to a SemVer compatibility
+baseline. This release changes package metadata and documentation only;
+there are no runtime changes, new features, or dependency upgrades.
+
+### Compatibility
+
+- Public package exports, documented component props, events and slots,
+  composables, API/runtime helpers, Vite integration, and documented CSS
+  entry points and tokens are covered by the stable policy in
+  `docs/releases.md`.
+- Existing peer ranges remain unchanged: Vue `>=3.5 <4`, Vue Router
+  `>=4.6 <5`, naive-ui `>=2.44 <3`, and Ionicons `>=0.13 <1`.
+
+### Upgrading
+
+- From 0.14.0, no application code migration is required. After publication,
+  pin `@inator/ui-kit@1.0.0` and update the consumer lockfile in a separate
+  application PR. Older consumers should also read the intervening release
+  notes and `docs/migration.md`.
+- Application updates and releases remain separate from this kit release.
+
 ## 0.14.0 — 2026-10-18
 
 A minor release on 0.x: shared compact search cards and a clearer sheet footer.

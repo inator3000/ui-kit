@@ -12,11 +12,15 @@ Route only the `@inator` scope to Gitea in the consuming project's `.npmrc`:
 ```
 
 ```bash
-npm install --save-exact @inator/ui-kit@0.2.0-dev.YYYYMMDDHHMMSS
+npm install --save-exact @inator/ui-kit@1.0.0
 ```
 
-Applications should pin an exact immutable snapshot and commit their lockfile,
+After the release is published, applications should pin the exact immutable version and commit their lockfile,
 so local, CI, and production builds use the same reviewed package.
+
+Version 1.0.0 establishes the stable compatibility baseline without changing
+the runtime API or dependencies from 0.14.0. See
+[docs/releases.md](docs/releases.md) for the compatibility policy and release gates.
 
 ## Use
 

@@ -1,0 +1,76 @@
+# Releases and stable compatibility
+
+## Stable contract
+
+Version 1.0.0 promotes 0.14.0 without runtime or dependency changes. From 1.0.0,
+the package follows Semantic Versioning:
+
+- Patch releases fix defects while preserving supported public contracts.
+  Visual fixes may change rendering to match the documented behavior; this is
+  not a promise of pixel-identical output between releases.
+- Minor releases add backward-compatible capabilities. Deprecations must be
+  documented with a migration path and remain usable throughout 1.x.
+- Major releases may remove or incompatibly change public contracts, or narrow
+  supported peer dependency ranges, and must include migration instructions.
+
+The public contract is the package's declared exports (`@inator/ui-kit`,
+`/api`, `/runtime`, `/vite`, `/style.css`, `/style/core.css`, and
+`/style/measurements.css`), exported TypeScript types, documented components
+and their props/events/slots, composables, helpers, and documented CSS tokens.
+Internal DOM structure, undocumented selectors and symbols, and deep imports
+into `src` or `dist` are not supported interfaces even when included in the
+archive. Existing documented behavior is the baseline, not a guarantee of
+bug-free behavior or a claim of exhaustive application acceptance.
+
+Peer ranges are unchanged in 1.0.0: Vue `>=3.5 <4`, Vue Router `>=4.6 <5`,
+naive-ui `>=2.44 <3`, and Ionicons `>=0.13 <1`. Consumers pin exact kit versions
+and commit lockfiles; floating registry tags are not deployment pins.
+
+## Prepare the next release
+
+1. Start from freshly fetched `origin/main` in an isolated worktree. Inspect
+   open issues, PRs, tags, and registry versions; do not reuse a version.
+2. Update `package.json` and relock using npm 10.9.4:
+   `npx -y npm@10.9.4 install --package-lock-only --ignore-scripts`.
+   Review the lock diff for unintended dependency changes. Add a dated
+   changelog section and retain `Unreleased`.
+3. Use matching package/tag spellings: stable `1.0.0` / `v1.0.0`, or an RC
+   such as `1.1.0-rc.1` / `v1.1.0-rc.1`. Never tag an RC with a stable package
+   version. Development snapshots (`*-dev.*`) cannot be published by CI.
+4. Reproduce `.gitea/workflows/publish.yml` with Node 22.23.2 and npm 10:
+   `npm ci --ignore-scripts`, `npm audit --audit-level=high`,
+   `npm sbom --sbom-format=cyclonedx`, `npm run typecheck`,
+   `npm run typecheck:contracts`, and `npm run build`. Pack with
+   `npm pack --ignore-scripts` and verify its version, exported JS/types/CSS,
+   and font files as the workflow does. Install full Chromium with
+   `node_modules/.bin/playwright-core install --with-deps chromium`, then run
+   `node --test tests/*.test.mjs`; browser tests must not be skipped.
+5. Open a release PR. Require both
+   `Validate and publish UI kit / release-ready (pull_request)` and
+   `rei/review` to succeed on the exact current head. Do not bypass protection.
+
+## Publish only after coordination
+
+The 1.0.0 preparation PR is not publication authorization. Wait for the parent
+coordinator before merging, tagging, or publishing; all kit releases must
+precede application updates and releases. The parent owns ci-kit coordination.
+
+After authorization and successful required checks, merge normally, fetch main,
+verify the intended release commit is present, and recheck that the tag and
+registry version are unused. Create an annotated version tag on that exact
+commit and push only that tag. Never move or overwrite a published tag.
+
+The workflow validates PRs and manual runs without publishing. A `v*` tag
+publishes only when its commit is an ancestor of main and its version matches
+`package.json`. It audits, builds, checks the archive, runs browser tests, and
+publishes the checksummed archive to the existing authenticated Gitea registry.
+Stable versions use `latest`; prereleases use `beta`. Existing package versions
+are rejected rather than overwritten. No registry visibility change is needed.
+
+Verify the separate tag run and its `release-ready` result. Its publication
+step downloads the registry archive, compares extracted contents with the
+tested archive, and checks the version and SHA-512 integrity. Preserve the
+archive, inventory, SBOM, and checksum artifacts. Only then create the release
+record for the verified tag (mark RC records as prereleases), and report its
+exact commit and package version. Consumer bumps and production smoke checks
+belong to subsequent application PRs, not the kit preparation PR.
