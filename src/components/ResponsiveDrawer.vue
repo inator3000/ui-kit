@@ -185,14 +185,16 @@ const labelledBy = computed(() => {
 /* naive-ui pads its drawer header, body and footer (24px a side) under
    the kit's own padding, and its selectors outrank the kit's. As a bottom
    sheet the drawer uses the kit's padding only, like the other sheets. */
-.inator-responsive-drawer.inator-responsive-drawer--bottom .n-drawer-footer {
-  border-top-color: var(--inator-sheet-divider);
-}
-
 .inator-responsive-drawer--bottom.n-drawer {
   --n-header-padding: 0;
   --n-body-padding: 0;
   --n-footer-padding: 0;
+}
+
+/* The line above the sheet's footer (base.css --inator-sheet-divider). It
+   ties naive's own footer rule and wins by coming later in the page. */
+.inator-responsive-drawer.inator-responsive-drawer--bottom .n-drawer-footer {
+  border-top-color: var(--inator-sheet-divider);
 }
 
 /* The close button sits on the first line of the title, even when the
