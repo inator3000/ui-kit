@@ -49,11 +49,12 @@ and commit lockfiles; floating registry tags are not deployment pins.
    `Validate and publish UI kit / release-ready (pull_request)` and
    `rei/review` to succeed on the exact current head. Do not bypass protection.
 
-## Publish only after coordination
+## Release authorization and gates
 
-The 1.0.0 preparation PR is not publication authorization. Wait for the parent
-coordinator before merging, tagging, or publishing; all kit releases must
-precede application updates and releases. The parent owns ci-kit coordination.
+Merge, tag, and publish only within the authorized release scope and after
+the required checks above succeed on the exact release PR head. For coordinated
+fleet releases, publish the required kit versions and update the shared CI
+compatibility policy before updating or releasing consuming applications.
 
 After authorization and successful required checks, merge normally, fetch main,
 verify the intended release commit is present, and recheck that the tag and
