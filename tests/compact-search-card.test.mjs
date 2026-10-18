@@ -53,6 +53,15 @@ test('on a desktop a compact card is 10 px by 14 px and the count ends the searc
   assert.equal(seen.headerCount, false, 'the header shows no count of its own')
 })
 
+test('at 768 px, just above the header breakpoint, the count is shown once, in the row', { skip }, async () => {
+  await page.setViewportSize({ width: 768, height: 740 })
+  const seen = await look()
+
+  assert.equal(seen.headerCount, false)
+  assert.ok(seen.withFilters.count, 'the row shows the count')
+  assert.ok(seen.searchOnly.count, 'the row shows the count')
+})
+
 for (const width of [767, 640, 561]) {
   test(`at ${width} px the count is shown once, in the page header`, { skip }, async () => {
     await page.setViewportSize({ width, height: 740 })
