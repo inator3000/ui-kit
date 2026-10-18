@@ -323,7 +323,7 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
 .inator-modal-card--sheet .n-card__footer {
   flex: 0 0 auto;
   padding: 12px 18px max(12px, env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--color-divider);
+  border-top: 1px solid var(--inator-sheet-divider);
 }
 /* The keyboard covers the home indicator: no safe-area gap above it. */
 .inator-modal-card--sheet[data-inator-keyboard] .n-card__footer {
@@ -343,7 +343,7 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   bottom: -16px;
   margin: 16px -18px -16px;
   padding: 12px 18px 16px;
-  border-top: 1px solid var(--color-divider);
+  border-top: 1px solid var(--inator-sheet-divider);
   /* The sheet's own colour: .n-card-content is transparent, so `inherit`
      let the fields scrolling under the footer show through it (#63). */
   background: var(--inator-sheet-background, var(--color-surface-1));

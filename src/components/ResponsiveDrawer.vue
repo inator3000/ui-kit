@@ -185,6 +185,10 @@ const labelledBy = computed(() => {
 /* naive-ui pads its drawer header, body and footer (24px a side) under
    the kit's own padding, and its selectors outrank the kit's. As a bottom
    sheet the drawer uses the kit's padding only, like the other sheets. */
+.inator-responsive-drawer.inator-responsive-drawer--bottom .n-drawer-footer {
+  border-top-color: var(--inator-sheet-divider);
+}
+
 .inator-responsive-drawer--bottom.n-drawer {
   --n-header-padding: 0;
   --n-body-padding: 0;

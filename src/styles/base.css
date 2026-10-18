@@ -9,10 +9,15 @@
   --color-input-bg: var(--color-surface-2);
   --color-border: #2a2a2e;
   --color-divider: #1f1f23;
+  /* A border that still shows on the surface it sits on (FileDropzone). */
+  --color-border-strong: rgba(255, 255, 255, .16);
   --inator-app-content-background: var(--color-surface-0);
   /* The scrim behind every phone sheet (ModalCard, confirm, bottom drawers). */
   --inator-sheet-scrim: rgba(0, 0, 0, .62);
   --inator-sheet-scrim-blur: blur(3px);
+  /* The line above every phone sheet's footer. --color-divider is about
+     1.02:1 on the sheet and cannot be seen there; this is about 1.65:1 (#98). */
+  --inator-sheet-divider: var(--color-border-strong);
 
   --inator-color-text-strong: #e2e3e5;
   --inator-color-text: #cccccc;

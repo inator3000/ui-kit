@@ -155,6 +155,7 @@
   align-items: stretch;
   flex-direction: column;
   padding: 14px 18px max(14px, env(safe-area-inset-bottom, 0px));
+  border-top-color: var(--inator-sheet-divider, rgba(255, 255, 255, .16));
 }
 
 .inator-confirm-dialog.inator-confirm-dialog--sheet .inator-confirm-dialog__actions > * {

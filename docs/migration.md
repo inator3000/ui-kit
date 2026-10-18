@@ -236,6 +236,7 @@ These tokens apply to every authenticated route:
 | `--inator-page-card-border` | `--color-border` | outer card border |
 | `--inator-page-card-background` | `--color-surface-1` | outer card surface |
 | `--inator-section-divider` | `--color-divider` | card header/body divider |
+| `--inator-sheet-divider` | `--color-border-strong` (`rgba(255,255,255,.16)`) | line above a phone sheet's footer (`ModalCard`, confirm, bottom `ResponsiveDrawer`); `--color-divider` cannot be seen on the sheet |
 
 Use the tokens directly only when a domain component cannot use the shared
 primitive:
