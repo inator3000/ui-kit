@@ -1,15 +1,17 @@
 // The phone sheets outside ModalCard whose footer has a divider, for
 // sheet-footer-divider.test.mjs: `window.drawer()` opens a bottom
-// ResponsiveDrawer with a footer, `window.confirm()` a confirm sheet.
+// ResponsiveDrawer with a footer, `window.confirm()` a confirm sheet. Under
+// naive's dark theme, as AppScaffold renders an application: the light
+// theme's own footer line would pass the check without the kit's rule.
 import { createApp, h, nextTick, ref } from 'vue'
-import { NDialogProvider } from 'naive-ui'
+import { NConfigProvider, NDialogProvider, darkTheme } from 'naive-ui'
 import { ResponsiveDrawer, useConfirmAction } from '../../dist/index.js'
 
 const drawer = ref(false)
 let confirm
 
 createApp({
-  render: () => h(NDialogProvider, null, {
+  render: () => h(NConfigProvider, { theme: darkTheme }, () => h(NDialogProvider, null, {
     default: () => [
       h({
         setup() {
@@ -22,7 +24,7 @@ createApp({
         footer: () => h('button', 'Apply'),
       }),
     ],
-  }),
+  })),
 }).mount('#app')
 
 window.drawer = async () => {
