@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.14.0 — 2026-10-18
+
+A minor release on 0.x: shared compact search cards and a clearer sheet footer.
+
+### Added
+
+- `PageCard compact` gives single-row search cards shared padding: `10px 14px`,
+  or `8px 10px` at 560px and below. `flush` still takes precedence (#50, #102).
+- `FilterToolbar #trailing` puts a result count or other content after the
+  filters button. It hides at 767px and below, matching `PageHeader`'s
+  `#mobile-actions`, so the documented recipe shows the count only once.
+  Without filter fields in the default slot, the toolbar omits its Filters
+  button and can serve a search-only page (#50, #102).
+
+### Fixed
+
+- `ModalCard` phone sheets have a clearer footer divider in dark and light
+  themes, including a `ModalFooter` placed in the scrolling body. Confirm
+  sheets and bottom `ResponsiveDrawer` footers use the same shared
+  `--inator-sheet-divider` token. **Visible
+  on phone dialogs: the boundary above the footer buttons no longer fades
+  into the sheet background.** Desktop dialogs are unchanged (#98, #101).
+
+### Upgrading
+
+- No consumer bump is included in this release. Apps can opt into
+  `PageCard compact` and `FilterToolbar #trailing` instead of maintaining
+  local card padding and search-row grids; see `docs/migration.md` §6–7.
+- Put the phone result count in `PageHeader #mobile-actions`; the trailing
+  slot is desktop-only. Existing toolbars with filter fields keep their
+  Filters button. Toolbars with no default slot now omit it.
+
 ## 0.13.3 — 2026-10-17
 
 A patch release: popovers inside a dialog.
