@@ -83,15 +83,17 @@ const emit = defineEmits<{
   min-width: 0;
 }
 
+/* Where PageHeader shows #mobile-actions (767px, the kit's breakpoint) the
+   header shows the same thing, so the row leaves it out. */
+@media (max-width: 767px) {
+  .inator-filter-toolbar__trailing {
+    display: none;
+  }
+}
+
 @media (max-width: 560px) {
   .inator-filter-toolbar {
     gap: 8px;
-  }
-
-  /* A phone has no room for it beside the search: PageHeader's
-     #mobile-actions shows the same thing there. */
-  .inator-filter-toolbar__trailing {
-    display: none;
   }
 }
 </style>

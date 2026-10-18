@@ -395,7 +395,7 @@ props set one.
 
 A search row in a card of its own — a search, maybe Filters, and a
 "matching / total" count — is a compact `PageCard` around a `FilterToolbar`.
-`#trailing` goes at the end of the row and is hidden at ≤560px, where the page
+`#trailing` goes at the end of the row and is hidden at ≤767px, where the page
 header's `#mobile-actions` shows the count instead. A toolbar without filter
 fields (no default slot) has no Filters button, so a page with search only
 uses it too:
