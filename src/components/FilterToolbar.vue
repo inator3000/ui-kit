@@ -8,6 +8,7 @@
       :input-props="searchInputProps"
     />
     <FilterPopover
+      v-if="$slots.default"
       v-model:show="showFilters"
       :active-count="activeCount"
       :label="filterLabel"
@@ -19,6 +20,9 @@
     >
       <slot />
     </FilterPopover>
+    <div v-if="$slots.trailing" class="inator-filter-toolbar__trailing">
+      <slot name="trailing" />
+    </div>
   </div>
 </template>
 
@@ -64,15 +68,30 @@ const emit = defineEmits<{
 <style>
 .inator-filter-toolbar {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+}
+
+.inator-filter-toolbar__trailing {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
 }
 
 @media (max-width: 560px) {
   .inator-filter-toolbar {
     gap: 8px;
+  }
+
+  /* A phone has no room for it beside the search: PageHeader's
+     #mobile-actions shows the same thing there. */
+  .inator-filter-toolbar__trailing {
+    display: none;
   }
 }
 </style>

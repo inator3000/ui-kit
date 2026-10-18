@@ -274,7 +274,9 @@ Use `PageCard` for a normal outer surface:
 
 The body helper owns the standard header-to-content gap. Do not replace it
 with local `margin-top` utilities. Default card padding is responsive. Use
-`flush` for an edge-to-edge card instead of overriding its numeric padding.
+`flush` for an edge-to-edge card and `compact` for a card that holds a single
+control row (`10px 14px`, `8px 10px` at ≤560px) instead of overriding its
+numeric padding. A search card is the usual case; see §7.
 
 Use `flush` when the card body owns edge-to-edge rows or tables:
 
@@ -296,6 +298,7 @@ For existing semantic markup, apply global utility classes:
 
 Available modifiers:
 
+- `.inator-page-card--compact` sets the single-row padding of `compact`;
 - `.inator-page-card--flush` removes card padding;
 - `.inator-page-card--interactive` supplies shared transition behavior;
 - `.inator-page-card--overflow-visible` allows intentional overlays to escape the card;
@@ -390,8 +393,31 @@ so phones label the Enter key "Search" and browsers keep their form history off
 the results. The field's `aria-label` stays `search-aria-label` unless these
 props set one.
 
+A search row in a card of its own — a search, maybe Filters, and a
+"matching / total" count — is a compact `PageCard` around a `FilterToolbar`.
+`#trailing` goes at the end of the row and is hidden at ≤560px, where the page
+header's `#mobile-actions` shows the count instead. A toolbar without filter
+fields (no default slot) has no Filters button, so a page with search only
+uses it too:
+
+```vue
+<PageHeader title="Inventory">
+  <template #mobile-actions>
+    <ToneChip compact tone="info">{{ shown }} / {{ total }}</ToneChip>
+  </template>
+</PageHeader>
+
+<PageCard compact>
+  <FilterToolbar v-model:search="search" search-aria-label="Search domains">
+    <template #trailing>
+      <ToneChip compact tone="info">{{ shown }} / {{ total }}</ToneChip>
+    </template>
+  </FilterToolbar>
+</PageCard>
+```
+
 Use `SearchInput` directly only when a page needs shared search without detailed
-filters. Do not recreate the search icon/surface, funnel icon, count badge,
+filters or a toolbar row. Do not recreate the search icon/surface, funnel icon, count badge,
 reset footer, popover width, toolbar layout, or filter-label CSS locally.
 `NSelect` and `NDatePicker` remain low-level controls inside `FilterField`, so
 apps retain their complete domain-specific APIs while ui-kit owns the popover

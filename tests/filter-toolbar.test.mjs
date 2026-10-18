@@ -55,3 +55,38 @@ test('FilterToolbar without searchInputProps names its search field "Search"', a
   assert.equal(field.getAttribute('aria-label'), 'Search')
   assert.equal(field.getAttribute('enterkeyhint'), null)
 })
+
+// ui-kit#50: a page with only a search and a result count (netruninator's
+// inventory) uses FilterToolbar too, so it gets no Filters button that opens
+// an empty panel, and the count sits at the end of the row.
+const filtersButton = () => document.querySelector('.inator-filter-toolbar .inator-filter-popover__trigger')
+
+test('FilterToolbar without filter fields shows no Filters button', async () => {
+  mounted = mount({ render: () => h(FilterToolbar, null, { trailing: () => h('span', { class: 'count' }, '3 / 9') }) })
+  await settle()
+
+  assert.equal(Boolean(filtersButton()), false, 'no Filters button')
+  assert.equal(searchField().getAttribute('aria-label'), 'Search')
+})
+
+test('FilterToolbar with filter fields keeps its Filters button', async () => {
+  mounted = mount({ render: () => h(FilterToolbar, null, { default: () => h('p', 'Status') }) })
+  await settle()
+
+  assert.ok(filtersButton(), 'a Filters button')
+})
+
+test('FilterToolbar puts #trailing at the end of the row, after the Filters button', async () => {
+  mounted = mount({
+    render: () => h(FilterToolbar, null, {
+      default: () => h('p', 'Status'),
+      trailing: () => h('span', { class: 'count' }, '3 / 9'),
+    }),
+  })
+  await settle()
+
+  const row = [...document.querySelector('.inator-filter-toolbar').children]
+  const last = row.at(-1)
+  assert.ok(last?.querySelector('.count'), 'the count is the last thing in the row')
+  assert.ok(row.slice(0, -1).some((part) => part.querySelector('.inator-filter-popover__trigger')), 'the Filters button comes before it')
+})
