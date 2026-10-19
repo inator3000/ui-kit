@@ -650,11 +650,12 @@ Use `NumberStepper` for a small bounded number (servings, a count, a retry
 limit) that is edited both by typing and by − / + buttons. Bind it with
 `v-model` (`number | null`, `null` shows an empty field); the buttons step by
 `step`, and typed and stepped values are clamped to `min`/`max` (default `0`
-and `Number.MAX_SAFE_INTEGER`; an emptied field commits `min`). A typed value
-is only clamped, not rounded to `step`, so validate whole numbers in the
-application where a fraction is not allowed. It can show a short `prefix` and
-is named by `aria-label`, with `decrease-label`/`increase-label` for its
-buttons. Do not keep an app-local copy of it.
+and `Number.MAX_SAFE_INTEGER`; an emptied field commits `0`, clamped the same
+way). A typed value is only clamped, not rounded to `step`, so validate whole
+numbers in the application where a fraction is not allowed. It can show a
+short `prefix` and is named by `aria-label`, with
+`decrease-label`/`increase-label` for its buttons. Do not keep an app-local
+copy of it.
 
 Apply `.inator-modal-control-surface` only to other domain-specific custom
 interactive panels inside a modal. It keeps their enabled surface and subtle

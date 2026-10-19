@@ -82,12 +82,17 @@ test('a typed value is clamped to the bounds and written back to the field', asy
   assert.deepEqual(updates, [99, 1, 7])
 })
 
-test('an emptied field commits the minimum', async () => {
-  const { input, updates } = await stepper({ modelValue: 4, min: 1, max: 99 })
+test('an emptied field commits zero, clamped to the bounds', async () => {
+  const positive = await stepper({ modelValue: 4, min: 1, max: 99 })
+  await commit(positive.input, '')
+  assert.deepEqual(positive.updates, [1])
+  assert.equal(positive.input.value, '1')
+  mounted.unmount()
 
-  await commit(input, '')
-  assert.deepEqual(updates, [1])
-  assert.equal(input.value, '1')
+  const signed = await stepper({ modelValue: 4, min: -5, max: 5 })
+  await commit(signed.input, '')
+  assert.deepEqual(signed.updates, [0])
+  assert.equal(signed.input.value, '0')
 })
 
 test('a null value shows an empty field and steps from the minimum', async () => {
