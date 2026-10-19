@@ -79,6 +79,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Responsive primary action | `ResponsivePageAction` | action semantics and modal state |
 | Loading presentation | `LoadingState` | fetch lifecycle and error handling |
 | Modal toggle | `ToggleField` | setting value and domain copy |
+| Bounded number with − / + buttons | `NumberStepper` | value, bounds, step, prefix, and labels |
 | Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
 | Async mutation | `useAsyncAction` | validation, API operation, success/error handling |
 | Cursor pagination | `useCursorPager` | endpoint filters, page fetcher, optional keyed merge |
@@ -644,6 +645,14 @@ Use `ToggleField` for a standard inset boolean row inside a modal. Settings
 pages should keep using `SettingsRow`; purpose-specific popover switches may
 keep their own plain layout. The switch is named by `label` and described by
 `description` (or the `description` slot), so a screen reader reads both.
+
+Use `NumberStepper` for a small bounded whole number (servings, a count, a
+retry limit) that is edited both by typing and by − / + buttons. Bind it with
+`v-model` (`number | null`, `null` shows an empty field); it clamps typed and
+stepped values to `min`/`max` (default `0` and `Number.MAX_SAFE_INTEGER`),
+steps by `step`, can show a short `prefix`, and is named by `aria-label` with
+`decrease-label`/`increase-label` for its buttons. Do not keep an app-local
+copy of it.
 
 Apply `.inator-modal-control-surface` only to other domain-specific custom
 interactive panels inside a modal. It keeps their enabled surface and subtle

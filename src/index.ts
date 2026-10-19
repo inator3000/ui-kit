@@ -13,7 +13,7 @@ export {
   PageShell, PageCard, NotFoundPage, SectionHeader,
   Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,
   DateGroupHeader, RankedBarRow, InteractiveRow, LoadingState, AutoLoadMore, ToggleField,
-  FormField, FormSelect, type FormSelectOption, type FormSelectValue, FormStack, InlineNotice, ModalCard, ModalFooter, SegmentedPicker, TablePagination, type SegmentedPickerOption, type SegmentedPickerValue,
+  FormField, FormSelect, type FormSelectOption, type FormSelectValue, FormStack, NumberStepper, InlineNotice, ModalCard, ModalFooter, SegmentedPicker, TablePagination, type SegmentedPickerOption, type SegmentedPickerValue,
   SelectChip, type SelectChipOption, RangePicker, AppScaffold,
   ActionMenu, type ActionMenuOption, type ActionMenuTrigger,
   ResponsiveDrawer, type ResponsiveDrawerBodyMode, type ResponsiveDrawerClosePlacement,

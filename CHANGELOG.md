@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 1.1.0 — 2026-10-19
+
+A minor release: `NumberStepper` becomes a public component.
+
+### Added
+
+- `NumberStepper` is exported from `@inator/ui-kit`. It is the bounded number
+  input with − / + buttons that `BatchRunnerCore` already uses (`v-model`
+  `number | null`, `min`, `max`, `step`, `prefix`, `aria-label`,
+  `decrease-label`, `increase-label`, `disabled`); applications that copied it
+  can import it instead. Documented in `docs/migration.md`.
+
+### Upgrading
+
+- No application code migration is required. Pin `@inator/ui-kit@1.1.0` and
+  update the consumer lockfile in a separate application PR; an app-local
+  `NumberStepper` copy can then be deleted in favour of the kit's.
+
 ### Documentation
 
 - `docs/branding.md` lists Thinginator3000's brand colour `#ff7a1a`.
