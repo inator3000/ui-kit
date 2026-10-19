@@ -28,7 +28,11 @@ function transport({ hold = false } = {}) {
   const pending = []
   return {
     requests,
-    release: () => pending.splice(0).forEach(resolve => resolve(new Blob(['bytes']))),
+    /** Answer the held requests, the newest first with `newestFirst`. */
+    release: ({ newestFirst = false } = {}) => {
+      const held = pending.splice(0)
+      ;(newestFirst ? held.reverse() : held).forEach(resolve => resolve(new Blob(['bytes'])))
+    },
     request(path, options) {
       requests.push({ path, responseType: options?.responseType })
       if (!hold) return Promise.resolve(new Blob(['bytes']))
@@ -110,6 +114,23 @@ test('a slow earlier original never replaces the one the lightbox moved on to', 
   api.release()
   await settle()
   assert.equal(created.length, 1)
+  assert.equal(src.value, created[0])
+  scope.stop()
+})
+
+test('a slow earlier thumbnail never replaces the one shown after it', async () => {
+  const api = transport({ hold: true })
+  const images = createAuthedImages(api)
+  const scope = effectScope()
+  const url = ref('/api/photos/a/thumbnail')
+  const src = scope.run(() => useAuthedImage(images, url))
+  url.value = '/api/photos/b/thumbnail'
+  await settle()
+  // b answers first, then the earlier a.
+  api.release({ newestFirst: true })
+  await settle()
+  // Both loaded (a stays cached), but b is the one shown.
+  assert.equal(created.length, 2)
   assert.equal(src.value, created[0])
   scope.stop()
 })

@@ -473,7 +473,9 @@ async function download() {
   object-fit: contain;
 }
 /* Beside the cover the tiles share exactly its height: the strip is sized as
-   if empty, so no photo in it (a tall portrait, say) can grow the row. */
+   if empty, so nothing in it can grow the row. The tiles' images are already
+   out of the flow (PhotoThumb), so a tall portrait cannot either; this keeps
+   the strip's height the cover's whatever a tile holds. */
 .inator-photo-gallery__strip {
   display: grid;
   grid-auto-rows: minmax(0, 1fr);

@@ -250,6 +250,49 @@ test('the lightbox shows the size and an action error until it moves on', async 
   assert.ok(!dialog().textContent.includes('The photo could not be deleted'))
 })
 
+test('Download saves the original through the image source, and says so when it fails', async () => {
+  const requested = []
+  let fail = false
+  const images = {
+    blob: async (url) => {
+      requested.push(url)
+      if (fail) throw new Error('offline')
+      return new Blob(['jpeg bytes'], { type: 'image/jpeg' })
+    },
+    objectUrl: async url => url,
+    clear() {},
+  }
+  const clicked = []
+  const click = window.HTMLAnchorElement.prototype.click
+  window.HTMLAnchorElement.prototype.click = function () { clicked.push(this.download) }
+  URL.createObjectURL ??= () => 'blob:download'
+  URL.revokeObjectURL ??= () => {}
+  // downloadBlob revokes its URL a minute later; that timer must not hold the run open.
+  const schedule = globalThis.setTimeout
+  globalThis.setTimeout = (...args) => {
+    const timer = schedule(...args)
+    if (args[1] >= 60_000) timer.unref?.()
+    return timer
+  }
+  try {
+    await gallery({ images })
+    const box = await openLightbox(1)
+    button('Download', box).click()
+    await settle()
+    assert.deepEqual(requested.at(-1), '/api/photos/p1/original')
+    assert.deepEqual(clicked, ['IMG_1.jpg'])
+    assert.ok(!box.textContent.includes('could not be downloaded'))
+
+    fail = true
+    button('Download', box).click()
+    await settle()
+    assert.ok(box.textContent.includes('The photo could not be downloaded.'))
+  } finally {
+    window.HTMLAnchorElement.prototype.click = click
+    globalThis.setTimeout = schedule
+  }
+})
+
 test('read-only shows the photos without adding, cover changes or deleting', async () => {
   const { card, emitted } = await gallery({ readonly: true })
   assert.equal(card.querySelector('input[type="file"]'), null)
