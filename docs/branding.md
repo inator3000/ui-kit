@@ -73,6 +73,7 @@ neutral `--inator-color-text-muted` as the one fallback.
 | Cheatinator3000       | `#e7e800`       | sulfur yellow                      |
 | Thinginator3000       | `#ff7a1a`       | orange                             |
 | Familyinator3000      | `#8b9ef7`       | periwinkle                         |
+| Cookinator3000        | `#5cbf6e`       | basil green                        |
 | (shared superscript)  | `#f2c97d`       | `3000` superscript across all      |
 | (favicon background)  | `#1c1d20`       | dark rounded square                |
 

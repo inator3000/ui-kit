@@ -6,6 +6,7 @@
 
 - `docs/branding.md` lists Thinginator3000's brand colour `#ff7a1a`.
 - `docs/branding.md` lists Familyinator3000's brand colour `#8b9ef7`.
+- `docs/branding.md` lists Cookinator3000's brand colour `#5cbf6e`.
 
 ## 1.0.0 — 2026-10-18
 
