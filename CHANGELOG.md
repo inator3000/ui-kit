@@ -12,7 +12,8 @@ A minor release: `NumberStepper` becomes a public component.
   input with − / + buttons that `BatchRunnerCore` already uses (`v-model`
   `number | null`, `min`, `max`, `step`, `prefix`, `aria-label`,
   `decrease-label`, `increase-label`, `disabled`); applications that copied it
-  can import it instead. Documented in `docs/migration.md`.
+  can import it instead. Documented in `docs/migration.md`; its clamping,
+  bounds, empty value and accessible names are covered by browser tests.
 
 ### Upgrading
 

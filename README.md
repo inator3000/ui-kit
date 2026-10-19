@@ -12,7 +12,7 @@ Route only the `@inator` scope to Gitea in the consuming project's `.npmrc`:
 ```
 
 ```bash
-npm install --save-exact @inator/ui-kit@1.0.0
+npm install --save-exact @inator/ui-kit@1.1.0
 ```
 
 After the release is published, applications should pin the exact immutable version and commit their lockfile,
