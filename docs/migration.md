@@ -80,6 +80,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Loading presentation | `LoadingState` | fetch lifecycle and error handling |
 | Modal toggle | `ToggleField` | setting value and domain copy |
 | Bounded number with − / + buttons | `NumberStepper` | value, bounds, step, prefix, and labels |
+| A record's photos (grid, lightbox, adding) | `PhotoGallery`, `createAuthedImages` | photo list, cover, limit, upload/delete/cover requests and their errors |
 | Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
 | Async mutation | `useAsyncAction` | validation, API operation, success/error handling |
 | Cursor pagination | `useCursorPager` | endpoint filters, page fetcher, optional keyed merge |
@@ -720,6 +721,64 @@ wider than the row is cut off beside its label, and `trailing-label` stays
 beside the trailing content, which wraps in its own box.
 Secrets mask their display but always copy the original value. Keep notes or
 long descriptive content in a separate surface below the bar.
+
+### Photos: `PhotoGallery`
+
+`PhotoGallery` is a record's photos as one card, as thinginator shows a
+Thing's: the cover large with up to two more beside it (three under it on a
+phone, the last one counting the rest), a lightbox that pages through them
+with Make cover, Download and a two-tap Delete, and adding by picker (several
+files at once), the phone camera, or files dropped from outside the page. A
+drag that starts in the page (a photo nudged with the mouse) is never an
+upload. With no photos the card is one line that adds the first.
+
+The gallery knows no API. The application maps its photos onto
+`PhotoGalleryPhoto` (`id`, `thumbnailUrl`, optional `originalUrl`, `name`,
+`sizeBytes`, `width`, `height`, `alt`) and passes the `cover` id, the `max`
+the record holds and what it `accept`s (default `PHOTO_ACCEPT`: JPEG, PNG,
+WebP, AVIF). It emits `upload` with the files to add (already filtered by
+`accept` and cut to the room `max` leaves; the rest are named in the card),
+`delete` on Delete's second tap and `set-cover`, and the application runs the
+requests:
+
+```vue
+<PhotoGallery
+  :photos="photos"
+  :cover="coverId"
+  :max="limit"
+  :images="images"
+  :label="thing.name"
+  :uploads="uploads"
+  :busy="busy"
+  :action-error="actionError"
+  @upload="uploadAll"
+  @delete="removePhoto"
+  @set-cover="makeCover"
+/>
+```
+
+Report the batch back through `uploads` (`{ name, state: 'queued' | 'uploading'
+| 'done' | 'failed', error? }` per file, reset at the next batch): the card
+shows "Uploading 2 of 3…", takes no more files meanwhile, and lists failed
+files as `name: error`. `busy` holds the lightbox's actions while a cover
+change or delete runs and `action-error` shows why one failed (clear it when
+the next starts); the lightbox stays on its photo as it becomes the cover and
+closes when its photo leaves `photos`. `loading` and `error` cover the first
+load, `label` names the photos for screen readers (`"<label>, photo 2"`, or
+the photo's own `alt`), `title` defaults to "Photos", and `readonly` drops
+adding, Make cover and Delete.
+
+Images that the API serves only with its credentials load through the
+application's transport: `const images = createAuthedImages(transport)` (from
+`createInatorApiContext`; `baseUrl` defaults to `/api`, so the URLs the API
+hands out are not prefixed twice). Thumbnails are cached as object URLs, a
+lightbox original is held only while it is shown, and `images.clear()` drops
+the cache, so call it where the credentials are cleared. Without `images` the
+URLs are used as they are. The same loader serves other authenticated images
+through `useAuthedImage(images, url)` (cached) and
+`useOwnedObjectUrl(images, url)` (one large file, released when the URL
+changes or the scope ends). Do not keep an app-local copy of the gallery or of
+these composables.
 
 ## 10. Context actions, confirmations, and responsive detail surfaces
 

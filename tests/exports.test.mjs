@@ -22,10 +22,10 @@ test('components, composables and the breakpoint are root exports', () => {
     'Eyebrow', 'MetricGrid', 'MetricCard', 'EmptyState', 'ToneChip', 'CredentialBar', 'CredentialBarItem',
     'CredentialStrip', 'CredentialStripItem', 'EntityAvatar', 'Sparkline', 'DateGroupHeader', 'RankedBarRow',
     'ActionMenu', 'ResponsiveDrawer', 'InteractiveRow', 'FilterDateRange', 'ResponsivePageAction', 'LoadingState',
-    'ToggleField', 'FormSelect', 'FormStack', 'NumberStepper', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'SelectChip', 'RangePicker', 'BatchRunnerCore',
+    'ToggleField', 'FormSelect', 'FormStack', 'NumberStepper', 'PhotoGallery', 'PHOTO_ACCEPT', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'SelectChip', 'RangePicker', 'BatchRunnerCore',
     'TokenSettingsPanel', 'InviteSettingsPanel',
     'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',
-    'useTokenManager', 'usePolling', 'useStoredChoice', 'useRangePicker', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',
+    'useTokenManager', 'usePolling', 'createAuthedImages', 'useAuthedImage', 'useOwnedObjectUrl', 'useStoredChoice', 'useRangePicker', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',
     'SignInPage', 'SignUpPage', 'SignInForm', 'SignUpForm', 'AuthPageTemplate',
   ], 'the root entry')
   assert.equal(root.INATOR_MOBILE_BREAKPOINT, 767)

@@ -55,6 +55,13 @@ export {
   type ScopedLoaderRequest,
 } from './useScopedLoader'
 export {
+  createAuthedImages,
+  useAuthedImage,
+  useOwnedObjectUrl,
+  type AuthedImages,
+  type AuthedImagesOptions,
+} from './useAuthedImage'
+export {
   useCursorPager,
   type CountedCursorPage,
   type CursorPage,

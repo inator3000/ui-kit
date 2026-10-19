@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 1.2.0 — 2026-10-19
+
+A minor release: the photo gallery thinginator built for its Things becomes a
+kit component, so other applications add photos without copying it.
+
+### Added
+
+- `PhotoGallery`: a record's photos as one card — the cover with up to two
+  more beside it (three under it on a phone), a lightbox with Make cover,
+  Download and a two-tap Delete, adding by picker (several files), phone
+  camera or a drop from outside the page (a drag that starts in the page is
+  ignored), an empty state, and `readonly`. It knows no API: props `photos`
+  (`PhotoGalleryPhoto[]`), `cover`, `max`, `accept`, `images`, `title`,
+  `label`, `readonly`, `loading`, `error`, `uploads`
+  (`PhotoGalleryUpload[]`), `busy`, `action-error`; events `upload` (files
+  filtered by `accept` and cut to `max`), `delete` and `set-cover`. It looks
+  and behaves like thinginator's Photos card.
+- `createAuthedImages(transport, { baseUrl, maxCached })` loads images the API
+  serves only with its credentials through the application's transport;
+  `useAuthedImage` shows cached thumbnails and `useOwnedObjectUrl` holds one
+  large original at a time. `PHOTO_ACCEPT` is the photo types inator APIs
+  take. Documented in `docs/migration.md`; covered by DOM, layout (Chromium)
+  and type contract tests.
+
+### Upgrading
+
+- No application code migration is required. Pin `@inator/ui-kit@1.2.0` and
+  update the consumer lockfile in a separate application PR; an app-local
+  photo gallery and image-loading helpers can then be replaced by the kit's.
+
 ## 1.1.0 — 2026-10-19
 
 A minor release: `NumberStepper` becomes a public component.
