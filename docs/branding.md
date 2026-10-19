@@ -71,7 +71,7 @@ neutral `--inator-color-text-muted` as the one fallback.
 | Dashinator3000        | `#f472b6`       | raspberry pink                     |
 | Fitnessinator3000     | `#a3e635`       | electric lime                      |
 | Cheatinator3000       | `#e7e800`       | sulfur yellow                      |
-| Thinginator3000       | `#ff7a1a`       | orange (hover `#ff9a4d`, pressed `#e85d04`, on-brand text `#160b02`) |
+| Thinginator3000       | `#ff7a1a`       | orange                             |
 | (shared superscript)  | `#f2c97d`       | `3000` superscript across all      |
 | (favicon background)  | `#1c1d20`       | dark rounded square                |
 
