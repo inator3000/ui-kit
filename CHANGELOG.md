@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-No changes yet.
+### Documentation
+
+- `docs/branding.md` lists Thinginator3000's brand colour `#ff7a1a`.
 
 ## 1.0.0 — 2026-10-18
 
