@@ -74,7 +74,7 @@ for (const width of [1280, 390]) {
   })
 }
 
-test('a form arriving under a confirmation leaves the focus in the confirmation', { skip }, async () => {
+test('a form arriving under a confirmation leaves the focus in the confirmation, then takes it when that closes', { skip }, async () => {
   await reset(1280, { loaded: false })
   await set({ editing: true })
   await set({ confirming: true })
@@ -82,6 +82,28 @@ test('a form arriving under a confirmation leaves the focus in the confirmation'
 
   await set({ loaded: true })
   assert.equal(await focused(), 'dialog: Delete this family?')
+
+  await set({ confirming: false })
+  assert.equal(await focused(), '#place in Edit family')
+})
+
+// naive puts a dialog into the page once, on its first show, and stacks it
+// by z-index: a confirmation first shown on its own sits before the form in
+// the page, yet over it once opened from the form (Rei #116 r1).
+test('a confirmation shown once on its own before still takes the focus over a form', { skip }, async () => {
+  for (const loaded of [true, false]) {
+    // A fresh page: the confirmation has not been shown yet.
+    await page.close()
+    page = await openPage('../fixtures/modal-focus-page.mjs')
+    await page.evaluate(() => document.getElementById('page-button').focus())
+    await set({ confirming: true })
+    assert.equal(await focused(), 'dialog: Delete this family?')
+    await set({ confirming: false })
+
+    await set({ loaded, editing: true })
+    await set({ confirming: true })
+    assert.equal(await focused(), 'dialog: Delete this family?', `form ${loaded ? 'there' : 'loading'}`)
+  }
 })
 
 test('a control the user moved to before the form arrived keeps the focus', { skip }, async () => {

@@ -146,13 +146,16 @@ useKeyboardInset(cardElement, computed(() => props.show && sheet.value))
 // else to the card itself. The footer's actions do not count: a Delete must
 // not take focus while the form above it is still loading. Until the body has
 // a control the card watches its content and moves focus to the first one
-// that appears, while focus is still on the card or outside it. It never
-// takes focus from something already focused inside, and only the topmost
-// dialog moves focus, so the trap of a dialog over this one is never fought.
-// A dialog opened with naive's `auto-focus` off places focus itself.
+// that appears, while focus is still on the card or outside it; focus given
+// back to the card (a confirmation over it closed) goes on to that control
+// too. It never takes focus from something already focused inside, and only
+// the topmost dialog moves focus, so the trap of a dialog over this one is
+// never fought. A dialog opened with naive's `auto-focus` off places focus
+// itself.
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
 const cardId = useId()
 let contentWatch: MutationObserver | null = null
+let watchedCard: HTMLElement | null = null
 
 function findCard() {
   return document.querySelector<HTMLElement>(`[data-inator-modal-card="${cardId}"]`)
@@ -163,9 +166,25 @@ function firstControl(card: HTMLElement) {
   return [...controls].find(control => !control.closest('.inator-modal-footer')) ?? null
 }
 
+// naive teleports a dialog once, on its first show, and stacks it by the
+// z-index it gets on every show, so the document order is not the stacking
+// order: the outermost z-index is.
+function layer(element: Element) {
+  let z = 0
+  for (let node: Element | null = element; node && node !== document.body; node = node.parentElement) {
+    const value = Number.parseInt(getComputedStyle(node).zIndex, 10)
+    if (!Number.isNaN(value)) z = value
+  }
+  return z
+}
+
 function isTopmost(card: HTMLElement) {
-  const top = [...document.querySelectorAll('[aria-modal="true"]')].at(-1)
-  return !top || card === top || card.contains(top)
+  const own = layer(card)
+  return [...document.querySelectorAll('[aria-modal="true"]')].every((dialog) => {
+    if (dialog === card || card.contains(dialog)) return true
+    const other = layer(dialog)
+    return other < own || (other === own && !(card.compareDocumentPosition(dialog) & Node.DOCUMENT_POSITION_FOLLOWING))
+  })
 }
 
 /** Moves focus in when it should; true once there is nothing left to do. */
@@ -182,9 +201,31 @@ function focusInside(card: HTMLElement) {
   return false
 }
 
+function dialogLeaving() {
+  return [...document.querySelectorAll('[aria-modal="true"]')]
+    .some(dialog => [...dialog.classList].some(name => name.endsWith('-leave-active')))
+}
+
+// Focus given back to the card comes from a dialog over it as that one
+// starts to leave (and once more when it is gone). The card moves focus on
+// once that dialog is gone, checking each frame for about two seconds.
+function onCardFocus(event: FocusEvent) {
+  if (event.target !== event.currentTarget) return
+  const card = event.currentTarget as HTMLElement
+  let frames = 0
+  const retry = () => {
+    if (watchedCard !== card || !props.show) return
+    if (focusInside(card)) stopFocusing()
+    else if (document.activeElement === card && dialogLeaving() && ++frames < 120) requestAnimationFrame(retry)
+  }
+  requestAnimationFrame(retry)
+}
+
 function stopFocusing() {
   contentWatch?.disconnect()
   contentWatch = null
+  watchedCard?.removeEventListener('focusin', onCardFocus)
+  watchedCard = null
 }
 
 const ownFocus = computed(() => attrs.autoFocus === false || attrs['auto-focus'] === false)
@@ -197,6 +238,8 @@ function onAfterEnter() {
       if (!props.show || focusInside(card)) stopFocusing()
     })
     contentWatch.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'tabindex'] })
+    watchedCard = card
+    card.addEventListener('focusin', onCardFocus)
   }
   emit('after-enter')
 }

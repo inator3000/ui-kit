@@ -549,7 +549,9 @@ itself, which is then announced by its title. That also holds for a dialog
 whose content arrives after it opened (a form still loading): the card waits
 for its first control and moves focus there, as long as focus is still on the
 card. It never takes focus from something already focused inside, and only
-the topmost dialog moves focus, so a confirmation opened over a form keeps it.
+the topmost dialog (by stacking order) moves focus, so a confirmation opened
+over a form keeps it; a form that arrived under the confirmation gets focus
+once the confirmation has closed.
 An application's `@after-enter` runs after this. A dialog that places focus
 itself turns naive's `auto-focus` off (`:auto-focus="false"`, as the kit's
 credential dialogs do); the card leaves it alone. Do not add an app-local

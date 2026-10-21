@@ -19,9 +19,11 @@ A patch release: `FormField group` spaces its caption and controls, and
   to the first control of its body (not the footer's actions), else to the
   card itself. A dialog whose content arrives later (still loading) moves
   focus to its first control when it appears; a confirmation opened over a
-  form takes the focus and gives it back when it closes. naive's focus trap
-  had left both on its sentinel outside the card. Focus already inside is
-  never taken away, only the topmost dialog moves it, and a dialog with
+  form takes the focus and gives it back when it closes (a form that arrived
+  under it meanwhile gets focus then). naive's focus trap had left both on
+  its sentinel outside the card. Focus already inside is never taken away,
+  only the topmost dialog (naive's stacking order, not the page order) moves
+  it, and a dialog with
   naive's `auto-focus` off is left alone. An application's `@after-enter`
   runs after the kit's focus. Covered by browser tests (Chromium).
 
