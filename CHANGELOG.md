@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+## 1.4.0 — 2026-10-21
+
+A minor release: `CardAction`, a card's or a row's action as a plain icon,
+moves from thinginator3000 into the kit.
+
+### Added
+
+- `CardAction` (props `label`, `icon`, `disabled`, `to`, `page`; event
+  `click`): one 17px icon in a `tiny` `quiet` `SoftButton`, with no button
+  chrome until it is hovered. The label is its accessible name and its
+  tooltip with a mouse; under `(hover: none)` the tooltip is off, so a tap
+  does not leave it over the popup it opened. `to` makes it a link. `page`
+  gives it the size and look of a `PageHeader`'s ⋮ `ActionMenu` button.
+  Attributes go to the button. See [migration.md §6](docs/migration.md).
+  Covered by DOM tests and layout tests (Chromium).
+
+### Changed
+
+- `SectionHeader` at 420px and below keeps its actions centred on the title
+  when it has no hint. Until now every header aligned them to the top there,
+  so a 28px or 32px action sat 2–4px below the middle of a one-line title.
+  A header with a hint, which wraps the hint onto a line of its own, keeps
+  them at the top as before.
+- `PhotoGallery`'s Take a photo and Add photos actions are `CardAction`s;
+  they look and behave as before.
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.4.0` and update the consumer lockfile in a separate
+  application PR.
+- thinginator3000: delete `frontend/src/components/CardAction.vue` and import
+  `CardAction` from `@inator/ui-kit` at its call sites (ThingDocuments,
+  ThingTimeline, ThingPhotos, DashboardView, ThingView); the props, the
+  `page` variant and the `click` event are the same.
+- Other applications: replace an icon-only `SoftButton` inside an
+  `n-tooltip` in a card header or a row with `CardAction`, keeping its
+  `aria-label` as the `label`.
+
 ## 1.3.0 — 2026-10-21
 
 A minor release: `ModalCard` keeps a long form's actions in view on a
