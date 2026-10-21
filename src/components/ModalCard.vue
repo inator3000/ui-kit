@@ -44,8 +44,10 @@
       </div>
     </template>
     <slot />
-    <slot v-if="!sheet" name="footer" />
-    <template v-if="sheet && $slots.footer" #footer>
+    <!-- Below the scrolling body on the centred card and on the sheet, so a
+         long form never scrolls its actions away. Content that renders
+         nothing (a `v-if` that is false) leaves no footer. -->
+    <template v-if="$slots.footer" #footer>
       <slot name="footer" />
     </template>
   </n-modal>
@@ -267,6 +269,10 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   --inator-modal-control-disabled-background: rgba(255,255,255,.015);
   --inator-modal-control-boundary: rgba(255,255,255,.065);
   --inator-modal-control-placeholder: rgba(255,255,255,.5);
+  /* The body's side padding, public: a row runs edge to edge with
+     `margin-inline: calc(-1 * var(--inator-modal-body-inset))`. 22px on the
+     card, 18px on the sheet, 16px on both at 640px and below. */
+  --inator-modal-body-inset: 22px;
   width: min(760px, calc(100vw - 28px));
   max-height: min(900px, calc(100vh - 28px));
   max-height: min(900px, calc(100dvh - 28px));
@@ -314,7 +320,25 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   max-height: none;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px 22px 20px;
+  padding: 10px var(--inator-modal-body-inset) 20px;
+}
+/* The centred card's footer sits below the scrolling body, like the
+   sheet's: a long form's actions stay in view. The bar keeps the look the
+   footer had at the end of the body (divider, 16px above the actions, 20px
+   under them); a ModalFooter inside it, or inside an element the
+   application fills by Teleport, drops its own margin and divider. */
+.inator-modal-card:not(.inator-modal-card--sheet) .n-card-content:has(+ .n-card__footer) {
+  padding-bottom: 22px;
+}
+.inator-modal-card:not(.inator-modal-card--sheet) .n-card__footer {
+  flex: 0 0 auto;
+  padding: 16px var(--inator-modal-body-inset) 20px;
+  border-top: 1px solid var(--color-divider);
+}
+.inator-modal-card:not(.inator-modal-card--sheet) .n-card__footer .inator-modal-footer {
+  margin: 0;
+  padding: 0;
+  border-top: 0;
 }
 .inator-modal-card .n-input { border-radius: 9px; background: var(--inator-modal-control-background); }
 .inator-modal-card .n-base-selection { border-radius: 9px; }
@@ -439,7 +463,8 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   background: color-mix(in srgb, var(--color-text-muted) 58%, transparent);
   transform: translateX(-50%);
 }
-.inator-modal-card--sheet .n-card-content { flex: 1 1 auto; padding: 8px 18px 16px; }
+.inator-modal-card.inator-modal-card--sheet { --inator-modal-body-inset: 18px; }
+.inator-modal-card--sheet .n-card-content { flex: 1 1 auto; padding: 8px var(--inator-modal-body-inset) 16px; }
 .inator-modal-card--sheet .n-card__footer {
   flex: 0 0 auto;
   padding: 12px 18px max(12px, env(safe-area-inset-bottom, 0px));
@@ -499,7 +524,10 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
     max-height: calc(100dvh - 24px);
   }
   .inator-modal-card .n-card-header { padding: 16px 16px 7px; }
-  .inator-modal-card .n-card-content { padding: 9px 16px 16px; }
+  .inator-modal-card,
+  .inator-modal-card.inator-modal-card--sheet { --inator-modal-body-inset: 16px; }
+  .inator-modal-card .n-card-content { padding: 9px var(--inator-modal-body-inset) 16px; }
+  .inator-modal-card:not(.inator-modal-card--sheet) .n-card__footer { padding-bottom: 16px; }
   .inator-modal-surface { padding: 16px; }
 }
 </style>

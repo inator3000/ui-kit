@@ -192,8 +192,9 @@ test('on a desktop, and with mobile-sheet off, the modal stays a centred dialog'
     const { closes } = await openModal(props)
     assert.notEqual(getComputedStyle(dialog()).position, 'fixed', JSON.stringify(props))
     assert.equal(accessibleName(dialog()), 'Change password')
-    // The footer is where it always was: after the form, in the card body.
-    assert.ok(scrollingAncestor(button('Change password', dialog()))?.contains(dialog().querySelector('form')))
+    // The footer sits under the scrolling body, as on the sheet (#112).
+    const body = scrollingAncestor(dialog().querySelector('form input'))
+    assert.ok(body && !body.contains(button('Change password', dialog())), JSON.stringify(props))
     // No handle to drag.
     const heading = [...dialog().querySelectorAll('[role="heading"]')].at(-1)
     pointer('pointerdown', heading, 300)
