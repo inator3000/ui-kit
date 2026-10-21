@@ -32,6 +32,7 @@ async function boxes(page, width) {
       sm: card('sm'),
       md: card('md'),
       hinted: card('hinted'),
+      inline: card('inline'),
       page: { action: box(document.querySelector('#page-edit')), menu: box(menu) },
       icons: {
         card: box(document.querySelector('#sm-add svg')),
@@ -96,6 +97,14 @@ test('centred on the SectionHeader title at both title sizes, on a desktop and o
 test('on a phone, beside a title whose hint wraps, the actions stay on the title\'s line', { skip }, async () => {
   const { hinted } = await boxes(mouse, 390)
   assert.equal(hinted.add.top, hinted.title.top, 'the actions start at the top of the title\'s line, not centred on both lines')
+})
+
+test('an application\'s own rule for its header still wins over the kit\'s on a phone', { skip }, async () => {
+  // familyinator keeps the hint on the title's line and centres the actions
+  // with a two-class rule; 1.4.0's hinted-header rule outranked it.
+  const { inline } = await boxes(mouse, 390)
+  assert.ok(Math.abs(middle(inline.add) - middle(inline.title)) < 0.5,
+    `the action's middle ${middle(inline.add)} vs the title's ${middle(inline.title)}`)
 })
 
 test('with a mouse, hovering shows the label as a tooltip', { skip }, async () => {

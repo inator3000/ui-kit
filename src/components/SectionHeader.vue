@@ -82,8 +82,10 @@ withDefaults(defineProps<{
 @media (max-width: 420px) {
   /* The hint takes a line of its own, so the actions stay level with the
      title's line instead of centring on both. Without a hint the header is
-     one line and they stay centred on the title. */
-  .inator-section-header:has(> .inator-section-header__main > .inator-section-header__hint) {
+     one line and they stay centred on the title. `:where()` keeps the
+     specificity of one class, so an application's own rule for its header
+     still wins. */
+  .inator-section-header:where(:has(> .inator-section-header__main > .inator-section-header__hint)) {
     align-items: flex-start;
   }
   .inator-section-header__main { flex-wrap: wrap; row-gap: 3px; }
