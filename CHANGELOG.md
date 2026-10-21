@@ -2,6 +2,52 @@
 
 ## Unreleased
 
+## 1.2.1 — 2026-10-21
+
+A patch release: `FormField group` spaces its caption and controls, and
+`ModalCard` moves focus inside once it has opened (#115).
+
+### Fixed
+
+- `FormField group`: the caption, a `<legend>`, is not a flex item, so it had
+  0px above the first control where every other field's label has 6px. It now
+  has the same 6px; the controls inside one group sit 10px apart, and an error
+  stays 6px under the last one. A help line under a picker in the kit's
+  credential dialogs (Expires in, Access) stays where it was. Covered by a
+  layout test (Chromium).
+- `ModalCard` moves focus inside once it has opened, like `ResponsiveDrawer`:
+  to the first control of its body (not the footer's actions), else to the
+  card itself. A dialog whose content arrives later (still loading) moves
+  focus to its first control when it appears; a confirmation opened over a
+  form takes the focus and gives it back when it closes. naive's focus trap
+  had left both on its sentinel outside the card. Focus already inside is
+  never taken away, only the topmost dialog moves it, and a dialog with
+  naive's `auto-focus` off is left alone. An application's `@after-enter`
+  runs after the kit's focus. Covered by browser tests (Chromium).
+
+### Security
+
+- Development dependency `vite` 8.1.5 → 8.1.6 (GHSA-698v-4r3x-3vcv,
+  GHSA-r825-w8mm-5pxw, GHSA-587h-7wmj-h5pm in its `launch-editor`), so the
+  release gate's `npm audit --audit-level=high` passes. The package does not
+  ship vite.
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.2.1` and update the consumer lockfile in a separate
+  application PR, then delete the workarounds this release makes redundant:
+  - legend padding on a group's caption (`legend.inator-form-field__label`
+    `padding-bottom: 6px`) and app gaps on a group's `fieldset`: thinginator3000
+    `frontend/src/components/SlotLimitsModal.vue` and
+    `frontend/src/components/ClassFieldRow.vue`; familyinator3000's TEMPORARY
+    block of three rules in `frontend/src/styles/family.css`;
+  - app helpers that focus a popup after it opens: familyinator3000
+    `frontend/src/lib/popupFocus.ts` and its calls in `EventDrawer.vue` and
+    `FamilyEditorDrawer.vue`.
+- Visible change in apps without a workaround: a group's caption moves 6px
+  away from its first control, and a group with several controls grows 4px per
+  extra control (6px → 10px between them).
+
 ## 1.2.0 — 2026-10-19
 
 A minor release: the photo gallery thinginator built for its Things becomes a

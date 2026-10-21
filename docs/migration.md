@@ -541,7 +541,19 @@ Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`.
 `#subtitle` slots for structured metadata, and the `#footer` slot with
 `ModalFooter` for actions. Keep date/user context in `#subtitle`, not as the
 first row of the form body. `ModalCard` owns close behavior, header hierarchy,
-surface, width, scroll bounds, and control styling.
+surface, width, scroll bounds, control styling, and focus.
+
+**Focus.** Once a `ModalCard` has opened, focus is inside it: on the first
+control of its body (the footer's actions do not count), else on the card
+itself, which is then announced by its title. That also holds for a dialog
+whose content arrives after it opened (a form still loading): the card waits
+for its first control and moves focus there, as long as focus is still on the
+card. It never takes focus from something already focused inside, and only
+the topmost dialog moves focus, so a confirmation opened over a form keeps it.
+An application's `@after-enter` runs after this. A dialog that places focus
+itself turns naive's `auto-focus` off (`:auto-focus="false"`, as the kit's
+credential dialogs do); the card leaves it alone. Do not add an app-local
+"focus the popup" helper (`ResponsiveDrawer` does the same after it opens).
 
 For a mutation form rendered directly inside a page card, add `surface` to
 `FormField`. This applies the same shared control background, boundary,
@@ -634,6 +646,10 @@ and the segments share the rest. Do not override the picker's
 `grid-template-columns` or read its `--inator-segment-count` from the app.
 Wrap it in `<FormField group>` so the label renders as a semantic
 `fieldset`/`legend`; ordinary single controls keep the default label mode.
+A group spaces itself: its caption sits as far above the first control as a
+plain field's label (6px), the controls inside one group (a picker, a search,
+its results, Done) sit 10px apart, and an error stays 6px under the last one.
+Do not add padding to the `legend` or a gap to the `fieldset` in the app.
 Where a row has no room for every segment (a dashboard's range on a phone),
 `SelectChip` shows the current option as a chip that opens `ActionMenu` (an
 action sheet on phones); it takes the same values with an optional longer

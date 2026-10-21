@@ -1,6 +1,6 @@
 {
   "name": "@inator/ui-kit",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
   "private": false,
@@ -60,7 +60,7 @@
     "naive-ui": "^2.45.3",
     "playwright-core": "1.63.0",
     "typescript": "~5.9.3",
-    "vite": "^8.0.1",
+    "vite": "^8.1.6",
     "vite-plugin-dts": "^5.0.3",
     "vue": "^3.5.30",
     "vue-router": "^4.6.4",
