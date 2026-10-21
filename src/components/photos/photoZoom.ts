@@ -9,19 +9,26 @@ const PAN_STEP = 40
  * Zoom and pan of one photo that fits (`contain`) its frame, as
  * familyinator's scan viewer did: wheel, pinch, double-click or double-tap,
  * the buttons and + / - / 0 zoom; a drag and the arrow keys pan once zoomed.
- * The zoom never leaves the photo off its frame and stops at 6×.
+ * The zoom stops at 6×, and a pan never moves the photo's edge inside the
+ * frame: a photo narrower than the frame stays centred across it, and a
+ * corner (a film's date stamp) can come no further than the frame's corner,
+ * so the chrome around the frame never covers it. `natural` is the photo's
+ * own size; until it is known the frame's is used.
  */
-export function usePhotoZoom(frame: Ref<HTMLElement | null>) {
+export function usePhotoZoom(frame: Ref<HTMLElement | null>, natural: () => readonly [number, number] | null = () => null) {
   const scale = ref(1)
   const x = ref(0)
   const y = ref(0)
 
-  // At scale s the picture overhangs the frame by (s - 1) / 2 of it on each side.
+  // The photo fits the frame (contain) and grows by the scale around the
+  // frame's centre: it may move only as far as it overhangs the frame.
   function bounded() {
     const box = frame.value?.getBoundingClientRect()
     if (!box) return
-    const limitX = ((scale.value - 1) * box.width) / 2
-    const limitY = ((scale.value - 1) * box.height) / 2
+    const [width, height] = natural() ?? [box.width, box.height]
+    const fit = width > 0 && height > 0 ? Math.min(box.width / width, box.height / height) : 1
+    const limitX = Math.max(0, (scale.value * width * fit - box.width) / 2)
+    const limitY = Math.max(0, (scale.value * height * fit - box.height) / 2)
     x.value = Math.min(Math.max(x.value, -limitX), limitX)
     y.value = Math.min(Math.max(y.value, -limitY), limitY)
   }

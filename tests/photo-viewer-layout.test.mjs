@@ -153,6 +153,33 @@ for (const name of VIEWPORTS) {
   })
 }
 
+for (const name of VIEWPORTS) {
+  test(`${name}: zoomed in 2× and panned to the bottom-right, the date stamp's corner stops at the frame's`, { skip }, async () => {
+    for (const shapes of [PORTRAIT, LANDSCAPE]) {
+      const page = await open(name, { shapes })
+      const fitted = await measure(page)
+      // A wheel turn of -277 is exactly 2× at the pointer (e^(277.26 × 0.0025)).
+      await page.evaluate(([x, y]) => {
+        document.querySelector('.inator-photo-viewer__stage').dispatchEvent(new WheelEvent('wheel', { deltaY: -277.26, clientX: x, clientY: y, bubbles: true, cancelable: true }))
+      }, [fitted.photo.right - 20, fitted.photo.bottom - 20])
+      await page.focus('.inator-photo-viewer__stage')
+      for (let step = 0; step < 30; step += 1) {
+        await page.keyboard.press('ArrowRight')
+        await page.keyboard.press('ArrowDown')
+      }
+      const zoomed = await measure(page)
+      assert.ok(near(zoomed.photo.width, fitted.photo.width * 2, 1), 'twice the size')
+      assert.ok(near(zoomed.photo.right, zoomed.fit.right, 1) && near(zoomed.photo.bottom, zoomed.fit.bottom, 1),
+        `the corner at the frame's corner: ${zoomed.photo.right},${zoomed.photo.bottom} vs ${zoomed.fit.right},${zoomed.fit.bottom}`)
+      assert.equal(zoomed.corner, 'photo', 'and nothing covers it')
+      // No further: the photo never leaves its frame.
+      for (let step = 0; step < 5; step += 1) await page.keyboard.press('ArrowRight')
+      assert.ok(near((await measure(page)).photo.right, zoomed.fit.right, 1))
+      await page.keyboard.press('0')
+    }
+  })
+}
+
 test('desktop: the filmstrip is centred under the photo area, left of the open panel', { skip }, async () => {
   const page = await open('desktop', { shapes: [[1600, 1200], [1200, 1600], [900, 1600], [1600, 900], [1600, 1200]] })
   const parts = await measure(page)

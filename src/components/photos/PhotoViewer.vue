@@ -153,7 +153,10 @@ const shownId = computed(() => shownItem.value?.id ?? null)
 
 // Zoom, from the top bar, the keyboard and the gestures on the stage.
 const fit = useTemplateRef<HTMLElement>('fit')
-const zoom = usePhotoZoom(fit)
+const zoom = usePhotoZoom(fit, () => {
+  const image = fit.value?.querySelector('img')
+  return image?.naturalWidth ? [image.naturalWidth, image.naturalHeight] : null
+})
 
 // The original: once zoomed in (or at once, `originals: 'open'`), for the
 // photo on screen only, held only while it is shown, and swapped in only
@@ -607,7 +610,7 @@ const stageLabel = computed(() => {
           'inator-photo-viewer__stage--dragging': dragging,
         }"
         tabindex="0"
-        role="img"
+        role="group"
         :aria-label="stageLabel"
         @wheel.prevent="stageSrc && zoom.wheel($event)"
         @dblclick="stageSrc && onDoubleClick($event)"
