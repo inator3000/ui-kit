@@ -247,12 +247,17 @@ const fitting = computed(() => {
 })
 const rowActions = computed(() => visibleActions.value.slice(0, fitting.value))
 const menuActions = computed(() => visibleActions.value.slice(fitting.value))
+// The actions are the application's for its current item (`index`): they
+// wait while the next item is still decoding and the previous one is on
+// screen, so an action never names one item and acts on another.
+const settled = computed(() => !!shownItem.value && shownItem.value.id === requested.value?.id)
+const actionsHeld = computed(() => props.busy || !settled.value)
 const menuOptions = computed<ActionMenuOption[]>(() =>
   menuActions.value.map((action) => ({
     key: action.key,
     label: action.label,
     icon: () => h(NIcon, { component: action.icon, size: 20 }),
-    disabled: props.busy || !!action.disabled,
+    disabled: actionsHeld.value || !!action.disabled,
   })),
 )
 const menuOpen = ref(false)
@@ -270,7 +275,7 @@ let confirming = false
 
 async function run(action: PhotoViewerAction) {
   const item = shownItem.value
-  if (!item || props.busy || action.disabled || confirming) return
+  if (!item || actionsHeld.value || action.disabled || confirming) return
   if (action.confirm) {
     confirming = true
     let confirmed = false
@@ -286,7 +291,8 @@ async function run(action: PhotoViewerAction) {
     } finally {
       confirming = false
     }
-    if (!confirmed || props.busy) return
+    // Confirmed for the item it named: never for another one on screen now.
+    if (!confirmed || props.busy || shownItem.value?.id !== item.id || requested.value?.id !== item.id) return
   }
   emit('action', action.key, item)
 }
@@ -351,6 +357,9 @@ function onPointerDown(event: PointerEvent) {
   lastPointer = event.pointerType
   if (event.pointerType === 'mouse' && event.button !== 0) return
   if ((event.target as Element | null)?.closest('button')) return
+  // The drag stays the stage's when the pointer leaves it: released over the
+  // bar or the panel, it still ends here.
+  ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
   pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
   if (pointers.size === 2) {
     const [a, b] = [...pointers.values()]
@@ -365,6 +374,11 @@ function onPointerDown(event: PointerEvent) {
 function onPointerMove(event: PointerEvent) {
   const last = pointers.get(event.pointerId)
   if (!last) return
+  // A mouse whose button is up is not dragging (a release we did not see).
+  if (event.pointerType === 'mouse' && event.buttons === 0) {
+    onPointerCancel(event)
+    return
+  }
   const point = { x: event.clientX, y: event.clientY }
   pointers.set(event.pointerId, point)
   if (pointers.size === 2 && pinch) {
@@ -544,7 +558,7 @@ const stageLabel = computed(() => {
                 class="inator-photo-viewer__action"
                 :tone="action.tone === 'danger' ? 'danger' : 'neutral'"
                 :aria-label="action.label"
-                :disabled="busy || !!action.disabled || !shownItem"
+                :disabled="actionsHeld || !!action.disabled"
                 :data-action="action.key"
                 @click="run(action)"
               >
@@ -558,7 +572,7 @@ const stageLabel = computed(() => {
             v-model:show="menuOpen"
             :options="menuOptions"
             aria-label="More actions"
-            :disabled="busy || !shownItem"
+            :disabled="actionsHeld"
             @select="runKey"
           >
             <template #trigger="{ ariaLabel, disabled }">

@@ -180,6 +180,21 @@ for (const name of VIEWPORTS) {
   })
 }
 
+test('desktop: a drag released over the bar ends there; a later hover does not pan', { skip }, async () => {
+  const page = await open('desktop', { shapes: LANDSCAPE })
+  for (let step = 0; step < 3; step += 1) await page.click('.inator-photo-viewer__bar [aria-label="Zoom in"]')
+  const parts = await measure(page)
+  const transform = () => page.evaluate(() => document.querySelector('.inator-photo-viewer__image').style.transform)
+  await page.mouse.move((parts.fit.left + parts.fit.right) / 2, (parts.fit.top + parts.fit.bottom) / 2)
+  await page.mouse.down()
+  await page.mouse.move((parts.fit.left + parts.fit.right) / 2, parts.bar.top + 20, { steps: 8 })
+  await page.mouse.up()
+  const released = await transform()
+  await page.mouse.move(parts.fit.left + 40, parts.fit.bottom - 40, { steps: 8 })
+  assert.equal(await transform(), released, 'the photo stays where the drag left it')
+  await page.keyboard.press('0')
+})
+
 test('desktop: the filmstrip is centred under the photo area, left of the open panel', { skip }, async () => {
   const page = await open('desktop', { shapes: [[1600, 1200], [1200, 1600], [900, 1600], [1600, 900], [1600, 1200]] })
   const parts = await measure(page)

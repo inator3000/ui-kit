@@ -843,7 +843,7 @@ closes when its photo leaves `photos`. Its info shows the file name, the
 size and a Cover mark. `loading` and `error` cover the first
 load, `label` names the photos for screen readers (`"<label>, photo 2"`, or
 the photo's own `alt`), `title` defaults to "Photos", and `readonly` drops
-adding, Make cover and Delete.
+adding, Set as cover and Delete.
 
 Images that the API serves only with its credentials load through the
 application's transport: `const images = createAuthedImages(transport)` (from

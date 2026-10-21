@@ -288,6 +288,49 @@ test('paging keeps the photo on screen until the next has decoded, and drops a s
   assert.equal(title(), 'Photo number 3')
 })
 
+test('while the next photo decodes the actions wait, then act on it', async () => {
+  const { emitted } = await viewer({ index: 0, items: [0, 1, 2, 3, 4, 5].map(item) })
+  const pending = new Map()
+  decodeImage = (src) => {
+    const wait = deferred()
+    pending.set(src, wait)
+    return wait.promise
+  }
+  press('ArrowRight')
+  await settle()
+  press('ArrowRight')
+  await settle()
+  assert.equal(counter(), '3 / 6')
+  assert.equal(title(), 'Photo number 1', 'photo 2 is still decoding')
+  for (const label of ['Edit', 'Download', 'Delete']) assert.equal(action(label).disabled, true, `${label} waits`)
+  action('Download').click()
+  await settle()
+  assert.deepEqual(emitted.action, [])
+
+  pending.get(`${prefix}/m2/preview`).resolve()
+  await settle()
+  assert.equal(title(), 'Photo number 2')
+  assert.equal(action('Delete').disabled, false)
+  action('Delete').click()
+  await settle()
+  button('Delete', confirmDialog()).click()
+  await settle()
+  assert.deepEqual(emitted.action, [['delete', 'm2']])
+})
+
+test('a confirmation is not acted on once another photo is on screen', async () => {
+  const { props, emitted } = await viewer({ index: 1 })
+  action('Delete').click()
+  await settle()
+  assert.ok(confirmDialog())
+  props.index = 2
+  await settle()
+  assert.equal(title(), 'Photo number 2')
+  button('Delete', confirmDialog()).click()
+  await settle()
+  assert.deepEqual(emitted.action, [], 'it named photo 1; photo 2 is not deleted')
+})
+
 test('the previous and the next photo are preloaded, not their originals', async () => {
   await viewer({ index: 1 })
   for (const index of [0, 1, 2]) assert.ok(decoding.includes(`${prefix}/m${index}/preview`), `m${index} decoded`)
