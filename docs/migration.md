@@ -543,6 +543,25 @@ Sizes are `narrow`, `compact`, `medium`, `default`, and `wide`.
 first row of the form body. `ModalCard` owns close behavior, header hierarchy,
 surface, width, scroll bounds, control styling, and focus.
 
+**Footer.** The `#footer` slot sits under the scrolling body, with a divider
+above it, on the centred card as on the phone sheet: only the body scrolls,
+so a long form never scrolls Cancel/Save out of view. Put the actions in
+`#footer` (a `ModalFooter`, or an element the application fills by
+`Teleport`); a `ModalFooter` there drops its own margin and divider. `#footer`
+content that renders nothing (a `v-if` that is false) leaves no footer. Do not
+make the footer sticky in the app or restate the card's padding around it.
+
+**Body inset.** `--inator-modal-body-inset` is the body's side padding: 22px
+on the card, 18px on the sheet, 16px on both at 640px and below. A row that
+runs edge to edge (a list, a divider) cancels it instead of copying the
+numbers:
+
+```css
+.record-picker__list {
+  margin-inline: calc(-1 * var(--inator-modal-body-inset));
+}
+```
+
 **Focus.** Once a `ModalCard` has opened, focus is inside it: on the first
 control of its body (the footer's actions do not count), else on the card
 itself, which is then announced by its title. That also holds for a dialog

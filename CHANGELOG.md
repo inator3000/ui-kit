@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+## 1.3.0 — 2026-10-21
+
+A minor release: `ModalCard` keeps a long form's actions in view on a
+desktop, and its body inset becomes a public variable (#112).
+
+### Added
+
+- `--inator-modal-body-inset`: the `ModalCard` body's side padding, 22px on
+  the card, 18px on the sheet, 16px on both at 640px and below. A row runs
+  edge to edge with `margin-inline: calc(-1 * var(--inator-modal-body-inset))`.
+  The body's padding is set from it. Covered by a layout test (Chromium).
+
+### Changed
+
+- `ModalCard` renders `#footer` under the scrolling body on the centred card
+  too, as the phone sheet already did; until now the card left it at the end
+  of the body, where a long form scrolled Cancel/Save away. The footer has a
+  divider, 16px above its actions and 20px (16px at 640px and below) under
+  them, and the body keeps 22px under its last field, so a short form looks
+  as before. A `ModalFooter` in it, also inside an element filled by
+  `Teleport`, drops its own margin and divider. `#footer` content that
+  renders nothing leaves no footer. The phone sheet is unchanged. Covered by
+  layout tests (Chromium).
+- Visible in the kit: the `PhotoGallery` lightbox's actions (Cover, Make
+  cover, Download, Delete) sit in that footer, under a divider, instead of
+  directly under the photo.
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.3.0` and update the consumer lockfile in a separate
+  application PR, then delete the workarounds this release makes redundant:
+  thinginator3000's `frontend/src/styles/modals.css` sticky footer rule
+  (`.n-card-content > :is(.inator-modal-footer, .t-modal-footer):last-child`
+  and its `.t-modal-footer > .inator-modal-footer` reset) and its
+  `--t-modal-pad` copies (use `--inator-modal-body-inset`; `.t-modal-bleed`
+  becomes `margin-inline: calc(-1 * var(--inator-modal-body-inset))`). Its
+  `.t-modal--tall` rule that pushes a body-end footer down with
+  `margin-top: auto` no longer matches anything: the footer is under the body.
+- App CSS that targets the desktop footer inside the body
+  (`.n-card-content > .inator-modal-footer`) no longer matches: the footer is
+  not in the body.
+
 ## 1.2.1 — 2026-10-21
 
 A patch release: `FormField group` spaces its caption and controls, and
