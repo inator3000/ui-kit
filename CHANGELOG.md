@@ -33,9 +33,10 @@ moves from thinginator3000 into the kit.
 - Pin `@inator/ui-kit@1.4.0` and update the consumer lockfile in a separate
   application PR.
 - thinginator3000: delete `frontend/src/components/CardAction.vue` and import
-  `CardAction` from `@inator/ui-kit` at its call sites (ThingDocuments,
-  ThingTimeline, ThingPhotos, DashboardView, ThingView); the props, the
-  `page` variant and the `click` event are the same.
+  `CardAction` from `@inator/ui-kit` in every file that imports
+  `CardAction.vue` (on 2026-10-21: FormBlock, ThingDocuments, ThingTimeline,
+  ThingPhotos, DashboardView, ThingView); the props, the `page` variant and
+  the `click` event are the same.
 - Other applications: replace an icon-only `SoftButton` inside an
   `n-tooltip` in a card header or a row with `CardAction`, keeping its
   `aria-label` as the `label`.

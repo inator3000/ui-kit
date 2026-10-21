@@ -75,6 +75,10 @@ test('page: the same box and icon as the PageHeader\'s ⋮ button beside it', { 
     }
     assert.equal(icons.page.width, icons.menu.width, `icon at ${width}px`)
   }
+  const look = await mouse.evaluate(() => [document.querySelector('#page-edit'), document.querySelector('[aria-label="Person actions"]')]
+    .map(element => getComputedStyle(element).backgroundColor))
+  assert.notEqual(look[0], 'rgba(0, 0, 0, 0)', 'a soft button, as the ⋮ beside it')
+  assert.equal(look[0], look[1])
 })
 
 test('centred on the SectionHeader title at both title sizes, on a desktop and on a phone', { skip }, async () => {
@@ -91,8 +95,7 @@ test('centred on the SectionHeader title at both title sizes, on a desktop and o
 
 test('on a phone, beside a title whose hint wraps, the actions stay on the title\'s line', { skip }, async () => {
   const { hinted } = await boxes(mouse, 390)
-  assert.ok(middle(hinted.add) > hinted.title.top && middle(hinted.add) < hinted.title.bottom,
-    `the action's middle ${middle(hinted.add)} within the title ${hinted.title.top}–${hinted.title.bottom}`)
+  assert.equal(hinted.add.top, hinted.title.top, 'the actions start at the top of the title\'s line, not centred on both lines')
 })
 
 test('with a mouse, hovering shows the label as a tooltip', { skip }, async () => {
@@ -101,6 +104,8 @@ test('with a mouse, hovering shows the label as a tooltip', { skip }, async () =
   await mouse.hover('#sm-add')
   await mouse.waitForTimeout(700)
   assert.equal(await tooltip(mouse), 'Add an event')
+  assert.equal(await mouse.evaluate(() => document.querySelectorAll('#sm-add').length), 1,
+    'the id is the button\'s alone, not also the tooltip\'s')
   await mouse.mouse.move(0, 0)
 })
 
