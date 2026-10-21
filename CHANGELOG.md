@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 1.5.0 — 2026-10-21
+
+A minor release: glass surfaces for chrome that floats over a canvas move
+from cheatinator3000 into the kit, for a second user (familyinator3000's tree).
+
+### Added
+
+- `.inator-glass`: a translucent surface with a brand-tinted border, a soft
+  shadow and a backdrop blur, for toolbar buttons, legends and panels over a
+  full-bleed canvas or map. Never for page cards, forms or popups. A `button`
+  or `a` with the class takes the strong border and a more opaque fill on
+  hover. `.inator-glass-control` is a control inside a glass surface, with
+  hover and pressed (`aria-pressed="true"`) fills.
+- Tokens `--inator-glass-mix` (88 %), `--inator-glass-filter` (`blur(16px)`),
+  `--inator-glass-border`, `--inator-glass-border-strong`,
+  `--inator-glass-shadow` and `--inator-glass-control-background` (with
+  `-hover` and `-pressed`). The background and the filter are computed on each
+  surface, so a page that sets `--inator-glass-mix` or `--inator-glass-filter`
+  on a container moves every glass surface inside it. See
+  [migration.md §12, "Glass surfaces over a canvas"](docs/migration.md).
+  Covered by a layout test (Chromium) that pins the computed fills, filters
+  and borders.
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.5.0`. No application has to change anything: the
+  classes apply only where an application adds them.
+- cheatinator3000 can replace the tokens and classes of its
+  `radar-glass.css` with the kit's at its next repin
+  (`.radar-glass-surface` → `.inator-glass`, `.radar-glass-control` →
+  `.inator-glass-control`); its popover variant stays local.
+
 ## 1.4.2 — 2026-10-21
 
 A patch release: a `PageHeader`'s phone actions had no space between them.
