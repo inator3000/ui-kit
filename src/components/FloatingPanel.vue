@@ -171,7 +171,8 @@ function closed() {
     // the opener only if it landed nowhere.
     const target = restoreTarget
     window.setTimeout(() => {
-      if (!document.activeElement || document.activeElement === document.body) {
+      const now = document.activeElement
+      if (!now || now === document.body || !now.isConnected) {
         restoreTarget = target
         restoreFocus()
       }
@@ -212,9 +213,18 @@ function inside(target: EventTarget | null) {
   return target instanceof Node && Boolean(panel.value?.contains(target) || layers.value?.contains(target))
 }
 
+// A modal, confirm dialog or drawer opened from the window's content: naive-ui
+// teleports it to <body>, and presses and Escape inside it are its own.
+const OTHER_DIALOG = '[role="dialog"], [role="alertdialog"], .n-modal-container, .n-drawer-container'
+
+function inAnotherDialog(target: Element | null) {
+  return Boolean(target && !inside(target) && target.closest(OTHER_DIALOG))
+}
+
 function onPointerdownOutside(event: PointerEvent) {
   if (!show.value || inside(event.target)) return
   const target = event.target instanceof Element ? event.target : null
+  if (inAnotherDialog(target)) return
   // The opener toggles the window itself; so does any other open dialog trigger.
   if (target && (restoreTarget?.contains(target) || target.closest('[aria-haspopup="dialog"][aria-expanded="true"]'))) return
   closedFromOutside = true
@@ -235,9 +245,7 @@ function noteOwnedEscape(event: KeyboardEvent) {
 
 function onEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape' || event.defaultPrevented || !show.value || ownedEscapes.has(event)) return
-  const target = event.target instanceof Element ? event.target : null
-  // Escape inside another dialog (a modal opened from the window) is that dialog's.
-  if (target && !inside(target) && target.closest('[role="dialog"], [role="alertdialog"], .n-modal-container, .n-drawer-container')) return
+  if (inAnotherDialog(event.target instanceof Element ? event.target : null)) return
   event.preventDefault()
   close()
 }
@@ -290,7 +298,6 @@ function endDrag(event: PointerEvent) {
 function moveWithKeys(event: KeyboardEvent) {
   const direction = KEY_DIRECTIONS[event.key]
   if (!direction || !position.value) return
-  if (event.target instanceof Element && event.target !== event.currentTarget && event.target.closest(INTERACTIVE)) return
   const size = panelSize()
   if (!size) return
   const step = event.shiftKey ? 32 : 12
@@ -308,6 +315,7 @@ function moveWithKeys(event: KeyboardEvent) {
     v-if="asSheet"
     v-bind="$attrs"
     v-model="show"
+    class="inator-floating-panel-sheet"
     placement="bottom"
     :title="title"
     :subtitle="subtitle"
@@ -327,18 +335,24 @@ function moveWithKeys(event: KeyboardEvent) {
         :aria-labelledby="titleId"
         :style="panelStyle"
       >
-        <header
+        <!-- The whole header drags; its heading is the keyboard handle. A <div>, not
+             a <header>: inside a role="dialog" that would be a second banner landmark. -->
+        <div
           class="inator-floating-panel__header"
-          tabindex="0"
-          :aria-label="moveText"
           @pointerdown="startDrag"
           @pointermove="moveDrag"
           @pointerup="endDrag"
           @pointercancel="endDrag"
           @lostpointercapture="endDrag"
-          @keydown="moveWithKeys"
         >
-          <div class="inator-floating-panel__heading">
+          <div
+            class="inator-floating-panel__heading"
+            role="button"
+            aria-roledescription="drag handle"
+            tabindex="0"
+            :aria-label="moveText"
+            @keydown="moveWithKeys"
+          >
             <strong :id="titleId">{{ title }}</strong>
             <span v-if="subtitle" class="inator-floating-panel__subtitle">{{ subtitle }}</span>
           </div>
@@ -352,7 +366,7 @@ function moveWithKeys(event: KeyboardEvent) {
           >
             <n-icon :component="CloseOutline" size="18" />
           </button>
-        </header>
+        </div>
         <div class="inator-floating-panel__body">
           <slot />
         </div>
@@ -398,7 +412,7 @@ function moveWithKeys(event: KeyboardEvent) {
   cursor: grabbing;
 }
 
-.inator-floating-panel__header:focus-visible {
+.inator-floating-panel__heading:focus-visible {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 60%, transparent);
 }
 
@@ -407,7 +421,10 @@ function moveWithKeys(event: KeyboardEvent) {
   flex: 1 1 auto;
   min-width: 0;
   gap: 4px;
-  padding-top: 4px;
+  margin: 0 0 0 -6px;
+  padding: 4px 6px;
+  border-radius: 8px;
+  outline: none;
 }
 
 .inator-floating-panel__heading strong {
@@ -470,6 +487,11 @@ function moveWithKeys(event: KeyboardEvent) {
     background: color-mix(in srgb, var(--color-text-strong, #e2e3e5) 9%, transparent);
     color: var(--color-text-strong, #e2e3e5);
   }
+}
+
+/* As a phone sheet the subtitle wraps, as it does in the window. */
+.inator-floating-panel-sheet .inator-responsive-drawer__subtitle {
+  white-space: normal;
 }
 
 /* The body scrolls past the surface's height − 24; the header and the

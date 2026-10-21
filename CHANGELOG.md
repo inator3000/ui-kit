@@ -16,11 +16,12 @@ whose settings had outgrown their popover), and long phone sheets scroll again.
   shrinks to the surface's width − 24), `surface` (the element it centres on
   and stays inside; the viewport by default), `closeLabel` and `phone`
   (`'sheet'` by default, or `'window'`); slots for the body and a `footer`.
-  It opens centred on its surface every time, drags by its header with the
-  pointer or the arrow keys and stays inside the surface, closes on Escape,
-  × and a pointerdown outside, and gives focus back to its opener. The menus,
-  popovers, tooltips and pickers that its content opens count as inside with
-  no application-side `:to`. Its body scrolls past the surface's height − 24
+  One window at a time: it opens centred on its surface every time, drags by
+  its header with the pointer or the arrow keys and stays inside the surface,
+  closes on Escape, × and a pointerdown outside, and gives focus back to its
+  opener. The menus, popovers, tooltips and pickers that its content opens
+  count as inside with no application-side `:to`, and so does a modal opened
+  from it. Its body scrolls past the surface's height − 24
   under a fixed header and footer. It is a `role="dialog"` without
   `aria-modal`, on `.inator-glass` at the kit's 88 % mix, with no transition
   under `prefers-reduced-motion`. Below the mobile breakpoint it is the kit's
@@ -48,10 +49,12 @@ whose settings had outgrown their popover), and long phone sheets scroll again.
   `DashboardPrivacyMenu` and `EnvelopeDetailDebtYearPanels` sheets. Sheets
   with `height-preset="viewport"`, a fixed `height` or `full-viewport` were
   not affected.
-- cheatinator3000 can replace `useDraggableFloatingPanel` and its radar
-  popovers and windows with `FloatingPanel` at its next repin. Its
-  preferences window would become a bottom sheet on a phone unless it passes
-  `phone: 'window'`.
+- cheatinator3000 can replace its two radar popovers (map and player
+  preferences, item filters) and their use of `useDraggableFloatingPanel`
+  with `FloatingPanel` at its next repin. The preferences would become a
+  bottom sheet on a phone unless they pass `phone: 'window'`. Its player
+  windows (a stack the page positions and raises, which stays open on a
+  click on the map) are not a fit and keep the composable.
 
 ## 1.6.0 — 2026-10-21
 

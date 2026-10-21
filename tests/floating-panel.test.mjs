@@ -33,7 +33,7 @@ function boxes() {
     return {
       panel: rect(panel),
       surface: rect(document.querySelector('#surface')),
-      header: rect(panel?.querySelector('header')),
+      header: rect(panel?.querySelector('.inator-floating-panel__header')),
       footer: rect(panel?.querySelector('.inator-floating-panel__footer')),
       body: rect(panel?.querySelector('.inator-floating-panel__body')),
     }
@@ -88,8 +88,8 @@ test('dragging the header moves it and keeps it inside the surface; so do the ar
   assert.ok(inside(panel, surface), 'clamped inside the surface')
   assert.ok(Math.abs(panel.right - (surface.right - 12)) <= 1 && Math.abs(panel.bottom - (surface.bottom - 12)) <= 1, 'stopped at the corner')
 
-  await page.focus(`${PANEL} header`)
-  assert.equal(await page.locator(`${PANEL} header`).getAttribute('aria-label'), 'Move Tree view window. Use arrow keys to move.')
+  const handle = page.getByRole('button', { name: 'Move Tree view window. Use arrow keys to move.' })
+  await handle.focus()
   const before = (await boxes()).panel
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('Shift+ArrowUp')
@@ -106,7 +106,7 @@ test('dragging the header moves it and keeps it inside the surface; so do the ar
 test('Escape and × close it, focus goes back to the opener, and it opens centred again', { skip }, async () => {
   await open()
   const centred = (await boxes()).panel
-  await page.focus(`${PANEL} header`)
+  await page.getByRole('button', { name: 'Move Tree view window. Use arrow keys to move.' }).focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(250)
@@ -168,6 +168,27 @@ test('a pointerdown outside closes it, a click on the opener toggles it, but a F
   assert.equal(await focused(), 'elsewhere', 'a click on another control keeps its focus')
 })
 
+test('a modal opened from its content works, and the window stays open', { skip }, async () => {
+  await open()
+  await page.click('#reset-open')
+  await page.locator('#reset').waitFor({ state: 'visible' })
+  await page.waitForTimeout(300)
+  await page.click('#reset-note')
+  assert.equal(await isOpen(), true, 'a click into the modal keeps the window open')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  assert.equal(await page.locator('#reset').count(), 0, 'Escape closed the modal')
+  assert.equal(await isOpen(), true, 'and not the window')
+
+  await page.click('#reset-open')
+  await page.locator('#reset').waitFor({ state: 'visible' })
+  await page.waitForTimeout(300)
+  await page.click('#reset')
+  await page.waitForTimeout(400)
+  assert.equal(await page.evaluate(() => window.resets()), 1, "the modal's button ran")
+  assert.equal(await isOpen(), true, 'the window is still open')
+})
+
 test('a body taller than the surface scrolls to its last control while the header and the footer stay', { skip }, async () => {
   await open({ rows: 40, footer: true })
   const start = await boxes()
@@ -191,6 +212,8 @@ test('at a phone width it is a bottom sheet that scrolls to its last control; ph
   await sheet.waitFor({ state: 'visible' })
   await page.waitForTimeout(400)
   assert.equal(await page.locator('.n-drawer').evaluate(element => element.classList.contains('n-drawer--bottom-placement')), true)
+  const subtitle = await page.locator('.n-drawer').getByText('Changes apply at once and stay as your view of this archive.').evaluate(element => element.scrollWidth <= element.clientWidth)
+  assert.ok(subtitle, 'the subtitle is not cut off')
   const client = await page.context().newCDPSession(page)
   const body = await page.locator('.n-drawer-body').boundingBox()
   for (let swipe = 0; swipe < 5; swipe++) {

@@ -4,9 +4,11 @@
 // button does. `window.setup({ rows, phone, footer })` re-renders it.
 import { createApp, h, nextTick, reactive, ref } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { ActionButton, FloatingPanel, FormSelect } from '../../dist/index.js'
+import { ActionButton, FloatingPanel, FormSelect, ModalCard, SoftButton } from '../../dist/index.js'
 
 const show = ref(false)
+const confirming = ref(false)
+let resets = 0
 const surface = ref(null)
 const state = reactive({ rows: 4, phone: 'sheet', footer: false, size: 'small' })
 const sizes = [{ label: 'Small', value: 'small' }, { label: 'Medium', value: 'medium' }, { label: 'Large', value: 'large' }]
@@ -32,7 +34,7 @@ createApp({
       show: show.value,
       'onUpdate:show': (value) => { show.value = value },
       title: 'Tree view',
-      subtitle: 'Changes apply at once.',
+      subtitle: 'Changes apply at once and stay as your view of this archive.',
       width: 520,
       surface: surface.value,
       phone: state.phone,
@@ -44,6 +46,16 @@ createApp({
           ariaLabel: 'Photo size',
           'onUpdate:value': (value) => { state.size = value },
         })]),
+        h(SoftButton, { id: 'reset-open', onClick: () => { confirming.value = true } }, { default: () => 'Reset…' }),
+        // A modal opened from the window's content, as familyinator's Export image.
+        h(ModalCard, {
+          show: confirming.value,
+          'onUpdate:show': (value) => { confirming.value = value },
+          title: 'Reset the view?',
+        }, {
+          default: () => h('input', { id: 'reset-note', 'aria-label': 'Note' }),
+          footer: () => h(ActionButton, { id: 'reset', onClick: () => { resets += 1; confirming.value = false } }, { default: () => 'Reset' }),
+        }),
         ...Array.from({ length: state.rows }, (_, index) => h('label', { class: 'field', style: 'display: block; padding: 10px 0' }, [
           `Setting ${index + 1} `,
           h('input', { type: 'checkbox', 'aria-label': `Setting ${index + 1}` }),
@@ -56,8 +68,10 @@ createApp({
 
 window.setup = async (options = {}) => {
   show.value = false
+  confirming.value = false
   await nextTick()
   Object.assign(state, { rows: 4, phone: 'sheet', footer: false, size: 'small' }, options)
   await nextTick()
 }
 window.size = () => state.size
+window.resets = () => resets

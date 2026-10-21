@@ -1241,6 +1241,11 @@ cheatinator3000's radar preferences). It is not a form container: a form that
 is saved or cancelled stays in `ModalCard`, and a page's own settings stay on
 the page.
 
+It is one window at a time, opened by one button: it opens centred, keeps no
+position, sits at one fixed layer and closes on a press outside it. A stack of
+persistent windows that the page positions and raises (cheatinator's player
+windows) is not what it is for: two open `FloatingPanel`s close each other.
+
 ```vue
 <FloatingPanel
   v-model:show="viewOpen"
@@ -1273,7 +1278,8 @@ surface's height − 24, and the header and the footer stay put.
 - **Opening.** It opens centred on the surface, every time: no position is
   remembered. Focus moves to its ×, and comes back to the element that had it
   when it opened.
-- **Moving.** The header drags it with the pointer, and moves it with the
+- **Moving.** The header drags it with the pointer. Its title is also a
+  keyboard handle (`role="button"`, "drag handle") that moves it with the
   arrow keys while it has focus (Shift for longer steps); its label is "Move
   <title> window. Use arrow keys to move." It stays 12 px inside the surface
   while dragged and when the surface or the window resizes.
@@ -1283,9 +1289,10 @@ surface's height − 24, and the header and the footer stay put.
   the window) count as inside: the kit points naive-ui at a layer host of the
   window, so a `FormSelect` inside needs no `:to`. The button that opened it
   (or any `aria-haspopup="dialog"` button with `aria-expanded="true"`) counts
-  as neither, so its own toggle closes it instead of reopening it. Escape
-  with one of those menus open closes the menu only, and Escape inside a
-  modal opened from the window belongs to that modal. After a pointerdown
+  as neither, so its own toggle closes it instead of reopening it. A modal,
+  confirm dialog or drawer opened from the window's content is not outside
+  either: presses and Escape inside it are its own, and the window stays
+  open under it. Escape with one of the menus open closes the menu only. After a pointerdown
   outside, focus goes back to the opener unless the pointer put it on another
   control.
 - **Accessibility and motion.** `role="dialog"` named by the title, without
@@ -1293,10 +1300,10 @@ surface's height − 24, and the header and the footer stay put.
   it opens and closes without a transition.
 - **Phones.** Below the mobile breakpoint, `phone: 'sheet'` renders the
   kit's bottom sheet (`ResponsiveDrawer`) with the same title, subtitle, body
-  and footer, and a body that scrolls, so an application needs one component
-  for both widths, as with `ModalCard`. Give the sheet a Done footer there.
-  `phone: 'window'` keeps the floating window on a phone, for small
-  inspector windows (cheatinator's player windows).
+  and footer, and a body that scrolls (the subtitle wraps, as in the
+  window), so an application needs one component for both widths, as with
+  `ModalCard`. Give the sheet a Done footer there. `phone: 'window'` keeps
+  the floating window on a phone.
 - **Glass.** The window is an `.inator-glass` surface teleported to `<body>`,
   so it takes the kit's 88 % mix, legible over a busy canvas, and not a mix
   that the page sets on its canvas container. To give it another mix, set the
