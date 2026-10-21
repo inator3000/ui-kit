@@ -2,6 +2,57 @@
 
 ## Unreleased
 
+## 1.7.0 — 2026-10-21
+
+A minor release: cheatinator3000's draggable radar windows become one kit
+component, `FloatingPanel`, for a second user (familyinator3000's tree View,
+whose settings had outgrown their popover), and long phone sheets scroll again.
+
+### Added
+
+- `FloatingPanel`: a non-modal glass window over a full-bleed canvas or map,
+  for settings or inspector windows; forms stay in `ModalCard`. Props `show`
+  (`v-model:show`), `title`, `subtitle`, `width` (the most it takes; it
+  shrinks to the surface's width − 24), `surface` (the element it centres on
+  and stays inside; the viewport by default), `closeLabel` and `phone`
+  (`'sheet'` by default, or `'window'`); slots for the body and a `footer`.
+  It opens centred on its surface every time, drags by its header with the
+  pointer or the arrow keys and stays inside the surface, closes on Escape,
+  × and a pointerdown outside, and gives focus back to its opener. The menus,
+  popovers, tooltips and pickers that its content opens count as inside with
+  no application-side `:to`. Its body scrolls past the surface's height − 24
+  under a fixed header and footer. It is a `role="dialog"` without
+  `aria-modal`, on `.inator-glass` at the kit's 88 % mix, with no transition
+  under `prefers-reduced-motion`. Below the mobile breakpoint it is the kit's
+  bottom sheet (`phone: 'sheet'`), or stays a window (`phone: 'window'`). See
+  [migration.md §12, "Floating panel over a canvas"](docs/migration.md).
+  Covered by browser tests (Chromium).
+- The type `FloatingPanelPhone`.
+
+### Fixed
+
+- A content-height bottom (or top) `ResponsiveDrawer`, the default height,
+  whose content is taller than its cap now scrolls its body under its header
+  and above its footer. The drawer had only a max-height, so naive-ui's
+  `height: 100%` wrappers inside it grew with the content and the drawer cut
+  them off: the last controls, and a footer, could not be reached by touch or
+  otherwise (familyinator3000's "Tree view" sheet). Covered by a browser test
+  (Chromium, touch), red on 1.6.0.
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.7.0`. No application has to change anything.
+- The sheet fix reaches every content-height phone sheet at the next repin:
+  in the fleet today cookinator3000's `ChangeSheet` and `PlanSheet`,
+  fitnessinator3000's `ProgramStartDrawer`, and moneyinator3000's
+  `DashboardPrivacyMenu` and `EnvelopeDetailDebtYearPanels` sheets. Sheets
+  with `height-preset="viewport"`, a fixed `height` or `full-viewport` were
+  not affected.
+- cheatinator3000 can replace `useDraggableFloatingPanel` and its radar
+  popovers and windows with `FloatingPanel` at its next repin. Its
+  preferences window would become a bottom sheet on a phone unless it passes
+  `phone: 'window'`.
+
 ## 1.6.0 — 2026-10-21
 
 A minor release: one photo viewer for every app. `PhotoViewer` is the
