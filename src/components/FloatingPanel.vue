@@ -168,11 +168,13 @@ function closed() {
   if (closedFromOutside) {
     closedFromOutside = false
     // The pointerdown outside may focus what it lands on; focus goes back to
-    // the opener only if it landed nowhere.
+    // the opener only if it landed nowhere, or stayed in the closing window
+    // (a canvas that cancels the pointerdown moves no focus).
     const target = restoreTarget
+    const closing = [panel.value, layers.value]
     window.setTimeout(() => {
       const now = document.activeElement
-      if (!now || now === document.body || !now.isConnected) {
+      if (!now || now === document.body || !now.isConnected || closing.some(element => element?.contains(now))) {
         restoreTarget = target
         restoreFocus()
       }

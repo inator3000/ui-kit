@@ -160,6 +160,15 @@ test('a pointerdown outside closes it, a click on the opener toggles it, but a F
   assert.equal(await isOpen(), false, 'a click on the surface closed it')
   assert.equal(await focused(), 'view', 'focus went back to the opener')
 
+  // A canvas that cancels its pointerdown (to pan) moves no focus: it still goes back.
+  await page.click('#view')
+  await page.waitForTimeout(250)
+  await page.evaluate(() => document.querySelector('#surface').addEventListener('mousedown', event => event.preventDefault(), { once: true }))
+  await page.mouse.click(surface.right - 20, surface.top + 20)
+  await page.waitForTimeout(250)
+  assert.equal(await isOpen(), false)
+  assert.equal(await focused(), 'view', 'focus went back from the closing window')
+
   await page.click('#view')
   await page.waitForTimeout(250)
   await page.click('#elsewhere')
