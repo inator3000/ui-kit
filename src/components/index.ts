@@ -44,8 +44,17 @@ export { default as LoadingState } from './LoadingState.vue'
 export { default as AutoLoadMore } from './AutoLoadMore.vue'
 export { default as NumberStepper } from './NumberStepper.vue'
 export { default as PhotoGallery } from './photos/PhotoGallery.vue'
+export { default as PhotoViewer } from './photos/PhotoViewer.vue'
+export { default as PhotoBackdrop } from './photos/PhotoBackdrop.vue'
 export { PHOTO_ACCEPT } from './photos/files'
-export type { PhotoGalleryPhoto, PhotoGalleryUpload, PhotoGalleryUploadState } from './photos/types'
+export type {
+  PhotoGalleryPhoto,
+  PhotoGalleryUpload,
+  PhotoGalleryUploadState,
+  PhotoViewerAction,
+  PhotoViewerConfirm,
+  PhotoViewerItem,
+} from './photos/types'
 export { default as ToggleField } from './ToggleField.vue'
 export { default as FormField } from './FormField.vue'
 export { default as FormSelect } from './FormSelect.vue'

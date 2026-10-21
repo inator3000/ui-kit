@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import type { AuthedImages } from '../../composables/useAuthedImage'
+import { useAuthedImage } from '../../composables/useAuthedImage'
+
+// One small image of PhotoViewer's filmstrip; the current one is ringed.
+const props = withDefaults(
+  defineProps<{ url?: string | null; images?: AuthedImages | null; label: string; current?: boolean }>(),
+  { url: null, images: null, current: false },
+)
+defineEmits<{ open: [] }>()
+const src = useAuthedImage(() => props.images, () => props.url)
+</script>
+
+<template>
+  <button
+    type="button"
+    class="inator-photo-viewer-thumb"
+    :class="{ 'inator-photo-viewer-thumb--current': current }"
+    :aria-label="label"
+    :aria-current="current ? 'true' : undefined"
+    @click="$emit('open')"
+  >
+    <img v-if="src" :src="src" alt="" draggable="false">
+  </button>
+</template>
+
+<style scoped>
+.inator-photo-viewer-thumb {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: var(--color-surface-inset, rgba(255, 255, 255, .06));
+  opacity: .62;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.inator-photo-viewer-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (hover: hover) and (pointer: fine) {
+  .inator-photo-viewer-thumb:hover {
+    opacity: .9;
+  }
+}
+.inator-photo-viewer-thumb:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #fff) 55%, transparent);
+  outline-offset: 2px;
+}
+.inator-photo-viewer-thumb--current {
+  opacity: 1;
+  box-shadow: 0 0 0 2px var(--color-brand, #fff);
+}
+</style>

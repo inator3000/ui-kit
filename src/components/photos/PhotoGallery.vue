@@ -4,32 +4,31 @@ import { NIcon } from 'naive-ui'
 import {
   AddOutline,
   CameraOutline,
-  ChevronBackOutline,
-  ChevronForwardOutline,
+  DownloadOutline,
   ImagesOutline,
   StarOutline,
+  TrashOutline,
 } from '@vicons/ionicons5'
 import CardAction from '../CardAction.vue'
 import InlineNotice from '../InlineNotice.vue'
 import LoadingState from '../LoadingState.vue'
-import ModalCard from '../ModalCard.vue'
 import PageCard from '../PageCard.vue'
 import SectionHeader from '../SectionHeader.vue'
-import SoftButton from '../SoftButton.vue'
 import ToneChip from '../ToneChip.vue'
 import { INATOR_MOBILE_BREAKPOINT } from '../../constants'
 import { useMediaQuery } from '../../composables/useMediaQuery'
-import { useAuthedImage, useOwnedObjectUrl, type AuthedImages } from '../../composables/useAuthedImage'
+import { useAuthedImage, type AuthedImages } from '../../composables/useAuthedImage'
 import { downloadBlob } from '../../runtime/download'
 import { formatBytes } from '../../runtime/numbers'
 import type { EntityId } from '../../types'
 import { isOutsideFileDrag, matchesAccept, PHOTO_ACCEPT, trackInPageDrags } from './files'
 import PhotoBackdrop from './PhotoBackdrop.vue'
 import PhotoThumb from './PhotoThumb.vue'
-import type { PhotoGalleryPhoto, PhotoGalleryUpload } from './types'
+import PhotoViewer from './PhotoViewer.vue'
+import type { PhotoGalleryPhoto, PhotoGalleryUpload, PhotoViewerAction, PhotoViewerItem } from './types'
 
 // The photos of one record as a card: the cover large, up to two more beside
-// it (three under it on a phone), a lightbox to page through them, and adding
+// it (three under it on a phone), the kit's PhotoViewer to page through them, and adding
 // by picker, camera or a drop from outside the page. The application owns the
 // requests: it hands the photos in and runs the upload, delete and cover
 // changes the gallery emits, reporting progress back through `uploads`,
@@ -55,9 +54,9 @@ const props = withDefaults(
     error?: string
     /** The files of the last `upload`, as far as the application got with them. */
     uploads?: readonly PhotoGalleryUpload[]
-    /** A cover change or delete is running: the lightbox's actions wait. */
+    /** A cover change or delete is running: the viewer's actions wait. */
     busy?: boolean
-    /** Why the last cover change or delete failed; shown in the lightbox. */
+    /** Why the last cover change or delete failed; shown in the viewer. */
     actionError?: string
   }>(),
   {
@@ -78,7 +77,7 @@ const props = withDefaults(
 const emit = defineEmits<{
   /** Files to add, already filtered by `accept` and cut to the room `max` leaves. */
   upload: [files: File[]]
-  /** The second tap of the lightbox's Delete. */
+  /** The viewer's Delete, once it is confirmed. */
   delete: [photo: PhotoGalleryPhoto]
   'set-cover': [photo: PhotoGalleryPhoto]
 }>()
@@ -184,79 +183,86 @@ function onDrop(event: DragEvent) {
   add(files)
 }
 
-// Lightbox, by photo id: it stays on its photo while the order changes (a
+// The viewer, by photo id: it stays on its photo while the order changes (a
 // new cover) and closes when the photo goes.
 const openId = ref<EntityId | null>(null)
-const openIndex = computed(() =>
-  openId.value === null ? -1 : ordered.value.findIndex((photo) => photo.id === openId.value),
-)
-const open = computed(() => (openIndex.value < 0 ? null : ordered.value[openIndex.value]))
-const openIsCover = computed(() => !!open.value && open.value === coverPhoto.value)
-const showLightbox = computed({
-  get: () => open.value !== null,
-  set: (value) => {
-    if (!value) openId.value = null
+const openIndex = computed({
+  get: () => {
+    if (openId.value === null) return null
+    const place = ordered.value.findIndex((photo) => photo.id === openId.value)
+    return place < 0 ? null : place
+  },
+  set: (place) => {
+    openId.value = place === null ? null : (ordered.value[place]?.id ?? null)
   },
 })
+const open = computed(() => (openIndex.value === null ? null : ordered.value[openIndex.value]))
 watch(open, (photo) => {
   if (!photo && openId.value !== null) openId.value = null
 })
-const openThumb = useAuthedImage(() => props.images, () => open.value?.thumbnailUrl)
-// Up to 25 MB each: never in the thumbnail cache, released when the lightbox moves on.
-const openOriginal = useOwnedObjectUrl(() => props.images, () => open.value?.originalUrl)
-const confirmDelete = ref(false)
-const shownActionError = ref('')
 const downloadError = ref('')
-watch(
-  () => props.actionError,
-  (message) => {
-    shownActionError.value = message || ''
-  },
-  { immediate: true },
-)
 watch(openId, () => {
-  confirmDelete.value = false
-  shownActionError.value = ''
   downloadError.value = ''
 })
-const lightboxError = computed(() => shownActionError.value || downloadError.value)
-const subtitle = computed(() => {
-  const photo = open.value
-  if (!photo) return ''
+const viewerError = computed(() => props.actionError || downloadError.value)
+
+function sizeLine(photo: PhotoGalleryPhoto) {
   return [
     photo.width && photo.height ? `${photo.width}×${photo.height}` : '',
     photo.sizeBytes === null || photo.sizeBytes === undefined ? '' : formatBytes(photo.sizeBytes),
   ]
     .filter(Boolean)
     .join(' · ')
-})
+}
+
+// The thumbnail is the viewer's preview; the original is held only while
+// its photo is shown, as the lightbox did.
+const viewerItems = computed<PhotoViewerItem[]>(() =>
+  ordered.value.map((photo) => ({
+    id: photo.id,
+    previewUrl: photo.thumbnailUrl,
+    originalUrl: photo.originalUrl,
+    title: photo.name || photoLabel(photo),
+    meta: [sizeLine(photo)].filter(Boolean),
+    alt: photoLabel(photo),
+  })),
+)
+const viewerActions = computed<PhotoViewerAction[]>(() => [
+  {
+    key: 'set-cover',
+    label: 'Set as cover',
+    icon: StarOutline,
+    hidden: props.readonly || !open.value || open.value === coverPhoto.value,
+  },
+  { key: 'download', label: 'Download', icon: DownloadOutline },
+  {
+    key: 'delete',
+    label: 'Delete',
+    icon: TrashOutline,
+    tone: 'danger',
+    hidden: props.readonly,
+    confirm: {
+      title: 'Delete this photo?',
+      text: 'It is removed from this record for good.',
+      confirmLabel: 'Delete',
+    },
+  },
+])
 
 function show(photo: PhotoGalleryPhoto) {
   openId.value = photo.id
 }
-function step(delta: number) {
-  const count = ordered.value.length
-  if (openIndex.value < 0 || !count) return
-  openId.value = ordered.value[(openIndex.value + delta + count) % count].id
-}
 
-function makeCover() {
-  if (open.value && !props.busy) emit('set-cover', open.value)
-}
-
-function remove() {
-  const photo = open.value
-  if (!photo || props.busy) return
-  if (!confirmDelete.value) {
-    confirmDelete.value = true
-    return
-  }
-  emit('delete', photo)
-}
-
-async function download() {
-  const photo = open.value
+function onAction(key: string, item: PhotoViewerItem) {
+  const photo = ordered.value.find((candidate) => candidate.id === item.id)
   if (!photo) return
+  if (key === 'download') void download(photo)
+  else if (props.busy) return
+  else if (key === 'set-cover') emit('set-cover', photo)
+  else if (key === 'delete') emit('delete', photo)
+}
+
+async function download(photo: PhotoGalleryPhoto) {
   const url = photo.originalUrl || photo.thumbnailUrl
   downloadError.value = ''
   try {
@@ -389,59 +395,26 @@ async function download() {
         <span v-for="problem in problems" :key="problem" class="inator-photo-gallery__problem">{{ problem }}</span>
       </InlineNotice>
     </div>
-    <ModalCard
-      v-model:show="showLightbox"
-      :title="open ? open.name || photoLabel(open) : ''"
-      :subtitle="subtitle"
-      size="wide"
+    <PhotoViewer
+      v-model:index="openIndex"
+      :items="viewerItems"
+      :images="images"
+      :actions="viewerActions"
       :busy="busy"
-      :mobile-sheet="false"
+      :action-error="viewerError"
+      originals="open"
+      :label="title"
+      @action="onAction"
     >
-      <div v-if="open" class="inator-photo-lightbox">
-        <img
-          v-if="openOriginal || openThumb"
-          :src="openOriginal || openThumb"
-          :alt="photoLabel(open)"
-          class="inator-photo-lightbox__image"
-          draggable="false"
-        >
-        <template v-if="ordered.length > 1">
-          <button
-            type="button"
-            class="inator-photo-lightbox__nav inator-photo-lightbox__nav--prev"
-            aria-label="Previous photo"
-            @click="step(-1)"
+      <template #info="{ item }">
+        <ToneChip v-if="coverPhoto && item.id === coverPhoto.id" tone="brand" compact>
+          <template #leading
+            ><n-icon :size="12"><StarOutline /></n-icon></template
           >
-            <n-icon :size="20"><ChevronBackOutline /></n-icon>
-          </button>
-          <button
-            type="button"
-            class="inator-photo-lightbox__nav inator-photo-lightbox__nav--next"
-            aria-label="Next photo"
-            @click="step(1)"
-          >
-            <n-icon :size="20"><ChevronForwardOutline /></n-icon>
-          </button>
-        </template>
-      </div>
-      <InlineNotice v-if="lightboxError" tone="error">{{ lightboxError }}</InlineNotice>
-      <template #footer>
-        <div class="inator-photo-lightbox__actions">
-          <ToneChip v-if="openIsCover" tone="brand" compact>
-            <template #leading
-              ><n-icon :size="12"><StarOutline /></n-icon></template
-            >
-            Cover
-          </ToneChip>
-          <SoftButton v-else-if="!readonly" size="small" :disabled="busy" @click="makeCover">Make cover</SoftButton>
-          <SoftButton size="small" variant="quiet" :disabled="busy" @click="download">Download</SoftButton>
-          <span class="inator-photo-lightbox__spacer" />
-          <SoftButton v-if="!readonly" size="small" tone="danger" :loading="busy" @click="remove">{{
-            confirmDelete ? 'Delete this photo' : 'Delete'
-          }}</SoftButton>
-        </div>
+          Cover
+        </ToneChip>
       </template>
-    </ModalCard>
+    </PhotoViewer>
   </PageCard>
 </template>
 
@@ -590,50 +563,6 @@ button.inator-photo-gallery__none-add:hover:not(:disabled) .inator-photo-gallery
 }
 .inator-photo-gallery__problem {
   display: block;
-}
-.inator-photo-lightbox {
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 240px;
-  border-radius: 10px;
-  background: var(--color-surface-inset);
-}
-.inator-photo-lightbox__image {
-  max-width: 100%;
-  max-height: min(70vh, 720px);
-  border-radius: 10px;
-  object-fit: contain;
-}
-.inator-photo-lightbox__nav {
-  position: absolute;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--color-surface-0) 72%, transparent);
-  color: var(--color-text-strong);
-  cursor: pointer;
-  transform: translateY(-50%);
-}
-.inator-photo-lightbox__nav--prev {
-  left: 10px;
-}
-.inator-photo-lightbox__nav--next {
-  right: 10px;
-}
-.inator-photo-lightbox__actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-}
-.inator-photo-lightbox__spacer {
-  flex: 1;
 }
 @media (max-width: 767px) {
   .inator-photo-gallery__grid {

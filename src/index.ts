@@ -13,7 +13,7 @@ export {
   PageShell, PageCard, NotFoundPage, SectionHeader,
   Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,
   DateGroupHeader, RankedBarRow, InteractiveRow, LoadingState, AutoLoadMore, ToggleField,
-  FormField, FormSelect, type FormSelectOption, type FormSelectValue, FormStack, NumberStepper, PhotoGallery, PHOTO_ACCEPT, type PhotoGalleryPhoto, type PhotoGalleryUpload, type PhotoGalleryUploadState, InlineNotice, ModalCard, ModalFooter, SegmentedPicker, TablePagination, type SegmentedPickerOption, type SegmentedPickerValue,
+  FormField, FormSelect, type FormSelectOption, type FormSelectValue, FormStack, NumberStepper, PhotoGallery, PhotoViewer, PhotoBackdrop, PHOTO_ACCEPT, type PhotoGalleryPhoto, type PhotoGalleryUpload, type PhotoGalleryUploadState, type PhotoViewerAction, type PhotoViewerConfirm, type PhotoViewerItem, InlineNotice, ModalCard, ModalFooter, SegmentedPicker, TablePagination, type SegmentedPickerOption, type SegmentedPickerValue,
   SelectChip, type SelectChipOption, RangePicker, AppScaffold,
   ActionMenu, type ActionMenuOption, type ActionMenuTrigger,
   ResponsiveDrawer, type ResponsiveDrawerBodyMode, type ResponsiveDrawerClosePlacement,
