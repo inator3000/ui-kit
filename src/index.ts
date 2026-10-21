@@ -18,7 +18,7 @@ export {
   ActionMenu, type ActionMenuOption, type ActionMenuTrigger,
   ResponsiveDrawer, type ResponsiveDrawerBodyMode, type ResponsiveDrawerClosePlacement,
   type ResponsiveDrawerHeightPreset, type ResponsiveDrawerPlacement,
-  FloatingActionButton, PullToRefresh,
+  FloatingActionButton, FloatingPanel, type FloatingPanelPhone, PullToRefresh,
   MeasurementExplorer, MeasurementEventModal,
   type MeasurementDefinition, type MeasurementEventDraft, type MeasurementEvent, type MeasurementGroup,
   type MeasurementGroupMember, type MeasurementRepository, type MeasurementValue,

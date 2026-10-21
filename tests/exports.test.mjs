@@ -21,7 +21,7 @@ test('components, composables and the breakpoint are root exports', () => {
   assertExports(root, [
     'Eyebrow', 'MetricGrid', 'MetricCard', 'EmptyState', 'ToneChip', 'CredentialBar', 'CredentialBarItem',
     'CredentialStrip', 'CredentialStripItem', 'EntityAvatar', 'Sparkline', 'DateGroupHeader', 'RankedBarRow',
-    'ActionMenu', 'ResponsiveDrawer', 'InteractiveRow', 'FilterDateRange', 'ResponsivePageAction', 'LoadingState',
+    'ActionMenu', 'ResponsiveDrawer', 'FloatingPanel', 'InteractiveRow', 'FilterDateRange', 'ResponsivePageAction', 'LoadingState',
     'ToggleField', 'FormSelect', 'FormStack', 'NumberStepper', 'CardAction', 'PhotoGallery', 'PhotoViewer', 'PhotoBackdrop', 'PHOTO_ACCEPT', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'SelectChip', 'RangePicker', 'BatchRunnerCore',
     'TokenSettingsPanel', 'InviteSettingsPanel',
     'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',

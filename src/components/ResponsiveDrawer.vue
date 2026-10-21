@@ -207,10 +207,35 @@ const labelledBy = computed(() => {
   margin-top: calc(var(--inator-responsive-drawer-header-top) + (1.25 * var(--inator-font-heading) - 18px) / 2);
 }
 
-/* Sized by its content: the body grows with it and scrolls past the cap. */
+/* Sized by its content: the body grows with it and scrolls past the cap.
+   Such a drawer has a max-height and no height, so naive's `height: 100%`
+   on the wrappers between the drawer and the body's scroll container never
+   resolves: they grew with the content and the drawer cut them off, header
+   and body in view but nothing to scroll (1.7.0). Each of them is a
+   shrinking flex column instead, so the cap reaches the scroll container. */
+.inator-responsive-drawer--content-height.n-drawer,
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-content-wrapper,
 .inator-responsive-drawer--content-height.n-drawer .n-drawer-content .n-drawer-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-content-wrapper,
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-content,
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-content .n-drawer-body,
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-body > .n-scrollbar-container {
   flex: 0 1 auto;
+  height: auto;
   min-height: 0;
+}
+
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-content-wrapper {
+  overflow: hidden;
+}
+
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-header,
+.inator-responsive-drawer--content-height.n-drawer .n-drawer-footer {
+  flex: none;
 }
 
 /* The darker, lightly blurred scrim of every sheet (base.css). */

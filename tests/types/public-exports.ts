@@ -41,6 +41,7 @@ export type {
   CursorPagerRequestContext,
   CursorPagerResult,
   CursorPagerSkipReason,
+  FloatingPanelPhone,
   FormSelectOption,
   FormSelectValue,
   InatorApiContext,

@@ -96,6 +96,8 @@ export {
   type ResponsiveDrawerPlacement,
 } from './ResponsiveDrawer.vue'
 export { default as FloatingActionButton } from './FloatingActionButton.vue'
+export { default as FloatingPanel } from './FloatingPanel.vue'
+export type { FloatingPanelPhone } from './floatingPanel'
 export { default as MeasurementExplorer } from './MeasurementExplorer.vue'
 export { default as MeasurementEventModal } from './MeasurementEventModal.vue'
 export type {

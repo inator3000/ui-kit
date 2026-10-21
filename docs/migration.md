@@ -1232,6 +1232,87 @@ under it. If a large panel stutters on a phone, drop the filter there
 (`--inator-glass-filter: none` on that panel, or in a phone media query) and
 keep the translucent fill.
 
+### Floating panel over a canvas
+
+`FloatingPanel` (1.7.0) is a non-modal glass window over a full-bleed canvas
+or map: a settings or inspector window that leaves the canvas around it in
+view, where a change shows at once (familyinator3000's tree View, from
+cheatinator3000's radar preferences). It is not a form container: a form that
+is saved or cancelled stays in `ModalCard`, and a page's own settings stay on
+the page.
+
+```vue
+<FloatingPanel
+  v-model:show="viewOpen"
+  title="Tree view"
+  subtitle="Changes apply at once and stay as your view of this archive."
+  :surface="pageElement"
+  :width="680"
+>
+  <TreeViewFields />
+  <template v-if="isMobile" #footer>
+    <ModalFooter><ActionButton @click="viewOpen = false">Done</ActionButton></ModalFooter>
+  </template>
+</FloatingPanel>
+```
+
+| Prop | Default | Meaning |
+| --- | --- | --- |
+| `show` (`v-model:show`) | `false` | Open or closed |
+| `title` | — | The window's name: its heading and its accessible name |
+| `subtitle` | `''` | One muted line under the title |
+| `width` | `560` | The most it takes; it shrinks to the surface's width − 24 |
+| `surface` | the viewport | The element whose box it centres on and stays inside |
+| `closeLabel` | `Close <title>` | The × button's label |
+| `phone` | `'sheet'` | Below the mobile breakpoint: `'sheet'` or `'window'` |
+
+Slots: the body (default) and `footer`. The header holds the title, the
+subtitle and a ×; the body scrolls once the content is taller than the
+surface's height − 24, and the header and the footer stay put.
+
+- **Opening.** It opens centred on the surface, every time: no position is
+  remembered. Focus moves to its ×, and comes back to the element that had it
+  when it opened.
+- **Moving.** The header drags it with the pointer, and moves it with the
+  arrow keys while it has focus (Shift for longer steps); its label is "Move
+  <title> window. Use arrow keys to move." It stays 12 px inside the surface
+  while dragged and when the surface or the window resizes.
+- **Closing.** Escape and × close it. So does a pointerdown outside it, with
+  two exceptions. The layers that its own content opens (select menus,
+  dropdowns, popovers, tooltips, date pickers, which naive-ui teleports out of
+  the window) count as inside: the kit points naive-ui at a layer host of the
+  window, so a `FormSelect` inside needs no `:to`. The button that opened it
+  (or any `aria-haspopup="dialog"` button with `aria-expanded="true"`) counts
+  as neither, so its own toggle closes it instead of reopening it. Escape
+  with one of those menus open closes the menu only, and Escape inside a
+  modal opened from the window belongs to that modal. After a pointerdown
+  outside, focus goes back to the opener unless the pointer put it on another
+  control.
+- **Accessibility and motion.** `role="dialog"` named by the title, without
+  `aria-modal`: the page behind stays usable. Under `prefers-reduced-motion`
+  it opens and closes without a transition.
+- **Phones.** Below the mobile breakpoint, `phone: 'sheet'` renders the
+  kit's bottom sheet (`ResponsiveDrawer`) with the same title, subtitle, body
+  and footer, and a body that scrolls, so an application needs one component
+  for both widths, as with `ModalCard`. Give the sheet a Done footer there.
+  `phone: 'window'` keeps the floating window on a phone, for small
+  inspector windows (cheatinator's player windows).
+- **Glass.** The window is an `.inator-glass` surface teleported to `<body>`,
+  so it takes the kit's 88 % mix, legible over a busy canvas, and not a mix
+  that the page sets on its canvas container. To give it another mix, set the
+  tokens on the window itself through a class:
+
+  ```vue
+  <FloatingPanel class="radar-preferences" … />
+  ```
+
+  ```css
+  .radar-preferences { --inator-glass-mix: 72%; }
+  ```
+
+  It sits at `z-index: 1800`, under naive-ui's layers and modals (2000 and
+  up), so the menus it opens and a modal opened from it come above it.
+
 ## 13. Settings, auth, and transport
 
 Immediately after `PageHeader`, the first three Settings content blocks must
