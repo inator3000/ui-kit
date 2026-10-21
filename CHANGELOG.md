@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+## 1.6.0 — 2026-10-21
+
+A minor release: one photo viewer for every app. `PhotoViewer` is the
+full-screen viewer chosen for familyinator3000 on 2026-10-21 (desktop:
+variant B with the info panel open; phone: variant A's layout), and
+`PhotoGallery`'s lightbox now opens it.
+
+### Added
+
+- `PhotoViewer`: one photo at a time, full screen, out of `items`
+  (`PhotoViewerItem`: preview, thumbnail, original, title, meta lines,
+  description), with `v-model:index`. On a desktop a glass bar on top holds
+  the counter, the zoom pill, the application's actions, (i) and ×; the photo
+  fits the room the chrome leaves over a blurred copy of itself, with glass
+  arrows, a 300px info panel (open by default, remembered with
+  `useStoredChoice`) and a filmstrip centred under the photo. On a phone the
+  row sits on top (a swipe down on it closes), the photo is pinned under it
+  and the info scrolls below; pinch, double-tap and a sideways swipe replace
+  the zoom buttons and the strip, and actions that do not fit go into ⋯.
+  - The frame never changes size, and paging never blinks: the photo stays
+    until the next has decoded, the neighbours are preloaded, and a stale
+    load is dropped.
+  - Zoom (wheel, pinch, double-click/-tap, the buttons, `+` / `-` / `0`, up to
+    6×) is in the top bar, so the photo's bottom-right corner (a film's date
+    stamp) is never covered; a pan stops where the photo's edge meets the
+    frame's.
+  - Actions (`PhotoViewerAction`) are icon buttons with tooltips; one with a
+    `confirm` asks in the kit's centred confirmation first and is emitted
+    only once confirmed. `busy` holds them and the close; `action-error`
+    shows without moving the stage.
+  - Originals load once zoomed in (`originals="zoom"`, the default) or as
+    soon as a photo is shown (`originals="open"`); never for the neighbours.
+  - Items without an image show a placeholder in the same frame. The `info`
+    slot adds the application's part of the info.
+  - A modal dialog (`role="dialog"`, `aria-modal`, `label`) that keeps focus
+    and returns it to the opener; ←/→ page, Esc closes; drawers and dialogs
+    the application opens from it stack above it.
+  See [migration.md §9, "Photos: `PhotoViewer`"](docs/migration.md), with how
+  familyinator's `MediaViewer` maps onto it. Covered by behaviour tests and
+  a layout test (Chromium, 1280×800, 390×844 and 360×740).
+- `PhotoBackdrop` is exported: the blurred copy of a photo that fills the
+  room it leaves in its frame.
+
+### Changed
+
+- `PhotoGallery`'s lightbox is now the full-screen `PhotoViewer` instead of a
+  `ModalCard`. Its actions are icon buttons in the top bar: Set as cover
+  (was "Make cover"; hidden on the cover, which the info marks as Cover),
+  Download and Delete. **Delete asks in a centred dialog** ("Delete this
+  photo?") instead of a second tap on the button; `delete` is still emitted
+  only once it is confirmed. The info shows the file name and the size. Its
+  props and events are unchanged.
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.6.0`. Nothing is required: `PhotoGallery`'s
+  lightbox is the viewer now, with the same props and events.
+- Apps with a viewer of their own (familyinator3000's `MediaViewer` and
+  `ZoomImage`) can move onto `PhotoViewer` and drop it.
+
 ## 1.5.0 — 2026-10-21
 
 A minor release: glass surfaces for chrome that floats over a canvas move

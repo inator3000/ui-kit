@@ -81,7 +81,8 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Loading presentation | `LoadingState` | fetch lifecycle and error handling |
 | Modal toggle | `ToggleField` | setting value and domain copy |
 | Bounded number with − / + buttons | `NumberStepper` | value, bounds, step, prefix, and labels |
-| A record's photos (grid, lightbox, adding) | `PhotoGallery`, `createAuthedImages` | photo list, cover, limit, upload/delete/cover requests and their errors |
+| A record's photos (grid, viewer, adding) | `PhotoGallery`, `createAuthedImages` | photo list, cover, limit, upload/delete/cover requests and their errors |
+| A full-screen photo viewer | `PhotoViewer`, `PhotoBackdrop` | items, actions and what they do, the info slot's content |
 | Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
 | Async mutation | `useAsyncAction` | validation, API operation, success/error handling |
 | Cursor pagination | `useCursorPager` | endpoint filters, page fetcher, optional keyed merge |
@@ -800,8 +801,9 @@ long descriptive content in a separate surface below the bar.
 
 `PhotoGallery` is a record's photos as one card, as thinginator shows a
 Thing's: the cover large with up to two more beside it (three under it on a
-phone, the last one counting the rest), a lightbox that pages through them
-with Make cover, Download and a two-tap Delete, and adding by picker (several
+phone, the last one counting the rest), the full-screen `PhotoViewer` (below)
+to page through them with Set as cover, Download and Delete (asked in a
+centred dialog), and adding by picker (several
 files at once), the phone camera, or files dropped from outside the page. A
 drag that starts in the page (a photo nudged with the mouse) is never an
 upload. With no photos the card is one line that adds the first.
@@ -812,7 +814,7 @@ The gallery knows no API. The application maps its photos onto
 the record holds and what it `accept`s (default `PHOTO_ACCEPT`: JPEG, PNG,
 WebP, AVIF). It emits `upload` with the files to add (already filtered by
 `accept` and cut to the room `max` leaves; the rest are named in the card),
-`delete` on Delete's second tap and `set-cover`, and the application runs the
+`delete` once Delete is confirmed and `set-cover`, and the application runs the
 requests:
 
 ```vue
@@ -834,10 +836,11 @@ requests:
 Report the batch back through `uploads` (`{ name, state: 'queued' | 'uploading'
 | 'done' | 'failed', error? }` per file, reset at the next batch): the card
 shows "Uploading 2 of 3…", takes no more files meanwhile, and lists failed
-files as `name: error`. `busy` holds the lightbox's actions while a cover
+files as `name: error`. `busy` holds the viewer's actions while a cover
 change or delete runs and `action-error` shows why one failed (clear it when
-the next starts); the lightbox stays on its photo as it becomes the cover and
-closes when its photo leaves `photos`. `loading` and `error` cover the first
+the next starts); the viewer stays on its photo as it becomes the cover and
+closes when its photo leaves `photos`. Its info shows the file name, the
+size and a Cover mark. `loading` and `error` cover the first
 load, `label` names the photos for screen readers (`"<label>, photo 2"`, or
 the photo's own `alt`), `title` defaults to "Photos", and `readonly` drops
 adding, Make cover and Delete.
@@ -845,14 +848,138 @@ adding, Make cover and Delete.
 Images that the API serves only with its credentials load through the
 application's transport: `const images = createAuthedImages(transport)` (from
 `createInatorApiContext`; `baseUrl` defaults to `/api`, so the URLs the API
-hands out are not prefixed twice). Thumbnails are cached as object URLs, a
-lightbox original is held only while it is shown, and `images.clear()` drops
+hands out are not prefixed twice). Thumbnails are cached as object URLs, the
+viewer's original is held only while it is shown, and `images.clear()` drops
 the cache, so call it where the credentials are cleared. Without `images` the
 URLs are used as they are. The same loader serves other authenticated images
 through `useAuthedImage(images, url)` (cached) and
 `useOwnedObjectUrl(images, url)` (one large file, released when the URL
 changes or the scope ends). Do not keep an app-local copy of the gallery or of
 these composables.
+
+### Photos: `PhotoViewer`
+
+`PhotoViewer` shows one photo at a time, full screen, out of a list: the
+viewer of every app (familyinator's media, thinginator's and cookinator's
+photos through `PhotoGallery`). Use it wherever a photo opens large; do not
+build a viewer on `ModalCard`. It is teleported to `body` as a modal dialog
+(`role="dialog"`, `aria-modal`, named by `label`), keeps focus inside, gives
+it back to the opener on close, and anything the application opens from it
+(a drawer, a `ModalCard`, the kit's confirmation) stacks above it.
+
+Its layout follows the width (the kit's 767px breakpoint):
+
+- **Desktop:** a dark screen. A glass bar on top holds the counter, the zoom
+  pill (−, %, +, Fit), the actions, (i) and ×. The photo fits (`contain`) the
+  room the chrome leaves, over a blurred copy of itself (`PhotoBackdrop`);
+  44px glass arrows sit at its sides, a 300px glass info panel on the right
+  (open by default, toggled by (i) and remembered), and a filmstrip under the
+  photo, centred under the photo area, with the current photo ringed in the
+  brand colour. A long strip scrolls.
+- **Phone:** variant A's layout at full height (`100dvh`, safe areas): a row
+  with the sheet's grab handle, the counter, the actions as quiet icons, a
+  divider and ×. A swipe down on the row closes, as on the kit's sheets.
+  The stage is pinned under the row (56dvh), and the info scrolls under it.
+  There is no filmstrip and no zoom buttons: pinch or double-tap zooms, a
+  drag pans while zoomed, and a sideways swipe pages. Actions that do not
+  fit the row (seven or more at 360px) go into a ⋯ menu before the divider.
+
+The frame never changes size: not between a portrait and a landscape photo,
+not while the next item loads, not for a longer description. Paging keeps the
+photo on screen until the next one has decoded (`HTMLImageElement.decode()`),
+then swaps the image and the info together, and the previous and the next
+item are preloaded, so nothing blinks. A request overtaken by a later one is
+dropped. Paging wraps around; one item has no arrows and no filmstrip.
+
+Zoom lives in the top bar, never over the photo: the photo's bottom-right
+corner (a film's date stamp) stays clear. Wheel, pinch, double-click or
+double-tap, the buttons and `+` / `-` / `0` zoom up to 6×; a drag and the
+arrow keys pan once zoomed. A pan stops where the photo's edge meets the
+frame's, so a corner panned to stops at the frame's corner, clear of the
+chrome. ←/→ page while fitted, Esc closes (unless a confirmation or a popup
+over the viewer is open: that one closes first).
+
+```vue
+<PhotoViewer
+  v-model:index="openIndex"
+  :items="items"
+  :images="images"
+  :actions="actions"
+  :busy="busy"
+  :action-error="actionError"
+  label="Media"
+  info-key="familyinator.media.info"
+  @action="run"
+>
+  <template #info="{ item }">
+    <!-- the application's part of the info: links, chips, notes -->
+  </template>
+</PhotoViewer>
+```
+
+- **`index`** (`v-model`): the item shown; `null` closes. The viewer sets it
+  when it pages and sets `null` on close (never while `busy`).
+- **Items** (`PhotoViewerItem`): `id`; `previewUrl`, the image the stage
+  shows and the neighbours preload; `thumbnailUrl` for the filmstrip (the
+  preview without it); `originalUrl`, the full file; `title` (the info's
+  heading and the alt text without `alt`); `meta`, lines under the title
+  (`['Photo · 14 Jun 1987 · Dibrova', 'now Dibrova']`, one per entry);
+  `description`; `alt`; `placeholder`. An item without `previewUrl` (a
+  document scan without a preview) shows a placeholder in the same frame:
+  an icon, its title and `placeholder` ("PDF"; "No preview" by default). An
+  image that fails to load says so in the same place.
+- **Actions** (`PhotoViewerAction`): `key`, `label`, `icon`, optional
+  `tone: 'danger'`, `disabled`, `hidden` and `confirm`. Each renders as an
+  icon-only quiet `SoftButton` with the label as its tooltip and accessible
+  name. The viewer emits `action` with the key and the item on screen; the
+  application runs it (a download, a request, opening its own drawer).
+  `busy` disables every action and the close while one runs; `action-error`
+  shows as an `InlineNotice` at the top of the info (where the panel would be
+  while it is closed), never moving the stage, until the viewer moves on.
+- **Confirms:** an action with `confirm: { title, text, confirmLabel?,
+  cancelLabel? }` opens the kit's `useConfirmAction` dialog, centred on
+  phones too (`mobileSheet: false`), danger-toned for a `danger` action.
+  `action` is emitted only once it is confirmed; Cancel, Esc and the mask
+  emit nothing. The viewer brings its own dialog provider, so it needs none
+  from the application. Recompute `actions` (and their confirm text) from
+  the current item: the viewer reads them when the button is pressed.
+- **Info:** the title, the meta lines and the description come from the
+  item, and the `info` slot (`{ item, index }`) adds the application's part
+  under them: plain kit components (`ToneChip`, `RouterLink`, `SoftButton`)
+  fit the 300px panel and the phone's column without application CSS. The
+  slot gets the item on screen, so it swaps with the image; an application
+  that loads details per item keeps showing the previous ones until the
+  next have loaded (no spinner in place of the panel).
+- **Originals:** `originals="zoom"` (the default) loads `originalUrl` only
+  once the photo is zoomed in, for the photo on screen only, and holds it
+  only while it is shown; familyinator's originals (up to 25 MB) stay out of
+  memory and out of the image cache until then. `originals="open"` loads it
+  as soon as the photo is shown (`PhotoGallery`, whose preview is the 480px
+  thumbnail). Neighbours are preloaded by their previews, never by their
+  originals. Through `images` (`createAuthedImages`) the previews come from
+  the cached object URLs and the original is a `useOwnedObjectUrl`.
+- **`info-key`:** where the panel's open/closed choice is remembered
+  (`useStoredChoice`); `inator.photo-viewer.info` by default, shared by every
+  viewer of an application unless it passes its own.
+
+`PhotoBackdrop` (the blurred copy that fills the room a whole photo leaves
+in its frame) is exported for frames of the application's own: it needs a
+positioned parent with `overflow: hidden`.
+
+familyinator's `MediaViewer` maps onto it like this:
+
+| `MediaViewer` (ModalCard + `ZoomImage`) | `PhotoViewer` |
+| --- | --- |
+| `ids` + `index` model, a `mediaItem` request per id | `items` built from the gallery's list (id, `preview_url` → `previewUrl`, `thumbnail_url` → `thumbnailUrl`, `file_url` → `originalUrl`, title); the record request stays in the app and feeds the `info` slot and `meta` |
+| title, subtitle `kind · date · place` | `title`, `meta: ['Photo · 14 Jun 1987 · Dibrova']` |
+| "now …", description, link chips with unlink ×, delete consequences | `meta` line `now …`, `description`, the chips in the `info` slot |
+| Edit, Link to…, Set as / Change portrait, Remove portrait, Download, Delete | `actions` (icons `CreateOutline`, `LinkOutline`, `PersonCircleOutline`, `DownloadOutline`, `TrashOutline`, `tone: 'danger'`); Delete's `confirm.text` is `deleteConsequences(record)`; `hidden` for what a viewer of the workspace may not do |
+| the two-tap Delete | the centred confirmation |
+| `ZoomImage` (zoom buttons over the photo's corner) | the zoom pill in the top bar; `ZoomImage` can go |
+| the original once zoomed past 1.4× | `originals="zoom"` (the default) |
+| the document placeholder with a Download button | an item without `previewUrl` (`placeholder: 'PDF'`), Download in the actions |
+| `MediaEditDrawer`, `MediaLinkDrawer` | opened by the app from `@action`, rendered next to the viewer; they open above it |
+| `busy`, `failure` | `busy`, `action-error` |
 
 ## 10. Context actions, confirmations, and responsive detail surfaces
 
