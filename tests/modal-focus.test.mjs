@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict'
+import test, { after, before } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+
+// Where focus is once a ModalCard has opened decides where Tab and a screen
+// reader start. naive's focus trap looks for a control as the dialog starts
+// to open; familyinator3000's family editor (its form arrives after the
+// dialog) and its delete confirmation over the form were left with focus on
+// the trap's sentinel, outside every card (ui-kit #115). Real focus and the
+// real trap, so these run in Chromium.
+let page
+const warnings = []
+before(async () => {
+  if (skip) return
+  page = await openPage('../fixtures/modal-focus-page.mjs')
+  page.on('console', (message) => { if (message.type() === 'warning') warnings.push(message.text()) })
+})
+after(closeBrowser)
+
+/** The focused element: its id and its dialog's name, or the dialog itself. */
+function focused() {
+  return page.evaluate(() => {
+    const active = document.activeElement
+    const card = active?.closest('.inator-modal-card')
+    const by = card?.getAttribute('aria-labelledby')
+    const title = card?.getAttribute('aria-label') ?? (by && document.getElementById(by)?.textContent.trim())
+    if (active === card) return `dialog: ${title}`
+    return active?.id ? `#${active.id}${card ? ` in ${title}` : ''}` : `${active?.tagName} outside every dialog`
+  })
+}
+
+async function settle() {
+  await page.waitForTimeout(450)
+}
+
+/** Start from the page, both dialogs closed, focus on the page's button. */
+async function reset(width, state) {
+  await page.setViewportSize({ width, height: 800 })
+  await page.evaluate(() => { Object.assign(window.state, { editing: false, confirming: false }) })
+  await settle()
+  await page.evaluate((state) => {
+    Object.assign(window.state, { loaded: true, ownFocus: false, afterEnter: [] }, state)
+    document.getElementById('page-button').focus()
+  }, state)
+}
+
+async function set(state) {
+  await page.evaluate((state) => { Object.assign(window.state, state) }, state)
+  await settle()
+}
+
+for (const width of [1280, 390]) {
+  test(`at ${width} px a dialog whose form arrives after it opened moves focus to the form's first field`, { skip }, async () => {
+    await reset(width, { loaded: false })
+    await set({ editing: true })
+    // Nothing in the body to focus yet: the dialog itself has it, not its
+    // footer's Delete and not the trap's sentinel.
+    assert.equal(await focused(), 'dialog: Edit family')
+
+    await set({ loaded: true })
+    assert.equal(await focused(), '#place in Edit family')
+  })
+
+  test(`at ${width} px a confirmation opened over a form takes the focus, and gives it back when it closes`, { skip }, async () => {
+    await reset(width)
+    await set({ editing: true })
+    assert.equal(await focused(), '#place in Edit family')
+
+    await set({ confirming: true })
+    assert.equal(await focused(), 'dialog: Delete this family?')
+
+    await set({ confirming: false })
+    assert.equal(await focused(), '#place in Edit family')
+  })
+}
+
+test('a form arriving under a confirmation leaves the focus in the confirmation', { skip }, async () => {
+  await reset(1280, { loaded: false })
+  await set({ editing: true })
+  await set({ confirming: true })
+  assert.equal(await focused(), 'dialog: Delete this family?')
+
+  await set({ loaded: true })
+  assert.equal(await focused(), 'dialog: Delete this family?')
+})
+
+test('a control the user moved to before the form arrived keeps the focus', { skip }, async () => {
+  await reset(1280, { loaded: false })
+  await set({ editing: true })
+  await page.evaluate(() => document.getElementById('done').focus())
+
+  await set({ loaded: true })
+  assert.equal(await focused(), '#done in Edit family')
+})
+
+// The kit's own credential dialogs turn naive's auto-focus off and focus
+// their first field themselves; the card leaves such a dialog alone.
+test("a dialog with naive's auto-focus off keeps the focus where the application put it", { skip }, async () => {
+  await reset(1280, { loaded: false, ownFocus: true })
+  await set({ editing: true })
+  await set({ loaded: true })
+  assert.equal(await focused(), '#page-button')
+})
+
+// An application may still focus something of its own once the dialog is in:
+// its listener runs after the kit's focus, and Vue does not warn about a
+// listener that fell through next to the kit's.
+test("an application's after-enter runs after the kit moved focus in, without a warning", { skip }, async () => {
+  warnings.length = 0
+  await reset(1280, { loaded: false })
+  await set({ editing: true })
+  assert.deepEqual(await page.evaluate(() => window.state.afterEnter), ['dialog'])
+  await reset(1280)
+  await set({ editing: true })
+  assert.deepEqual(await page.evaluate(() => window.state.afterEnter), ['#place'])
+  assert.deepEqual(warnings.filter(text => /after-?enter/i.test(text)), [])
+})

@@ -1,6 +1,8 @@
 <template>
   <n-modal
     v-bind="{ ...labelAttrs, ...$attrs }"
+    :data-inator-modal-card="cardId"
+    tabindex="-1"
     :show="show"
     preset="card"
     :title="ownHeader ? undefined : title"
@@ -17,6 +19,7 @@
       },
     ]"
     @update:show="onUpdateShow"
+    @after-enter="onAfterEnter"
   >
     <template v-if="ownHeader" #header>
       <div
@@ -49,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { NModal } from 'naive-ui'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -83,8 +86,11 @@ const props = withDefaults(defineProps<{
   mobileSheet: true,
 })
 
+// `after-enter` is declared so an application's listener runs after the
+// kit's focus instead of falling through to NModal next to it.
 const emit = defineEmits<{
   'update:show': [value: boolean]
+  'after-enter': []
 }>()
 
 const slots = useSlots()
@@ -132,6 +138,74 @@ watch(heading, (element) => {
 })
 useKeyboardInset(cardElement, computed(() => props.show && sheet.value))
 
+// naive-ui's focus trap looks for a control as the dialog starts to open.
+// A dialog whose content comes later (still loading) or one opened over
+// another dialog (a delete confirmation) is left with focus on the trap's
+// own sentinel, outside the card, so Tab and a screen reader start from
+// nowhere. Once the card is in, focus goes to the first control of its body,
+// else to the card itself. The footer's actions do not count: a Delete must
+// not take focus while the form above it is still loading. Until the body has
+// a control the card watches its content and moves focus to the first one
+// that appears, while focus is still on the card or outside it. It never
+// takes focus from something already focused inside, and only the topmost
+// dialog moves focus, so the trap of a dialog over this one is never fought.
+// A dialog opened with naive's `auto-focus` off places focus itself.
+const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+const cardId = useId()
+let contentWatch: MutationObserver | null = null
+
+function findCard() {
+  return document.querySelector<HTMLElement>(`[data-inator-modal-card="${cardId}"]`)
+}
+
+function firstControl(card: HTMLElement) {
+  const controls = card.querySelector('.n-card-content')?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []
+  return [...controls].find(control => !control.closest('.inator-modal-footer')) ?? null
+}
+
+function isTopmost(card: HTMLElement) {
+  const top = [...document.querySelectorAll('[aria-modal="true"]')].at(-1)
+  return !top || card === top || card.contains(top)
+}
+
+/** Moves focus in when it should; true once there is nothing left to do. */
+function focusInside(card: HTMLElement) {
+  const active = document.activeElement
+  if (active !== card && card.contains(active)) return true
+  if (!isTopmost(card)) return false
+  const control = firstControl(card)
+  if (control) {
+    control.focus({ preventScroll: true })
+    return true
+  }
+  if (active !== card) card.focus({ preventScroll: true })
+  return false
+}
+
+function stopFocusing() {
+  contentWatch?.disconnect()
+  contentWatch = null
+}
+
+const ownFocus = computed(() => attrs.autoFocus === false || attrs['auto-focus'] === false)
+
+function onAfterEnter() {
+  stopFocusing()
+  const card = findCard()
+  if (props.show && !ownFocus.value && card && !focusInside(card)) {
+    contentWatch = new MutationObserver(() => {
+      if (!props.show || focusInside(card)) stopFocusing()
+    })
+    contentWatch.observe(card, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'tabindex'] })
+  }
+  emit('after-enter')
+}
+
+watch(() => props.show, (visible) => {
+  if (!visible) stopFocusing()
+})
+onBeforeUnmount(stopFocusing)
+
 // The sheet follows the finger. Written on the element, like the keyboard
 // variables, so a re-render of the card's own style never drops it.
 watch([cardElement, swipe.offset], ([element, offset]) => {
@@ -165,6 +239,9 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   color: var(--color-text-strong);
   box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4);
 }
+
+/* The card itself takes focus only while it has no control yet. */
+.inator-modal-card:focus { outline: none; }
 
 .inator-modal-card--wide { width: min(980px, calc(100vw - 28px)); }
 .inator-modal-card--medium { width: min(680px, calc(100vw - 28px)); }
