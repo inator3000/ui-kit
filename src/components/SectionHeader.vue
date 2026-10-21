@@ -80,7 +80,12 @@ withDefaults(defineProps<{
 }
 
 @media (max-width: 420px) {
-  .inator-section-header { align-items: flex-start; }
+  /* The hint takes a line of its own, so the actions stay level with the
+     title's line instead of centring on both. Without a hint the header is
+     one line and they stay centred on the title. */
+  .inator-section-header:has(> .inator-section-header__main > .inator-section-header__hint) {
+    align-items: flex-start;
+  }
   .inator-section-header__main { flex-wrap: wrap; row-gap: 3px; }
   .inator-section-header__hint { flex-basis: 100%; }
 }

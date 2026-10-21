@@ -8,7 +8,7 @@ export {
   type SelectionColumnAction, type SelectionColumnChange, type SelectionColumnOptions,
   VersionFooter, BrandFooter,
   TimeAgo, CopyButton, CredentialBar, CredentialBarItem, CredentialStrip, CredentialStripItem,
-  ActionButton, SoftButton, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,
+  ActionButton, SoftButton, CardAction, FileDropzone, PageHeader, DashboardHeader, ResponsivePageAction,
   FilterPopover, FilterToolbar, FilterField, FilterDateRange, SearchInput,
   PageShell, PageCard, NotFoundPage, SectionHeader,
   Eyebrow, MetricGrid, MetricCard, EmptyState, ToneChip, EntityAvatar, Sparkline,

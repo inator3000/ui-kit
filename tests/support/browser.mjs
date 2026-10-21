@@ -51,11 +51,15 @@ async function bundle(entry) {
   return output.find(chunk => chunk.type === 'chunk').code
 }
 
-/** Open `entry` (a path relative to this directory) in a new page. */
-export async function openPage(entry) {
+/**
+ * Open `entry` (a path relative to this directory) in a new page. `options`
+ * go to Playwright's `newPage`, e.g. `{ hasTouch: true, isMobile: true }` for
+ * a touch screen, which answers `(hover: none)`.
+ */
+export async function openPage(entry, options = {}) {
   const script = await bundle(entry)
   const styles = readFileSync(new URL('../../dist/index.css', import.meta.url), 'utf8')
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options })
   const errors = []
   page.on('pageerror', error => errors.push(error))
   await page.setContent(`<!doctype html><style>${styles}</style><body style="margin:0"><div id="app"></div>`)

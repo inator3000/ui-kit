@@ -22,7 +22,7 @@ test('components, composables and the breakpoint are root exports', () => {
     'Eyebrow', 'MetricGrid', 'MetricCard', 'EmptyState', 'ToneChip', 'CredentialBar', 'CredentialBarItem',
     'CredentialStrip', 'CredentialStripItem', 'EntityAvatar', 'Sparkline', 'DateGroupHeader', 'RankedBarRow',
     'ActionMenu', 'ResponsiveDrawer', 'InteractiveRow', 'FilterDateRange', 'ResponsivePageAction', 'LoadingState',
-    'ToggleField', 'FormSelect', 'FormStack', 'NumberStepper', 'PhotoGallery', 'PHOTO_ACCEPT', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'SelectChip', 'RangePicker', 'BatchRunnerCore',
+    'ToggleField', 'FormSelect', 'FormStack', 'NumberStepper', 'CardAction', 'PhotoGallery', 'PHOTO_ACCEPT', 'InlineNotice', 'NotFoundPage', 'DashboardHeader', 'SelectChip', 'RangePicker', 'BatchRunnerCore',
     'TokenSettingsPanel', 'InviteSettingsPanel',
     'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',
     'useTokenManager', 'usePolling', 'createAuthedImages', 'useAuthedImage', 'useOwnedObjectUrl', 'useStoredChoice', 'useRangePicker', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',

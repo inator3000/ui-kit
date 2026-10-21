@@ -9,6 +9,7 @@ import {
   ImagesOutline,
   StarOutline,
 } from '@vicons/ionicons5'
+import CardAction from '../CardAction.vue'
 import InlineNotice from '../InlineNotice.vue'
 import LoadingState from '../LoadingState.vue'
 import ModalCard from '../ModalCard.vue'
@@ -24,7 +25,6 @@ import { formatBytes } from '../../runtime/numbers'
 import type { EntityId } from '../../types'
 import { isOutsideFileDrag, matchesAccept, PHOTO_ACCEPT, trackInPageDrags } from './files'
 import PhotoBackdrop from './PhotoBackdrop.vue'
-import PhotoGalleryAction from './PhotoGalleryAction.vue'
 import PhotoThumb from './PhotoThumb.vue'
 import type { PhotoGalleryPhoto, PhotoGalleryUpload } from './types'
 
@@ -329,7 +329,7 @@ async function download() {
           >
         </span>
       </component>
-      <PhotoGalleryAction
+      <CardAction
         v-if="isMobile && !readonly"
         label="Take a photo"
         :icon="CameraOutline"
@@ -341,14 +341,14 @@ async function download() {
     <template v-else>
       <SectionHeader :title="title" :hint="photos.length ? String(photos.length) : ''" size="sm">
         <template v-if="!readonly" #actions>
-          <PhotoGalleryAction
+          <CardAction
             v-if="isMobile"
             label="Take a photo"
             :icon="CameraOutline"
             :disabled="!canAdd"
             @click="pick(camera)"
           />
-          <PhotoGalleryAction label="Add photos" :icon="AddOutline" :disabled="!canAdd" @click="pick(picker)" />
+          <CardAction label="Add photos" :icon="AddOutline" :disabled="!canAdd" @click="pick(picker)" />
         </template>
       </SectionHeader>
       <div class="inator-page-card__body">

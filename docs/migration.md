@@ -58,6 +58,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Date range filter | `FilterDateRange` | date values and query serialization |
 | Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
 | Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
+| Card or row icon action | `CardAction` | label, icon, and the handler or route |
 | Metric hierarchy | `MetricGrid`, `MetricCard`, `Eyebrow` | values, formatting, finance/domain meaning |
 | Empty presentation | `EmptyState` | empty copy, icon, and recovery actions |
 | Semantic chip shape | `ToneChip` | domain status-to-tone/icon mapping |
@@ -361,6 +362,38 @@ Prefer component props for new code. Keep app-specific typography selectors
 scoped under the domain class instead of redefining shared surface geometry.
 Use `overflow="visible"` only for content that deliberately paints beyond the
 card; the default remains `hidden`.
+
+### Card and row actions: `CardAction`
+
+An action that belongs to a card or a row ("Add an event", the pencil that
+edits one row, "All things") is a `CardAction`: one icon with no button
+chrome until it is hovered. Its `label` is its accessible name and, with a
+mouse, its tooltip; on a touch screen the tooltip is off, so a tap does not
+leave it standing over the popup the tap opened.
+
+```vue
+<SectionHeader title="Events" size="sm">
+  <template #actions>
+    <CardAction label="Add an event" :icon="AddOutline" @click="adding = true" />
+  </template>
+</SectionHeader>
+
+<CardAction label="Edit this event" :icon="CreateOutline" @click="edit(event)" />
+<CardAction label="All things" :icon="ArrowForwardOutline" to="/things" />
+```
+
+Props: `label` (required), `icon` (a component, e.g. from
+`@vicons/ionicons5`), `disabled`, `to` (a link, as on `SoftButton`) and
+`page`. It emits `click`. Attributes such as a `class` or a `data-*` hook go
+to the button. The card icon is 17px in a 28px `tiny` `quiet` button, centred
+on a `SectionHeader` title of either size. `page` is the `small` `soft`
+button of `ActionMenu`'s ⋮, for an icon action beside it in a `PageHeader`.
+
+Use `SoftButton` instead when the action has a visible word ("Save",
+"View all"), when it is a form's or a dialog's button, or when it needs
+`loading`, `tone="danger"` or another size. Do not wrap an icon-only
+`SoftButton` in an `n-tooltip` for a card action, and do not keep an
+application copy of this component.
 
 ## 7. Search and detailed filters
 
