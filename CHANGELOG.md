@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 1.4.2 — 2026-10-21
+
+A patch release: a `PageHeader`'s phone actions had no space between them.
+
+### Fixed
+
+- `PageHeader` at 767px and below: the `#mobile-actions` slot laid its
+  controls out edge to edge, while the desktop `#actions` row keeps them 8px
+  apart. familyinator3000's People page has a sort chip and a ⋮ menu there,
+  and on a phone the two touched. The phone row now has the same 8px gap.
+  A header with a single phone action looks the same as before. Covered by
+  a layout test (Chromium).
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.4.2`. An application that spaced its phone header
+  actions itself can drop that rule.
+
 ## 1.4.1 — 2026-10-21
 
 A patch release: 1.4.0's phone rule for a `SectionHeader` with a hint
