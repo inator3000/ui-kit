@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.4.1 — 2026-10-21
+
+A patch release: 1.4.0's phone rule for a `SectionHeader` with a hint
+outranked an application's own rules for its header.
+
+### Fixed
+
+- `SectionHeader` at 420px and below: the 1.4.0 rule that keeps the actions
+  of a header with a hint at the top had the specificity of three classes
+  (`:has()` counts its argument), so an application's two-class rule for its
+  header lost to it. familyinator3000's `.fam-head-inline`, which keeps the
+  hint on the title's line and centres the actions, dropped them 2.5px below
+  the title. The rule has one class's specificity again, as before 1.4.0.
+  Covered by a layout test (Chromium).
+
+### Upgrading
+
+- Pin `@inator/ui-kit@1.4.1` rather than 1.4.0. Nothing else changes.
+
 ## 1.4.0 — 2026-10-21
 
 A minor release: `CardAction`, a card's or a row's action as a plain icon,
