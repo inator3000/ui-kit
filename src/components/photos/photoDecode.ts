@@ -7,7 +7,7 @@ const KEEP = 8
 const decoded = new Map<string, Promise<void>>()
 const held = new Map<string, HTMLImageElement>()
 
-function load(src: string): Promise<void> {
+function load(src: string, hold: boolean): Promise<void> {
   const image = new Image()
   image.decoding = 'async'
   const ready = typeof image.decode === 'function'
@@ -17,12 +17,17 @@ function load(src: string): Promise<void> {
         image.onerror = () => reject(new Error('image failed'))
         image.src = src
       })
-  held.set(src, image)
+  if (hold) held.set(src, image)
   return ready
 }
 
-/** Resolves once `src` is decoded (at once when it already is); rejects when it cannot load. */
-export function decodePhoto(src: string): Promise<void> {
+/**
+ * Resolves once `src` is decoded (at once when it already is); rejects when
+ * it cannot load. `keep: false` (an original, up to 25 MB) decodes without
+ * remembering it, so nothing holds it once the viewer lets it go.
+ */
+export function decodePhoto(src: string, { keep = true }: { keep?: boolean } = {}): Promise<void> {
+  if (!keep) return load(src, false)
   const known = decoded.get(src)
   if (known) {
     // Most recently used goes last.
@@ -30,7 +35,7 @@ export function decodePhoto(src: string): Promise<void> {
     decoded.set(src, known)
     return known
   }
-  const ready = load(src)
+  const ready = load(src, true)
   decoded.set(src, ready)
   ready.catch(() => {
     if (decoded.get(src) === ready) {
@@ -47,8 +52,3 @@ export function decodePhoto(src: string): Promise<void> {
   return ready
 }
 
-/** Forget an image (an object URL that was revoked). */
-export function forgetPhoto(src: string) {
-  decoded.delete(src)
-  held.delete(src)
-}

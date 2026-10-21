@@ -176,7 +176,7 @@ watch(originalSrc, async (src) => {
   originalReady.value = ''
   if (!src) return
   try {
-    await decodePhoto(src)
+    await decodePhoto(src, { keep: false })
   } catch {
     return
   }
