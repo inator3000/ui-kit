@@ -1064,7 +1064,9 @@ is nothing to see through it, and a popup must read the same everywhere.
 The class sets the border, background, shadow and backdrop filter, so the
 element's own rules keep only geometry (size, padding, radius). A `button` or
 `a` with the class takes the strong border on hover and 6 points more of the
-surface (at most 100 %). `.inator-glass-control` is a control inside a glass
+surface (at most 100 %). Hover fills apply only with a mouse
+(`(hover: hover) and (pointer: fine)`, as on the kit's buttons), so a tap on a
+phone leaves none behind. `.inator-glass-control` is a control inside a glass
 surface (a segment, a toggle): a faint fill and the glass border, a brand fill
 on hover, and the pressed fill when `aria-pressed="true"`. Do not outweigh the
 classes with extra specificity or `!important`.

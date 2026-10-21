@@ -7,12 +7,14 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // container that sets --inator-glass-mix / --inator-glass-filter moves every
 // surface inside it (the background and the filter are computed on the
 // surface, not resolved once on :root). A hovered glass button and a pressed
-// glass control change their fill. Color mixing and backdrop-filter, so
-// Chromium.
+// glass control change their fill; on a touch screen a tap leaves no hover
+// fill behind. Color mixing, backdrop-filter and media queries, so Chromium.
 let page
+let touch
 before(async () => {
   if (skip) return
   page = await openPage('../fixtures/glass-page.mjs')
+  touch = await openPage('../fixtures/glass-page.mjs', { hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } })
 })
 after(closeBrowser)
 
@@ -25,7 +27,7 @@ function alpha(color) {
   return /^(rgb|color)\(/.test(color) ? 1 : Number.NaN
 }
 
-const style = (set, part) => page.evaluate(([set, part]) => {
+const style = (set, part, on = page) => on.evaluate(([set, part]) => {
   const computed = getComputedStyle(document.querySelector(`#${set} [data-part="${part}"]`))
   return {
     background: computed.backgroundColor,
@@ -36,7 +38,7 @@ const style = (set, part) => page.evaluate(([set, part]) => {
   }
 }, [set, part])
 
-const token = name => page.evaluate((name) => {
+const token = (name, on = page) => on.evaluate((name) => {
   const computed = getComputedStyle(document.querySelector(`[data-token="${name}"]`))
   return name.startsWith('control') ? computed.backgroundColor : computed.borderTopColor
 }, name)
@@ -88,4 +90,14 @@ test('a pressed glass control gets the pressed fill', { skip }, async () => {
   assert.notEqual(pressed.background, rest.background)
   assert.equal(rest.border, await token('border'))
   assert.equal((await hovered('defaults', 'control')).border, await token('border-strong'))
+})
+
+test('on a touch screen a tapped glass button or control keeps its resting fill and border', { skip }, async () => {
+  for (const [set, part] of [['scoped', 'button'], ['defaults', 'button'], ['defaults', 'control']]) {
+    const rest = await style(set, part, touch)
+    await touch.tap(`#${set} [data-part="${part}"]`)
+    const tapped = await style(set, part, touch)
+    assert.equal(tapped.background, rest.background, `${set} ${part}`)
+    assert.equal(tapped.border, await token('border', touch), `${set} ${part}`)
+  }
 })

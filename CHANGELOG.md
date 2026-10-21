@@ -13,8 +13,9 @@ from cheatinator3000 into the kit, for a second user (familyinator3000's tree).
   shadow and a backdrop blur, for toolbar buttons, legends and panels over a
   full-bleed canvas or map. Never for page cards, forms or popups. A `button`
   or `a` with the class takes the strong border and a more opaque fill on
-  hover. `.inator-glass-control` is a control inside a glass surface, with
-  hover and pressed (`aria-pressed="true"`) fills.
+  hover with a mouse (not after a tap on a touch screen).
+  `.inator-glass-control` is a control inside a glass surface, with hover
+  and pressed (`aria-pressed="true"`) fills.
 - Tokens `--inator-glass-mix` (88 %), `--inator-glass-filter` (`blur(16px)`),
   `--inator-glass-border`, `--inator-glass-border-strong`,
   `--inator-glass-shadow` and `--inator-glass-control-background` (with
@@ -32,7 +33,11 @@ from cheatinator3000 into the kit, for a second user (familyinator3000's tree).
 - cheatinator3000 can replace the tokens and classes of its
   `radar-glass.css` with the kit's at its next repin
   (`.radar-glass-surface` → `.inator-glass`, `.radar-glass-control` →
-  `.inator-glass-control`); its popover variant stays local.
+  `.inator-glass-control`); its popover variant stays local. Its
+  `--radar-glass-background` and `--radar-glass-background-hover` have no kit
+  token, by design (the kit computes the background on each surface): the
+  places that use them outside the classes either take `.inator-glass` or
+  keep a local value built on `--inator-glass-mix`.
 
 ## 1.4.2 — 2026-10-21
 

@@ -28,9 +28,13 @@
   backdrop-filter: var(--inator-glass-filter);
 }
 
-:is(button, a).inator-glass:hover {
-  border-color: var(--inator-glass-border-strong);
-  background: color-mix(in srgb, var(--color-surface-1) min(100%, calc(var(--inator-glass-mix) + 6%)), transparent);
+/* Hover only with a mouse, as the kit's buttons: on a touch screen a tap
+   would leave the hover fill on. */
+@media (hover: hover) and (pointer: fine) {
+  :is(button, a).inator-glass:hover {
+    border-color: var(--inator-glass-border-strong);
+    background: color-mix(in srgb, var(--color-surface-1) min(100%, calc(var(--inator-glass-mix) + 6%)), transparent);
+  }
 }
 
 /* A control inside a glass surface (a segment, a toggle). */
@@ -40,9 +44,11 @@
   color: var(--color-text);
 }
 
-.inator-glass-control:hover {
-  border-color: var(--inator-glass-border-strong);
-  background: var(--inator-glass-control-background-hover);
+@media (hover: hover) and (pointer: fine) {
+  .inator-glass-control:hover {
+    border-color: var(--inator-glass-border-strong);
+    background: var(--inator-glass-control-background-hover);
+  }
 }
 
 .inator-glass-control[aria-pressed='true'] {
