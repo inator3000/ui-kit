@@ -107,4 +107,10 @@ function onShow(show: boolean) {
   color: var(--color-text-dim, #90909a);
   font-size: var(--inator-font-caption);
 }
+
+/* A help line stays as close under a picker in a group as under a field's
+   control, not as far as the group's next control. */
+.inator-form-field--group > .ak-credential-help {
+  margin-top: calc(2px + var(--inator-form-field-label-gap) - var(--inator-form-field-group-gap));
+}
 </style>

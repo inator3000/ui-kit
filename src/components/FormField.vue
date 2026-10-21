@@ -41,16 +41,32 @@ defineProps<{
 
 <style scoped>
 .inator-form-field {
+  /* Caption to control, and control to error, in every field. */
+  --inator-form-field-label-gap: 6px;
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--inator-form-field-label-gap);
 }
 
+/* A group often holds several controls (a picker, a search, its results,
+   Done): they sit 10px apart, closer than two fields in a FormStack. */
 .inator-form-field--group {
+  --inator-form-field-group-gap: 10px;
   margin: 0;
   padding: 0;
   border: 0;
+  gap: var(--inator-form-field-group-gap);
+}
+
+/* A <legend> is not a flex item, so the fieldset's gap never reaches it:
+   its padding gives the caption the same gap as a plain field's label. */
+.inator-form-field--group > .inator-form-field__label {
+  padding-bottom: var(--inator-form-field-label-gap);
+}
+
+.inator-form-field--group > .inator-form-field__error {
+  margin-top: calc(var(--inator-form-field-label-gap) - var(--inator-form-field-group-gap));
 }
 
 .inator-form-field__label {
