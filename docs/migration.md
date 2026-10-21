@@ -628,12 +628,16 @@ modal's dismissal contract. Keep request-key validation and stale-response
 sequencing in the application unless the same generic contract has multiple
 consumers.
 
-Existing `n-modal preset="card"` markup may use the equivalent classes:
+Existing `n-modal preset="card"` markup may use the equivalent classes. Put
+the actions in naive's `#footer` slot: the card pins that under the body. A
+footer left at the end of the body scrolls with it on a desktop.
 
 ```vue
 <n-modal preset="card" class="inator-modal-card inator-modal-card--wide">
   ...
-  <div class="inator-modal-footer">...</div>
+  <template #footer>
+    <div class="inator-modal-footer">...</div>
+  </template>
 </n-modal>
 ```
 

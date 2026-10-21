@@ -62,6 +62,32 @@ test('at 1280 px the body scrolls and the footer does not', { skip }, async () =
   assert.equal(bottom.footerTop, top.footerTop)
 })
 
+// A short form looks as it did when the footer ended the body: one divider
+// 22px under the last field, the actions 16px under it, and 20px (16px at
+// 640px and below) under the actions.
+for (const [width, under] of [[1280, 20], [600, 16]]) {
+  test(`at ${width} px a short form keeps one divider and the footer's spacing`, { skip }, async () => {
+    await open(width, 740, { fields: 3, mobileSheet: false })
+    const seen = await page.evaluate(() => {
+      const card = document.querySelector('.inator-modal-card')
+      const fields = card.querySelectorAll('.inator-form-field')
+      const field = fields[fields.length - 1].getBoundingClientRect()
+      const save = document.querySelector('#save').getBoundingClientRect()
+      const dividers = [...card.querySelectorAll('*')]
+        .filter((node) => parseFloat(getComputedStyle(node).borderTopWidth) > 0 && getComputedStyle(node).borderTopStyle !== 'none')
+        .map((node) => node.getBoundingClientRect().top)
+        .filter((top) => top >= field.bottom && top < save.top - 1)
+      return {
+        dividers: dividers.length,
+        above: Math.round(dividers[0] - field.bottom),
+        below: Math.round(save.top - dividers[0] - 1),
+        under: Math.round(card.getBoundingClientRect().bottom - parseFloat(getComputedStyle(card).borderBottomWidth) - save.bottom),
+      }
+    })
+    assert.deepEqual(seen, { dividers: 1, above: 22, below: 16, under })
+  })
+}
+
 test('a footer the application fills by Teleport is pinned too', { skip }, async () => {
   await open(1280, 800, { footer: 'teleport' })
   assert.equal(await page.locator('#footer-target #save').count(), 1)
