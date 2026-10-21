@@ -1048,6 +1048,61 @@ deliberately does not own the card, retry/error state, or data lifecycle. Use
 `.inator-tertiary-link` for quiet navigation while keeping consumer font size
 and spacing local.
 
+### Glass surfaces over a canvas
+
+`.inator-glass` is a translucent, blurred surface for chrome that floats over a
+full-bleed canvas or map: cheatinator3000's radar, familyinator3000's tree. Put
+it on toolbar buttons, a floating legend, a side or bottom panel over the
+canvas. Never use it for page cards, forms or popups: over a plain page there
+is nothing to see through it, and a popup must read the same everywhere.
+
+```vue
+<button type="button" class="tree-tool inator-glass">View</button>
+<aside class="person-panel inator-glass">…</aside>
+```
+
+The class sets the border, background, shadow and backdrop filter, so the
+element's own rules keep only geometry (size, padding, radius). A `button` or
+`a` with the class takes the strong border on hover and 6 points more of the
+surface (at most 100 %). `.inator-glass-control` is a control inside a glass
+surface (a segment, a toggle): a faint fill and the glass border, a brand fill
+on hover, and the pressed fill when `aria-pressed="true"`. Do not outweigh the
+classes with extra specificity or `!important`.
+
+| Token | Default | Meaning |
+| --- | --- | --- |
+| `--inator-glass-mix` | `88%` | How much of `--color-surface-1` stays opaque |
+| `--inator-glass-filter` | `blur(16px)` | The backdrop filter |
+| `--inator-glass-border` | brand 14 % into `--color-border` | The border |
+| `--inator-glass-border-strong` | brand 30 % into `--color-border` | The border on hover |
+| `--inator-glass-shadow` | `0 0 16px -5px rgba(0, 0, 0, .5)` | The shadow |
+| `--inator-glass-control-background` | `rgba(255, 255, 255, .035)` | A glass control at rest |
+| `--inator-glass-control-background-hover` | brand 10 % | A hovered glass control |
+| `--inator-glass-control-background-pressed` | brand 13 % | A pressed glass control |
+
+The brand is `--color-brand`, which `AppScaffold` sets from the theme; without
+it the tint falls back to the muted text colour.
+
+The background and the filter are computed on each surface from
+`--inator-glass-mix` and `--inator-glass-filter`, so a page sets those two on a
+container and every glass surface inside follows, hover included.
+familyinator3000's tree, where the dark canvas hardly shows through 88 %:
+
+```css
+.tree-page {
+  --inator-glass-mix: 55%;
+  --inator-glass-filter: blur(20px) saturate(160%);
+}
+```
+
+Legibility: below about 50 %, what is under the glass starts to compete with
+the text on it. Stay at 50 % or more for surfaces that carry text.
+
+Phones: the backdrop is filtered again on every frame while the canvas pans
+under it. If a large panel stutters on a phone, drop the filter there
+(`--inator-glass-filter: none` on that panel, or in a phone media query) and
+keep the translucent fill.
+
 ## 13. Settings, auth, and transport
 
 Immediately after `PageHeader`, the first three Settings content blocks must

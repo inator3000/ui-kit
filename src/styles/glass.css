@@ -1,0 +1,50 @@
+/* Glass surfaces: chrome that floats over a full-bleed canvas or map (a
+   radar, a family tree), so what is under it shows through, blurred. Never
+   for page cards, forms or popups. See docs/migration.md, "Glass surfaces
+   over a canvas". */
+:root {
+  /* How much of --color-surface-1 stays opaque. */
+  --inator-glass-mix: 88%;
+  --inator-glass-filter: blur(16px);
+  /* The kit does not define --color-brand (apps do, AppScaffold from the
+     theme); without it the tint falls back to the muted text colour. */
+  --inator-glass-border: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 14%, var(--color-border));
+  --inator-glass-border-strong: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 30%, var(--color-border));
+  --inator-glass-shadow: 0 0 16px -5px rgba(0, 0, 0, .5);
+  --inator-glass-control-background: rgba(255, 255, 255, .035);
+  --inator-glass-control-background-hover: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 10%, transparent);
+  --inator-glass-control-background-pressed: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 13%, transparent);
+}
+
+/* The background and the filter are computed here, on the surface, and not
+   in a token on :root: a page that sets --inator-glass-mix or
+   --inator-glass-filter on a container moves every glass surface inside it. */
+.inator-glass {
+  border: 1px solid var(--inator-glass-border);
+  background: color-mix(in srgb, var(--color-surface-1) var(--inator-glass-mix), transparent);
+  box-shadow: var(--inator-glass-shadow);
+  /* The standard declaration last, so a CSS optimizer keeps both forms. */
+  -webkit-backdrop-filter: var(--inator-glass-filter);
+  backdrop-filter: var(--inator-glass-filter);
+}
+
+:is(button, a).inator-glass:hover {
+  border-color: var(--inator-glass-border-strong);
+  background: color-mix(in srgb, var(--color-surface-1) min(100%, calc(var(--inator-glass-mix) + 6%)), transparent);
+}
+
+/* A control inside a glass surface (a segment, a toggle). */
+.inator-glass-control {
+  border: 1px solid var(--inator-glass-border);
+  background: var(--inator-glass-control-background);
+  color: var(--color-text);
+}
+
+.inator-glass-control:hover {
+  border-color: var(--inator-glass-border-strong);
+  background: var(--inator-glass-control-background-hover);
+}
+
+.inator-glass-control[aria-pressed='true'] {
+  background: var(--inator-glass-control-background-pressed);
+}
