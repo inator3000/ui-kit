@@ -703,6 +703,10 @@ const stageLabel = computed(() => {
   --pv-panel: 0px;
   position: fixed;
   inset: 0;
+  /* naive centres a modal's content (align-self), which would shrink a box
+     between insets to its content: stretch it over the screen instead. */
+  align-self: stretch;
+  justify-self: stretch;
   margin: 0;
   overflow: hidden;
   background: var(--inator-photo-viewer-background, #050507);

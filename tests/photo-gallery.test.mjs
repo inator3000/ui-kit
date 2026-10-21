@@ -1,7 +1,7 @@
 // PhotoGallery's contract with the application: what it emits for files
 // picked or dropped (filtered by `accept`, cut to `max`), drags from inside
 // the page that it ignores, the progress and errors it shows from `uploads`,
-// the lightbox's cover change and two-tap delete, and read-only mode.
+// the viewer's cover change, download and confirmed delete, and read-only mode.
 import assert from 'node:assert/strict'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, dialog, loadModule, mount, settle } from './support/dom.mjs'
@@ -83,6 +83,10 @@ async function openLightbox(index = 0) {
   await settle()
   return dialog()
 }
+
+/** The viewer's icon action named `label`, or null. */
+const action = (label, box = dialog()) => box.querySelector(`.inator-photo-viewer__bar [aria-label="${label}"]`)
+const confirmation = () => document.querySelector('.inator-confirm-dialog') ?? undefined
 
 test('the cover comes first and the photos are named by the label and their place', async () => {
   await gallery({ cover: 'p2' })
@@ -197,22 +201,32 @@ test('with no photos the card is one line that adds the first', async () => {
   assert.equal(opened, 1)
 })
 
-test('Delete asks once more before it emits, and asks again on another photo', async () => {
+test('the photo opens in the full-screen viewer, on the photo that was tapped', async () => {
+  await gallery()
+  const box = await openLightbox(2)
+  assert.ok(box.classList.contains('inator-photo-viewer'))
+  assert.equal(box.getAttribute('aria-modal'), 'true')
+  assert.equal(box.querySelector('.inator-photo-viewer__counter').textContent, '3 / 3')
+  assert.equal(box.querySelector('.inator-photo-viewer__title').textContent, 'IMG_2.jpg')
+})
+
+test('Delete asks in a centred dialog and emits only once confirmed', async () => {
   const { emitted } = await gallery()
   const box = await openLightbox(1)
-  button('Delete', box).click()
+  action('Delete', box).click()
+  await settle()
+  assert.ok(confirmation(), 'a confirmation opens')
+  assert.ok(!confirmation().classList.contains('inator-confirm-dialog--sheet'), 'centred')
+  assert.deepEqual(emitted.delete, [])
+  button('Cancel', confirmation()).click()
   await settle()
   assert.deepEqual(emitted.delete, [])
-  assert.ok(button('Delete this photo', box))
 
-  box.querySelector('[aria-label="Next photo"]').click()
+  action('Delete', box).click()
   await settle()
-  assert.ok(button('Delete', box), 'the next photo starts over')
-  button('Delete', box).click()
+  button('Delete', confirmation()).click()
   await settle()
-  button('Delete this photo', box).click()
-  await settle()
-  assert.deepEqual(emitted.delete, ['p2'])
+  assert.deepEqual(emitted.delete, ['p1'])
 })
 
 test('the lightbox closes when its photo is gone', async () => {
@@ -223,19 +237,19 @@ test('the lightbox closes when its photo is gone', async () => {
   assert.equal(dialog(), undefined)
 })
 
-test('Make cover emits and the lightbox stays on the photo as it becomes the cover', async () => {
+test('Set as cover emits and the viewer stays on the photo as it becomes the cover', async () => {
   const { props, emitted } = await gallery()
   const box = await openLightbox(2)
   assert.ok(box.textContent.includes('IMG_2.jpg'))
-  button('Make cover', box).click()
+  action('Set as cover', box).click()
   await settle()
   assert.deepEqual(emitted.cover, ['p2'])
 
   props.cover = 'p2'
   await settle()
   assert.ok(dialog().textContent.includes('IMG_2.jpg'))
-  assert.equal(button('Make cover', dialog()), undefined)
-  assert.ok(dialog().textContent.includes('Cover'))
+  assert.equal(action('Set as cover'), null)
+  assert.ok(dialog().querySelector('.inator-photo-viewer__info').textContent.includes('Cover'))
 })
 
 test('the lightbox shows the size and an action error until it moves on', async () => {
@@ -277,14 +291,14 @@ test('Download saves the original through the image source, and says so when it 
   try {
     await gallery({ images })
     const box = await openLightbox(1)
-    button('Download', box).click()
+    action('Download', box).click()
     await settle()
     assert.deepEqual(requested.at(-1), '/api/photos/p1/original')
     assert.deepEqual(clicked, ['IMG_1.jpg'])
     assert.ok(!box.textContent.includes('could not be downloaded'))
 
     fail = true
-    button('Download', box).click()
+    action('Download', box).click()
     await settle()
     assert.ok(box.textContent.includes('The photo could not be downloaded.'))
   } finally {
@@ -302,9 +316,9 @@ test('read-only shows the photos without adding, cover changes or deleting', asy
   assert.deepEqual(emitted.upload, [])
 
   const box = await openLightbox(1)
-  assert.ok(button('Download', box))
-  assert.equal(button('Make cover', box), undefined)
-  assert.equal(button('Delete', box), undefined)
+  assert.ok(action('Download', box))
+  assert.equal(action('Set as cover', box), null)
+  assert.equal(action('Delete', box), null)
 })
 
 test('read-only with no photos says so and offers nothing', async () => {
