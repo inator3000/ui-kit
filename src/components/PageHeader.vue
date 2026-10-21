@@ -161,9 +161,11 @@ withDefaults(defineProps<{
     display: none;
   }
 
+  /* Several phone actions (a sort chip and a ⋮ menu) keep the desktop row's 8 px apart. */
   .ak-page-header__mobile-actions {
     display: flex;
     align-items: center;
+    gap: 8px;
   }
 }
 </style>
