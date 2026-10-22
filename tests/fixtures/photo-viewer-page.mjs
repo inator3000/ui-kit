@@ -1,8 +1,9 @@
 // A PhotoViewer over a page under naive's dark theme and an app brand, for
-// photo-viewer-layout.test.mjs. `window.show({ shapes, index, actions, info })`
+// photo-viewer-layout.test.mjs. `window.show({ shapes, index, actions, info, originals })`
 // opens it on photos of the given shapes (`[[w, h], …]`) with `actions`
 // (a count of icon actions; `edit` opens the page's own drawer over the
-// viewer) and the info panel `open` or `closed`; it resolves once the photo
+// viewer), the info panel `open` or `closed` and, with `originals`, an
+// original twice the preview's size per photo; it resolves once the photo
 // on screen has decoded. `window.state` holds what it emitted.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { NConfigProvider, NDrawer, NDrawerContent, darkTheme } from 'naive-ui'
@@ -13,9 +14,9 @@ const theme = createInatorTheme({ primary: '#8b9ef7', primaryHover: '#a5b4fa', p
 const HUES = [30, 200, 140, 280, 340, 60]
 
 /** A JPEG data URL of the given size: a gradient, its number, and a bright corner where a film stamps its date. */
-function picture(index, [width, height]) {
+function picture(index, [width, height], longest = 800) {
   const canvas = document.createElement('canvas')
-  const scale = 800 / Math.max(width, height)
+  const scale = longest / Math.max(width, height)
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
   const context = canvas.getContext('2d')
@@ -79,7 +80,7 @@ createApp({
   ),
 }).mount('#app')
 
-window.show = async ({ shapes = [[1200, 1600], [1600, 1200], [1600, 1200]], index = 0, actionCount = 5, info = 'open', long = false } = {}) => {
+window.show = async ({ shapes = [[1200, 1600], [1600, 1200], [1600, 1200]], index = 0, actionCount = 5, info = 'open', long = false, originals = false } = {}) => {
   state.index = null
   await nextTick()
   state.items = shapes.map((shape, place) => {
@@ -87,6 +88,7 @@ window.show = async ({ shapes = [[1200, 1600], [1600, 1200], [1600, 1200]], inde
     return {
       id: `p${place}`,
       previewUrl: url,
+      originalUrl: originals ? picture(place, shape, 1600) : null,
       title: `Photo ${place + 1}`,
       meta: ['14 Jun 1987 · Dibrova'],
       description: 'Fictional sample.',
@@ -107,12 +109,13 @@ window.show = async ({ shapes = [[1200, 1600], [1600, 1200], [1600, 1200]], inde
   }
 }
 
-/** Resolves once the photo on screen is the requested one and has painted. */
+/** Resolves once the photo on screen (its preview or original) is the requested one and has painted. */
 async function waitForPhoto() {
   for (let frame = 0; frame < 300; frame += 1) {
     const image = document.querySelector('.inator-photo-viewer__image')
-    const expected = state.items[state.index]?.previewUrl
-    if (image && image.getAttribute('src') === expected && image.complete && image.naturalWidth) {
+    const expected = state.items[state.index]
+    const src = image?.getAttribute('src')
+    if (src && (src === expected?.previewUrl || src === expected?.originalUrl) && image.complete && image.naturalWidth) {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
       return
     }

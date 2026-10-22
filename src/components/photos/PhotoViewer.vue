@@ -345,18 +345,27 @@ function onKeydown(event: KeyboardEvent) {
 
 // Gestures on the stage: one pointer drags (pans once zoomed; a sideways
 // swipe of a finger pages while fitted), two pinch, a double-click or a
-// double-tap zooms in at the point or back to fit.
+// double-tap zooms in at the point or back to fit. A double-click or a
+// double-tap is two presses on one photo: the arrows are on the stage, and a
+// quick user's clicks on them come as a double-click, which would zoom the
+// photo they paged to; nor does a press on the photo before a page count.
 const pointers = new Map<number, { x: number; y: number }>()
 let pinch: { distance: number; scale: number } | null = null
 let swipeStart: { x: number; y: number } | null = null
 let lastTap = { time: 0, x: 0, y: 0 }
 let lastPointer = 'mouse'
+let photoPresses = 0
 const dragging = ref(false)
+watch(shownId, () => {
+  photoPresses = 0
+  lastTap = { time: 0, x: 0, y: 0 }
+})
 
 function onPointerDown(event: PointerEvent) {
   lastPointer = event.pointerType
   if (event.pointerType === 'mouse' && event.button !== 0) return
   if ((event.target as Element | null)?.closest('button')) return
+  photoPresses += 1
   // The drag stays the stage's when the pointer leaves it: released over the
   // bar or the panel, it still ends here.
   ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
@@ -425,7 +434,7 @@ function onPointerCancel(event: PointerEvent) {
 }
 
 function onDoubleClick(event: MouseEvent) {
-  if (lastPointer !== 'mouse') return
+  if (lastPointer !== 'mouse' || photoPresses < 2) return
   zoom.toggleAt(event.clientX, event.clientY)
 }
 
