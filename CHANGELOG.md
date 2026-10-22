@@ -12,8 +12,8 @@ icon sits on the row's centre.
 - `InteractiveRow` takes `to` (a router location). Its main part is then an
   `<a href>`: a plain click navigates in the application and emits
   `activate` (a listener that prevents the default keeps the page), while
-  Ctrl/Cmd/Shift+click, a middle click and the long-press menu are the
-  browser's (a new tab or window) and emit nothing. The `actions` slot stays
+  Ctrl/Cmd/Shift/Alt+click, a middle click and the long-press menu are the
+  browser's (a new tab, a window, a download) and emit nothing. The `actions` slot stays
   outside the link. Without `to` the row is the button it was. See
   [migration.md, `InteractiveRow`](docs/migration.md).
 

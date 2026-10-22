@@ -1062,10 +1062,11 @@ its avatar or icon on the row's content; put one element there.
 
 A row that opens a page takes `to` (a router location) instead of an
 `activate` handler that pushes the route. The row's main part is then an
-`<a href>`: a plain click navigates in the application, while Ctrl/Cmd/Shift+
-click, a middle click and a phone's long-press menu open the page in a new tab
-or window as any link does, and hovering shows the address. `activate` is
-still emitted for the plain click only, before the navigation; a listener
+`<a href>`: a plain click navigates in the application, while Ctrl/Cmd/Shift/
+Alt+click, a middle click and a phone's long-press menu are the browser's (a
+new tab, a window, a download) as on any link, and hovering shows the
+address. `activate` is still emitted for the plain click only, before the
+navigation; a listener
 that calls `preventDefault()` keeps the page and does something else (select
 a person on a canvas) while the modified clicks still open the link. The link
 has one name (`aria-label`, else its text), and the `actions` slot stays

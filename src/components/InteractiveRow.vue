@@ -13,7 +13,8 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   /**
    * Makes the row a link to this route: an `<a href>` that opens in a new tab
-   * (Ctrl/Cmd/Shift+click, a middle click, the long-press menu) and reads as a
+   * (Ctrl/Cmd/Shift/Alt+click, a middle click, the long-press menu are the
+   * browser's and do not activate the row) and reads as a
    * link. A plain click navigates in the application. While `disabled` the
    * link has no `href`. The `actions` slot stays outside the link.
    */
