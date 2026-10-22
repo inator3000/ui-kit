@@ -76,3 +76,97 @@ test('InteractiveRow wrapped in another element of a flush PageCard keeps 12px',
   const inset = await rowInset({ flush: true }, { wrapped: true })
   assert.equal(inset.right, '12px')
 })
+
+// A row with `to` is a link (familyinator's people and relatives lists): a
+// plain click opens the route in the application and activates the row, a
+// modified or middle click is the browser's (a new tab or window) and neither
+// navigates the application nor activates the row. Layout and real clicks are
+// in interactive-row-browser.test.mjs.
+const { createApp } = await import('vue')
+const { createMemoryHistory, createRouter } = await import('vue-router')
+
+async function mountLinkRow(props) {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/', component: { render: () => null } }, { path: '/person/:id', component: { render: () => null } }],
+  })
+  await router.push('/')
+  const activations = []
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(InteractiveRow, { onActivate: event => activations.push(event), ...props }, {
+      default: () => 'Olena Kovalenko',
+      actions: () => h('button', { type: 'button', class: 'edit' }, 'Edit'),
+    }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  return { router, activations, link: document.querySelector('a') }
+}
+
+function click(element, init = {}) {
+  const event = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init })
+  element.dispatchEvent(event)
+  return event
+}
+
+test('InteractiveRow with to is a link to the route, its actions outside it', async () => {
+  const { link } = await mountLinkRow({ to: { path: '/person/olena' }, ariaLabel: 'Olena Kovalenko, 1950–2019' })
+  assert.equal(document.querySelectorAll('a').length, 1)
+  assert.equal(link.getAttribute('href'), '/person/olena')
+  assert.equal(link.getAttribute('aria-label'), 'Olena Kovalenko, 1950–2019')
+  assert.equal(link.querySelector('button'), null)
+  assert.ok(document.querySelector('.edit'), 'the action renders')
+})
+
+test('InteractiveRow with to: a plain click navigates in the application and activates', async () => {
+  const { router, activations, link } = await mountLinkRow({ to: '/person/olena' })
+  const event = click(link)
+  await settle()
+  assert.equal(router.currentRoute.value.fullPath, '/person/olena')
+  assert.ok(event.defaultPrevented, 'the application navigates instead of the browser')
+  assert.equal(activations.length, 1)
+})
+
+test('InteractiveRow with to: an activate listener that prevents the default keeps the page', async () => {
+  const { router, activations, link } = await mountLinkRow({ to: '/person/olena', onActivate: event => event.preventDefault() })
+  const event = click(link)
+  await settle()
+  assert.equal(router.currentRoute.value.fullPath, '/')
+  assert.ok(event.defaultPrevented)
+  assert.equal(activations.length, 0, 'only the given listener ran')
+})
+
+for (const [kind, init] of [['a ctrl click', { ctrlKey: true }], ['a cmd click', { metaKey: true }], ['a shift click', { shiftKey: true }], ['an alt click', { altKey: true }], ['a middle click', { button: 1 }]]) {
+  test(`InteractiveRow with to: ${kind} is left to the browser and does not activate`, async () => {
+    const { router, activations, link } = await mountLinkRow({ to: '/person/olena' })
+    const event = click(link, init)
+    await settle()
+    assert.equal(router.currentRoute.value.fullPath, '/')
+    assert.equal(event.defaultPrevented, false)
+    assert.equal(activations.length, 0)
+  })
+}
+
+test('InteractiveRow with to while disabled: a link that cannot be followed', async () => {
+  const { router, activations, link } = await mountLinkRow({ to: '/person/olena', disabled: true })
+  assert.equal(link.getAttribute('href'), null)
+  assert.equal(link.getAttribute('role'), 'link')
+  assert.equal(link.getAttribute('aria-disabled'), 'true')
+  click(link)
+  await settle()
+  assert.equal(router.currentRoute.value.fullPath, '/')
+  assert.equal(activations.length, 0)
+})
+
+test('InteractiveRow without to stays a button and needs no router', async () => {
+  const activations = []
+  mounted = mount({ render: () => h(InteractiveRow, { onActivate: event => activations.push(event) }, () => 'Olena') })
+  await settle()
+  assert.equal(document.querySelectorAll('a').length, 0)
+  document.querySelector('button.inator-interactive-row__main').click()
+  assert.equal(activations.length, 1)
+})

@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.9.0 — 2026-10-22
+
+A minor release: `InteractiveRow` can be a link, and its leading avatar or
+icon sits on the row's centre.
+
+### Added
+
+- `InteractiveRow` takes `to` (a router location). Its main part is then an
+  `<a href>`: a plain click navigates in the application and emits
+  `activate` (a listener that prevents the default keeps the page), while
+  Ctrl/Cmd/Shift+click, a middle click and the long-press menu are the
+  browser's (a new tab or window) and emit nothing. The `actions` slot stays
+  outside the link. Without `to` the row is the button it was. See
+  [migration.md, `InteractiveRow`](docs/migration.md).
+
+### Fixed
+
+- The `leading` slot centres its content on the row: an inline-level
+  avatar or icon (familyinator3000's portraits, naive's `n-icon`) sat on the
+  text baseline, about 3px above the row content's centre. Rows whose leading
+  child is inline-level move down by that much; a block child is unchanged.
+
 ## 1.8.0 — 2026-10-22
 
 A minor release: the kit fonts draw Cyrillic. Inter and JetBrains Mono were

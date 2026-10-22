@@ -1057,7 +1057,29 @@ hover/focus hit area, action reveal, a 12px inline inset (the card padding as a
 direct row of a flush `PageCard`, below), indentation, and mobile action
 policy. Leading icons and trailing values share the same
 edge inset; tree indentation is added after that base inset. Domain layout
-stays in the leading/content/trailing/action slots.
+stays in the leading/content/trailing/action slots. The leading slot centres
+its avatar or icon on the row's content; put one element there.
+
+A row that opens a page takes `to` (a router location) instead of an
+`activate` handler that pushes the route. The row's main part is then an
+`<a href>`: a plain click navigates in the application, while Ctrl/Cmd/Shift+
+click, a middle click and a phone's long-press menu open the page in a new tab
+or window as any link does, and hovering shows the address. `activate` is
+still emitted for the plain click only, before the navigation; a listener
+that calls `preventDefault()` keeps the page and does something else (select
+a person on a canvas) while the modified clicks still open the link. The link
+has one name (`aria-label`, else its text), and the `actions` slot stays
+outside it, so put no buttons or links in the leading, default or trailing
+slots. A `disabled` row with `to` keeps `role="link"` with
+`aria-disabled="true"` and no `href`.
+
+```vue
+<InteractiveRow v-for="person in people" :key="person.id" :to="`/person/${person.id}`">
+  <template #leading><Avatar :person="person" /></template>
+  {{ person.name }}
+  <template #actions><SoftButton icon-only aria-label="Edit" @click="edit(person)" /></template>
+</InteractiveRow>
+```
 
 A list of rows goes straight into a `PageCard flush`, each row a direct child
 of the card. There the inset is the card's own padding

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, useSlots } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 const props = withDefaults(defineProps<{
   interactive?: boolean
@@ -10,6 +11,13 @@ const props = withDefaults(defineProps<{
   actionMode?: 'append' | 'replace-trailing'
   actionsOnMobile?: boolean
   ariaLabel?: string
+  /**
+   * Makes the row a link to this route: an `<a href>` that opens in a new tab
+   * (Ctrl/Cmd/Shift+click, a middle click, the long-press menu) and reads as a
+   * link. A plain click navigates in the application. While `disabled` the
+   * link has no `href`. The `actions` slot stays outside the link.
+   */
+  to?: RouteLocationRaw
 }>(), {
   interactive: true,
   disabled: false,
@@ -19,6 +27,7 @@ const props = withDefaults(defineProps<{
   actionMode: 'append',
   actionsOnMobile: false,
   ariaLabel: '',
+  to: undefined,
 })
 
 const emit = defineEmits<{
@@ -26,6 +35,21 @@ const emit = defineEmits<{
 }>()
 
 const slots = useSlots()
+
+// RouterLink's navigate leaves modified and middle clicks to the browser
+// (new tab, new window) and skips a click a listener prevented: `activate`
+// comes only with a click the row follows itself, and a listener that
+// prevents its default keeps the page.
+function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
+  if (props.disabled) {
+    event.preventDefault()
+    return
+  }
+  if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey) {
+    emit('activate', event)
+  }
+  void navigate(event)
+}
 const rowStyle = computed(() => ({
   '--inator-interactive-row-indent': `${Math.max(0, props.indent) * 22}px`,
 }))
@@ -49,8 +73,23 @@ const rowStyle = computed(() => ({
     ]"
     :style="rowStyle"
   >
+    <RouterLink v-if="interactive && to !== undefined" v-slot="{ href, navigate }" :to="to" custom>
+      <a
+        class="inator-interactive-row__main"
+        :href="disabled ? undefined : href"
+        :role="disabled ? 'link' : undefined"
+        :aria-disabled="disabled || undefined"
+        :aria-label="ariaLabel || undefined"
+        @click="follow($event, navigate)"
+      >
+        <span v-if="slots.leading" class="inator-interactive-row__leading"><slot name="leading" /></span>
+        <span class="inator-interactive-row__content"><slot /></span>
+        <span v-if="slots.trailing" class="inator-interactive-row__trailing"><slot name="trailing" /></span>
+      </a>
+    </RouterLink>
+
     <button
-      v-if="interactive"
+      v-else-if="interactive"
       type="button"
       class="inator-interactive-row__main"
       :disabled="disabled"
@@ -144,12 +183,22 @@ const rowStyle = computed(() => ({
   grid-template-columns: auto minmax(0, 1fr) auto;
 }
 
-button.inator-interactive-row__main {
+button.inator-interactive-row__main,
+a.inator-interactive-row__main {
   width: 100%;
   cursor: pointer;
 }
 
-button.inator-interactive-row__main:focus-visible {
+a.inator-interactive-row__main {
+  text-decoration: none;
+}
+
+a.inator-interactive-row__main[aria-disabled='true'] {
+  cursor: default;
+}
+
+button.inator-interactive-row__main:focus-visible,
+a.inator-interactive-row__main:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 55%, transparent);
   outline-offset: 3px;
   border-radius: 5px;
@@ -160,6 +209,16 @@ button.inator-interactive-row__main:focus-visible {
 .inator-interactive-row__trailing {
   display: block;
   min-width: 0;
+}
+
+/*
+ * The leading avatar or icon is centred on the row's content. As a block, an
+ * inline-level child sat on the text baseline with the descender's room below
+ * it, about 3px above the centre.
+ */
+.inator-interactive-row__leading {
+  display: flex;
+  align-items: center;
 }
 
 .inator-interactive-row__leading,
