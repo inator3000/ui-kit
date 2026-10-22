@@ -875,14 +875,25 @@ Its layout follows the width (the kit's 767px breakpoint):
   44px glass arrows sit at its sides, a 300px glass info panel on the right
   (open by default, toggled by (i) and remembered), and a filmstrip under the
   photo, centred under the photo area, with the current photo ringed in the
-  brand colour. A long strip scrolls.
-- **Phone:** variant A's layout at full height (`100dvh`, safe areas): a row
-  with the sheet's grab handle, the counter, the actions as quiet icons, a
-  divider and ×. A swipe down on the row closes, as on the kit's sheets.
-  The stage is pinned under the row (56dvh), and the info scrolls under it.
+  brand colour. A long strip scrolls: sideways, and under a vertical wheel
+  or trackpad scroll too, and a glass arrow at each side scrolls it by about
+  its width (each hidden at its end; none while the strip fits). The arrows
+  are a mouse's: the keyboard pages and the strip follows.
+- **Phone:** variant A's layout at full height (`100dvh`, safe areas): a
+  glass row with the sheet's grab handle, the counter, the actions as quiet
+  icons, a divider and ×. A swipe down on the row closes, as on the kit's
+  sheets. The stage is pinned under the row (56dvh), and the glass info
+  scrolls under it; a blurred copy of the photo fills the screen behind
+  both.
   There is no filmstrip and no zoom buttons: pinch or double-tap zooms, a
   drag pans while zoomed, and a sideways swipe pages. Actions that do not
   fit the row (seven or more at 360px) go into a ⋯ menu before the divider.
+
+The chrome is the kit's glass, lighter than its default (the viewer sets
+`--inator-glass-mix: 55%` and `--inator-glass-filter: blur(20px)
+saturate(160%)` on its root, as familyinator's tree does): the arrows and
+the filmstrip at 55 %, the bar and the info, which carry text, at 75 %, so
+their text keeps 4.5:1 over a white and over a black photo.
 
 The frame never changes size: not between a portrait and a landscape photo,
 not while the next item loads, not for a longer description. Paging keeps the
@@ -893,7 +904,11 @@ dropped. Paging wraps around; one item has no arrows and no filmstrip.
 
 Zoom lives in the top bar, never over the photo: the photo's bottom-right
 corner (a film's date stamp) stays clear. Wheel, pinch, double-click or
-double-tap, the buttons and `+` / `-` / `0` zoom up to 6×; a drag and the
+double-tap, the buttons and `+` / `-` / `0` zoom up to 6×. A photo paged to
+always opens fitted (100 %, centred), and a double-click or double-tap
+counts only when both presses were on the photo on screen, so clicking
+through quickly on the arrows (which a browser reports as double-clicks)
+never zooms; a drag and the
 arrow keys pan once zoomed. A pan stops where the photo's edge meets the
 frame's, so a corner panned to stops at the frame's corner, clear of the
 chrome. ←/→ page while fitted, Esc closes (unless a confirmation or a popup
@@ -1247,8 +1262,12 @@ familyinator3000's tree, where the dark canvas hardly shows through 88 %:
 }
 ```
 
+The kit's `PhotoViewer` sets the same two on its root.
+
 Legibility: below about 50 %, what is under the glass starts to compete with
-the text on it. Stay at 50 % or more for surfaces that carry text.
+the text on it. Stay at 50 % or more for surfaces that carry text, and check
+the muted text over the lightest thing that can be under it: over a white
+photo the viewer's bar and info need 75 % for 4.5:1.
 
 Phones: the backdrop is filtered again on every frame while the canvas pans
 under it. If a large panel stutters on a phone, drop the filter there

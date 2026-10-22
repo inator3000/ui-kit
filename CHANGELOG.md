@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+## 1.10.0 — 2026-10-22
+
+A minor release: `PhotoViewer`'s filmstrip scrolls by the wheel and has
+arrows, and the viewer's chrome is lighter glass, on phones too. It also
+fixes a zoom bug. Minor rather than patch: the strip's wheel and arrows and
+the phone's glass are new behaviour (capabilities), not a return to the
+documented one; no contract changes, so 1.x consumers bump without changes.
+
+### Added
+
+- `PhotoViewer` (desktop): a vertical wheel or trackpad scroll over a
+  filmstrip that overflows scrolls it sideways (its own sideways scroll stays
+  as it is); a strip that fits passes the wheel on as before. While it
+  overflows, a 30px glass arrow at each side scrolls it by about its width
+  and hides at its end. The arrows are a mouse's (`tabindex="-1"`): the
+  keyboard pages, and the strip keeps the current photo in view. Phones
+  have no strip, as before.
+
+### Changed
+
+- `PhotoViewer`'s glass is lighter, as familyinator3000's tree: the viewer
+  sets `--inator-glass-mix: 55%` and `--inator-glass-filter: blur(20px)
+  saturate(160%)` on its root (the kit's default is 88 %, which hardly
+  showed). The arrows and the filmstrip take 55 %; the top bar and the info
+  panel, which carry text, 75 %, so their text keeps 4.5:1 (AA) over a white
+  and over a black photo (at 55 % the muted lines over a white photo fell to
+  about 3.5:1). The counter and the zoom percent are in the strong text
+  colour (they were muted and regular). Zoomed in over a white page, the
+  panel's muted lines are about 3:1 (4.6:1 at 88 %); the rest stays above
+  4.5:1.
+- On a phone the top row and the info are glass too, over a blurred copy of
+  the photo that now fills the screen behind them (they were opaque
+  `--color-surface-1`). The info reaches the screen's bottom edge however
+  short it is.
+
+### Fixed
+
+- `PhotoViewer`: a photo paged to opens at 100 %, centred. The arrows sit on
+  the stage, so a quick double-click on one (a user clicking through) paged
+  twice and the stage's double-click zoomed the photo it landed on to 250 %
+  (familyinator3000: zoom one photo to 140 %, page on, and on the way round
+  that photo, then the one after it, came back at 250 %). A double-click or
+  a double-tap now zooms only when both presses were on the photo on
+  screen: presses on the arrows, and a press before a page, do not count.
+
 ## 1.9.0 — 2026-10-22
 
 A minor release: `InteractiveRow` can be a link, and its leading avatar or

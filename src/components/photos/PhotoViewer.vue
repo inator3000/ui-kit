@@ -460,6 +460,47 @@ watch(
   },
 )
 
+// A long filmstrip scrolls sideways under a vertical wheel or trackpad
+// scroll too (its own sideways scroll stays as it is), and glass arrows at
+// its sides scroll it by about its width, each hidden at its end.
+const stripBack = ref(false)
+const stripForward = ref(false)
+function measureStrip() {
+  const element = strip.value
+  const end = element ? element.scrollWidth - element.clientWidth : 0
+  stripBack.value = !!element && end > 1 && element.scrollLeft > 1
+  stripForward.value = !!element && end > 1 && element.scrollLeft < end - 1
+}
+function onStripWheel(event: WheelEvent) {
+  const element = strip.value
+  if (!element || event.ctrlKey || element.scrollWidth - element.clientWidth <= 1) return
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return
+  const unit = event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? element.clientWidth : 1
+  element.scrollLeft += event.deltaY * unit
+  event.preventDefault()
+}
+function scrollStrip(direction: 1 | -1) {
+  const element = strip.value
+  // A thumb of the part already seen stays in view.
+  element?.scrollBy({ left: direction * Math.max(element.clientWidth - 64, 64), behavior: 'smooth' })
+}
+let stripObserver: ResizeObserver | null = null
+watch(
+  strip,
+  (element) => {
+    stripObserver?.disconnect()
+    stripObserver = null
+    if (element && typeof ResizeObserver !== 'undefined') {
+      stripObserver = new ResizeObserver(measureStrip)
+      stripObserver.observe(element)
+    }
+    measureStrip()
+  },
+  { flush: 'post' },
+)
+watch(() => props.items.length, () => nextTick(measureStrip))
+onBeforeUnmount(() => stripObserver?.disconnect())
+
 const stageElement = useTemplateRef<HTMLElement>('stage')
 function onAfterEnter() {
   stageElement.value?.focus({ preventScroll: true })
@@ -501,10 +542,14 @@ const stageLabel = computed(() => {
     >
       <n-dialog-provider ref="dialogs" />
 
+      <!-- Phone: the blurred photo behind the glass row and info as well. -->
+      <div v-if="isPhone && shown?.src" class="inator-photo-viewer__screen" aria-hidden="true">
+        <PhotoBackdrop :src="shown.src" />
+      </div>
+
       <!-- The top row: counter … zoom | actions | (i) | ×. -->
       <div
-        class="inator-photo-viewer__bar"
-        :class="{ 'inator-glass': !isPhone }"
+        class="inator-photo-viewer__bar inator-glass"
         v-on="isPhone ? {
           pointerdown: swipe.handlers.onPointerdown,
           pointermove: swipe.handlers.onPointermove,
@@ -682,8 +727,7 @@ const stageLabel = computed(() => {
       <!-- The info: a glass panel on the right (desktop), under the photo (phone). -->
       <aside
         v-if="isPhone || infoOpen"
-        class="inator-photo-viewer__info"
-        :class="{ 'inator-glass': !isPhone }"
+        class="inator-photo-viewer__info inator-glass"
         :aria-labelledby="shownItem?.title ? titleId : undefined"
         :aria-label="shownItem?.title ? undefined : 'Details'"
       >
@@ -703,16 +747,46 @@ const stageLabel = computed(() => {
       </div>
 
       <div v-if="!isPhone && many" class="inator-photo-viewer__strip-zone">
-        <div ref="strip" class="inator-photo-viewer__strip inator-glass" role="list" aria-label="Photos">
-          <div v-for="(item, place) in items" :key="String(item.id)" role="listitem">
-            <PhotoViewerThumb
-              :url="item.thumbnailUrl || item.previewUrl"
-              :images="images"
-              :label="altOf(item, place)"
-              :current="place === index"
-              @open="index = place"
-            />
+        <div class="inator-photo-viewer__strip-frame">
+          <div
+            ref="strip"
+            class="inator-photo-viewer__strip inator-glass"
+            role="list"
+            aria-label="Photos"
+            @wheel="onStripWheel"
+            @scroll.passive="measureStrip"
+          >
+            <div v-for="(item, place) in items" :key="String(item.id)" role="listitem">
+              <PhotoViewerThumb
+                :url="item.thumbnailUrl || item.previewUrl"
+                :images="images"
+                :label="altOf(item, place)"
+                :current="place === index"
+                @open="index = place"
+              />
+            </div>
           </div>
+          <!-- A mouse's: the keyboard pages, and the strip follows. -->
+          <button
+            v-show="stripBack"
+            type="button"
+            tabindex="-1"
+            class="inator-photo-viewer__strip-arrow inator-photo-viewer__strip-arrow--back inator-glass"
+            aria-label="Scroll the photos back"
+            @click="scrollStrip(-1)"
+          >
+            <n-icon :size="16" :component="ChevronBackOutline" />
+          </button>
+          <button
+            v-show="stripForward"
+            type="button"
+            tabindex="-1"
+            class="inator-photo-viewer__strip-arrow inator-photo-viewer__strip-arrow--forward inator-glass"
+            aria-label="Scroll the photos on"
+            @click="scrollStrip(1)"
+          >
+            <n-icon :size="16" :component="ChevronForwardOutline" />
+          </button>
         </div>
       </div>
     </div>
@@ -727,6 +801,10 @@ const stageLabel = computed(() => {
   --pv-side: 24px;
   --pv-bottom: 24px;
   --pv-panel: 0px;
+  /* Lighter glass than the kit's default, as familyinator's tree: the photo
+     shows through the chrome. */
+  --inator-glass-mix: 55%;
+  --inator-glass-filter: blur(20px) saturate(160%);
   position: fixed;
   inset: 0;
   /* naive centres a modal's content (align-self), which would shrink a box
@@ -748,6 +826,13 @@ const stageLabel = computed(() => {
   --pv-panel: 312px;
 }
 
+/* The glass that carries text keeps more of the surface: at 55 % the muted
+   lines over a white photo fall to about 3.5:1, at 75 % they keep 4.5:1. */
+.inator-photo-viewer__bar,
+.inator-photo-viewer__info {
+  --inator-glass-mix: 75%;
+}
+
 /* Desktop: a glass bar floating over the top of the stage. */
 .inator-photo-viewer__bar {
   position: absolute;
@@ -764,10 +849,12 @@ const stageLabel = computed(() => {
   padding: 0 10px 0 17px;
   border-radius: 14px;
 }
+/* The counter and the percent in the strong colour: over a white page
+   zoomed in under the bar they keep 5.6:1 (the muted one fell to 2.8:1). */
 .inator-photo-viewer__counter {
   margin-right: auto;
   padding-right: 10px;
-  color: var(--color-text-muted);
+  color: var(--color-text-strong);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-label);
   font-variant-numeric: tabular-nums;
@@ -784,7 +871,7 @@ const stageLabel = computed(() => {
 }
 .inator-photo-viewer__percent {
   min-width: 48px;
-  color: var(--color-text);
+  color: var(--color-text-strong);
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
   font-size: var(--inator-font-label);
   font-variant-numeric: tabular-nums;
@@ -982,10 +1069,16 @@ const stageLabel = computed(() => {
   justify-content: center;
   pointer-events: none;
 }
+.inator-photo-viewer__strip-frame {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  max-width: calc(100% - 28px);
+}
 .inator-photo-viewer__strip {
   display: flex;
   gap: 6px;
-  max-width: calc(100% - 28px);
+  max-width: 100%;
   box-sizing: border-box;
   padding: 8px;
   overflow-x: auto;
@@ -993,6 +1086,27 @@ const stageLabel = computed(() => {
   border-radius: 14px;
   pointer-events: auto;
   scrollbar-width: thin;
+}
+.inator-photo-viewer__strip-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-top: -15px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--color-text-strong);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.inator-photo-viewer__strip-arrow--back {
+  left: 6px;
+}
+.inator-photo-viewer__strip-arrow--forward {
+  right: 6px;
 }
 
 /* Phone: the row on top, the photo pinned under it, the info below. */
@@ -1013,9 +1127,18 @@ const stageLabel = computed(() => {
   height: calc(60px + env(safe-area-inset-top, 0px));
   /* 16px to the counter and to the × glyph (9px + the button's 7px). */
   padding: calc(10px + env(safe-area-inset-top, 0px)) 9px 0 16px;
+  border-width: 0 0 1px;
   border-radius: 0;
-  background: var(--color-surface-1);
   touch-action: none;
+}
+.inator-photo-viewer__screen {
+  position: sticky;
+  top: 0;
+  z-index: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
+  overflow: hidden;
+  pointer-events: none;
 }
 .inator-photo-viewer__handle {
   position: absolute;
@@ -1026,9 +1149,6 @@ const stageLabel = computed(() => {
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-text-muted) 58%, transparent);
   transform: translateX(-50%);
-}
-.inator-photo-viewer--phone .inator-photo-viewer__counter {
-  color: var(--color-text-strong);
 }
 .inator-photo-viewer--phone .inator-photo-viewer__stage {
   position: sticky;
@@ -1052,8 +1172,12 @@ const stageLabel = computed(() => {
   inset: auto;
   z-index: 1;
   width: auto;
+  /* Down to the screen's bottom edge, however short the info. */
+  min-height: calc(44dvh - 60px - env(safe-area-inset-top, 0px));
+  box-sizing: border-box;
   padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
   overflow: visible;
+  border-width: 1px 0 0;
   border-radius: 0;
 }
 </style>

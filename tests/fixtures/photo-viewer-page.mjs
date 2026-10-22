@@ -2,8 +2,9 @@
 // photo-viewer-layout.test.mjs. `window.show({ shapes, index, actions, info, originals })`
 // opens it on photos of the given shapes (`[[w, h], …]`) with `actions`
 // (a count of icon actions; `edit` opens the page's own drawer over the
-// viewer), the info panel `open` or `closed` and, with `originals`, an
-// original twice the preview's size per photo; it resolves once the photo
+// viewer), the info panel `open` or `closed`, with `originals` an original
+// twice the preview's size per photo, and with `colour` photos of that one
+// colour; it resolves once the photo
 // on screen has decoded. `window.state` holds what it emitted.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { NConfigProvider, NDrawer, NDrawerContent, darkTheme } from 'naive-ui'
@@ -14,7 +15,7 @@ const theme = createInatorTheme({ primary: '#8b9ef7', primaryHover: '#a5b4fa', p
 const HUES = [30, 200, 140, 280, 340, 60]
 
 /** A JPEG data URL of the given size: a gradient, its number, and a bright corner where a film stamps its date. */
-function picture(index, [width, height], longest = 800) {
+function picture(index, [width, height], longest = 800, colour = null) {
   const canvas = document.createElement('canvas')
   const scale = longest / Math.max(width, height)
   canvas.width = Math.round(width * scale)
@@ -26,6 +27,11 @@ function picture(index, [width, height], longest = 800) {
   gradient.addColorStop(1, `hsl(${hue + 30} 40% 30%)`)
   context.fillStyle = gradient
   context.fillRect(0, 0, canvas.width, canvas.height)
+  if (colour) {
+    context.fillStyle = colour
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    return canvas.toDataURL('image/png')
+  }
   context.fillStyle = '#ff9a3d'
   context.font = `700 ${Math.round(canvas.height / 14)}px monospace`
   context.textAlign = 'right'
@@ -80,11 +86,11 @@ createApp({
   ),
 }).mount('#app')
 
-window.show = async ({ shapes = [[1200, 1600], [1600, 1200], [1600, 1200]], index = 0, actionCount = 5, info = 'open', long = false, originals = false } = {}) => {
+window.show = async ({ shapes = [[1200, 1600], [1600, 1200], [1600, 1200]], index = 0, actionCount = 5, info = 'open', long = false, originals = false, colour = null } = {}) => {
   state.index = null
   await nextTick()
   state.items = shapes.map((shape, place) => {
-    const url = picture(place, shape)
+    const url = picture(place, shape, 800, colour)
     return {
       id: `p${place}`,
       previewUrl: url,
