@@ -67,3 +67,31 @@ export async function openPage(entry, options = {}) {
   if (errors.length) throw errors[0]
   return page
 }
+
+const distFiles = new URL('../../dist/', import.meta.url)
+const contentTypes = { css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
+
+/**
+ * Open `html` at https://kit.test/, where every other path is served from
+ * dist/ as an application serves the package's assets: `<link
+ * rel="stylesheet" href="index.css">` then loads the fonts by their relative
+ * URLs, which an inline sheet on about:blank cannot.
+ */
+export async function openDistPage(html, options = {}) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options })
+  const errors = []
+  page.on('pageerror', error => errors.push(error))
+  await page.route('https://kit.test/**', async (route) => {
+    const path = new URL(route.request().url()).pathname.slice(1)
+    if (!path) return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+    try {
+      const body = readFileSync(new URL(path, distFiles))
+      return route.fulfill({ contentType: contentTypes[path.split('.').pop()] ?? 'application/octet-stream', body })
+    } catch {
+      return route.fulfill({ status: 404, body: '' })
+    }
+  })
+  await page.goto('https://kit.test/')
+  if (errors.length) throw errors[0]
+  return page
+}

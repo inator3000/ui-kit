@@ -106,6 +106,8 @@ jobs:
           grep -qx 'package/dist/measurements.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/Inter-Variable.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/JetBrainsMono-Variable.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/Inter-Variable-Cyrillic.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/JetBrainsMono-Variable-Cyrillic.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/api/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/runtime/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"

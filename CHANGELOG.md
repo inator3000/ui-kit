@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+## 1.8.0 — 2026-10-22
+
+A minor release: the kit fonts draw Cyrillic. Inter and JetBrains Mono were
+Latin-only subsets, so Ukrainian and Russian text fell back to `system-ui`
+next to Latin text in Inter. On a desktop whose system font has no 500
+(DejaVu Sans, Segoe UI) a 500 Cyrillic name looked the same as a 400 one
+(familyinator3000's tree cards).
+
+Minor rather than patch: it adds a capability (two new package assets and
+`@font-face` rules, Cyrillic at every weight) and changes no existing
+contract. Pages with Cyrillic text change their metrics: Inter is wider than
+DejaVu Sans or Segoe UI, so an app with fixed widths measured on the system
+font should check its longest Cyrillic labels.
+
+### Added
+
+- `Inter-Variable-Cyrillic.woff2` (26 KB) and
+  `JetBrainsMono-Variable-Cyrillic.woff2` (11 KB): the same font versions as
+  the Latin files (Inter 4.1, JetBrains Mono 2.305), subset to
+  `U+0300-0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116` (Ukrainian
+  і ї є ґ, Russian, Belarusian, №). Each is a second `@font-face` of its
+  family with the same weights and `font-display`. A browser downloads it
+  only for a page with Cyrillic text. See
+  [branding.md, "Fonts — self-hosted"](docs/branding.md).
+
+### Changed
+
+- The Latin faces state their `unicode-range` (the Latin subset), so the
+  browser takes Cyrillic glyphs from the Cyrillic face and not from
+  `system-ui`. An app that inlines the kit's `@font-face` rules into an SVG or
+  canvas export must take every rule of the family, and load the Cyrillic
+  face by a Cyrillic sample (`document.fonts.load('500 12px Inter', 'Ґї')`).
+- The font sources are pinned (Inter `v4.1`, JetBrains Mono commit
+  `02bb50b0`), and the documented commands reproduce all four files byte for
+  byte.
+
 ## 1.7.0 — 2026-10-21
 
 A minor release: cheatinator3000's draggable radar windows become one kit
