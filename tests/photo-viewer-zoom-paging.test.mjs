@@ -116,3 +116,42 @@ test('a phone: a tap, the arrow, a tap on the next photo is no double-tap', { sk
   await page.touchscreen.tap(x, y)
   assert.ok((await state(page)).scale > 2, 'a double-tap zooms in')
 })
+
+/** A fresh page (nothing decoded yet) on two photos whose second takes 4 s to decode, as a large scan does. */
+async function slowSecond(options) {
+  const page = await openPage('../fixtures/photo-viewer-page.mjs', options)
+  await page.evaluate(() => {
+    const decode = HTMLImageElement.prototype.decode
+    HTMLImageElement.prototype.decode = function () {
+      if (this.src !== window.state.items[1]?.previewUrl) return decode.call(this)
+      return new Promise(resolve => setTimeout(resolve, 4000)).then(() => decode.call(this))
+    }
+  })
+  await page.evaluate(shapes => window.show({ shapes }), SHAPES.slice(0, 2))
+  const frame = await page.locator('.inator-photo-viewer__fit').boundingBox()
+  return { page, x: frame.x + frame.width / 2, y: frame.y + frame.height * 0.3 }
+}
+
+test('two photos: a quick double-click on Next pages there and back and never zooms', { skip }, async () => {
+  const { page, x, y } = await slowSecond({ viewport: { width: 1280, height: 800 } })
+  // Two presses on the photo first, as someone looking at it makes.
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(600)
+  await page.mouse.click(x, y)
+  await page.waitForTimeout(600)
+  // There and back while the second still decodes: the photo on screen never changes.
+  await page.click(next, { clickCount: 2 })
+  await page.waitForTimeout(150)
+  assert.deepEqual(await state(page), { counter: '1 / 2', percent: '100 %', scale: 1, offset: 0 })
+})
+
+test('two photos, a phone: a tap, the arrow twice, a tap is no double-tap', { skip }, async () => {
+  const { page, x, y } = await slowSecond({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  await page.touchscreen.tap(x, y)
+  await page.tap(next)
+  await page.tap(next)
+  await page.touchscreen.tap(x, y)
+  await page.waitForTimeout(150)
+  const now = await state(page)
+  assert.deepEqual({ counter: now.counter, scale: now.scale, offset: now.offset }, { counter: '1 / 2', scale: 1, offset: 0 })
+})

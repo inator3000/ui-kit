@@ -45,7 +45,10 @@ documented one; no contract changes, so 1.x consumers bump without changes.
   (familyinator3000: zoom one photo to 140 %, page on, and on the way round
   that photo, then the one after it, came back at 250 %). A double-click or
   a double-tap now zooms only when both presses were on the photo on
-  screen: presses on the arrows, and a press before a page, do not count.
+  screen with nothing between them: a press on an arrow, or another photo
+  on screen, starts the count again (on a two-photo album a quick
+  double-click pages there and back while the other photo decodes, and the
+  photo on screen never changes).
 
 ## 1.9.0 — 2026-10-22
 

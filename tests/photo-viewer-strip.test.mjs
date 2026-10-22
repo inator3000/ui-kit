@@ -38,6 +38,18 @@ async function overStrip() {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
 }
 
+/** Once a smooth scroll has arrived at `target` (to a pixel), where the strip is. */
+async function scrolledTo(target) {
+  await page.waitForFunction(target => Math.abs(document.querySelector('.inator-photo-viewer__strip').scrollLeft - target) <= 1, target)
+  return (await strip()).left
+}
+
+/** After an input that scrolls: once the strip has left `from`, where it comes to rest. */
+async function scrolledFrom(from) {
+  await page.waitForFunction(from => Math.round(document.querySelector('.inator-photo-viewer__strip').scrollLeft) !== from, from)
+  return settledScroll()
+}
+
 async function settledScroll() {
   let last = -1
   for (let frame = 0; frame < 120; frame += 1) {
@@ -54,13 +66,13 @@ test('a vertical wheel over a long strip scrolls it sideways; a sideways one sti
   await overStrip()
   assert.equal((await strip()).left, 0)
   await page.mouse.wheel(0, 240)
-  const down = await settledScroll()
+  const down = await scrolledFrom(0)
   assert.ok(down >= 200, `scrolled on by ${down}`)
   await page.mouse.wheel(0, -120)
-  assert.ok((await settledScroll()) < down, 'back up, back along')
+  assert.ok((await scrolledFrom(down)) < down, 'back up, back along')
   const before = await strip()
   await page.mouse.wheel(160, 0)
-  assert.ok((await settledScroll()) > before.left, 'a sideways scroll moves it too')
+  assert.ok((await scrolledFrom(before.left)) > before.left, 'a sideways scroll moves it too')
   // The photo on screen stays: the wheel over the strip neither zooms nor pages.
   assert.equal(await page.locator('.inator-photo-viewer__percent').textContent(), '100 %')
   assert.equal((await page.locator('.inator-photo-viewer__counter').textContent()).trim(), '1 / 30')
@@ -82,25 +94,24 @@ test('the arrows scroll a long strip by about its width and hide at its ends', {
   assert.equal(await shown(back), false, 'nothing before the start')
   assert.equal(await shown(forward), true)
   const { width, end } = await strip()
-  await page.click(forward)
-  const first = await settledScroll()
-  assert.ok(first > width * 0.75 && first <= width, `one press: ${first} of ${width}`)
-  assert.equal(await shown(back), true)
-
-  for (let press = 0; press < 20 && await shown(forward); press += 1) {
+  // One press: the strip's width less one thumb of what was already seen.
+  const step = Math.max(width - 64, 64)
+  assert.ok(step > width * 0.75 && step <= width, `a press scrolls ${step} of ${width}`)
+  // Within a pixel of an end is the end (a smooth scroll can stop a fraction short).
+  let left = 0
+  while (left < end - 1) {
     await page.click(forward)
-    await settledScroll()
+    left = await scrolledTo(Math.min(left + step, end))
+    if (left < end - 1) assert.equal(await shown(forward), true, `more after ${left} of ${end}`)
   }
-  assert.equal((await strip()).left, end, 'at the end')
-  assert.equal(await shown(forward), false, 'hidden at the end')
+  await page.locator(forward).waitFor({ state: 'hidden', timeout: 5000 })
   assert.equal(await shown(back), true)
 
-  for (let press = 0; press < 20 && await shown(back); press += 1) {
+  while (left > 1) {
     await page.click(back)
-    await settledScroll()
+    left = await scrolledTo(Math.max(left - step, 0))
   }
-  assert.equal((await strip()).left, 0, 'back at the start')
-  assert.equal(await shown(back), false, 'hidden at the start')
+  await page.locator(back).waitFor({ state: 'hidden', timeout: 5000 })
   assert.equal(await shown(forward), true)
 })
 

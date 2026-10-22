@@ -906,7 +906,8 @@ Zoom lives in the top bar, never over the photo: the photo's bottom-right
 corner (a film's date stamp) stays clear. Wheel, pinch, double-click or
 double-tap, the buttons and `+` / `-` / `0` zoom up to 6×. A photo paged to
 always opens fitted (100 %, centred), and a double-click or double-tap
-counts only when both presses were on the photo on screen, so clicking
+counts only when both presses were on the photo on screen with no press
+on a button between them, so clicking
 through quickly on the arrows (which a browser reports as double-clicks)
 never zooms; a drag and the
 arrow keys pan once zoomed. A pan stops where the photo's edge meets the
