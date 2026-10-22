@@ -58,7 +58,7 @@ for (const [family, file] of [['Inter', 'Inter-Variable'], ['JetBrains Mono', 'J
     assert.match(cyrillic.src, new RegExp(`url\\(\\./${file}-Cyrillic\\.woff2\\)`))
     assert.equal(cyrillic['font-weight'], latin['font-weight'])
     assert.equal(cyrillic['font-display'], latin['font-display'])
-    for (const char of 'іїєґІЇЄҐЖщЁъы№') {
+    for (const char of 'іїєґІЇЄҐʼЖщЁъы№') {
       assert.ok(covers(ranges(cyrillic['unicode-range']), char), char)
       assert.ok(!covers(ranges(latin['unicode-range']), char), char)
     }

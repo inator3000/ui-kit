@@ -7,7 +7,7 @@ import { browserUnavailable as skip, closeBrowser, openDistPage } from './suppor
 // Cyrillic glyph: on a desktop without a 500 (DejaVu Sans, Segoe UI) a 500
 // surname looked the same as a 400 one (familyinator3000's tree). Fonts load
 // from dist/ by the stylesheet's own URLs, so Chromium.
-const SAMPLE = 'Ґїєі Олександрович Кравченко-Заболотна №'
+const SAMPLE = 'Ґїєі Олександрович Кравченко-Заболотна Марʼяна №'
 // Cyrillic letters only: a Latin space or hyphen comes from the Latin face.
 const WEIGHT = 'Олександрович'
 

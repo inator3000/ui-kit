@@ -397,9 +397,9 @@ ui-kit ships **two variable fonts**, registered globally by
 | Font                 | File                                    | Size   | Subset (`unicode-range`)                                                                        |
 |----------------------|-----------------------------------------|--------|-------------------------------------------------------------------------------------------------|
 | Inter Variable 4.1   | `Inter-Variable.woff2`                  | ~75 KB | Latin-1 + punctuation + superscripts + currency + arrows + math + box drawing. Weights 100–900. |
-|                      | `Inter-Variable-Cyrillic.woff2`         | ~26 KB | Cyrillic: Ukrainian (і ї є ґ), Russian, Belarusian, №, combining grave/acute.                   |
+|                      | `Inter-Variable-Cyrillic.woff2`         | ~26 KB | Cyrillic: Ukrainian (і ї є ґ, apostrophe ʼ), Russian, Belarusian, №, combining grave/acute.                   |
 | JetBrains Mono 2.305 | `JetBrainsMono-Variable.woff2`          | ~33 KB | Same Latin set. Weights 100–800.                                                                |
-|                      | `JetBrainsMono-Variable-Cyrillic.woff2` | ~12 KB | Same Cyrillic set.                                                                              |
+|                      | `JetBrainsMono-Variable-Cyrillic.woff2` | ~11 KB | Same Cyrillic set.                                                                              |
 
 Each family is two `@font-face` rules with the same weights and
 `font-display`, and each states its `unicode-range`. A browser downloads the
@@ -433,7 +433,8 @@ margins, or `button`/`input` fonts.
 Both sources are pinned: Inter by its `v4.1` tag (name table `Version
 4.001;git-9221beed3`), JetBrains Mono by commit `02bb50b0` (`Version
 2.305`; it has no 2.305 tag). These commands reproduce all four shipped
-files byte for byte. `UNI` and `CYR` must stay equal to the
+files byte for byte with fonttools 4.67.0 (pinned below: another
+fonttools or brotli may write other bytes). `UNI` and `CYR` must stay equal to the
 `unicode-range` of the matching faces in `src/styles/fonts.css`.
 
 ```bash
@@ -443,11 +444,11 @@ curl -fsSLg -o jbm-var.ttf \
   "https://github.com/JetBrains/JetBrainsMono/raw/02bb50b082dad9ef8a0f33ac393839202b760223/fonts/variable/JetBrainsMono%5Bwght%5D.ttf"
 
 UNI="U+0020-007F,U+00A0-00FF,U+2010-2027,U+2030-203A,U+2070-209F,U+20A0-20BF,U+2190-21FF,U+2200-22FF,U+25A0-25FF,U+2600-27BF"
-CYR="U+0300-0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116"
+CYR="U+02BC,U+0300-0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116"
 FLAGS=(--flavor=woff2 --no-hinting --desubroutinize --layout-features='')
 
 subset() { # source, unicodes, output file
-  uv tool run --from "fonttools[woff]" pyftsubset "$1" --unicodes="$2" \
+  uv tool run --from "fonttools[woff]==4.67.0" pyftsubset "$1" --unicodes="$2" \
     --output-file="src/assets/fonts/$3" "${FLAGS[@]}"
 }
 subset inter-var.ttf "$UNI" Inter-Variable.woff2

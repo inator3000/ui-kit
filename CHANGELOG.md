@@ -21,8 +21,8 @@ font should check its longest Cyrillic labels.
 - `Inter-Variable-Cyrillic.woff2` (26 KB) and
   `JetBrainsMono-Variable-Cyrillic.woff2` (11 KB): the same font versions as
   the Latin files (Inter 4.1, JetBrains Mono 2.305), subset to
-  `U+0300-0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116` (Ukrainian
-  і ї є ґ, Russian, Belarusian, №). Each is a second `@font-face` of its
+  `U+02BC, U+0300-0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116`
+  (Ukrainian і ї є ґ and the apostrophe ʼ, Russian, Belarusian, №). Each is a second `@font-face` of its
   family with the same weights and `font-display`. A browser downloads it
   only for a page with Cyrillic text. See
   [branding.md, "Fonts — self-hosted"](docs/branding.md).
@@ -35,8 +35,8 @@ font should check its longest Cyrillic labels.
   canvas export must take every rule of the family, and load the Cyrillic
   face by a Cyrillic sample (`document.fonts.load('500 12px Inter', 'Ґї')`).
 - The font sources are pinned (Inter `v4.1`, JetBrains Mono commit
-  `02bb50b0`), and the documented commands reproduce all four files byte for
-  byte.
+  `02bb50b0`) and so is fonttools (4.67.0): the documented commands
+  reproduce all four files byte for byte.
 
 ## 1.7.0 — 2026-10-21
 
