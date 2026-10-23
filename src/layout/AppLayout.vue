@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, provide, ref, toRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   NConfigProvider,
@@ -13,6 +13,7 @@ import { INATOR_MOBILE_BREAKPOINT } from '../constants'
 import AppDesktopLayout from './AppDesktopLayout.vue'
 import AppFocusLayout from './AppFocusLayout.vue'
 import AppMobileLayout from './AppMobileLayout.vue'
+import { menuValueKey } from '../components/menuHelper'
 import './appLayout.css'
 
 const props = withDefaults(defineProps<{
@@ -85,6 +86,8 @@ const emit = defineEmits<{
 }>()
 
 const router = useRouter()
+// The selected entry of both menus is the page `menuItem`'s link marks current.
+provide(menuValueKey, toRef(props, 'menuValue'))
 
 function readCollapsedState() {
   if (!props.persistSidebar || typeof window === 'undefined') return false

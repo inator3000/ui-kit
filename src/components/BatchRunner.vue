@@ -7,6 +7,7 @@ import type {
   BatchRunnerActionOption,
   BatchRunnerProgress,
 } from './batchRunnerContracts'
+import { isNetworkFailure, UNREACHABLE_MESSAGE } from '../api/errors'
 import ActionButton from './ActionButton.vue'
 import BatchRunnerCore from './BatchRunnerCore.vue'
 import FormField from './FormField.vue'
@@ -115,7 +116,7 @@ async function applySelectByLogin(): Promise<void> {
     if (matchedIds.length > 0) message.success(`Selected ${matchedIds.length} accounts`)
     else message.warning('No matching accounts found')
   } catch (error) {
-    message.error(error instanceof Error ? error.message : 'Accounts could not be resolved')
+    message.error(isNetworkFailure(error) ? UNREACHABLE_MESSAGE : error instanceof Error ? error.message : 'Accounts could not be resolved')
   } finally {
     resolvingByLogin.value = false
   }

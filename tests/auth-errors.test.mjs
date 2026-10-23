@@ -24,7 +24,7 @@ test('sign-in: a server failure is not a wrong password', () => {
   const text = signInError(apiError(502, 'Bad Gateway'))
   assert.notEqual(text, 'wrong-password')
   assert.match(text, /unavailable/i)
-  assert.match(signInError(new TypeError('Failed to fetch')), /Failed to fetch/)
+  assert.equal(signInError(new TypeError('Failed to fetch')), 'Couldn’t reach the service. Check the connection and try again.')
 })
 
 test('sign-in and registration: a rate limit says how long to wait', () => {

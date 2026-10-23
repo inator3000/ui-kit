@@ -5,7 +5,16 @@ export interface RequestFailureMessageOptions {
   serviceUnavailable?: string
   /** Message used when a configured request deadline expires. */
   timeout?: string
-  /** Prefix used for network/runtime errors that have a message. */
+  /**
+   * Message used when the request never reached the server (`isNetworkFailure`).
+   * Defaults to `unreachablePrefix` when that is set and not empty, else to
+   * "Couldn’t reach the service. Check the connection and try again."
+   */
+  unreachable?: string
+  /**
+   * Prefix used for other runtime errors that have a message. The browser's
+   * own words for a failed request ("Failed to fetch") are never shown.
+   */
   unreachablePrefix?: string
 }
 
@@ -15,6 +24,11 @@ const DEFAULT_TIMEOUT_MESSAGE =
   'The service took too long to respond. Try again.'
 const DEFAULT_UNREACHABLE_PREFIX =
   'Couldn’t reach the service.'
+const DEFAULT_UNREACHABLE_MESSAGE =
+  `${DEFAULT_UNREACHABLE_PREFIX} Check the connection and try again.`
+
+/** What a request that never reached the server reads as. */
+export const UNREACHABLE_MESSAGE = DEFAULT_UNREACHABLE_MESSAGE
 
 export function hasApiStatus(error: unknown, status: number): error is ApiError {
   return error instanceof ApiError && error.status === status
@@ -58,6 +72,20 @@ export function isAbortFailure(error: unknown): boolean {
   return hasErrorName(error, 'AbortError')
 }
 
+/**
+ * `fetch` rejects with a TypeError when the request never reached the server,
+ * worded by the runtime: "Failed to fetch" (Chromium), "NetworkError when
+ * attempting to fetch resource." (Firefox), "Load failed" (Safari), "fetch
+ * failed" (Node). The constructor alone is no evidence: a bug in application
+ * code raises a TypeError too, so the words are what is matched.
+ */
+const NETWORK_FAILURE_WORDS = /failed to fetch|load failed|networkerror|network request failed|^fetch failed$/i
+
+export function isNetworkFailure(error: unknown): boolean {
+  if (!(error instanceof TypeError)) return false
+  return NETWORK_FAILURE_WORDS.test(error.message)
+}
+
 function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -86,7 +114,8 @@ export function errorMessage(error: unknown, fallback: string): string {
 /**
  * Return safe presentation copy for an API request failure. Expected 4xx
  * details remain visible, while 5xx, timeouts, and transport failures receive
- * stable user-facing messages.
+ * stable user-facing messages; the runtime's text for a request that never
+ * reached the server ("Failed to fetch") is never shown.
  */
 export function requestFailureMessage(
   error: unknown,
@@ -99,6 +128,9 @@ export function requestFailureMessage(
   if (error instanceof ApiError) return error.detail || fallback
   if (isTimeoutFailure(error)) return options.timeout ?? DEFAULT_TIMEOUT_MESSAGE
   if (isAbortFailure(error)) return fallback
+  if (isNetworkFailure(error)) {
+    return options.unreachable || options.unreachablePrefix || DEFAULT_UNREACHABLE_MESSAGE
+  }
   if (error instanceof Error && error.message) {
     const prefix = options.unreachablePrefix ?? DEFAULT_UNREACHABLE_PREFIX
     return prefix ? `${prefix} ${error.message}` : error.message

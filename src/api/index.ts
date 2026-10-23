@@ -32,6 +32,7 @@ export {
   isAuthorizationFailure,
   isClientFailure,
   isConflictFailure,
+  isNetworkFailure,
   isNotFoundFailure,
   isServerFailure,
   isTimeoutFailure,

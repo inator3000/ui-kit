@@ -8,6 +8,7 @@ import {
   type ComputedRef,
   type Ref,
 } from 'vue'
+import { isNetworkFailure, UNREACHABLE_MESSAGE } from '../api/errors'
 
 export interface CursorPage<T> {
   items: readonly T[]
@@ -75,6 +76,7 @@ const defaultMergeItems = <T>(
 ): readonly T[] => [...current, ...incoming]
 
 function defaultErrorMessage(error: unknown, phase: CursorPagerPhase): string {
+  if (isNetworkFailure(error)) return UNREACHABLE_MESSAGE
   if (error instanceof Error && error.message) return error.message
   return phase === 'reset' ? 'Could not load items' : 'Could not load more items'
 }

@@ -8,6 +8,7 @@ import {
   type ComputedRef,
   type Ref,
 } from 'vue'
+import { isNetworkFailure, UNREACHABLE_MESSAGE } from '../api/errors'
 export type CredentialManagerOperation = 'load' | 'create' | 'revoke'
 
 export interface CredentialManagerRequestContext {
@@ -84,6 +85,7 @@ function defaultErrorMessage(
   error: unknown,
   operation: CredentialManagerOperation,
 ): string {
+  if (isNetworkFailure(error)) return UNREACHABLE_MESSAGE
   if (error instanceof Error && error.message) return error.message
   if (operation === 'load') return 'Credentials could not be loaded'
   if (operation === 'create') return 'Credential creation failed'

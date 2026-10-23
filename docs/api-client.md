@@ -368,7 +368,11 @@ checks in each API module:
 - `isNotFoundFailure`: `404`;
 - `isConflictFailure`: `409`;
 - `isServerFailure`: any `5xx`;
-- `isTimeoutFailure` and `isAbortFailure`: transport deadline/cancellation.
+- `isTimeoutFailure` and `isAbortFailure`: transport deadline/cancellation;
+- `isNetworkFailure`: the request never reached the server — `fetch`'s
+  TypeError, matched by the words each runtime gives it ("Failed to fetch",
+  "NetworkError when attempting to fetch resource.", "Load failed"), so a
+  TypeError from application code does not count.
 
 `errorMessage(error, fallback)` preserves a useful API/runtime message.
 `requestFailureMessage(error, fallback)` is the normal UI helper: it preserves
@@ -384,7 +388,12 @@ try {
 ```
 
 The optional third argument overrides the service-unavailable, timeout, or
-unreachable copy without changing classification.
+unreachable copy without changing classification. A network failure reads
+"Couldn’t reach the service. Check the connection and try again." — never
+the browser's own words. `unreachable` replaces that sentence; an
+`unreachablePrefix` that is set and not empty replaces it too (it used to
+stand before the browser's words), and still prefixes the message of any
+other runtime error.
 
 `apiErrorCode(error)` returns the machine-readable code of a failed request:
 `detail.code` of backend-kit's canonical error body,

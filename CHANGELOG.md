@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+### Added
+
+- `LoadFailure`: a page whose load failed shows the message and a «Try
+  again» button that emits `retry` (`retrying` makes it busy). Most
+  applications wrote this notice and button themselves (an `InlineNotice` or
+  an `EmptyState` with Retry).
+- `isNetworkFailure(error)` (`/api`): the request never reached the server.
+
+### Changed
+
+- The main menu is reachable by the keyboard (familyinator audit
+  2026-10-22, C-P2-4). A `menuItem` with a route key (`/…`) is a link to
+  it: Tab reaches it, Enter opens it, a Ctrl/Cmd, Shift or middle click
+  opens the page in a new tab, and the selected entry is
+  `aria-current="page"`. Action keys (`__logout`) and `menuGroup` headers are
+  buttons. A plain click still emits `menu-select` and selects as before;
+  the look is unchanged (the keyboard focus rings the row). Every application
+  on `AppScaffold` gets it on its next bump.
+- A request that never reached the server reads "Couldn’t reach the
+  service. Check the connection and try again." in `requestFailureMessage`,
+  `signInError`, `registrationError` and the default copy of
+  `useCursorPager`, the credential manager and `BatchRunner`; it used to end
+  with the browser's words ("… Failed to fetch"). New option `unreachable`;
+  an `unreachablePrefix` that is set now stands alone for a network failure.
+  HTTP errors keep the server's message.
+
 ## 1.10.0 — 2026-10-22
 
 A minor release: `PhotoViewer`'s filmstrip scrolls by the wheel and has

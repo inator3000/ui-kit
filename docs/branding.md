@@ -333,6 +333,16 @@ The icon argument is **optional** — ui-kit looks up `navIcons` by the
 key's last path segment, then by lowercased label. Pass `null` to
 skip the lookup explicitly.
 
+Each entry's label is something the keyboard reaches. A key that starts
+with `/` makes the entry a link to that route (its `href` comes from the
+application's router): Tab reaches it and Enter opens it; a plain click still
+goes through `menu-select`, where the application navigates as before; a
+Ctrl/Cmd, Shift or middle click opens the page in a new tab or window and
+selects nothing. The selected entry is `aria-current="page"`. Any other key
+(`__logout`) and a `menuGroup` header are buttons. The link or button covers
+the whole row, icon included, the look is naive's as before, and a keyboard
+focus rings the row.
+
 ```ts
 menuItem('Dashboard', '/')             // → HomeOutline
 menuItem('Envelopes', '/envelopes')    // → WalletOutline

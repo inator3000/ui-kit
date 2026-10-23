@@ -564,6 +564,20 @@ contextual information:
 </InlineNotice>
 ```
 
+A page whose load failed takes `LoadFailure`: the error tone, the message
+and a «Try again» `SoftButton` that emits `retry`, which runs the load again.
+`retrying` shows the button busy (and it cannot be pressed twice);
+`retry-label` renames it; the default slot replaces `message`.
+
+```vue
+<LoadFailure
+  v-if="loadError"
+  :message="loadError"
+  :retrying="loading"
+  @retry="load"
+/>
+```
+
 `warning` and `info` default to `role="status"`; `error` defaults to
 `role="alert"`. Pass an explicit `role` when urgency differs from visual tone,
 such as a warning-colored pagination failure that must be announced

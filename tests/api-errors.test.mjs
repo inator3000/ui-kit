@@ -11,6 +11,7 @@ import {
   isAuthorizationFailure,
   isClientFailure,
   isConflictFailure,
+  isNetworkFailure,
   isNotFoundFailure,
   isServerFailure,
   isTimeoutFailure,
@@ -81,11 +82,58 @@ test('error messages preserve expected details and mask infrastructure failures'
   )
   assert.equal(
     requestFailureMessage(new TypeError('fetch failed'), 'Load failed'),
-    'Couldn’t reach the service. fetch failed',
+    'Couldn’t reach the service. Check the connection and try again.',
   )
   assert.equal(
     requestFailureMessage(new DOMException('cancelled', 'AbortError'), 'Load failed'),
     'Load failed',
+  )
+})
+
+// Familyinator audit 2026-10-22 (C-P3-8): a page that could not reach the
+// server said "Couldn’t reach the service. Failed to fetch", the browser's
+// words for it. Each runtime has its own; none of them is shown.
+test('a request that never reached the server reads the same in every browser, without its words', () => {
+  for (const words of [
+    'Failed to fetch',
+    'NetworkError when attempting to fetch resource.',
+    'Load failed',
+    'Network request failed',
+  ]) {
+    const error = new TypeError(words)
+    assert.equal(isNetworkFailure(error), true, words)
+    assert.equal(
+      requestFailureMessage(error, 'Couldn’t load the person.'),
+      'Couldn’t reach the service. Check the connection and try again.',
+      words,
+    )
+  }
+  // A server's own answer is still what it says, and a 5xx stays hidden.
+  assert.equal(requestFailureMessage(apiError(404, 'Person not found'), 'Load failed'), 'Person not found')
+  assert.equal(
+    requestFailureMessage(apiError(502, 'Bad Gateway'), 'Load failed'),
+    'The service is temporarily unavailable. Try again in a moment.',
+  )
+  // A TypeError from application code is not a network failure.
+  assert.equal(isNetworkFailure(new TypeError('Cannot read properties of undefined')), false)
+  assert.equal(isNetworkFailure(new Error('Failed to fetch')), false)
+})
+
+test('a network failure takes the application\'s own copy when it gives one', () => {
+  const offline = new TypeError('Failed to fetch')
+  assert.equal(
+    requestFailureMessage(offline, 'Fallback', { unreachable: 'You are offline.' }),
+    'You are offline.',
+  )
+  // An application's unreachable prefix was written to stand before the
+  // browser's words; it now stands alone.
+  assert.equal(
+    requestFailureMessage(offline, 'Fallback', { unreachablePrefix: 'Couldn’t reach the service. Your session is preserved.' }),
+    'Couldn’t reach the service. Your session is preserved.',
+  )
+  assert.equal(
+    requestFailureMessage(offline, 'Fallback', { unreachablePrefix: '' }),
+    'Couldn’t reach the service. Check the connection and try again.',
   )
 })
 

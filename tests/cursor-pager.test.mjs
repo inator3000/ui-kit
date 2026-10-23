@@ -309,3 +309,13 @@ test('clear aborts pending work and restores the empty pager state', async () =>
   assert.equal(pager.loadError.value, null)
   assert.equal(pager.total.value, null)
 })
+
+// Familyinator audit 2026-10-22 (C-P3-8): the default copy of a page that
+// never reached the server is the kit's, not the browser's "Failed to fetch".
+test('useCursorPager words a failed request without the browser\'s text', async () => {
+  const pager = useCursorPager({
+    fetchPage: async () => { throw new TypeError('Failed to fetch') },
+  })
+  await pager.reset()
+  assert.equal(pager.loadError.value, 'Couldn’t reach the service. Check the connection and try again.')
+})

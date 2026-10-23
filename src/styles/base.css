@@ -133,6 +133,39 @@ h2 {
   color: var(--color-text-muted, #a0a0a8);
 }
 
+/* menuItem's label is a link (a route) or a button (an action, a submenu).
+   Its ::after covers the whole menu row, icon included, so a Ctrl click or a
+   middle click anywhere on the row opens it elsewhere; the row keeps naive's
+   look, and the keyboard focus rings the row's pill. */
+.inator-menu-entry {
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-decoration: none;
+  outline: none;
+}
+
+button.inator-menu-entry {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.inator-menu-entry::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.n-menu-item-content:has(.inator-menu-entry:focus-visible)::before {
+  outline: 2px solid var(--color-brand, var(--inator-color-text-muted));
+  outline-offset: -2px;
+}
+
 /* Custom scrollbar */
 *::-webkit-scrollbar,
 ::-webkit-scrollbar {
