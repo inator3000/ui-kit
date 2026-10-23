@@ -8,12 +8,13 @@ import { resolveNavIcon } from './navIcons'
 export const menuValueKey: InjectionKey<Readonly<Ref<string | undefined>>> = Symbol('inator-menu-value')
 
 function isPlainClick(event: MouseEvent) {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+  // Alt counts as plain: it selected the entry before the label was a link.
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey
 }
 
 /**
  * The label of a menu entry, as something the keyboard reaches. A route key
- * (`/…`) is a link to it: a plain click is left to the menu, whose
+ * (`/…`) is a link to it: a plain (or Alt) click is left to the menu, whose
  * `menu-select` the application navigates on as before, while a Ctrl or Cmd
  * click, a Shift click and a middle click open the page in a new tab or window
  * and select nothing. Any other key (`__logout`, a submenu) is a button. The

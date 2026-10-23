@@ -22,11 +22,14 @@ async function reset(width = 1280) {
     window.location.hash = '#/'
     await new Promise(resolve => setTimeout(resolve, 50))
     window.state.selected = []
+    window.state.followed = null
   })
   await page.waitForTimeout(100)
 }
 
 const state = () => page.evaluate(() => ({ route: window.state.route, selected: [...window.state.selected] }))
+/** Whether the browser followed the last click on a menu link itself (a page load in an app). */
+const followed = () => page.evaluate(() => window.state.followed)
 const focused = () => page.evaluate(() => {
   const element = document.activeElement
   return element ? `${element.tagName.toLowerCase()}:${element.textContent.trim()}` : ''
@@ -64,6 +67,7 @@ test('Tab reaches a menu entry, Enter opens its page, and that entry becomes the
   await page.keyboard.press('Enter')
   await page.waitForTimeout(150)
   assert.deepEqual(await state(), { route: '/people', selected: ['/people'] })
+  assert.equal(await followed(), false)
   const current = await page.evaluate(() => [...document.querySelectorAll('a[aria-current="page"]')].map(link => link.textContent.trim()))
   assert.deepEqual(current, ['People'])
 })
@@ -85,6 +89,15 @@ test('a plain click anywhere on an entry, its icon included, opens the page in t
   const tabs = await opened(() => page.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2))
   assert.deepEqual(tabs, [], 'no new tab')
   assert.deepEqual(await state(), { route: '/settings', selected: ['/settings'] })
+  assert.equal(await followed(), false, 'the application navigates, the browser does not load the link')
+})
+
+test('an Alt click on an entry opens the page in the application, as before', { skip }, async () => {
+  await reset()
+  const tabs = await opened(() => page.click('.n-menu-item-content:has(a[href="#/places"])', { modifiers: ['Alt'] }))
+  assert.deepEqual(tabs, [])
+  assert.deepEqual(await state(), { route: '/places', selected: ['/places'] })
+  assert.equal(await followed(), false)
 })
 
 for (const [kind, options] of [
@@ -97,6 +110,7 @@ for (const [kind, options] of [
     assert.equal(tabs.length, 1, 'one new tab')
     assert.match(tabs[0], /#\/places$/)
     assert.deepEqual(await state(), { route: '/', selected: [] })
+    assert.equal(await followed(), true, 'the browser opens the link')
   })
 }
 

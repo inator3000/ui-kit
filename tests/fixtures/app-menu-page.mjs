@@ -1,13 +1,22 @@
 // AppScaffold's menus under a hash router, for app-menu-browser.test.mjs and
 // the release screenshots. The application navigates on `menu-select` as
-// every app does (`router.push(key)`); `window.state` lists the selections and
-// the route the application is on.
+// every app does (`router.push(key)`); `window.state` lists the selections,
+// the route the application is on and whether the browser was kept from
+// following the last click on a menu link (under a hash router following it
+// looks the same; under the apps' history routers it reloads the page).
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { AppScaffold, createInatorTheme, menuItem, navIcons } from '../../dist/index.js'
 
-const state = reactive({ selected: [], route: '/' })
+const state = reactive({ selected: [], route: '/', followed: null })
 window.state = state
+for (const type of ['click', 'auxclick']) {
+  document.addEventListener(type, (event) => {
+    if (!event.target.closest?.('a.inator-menu-entry')) return
+    // Read once the event has reached every listener.
+    setTimeout(() => { state.followed = !event.defaultPrevented })
+  }, true)
+}
 
 const Page = { render: () => h('p', { id: 'page' }, state.route) }
 const router = createRouter({
