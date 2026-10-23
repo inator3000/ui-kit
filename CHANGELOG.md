@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.11.0 — 2026-10-23
+
+A minor release: the main menu is reachable by the keyboard and opens in a
+new tab, a failed request no longer shows the browser's words, and a new
+`LoadFailure`. Minor rather than patch: `LoadFailure`, `isNetworkFailure`
+and the `unreachable` option are new exports and props (capabilities); the
+menu and the copy return to what they should have done. No contract is
+removed, so 1.x consumers bump without changes.
+
+Upgrading: an application test that expected the browser's "Failed to fetch"
+in a message now reads "Couldn’t reach the service. Check the connection and
+try again."; an `unreachablePrefix` written to stand before the browser's
+words now stands alone for a network failure (movieinator3000's two pass
+complete sentences). `menuItem`'s `label` is now a render function, as
+naive-ui's `MenuOption` allows; code that read it as a string must keep its
+own copy of the text.
+
 ### Added
 
 - `LoadFailure`: a page whose load failed shows the message and a «Try
