@@ -94,6 +94,41 @@ test('12h and 24h override the locale, Auto keeps it', () => {
   assert.match(formatTime(afternoon, { ...de, preference: { time: '12h', date: 'auto' } }), /^0?3:05\sPM$/)
 })
 
+// Rei r2: 24h is zero-padded in every locale (en-GB, uk-UA and de-DE wrote
+// 0:05 / 9:05 with a numeric hour), and a chosen hour cycle keeps the date
+// formatDate writes (de-DE turned 24.10.2026 into "24. Okt. 2026").
+test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', () => {
+  const morning = '2026-10-24T09:05:00Z'
+  for (const locale of ['en-US', 'en-GB', 'uk-UA', 'de-DE', 'ja-JP', 'ko-KR']) {
+    const opts = { locale, timeZone: 'UTC', preference: { date: 'auto', time: '24h' } }
+    assert.equal(formatTime(midnight, opts), '00:05', locale)
+    assert.equal(formatTime(morning, opts), '09:05', locale)
+    for (const [value, time] of [[midnight, '00:05'], [morning, '09:05'], [afternoon, '15:05']]) {
+      const shown = formatDateTime(value, opts)
+      assert.ok(shown.startsWith(formatDate(value, opts)), `${locale}: ${shown}`)
+      assert.ok(shown.endsWith(time), `${locale}: ${shown}`)
+      assert.doesNotMatch(shown, /[AP]M|午|오/, locale)
+    }
+    for (const date of ['named', 'dotted', 'iso']) {
+      assert.ok(formatDateTime(morning, { ...opts, preference: { date, time: '24h' } }).endsWith(' 09:05'), `${locale} ${date}`)
+    }
+  }
+  const de = { locale: 'de-DE', timeZone: 'UTC' }
+  assert.equal(formatDateTime(afternoon, { ...de, preference: { date: 'auto', time: '24h' } }), '24.10.2026, 15:05')
+  assert.equal(formatDateTime(afternoon, { ...de, preference: { date: 'auto', time: 'auto' } }), '24.10.2026, 15:05')
+  assert.equal(
+    formatDateTime(afternoon, { locale: 'ja-JP', timeZone: 'UTC', preference: { date: 'auto', time: '24h' } }),
+    '2026/10/24 15:05',
+  )
+  // 12h keeps the locale's own hour.
+  assert.equal(formatTime(morning, { ...en, preference: { time: '12h' } }), '9:05 AM')
+  // The TimeAgo tooltip with 24h.
+  assert.equal(
+    formatDateTime(morning, { locale: 'en-GB', timeZone: 'UTC', autoStyle: 'numeric', seconds: true, preference: { date: 'auto', time: '24h' } }),
+    '24/10/2026, 09:05:00',
+  )
+})
+
 test('the instant is shown in the time zone asked for', () => {
   const preference = { date: 'iso', time: '24h' }
   assert.equal(formatDateTime('2026-10-24T22:30:00Z', { locale: 'en-US', timeZone: 'Europe/Kyiv', preference }), '2026-10-25 01:30')

@@ -158,7 +158,9 @@ function timeFields(options: FormatTimeOptions, time: TimeFormat): Intl.DateTime
   const hourCycle = hourCycleFor(time)
   if (!hourCycle && !options.timeZoneName) return { timeStyle: options.seconds ? 'medium' : 'short' }
   return {
-    hour: 'numeric',
+    // 24h is zero-padded (09:05) in every locale; a 12-hour time keeps the
+    // locale's own hour (9:05 AM).
+    hour: hourCycle === 'h23' ? '2-digit' : 'numeric',
     minute: '2-digit',
     ...(options.seconds ? { second: '2-digit' } : {}),
     ...(options.timeZoneName ? { timeZoneName: 'short' } : {}),
@@ -218,17 +220,26 @@ export function formatDateTime(value: DateTimeInput, options: FormatDateTimeOpti
     const day = explicitDate(calendarParts(resolved.date, resolved.timeZone), preference.date, weekday)
     return `${day}${dateTimeSeparator(preference.date)}${timeText(resolved.date, resolved.timeZone, options, preference.time)}`
   }
-  // One locale format for both, so the locale joins them its own way.
-  const time = timeFields(options, preference.time)
-  const fields: Intl.DateTimeFormatOptions = 'timeStyle' in time && !weekday && autoStyle !== 'numeric'
-    ? { dateStyle: autoStyle, ...time }
+  // Auto in both: one locale format, as the kit wrote it before.
+  const autoTime = timeFields(options, 'auto')
+  const fields: Intl.DateTimeFormatOptions = 'timeStyle' in autoTime && !weekday && autoStyle !== 'numeric'
+    ? { dateStyle: autoStyle, ...autoTime }
     : {
         ...autoDateFields(autoStyle, weekday),
-        ...('timeStyle' in time
+        ...('timeStyle' in autoTime
           ? { hour: 'numeric', minute: '2-digit', ...(options.seconds ? { second: '2-digit' } : {}) }
-          : time),
+          : autoTime),
       }
-  return formatter(options.locale, { ...fields, timeZone: resolved.timeZone }).format(resolved.date)
+  const reference = formatter(options.locale, { ...fields, timeZone: resolved.timeZone })
+  if (preference.time === 'auto') return reference.format(resolved.date)
+  // A chosen 24h/12h: the same date as formatDate writes, the time in that
+  // hour cycle, joined the way the locale joins its own date and time.
+  const parts = reference.formatToParts(resolved.date)
+  const timeAt = parts.findIndex(part => part.type === 'hour' || part.type === 'dayPeriod')
+  const dateAt = parts.findIndex(part => part.type === 'day' || part.type === 'month' || part.type === 'year')
+  const separator = timeAt > 0 && dateAt < timeAt && parts[timeAt - 1].type === 'literal' ? parts[timeAt - 1].value : ' '
+  const dayText = formatDate(value, { ...options, preference: { date: 'auto' } })
+  return `${dayText}${separator}${timeText(resolved.date, resolved.timeZone, options, preference.time)}`
 }
 
 /**
