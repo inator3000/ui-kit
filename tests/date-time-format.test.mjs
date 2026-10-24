@@ -104,8 +104,10 @@ test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', 
     assert.equal(formatTime(midnight, opts), '00:05', locale)
     assert.equal(formatTime(morning, opts), '09:05', locale)
     for (const [value, time] of [[midnight, '00:05'], [morning, '09:05'], [afternoon, '15:05']]) {
+      // ICU may space a date differently beside a time (U+202F, U+00A0).
+      const spaced = text => text.replace(/\s+/g, ' ')
       const shown = formatDateTime(value, opts)
-      assert.ok(shown.startsWith(formatDate(value, opts)), `${locale}: ${shown}`)
+      assert.ok(spaced(shown).startsWith(spaced(formatDate(value, opts))), `${locale}: ${shown}`)
       assert.ok(shown.endsWith(time), `${locale}: ${shown}`)
       assert.doesNotMatch(shown, /[AP]M|午|오/, locale)
     }
@@ -120,6 +122,19 @@ test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', 
     formatDateTime(afternoon, { locale: 'ja-JP', timeZone: 'UTC', preference: { date: 'auto', time: '24h' } }),
     '2026/10/24 15:05',
   )
+  // Rei r3: only the time changes; the date, the words joining it to the
+  // time (uk-UA "р., ") and their order (vi-VN puts the time first) stay the
+  // locale's.
+  // Spaces compared as spaces: ICU writes some as U+00A0 or U+202F.
+  const at24 = (locale, extra = {}) => formatDateTime(afternoon, { locale, timeZone: 'UTC', ...extra, preference: { date: 'auto', time: '24h' } })
+    .replace(/\s+/g, ' ')
+  assert.equal(at24('uk-UA'), '24 жовт. 2026 р., 15:05')
+  assert.equal(at24('zh-CN'), '2026年10月24日 15:05')
+  assert.equal(at24('zh-TW'), '2026年10月24日 15:05')
+  assert.equal(at24('ko-KR'), '2026. 10. 24. 15:05')
+  assert.equal(at24('ko-KR', { weekday: true }), '2026년 10월 24일 (토) 15:05')
+  assert.equal(at24('vi-VN'), '15:05 24 thg 10, 2026')
+  assert.equal(at24('en-US', { weekday: true }), 'Sat, Oct 24, 2026, 15:05')
   // 12h keeps the locale's own hour.
   assert.equal(formatTime(morning, { ...en, preference: { time: '12h' } }), '9:05 AM')
   // The TimeAgo tooltip with 24h.

@@ -64,6 +64,7 @@ const LONG_MONTHS = [
   'July', 'August', 'September', 'October', 'November', 'December',
 ]
 const DATE_KEY = /^\d{4}-\d{2}-\d{2}$/
+const TIME_PARTS = new Set<string>(['hour', 'minute', 'second', 'fractionalSecond', 'dayPeriod', 'timeZoneName'])
 
 /** A calendar day: `month` 1–12, `weekday` the English short name. */
 export interface CalendarParts {
@@ -232,14 +233,19 @@ export function formatDateTime(value: DateTimeInput, options: FormatDateTimeOpti
       }
   const reference = formatter(options.locale, { ...fields, timeZone: resolved.timeZone })
   if (preference.time === 'auto') return reference.format(resolved.date)
-  // A chosen 24h/12h: the same date as formatDate writes, the time in that
-  // hour cycle, joined the way the locale joins its own date and time.
+  // A chosen 24h/12h: the locale's own line with only its time replaced, so
+  // the date, what joins it to the time and their order stay the locale's.
   const parts = reference.formatToParts(resolved.date)
-  const timeAt = parts.findIndex(part => part.type === 'hour' || part.type === 'dayPeriod')
-  const dateAt = parts.findIndex(part => part.type === 'day' || part.type === 'month' || part.type === 'year')
-  const separator = timeAt > 0 && dateAt < timeAt && parts[timeAt - 1].type === 'literal' ? parts[timeAt - 1].value : ' '
-  const dayText = formatDate(value, { ...options, preference: { date: 'auto' } })
-  return `${dayText}${separator}${timeText(resolved.date, resolved.timeZone, options, preference.time)}`
+  let first = -1
+  let last = -1
+  parts.forEach((part, index) => {
+    if (!TIME_PARTS.has(part.type)) return
+    if (first < 0) first = index
+    last = index
+  })
+  if (first < 0) return reference.format(resolved.date)
+  const text = (from: number, to?: number) => parts.slice(from, to).map(part => part.value).join('')
+  return `${text(0, first)}${timeText(resolved.date, resolved.timeZone, options, preference.time)}${text(last + 1)}`
 }
 
 /**
