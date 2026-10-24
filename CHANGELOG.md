@@ -2,6 +2,54 @@
 
 ## Unreleased
 
+## 1.12.0 — 2026-10-24
+
+A minor release: a date and time format the user chooses once, kit
+formatters that write it, and a Settings card that offers it (ui-kit#129:
+in an English browser every time read "4:57 PM").
+Minor: `useDateTimeFormat`, `formatDate`, `formatTime`, `formatDateTime`,
+`formatMonth`, `formatDayHeading` and `DateTimeFormatSettings` are new
+exports. Until a user chooses, both formats are Auto, which writes what 1.11
+wrote, so 1.x consumers bump without changes.
+
+Upgrading: nothing is required. To offer the choice, put
+`<DateTimeFormatSettings />` on the Settings page, and write the
+application's own dates with the kit formatters (they replace
+`Intl.DateTimeFormat(undefined, …)` helpers; a `YYYY-MM-DD` day stays that
+calendar day). The choice is stored in localStorage (`inator.timeFormat`,
+`inator.dateFormat`), so it is per browser and per application.
+
+### Added
+
+- A date and time format preference: **Time** Auto / 24h / 12h and **Date**
+  Auto / `24 Oct 2026` / `24.10.2026` / `2026-10-24`. `useDateTimeFormat()`
+  holds it as two writable refs; a change re-renders every date on the page
+  and reaches the application's other tabs. 24h and 12h set the locale's
+  `hourCycle`, so midnight reads "00:05" or "12:05 AM".
+- `formatDateTime`, `formatDate`, `formatTime`, `formatMonth` and
+  `formatDayHeading` (root entry) write a timestamp, ISO instant, `Date` or
+  `YYYY-MM-DD` day in that format: "24.10.2026, 15:05", "2026-10-24 15:05",
+  "Sat, 24 Oct 2026", "Today". Options: `timeZone`, `locale`, `empty`,
+  `seconds`, `timeZoneName`, `weekday`, and `preference` for a preview.
+- `DateTimeFormatSettings`: a drop-in Settings card with both choices (each
+  date option labelled with today in that format) and the time now in them.
+
+### Changed
+
+- Kit components write dates in the chosen format: `TimeAgo`'s tooltip,
+  `MeasurementExplorer` (history, month headings, the selected event, the
+  date-only precision note and the chart's axis), `DashboardHeader`'s date,
+  token and invite dates older than 30 days, and `FilterDateRange`'s fields.
+  In Auto they read as before, except that `TimeAgo` given a `YYYY-MM-DD`
+  day now shows that day instead of the previous evening's midnight west of
+  UTC. Native date inputs keep the browser's format.
+
+### Development
+
+- happy-dom 21.0.4 (GHSA-834v-8h66-3h79, high) and fast-uri 3.1.9
+  (moderate) for the tests and build tooling; the published package's
+  dependencies are unchanged.
+
 ## 1.11.0 — 2026-10-23
 
 A minor release: the main menu is reachable by the keyboard and opens in a
