@@ -235,7 +235,7 @@ export function formatDateTime(value: DateTimeInput, options: FormatDateTimeOpti
   if (preference.time === 'auto') return reference.format(resolved.date)
   // A chosen 24h/12h: the locale's own line with only its time replaced, so
   // the date, what joins it to the time and their order stay the locale's.
-  const parts = reference.formatToParts(resolved.date)
+  const parts = partsAsFormatted(reference, resolved.date)
   let first = -1
   let last = -1
   parts.forEach((part, index) => {
@@ -245,7 +245,33 @@ export function formatDateTime(value: DateTimeInput, options: FormatDateTimeOpti
   })
   if (first < 0) return reference.format(resolved.date)
   const text = (from: number, to?: number) => parts.slice(from, to).map(part => part.value).join('')
-  return `${text(0, first)}${timeText(resolved.date, resolved.timeZone, options, preference.time)}${text(last + 1)}`
+  return `${text(0, first)}${timeRun(resolved.date, resolved.timeZone, options, preference.time)}${text(last + 1)}`
+}
+
+/**
+ * `formatToParts` with the characters `format` writes: V8's `format` puts a
+ * plain space where its parts have U+202F ("3:05 PM"), and the kit's text
+ * must not change with the path that built it.
+ */
+function partsAsFormatted(intl: Intl.DateTimeFormat, date: Date): Intl.DateTimeFormatPart[] {
+  const text = intl.format(date)
+  const parts = intl.formatToParts(date)
+  if (parts.reduce((length, part) => length + part.value.length, 0) !== text.length) return parts
+  let at = 0
+  return parts.map((part) => {
+    const value = text.slice(at, at + part.value.length)
+    at += part.value.length
+    return { ...part, value }
+  })
+}
+
+/** The time from its first time part to its last, without the literals around it (a zone's closing bracket). */
+function timeRun(date: Date, timeZone: string | undefined, options: FormatTimeOptions, time: TimeFormat): string {
+  const parts = partsAsFormatted(formatter(options.locale, { ...timeFields(options, time), timeZone }), date)
+  const first = parts.findIndex(part => TIME_PARTS.has(part.type))
+  let last = parts.length - 1
+  while (last > first && !TIME_PARTS.has(parts[last].type)) last -= 1
+  return parts.slice(Math.max(first, 0), last + 1).map(part => part.value).join('')
 }
 
 /**

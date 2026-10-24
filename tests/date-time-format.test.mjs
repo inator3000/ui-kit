@@ -135,6 +135,10 @@ test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', 
   assert.equal(at24('ko-KR', { weekday: true }), '2026년 10월 24일 (토) 15:05')
   assert.equal(at24('vi-VN'), '15:05 24 thg 10, 2026')
   assert.equal(at24('en-US', { weekday: true }), 'Sat, Oct 24, 2026, 15:05')
+  // Rei r4: a zone name's closing bracket stays once.
+  assert.equal(at24('zh-TW', { timeZoneName: true }), '2026年10月24日 15:05 [UTC]')
+  assert.equal(at24('bs', { timeZoneName: true }), '24. okt 2026. u 15:05 (UTC)')
+  assert.equal(at24('en-US', { timeZoneName: true }), 'Oct 24, 2026, 15:05 UTC')
   // 12h keeps the locale's own hour.
   assert.equal(formatTime(morning, { ...en, preference: { time: '12h' } }), '9:05 AM')
   // The TimeAgo tooltip with 24h.
