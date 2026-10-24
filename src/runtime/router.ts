@@ -3,6 +3,7 @@ import type {
   RouteLocationNormalized,
   Router,
 } from 'vue-router'
+import { installScrollRestoration, type ScrollRestorationOptions } from './scrollRestoration'
 
 export interface InatorRouterLifecycleOptions {
   router: Router
@@ -30,6 +31,12 @@ export interface InatorRouterLifecycleOptions {
    * page's entry module script, which changes with every build.
    */
   buildId?: string
+  /**
+   * Back/forward returns to the page's scroll offset, a new page starts at
+   * the top (see `installScrollRestoration`). On by default; `false` turns it
+   * off, an object passes its options.
+   */
+  scrollRestoration?: boolean | ScrollRestorationOptions
 }
 
 export interface InatorRouterWindow {
@@ -60,6 +67,7 @@ export function installInatorRouterLifecycle({
   authenticatedPublicRedirect,
   window: recoveryWindow = typeof window === 'undefined' ? null : window,
   buildId,
+  scrollRestoration = true,
 }: InatorRouterLifecycleOptions): InatorRouterLifecycle {
   if (!appTitle.trim()) throw new TypeError('appTitle must not be empty')
   const authPaths = new Set(authRoutePaths)
@@ -91,11 +99,16 @@ export function installInatorRouterLifecycle({
     ? installChunkLoadRecovery(router, recoveryWindow, buildId, navigation)
     : () => {}
 
+  const removeScrollRestoration = scrollRestoration === false
+    ? () => {}
+    : installScrollRestoration(router, scrollRestoration === true ? {} : scrollRestoration)
+
   return {
     dispose() {
       removeGuard()
       removeAfter()
       removeRecovery()
+      removeScrollRestoration()
     },
   }
 }

@@ -167,6 +167,8 @@ export {
   consumeSse,
   createSseDecoder,
   installInatorRouterLifecycle,
+  installScrollRestoration,
+  INATOR_SCROLL_ROOT_SELECTOR,
   downloadBlob,
   formatBytes,
   formatCount,
@@ -203,6 +205,8 @@ export {
   type SseDecoder,
   type InatorRouterLifecycle,
   type InatorRouterLifecycleOptions,
+  type ScrollRestorationOptions,
+  type ScrollRestorationWindow,
 } from './runtime/index'
 
 // Auth/session helpers

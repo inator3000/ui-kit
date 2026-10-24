@@ -144,6 +144,11 @@ const themeOverrides = createInatorTheme({
 </template>
 ```
 
+Install the router with `installInatorRouterLifecycle` (docs/app-runtime.md).
+Besides the auth guard and titles it returns back/forward to the page's scroll
+offset in the shell's content element; do not add a router `scrollBehavior`
+or an app-local scroll memory for list pages.
+
 Keep `createInatorTheme` inputs in the app. Do not duplicate a complete Naive
 UI `GlobalThemeOverrides` object unless the app has a real component-specific
 override beyond shared brand/status colors.

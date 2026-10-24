@@ -55,3 +55,9 @@ export {
   type InatorRouterLifecycleOptions,
   type InatorRouterWindow,
 } from './router'
+export {
+  installScrollRestoration,
+  INATOR_SCROLL_ROOT_SELECTOR,
+  type ScrollRestorationOptions,
+  type ScrollRestorationWindow,
+} from './scrollRestoration'

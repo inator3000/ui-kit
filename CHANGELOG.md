@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### Added
+
+- Back and forward return the page to its scroll offset (ui-kit#131;
+  healthinator: in the phone PWA a swipe back to Labs
+  landed at the top). Under `AppScaffold` a page scrolls in the shell's
+  content element, not the window, so vue-router's saved position never
+  applied, and a list's rows arrive after the page renders.
+  `installInatorRouterLifecycle` now remembers the offset of every history
+  entry and restores it on back/forward once the page is tall enough (up
+  to 2 s, stopping when the reader scrolls); a new page starts at the top, a
+  `#hash` link scrolls to its element, a query change keeps the offset, and a
+  reload keeps its place. On the phone and the desktop alike; every
+  application that installs the lifecycle (all of them) gets it on its next
+  bump. `scrollRestoration: false` turns it off; `installScrollRestoration`
+  and `INATOR_SCROLL_ROOT_SELECTOR` are exported from `/runtime` for an
+  application without the lifecycle. See docs/app-runtime.md.
+- The desktop content's scroll element has the class
+  `ak-app-desktop-content-scroll` (the phone's is
+  `ak-app-mobile-content-scroll`).
+
 ## 1.12.0 — 2026-10-24
 
 A minor release: a date and time format the user chooses once, kit

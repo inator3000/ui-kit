@@ -37,6 +37,7 @@ const RUNTIME = [
   'createDurableMutationGate', 'collectCursorItems', 'collectCursorPages', 'createSseDecoder', 'consumeSse',
   'installInatorRouterLifecycle', 'formatBytes', 'formatCount', 'formatDuration', 'downloadBlob', 'localDateKey',
   'parseLocalDate', 'addLocalDays', 'localDayRange', 'parseDecimalInput', 'readStoredChoice', 'writeStoredChoice',
+  'installScrollRestoration', 'INATOR_SCROLL_ROOT_SELECTOR',
 ]
 
 test('the application runtime is exported from the root and from /runtime', () => {

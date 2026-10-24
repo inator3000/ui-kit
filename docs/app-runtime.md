@@ -28,7 +28,8 @@ The runtime entry point currently owns:
 - a choice remembered in `localStorage` (`readStoredChoice`,
   `writeStoredChoice`);
 - the common auth guard and document-title router lifecycle, with recovery
-  from a chunk that is gone after a deploy.
+  from a chunk that is gone after a deploy and the scroll offset of every
+  history entry.
 
 ## Chunks that are gone after a deploy
 
@@ -60,6 +61,37 @@ listener is registered, so the lifecycle prints what it does not recover with
 - The full page load expects `createWebHistory`, which every Inator
   application uses. Under hash history the load only changes the hash and
   nothing is recovered.
+
+## Scroll position on back and forward
+
+Under `AppScaffold` the window does not scroll: a page scrolls in the shell's
+content element (`.ak-app-mobile-content-scroll` on the phone,
+`.ak-app-desktop-content-scroll` beside the desktop sidebar), which
+vue-router's `scrollBehavior` and the browser's own restoration never reach.
+`installInatorRouterLifecycle` therefore installs `installScrollRestoration`,
+and every application that installs the lifecycle gets it without a line of
+its own:
+
+- Back and forward (a phone's swipe back included) return the page to the
+  offset it had in that history entry. A page whose data is still loading is
+  not tall enough yet, so the restore waits until it is, up to 2 seconds,
+  and stops waiting as soon as the reader scrolls, touches or presses a key.
+  After 2 seconds it goes as far as the page reaches.
+- A new page (`push` or `replace` to another path) starts at the top. A link
+  with a `#hash` scrolls its element into view once it is there. A navigation
+  that keeps the path (a query or hash change) keeps the offset.
+- The offsets live in `sessionStorage`, so a reload, or a return to the tab
+  from another site's page, finds its place too.
+
+Options: `scrollRestoration: false` turns it off (an application that scrolls
+its pages itself); an object passes `installScrollRestoration`'s options:
+`scrollRoot` (a function returning the element the pages scroll in, for an
+application not on `AppScaffold`; the default is the shell's content, else the
+document) and `timeout` (the wait for a page that is still loading, in
+milliseconds). An application that has no lifecycle calls
+`installScrollRestoration(router)` itself, from `@inator/ui-kit/runtime`.
+It expects vue-router's history (`createWebHistory`), whose entries carry
+their position; under a memory history it does nothing.
 
 ## Counts
 

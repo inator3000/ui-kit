@@ -113,6 +113,7 @@ const {
     </n-layout-sider>
     <n-layout-content
       :native-scrollbar="false"
+      :scrollbar-props="{ containerClass: 'ak-app-desktop-content-scroll' }"
       :style="desktopContentStyle"
       :content-style="desktopContentBodyStyle"
     >

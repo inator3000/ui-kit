@@ -95,3 +95,22 @@ export async function openDistPage(html, options = {}) {
   if (errors.length) throw errors[0]
   return page
 }
+
+/**
+ * Open `entry` (as for `openPage`) at `https://kit.test<path>`, where every
+ * path answers with the same page, as an application's server answers its
+ * history-router URLs: back, forward and reload work as they do there.
+ */
+export async function openRoutedPage(entry, path = '/', options = {}) {
+  const script = await bundle(entry)
+  const styles = readFileSync(new URL('../../dist/index.css', import.meta.url), 'utf8')
+  const html = `<!doctype html><style>${styles}</style><body style="margin:0"><div id="app"></div><script>${script.replaceAll('</script', '<\\/script')}</script>`
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options })
+  const errors = []
+  page.on('pageerror', error => errors.push(error))
+  await page.route('https://kit.test/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }))
+  await page.goto(`https://kit.test${path}`)
+  if (errors.length) throw errors[0]
+  page.errors = errors
+  return page
+}
