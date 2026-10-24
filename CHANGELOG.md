@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 1.13.0 — 2026-10-24
+
+A minor release: back and forward return a page to where the reader was
+(ui-kit#131). Minor rather than patch: scroll restoration is new behaviour of
+`installInatorRouterLifecycle` (on by default, `scrollRestoration: false`
+turns it off) and `installScrollRestoration` / `INATOR_SCROLL_ROOT_SELECTOR`
+are new exports. No contract is removed, so 1.x consumers bump without
+changes.
+
+Upgrading: nothing to change. A page opened by a link now starts at the top;
+before, the shell's content element kept the previous page's offset (a long
+detail opened from far down a list opened scrolled down). An application test
+that drives a real `createWebHistory` router and asserts a scroll offset after
+a navigation sees the new offsets.
+
 ### Added
 
 - Back and forward return the page to its scroll offset (ui-kit#131;
