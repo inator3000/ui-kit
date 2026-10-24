@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- The publish workflow runs on Node 22.23.4 (was 22.23.2), the fleet's Node
+  line since runtime-images node-22.23.4-r7. The package itself is unchanged.
+
 ## 1.13.0 — 2026-10-24
 
 A minor release: back and forward return a page to where the reader was

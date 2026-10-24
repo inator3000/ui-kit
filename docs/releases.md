@@ -37,7 +37,7 @@ and commit lockfiles; floating registry tags are not deployment pins.
 3. Use matching package/tag spellings: stable `1.0.0` / `v1.0.0`, or an RC
    such as `1.1.0-rc.1` / `v1.1.0-rc.1`. Never tag an RC with a stable package
    version. Development snapshots (`*-dev.*`) cannot be published by CI.
-4. Reproduce `.gitea/workflows/publish.yml` with Node 22.23.2 and npm 10:
+4. Reproduce `.gitea/workflows/publish.yml` with Node 22.23.4 and npm 10:
    `npm ci --ignore-scripts`, `npm audit --audit-level=high`,
    `npm sbom --sbom-format=cyclonedx`, `npm run typecheck`,
    `npm run typecheck:contracts`, and `npm run build`. Pack with
