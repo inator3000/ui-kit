@@ -207,3 +207,23 @@ test('a read-only list offers neither Revoke nor Delete', async () => {
 
   assert.deepEqual(rows.map(({ items }) => items), [['Details'], ['Details']])
 })
+
+// A token older than 30 days shows its day: YYYY-MM-DD in Auto, as before,
+// and the page's date format once one is chosen (ui-kit#129).
+test('an old token date follows the page date format', async () => {
+  const { useDateTimeFormat } = await vite.ssrLoadModule('/src/composables/useDateTimeFormat.ts')
+  const { date } = useDateTimeFormat()
+  const old = [{ ...tokens[0], created: '2026-01-05T10:00:00Z', last_used: '2026-02-14T10:00:00Z' }]
+  try {
+    const auto = text((await render({ tokens: old })).html)
+    assert.match(auto, /2026-01-05/)
+    assert.match(auto, /2026-02-14/)
+    date.value = 'dotted'
+    const dotted = text((await render({ tokens: old })).html)
+    assert.match(dotted, /05\.01\.2026/)
+    assert.match(dotted, /14\.02\.2026/)
+    assert.doesNotMatch(dotted, /2026-01-05/)
+  } finally {
+    date.value = 'auto'
+  }
+})

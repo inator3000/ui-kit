@@ -160,6 +160,58 @@ if (range) await api.listEvents({ since: range.since, until: range.until })
 await api.daySummary({ day: localDateKey() })
 ```
 
+## Dates and times
+
+One preference for the whole page says how dates and times are written:
+**time** `auto` (the browser locale's, "3:05 PM" in en-US), `24h` ("15:05") or
+`12h` ("3:05 PM"), and **date** `auto` ("Oct 24, 2026" in en-US), `named`
+("24 Oct 2026", English month names), `dotted` ("24.10.2026") or `iso`
+("2026-10-24"). Auto in both is what the kit wrote before. 24h and 12h set the
+locale's `hourCycle` (`h23`/`h12`), so midnight is "00:05" or "12:05 AM".
+
+The root entry formats with it (they are Vue code: read inside a render or
+`computed`, a change of the preference re-renders them):
+
+- `formatDateTime(value, options)` → "Oct 24, 2026, 3:05 PM", "24 Oct 2026,
+  15:05", "24.10.2026, 15:05", "2026-10-24 15:05".
+- `formatDate(value, options)` → the date only; `weekday: true` leads with
+  "Sat, ".
+- `formatTime(value, options)` → the time only; `seconds`, `timeZoneName`.
+- `formatMonth(value, options)` → "October 2026" for a heading (the locale's
+  in Auto, English otherwise).
+- `formatDayHeading(value, options)` → "Today", "Yesterday", else the day with
+  its weekday ("Thu, Oct 22, 2026", "Thu, 22.10.2026") for a day group; `now`,
+  `today` and `yesterday` options.
+
+`value` is an ISO instant, a timestamp, a `Date` or a `YYYY-MM-DD` day. A day
+stays that calendar day in every time zone and never gets a time
+(`formatDateTime('2026-10-24')` is the date). A missing value gives `empty`
+(default `—`); an unreadable string is returned as it is. Options: `timeZone`
+(the zone an instant is shown in), `locale` (Auto's locale and the time's
+words), `autoStyle` (`medium` default, `long`, `numeric`: the Auto date's
+length) and `preference` (a format to use instead of the page's, for a
+preview).
+
+`useDateTimeFormat()` returns the preference as two writable refs, `time` and
+`date`; setting one stores it (`inator.timeFormat`, `inator.dateFormat` in
+localStorage, so per browser and per application) and another tab of the same
+application follows. `DateTimeFormatSettings` ([settings.md](settings.md#datetimeformatsettings))
+is the card that offers it. `dateTimeFormatPreference()` reads it once.
+
+```ts
+import { formatDate, formatDateTime } from '@inator/ui-kit'
+
+const takenAt = computed(() => formatDateTime(reading.measured_at))
+const dueOn = computed(() => formatDate(task.due_on, { empty: 'no date' }))
+```
+
+Kit components that follow it: `TimeAgo`'s tooltip, `MeasurementExplorer`
+(history, its month headings, the selected event, the chart's axis),
+`DashboardHeader`'s date, the token and invite lists' dates older than 30
+days, and `FilterDateRange`'s fields. Native `<input type="date">` and
+`datetime-local` fields (the measurement custom range and event dialog) are
+drawn by the browser and keep its format.
+
 ## Cursor collections
 
 `collectCursorItems(fetchPage, options)` reads every page and returns the

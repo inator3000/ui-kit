@@ -1,3 +1,5 @@
+import { formatDate } from '../composables/dateTimeFormat'
+
 export function dashboardGreeting(input: Date | number = Date.now()): string {
   const date = input instanceof Date ? input : new Date(input)
   const hour = date.getHours()
@@ -22,11 +24,7 @@ export function dashboardDateLabel(
   locale = 'en-US',
 ): string {
   const date = input instanceof Date ? input : new Date(input)
-  const calendarDate = date.toLocaleString(locale, {
-    weekday: 'short',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  // "Sat, October 24, 2026" in Auto, else the page's date format.
+  const calendarDate = formatDate(date, { locale, weekday: true, autoStyle: 'long' })
   return `${calendarDate} · week ${dashboardIsoWeek(date)}`
 }

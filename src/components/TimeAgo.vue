@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { NTooltip } from 'naive-ui'
 import { timeAgo } from '../composables/useTimeAgo'
 import { useNowTick } from '../composables/useNowTick'
+import { formatDateTime } from '../composables/dateTimeFormat'
 
 const props = withDefaults(
   defineProps<{
@@ -26,7 +27,8 @@ const ago = computed(() => {
   if (now) void now.value // touch ref so this re-runs on every tick
   return props.value ? timeAgo(props.value) : props.placeholder
 })
-const full = computed(() => (props.value ? new Date(props.value).toLocaleString() : props.placeholder))
+// The page's date and time format; Auto is the browser's `toLocaleString()`.
+const full = computed(() => formatDateTime(props.value, { autoStyle: 'numeric', seconds: true, empty: props.placeholder }))
 const triggerStyle = computed(() => {
   const base = 'cursor: help;'
   return props.muted ? `${base} color: #999; font-size: var(--inator-font-body);` : base

@@ -11,6 +11,7 @@ import {
   measurementEventsForGroup,
   measurementImportDateOnlyMetadata,
 } from './measurementModel'
+import { formatDate, formatDateTime, formatMonth, formatTime } from '../composables/dateTimeFormat'
 
 export const inlineMeasurementHistoryValueLimit = 4
 
@@ -43,11 +44,7 @@ export function buildMeasurementHistory(
     ))
   const months = new Map<string, MeasurementEvent[]>()
   historyEvents.forEach((event) => {
-    const label = new Intl.DateTimeFormat(undefined, {
-      month: 'long',
-      year: 'numeric',
-      timeZone,
-    }).format(new Date(measurementEventChartTimestamp(event, timeZone)))
+    const label = formatMonth(new Date(measurementEventChartTimestamp(event, timeZone)), { timeZone })
     const rows = months.get(label) ?? []
     rows.push(event)
     months.set(label, rows)
@@ -106,23 +103,13 @@ export function measurementEventDisplayDate(event: MeasurementEvent, timeZone: s
   const importedDate = measurementImportDateOnlyMetadata(event)
   const calendarDate = new Date(measurementEventChartTimestamp(event, timeZone))
   return importedDate
-    ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone }).format(calendarDate)
-    : new Intl.DateTimeFormat(undefined, {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone,
-      }).format(new Date(event.measured_at))
+    ? formatDate(calendarDate, { timeZone })
+    : formatDateTime(new Date(event.measured_at), { timeZone })
 }
 
 export function measurementEventPrecisionLabel(event: MeasurementEvent, timeZone: string) {
   if (!measurementImportDateOnlyMetadata(event)) return ''
-  const technicalTime = new Intl.DateTimeFormat(undefined, {
-    hour: 'numeric',
-    minute: '2-digit',
-    second: '2-digit',
-    timeZoneName: 'short',
-    timeZone,
-  }).format(new Date(event.measured_at))
+  const technicalTime = formatTime(new Date(event.measured_at), { seconds: true, timeZoneName: true, timeZone })
   return `Date only · technical time ${technicalTime}`
 }
 

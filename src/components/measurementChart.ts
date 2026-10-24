@@ -12,6 +12,12 @@ import {
   measurementImportDateOnlyMetadata,
   type MeasurementChartAxis,
 } from './measurementModel'
+import {
+  calendarParts,
+  hourCycleFor,
+  shortMonthNames,
+} from '../composables/dateTimeFormat'
+import { dateTimeFormatPreference } from '../composables/useDateTimeFormat'
 
 export interface MeasurementChartPoint {
   x: number
@@ -83,11 +89,37 @@ function targetLabel(
   return `${prefix}Target ≤ ${high!.toFixed(definition.decimals)}${unit}`
 }
 
+const pad = (value: number) => String(value).padStart(2, '0')
+
+/** A tick label in the page's date and time format, as short as the span allows. */
 function axisDate(timestamp: number, span: number, containsDateOnly: boolean, timeZone: string) {
-  return new Intl.DateTimeFormat(
-    undefined,
-    { ...measurementChartDateOptions(span, containsDateOnly), timeZone },
-  ).format(new Date(timestamp))
+  const options = measurementChartDateOptions(span, containsDateOnly)
+  const preference = dateTimeFormatPreference()
+  const date = new Date(timestamp)
+  const hourCycle = options.hour ? hourCycleFor(preference.time) : undefined
+  if (preference.date === 'auto') {
+    return new Intl.DateTimeFormat(undefined, { ...options, ...(hourCycle ? { hourCycle } : {}), timeZone }).format(date)
+  }
+  const day = calendarParts(date, timeZone)
+  const month = shortMonthNames[day.month - 1]
+  const shortYear = options.year ? String(day.year).slice(-2) : ''
+  let label: string
+  if (!options.day) {
+    label = preference.date === 'named' ? `${month} ${day.year}`
+      : preference.date === 'dotted' ? `${pad(day.month)}.${day.year}`
+        : `${day.year}-${pad(day.month)}`
+  } else if (preference.date === 'named') {
+    label = `${day.day} ${month}${shortYear ? ` ${shortYear}` : ''}`
+  } else if (preference.date === 'dotted') {
+    label = `${pad(day.day)}.${pad(day.month)}.${shortYear}`
+  } else {
+    label = shortYear ? `${day.year}-${pad(day.month)}-${pad(day.day)}` : `${pad(day.month)}-${pad(day.day)}`
+  }
+  if (!options.hour) return label
+  const time = new Intl.DateTimeFormat(undefined, {
+    hour: options.hour, minute: options.minute, ...(hourCycle ? { hourCycle } : {}), timeZone,
+  }).format(date)
+  return `${label} ${time}`
 }
 
 /** Build responsive SVG geometry without owning component or pointer state. */

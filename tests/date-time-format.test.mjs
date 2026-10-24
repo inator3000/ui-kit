@@ -1,0 +1,190 @@
+// The date and time format preference (ui-kit#129): Health's times read
+// "3:05 PM" in an English browser, and Misaka wants 15:05 and a date such as
+// 24.10.2026 without changing the browser's language. Every combination of
+// the two formats, a `YYYY-MM-DD` day that stays a calendar day, midnight
+// and noon, and that Auto writes exactly what the kit wrote before.
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { computed } from 'vue'
+
+function memoryStorage(entries = {}) {
+  const values = new Map(Object.entries(entries))
+  return {
+    values,
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, String(value)),
+    removeItem: key => values.delete(key),
+  }
+}
+
+// The preference is read once per page, on first use: this page was opened
+// with an unknown time format stored (an older kit, a hand edit) and dotted
+// dates.
+const storage = memoryStorage({ 'inator.timeFormat': '25h', 'inator.dateFormat': 'dotted' })
+Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true })
+
+const {
+  formatDate, formatDateTime, formatDayHeading, formatMonth, formatTime, useDateTimeFormat, dateTimeFormatPreference,
+} = await import('../dist/index.js')
+
+const en = { locale: 'en-US', timeZone: 'UTC' }
+const afternoon = '2026-10-24T15:05:07Z'
+const midnight = '2026-10-24T00:05:00Z'
+const noon = '2026-10-24T12:05:00Z'
+
+const EXPECTED = {
+  auto: {
+    auto: 'Oct 24, 2026, 3:05 PM',
+    '24h': 'Oct 24, 2026, 15:05',
+    '12h': 'Oct 24, 2026, 3:05 PM',
+  },
+  named: {
+    auto: '24 Oct 2026, 3:05 PM',
+    '24h': '24 Oct 2026, 15:05',
+    '12h': '24 Oct 2026, 3:05 PM',
+  },
+  dotted: {
+    auto: '24.10.2026, 3:05 PM',
+    '24h': '24.10.2026, 15:05',
+    '12h': '24.10.2026, 3:05 PM',
+  },
+  iso: {
+    auto: '2026-10-24 3:05 PM',
+    '24h': '2026-10-24 15:05',
+    '12h': '2026-10-24 3:05 PM',
+  },
+}
+const DATES = { auto: 'Oct 24, 2026', named: '24 Oct 2026', dotted: '24.10.2026', iso: '2026-10-24' }
+
+for (const [date, times] of Object.entries(EXPECTED)) {
+  for (const [time, expected] of Object.entries(times)) {
+    test(`date ${date}, time ${time}: an instant, its date and its time`, () => {
+      const preference = { date, time }
+      assert.equal(formatDateTime(afternoon, { ...en, preference }), expected)
+      assert.equal(formatDate(afternoon, { ...en, preference }), DATES[date])
+      assert.equal(formatTime(afternoon, { ...en, preference }), time === '24h' ? '15:05' : '3:05 PM')
+    })
+
+    test(`date ${date}, time ${time}: a YYYY-MM-DD day is that day, without a time`, () => {
+      const preference = { date, time }
+      // West of UTC, `new Date('2026-10-24')` is the evening of the 23rd.
+      for (const timeZone of ['UTC', 'America/Los_Angeles', 'Pacific/Kiritimati']) {
+        assert.equal(formatDateTime('2026-10-24', { locale: 'en-US', timeZone, preference }), DATES[date], timeZone)
+        assert.equal(formatDate('2026-10-24', { locale: 'en-US', timeZone, preference }), DATES[date], timeZone)
+      }
+      assert.equal(formatTime('2026-10-24', { ...en, preference }), '—')
+    })
+  }
+}
+
+test('24h writes midnight as 00:05 and noon as 12:05; 12h as 12:05 AM and 12:05 PM', () => {
+  const at = (value, time) => formatTime(value, { ...en, preference: { date: 'auto', time } })
+  assert.equal(at(midnight, '24h'), '00:05')
+  assert.equal(at(noon, '24h'), '12:05')
+  assert.equal(at(midnight, '12h'), '12:05 AM')
+  assert.equal(at(noon, '12h'), '12:05 PM')
+  assert.equal(formatDateTime(midnight, { ...en, preference: { date: 'iso', time: '24h' } }), '2026-10-24 00:05')
+  assert.equal(formatDateTime(midnight, { ...en, preference: { date: 'auto', time: '24h' } }), 'Oct 24, 2026, 00:05')
+})
+
+// 12h is a choice for a locale that writes 24-hour times.
+test('12h and 24h override the locale, Auto keeps it', () => {
+  const de = { locale: 'de-DE', timeZone: 'UTC' }
+  assert.equal(formatTime(afternoon, { ...de, preference: { time: 'auto', date: 'auto' } }), '15:05')
+  assert.match(formatTime(afternoon, { ...de, preference: { time: '12h', date: 'auto' } }), /^0?3:05\sPM$/)
+})
+
+test('the instant is shown in the time zone asked for', () => {
+  const preference = { date: 'iso', time: '24h' }
+  assert.equal(formatDateTime('2026-10-24T22:30:00Z', { locale: 'en-US', timeZone: 'Europe/Kyiv', preference }), '2026-10-25 01:30')
+  assert.equal(formatDate('2026-10-24T22:30:00Z', { locale: 'en-US', timeZone: 'Europe/Kyiv', preference }), '2026-10-25')
+})
+
+test('the named date keeps English month names (September is "Sep")', () => {
+  const preference = { date: 'named', time: '24h' }
+  assert.equal(formatDate('2026-09-04', { preference }), '4 Sep 2026')
+  assert.equal(formatDate('2026-09-04', { preference: { date: 'dotted' } }), '04.09.2026')
+  assert.equal(formatMonth('2026-09-04', { preference }), 'September 2026')
+  assert.equal(formatDate('2026-09-04', { preference, weekday: true }), 'Fri, 4 Sep 2026')
+})
+
+test('seconds and the zone name follow the time format', () => {
+  const options = { ...en, seconds: true, timeZoneName: true }
+  assert.equal(formatTime(midnight, { ...options, preference: { time: '24h' } }), '00:05:00 UTC')
+  assert.equal(formatTime(midnight, { ...options, preference: { time: '12h' } }), '12:05:00 AM UTC')
+})
+
+// Auto is what the kit wrote before the preference existed, in whatever
+// locale the browser has.
+test('Auto writes what the kit wrote before, in any locale', () => {
+  const preference = { date: 'auto', time: 'auto' }
+  for (const locale of ['en-US', 'en-GB', 'uk-UA', 'de-DE']) {
+    const at = new Date(afternoon)
+    const intl = options => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' }).format(at)
+    const opts = { locale, timeZone: 'UTC', preference }
+    assert.equal(formatDateTime(afternoon, opts), intl({ dateStyle: 'medium', timeStyle: 'short' }), locale)
+    assert.equal(formatDate(afternoon, opts), intl({ dateStyle: 'medium' }), locale)
+    assert.equal(formatTime(afternoon, opts), intl({ timeStyle: 'short' }), locale)
+    assert.equal(formatMonth(afternoon, opts), intl({ month: 'long', year: 'numeric' }), locale)
+    // TimeAgo's tooltip was `toLocaleString()`.
+    assert.equal(
+      formatDateTime(afternoon, { ...opts, autoStyle: 'numeric', seconds: true }),
+      at.toLocaleString(locale, { timeZone: 'UTC' }),
+      locale,
+    )
+    // DashboardHeader's date.
+    assert.equal(
+      formatDate(afternoon, { ...opts, weekday: true, autoStyle: 'long' }),
+      at.toLocaleString(locale, { weekday: 'short', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }),
+      locale,
+    )
+  }
+})
+
+test('a day heading is Today, Yesterday, or the day with its weekday', () => {
+  const now = new Date(2026, 9, 24, 0, 30)
+  const at = (value, date) => formatDayHeading(value, { locale: 'en-US', now, preference: { date } })
+  assert.equal(at('2026-10-24', 'iso'), 'Today')
+  assert.equal(at('2026-10-23', 'dotted'), 'Yesterday')
+  assert.equal(at('2026-10-22', 'auto'), 'Thu, Oct 22, 2026')
+  assert.equal(at('2026-10-22', 'named'), 'Thu, 22 Oct 2026')
+  assert.equal(at('2026-10-22', 'dotted'), 'Thu, 22.10.2026')
+  assert.equal(at('2026-10-22', 'iso'), 'Thu, 2026-10-22')
+  // Across a month and a year.
+  assert.equal(formatDayHeading('2025-12-31', { now: new Date(2026, 0, 1, 9), preference: { date: 'iso' } }), 'Yesterday')
+  // An instant is the day it falls on in the zone asked for.
+  assert.equal(formatDayHeading('2026-10-23T22:30:00Z', { timeZone: 'Europe/Kyiv', now: new Date('2026-10-24T09:00:00Z') }), 'Today')
+  assert.equal(formatDayHeading(null, { empty: 'No day' }), 'No day')
+})
+
+test('a missing value gives the placeholder and an unreadable one is shown as it is', () => {
+  for (const value of [null, undefined, '']) {
+    assert.equal(formatDateTime(value), '—')
+    assert.equal(formatDate(value, { empty: 'no date' }), 'no date')
+  }
+  assert.equal(formatDateTime('soon'), 'soon')
+  assert.equal(formatDate('2026-02-30'), '2026-02-30')
+  assert.equal(formatTime(new Date(Number.NaN)), '—')
+})
+
+test('the page starts with the stored preference; an unknown stored value is Auto', () => {
+  assert.deepEqual(dateTimeFormatPreference(), { time: 'auto', date: 'dotted' })
+  assert.equal(formatDate(afternoon, { timeZone: 'UTC' }), '24.10.2026')
+})
+
+test('a change is stored and re-renders what was formatted from the preference', () => {
+  const { time, date } = useDateTimeFormat()
+  const shown = computed(() => formatDateTime(afternoon, en))
+  assert.equal(shown.value, '24.10.2026, 3:05 PM')
+  time.value = '24h'
+  assert.equal(shown.value, '24.10.2026, 15:05')
+  date.value = 'iso'
+  assert.equal(shown.value, '2026-10-24 15:05')
+  assert.equal(storage.values.get('inator.timeFormat'), '24h')
+  assert.equal(storage.values.get('inator.dateFormat'), 'iso')
+  // Another component's refs are the same preference.
+  assert.equal(useDateTimeFormat().time.value, '24h')
+  time.value = 'auto'
+  date.value = 'auto'
+  assert.equal(shown.value, 'Oct 24, 2026, 3:05 PM')
+})

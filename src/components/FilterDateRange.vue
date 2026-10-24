@@ -4,6 +4,7 @@ import { NDatePicker } from 'naive-ui'
 import { vFocusLabel } from '../directives/focusLabel'
 import FilterField from './FilterField.vue'
 import { filterSheetKey } from './filterSheet'
+import { dateTimeFormatPreference } from '../composables/useDateTimeFormat'
 
 const props = withDefaults(defineProps<{
   label?: string
@@ -43,6 +44,14 @@ function keepFocusOnField(event: MouseEvent) {
 }
 onMounted(() => document.addEventListener('mousedown', keepFocusOnField, true))
 onBeforeUnmount(() => document.removeEventListener('mousedown', keepFocusOnField, true))
+// The field shows the day in the page's date format; Auto keeps naive's
+// yyyy-MM-dd. naive writes the text only when the value changes, so a new
+// format is a new picker.
+const DATE_FIELD_FORMATS = { named: 'd MMM yyyy', dotted: 'dd.MM.yyyy', iso: 'yyyy-MM-dd' } as const
+const fieldFormat = computed(() => {
+  const format = dateTimeFormatPreference().date
+  return format === 'auto' ? undefined : DATE_FIELD_FORMATS[format]
+})
 const start = defineModel<number | null>('start', { default: null })
 const end = defineModel<number | null>('end', { default: null })
 
@@ -60,6 +69,8 @@ function isEndDisabled(timestamp: number) {
     <n-date-picker
       v-model:value="start"
       type="date"
+      :key="`start ${fieldFormat}`"
+      :format="fieldFormat"
       :first-day-of-week="props.firstDayOfWeek"
       :is-date-disabled="isStartDisabled"
       :clearable="clearable"
@@ -72,6 +83,8 @@ function isEndDisabled(timestamp: number) {
     <n-date-picker
       v-model:value="end"
       type="date"
+      :key="`end ${fieldFormat}`"
+      :format="fieldFormat"
       :first-day-of-week="props.firstDayOfWeek"
       :is-date-disabled="isEndDisabled"
       :clearable="clearable"

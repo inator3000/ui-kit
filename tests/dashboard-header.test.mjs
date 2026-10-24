@@ -1,18 +1,12 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import test from 'node:test'
-import ts from 'typescript'
+import test, { after } from 'node:test'
+import { closeDom, loadModule } from './support/dom.mjs'
 
-async function dashboardHeaderModel() {
-  const source = await readFile(
-    new URL('../src/components/dashboardHeader.ts', import.meta.url),
-    'utf8',
-  )
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-  })
-  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`)
-}
+after(closeDom)
+
+// The header's date and greeting helpers (they import the kit's date
+// formatter, so Vite resolves the module as the build does).
+const dashboardHeaderModel = () => loadModule('/src/components/dashboardHeader.ts')
 
 test('dashboard greeting follows the canonical local-time day parts', async () => {
   const model = await dashboardHeaderModel()
@@ -38,4 +32,18 @@ test('dashboard date includes the canonical local date and ISO week', async () =
   assert.equal(model.dashboardIsoWeek(new Date(2024, 11, 30, 13)), 1)
   assert.equal(model.dashboardIsoWeek(new Date(2025, 0, 1, 13)), 1)
   assert.equal(model.dashboardIsoWeek(new Date(2021, 0, 1, 13)), 53)
+})
+
+test('the dashboard date follows the page date format', async () => {
+  const model = await dashboardHeaderModel()
+  const { useDateTimeFormat } = await loadModule('/src/composables/useDateTimeFormat.ts')
+  const { date } = useDateTimeFormat()
+  try {
+    date.value = 'dotted'
+    assert.equal(model.dashboardDateLabel(new Date(2026, 6, 25, 13), 'en-US'), 'Sat, 25.07.2026 · week 30')
+    date.value = 'named'
+    assert.equal(model.dashboardDateLabel(new Date(2026, 6, 25, 13), 'en-US'), 'Sat, 25 Jul 2026 · week 30')
+  } finally {
+    date.value = 'auto'
+  }
 })

@@ -1,5 +1,8 @@
 import { getCurrentScope, onScopeDispose, ref, type Ref } from 'vue'
 
+import { formatDate } from '../../composables/dateTimeFormat'
+import { dateTimeFormatPreference } from '../../composables/useDateTimeFormat'
+
 export type CredentialTimeMode = 'past' | 'future'
 
 function parseCredentialTimestamp(value: string): number {
@@ -50,7 +53,9 @@ export function formatCredentialTime(
   if (absoluteSeconds < 86400 * 30) {
     return `${mode === 'future' ? 'in ' : ''}${Math.round(absoluteSeconds / 86400)}d${mode === 'past' ? ' ago' : ''}`
   }
-  return new Date(then).toISOString().slice(0, 10)
+  // The UTC day; Auto keeps writing it as YYYY-MM-DD.
+  const day = new Date(then).toISOString().slice(0, 10)
+  return dateTimeFormatPreference().date === 'auto' ? day : formatDate(day)
 }
 
 function formatFutureDistance(seconds: number): string {

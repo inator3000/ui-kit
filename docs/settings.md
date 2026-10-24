@@ -312,6 +312,26 @@ change"; the route ships in backend kit 0.3.0. When the application's
 so deploy smoke fails on an operation it does not list. A file without
 `tagged_operations` needs no entry.
 
+## DateTimeFormatSettings
+
+A drop-in Settings card for how dates and times are written: **Time** Auto /
+24h / 12h and **Date** Auto / `24 Oct 2026` / `24.10.2026` / `2026-10-24`
+(each date option is labelled with today in that format), with an example of
+now in the chosen formats. Auto follows the browser's language, as the kit did
+before the preference existed. It needs no props or handlers:
+
+```vue
+<DateTimeFormatSettings />
+```
+
+The choice is the page's preference (`useDateTimeFormat`, see
+[app-runtime.md](app-runtime.md#dates-and-times)): every kit component that
+shows a date, and every application date written with `formatDate`,
+`formatTime`, `formatDateTime`, `formatMonth` or `formatDayHeading`, changes at once. It lives in
+localStorage, which is per origin, so each application is set once in each
+browser; the card's subtitle says so. Props: `title` (default `Date & time`)
+and `subtitle`.
+
 ## SettingsRow
 
 Rows are for one setting and its control. `control-id` renders the row label as
