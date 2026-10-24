@@ -223,29 +223,43 @@ export function formatDateTime(value: DateTimeInput, options: FormatDateTimeOpti
   }
   // Auto in both: one locale format, as the kit wrote it before.
   const autoTime = timeFields(options, 'auto')
-  const fields: Intl.DateTimeFormatOptions = 'timeStyle' in autoTime && !weekday && autoStyle !== 'numeric'
+  const withDateStyle = 'timeStyle' in autoTime && !weekday && autoStyle !== 'numeric'
+  // The reference line's own time fields: its standalone time is what the
+  // line holds around its time parts.
+  const referenceTime: Intl.DateTimeFormatOptions = withDateStyle || !('timeStyle' in autoTime)
+    ? autoTime
+    : { hour: 'numeric', minute: '2-digit', ...(options.seconds ? { second: '2-digit' } : {}) }
+  const fields: Intl.DateTimeFormatOptions = withDateStyle
     ? { dateStyle: autoStyle, ...autoTime }
-    : {
-        ...autoDateFields(autoStyle, weekday),
-        ...('timeStyle' in autoTime
-          ? { hour: 'numeric', minute: '2-digit', ...(options.seconds ? { second: '2-digit' } : {}) }
-          : autoTime),
-      }
+    : { ...autoDateFields(autoStyle, weekday), ...referenceTime }
   const reference = formatter(options.locale, { ...fields, timeZone: resolved.timeZone })
   if (preference.time === 'auto') return reference.format(resolved.date)
   // A chosen 24h/12h: the locale's own line with only its time replaced, so
   // the date, what joins it to the time and their order stay the locale's.
-  const parts = partsAsFormatted(reference, resolved.date)
-  let first = -1
-  let last = -1
-  parts.forEach((part, index) => {
-    if (!TIME_PARTS.has(part.type)) return
-    if (first < 0) first = index
-    last = index
-  })
-  if (first < 0) return reference.format(resolved.date)
+  const line = timeSplit(partsAsFormatted(reference, resolved.date))
+  if (!line) return reference.format(resolved.date)
+  const at = (fieldsOfTime: Intl.DateTimeFormatOptions) =>
+    timeSplit(partsAsFormatted(formatter(options.locale, { ...fieldsOfTime, timeZone: resolved.timeZone }), resolved.date))
+  const auto = at(referenceTime)
+  const chosen = at(timeFields(options, preference.time))
+  if (!auto || !chosen) return reference.format(resolved.date)
+  // The literals around the Auto time's parts (fr-CA's closing " s", a
+  // zone's brackets) belong to the time when the line holds them there:
+  // they give way to the chosen time's own (fr-CA 12h "07 s p.m.", el 24h
+  // "(UTC)"). What is left joins the time to the date (vi-VN time first).
+  const head = auto.before && line.before.endsWith(auto.before) ? line.before.slice(0, -auto.before.length) : line.before
+  const tail = line.after.startsWith(auto.after) ? line.after.slice(auto.after.length) : line.after
+  return `${head}${chosen.before}${chosen.run}${chosen.after}${tail}`
+}
+
+/** A line split at its time: the text before its first time part, the run to its last, and the text after. */
+function timeSplit(parts: Intl.DateTimeFormatPart[]): { before: string, run: string, after: string } | undefined {
+  const first = parts.findIndex(part => TIME_PARTS.has(part.type))
+  if (first < 0) return undefined
+  let last = parts.length - 1
+  while (!TIME_PARTS.has(parts[last].type)) last -= 1
   const text = (from: number, to?: number) => parts.slice(from, to).map(part => part.value).join('')
-  return `${text(0, first)}${timeRun(resolved.date, resolved.timeZone, options, preference.time)}${text(last + 1)}`
+  return { before: text(0, first), run: text(first, last + 1), after: text(last + 1) }
 }
 
 /**
@@ -263,15 +277,6 @@ function partsAsFormatted(intl: Intl.DateTimeFormat, date: Date): Intl.DateTimeF
     at += part.value.length
     return { ...part, value }
   })
-}
-
-/** The time from its first time part to its last, without the literals around it (a zone's closing bracket). */
-function timeRun(date: Date, timeZone: string | undefined, options: FormatTimeOptions, time: TimeFormat): string {
-  const parts = partsAsFormatted(formatter(options.locale, { ...timeFields(options, time), timeZone }), date)
-  const first = parts.findIndex(part => TIME_PARTS.has(part.type))
-  let last = parts.length - 1
-  while (last > first && !TIME_PARTS.has(parts[last].type)) last -= 1
-  return parts.slice(Math.max(first, 0), last + 1).map(part => part.value).join('')
 }
 
 /**

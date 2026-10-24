@@ -148,6 +148,43 @@ test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', 
   )
 })
 
+// Rei r5: the literals around the locale's time (fr-CA's closing " s", a
+// zone name's brackets) give way to the chosen time's own, so nothing is
+// doubled or cut off.
+test('a chosen hour cycle swaps only the time inside the locale line, its own literals included', () => {
+  const at = (locale, time, extra = {}) => formatDateTime('2026-10-24T15:05:07Z', { locale, timeZone: 'UTC', ...extra, preference: { date: 'auto', time } })
+    .replace(/\s+/g, ' ')
+  assert.equal(at('fr-CA', '12h', { autoStyle: 'numeric', seconds: true }), '2026-10-24 3 h 05 min 07 s p.m.')
+  assert.equal(at('fr-CA', '12h', { seconds: true }), '24 oct. 2026, 3 h 05 min 07 s p.m.')
+  assert.equal(at('el', '24h', { timeZoneName: true }), '24 Οκτ 2026, 15:05 (Συντονισμένη Παγκόσμια Ώρα)')
+  assert.equal(at('bs', '12h', { seconds: true, timeZoneName: true }), '24. okt 2026. u 3:05:07 p. m. (UTC)')
+  assert.equal(at('eu', '12h', { seconds: true, timeZoneName: true }), '2026 urr. 24(a) (3:05:07 PM UTC)')
+  assert.equal(at('zh-TW', '24h', { timeZoneName: true }), '2026年10月24日 15:05 [UTC]')
+  // Every locale and option set: the chosen line is the Auto line with its
+  // standalone time swapped for the chosen one.
+  const sets = [{}, { weekday: true }, { autoStyle: 'numeric' }, { autoStyle: 'long' }, { seconds: true },
+    { timeZoneName: true }, { seconds: true, timeZoneName: true }, { autoStyle: 'numeric', seconds: true }]
+  const spaced = text => text.replace(/\s+/g, ' ')
+  for (const locale of ['en-US', 'uk-UA', 'de-DE', 'fr-CA', 'el', 'eu', 'ps', 'bs', 'fa', 'mn', 'uz', 'zh-TW', 'yue', 'vi-VN', 'ko-KR', 'ja-JP', 'hu-HU', 'ar']) {
+    for (const extra of sets) {
+      for (const value of [midnight, '2026-10-24T09:05:07Z', '2026-10-24T15:05:07Z']) {
+        const opts = { locale, timeZone: 'UTC', ...extra }
+        const line = spaced(formatDateTime(value, { ...opts, preference: { date: 'auto', time: 'auto' } }))
+        const autoFields = extra.timeZoneName || extra.weekday || extra.autoStyle === 'numeric'
+          ? { hour: 'numeric', minute: '2-digit', ...(extra.seconds ? { second: '2-digit' } : {}), ...(extra.timeZoneName ? { timeZoneName: 'short' } : {}) }
+          : { timeStyle: extra.seconds ? 'medium' : 'short' }
+        const autoTime = spaced(new Intl.DateTimeFormat(locale, { ...autoFields, timeZone: 'UTC' }).format(new Date(value)))
+        assert.ok(line.includes(autoTime), `${locale} ${JSON.stringify(extra)}: ${line} / ${autoTime}`)
+        for (const time of ['24h', '12h']) {
+          const chosen = { ...opts, preference: { date: 'auto', time } }
+          const label = `${locale} ${time} ${JSON.stringify(extra)} ${value}`
+          assert.equal(spaced(formatDateTime(value, chosen)), line.replace(autoTime, spaced(formatTime(value, chosen))), label)
+        }
+      }
+    }
+  }
+})
+
 test('the instant is shown in the time zone asked for', () => {
   const preference = { date: 'iso', time: '24h' }
   assert.equal(formatDateTime('2026-10-24T22:30:00Z', { locale: 'en-US', timeZone: 'Europe/Kyiv', preference }), '2026-10-25 01:30')
