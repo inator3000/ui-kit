@@ -152,12 +152,18 @@ function autoDateFields(style: FormatDateOptions['autoStyle'], weekday: boolean)
 }
 
 function timeFields(options: FormatTimeOptions, time: TimeFormat): Intl.DateTimeFormatOptions {
+  // Auto keeps the locale's own short time (timeStyle). A chosen 24h/12h is
+  // written with explicit fields and hourCycle: hourCycle beside timeStyle is
+  // not something every engine has honoured, and timeStyle cannot name the zone.
   const hourCycle = hourCycleFor(time)
-  // timeStyle keeps the locale's own short time; it cannot name the zone.
-  const fields: Intl.DateTimeFormatOptions = options.timeZoneName
-    ? { hour: 'numeric', minute: '2-digit', ...(options.seconds ? { second: '2-digit' } : {}), timeZoneName: 'short' }
-    : { timeStyle: options.seconds ? 'medium' : 'short' }
-  return hourCycle ? { ...fields, hourCycle } : fields
+  if (!hourCycle && !options.timeZoneName) return { timeStyle: options.seconds ? 'medium' : 'short' }
+  return {
+    hour: 'numeric',
+    minute: '2-digit',
+    ...(options.seconds ? { second: '2-digit' } : {}),
+    ...(options.timeZoneName ? { timeZoneName: 'short' } : {}),
+    ...(hourCycle ? { hourCycle } : {}),
+  }
 }
 
 function timeText(date: Date, timeZone: string | undefined, options: FormatTimeOptions, time: TimeFormat): string {
@@ -219,10 +225,9 @@ export function formatDateTime(value: DateTimeInput, options: FormatDateTimeOpti
     : {
         ...autoDateFields(autoStyle, weekday),
         ...('timeStyle' in time
-          ? { hour: 'numeric', minute: '2-digit', ...(options.seconds ? { second: '2-digit' } : {}), hourCycle: time.hourCycle }
+          ? { hour: 'numeric', minute: '2-digit', ...(options.seconds ? { second: '2-digit' } : {}) }
           : time),
       }
-  if (fields.hourCycle === undefined) delete fields.hourCycle
   return formatter(options.locale, { ...fields, timeZone: resolved.timeZone }).format(resolved.date)
 }
 

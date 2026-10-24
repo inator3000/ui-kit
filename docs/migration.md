@@ -1170,10 +1170,12 @@ element: it is hidden on touch screens without a mouse.
 
 Use `DateGroupHeader` for repeated activity/date sections. It owns heading,
 count/meta, action placement, optional sticky behavior, and compact layout. The
-app keeps grouping, date formatting, and domain totals:
+app keeps grouping and domain totals; the day's title comes from the kit's
+`formatDayHeading` (or `formatDate`), so it follows the user's date format
+([app-runtime.md](app-runtime.md#dates-and-times)):
 
 ```vue
-<DateGroupHeader :title="formatDate(group.date)" :count="group.items.length">
+<DateGroupHeader :title="formatDayHeading(group.day)" :count="group.items.length">
   <template #actions>{{ formatMoney(group.total) }}</template>
 </DateGroupHeader>
 ```
@@ -1574,6 +1576,12 @@ differences are not yet a safe shared primitive.
 - [ ] Replace copied API status/message helpers with shared classifiers and
       `requestFailureMessage`; never classify `403` as invalid credentials.
 - [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`.
+- [ ] Put `DateTimeFormatSettings` on Settings directly after `Invites` (after
+      `API tokens` where an app has no invites), before the app's own blocks.
+- [ ] Write dates with the kit's `formatDate`, `formatTime`, `formatDateTime`,
+      `formatMonth` and `formatDayHeading` instead of local
+      `Intl.DateTimeFormat(undefined, …)` / `toLocale*String` helpers, so the
+      user's date and time format reaches them; keep `YYYY-MM-DD` days as days.
 - [ ] Put `PasswordChangeButton` with `usePasswordChange({ api })` and
       `:username="auth.user.username"` in `AccountSettingsCard`'s `actions`,
       before the sign-out action, once the backend is on backend kit 0.3.0,

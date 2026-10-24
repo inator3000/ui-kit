@@ -330,7 +330,8 @@ shows a date, and every application date written with `formatDate`,
 `formatTime`, `formatDateTime`, `formatMonth` or `formatDayHeading`, changes at once. It lives in
 localStorage, which is per origin, so each application is set once in each
 browser; the card's subtitle says so. Props: `title` (default `Date & time`)
-and `subtitle`.
+and `subtitle`. Place it directly after `Invites` (after `API tokens` where an
+app has no invites), before the application's own Settings blocks.
 
 ## SettingsRow
 
