@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+## 1.16.0 — 2026-10-25
+
+A minor release: forms ask before unsaved changes are thrown away, file drop
+zones ignore drags that start inside the page, and a tooltip a touch screen
+can open (thinginator3000 audit C2, E1, E4; the same in every app).
+Nothing changes for an app until it binds `dirty` or uses `InfoTip`; the drop
+zone fix applies with the bump.
+
+### Added
+
+- `ModalCard` and `ResponsiveDrawer` take `dirty`. While it is true, Escape,
+  a click on the mask, the close button and a swipe of the sheet ask
+  "Discard changes?" (the kit's confirmation, Keep editing / Discard) before
+  closing, and the form stays as it was on Keep editing. Their default and
+  footer slots pass `requestClose` (also on the component's ref) for the
+  form's Cancel, which then asks the same way. `discard-prompt` rewords the
+  question; `warn-on-unload` (default true) makes a reload or leaving the
+  page ask the browser's "Leave site?" while the form is open and dirty.
+- `useDiscardGuard({ dirty, active?, prompt?, warnOnUnload?, route? })`: the
+  same question and unload warning for surfaces that are not a kit dialog (a
+  full-page editor's Cancel). `route: true` also asks before the router
+  leaves the page or reuses it for another path (not for a query change).
+  Without a dialog provider it falls back to the browser's `confirm()`.
+- `InfoTip`: a tooltip that opens on hover where the pointer can hover, on a
+  tap where it cannot, on keyboard focus and with Enter or Space; Escape
+  closes the tip, not a dialog around it. Use it instead of a raw
+  `n-tooltip`, which a touch screen never opens.
+- `trackInPageDrags` and `isOutsideFileDrag` are exported for an
+  application's own drop target (`PhotoGallery` already used them).
+
+### Fixed
+
+- `FileDropzone` no longer takes a picture dragged inside the page as a new
+  upload (Chromium hands such a drag over as a file); it accepts files
+  dragged in from outside the page only, as `PhotoGallery` does.
+  familyinator, healthinator and steaminator get the fix with the bump.
+
 ## 1.15.0 — 2026-10-25
 
 A minor release: `ToggleField` gains per-state notes (#138).
