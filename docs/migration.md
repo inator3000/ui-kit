@@ -408,9 +408,9 @@ number is grey) goes in an `InfoTip`, not a raw `n-tooltip`: naive's tooltip
 opens on hover only, so a phone or a touch tablet never shows it. `InfoTip`
 opens on hover where the pointer can hover and stays open while the pointer
 is on the trigger or on the tip (so it can move onto the tip and read it), on
-a tap where it cannot (a second tap or a tap elsewhere closes it), on keyboard focus, and with Enter
-or Space; Escape closes the tip without closing a dialog around it. The
-trigger is a `<button>` without chrome of its own around the `#trigger` slot;
+a tap where it cannot (a second tap or a tap elsewhere closes it), on keyboard
+focus, and with Enter or Space. Escape closes an open tip wherever focus is,
+and only the tip, not a dialog around it. The trigger is a `<button>` without chrome of its own around the `#trigger` slot;
 attributes (`class`, `aria-label`) go on it.
 
 ```vue

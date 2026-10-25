@@ -27,8 +27,8 @@ zone fix applies with the bump.
   Without a dialog provider it falls back to the browser's `confirm()`.
 - `InfoTip`: a tooltip that opens on hover where the pointer can hover (and
   stays open while the pointer moves onto it and reads it), on a tap where it
-  cannot, on keyboard focus and with Enter or Space; Escape
-  closes the tip, not a dialog around it. Use it instead of a raw
+  cannot, on keyboard focus and with Enter or Space. Escape closes an
+  open tip wherever focus is, and only the tip, not a dialog around it. Use it instead of a raw
   `n-tooltip`, which a touch screen never opens.
 - `trackInPageDrags` and `isOutsideFileDrag` are exported for an
   application's own drop target (`PhotoGallery` already used them).

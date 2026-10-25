@@ -87,6 +87,35 @@ test('from the keyboard, Tab opens the tip, Escape closes it and Enter opens it 
   assert.deepEqual(await shown(mouse, 'price'), CLOSED)
 })
 
+test('a tip opened from the keyboard stays open while the pointer passes over it', { skip }, async () => {
+  await mouse.mouse.move(700, 600)
+  await mouse.focus('#elsewhere')
+  await mouse.keyboard.press('Shift+Tab')
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), OPEN)
+  const tip = await mouse.locator('.tip-price').boundingBox()
+  await mouse.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2, { steps: 4 })
+  await mouse.mouse.move(700, 600, { steps: 4 })
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), OPEN)
+  await mouse.keyboard.press('Escape')
+  await pause(mouse)
+})
+
+test('Escape closes a tip opened by hover while focus is elsewhere in the page', { skip }, async () => {
+  await mouse.mouse.move(700, 600)
+  await mouse.focus('#elsewhere')
+  await mouse.hover('#price')
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), OPEN)
+  assert.equal(await mouse.evaluate(() => document.activeElement.id), 'elsewhere')
+  await mouse.keyboard.press('Escape')
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), CLOSED)
+  await mouse.mouse.move(700, 600)
+  await pause(mouse)
+})
+
 test('Escape on an open tip inside a dialog closes the tip, not the dialog', { skip }, async () => {
   await mouse.evaluate(() => { window.state.modal = true })
   await mouse.waitForTimeout(450)

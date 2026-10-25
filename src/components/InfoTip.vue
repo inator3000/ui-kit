@@ -6,7 +6,7 @@
 // it); where it cannot (`hover: none`), a tap on the trigger opens and closes
 // it, and a tap elsewhere closes it. Keyboard focus that shows a focus ring
 // opens it, Enter or Space toggles it, Escape closes it.
-import { onBeforeUnmount, ref, useId } from 'vue'
+import { onBeforeUnmount, ref, useId, watch } from 'vue'
 import { NTooltip } from 'naive-ui'
 import type { PopoverPlacement } from 'naive-ui'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -52,6 +52,8 @@ function onHoverEnter() {
 
 function onHoverLeave() {
   if (!hoverable.value) return
+  // Opened from the keyboard: the pointer passing over it does not close it.
+  if (button.value?.matches(':focus-visible')) return
   clearTimeout(closeTimer)
   closeTimer = setTimeout(close, HOVER_GRACE_MS)
 }
@@ -61,7 +63,24 @@ function onTipEnter() {
   if (open.value) onHoverEnter()
 }
 
-onBeforeUnmount(() => clearTimeout(closeTimer))
+// Escape closes an open tip wherever focus is (a tip opened by hover too),
+// and only the tip: listening in the capture phase, it answers before a
+// dialog around the trigger would.
+function onEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  event.stopPropagation()
+  close()
+}
+
+watch(open, (shown) => {
+  if (shown) document.addEventListener('keydown', onEscape, true)
+  else document.removeEventListener('keydown', onEscape, true)
+})
+
+onBeforeUnmount(() => {
+  clearTimeout(closeTimer)
+  document.removeEventListener('keydown', onEscape, true)
+})
 
 function onFocus(event: FocusEvent) {
   if ((event.target as HTMLElement).matches(':focus-visible')) open.value = true
@@ -83,12 +102,6 @@ function onClickOutside(event: MouseEvent) {
   close()
 }
 
-function onKeydown(event: KeyboardEvent) {
-  if (event.key !== 'Escape' || !open.value) return
-  // Escape closes the tip only, not a dialog the trigger sits in.
-  event.stopPropagation()
-  close()
-}
 </script>
 
 <template>
@@ -114,7 +127,6 @@ function onKeydown(event: KeyboardEvent) {
         @focus="onFocus"
         @blur="close"
         @click="onClick"
-        @keydown="onKeydown"
       >
         <slot name="trigger" />
       </button>
