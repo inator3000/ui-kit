@@ -123,3 +123,23 @@ test('a description slot added or removed after mount describes the switch, or s
   await settle()
   assert.equal(control.hasAttribute('aria-describedby'), false)
 })
+
+test('per-state notes win over a description and a description slot', async () => {
+  const value = ref(false)
+  mounted = mount({
+    render: () => h(ToggleField, {
+      label: 'Photos',
+      description: 'One note for both states.',
+      onDescription: 'each card shows its photo.',
+      modelValue: value.value,
+      'onUpdate:modelValue': (next) => { value.value = next },
+    }, { description: () => 'A slot note.' }),
+  })
+  await settle()
+  const control = document.querySelector('[role="switch"]')
+  assert.equal(control.hasAttribute('aria-describedby'), false)
+  assert.equal(document.querySelector('.inator-toggle-field__description'), null)
+
+  await toggle()
+  assert.equal(describedText(control), 'On: each card shows its photo.')
+})
