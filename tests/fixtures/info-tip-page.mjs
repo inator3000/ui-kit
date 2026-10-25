@@ -1,6 +1,6 @@
 // InfoTips for info-tip.test.mjs: one in the page (#price), one inside an
-// open ModalCard (#modal-price) when `state.modal`, and a plain button
-// (#elsewhere) to tap away to.
+// open ModalCard (#modal-price) when `state.modal`, a plain button before it
+// (#before-price) to Tab from, and one after it (#elsewhere) to tap away to.
 import { createApp, h, reactive } from 'vue'
 import { InfoTip, ModalCard } from '../../dist/index.js'
 
@@ -15,6 +15,7 @@ const tip = (id, text) => h(InfoTip, { id }, {
 createApp({
   render: () => [
     h('div', { style: 'padding: 40px' }, [
+      h('button', { id: 'before-price', type: 'button', style: 'margin-right: 12px' }, 'Before'),
       tip('price', 'Parts and slots €80'),
       h('button', { id: 'elsewhere', type: 'button', style: 'margin-left: 300px' }, 'Elsewhere'),
     ]),

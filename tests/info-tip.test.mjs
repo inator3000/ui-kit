@@ -118,6 +118,20 @@ test('after Escape closed a keyboard-opened tip, the pointer passing over the tr
   assert.deepEqual(await shown(mouse, 'price'), CLOSED)
 })
 
+test('a tip the pointer opened stays once Tab gives its trigger focus, when the pointer leaves', { skip }, async () => {
+  await mouse.mouse.move(700, 600)
+  await mouse.focus('#before-price')
+  await mouse.hover('#price')
+  await pause(mouse)
+  await mouse.keyboard.press('Tab')
+  await mouse.mouse.move(700, 600, { steps: 4 })
+  await pause(mouse)
+  assert.equal(await mouse.evaluate(() => document.activeElement.id), 'price')
+  assert.deepEqual(await shown(mouse, 'price'), OPEN)
+  await mouse.keyboard.press('Escape')
+  await pause(mouse)
+})
+
 test('Escape closes a tip opened by hover while focus is elsewhere in the page', { skip }, async () => {
   await mouse.mouse.move(700, 600)
   await mouse.focus('#elsewhere')

@@ -87,7 +87,8 @@ onBeforeUnmount(() => {
 
 function onFocus(event: FocusEvent) {
   if (!(event.target as HTMLElement).matches(':focus-visible')) return
-  if (!open.value) openedFromKeyboard = true
+  // The keyboard holds it now, whoever opened it.
+  openedFromKeyboard = true
   open.value = true
 }
 
