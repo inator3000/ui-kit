@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.14.1 — 2026-10-25
+
+A patch release: `SoftButton` keeps the `aria-label` it is given on a button
+or link with visible text (#136; familyinator #111).
+
+Upgrading: nothing to change. A text `SoftButton` that passes `aria-label`
+is now announced by that label instead of its text, so the label must contain
+the visible words (WCAG 2.5.3; docs/migration.md, section 6).
+Nothing looks different.
+
+### Fixed
+
+- `SoftButton` (the button and the `to` link) set `aria-label` only when
+  `icon-only` was on, so a text button dropped it and its accessible name was
+  just its text: a chip reading «Андріївна» with
+  `aria-label="Patronymic: Андріївна (from father)"` was announced as
+  «Андріївна». The label now names it with text too; an icon-only button is
+  unchanged, and a text button without `aria-label` is still named by its
+  text. Covered by DOM tests for both element kinds, red on 1.14.0.
+
 ## 1.14.0 — 2026-10-25
 
 A minor release: the sign-in backdrop's art moves to the applications, the kit
