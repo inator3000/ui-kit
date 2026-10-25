@@ -102,6 +102,22 @@ test('a tip opened from the keyboard stays open while the pointer passes over it
   await pause(mouse)
 })
 
+test('after Escape closed a keyboard-opened tip, the pointer passing over the trigger opens it only while it is there', { skip }, async () => {
+  await mouse.mouse.move(700, 600)
+  await mouse.focus('#elsewhere')
+  await mouse.keyboard.press('Shift+Tab')
+  await pause(mouse)
+  await mouse.keyboard.press('Escape')
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), CLOSED)
+  await mouse.hover('#price')
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), OPEN)
+  await mouse.mouse.move(700, 600, { steps: 4 })
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), CLOSED)
+})
+
 test('Escape closes a tip opened by hover while focus is elsewhere in the page', { skip }, async () => {
   await mouse.mouse.move(700, 600)
   await mouse.focus('#elsewhere')

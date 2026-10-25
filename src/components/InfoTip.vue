@@ -38,6 +38,9 @@ const tipId = useId()
 // closes only once the pointer has been on neither for a moment.
 const HOVER_GRACE_MS = 150
 let closeTimer: ReturnType<typeof setTimeout> | undefined
+// A tip the keyboard opened stays until Escape, a blur or a toggle: the
+// pointer leaving does not close it. One the pointer opened follows it.
+let openedFromKeyboard = false
 
 function close() {
   clearTimeout(closeTimer)
@@ -47,13 +50,13 @@ function close() {
 function onHoverEnter() {
   if (!hoverable.value) return
   clearTimeout(closeTimer)
+  if (!open.value) openedFromKeyboard = false
   open.value = true
 }
 
 function onHoverLeave() {
   if (!hoverable.value) return
-  // Opened from the keyboard: the pointer passing over it does not close it.
-  if (button.value?.matches(':focus-visible')) return
+  if (open.value && openedFromKeyboard) return
   clearTimeout(closeTimer)
   closeTimer = setTimeout(close, HOVER_GRACE_MS)
 }
@@ -83,7 +86,9 @@ onBeforeUnmount(() => {
 })
 
 function onFocus(event: FocusEvent) {
-  if ((event.target as HTMLElement).matches(':focus-visible')) open.value = true
+  if (!(event.target as HTMLElement).matches(':focus-visible')) return
+  if (!open.value) openedFromKeyboard = true
+  open.value = true
 }
 
 // A tap toggles; so do Enter and Space (a click with no pointer behind it),
@@ -91,6 +96,7 @@ function onFocus(event: FocusEvent) {
 function onClick(event: MouseEvent) {
   if (!hoverable.value || event.detail === 0) {
     clearTimeout(closeTimer)
+    if (!open.value) openedFromKeyboard = event.detail === 0
     open.value = !open.value
   }
 }
