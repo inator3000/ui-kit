@@ -4,7 +4,7 @@
 
 ## 1.15.0 — 2026-10-25
 
-A minor release: `ToggleField` gains per-state notes and `readonly` (#138).
+A minor release: `ToggleField` gains per-state notes (#138).
 Nothing changes for apps that do not use them.
 
 ### Added
@@ -13,8 +13,7 @@ Nothing changes for apps that do not use them.
   (#138). It shows the one for the current state and starts it with «On: » /
   «Off: », so every app follows the same rule for switches whose note changes
   with them (familyinator #98). `description` (one note
-  for both states) is unchanged. `readonly` shows the value without letting it
-  change and without dimming it.
+  for both states) is unchanged.
 
 ## 1.14.1 — 2026-10-25
 

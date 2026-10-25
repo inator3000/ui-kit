@@ -97,17 +97,6 @@ test('a state without its own note shows none and the switch is described by not
   assert.equal(describedText(control), 'On: each card shows its photo.')
 })
 
-test('a read-only switch shows its state and note but does not change', async () => {
-  const value = mountBound({ ...PER_STATE, readonly: true }, true)
-  await settle()
-  const control = document.querySelector('[role="switch"]')
-  assert.equal(control.getAttribute('aria-readonly'), 'true')
-  await toggle()
-  assert.equal(value.value, true)
-  assert.equal(control.getAttribute('aria-checked'), 'true')
-  assert.equal(describedText(control), 'On: photos in the ZIP keep where they were taken (GPS).')
-})
-
 test('a disabled switch does not change and keeps the note of its state', async () => {
   const value = mountBound({ ...PER_STATE, disabled: true }, false)
   await settle()

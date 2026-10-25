@@ -763,8 +763,7 @@ is `on-description` + `off-description`: the kit shows the one for the
 current state and starts it with «On: » or «Off: », so the reader knows which
 state it describes. Pass the text without the prefix, and do not compute a
 `description` from the value in the app. A state without its own note shows
-none. `readonly` shows the value (and its note) without letting it change and
-without dimming it; `disabled` dims it.
+none.
 
 ```vue
 <ToggleField

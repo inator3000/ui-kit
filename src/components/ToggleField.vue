@@ -16,8 +16,6 @@ const props = withDefaults(defineProps<{
   onDescription?: string
   offDescription?: string
   disabled?: boolean
-  /** Shows the value without letting it change; unlike `disabled`, not dimmed. */
-  readonly?: boolean
   size?: 'small' | 'medium' | 'large'
 }>(), {
   description: '',
@@ -26,7 +24,6 @@ const props = withDefaults(defineProps<{
   // undefined, not false: naive-ui then takes the disabled state of the
   // surrounding NForm / NFormItem, as it does for its own controls (#72).
   disabled: undefined,
-  readonly: false,
   size: 'medium',
 })
 
@@ -44,19 +41,10 @@ const note = computed(() => {
 })
 // The description slot is a single note; per-state notes win over it.
 const hasNote = computed(() => Boolean(note.value) || (!perState.value && Boolean(slots.description)))
-
-function update(value: boolean) {
-  if (!props.readonly) model.value = value
-}
 </script>
 
 <template>
-  <div
-    class="inator-toggle-field"
-    :class="{ 'inator-toggle-field--readonly': readonly }"
-    role="group"
-    :aria-labelledby="labelId"
-  >
+  <div class="inator-toggle-field" role="group" :aria-labelledby="labelId">
     <div class="inator-toggle-field__copy">
       <div :id="labelId" class="inator-toggle-field__label">{{ label }}</div>
       <div
@@ -69,14 +57,11 @@ function update(value: boolean) {
       </div>
     </div>
     <n-switch
-      :value="model"
+      v-model:value="model"
       :size="size"
       :disabled="disabled"
-      :rubber-band="!readonly"
       :aria-labelledby="labelId"
       :aria-describedby="hasNote ? descriptionId : undefined"
-      :aria-readonly="readonly ? 'true' : undefined"
-      @update:value="update"
     />
   </div>
 </template>
@@ -92,10 +77,6 @@ function update(value: boolean) {
   border: 1px solid var(--color-divider, #1f1f23);
   border-radius: 9px;
   background: rgba(255, 255, 255, .025);
-}
-
-.inator-toggle-field--readonly .n-switch .n-switch__rail {
-  cursor: default;
 }
 
 .inator-toggle-field__copy {
