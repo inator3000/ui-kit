@@ -10,11 +10,9 @@ backdrop). Minor rather than patch: `AuthBackdrop` takes the
 app's art in a new default slot and an `art` prop, and the nine kit variants
 are deprecated. Nothing is removed, so 1.x consumers bump without changes.
 
-Upgrading: nothing to change. Visible on every app's sign-in and
-create-account pages: the "built by misaka, asuka & rei" credit and the
-version under the card are lighter (`--inator-color-text-dim`, 5.6:1 on the
-page background; was `#555`, 2.4:1). An app that passes `backdrop="…"` keeps
-its art; move it into the app (below) on the next bump.
+Upgrading: nothing to change, and nothing looks different. An app that
+passes `backdrop="…"` keeps its art; move it into the app (below) on the next
+bump.
 
 ### Added
 
@@ -22,13 +20,15 @@ its art; move it into the app (below) on the next bump.
   default slot in the shared frame: the brand glow, the tilted faint field box
   (opacity .075, .055 at 640 px and below), the vignette, `aria-hidden`, no
   pointer events, behind the card; with `prefers-reduced-motion: reduce` CSS
-  animations and transitions inside the art stop. `art="lines"` draws thin
-  line art at the line strength (opacity .11 at every width) the `network` and
-  `trace` drawings use. An app passes it through `AuthPageTemplate`'s
-  `#background` slot, which `SignInPage` / `SignUpPage` forward
-  (docs/branding.md, "The backdrop"). Browser tests: the app's art matches the
-  `money` field's opacity and tilt at 1280 and 390 px and the `netrun` line
-  strength with `art="lines"`, stays behind the card and out of the pointer's
+  animations and transitions inside the art stop. `art="lines"` and
+  `art="trace"` draw thin line art over the whole page, untilted, as the kit's
+  own line variants are drawn: `lines` at the `netrun` network's strength
+  (.11), `trace` at the `health` / `fitness` trace's (.13). An app passes it
+  through `AuthPageTemplate`'s `#background` slot, which `SignInPage` /
+  `SignUpPage` forward (docs/branding.md, "The backdrop"). Browser tests: the
+  app's art matches the `money` field's opacity and tilt at 1280 and 390 px,
+  `art="lines"` / `art="trace"` match the `netrun` / `health` boxes (opacity,
+  transform, place), the art stays behind the card and out of the pointer's
   way, holds still under reduced motion.
 
 ### Deprecated
@@ -39,15 +39,6 @@ its art; move it into the app (below) on the next bump.
   unchanged throughout 1.x and carry a TypeScript `@deprecated` tag. Each app
   moves its art into its own code on its next kit bump; they are removed in
   2.0.0.
-
-### Fixed
-
-- The "built by" credit and the version on the auth pages reach WCAG AA:
-  `AuthPageTemplate` sets `--inator-brand-footer-color` to
-  `--inator-color-text-dim` under the card (2.37:1 → 5.6:1 on `#18181c`; the
-  names keep their colours). Sidebars keep `#555`. A browser test measures the
-  credit against the painted pixels beside it at 1280 and 390 px, with no
-  backdrop, the app's art and a kit variant.
 
 ### Changed
 

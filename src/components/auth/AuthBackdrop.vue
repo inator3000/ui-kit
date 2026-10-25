@@ -25,11 +25,12 @@ withDefaults(defineProps<{
    */
   variant?: AuthBackdropVariant
   /**
-   * How strongly the default slot's art shows. `field` (the default) is the
-   * glyph fields' strength; `lines` is the stronger one the `trace` and
-   * `network` line drawings use, for thin line art.
+   * How the default slot's art is drawn. `field` (the default): the glyph
+   * fields' tilted, faint box. Thin line art drawn over the whole page, as
+   * the kit's line variants are: `lines` at the `netrun` network's strength,
+   * `trace` at the stronger `health` / `fitness` trace's; neither is tilted.
    */
-  art?: 'field' | 'lines'
+  art?: 'field' | 'lines' | 'trace'
 }>(), {
   variant: undefined,
   art: 'field',
@@ -39,7 +40,7 @@ const cells = Array.from({ length: 30 }, (_, index) => index)
 </script>
 
 <template>
-  <div class="ak-auth-backdrop" :class="`ak-auth-backdrop--${variant}`" aria-hidden="true">
+  <div class="ak-auth-backdrop" :class="variant && `ak-auth-backdrop--${variant}`" aria-hidden="true">
     <div class="ak-auth-backdrop__glow" />
 
     <div v-if="variant === 'money'" class="ak-auth-backdrop__field ak-auth-backdrop__money">
@@ -86,7 +87,7 @@ const cells = Array.from({ length: 30 }, (_, index) => index)
       </g>
     </svg>
 
-    <div v-else class="ak-auth-backdrop__field ak-auth-backdrop__art" :class="`ak-auth-backdrop__art--${art}`">
+    <div v-else class="ak-auth-backdrop__art" :class="art === 'field' ? 'ak-auth-backdrop__field' : `ak-auth-backdrop__art--${art}`">
       <slot />
     </div>
 
@@ -138,13 +139,14 @@ const cells = Array.from({ length: 30 }, (_, index) => index)
 .ak-auth-backdrop__network { opacity: .11; }
 .ak-auth-backdrop__network-lines { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .ak-auth-backdrop__network-nodes { fill: var(--color-bg, #18181c); stroke: currentColor; stroke-width: 3; vector-effect: non-scaling-stroke; }
-/* The application's art fills the field box (a single child stretches). */
+/* The application's art fills its box (a single child stretches): the field box, or the whole page for line art. */
 .ak-auth-backdrop__art { display: grid; }
+.ak-auth-backdrop__art--lines, .ak-auth-backdrop__art--trace { position: absolute; inset: 0; overflow: visible; }
 .ak-auth-backdrop__art--lines { opacity: .11; }
+.ak-auth-backdrop__art--trace { opacity: .13; }
 .ak-auth-backdrop__vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 18%, color-mix(in srgb, var(--color-bg, #18181c) 42%, transparent) 58%, var(--color-bg, #18181c) 100%); }
 @media (max-width: 640px) {
   .ak-auth-backdrop__field { opacity: .055; }
-  .ak-auth-backdrop__art--lines { opacity: .11; }
   .ak-auth-backdrop__mail, .ak-auth-backdrop__movie, .ak-auth-backdrop__steam, .ak-auth-backdrop__dash { grid-template-columns: repeat(4, 1fr); }
 }
 /* The kit's variants are still; an application's art holds still too when the reader asks for less motion. */

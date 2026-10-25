@@ -150,9 +150,7 @@ Renders in **JetBrains Mono Bold 700**. The font is self-hosted by
 Telegram link that opens in a new tab. Misaka link gets
 `var(--color-brand, var(--inator-color-text-muted))`, asuka link red
 `#ff6b6b`, rei link blue `#6cb6ff`; "built by" itself stays
-`--inator-brand-footer-color` (`#555`; on the auth pages
-`--inator-color-text-dim`, 4.5:1 or more on the page background). Override
-per-call via
+`--inator-brand-footer-color` (`#555`). Override per-call via
 `misaka-color` / `asuka-color` / `rei-color` props.
 
 `VersionFooter` fetches `/api/version` and renders its canonical `version`
@@ -216,9 +214,12 @@ the art in its default slot:
   `currentColor`, cut-outs in `var(--color-bg)`. A single root element
   stretches over the field box; lay out its glyphs inside it (a grid of
   6 × 5 at desktop width and 4 columns on a phone reads like the kit's own).
-- Thin line art (a few long lines and nodes, like the old `netrun` and
-  `health` drawings) sets `art="lines"`: opacity .11 at every width instead
-  of the field strength.
+- Thin line art drawn across the whole page (a few long lines and nodes)
+  sets `art="lines"` or `art="trace"`: the art's box is then the page itself,
+  untilted, at the strength of the kit's own line drawings at every width —
+  `lines` .11 like `netrun`'s network, `trace` .13 like the `health` and
+  `fitness` traces. An app moving one of those variants keeps its look this
+  way.
 - With `prefers-reduced-motion: reduce` the frame stops CSS animations and
   transitions inside the art.
 - Keep ids inside the art unique (`useId()`), since a page may draw two.

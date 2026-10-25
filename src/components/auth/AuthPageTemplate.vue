@@ -100,8 +100,6 @@ const effectiveHeadline = computed(() => props.headline ?? (props.mode === 'regi
 }
 
 .brand-footer-wrap {
-  /* The "built by" credit and the version keep 4.5:1 (WCAG AA) on the page. */
-  --inator-brand-footer-color: var(--inator-color-text-dim, #90909a);
   position: relative;
   z-index: 1;
   flex: 0 0 auto;

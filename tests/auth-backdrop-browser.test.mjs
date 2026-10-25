@@ -5,10 +5,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // The sign-in backdrop's art belongs to the application, the frame to the
 // kit (Misaka 19723): an app draws its art in AuthBackdrop's default slot
 // and it shows exactly as the kit's own arts do — as faint, as tilted, the
-// stronger line strength on request, behind the card, out of the pointer's
-// way, still for a reader who asks for less motion. The deprecated variants
-// keep working. The "built by" credit under the card keeps 4.5:1 (WCAG AA)
-// against what is really painted behind it. Measured in Chromium.
+// line art drawn like the kit's line variants on request, behind the card,
+// out of the pointer's way, still for a reader who asks for less motion. The
+// deprecated variants keep working. Measured in Chromium.
 const viewports = { desktop: { width: 1280, height: 800 }, phone: { width: 390, height: 844 } }
 let pages
 before(async () => {
@@ -21,12 +20,15 @@ before(async () => {
 })
 after(closeBrowser)
 
-/** Opacity and transform of the box the art is drawn in. */
+/** Opacity, transform and place of the box the art is drawn in. */
 const frameOf = (page, selector) => page.evaluate((selector) => {
   const box = document.querySelector(selector)
   const style = getComputedStyle(box)
-  return { opacity: style.opacity, transform: style.transform }
+  const { left, top, width, height } = box.getBoundingClientRect()
+  return { opacity: style.opacity, transform: style.transform, box: [left, top, width, height].map(Math.round) }
 }, selector)
+const appFrame = page => frameOf(page, '[data-app-art]')
+  .then(async art => ({ ...(await frameOf(page, '.ak-auth-backdrop > :has(> [data-app-art])')), fills: art.box }))
 
 for (const name of ['desktop', 'phone']) {
   test(`${name}: the app's art is as faint and as tilted as the kit's own field art`, { skip }, async () => {
@@ -47,17 +49,17 @@ for (const name of ['desktop', 'phone']) {
     assert.ok(app.fills, 'the art fills the field box')
   })
 
-  test(`${name}: art="lines" shows line art at the kit's line strength`, { skip }, async () => {
-    const page = pages[name]
-    await page.evaluate(() => window.show({ variant: 'netrun' }))
-    const kit = await frameOf(page, '.ak-auth-backdrop__network')
-    await page.evaluate(() => window.show({ appArt: true, art: 'lines' }))
-    const app = await page.evaluate(() => getComputedStyle(document.querySelector('[data-app-art]').parentElement).opacity)
-    await page.evaluate(() => window.show({ appArt: true }))
-    const field = await page.evaluate(() => getComputedStyle(document.querySelector('[data-app-art]').parentElement).opacity)
-    assert.equal(app, kit.opacity)
-    assert.ok(Number(app) > Number(field), `lines ${app} is stronger than the field ${field}`)
-  })
+  for (const [art, variant, selector] of [['lines', 'netrun', '.ak-auth-backdrop__network'], ['trace', 'health', '.ak-auth-backdrop__trace']]) {
+    test(`${name}: art="${art}" draws line art as the ${variant} variant draws its own`, { skip }, async () => {
+      const page = pages[name]
+      await page.evaluate(variant => window.show({ variant }), variant)
+      const kit = await frameOf(page, selector)
+      await page.evaluate(art => window.show({ appArt: true, art }), art)
+      const { fills, ...app } = await appFrame(page)
+      assert.deepEqual(app, kit)
+      assert.deepEqual(fills, kit.box, 'the art fills the box')
+    })
+  }
 
   test(`${name}: the app's art sits behind the card, hidden from assistive tech and the pointer`, { skip }, async () => {
     const page = pages[name]
@@ -91,50 +93,3 @@ test('the deprecated variants still draw the kit\'s art, and no backdrop is draw
   await page.evaluate(() => window.show({}))
   assert.equal(await page.evaluate(() => document.querySelectorAll('.ak-auth-backdrop').length), 0)
 })
-
-const luminance = rgb => {
-  const [r, g, b] = rgb.map(value => {
-    const channel = value / 255
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
-  })
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b
-}
-const contrast = (a, b) => {
-  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x)
-  return (light + 0.05) / (dark + 0.05)
-}
-const rgb = css => css.match(/\d+(\.\d+)?/g).slice(0, 3).map(Number)
-
-/** The credit's text colour and the painted colour just left and right of its "built by" words. */
-async function credit(page) {
-  const spot = await page.evaluate(() => {
-    const line = [...document.querySelectorAll('.inator-brand-footer div')].find(div => div.textContent.includes('built by'))
-    const words = document.createRange()
-    words.selectNodeContents(line)
-    const box = words.getBoundingClientRect()
-    const y = box.top + box.height / 2
-    return { text: getComputedStyle(line).color, points: [{ x: box.left - 6, y }, { x: box.right + 6, y }] }
-  })
-  const png = (await page.screenshot()).toString('base64')
-  const painted = await page.evaluate(async ({ png, points }) => {
-    const image = new Image()
-    image.src = `data:image/png;base64,${png}`
-    await image.decode()
-    const canvas = document.createElement('canvas')
-    canvas.width = image.width
-    canvas.height = image.height
-    const context = canvas.getContext('2d')
-    context.drawImage(image, 0, 0)
-    return points.map(({ x, y }) => [...context.getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)])
-  }, { png, points: spot.points })
-  return painted.map(background => contrast(rgb(spot.text), background))
-}
-
-for (const name of ['desktop', 'phone']) {
-  for (const [label, scene] of [['no backdrop', {}], ['the app\'s art', { appArt: true }], ['a kit variant', { variant: 'money' }]]) {
-    test(`${name}, ${label}: the "built by" credit keeps 4.5:1`, { skip }, async () => {
-      await pages[name].evaluate(next => window.show(next), scene)
-      for (const ratio of await credit(pages[name])) assert.ok(ratio >= 4.5, `contrast ${ratio.toFixed(2)}:1`)
-    })
-  }
-}

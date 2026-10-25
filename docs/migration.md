@@ -1467,7 +1467,7 @@ with a kit variant is deprecated since 1.14.0.
   register-path="/register"
 >
   <template #background>
-    <AuthBackdrop art="lines"><HealthBackdropArt /></AuthBackdrop>
+    <AuthBackdrop art="trace"><HealthBackdropArt /></AuthBackdrop>
   </template>
 </SignInPage>
 
@@ -1480,7 +1480,7 @@ with a kit variant is deprecated since 1.14.0.
   invite-hint="Paste the invite code from this instance admin."
 >
   <template #background>
-    <AuthBackdrop art="lines"><HealthBackdropArt /></AuthBackdrop>
+    <AuthBackdrop art="trace"><HealthBackdropArt /></AuthBackdrop>
   </template>
 </SignUpPage>
 ```
