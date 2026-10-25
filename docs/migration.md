@@ -740,10 +740,13 @@ browser's "Leave site?" too (`:warn-on-unload="false"` turns that off).
 </ModalCard>
 ```
 
-For a surface that is not a kit dialog (a full-page editor's Cancel, a
-`onBeforeRouteLeave`), `useDiscardGuard({ dirty, active?, prompt?,
-warnOnUnload? })` gives the same `confirmDiscard()` (true: go on) and the same
-unload warning.
+For a surface that is not a kit dialog (a full-page editor),
+`useDiscardGuard({ dirty, active?, prompt?, warnOnUnload?, route? })` gives
+the same `confirmDiscard()` (true: go on) for its Cancel and the same unload
+warning. `route: true`, in the setup of the component a route renders, also
+asks before the router leaves the page or reuses it for another path
+(`/classes/a` → `/classes/b`); a query change alone does not ask. It replaces
+an app's own `onBeforeRouteLeave` + "Leave without saving?" prompt.
 
 Existing `n-modal preset="card"` markup may use the equivalent classes. Put
 the actions in naive's `#footer` slot: the card pins that under the body. A

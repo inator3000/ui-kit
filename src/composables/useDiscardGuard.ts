@@ -1,5 +1,6 @@
 import { onBeforeUnmount, onMounted, toValue, type MaybeRefOrGetter } from 'vue'
 import { useDialog } from 'naive-ui'
+import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { createConfirmAction, type ConfirmAction, type ConfirmActionOptions } from './useConfirmAction'
 
 /** The words of the "Discard changes?" question; each one has a default. */
@@ -23,6 +24,12 @@ export type DiscardGuardOptions = {
    * own "Leave site?" first. Default true.
    */
   warnOnUnload?: MaybeRefOrGetter<boolean>
+  /**
+   * Also ask before the router leaves this page, or reuses it for another
+   * path (`/classes/a` → `/classes/b`); a change of the query alone does not
+   * ask. Only in the setup of a component a route renders. Default false.
+   */
+  route?: boolean
 }
 
 export type DiscardGuard = {
@@ -77,6 +84,11 @@ export function useDiscardGuard(options: DiscardGuardOptions): DiscardGuard {
     event.preventDefault()
     // Chromium before 119 and Safari before 17 still need returnValue set.
     event.returnValue = ''
+  }
+
+  if (options.route) {
+    onBeforeRouteLeave(() => confirmDiscard())
+    onBeforeRouteUpdate((to, from) => to.path === from.path || confirmDiscard())
   }
 
   onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))

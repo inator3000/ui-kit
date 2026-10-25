@@ -180,3 +180,40 @@ test('without a dialog provider the browser\'s own confirm asks', { skip }, asyn
     page.off('dialog', onDialog)
   }
 })
+
+test('a routed editor with route: true asks before the router leaves it or moves it to another path, not for a query', { skip }, async () => {
+  const routed = await openPage('../fixtures/discard-guard-route-page.mjs')
+  const where = () => routed.evaluate(() => window.router.currentRoute.value.fullPath)
+  const go = async (path) => {
+    await routed.evaluate((path) => { void window.router.push(path) }, path)
+    await routed.waitForTimeout(450)
+  }
+  const asked = () => routed.evaluate(() => document.querySelector('.inator-confirm-dialog__title')?.textContent.trim() ?? null)
+  const reply = async (label) => {
+    await routed.locator('.inator-confirm-dialog').getByRole('button', { name: label, exact: true }).click()
+    await routed.waitForTimeout(450)
+  }
+  try {
+    await go('/classes/a')
+    await go('/things')
+    assert.equal(await where(), '/things', 'clean: no question')
+
+    await go('/classes/a')
+    await routed.evaluate(() => { window.state.dirty = true })
+    await go('/things')
+    assert.equal(await asked(), 'Discard changes?')
+    await reply('Keep editing')
+    assert.equal(await where(), '/classes/a')
+
+    await go('/classes/a?tab=slots')
+    assert.equal(await asked(), null, 'a query change does not ask')
+    assert.equal(await where(), '/classes/a?tab=slots')
+
+    await go('/classes/b')
+    assert.equal(await asked(), 'Discard changes?')
+    await reply('Discard')
+    assert.equal(await where(), '/classes/b')
+  } finally {
+    await routed.close()
+  }
+})
