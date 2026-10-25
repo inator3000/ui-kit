@@ -29,13 +29,28 @@ const shown = (page, id) => page.evaluate(id => {
 
 const OPEN = { tip: true, expanded: 'true', described: true }
 const CLOSED = { tip: false, expanded: 'false', described: false }
-const pause = page => page.waitForTimeout(350)
+const pause = page => page.waitForTimeout(600)
 
 test('with a mouse, hovering opens the tip and leaving closes it', { skip }, async () => {
   await mouse.hover('#price')
   await pause(mouse)
   assert.deepEqual(await shown(mouse, 'price'), OPEN)
   await mouse.mouse.move(700, 600)
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), CLOSED)
+})
+
+test('with a mouse, the pointer can move from the trigger onto the tip and read it; leaving both closes it', { skip }, async () => {
+  await mouse.mouse.move(700, 600)
+  await pause(mouse)
+  await mouse.hover('#price')
+  await pause(mouse)
+  const tip = await mouse.locator('.tip-price').boundingBox()
+  // Across the gap in small steps, as a hand moves a mouse.
+  await mouse.mouse.move(tip.x + tip.width / 2, tip.y + tip.height / 2, { steps: 8 })
+  await pause(mouse)
+  assert.deepEqual(await shown(mouse, 'price'), OPEN)
+  await mouse.mouse.move(700, 600, { steps: 4 })
   await pause(mouse)
   assert.deepEqual(await shown(mouse, 'price'), CLOSED)
 })

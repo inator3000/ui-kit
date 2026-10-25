@@ -25,8 +25,9 @@ zone fix applies with the bump.
   full-page editor's Cancel). `route: true` also asks before the router
   leaves the page or reuses it for another path (not for a query change).
   Without a dialog provider it falls back to the browser's `confirm()`.
-- `InfoTip`: a tooltip that opens on hover where the pointer can hover, on a
-  tap where it cannot, on keyboard focus and with Enter or Space; Escape
+- `InfoTip`: a tooltip that opens on hover where the pointer can hover (and
+  stays open while the pointer moves onto it and reads it), on a tap where it
+  cannot, on keyboard focus and with Enter or Space; Escape
   closes the tip, not a dialog around it. Use it instead of a raw
   `n-tooltip`, which a touch screen never opens.
 - `trackInPageDrags` and `isOutsideFileDrag` are exported for an

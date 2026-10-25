@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // A tooltip that a touch screen can open too. naive's NTooltip opens on
 // hover only, so on a phone or a touch tablet its content is out of reach
-// (or flashes on a tap). Here, where the pointer can hover, hovering opens
-// it; where it cannot (`hover: none`), a tap on the trigger opens and closes
+// (or flashes on a tap). Here, where the pointer can hover, hovering the
+// trigger or the tip keeps it open (WCAG 1.4.13: the pointer can move onto
+// it); where it cannot (`hover: none`), a tap on the trigger opens and closes
 // it, and a tap elsewhere closes it. Keyboard focus that shows a focus ring
 // opens it, Enter or Space toggles it, Escape closes it.
-import { ref, useId } from 'vue'
+import { onBeforeUnmount, ref, useId } from 'vue'
 import { NTooltip } from 'naive-ui'
 import type { PopoverPlacement } from 'naive-ui'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -33,6 +34,35 @@ const open = ref(false)
 const button = ref<HTMLButtonElement | null>(null)
 const tipId = useId()
 
+// Leaving the trigger for the tip crosses the gap between them: the tip
+// closes only once the pointer has been on neither for a moment.
+const HOVER_GRACE_MS = 150
+let closeTimer: ReturnType<typeof setTimeout> | undefined
+
+function close() {
+  clearTimeout(closeTimer)
+  open.value = false
+}
+
+function onHoverEnter() {
+  if (!hoverable.value) return
+  clearTimeout(closeTimer)
+  open.value = true
+}
+
+function onHoverLeave() {
+  if (!hoverable.value) return
+  clearTimeout(closeTimer)
+  closeTimer = setTimeout(close, HOVER_GRACE_MS)
+}
+
+// The tip's own body: hovering it keeps the tip; it opens from the trigger only.
+function onTipEnter() {
+  if (open.value) onHoverEnter()
+}
+
+onBeforeUnmount(() => clearTimeout(closeTimer))
+
 function onFocus(event: FocusEvent) {
   if ((event.target as HTMLElement).matches(':focus-visible')) open.value = true
 }
@@ -40,21 +70,24 @@ function onFocus(event: FocusEvent) {
 // A tap toggles; so do Enter and Space (a click with no pointer behind it),
 // which on a hover device is the way back after Escape closed it.
 function onClick(event: MouseEvent) {
-  if (!hoverable.value || event.detail === 0) open.value = !open.value
+  if (!hoverable.value || event.detail === 0) {
+    clearTimeout(closeTimer)
+    open.value = !open.value
+  }
 }
 
 // The tip is teleported, so a tap on the trigger counts as "outside" too:
 // that one is onClick's.
 function onClickOutside(event: MouseEvent) {
   if (button.value?.contains(event.target as Node)) return
-  open.value = false
+  close()
 }
 
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !open.value) return
   // Escape closes the tip only, not a dialog the trigger sits in.
   event.stopPropagation()
-  open.value = false
+  close()
 }
 </script>
 
@@ -65,6 +98,8 @@ function onKeydown(event: KeyboardEvent) {
     :placement="placement"
     :width="width"
     @clickoutside="onClickOutside"
+    @mouseenter="onTipEnter"
+    @mouseleave="onHoverLeave"
   >
     <template #trigger>
       <button
@@ -74,10 +109,10 @@ function onKeydown(event: KeyboardEvent) {
         class="inator-info-tip"
         :aria-expanded="open ? 'true' : 'false'"
         :aria-describedby="open ? tipId : undefined"
-        @mouseenter="hoverable && (open = true)"
-        @mouseleave="hoverable && (open = false)"
+        @mouseenter="onHoverEnter"
+        @mouseleave="onHoverLeave"
         @focus="onFocus"
-        @blur="open = false"
+        @blur="close"
         @click="onClick"
         @keydown="onKeydown"
       >
