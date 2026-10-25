@@ -105,3 +105,21 @@ test('a disabled switch does not change and keeps the note of its state', async 
   assert.equal(value.value, false)
   assert.equal(describedText(control), "Off: photos in the ZIP don't say where they were taken (GPS).")
 })
+
+test('a description slot added or removed after mount describes the switch, or stops describing it', async () => {
+  const shown = ref(false)
+  mounted = mount({
+    render: () => h(ToggleField, { label: 'Unknown date' }, shown.value ? { description: () => 'Only the year is kept.' } : {}),
+  })
+  await settle()
+  const control = document.querySelector('[role="switch"]')
+  assert.equal(control.hasAttribute('aria-describedby'), false)
+
+  shown.value = true
+  await settle()
+  assert.equal(describedText(control), 'Only the year is kept.')
+
+  shown.value = false
+  await settle()
+  assert.equal(control.hasAttribute('aria-describedby'), false)
+})

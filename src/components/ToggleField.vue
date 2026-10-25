@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useId, useSlots } from 'vue'
+import { computed, useId } from 'vue'
 import { NSwitch } from 'naive-ui'
 
 const props = withDefaults(defineProps<{
@@ -30,7 +30,6 @@ const props = withDefaults(defineProps<{
 const model = defineModel<boolean>({ default: false })
 const labelId = useId()
 const descriptionId = useId()
-const slots = useSlots()
 
 const perState = computed(() => Boolean(props.onDescription || props.offDescription))
 const note = computed(() => {
@@ -39,8 +38,6 @@ const note = computed(() => {
   if (!text) return ''
   return `${model.value ? 'On' : 'Off'}: ${text}`
 })
-// The description slot is a single note; per-state notes win over it.
-const hasNote = computed(() => Boolean(note.value) || (!perState.value && Boolean(slots.description)))
 </script>
 
 <template>
@@ -48,10 +45,11 @@ const hasNote = computed(() => Boolean(note.value) || (!perState.value && Boolea
     <div class="inator-toggle-field__copy">
       <div :id="labelId" class="inator-toggle-field__label">{{ label }}</div>
       <div
-        v-if="hasNote"
+        v-if="note || (!perState && $slots.description)"
         :id="descriptionId"
         class="inator-toggle-field__description"
       >
+        <!-- The description slot is a single note; per-state notes win over it. -->
         <template v-if="perState">{{ note }}</template>
         <slot v-else name="description">{{ note }}</slot>
       </div>
@@ -61,7 +59,7 @@ const hasNote = computed(() => Boolean(note.value) || (!perState.value && Boolea
       :size="size"
       :disabled="disabled"
       :aria-labelledby="labelId"
-      :aria-describedby="hasNote ? descriptionId : undefined"
+      :aria-describedby="note || (!perState && $slots.description) ? descriptionId : undefined"
     />
   </div>
 </template>
