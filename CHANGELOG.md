@@ -7,10 +7,24 @@
 A patch release: `SoftButton` keeps the `aria-label` it is given on a button
 or link with visible text (#136; familyinator #111).
 
-Upgrading: nothing to change. A text `SoftButton` that passes `aria-label`
-is now announced by that label instead of its text, so the label must contain
-the visible words (WCAG 2.5.3; docs/migration.md, section 6).
-Nothing looks different.
+Upgrading: nothing looks different, but every text `SoftButton` that passes
+`aria-label` is now announced by that label instead of its text. Before
+bumping, check each one: the label must contain the visible text as it is
+shown, ideally at its start (WCAG 2.5.3; docs/migration.md, section 6). A
+sweep of the apps' main branches on 2026-10-25 found 19 such buttons; these
+five fail and need a new label (or none) with the bump:
+
+- cheatinator3000 `frontend/src/views/live/LiveRadarView.vue:262`: shows the
+  selected session, named "Choose an active session" (the session drops out
+  of the name);
+- cheatinator3000 `frontend/src/components/radar/RadarPreferencesCard.vue:370`:
+  "Refresh catalog" / "Refreshing…", named "Refresh tarkov.dev catalog";
+- cheatinator3000 `RadarPreferencesCard.vue:379`: "Clear images" /
+  "Clearing…", named "Clear image cache";
+- cheatinator3000 `frontend/src/components/radar/ItemFilterPresetsSection.vue:290`:
+  "Import JSON", named "Import item filter presets from JSON";
+- cookinator3000 `frontend/src/components/ShoppingListButton.vue:87`: "On the
+  list", named "`<title>` is on the shopping list".
 
 ### Fixed
 
@@ -21,6 +35,9 @@ Nothing looks different.
   «Андріївна». The label now names it with text too; an icon-only button is
   unchanged, and a text button without `aria-label` is still named by its
   text. Covered by DOM tests for both element kinds, red on 1.14.0.
+- `TablePagination`: its page-size button, which reads «25 / page», is named
+  «25 / page, rows per page» (it would have become «Rows per page: 25»,
+  without its visible text, now that the label reaches the button).
 
 ## 1.14.0 — 2026-10-25
 

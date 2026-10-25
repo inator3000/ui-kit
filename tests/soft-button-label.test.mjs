@@ -8,7 +8,7 @@ import { closeDom, loadModule, settle } from './support/dom.mjs'
 
 const { createApp, h } = await import('vue')
 const { createMemoryHistory, createRouter } = await import('vue-router')
-const { SoftButton } = await loadModule('/dist/index.js')
+const { SoftButton, TablePagination } = await loadModule('/dist/index.js')
 after(closeDom)
 
 let mounted
@@ -72,3 +72,16 @@ for (const [kind, extra] of kinds) {
     assert.equal(element.textContent.trim(), '')
   })
 }
+
+test('TablePagination: the page-size button is named with its visible text first', async () => {
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({ render: () => h(TablePagination, { total: 120, pageSize: 25, pageSizes: [25, 50] }) })
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  const size = root.querySelector('.inator-table-pagination__size')
+  assert.equal(size.tagName, 'BUTTON')
+  assert.equal(size.textContent.trim(), '25 / page')
+  assert.equal(size.getAttribute('aria-label'), '25 / page, rows per page')
+})

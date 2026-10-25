@@ -48,8 +48,9 @@ const props = withDefaults(defineProps<{
   /**
    * The accessible name. An icon-only button needs one. On a button with
    * visible text it replaces the text as the name, so it must contain the
-   * visible words (WCAG 2.5.3, "Label in Name"): "Patronymic: Андріївна
-   * (from father)" for a chip that reads "Андріївна".
+   * visible text as it is shown, ideally at its start (WCAG 2.5.3, "Label in
+   * Name"): "Patronymic: Андріївна (from father)" for a chip that reads
+   * "Андріївна", "25 / page, rows per page" for "25 / page".
    */
   ariaLabel?: string
   disabled?: boolean
