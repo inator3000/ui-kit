@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { CloudUploadOutline, DocumentTextOutline, TrashOutline } from '@vicons/ionicons5'
 import { NIcon } from 'naive-ui'
 import SoftButton from './SoftButton.vue'
+import { isOutsideFileDrag, trackInPageDrags } from './photos/files'
 import { formatBytes } from '../runtime/numbers'
 
 const props = withDefaults(defineProps<{
@@ -28,6 +29,9 @@ const input = ref<HTMLInputElement | null>(null)
 const dragDepth = ref(0)
 const dragging = computed(() => dragDepth.value > 0)
 
+// Only files dragged in from outside the page: a photo nudged inside it is
+// not an upload (photos/files.ts).
+trackInPageDrags()
 
 function matchesAccept(file: File) {
   if (!props.accept.trim()) return true
@@ -52,8 +56,16 @@ function onInput(event: Event) {
   target.value = ''
 }
 
-function onDragEnter() {
+// Not cancelling dragenter and dragover leaves the browser's "no drop"
+// answer for anything else, so such a drop never reaches onDrop.
+function onDragEnter(event: DragEvent) {
+  if (!isOutsideFileDrag(event)) return
+  event.preventDefault()
   dragDepth.value += 1
+}
+
+function onDragOver(event: DragEvent) {
+  if (isOutsideFileDrag(event)) event.preventDefault()
 }
 
 function onDragLeave() {
@@ -62,6 +74,8 @@ function onDragLeave() {
 
 function onDrop(event: DragEvent) {
   dragDepth.value = 0
+  if (!isOutsideFileDrag(event)) return
+  event.preventDefault()
   addFiles(Array.from(event.dataTransfer?.files ?? []))
 }
 
@@ -77,10 +91,10 @@ function removeFile(index: number) {
       class="ak-file-dropzone"
       :class="{ 'ak-file-dropzone--dragging': dragging }"
       @click="input?.click()"
-      @dragenter.prevent="onDragEnter"
-      @dragover.prevent
-      @dragleave.prevent="onDragLeave"
-      @drop.prevent="onDrop"
+      @dragenter="onDragEnter"
+      @dragover="onDragOver"
+      @dragleave="onDragLeave"
+      @drop="onDrop"
     >
       <n-icon :component="CloudUploadOutline" size="28" />
       <span class="ak-file-dropzone__copy">

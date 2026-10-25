@@ -21,7 +21,11 @@ export function matchesAccept(file: File, accept: string) {
 let inPage = false
 let tracking = false
 
-/** Starts noting drags that begin in the page; every drop zone calls it in its setup. */
+/**
+ * Starts noting drags that begin in the page; every drop zone calls it in its
+ * setup (`FileDropzone` and `PhotoGallery` do). Public for an application's
+ * own drop target, together with `isOutsideFileDrag`.
+ */
 export function trackInPageDrags() {
   if (tracking || typeof document === 'undefined') return
   tracking = true

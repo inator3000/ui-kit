@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { NDrawer, NDrawerContent } from 'naive-ui'
+import { useDiscardGuard, type DiscardPrompt } from '../composables/useDiscardGuard'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { useSwipeToClose } from '../composables/useSwipeToClose'
@@ -25,6 +26,16 @@ const props = withDefaults(defineProps<{
   fullViewport?: boolean
   bodyMode?: ResponsiveDrawerBodyMode
   closePlacement?: ResponsiveDrawerClosePlacement
+  /**
+   * The form holds unsaved changes: Escape, a click on the mask, the close
+   * button, a swipe down and `requestClose` (the Cancel button) ask
+   * "Discard changes?" first, and closing is up to the answer.
+   */
+  dirty?: boolean
+  /** The words of that question (title, content, confirm and cancel labels). */
+  discardPrompt?: DiscardPrompt
+  /** While open and dirty, a reload or leaving the page asks the browser first. */
+  warnOnUnload?: boolean
 }>(), {
   title: '',
   subtitle: '',
@@ -39,6 +50,9 @@ const props = withDefaults(defineProps<{
   fullViewport: false,
   bodyMode: 'scroll',
   closePlacement: 'header',
+  dirty: false,
+  discardPrompt: undefined,
+  warnOnUnload: true,
 })
 
 const show = defineModel<boolean>({ default: false })
@@ -57,7 +71,43 @@ const resolvedHeight = computed(() => {
 })
 const bottomSwipeEnabled = computed(() => props.swipeToClose && resolvedPlacement.value === 'bottom')
 
-const swipe = useSwipeToClose(() => bottomSwipeEnabled.value, () => { show.value = false })
+const discard = useDiscardGuard({
+  dirty: () => props.dirty,
+  active: () => show.value,
+  prompt: () => props.discardPrompt,
+  warnOnUnload: () => props.warnOnUnload,
+})
+
+/**
+ * Closes the drawer the way Escape does; with unsaved changes only once the
+ * user chose to discard them. Resolves whether it closed. The default and
+ * footer slots get it as `requestClose`, for Cancel.
+ */
+function requestClose(): Promise<boolean> {
+  if (!show.value) return Promise.resolve(false)
+  if (!discard.guarding()) {
+    show.value = false
+    return Promise.resolve(true)
+  }
+  return discard.confirmDiscard().then((discarded) => {
+    if (!discarded || !show.value) return false
+    show.value = false
+    return true
+  })
+}
+
+defineExpose({ requestClose })
+
+function onUpdateShow(value: boolean) {
+  if (value) show.value = true
+  else void requestClose()
+}
+
+const swipe = useSwipeToClose(() => bottomSwipeEnabled.value, () => {
+  void requestClose().then((closed) => {
+    if (!closed) swipe.reset()
+  })
+})
 
 watch(show, (visible) => {
   if (visible) swipe.reset()
@@ -99,12 +149,13 @@ const labelledBy = computed(() => {
 
 <template>
   <n-drawer
-    v-model:show="show"
+    :show="show"
     :placement="resolvedPlacement"
     :width="width"
     :height="resolvedHeight"
     :mask-closable="maskClosable"
     :aria-labelledby="labelledBy"
+    @update:show="onUpdateShow"
     @after-enter="onAfterEnter"
     class="inator-responsive-drawer"
     :class="[
@@ -154,12 +205,12 @@ const labelledBy = computed(() => {
       </template>
 
       <div class="inator-responsive-drawer__body">
-        <slot />
+        <slot :request-close="requestClose" />
       </div>
 
       <template v-if="$slots.footer" #footer>
         <div class="inator-responsive-drawer__footer">
-          <slot name="footer" />
+          <slot name="footer" :request-close="requestClose" />
         </div>
       </template>
     </n-drawer-content>

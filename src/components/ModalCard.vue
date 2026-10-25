@@ -43,12 +43,12 @@
         </div>
       </div>
     </template>
-    <slot />
+    <slot :request-close="requestClose" />
     <!-- Below the scrolling body on the centred card and on the sheet, so a
          long form never scrolls its actions away. Content that renders
          nothing (a `v-if` that is false) leaves no footer. -->
     <template v-if="$slots.footer" #footer>
-      <slot name="footer" />
+      <slot name="footer" :request-close="requestClose" />
     </template>
   </n-modal>
 </template>
@@ -56,6 +56,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { NModal } from 'naive-ui'
+import { useDiscardGuard, type DiscardPrompt } from '../composables/useDiscardGuard'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { useSwipeToClose } from '../composables/useSwipeToClose'
@@ -77,6 +78,16 @@ const props = withDefaults(defineProps<{
    * keeps this one a centred dialog on phones too.
    */
   mobileSheet?: boolean
+  /**
+   * The form holds unsaved changes: Escape, a click on the mask, the close
+   * button, a swipe down and `requestClose` (the Cancel button) ask
+   * "Discard changes?" first, and closing is up to the answer.
+   */
+  dirty?: boolean
+  /** The words of that question (title, content, confirm and cancel labels). */
+  discardPrompt?: DiscardPrompt
+  /** While open and dirty, a reload or leaving the page asks the browser first. */
+  warnOnUnload?: boolean
 }>(), {
   title: '',
   subtitle: '',
@@ -86,6 +97,9 @@ const props = withDefaults(defineProps<{
   closeOnEsc: true,
   busy: false,
   mobileSheet: true,
+  dirty: false,
+  discardPrompt: undefined,
+  warnOnUnload: true,
 })
 
 // `after-enter` is declared so an application's listener runs after the
@@ -111,9 +125,38 @@ const labelAttrs = computed(() => {
   return props.title ? { 'aria-label': props.title } : {}
 })
 
+const discard = useDiscardGuard({
+  dirty: () => props.dirty,
+  active: () => props.show,
+  prompt: () => props.discardPrompt,
+  warnOnUnload: () => props.warnOnUnload,
+})
+
+/**
+ * Closes the dialog the way Escape does: never while busy, and with unsaved
+ * changes only once the user chose to discard them. Resolves whether it
+ * closed. The default and footer slots get it as `requestClose`, for Cancel.
+ */
+function requestClose(): Promise<boolean> {
+  if (props.busy || !props.show) return Promise.resolve(false)
+  // Nothing to lose: close at once, in the same tick as before the guard.
+  if (!discard.guarding()) {
+    emit('update:show', false)
+    return Promise.resolve(true)
+  }
+  return discard.confirmDiscard().then((discarded) => {
+    // The answer took a while: the application may have closed or saved since.
+    if (!discarded || !props.show || props.busy) return false
+    emit('update:show', false)
+    return true
+  })
+}
+
+defineExpose({ requestClose })
+
 function onUpdateShow(value: boolean) {
-  if (props.busy && !value) return
-  emit('update:show', value)
+  if (value) emit('update:show', true)
+  else void requestClose()
 }
 
 // Swiping the sheet down closes it, like the mask: never while busy, nor

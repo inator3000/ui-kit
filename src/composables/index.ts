@@ -67,6 +67,13 @@ export {
   type ConfirmActionTone,
 } from './useConfirmAction'
 export {
+  DEFAULT_DISCARD_PROMPT,
+  useDiscardGuard,
+  type DiscardGuard,
+  type DiscardGuardOptions,
+  type DiscardPrompt,
+} from './useDiscardGuard'
+export {
   useRequestGate,
   type RequestGateOptions,
   type ScopedAbortableRequestGate,

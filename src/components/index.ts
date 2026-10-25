@@ -19,6 +19,7 @@ export { default as ActionButton } from './ActionButton.vue'
 export { default as SoftButton } from './SoftButton.vue'
 export { default as CardAction } from './CardAction.vue'
 export { default as FileDropzone } from './FileDropzone.vue'
+export { default as InfoTip } from './InfoTip.vue'
 export { default as PageHeader } from './PageHeader.vue'
 export { default as DashboardHeader } from './DashboardHeader.vue'
 export { default as ResponsivePageAction } from './ResponsivePageAction.vue'
@@ -46,7 +47,7 @@ export { default as NumberStepper } from './NumberStepper.vue'
 export { default as PhotoGallery } from './photos/PhotoGallery.vue'
 export { default as PhotoViewer } from './photos/PhotoViewer.vue'
 export { default as PhotoBackdrop } from './photos/PhotoBackdrop.vue'
-export { PHOTO_ACCEPT } from './photos/files'
+export { isOutsideFileDrag, PHOTO_ACCEPT, trackInPageDrags } from './photos/files'
 export type {
   PhotoGalleryPhoto,
   PhotoGalleryUpload,

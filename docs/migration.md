@@ -401,6 +401,24 @@ Use `SoftButton` instead when the action has a visible word ("Save",
 `SoftButton` in an `n-tooltip` for a card action, and do not keep an
 application copy of this component.
 
+### Tips: `InfoTip`
+
+A breakdown or an explanation behind a value (what a total is made of, why a
+number is grey) goes in an `InfoTip`, not a raw `n-tooltip`: naive's tooltip
+opens on hover only, so a phone or a touch tablet never shows it. `InfoTip`
+opens on hover where the pointer can hover, on a tap where it cannot (a
+second tap or a tap elsewhere closes it), on keyboard focus, and with Enter
+or Space; Escape closes the tip without closing a dialog around it. The
+trigger is a `<button>` without chrome of its own around the `#trigger` slot;
+attributes (`class`, `aria-label`) go on it.
+
+```vue
+<InfoTip placement="bottom-start">
+  <template #trigger><ToneChip compact>€120 inside</ToneChip></template>
+  <dl class="value-tip">…</dl>
+</InfoTip>
+```
+
 `SoftButton`'s `aria-label` is its accessible name, on an icon-only button
 and on a button or link with visible text alike. A text button's name is its
 text, so give it an `aria-label` only when the text alone says too little,
@@ -696,6 +714,36 @@ because those buttons mutate application state directly rather than using the
 modal's dismissal contract. Keep request-key validation and stale-response
 sequencing in the application unless the same generic contract has multiple
 consumers.
+
+**Unsaved changes.** Bind `dirty` on a form's `ModalCard` or
+`ResponsiveDrawer` (the draft differs from what was loaded). While it is
+true, Escape, a click on the mask, the close button and a swipe down ask
+"Discard changes?" (the kit's confirmation: Keep editing / Discard) before
+closing; Keep editing leaves the form as it was. Give the form's Cancel the
+same path with the `requestClose` the default and footer slots pass (or
+`ref.requestClose()`); Save still closes by setting `show` itself, without a
+question. While open and dirty, reloading or leaving the page asks the
+browser's "Leave site?" too (`:warn-on-unload="false"` turns that off).
+`discard-prompt` rewords the question (`title`, `content`, `confirmLabel`,
+`cancelLabel`). Do not build an app-local discard prompt or veto
+`update:show` yourself.
+
+```vue
+<ModalCard v-model:show="show" title="Edit thing" :busy="saving" :dirty="dirty">
+  <!-- fields -->
+  <template #footer="{ requestClose }">
+    <ModalFooter>
+      <SoftButton :disabled="saving" @click="requestClose">Cancel</SoftButton>
+      <ActionButton :loading="saving" @click="submit">Save</ActionButton>
+    </ModalFooter>
+  </template>
+</ModalCard>
+```
+
+For a surface that is not a kit dialog (a full-page editor's Cancel, a
+`onBeforeRouteLeave`), `useDiscardGuard({ dirty, active?, prompt?,
+warnOnUnload? })` gives the same `confirmDiscard()` (true: go on) and the same
+unload warning.
 
 Existing `n-modal preset="card"` markup may use the equivalent classes. Put
 the actions in naive's `#footer` slot: the card pins that under the body. A
