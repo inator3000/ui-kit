@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.15.0 — 2026-10-25
+
+A minor release: `ToggleField` gains per-state notes and `readonly` (#138).
+Nothing changes for apps that do not use them.
+
 ### Added
 
 - `ToggleField` takes a note per state, `on-description` / `off-description`
