@@ -2,7 +2,7 @@
   SignInPage.vue — the whole login page of an inator app: AuthPageTemplate,
   SignInForm, the saved-session retry, the register link, and what happens
   after: the safe `next` path on success, the form's field or message on
-  failure (signInError). Attributes (logo-name, backdrop, tagline, …) go to
+  failure (signInError). Attributes (logo-name, tagline, …) go to
   AuthPageTemplate.
 -->
 <script setup lang="ts">

@@ -150,7 +150,9 @@ Renders in **JetBrains Mono Bold 700**. The font is self-hosted by
 Telegram link that opens in a new tab. Misaka link gets
 `var(--color-brand, var(--inator-color-text-muted))`, asuka link red
 `#ff6b6b`, rei link blue `#6cb6ff`; "built by" itself stays
-`--inator-brand-footer-color` (`#555`). Override per-call via
+`--inator-brand-footer-color` (`#555`; on the auth pages
+`--inator-color-text-dim`, 4.5:1 or more on the page background). Override
+per-call via
 `misaka-color` / `asuka-color` / `rei-color` props.
 
 `VersionFooter` fetches `/api/version` and renders its canonical `version`
@@ -168,16 +170,21 @@ footer placement.
 
 ```vue
 <script setup lang="ts">
-import { AuthPageTemplate, SignInForm } from '@inator/ui-kit'
+import { AuthBackdrop, AuthPageTemplate, SignInForm } from '@inator/ui-kit'
+import SteamBackdropArt from '@/components/auth/SteamBackdropArt.vue'
 </script>
 
 <template>
   <AuthPageTemplate
     logo-name="Steam"
-    backdrop="steam"
     headline="Sign in"
     tagline="Your library is waiting."
   >
+    <template #background>
+      <AuthBackdrop>
+        <SteamBackdropArt />
+      </AuthBackdrop>
+    </template>
     <SignInForm @submit="onSubmit" />
     <template #footer>
       no account?
@@ -194,9 +201,33 @@ such as `Create account` or `Sign in`. Keep the copy specific to what the user
 is doing or returning to; do not rebuild the stage, card chrome, logo, or
 footer with raw Naive UI components in individual apps.
 
-Set `backdrop` to the project key (`dash`, `fitness`, `health`, `mail`,
-`money`, `movie`, `netrun`, `todo`, or `steam`) for the shared subtle
-domain-themed background. The pattern inherits the app's `--color-brand`.
+### The backdrop: the app's art in the kit's frame
+
+The art behind the card belongs to the application; the kit owns only the
+frame it is drawn in. `SignInPage` and `SignUpPage` forward the
+`#background` slot to `AuthPageTemplate`. Put an `AuthBackdrop` there and draw
+the art in its default slot:
+
+- The frame is the same for every app: a brand glow, a field box that is
+  tilted (−5°, scaled 1.08, 6 % past each edge) and faint (opacity .075, .055
+  at 640 px wide and below), and a vignette into `--color-bg`. The whole
+  backdrop is `aria-hidden`, takes no pointer events and sits behind the card.
+- The art inherits `currentColor` = `--color-brand`; draw strokes and fills in
+  `currentColor`, cut-outs in `var(--color-bg)`. A single root element
+  stretches over the field box; lay out its glyphs inside it (a grid of
+  6 × 5 at desktop width and 4 columns on a phone reads like the kit's own).
+- Thin line art (a few long lines and nodes, like the old `netrun` and
+  `health` drawings) sets `art="lines"`: opacity .11 at every width instead
+  of the field strength.
+- With `prefers-reduced-motion: reduce` the frame stops CSS animations and
+  transitions inside the art.
+- Keep ids inside the art unique (`useId()`), since a page may draw two.
+
+The `backdrop` prop of `AuthPageTemplate` (and `variant` of `AuthBackdrop`)
+with the nine kit arts (`dash`, `fitness`, `health`, `mail`, `money`, `movie`,
+`netrun`, `todo`, `steam`) is **deprecated since 1.14.0**. It keeps working
+throughout 1.x; each app moves its art into its own code on its next kit bump,
+and the variants are removed in 2.0.0.
 
 ## Application scaffold — `AppScaffold`
 

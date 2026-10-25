@@ -1,3 +1,10 @@
+<!--
+  AuthBackdrop.vue — the shared frame behind the sign-in and create-account
+  pages: the brand glow, a faint tilted field box and the vignette. The
+  application draws its own art in the default slot, in --color-brand
+  (currentColor); see docs/branding.md. The nine `variant` arts are
+  deprecated.
+-->
 <script setup lang="ts">
 export type AuthBackdropVariant =
   | 'dash'
@@ -10,9 +17,23 @@ export type AuthBackdropVariant =
   | 'todo'
   | 'steam'
 
-defineProps<{
-  variant: AuthBackdropVariant
-}>()
+withDefaults(defineProps<{
+  /**
+   * @deprecated since 1.14.0: the application draws its own art in the
+   * default slot. The nine variants keep working throughout 1.x and are
+   * removed in 2.0.0.
+   */
+  variant?: AuthBackdropVariant
+  /**
+   * How strongly the default slot's art shows. `field` (the default) is the
+   * glyph fields' strength; `lines` is the stronger one the `trace` and
+   * `network` line drawings use, for thin line art.
+   */
+  art?: 'field' | 'lines'
+}>(), {
+  variant: undefined,
+  art: 'field',
+})
 
 const cells = Array.from({ length: 30 }, (_, index) => index)
 </script>
@@ -51,7 +72,7 @@ const cells = Array.from({ length: 30 }, (_, index) => index)
       <path class="ak-auth-backdrop__trace-ghost" d="M0 620h250l30-25h190l38 42h210l42-31h230l35 22h415" />
     </svg>
 
-    <svg v-else class="ak-auth-backdrop__network" viewBox="0 0 1440 900" preserveAspectRatio="none">
+    <svg v-else-if="variant" class="ak-auth-backdrop__network" viewBox="0 0 1440 900" preserveAspectRatio="none">
       <g class="ak-auth-backdrop__network-lines">
         <path d="M60 170 320 305 520 150 770 340 1010 150 1370 270" />
         <path d="M120 720 350 570 590 730 820 560 1110 720 1350 545" />
@@ -64,6 +85,10 @@ const cells = Array.from({ length: 30 }, (_, index) => index)
         <circle cx="820" cy="560" r="11"/><circle cx="1110" cy="720" r="9"/><circle cx="1350" cy="545" r="7"/>
       </g>
     </svg>
+
+    <div v-else class="ak-auth-backdrop__field ak-auth-backdrop__art" :class="`ak-auth-backdrop__art--${art}`">
+      <slot />
+    </div>
 
     <div class="ak-auth-backdrop__vignette" />
   </div>
@@ -113,9 +138,20 @@ const cells = Array.from({ length: 30 }, (_, index) => index)
 .ak-auth-backdrop__network { opacity: .11; }
 .ak-auth-backdrop__network-lines { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .ak-auth-backdrop__network-nodes { fill: var(--color-bg, #18181c); stroke: currentColor; stroke-width: 3; vector-effect: non-scaling-stroke; }
+/* The application's art fills the field box (a single child stretches). */
+.ak-auth-backdrop__art { display: grid; }
+.ak-auth-backdrop__art--lines { opacity: .11; }
 .ak-auth-backdrop__vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 18%, color-mix(in srgb, var(--color-bg, #18181c) 42%, transparent) 58%, var(--color-bg, #18181c) 100%); }
 @media (max-width: 640px) {
   .ak-auth-backdrop__field { opacity: .055; }
+  .ak-auth-backdrop__art--lines { opacity: .11; }
   .ak-auth-backdrop__mail, .ak-auth-backdrop__movie, .ak-auth-backdrop__steam, .ak-auth-backdrop__dash { grid-template-columns: repeat(4, 1fr); }
+}
+/* The kit's variants are still; an application's art holds still too when the reader asks for less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .ak-auth-backdrop__art :deep(*), .ak-auth-backdrop__art :deep(*)::before, .ak-auth-backdrop__art :deep(*)::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 </style>

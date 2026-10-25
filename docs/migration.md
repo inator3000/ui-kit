@@ -1449,32 +1449,40 @@ reclassified as authentication failures; loading state still settles.
 
 `SignInPage` and `SignUpPage` are the whole login and register views on top
 of these: replace an application's `LoginView` / `RegisterView` with one of
-them and the store's calls. Attributes other than their props (`backdrop`,
-`tagline`, …) go to `AuthPageTemplate`; the `brand`, `background` and `footer`
-slots pass through.
+them and the store's calls. Attributes other than their props (`tagline`,
+…) go to `AuthPageTemplate`; the `brand`, `background` and `footer` slots pass
+through. The `background` slot holds the app's own backdrop art in the kit's
+`AuthBackdrop` frame (branding.md, "The backdrop"); the `backdrop` attribute
+with a kit variant is deprecated since 1.14.0.
 
 ```vue
 <!-- views/auth/LoginView.vue -->
 <SignInPage
   logo-name="Health"
-  backdrop="health"
   tagline="Your health overview is waiting."
   :login="({ username, password }) => auth.login(username, password)"
   :retry-session="auth.retrySession"
   :session-error="auth.sessionError"
   :has-credentials="hasCredentials"
   register-path="/register"
-/>
+>
+  <template #background>
+    <AuthBackdrop art="lines"><HealthBackdropArt /></AuthBackdrop>
+  </template>
+</SignInPage>
 
 <!-- views/auth/RegisterView.vue -->
 <SignUpPage
   logo-name="Health"
-  backdrop="health"
   :register="({ invite, username, email, password }) =>
     auth.register({ username, password, invite_code: invite, email: email || undefined })"
   :session-error="auth.sessionError"
   invite-hint="Paste the invite code from this instance admin."
-/>
+>
+  <template #background>
+    <AuthBackdrop art="lines"><HealthBackdropArt /></AuthBackdrop>
+  </template>
+</SignUpPage>
 ```
 
 `SignInPage` opens `safeNextPath(?next=)` (or `home-path`) after a sign-in,

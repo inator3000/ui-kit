@@ -3,7 +3,7 @@
   SignUpForm with the `?invite=` code filled in, the sign-in link, and what
   happens after: the home path when the account is signed in, the login page
   with a notice when it was created but not signed in, the form's field or
-  message on failure (registrationError). Attributes (logo-name, backdrop,
+  message on failure (registrationError). Attributes (logo-name,
   tagline, …) go to AuthPageTemplate.
 -->
 <script setup lang="ts">

@@ -19,6 +19,11 @@ const props = withDefaults(defineProps<{
   eyebrow?: string
   headline?: string
   tagline?: string
+  /**
+   * @deprecated since 1.14.0: draw the app's art with
+   * `<template #background><AuthBackdrop>…</AuthBackdrop></template>`.
+   * Works throughout 1.x, removed in 2.0.0.
+   */
   backdrop?: AuthBackdropVariant
 }>(), {
   logoSize: 22,
@@ -95,6 +100,8 @@ const effectiveHeadline = computed(() => props.headline ?? (props.mode === 'regi
 }
 
 .brand-footer-wrap {
+  /* The "built by" credit and the version keep 4.5:1 (WCAG AA) on the page. */
+  --inator-brand-footer-color: var(--inator-color-text-dim, #90909a);
   position: relative;
   z-index: 1;
   flex: 0 0 auto;
