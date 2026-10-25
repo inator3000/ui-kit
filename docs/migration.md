@@ -401,6 +401,19 @@ Use `SoftButton` instead when the action has a visible word ("Save",
 `SoftButton` in an `n-tooltip` for a card action, and do not keep an
 application copy of this component.
 
+`SoftButton`'s `aria-label` is its accessible name, on an icon-only button
+and on a button or link with visible text alike. A text button's name is its
+text, so give it an `aria-label` only when the text alone says too little,
+such as a chip that shows a value without saying what it is. The label must
+then contain the visible words (WCAG 2.5.3, "Label in Name"), so that a
+voice-control user can say what they see:
+
+```vue
+<SoftButton size="tiny" aria-label="Patronymic: Андріївна (from father)" @click="edit">
+  Андріївна
+</SoftButton>
+```
+
 ## 7. Search and detailed filters
 
 Keep the primary text search visible. Use `FilterToolbar` for the shared search

@@ -7,7 +7,7 @@
       :role="inert ? 'link' : undefined"
       :aria-disabled="inert || undefined"
       :aria-current="isExactActive ? 'page' : undefined"
-      :aria-label="iconOnly ? ariaLabel : undefined"
+      :aria-label="ariaLabel"
       :aria-busy="loading || undefined"
       @click="follow($event, navigate)"
     >
@@ -26,7 +26,7 @@
     :class="classes"
     :type="htmlType"
     :disabled="inert"
-    :aria-label="iconOnly ? ariaLabel : undefined"
+    :aria-label="ariaLabel"
     :aria-busy="loading || undefined"
     @click="emit('click', $event)"
   >
@@ -45,6 +45,12 @@ import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 const props = withDefaults(defineProps<{
+  /**
+   * The accessible name. An icon-only button needs one. On a button with
+   * visible text it replaces the text as the name, so it must contain the
+   * visible words (WCAG 2.5.3, "Label in Name"): "Patronymic: Андріївна
+   * (from father)" for a chip that reads "Андріївна".
+   */
   ariaLabel?: string
   disabled?: boolean
   iconOnly?: boolean
