@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- `ToggleField` takes a note per state, `on-description` / `off-description`
+  (#138). It shows the one for the current state and starts it with «On: » /
+  «Off: », so every app follows the same rule for switches whose note changes
+  with them (familyinator #98). `description` (one note
+  for both states) is unchanged. `readonly` shows the value without letting it
+  change and without dimming it.
+
 ## 1.14.1 — 2026-10-25
 
 A patch release: `SoftButton` keeps the `aria-label` it is given on a button

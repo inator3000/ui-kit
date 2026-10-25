@@ -755,7 +755,25 @@ choice; a dashboard's range goes through `DashboardHeader` `range`
 Use `ToggleField` for a standard inset boolean row inside a modal. Settings
 pages should keep using `SettingsRow`; purpose-specific popover switches may
 keep their own plain layout. The switch is named by `label` and described by
-`description` (or the `description` slot), so a screen reader reads both.
+its note, so a screen reader reads both.
+
+A note that stays the same in both states is `description` (or the
+`description` slot) and is shown as it is. A note that changes with the switch
+is `on-description` + `off-description`: the kit shows the one for the
+current state and starts it with «On: » or «Off: », so the reader knows which
+state it describes. Pass the text without the prefix, and do not compute a
+`description` from the value in the app. A state without its own note shows
+none. `readonly` shows the value (and its note) without letting it change and
+without dimming it; `disabled` dims it.
+
+```vue
+<ToggleField
+  v-model="keepLocations"
+  label="Keep photo locations"
+  on-description="photos in the ZIP keep where they were taken (GPS)."
+  off-description="photos in the ZIP don't say where they were taken (GPS)."
+/>
+```
 
 Use `NumberStepper` for a small bounded number (servings, a count, a retry
 limit) that is edited both by typing and by − / + buttons. Bind it with
