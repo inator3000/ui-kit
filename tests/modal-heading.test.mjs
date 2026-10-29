@@ -61,8 +61,48 @@ for (const [surface, viewport, props] of [
   })
 }
 
-test('a card without a title has no heading', async () => {
+for (const [surface, viewport, props] of [
+  ['centred card', { width: 1280, height: 900 }, { 'aria-label': 'Photo' }],
+  ['phone sheet', { width: 390, height: 844 }, { 'aria-label': 'Photo' }],
+  ['card with only a subtitle', { width: 1280, height: 900 }, { 'aria-label': 'Photo', subtitle: 'From 1962' }],
+]) {
+  test(`a ${surface} without a title has no heading and keeps its own name`, async () => {
+    window.happyDOM.setViewport(viewport)
+    await open(props)
+    assert.deepEqual(headings(), [])
+    assert.equal(accessibleName(document.querySelector('[role="dialog"]')), 'Photo')
+  })
+}
+
+test('a titleless card has no heading after busy rebuilds its header', async () => {
   window.happyDOM.setViewport({ width: 1280, height: 900 })
-  await open({ 'aria-label': 'Photo' })
+  const state = reactive({ show: true, busy: false })
+  mounted = mount({
+    render: () => h(ModalCard, {
+      show: state.show,
+      busy: state.busy,
+      'aria-label': 'Photo',
+      'onUpdate:show': (value) => { state.show = value },
+    }, { default: () => h('input', { 'aria-label': 'Caption' }) }),
+  })
+  await settleTransition()
+  state.busy = true
+  await settleTransition()
+  state.busy = false
+  await settleTransition()
   assert.deepEqual(headings(), [])
+})
+
+test('a title given after the card opened is its one heading', async () => {
+  window.happyDOM.setViewport({ width: 1280, height: 900 })
+  const state = reactive({ title: '' })
+  mounted = mount({
+    render: () => h(ModalCard, { show: true, title: state.title, 'aria-label': 'Loading' }, {
+      default: () => h('input', { 'aria-label': 'Given name' }),
+    }),
+  })
+  await settleTransition()
+  state.title = 'Name forms'
+  await settleTransition()
+  assert.deepEqual(headings(), [{ level: '2', text: 'Name forms' }])
 })

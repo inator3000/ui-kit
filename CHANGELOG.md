@@ -13,7 +13,9 @@ C-P3-4). Nothing changes on screen.
   and its inner wrapper both said `role="heading"` with no level, and the
   outer one held the close button, so a dialog was read as «Name forms
   close», «Name forms» and, on a phone sheet, «Name forms» once more. The
-  dialog is still named by its title; a card without a title has no heading.
+  dialog is still named by its title. A card without a title has no heading,
+  also on a phone sheet or with only a subtitle (the kit's own title element
+  was an empty level-2 heading there, and named the dialog with nothing).
 - The kit's decorative icons are hidden from assistive technology
   (`aria-hidden`): the menu's, the search field's, the steppers', the drop
   zone's, the photo viewer's and gallery's, and those inside buttons that

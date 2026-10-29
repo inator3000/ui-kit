@@ -35,7 +35,12 @@
         @touchcancel="swipe.handlers.onTouchcancel"
       >
         <span v-if="swipeEnabled" class="inator-modal-card__handle" aria-hidden="true" />
-        <div :id="titleId" class="inator-modal-card__title" role="heading" aria-level="2">
+        <div
+          :id="hasTitle ? titleId : undefined"
+          class="inator-modal-card__title"
+          :role="hasTitle ? 'heading' : undefined"
+          :aria-level="hasTitle ? 2 : undefined"
+        >
           <slot name="title">{{ title }}</slot>
         </div>
         <div v-if="subtitle || $slots.subtitle" class="inator-modal-card__subtitle">
@@ -119,9 +124,10 @@ const ownHeader = computed(() => sheet.value || hasRichHeader.value)
 
 // The dialog is announced by its title unless the application names it.
 const titleId = useId()
+const hasTitle = computed(() => !!props.title || !!slots.title)
 const labelAttrs = computed(() => {
   if (attrs['aria-label'] || attrs['aria-labelledby']) return {}
-  if (ownHeader.value) return { 'aria-labelledby': titleId }
+  if (ownHeader.value) return hasTitle.value ? { 'aria-labelledby': titleId } : {}
   return props.title ? { 'aria-label': props.title } : {}
 })
 
@@ -227,7 +233,9 @@ function settleHeading() {
   }
 }
 // Not during setup: a server render has no document.
-watch([() => props.show, () => props.title, ownHeader], () => {
+// naive draws its header for a title or a close button: `busy` and `closable`
+// can rebuild it.
+watch([() => props.show, () => props.title, () => props.busy, () => props.closable, ownHeader], () => {
   if (props.show) void nextTick(settleHeading)
 }, { flush: 'post' })
 onMounted(() => {
