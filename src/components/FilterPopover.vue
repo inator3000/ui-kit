@@ -8,7 +8,7 @@
         :aria-expanded="show ? 'true' : 'false'"
         @click="show = !show"
       >
-        <template #icon><n-icon :component="FunnelOutline" /></template>
+        <template #icon><n-icon aria-hidden="true" :component="FunnelOutline" /></template>
         {{ label }}
         <span v-if="activeCount > 0" class="inator-filter-popover__count">{{ activeCount }}</span>
       </SoftButton>
@@ -41,7 +41,7 @@
     >
       <template #trigger>
         <SoftButton class="inator-filter-popover__trigger" :size="buttonSize">
-          <template #icon><n-icon :component="FunnelOutline" /></template>
+          <template #icon><n-icon aria-hidden="true" :component="FunnelOutline" /></template>
           {{ label }}
           <span v-if="activeCount > 0" class="inator-filter-popover__count">{{ activeCount }}</span>
         </SoftButton>

@@ -711,7 +711,7 @@ onBeforeUnmount(() => {
             <div class="measurement-range-actions">
               <button v-if="rangePreset !== 'all'" type="button" @click="chooseRangePreset('all')">Reset</button>
               <n-button quaternary size="small" aria-label="Copy link to current chart view" @click="requestCopyView">
-                <template #icon><n-icon :component="CopyOutline" /></template>
+                <template #icon><n-icon aria-hidden="true" :component="CopyOutline" /></template>
                 Copy view
               </n-button>
             </div>
@@ -803,12 +803,12 @@ onBeforeUnmount(() => {
               </div>
               <div class="measurement-history-actions">
                 <n-button quaternary circle size="small" aria-label="Copy link to measurement event" @click="requestCopyEvent(event)">
-                  <template #icon><n-icon :component="CopyOutline" /></template>
+                  <template #icon><n-icon aria-hidden="true" :component="CopyOutline" /></template>
                 </n-button>
                 <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
                   <template #trigger>
                     <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
-                      <template #icon><n-icon :component="TrashOutline" /></template>
+                      <template #icon><n-icon aria-hidden="true" :component="TrashOutline" /></template>
                     </n-button>
                   </template>
                   {{ deleteConfirmation(event) }}
@@ -845,12 +845,12 @@ onBeforeUnmount(() => {
                 </div>
                 <div class="measurement-history-actions">
                   <n-button quaternary circle size="small" aria-label="Copy link to measurement event" @click="requestCopyEvent(event)">
-                    <template #icon><n-icon :component="CopyOutline" /></template>
+                    <template #icon><n-icon aria-hidden="true" :component="CopyOutline" /></template>
                   </n-button>
                   <n-popconfirm v-if="allowDelete" @positive-click="emit('delete', event)">
                     <template #trigger>
                       <n-button quaternary circle size="small" type="error" :loading="deletingId === event.id" aria-label="Delete measurement event">
-                        <template #icon><n-icon :component="TrashOutline" /></template>
+                        <template #icon><n-icon aria-hidden="true" :component="TrashOutline" /></template>
                       </n-button>
                     </template>
                     {{ deleteConfirmation(event) }}

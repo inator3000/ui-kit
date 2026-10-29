@@ -23,7 +23,7 @@
 
     <div class="ak-token-summary">
       <div class="ak-token-row">
-        <n-icon :component="KeyOutline" :size="16" class="ak-key-icon" />
+        <n-icon aria-hidden="true" :component="KeyOutline" :size="16" class="ak-key-icon" />
         <div class="ak-token-meta">
           <div class="ak-token-name">{{ token.name }}</div>
           <MaskedToken :prefix="token.prefix" :last4="token.last4" :mask="12" />

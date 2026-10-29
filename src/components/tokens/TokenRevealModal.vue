@@ -29,7 +29,7 @@
       <code class="ak-token-text">{{ token }}</code>
       <SoftButton size="small" @click="copyToken">
         <template #icon>
-          <n-icon :component="copied === 'token' ? CheckmarkOutline : CopyOutline" :size="14" />
+          <n-icon aria-hidden="true" :component="copied === 'token' ? CheckmarkOutline : CopyOutline" :size="14" />
         </template>
         {{ copied === 'token' ? 'Copied' : 'Copy' }}
       </SoftButton>

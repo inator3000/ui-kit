@@ -90,7 +90,7 @@ function reloadPage() {
                color: inherit; cursor: pointer; border-radius: 8px"
         @click="drawerVisible = true"
       >
-        <n-icon :component="MenuOutline" :size="22" />
+        <n-icon aria-hidden="true" :component="MenuOutline" :size="22" />
       </button>
       <button
         type="button"

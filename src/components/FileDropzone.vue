@@ -96,7 +96,7 @@ function removeFile(index: number) {
       @dragleave="onDragLeave"
       @drop="onDrop"
     >
-      <n-icon :component="CloudUploadOutline" size="28" />
+      <n-icon aria-hidden="true" :component="CloudUploadOutline" size="28" />
       <span class="ak-file-dropzone__copy">
         <b>{{ dragging ? activeTitle : (modelValue.length && multiple ? 'Add more files' : title) }}</b>
         <small>{{ hint }}</small>
@@ -106,13 +106,13 @@ function removeFile(index: number) {
 
     <div v-if="modelValue.length" class="ak-file-dropzone__files">
       <div v-for="(file, index) in modelValue" :key="`${file.name}-${file.size}-${file.lastModified}-${index}`" class="ak-file-dropzone__file">
-        <n-icon :component="DocumentTextOutline" />
+        <n-icon aria-hidden="true" :component="DocumentTextOutline" />
         <div>
           <strong>{{ file.name }}</strong>
           <small>{{ file.type || 'file' }} · {{ formatBytes(file.size) }}</small>
         </div>
         <SoftButton icon-only size="tiny" tone="danger" :aria-label="`Remove ${file.name}`" @click="removeFile(index)">
-          <template #icon><n-icon :component="TrashOutline" /></template>
+          <template #icon><n-icon aria-hidden="true" :component="TrashOutline" /></template>
         </SoftButton>
       </div>
     </div>

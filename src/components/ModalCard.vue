@@ -54,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { NModal } from 'naive-ui'
 import { useDiscardGuard, type DiscardPrompt } from '../composables/useDiscardGuard'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
@@ -206,6 +206,34 @@ function findCard() {
   return document.querySelector<HTMLElement>(`[data-inator-modal-card="${cardId}"]`)
 }
 
+// naive-ui's card header and its inner wrapper both say `role="heading"`,
+// with no level, and the outer one holds the close button: a screen reader
+// heard «Title close», «Title» and, on a sheet, the title a third time. The
+// dialog has one heading, its title, at level 2: the wrapper that holds the
+// title when naive draws it, else the kit's own title element (the sheet,
+// a subtitle). Written on the elements after each render of the header.
+function settleHeading() {
+  const header = findCard()?.querySelector<HTMLElement>(':scope > .n-card-header')
+  if (!header) return
+  header.removeAttribute('role')
+  const main = header.querySelector<HTMLElement>(':scope > .n-card-header__main')
+  if (!main) return
+  if (!ownHeader.value && props.title) {
+    main.setAttribute('role', 'heading')
+    main.setAttribute('aria-level', '2')
+  } else {
+    main.removeAttribute('role')
+    main.removeAttribute('aria-level')
+  }
+}
+// Not during setup: a server render has no document.
+watch([() => props.show, () => props.title, ownHeader], () => {
+  if (props.show) void nextTick(settleHeading)
+}, { flush: 'post' })
+onMounted(() => {
+  if (props.show) void nextTick(settleHeading)
+})
+
 function firstControl(card: HTMLElement) {
   const controls = card.querySelector('.n-card-content')?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []
   return [...controls].find(control => !control.closest('.inator-modal-footer')) ?? null
@@ -276,6 +304,7 @@ function stopFocusing() {
 const ownFocus = computed(() => attrs.autoFocus === false || attrs['auto-focus'] === false)
 
 function onAfterEnter() {
+  settleHeading()
   stopFocusing()
   const card = findCard()
   if (props.show && !ownFocus.value && card && !focusInside(card)) {

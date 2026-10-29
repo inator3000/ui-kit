@@ -60,7 +60,7 @@
         :aria-pressed="show"
         @click="show = !show"
       >
-        <n-icon :component="show ? EyeOffOutline : EyeOutline" :size="16" />
+        <n-icon aria-hidden="true" :component="show ? EyeOffOutline : EyeOutline" :size="16" />
       </button>
     </div>
 

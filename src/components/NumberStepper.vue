@@ -26,7 +26,7 @@
       :aria-label="decreaseLabel"
       @click="adjust(-step)"
     >
-      <n-icon :component="RemoveOutline" />
+      <n-icon aria-hidden="true" :component="RemoveOutline" />
     </button>
     <button
       type="button"
@@ -35,7 +35,7 @@
       :aria-label="increaseLabel"
       @click="adjust(step)"
     >
-      <n-icon :component="AddOutline" />
+      <n-icon aria-hidden="true" :component="AddOutline" />
     </button>
   </div>
 </template>

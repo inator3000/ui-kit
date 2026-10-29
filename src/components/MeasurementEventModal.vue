@@ -220,7 +220,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
         <span class="ak-measurement-event-label">Group</span>
         <div class="ak-measurement-group-shell">
           <button type="button" class="ak-measurement-group-nav" :disabled="!canScrollBack" aria-label="Previous measurement groups" @click="scrollGroups(-1)">
-            <n-icon :component="ChevronBackOutline" />
+            <n-icon aria-hidden="true" :component="ChevronBackOutline" />
           </button>
           <div ref="groupScroller" class="ak-measurement-group-picker" role="tablist" aria-label="Measurement group" @scroll="updateScrollState">
             <button
@@ -234,12 +234,12 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
               :title="item.name"
               @click="selectGroup(item.id)"
             >
-              <n-icon :component="groupPresentation(item).icon" />
+              <n-icon aria-hidden="true" :component="groupPresentation(item).icon" />
               <span>{{ groupPresentation(item).label }}</span>
             </button>
           </div>
           <button type="button" class="ak-measurement-group-nav" :disabled="!canScrollForward" aria-label="Next measurement groups" @click="scrollGroups(1)">
-            <n-icon :component="ChevronForwardOutline" />
+            <n-icon aria-hidden="true" :component="ChevronForwardOutline" />
           </button>
         </div>
       </section>
@@ -279,7 +279,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
         :aria-expanded="showOptional"
         @click="showOptional = !showOptional"
       >
-        <n-icon :component="AddOutline" :class="{ 'ak-measurement-more__icon--open': showOptional }" />
+        <n-icon aria-hidden="true" :component="AddOutline" :class="{ 'ak-measurement-more__icon--open': showOptional }" />
         <span>{{ showOptional ? 'Show default parameters' : 'Add more parameters' }}</span>
         <small v-if="!showOptional && hiddenOptionalCount">{{ hiddenOptionalCount }}</small>
       </button>
@@ -296,7 +296,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       <ModalFooter>
         <SoftButton :disabled="saving" @click="close">Cancel</SoftButton>
         <ActionButton :loading="saving" :disabled="!canSubmit" @click="submit">
-          <template #icon><n-icon :component="AddOutline" /></template>
+          <template #icon><n-icon aria-hidden="true" :component="AddOutline" /></template>
           Log
         </ActionButton>
       </ModalFooter>

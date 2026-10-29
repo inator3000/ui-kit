@@ -33,7 +33,7 @@
         class="inator-segmented-picker__indicator"
         aria-hidden="true"
       >
-        <n-icon v-if="option.icon" :component="option.icon" :size="12" />
+        <n-icon aria-hidden="true" v-if="option.icon" :component="option.icon" :size="12" />
         <span v-else class="inator-segmented-picker__dot" />
       </span>
       <span class="inator-segmented-picker__label">{{ option.label }}</span>

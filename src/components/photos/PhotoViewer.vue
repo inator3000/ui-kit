@@ -256,7 +256,7 @@ const menuOptions = computed<ActionMenuOption[]>(() =>
   menuActions.value.map((action) => ({
     key: action.key,
     label: action.label,
-    icon: () => h(NIcon, { component: action.icon, size: 20 }),
+    icon: () => h(NIcon, { component: action.icon, size: 20, 'aria-hidden': 'true' }),
     disabled: actionsHeld.value || !!action.disabled,
   })),
 )
@@ -576,7 +576,7 @@ const stageLabel = computed(() => {
               :disabled="!stageSrc || zoom.scale.value <= 1"
               @click="zoom.zoomOut()"
             >
-              <template #icon><n-icon :size="18" :component="RemoveOutline" /></template>
+              <template #icon><n-icon aria-hidden="true" :size="18" :component="RemoveOutline" /></template>
             </SoftButton>
             <span class="inator-photo-viewer__percent">{{ zoom.percent.value }}</span>
             <SoftButton
@@ -587,7 +587,7 @@ const stageLabel = computed(() => {
               :disabled="!stageSrc || zoom.scale.value >= PHOTO_ZOOM_MAX"
               @click="zoom.zoomIn()"
             >
-              <template #icon><n-icon :size="18" :component="AddOutline" /></template>
+              <template #icon><n-icon aria-hidden="true" :size="18" :component="AddOutline" /></template>
             </SoftButton>
             <SoftButton
               icon-only
@@ -597,7 +597,7 @@ const stageLabel = computed(() => {
               :disabled="zoom.scale.value <= 1"
               @click="zoom.zoomTo(1)"
             >
-              <template #icon><n-icon :size="17" :component="ScanOutline" /></template>
+              <template #icon><n-icon aria-hidden="true" :size="17" :component="ScanOutline" /></template>
             </SoftButton>
           </div>
           <span v-if="visibleActions.length" class="inator-photo-viewer__divider" aria-hidden="true" />
@@ -623,7 +623,7 @@ const stageLabel = computed(() => {
                 :data-action="action.key"
                 @click="run(action)"
               >
-                <template #icon><n-icon :size="18" :component="action.icon" /></template>
+                <template #icon><n-icon aria-hidden="true" :size="18" :component="action.icon" /></template>
               </SoftButton>
             </template>
             {{ action.label }}
@@ -645,7 +645,7 @@ const stageLabel = computed(() => {
                 aria-haspopup="menu"
                 :disabled="disabled"
               >
-                <template #icon><n-icon :size="18" :component="EllipsisHorizontal" /></template>
+                <template #icon><n-icon aria-hidden="true" :size="18" :component="EllipsisHorizontal" /></template>
               </SoftButton>
             </template>
           </ActionMenu>
@@ -659,7 +659,7 @@ const stageLabel = computed(() => {
             aria-label="Details"
             @click="toggleInfo"
           >
-            <n-icon :size="18" :component="InformationCircleOutline" />
+            <n-icon aria-hidden="true" :size="18" :component="InformationCircleOutline" />
           </button>
         </template>
         <span class="inator-photo-viewer__divider" aria-hidden="true" />
@@ -672,7 +672,7 @@ const stageLabel = computed(() => {
           class="inator-photo-viewer__close"
           @click="close"
         >
-          <template #icon><n-icon :size="18" :component="CloseOutline" /></template>
+          <template #icon><n-icon aria-hidden="true" :size="18" :component="CloseOutline" /></template>
         </SoftButton>
       </div>
 
@@ -706,7 +706,7 @@ const stageLabel = computed(() => {
             draggable="false"
           >
           <div v-else-if="shownItem" class="inator-photo-viewer__placeholder">
-            <n-icon :size="40" :component="shown?.failed ? ImageOutline : DocumentTextOutline" />
+            <n-icon aria-hidden="true" :size="40" :component="shown?.failed ? ImageOutline : DocumentTextOutline" />
             <span v-if="shownItem.title" class="inator-photo-viewer__placeholder-name">{{ shownItem.title }}</span>
             <span>{{ shown?.failed ? 'The image could not be loaded.' : shownItem.placeholder || 'No preview' }}</span>
           </div>
@@ -718,7 +718,7 @@ const stageLabel = computed(() => {
             aria-label="Previous photo"
             @click="page(-1)"
           >
-            <n-icon :size="22" :component="ChevronBackOutline" />
+            <n-icon aria-hidden="true" :size="22" :component="ChevronBackOutline" />
           </button>
           <button
             type="button"
@@ -726,7 +726,7 @@ const stageLabel = computed(() => {
             aria-label="Next photo"
             @click="page(1)"
           >
-            <n-icon :size="22" :component="ChevronForwardOutline" />
+            <n-icon aria-hidden="true" :size="22" :component="ChevronForwardOutline" />
           </button>
         </template>
       </div>
@@ -782,7 +782,7 @@ const stageLabel = computed(() => {
             aria-label="Scroll the photos back"
             @click="scrollStrip(-1)"
           >
-            <n-icon :size="16" :component="ChevronBackOutline" />
+            <n-icon aria-hidden="true" :size="16" :component="ChevronBackOutline" />
           </button>
           <button
             v-show="stripForward"
@@ -792,7 +792,7 @@ const stageLabel = computed(() => {
             aria-label="Scroll the photos on"
             @click="scrollStrip(1)"
           >
-            <n-icon :size="16" :component="ChevronForwardOutline" />
+            <n-icon aria-hidden="true" :size="16" :component="ChevronForwardOutline" />
           </button>
         </div>
       </div>

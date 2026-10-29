@@ -40,7 +40,7 @@ watch(pageCount, count => {
     <n-dropdown :options="options" trigger="click" placement="bottom-end" @select="selectPageSize">
       <SoftButton size="small" class="inator-table-pagination__size" :aria-label="`${pageSize} / page, rows per page`">
         {{ pageSize }} / page
-        <template #icon><n-icon :component="ChevronDownOutline" /></template>
+        <template #icon><n-icon aria-hidden="true" :component="ChevronDownOutline" /></template>
       </SoftButton>
     </n-dropdown>
   </div>

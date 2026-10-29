@@ -322,7 +322,7 @@ async function download(photo: PhotoGalleryPhoto) {
         @click="readonly ? undefined : pick(picker)"
       >
         <span class="inator-photo-gallery__none-icon"
-          ><n-icon :size="18"><ImagesOutline /></n-icon></span
+          ><n-icon aria-hidden="true" :size="18"><ImagesOutline /></n-icon></span
         >
         <span class="inator-photo-gallery__line">
           <template v-if="uploading">{{ uploading }}</template>
@@ -409,7 +409,7 @@ async function download(photo: PhotoGalleryPhoto) {
       <template #info="{ item }">
         <ToneChip v-if="coverPhoto && item.id === coverPhoto.id" tone="brand" compact>
           <template #leading
-            ><n-icon :size="12"><StarOutline /></n-icon></template
+            ><n-icon aria-hidden="true" :size="12"><StarOutline /></n-icon></template
           >
           Cover
         </ToneChip>

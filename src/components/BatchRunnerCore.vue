@@ -136,7 +136,7 @@ function updateAction(value: unknown): void {
           :disabled="running || controlsDisabled"
           @click="$emit('configure-actions')"
         >
-          <template #icon><n-icon :component="OptionsOutline" /></template>
+          <template #icon><n-icon aria-hidden="true" :component="OptionsOutline" /></template>
         </SoftButton>
 
         <NumberStepper
@@ -159,7 +159,7 @@ function updateAction(value: unknown): void {
           :disabled="runDisabled"
           @click="$emit('run')"
         >
-          <template #icon><n-icon :component="PlayOutline" /></template>
+          <template #icon><n-icon aria-hidden="true" :component="PlayOutline" /></template>
           Run action
         </ActionButton>
         <SoftButton

@@ -105,7 +105,7 @@ function onListKeydown(event: KeyboardEvent) {
     <span class="inator-action-menu-trigger" @click="openSheet">
       <slot name="trigger" :disabled="disabled" :aria-label="ariaLabel">
         <SoftButton icon-only :aria-label="ariaLabel" aria-haspopup="dialog" :disabled="disabled">
-          <template #icon><n-icon :component="EllipsisVerticalOutline" /></template>
+          <template #icon><n-icon aria-hidden="true" :component="EllipsisVerticalOutline" /></template>
         </SoftButton>
       </slot>
     </span>
@@ -155,7 +155,7 @@ function onListKeydown(event: KeyboardEvent) {
   >
     <slot name="trigger" :disabled="disabled" :aria-label="ariaLabel">
       <SoftButton icon-only :aria-label="ariaLabel" :disabled="disabled">
-        <template #icon><n-icon :component="EllipsisVerticalOutline" /></template>
+        <template #icon><n-icon aria-hidden="true" :component="EllipsisVerticalOutline" /></template>
       </SoftButton>
     </slot>
   </n-dropdown>

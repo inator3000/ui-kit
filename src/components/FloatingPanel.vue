@@ -366,7 +366,7 @@ function moveWithKeys(event: KeyboardEvent) {
             :title="closeText"
             @click="close"
           >
-            <n-icon :component="CloseOutline" size="18" />
+            <n-icon aria-hidden="true" :component="CloseOutline" size="18" />
           </button>
         </div>
         <div class="inator-floating-panel__body">

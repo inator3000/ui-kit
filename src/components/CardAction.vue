@@ -41,7 +41,7 @@ const hover = useMediaQuery('(hover: hover)')
         @click="(event: MouseEvent) => emit('click', event)"
       >
         <template #icon
-          ><n-icon :size="props.page ? undefined : 17"><component :is="icon" /></n-icon></template
+          ><n-icon aria-hidden="true" :size="props.page ? undefined : 17"><component :is="icon" /></n-icon></template
         >
       </SoftButton>
     </template>

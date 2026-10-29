@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.16.1 — 2026-10-29
+
+A patch release for screen readers (familyinator3000 audit 2, C-P3-3 and
+C-P3-4). Nothing changes on screen.
+
+### Fixed
+
+- `ModalCard` has one heading, its title, at level 2. naive-ui's card header
+  and its inner wrapper both said `role="heading"` with no level, and the
+  outer one held the close button, so a dialog was read as «Name forms
+  close», «Name forms» and, on a phone sheet, «Name forms» once more. The
+  dialog is still named by its title; a card without a title has no heading.
+- The kit's decorative icons are hidden from assistive technology
+  (`aria-hidden`): the menu's, the search field's, the steppers', the drop
+  zone's, the photo viewer's and gallery's, and those inside buttons that
+  carry their own label. naive-ui draws every `NIcon` as `<i role="img">`, so
+  each was an unnamed image in graphics navigation. `SelectChip`'s check
+  keeps its name («selected»). An application's own `n-icon` beside words
+  needs `aria-hidden="true"` the same way.
+
 ## 1.16.0 — 2026-10-25
 
 A minor release: forms ask before unsaved changes are thrown away, file drop

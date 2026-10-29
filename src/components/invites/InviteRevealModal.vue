@@ -13,7 +13,7 @@
       <code class="ak-code-text">{{ code }}</code>
       <ActionButton size="small" @click="copyValue(code, 'code')">
         <template #icon>
-          <n-icon :component="copied === 'code' ? CheckmarkOutline : CopyOutline" :size="14" />
+          <n-icon aria-hidden="true" :component="copied === 'code' ? CheckmarkOutline : CopyOutline" :size="14" />
         </template>
         {{ copied === 'code' ? 'Copied' : 'Copy' }}
       </ActionButton>
@@ -25,7 +25,7 @@
         <code class="ak-link-text">{{ shareUrl }}</code>
         <SoftButton size="tiny" @click="copyValue(shareUrl, 'link')">
           <template #icon>
-            <n-icon :component="copied === 'link' ? CheckmarkOutline : CopyOutline" :size="13" />
+            <n-icon aria-hidden="true" :component="copied === 'link' ? CheckmarkOutline : CopyOutline" :size="13" />
           </template>
           {{ copied === 'link' ? 'Copied' : 'Copy link' }}
         </SoftButton>

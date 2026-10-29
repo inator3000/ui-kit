@@ -201,7 +201,7 @@ function selectFromResults(matchType: 'success' | 'fail'): void {
             aria-label="Paste logins"
             @click="openSelectByLoginModal"
           >
-            <template #icon><n-icon :component="ClipboardOutline" /></template>
+            <template #icon><n-icon aria-hidden="true" :component="ClipboardOutline" /></template>
           </SoftButton>
         </template>
         Paste logins

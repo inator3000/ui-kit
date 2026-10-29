@@ -62,7 +62,7 @@ function entryLabel(label: string, key: string, link: boolean) {
 
 function entryIcon(label: string, key: string, icon?: Component | null) {
   const resolved = icon === null ? null : (icon ?? resolveNavIcon(label, key))
-  return resolved ? { icon: () => h(NIcon, null, { default: () => h(resolved) }) } : {}
+  return resolved ? { icon: () => h(NIcon, { 'aria-hidden': 'true' }, { default: () => h(resolved) }) } : {}
 }
 
 /**

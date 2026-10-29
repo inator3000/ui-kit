@@ -10,7 +10,7 @@
     :input-props="inputProps"
   >
     <template #prefix>
-      <n-icon :component="SearchOutline" />
+      <n-icon aria-hidden="true" :component="SearchOutline" />
     </template>
   </n-input>
 </template>
