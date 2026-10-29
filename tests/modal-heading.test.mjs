@@ -74,24 +74,30 @@ for (const [surface, viewport, props] of [
   })
 }
 
-test('a titleless card has no heading after busy rebuilds its header', async () => {
-  window.happyDOM.setViewport({ width: 1280, height: 900 })
-  const state = reactive({ show: true, busy: false })
-  mounted = mount({
-    render: () => h(ModalCard, {
-      show: state.show,
-      busy: state.busy,
-      'aria-label': 'Photo',
-      'onUpdate:show': (value) => { state.show = value },
-    }, { default: () => h('input', { 'aria-label': 'Caption' }) }),
+// naive draws a titleless card's header only for its close button, so these
+// tear it down and build it again while the dialog is open.
+for (const [change, before, after] of [
+  ['busy goes on and off', { busy: false }, [{ busy: true }, { busy: false }]],
+  ['closable comes on', { closable: false }, [{ closable: true }]],
+]) {
+  test(`a titleless card has no heading after ${change}`, async () => {
+    window.happyDOM.setViewport({ width: 1280, height: 900 })
+    const state = reactive({ show: true, ...before })
+    mounted = mount({
+      render: () => h(ModalCard, {
+        ...state,
+        'aria-label': 'Photo',
+        'onUpdate:show': (value) => { state.show = value },
+      }, { default: () => h('input', { 'aria-label': 'Caption' }) }),
+    })
+    await settleTransition()
+    for (const step of after) {
+      Object.assign(state, step)
+      await settleTransition()
+    }
+    assert.deepEqual(headings(), [])
   })
-  await settleTransition()
-  state.busy = true
-  await settleTransition()
-  state.busy = false
-  await settleTransition()
-  assert.deepEqual(headings(), [])
-})
+}
 
 test('a title given after the card opened is its one heading', async () => {
   window.happyDOM.setViewport({ width: 1280, height: 900 })
