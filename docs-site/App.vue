@@ -85,7 +85,10 @@ html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); co
 .docs__link { display: block; padding: 6px 8px; border-radius: 6px; color: var(--color-text); font-size: 14px; text-decoration: none; }
 .docs__link:hover { background: var(--color-surface-2); }
 .docs__link--active { background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
-.docs__main { min-height: 0; overflow: auto; padding: 32px 40px 80px; box-sizing: border-box; }
+/* The scrollbar's gutter is always reserved: a short page (the overview)
+   and a long one would otherwise differ by its width, and the text would
+   shift between them. */
+.docs__main { min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 32px 40px 80px; box-sizing: border-box; }
 .docs__main > * { max-width: 980px; }
 /* The page's own prose only (direct children of the pane): a rule like
    `.docs h2` would reach into the examples and restyle a CardHeader's title. */
