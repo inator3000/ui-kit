@@ -68,9 +68,12 @@ const groups = computed(() => {
 </template>
 
 <style>
-html, body { margin: 0; background: var(--color-surface-0); color: var(--color-text); font-family: Inter, system-ui, sans-serif; }
-.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
-.docs__nav { position: sticky; top: 0; align-self: start; height: 100vh; padding: 20px 14px; border-right: 1px solid var(--color-border); box-sizing: border-box; overflow: auto; }
+/* The page scrolls inside its main pane, not the document: it is shown in
+   an iframe (a portal) as often as in a tab, and an iframe may not scroll. */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--color-surface-0); color: var(--color-text); font-family: Inter, system-ui, sans-serif; }
+#app { height: 100%; }
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); height: 100%; }
+.docs__nav { height: 100%; padding: 20px 14px; border-right: 1px solid var(--color-border); box-sizing: border-box; overflow: auto; }
 .docs__brand { margin: 0 6px 18px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .docs__logo { color: var(--color-text-strong); }
 .docs__logo-sup { margin-left: 6px; color: var(--color-brand); font-family: var(--ik-font-mono); font-size: 12px; font-weight: 600; }
@@ -81,7 +84,8 @@ html, body { margin: 0; background: var(--color-surface-0); color: var(--color-t
 .docs__link { display: block; padding: 6px 8px; border-radius: 6px; color: var(--color-text); font-size: 14px; text-decoration: none; }
 .docs__link:hover { background: var(--color-surface-2); }
 .docs__link--active { background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
-.docs__main { padding: 32px 40px 80px; max-width: 980px; }
+.docs__main { height: 100%; overflow: auto; padding: 32px 40px 80px; box-sizing: border-box; }
+.docs__main > * { max-width: 980px; }
 .docs h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; color: var(--color-text-strong); }
 .docs h2 { margin: 36px 0 8px; font-size: 18px; color: var(--color-text-strong); }
 .docs p { max-width: 70ch; line-height: 1.55; }
@@ -91,8 +95,8 @@ html, body { margin: 0; background: var(--color-surface-0); color: var(--color-t
 .docs th, .docs td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
 .docs th { color: var(--color-text-muted); font-weight: 600; font-size: 12px; }
 @media (max-width: 767px) {
-  .docs { grid-template-columns: 1fr; }
-  .docs__nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .docs { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .docs__nav { height: auto; border-right: 0; border-bottom: 1px solid var(--color-border); }
   .docs__main { padding: 20px 16px 60px; }
 }
 </style>
