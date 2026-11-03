@@ -22,6 +22,8 @@ async function geometry(id) {
     const c = rect(card)
     const header = card.querySelector('.ik-card__header')
     const glyph = card.querySelector('.ik-card__actions svg')
+    const rows = [...card.querySelectorAll('.ik-card__rows > .ik-row')]
+    const empty = card.querySelector('.ik-card__empty')
     return {
       inner: { left: c.left + 1, right: c.right - 1, top: c.top + 1, bottom: c.bottom - 1 },
       title: rect(card.querySelector('.ik-card__title')),
@@ -29,6 +31,10 @@ async function geometry(id) {
       glyph: rect(glyph),
       text: rect(document.querySelector(`#${id}-text`)),
       textB: rect(document.querySelector(`#${id}-b-text`)),
+      rows: rows.map(row => ({ ...rect(row), border: getComputedStyle(row).borderBottomWidth })),
+      rowText: rows.map(row => rect(row.querySelector('.ik-row__content span'))),
+      tile: rect(card.querySelector('.ik-row__tile')),
+      empty: empty && { ...rect(empty), text: rect(empty.querySelector('.ik-card__empty-text')) },
     }
   }, id)
 }
@@ -54,4 +60,21 @@ test('two contents share one step; a card without a header starts with the step'
   assert.equal(bare.header, null)
   near(bare.text.top - bare.inner.top, STEP, 'the step above the first line')
   near(bare.inner.bottom - bare.text.bottom, STEP, 'the step under the last line')
+})
+
+test('rows sit on the inset with no line between them; the step at the top and the bottom', { skip }, async () => {
+  const list = await geometry('list')
+  near(list.tile.left, list.title.left, 'a row\'s tile starts where the title does')
+  for (const row of list.rows) assert.equal(row.border, '0px', 'no line under a row')
+  near(list.rows[0].top - list.header.bottom, 0, 'the first row follows the strip; its 10px make the step')
+  near(list.inner.bottom - list.rows.at(-1).bottom, 4, 'the card ends 4px under the last row, the row\'s 10px making the step')
+  near(list.rows[1].top - list.rows[0].bottom, 0, 'rows touch: the step between their lines is their own padding')
+})
+
+test('an empty card\'s add row sits on the inset and ends with the step', { skip }, async () => {
+  const empty = await geometry('empty')
+  near(empty.empty.text.left - empty.title.left, 23, 'the words after the plus and its gap, the plus on the inset')
+  near(empty.empty.left - empty.inner.left, 0, 'the row is the card\'s width')
+  near(empty.inner.bottom - empty.empty.bottom, 0, 'the row is the card\'s last child')
+  near(empty.empty.bottom - empty.empty.text.bottom, STEP, 'the step under its words')
 })

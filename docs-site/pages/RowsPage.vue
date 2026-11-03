@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import Example from '../components/Example.vue'
+import RowsBasic from '../examples/RowsBasic.vue'
+import RowsBasicSource from '../examples/RowsBasic.vue?raw'
+import RowsLinks from '../examples/RowsLinks.vue'
+import RowsLinksSource from '../examples/RowsLinks.vue?raw'
+</script>
+
+<template>
+  <h1>Rows</h1>
+  <p class="lead">
+    A list inside a card: <code>CardRows</code> holds <code>Row</code>s edge to edge on the card's
+    inset, with no line between them. A row is one button, or one link; its actions show on hover
+    with a mouse and always on a touch screen.
+  </p>
+  <pre class="ex__code"><code>import { CardRows, Row, RowTile } from '@inator/ui-kit/v2'</code></pre>
+
+  <h2>Parts</h2>
+  <table>
+    <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td><code>CardRows</code></td><td>—</td><td>default</td><td>Rows on the card's inset; 4px above the first and under the last, so with a row's own 10px the step holds. A content before or after gives up its 10px so there is one step between them.</td></tr>
+      <tr><td><code>Row</code></td><td><code>interactive</code>, <code>disabled</code>, <code>to</code>, <code>indent</code>, <code>ariaLabel</code></td><td><code>#leading</code>, default, <code>#trailing</code>, <code>#actions</code></td><td>One button, or one link with <code>to</code> (a new tab on a modified or middle click; <code>activate</code> only on a plain one). 10px above and below; hover underlay inside the inset.</td></tr>
+      <tr><td><code>RowTile</code></td><td><code>dashed</code></td><td>default</td><td>A 36px tile for the leading icon, so every list's rows line up; <code>dashed</code> for a row that adds something.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tokens</h2>
+  <table>
+    <thead><tr><th>Token</th><th>Default</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>--ik-row-block</code></td><td>10px</td><td>Above and below a row.</td></tr>
+      <tr><td><code>--ik-row-inset</code></td><td>12px · the card's inset inside <code>CardRows</code></td><td></td></tr>
+      <tr><td><code>--ik-row-gap</code></td><td>12px</td><td>Between the tile, the content and the trailing figure.</td></tr>
+      <tr><td><code>--ik-row-hover</code></td><td>rgba(255,255,255,.045)</td><td>The underlay under the pointer.</td></tr>
+      <tr><td><code>--ik-row-tile</code></td><td>36px</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <h2>Examples</h2>
+  <Example title="Documents" description="Rows with a tile, a name and a meta line; an action per row, shown on hover (on this page: hover a row)." :code="RowsBasicSource">
+    <RowsBasic />
+  </Example>
+  <Example title="Links and an add row" description="Rows as links with a trailing chevron; the last row adds, with a dashed tile." :code="RowsLinksSource">
+    <RowsLinks />
+  </Example>
+</template>

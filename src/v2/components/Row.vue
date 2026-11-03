@@ -1,0 +1,222 @@
+<template>
+  <div
+    class="ik-row"
+    :class="{
+      'ik-row--interactive': interactive,
+      'ik-row--disabled': disabled,
+      'ik-row--has-leading': Boolean(slots.leading),
+      'ik-row--has-trailing': Boolean(slots.trailing),
+      'ik-row--has-actions': Boolean(slots.actions) && !disabled,
+    }"
+    :style="{ '--ik-row-indent': `${Math.max(0, indent) * 22}px` }"
+  >
+    <RouterLink v-if="interactive && to !== undefined" v-slot="{ href, navigate }" :to="to" custom>
+      <a
+        class="ik-row__main"
+        :href="disabled ? undefined : href"
+        :role="disabled ? 'link' : undefined"
+        :aria-disabled="disabled || undefined"
+        :aria-label="ariaLabel || undefined"
+        @click="follow($event, navigate)"
+      >
+        <span v-if="slots.leading" class="ik-row__leading"><slot name="leading" /></span>
+        <span class="ik-row__content"><slot /></span>
+        <span v-if="slots.trailing" class="ik-row__trailing"><slot name="trailing" /></span>
+      </a>
+    </RouterLink>
+    <button
+      v-else-if="interactive"
+      type="button"
+      class="ik-row__main"
+      :disabled="disabled"
+      :aria-label="ariaLabel || undefined"
+      @click="emit('activate', $event)"
+    >
+      <span v-if="slots.leading" class="ik-row__leading"><slot name="leading" /></span>
+      <span class="ik-row__content"><slot /></span>
+      <span v-if="slots.trailing" class="ik-row__trailing"><slot name="trailing" /></span>
+    </button>
+    <div v-else class="ik-row__main">
+      <span v-if="slots.leading" class="ik-row__leading"><slot name="leading" /></span>
+      <span class="ik-row__content"><slot /></span>
+      <span v-if="slots.trailing" class="ik-row__trailing"><slot name="trailing" /></span>
+    </div>
+    <div v-if="slots.actions && !disabled" class="ik-row__actions">
+      <slot name="actions" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// One row of a list: a leading tile or avatar, the content (a title and a
+// line of meta), a trailing figure, and the row's actions, which show on
+// hover with a mouse and always on a touch screen. The whole row is one
+// button, or one link with `to` (a new tab on a modified or middle click,
+// `activate` only on a plain one). No line under it: in a `CardRows` the
+// step separates rows; its hover underlay is where it can be seen.
+import { useSlots } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+
+const props = withDefaults(defineProps<{
+  /** A button (or a link with `to`); `false` for a row that only shows. */
+  interactive?: boolean
+  disabled?: boolean
+  /** Nesting depth; each level indents the row by 22px. */
+  indent?: number
+  ariaLabel?: string
+  /** Makes the row a link to this route; the `actions` slot stays outside it. */
+  to?: RouteLocationRaw
+}>(), {
+  interactive: true,
+  disabled: false,
+  indent: 0,
+  ariaLabel: '',
+  to: undefined,
+})
+const emit = defineEmits<{ activate: [event: MouseEvent] }>()
+const slots = useSlots()
+
+// RouterLink's navigate leaves modified and middle clicks to the browser and
+// skips a click a listener prevented: `activate` comes only with a click the
+// row follows itself, and a listener that prevents its default keeps the page.
+function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
+  if (props.disabled) {
+    event.preventDefault()
+    return
+  }
+  if (!event.defaultPrevented && event.button === 0 && !event.metaKey && !event.altKey && !event.ctrlKey && !event.shiftKey) {
+    emit('activate', event)
+  }
+  void navigate(event)
+}
+</script>
+
+<style>
+.ik-row {
+  --ik-row-block: 10px;
+  --ik-row-inset: 12px;
+  --ik-row-gap: 12px;
+  --ik-row-radius: 7px;
+  --ik-row-hover: rgba(255, 255, 255, .045);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-width: 0;
+  padding: var(--ik-row-block) var(--ik-row-inset) var(--ik-row-block) calc(var(--ik-row-inset) + var(--ik-row-indent, 0px));
+}
+
+/* The hover underlay, under the content, inside the row's inset. */
+.ik-row::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: var(--ik-row-radius);
+  background: transparent;
+  pointer-events: none;
+  transition: background-color .15s ease;
+}
+
+.ik-row--interactive:not(.ik-row--disabled):hover::before,
+.ik-row--interactive:focus-within::before {
+  background: var(--ik-row-hover);
+}
+
+.ik-row__main {
+  appearance: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  gap: var(--ik-row-gap);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.ik-row--has-leading .ik-row__main {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.ik-row--has-trailing .ik-row__main {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.ik-row--has-leading.ik-row--has-trailing .ik-row__main {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+button.ik-row__main,
+a.ik-row__main {
+  width: 100%;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+a.ik-row__main[aria-disabled='true'],
+button.ik-row__main:disabled {
+  cursor: default;
+}
+
+button.ik-row__main:focus-visible,
+a.ik-row__main:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+
+.ik-row__leading,
+.ik-row__content,
+.ik-row__trailing {
+  display: block;
+  min-width: 0;
+}
+
+/* The leading tile or avatar centred on the row's content, not on its baseline. */
+.ik-row__leading {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.ik-row__trailing {
+  flex: none;
+}
+
+.ik-row--has-actions {
+  column-gap: var(--ik-row-gap);
+}
+
+.ik-row__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+
+.ik-row--has-actions:hover .ik-row__actions,
+.ik-row--has-actions:focus-within .ik-row__actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* No pointer to hover with: the actions are simply there. */
+@media (hover: none) {
+  .ik-row__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.ik-row--disabled {
+  opacity: .55;
+}
+</style>

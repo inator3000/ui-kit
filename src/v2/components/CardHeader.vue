@@ -1,8 +1,15 @@
 <template>
   <header class="ik-card__header">
     <div class="ik-card__heading">
-      <h2 class="ik-card__title"><slot name="title">{{ title }}</slot></h2>
-      <span v-if="hint" class="ik-card__hint">{{ hint }}</span>
+      <span v-if="$slots.icon" class="ik-card__icon" aria-hidden="true"><slot name="icon" /></span>
+      <div class="ik-card__titles">
+        <div class="ik-card__title-row">
+          <h2 class="ik-card__title"><slot name="title">{{ title }}</slot></h2>
+          <span v-if="hint" class="ik-card__hint">{{ hint }}</span>
+          <span v-if="badge" class="ik-card__badge">{{ badge }}</span>
+        </div>
+        <p v-if="description" class="ik-card__description">{{ description }}</p>
+      </div>
     </div>
     <div v-if="$slots.actions" class="ik-card__actions">
       <slot name="actions" />
@@ -11,18 +18,27 @@
 </template>
 
 <script setup lang="ts">
-// A card's header: the title on the inset, a hint beside it (a count, a
-// total, a range — muted, monospace), the actions at the right edge with
-// their glyphs on the inset. The step above the title; 4px under the strip,
-// so a content's 10px or a row's 10px make the step to the first line. No
-// line under it: on the kit's background a divider is not seen, and a line
-// that is not seen reads as dirt.
+// A card's header: the title on the inset, beside it a hint (a count, a
+// total, a range — muted, monospace) or a badge (the same in a chip, for a
+// state), under it a description when the title alone does not say what the
+// card is for, before it an icon. The actions at the right edge with their
+// glyphs on the inset. The step above the title; 4px under the strip, so a
+// content's 10px or a row's 10px make the step to the first line. No line
+// under it: on the kit's background a divider is not seen, and a line that
+// is not seen reads as dirt.
 withDefaults(defineProps<{
   title?: string
+  /** Beside the title, muted: a count, a total, a range. */
   hint?: string
+  /** Beside the title, as a chip: a state or a total that should stand out a little. */
+  badge?: string
+  /** One line under the title, muted: what the card is for. */
+  description?: string
 }>(), {
   title: '',
   hint: '',
+  badge: '',
+  description: '',
 })
 </script>
 
@@ -38,6 +54,31 @@ withDefaults(defineProps<{
 .ik-card__heading {
   display: flex;
   flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ik-card__icon {
+  display: inline-flex;
+  flex: none;
+  width: 17px;
+  height: 17px;
+  color: var(--color-text-muted);
+}
+
+.ik-card__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ik-card__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ik-card__title-row {
+  display: flex;
   align-items: baseline;
   gap: 10px;
   min-width: 0;
@@ -68,9 +109,30 @@ withDefaults(defineProps<{
   text-overflow: ellipsis;
 }
 
+.ik-card__badge {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  color: var(--color-text-muted);
+  font-family: var(--ik-font-mono);
+  font-size: 11.5px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* Close under the title's line, which carries 6px of its own below the text. */
+.ik-card__description {
+  margin: -4px 0 2px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
 .ik-card__actions {
   display: flex;
   flex: 0 0 auto;
+  align-self: flex-start;
   align-items: center;
   gap: 8px;
   margin-left: auto;

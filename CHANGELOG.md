@@ -20,6 +20,19 @@
   step between them; a card without a header starts with the step.
   (thinginator Thing page: every card had been assembled from `PageCard`,
   `SectionHeader` and a body of its own, and no two came out the same.)
+  `CardHeader` also takes a `badge` (the hint as a chip), a `description`
+  (one muted line under the title) and an `#icon` before the title.
+- `CardRows`, `Row`, `RowTile` (v2): a list inside a card, edge to edge on
+  the inset, no line between rows, the hover underlay where it is seen
+  (`.045`), a row's actions on hover with a mouse and always on a touch
+  screen. A `Row` is one button, or one link with `to` (a new tab on a
+  modified or middle click, `activate` only on a plain one); `RowTile` is the
+  36px leading tile, `dashed` for a row that adds. A content before or after
+  rows keeps one step between them.
+- `CardAction` (v2): the 28px icon button with no chrome at rest, named by
+  `label`, which is also the browser's tooltip; the icon in the default slot.
+- `CardEmpty` (v2): the one row an empty card offers to fill it, the plus in
+  the brand colour and the words muted; the same in every card.
 - Interactive documentation: `npm run docs:dev` opens `docs-site/`, a page
   per v2 component with live examples and their source, under the brand of
   any application (a theme switch with every Inator's colours).

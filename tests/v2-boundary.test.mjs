@@ -5,9 +5,10 @@ import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 // The clean layer depends on nothing in the legacy root: a v2 module imports
-// only v2 modules (relative paths that stay under src/v2) and `vue`. The
-// root may import v2 (a legacy composite taking a clean primitive is the way
-// out); the other way round would grow v2 the workarounds it exists to leave.
+// only v2 modules (relative paths that stay under src/v2) and the framework
+// (`vue`, `vue-router`). The root may import v2 (a legacy composite taking a
+// clean primitive is the way out); the other way round would grow v2 the
+// workarounds it exists to leave.
 const v2 = fileURLToPath(new URL('../src/v2/', import.meta.url))
 
 async function files(dir) {
@@ -20,7 +21,7 @@ async function files(dir) {
   return found
 }
 
-const ALLOWED_PACKAGES = new Set(['vue'])
+const ALLOWED_PACKAGES = new Set(['vue', 'vue-router'])
 
 /** Every module specifier a source file imports: `import … from`, `import '…'`, `@import`. */
 function specifiers(source) {
@@ -28,7 +29,7 @@ function specifiers(source) {
     .map(match => match[1])
 }
 
-test('a v2 module imports only v2 modules and vue', async () => {
+test('a v2 module imports only v2 modules, vue and vue-router', async () => {
   const offences = []
   for (const file of await files(v2)) {
     for (const specifier of specifiers(await readFile(file, 'utf8'))) {

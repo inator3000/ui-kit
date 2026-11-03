@@ -18,15 +18,27 @@
       </tr>
       <tr>
         <td><code>InteractiveRow</code> in a flush card</td>
-        <td><code>CardRows</code> + <code>Row</code></td>
-        <td><span class="st st--pending">pending</span></td>
-        <td>Next: <code>CardRows</code> without a clean row would have to style the legacy one.</td>
+        <td><code>CardRows</code> + <code>Row</code> + <code>RowTile</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>No line between rows, hover underlay seen, actions always shown on a touch screen. <code>actionMode="replace-trailing"</code> not ported until something needs it.</td>
       </tr>
       <tr>
         <td><code>CardAction</code></td>
-        <td>—</td>
-        <td><span class="st st--pending">pending</span></td>
-        <td>Used inside <code>CardHeader#actions</code> from the root for now (root into v2 is allowed).</td>
+        <td><code>CardAction</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The browser's own tooltip instead of naive's; the icon in the default slot.</td>
+      </tr>
+      <tr>
+        <td>the five empty-card rows (per app)</td>
+        <td><code>CardEmpty</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>One row for every empty card.</td>
+      </tr>
+      <tr>
+        <td><code>SectionHeader</code> hint, a <code>ToneChip</code> beside a title</td>
+        <td><code>CardHeader</code> <code>hint</code>, <code>badge</code>, <code>description</code>, <code>#icon</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td></td>
       </tr>
       <tr>
         <td>everything else</td>

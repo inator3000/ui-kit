@@ -1,11 +1,11 @@
 // v2 cards for v2-card-layout.test.mjs: one of key/value text with an
-// action, one with a hint and two contents, one without a header. The action
-// is the legacy CardAction: an application passes its own into the slot.
+// action, one with a hint and two contents, one without a header, one of
+// rows, one empty.
 import { createApp, h } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { CreateOutline } from '@vicons/ionicons5'
-import { CardAction, createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { Card, CardContent, CardHeader } from '../../dist/v2.js'
+import { CreateOutline, DocumentTextOutline } from '@vicons/ionicons5'
+import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { Card, CardAction, CardContent, CardEmpty, CardHeader, CardRows, Row, RowTile } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
@@ -16,7 +16,7 @@ createApp({
     h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', display: 'grid', gap: '14px', alignContent: 'start', width: '372px' } }, [
       h(Card, { id: 'kv' }, () => [
         h(CardHeader, { title: 'Purchase & warranty' }, {
-          actions: () => h(CardAction, { id: 'kv-edit', label: 'Edit purchase', icon: CreateOutline }),
+          actions: () => h(CardAction, { id: 'kv-edit', label: 'Edit purchase' }, () => h(CreateOutline)),
         }),
         text('kv', 'Bought 10 May 2024'),
       ]),
@@ -26,6 +26,17 @@ createApp({
         text('two-b', 'homelab · proxmox'),
       ]),
       h(Card, { id: 'bare' }, () => text('bare', 'No header above this.')),
+      h(Card, { id: 'list' }, () => [
+        h(CardHeader, { title: 'Documents', hint: '3' }),
+        h(CardRows, { id: 'list-rows' }, () => [1, 2, 3].map(i => h(Row, { id: `list-row-${i}` }, {
+          leading: () => h(RowTile, null, () => h(DocumentTextOutline)),
+          default: () => h('span', { id: `list-row-${i}-text` }, `invoice-${i}.pdf`),
+        }))),
+      ]),
+      h(Card, { id: 'empty' }, () => [
+        h(CardHeader, { title: 'Notes' }),
+        h(CardEmpty, { id: 'empty-add' }, () => 'Add notes'),
+      ]),
     ]),
   ),
 }).mount('#app')

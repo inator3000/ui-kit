@@ -12,6 +12,8 @@ import CardNoHeader from '../examples/CardNoHeader.vue'
 import CardNoHeaderSource from '../examples/CardNoHeader.vue?raw'
 import CardLongTitle from '../examples/CardLongTitle.vue'
 import CardLongTitleSource from '../examples/CardLongTitle.vue?raw'
+import CardHeaderStates from '../examples/CardHeaderStates.vue'
+import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
 </script>
 
 <template>
@@ -27,7 +29,7 @@ import CardLongTitleSource from '../examples/CardLongTitle.vue?raw'
     <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
     <tbody>
       <tr><td><code>Card</code></td><td><code>as</code> (default <code>section</code>)</td><td>default</td><td>The surface: border, radius, background. Nothing else.</td></tr>
-      <tr><td><code>CardHeader</code></td><td><code>title</code>, <code>hint</code></td><td><code>#title</code>, <code>#actions</code></td><td>The step above the title, 4px under the strip; the hint muted and monospace; actions at the edge with their glyphs on the inset.</td></tr>
+      <tr><td><code>CardHeader</code></td><td><code>title</code>, <code>hint</code>, <code>badge</code>, <code>description</code></td><td><code>#icon</code>, <code>#title</code>, <code>#actions</code></td><td>The step above the title, 4px under the strip; the hint muted and monospace, the badge the same in a chip, the description one muted line under the title; actions at the edge with their glyphs on the inset.</td></tr>
       <tr><td><code>CardContent</code></td><td>—</td><td>default</td><td>Content on the inset: 10px under a header (the strip's 4px make the step), the full step when first, the step below. Two in a row share one step.</td></tr>
     </tbody>
   </table>
@@ -61,5 +63,8 @@ import CardLongTitleSource from '../examples/CardLongTitle.vue?raw'
   </Example>
   <Example title="Long title" description="Cut with an ellipsis; hint and actions stay put." :code="CardLongTitleSource">
     <CardLongTitle />
+  </Example>
+  <Example title="Header states" description="An icon before the title and a badge beside it; a description under the title." :code="CardHeaderStatesSource">
+    <CardHeaderStates />
   </Example>
 </template>
