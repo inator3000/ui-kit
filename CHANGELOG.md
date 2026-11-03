@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added
+
+- **v2, the clean layer**: `@inator/ui-kit/v2` (+ `@inator/ui-kit/v2.css`),
+  components written without the root's workarounds, each owning its
+  geometry; `ik-*` classes and `--ik-*` tokens, so the DOM says which layer
+  a thing is. A v2 module imports only v2 and `vue` (a test holds the line);
+  the root may use v2, never the reverse. `style.css` and `style/core.css`
+  include the v2 sheet after the legacy rules. `docs/v2.md` keeps the rules
+  and the status of every root component; `npm run v2:status -- <dir>`
+  counts an application's imports from each layer.
+- `Card`, `CardHeader`, `CardContent` (v2): one vertical step (14px) from
+  the edge to the title, from the title to the first line and from the last
+  line to the edge; the inset at the sides (20px, 16px on a phone); a header
+  action's glyph on the inset, not its button; no line under the header.
+  `CardHeader` takes `title`, `hint` and `#actions`; contents stack with one
+  step between them; a card without a header starts with the step.
+  (thinginator Thing page: every card had been assembled from `PageCard`,
+  `SectionHeader` and a body of its own, and no two came out the same.)
+- Interactive documentation: `npm run docs:dev` opens `docs-site/`, a page
+  per v2 component with live examples and their source, under the brand of
+  any application (a theme switch with every Inator's colours).
+
 ## 1.16.1 — 2026-10-29
 
 A patch release for screen readers (familyinator3000 audit 2, C-P3-3 and

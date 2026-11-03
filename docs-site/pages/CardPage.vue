@@ -1,0 +1,65 @@
+<script setup lang="ts">
+import Example from '../components/Example.vue'
+import CardBasic from '../examples/CardBasic.vue'
+import CardBasicSource from '../examples/CardBasic.vue?raw'
+import CardActions from '../examples/CardActions.vue'
+import CardActionsSource from '../examples/CardActions.vue?raw'
+import CardHint from '../examples/CardHint.vue'
+import CardHintSource from '../examples/CardHint.vue?raw'
+import CardStacked from '../examples/CardStacked.vue'
+import CardStackedSource from '../examples/CardStacked.vue?raw'
+import CardNoHeader from '../examples/CardNoHeader.vue'
+import CardNoHeaderSource from '../examples/CardNoHeader.vue?raw'
+import CardLongTitle from '../examples/CardLongTitle.vue'
+import CardLongTitleSource from '../examples/CardLongTitle.vue?raw'
+</script>
+
+<template>
+  <h1>Card</h1>
+  <p class="lead">
+    A surface, a header and content, each carrying its share of one vertical step. Compose what the
+    card needs; an empty part costs nothing.
+  </p>
+  <pre class="ex__code"><code>import { Card, CardHeader, CardContent } from '@inator/ui-kit/v2'</code></pre>
+
+  <h2>Parts</h2>
+  <table>
+    <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td><code>Card</code></td><td><code>as</code> (default <code>section</code>)</td><td>default</td><td>The surface: border, radius, background. Nothing else.</td></tr>
+      <tr><td><code>CardHeader</code></td><td><code>title</code>, <code>hint</code></td><td><code>#title</code>, <code>#actions</code></td><td>The step above the title, 4px under the strip; the hint muted and monospace; actions at the edge with their glyphs on the inset.</td></tr>
+      <tr><td><code>CardContent</code></td><td>—</td><td>default</td><td>Content on the inset: 10px under a header (the strip's 4px make the step), the full step when first, the step below. Two in a row share one step.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tokens</h2>
+  <table>
+    <thead><tr><th>Token</th><th>Default</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>--ik-card-step</code></td><td>14px</td><td>The vertical step.</td></tr>
+      <tr><td><code>--ik-card-inset</code></td><td>20px · 16px ≤767px</td><td>The horizontal inset.</td></tr>
+      <tr><td><code>--ik-card-radius</code></td><td>14px</td><td></td></tr>
+      <tr><td><code>--ik-card-action-overhang</code></td><td>6px</td><td>An icon button's chrome beyond its glyph; the actions shift right by it.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Examples</h2>
+  <Example title="Key/value content" description="A header and one content. The title, the labels and the values' right edge all sit on the inset." :code="CardBasicSource">
+    <CardBasic />
+  </Example>
+  <Example title="Header actions" description="The root's CardAction in #actions: its glyph lands on the inset, its 28px button reaches into it." :code="CardActionsSource">
+    <CardActions />
+  </Example>
+  <Example title="Hint" description="A count, a total or a range beside the title, muted and monospace." :code="CardHintSource">
+    <CardHint />
+  </Example>
+  <Example title="Two contents" description="Contents stack with one step between them." :code="CardStackedSource">
+    <CardStacked />
+  </Example>
+  <Example title="No header" description="No title, no header: the content starts the step down." :code="CardNoHeaderSource">
+    <CardNoHeader />
+  </Example>
+  <Example title="Long title" description="Cut with an ellipsis; hint and actions stay put." :code="CardLongTitleSource">
+    <CardLongTitle />
+  </Example>
+</template>

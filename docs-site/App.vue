@@ -1,0 +1,98 @@
+<script setup lang="ts">
+import { computed, ref, watchEffect } from 'vue'
+import { NConfigProvider, darkTheme } from 'naive-ui'
+import { createInatorTheme, inatorBrandCssVars } from '@inator/ui-kit'
+import { brands } from './brands'
+import Overview from './pages/Overview.vue'
+import CardPage from './pages/CardPage.vue'
+import StatusPage from './pages/StatusPage.vue'
+
+// The shell: a brand switch (every Inator's colours), the pages, and the
+// page from the hash so a link lands on a component.
+const pages = [
+  { id: 'overview', title: 'v2 overview', component: Overview, group: '' },
+  { id: 'card', title: 'Card', component: CardPage, group: 'v2 components' },
+  { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
+]
+const current = ref(location.hash.slice(1) || 'overview')
+window.addEventListener('hashchange', () => { current.value = location.hash.slice(1) || 'overview' })
+const page = computed(() => pages.find(p => p.id === current.value) ?? pages[0])
+
+const brandId = ref(localStorage.getItem('inator-docs-brand') ?? 'thinginator')
+const brand = computed(() => brands.find(b => b.id === brandId.value) ?? brands[0])
+const theme = computed(() => createInatorTheme({ primary: brand.value.primary, primaryHover: brand.value.primaryHover, primaryPressed: brand.value.primaryPressed }))
+watchEffect(() => {
+  localStorage.setItem('inator-docs-brand', brandId.value)
+  for (const [name, value] of Object.entries(inatorBrandCssVars(theme.value))) document.documentElement.style.setProperty(name, value)
+})
+const groups = computed(() => {
+  const seen = new Map<string, typeof pages>()
+  for (const p of pages) seen.set(p.group, [...(seen.get(p.group) ?? []), p])
+  return [...seen]
+})
+</script>
+
+<template>
+  <n-config-provider :theme="darkTheme" :theme-overrides="theme">
+    <div class="docs">
+      <aside class="docs__nav">
+        <div class="docs__brand">
+          <span class="docs__logo">Inator</span><span class="docs__logo-sup">ui-kit</span>
+        </div>
+        <label class="docs__theme">
+          <span>Brand</span>
+          <select v-model="brandId">
+            <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
+          </select>
+          <span class="docs__swatch" :style="{ background: brand.primary }" />
+        </label>
+        <nav>
+          <template v-for="[group, items] in groups" :key="group">
+            <div v-if="group" class="docs__group">{{ group }}</div>
+            <a
+              v-for="p in items"
+              :key="p.id"
+              :href="`#${p.id}`"
+              class="docs__link"
+              :class="{ 'docs__link--active': p.id === page.id }"
+              >{{ p.title }}</a
+            >
+          </template>
+        </nav>
+      </aside>
+      <main class="docs__main">
+        <component :is="page.component" />
+      </main>
+    </div>
+  </n-config-provider>
+</template>
+
+<style>
+html, body { margin: 0; background: var(--color-surface-0); color: var(--color-text); font-family: Inter, system-ui, sans-serif; }
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
+.docs__nav { position: sticky; top: 0; align-self: start; height: 100vh; padding: 20px 14px; border-right: 1px solid var(--color-border); box-sizing: border-box; overflow: auto; }
+.docs__brand { margin: 0 6px 18px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.docs__logo { color: var(--color-text-strong); }
+.docs__logo-sup { margin-left: 6px; color: var(--color-brand); font-family: var(--ik-font-mono); font-size: 12px; font-weight: 600; }
+.docs__theme { display: flex; align-items: center; gap: 8px; margin: 0 6px 18px; font-size: 12px; color: var(--color-text-muted); }
+.docs__theme select { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface-2); color: var(--color-text); font: inherit; }
+.docs__swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; }
+.docs__group { margin: 14px 6px 4px; color: var(--color-text-dim); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.docs__link { display: block; padding: 6px 8px; border-radius: 6px; color: var(--color-text); font-size: 14px; text-decoration: none; }
+.docs__link:hover { background: var(--color-surface-2); }
+.docs__link--active { background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
+.docs__main { padding: 32px 40px 80px; max-width: 980px; }
+.docs h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; color: var(--color-text-strong); }
+.docs h2 { margin: 36px 0 8px; font-size: 18px; color: var(--color-text-strong); }
+.docs p { max-width: 70ch; line-height: 1.55; }
+.docs .lead { color: var(--color-text-muted); font-size: 15px; }
+.docs code { font-family: var(--ik-font-mono); font-size: .92em; padding: 1px 5px; border-radius: 4px; background: var(--color-surface-2); }
+.docs table { border-collapse: collapse; font-size: 14px; }
+.docs th, .docs td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.docs th { color: var(--color-text-muted); font-weight: 600; font-size: 12px; }
+@media (max-width: 767px) {
+  .docs { grid-template-columns: 1fr; }
+  .docs__nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  .docs__main { padding: 20px 16px 60px; }
+}
+</style>

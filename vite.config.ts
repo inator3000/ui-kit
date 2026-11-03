@@ -59,6 +59,10 @@ const cssSheets: Record<string, { entry: string, stub: (id: string) => boolean }
   'css-index': { entry: resolve(__dirname, 'src/index.ts'), stub: () => false },
   'css-core': { entry: resolve(__dirname, 'src/index.ts'), stub: id => MEASUREMENT_COMPONENTS.test(id) },
   'css-measurements': { entry: MEASUREMENT_ENTRY, stub: id => !MEASUREMENT_COMPONENTS.test(id) },
+  // The clean layer's own sheet (src/v2); it is appended to index.css and
+  // core.css as well, after the legacy rules, so a legacy composite that
+  // takes a v2 primitive is styled in an application that loads only those.
+  'css-v2': { entry: resolve(__dirname, 'src/v2/index.ts'), stub: () => false },
 }
 
 export default defineConfig(({ mode }) => {
@@ -93,6 +97,7 @@ export default defineConfig(({ mode }) => {
       lib: {
         entry: {
           index: resolve(__dirname, 'src/index.ts'),
+          v2: resolve(__dirname, 'src/v2/index.ts'),
           api: resolve(__dirname, 'src/api/index.ts'),
           runtime: resolve(__dirname, 'src/runtime/index.ts'),
           vite: resolve(__dirname, 'src/vite/index.ts'),

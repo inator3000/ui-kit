@@ -1,0 +1,10 @@
+// The kit's clean layer: components that own their geometry and depend on
+// nothing in the legacy root (`src/index.ts`). The root may use these; these
+// never use the root (tests/v2-boundary.test.mjs holds the line). Their CSS
+// classes are `ik-*`, their tokens `--ik-*`; the colour tokens (`--color-*`)
+// are the kit's shared ones. See docs/v2.md for what has moved and what has not.
+import './styles/tokens.css'
+
+export { default as Card } from './components/Card.vue'
+export { default as CardHeader } from './components/CardHeader.vue'
+export { default as CardContent } from './components/CardContent.vue'

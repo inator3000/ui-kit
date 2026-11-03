@@ -35,7 +35,12 @@
     },
     "./style.css": "./dist/index.css",
     "./style/core.css": "./dist/core.css",
-    "./style/measurements.css": "./dist/measurements.css"
+    "./style/measurements.css": "./dist/measurements.css",
+    "./v2": {
+      "import": "./dist/v2.js",
+      "types": "./dist/v2/index.d.ts"
+    },
+    "./v2.css": "./dist/v2.css"
   },
   "files": [
     "dist",
@@ -44,6 +49,9 @@
   ],
   "scripts": {
     "build": "vite build && node scripts/build-css-sheets.mjs",
+    "docs:dev": "vite --config docs-site/vite.config.ts",
+    "docs:build": "vite build --config docs-site/vite.config.ts",
+    "v2:status": "node scripts/v2-status.mjs",
     "prepare": "npm run build",
     "test": "npm run build && npm run typecheck:contracts && node --test tests/*.test.mjs",
     "typecheck": "vue-tsc -b",
