@@ -93,7 +93,8 @@ html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); co
    and a long one would otherwise differ by its width, and the text would
    shift between them. */
 .docs__main { min-height: 0; overflow: auto; scrollbar-gutter: stable; padding: 32px 40px 80px; box-sizing: border-box; }
-.docs__main > * { max-width: 980px; }
+/* The reading column sits in the middle of the pane, as in every docs site. */
+.docs__main > * { max-width: 900px; margin-left: auto; margin-right: auto; }
 /* The page's own prose only (direct children of the pane): a rule like
    `.docs h2` would reach into the examples and restyle a CardHeader's title. */
 .docs__main > h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; color: var(--color-text-strong); }
