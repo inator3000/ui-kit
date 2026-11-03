@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader } from '@inator/ui-kit/v2'
 
 <template>
   <Card>
-    <CardHeader title="Куртка зимова Patagonia Down Sweater Hoody з капюшоном" hint="×2">
+    <CardHeader title="Patagonia Down Sweater Hoody winter jacket with hood, navy, size L" hint="×2">
       <template #actions>
         <CardAction label="Edit" :icon="CreateOutline" />
       </template>
