@@ -73,7 +73,11 @@ const groups = computed(() => {
 html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); color: var(--color-text); font-family: Inter, system-ui, sans-serif; }
 /* The viewport's height outright: naive's config provider wraps the app in
    a div of its own, so a percentage would resolve against nothing. */
-.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; }
+/* Type set here, not inherited from body: naive-ui writes its own
+   `body { font-size; line-height }` the moment one of its components mounts
+   (a page with a CardAction), and a page without one would be set 1.4px
+   per line differently. */
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; font-size: 14px; line-height: 1.5; }
 .docs__nav { min-height: 0; padding: 20px 14px; border-right: 1px solid var(--color-border); box-sizing: border-box; overflow: auto; }
 .docs__brand { margin: 0 6px 18px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .docs__logo { color: var(--color-text-strong); }
