@@ -70,9 +70,10 @@ const groups = computed(() => {
 <style>
 /* The page scrolls inside its main pane, not the document: it is shown in
    an iframe (a portal) as often as in a tab, and an iframe may not scroll. */
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--color-surface-0); color: var(--color-text); font-family: Inter, system-ui, sans-serif; }
-#app { height: 100%; }
-.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100%; }
+html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); color: var(--color-text); font-family: Inter, system-ui, sans-serif; }
+/* The viewport's height outright: naive's config provider wraps the app in
+   a div of its own, so a percentage would resolve against nothing. */
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; }
 .docs__nav { min-height: 0; padding: 20px 14px; border-right: 1px solid var(--color-border); box-sizing: border-box; overflow: auto; }
 .docs__brand { margin: 0 6px 18px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .docs__logo { color: var(--color-text-strong); }
