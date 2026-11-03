@@ -33,6 +33,7 @@ import RowsLinksSource from '../examples/RowsLinks.vue?raw'
       <tr><td><code>--ik-row-inset</code></td><td>12px · the card's inset inside <code>CardRows</code></td><td></td></tr>
       <tr><td><code>--ik-row-gap</code></td><td>12px</td><td>Between the tile, the content and the trailing figure.</td></tr>
       <tr><td><code>--ik-row-hover</code></td><td>rgba(255,255,255,.045)</td><td>The underlay under the pointer.</td></tr>
+      <tr><td><code>--ik-row-underlay-inset</code></td><td>0 · 8px inside <code>CardRows</code></td><td>How far the underlay stays in from the row's sides.</td></tr>
       <tr><td><code>--ik-row-tile</code></td><td>36px</td><td></td></tr>
     </tbody>
   </table>

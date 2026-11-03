@@ -98,6 +98,10 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   --ik-row-gap: 12px;
   --ik-row-radius: 7px;
   --ik-row-hover: rgba(255, 255, 255, .045);
+  /* How far the hover underlay stays in from the row's sides: 0 on its
+     own; a CardRows keeps it 8px inside the card's edges, so its corners
+     never meet the card's. */
+  --ik-row-underlay-inset: 0px;
   position: relative;
   isolation: isolate;
   display: grid;
@@ -107,12 +111,12 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   padding: var(--ik-row-block) var(--ik-row-inset) var(--ik-row-block) calc(var(--ik-row-inset) + var(--ik-row-indent, 0px));
 }
 
-/* The hover underlay, under the content, inside the row's inset. */
+/* The hover underlay, under the content. */
 .ik-row::before {
   content: '';
   position: absolute;
   z-index: -1;
-  inset: 0;
+  inset: 0 var(--ik-row-underlay-inset);
   border-radius: var(--ik-row-radius);
   background: transparent;
   pointer-events: none;
