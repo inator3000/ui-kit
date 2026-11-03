@@ -43,7 +43,7 @@ const tab = ref<'preview' | 'code'>('preview')
 .ex__tabs { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-2); }
 .ex__tab { padding: 4px 10px; border: 0; border-radius: 6px; background: none; color: var(--color-text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
 .ex__tab--on { background: var(--color-surface-0); color: var(--color-text-strong); }
-.ex__stage { padding: 28px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-0); background-image: radial-gradient(var(--color-border) 1px, transparent 1px); background-size: 16px 16px; }
+.ex__stage { display: grid; justify-items: center; padding: 28px; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-0); background-image: radial-gradient(var(--color-border) 1px, transparent 1px); background-size: 16px 16px; }
 .ex__frame--narrow { width: 340px; max-width: 100%; }
 .ex__frame--full { width: 100%; }
 .ex__code { margin: 0; padding: 16px 18px; overflow: auto; border: 1px solid var(--color-border); border-radius: 12px; background: var(--color-surface-inset); color: var(--color-text); font-family: var(--ik-font-mono); font-size: 12.5px; line-height: 1.55; }
