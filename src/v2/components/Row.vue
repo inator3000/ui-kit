@@ -123,8 +123,10 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   transition: background-color .15s ease;
 }
 
+/* Shown under the pointer, or while a keyboard is on the row — not after a
+   click, which leaves the row focused but the pointer gone. */
 .ik-row--interactive:not(.ik-row--disabled):hover::before,
-.ik-row--interactive:focus-within::before {
+.ik-row--interactive:has(:focus-visible)::before {
   background: var(--ik-row-hover);
 }
 
@@ -207,7 +209,7 @@ a.ik-row__main:focus-visible {
 }
 
 .ik-row--has-actions:hover .ik-row__actions,
-.ik-row--has-actions:focus-within .ik-row__actions {
+.ik-row--has-actions:has(:focus-visible) .ik-row__actions {
   opacity: 1;
   pointer-events: auto;
 }
