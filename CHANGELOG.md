@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.17.0 — 2026-11-03
+
+A minor release: the clean layer (`@inator/ui-kit/v2`) and its first
+components, the card family, with interactive documentation. Nothing in the
+root changes.
+
 ### Added
 
 - **v2, the clean layer**: `@inator/ui-kit/v2` (+ `@inator/ui-kit/v2.css`),
