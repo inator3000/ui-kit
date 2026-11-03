@@ -87,14 +87,16 @@ html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); co
 .docs__link--active { background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-brand); }
 .docs__main { min-height: 0; overflow: auto; padding: 32px 40px 80px; box-sizing: border-box; }
 .docs__main > * { max-width: 980px; }
-.docs h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; color: var(--color-text-strong); }
-.docs h2 { margin: 36px 0 8px; font-size: 18px; color: var(--color-text-strong); }
-.docs p { max-width: 70ch; line-height: 1.55; }
-.docs .lead { color: var(--color-text-muted); font-size: 15px; }
-.docs code { font-family: var(--ik-font-mono); font-size: .92em; padding: 1px 5px; border-radius: 4px; background: var(--color-surface-2); }
-.docs table { border-collapse: collapse; font-size: 14px; }
-.docs th, .docs td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
-.docs th { color: var(--color-text-muted); font-weight: 600; font-size: 12px; }
+/* The page's own prose only (direct children of the pane): a rule like
+   `.docs h2` would reach into the examples and restyle a CardHeader's title. */
+.docs__main > h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -.02em; color: var(--color-text-strong); }
+.docs__main > h2 { margin: 36px 0 8px; font-size: 18px; color: var(--color-text-strong); }
+.docs__main > p, .ex__desc { max-width: 70ch; line-height: 1.55; }
+.docs__main > .lead { color: var(--color-text-muted); font-size: 15px; }
+.docs__main > p code, .docs__main > table code { font-family: var(--ik-font-mono); font-size: .92em; padding: 1px 5px; border-radius: 4px; background: var(--color-surface-2); }
+.docs__main > table { border-collapse: collapse; font-size: 14px; }
+.docs__main > table th, .docs__main > table td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.docs__main > table th { color: var(--color-text-muted); font-weight: 600; font-size: 12px; }
 @media (max-width: 767px) {
   .docs { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
   .docs__nav { height: auto; border-right: 0; border-bottom: 1px solid var(--color-border); }
