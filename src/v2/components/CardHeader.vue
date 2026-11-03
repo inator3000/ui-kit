@@ -99,8 +99,10 @@ withDefaults(defineProps<{
   text-overflow: ellipsis;
 }
 
+/* The hint keeps its words; a long title gives way, not the count beside it. */
 .ik-card__hint {
-  min-width: 0;
+  flex: none;
+  max-width: 40%;
   overflow: hidden;
   color: var(--color-text-muted);
   font-family: var(--ik-font-mono);
