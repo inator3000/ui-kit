@@ -31,6 +31,7 @@ createApp({
         h(CardRows, { id: 'list-rows' }, () => [1, 2, 3].map(i => h(Row, { id: `list-row-${i}` }, {
           leading: () => h(RowTile, null, () => h(DocumentTextOutline)),
           default: () => h('span', { id: `list-row-${i}-text` }, `invoice-${i}.pdf`),
+          actions: () => h(CardAction, { id: `list-row-${i}-menu`, label: `invoice-${i} actions` }, () => h(CreateOutline)),
         }))),
       ]),
       h(Card, { id: 'empty' }, () => [

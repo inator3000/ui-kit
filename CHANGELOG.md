@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 1.17.1 — 2026-11-03
+
+### Fixed
+
+- `Row` (v2): its actions stay shown while one of them holds focus, so a
+  menu opened from a row's ⋮ keeps its trigger in view after the pointer
+  has moved into the menu (thinginator #98).
+
 ## 1.17.0 — 2026-11-03
 
 A minor release: the clean layer (`@inator/ui-kit/v2`) and its first

@@ -208,8 +208,12 @@ a.ik-row__main:focus-visible {
   transition: opacity .15s ease;
 }
 
+/* Shown under the pointer, while a keyboard is on the row, and while one of
+   the actions holds focus: a menu opened from the ⋮ keeps its trigger in
+   view after the pointer has moved into the menu. */
 .ik-row--has-actions:hover .ik-row__actions,
-.ik-row--has-actions:has(:focus-visible) .ik-row__actions {
+.ik-row--has-actions:has(:focus-visible) .ik-row__actions,
+.ik-row--has-actions .ik-row__actions:focus-within {
   opacity: 1;
   pointer-events: auto;
 }

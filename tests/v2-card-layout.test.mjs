@@ -78,3 +78,21 @@ test('an empty card\'s add row sits on the inset and ends with the step', { skip
   near(empty.inner.bottom - empty.empty.bottom, 0, 'the row is the card\'s last child')
   near(empty.empty.bottom - empty.empty.text.bottom, STEP, 'the step under its words')
 })
+
+test('a row\'s actions show under the pointer, stay while one holds focus, and go when neither', { skip }, async () => {
+  const opacity = () => page.evaluate(() => getComputedStyle(document.querySelector('#list-row-2 .ik-row__actions')).opacity)
+  await page.mouse.move(5, 5)
+  await page.waitForTimeout(250)
+  assert.equal(await opacity(), '0', 'hidden at rest')
+  await page.hover('#list-row-2')
+  await page.waitForTimeout(250)
+  assert.equal(await opacity(), '1', 'shown under the pointer')
+  // A click on the ⋮ opens a menu; the pointer moves into it, off the row.
+  await page.click('#list-row-2-menu')
+  await page.mouse.move(5, 5)
+  await page.waitForTimeout(200)
+  assert.equal(await opacity(), '1', 'stays while the trigger holds focus')
+  await page.evaluate(() => document.activeElement.blur())
+  await page.waitForTimeout(200)
+  assert.equal(await opacity(), '0', 'gone once the focus is')
+})
