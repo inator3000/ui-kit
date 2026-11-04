@@ -12,7 +12,8 @@ import InputsBasicSource from '../examples/InputsBasic.vue?raw'
     Every control is a native element in the kit's one look: 36px tall, a 9px radius, a faint
     fill with a 1px boundary that lights on focus and turns red in an invalid <code>Field</code>.
     Nothing changes under a resting pointer. A select and a date open the browser's own list and
-    picker, which work inside a <code>Modal</code> and as the system's on a phone.
+    picker, which work inside a <code>Modal</code> and as the system's on a phone; on a desktop
+    where the browser hands the list over (Chromium), the select's list is the kit's.
   </p>
   <pre class="ex__code"><code>import { TextInput, TextArea, NumberInput, DateInput, Select, Toggle, ToggleField, Checkbox, RadioGroup, Radio, SegmentedPicker, Field, FormStack, FormGrid, Button } from '@inator/ui-kit/v2'</code></pre>
 

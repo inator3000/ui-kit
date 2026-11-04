@@ -147,6 +147,18 @@ test('a Select opens the kit\'s list where the browser hands it over (base-selec
   assert.equal(await page.evaluate(() => document.querySelector('#select').matches(':open')), false)
 })
 
+test('on a phone a Select keeps the system\'s picker: no base-select under a coarse pointer', { skip }, async () => {
+  const phone = await openPage('../fixtures/v2-inputs-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  try {
+    await phone.waitForTimeout(300)
+    const state = await phone.evaluate(() => ({ coarse: matchMedia('(pointer: coarse)').matches, appearance: getComputedStyle(document.querySelector('#select')).appearance }))
+    assert.equal(state.coarse, true, 'the page is a touch one')
+    assert.notEqual(state.appearance, 'base-select', 'the browser\'s own list: the system\'s picker on a phone')
+  } finally {
+    await phone.close()
+  }
+})
+
 test('a clearable Select reaches null by keyboard: the placeholder is in the list', { skip }, async () => {
   assert.equal(await page.evaluate(() => window.fixture.cleared.value), 'EUR')
   // With the list drawn by the page (base-select) a key on the closed control opens it; the choice is made in the list and Enter takes it.
