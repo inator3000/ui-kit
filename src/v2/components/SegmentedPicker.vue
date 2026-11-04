@@ -42,7 +42,8 @@
 <script setup lang="ts" generic="T extends string | number | null">
 // One choice among a few, all shown: a row of segments, the chosen one
 // raised on a thumb that slides to it (measured from the chosen segment, so
-// it follows `fit: content` widths too; no slide on first show). A
+// it follows `fit: content` widths too; no slide on first show, nor when a
+// picker mounted hidden, in a closed Modal or a tab, gets its size). A
 // radiogroup for the keyboard (arrows move the choice). `fit`: `equal`
 // gives every segment the same width, `content` each its label's width;
 // `tone` colours a segment's indicator dot (a status).
@@ -66,25 +67,34 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 
 const root = useTemplateRef<HTMLDivElement>('root')
 const thumb = ref<{ left: string; width: string } | null>(null)
+// On while the thumb moves with a transition: only after it was placed
+// from a layout with a size. A picker measured at 0 (hidden) places the
+// thumb again without a slide once it is shown, and goes back to that
+// state when hidden again.
 const settled = ref(false)
 
-/** The thumb under the chosen segment: its place, from the layout. */
+/** The thumb under the chosen segment: its place, from the layout. Whether that layout had a size. */
 function placeThumb() {
   const element = root.value
   const active = element?.querySelector<HTMLElement>('.ik-segments__option--active')
   if (!element || !active) {
     thumb.value = null
-    return
+    return false
   }
   thumb.value = { left: `${active.offsetLeft}px`, width: `${active.offsetWidth}px` }
+  return active.offsetWidth > 0
+}
+/** Places the thumb; the first place with a size lands without a slide, from then on the thumb moves. */
+function placeAndSettle() {
+  const sized = placeThumb()
+  if (!sized) settled.value = false
+  else if (!settled.value) requestAnimationFrame(() => { if (root.value) settled.value = true })
 }
 let observer: ResizeObserver | null = null
 onMounted(() => {
-  placeThumb()
-  // The first place lands without a slide; from then on the thumb moves.
-  requestAnimationFrame(() => { settled.value = true })
+  placeAndSettle()
   if (typeof ResizeObserver !== 'undefined' && root.value) {
-    observer = new ResizeObserver(() => placeThumb())
+    observer = new ResizeObserver(() => placeAndSettle())
     observer.observe(root.value)
   }
 })
@@ -147,6 +157,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
 
 .ik-segments__option {
   appearance: none;
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -193,11 +205,12 @@ function onKeydown(event: KeyboardEvent, index: number) {
   color: var(--ik-segment-tone, var(--color-text-strong));
 }
 
-/* The thumb: the raised look, under the chosen segment, sliding to it. */
+/* The thumb: the raised look, under the chosen segment (the segments paint over it), sliding to it. */
 .ik-segments__thumb {
   position: absolute;
   top: 4px;
   bottom: 4px;
+  z-index: 0;
   box-sizing: border-box;
   border: 1px solid var(--color-border);
   border-radius: 7px;

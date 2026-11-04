@@ -170,6 +170,45 @@ test('a SegmentedPicker\'s thumb sits under the chosen segment and slides to the
   await under()
 })
 
+test('a SegmentedPicker mounted inside a closed Modal lands under its segment on open, without a slide, on every open', { skip }, async () => {
+  // Measured from the elements' offsets, not their rects: the panel is still scaling in.
+  const placed = () => page.evaluate(() => {
+    const thumb = document.querySelector('#modal-segments .ik-segments__thumb')
+    const active = document.querySelector('#modal-segments .ik-segments__option--active')
+    return { left: thumb.style.left, width: thumb.style.width, activeLeft: `${active.offsetLeft}px`, activeWidth: `${active.offsetWidth}px`, sliding: thumb.getAnimations().some(a => a.playState === 'running') }
+  })
+  try {
+    for (const round of ['first open', 'reopen']) {
+      await page.click('#open-modal')
+      await page.waitForTimeout(40)
+      const at40 = await placed()
+      assert.notEqual(at40.activeWidth, '0px', `${round}: the chosen segment has a size`)
+      assert.equal(at40.left, at40.activeLeft, `${round}: the thumb is where the chosen segment is at 40ms`)
+      assert.equal(at40.width, at40.activeWidth, `${round}: and as wide`)
+      assert.equal(at40.sliding, false, `${round}: it got there without a slide`)
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(400)
+    }
+    assert.equal(await page.evaluate(() => window.fixture.open.value), false)
+  } finally {
+    // A failed round leaves the dialog open for the tests after this one.
+    await page.evaluate(() => { window.fixture.open.value = false })
+    await page.waitForTimeout(400)
+  }
+})
+
+test('a SegmentedPicker\'s label paints over its thumb', { skip }, async () => {
+  // Hit-testing follows paint order; the thumb's `pointer-events: none` is lifted for the probe so it can be hit at all.
+  const order = await page.evaluate(() => {
+    const thumb = document.querySelector('#segments .ik-segments__thumb')
+    const label = document.querySelector('#segments .ik-segments__option--active .ik-segments__label')
+    const { left, top, width, height } = label.getBoundingClientRect()
+    thumb.style.pointerEvents = 'auto'
+    try { return document.elementFromPoint(left + width / 2, top + height / 2)?.className } finally { thumb.style.pointerEvents = '' }
+  })
+  assert.equal(order, 'ik-segments__label', 'the chosen segment\'s label is what a point at its centre hits, not the thumb')
+})
+
 test('on a phone a Select keeps the system\'s picker: no base-select under a coarse pointer', { skip }, async () => {
   const phone = await openPage('../fixtures/v2-inputs-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
   try {

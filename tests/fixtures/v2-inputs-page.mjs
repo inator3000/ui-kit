@@ -1,7 +1,8 @@
 // Every v2 control in a Field inside a FormStack, for v2-inputs-layout.test.mjs:
 // their height and their width in a field, the focus ring, what a hover does
 // (nothing), the invalid colour; a clearable Select reaching null by
-// keyboard; a TextArea with preset text inside a Modal opened later.
+// keyboard; a TextArea with preset text and a SegmentedPicker inside a
+// Modal opened later.
 import { createApp, h, ref } from 'vue'
 import { Button, Checkbox, DateInput, Field, FormGrid, FormStack, Modal, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '../../dist/v2.js'
 
@@ -15,6 +16,7 @@ createApp({
     const checked = ref(false)
     const radio = ref('a')
     const segment = ref('owned')
+    const hidden = ref('wanted')
     const notes = ref('')
     const cleared = ref('EUR')
     const open = ref(false)
@@ -42,6 +44,7 @@ createApp({
       ]),
       h(Modal, { id: 'modal', show: open.value, 'onUpdate:show': v => { open.value = v }, title: 'Edit', size: 'compact' }, () => h(FormStack, null, () => [
         h(Field, { id: 'f-preset', label: 'Preset' }, () => h(TextArea, { id: 'preset', modelValue: 'a\nb\nc\nd\ne\nf', minRows: 2, maxRows: 4 })),
+        h(Field, { id: 'f-modal-segments', label: 'Status', group: true }, () => h(SegmentedPicker, { id: 'modal-segments', modelValue: hidden.value, 'onUpdate:modelValue': v => { hidden.value = v }, options: [{ value: 'owned', label: 'Owned' }, { value: 'wanted', label: 'Wanted' }, { value: 'gone', label: 'Gone' }], ariaLabel: 'Status' })),
       ])),
     ])
   },
