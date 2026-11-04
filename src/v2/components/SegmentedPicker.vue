@@ -139,6 +139,9 @@ function onKeydown(event: KeyboardEvent, index: number) {
 <style>
 .ik-segments {
   position: relative;
+  /* The thumb's and the segments' z-indices stay inside: a sticky footer or
+     any later overlay still covers the whole picker, labels included. */
+  isolation: isolate;
   display: grid;
   grid-template-columns: repeat(var(--ik-segment-count), minmax(0, 1fr));
   gap: 4px;

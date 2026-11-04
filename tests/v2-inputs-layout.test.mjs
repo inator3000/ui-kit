@@ -207,6 +207,12 @@ test('a SegmentedPicker\'s label paints over its thumb', { skip }, async () => {
     try { return document.elementFromPoint(left + width / 2, top + height / 2)?.className } finally { thumb.style.pointerEvents = '' }
   })
   assert.equal(order, 'ik-segments__label', 'the chosen segment\'s label is what a point at its centre hits, not the thumb')
+  // And that order stays inside the picker: a later overlay with no z-index (a sheet's sticky footer) covers the labels as it covers the track.
+  const covered = await page.evaluate(() => {
+    const at = selector => { const { left, top, width, height } = document.querySelector(selector).getBoundingClientRect(); return document.elementFromPoint(left + width / 2, top + height / 2)?.id }
+    return [at('#covered-segments .ik-segments__option--active .ik-segments__label'), at('#covered-segments .ik-segments__option:not(.ik-segments__option--active) .ik-segments__label'), at('#covered-segments')]
+  })
+  assert.deepEqual(covered, ['cover', 'cover', 'cover'], 'the chosen label, another label and the track all hit the overlay')
 })
 
 test('on a phone a Select keeps the system\'s picker: no base-select under a coarse pointer', { skip }, async () => {

@@ -41,6 +41,11 @@ createApp({
         h('div', null, h(Toggle, { id: 'toggle', modelValue: true, 'aria-label': 'Bare' })),
         h(Field, { id: 'f-clear', label: 'Currency, clearable' }, () => h(Select, { id: 'select-clear', modelValue: cleared.value, 'onUpdate:modelValue': v => { cleared.value = v }, options: [{ value: 'EUR', label: 'Euro' }, { value: 'UAH', label: 'Hryvnia' }], placeholder: 'Pick', clearable: true })),
         h(Button, { id: 'open-modal', onClick: () => { open.value = true } }, () => 'Open'),
+        // A picker under a later overlay with no z-index (a sheet's sticky footer): the overlay covers all of it, labels included.
+        h('div', { style: { position: 'relative' } }, [
+          h(SegmentedPicker, { id: 'covered-segments', modelValue: 'wanted', options: [{ value: 'owned', label: 'Owned' }, { value: 'wanted', label: 'Wanted' }, { value: 'gone', label: 'Gone' }], ariaLabel: 'Covered' }),
+          h('div', { id: 'cover', style: { position: 'absolute', inset: '0', background: 'rgba(0, 0, 0, .5)' } }),
+        ]),
       ]),
       h(Modal, { id: 'modal', show: open.value, 'onUpdate:show': v => { open.value = v }, title: 'Edit', size: 'compact' }, () => h(FormStack, null, () => [
         h(Field, { id: 'f-preset', label: 'Preset' }, () => h(TextArea, { id: 'preset', modelValue: 'a\nb\nc\nd\ne\nf', minRows: 2, maxRows: 4 })),
