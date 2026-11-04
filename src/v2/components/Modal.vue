@@ -376,7 +376,7 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
   outline: none;
   opacity: 0;
-  transform: scale(.92); /* from the press that opened it (useDialog sets the origin), as naive's modals grew from their button */
+  transform: scale(.5); /* from the press that opened it (useDialog sets the origin), as naive's modals grew from their button: half size, so the growth reads */
   transition: opacity .22s ease, transform .22s cubic-bezier(.32, .72, 0, 1);
 }
 

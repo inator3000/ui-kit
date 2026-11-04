@@ -36,6 +36,12 @@ Nothing in the root changes.
   modals did. Seen on the docs-site: a dialog grew from its own corner,
   thinginator's naive modal from the button.
 
+### Fixed
+
+- `Modal` and `ConfirmDialog` (v2) grow from half their size, not from
+  92%: at 92% the growth from the press that opened them (1.19.0) could not
+  be seen, and naive's modals grow from half.
+
 ## 1.19.0 — 2026-11-04
 
 A minor release: the clean layer's form controls. Nothing in the root

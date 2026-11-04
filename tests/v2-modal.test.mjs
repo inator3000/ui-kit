@@ -37,6 +37,12 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
   // It comes in, not just appears: the panel's transition is running right after the open class lands. A smoke check: headless Chromium computes the closed look in the frame before the open class anyway, so it cannot catch a missing style flush in `useDialog` (a real browser on the docs-site showed the panel just appearing).
   await page.waitForTimeout(60)
   assert.ok(await page.evaluate(() => document.querySelector('#form .ik-modal__panel').getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')), 'the panel transitions in')
+  // And grows from half its size, so the growth from the press can be seen (from 92% it could not). Read from the running transition's own keyframes, not the computed transform: under load the frame this runs in is anywhere in the 220ms.
+  const from = await page.evaluate(() => {
+    const transition = document.querySelector('#form .ik-modal__panel').getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform')
+    return transition ? new DOMMatrix(transition.effect.getKeyframes()[0].transform).a : null
+  })
+  assert.ok(from !== null && Math.abs(from - .5) < .01, `the transform transition starts at half size: ${from}`)
   await settle()
   // It grows from the button that opened it: the panel's transform origin is the press, in the panel's own coordinates, past the panel's edge when the button is outside it (naive's modals did this; a dialog opened with no recent press grows from its centre). Read once the panel is at rest, so its rect is its untransformed box.
   const originOf = () => page.evaluate(() => {
