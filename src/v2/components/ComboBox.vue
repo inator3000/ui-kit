@@ -262,6 +262,7 @@ function showList() {
   open.value = true
   active.value = -1
   void nextTick(() => {
+    if (!open.value) return // hidden again before this ran: nothing goes up
     const popover = list.value
     if (popover && 'showPopover' in popover && typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
       try { popover.showPopover() } catch { /* already shown or not attached */ }
@@ -303,11 +304,13 @@ function onControlPointerdown(event: PointerEvent) {
   if (props.disabled) return
   // The list is a child of the control in the DOM: its own pointerdowns are its.
   if (list.value?.contains(event.target as Node)) return
+  // What to do is read before the focus moves: focusing the input opens the list (`onFocus`), and a toggle read after that would shut what this very press just opened.
+  const wasOpen = open.value
   if (event.target !== input.value) {
     event.preventDefault()
     input.value?.focus()
   }
-  if (open.value && event.target !== input.value) hideList()
+  if (wasOpen && event.target !== input.value) hideList()
   else showList()
 }
 function onFocus() {

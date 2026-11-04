@@ -44,6 +44,19 @@ test('on the page: the list opens 4px under the control, as wide as it, on top; 
   await page.keyboard.press('Escape')
 })
 
+test('opened from the chevron with the control not yet focused, a click on the page closes the list', { skip }, async () => {
+  // Focus arrives with the chevron's pointerdown: the focus opened the list, the pointerdown then toggled it shut while its popover still went up, and no later click could close what the component thought was closed.
+  await page.evaluate(() => document.activeElement?.blur?.())
+  const chevron = await rect('#f-page .ik-combo__chevron')
+  await page.mouse.click(chevron.left + chevron.width / 2, chevron.top + chevron.height / 2)
+  await page.waitForTimeout(250)
+  assert.equal((await listOf('page-combo')).open, true, 'the chevron opens it')
+  await page.mouse.click(5, 5)
+  await page.waitForTimeout(250)
+  assert.equal((await listOf('page-combo')).open, false, 'a click on the page closes it')
+  assert.equal(await page.evaluate(() => document.activeElement.id), '', 'and the control gave up focus')
+})
+
 test('narrow, with a chip: the chip and the input share the line, the chevron stays at the end, 36px tall', { skip }, async () => {
   const control = await rect('#f-narrow .ik-combo')
   const chip = await rect('#f-narrow .ik-combo__chip')
