@@ -105,6 +105,22 @@ test('inside a scrolling Modal: the list is on top of the dialog, clickable, and
   control = await rect('#f-modal .ik-combo')
   list = await listOf('modal-combo')
   near(list.rect.top - control.bottom, 4, 'still under the control after a scroll')
+  // Scrolled out of the body: the list closes, as the browser's own select closes its list, instead of following the control out of the dialog and up the screen (the top layer is not clipped by the body).
+  const gone = await page.evaluate(() => {
+    const body = document.querySelector('#modal .ik-modal__body')
+    body.scrollTop = 0 // twelve fields sit above the control: back at the top, it is below the body's bottom edge
+    return new Promise(resolve => setTimeout(() => {
+      const after = document.querySelector('#f-modal .ik-combo').getBoundingClientRect()
+      resolve({ controlTop: after.top, bodyBottom: body.getBoundingClientRect().bottom })
+    }, 100))
+  })
+  assert.ok(gone.controlTop >= gone.bodyBottom, `the control is below the body's bottom edge: ${gone.controlTop} vs ${gone.bodyBottom}`)
+  assert.equal((await listOf('modal-combo')).open, false, 'the list closed once its control scrolled out of sight')
+  // Back in sight, the input opens it again.
+  await page.evaluate(() => { document.querySelector('#modal-combo').scrollIntoView({ block: 'center' }) })
+  await page.click('#modal-combo')
+  await page.waitForTimeout(150)
+  assert.equal((await listOf('modal-combo')).open, true, 'reopened once the control is back')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(100)
   assert.equal((await listOf('modal-combo')).open, false, 'Escape closes the list')

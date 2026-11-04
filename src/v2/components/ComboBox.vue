@@ -238,14 +238,42 @@ const selectable = (index: number) => {
   return Boolean(entry && entry.kind !== 'group' && !(entry.kind === 'option' && entry.option.disabled))
 }
 
+// Whether the control shows at all: inside the viewport and inside every
+// ancestor that clips (a scrolling body, a pane). The top layer is not
+// clipped by them, so a list left open would follow its control out of
+// the pane and up the screen.
+function controlShows(anchor: HTMLElement, rect: DOMRect): boolean {
+  // No box at all means no layout yet (or none, as in a DOM without one):
+  // there is nothing to compare, so the control is taken as shown.
+  if (rect.width === 0 && rect.height === 0) return true
+  let top = 0
+  let bottom = window.innerHeight
+  let left = 0
+  let right = window.innerWidth
+  for (let node = anchor.parentElement; node; node = node.parentElement) {
+    const { overflowX, overflowY } = getComputedStyle(node)
+    const clips = (v: string) => v !== 'visible'
+    if (!clips(overflowX) && !clips(overflowY)) continue
+    const box = node.getBoundingClientRect()
+    if (clips(overflowY)) { top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom) }
+    if (clips(overflowX)) { left = Math.max(left, box.left); right = Math.min(right, box.right) }
+  }
+  return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
+}
+
 // The popover: shown on the top layer, placed under the control (or over
 // it when the screen below is short), as wide as the control, and moved
-// with it while the page scrolls.
+// with it while the page scrolls; closed once the control has scrolled out
+// of sight, as the browser's own select closes its list.
 function place() {
   const anchor = root.value
   const popover = list.value
   if (!anchor || !popover) return
   const rect = anchor.getBoundingClientRect()
+  if (!controlShows(anchor, rect)) {
+    hideList()
+    return
+  }
   const rowHeight = 34
   const height = Math.min(popover.scrollHeight, props.maxRows * rowHeight + 12)
   const below = window.innerHeight - rect.bottom - 8
