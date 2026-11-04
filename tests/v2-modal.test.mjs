@@ -41,6 +41,8 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
   await page.click('#open')
   // It comes in, not just appears: the panel's transition is running right after the open class lands. A smoke check: headless Chromium computes the closed look in the frame before the open class anyway, so it cannot catch a missing style flush in `useDialog` (a real browser on the docs-site showed the panel just appearing).
   await page.waitForTimeout(60)
+  // Focus is placed before the first frame, not after the transition: `showModal()` puts it on the × (the first control in the DOM), and that showed for 220ms.
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'name', 'the body\'s first control holds focus while the panel is still coming in')
   assert.ok(await page.evaluate(() => document.querySelector('#form .ik-modal__panel').getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')), 'the panel transitions in')
   // And grows from half its size, so the growth from the press can be seen (from 92% it could not).
   const from = await entryScale('#form .ik-modal__panel')
@@ -122,6 +124,8 @@ test('a dirty dialog asks "Discard changes?" first; Keep editing keeps it, Disca
   await page.keyboard.press('Escape')
   // The question grows from half its size too, the same fix as the Modal's.
   await page.waitForTimeout(60)
+  // Cancel holds focus while the question is still coming in, not the ×: with the keyboard the last thing used, the ×'s ring showed for 220ms.
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Keep editing', 'Cancel focused while the question is still coming in')
   const confirmFrom = await entryScale('#form .ik-confirm__panel')
   assert.ok(confirmFrom !== null && Math.abs(confirmFrom - .5) < .01, `the confirm's transform transition starts at half size: ${confirmFrom}`)
   await settle()

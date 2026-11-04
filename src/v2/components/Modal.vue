@@ -247,8 +247,12 @@ const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogCli
     restoreFocus()
     if (props.closeOnEsc) void requestClose()
   },
-  opened() {
+  // Focus on `shown`, before the first frame: left to `opened`, the browser's
+  // own focus sat on the × for the length of the transition.
+  shown() {
     placeFocus()
+  },
+  opened() {
     emit('after-enter')
   },
   closed() {

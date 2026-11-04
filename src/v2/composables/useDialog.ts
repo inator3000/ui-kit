@@ -16,6 +16,13 @@ export type DialogOptions = {
    * first, then this is called in `dismiss`'s place.
    */
   closedByBrowser?: () => void
+  /**
+   * Called right after `showModal()`, before the first frame: where focus
+   * is placed. `showModal()` itself focuses the first control in the DOM
+   * (the ×), and a placement left to `opened` showed that for the length of
+   * the transition, ringed when the keyboard was the last thing used.
+   */
+  shown?: () => void
   /** Called once the dialog is in and its enter transition is over. */
   opened?: () => void
   /** Called once the dialog has closed. */
@@ -96,7 +103,10 @@ export function useDialog(options: DialogOptions) {
     const element = options.dialog.value
     if (!element) return
     clearTimeout(leaveTimer)
-    if (!element.open) element.showModal()
+    if (!element.open) {
+      element.showModal()
+      options.shown?.()
+    }
     const panel = options.panel?.value
     if (panel) panel.style.transformOrigin = originFor(panel, element)
     // The closed look must be computed before the open class lands, or the

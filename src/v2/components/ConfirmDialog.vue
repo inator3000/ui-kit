@@ -106,9 +106,17 @@ const { open, onCancel, onClose, onPointerdown, onClick, raise: raiseDialog } = 
   panel,
   show: () => props.show,
   dismiss: () => answer(false),
+  // On `shown`, not `opened`: left to the transition's end, the browser's own
+  // focus sat on the × for 220ms first, and showed when the keyboard was the
+  // last thing used (Escape asked the question, then a click outside did).
+  shown() {
+    focusCancel()
+  },
+  // The answer is taken from the transition's end, as before: an Escape
+  // held down (a repeat every 80ms) closed and reopened the question in
+  // step with itself when it was taken from the first frame.
   opened() {
     answered = false
-    focusCancel()
   },
 })
 

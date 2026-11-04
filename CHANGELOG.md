@@ -14,6 +14,16 @@ the root changes.
   without Tab; Home is Cancel, End the confirm. A modifier leaves the key
   to the browser. docs-site says so on the Modal page.
 
+### Fixed
+
+- A v2 `Modal` and `ConfirmDialog` place focus as they open, before the
+  first frame, not once the transition is over: `showModal()` had put it on
+  the × (the first control in the DOM) for 220ms first, and that showed
+  with its ring when the keyboard was the last thing used (Escape asked
+  "Discard changes?", then a click outside asked again). `useDialog` gains
+  `shown`, called right after `showModal()`; `opened` stays for the end of
+  the transition.
+
 ## 1.21.0 — 2026-11-04
 
 A minor release: the last control a form in a `Modal` needed. Nothing in
