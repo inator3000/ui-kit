@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict'
+import test, { after, before } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+
+// Where a ComboBox's list lands: 4px under the control, as wide as it, on
+// the top layer (what a click at its centre hits), clickable inside a Modal
+// (not inert, not clipped by the body's scroll), and moving with the
+// control when the body scrolls. Layout and the top layer, so Chromium.
+let page
+before(async () => {
+  if (skip) return
+  page = await openPage('../fixtures/v2-combobox-page.mjs')
+})
+after(closeBrowser)
+
+const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 1, `${message}: ${a} vs ${b}`)
+const rect = selector => page.evaluate(s => document.querySelector(s).getBoundingClientRect().toJSON(), selector)
+const listOf = id => page.evaluate(id => {
+  const list = document.querySelector(`#${id}`).closest('.ik-combo').querySelector('.ik-combo__list')
+  const r = list.getBoundingClientRect()
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 20)
+  return { open: list.matches(':popover-open'), rect: r.toJSON(), onTop: list.contains(hit), hitText: hit?.textContent?.trim() }
+}, id)
+
+test('on the page: the list opens 4px under the control, as wide as it, on top; a click picks', { skip }, async () => {
+  await page.click('#page-combo')
+  await page.waitForTimeout(150)
+  const control = await rect('#f-page .ik-combo')
+  const list = await listOf('page-combo')
+  assert.equal(list.open, true, 'a popover, open')
+  near(list.rect.top - control.bottom, 4, '4px under the control')
+  near(list.rect.left, control.left, 'aligned to its left edge')
+  near(list.rect.width, control.width, 'as wide as the control')
+  assert.equal(list.onTop, true, 'the list is what a click there hits')
+  await page.click('.ik-combo__option >> text=Phone')
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => window.fixture.page.value), 2)
+  assert.equal((await listOf('page-combo')).open, false, 'closed after the pick')
+  assert.equal(await page.evaluate(() => document.querySelector('#f-page .ik-combo__value').textContent), 'Phone')
+  await page.keyboard.press('Escape')
+})
+
+test('narrow, with a chip: the chip and the input share the line, the chevron stays at the end, 36px tall', { skip }, async () => {
+  const control = await rect('#f-narrow .ik-combo')
+  const chip = await rect('#f-narrow .ik-combo__chip')
+  const input = await rect('#f-narrow .ik-combo__input')
+  const chevron = await rect('#f-narrow .ik-combo__chevron')
+  near(control.height, 36, 'one line of chips: the control\'s height')
+  near(chip.top, input.top, 'the chip and the input on one line')
+  assert.ok(chevron.left >= input.right - 1, 'the chevron after the input')
+  assert.ok(chevron.right <= control.right && chevron.top >= control.top && chevron.bottom <= control.bottom, 'inside the control, at its end')
+})
+
+test('inside a scrolling Modal: the list is on top of the dialog, clickable, and follows the control on scroll', { skip }, async () => {
+  await page.click('#open')
+  await page.waitForTimeout(400)
+  await page.evaluate(() => document.querySelector('#modal-combo').scrollIntoView({ block: 'center' }))
+  await page.waitForTimeout(100)
+  await page.click('#modal-combo')
+  await page.waitForTimeout(150)
+  let control = await rect('#f-modal .ik-combo')
+  let list = await listOf('modal-combo')
+  assert.equal(list.open, true)
+  assert.equal(list.onTop, true, 'over the dialog, not inert')
+  near(list.rect.top - control.bottom, 4, 'under the control')
+  await page.click('.ik-combo__list:popover-open .ik-combo__option >> text=Server')
+  await page.waitForTimeout(100)
+  assert.deepEqual(await page.evaluate(() => window.fixture.inModal.value), [1], 'picked inside the dialog')
+  assert.equal((await listOf('modal-combo')).open, true, 'multiple: stays open')
+  // The Field is a label: a click on its caption or on a chip's text goes to
+  // the input (the first labelable element), never to a chip's ×.
+  await page.click('#f-modal .ik-field__label')
+  await page.click('#f-modal .ik-combo__chip-label')
+  await page.waitForTimeout(100)
+  assert.deepEqual(await page.evaluate(() => window.fixture.inModal.value), [1], 'the caption and the chip text take no chip away')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'modal-combo', 'and focus is in the input')
+  const chip = await rect('#f-modal .ik-combo__chip')
+  const input = await rect('#f-modal .ik-combo__input')
+  assert.ok(chip.right <= input.left, 'the chip is drawn before the input')
+  // A click on the control's chrome toggles the list, as on the control itself: it is closed now.
+  assert.equal((await listOf('modal-combo')).open, false, 'a click on the chip text toggled the list closed')
+  await page.click('#modal-combo')
+  await page.waitForTimeout(150)
+  assert.equal((await listOf('modal-combo')).open, true, 'and the input opens it again')
+  // The body scrolls: the list moves with the control.
+  await page.evaluate(() => { document.querySelector('#modal .ik-modal__body').scrollTop += 60 })
+  await page.waitForTimeout(100)
+  control = await rect('#f-modal .ik-combo')
+  list = await listOf('modal-combo')
+  near(list.rect.top - control.bottom, 4, 'still under the control after a scroll')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(100)
+  assert.equal((await listOf('modal-combo')).open, false, 'Escape closes the list')
+  assert.equal(await page.evaluate(() => document.querySelector('#modal').open), true, 'and not the dialog')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  assert.equal(await page.evaluate(() => document.querySelector('#modal').open), false, 'the next Escape closes the dialog')
+})

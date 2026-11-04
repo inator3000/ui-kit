@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.21.0 — 2026-11-04
+
+A minor release: the last control a form in a `Modal` needed. Nothing in
+the root changes.
+
+### Added
+
+- `ComboBox` (v2): a choice from a list one types into: one value, or
+  several as chips (`multiple`, an × each, Backspace removes the last),
+  filtered by label (or by the application on `search`), `creatable` for
+  tags (what was typed is offered as "Add …" and emitted as `create`),
+  `clearable`, `loading`, groups. A combobox for the keyboard: arrows,
+  Enter, Escape. Its list is a popover of its own on the top layer (the
+  Popover API), placed under the control (over it on a short screen), as
+  wide as it, following it on scroll: never clipped by a scrolling body,
+  and usable inside a `Modal`, where a naive select's menu is inert.
+  Replaces `NSelect filterable` / `multiple` / `tag` and the root's
+  `FormSelect` for a form on v2.
+- docs-site: a ComboBox example on the Forms page.
+
 ## 1.20.0 — 2026-11-04
 
 A minor release: a long form's sections and a picker's parts, in v2.

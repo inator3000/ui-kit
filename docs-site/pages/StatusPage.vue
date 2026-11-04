@@ -60,9 +60,9 @@
       </tr>
       <tr>
         <td><code>NSelect</code> filterable, multiple, tag (<code>FormSelect</code>)</td>
-        <td>—</td>
-        <td><span class="st st--pending">pending</span></td>
-        <td>Next: a ComboBox with its list inside the dialog.</td>
+        <td><code>ComboBox</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>Its list is a popover on the top layer: opens inside a <code>Modal</code>, never clipped. <code>creatable</code> for tags, <code>search</code> for a server-side filter.</td>
       </tr>
       <tr>
         <td>per-app form section cards (thinginator <code>FormBlock</code>), <code>SearchInput</code>, <code>LoadingState</code>, per-app picker groups</td>

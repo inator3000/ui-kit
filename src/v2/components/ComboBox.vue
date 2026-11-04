@@ -1,0 +1,605 @@
+<template>
+  <span
+    ref="root"
+    v-bind="rootAttrs"
+    class="ik-control ik-combo"
+    :class="{ 'ik-control--disabled': disabled, 'ik-combo--open': open, 'ik-combo--multiple': multiple }"
+    @pointerdown="onControlPointerdown"
+  >
+    <span class="ik-combo__field">
+      <!-- The input comes first in the DOM (the chips before it by `order`): a
+           Field is a label, and a click on it, or on a chip's text, or on the
+           list, activates the first labelable element inside, which must be
+           the input, not a chip's ×. -->
+      <input
+        ref="input"
+        v-bind="inputAttrs"
+        class="ik-combo__input"
+        type="text"
+        role="combobox"
+        autocomplete="off"
+        :value="query"
+        :placeholder="placeholderShown"
+        :disabled="disabled"
+        :readonly="!filterable && !creatable"
+        :aria-expanded="open"
+        :aria-controls="listId"
+        :aria-activedescendant="open && active >= 0 ? optionId(active) : undefined"
+        aria-autocomplete="list"
+        aria-haspopup="listbox"
+        @input="onInput"
+        @focus="onFocus"
+        @blur="onBlur"
+        @keydown="onKeydown"
+      >
+      <template v-if="multiple">
+        <span v-for="item in chosen" :key="String(item.value)" class="ik-combo__chip">
+          <span class="ik-combo__chip-label">{{ item.label }}</span>
+          <button
+            v-if="!disabled"
+            type="button"
+            class="ik-combo__chip-remove"
+            :aria-label="`${removeLabel} ${item.label}`"
+            tabindex="-1"
+            @pointerdown.stop
+            @click.stop="unpick(item.value)"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          </button>
+        </span>
+      </template>
+      <span v-else-if="single && !query && !open" class="ik-combo__value">{{ single.label }}</span>
+    </span>
+    <button
+      v-if="clearable && hasValue && !disabled"
+      type="button"
+      class="ik-control__button"
+      :aria-label="clearLabel"
+      tabindex="-1"
+      @pointerdown.stop
+      @click.stop="clearAll"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    </button>
+    <span class="ik-control__affix ik-control__affix--suffix ik-combo__chevron" aria-hidden="true">
+      <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+    </span>
+    <div
+      :id="listId"
+      ref="list"
+      class="ik-combo__list"
+      :class="{ 'ik-combo__list--open': open }"
+      role="listbox"
+      :aria-multiselectable="multiple || undefined"
+      popover="manual"
+      @pointerdown.prevent
+      @click.prevent
+    >
+      <template v-for="(entry, index) in entries" :key="entry.key">
+        <div v-if="entry.kind === 'group'" class="ik-combo__group">{{ entry.label }}</div>
+        <div
+          v-else-if="entry.kind === 'option'"
+          :id="optionId(index)"
+          class="ik-combo__option"
+          :class="{ 'ik-combo__option--active': index === active, 'ik-combo__option--picked': isPicked(entry.option.value), 'ik-combo__option--disabled': entry.option.disabled }"
+          role="option"
+          :aria-selected="isPicked(entry.option.value)"
+          :aria-disabled="entry.option.disabled || undefined"
+          @pointermove="active = index"
+          @click="choose(entry.option)"
+        >
+          <span class="ik-combo__option-label">{{ entry.option.label }}</span>
+          <svg v-if="isPicked(entry.option.value)" class="ik-combo__option-check" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </div>
+        <div
+          v-else
+          :id="optionId(index)"
+          class="ik-combo__option ik-combo__option--create"
+          :class="{ 'ik-combo__option--active': index === active }"
+          role="option"
+          :aria-selected="false"
+          @pointermove="active = index"
+          @click="create(entry.label)"
+        >
+          <span class="ik-combo__option-label">{{ createText.replace('{query}', entry.label) }}</span>
+        </div>
+      </template>
+      <div v-if="loading" class="ik-combo__note">{{ loadingText }}</div>
+      <div v-else-if="!entries.length" class="ik-combo__note">{{ emptyText }}</div>
+    </div>
+  </span>
+</template>
+
+<script setup lang="ts" generic="T extends string | number">
+// A choice from a list one types into: one value, or several as chips
+// (`multiple`), from `options`; `creatable` offers to add what was typed
+// (tags). The list is a popover of the control's own, on the top layer by
+// the Popover API, so it is never clipped by a scrolling body and it opens
+// inside a `Modal` (it is a child of the dialog, so not inert). A
+// combobox for the keyboard: arrows move, Enter picks or creates, Escape
+// closes, Backspace on an empty field removes the last chip. `search` is
+// emitted with what was typed, for an application that filters on the
+// server; the list filters by label on its own otherwise.
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
+import { splitAttrs } from '../attrs'
+import type { SelectOption } from './select'
+import '../styles/control.css'
+
+defineOptions({ inheritAttrs: false })
+
+type Entry =
+  | { kind: 'group'; key: string; label: string }
+  | { kind: 'option'; key: string; option: SelectOption<T> }
+  | { kind: 'create'; key: string; label: string }
+
+const props = withDefaults(defineProps<{
+  modelValue?: T | T[] | null
+  options: readonly SelectOption<T>[]
+  multiple?: boolean
+  /** Typing filters the list by label. */
+  filterable?: boolean
+  /** What is typed and not in the list can be added as a value of its own (tags). */
+  creatable?: boolean
+  placeholder?: string
+  disabled?: boolean
+  clearable?: boolean
+  /** The list is on its way (an application searching the server). */
+  loading?: boolean
+  emptyText?: string
+  loadingText?: string
+  /** The create row's words; `{query}` is what was typed. */
+  createText?: string
+  clearLabel?: string
+  removeLabel?: string
+  /** The list's most rows seen at once; the rest scroll. */
+  maxRows?: number
+}>(), {
+  modelValue: null,
+  multiple: false,
+  filterable: true,
+  creatable: false,
+  placeholder: '',
+  disabled: false,
+  clearable: false,
+  loading: false,
+  emptyText: 'Nothing matches.',
+  loadingText: 'Looking…',
+  createText: 'Add "{query}"',
+  clearLabel: 'Clear',
+  removeLabel: 'Remove',
+  maxRows: 7,
+})
+const emit = defineEmits<{
+  'update:modelValue': [value: T | T[] | null]
+  /** What was typed, trimmed; empty when cleared. */
+  search: [query: string]
+  /** A value typed and added with `creatable`, as its label. */
+  create: [label: string]
+}>()
+
+const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
+const root = useTemplateRef<HTMLElement>('root')
+const input = useTemplateRef<HTMLInputElement>('input')
+const list = useTemplateRef<HTMLElement>('list')
+const listId = useId()
+const optionId = (index: number) => `${listId}-${index}`
+
+const query = ref('')
+const open = ref(false)
+const active = ref(-1)
+// Values picked that the options do not (yet) list: a tag just created, a
+// value from the server before its options came. Their label is the value.
+const extra = ref(new Map<T, string>()) as { value: Map<T, string> }
+
+const values = computed<T[]>(() => {
+  const value = props.modelValue
+  if (value === null || value === undefined) return []
+  return Array.isArray(value) ? value : [value]
+})
+const hasValue = computed(() => values.value.length > 0)
+function labelOf(value: T): string {
+  return props.options.find(option => option.value === value)?.label ?? extra.value.get(value) ?? String(value)
+}
+const chosen = computed(() => values.value.map(value => ({ value, label: labelOf(value) })))
+const single = computed(() => (!props.multiple && chosen.value.length ? chosen.value[0] : null))
+// The field's placeholder while nothing is chosen; with one value, the
+// list open, the value's label (what is chosen, while the query replaces
+// it); with chips, nothing.
+const placeholderShown = computed(() => {
+  if (!hasValue.value) return props.placeholder || undefined
+  if (!props.multiple && open.value) return single.value?.label
+  return undefined
+})
+function isPicked(value: T) {
+  return values.value.includes(value)
+}
+
+const entries = computed<Entry[]>(() => {
+  const q = query.value.trim().toLocaleLowerCase()
+  const shown = props.filterable && q ? props.options.filter(option => option.label.toLocaleLowerCase().includes(q)) : [...props.options]
+  const out: Entry[] = []
+  let group: string | undefined
+  for (const option of shown) {
+    if (option.group && option.group !== group) {
+      group = option.group
+      out.push({ kind: 'group', key: `group:${group}`, label: group })
+    }
+    out.push({ kind: 'option', key: `option:${String(option.value)}`, option })
+  }
+  const typed = query.value.trim()
+  if (props.creatable && typed && !props.options.some(option => option.label.toLocaleLowerCase() === typed.toLocaleLowerCase()) && !values.value.some(value => String(value).toLocaleLowerCase() === typed.toLocaleLowerCase())) {
+    out.push({ kind: 'create', key: 'create', label: typed })
+  }
+  return out
+})
+const selectable = (index: number) => {
+  const entry = entries.value[index]
+  return Boolean(entry && entry.kind !== 'group' && !(entry.kind === 'option' && entry.option.disabled))
+}
+
+// The popover: shown on the top layer, placed under the control (or over
+// it when the screen below is short), as wide as the control, and moved
+// with it while the page scrolls.
+function place() {
+  const anchor = root.value
+  const popover = list.value
+  if (!anchor || !popover) return
+  const rect = anchor.getBoundingClientRect()
+  const rowHeight = 34
+  const height = Math.min(popover.scrollHeight, props.maxRows * rowHeight + 12)
+  const below = window.innerHeight - rect.bottom - 8
+  const above = rect.top - 8
+  const up = below < height && above > below
+  popover.style.left = `${Math.round(rect.left)}px`
+  popover.style.width = `${Math.round(rect.width)}px`
+  popover.style.maxHeight = `${Math.max(rowHeight * 2, Math.min(height, up ? above : below))}px`
+  popover.style.top = up ? '' : `${Math.round(rect.bottom + 4)}px`
+  popover.style.bottom = up ? `${Math.round(window.innerHeight - rect.top + 4)}px` : ''
+}
+
+function showList() {
+  if (open.value || props.disabled) return
+  open.value = true
+  active.value = -1
+  void nextTick(() => {
+    const popover = list.value
+    if (popover && 'showPopover' in popover && typeof popover.showPopover === 'function' && !popover.matches(':popover-open')) {
+      try { popover.showPopover() } catch { /* already shown or not attached */ }
+    }
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+    document.addEventListener('pointerdown', onOutside, true)
+  })
+}
+function hideList() {
+  if (!open.value) return
+  open.value = false
+  active.value = -1
+  const popover = list.value
+  if (popover && 'hidePopover' in popover && typeof popover.hidePopover === 'function' && popover.matches(':popover-open')) {
+    try { popover.hidePopover() } catch { /* already hidden */ }
+  }
+  window.removeEventListener('scroll', place, true)
+  window.removeEventListener('resize', place)
+  document.removeEventListener('pointerdown', onOutside, true)
+}
+onBeforeUnmount(hideList)
+
+function onOutside(event: PointerEvent) {
+  const target = event.target as Node | null
+  if (root.value?.contains(target) || list.value?.contains(target)) return
+  hideList()
+  setQuery('')
+}
+
+function setQuery(next: string) {
+  if (query.value === next) return
+  query.value = next
+  emit('search', next.trim())
+}
+
+function onControlPointerdown(event: PointerEvent) {
+  if (props.disabled) return
+  // The list is a child of the control in the DOM: its own pointerdowns are its.
+  if (list.value?.contains(event.target as Node)) return
+  if (event.target !== input.value) {
+    event.preventDefault()
+    input.value?.focus()
+  }
+  if (open.value && event.target !== input.value) hideList()
+  else showList()
+}
+function onFocus() {
+  showList()
+}
+function onBlur(event: FocusEvent) {
+  const to = event.relatedTarget as Node | null
+  if (to && (root.value?.contains(to) || list.value?.contains(to))) return
+  hideList()
+  setQuery('')
+}
+function onInput(event: Event) {
+  setQuery((event.target as HTMLInputElement).value)
+  showList()
+  active.value = entries.value.findIndex((_, index) => selectable(index))
+}
+
+function choose(option: SelectOption<T>) {
+  if (option.disabled) return
+  if (props.multiple) {
+    const next = isPicked(option.value) ? values.value.filter(value => value !== option.value) : [...values.value, option.value]
+    emit('update:modelValue', next)
+    setQuery('')
+    input.value?.focus()
+  } else {
+    emit('update:modelValue', option.value)
+    setQuery('')
+    hideList()
+  }
+}
+function unpick(value: T) {
+  emit('update:modelValue', values.value.filter(item => item !== value))
+  input.value?.focus()
+}
+function clearAll() {
+  emit('update:modelValue', props.multiple ? [] : null)
+  setQuery('')
+  input.value?.focus()
+}
+function create(label: string) {
+  const value = label as unknown as T
+  extra.value.set(value, label)
+  emit('create', label)
+  if (props.multiple) emit('update:modelValue', [...values.value, value])
+  else {
+    emit('update:modelValue', value)
+    hideList()
+  }
+  setQuery('')
+}
+
+function move(step: 1 | -1) {
+  const count = entries.value.length
+  if (!count) return
+  let index = active.value
+  for (let i = 0; i < count; i += 1) {
+    index = (index + step + count) % count
+    if (selectable(index)) break
+  }
+  active.value = index
+  void nextTick(() => list.value?.querySelector<HTMLElement>(`#${CSS.escape(optionId(index))}`)?.scrollIntoView({ block: 'nearest' }))
+}
+function onKeydown(event: KeyboardEvent) {
+  if (props.disabled) return
+  switch (event.key) {
+    case 'ArrowDown':
+      event.preventDefault()
+      if (!open.value) showList()
+      move(1)
+      return
+    case 'ArrowUp':
+      event.preventDefault()
+      if (!open.value) showList()
+      move(-1)
+      return
+    case 'Enter': {
+      if (!open.value) return
+      const entry = entries.value[active.value]
+      if (!entry || entry.kind === 'group') return
+      event.preventDefault()
+      if (entry.kind === 'option') choose(entry.option)
+      else create(entry.label)
+      return
+    }
+    case 'Escape':
+      if (!open.value) return
+      event.preventDefault()
+      event.stopPropagation()
+      hideList()
+      setQuery('')
+      return
+    case 'Backspace':
+      if (props.multiple && !query.value && values.value.length) unpick(values.value[values.value.length - 1]!)
+      return
+    case 'Tab':
+      hideList()
+      return
+    default:
+  }
+}
+
+watch(() => props.options, () => { if (open.value) void nextTick(place) })
+watch(entries, () => { if (open.value) void nextTick(place) })
+
+defineExpose({ focus: () => input.value?.focus() })
+</script>
+
+<style>
+/* The control does not wrap: its chips and input wrap inside the field,
+   and the clear button and chevron stay on the first line at its end. */
+.ik-combo {
+  min-height: var(--ik-control-height);
+  cursor: text;
+}
+
+.ik-combo__field {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 0 0 var(--ik-control-padding);
+}
+
+.ik-combo--multiple .ik-combo__field {
+  padding: 3px 0 3px 5px;
+}
+
+.ik-combo__value {
+  position: absolute;
+  left: var(--ik-control-padding);
+  color: var(--color-text-strong);
+  pointer-events: none;
+}
+
+.ik-combo__input {
+  flex: 1 1 60px;
+  min-width: 60px;
+  height: calc(var(--ik-control-height) - 2px);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  outline: none;
+}
+
+.ik-combo--multiple .ik-combo__input {
+  height: 28px;
+  padding-left: 6px;
+}
+
+.ik-combo__input::placeholder {
+  color: var(--ik-control-placeholder);
+  opacity: 1;
+}
+
+.ik-combo__chip {
+  display: inline-flex;
+  order: -1;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  height: 28px;
+  padding: 0 4px 0 9px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .08);
+  color: var(--color-text-strong);
+  font-size: 13px;
+}
+
+.ik-combo__chip-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ik-combo__chip-remove {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.ik-combo__chip-remove svg {
+  width: 12px;
+  height: 12px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-combo__chip-remove:hover {
+    background: rgba(255, 255, 255, .1);
+    color: var(--color-text-strong);
+  }
+}
+
+.ik-combo__chevron {
+  transition: transform .15s;
+}
+
+.ik-combo--open .ik-combo__chevron {
+  transform: rotate(180deg);
+}
+
+/* The list: a popover on the top layer, placed by the component. */
+.ik-combo__list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
+  font-size: 14px;
+}
+
+.ik-combo__list:not(:popover-open) {
+  display: none;
+}
+
+.ik-combo__list::backdrop {
+  background: transparent;
+}
+
+.ik-combo__group {
+  padding: 8px 10px 4px;
+  color: var(--color-text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.ik-combo__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.ik-combo__option-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ik-combo__option--active {
+  background: rgba(255, 255, 255, .07);
+}
+
+.ik-combo__option--picked {
+  color: var(--color-brand, var(--color-text-strong));
+}
+
+.ik-combo__option-check {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.ik-combo__option--create {
+  color: var(--color-brand, var(--color-text-strong));
+}
+
+.ik-combo__option--disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.ik-combo__note {
+  padding: 10px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+</style>

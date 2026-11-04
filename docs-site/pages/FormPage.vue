@@ -4,6 +4,8 @@ import Buttons from '../examples/Buttons.vue'
 import ButtonsSource from '../examples/Buttons.vue?raw'
 import InputsBasic from '../examples/InputsBasic.vue'
 import InputsBasicSource from '../examples/InputsBasic.vue?raw'
+import ComboBoxExample from '../examples/ComboBoxExample.vue'
+import ComboBoxExampleSource from '../examples/ComboBoxExample.vue?raw'
 </script>
 
 <template>
@@ -25,7 +27,8 @@ import InputsBasicSource from '../examples/InputsBasic.vue?raw'
       <tr><td><code>TextArea</code></td><td><code>string</code></td><td><code>minRows</code> (3), <code>maxRows</code> (8), <code>placeholder</code>, <code>maxlength</code></td><td>Grows with its lines between the bounds, then scrolls.</td></tr>
       <tr><td><code>NumberInput</code></td><td><code>number | null</code></td><td><code>min</code>, <code>max</code>, <code>step</code>, <code>precision</code>, <code>prefix</code>, <code>suffix</code>, <code>stepper</code>, <code>placeholder</code></td><td>Reads what is typed (a comma for the point, spaces); <code>null</code> while empty; settles to the bounds and precision when the field is left. Arrows step; <code>stepper</code> adds − and +.</td></tr>
       <tr><td><code>DateInput</code></td><td><code>'yyyy-MM-dd' | null</code></td><td><code>min</code>, <code>max</code>, <code>placeholder</code>, <code>clearable</code></td><td>The browser's date input: the system picker on a phone, the browser's calendar on a desktop.</td></tr>
-      <tr><td><code>Select</code></td><td><code>T | null</code></td><td><code>options</code> <code>{ value, label, disabled?, group? }</code>, <code>placeholder</code>, <code>clearable</code></td><td>The browser's <code>&lt;select&gt;</code>; a value keeps its type. For a list to search or several choices: the ComboBox (next).</td></tr>
+      <tr><td><code>Select</code></td><td><code>T | null</code></td><td><code>options</code> <code>{ value, label, disabled?, group? }</code>, <code>placeholder</code>, <code>clearable</code></td><td>The browser's <code>&lt;select&gt;</code>; a value keeps its type. For a list to search or several choices: <code>ComboBox</code>.</td></tr>
+      <tr><td><code>ComboBox</code></td><td><code>T | null</code>, or <code>T[]</code> with <code>multiple</code></td><td><code>options</code>, <code>multiple</code>, <code>filterable</code> (true), <code>creatable</code>, <code>placeholder</code>, <code>clearable</code>, <code>loading</code>, <code>emptyText</code>, <code>createText</code>, <code>maxRows</code> (7)</td><td>A list one types into: filtered by label, arrows and Enter, Escape closes; several as chips with an × (Backspace removes the last); <code>creatable</code> adds what was typed (tags; emits <code>create</code>). The list is a popover on the top layer, so it opens inside a <code>Modal</code> and is never clipped. Emits <code>search</code> for a server-side filter.</td></tr>
       <tr><td><code>Toggle</code></td><td><code>boolean</code></td><td><code>disabled</code></td><td>A 40×22 switch (<code>role="switch"</code>); name it with <code>aria-label</code> or put it in a <code>ToggleField</code>.</td></tr>
       <tr><td><code>ToggleField</code></td><td><code>boolean</code></td><td><code>label</code>, <code>description</code> or <code>onDescription</code> / <code>offDescription</code></td><td>The switch with its name and a note on a faint surface; a per-state note starts with "On: " / "Off: ".</td></tr>
       <tr><td><code>Checkbox</code></td><td><code>boolean</code></td><td><code>indeterminate</code>, <code>description</code>, <code>disabled</code>; default slot: the label</td><td>A 16px box, the brand colour when checked.</td></tr>
@@ -60,6 +63,9 @@ import InputsBasicSource from '../examples/InputsBasic.vue?raw'
   <h2>Examples</h2>
   <Example title="Every control" description="In a FormStack with a FormGrid; the name shows an error past 20 characters." :code="InputsBasicSource" width="full">
     <InputsBasic />
+  </Example>
+  <Example title="ComboBox" description="One choice typed into, several as chips, tags that can be made up (type one, Enter)." :code="ComboBoxExampleSource" width="full">
+    <ComboBoxExample />
   </Example>
   <Example title="Buttons" description="Looks, tones and sizes." :code="ButtonsSource" width="full">
     <Buttons />
