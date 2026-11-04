@@ -127,11 +127,14 @@ const atMax = computed(() => props.modelValue !== null && props.modelValue >= pr
 // empty, the first step lands on `min` when that is above zero, else on the step.
 function adjust(direction: 1 | -1) {
   const shown = parseNumber(text.value)
-  const base = shown ?? (Number.isFinite(props.min) && props.min > 0 ? props.min - props.step : 0)
+  const fromMin = shown === null && Number.isFinite(props.min) && props.min > 0
+  const base = shown ?? (fromMin ? props.min - props.step : 0)
   let next = base + direction * props.step
   // Without a precision, a step keeps the decimals of the step and of where
-  // it started: 0.1 + 0.1 + 0.1 is 0.3, not 0.30000000000000004.
-  if (props.precision === undefined) next = Number(next.toFixed(Math.min(20, Math.max(decimals(props.step), decimals(base)))))
+  // it started: 0.1 + 0.1 + 0.1 is 0.3, not 0.30000000000000004. From empty
+  // the start is `min` itself, not the made-up base (its subtraction is
+  // already noise: 0.9 - 0.3 has seventeen decimals).
+  if (props.precision === undefined) next = Number(next.toFixed(Math.min(20, Math.max(decimals(props.step), decimals(fromMin ? props.min : base)))))
   const settled = settle(next)
   text.value = format(settled)
   emit('update:modelValue', settled)

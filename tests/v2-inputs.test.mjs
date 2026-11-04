@@ -98,6 +98,20 @@ test('NumberInput without a precision: a step keeps the decimals of the step, no
   assert.equal(value.value, 1.15, 'the decimals of where it started stay')
 })
 
+test('NumberInput without a precision: from empty, steps from a fractional min stay clean', async () => {
+  const value = ref(null)
+  mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: 0.9, step: 0.3, 'aria-label': 'Dose' }) })
+  await settle()
+  const input = document.querySelector('input')
+  const seen = []
+  for (let i = 0; i < 3; i += 1) {
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+    await nextTick()
+    seen.push([value.value, input.value])
+  }
+  assert.deepEqual(seen, [[0.9, '0.9'], [1.2, '1.2'], [1.5, '1.5']], 'min, then min plus the step, without the noise of min minus step')
+})
+
 test('NumberInput with a stepper: − and + step within the bounds and are disabled at them', async () => {
   const value = ref(10)
   mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: 1, max: 10, stepper: true, 'aria-label': 'Count' }) })
@@ -128,6 +142,16 @@ test('Select: a native select; the value comes back as given (a number stays a n
   select.value = '-1'
   select.dispatchEvent(new window.Event('change', { bubbles: true }))
   assert.equal(value.value, null, 'the placeholder again is null when clearable')
+  mounted.unmount()
+  // Clearable without a placeholder text: the row stays after a choice, else there is no way back to null.
+  value.value = 2
+  mounted = mount({ render: () => h(Select, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, options, clearable: true, 'aria-label': 'Count' }) })
+  await settle()
+  const bare = document.querySelector('select.ik-select__input')
+  assert.equal(bare.querySelector('option[value="-1"]')?.hidden, false, 'the empty row is in the list with a value chosen')
+  bare.value = '-1'
+  bare.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(value.value, null, 'and picking it clears')
 })
 
 test('DateInput: yyyy-MM-dd in and out, null when cleared', async () => {

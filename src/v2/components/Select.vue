@@ -8,8 +8,8 @@
       :disabled="disabled"
       @change="onChange"
     >
-      <!-- The placeholder row: in the list when clearable (picking it is the way to null), else hidden and disabled, only shown while nothing is chosen. -->
-      <option v-if="placeholder || index === -1" value="-1" :disabled="!clearable" :hidden="!clearable">{{ placeholder }}</option>
+      <!-- The placeholder row: in the list when clearable (picking it is the way to null, so it stays even without a placeholder text), else hidden and disabled, only there while nothing is chosen. -->
+      <option v-if="placeholder || clearable || index === -1" value="-1" :disabled="!clearable" :hidden="!clearable">{{ placeholder }}</option>
       <template v-for="group in groups" :key="group.label ?? ''">
         <optgroup v-if="group.label" :label="group.label">
           <option v-for="item in group.items" :key="item.index" :value="item.index" :disabled="item.option.disabled">{{ item.option.label }}</option>

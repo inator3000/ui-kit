@@ -75,12 +75,20 @@ function onInput(event: Event) {
 
 // Mounted while hidden (a Modal's body before the dialog opens), the
 // textarea has no scroll height to read: it fits again when it gets a
-// size, and whenever its width changes (the lines rewrap).
+// size, and whenever its width changes (the lines rewrap). The fit waits
+// for the next frame: it changes the observed height, and doing that inside
+// the callback is the observer loop Chromium reports as a window error.
 let observer: ResizeObserver | undefined
 onMounted(() => {
   fit()
   if (typeof ResizeObserver !== 'undefined' && area.value) {
-    observer = new ResizeObserver(fit)
+    let seenWidth = -1
+    observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0
+      if (width === seenWidth) return
+      seenWidth = width
+      requestAnimationFrame(fit)
+    })
     observer.observe(area.value)
   }
 })

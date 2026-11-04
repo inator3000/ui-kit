@@ -88,10 +88,13 @@ test('a textarea with preset text inside a Modal opens at its lines, not at minR
   await page.fill('#notes', 'a\nb\nc\nd\ne\nf\ng')
   await page.waitForTimeout(100)
   const capped = (await rect('#notes')).height
+  // A fit inside the ResizeObserver changes the observed height; done on every notification it is the loop Chromium reports on `window` (not to Playwright's pageerror).
+  await page.evaluate(() => { window.resizeErrors = 0; window.addEventListener('error', e => { if (String(e.message).includes('ResizeObserver')) window.resizeErrors += 1 }) })
   await page.click('#open-modal')
   await page.waitForTimeout(500)
   const preset = await rect('#preset')
   near(preset.height, capped, 'six preset lines in a closed dialog: as tall as maxRows once shown')
+  assert.equal(await page.evaluate(() => window.resizeErrors), 0, 'no ResizeObserver loop error on open')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(400)
   assert.equal(await page.evaluate(() => window.fixture.open.value), false)
