@@ -1,6 +1,6 @@
 // v2 cards for v2-card-layout.test.mjs: one of key/value text with an
 // action, one with a hint and two contents, one without a header, one of
-// rows, one empty.
+// rows, one empty, one that is only its header.
 import { createApp, h } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { CreateOutline, DocumentTextOutline } from '@vicons/ionicons5'
@@ -38,6 +38,7 @@ createApp({
         h(CardHeader, { title: 'Notes' }),
         h(CardEmpty, { id: 'empty-add' }, () => 'Add notes'),
       ]),
+      h(Card, { id: 'only' }, () => h(CardHeader, { title: 'Parts & slots', hint: '0 recorded' })),
     ]),
   ),
 }).mount('#app')

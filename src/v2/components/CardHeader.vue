@@ -51,6 +51,14 @@ withDefaults(defineProps<{
   padding: var(--ik-card-step) var(--ik-card-inset) 4px;
 }
 
+/* A header with nothing under it (a card that is only its heading, or whose
+   contents are not rendered for now — `v-if`; one kept with `v-show` is
+   still there) ends with the step it began with, so the title sits as far
+   from the bottom edge as from the top. */
+.ik-card__header:last-child {
+  padding-bottom: var(--ik-card-step);
+}
+
 .ik-card__heading {
   display: flex;
   flex: 1 1 auto;

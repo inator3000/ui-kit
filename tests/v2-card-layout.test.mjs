@@ -62,6 +62,13 @@ test('two contents share one step; a card without a header starts with the step'
   near(bare.inner.bottom - bare.text.bottom, STEP, 'the step under the last line')
 })
 
+test('a card that is only its header ends with the step it began with', { skip }, async () => {
+  const only = await geometry('only')
+  near(only.title.top - only.inner.top, STEP, 'the step above the title line')
+  near(only.inner.bottom - only.title.bottom, STEP, 'the same step under it')
+  near(only.inner.bottom - only.header.bottom, 0, 'the header is the card\'s last child')
+})
+
 test('rows sit on the inset with no line between them; the step at the top and the bottom', { skip }, async () => {
   const list = await geometry('list')
   near(list.tile.left, list.title.left, 'a row\'s tile starts where the title does')

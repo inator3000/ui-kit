@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.17.2 — 2026-11-04
+
+### Fixed
+
+- `CardHeader` (v2): a header that is the card's last child ends with the
+  step (14px) it began with, so a card that is only its heading has the
+  title as far from the bottom edge as from the top (it ended 4px under the
+  title's line, the strip meant for a content or a row that never came;
+  thinginator "Parts & slots").
+
 ## 1.17.1 — 2026-11-03
 
 ### Fixed
