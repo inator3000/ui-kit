@@ -34,7 +34,7 @@ beforeEach(async () => {
 
 test('opens as a modal dialog on the top layer, focuses the first control, and the page behind is inert', { skip }, async () => {
   await page.click('#open')
-  // It comes in, not just appears: the panel's transition is running right after the open class lands (a frame after showModal with no style flush between gave it nothing to go from).
+  // It comes in, not just appears: the panel's transition is running right after the open class lands. A smoke check: headless Chromium computes the closed look in the frame before the open class anyway, so it cannot catch a missing style flush in `useDialog` (a real browser on the docs-site showed the panel just appearing).
   await page.waitForTimeout(60)
   assert.ok(await page.evaluate(() => document.querySelector('#form .ik-modal__panel').getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')), 'the panel transitions in')
   // It grows from the button that opened it: the panel's transform origin is the press, in the panel's own coordinates (naive's modals did this; a dialog opened with no recent press grows from its centre).
@@ -67,6 +67,20 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
   const centred = await originOf()
   near(centred.x, centred.centreX, 'origin x at the centre')
   near(centred.y, centred.centreY, 'origin y at the centre')
+  // A press past the panel's far corner clamps to its untransformed size: the origin is measured in the box the transform applies to, not in the closed look's scaled rect (which would stop at 92%).
+  await set('open', false)
+  await settle()
+  const viewport = page.viewportSize()
+  await page.mouse.click(viewport.width - 4, viewport.height - 4)
+  await set('open', true)
+  await page.waitForTimeout(60)
+  const corner = await page.evaluate(() => {
+    const panel = document.querySelector('#form .ik-modal__panel')
+    const [x, y] = getComputedStyle(panel).transformOrigin.split(' ').map(parseFloat)
+    return { x, y, width: panel.offsetWidth, height: panel.offsetHeight }
+  })
+  near(corner.x, corner.width, 'origin x clamped to the panel\'s full width')
+  near(corner.y, corner.height, 'origin y clamped to the panel\'s full height')
 })
 
 test('Escape, a click on the backdrop and Cancel close a clean dialog; focus goes back to the opener', { skip }, async () => {

@@ -35,12 +35,36 @@ if (typeof document !== 'undefined') {
 }
 const PRESS_RECENT_MS = 1000
 
-/** The transform origin for `panel`, from the last press or its centre. */
-function originFor(panel: HTMLElement): string {
-  const rect = panel.getBoundingClientRect()
+/**
+ * The panel's box before its transform: its rect is the closed look's scaled
+ * box (scaled around the previous origin), while `transform-origin` is in
+ * the untransformed one. The dialog is not transformed, so the box is the
+ * dialog's rect plus the panel's offsets, at the panel's offset size.
+ */
+function untransformedBox(panel: HTMLElement, dialog: HTMLElement) {
+  let left = 0
+  let top = 0
+  let node: HTMLElement | null = panel
+  while (node && node !== dialog) {
+    left += node.offsetLeft
+    top += node.offsetTop
+    node = node.offsetParent as HTMLElement | null
+  }
+  if (!node) {
+    // The offset chain did not reach the dialog: the rect, close enough.
+    const rect = panel.getBoundingClientRect()
+    return { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
+  }
+  const rect = dialog.getBoundingClientRect()
+  return { left: rect.left + left, top: rect.top + top, width: panel.offsetWidth, height: panel.offsetHeight }
+}
+
+/** The transform origin for `panel`, from the last press (clamped to the panel) or its centre. */
+function originFor(panel: HTMLElement, dialog: HTMLElement): string {
   if (!lastPress || Date.now() - lastPress.at > PRESS_RECENT_MS) return ''
-  const x = Math.min(Math.max(lastPress.x - rect.left, 0), rect.width)
-  const y = Math.min(Math.max(lastPress.y - rect.top, 0), rect.height)
+  const box = untransformedBox(panel, dialog)
+  const x = Math.min(Math.max(lastPress.x - box.left, 0), box.width)
+  const y = Math.min(Math.max(lastPress.y - box.top, 0), box.height)
   return `${Math.round(x)}px ${Math.round(y)}px`
 }
 
@@ -70,7 +94,7 @@ export function useDialog(options: DialogOptions) {
     clearTimeout(leaveTimer)
     if (!element.open) element.showModal()
     const panel = options.panel?.value
-    if (panel) panel.style.transformOrigin = originFor(panel)
+    if (panel) panel.style.transformOrigin = originFor(panel, element)
     // The closed look must be computed before the open class lands, or the
     // transition has nothing to go from: a style flush now (the frame's
     // callback runs before its style pass, so the frame alone was not one).
