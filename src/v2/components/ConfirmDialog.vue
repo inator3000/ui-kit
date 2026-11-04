@@ -74,16 +74,27 @@ function answer(confirmed: boolean) {
   emit('update:show', false)
 }
 
-const { open, onCancel, onClose, onPointerdown, onClick } = useDialog({
+function focusCancel() {
+  const element = cancelButton.value?.$el as HTMLElement | undefined
+  element?.focus({ preventScroll: true })
+}
+
+const { open, onCancel, onClose, onPointerdown, onClick, raise: raiseDialog } = useDialog({
   dialog,
   show: () => props.show,
   dismiss: () => answer(false),
   opened() {
     answered = false
-    const element = cancelButton.value?.$el as HTMLElement | undefined
-    element?.focus({ preventScroll: true })
+    focusCancel()
   },
 })
+
+/** Back on top, Cancel focused: for an owner shown again over it. */
+function raise() {
+  raiseDialog()
+  focusCancel()
+}
+defineExpose({ raise })
 </script>
 
 <style>

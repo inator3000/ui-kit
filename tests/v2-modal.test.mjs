@@ -113,35 +113,61 @@ test('a busy dialog does not close: not on Escape, not on the backdrop, not on t
 // closes the element itself, whatever `cancel` said: the dialog must come
 // straight back and keep its rule (Rei, #150 r1).
 test('Escape pressed again and again with no click between: a dirty dialog keeps asking, a busy one stays', { skip }, async () => {
-  await set('dirty', true)
+  // The question must be the thing on top: what a click at its centre hits.
+  const questionOnTop = () => page.evaluate(() => {
+    const form = document.querySelector('#form')
+    const confirm = form.querySelector('.ik-confirm')
+    const panel = confirm.querySelector('.ik-confirm__panel')
+    const box = panel.getBoundingClientRect()
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+    return { formOpen: form.open, confirmOpen: confirm.open, onTop: panel.contains(hit), focused: document.activeElement.textContent.trim(), name: document.querySelector('#name').value, show: window.fixture.open.value }
+  })
+  // Odd and even counts: with an odd one the browser's own close lands while
+  // the question is up, and showing the form again must not cover it.
+  for (const presses of [5, 8]) {
+    await set('dirty', true)
+    await page.click('#open')
+    await settle()
+    await page.fill('#name', 'kept')
+    for (let i = 0; i < presses; i += 1) {
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(80)
+    }
+    await settle()
+    const state = await questionOnTop()
+    assert.equal(state.show, true, `${presses}: the owner still wants it open`)
+    assert.equal(state.formOpen, true, `${presses}: the dialog is open`)
+    assert.equal(state.name, 'kept', `${presses}: with its edits`)
+    assert.equal(state.confirmOpen, true, `${presses}: the question is up`)
+    assert.equal(state.onTop, true, `${presses}: and on top`)
+    assert.equal(state.focused, 'Keep editing', `${presses}: Cancel focused`)
+    await page.click('#form .ik-confirm .ik-button:not(.ik-button--primary)')
+    await settle()
+    assert.equal(await isOpen('form'), true, `${presses}: Keep editing keeps it`)
+    await page.click('#cancel')
+    await settle()
+    await page.click('#form .ik-confirm .ik-button--primary')
+    await settle()
+    assert.equal(await isOpen('form'), false, `${presses}: Discard closes it`)
+  }
+
+  // Focus goes back to the control the user was in, not the first one.
+  await set('dirty', false)
   await page.click('#open')
   await settle()
-  await page.fill('#name', 'kept')
-  for (let i = 0; i < 8; i += 1) {
+  await page.fill('#shop', 'x')
+  await set('busy', true)
+  for (let i = 0; i < 3; i += 1) {
     await page.keyboard.press('Escape')
     await page.waitForTimeout(80)
   }
   await settle()
-  const state = await page.evaluate(() => {
-    const form = document.querySelector('#form')
-    const confirm = form.querySelector('.ik-confirm')
-    const box = confirm.querySelector('.ik-confirm__panel').getBoundingClientRect()
-    return { formOpen: form.open, confirmOpen: confirm.open, confirmSeen: box.width > 0 && box.height > 0, name: document.querySelector('#name').value, show: window.fixture.open.value }
-  })
-  assert.equal(state.show, true, 'the owner still wants it open')
-  assert.equal(state.formOpen, true, 'the dialog is open')
-  assert.equal(state.name, 'kept', 'with its edits')
-  assert.equal(state.confirmOpen && state.confirmSeen, true, 'and the question is up and seen')
-  await page.click('#form .ik-confirm .ik-button:not(.ik-button--primary)')
+  assert.equal(await isOpen('form'), true)
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'shop', 'focus is back in the field the user was in')
+  await set('busy', false)
+  await page.keyboard.press('Escape')
   await settle()
-  assert.equal(await isOpen('form'), true, 'Keep editing keeps it')
-  await page.click('#cancel')
-  await settle()
-  await page.click('#form .ik-confirm .ik-button--primary')
-  await settle()
-  assert.equal(await isOpen('form'), false, 'Discard closes it')
 
-  await set('dirty', false)
   await set('busy', true)
   await page.click('#open')
   await settle()
@@ -157,6 +183,36 @@ test('Escape pressed again and again with no click between: a dirty dialog keeps
   await settle()
   assert.equal(await isOpen('form'), false, 'and closes once it is not')
   assert.deepEqual((await log()).slice(-2), ['show:false', 'left'], 'after-leave still comes')
+})
+
+// The owner closes the dialog (saved elsewhere, the record gone) while the
+// question is up: the question goes with it, and the page is usable.
+test('the owner closing a dialog while "Discard changes?" is up takes the question with it', { skip }, async () => {
+  await set('dirty', true)
+  await page.click('#open')
+  await settle()
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('#form .ik-confirm').open), true, 'the question is up')
+  await set('open', false)
+  await settle()
+  const state = await page.evaluate(() => {
+    const open = document.querySelector('#open')
+    const box = open.getBoundingClientRect()
+    return {
+      form: document.querySelector('#form').open,
+      confirm: document.querySelector('#form .ik-confirm').open,
+      modal: document.querySelectorAll(':modal').length,
+      hit: document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)?.id,
+    }
+  })
+  assert.deepEqual(state, { form: false, confirm: false, modal: 0, hit: 'open' }, 'nothing modal is left; the page is clickable')
+  await page.click('#open')
+  await settle()
+  assert.equal(await isOpen('form'), true, 'and it opens again')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('#form .ik-confirm').open), true, 'and asks again')
 })
 
 test('geometry: the 22px inset, the title 18px from the top, the × on its line, the footer under a line', { skip }, async () => {

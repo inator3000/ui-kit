@@ -19,6 +19,7 @@
     @close="onClose"
     @pointerdown="onPointerdown"
     @click="onClick"
+    @focusin="onFocusin"
   >
     <div
       ref="panel"
@@ -61,6 +62,7 @@
         <slot name="footer" :request-close="requestClose" />
       </footer>
       <ConfirmDialog
+        ref="question"
         v-model:show="asking"
         :title="prompt.title"
         :content="prompt.content"
@@ -164,6 +166,7 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const panel = useTemplateRef<HTMLElement>('panel')
 const body = useTemplateRef<HTMLElement>('body')
 const footer = useTemplateRef<HTMLElement>('footer')
+const question = useTemplateRef<InstanceType<typeof ConfirmDialog>>('question')
 
 const isMobile = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const sheet = computed(() => props.mobileSheet && isMobile.value)
@@ -213,14 +216,34 @@ function placeFocus() {
   else panel.value?.focus({ preventScroll: true })
 }
 
+// The control the user was in, for a dialog the browser closed on its own:
+// focus goes back there, not to the first control.
+let lastFocused: HTMLElement | null = null
+function onFocusin(event: FocusEvent) {
+  const target = event.target as HTMLElement | null
+  if (target && target !== panel.value && !question.value?.$el?.contains(target)) lastFocused = target
+}
+function restoreFocus() {
+  const last = lastFocused
+  if (last?.isConnected && dialog.value?.contains(last) && !last.matches(':disabled')) last.focus({ preventScroll: true })
+  else placeFocus()
+}
+
 const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogClick } = useDialog({
   dialog,
   show: () => props.show,
   dismiss: () => { void requestClose() },
-  // Shown again after the browser closed it: focus back where it was placed,
-  // then the Escape rule (none with `closeOnEsc` off).
+  // Shown again after the browser closed it. With the question still up, it
+  // goes back on top (showing the form again put it under the form) and
+  // nothing else: the Escape was for the question. Otherwise focus returns
+  // to the control the user was in, then the Escape rule (none with
+  // `closeOnEsc` off).
   closedByBrowser() {
-    placeFocus()
+    if (asking.value) {
+      question.value?.raise()
+      return
+    }
+    restoreFocus()
     if (props.closeOnEsc) void requestClose()
   },
   opened() {
@@ -253,8 +276,17 @@ const swipe = useSwipeToClose(() => swipeEnabled.value, () => {
     if (!closed) swipe.reset()
   })
 })
+// Closed by the owner (saved, a live update took the record away) while the
+// question is up: the question goes with it, unanswered, so nothing modal
+// is left over an empty page.
 watch(() => props.show, (visible) => {
-  if (visible) swipe.reset()
+  if (visible) {
+    swipe.reset()
+    lastFocused = null
+  } else if (asking.value) {
+    asking.value = false
+    answer(false)
+  }
 })
 
 // The sheet stays above the on-screen keyboard.
