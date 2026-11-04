@@ -1,7 +1,9 @@
 <template>
   <div
+    ref="root"
     class="ik-segments"
     :class="{
+      'ik-segments--settled': settled,
       'ik-segments--small': size === 'small',
       'ik-segments--crowded': options.length >= 4,
       'ik-segments--fit-content': fit === 'content',
@@ -12,6 +14,7 @@
     :aria-label="ariaLabel"
     :aria-disabled="disabled || undefined"
   >
+    <span v-if="thumb" class="ik-segments__thumb" aria-hidden="true" :style="thumb" />
     <button
       v-for="(option, index) in options"
       :key="String(option.value)"
@@ -38,10 +41,12 @@
 
 <script setup lang="ts" generic="T extends string | number | null">
 // One choice among a few, all shown: a row of segments, the chosen one
-// raised. A radiogroup for the keyboard (arrows move the choice). `fit`:
-// `equal` gives every segment the same width, `content` each its label's
-// width; `tone` colours a segment's indicator dot (a status).
-import { nextTick } from 'vue'
+// raised on a thumb that slides to it (measured from the chosen segment, so
+// it follows `fit: content` widths too; no slide on first show). A
+// radiogroup for the keyboard (arrows move the choice). `fit`: `equal`
+// gives every segment the same width, `content` each its label's width;
+// `tone` colours a segment's indicator dot (a status).
+import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { SegmentOption } from './segmentedPicker'
 
 const props = withDefaults(defineProps<{
@@ -58,6 +63,33 @@ const props = withDefaults(defineProps<{
   fit: 'equal',
 })
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
+
+const root = useTemplateRef<HTMLDivElement>('root')
+const thumb = ref<{ left: string; width: string } | null>(null)
+const settled = ref(false)
+
+/** The thumb under the chosen segment: its place, from the layout. */
+function placeThumb() {
+  const element = root.value
+  const active = element?.querySelector<HTMLElement>('.ik-segments__option--active')
+  if (!element || !active) {
+    thumb.value = null
+    return
+  }
+  thumb.value = { left: `${active.offsetLeft}px`, width: `${active.offsetWidth}px` }
+}
+let observer: ResizeObserver | null = null
+onMounted(() => {
+  placeThumb()
+  // The first place lands without a slide; from then on the thumb moves.
+  requestAnimationFrame(() => { settled.value = true })
+  if (typeof ResizeObserver !== 'undefined' && root.value) {
+    observer = new ResizeObserver(() => placeThumb())
+    observer.observe(root.value)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
+watch(() => [props.modelValue, props.options, props.fit, props.size], () => { void nextTick(placeThumb) }, { deep: true })
 
 function select(option: SegmentOption<T>) {
   if (props.disabled || option.disabled) return
@@ -96,6 +128,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
 
 <style>
 .ik-segments {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(var(--ik-segment-count), minmax(0, 1fr));
   gap: 4px;
@@ -157,9 +190,35 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .ik-segments__option--active {
-  border-color: var(--color-border);
-  background: rgba(255, 255, 255, .04);
   color: var(--ik-segment-tone, var(--color-text-strong));
+}
+
+/* The thumb: the raised look, under the chosen segment, sliding to it. */
+.ik-segments__thumb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .04);
+  pointer-events: none;
+}
+
+.ik-segments--settled .ik-segments__thumb {
+  transition: left .18s cubic-bezier(.32, .72, 0, 1), width .18s cubic-bezier(.32, .72, 0, 1);
+}
+
+.ik-segments--small .ik-segments__thumb {
+  top: 3px;
+  bottom: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-segments--settled .ik-segments__thumb {
+    transition: none;
+  }
 }
 
 .ik-segments__option:focus-visible {

@@ -129,14 +129,19 @@ test('a click on the date focuses a part of it to type into; the calendar opens 
 
 test('a Select opens the kit\'s list where the browser hands it over (base-select): 34px rows in the ComboBox\'s panel', { skip }, async () => {
   await page.click('#select')
+  // It comes in: the picker's transition runs right after it opens (popup.css), the chevron turns.
+  await page.waitForTimeout(40)
+  const fading = await page.evaluate(() => Number(getComputedStyle(document.querySelector('#select'), '::picker(select)').opacity))
+  assert.ok(fading > 0 && fading < 1, `the picker fades in (opacity ${fading} at 40ms)`)
   await page.waitForTimeout(300)
   const open = await page.evaluate(() => {
     const select = document.querySelector('#select')
     const row = select.options[1]
     const picker = getComputedStyle(select, '::picker(select)')
-    return { open: select.matches(':open'), appearance: getComputedStyle(select).appearance, row: row.getBoundingClientRect().height, rowRadius: getComputedStyle(row).borderTopLeftRadius, panel: picker.backgroundColor, panelRadius: picker.borderTopLeftRadius }
+    return { open: select.matches(':open'), appearance: getComputedStyle(select).appearance, row: row.getBoundingClientRect().height, rowRadius: getComputedStyle(row).borderTopLeftRadius, panel: picker.backgroundColor, panelRadius: picker.borderTopLeftRadius, chevron: getComputedStyle(document.querySelector('#f-select .ik-select__chevron svg')).transform }
   })
   assert.equal(open.open, true, 'open')
+  assert.equal(open.chevron, 'matrix(-1, 0, 0, -1, 0, 0)', 'the chevron is turned while the list is open')
   assert.equal(open.appearance, 'base-select')
   near(open.row, 34, 'a row is 34px')
   assert.equal(open.rowRadius, '7px')
@@ -145,6 +150,24 @@ test('a Select opens the kit\'s list where the browser hands it over (base-selec
   await page.keyboard.press('Escape')
   await page.waitForTimeout(200)
   assert.equal(await page.evaluate(() => document.querySelector('#select').matches(':open')), false)
+})
+
+test('a SegmentedPicker\'s thumb sits under the chosen segment and slides to the next one', { skip }, async () => {
+  const under = async () => {
+    const active = await rect('#segments .ik-segments__option--active')
+    const thumb = await rect('#segments .ik-segments__thumb')
+    near(thumb.left, active.left, 'the thumb starts where the chosen segment starts')
+    near(thumb.width, active.width, 'and is as wide')
+  }
+  await under()
+  await page.click('#segments .ik-segments__option >> text=Gone')
+  await page.waitForTimeout(40)
+  assert.ok(await page.evaluate(() => document.querySelector('#segments .ik-segments__thumb').getAnimations().some(a => a.playState === 'running')), 'the thumb is on its way')
+  await page.waitForTimeout(300)
+  await under()
+  await page.click('#segments .ik-segments__option >> text=Owned')
+  await page.waitForTimeout(300)
+  await under()
 })
 
 test('on a phone a Select keeps the system\'s picker: no base-select under a coarse pointer', { skip }, async () => {

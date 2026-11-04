@@ -23,12 +23,15 @@ changes.
   calendar opens from the glyph, `pickerLabel`), `Select` (the browser's `<select>`; a
   value keeps its type; `group`, `placeholder`, `clearable`; on a desktop
   where the browser hands the list over, `appearance: base-select`, it is
-  the kit's panel and rows, elsewhere the browser's own in the dark, and a
-  phone keeps the system's picker), `Toggle` (a 40×22 switch,
+  the kit's panel and rows (`src/v2/styles/popup.css`, the one look of
+  every list the kit draws: it fades in from 4px up, the chevron turns
+  while it is open), elsewhere the browser's own in the dark, and a phone
+  keeps the system's picker), `Toggle` (a 40×22 switch,
   `role="switch"`), `ToggleField` (the switch with its name and a note, per
   state with "On: " / "Off: "), `Checkbox` (16px, `indeterminate`,
   `description`), `RadioGroup` + `Radio` (one name, the value typed as
-  given), `SegmentedPicker` (arrows move the choice; `tone`, `icon`, `fit`).
+  given), `SegmentedPicker` (arrows move the choice; the chosen segment's raised
+  look is a thumb that slides to it; `tone`, `icon`, `fit`).
   A select and a date open inside a `Modal` and as the system's on a phone.
 - `Field` marks itself `.ik-field--invalid` with an `error`, which colours
   the control's boundary.

@@ -1,0 +1,96 @@
+/* The panel a list opens in, one look for every list the kit draws: the
+   ComboBox's list (`.ik-popup`) and the Select's picker where the browser
+   hands it over (`.ik-select--kit`, the page's own `::picker(select)`).
+   6px padding on a 10px radius, surface-2 under a border and a shadow; it
+   fades in over 150ms from 4px up, and out the same way. Rows are 34px on
+   a 7px radius, the one under the pointer or the keyboard lit, the chosen
+   one in the brand colour; a group heading is small caps. */
+.ik-popup,
+.ik-select--kit .ik-select__input::picker(select) {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
+  font-size: 14px;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity .15s ease,
+    transform .15s ease,
+    display .15s allow-discrete,
+    overlay .15s allow-discrete;
+}
+
+/* The closed look: what it comes in from and goes out to. */
+.ik-popup:not(:popover-open),
+.ik-select--kit .ik-select__input:not(:open)::picker(select) {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+@starting-style {
+  .ik-popup:popover-open,
+  .ik-select--kit .ik-select__input:open::picker(select) {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.ik-popup__option,
+.ik-select--kit .ik-select__input option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ik-popup__option--active,
+.ik-select--kit .ik-select__input option:hover,
+.ik-select--kit .ik-select__input option:focus-visible {
+  background: rgba(255, 255, 255, .07);
+  outline: none;
+}
+
+.ik-popup__option--picked,
+.ik-select--kit .ik-select__input option:checked {
+  color: var(--color-brand, var(--color-text-strong));
+}
+
+.ik-popup__option--disabled,
+.ik-select--kit .ik-select__input option:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.ik-popup__group,
+.ik-select--kit .ik-select__input optgroup {
+  padding: 8px 10px 4px;
+  color: var(--color-text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+/* The chevron at the end of a control with a list turns while it is open. */
+.ik-control__affix svg {
+  transition: transform .15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-popup,
+  .ik-select--kit .ik-select__input::picker(select),
+  .ik-control__affix svg {
+    transition: none;
+  }
+}
