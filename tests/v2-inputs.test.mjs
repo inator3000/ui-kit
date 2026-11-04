@@ -1,0 +1,191 @@
+import assert from 'node:assert/strict'
+import test, { after, afterEach } from 'node:test'
+import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
+
+// The v2 controls are native elements with a model: what a person types or
+// picks comes out typed and settled (a number parsed as typed, clamped and
+// rounded when the field is left; a select's value as it was given; a date
+// as yyyy-MM-dd or null), and each is named and operated as its role says.
+const { Checkbox, DateInput, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextInput, Toggle, ToggleField, parseNumber } = await loadModule('/dist/v2.js')
+const { h, ref, nextTick } = await import('vue')
+after(closeDom)
+
+let mounted
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  await settle()
+})
+
+function type(input, value) {
+  input.value = value
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+}
+
+test('parseNumber reads what a person types', () => {
+  assert.equal(parseNumber('1 234,5'), 1234.5)
+  assert.equal(parseNumber('12.50'), 12.5)
+  assert.equal(parseNumber('-3'), -3)
+  assert.equal(parseNumber(''), null)
+  assert.equal(parseNumber('-'), null)
+  assert.equal(parseNumber('abc'), null)
+})
+
+test('TextInput: the model follows typing; clearable empties it; the prefix sits inside the control', async () => {
+  const value = ref('a')
+  mounted = mount({ render: () => h(TextInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, clearable: true, 'aria-label': 'Name' }, { prefix: () => '€' }) })
+  await settle()
+  const input = document.querySelector('.ik-input input')
+  assert.equal(input.getAttribute('aria-label'), 'Name', 'attributes land on the input')
+  assert.equal(document.querySelector('.ik-input .ik-control__affix--prefix').textContent, '€')
+  type(input, 'Sony')
+  assert.equal(value.value, 'Sony')
+  await nextTick()
+  document.querySelector('.ik-input .ik-control__button').click()
+  assert.equal(value.value, '')
+})
+
+test('NumberInput: null while empty, the typed number as typed, settled to min, max and precision on blur; arrows step', async () => {
+  const value = ref(null)
+  mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: 1, max: 10, precision: 0, 'aria-label': 'Quantity' }) })
+  await settle()
+  const input = document.querySelector('.ik-number input')
+  assert.equal(input.getAttribute('inputmode'), 'numeric', 'whole numbers: a numeric keyboard')
+  type(input, '2,7')
+  assert.equal(value.value, 2.7, 'as typed while typing')
+  await nextTick()
+  input.dispatchEvent(new window.Event('blur'))
+  assert.equal(value.value, 3, 'rounded to the precision on blur')
+  await nextTick()
+  assert.equal(input.value, '3', 'the text shows the settled number')
+  type(input, '40')
+  await nextTick()
+  input.dispatchEvent(new window.Event('blur'))
+  assert.equal(value.value, 10, 'clamped to max')
+  await nextTick()
+  type(input, '')
+  assert.equal(value.value, null, 'empty is null')
+  await nextTick()
+  input.dispatchEvent(new window.Event('blur'))
+  assert.equal(value.value, null, 'and stays null')
+  await nextTick()
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+  assert.equal(value.value, 1, 'ArrowUp from empty starts at min')
+  await nextTick()
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+  assert.equal(value.value, 2)
+})
+
+test('NumberInput with a stepper: − and + step within the bounds and are disabled at them', async () => {
+  const value = ref(10)
+  mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: 1, max: 10, stepper: true, 'aria-label': 'Count' }) })
+  await settle()
+  const [minus, plus] = document.querySelectorAll('.ik-number .ik-control__button')
+  assert.equal(plus.disabled, true, 'at max, + is disabled')
+  assert.equal(minus.disabled, false)
+  minus.click()
+  assert.equal(value.value, 9)
+  await nextTick()
+  assert.equal(plus.disabled, false)
+})
+
+test('Select: a native select; the value comes back as given (a number stays a number); the placeholder is null', async () => {
+  const value = ref(null)
+  const options = [{ value: 1, label: 'One' }, { value: 2, label: 'Two', group: 'More' }, { value: 3, label: 'Three', group: 'More', disabled: true }]
+  mounted = mount({ render: () => h(Select, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, options, placeholder: 'Pick', clearable: true, 'aria-label': 'Count' }) })
+  await settle()
+  const select = document.querySelector('select.ik-select__input')
+  assert.equal(select.getAttribute('aria-label'), 'Count')
+  assert.equal(document.querySelector('.ik-select').classList.contains('ik-select--empty'), true, 'nothing picked: placeholder look')
+  assert.deepEqual([...select.querySelectorAll('optgroup')].map(g => g.label), ['More'])
+  assert.equal([...select.options].find(o => o.textContent === 'Three').disabled, true)
+  select.value = '0'
+  select.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(value.value, 1, 'a number, not "1" (the option\'s value, not its index)')
+  await nextTick()
+  select.value = '-1'
+  select.dispatchEvent(new window.Event('change', { bubbles: true }))
+  assert.equal(value.value, null, 'the placeholder again is null when clearable')
+})
+
+test('DateInput: yyyy-MM-dd in and out, null when cleared', async () => {
+  const value = ref('2026-11-04')
+  mounted = mount({ render: () => h(DateInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, clearable: true, 'aria-label': 'Bought on' }) })
+  await settle()
+  const input = document.querySelector('input[type="date"]')
+  assert.equal(input.value, '2026-11-04')
+  type(input, '2026-12-01')
+  assert.equal(value.value, '2026-12-01')
+  await nextTick()
+  document.querySelector('.ik-date .ik-control__button').click()
+  assert.equal(value.value, null)
+})
+
+test('Toggle is a switch; ToggleField names it by its label and says which state a note is for', async () => {
+  const on = ref(false)
+  mounted = mount({ render: () => h(ToggleField, { modelValue: on.value, 'onUpdate:modelValue': v => { on.value = v }, label: 'It is a place', onDescription: 'shows under Places', offDescription: 'a thing like any other' }) })
+  await settle()
+  const toggle = document.querySelector('.ik-toggle')
+  assert.equal(toggle.getAttribute('role'), 'switch')
+  assert.equal(document.getElementById(toggle.getAttribute('aria-labelledby')).textContent, 'It is a place')
+  assert.equal(document.querySelector('.ik-toggle-field__description').textContent, 'Off: a thing like any other')
+  toggle.click()
+  assert.equal(on.value, true)
+  await nextTick()
+  assert.equal(document.querySelector('.ik-toggle-field__description').textContent, 'On: shows under Places')
+  mounted.unmount()
+  mounted = mount({ render: () => h(Toggle, { modelValue: true, 'aria-label': 'Dark' }) })
+  await settle()
+  assert.equal(document.querySelector('.ik-toggle').getAttribute('aria-label'), 'Dark')
+})
+
+test('Checkbox: a label click checks it; indeterminate shows as such', async () => {
+  const on = ref(false)
+  mounted = mount({ render: () => h(Checkbox, { modelValue: on.value, 'onUpdate:modelValue': v => { on.value = v }, description: 'the note' }, () => 'Keep me') })
+  await settle()
+  const label = document.querySelector('label.ik-check')
+  assert.equal(label.textContent.trim().startsWith('Keep me'), true)
+  label.querySelector('input').click()
+  assert.equal(on.value, true)
+  mounted.unmount()
+  mounted = mount({ render: () => h(Checkbox, { modelValue: false, indeterminate: true, 'aria-label': 'All' }) })
+  await settle()
+  assert.equal(document.querySelector('.ik-check input').indeterminate, true)
+})
+
+test('RadioGroup: one name for its radios, the chosen value typed; a disabled group takes no choice', async () => {
+  const picked = ref('move')
+  mounted = mount({ render: () => h(RadioGroup, { modelValue: picked.value, 'onUpdate:modelValue': v => { picked.value = v }, 'aria-label': 'What happens' }, () => [
+    h(Radio, { value: 'move' }, () => 'Move them'),
+    h(Radio, { value: 'delete', description: 'no undo' }, () => 'Delete them too'),
+  ]) })
+  await settle()
+  const radios = [...document.querySelectorAll('input[type="radio"]')]
+  assert.equal(radios.length, 2)
+  assert.equal(new Set(radios.map(r => r.name)).size, 1, 'one name')
+  assert.equal(radios[0].checked, true)
+  assert.equal(document.querySelector('.ik-radios').getAttribute('role'), 'radiogroup')
+  radios[1].click()
+  assert.equal(picked.value, 'delete')
+  mounted.unmount()
+  mounted = mount({ render: () => h(RadioGroup, { modelValue: 1, disabled: true }, () => [h(Radio, { value: 1 }, () => 'A'), h(Radio, { value: 2 }, () => 'B')]) })
+  await settle()
+  assert.equal([...document.querySelectorAll('input[type="radio"]')].every(r => r.disabled), true)
+})
+
+test('SegmentedPicker: radios for the keyboard; arrows move the choice past a disabled segment', async () => {
+  const value = ref('owned')
+  const options = [{ value: 'owned', label: 'Owned' }, { value: 'wanted', label: 'Wanted', disabled: true }, { value: 'gone', label: 'Gone', tone: '#f00' }]
+  mounted = mount({ render: () => h(SegmentedPicker, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, options, ariaLabel: 'Status' }) })
+  await settle()
+  const buttons = [...document.querySelectorAll('.ik-segments__option')]
+  assert.deepEqual(buttons.map(b => b.getAttribute('aria-checked')), ['true', 'false', 'false'])
+  assert.deepEqual(buttons.map(b => b.tabIndex), [0, -1, -1], 'only the chosen one is in the tab order')
+  buttons[0].dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+  assert.equal(value.value, 'gone', 'skips the disabled one')
+  await nextTick()
+  buttons[2].click()
+  buttons[1].click()
+  assert.equal(value.value, 'gone', 'a disabled segment takes no click')
+  assert.ok(document.querySelector('.ik-segments__option:last-child .ik-segments__dot'), 'a tone draws a dot')
+})

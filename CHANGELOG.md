@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+## 1.19.0 — 2026-11-04
+
+A minor release: the clean layer's form controls. Nothing in the root
+changes.
+
+### Added
+
+- The v2 controls, native elements in one look (`src/v2/styles/control.css`:
+  36px tall, a 9px radius, a faint fill with a 1px boundary that lights in
+  the brand colour on focus and in the danger colour inside an invalid
+  `Field`; nothing changes under a resting pointer, so the root's #109
+  cannot happen): `TextInput` (`#prefix`, `#suffix`, `clearable`, `mono`),
+  `TextArea` (grows between `minRows` and `maxRows`), `NumberInput` (reads
+  what is typed, a comma for the point; `null` while empty; settles to
+  `min`, `max` and `precision` when the field is left; arrows step;
+  `stepper` adds − and +; `prefix`/`suffix`), `DateInput` (`yyyy-MM-dd` or
+  `null`, the browser's own picker, `clearable`, a placeholder while
+  empty), `Select` (the browser's `<select>`; a value keeps its type;
+  `group`, `placeholder`, `clearable`), `Toggle` (a 40×22 switch,
+  `role="switch"`), `ToggleField` (the switch with its name and a note, per
+  state with "On: " / "Off: "), `Checkbox` (16px, `indeterminate`,
+  `description`), `RadioGroup` + `Radio` (one name, the value typed as
+  given), `SegmentedPicker` (arrows move the choice; `tone`, `icon`, `fit`).
+  A select and a date open inside a `Modal` and as the system's on a phone.
+- `Field` marks itself `.ik-field--invalid` with an `error`, which colours
+  the control's boundary.
+- `parseNumber` (v2): what a person typed, as a number or `null`.
+- docs-site: the Forms page lists every control; the Modal form example uses
+  them.
+
+### Not here
+
+- A list to search through, several choices, tags (`NSelect` filterable,
+  multiple, tag): the ComboBox, next. The root's `FormSelect` stays for
+  those.
+
 ## 1.18.0 — 2026-11-04
 
 A minor release: the clean layer's dialogs and form layout. Nothing in the

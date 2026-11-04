@@ -53,10 +53,16 @@
         <td>One <code>Button</code> for both looks. <code>Field</code> without <code>surface</code>. <code>FormGrid</code> for the two-column rows every form drew itself.</td>
       </tr>
       <tr>
-        <td>text, number, date, select, toggle controls (naive's)</td>
+        <td><code>NInput</code>, <code>NInputNumber</code>, <code>NDatePicker</code> (a date), <code>NSelect</code> (one choice), <code>NSwitch</code>, <code>NCheckbox</code>, <code>NRadio</code>, <code>NumberStepper</code>, <code>SegmentedPicker</code>, <code>ToggleField</code></td>
+        <td><code>TextInput</code>, <code>TextArea</code>, <code>NumberInput</code>, <code>DateInput</code>, <code>Select</code>, <code>Toggle</code>, <code>Checkbox</code>, <code>RadioGroup</code> + <code>Radio</code>, <code>SegmentedPicker</code>, <code>ToggleField</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>Native elements in one look; a select and a date are the browser's own, so they open inside a <code>Modal</code>. Nothing changes on hover.</td>
+      </tr>
+      <tr>
+        <td><code>NSelect</code> filterable, multiple, tag (<code>FormSelect</code>)</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>
-        <td>Next: native controls with the kit's look.</td>
+        <td>Next: a ComboBox with its list inside the dialog.</td>
       </tr>
       <tr>
         <td>everything else</td>

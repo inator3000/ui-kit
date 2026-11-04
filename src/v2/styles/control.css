@@ -1,0 +1,164 @@
+/* The one look of every v2 form control: a text input, a number, a date, a
+   select, a textarea. 36px tall on a 9px radius, a faint fill with a 1px
+   inset boundary; the boundary and a soft ring in the brand colour on focus,
+   the danger colour in an invalid field (`.ik-field--invalid`). Nothing
+   changes under a resting pointer: a hover that looked like focus beside the
+   focused field was the root's #109. The tokens are declared here, so they
+   travel with any control that includes this sheet. */
+.ik-control {
+  --ik-control-height: 36px;
+  --ik-control-radius: 9px;
+  --ik-control-padding: 11px;
+  --ik-control-font: 14px;
+  --ik-control-background: rgba(255, 255, 255, .05);
+  --ik-control-background-disabled: rgba(255, 255, 255, .015);
+  --ik-control-boundary: rgba(255, 255, 255, .08);
+  --ik-control-placeholder: rgba(255, 255, 255, .45);
+  --ik-control-focus: var(--ik-control-border, var(--color-brand, var(--color-text-muted)));
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--ik-control-height);
+  border-radius: var(--ik-control-radius);
+  background: var(--ik-control-background);
+  box-shadow: inset 0 0 0 1px var(--ik-control-border, var(--ik-control-boundary));
+  color: var(--color-text-strong);
+  font-size: var(--ik-control-font);
+  transition: box-shadow .15s ease;
+}
+
+.ik-control:focus-within {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--ik-control-focus) 60%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--ik-control-focus) 16%, transparent);
+}
+
+.ik-control--disabled {
+  background: var(--ik-control-background-disabled);
+  color: var(--color-text-disabled, #66666d);
+  cursor: not-allowed;
+}
+
+/* An invalid field colours its control's boundary (Field sets the token). */
+.ik-field--invalid .ik-control {
+  --ik-control-border: var(--color-danger, var(--color-error, #ff6b81));
+}
+
+/* The native element inside: no chrome of its own, the control's height. */
+.ik-control__input {
+  appearance: none;
+  flex: 1 1 auto;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--ik-control-height);
+  margin: 0;
+  padding: 0 var(--ik-control-padding);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  outline: none;
+}
+
+.ik-control__input::placeholder {
+  color: var(--ik-control-placeholder);
+  opacity: 1;
+}
+
+.ik-control__input:disabled {
+  cursor: not-allowed;
+}
+
+/* Chrome's autofill paints a yellow box; keep the control's own. */
+.ik-control__input:-webkit-autofill {
+  -webkit-box-shadow: inset 0 0 0 100px var(--color-surface-2);
+  -webkit-text-fill-color: var(--color-text-strong);
+  caret-color: var(--color-text-strong);
+}
+
+/* A prefix or suffix (a unit, a currency sign, an icon) sits inside the
+   boundary, muted; the input gives up its padding on that side. */
+.ik-control__affix {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ik-control__affix--prefix {
+  padding-left: var(--ik-control-padding);
+}
+
+.ik-control__affix--suffix {
+  padding-right: var(--ik-control-padding);
+}
+
+.ik-control__affix--prefix + .ik-control__input {
+  padding-left: 6px;
+}
+
+.ik-control__input:has(+ .ik-control__affix--suffix) {
+  padding-right: 6px;
+}
+
+.ik-control__affix svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* A small round button inside the control: clear (×), a stepper. */
+.ik-control__button {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 4px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+
+.ik-control__button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ik-control__button:disabled {
+  cursor: not-allowed;
+  opacity: .4;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-control__button:hover:not(:disabled) {
+    background: rgba(255, 255, 255, .07);
+    color: var(--color-text-strong);
+  }
+}
+
+.ik-control__button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 45%, transparent);
+  outline-offset: -2px;
+}
+
+/* Monospace: an id, an asset number, a price. */
+.ik-control--mono .ik-control__input {
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-variant-numeric: tabular-nums;
+}

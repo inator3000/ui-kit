@@ -1,5 +1,5 @@
 <template>
-  <fieldset v-if="group" class="ik-field ik-field--group" :aria-invalid="error ? 'true' : undefined">
+  <fieldset v-if="group" class="ik-field ik-field--group" :class="{ 'ik-field--invalid': error }" :aria-invalid="error ? 'true' : undefined">
     <legend class="ik-field__label">
       {{ label }}
       <span v-if="optional" class="ik-field__meta">optional</span>
@@ -24,8 +24,9 @@
 // under it. A `<label>`, so a click on the caption focuses the control it
 // holds; `group` makes it a `<fieldset>` for several controls (a picker and
 // its search, radio buttons), its caption the legend. The caption says
-// "optional" or a hint after the name, quieter. Attributes (`data-focus`)
-// land on the field's element.
+// "optional" or a hint after the name, quieter. With an `error` the field is
+// `.ik-field--invalid`, which colours a v2 control's boundary. Attributes
+// (`data-focus`) land on the field's element.
 defineProps<{
   label: string
   /** Several controls under one caption: a fieldset. */

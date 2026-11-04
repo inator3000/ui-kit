@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, Field, FormGrid, FormStack, Modal, ModalFooter } from '@inator/ui-kit/v2'
+import { Button, DateInput, Field, FormGrid, FormStack, Modal, ModalFooter, NumberInput, Select, TextInput } from '@inator/ui-kit/v2'
 
 // A form dialog: the fields in a stack, two side by side in a grid, Cancel
 // and Save in the footer. `dirty` while something is typed, so closing asks;
-// `busy` while Save runs, so nothing closes it.
+// `busy` while Save runs, so nothing closes it. The select and the date
+// open inside the dialog: they are the browser's own.
 const show = ref(false)
 const name = ref('')
-const price = ref('')
-const shop = ref('')
+const price = ref<number | null>(null)
+const currency = ref<string | null>('EUR')
+const bought = ref<string | null>(null)
 const saving = ref(false)
-const dirty = computed(() => Boolean(name.value || price.value || shop.value))
+const dirty = computed(() => Boolean(name.value || price.value !== null || bought.value))
 
 function open() {
   name.value = ''
-  price.value = ''
-  shop.value = ''
+  price.value = null
+  bought.value = null
   show.value = true
 }
 function save() {
@@ -33,16 +35,19 @@ function save() {
     <form @submit.prevent="save">
       <FormStack>
         <Field label="Name">
-          <input v-model="name" class="demo-input" placeholder="Sony A7 III, Garage, Box of cables…" />
+          <TextInput v-model="name" placeholder="Sony A7 III, Garage, Box of cables…" />
         </Field>
         <FormGrid>
           <Field label="Price" optional>
-            <input v-model="price" class="demo-input" inputmode="decimal" placeholder="0" />
+            <NumberInput v-model="price" :precision="2" placeholder="0.00" />
           </Field>
-          <Field label="Shop" optional hint="where it was bought">
-            <input v-model="shop" class="demo-input" />
+          <Field label="Currency">
+            <Select v-model="currency" :options="[{ value: 'EUR', label: 'Euro' }, { value: 'UAH', label: 'Hryvnia' }]" />
           </Field>
         </FormGrid>
+        <Field label="Bought on" optional>
+          <DateInput v-model="bought" placeholder="Pick a date" clearable />
+        </Field>
       </FormStack>
     </form>
     <template #footer="{ requestClose }">
@@ -53,21 +58,3 @@ function save() {
     </template>
   </Modal>
 </template>
-
-<style>
-/* The docs' own text input, until the v2 inputs land. */
-.demo-input {
-  width: 100%;
-  height: 36px;
-  padding: 0 11px;
-  border: 1px solid rgba(255, 255, 255, .08);
-  border-radius: 9px;
-  background: rgba(255, 255, 255, .05);
-  color: var(--color-text-strong);
-  font: inherit;
-}
-.demo-input:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand) 45%, transparent);
-  outline-offset: 1px;
-}
-</style>

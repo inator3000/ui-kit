@@ -2,30 +2,65 @@
 import Example from '../components/Example.vue'
 import Buttons from '../examples/Buttons.vue'
 import ButtonsSource from '../examples/Buttons.vue?raw'
+import InputsBasic from '../examples/InputsBasic.vue'
+import InputsBasicSource from '../examples/InputsBasic.vue?raw'
 </script>
 
 <template>
-  <h1>Button, Field, FormStack, FormGrid</h1>
+  <h1>Forms: controls, Field, Button</h1>
   <p class="lead">
-    The pieces a form is laid out with. The controls themselves (text, number, date, select,
-    toggle) are the next step of v2; until then a field holds a native or a naive control.
+    Every control is a native element in the kit's one look: 36px tall, a 9px radius, a faint
+    fill with a 1px boundary that lights on focus and turns red in an invalid <code>Field</code>.
+    Nothing changes under a resting pointer. A select and a date open the browser's own list and
+    picker, which work inside a <code>Modal</code> and as the system's on a phone.
   </p>
-  <pre class="ex__code"><code>import { Button, Field, FormStack, FormGrid } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { TextInput, TextArea, NumberInput, DateInput, Select, Toggle, ToggleField, Checkbox, RadioGroup, Radio, SegmentedPicker, Field, FormStack, FormGrid, Button } from '@inator/ui-kit/v2'</code></pre>
 
-  <h2>Parts</h2>
+  <h2>Controls</h2>
+  <table>
+    <thead><tr><th>Component</th><th>Model</th><th>Props</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td><code>TextInput</code></td><td><code>string</code></td><td><code>type</code>, <code>placeholder</code>, <code>maxlength</code>, <code>inputmode</code>, <code>clearable</code>, <code>mono</code>, <code>disabled</code>, <code>readonly</code>; <code>#prefix</code>, <code>#suffix</code></td><td>A line of text. Other attributes (<code>aria-label</code>, <code>name</code>) land on the input. Exposes <code>focus()</code>.</td></tr>
+      <tr><td><code>TextArea</code></td><td><code>string</code></td><td><code>minRows</code> (3), <code>maxRows</code> (8), <code>placeholder</code>, <code>maxlength</code></td><td>Grows with its lines between the bounds, then scrolls.</td></tr>
+      <tr><td><code>NumberInput</code></td><td><code>number | null</code></td><td><code>min</code>, <code>max</code>, <code>step</code>, <code>precision</code>, <code>prefix</code>, <code>suffix</code>, <code>stepper</code>, <code>placeholder</code></td><td>Reads what is typed (a comma for the point, spaces); <code>null</code> while empty; settles to the bounds and precision when the field is left. Arrows step; <code>stepper</code> adds − and +.</td></tr>
+      <tr><td><code>DateInput</code></td><td><code>'yyyy-MM-dd' | null</code></td><td><code>min</code>, <code>max</code>, <code>placeholder</code>, <code>clearable</code></td><td>The browser's date input: the system picker on a phone, the browser's calendar on a desktop.</td></tr>
+      <tr><td><code>Select</code></td><td><code>T | null</code></td><td><code>options</code> <code>{ value, label, disabled?, group? }</code>, <code>placeholder</code>, <code>clearable</code></td><td>The browser's <code>&lt;select&gt;</code>; a value keeps its type. For a list to search or several choices: the ComboBox (next).</td></tr>
+      <tr><td><code>Toggle</code></td><td><code>boolean</code></td><td><code>disabled</code></td><td>A 40×22 switch (<code>role="switch"</code>); name it with <code>aria-label</code> or put it in a <code>ToggleField</code>.</td></tr>
+      <tr><td><code>ToggleField</code></td><td><code>boolean</code></td><td><code>label</code>, <code>description</code> or <code>onDescription</code> / <code>offDescription</code></td><td>The switch with its name and a note on a faint surface; a per-state note starts with "On: " / "Off: ".</td></tr>
+      <tr><td><code>Checkbox</code></td><td><code>boolean</code></td><td><code>indeterminate</code>, <code>description</code>, <code>disabled</code>; default slot: the label</td><td>A 16px box, the brand colour when checked.</td></tr>
+      <tr><td><code>RadioGroup</code> + <code>Radio</code></td><td><code>T</code></td><td>group: <code>direction</code> column · row, <code>disabled</code>; radio: <code>value</code>, <code>description</code></td><td>One choice, each option a line; the value typed as given.</td></tr>
+      <tr><td><code>SegmentedPicker</code></td><td><code>T</code></td><td><code>options</code> <code>{ value, label, tone?, icon?, disabled? }</code>, <code>size</code>, <code>fit</code> equal · content, <code>ariaLabel</code></td><td>A few choices, all shown; arrows move the choice.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Layout</h2>
   <table>
     <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
     <tbody>
-      <tr><td><code>Button</code></td><td><code>variant</code> primary · soft · quiet, <code>tone</code> neutral · danger, <code>size</code> small · medium · large, <code>loading</code>, <code>disabled</code>, <code>type</code>, <code>to</code>, <code>iconOnly</code>, <code>ariaLabel</code></td><td>default, <code>#icon</code></td><td>28, 32 or 36px tall. One primary per surface. <code>loading</code> puts a spinner where the icon goes and makes it inert. With <code>to</code> a link that looks like a button.</td></tr>
-      <tr><td><code>Field</code></td><td><code>label</code>, <code>optional</code>, <code>hint</code>, <code>error</code>, <code>group</code></td><td>default</td><td>The caption 6px over the control, the error 6px under it (<code>role="alert"</code>). A <code>&lt;label&gt;</code>; <code>group</code> a fieldset for several controls. Attributes (<code>data-focus</code>) land on it.</td></tr>
+      <tr><td><code>Field</code></td><td><code>label</code>, <code>optional</code>, <code>hint</code>, <code>error</code>, <code>group</code></td><td>default</td><td>The caption 6px over the control, the error 6px under it (<code>role="alert"</code>); an error colours the control's boundary. A <code>&lt;label&gt;</code>; <code>group</code> a fieldset for several controls. Attributes (<code>data-focus</code>) land on it.</td></tr>
       <tr><td><code>FormStack</code></td><td><code>gap</code> (14), <code>as</code></td><td>default</td><td>Fields one under another.</td></tr>
       <tr><td><code>FormGrid</code></td><td><code>columns</code> (2)</td><td>default</td><td>Fields side by side, 12px apart; one column at ≤480px.</td></tr>
+      <tr><td><code>Button</code></td><td><code>variant</code> primary · soft · quiet, <code>tone</code> neutral · danger, <code>size</code> small · medium · large, <code>loading</code>, <code>disabled</code>, <code>type</code>, <code>to</code>, <code>iconOnly</code>, <code>ariaLabel</code></td><td>default, <code>#icon</code></td><td>28, 32 or 36px tall. One primary per surface. <code>loading</code> puts a spinner where the icon goes and makes it inert.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Tokens</h2>
+  <table>
+    <thead><tr><th>Token</th><th>Default</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>--ik-control-height</code></td><td>36px</td><td></td></tr>
+      <tr><td><code>--ik-control-radius</code></td><td>9px</td><td></td></tr>
+      <tr><td><code>--ik-control-padding</code></td><td>11px</td><td>The text's inset.</td></tr>
+      <tr><td><code>--ik-control-background</code></td><td>rgba(255,255,255,.05)</td><td></td></tr>
+      <tr><td><code>--ik-control-boundary</code></td><td>rgba(255,255,255,.08)</td><td>The 1px inset line at rest; the brand colour on focus, the danger colour in an invalid field.</td></tr>
     </tbody>
   </table>
 
   <h2>Examples</h2>
+  <Example title="Every control" description="In a FormStack with a FormGrid; the name shows an error past 20 characters." :code="InputsBasicSource" width="full">
+    <InputsBasic />
+  </Example>
   <Example title="Buttons" description="Looks, tones and sizes." :code="ButtonsSource" width="full">
     <Buttons />
   </Example>
-  <p>A field, a stack and a grid are on the <a href="#modal">Modal</a> page's form.</p>
 </template>

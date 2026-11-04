@@ -1,0 +1,40 @@
+// Every v2 control in a Field inside a FormStack, for v2-inputs-layout.test.mjs:
+// their height and their width in a field, the focus ring, what a hover does
+// (nothing), the invalid colour.
+import { createApp, h, ref } from 'vue'
+import { Checkbox, DateInput, Field, FormGrid, FormStack, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '../../dist/v2.js'
+
+createApp({
+  setup() {
+    const text = ref('')
+    const number = ref(null)
+    const date = ref(null)
+    const choice = ref(null)
+    const on = ref(false)
+    const checked = ref(false)
+    const radio = ref('a')
+    const segment = ref('owned')
+    const notes = ref('')
+    window.fixture = { text }
+    return () => h('div', { style: { padding: '16px', width: '372px', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)', '--color-brand': '#ff7a1a' } }, [
+      h(FormStack, { id: 'stack' }, () => [
+        h(Field, { id: 'f-text', label: 'Name' }, () => h(TextInput, { id: 'text', modelValue: text.value, 'onUpdate:modelValue': v => { text.value = v }, placeholder: 'Sony' })),
+        h(Field, { id: 'f-invalid', label: 'Serial', error: 'Too long' }, () => h(TextInput, { id: 'invalid', modelValue: 'x' })),
+        h(FormGrid, null, () => [
+          h(Field, { id: 'f-number', label: 'Price' }, () => h(NumberInput, { id: 'number', modelValue: number.value, 'onUpdate:modelValue': v => { number.value = v }, prefix: '€', precision: 2 })),
+          h(Field, { id: 'f-date', label: 'Bought on' }, () => h(DateInput, { id: 'date', modelValue: date.value, 'onUpdate:modelValue': v => { date.value = v }, placeholder: 'Pick a date', clearable: true })),
+        ]),
+        h(Field, { id: 'f-select', label: 'Currency' }, () => h(Select, { id: 'select', modelValue: choice.value, 'onUpdate:modelValue': v => { choice.value = v }, options: [{ value: 'EUR', label: 'Euro' }, { value: 'UAH', label: 'Hryvnia' }], placeholder: 'Pick' })),
+        h(Field, { id: 'f-notes', label: 'Notes' }, () => h(TextArea, { id: 'notes', modelValue: notes.value, 'onUpdate:modelValue': v => { notes.value = v }, minRows: 2, maxRows: 4 })),
+        h(Field, { id: 'f-segments', label: 'Status', group: true }, () => h(SegmentedPicker, { id: 'segments', modelValue: segment.value, 'onUpdate:modelValue': v => { segment.value = v }, options: [{ value: 'owned', label: 'Owned' }, { value: 'wanted', label: 'Wanted' }, { value: 'gone', label: 'Gone' }], ariaLabel: 'Status' })),
+        h(ToggleField, { id: 'toggle-field', modelValue: on.value, 'onUpdate:modelValue': v => { on.value = v }, label: 'It is a place', description: 'A room, shelf or box.' }),
+        h(Checkbox, { id: 'check', modelValue: checked.value, 'onUpdate:modelValue': v => { checked.value = v } }, () => 'Keep the photos'),
+        h(RadioGroup, { id: 'radios', modelValue: radio.value, 'onUpdate:modelValue': v => { radio.value = v }, 'aria-label': 'Where' }, () => [
+          h(Radio, { id: 'radio-a', value: 'a' }, () => 'Move them to the top level'),
+          h(Radio, { id: 'radio-b', value: 'b', description: 'no undo' }, () => 'Delete them too'),
+        ]),
+        h('div', null, h(Toggle, { id: 'toggle', modelValue: true, 'aria-label': 'Bare' })),
+      ]),
+    ])
+  },
+}).mount('#app')
