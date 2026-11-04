@@ -10,9 +10,10 @@ the root changes.
 ### Added
 
 - `ConfirmDialog` (v2): an arrow key (any of the four) moves focus to the
-  other answer, from wherever in the dialog focus is, so → Enter confirms
-  without Tab; Home is Cancel, End the confirm. A modifier leaves the key
-  to the browser. docs-site says so on the Modal page.
+  other answer, from the ×, either button or the content, so → Enter
+  confirms without Tab; Home is Cancel, End the confirm. A modifier leaves
+  the key to the browser, and a text control in the content keeps its keys
+  (they move its caret). docs-site says so on the Modal page.
 
 ### Fixed
 
@@ -21,8 +22,12 @@ the root changes.
   the × (the first control in the DOM) for 220ms first, and that showed
   with its ring when the keyboard was the last thing used (Escape asked
   "Discard changes?", then a click outside asked again). `useDialog` gains
-  `shown`, called right after `showModal()`; `opened` stays for the end of
-  the transition.
+  `shown`, called right after `showModal()` and on a reopen inside the
+  leave (the element still open, so `showModal()` does not run again);
+  `opened` stays for the end of the transition. A `Modal` body rendered
+  with the open flag (`<template v-if="record">` set together with `show`)
+  is not there yet when `shown` runs: its first control takes focus as it
+  renders, still before the first frame.
 
 ## 1.21.0 — 2026-11-04
 

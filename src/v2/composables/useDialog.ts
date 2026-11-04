@@ -17,10 +17,13 @@ export type DialogOptions = {
    */
   closedByBrowser?: () => void
   /**
-   * Called right after `showModal()`, before the first frame: where focus
-   * is placed. `showModal()` itself focuses the first control in the DOM
-   * (the ×), and a placement left to `opened` showed that for the length of
-   * the transition, ringed when the keyboard was the last thing used.
+   * Called as the dialog opens, before the first frame: where focus is
+   * placed. Right after `showModal()`, which itself focuses the first
+   * control in the DOM (the ×): a placement left to `opened` showed that for
+   * the length of the transition, ringed when the keyboard was the last
+   * thing used. Also on a reopen inside the leave, when the element is
+   * still open and `showModal()` does not run: focus was wherever the close
+   * left it (the × that was clicked).
    */
   shown?: () => void
   /** Called once the dialog is in and its enter transition is over. */
@@ -103,10 +106,8 @@ export function useDialog(options: DialogOptions) {
     const element = options.dialog.value
     if (!element) return
     clearTimeout(leaveTimer)
-    if (!element.open) {
-      element.showModal()
-      options.shown?.()
-    }
+    if (!element.open) element.showModal()
+    options.shown?.()
     const panel = options.panel?.value
     if (panel) panel.style.transformOrigin = originFor(panel, element)
     // The closed look must be computed before the open class lands, or the

@@ -1,7 +1,10 @@
 // A v2 Modal for v2-modal.test.mjs: a form dialog (title, a field, Cancel
 // and Save), opened from a button on the page; `dirty` and `busy` are
 // toggled by checkboxes so a test can ask the closing rules. A rows dialog
-// shows CardRows running edge to edge; a confirm dialog stands on its own.
+// shows CardRows running edge to edge; a confirm dialog stands on its own,
+// and another has a text field in its content. A lazy dialog renders its
+// body with its own open flag, as a `<template v-if="record">` set together
+// with `show` does.
 import { createApp, h, ref } from 'vue'
 import { Button, CardRows, ConfirmDialog, Field, FormGrid, FormStack, Modal, ModalFooter, Row } from '../../dist/v2.js'
 
@@ -13,11 +16,13 @@ createApp({
     const dirty = ref(false)
     const busy = ref(false)
     const tall = ref(false)
+    const lazy = ref(false)
+    const confirmInput = ref(false)
     const name = ref('')
     const log = ref([])
     const note = (what) => { log.value = [...log.value, what] }
     const modal = ref(null)
-    window.fixture = { open, rows, confirm, dirty, busy, tall, name, log, requestClose: () => modal.value.requestClose() }
+    window.fixture = { open, rows, confirm, dirty, busy, tall, lazy, confirmInput, name, log, requestClose: () => modal.value.requestClose() }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
@@ -63,6 +68,24 @@ createApp({
           h('p', { id: 'rows-text', style: { margin: '0 0 10px', lineHeight: '20px' } }, 'Where it lives.'),
           h(CardRows, { id: 'rows-list' }, () => [1, 2].map(i => h(Row, { id: `rows-row-${i}` }, () => h('span', { id: `rows-row-${i}-text` }, `Shelf ${i}`)))),
         ],
+      }),
+      h(Modal, {
+        id: 'lazy',
+        show: lazy.value,
+        'onUpdate:show': v => { lazy.value = v },
+        title: 'Loaded with it',
+        size: 'compact',
+      }, {
+        default: () => (lazy.value ? h('input', { id: 'lazy-field', style: { width: '100%', height: '36px', boxSizing: 'border-box' } }) : null),
+      }),
+      h(ConfirmDialog, {
+        id: 'confirm-input',
+        show: confirmInput.value,
+        'onUpdate:show': v => { confirmInput.value = v },
+        title: 'Rename this thing?',
+        confirmLabel: 'Rename',
+      }, {
+        default: () => [h('span', null, 'New name: '), h('input', { id: 'confirm-field', style: { width: '160px', height: '28px', boxSizing: 'border-box' } })],
       }),
       h(ConfirmDialog, {
         id: 'confirm',

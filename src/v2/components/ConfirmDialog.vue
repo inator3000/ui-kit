@@ -84,11 +84,15 @@ function focusCancel() {
 }
 
 // Two answers side by side (one above the other on a sheet): any arrow key
-// moves focus to the other one, from wherever in the dialog focus is, so
-// the keyboard picks Discard with → Enter instead of Tab. Home and End
-// name them outright. A modifier makes it the browser's key again.
+// moves focus to the other one, from the ×, either button or the content,
+// so the keyboard picks Discard with → Enter instead of Tab. Home and End
+// name them outright. A modifier makes it the browser's key again, and in
+// a text control in the content (a name to type first) the keys stay the
+// control's: they move its caret.
 function onKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const from = event.target as HTMLElement | null
+  if (from && (from.matches('input, textarea, select') || from.isContentEditable)) return
   const cancel = cancelButton.value?.$el as HTMLElement | undefined
   const confirm = confirmButton.value?.$el as HTMLElement | undefined
   if (!cancel || !confirm) return
@@ -109,6 +113,8 @@ const { open, onCancel, onClose, onPointerdown, onClick, raise: raiseDialog } = 
   // On `shown`, not `opened`: left to the transition's end, the browser's own
   // focus sat on the × for 220ms first, and showed when the keyboard was the
   // last thing used (Escape asked the question, then a click outside did).
+  // `shown` also comes on a reopen inside the leave, when focus is still on
+  // the × that closed it.
   shown() {
     focusCancel()
   },

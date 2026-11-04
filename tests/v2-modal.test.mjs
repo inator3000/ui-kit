@@ -30,7 +30,7 @@ const entryScale = selector => page.evaluate(s => {
 beforeEach(async () => {
   if (skip) return
   await page.evaluate(() => {
-    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall']) window.fixture[key].value = false
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'confirmInput']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
   await settle()
@@ -93,6 +93,47 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
   assert.ok(corner.pressX > corner.width && corner.pressY > corner.height, `the corner is past the panel: ${corner.pressX}×${corner.pressY} vs ${corner.width}×${corner.height}`)
   near(corner.x, corner.pressX, 'origin x on the corner press, past the panel\'s width')
   near(corner.y, corner.pressY, 'origin y on the corner press, past the panel\'s height')
+})
+
+// Two openings that a placement made only right after `showModal()` missed
+// (Rei, #155 r1): a body rendered with the open flag (the `show` watcher
+// runs `enter()` before the slot re-renders, so the first control is not
+// there yet), and a reopen inside the 220ms leave (the element is still
+// open, so `showModal()` does not run again, and focus stayed on the ×
+// that closed it).
+test('a body rendered with the open flag gets focus before the first frame; a reopen inside the leave places focus again', { skip }, async () => {
+  const focusedId = () => page.evaluate(() => document.activeElement.id || document.activeElement.className)
+  await set('lazy', true)
+  await page.waitForTimeout(60)
+  assert.equal(await focusedId(), 'lazy-field', 'the field holds focus while the panel is coming in, not the panel')
+  await settle()
+  assert.equal(await focusedId(), 'lazy-field', 'and once it is in')
+  await set('lazy', false)
+  await settle()
+
+  await page.click('#open')
+  await settle()
+  await page.click('#form .ik-modal__close')
+  await page.waitForTimeout(80)
+  await set('open', true)
+  await page.waitForTimeout(60)
+  assert.equal(await focusedId(), 'name', 'reopened inside the leave: the first control again, not the × that closed it')
+  await settle()
+  assert.equal(await isOpen('form'), true, 'the reopen held')
+  assert.equal(await focusedId(), 'name')
+  await set('open', false)
+  await settle()
+
+  // The question's Cancel, the same way.
+  await page.click('#open-confirm')
+  await settle()
+  await page.click('#confirm .ik-modal__close')
+  await page.waitForTimeout(80)
+  await set('confirm', true)
+  await page.waitForTimeout(60)
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Cancel', 'the question reopened inside its leave: Cancel again, not the ×')
+  await settle()
+  assert.equal(await isOpen('confirm'), true)
 })
 
 test('Escape, a click on the backdrop and Cancel close a clean dialog; focus goes back to the opener', { skip }, async () => {
@@ -168,6 +209,12 @@ test('a busy dialog does not close: not on Escape, not on the backdrop, not on t
 // closes the element itself, whatever `cancel` said: the dialog must come
 // straight back and keep its rule (Rei, #150 r1).
 test('Escape pressed again and again with no click between: a dirty dialog keeps asking, a busy one stays', { skip }, async () => {
+  // On a fresh page: which of these Escapes Chromium honours comes from its
+  // close-watcher accounting (one more prevented `cancel` per user
+  // activation), carried over from every click and `showModal()` the tests
+  // before this made. The counts below hold from a known start.
+  await page.close()
+  page = await openPage('../fixtures/v2-modal-page.mjs')
   // The question must be the thing on top: what a click at its centre hits.
   const questionOnTop = () => page.evaluate(() => {
     const form = document.querySelector('#form')
@@ -434,6 +481,32 @@ test('ConfirmDialog: Cancel focused; Escape answers cancel, the primary button c
   await settle()
   assert.deepEqual(await log(), ['cancelled', 'confirmed'], '→ Enter confirmed')
   assert.equal(await isOpen('confirm'), false)
+})
+
+// The content slot may hold a text control (a name to type before a
+// rename): its arrows, Home and End move the caret, as in any field; the
+// two answers still take them from the buttons.
+test('ConfirmDialog: a text control in the content keeps its arrow, Home and End keys', { skip }, async () => {
+  const focused = () => page.evaluate(() => document.activeElement.textContent.trim())
+  const caret = () => page.evaluate(() => ({ id: document.activeElement.id, at: document.activeElement.selectionStart }))
+  await set('confirmInput', true)
+  await settle()
+  assert.equal(await focused(), 'Cancel', 'Cancel focused first, as always')
+  await page.click('#confirm-field')
+  await page.keyboard.type('abc')
+  await page.keyboard.press('ArrowLeft')
+  assert.deepEqual(await caret(), { id: 'confirm-field', at: 2 }, 'ArrowLeft moved the caret, not the focus')
+  await page.keyboard.press('Home')
+  assert.deepEqual(await caret(), { id: 'confirm-field', at: 0 }, 'Home went to the start of the field')
+  await page.keyboard.press('End')
+  assert.deepEqual(await caret(), { id: 'confirm-field', at: 3 }, 'End to its end')
+  await page.keyboard.press('Tab')
+  assert.equal(await focused(), 'Cancel')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await focused(), 'Rename', 'from a button the arrow still picks the other answer')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('confirm-input'), false)
 })
 
 test('on a phone it is a bottom sheet with a handle, the inset 16px and the footer\'s buttons 44px, sharing a row while they fit', { skip }, async () => {

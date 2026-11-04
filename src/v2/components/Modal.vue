@@ -248,7 +248,9 @@ const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogCli
     if (props.closeOnEsc) void requestClose()
   },
   // Focus on `shown`, before the first frame: left to `opened`, the browser's
-  // own focus sat on the × for the length of the transition.
+  // own focus sat on the × for the length of the transition. A body that is
+  // not rendered yet (it comes with the open flag, in the flush after the
+  // `show` watcher) leaves it on the panel; the observer below moves it on.
   shown() {
     placeFocus()
   },
@@ -306,13 +308,17 @@ function onBeforeUnload(event: BeforeUnloadEvent) {
 onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
 onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload))
 
-// A body that gets its first control later (still loading) takes focus
-// then, while focus is still on the panel.
+// A body that gets its first control later takes focus then, while focus is
+// still on the panel: one rendered with the open flag (`<template
+// v-if="record">` set together with `show`: the slot re-renders in the same
+// flush, after `shown` found nothing, and this runs before the first frame)
+// or one still loading. On the element's own `open`, not the transition's:
+// that only starts a frame later.
 let contentWatch: MutationObserver | null = null
 onMounted(() => {
   if (typeof MutationObserver === 'undefined' || !body.value) return
   contentWatch = new MutationObserver(() => {
-    if (!props.show || !open.value || document.activeElement !== panel.value) return
+    if (!props.show || !dialog.value?.open || document.activeElement !== panel.value) return
     const control = body.value ? firstControl(body.value, footer.value) : null
     control?.focus({ preventScroll: true })
   })
