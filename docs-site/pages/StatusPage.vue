@@ -41,6 +41,24 @@
         <td></td>
       </tr>
       <tr>
+        <td><code>ModalCard</code> + <code>useDiscardGuard</code></td>
+        <td><code>Modal</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>A native <code>&lt;dialog&gt;</code>: the browser keeps the page inert and the focus inside. Card or phone sheet, <code>busy</code>, <code>dirty</code> asks through a <code>ConfirmDialog</code> inside it, <code>tall</code>, rows edge to edge. naive popovers inside are not supported (inert): v2 controls draw theirs inside.</td>
+      </tr>
+      <tr>
+        <td><code>ModalFooter</code>, <code>useConfirmAction</code>, <code>SoftButton</code> + <code>ActionButton</code>, <code>FormField</code>, <code>FormStack</code></td>
+        <td><code>ModalFooter</code>, <code>ConfirmDialog</code>, <code>Button</code>, <code>Field</code>, <code>FormStack</code> + <code>FormGrid</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>One <code>Button</code> for both looks. <code>Field</code> without <code>surface</code>. <code>FormGrid</code> for the two-column rows every form drew itself.</td>
+      </tr>
+      <tr>
+        <td>text, number, date, select, toggle controls (naive's)</td>
+        <td>—</td>
+        <td><span class="st st--pending">pending</span></td>
+        <td>Next: native controls with the kit's look.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>

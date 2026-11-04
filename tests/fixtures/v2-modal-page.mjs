@@ -1,0 +1,80 @@
+// A v2 Modal for v2-modal.test.mjs: a form dialog (title, a field, Cancel
+// and Save), opened from a button on the page; `dirty` and `busy` are
+// toggled by checkboxes so a test can ask the closing rules. A rows dialog
+// shows CardRows running edge to edge; a confirm dialog stands on its own.
+import { createApp, h, ref } from 'vue'
+import { Button, CardRows, ConfirmDialog, Field, FormGrid, FormStack, Modal, ModalFooter, Row } from '../../dist/v2.js'
+
+createApp({
+  setup() {
+    const open = ref(false)
+    const rows = ref(false)
+    const confirm = ref(false)
+    const dirty = ref(false)
+    const busy = ref(false)
+    const tall = ref(false)
+    const name = ref('')
+    const log = ref([])
+    const note = (what) => { log.value = [...log.value, what] }
+    const modal = ref(null)
+    window.fixture = { open, rows, confirm, dirty, busy, tall, name, log, requestClose: () => modal.value.requestClose() }
+    return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
+      h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
+      h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
+      h('button', { id: 'open-confirm', type: 'button', onClick: () => { confirm.value = true } }, 'Open confirm'),
+      h('label', null, [h('input', { id: 'dirty', type: 'checkbox', checked: dirty.value, onChange: e => { dirty.value = e.target.checked } }), 'dirty']),
+      h('label', null, [h('input', { id: 'busy', type: 'checkbox', checked: busy.value, onChange: e => { busy.value = e.target.checked } }), 'busy']),
+      h('p', { id: 'log' }, log.value.join(',')),
+      h(Modal, {
+        id: 'form',
+        ref: modal,
+        show: open.value,
+        'onUpdate:show': v => { open.value = v; note(`show:${v}`) },
+        onAfterEnter: () => note('entered'),
+        onAfterLeave: () => note('left'),
+        title: 'Edit thing',
+        subtitle: 'INV-0042',
+        size: 'compact',
+        dirty: dirty.value,
+        busy: busy.value,
+        tall: tall.value,
+      }, {
+        default: () => h(FormStack, null, () => [
+          h(Field, { label: 'Name', error: name.value.length > 20 ? 'Too long' : '' }, () => h('input', { id: 'name', value: name.value, onInput: e => { name.value = e.target.value }, style: { width: '100%', height: '36px', boxSizing: 'border-box' } })),
+          h(FormGrid, { id: 'grid' }, () => [
+            h(Field, { label: 'Price', optional: true }, () => h('input', { id: 'price', style: { width: '100%', height: '36px', boxSizing: 'border-box' } })),
+            h(Field, { label: 'Shop', hint: 'where it was bought' }, () => h('input', { id: 'shop', style: { width: '100%', height: '36px', boxSizing: 'border-box' } })),
+          ]),
+          h('p', { id: 'body-text', style: { margin: 0, lineHeight: '20px' } }, 'The body.'),
+        ]),
+        footer: ({ requestClose }) => h(ModalFooter, null, () => [
+          h(Button, { id: 'cancel', onClick: requestClose }, () => 'Cancel'),
+          h(Button, { id: 'save', variant: 'primary', loading: busy.value, onClick: () => { busy.value = true; setTimeout(() => { busy.value = false; open.value = false }, 50) } }, () => 'Save'),
+        ]),
+      }),
+      h(Modal, {
+        id: 'rows',
+        show: rows.value,
+        'onUpdate:show': v => { rows.value = v },
+        title: 'Pick a place',
+        size: 'compact',
+      }, {
+        default: () => [
+          h('p', { id: 'rows-text', style: { margin: '0 0 10px', lineHeight: '20px' } }, 'Where it lives.'),
+          h(CardRows, { id: 'rows-list' }, () => [1, 2].map(i => h(Row, { id: `rows-row-${i}` }, () => h('span', { id: `rows-row-${i}-text` }, `Shelf ${i}`)))),
+        ],
+      }),
+      h(ConfirmDialog, {
+        id: 'confirm',
+        show: confirm.value,
+        'onUpdate:show': v => { confirm.value = v },
+        title: 'Delete this thing?',
+        content: 'It goes, with its photos.',
+        confirmLabel: 'Delete',
+        tone: 'danger',
+        onConfirm: () => note('confirmed'),
+        onCancel: () => note('cancelled'),
+      }),
+    ])
+  },
+}).mount('#app')

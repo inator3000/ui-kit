@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 1.18.0 — 2026-11-04
+
+A minor release: the clean layer's dialogs and form layout. Nothing in the
+root changes.
+
+### Added
+
+- `Modal` (v2): a dialog on a native `<dialog>`, opened with `showModal()`,
+  so the browser keeps the page behind it inert and the focus inside and
+  gives focus back on close; no focus trap of the kit's own. A centred card
+  (`size` narrow · compact · medium · default · wide: 480 to 980px) on a
+  desktop, a bottom sheet on a phone (a grab handle, swipe down to close,
+  kept above the on-screen keyboard). 22px inset throughout (18 on the
+  sheet, 16 under 640px), the title 18px from the top, a body that scrolls
+  and a footer that does not. Every way out (Escape, the ×, a click outside,
+  a swipe, `requestClose`) goes one way: never while `busy`, and with `dirty`
+  only once "Discard changes?" is answered. Focus lands on the body's first
+  control, never the footer's. `tall` keeps one height while a list filters;
+  a `CardRows` in the body runs edge to edge. Emits `after-enter`,
+  `after-leave`; exposes `requestClose()`. Everything outside is inert while
+  it is open: a naive popover (select menu, date picker) cannot be used
+  inside; the v2 controls to follow draw theirs inside.
+- `ConfirmDialog` (v2): a question with two answers (`confirm`, `cancel`),
+  `tone="danger"` for a deletion; Cancel takes focus so Enter never confirms
+  by accident. Opens over a `Modal` (its "Discard changes?" is one), with no
+  dialog provider.
+- `ModalFooter` (v2): the actions right-aligned, 36px tall; on a sheet
+  stacked, 44px, the primary first.
+- `Button` (v2): `variant` primary · soft · quiet, `tone` neutral · danger,
+  `size` small · medium · large (28 · 32 · 36px), `loading`, `iconOnly`, `to`.
+  One component for the root's `SoftButton` and `ActionButton`.
+- `Field` (v2): the caption 6px over the control, the error 6px under it
+  (`role="alert"`); `group` for a fieldset. No `surface`: a v2 control owns
+  its look.
+- `FormStack`, `FormGrid` (v2): fields one under another (14px), or side by
+  side in equal columns (12px; one column at 480px and under).
+- `IK_MOBILE_BREAKPOINT`, `useMediaQuery` (v2).
+- docs-site: Modal and Button/Field/Form pages; `docs/v2.md` status rows.
+
 ## 1.17.2 — 2026-11-04
 
 ### Fixed

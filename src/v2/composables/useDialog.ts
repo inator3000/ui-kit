@@ -1,0 +1,109 @@
+import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+
+/** How long the panel's enter and leave transitions run (Modal.vue, ConfirmDialog.vue). */
+export const DIALOG_TRANSITION_MS = 220
+
+export type DialogOptions = {
+  dialog: Readonly<Ref<HTMLDialogElement | null>>
+  /** Whether the application wants the dialog open. */
+  show: () => boolean
+  /** Escape, a click on the backdrop: the user asks to close; the owner decides. */
+  dismiss: () => void
+  /** Called once the dialog is in and its enter transition is over. */
+  opened?: () => void
+  /** Called once the dialog has closed. */
+  closed?: () => void
+}
+
+/**
+ * A native `<dialog>` opened with `showModal()` while `show` is true: the
+ * browser keeps the rest of the page inert and the focus inside, and gives
+ * focus back on close. `open` goes true a frame after the dialog shows (the
+ * panel's enter transition keys on it) and false at once on close, the
+ * dialog closing when the leave transition is over. Escape and a click on
+ * the backdrop (the dialog itself, a pointer that went down there too) are
+ * `dismiss`, not a close: a dirty form asks first.
+ */
+export function useDialog(options: DialogOptions) {
+  const open = ref(false)
+  let leaveTimer: ReturnType<typeof setTimeout> | undefined
+  let enterTimer: ReturnType<typeof setTimeout> | undefined
+  let downOnBackdrop = false
+
+  const duration = () => (
+    typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : DIALOG_TRANSITION_MS
+  )
+
+  function enter() {
+    const element = options.dialog.value
+    if (!element) return
+    clearTimeout(leaveTimer)
+    if (!element.open) element.showModal()
+    // A frame in the closed state, so the transition has something to go from.
+    requestAnimationFrame(() => {
+      if (!options.show()) return
+      open.value = true
+      clearTimeout(enterTimer)
+      enterTimer = setTimeout(() => { if (options.show()) options.opened?.() }, duration())
+    })
+  }
+
+  function leave() {
+    const element = options.dialog.value
+    clearTimeout(enterTimer)
+    open.value = false
+    // Not open (mounted closed, or closed by the browser already): nothing leaves.
+    if (!element?.open) return
+    clearTimeout(leaveTimer)
+    leaveTimer = setTimeout(() => {
+      if (options.show()) return
+      if (element.open) element.close()
+      options.closed?.()
+    }, duration())
+  }
+
+  onMounted(() => {
+    watch(options.show, visible => (visible ? enter() : leave()), { immediate: true })
+  })
+  onBeforeUnmount(() => {
+    clearTimeout(enterTimer)
+    clearTimeout(leaveTimer)
+    const element = options.dialog.value
+    if (element?.open) element.close()
+  })
+
+  /** Escape: the browser's `cancel`; prevented, the owner decides. */
+  function onCancel(event: Event) {
+    event.preventDefault()
+    options.dismiss()
+  }
+
+  /** The browser closed it anyway (a second Escape without a gesture, a close watcher): tell the owner. */
+  function onClose() {
+    open.value = false
+    if (options.show()) options.dismiss()
+  }
+
+  function onPointerdown(event: PointerEvent) {
+    downOnBackdrop = event.target === options.dialog.value
+  }
+
+  function onClick(event: MouseEvent) {
+    const onBackdrop = event.target === options.dialog.value && downOnBackdrop
+    downOnBackdrop = false
+    if (onBackdrop) options.dismiss()
+  }
+
+  return { open, onCancel, onClose, onPointerdown, onClick }
+}
+
+export const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+/** The first control inside `root` that is not inside `except`. */
+export function firstControl(root: HTMLElement, except?: HTMLElement | null): HTMLElement | null {
+  for (const control of root.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    if (except?.contains(control)) continue
+    return control
+  }
+  return null
+}

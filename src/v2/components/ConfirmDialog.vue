@@ -1,0 +1,244 @@
+<template>
+  <dialog
+    ref="dialog"
+    class="ik-confirm"
+    :class="[`ik-confirm--${tone}`, { 'ik-confirm--sheet': sheet, 'ik-confirm--open': open }]"
+    :aria-labelledby="titleId"
+    @cancel="onCancel"
+    @close="onClose"
+    @pointerdown="onPointerdown"
+    @click="onClick"
+  >
+    <div class="ik-confirm__panel">
+      <h2 :id="titleId" class="ik-confirm__title">{{ title }}</h2>
+      <button type="button" class="ik-modal__close" aria-label="Close" @click="answer(false)">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+      </button>
+      <p class="ik-confirm__content"><slot>{{ content }}</slot></p>
+      <div class="ik-confirm__actions">
+        <Button ref="cancelButton" size="large" @click="answer(false)">{{ cancelLabel }}</Button>
+        <Button ref="confirmButton" variant="primary" :tone="tone === 'danger' ? 'danger' : 'neutral'" size="large" @click="answer(true)">{{ confirmLabel }}</Button>
+      </div>
+    </div>
+  </dialog>
+</template>
+
+<script setup lang="ts">
+// A question with two answers: Cancel and what the dialog asks ("Discard",
+// "Delete"). It opens over whatever is there, a `Modal` included (it sits
+// inside the modal's own dialog, so the modal's inertness does not reach
+// it). Escape, the ×, a click outside and Cancel all answer `cancel`; the
+// focus starts on Cancel, so Enter never confirms by accident. On a phone a
+// compact sheet, the confirm button first and 44px tall.
+import { computed, useId, useTemplateRef } from 'vue'
+import { useDialog } from '../composables/useDialog'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { IK_MOBILE_BREAKPOINT } from '../constants'
+import Button from './Button.vue'
+
+const props = withDefaults(defineProps<{
+  show: boolean
+  title: string
+  content?: string
+  confirmLabel?: string
+  cancelLabel?: string
+  /** `danger` colours the confirm button red: something is lost or deleted. */
+  tone?: 'warning' | 'danger'
+  /** On a phone a bottom sheet; `false` keeps a centred dialog there too. */
+  mobileSheet?: boolean
+}>(), {
+  content: '',
+  confirmLabel: 'Confirm',
+  cancelLabel: 'Cancel',
+  tone: 'warning',
+  mobileSheet: true,
+})
+const emit = defineEmits<{
+  'update:show': [value: boolean]
+  confirm: []
+  cancel: []
+}>()
+
+const titleId = useId()
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const cancelButton = useTemplateRef<InstanceType<typeof Button>>('cancelButton')
+const isMobile = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
+const sheet = computed(() => props.mobileSheet && isMobile.value)
+
+let answered = false
+function answer(confirmed: boolean) {
+  if (!props.show || answered) return
+  answered = true
+  if (confirmed) emit('confirm')
+  else emit('cancel')
+  emit('update:show', false)
+}
+
+const { open, onCancel, onClose, onPointerdown, onClick } = useDialog({
+  dialog,
+  show: () => props.show,
+  dismiss: () => answer(false),
+  opened() {
+    answered = false
+    const element = cancelButton.value?.$el as HTMLElement | undefined
+    element?.focus({ preventScroll: true })
+  },
+})
+</script>
+
+<style>
+.ik-confirm {
+  --ik-confirm-inset: 22px;
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  overflow: visible;
+}
+
+.ik-confirm[open] {
+  display: grid;
+  place-items: center;
+}
+
+.ik-confirm::backdrop {
+  background: rgba(0, 0, 0, .45);
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+
+.ik-confirm--open::backdrop {
+  opacity: 1;
+}
+
+.ik-confirm__panel {
+  position: relative;
+  width: min(480px, calc(100vw - 28px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-1);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
+  opacity: 0;
+  transform: translateY(8px) scale(.98);
+  transition: opacity .22s ease, transform .22s cubic-bezier(.32, .72, 0, 1);
+}
+
+.ik-confirm--open .ik-confirm__panel {
+  opacity: 1;
+  transform: none;
+}
+
+.ik-confirm__title {
+  margin: 0;
+  padding: 18px 56px 0 var(--ik-confirm-inset);
+  color: var(--color-text-strong);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  line-height: 1.25;
+}
+
+/* The × on the title's first line: the title's top padding plus half its
+   line, less half the button. */
+.ik-confirm__panel > .ik-modal__close {
+  position: absolute;
+  top: calc(18px + (1.25 * 18px - 32px) / 2);
+  right: 10px;
+}
+
+.ik-confirm__content {
+  margin: 0;
+  padding: 10px var(--ik-confirm-inset) 18px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.ik-confirm__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px var(--ik-confirm-inset) 20px;
+  border-top: 1px solid var(--color-divider);
+}
+
+/* The compact sheet (a phone). */
+.ik-confirm--sheet[open] {
+  align-items: end;
+}
+
+.ik-confirm--sheet .ik-confirm__panel {
+  width: 100%;
+  max-height: min(92dvh, calc(100dvh - 12px));
+  border-width: 1px 0 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, .45);
+  transform: translateY(100%);
+  transition: transform .28s cubic-bezier(.32, .72, 0, 1);
+}
+
+.ik-confirm--sheet.ik-confirm--open .ik-confirm__panel {
+  opacity: 1;
+  transform: none;
+}
+
+.ik-confirm--sheet .ik-confirm__title {
+  padding: 20px 56px 0 18px;
+}
+
+.ik-confirm--sheet .ik-confirm__panel > .ik-modal__close {
+  top: calc(20px + (1.25 * 18px - 32px) / 2);
+}
+
+.ik-confirm--sheet .ik-confirm__content {
+  padding: 8px 18px 16px;
+}
+
+/* The confirm button first, nearest the thumb; the DOM keeps Cancel first. */
+.ik-confirm--sheet .ik-confirm__actions {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  padding: 14px 18px max(14px, env(safe-area-inset-bottom, 0px));
+  border-top-color: var(--color-border-strong, rgba(255, 255, 255, .16));
+}
+
+.ik-confirm--sheet .ik-confirm__actions > .ik-button {
+  --ik-button-height: 44px;
+}
+
+@media (max-width: 520px) {
+  .ik-confirm:not(.ik-confirm--sheet) .ik-confirm__panel {
+    width: calc(100vw - 24px);
+  }
+
+  .ik-confirm:not(.ik-confirm--sheet) .ik-confirm__actions > * {
+    flex: 1 1 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .ik-confirm:not(.ik-confirm--sheet) .ik-confirm__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-confirm::backdrop,
+  .ik-confirm__panel,
+  .ik-confirm--sheet .ik-confirm__panel {
+    transition: none;
+  }
+}
+</style>

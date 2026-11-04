@@ -1,0 +1,262 @@
+<template>
+  <RouterLink v-if="to !== undefined" v-slot="{ href, navigate }" :to="to" custom>
+    <a
+      class="ik-button"
+      :class="classes"
+      :href="inert ? undefined : href"
+      :role="inert ? 'link' : undefined"
+      :aria-disabled="inert || undefined"
+      :aria-label="ariaLabel || undefined"
+      :aria-busy="loading || undefined"
+      @click="follow($event, navigate)"
+    >
+      <span v-if="loading" class="ik-button__spinner" aria-hidden="true" />
+      <span v-else-if="slots.icon" class="ik-button__icon" aria-hidden="true"><slot name="icon" /></span>
+      <span v-if="!iconOnly" class="ik-button__label"><slot /></span>
+    </a>
+  </RouterLink>
+  <button
+    v-else
+    class="ik-button"
+    :class="classes"
+    :type="type"
+    :disabled="inert"
+    :aria-label="ariaLabel || undefined"
+    :aria-busy="loading || undefined"
+    @click="emit('click', $event)"
+  >
+    <span v-if="loading" class="ik-button__spinner" aria-hidden="true" />
+    <span v-else-if="slots.icon" class="ik-button__icon" aria-hidden="true"><slot name="icon" /></span>
+    <span v-if="!iconOnly" class="ik-button__label"><slot /></span>
+  </button>
+</template>
+
+<script setup lang="ts">
+// A button, or a link with `to` that looks like one. Three looks: `primary`
+// (the brand colour: one per surface, what the dialog is for), `soft` (a
+// faint frame, the others), `quiet` (no frame at rest: in a row, beside a
+// title). `tone="danger"` colours a soft or quiet button red on hover and a
+// primary one red at rest (a Delete). `loading` shows a spinner in the
+// icon's place and makes the button inert; its width keeps the label's.
+import { computed, useSlots } from 'vue'
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+
+const props = withDefaults(defineProps<{
+  variant?: 'primary' | 'soft' | 'quiet'
+  tone?: 'neutral' | 'danger'
+  /** 28px, 32px or 36px tall; a modal's footer sets `large`, a phone sheet's 44px. */
+  size?: 'small' | 'medium' | 'large'
+  disabled?: boolean
+  loading?: boolean
+  type?: 'button' | 'submit' | 'reset'
+  /** The name of a button that shows only its icon; on a button with text it must start with that text. */
+  ariaLabel?: string
+  iconOnly?: boolean
+  /** A link to this route with the button's look; inert while `disabled` or `loading`. */
+  to?: RouteLocationRaw
+}>(), {
+  variant: 'soft',
+  tone: 'neutral',
+  size: 'medium',
+  disabled: false,
+  loading: false,
+  type: 'button',
+  ariaLabel: '',
+  iconOnly: false,
+  to: undefined,
+})
+const emit = defineEmits<{ click: [event: MouseEvent] }>()
+const slots = useSlots()
+
+const inert = computed(() => props.disabled || props.loading)
+const classes = computed(() => [
+  `ik-button--${props.variant}`,
+  `ik-button--${props.tone}`,
+  `ik-button--${props.size}`,
+  { 'ik-button--icon-only': props.iconOnly, 'ik-button--loading': props.loading },
+])
+
+// RouterLink's navigate leaves modified and middle clicks to the browser
+// and skips a click a listener prevented.
+function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
+  if (inert.value) {
+    event.preventDefault()
+    return
+  }
+  emit('click', event)
+  void navigate(event)
+}
+</script>
+
+<style>
+.ik-button {
+  --ik-button-height: 32px;
+  --ik-button-padding: 11px;
+  --ik-button-font: 14px;
+  --ik-button-radius: 7px;
+  --ik-button-danger: var(--color-danger, var(--color-error, #ff8fa1));
+  --ik-button-focus: var(--color-brand, var(--color-text-muted));
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: var(--ik-button-height);
+  padding: 0 var(--ik-button-padding);
+  border: 1px solid transparent;
+  border-radius: var(--ik-button-radius);
+  background: transparent;
+  color: var(--color-text-strong);
+  font-family: inherit;
+  font-size: var(--ik-button-font);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1.15;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .15s, background-color .15s, color .15s, opacity .15s;
+}
+
+.ik-button--small {
+  --ik-button-height: 28px;
+  --ik-button-padding: 8px;
+  --ik-button-font: 13px;
+  gap: 5px;
+}
+
+.ik-button--large {
+  --ik-button-height: 36px;
+  --ik-button-padding: 13px;
+  --ik-button-radius: 8px;
+}
+
+.ik-button--icon-only {
+  width: var(--ik-button-height);
+  padding: 0;
+}
+
+.ik-button:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--ik-button-focus) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.ik-button:is(:disabled, [aria-disabled="true"]) {
+  cursor: not-allowed;
+  opacity: .48;
+}
+
+/* soft: a faint frame on a faint fill. */
+.ik-button--soft {
+  border-color: rgba(255, 255, 255, .1);
+  background: rgba(255, 255, 255, .045);
+}
+
+/* primary: the brand colour, tinted at rest and filled under the pointer. */
+.ik-button--primary {
+  border-color: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 52%, transparent);
+  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 12%, var(--color-surface-1));
+  color: var(--color-brand, var(--color-text-muted));
+}
+
+.ik-button--primary:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in oklab, var(--color-brand, var(--color-text-muted)), black 10%);
+  background: color-mix(in oklab, var(--color-brand, var(--color-text-muted)), black 10%);
+  color: var(--color-brand-fg, #1a1207);
+}
+
+.ik-button--primary:is(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--color-text-disabled, #66666d) 32%, transparent);
+  background: color-mix(in srgb, var(--color-text-disabled, #66666d) 10%, transparent);
+  color: var(--color-text-disabled, #66666d);
+  opacity: 1;
+}
+
+/* danger: a primary button is red at rest (a Delete is what the dialog is for). */
+.ik-button--primary.ik-button--danger {
+  --ik-button-focus: var(--ik-button-danger);
+  border-color: color-mix(in srgb, var(--ik-button-danger) 42%, transparent);
+  background: color-mix(in srgb, var(--ik-button-danger) 10%, transparent);
+  color: var(--ik-button-danger);
+}
+
+.ik-button--primary.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--ik-button-danger) 70%, transparent);
+  background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
+  color: var(--ik-button-danger);
+}
+
+.ik-button--soft.ik-button--danger,
+.ik-button--quiet.ik-button--danger {
+  --ik-button-focus: var(--ik-button-danger);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-button--soft:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .075);
+  }
+
+  .ik-button--quiet:hover:not(:disabled, [aria-disabled="true"]) {
+    background: rgba(255, 255, 255, .055);
+  }
+
+  .ik-button--primary:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: var(--color-brand, var(--color-text-muted));
+    background: var(--color-brand, var(--color-text-muted));
+    color: var(--color-brand-fg, #1a1207);
+  }
+
+  .ik-button--primary.ik-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: color-mix(in srgb, var(--ik-button-danger) 62%, transparent);
+    background: color-mix(in srgb, var(--ik-button-danger) 17%, transparent);
+    color: var(--ik-button-danger);
+  }
+
+  .ik-button--soft.ik-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: color-mix(in srgb, var(--ik-button-danger) 56%, transparent);
+    background: color-mix(in srgb, var(--ik-button-danger) 13%, transparent);
+    color: var(--ik-button-danger);
+  }
+
+  .ik-button--quiet.ik-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
+    background: color-mix(in srgb, var(--ik-button-danger) 13%, transparent);
+    color: var(--ik-button-danger);
+  }
+}
+
+.ik-button__icon {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.ik-button__icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.ik-button__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ik-button__spinner {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+  animation: ik-button-spin .8s linear infinite;
+}
+
+@keyframes ik-button-spin {
+  to { transform: rotate(360deg); }
+}
+</style>

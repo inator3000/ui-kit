@@ -1,0 +1,274 @@
+import assert from 'node:assert/strict'
+import test, { after, before, beforeEach } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+
+// A v2 Modal is a native dialog: the page behind it is inert, Escape and a
+// click outside ask to close, a dirty one asks "Discard changes?" first, a
+// busy one does not close at all, and focus lands on the first control of
+// the body. Its geometry is its contract: the 22px inset, the title 18px
+// from the top, the footer's line. Needs the top layer, so Chromium.
+let page
+before(async () => {
+  if (skip) return
+  page = await openPage('../fixtures/v2-modal-page.mjs')
+})
+after(closeBrowser)
+
+const settle = () => page.waitForTimeout(300)
+const rect = selector => page.evaluate(s => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, selector)
+const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 1, `${message}: ${a} vs ${b}`)
+const isOpen = id => page.evaluate(id => document.querySelector(`#${id}`).open, id)
+const log = () => page.evaluate(() => window.fixture.log.value)
+const set = (name, value) => page.evaluate(([name, value]) => { window.fixture[name].value = value }, [name, value])
+
+// Whatever the last test left open closes (its leave logs after 220ms), then the log is cleared.
+beforeEach(async () => {
+  if (skip) return
+  await page.evaluate(() => {
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall']) window.fixture[key].value = false
+    window.fixture.name.value = ''
+  })
+  await settle()
+  await page.evaluate(() => { window.fixture.log.value = [] })
+})
+
+test('opens as a modal dialog on the top layer, focuses the first control, and the page behind is inert', { skip }, async () => {
+  await page.click('#open')
+  await settle()
+  assert.equal(await isOpen('form'), true)
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'name', 'the body\'s first control holds focus, not the × and not Save')
+  assert.deepEqual(await log(), ['entered'])
+  assert.equal(await page.evaluate(() => document.querySelector('#open').matches(':modal *, :modal') || document.querySelector('#form').matches(':modal')), true, 'the dialog is :modal')
+  // Tab stays inside: from the last control it wraps to the first.
+  await page.focus('#save')
+  await page.keyboard.press('Tab')
+  const after = await page.evaluate(() => document.activeElement.id || document.activeElement.className)
+  assert.ok(after !== 'open', `focus did not leave the dialog (went to ${after})`)
+})
+
+test('Escape, a click on the backdrop and Cancel close a clean dialog; focus goes back to the opener', { skip }, async () => {
+  await page.click('#open')
+  await settle()
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('form'), false, 'Escape closed it')
+  assert.deepEqual(await log(), ['entered', 'show:false', 'left'])
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'open', 'focus returned to the button that opened it')
+
+  await page.click('#open')
+  await settle()
+  await page.mouse.click(4, 4)
+  await settle()
+  assert.equal(await isOpen('form'), false, 'a click on the backdrop closed it')
+
+  await page.click('#open')
+  await settle()
+  await page.click('#cancel')
+  await settle()
+  assert.equal(await isOpen('form'), false, 'Cancel (requestClose) closed it')
+})
+
+test('a dirty dialog asks "Discard changes?" first; Keep editing keeps it, Discard closes it', { skip }, async () => {
+  await set('dirty', true)
+  await page.click('#open')
+  await settle()
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('form'), true, 'still open')
+  const confirm = await page.evaluate(() => {
+    const d = document.querySelector('#form .ik-confirm')
+    return d && { open: d.open, title: d.querySelector('.ik-confirm__title').textContent, focused: document.activeElement.textContent.trim() }
+  })
+  assert.deepEqual(confirm, { open: true, title: 'Discard changes?', focused: 'Keep editing' }, 'the question is up, Cancel focused')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('#form .ik-confirm').open), false, 'the question is gone')
+  assert.equal(await isOpen('form'), true, 'Escape on the question kept editing')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'name', 'focus is back in the form')
+
+  await page.click('#cancel')
+  await settle()
+  await page.click('#form .ik-confirm .ik-button--primary')
+  await settle()
+  assert.equal(await isOpen('form'), false, 'Discard closed the dialog')
+})
+
+test('a busy dialog does not close: not on Escape, not on the backdrop, not on the ×', { skip }, async () => {
+  await set('busy', true)
+  await page.click('#open')
+  await settle()
+  await page.keyboard.press('Escape')
+  await page.mouse.click(4, 4)
+  await settle()
+  assert.equal(await isOpen('form'), true)
+  assert.equal(await page.evaluate(() => document.querySelector('#form .ik-modal__close').disabled), true, 'the × is disabled')
+  assert.equal(await page.evaluate(() => document.querySelector('#form').getAttribute('aria-busy')), 'true')
+  await set('busy', false)
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('form'), false, 'closes once no longer busy')
+})
+
+test('geometry: the 22px inset, the title 18px from the top, the × on its line, the footer under a line', { skip }, async () => {
+  await page.click('#open')
+  await settle()
+  const g = await page.evaluate(() => {
+    const r = el => el.getBoundingClientRect().toJSON()
+    const panel = document.querySelector('#form .ik-modal__panel')
+    const p = r(panel)
+    const inner = { left: p.left + 1, right: p.right - 1, top: p.top + 1, bottom: p.bottom - 1 }
+    const footer = document.querySelector('#form .ik-modal__footer')
+    return {
+      inner,
+      width: p.width,
+      title: r(document.querySelector('#form .ik-modal__title')),
+      subtitle: r(document.querySelector('#form .ik-modal__subtitle')),
+      close: r(document.querySelector('#form .ik-modal__close')),
+      closeGlyph: r(document.querySelector('#form .ik-modal__close svg')),
+      body: r(document.querySelector('#form .ik-modal__body')),
+      field: r(document.querySelector('#form .ik-field')),
+      bodyText: r(document.querySelector('#body-text')),
+      footer: { ...r(footer), borderTop: getComputedStyle(footer).borderTopWidth },
+      save: r(document.querySelector('#save')),
+      centre: { x: (p.left + p.right) / 2, y: (p.top + p.bottom) / 2 },
+      viewport: { w: innerWidth, h: innerHeight },
+    }
+  })
+  near(g.width, 560, 'a compact card is 560px wide')
+  near(g.centre.x, g.viewport.w / 2, 'centred horizontally')
+  near(g.centre.y, g.viewport.h / 2, 'centred vertically')
+  near(g.title.left - g.inner.left, 22, 'the title on the 22px inset')
+  near(g.title.top - g.inner.top, 18, 'the title 18px from the top')
+  near(g.field.left, g.title.left, 'the body on the same inset')
+  near(g.inner.right - g.footer.right, 0, 'the footer is the panel\'s width')
+  near(g.inner.right - g.save.right, 22, 'the actions end on the inset')
+  near(g.subtitle.top - g.title.bottom, 5, 'the subtitle 5px under the title')
+  near(g.close.height, 32, 'the × is a 32px button')
+  near(g.closeGlyph.height, 18, 'around an 18px glyph')
+  near((g.close.top + g.close.bottom) / 2, (g.title.top + 1.25 * 18 / 2), 'the × centred on the title\'s first line')
+  assert.equal(g.footer.borderTop, '1px', 'a line over the footer')
+  near(g.footer.bottom - g.save.bottom, 20, '20px under the actions')
+  near(g.save.top - g.footer.top, 16 + 1, '16px over them (under the line)')
+  near(g.save.height, 36, 'a footer button is 36px tall')
+})
+
+test('FormGrid: two columns 12px apart; Field: caption 6px over the control, the error under it', { skip }, async () => {
+  await page.click('#open')
+  await settle()
+  const g = await page.evaluate(() => {
+    const r = el => el.getBoundingClientRect().toJSON()
+    const field = document.querySelector('#form .ik-field')
+    return {
+      price: r(document.querySelector('#price')),
+      shop: r(document.querySelector('#shop')),
+      grid: r(document.querySelector('#grid')),
+      label: r(field.querySelector('.ik-field__label')),
+      input: r(field.querySelector('input')),
+    }
+  })
+  near(g.shop.left - g.price.right, 12, 'the columns 12px apart')
+  near(g.price.width, g.shop.width, 'equal columns')
+  near(g.price.left, g.grid.left, 'the first on the grid\'s edge')
+  near(g.shop.right, g.grid.right, 'the second on the other')
+  near(g.input.top - g.label.bottom, 6, 'the caption 6px over the control')
+  await page.fill('#name', 'A name that is far too long')
+  await settle()
+  const error = await page.evaluate(() => {
+    const field = document.querySelector('#form .ik-field')
+    const e = field.querySelector('.ik-field__error')
+    return e && { text: e.textContent, role: e.getAttribute('role'), gap: e.getBoundingClientRect().top - field.querySelector('input').getBoundingClientRect().bottom }
+  })
+  assert.equal(error.text, 'Too long')
+  assert.equal(error.role, 'alert')
+  near(error.gap, 6, 'the error 6px under the control')
+})
+
+test('CardRows in the body run edge to edge, their text on the inset; a tall dialog keeps one height', { skip }, async () => {
+  await page.click('#open-rows')
+  await settle()
+  const g = await page.evaluate(() => {
+    const r = el => el.getBoundingClientRect().toJSON()
+    const panel = r(document.querySelector('#rows .ik-modal__panel'))
+    return {
+      panel,
+      rows: r(document.querySelector('#rows-list')),
+      row: r(document.querySelector('#rows-row-1')),
+      text: r(document.querySelector('#rows-row-1-text')),
+      title: r(document.querySelector('#rows .ik-modal__title')),
+    }
+  })
+  near(g.rows.left, g.panel.left + 1, 'the rows start at the panel\'s edge')
+  near(g.rows.right, g.panel.right - 1, 'and end at the other')
+  near(g.text.left, g.title.left, 'a row\'s text on the inset, where the title is')
+  await page.keyboard.press('Escape')
+  await settle()
+
+  await set('tall', true)
+  await page.click('#open')
+  await settle()
+  const height = await page.evaluate(() => document.querySelector('#form .ik-modal__panel').getBoundingClientRect().height)
+  near(height, 640, 'a tall dialog is 640px on a 720px screen')
+})
+
+test('ConfirmDialog: Cancel focused; Escape answers cancel, the primary button confirm; both close it', { skip }, async () => {
+  await page.click('#open-confirm')
+  await settle()
+  assert.equal(await isOpen('confirm'), true)
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Cancel')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('confirm'), false)
+  assert.deepEqual(await log(), ['cancelled'])
+  await page.click('#open-confirm')
+  await settle()
+  const danger = await page.evaluate(() => {
+    const b = document.querySelector('#confirm .ik-button--primary')
+    return { danger: b.classList.contains('ik-button--danger'), label: b.textContent.trim(), color: getComputedStyle(b).color }
+  })
+  assert.equal(danger.label, 'Delete')
+  assert.equal(danger.danger, true, 'a danger confirm colours its button')
+  await page.click('#confirm .ik-button--primary')
+  await settle()
+  assert.deepEqual(await log(), ['cancelled', 'confirmed'])
+  assert.equal(await isOpen('confirm'), false)
+})
+
+test('on a phone it is a bottom sheet with a handle, the inset 16px and the footer\'s buttons 44px, sharing a row while they fit', { skip }, async () => {
+  // Not `isMobile`: without a viewport meta tag it lays the page out at 980px.
+  const phone = await openPage('../fixtures/v2-modal-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
+  try {
+    await phone.click('#open')
+    await phone.waitForTimeout(400)
+    const g = await phone.evaluate(() => {
+      const r = el => el.getBoundingClientRect().toJSON()
+      const dialog = document.querySelector('#form')
+      const panel = r(dialog.querySelector('.ik-modal__panel'))
+      const cancel = r(document.querySelector('#cancel'))
+      const save = r(document.querySelector('#save'))
+      return {
+        sheet: dialog.classList.contains('ik-modal--sheet'),
+        handle: Boolean(dialog.querySelector('.ik-modal__handle')),
+        panel,
+        title: r(dialog.querySelector('.ik-modal__title')),
+        cancel,
+        save,
+        viewport: { w: innerWidth, h: innerHeight },
+        radius: getComputedStyle(dialog.querySelector('.ik-modal__panel')).borderTopLeftRadius,
+      }
+    })
+    assert.equal(g.sheet, true)
+    assert.equal(g.handle, true, 'a grab handle')
+    near(g.panel.left, 0, 'the sheet spans the screen')
+    near(g.panel.right, g.viewport.w, 'to the right edge')
+    near(g.panel.bottom, g.viewport.h, 'and sits on the bottom')
+    assert.equal(g.radius, '18px')
+    near(g.title.left, 16, 'the inset is 16px on a phone')
+    near(g.save.height, 44, 'a sheet\'s buttons are 44px tall')
+    near(g.cancel.top, g.save.top, 'short labels share a row')
+    assert.ok(g.save.left > g.cancel.right, 'Cancel left, the primary right')
+    near(g.save.left - g.cancel.right, 8, '8px apart')
+    near(g.viewport.w - g.save.right, 16, 'the actions end on the inset')
+  } finally {
+    await phone.close()
+  }
+})

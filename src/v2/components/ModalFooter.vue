@@ -1,0 +1,88 @@
+<template>
+  <div class="ik-modal-footer" :class="{ 'ik-modal-footer--split': Boolean(slots.meta) }">
+    <div v-if="slots.meta" class="ik-modal-footer__meta"><slot name="meta" /></div>
+    <div class="ik-modal-footer__actions"><slot /></div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// A modal's actions, right-aligned: Cancel, then what the dialog is for
+// (`Button variant="primary"`). Each is 36px tall here; on a phone sheet
+// they stack, 44px tall, the primary first so it is nearest the thumb. A
+// `meta` slot (a count, "esc to close") sits at the left edge.
+import { useSlots } from 'vue'
+
+const slots = useSlots()
+</script>
+
+<style>
+.ik-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ik-modal-footer--split {
+  justify-content: space-between;
+}
+
+.ik-modal-footer__meta {
+  min-width: 0;
+  color: var(--color-text-muted);
+  font-family: var(--ik-font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+}
+
+.ik-modal-footer__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ik-modal-footer__actions > .ik-button {
+  --ik-button-height: 36px;
+  --ik-button-padding: 13px;
+  --ik-button-radius: 8px;
+}
+
+/* On a sheet the actions share a row while their labels fit (Cancel left,
+   the primary right, as on the card) and stack when they do not, the last
+   in the DOM (the primary) on top, nearest the thumb: wrap-reverse. */
+.ik-modal--sheet .ik-modal-footer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.ik-modal--sheet .ik-modal-footer__meta {
+  text-align: center;
+}
+
+.ik-modal--sheet .ik-modal-footer__actions {
+  flex-wrap: wrap-reverse;
+}
+
+.ik-modal--sheet .ik-modal-footer__actions > * {
+  flex: 1 1 max-content;
+  min-width: 0;
+}
+
+.ik-modal--sheet .ik-modal-footer__actions > .ik-button {
+  --ik-button-height: 44px;
+}
+
+@media (max-width: 520px) {
+  .ik-modal:not(.ik-modal--sheet) .ik-modal-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ik-modal:not(.ik-modal--sheet) .ik-modal-footer__actions > * {
+    flex: 1 1 auto;
+  }
+}
+</style>
