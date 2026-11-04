@@ -31,12 +31,17 @@ test('parseNumber reads what a person types', () => {
   assert.equal(parseNumber('abc'), null)
 })
 
-test('TextInput: the model follows typing; clearable empties it; the prefix sits inside the control', async () => {
+test('TextInput: the model follows typing; clearable empties it; the prefix sits inside the control; class on the control, the rest on the input', async () => {
   const value = ref('a')
-  mounted = mount({ render: () => h(TextInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, clearable: true, 'aria-label': 'Name' }, { prefix: () => '€' }) })
+  mounted = mount({ render: () => h(TextInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, clearable: true, 'aria-label': 'Name', class: 'mine', style: 'width: 10px', id: 'the-input' }, { prefix: () => '€' }) })
   await settle()
+  const control = document.querySelector('.ik-input')
+  assert.equal(control.classList.contains('mine'), true, 'a class lands on the control')
+  assert.equal(control.style.width, '10px', 'a style too')
   const input = document.querySelector('.ik-input input')
   assert.equal(input.getAttribute('aria-label'), 'Name', 'attributes land on the input')
+  assert.equal(input.id, 'the-input', 'the id too')
+  assert.equal(input.classList.contains('mine'), false, 'not the class')
   assert.equal(document.querySelector('.ik-input .ik-control__affix--prefix').textContent, '€')
   type(input, 'Sony')
   assert.equal(value.value, 'Sony')

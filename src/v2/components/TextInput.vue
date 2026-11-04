@@ -1,9 +1,9 @@
 <template>
-  <span class="ik-control ik-input" :class="{ 'ik-control--disabled': disabled, 'ik-control--mono': mono }">
+  <span v-bind="rootAttrs" class="ik-control ik-input" :class="{ 'ik-control--disabled': disabled, 'ik-control--mono': mono }">
     <span v-if="slots.prefix" class="ik-control__affix ik-control__affix--prefix" aria-hidden="true"><slot name="prefix" /></span>
     <input
       ref="input"
-      v-bind="attrs"
+      v-bind="inputAttrs"
       class="ik-control__input"
       :type="type"
       :value="modelValue ?? ''"
@@ -33,9 +33,11 @@
 <script setup lang="ts">
 // A line of text: a native `<input>` in the kit's control, 36px tall. A
 // `prefix` or `suffix` slot (a unit, an icon) sits inside the boundary.
-// `clearable` adds an × while there is text. Attributes not listed
-// (`aria-label`, `name`, `autofocus`, `spellcheck`) land on the input.
+// `clearable` adds an × while there is text. `class` and `style` land on
+// the control; attributes not listed (`aria-label`, `name`, `autofocus`,
+// `spellcheck`) on the input.
 import { useAttrs, useSlots, useTemplateRef } from 'vue'
+import { splitAttrs } from '../attrs'
 import '../styles/control.css'
 
 defineOptions({ inheritAttrs: false })
@@ -71,7 +73,7 @@ const emit = defineEmits<{
   /** The value once the field is left or Enter is pressed. */
   change: [value: string]
 }>()
-const attrs = useAttrs()
+const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const slots = useSlots()
 const input = useTemplateRef<HTMLInputElement>('input')
 

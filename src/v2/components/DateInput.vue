@@ -1,8 +1,8 @@
 <template>
-  <span class="ik-control ik-date" :class="{ 'ik-control--disabled': disabled, 'ik-date--empty': !modelValue }">
+  <span v-bind="rootAttrs" class="ik-control ik-date" :class="{ 'ik-control--disabled': disabled, 'ik-date--empty': !modelValue }">
     <input
       ref="input"
-      v-bind="attrs"
+      v-bind="inputAttrs"
       class="ik-control__input ik-date__input"
       type="date"
       :value="modelValue ?? ''"
@@ -37,6 +37,7 @@
 // a date is set. The placeholder shows while empty (the browser shows its
 // format mask only on focus here).
 import { useAttrs, useTemplateRef } from 'vue'
+import { splitAttrs } from '../attrs'
 import '../styles/control.css'
 
 defineOptions({ inheritAttrs: false })
@@ -61,7 +62,7 @@ withDefaults(defineProps<{
   clearLabel: 'Clear the date',
 })
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
-const attrs = useAttrs()
+const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const input = useTemplateRef<HTMLInputElement>('input')
 
 function onInput(event: Event) {

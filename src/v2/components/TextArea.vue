@@ -1,8 +1,8 @@
 <template>
-  <span class="ik-control ik-textarea" :class="{ 'ik-control--disabled': disabled }">
+  <span v-bind="rootAttrs" class="ik-control ik-textarea" :class="{ 'ik-control--disabled': disabled }">
     <textarea
       ref="area"
-      v-bind="attrs"
+      v-bind="inputAttrs"
       class="ik-control__input ik-textarea__input"
       :value="modelValue ?? ''"
       :placeholder="placeholder || undefined"
@@ -21,6 +21,7 @@
 // `maxRows` (then scrolls), from the textarea's own scroll height, so a
 // note never needs a drag handle.
 import { nextTick, onMounted, ref, useAttrs, useTemplateRef, watch } from 'vue'
+import { splitAttrs } from '../attrs'
 import '../styles/control.css'
 
 defineOptions({ inheritAttrs: false })
@@ -43,7 +44,7 @@ const props = withDefaults(defineProps<{
   maxRows: 8,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>()
-const attrs = useAttrs()
+const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const area = useTemplateRef<HTMLTextAreaElement>('area')
 const height = ref<number | null>(null)
 

@@ -1,9 +1,9 @@
 <template>
-  <span class="ik-control ik-number" :class="{ 'ik-control--disabled': disabled, 'ik-control--mono': mono }">
+  <span v-bind="rootAttrs" class="ik-control ik-number" :class="{ 'ik-control--disabled': disabled, 'ik-control--mono': mono }">
     <span v-if="prefix || slots.prefix" class="ik-control__affix ik-control__affix--prefix" aria-hidden="true"><slot name="prefix">{{ prefix }}</slot></span>
     <input
       ref="input"
-      v-bind="attrs"
+      v-bind="inputAttrs"
       class="ik-control__input"
       type="text"
       :inputmode="precision === 0 ? 'numeric' : 'decimal'"
@@ -38,6 +38,7 @@
 // `stepper` adds − and + buttons (a quantity). A `prefix` or `suffix` (a
 // currency, a unit) sits inside the boundary.
 import { computed, ref, useAttrs, useSlots, useTemplateRef, watch } from 'vue'
+import { splitAttrs } from '../attrs'
 import { parseNumber } from '../number'
 import '../styles/control.css'
 
@@ -76,7 +77,7 @@ const props = withDefaults(defineProps<{
   mono: false,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
-const attrs = useAttrs()
+const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const slots = useSlots()
 const input = useTemplateRef<HTMLInputElement>('input')
 

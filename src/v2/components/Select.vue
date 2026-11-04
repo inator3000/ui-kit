@@ -1,8 +1,8 @@
 <template>
-  <span class="ik-control ik-select" :class="{ 'ik-control--disabled': disabled, 'ik-select--empty': index === -1 }">
+  <span v-bind="rootAttrs" class="ik-control ik-select" :class="{ 'ik-control--disabled': disabled, 'ik-select--empty': index === -1 }">
     <select
       ref="select"
-      v-bind="attrs"
+      v-bind="inputAttrs"
       class="ik-control__input ik-select__input"
       :value="index"
       :disabled="disabled"
@@ -29,6 +29,7 @@
 // under a heading. For a list to search through or several choices, the
 // ComboBox.
 import { computed, useAttrs, useTemplateRef } from 'vue'
+import { splitAttrs } from '../attrs'
 import type { SelectOption } from './select'
 import '../styles/control.css'
 
@@ -48,7 +49,7 @@ const props = withDefaults(defineProps<{
   clearable: false,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: T | null] }>()
-const attrs = useAttrs()
+const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const select = useTemplateRef<HTMLSelectElement>('select')
 
 const index = computed(() => props.options.findIndex(option => option.value === props.modelValue))
