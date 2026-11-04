@@ -60,7 +60,8 @@
 // step separates rows; its hover underlay is where it can be seen. With
 // `selected` set (true or false) the row is one of a list to pick from: a
 // ring at its end, a brand check when it is the one, `aria-pressed` on the
-// button, `aria-current` on a link.
+// button, `aria-current` on a link. A row that only shows (`interactive`
+// false) cannot be picked, so `selected` draws nothing on it.
 import { computed, useSlots } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import RowCheck from './RowCheck.vue'
@@ -86,7 +87,7 @@ const props = withDefaults(defineProps<{
 })
 const emit = defineEmits<{ activate: [event: MouseEvent] }>()
 const slots = useSlots()
-const selectable = computed(() => props.selected !== undefined)
+const selectable = computed(() => props.selected !== undefined && props.interactive)
 
 // RouterLink's navigate leaves modified and middle clicks to the browser and
 // skips a click a listener prevented: `activate` comes only with a click the

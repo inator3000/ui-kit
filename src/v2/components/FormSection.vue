@@ -10,14 +10,14 @@
         <strong>{{ title }}</strong>
         {{ removedText }}<template v-if="cleared"> · {{ cleared }}</template>
       </span>
-      <Button size="small" variant="quiet" class="ik-form-section__undo" @click="emit('undo')">{{ undoLabel }}</Button>
+      <Button size="small" variant="quiet" class="ik-form-section__undo" @click="press('undo')">{{ undoLabel }}</Button>
     </div>
     <template v-else>
       <header ref="band" class="ik-form-section__band">
         <h3 class="ik-form-section__title">{{ title }}</h3>
         <div v-if="slots.actions || !fixed" class="ik-form-section__actions">
           <slot name="actions" />
-          <CardAction v-if="!fixed" class="ik-form-section__remove" :label="removeLabel || `Remove ${title}`" @click="emit('remove')">
+          <CardAction v-if="!fixed" class="ik-form-section__remove" :label="removeLabel || `Remove ${title}`" @click="press('remove')">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </CardAction>
         </div>
@@ -34,9 +34,10 @@
 // with the section's actions and, unless `fixed`, an × that takes the
 // section off (the fields' values go with Save); taken off, it folds to one
 // line as tall as the band, saying what Save will clear, with an Undo. The
-// pressed control goes away, so focus moves to the one taking its place;
-// a change from elsewhere (a form's reset, a record loading) leaves focus
-// where it is.
+// pressed control goes away, so focus moves to the one taking its place
+// (the press is recorded here: WebKit does not focus a button on a click,
+// so focus alone does not tell a press from a change by the form); a change
+// from elsewhere (a form's reset, a record loading) leaves focus where it is.
 // `lit` outlines it for a moment: the section a card's pencil opened the
 // form at; `name` is its `data-section` for that scroll.
 import { nextTick, useSlots, useTemplateRef, watch } from 'vue'
@@ -74,10 +75,20 @@ const section = useTemplateRef<HTMLElement>('section')
 const strip = useTemplateRef<HTMLElement>('strip')
 const band = useTemplateRef<HTMLElement>('band')
 
+// The × or Undo was pressed: the next change of `removed` is its answer.
+let pressed = false
+function press(event: 'remove' | 'undo') {
+  pressed = true
+  if (event === 'remove') emit('remove')
+  else emit('undo')
+}
+
 watch(() => props.removed, async (removed, before) => {
   if (removed === before) return
-  // Only when the control that went away held the focus: the × or Undo was pressed.
-  if (!section.value?.contains(document.activeElement)) return
+  // Only after a press, or when the control that went away held the focus.
+  const moves = pressed || Boolean(section.value?.contains(document.activeElement))
+  pressed = false
+  if (!moves) return
   await nextTick()
   const root = removed ? strip.value : band.value
   const target = removed

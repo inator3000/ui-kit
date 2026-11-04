@@ -53,6 +53,22 @@ test('FormSection: × emits remove; folded it says what goes and Undo brings it 
   assert.equal(document.activeElement === section.querySelector('.ik-form-section__remove'), true, 'focus back on the ×')
 })
 
+test('FormSection: a × or Undo clicked without taking focus (WebKit) still hands focus to its replacement', async () => {
+  const removed = ref(false)
+  mounted = mount({ render: () => h(FormSection, { title: 'Purchase', removed: removed.value, onRemove: () => { removed.value = true }, onUndo: () => { removed.value = false } }, () => h('input', { id: 'field' })) })
+  await settle()
+  const section = document.querySelector('.ik-form-section')
+  document.body.focus()
+  section.querySelector('.ik-form-section__remove').click()
+  await settle()
+  const undo = section.querySelector('.ik-form-section__strip button')
+  assert.equal(document.activeElement === undo, true, '× pressed with focus on the body: Undo takes the focus')
+  document.body.focus()
+  undo.click()
+  await settle()
+  assert.equal(document.activeElement === section.querySelector('.ik-form-section__remove'), true, 'Undo pressed with focus on the body: the × takes the focus')
+})
+
 test('FormSection removed from elsewhere (a reset, a record loading) leaves focus where it is', async () => {
   const removed = ref(false)
   mounted = mount({ render: () => h('div', [h('input', { id: 'elsewhere' }), h(FormSection, { title: 'Purchase', removed: removed.value }, () => h('input', { id: 'field' }))]) })
@@ -104,8 +120,13 @@ test('ListSection: title, count and note on the head; rows in the frame; the emp
   assert.equal(document.querySelector('.ik-list-section__empty').textContent, 'Nothing else matches.')
 })
 
-test('Row with selected: aria-pressed on the button, a check only on the chosen one', async () => {
-  mounted = mount({ render: () => h('div', [h(Row, { id: 'a', selected: false }, () => 'A'), h(Row, { id: 'b', selected: true }, () => 'B'), h(Row, { id: 'c' }, () => 'C')]) })
+test('Row with selected: aria-pressed on the button, a check only on the chosen one; nothing on a row that only shows', async () => {
+  mounted = mount({ render: () => h('div', [h(Row, { id: 'a', selected: false }, () => 'A'), h(Row, { id: 'b', selected: true }, () => 'B'), h(Row, { id: 'c' }, () => 'C'), h(Row, { id: 'd', interactive: false, selected: true }, () => 'D')]) })
+  await settle()
+  const shown = document.querySelector('#d')
+  assert.equal(shown.querySelector('.ik-row__main').tagName, 'DIV')
+  assert.equal(shown.classList.contains('ik-row--selectable'), false, 'a row that only shows is not selectable')
+  assert.equal(shown.querySelector('.ik-row-check, .ik-row__trailing'), null, 'no ring or check on it')
   await settle()
   const [a, b, c] = ['a', 'b', 'c'].map(id => document.getElementById(id))
   assert.equal(a.querySelector('button').getAttribute('aria-pressed'), 'false')
