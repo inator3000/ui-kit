@@ -44,7 +44,10 @@ changes.
 - A v2 `Modal` and `ConfirmDialog` come in with their transition in every
   browser: the closed look is flushed before the open class lands (a frame
   after `showModal()` with no style read between gave the transition
-  nothing to go from, and the dialog just appeared).
+  nothing to go from, and the dialog just appeared). They grow from the
+  press that opened them (the button, a row), as the root's naive modals
+  did: `useDialog` sets the panel's transform origin from the last pointer
+  press within a second, the centre otherwise.
 
 ### Not here
 

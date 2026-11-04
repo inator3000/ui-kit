@@ -9,7 +9,7 @@
     @pointerdown="onPointerdown"
     @click="onClick"
   >
-    <div class="ik-confirm__panel">
+    <div ref="panel" class="ik-confirm__panel">
       <h2 :id="titleId" class="ik-confirm__title">{{ title }}</h2>
       <button type="button" class="ik-modal__close" aria-label="Close" @click="answer(false)">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -61,6 +61,7 @@ const emit = defineEmits<{
 
 const titleId = useId()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const panel = useTemplateRef<HTMLElement>('panel')
 const cancelButton = useTemplateRef<InstanceType<typeof Button>>('cancelButton')
 const isMobile = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const sheet = computed(() => props.mobileSheet && isMobile.value)
@@ -81,6 +82,7 @@ function focusCancel() {
 
 const { open, onCancel, onClose, onPointerdown, onClick, raise: raiseDialog } = useDialog({
   dialog,
+  panel,
   show: () => props.show,
   dismiss: () => answer(false),
   opened() {
@@ -140,7 +142,7 @@ defineExpose({ raise })
   background: var(--color-surface-1);
   box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
   opacity: 0;
-  transform: translateY(8px) scale(.98);
+  transform: scale(.92); /* from the press that asked (useDialog sets the origin) */
   transition: opacity .22s ease, transform .22s cubic-bezier(.32, .72, 0, 1);
 }
 

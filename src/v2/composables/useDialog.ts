@@ -20,6 +20,28 @@ export type DialogOptions = {
   opened?: () => void
   /** Called once the dialog has closed. */
   closed?: () => void
+  /**
+   * The panel that scales in: it grows from the point of the pointer press
+   * that opened it (the button, a row), as the root's naive modals did, when
+   * that press was within the last second; from its centre otherwise.
+   */
+  panel?: Readonly<Ref<HTMLElement | null>>
+}
+
+// The last pointer press on the page: where a dialog opened from.
+let lastPress: { x: number; y: number; at: number } | null = null
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointerdown', (event) => { lastPress = { x: event.clientX, y: event.clientY, at: Date.now() } }, true)
+}
+const PRESS_RECENT_MS = 1000
+
+/** The transform origin for `panel`, from the last press or its centre. */
+function originFor(panel: HTMLElement): string {
+  const rect = panel.getBoundingClientRect()
+  if (!lastPress || Date.now() - lastPress.at > PRESS_RECENT_MS) return ''
+  const x = Math.min(Math.max(lastPress.x - rect.left, 0), rect.width)
+  const y = Math.min(Math.max(lastPress.y - rect.top, 0), rect.height)
+  return `${Math.round(x)}px ${Math.round(y)}px`
 }
 
 /**
@@ -47,6 +69,8 @@ export function useDialog(options: DialogOptions) {
     if (!element) return
     clearTimeout(leaveTimer)
     if (!element.open) element.showModal()
+    const panel = options.panel?.value
+    if (panel) panel.style.transformOrigin = originFor(panel)
     // The closed look must be computed before the open class lands, or the
     // transition has nothing to go from: a style flush now (the frame's
     // callback runs before its style pass, so the frame alone was not one).

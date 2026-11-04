@@ -37,6 +37,18 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
   // It comes in, not just appears: the panel's transition is running right after the open class lands (a frame after showModal with no style flush between gave it nothing to go from).
   await page.waitForTimeout(60)
   assert.ok(await page.evaluate(() => document.querySelector('#form .ik-modal__panel').getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')), 'the panel transitions in')
+  // It grows from the button that opened it: the panel's transform origin is the press, in the panel's own coordinates (naive's modals did this; a dialog opened with no recent press grows from its centre).
+  const originOf = () => page.evaluate(() => {
+    const button = document.querySelector('#open').getBoundingClientRect()
+    const panel = document.querySelector('#form .ik-modal__panel')
+    const rect = panel.getBoundingClientRect()
+    const clamp = (v, max) => Math.min(Math.max(v, 0), max)
+    const [x, y] = getComputedStyle(panel).transformOrigin.split(' ').map(parseFloat)
+    return { x, y, pressX: clamp(button.left + button.width / 2 - rect.left, rect.width), pressY: clamp(button.top + button.height / 2 - rect.top, rect.height), centreX: rect.width / 2, centreY: rect.height / 2 }
+  })
+  const pressed = await originOf()
+  near(pressed.x, pressed.pressX, 'origin x on the press (clamped to the panel)')
+  near(pressed.y, pressed.pressY, 'origin y on the press (clamped to the panel)')
   await settle()
   assert.equal(await isOpen('form'), true)
   assert.equal(await page.evaluate(() => document.activeElement.id), 'name', 'the body\'s first control holds focus, not the × and not Save')
@@ -47,6 +59,14 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
   await page.keyboard.press('Tab')
   const after = await page.evaluate(() => document.activeElement.id || document.activeElement.className)
   assert.ok(after !== 'open', `focus did not leave the dialog (went to ${after})`)
+  // Opened by the application with no press in the last second: from its centre.
+  await set('open', false)
+  await page.waitForTimeout(1100)
+  await set('open', true)
+  await settle()
+  const centred = await originOf()
+  near(centred.x, centred.centreX, 'origin x at the centre')
+  near(centred.y, centred.centreY, 'origin y at the centre')
 })
 
 test('Escape, a click on the backdrop and Cancel close a clean dialog; focus goes back to the opener', { skip }, async () => {

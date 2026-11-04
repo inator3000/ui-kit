@@ -231,6 +231,7 @@ function restoreFocus() {
 
 const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogClick } = useDialog({
   dialog,
+  panel,
   show: () => props.show,
   dismiss: () => { void requestClose() },
   // Shown again after the browser closed it. With the question still up, it
@@ -375,7 +376,7 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
   outline: none;
   opacity: 0;
-  transform: translateY(8px) scale(.98);
+  transform: scale(.92); /* from the press that opened it (useDialog sets the origin), as naive's modals grew from their button */
   transition: opacity .22s ease, transform .22s cubic-bezier(.32, .72, 0, 1);
 }
 
