@@ -9,6 +9,7 @@ import RowsPage from './pages/RowsPage.vue'
 import ActionsPage from './pages/ActionsPage.vue'
 import ModalPage from './pages/ModalPage.vue'
 import FormPage from './pages/FormPage.vue'
+import FormSectionPage from './pages/FormSectionPage.vue'
 import StatusPage from './pages/StatusPage.vue'
 
 // The shell: a brand switch (every Inator's colours), the pages, and the
@@ -20,6 +21,7 @@ const pages = [
   { id: 'actions', title: 'CardAction, CardEmpty', component: ActionsPage, group: 'v2 components' },
   { id: 'modal', title: 'Modal, ConfirmDialog', component: ModalPage, group: 'v2 components' },
   { id: 'form', title: 'Button, Field, Form', component: FormPage, group: 'v2 components' },
+  { id: 'sections', title: 'FormSection, pickers', component: FormSectionPage, group: 'v2 components' },
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
 ]
 const current = ref(location.hash.slice(1) || 'overview')

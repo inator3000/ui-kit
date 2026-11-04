@@ -65,6 +65,12 @@
         <td>Next: a ComboBox with its list inside the dialog.</td>
       </tr>
       <tr>
+        <td>per-app form section cards (thinginator <code>FormBlock</code>), <code>SearchInput</code>, <code>LoadingState</code>, per-app picker groups</td>
+        <td><code>FormSection</code>, <code>SearchInput</code>, <code>Loading</code>, <code>ListSection</code> + <code>Row selected</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>A long form's sections with a band, an × and a folded Undo strip; a picker's search, groups and check.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>

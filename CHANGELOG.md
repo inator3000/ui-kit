@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.20.0 — 2026-11-04
+
+A minor release: a long form's sections and a picker's parts, in v2.
+Nothing in the root changes.
+
+### Added
+
+- `FormSection` (v2): one section of a long form as a card of its own: a
+  45px band with the title, the section's actions and an × that takes it
+  off (unless `fixed`); taken off, it folds to a strip as tall as the band
+  saying what Save clears, with Undo. Focus moves to the control taking the
+  pressed one's place. `lit` outlines it for a moment, `name` is its
+  `data-section` (thinginator's `FormBlock` + `ThingFormSection`, #141).
+- `SearchInput` (v2): a `TextInput` of type search with a magnifier, named
+  "Search".
+- `ListSection` (v2): a group of rows to pick from: a heading line (title,
+  count, a note at the right edge) and the rows in a frame (12px radius,
+  text 14px in), with an `#empty` line (thinginator's `f-group` / `f-list`).
+- `Row` `selected` (v2): a row of a list to pick from, a ring at its end and
+  a brand check when chosen, `aria-pressed` on the button.
+- `Loading` (v2): a spinner and a word, a status; `compact` inside a list.
+- docs-site: a FormSection and pickers page.
 ## 1.19.1 — 2026-11-04
 
 ### Fixed

@@ -5,8 +5,10 @@
       'ik-row--interactive': interactive,
       'ik-row--disabled': disabled,
       'ik-row--has-leading': Boolean(slots.leading),
-      'ik-row--has-trailing': Boolean(slots.trailing),
+      'ik-row--has-trailing': Boolean(slots.trailing) || selectable,
       'ik-row--has-actions': Boolean(slots.actions) && !disabled,
+      'ik-row--selectable': selectable,
+      'ik-row--selected': selected === true,
     }"
     :style="{ '--ik-row-indent': `${Math.max(0, indent) * 22}px` }"
   >
@@ -21,7 +23,7 @@
       >
         <span v-if="slots.leading" class="ik-row__leading"><slot name="leading" /></span>
         <span class="ik-row__content"><slot /></span>
-        <span v-if="slots.trailing" class="ik-row__trailing"><slot name="trailing" /></span>
+        <span v-if="slots.trailing || selectable" class="ik-row__trailing"><slot name="trailing" /><RowCheck v-if="selectable" :on="selected === true" /></span>
       </a>
     </RouterLink>
     <button
@@ -30,16 +32,17 @@
       class="ik-row__main"
       :disabled="disabled"
       :aria-label="ariaLabel || undefined"
+      :aria-pressed="selectable ? selected === true : undefined"
       @click="emit('activate', $event)"
     >
       <span v-if="slots.leading" class="ik-row__leading"><slot name="leading" /></span>
       <span class="ik-row__content"><slot /></span>
-      <span v-if="slots.trailing" class="ik-row__trailing"><slot name="trailing" /></span>
+      <span v-if="slots.trailing || selectable" class="ik-row__trailing"><slot name="trailing" /><RowCheck v-if="selectable" :on="selected === true" /></span>
     </button>
     <div v-else class="ik-row__main">
       <span v-if="slots.leading" class="ik-row__leading"><slot name="leading" /></span>
       <span class="ik-row__content"><slot /></span>
-      <span v-if="slots.trailing" class="ik-row__trailing"><slot name="trailing" /></span>
+      <span v-if="slots.trailing || selectable" class="ik-row__trailing"><slot name="trailing" /><RowCheck v-if="selectable" :on="selected === true" /></span>
     </div>
     <div v-if="slots.actions && !disabled" class="ik-row__actions">
       <slot name="actions" />
@@ -53,9 +56,13 @@
 // hover with a mouse and always on a touch screen. The whole row is one
 // button, or one link with `to` (a new tab on a modified or middle click,
 // `activate` only on a plain one). No line under it: in a `CardRows` the
-// step separates rows; its hover underlay is where it can be seen.
-import { useSlots } from 'vue'
+// step separates rows; its hover underlay is where it can be seen. With
+// `selected` set (true or false) the row is one of a list to pick from: a
+// ring at its end, a brand check when it is the one, `aria-pressed` on the
+// button.
+import { computed, useSlots } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import RowCheck from './RowCheck.vue'
 
 const props = withDefaults(defineProps<{
   /** A button (or a link with `to`); `false` for a row that only shows. */
@@ -66,15 +73,19 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   /** Makes the row a link to this route; the `actions` slot stays outside it. */
   to?: RouteLocationRaw
+  /** One of a list to pick from: a ring at the end, a check when chosen. */
+  selected?: boolean
 }>(), {
   interactive: true,
   disabled: false,
   indent: 0,
   ariaLabel: '',
   to: undefined,
+  selected: undefined,
 })
 const emit = defineEmits<{ activate: [event: MouseEvent] }>()
 const slots = useSlots()
+const selectable = computed(() => props.selected !== undefined)
 
 // RouterLink's navigate leaves modified and middle clicks to the browser and
 // skips a click a listener prevented: `activate` comes only with a click the
@@ -191,7 +202,10 @@ a.ik-row__main:focus-visible {
 }
 
 .ik-row__trailing {
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: 8px;
 }
 
 .ik-row--has-actions {
