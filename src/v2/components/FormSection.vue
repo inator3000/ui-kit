@@ -75,12 +75,16 @@ const section = useTemplateRef<HTMLElement>('section')
 const strip = useTemplateRef<HTMLElement>('strip')
 const band = useTemplateRef<HTMLElement>('band')
 
-// The × or Undo was pressed: the next change of `removed` is its answer.
+// The × or Undo was pressed: a change of `removed` in this turn is its
+// answer. A parent that does not answer (asks first, ignores it) leaves no
+// press behind, so a later change from elsewhere is not read as one.
 let pressed = false
-function press(event: 'remove' | 'undo') {
+async function press(event: 'remove' | 'undo') {
   pressed = true
   if (event === 'remove') emit('remove')
   else emit('undo')
+  await nextTick()
+  pressed = false
 }
 
 watch(() => props.removed, async (removed, before) => {

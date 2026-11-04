@@ -69,6 +69,21 @@ test('FormSection: a × or Undo clicked without taking focus (WebKit) still hand
   assert.equal(document.activeElement === section.querySelector('.ik-form-section__remove'), true, 'Undo pressed with focus on the body: the × takes the focus')
 })
 
+test('FormSection: a press the parent did not answer is not read into a later fold from the form', async () => {
+  const removed = ref(false)
+  mounted = mount({ render: () => h('div', [h('input', { id: 'elsewhere' }), h(FormSection, { title: 'Purchase', removed: removed.value, onRemove: () => {} }, () => h('input', { id: 'field' }))]) })
+  await settle()
+  document.querySelector('.ik-form-section__remove').click()
+  await settle()
+  assert.ok(document.querySelector('#field'), 'the parent asked first and the user cancelled: still unfolded')
+  const elsewhere = document.querySelector('#elsewhere')
+  elsewhere.focus()
+  removed.value = true
+  await settle()
+  assert.ok(document.querySelector('.ik-form-section__strip'), 'folded by the form later')
+  assert.equal(document.activeElement === elsewhere, true, 'the old press is spent: focus stays in the unrelated field')
+})
+
 test('FormSection removed from elsewhere (a reset, a record loading) leaves focus where it is', async () => {
   const removed = ref(false)
   mounted = mount({ render: () => h('div', [h('input', { id: 'elsewhere' }), h(FormSection, { title: 'Purchase', removed: removed.value }, () => h('input', { id: 'field' }))]) })
