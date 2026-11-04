@@ -165,6 +165,7 @@ defineExpose({ raise })
   position: absolute;
   top: calc(18px + (1.25 * 18px - 32px) / 2);
   right: 10px;
+  margin: 0; /* not the Modal header's −7px: that put its tap target past the panel's edge, and the panel scrolled sideways */
 }
 
 .ik-confirm__content {

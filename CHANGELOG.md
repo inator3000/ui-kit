@@ -19,8 +19,11 @@ changes.
   `min`, `max` and `precision` when the field is left; arrows step;
   `stepper` adds − and +; `prefix`/`suffix`), `DateInput` (`yyyy-MM-dd` or
   `null`, the browser's own picker, `clearable`, a placeholder while
-  empty), `Select` (the browser's `<select>`; a value keeps its type;
-  `group`, `placeholder`, `clearable`), `Toggle` (a 40×22 switch,
+  empty; a click on the date focuses a part of it to type into, the
+  calendar opens from the glyph, `pickerLabel`), `Select` (the browser's `<select>`; a
+  value keeps its type; `group`, `placeholder`, `clearable`; where the
+  browser hands the list over, `appearance: base-select`, it is the kit's
+  panel and rows, elsewhere the browser's own in the dark), `Toggle` (a 40×22 switch,
   `role="switch"`), `ToggleField` (the switch with its name and a note, per
   state with "On: " / "Off: "), `Checkbox` (16px, `indeterminate`,
   `description`), `RadioGroup` + `Radio` (one name, the value typed as

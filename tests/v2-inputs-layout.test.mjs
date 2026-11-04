@@ -100,20 +100,73 @@ test('a textarea with preset text inside a Modal opens at its lines, not at minR
   assert.equal(await page.evaluate(() => window.fixture.open.value), false)
 })
 
+test('a click on the date focuses a part of it to type into; the calendar opens only from the glyph', { skip }, async () => {
+  const control = await rect('#f-date .ik-control')
+  await page.mouse.click(control.left + 20, control.top + control.height / 2)
+  await page.waitForTimeout(200)
+  const typing = await page.evaluate(() => {
+    const input = document.querySelector('#date')
+    return { focus: input.matches(':focus'), pageHasFocus: document.hasFocus(), placeholder: getComputedStyle(document.querySelector('#f-date .ik-date__placeholder')).display }
+  })
+  // A calendar button stretched over the whole input took every click: the picker opened, focus left the page, the text stayed transparent under the placeholder and nothing typed landed.
+  assert.deepEqual(typing, { focus: true, pageHasFocus: true, placeholder: 'none' }, 'the input itself holds focus and shows its parts')
+  await page.keyboard.type('05062024')
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => window.fixture.date.value), '2024-05-06', 'typed into the parts (en-US: mm dd yyyy)')
+  assert.equal(await page.evaluate(() => document.querySelector('#f-date .ik-date__placeholder')), null, 'no placeholder with a date')
+  // The glyph at the end opens the picker: the input's own `showPicker()`, on the focused input. Headless Chromium shows nothing of the popup to the page, so the call is what is seen.
+  await page.evaluate(() => { window.pickerCalls = []; HTMLInputElement.prototype.showPicker = function () { window.pickerCalls.push(this.id) } })
+  await page.click('#f-date .ik-date__icon')
+  await page.waitForTimeout(100)
+  assert.deepEqual(await page.evaluate(() => ({ calls: window.pickerCalls, active: document.activeElement.id })), { calls: ['date'], active: 'date' }, 'the calendar opens from the glyph, the input focused')
+  // Not from a click on the date itself.
+  await page.mouse.click(control.left + 20, control.top + control.height / 2)
+  await page.waitForTimeout(100)
+  assert.deepEqual(await page.evaluate(() => window.pickerCalls), ['date'], 'a click on the text only focuses')
+  await page.evaluate(() => { window.fixture.date.value = null })
+  await page.waitForTimeout(100)
+})
+
+test('a Select opens the kit\'s list where the browser hands it over (base-select): 34px rows in the ComboBox\'s panel', { skip }, async () => {
+  await page.click('#select')
+  await page.waitForTimeout(300)
+  const open = await page.evaluate(() => {
+    const select = document.querySelector('#select')
+    const row = select.options[1]
+    const picker = getComputedStyle(select, '::picker(select)')
+    return { open: select.matches(':open'), appearance: getComputedStyle(select).appearance, row: row.getBoundingClientRect().height, rowRadius: getComputedStyle(row).borderTopLeftRadius, panel: picker.backgroundColor, panelRadius: picker.borderTopLeftRadius }
+  })
+  assert.equal(open.open, true, 'open')
+  assert.equal(open.appearance, 'base-select')
+  near(open.row, 34, 'a row is 34px')
+  assert.equal(open.rowRadius, '7px')
+  assert.equal(open.panelRadius, '10px', 'the panel on a 10px radius')
+  assert.equal(open.panel, 'rgb(34, 34, 38)', 'surface-2, not the browser\'s white')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(200)
+  assert.equal(await page.evaluate(() => document.querySelector('#select').matches(':open')), false)
+})
+
 test('a clearable Select reaches null by keyboard: the placeholder is in the list', { skip }, async () => {
   assert.equal(await page.evaluate(() => window.fixture.cleared.value), 'EUR')
-  await page.focus('#select-clear')
-  await page.keyboard.press('Home')
-  await page.waitForTimeout(100)
+  // With the list drawn by the page (base-select) a key on the closed control opens it; the choice is made in the list and Enter takes it.
+  const pick = async (id, key) => {
+    await page.focus(`#${id}`)
+    await page.keyboard.press('Space')
+    await page.waitForTimeout(150)
+    assert.equal(await page.evaluate(id => document.querySelector(`#${id}`).matches(':open'), id), true, 'Space opens the list')
+    await page.keyboard.press(key)
+    await page.keyboard.press('Enter')
+    await page.waitForTimeout(150)
+    assert.equal(await page.evaluate(id => document.querySelector(`#${id}`).matches(':open'), id), false, 'Enter closes it')
+  }
+  await pick('select-clear', 'Home')
   assert.equal(await page.evaluate(() => window.fixture.cleared.value), null, 'Home lands on the placeholder: null')
   assert.equal(await page.evaluate(() => document.querySelector('#f-clear .ik-select').classList.contains('ik-select--empty')), true, 'the placeholder look')
-  await page.keyboard.press('End')
-  await page.waitForTimeout(100)
+  await pick('select-clear', 'End')
   assert.equal(await page.evaluate(() => window.fixture.cleared.value), 'UAH')
   // Not clearable: the placeholder is hidden from the list, so Home stays on the first option.
-  await page.focus('#select')
-  await page.keyboard.press('End')
-  await page.keyboard.press('Home')
-  await page.waitForTimeout(100)
+  await pick('select', 'End')
+  await pick('select', 'Home')
   assert.equal(await page.evaluate(() => document.querySelector('#select').value), '0', 'the first option, not the placeholder')
 })

@@ -349,6 +349,9 @@ test('ConfirmDialog: Cancel focused; Escape answers cancel, the primary button c
   await settle()
   assert.equal(await isOpen('confirm'), true)
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Cancel')
+  // The × and its tap target stay inside the panel: the Modal header's −7px margin on it once put the target past the edge, and the panel scrolled sideways.
+  const panel = await page.evaluate(() => { const p = document.querySelector('#confirm .ik-confirm__panel'); return { scrollWidth: p.scrollWidth, clientWidth: p.clientWidth } })
+  assert.ok(panel.scrollWidth <= panel.clientWidth, `nothing past the panel's edge: ${panel.scrollWidth} <= ${panel.clientWidth}`)
   await page.keyboard.press('Escape')
   await settle()
   assert.equal(await isOpen('confirm'), false)

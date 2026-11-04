@@ -18,7 +18,7 @@ createApp({
     const notes = ref('')
     const cleared = ref('EUR')
     const open = ref(false)
-    window.fixture = { text, cleared, open }
+    window.fixture = { text, date, cleared, open }
     return () => h('div', { style: { padding: '16px', width: '372px', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)', '--color-brand': '#ff7a1a' } }, [
       h(FormStack, { id: 'stack' }, () => [
         h(Field, { id: 'f-text', label: 'Name' }, () => h(TextInput, { id: 'text', modelValue: text.value, 'onUpdate:modelValue': v => { text.value = v }, placeholder: 'Sony' })),
