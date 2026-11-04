@@ -67,7 +67,7 @@
     <div
       :id="listId"
       ref="list"
-      class="ik-combo__list"
+      class="ik-popup ik-combo__list"
       :class="{ 'ik-combo__list--open': open }"
       role="listbox"
       :aria-multiselectable="multiple || undefined"
@@ -76,12 +76,12 @@
       @click.prevent
     >
       <template v-for="(entry, index) in entries" :key="entry.key">
-        <div v-if="entry.kind === 'group'" class="ik-combo__group">{{ entry.label }}</div>
+        <div v-if="entry.kind === 'group'" class="ik-popup__group ik-combo__group">{{ entry.label }}</div>
         <div
           v-else-if="entry.kind === 'option'"
           :id="optionId(index)"
-          class="ik-combo__option"
-          :class="{ 'ik-combo__option--active': index === active, 'ik-combo__option--picked': isPicked(entry.option.value), 'ik-combo__option--disabled': entry.option.disabled }"
+          class="ik-popup__option ik-combo__option"
+          :class="{ 'ik-popup__option--active': index === active, 'ik-combo__option--active': index === active, 'ik-popup__option--picked': isPicked(entry.option.value), 'ik-combo__option--picked': isPicked(entry.option.value), 'ik-popup__option--disabled': entry.option.disabled, 'ik-combo__option--disabled': entry.option.disabled }"
           role="option"
           :aria-selected="isPicked(entry.option.value)"
           :aria-disabled="entry.option.disabled || undefined"
@@ -94,8 +94,8 @@
         <div
           v-else
           :id="optionId(index)"
-          class="ik-combo__option ik-combo__option--create"
-          :class="{ 'ik-combo__option--active': index === active }"
+          class="ik-popup__option ik-combo__option ik-combo__option--create"
+          :class="{ 'ik-popup__option--active': index === active, 'ik-combo__option--active': index === active }"
           role="option"
           :aria-selected="false"
           @pointermove="active = index"
@@ -124,6 +124,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, useTemplateR
 import { splitAttrs } from '../attrs'
 import type { SelectOption } from './select'
 import '../styles/control.css'
+import '../styles/popup.css'
 
 defineOptions({ inheritAttrs: false })
 
@@ -518,30 +519,17 @@ defineExpose({ focus: () => input.value?.focus() })
   }
 }
 
-/* The glyph turns, not the affix: that has the inset on one side only, so
-   turning it moved the glyph sideways. */
-.ik-combo__chevron svg {
-  transition: transform .15s;
-}
-
+/* The glyph turns (its transition is popup.css's), not the affix: that has
+   the inset on one side only, so turning it moved the glyph sideways. */
 .ik-combo--open .ik-combo__chevron svg {
   transform: rotate(180deg);
 }
 
-/* The list: a popover on the top layer, placed by the component. */
+/* The list: a popover on the top layer, placed by the component; its look
+   (and its fade) is the kit's list panel, `popup.css`. */
 .ik-combo__list {
   position: fixed;
   inset: auto;
-  margin: 0;
-  padding: 6px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  background: var(--color-surface-2);
-  color: var(--color-text-strong);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
-  font-size: 14px;
 }
 
 .ik-combo__list:not(:popover-open) {
@@ -552,24 +540,6 @@ defineExpose({ focus: () => input.value?.focus() })
   background: transparent;
 }
 
-.ik-combo__group {
-  padding: 8px 10px 4px;
-  color: var(--color-text-dim);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.ik-combo__option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  padding: 6px 10px;
-  border-radius: 7px;
-  cursor: pointer;
-}
 
 .ik-combo__option-label {
   flex: 1 1 auto;
@@ -577,14 +547,6 @@ defineExpose({ focus: () => input.value?.focus() })
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.ik-combo__option--active {
-  background: rgba(255, 255, 255, .07);
-}
-
-.ik-combo__option--picked {
-  color: var(--color-brand, var(--color-text-strong));
 }
 
 .ik-combo__option-check {
@@ -595,11 +557,6 @@ defineExpose({ focus: () => input.value?.focus() })
 
 .ik-combo__option--create {
   color: var(--color-brand, var(--color-text-strong));
-}
-
-.ik-combo__option--disabled {
-  opacity: .45;
-  cursor: not-allowed;
 }
 
 .ik-combo__note {
