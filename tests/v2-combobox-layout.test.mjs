@@ -68,6 +68,22 @@ test('narrow, with a chip: the chip and the input share the line, the chevron st
   assert.ok(chevron.right <= control.right && chevron.top >= control.top && chevron.bottom <= control.bottom, 'inside the control, at its end')
 })
 
+test('a long single value: cut with an ellipsis inside the field, before the clear × and the chevron, within the 36px control', { skip }, async () => {
+  // Unbounded, the label wrapped and spilled out of the control, over the caption above, the field below, the × and the chevron.
+  const control = await rect('#f-long .ik-combo')
+  const value = await rect('#f-long .ik-combo__value')
+  const clear = await rect('#f-long .ik-control__button')
+  near(control.height, 36, 'the control keeps its height')
+  assert.ok(value.top >= control.top - 1 && value.bottom <= control.bottom + 1, `the value inside the control: ${value.top}–${value.bottom} vs ${control.top}–${control.bottom}`)
+  assert.ok(value.right <= clear.left + 1, `the value ends before the clear ×: ${value.right} vs ${clear.left}`)
+  const cut = await page.evaluate(() => {
+    const el = document.querySelector('#f-long .ik-combo__value')
+    return { overflows: el.scrollWidth > el.clientWidth, textOverflow: getComputedStyle(el).textOverflow, lines: Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)) }
+  })
+  assert.equal(cut.overflows, true, 'the label is longer than the field')
+  assert.equal(cut.textOverflow, 'ellipsis', 'and cut with an ellipsis')
+})
+
 test('inside a scrolling Modal: the list is on top of the dialog, clickable, and follows the control on scroll', { skip }, async () => {
   await page.click('#open')
   await page.waitForTimeout(400)

@@ -21,7 +21,6 @@
         :value="query"
         :placeholder="placeholderShown"
         :disabled="disabled"
-        :readonly="!filterable && !creatable"
         :aria-expanded="open"
         :aria-controls="listId"
         :aria-activedescendant="open && active >= 0 ? optionId(active) : undefined"
@@ -118,8 +117,10 @@
 // inside a `Modal` (it is a child of the dialog, so not inert). A
 // combobox for the keyboard: arrows move, Enter picks or creates, Escape
 // closes, Backspace on an empty field removes the last chip. `search` is
-// emitted with what was typed, for an application that filters on the
-// server; the list filters by label on its own otherwise.
+// emitted with what was typed; with `filterable` the list filters by label
+// on its own as well, without it the list is `options` as given, for an
+// application that answers `search` with what the server found (matching
+// on anything, not only a label).
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
 import { splitAttrs } from '../attrs'
 import type { SelectOption } from './select'
@@ -137,9 +138,9 @@ const props = withDefaults(defineProps<{
   modelValue?: T | T[] | null
   options: readonly SelectOption<T>[]
   multiple?: boolean
-  /** Typing filters the list by label. */
+  /** Typing filters the list by label. Off, the list is `options` as given, and typing only emits `search`: the application filters (the server, on any field). */
   filterable?: boolean
-  /** What is typed and not in the list can be added as a value of its own (tags). */
+  /** What is typed and not in the list can be added as a value of its own (tags). A created value is the typed string, its own label: `T` is a string here. */
   creatable?: boolean
   placeholder?: string
   disabled?: boolean
@@ -380,6 +381,7 @@ function clearAll() {
   input.value?.focus()
 }
 function create(label: string) {
+  // The typed string is the value (`creatable` is for tags, where `T` is a string; with numeric options a created value is still a string).
   const value = label as unknown as T
   extra.value.set(value, label)
   emit('create', label)
@@ -456,6 +458,7 @@ defineExpose({ focus: () => input.value?.focus() })
 }
 
 .ik-combo__field {
+  position: relative;
   display: flex;
   flex: 1 1 0;
   flex-wrap: wrap;
@@ -469,10 +472,21 @@ defineExpose({ focus: () => input.value?.focus() })
   padding: 3px 0 3px 5px;
 }
 
+/* The one value's label, drawn over the (empty) input: bounded by the
+   field, so it ends before the clear × and the chevron and a long label
+   is cut with an ellipsis instead of wrapping out of the 36px box. */
 .ik-combo__value {
   position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
   left: var(--ik-control-padding);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
   color: var(--color-text-strong);
+  white-space: nowrap;
+  text-overflow: ellipsis;
   pointer-events: none;
 }
 

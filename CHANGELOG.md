@@ -11,8 +11,10 @@ the root changes.
 
 - `ComboBox` (v2): a choice from a list one types into: one value, or
   several as chips (`multiple`, an × each, Backspace removes the last),
-  filtered by label (or by the application on `search`), `creatable` for
-  tags (what was typed is offered as "Add …" and emitted as `create`),
+  filtered by label, or with `filterable` off by the application on
+  `search` (the list is then `options` as given, so a server may match on
+  anything), `creatable` for tags (what was typed is offered as "Add …"
+  and emitted as `create`; a created value is the typed string),
   `clearable`, `loading`, groups. A combobox for the keyboard: arrows,
   Enter, Escape. Its list is a popover of its own on the top layer (the
   Popover API), placed under the control (over it on a short screen), as

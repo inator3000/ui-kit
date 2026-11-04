@@ -130,6 +130,24 @@ test('creatable: what is typed and not listed can be added; it shows as a chip b
   assert.deepEqual(shown(), ['homelab'], 'a value already picked is not offered to create')
 })
 
+test('filterable off: the list is what the application answered search with, matched on anything, and the field stays typeable', async () => {
+  // A server search by e-mail: what comes back has no trace of the query in its labels, and must still show.
+  const people = [{ value: 1, label: 'Ann Smith', email: 'ann@example.com' }, { value: 2, label: 'Bob Jones', email: 'bob@example.com' }]
+  const value = ref(null)
+  const found = ref(people)
+  mounted = mount({ render: () => h(ComboBox, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, onSearch: q => { found.value = q ? people.filter(p => p.email.startsWith(q)) : people }, options: found.value, filterable: false }) })
+  await settle()
+  assert.equal(input().readOnly, false, 'typing is for the search')
+  input().dispatchEvent(new window.Event('focus'))
+  type('bob@')
+  await settle()
+  assert.deepEqual(shown(), ['Bob Jones'], 'the handler\'s result, not a label match for "bob@"')
+  assert.equal(document.querySelector('.ik-combo__note'), null, 'no "Nothing matches" over it')
+  key('Enter')
+  await settle()
+  assert.equal(value.value, 2)
+})
+
 test('disabled: no list, no typing; a disabled option takes no pick', async () => {
   const value = ref(null)
   mounted = mount({ render: () => h(ComboBox, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, options, disabled: true }) })
