@@ -91,7 +91,12 @@ export function useDialog(options: DialogOptions) {
    * was (`open` stays true: no transition), and the owner decides as for an
    * Escape; a dirty or busy dialog stays, with its edits. */
   function onClose() {
-    if (raising) return
+    // `close()` queues its event: the one from `raise()` arrives here later,
+    // and is the raise, not a close.
+    if (raising) {
+      raising = false
+      return
+    }
     const element = options.dialog.value
     if (options.show() && element?.isConnected) {
       if (!element.open) element.showModal()
@@ -113,17 +118,14 @@ export function useDialog(options: DialogOptions) {
 
   /** Puts an open dialog back on top of the top layer (a dialog under it was
    * shown again and covered it): closed and shown at once, which is no
-   * close to the owner. */
+   * close to the owner; the `close` event it queues is swallowed when it
+   * comes. */
   function raise() {
     const element = options.dialog.value
     if (!element?.open || !options.show()) return
     raising = true
-    try {
-      element.close()
-      element.showModal()
-    } finally {
-      raising = false
-    }
+    element.close()
+    element.showModal()
   }
 
   return { open, onCancel, onClose, onPointerdown, onClick, raise }
