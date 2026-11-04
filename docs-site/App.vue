@@ -25,7 +25,9 @@ const pages = [
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
 ]
 const current = ref(location.hash.slice(1) || 'overview')
-window.addEventListener('hashchange', () => { current.value = location.hash.slice(1) || 'overview' })
+// On a phone the nav folds into a bar; a chosen page closes it.
+const menuOpen = ref(false)
+window.addEventListener('hashchange', () => { current.value = location.hash.slice(1) || 'overview'; menuOpen.value = false })
 const page = computed(() => pages.find(p => p.id === current.value) ?? pages[0])
 
 const brandId = ref(localStorage.getItem('inator-docs-brand') ?? 'thinginator')
@@ -44,33 +46,43 @@ const groups = computed(() => {
 
 <template>
   <n-config-provider :theme="darkTheme" :theme-overrides="theme">
-    <div class="docs">
+    <div class="docs" :class="{ 'docs--menu-open': menuOpen }">
       <aside class="docs__nav">
         <div class="docs__brand">
           <span class="docs__logo">Inator</span><span class="docs__logo-sup">ui-kit</span>
+          <button
+            type="button"
+            class="docs__burger"
+            :aria-expanded="menuOpen"
+            aria-controls="docs-menu"
+            aria-label="Menu"
+            @click="menuOpen = !menuOpen"
+          >{{ menuOpen ? '✕' : '☰' }}</button>
         </div>
-        <label class="docs__theme">
-          <span>Brand</span>
-          <select v-model="brandId">
-            <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
-          </select>
-          <span class="docs__swatch" :style="{ background: brand.primary }" />
-        </label>
-        <nav>
-          <template v-for="[group, items] in groups" :key="group">
-            <div v-if="group" class="docs__group">{{ group }}</div>
-            <a
-              v-for="p in items"
-              :key="p.id"
-              :href="`#${p.id}`"
-              class="docs__link"
-              :class="{ 'docs__link--active': p.id === page.id }"
-              >{{ p.title }}</a
-            >
-          </template>
-        </nav>
+        <div id="docs-menu" class="docs__menu">
+          <label class="docs__theme">
+            <span>Brand</span>
+            <select v-model="brandId">
+              <option v-for="b in brands" :key="b.id" :value="b.id">{{ b.name }}</option>
+            </select>
+            <span class="docs__swatch" :style="{ background: brand.primary }" />
+          </label>
+          <nav>
+            <template v-for="[group, items] in groups" :key="group">
+              <div v-if="group" class="docs__group">{{ group }}</div>
+              <a
+                v-for="p in items"
+                :key="p.id"
+                :href="`#${p.id}`"
+                class="docs__link"
+                :class="{ 'docs__link--active': p.id === page.id }"
+                >{{ p.title }}</a
+              >
+            </template>
+          </nav>
+        </div>
       </aside>
-      <main class="docs__main">
+      <main class="docs__main" @click="menuOpen = false">
         <div class="docs__page">
           <component :is="page.component" />
         </div>
@@ -89,11 +101,14 @@ html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); co
    `body { font-size; line-height }` the moment one of its components mounts
    (a page with a CardAction), and a page without one would be set 1.4px
    per line differently. */
-.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; font-size: 14px; line-height: 1.5; }
+/* `dvh` where it exists: an in-app browser's toolbar would otherwise hide
+   the bottom of a `100vh` pane. */
+.docs { display: grid; grid-template-columns: 220px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; font-size: 14px; line-height: 1.5; }
 .docs__nav { min-height: 0; padding: 20px 14px; border-right: 1px solid var(--color-border); box-sizing: border-box; overflow: auto; }
-.docs__brand { margin: 0 6px 18px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.docs__brand { display: flex; align-items: baseline; margin: 0 6px 18px; font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
 .docs__logo { color: var(--color-text-strong); }
 .docs__logo-sup { margin-left: 6px; color: var(--color-brand); font-family: var(--ik-font-mono); font-size: 12px; font-weight: 600; }
+.docs__burger { display: none; margin-left: auto; width: 36px; height: 36px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-2); color: var(--color-text); font-size: 18px; line-height: 1; align-self: center; }
 .docs__theme { display: flex; align-items: center; gap: 8px; margin: 0 6px 18px; font-size: 12px; color: var(--color-text-muted); }
 .docs__theme select { flex: 1; min-width: 0; padding: 4px 6px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface-2); color: var(--color-text); font: inherit; }
 .docs__swatch { width: 14px; height: 14px; border-radius: 50%; flex: none; }
@@ -118,8 +133,15 @@ html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); co
 .docs__page > table th, .docs__page > table td { padding: 8px 12px; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
 .docs__page > table th { color: var(--color-text-muted); font-weight: 600; font-size: 12px; }
 @media (max-width: 767px) {
-  .docs { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-  .docs__nav { height: auto; border-right: 0; border-bottom: 1px solid var(--color-border); }
+  /* A bar across the top, the page below it; the links drop over the page
+     from the ☰, so a phone keeps the page and not a screen of nav. */
+  .docs { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); position: relative; }
+  .docs__nav { height: auto; padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--color-border); overflow: visible; position: relative; z-index: 2; background: var(--color-surface-0); }
+  .docs__brand { margin: 0 2px; }
+  .docs__burger { display: inline-flex; align-items: center; justify-content: center; }
+  .docs__menu { display: none; position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100vh - 100%); max-height: calc(100dvh - 100%); overflow: auto; padding: 14px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-0); box-shadow: 0 12px 32px rgba(0, 0, 0, .45); }
+  .docs--menu-open .docs__menu { display: block; }
+  .docs__theme { margin: 0 6px 14px; }
   .docs__main { padding: 20px 16px 60px; }
 }
 </style>
