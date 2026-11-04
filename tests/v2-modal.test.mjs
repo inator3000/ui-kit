@@ -289,6 +289,49 @@ test('Escape pressed again and again with no click between: a dirty dialog keeps
   assert.deepEqual((await log()).slice(-2), ['show:false', 'left'], 'after-leave still comes')
 })
 
+// The browser closes the question itself, right after it was asked again
+// (an Escape 50ms after the one that opened it, with the one before taken
+// as the answer): `showModal()` puts focus on the ×, the answer is not
+// taken (the held-Escape rule: not before the transition is over), and the
+// question stays. Cancel must hold the focus, as on any open (Rei, after
+// #155: the placement moved to `shown`, which the re-show does not call).
+test('the browser closing the question just asked again: it stays, Cancel focused, not the ×', { skip }, async () => {
+  // A fresh page: which Escape Chromium honours is its close-watcher
+  // accounting, from a known start (as in the held-Escape test above).
+  await page.close()
+  page = await openPage('../fixtures/v2-modal-page.mjs')
+  const focused = () => page.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.className)
+  await set('dirty', true)
+  await page.click('#open')
+  await settle()
+  await page.fill('#name', 'kept')
+  await page.keyboard.press('Escape') // asks
+  await page.waitForTimeout(50)
+  await page.keyboard.press('Escape') // Keep editing: the question leaves
+  await page.waitForTimeout(300)
+  assert.equal(await page.evaluate(() => document.querySelector('#form .ik-confirm').open), false, 'the question is gone')
+  await page.keyboard.press('Escape') // asks again
+  await page.waitForTimeout(50)
+  await page.keyboard.press('Escape') // inside the transition: not an answer; Chromium closes the element itself
+  await page.waitForTimeout(700)
+  const state = await page.evaluate(() => ({
+    form: document.querySelector('#form').open,
+    confirm: document.querySelector('#form .ik-confirm').open,
+    name: document.querySelector('#name').value,
+    show: window.fixture.open.value,
+  }))
+  assert.deepEqual(state, { form: true, confirm: true, name: 'kept', show: true }, 'the question is up over the form, with its edits')
+  assert.equal(await focused(), 'Keep editing', 'Cancel holds the focus, not the × showModal() put it on')
+  await page.click('#form .ik-confirm .ik-button:not(.ik-button--primary)')
+  await settle()
+  assert.equal(await isOpen('form'), true, 'Keep editing keeps it')
+  await page.click('#cancel')
+  await settle()
+  await page.click('#form .ik-confirm .ik-button--primary')
+  await settle()
+  assert.equal(await isOpen('form'), false, 'Discard closes it')
+})
+
 // The browser closes the form under an open question (what Chromium does on
 // the Escape it stops honouring): the form comes back and the question is
 // raised over it, still open, Cancel focused, and it stays: the raise's own

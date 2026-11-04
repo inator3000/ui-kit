@@ -110,6 +110,15 @@ const { open, onCancel, onClose, onPointerdown, onClick, raise: raiseDialog } = 
   panel,
   show: () => props.show,
   dismiss: () => answer(false),
+  // Shown again after the browser closed it on its own (the Escape Chromium
+  // stops honouring): `showModal()` put focus on the ×, and the answer may
+  // not be taken (an Escape inside the transition, after one that was: the
+  // held-Escape rule in `opened`), so the question stays. Cancel takes the
+  // focus first, as on any open; `opened` does not place it again.
+  closedByBrowser() {
+    focusCancel()
+    answer(false)
+  },
   // On `shown`, not `opened`: left to the transition's end, the browser's own
   // focus sat on the × for 220ms first, and showed when the keyboard was the
   // last thing used (Escape asked the question, then a click outside did).

@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 1.22.1 — 2026-11-04
+
+A patch: the question's focus after the browser closes it. Nothing in the
+root changes.
+
+### Fixed
+
+- A v2 `ConfirmDialog` the browser closed on its own (the Escape Chromium
+  stops honouring) and that stays, because the answer is not taken before
+  its transition is over (the held-Escape rule), had its focus on the ×:
+  `showModal()` put it there on the re-show, and since 1.22.0 nothing moved
+  it to Cancel afterwards. The re-show now places it on Cancel first. Seen
+  on a dirty `Modal` with Escape pressed in a 50ms/300ms rhythm: "Discard
+  changes?" stood with its × ringed.
+
 ## 1.22.0 — 2026-11-04
 
 A minor release: the question's two answers from the keyboard. Nothing in
