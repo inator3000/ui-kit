@@ -83,3 +83,34 @@ test('a textarea grows with its lines between minRows and maxRows', { skip }, as
   assert.ok(capped > three, 'four lines taller than three')
   assert.ok(capped - three < three - two + 1, 'and no taller than maxRows: the rest scrolls')
 })
+
+test('a textarea with preset text inside a Modal opens at its lines, not at minRows', { skip }, async () => {
+  await page.fill('#notes', 'a\nb\nc\nd\ne\nf\ng')
+  await page.waitForTimeout(100)
+  const capped = (await rect('#notes')).height
+  await page.click('#open-modal')
+  await page.waitForTimeout(500)
+  const preset = await rect('#preset')
+  near(preset.height, capped, 'six preset lines in a closed dialog: as tall as maxRows once shown')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  assert.equal(await page.evaluate(() => window.fixture.open.value), false)
+})
+
+test('a clearable Select reaches null by keyboard: the placeholder is in the list', { skip }, async () => {
+  assert.equal(await page.evaluate(() => window.fixture.cleared.value), 'EUR')
+  await page.focus('#select-clear')
+  await page.keyboard.press('Home')
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => window.fixture.cleared.value), null, 'Home lands on the placeholder: null')
+  assert.equal(await page.evaluate(() => document.querySelector('#f-clear .ik-select').classList.contains('ik-select--empty')), true, 'the placeholder look')
+  await page.keyboard.press('End')
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => window.fixture.cleared.value), 'UAH')
+  // Not clearable: the placeholder is hidden from the list, so Home stays on the first option.
+  await page.focus('#select')
+  await page.keyboard.press('End')
+  await page.keyboard.press('Home')
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => document.querySelector('#select').value), '0', 'the first option, not the placeholder')
+})

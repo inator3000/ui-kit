@@ -20,7 +20,7 @@
 // Several lines of text. Grows with its content between `minRows` and
 // `maxRows` (then scrolls), from the textarea's own scroll height, so a
 // note never needs a drag handle.
-import { nextTick, onMounted, ref, useAttrs, useTemplateRef, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, useAttrs, useTemplateRef, watch } from 'vue'
 import { splitAttrs } from '../attrs'
 import '../styles/control.css'
 
@@ -73,7 +73,18 @@ function onInput(event: Event) {
   fit()
 }
 
-onMounted(fit)
+// Mounted while hidden (a Modal's body before the dialog opens), the
+// textarea has no scroll height to read: it fits again when it gets a
+// size, and whenever its width changes (the lines rewrap).
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  fit()
+  if (typeof ResizeObserver !== 'undefined' && area.value) {
+    observer = new ResizeObserver(fit)
+    observer.observe(area.value)
+  }
+})
+onBeforeUnmount(() => observer?.disconnect())
 watch(() => [props.modelValue, props.minRows, props.maxRows], () => { void nextTick(fit) })
 defineExpose({ focus: () => area.value?.focus() })
 </script>

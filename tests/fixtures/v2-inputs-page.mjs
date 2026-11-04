@@ -1,8 +1,9 @@
 // Every v2 control in a Field inside a FormStack, for v2-inputs-layout.test.mjs:
 // their height and their width in a field, the focus ring, what a hover does
-// (nothing), the invalid colour.
+// (nothing), the invalid colour; a clearable Select reaching null by
+// keyboard; a TextArea with preset text inside a Modal opened later.
 import { createApp, h, ref } from 'vue'
-import { Checkbox, DateInput, Field, FormGrid, FormStack, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '../../dist/v2.js'
+import { Button, Checkbox, DateInput, Field, FormGrid, FormStack, Modal, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '../../dist/v2.js'
 
 createApp({
   setup() {
@@ -15,7 +16,9 @@ createApp({
     const radio = ref('a')
     const segment = ref('owned')
     const notes = ref('')
-    window.fixture = { text }
+    const cleared = ref('EUR')
+    const open = ref(false)
+    window.fixture = { text, cleared, open }
     return () => h('div', { style: { padding: '16px', width: '372px', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)', '--color-brand': '#ff7a1a' } }, [
       h(FormStack, { id: 'stack' }, () => [
         h(Field, { id: 'f-text', label: 'Name' }, () => h(TextInput, { id: 'text', modelValue: text.value, 'onUpdate:modelValue': v => { text.value = v }, placeholder: 'Sony' })),
@@ -34,7 +37,12 @@ createApp({
           h(Radio, { id: 'radio-b', value: 'b', description: 'no undo' }, () => 'Delete them too'),
         ]),
         h('div', null, h(Toggle, { id: 'toggle', modelValue: true, 'aria-label': 'Bare' })),
+        h(Field, { id: 'f-clear', label: 'Currency, clearable' }, () => h(Select, { id: 'select-clear', modelValue: cleared.value, 'onUpdate:modelValue': v => { cleared.value = v }, options: [{ value: 'EUR', label: 'Euro' }, { value: 'UAH', label: 'Hryvnia' }], placeholder: 'Pick', clearable: true })),
+        h(Button, { id: 'open-modal', onClick: () => { open.value = true } }, () => 'Open'),
       ]),
+      h(Modal, { id: 'modal', show: open.value, 'onUpdate:show': v => { open.value = v }, title: 'Edit', size: 'compact' }, () => h(FormStack, null, () => [
+        h(Field, { id: 'f-preset', label: 'Preset' }, () => h(TextArea, { id: 'preset', modelValue: 'a\nb\nc\nd\ne\nf', minRows: 2, maxRows: 4 })),
+      ])),
     ])
   },
 }).mount('#app')

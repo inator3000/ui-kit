@@ -88,6 +88,15 @@ function settle(value: number | null): number | null {
   return next
 }
 
+/** How many decimals a number is written with (0.1 → 1, 1e-7 → 7, 2 → 0). */
+function decimals(value: number): number {
+  const text = String(value)
+  const exponent = text.indexOf('e-')
+  if (exponent >= 0) return Number(text.slice(exponent + 2))
+  const point = text.indexOf('.')
+  return point >= 0 ? text.length - point - 1 : 0
+}
+
 function format(value: number | null): string {
   if (value === null) return ''
   return props.precision !== undefined ? value.toFixed(props.precision) : String(value)
@@ -119,7 +128,11 @@ const atMax = computed(() => props.modelValue !== null && props.modelValue >= pr
 function adjust(direction: 1 | -1) {
   const shown = parseNumber(text.value)
   const base = shown ?? (Number.isFinite(props.min) && props.min > 0 ? props.min - props.step : 0)
-  const settled = settle(base + direction * props.step)
+  let next = base + direction * props.step
+  // Without a precision, a step keeps the decimals of the step and of where
+  // it started: 0.1 + 0.1 + 0.1 is 0.3, not 0.30000000000000004.
+  if (props.precision === undefined) next = Number(next.toFixed(Math.min(20, Math.max(decimals(props.step), decimals(base)))))
+  const settled = settle(next)
   text.value = format(settled)
   emit('update:modelValue', settled)
 }

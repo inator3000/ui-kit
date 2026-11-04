@@ -81,6 +81,23 @@ test('NumberInput: null while empty, the typed number as typed, settled to min, 
   assert.equal(value.value, 2)
 })
 
+test('NumberInput without a precision: a step keeps the decimals of the step, not float noise', async () => {
+  const value = ref(null)
+  mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, step: 0.1, 'aria-label': 'Weight' }) })
+  await settle()
+  const input = document.querySelector('input')
+  for (let i = 0; i < 3; i += 1) {
+    input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }))
+    await nextTick()
+  }
+  assert.equal(value.value, 0.3, 'three steps of 0.1')
+  assert.equal(input.value, '0.3', 'shown as such')
+  type(input, '1.25')
+  await nextTick()
+  input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }))
+  assert.equal(value.value, 1.15, 'the decimals of where it started stay')
+})
+
 test('NumberInput with a stepper: − and + step within the bounds and are disabled at them', async () => {
   const value = ref(10)
   mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: 1, max: 10, stepper: true, 'aria-label': 'Count' }) })
