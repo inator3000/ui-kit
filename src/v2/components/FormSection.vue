@@ -1,5 +1,6 @@
 <template>
   <section
+    ref="section"
     class="ik-form-section"
     :class="{ 'ik-form-section--lit': lit, 'ik-form-section--removed': removed }"
     :data-section="name || undefined"
@@ -33,7 +34,9 @@
 // with the section's actions and, unless `fixed`, an × that takes the
 // section off (the fields' values go with Save); taken off, it folds to one
 // line as tall as the band, saying what Save will clear, with an Undo. The
-// pressed control goes away, so focus moves to the one taking its place.
+// pressed control goes away, so focus moves to the one taking its place;
+// a change from elsewhere (a form's reset, a record loading) leaves focus
+// where it is.
 // `lit` outlines it for a moment: the section a card's pencil opened the
 // form at; `name` is its `data-section` for that scroll.
 import { nextTick, useSlots, useTemplateRef, watch } from 'vue'
@@ -67,11 +70,14 @@ const props = withDefaults(defineProps<{
 })
 const emit = defineEmits<{ remove: []; undo: [] }>()
 const slots = useSlots()
+const section = useTemplateRef<HTMLElement>('section')
 const strip = useTemplateRef<HTMLElement>('strip')
 const band = useTemplateRef<HTMLElement>('band')
 
 watch(() => props.removed, async (removed, before) => {
   if (removed === before) return
+  // Only when the control that went away held the focus: the × or Undo was pressed.
+  if (!section.value?.contains(document.activeElement)) return
   await nextTick()
   const root = removed ? strip.value : band.value
   const target = removed

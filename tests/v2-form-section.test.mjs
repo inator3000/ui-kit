@@ -53,6 +53,22 @@ test('FormSection: × emits remove; folded it says what goes and Undo brings it 
   assert.equal(document.activeElement === section.querySelector('.ik-form-section__remove'), true, 'focus back on the ×')
 })
 
+test('FormSection removed from elsewhere (a reset, a record loading) leaves focus where it is', async () => {
+  const removed = ref(false)
+  mounted = mount({ render: () => h('div', [h('input', { id: 'elsewhere' }), h(FormSection, { title: 'Purchase', removed: removed.value }, () => h('input', { id: 'field' }))]) })
+  await settle()
+  const elsewhere = document.querySelector('#elsewhere')
+  elsewhere.focus()
+  removed.value = true
+  await settle()
+  assert.ok(document.querySelector('.ik-form-section__strip'), 'folded')
+  assert.equal(document.activeElement === elsewhere, true, 'folded by the form: focus stays in the unrelated field, not on Undo')
+  removed.value = false
+  await settle()
+  assert.ok(document.querySelector('#field'), 'unfolded')
+  assert.equal(document.activeElement === elsewhere, true, 'unfolded by the form: focus stays, not on the ×')
+})
+
 test('FormSection fixed: no ×; lit: the outline class', async () => {
   mounted = mount({ render: () => h(FormSection, { title: 'Notes', fixed: true, lit: true }, () => 'body') })
   await settle()

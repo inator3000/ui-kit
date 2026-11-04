@@ -75,6 +75,16 @@ test('Row with to while disabled has no href and goes nowhere', async () => {
   assert.equal(mounted.router.currentRoute.value.path, '/')
 })
 
+test('Row with to and selected: the chosen link is aria-current, the other has no state', async () => {
+  mounted = await mountWithRouter(() => h('div', [h(Row, { id: 'a', to: '/things/1', selected: false }, () => 'A'), h(Row, { id: 'b', to: '/things/2', selected: true }, () => 'B')]))
+  await settle()
+  const [a, b] = [...document.querySelectorAll('.ik-row__main')]
+  assert.equal(a.tagName, 'A')
+  assert.equal(a.getAttribute('aria-current'), null)
+  assert.equal(b.getAttribute('aria-current'), 'true')
+  assert.equal(document.querySelector('#b').classList.contains('ik-row--selected'), true)
+})
+
 test('CardAction is named by its label and clicks through; CardEmpty is one button', async () => {
   const clicks = []
   mounted = mount({ render: () => [

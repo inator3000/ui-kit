@@ -21,7 +21,8 @@ Nothing in the root changes.
   count, a note at the right edge) and the rows in a frame (12px radius,
   text 14px in), with an `#empty` line (thinginator's `f-group` / `f-list`).
 - `Row` `selected` (v2): a row of a list to pick from, a ring at its end and
-  a brand check when chosen, `aria-pressed` on the button.
+  a brand check when chosen, `aria-pressed` on the button, `aria-current` on
+  a link (`to`).
 - `Loading` (v2): a spinner and a word, a status; `compact` inside a list.
 - docs-site: a FormSection and pickers page.
 ## 1.19.1 — 2026-11-04

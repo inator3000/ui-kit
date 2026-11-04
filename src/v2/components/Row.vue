@@ -19,6 +19,7 @@
         :role="disabled ? 'link' : undefined"
         :aria-disabled="disabled || undefined"
         :aria-label="ariaLabel || undefined"
+        :aria-current="selectable ? (selected === true ? 'true' : undefined) : undefined"
         @click="follow($event, navigate)"
       >
         <span v-if="slots.leading" class="ik-row__leading"><slot name="leading" /></span>
@@ -59,7 +60,7 @@
 // step separates rows; its hover underlay is where it can be seen. With
 // `selected` set (true or false) the row is one of a list to pick from: a
 // ring at its end, a brand check when it is the one, `aria-pressed` on the
-// button.
+// button, `aria-current` on a link.
 import { computed, useSlots } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import RowCheck from './RowCheck.vue'
