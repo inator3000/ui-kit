@@ -35,6 +35,13 @@ changes.
 - docs-site: the Forms page lists every control; the Modal form example uses
   them.
 
+### Fixed
+
+- A v2 `Modal` and `ConfirmDialog` come in with their transition in every
+  browser: the closed look is flushed before the open class lands (a frame
+  after `showModal()` with no style read between gave the transition
+  nothing to go from, and the dialog just appeared).
+
 ### Not here
 
 - A list to search through, several choices, tags (`NSelect` filterable,

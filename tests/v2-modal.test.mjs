@@ -34,6 +34,9 @@ beforeEach(async () => {
 
 test('opens as a modal dialog on the top layer, focuses the first control, and the page behind is inert', { skip }, async () => {
   await page.click('#open')
+  // It comes in, not just appears: the panel's transition is running right after the open class lands (a frame after showModal with no style flush between gave it nothing to go from).
+  await page.waitForTimeout(60)
+  assert.ok(await page.evaluate(() => document.querySelector('#form .ik-modal__panel').getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')), 'the panel transitions in')
   await settle()
   assert.equal(await isOpen('form'), true)
   assert.equal(await page.evaluate(() => document.activeElement.id), 'name', 'the body\'s first control holds focus, not the × and not Save')

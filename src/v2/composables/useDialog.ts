@@ -47,7 +47,10 @@ export function useDialog(options: DialogOptions) {
     if (!element) return
     clearTimeout(leaveTimer)
     if (!element.open) element.showModal()
-    // A frame in the closed state, so the transition has something to go from.
+    // The closed look must be computed before the open class lands, or the
+    // transition has nothing to go from: a style flush now (the frame's
+    // callback runs before its style pass, so the frame alone was not one).
+    void element.getBoundingClientRect()
     requestAnimationFrame(() => {
       if (!options.show()) return
       open.value = true
