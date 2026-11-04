@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.19.1 — 2026-11-04
+
+### Fixed
+
+- A v2 `Modal` and `ConfirmDialog` grow from the button itself, not from
+  the panel's nearest edge: `useDialog` no longer clamps the press to the
+  panel's box, so a transform origin past the panel's edge (where the
+  button usually is) pulls the panel out of the button, as the root's naive
+  modals did. Seen on the docs-site: a dialog grew from its own corner,
+  thinginator's naive modal from the button.
+
 ## 1.19.0 — 2026-11-04
 
 A minor release: the clean layer's form controls. Nothing in the root

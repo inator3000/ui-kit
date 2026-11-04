@@ -59,13 +59,17 @@ function untransformedBox(panel: HTMLElement, dialog: HTMLElement) {
   return { left: rect.left + left, top: rect.top + top, width: panel.offsetWidth, height: panel.offsetHeight }
 }
 
-/** The transform origin for `panel`, from the last press (clamped to the panel) or its centre. */
+/**
+ * The transform origin for `panel`: the last press, in the panel's own
+ * coordinates, or its centre. The press is usually outside the panel (the
+ * button sits where the page put it, the panel in the middle), and the
+ * origin goes there, past the panel's edge: the panel then grows from the
+ * button itself, as naive's modals did, not from its nearest edge.
+ */
 function originFor(panel: HTMLElement, dialog: HTMLElement): string {
   if (!lastPress || Date.now() - lastPress.at > PRESS_RECENT_MS) return ''
   const box = untransformedBox(panel, dialog)
-  const x = Math.min(Math.max(lastPress.x - box.left, 0), box.width)
-  const y = Math.min(Math.max(lastPress.y - box.top, 0), box.height)
-  return `${Math.round(x)}px ${Math.round(y)}px`
+  return `${Math.round(lastPress.x - box.left)}px ${Math.round(lastPress.y - box.top)}px`
 }
 
 /**
