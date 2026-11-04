@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 1.22.0 — 2026-11-04
+
+A minor release: the question's two answers from the keyboard. Nothing in
+the root changes.
+
+### Added
+
+- `ConfirmDialog` (v2): an arrow key (any of the four) moves focus to the
+  other answer, from wherever in the dialog focus is, so → Enter confirms
+  without Tab; Home is Cancel, End the confirm. A modifier leaves the key
+  to the browser. docs-site says so on the Modal page.
+
 ## 1.21.0 — 2026-11-04
 
 A minor release: the last control a form in a `Modal` needed. Nothing in

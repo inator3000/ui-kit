@@ -25,7 +25,7 @@ import ConfirmDeleteSource from '../examples/ConfirmDelete.vue?raw'
     <tbody>
       <tr><td><code>Modal</code></td><td><code>show</code> (v-model), <code>title</code>, <code>subtitle</code>, <code>size</code> narrow · compact · medium · default · wide, <code>closable</code>, <code>maskClosable</code>, <code>closeOnEsc</code>, <code>busy</code>, <code>dirty</code>, <code>discardPrompt</code>, <code>warnOnUnload</code>, <code>mobileSheet</code>, <code>tall</code></td><td>default <code>{ requestClose }</code>, <code>#title</code>, <code>#subtitle</code>, <code>#footer { requestClose }</code></td><td>The header (title, subtitle, ×), a body that scrolls, a footer that does not. Focus goes to the body's first control (never the footer's Delete), back to the opener on close. Emits <code>after-enter</code>, <code>after-leave</code>; exposes <code>requestClose()</code>.</td></tr>
       <tr><td><code>ModalFooter</code></td><td>—</td><td>default, <code>#meta</code></td><td>The actions right-aligned, 36px tall; on a sheet stacked, 44px, the primary first.</td></tr>
-      <tr><td><code>ConfirmDialog</code></td><td><code>show</code> (v-model), <code>title</code>, <code>content</code>, <code>confirmLabel</code>, <code>cancelLabel</code>, <code>tone</code> warning · danger, <code>mobileSheet</code></td><td>default (the content)</td><td>A question with two answers; emits <code>confirm</code> or <code>cancel</code> and closes. Focus starts on Cancel. Opens over a <code>Modal</code> too (its "Discard changes?" is one).</td></tr>
+      <tr><td><code>ConfirmDialog</code></td><td><code>show</code> (v-model), <code>title</code>, <code>content</code>, <code>confirmLabel</code>, <code>cancelLabel</code>, <code>tone</code> warning · danger, <code>mobileSheet</code></td><td>default (the content)</td><td>A question with two answers; emits <code>confirm</code> or <code>cancel</code> and closes. Focus starts on Cancel; an arrow key moves it to the other answer. Opens over a <code>Modal</code> too (its "Discard changes?" is one).</td></tr>
     </tbody>
   </table>
 
@@ -54,7 +54,7 @@ import ConfirmDeleteSource from '../examples/ConfirmDelete.vue?raw'
   <Example title="A picker" description="Rows on the dialog's inset, edge to edge; tall keeps the height while a list changes." :code="ModalRowsSource" width="full">
     <ModalRows />
   </Example>
-  <Example title="A question" description="ConfirmDialog on its own: Cancel is focused, the danger button is red." :code="ConfirmDeleteSource" width="full">
+  <Example title="A question" description="ConfirmDialog on its own: Cancel is focused, → or ← moves to the other answer, the danger button is red." :code="ConfirmDeleteSource" width="full">
     <ConfirmDelete />
   </Example>
 </template>

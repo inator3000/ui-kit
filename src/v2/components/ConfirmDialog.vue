@@ -8,6 +8,7 @@
     @close="onClose"
     @pointerdown="onPointerdown"
     @click="onClick"
+    @keydown="onKeydown"
   >
     <div ref="panel" class="ik-confirm__panel">
       <h2 :id="titleId" class="ik-confirm__title">{{ title }}</h2>
@@ -28,7 +29,8 @@
 // "Delete"). It opens over whatever is there, a `Modal` included (it sits
 // inside the modal's own dialog, so the modal's inertness does not reach
 // it). Escape, the ×, a click outside and Cancel all answer `cancel`; the
-// focus starts on Cancel, so Enter never confirms by accident. On a phone a
+// focus starts on Cancel, so Enter never confirms by accident, and an arrow
+// key moves it to the other answer (Tab still does too). On a phone a
 // compact sheet, the confirm button first and 44px tall.
 import { computed, useId, useTemplateRef } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -63,6 +65,7 @@ const titleId = useId()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const panel = useTemplateRef<HTMLElement>('panel')
 const cancelButton = useTemplateRef<InstanceType<typeof Button>>('cancelButton')
+const confirmButton = useTemplateRef<InstanceType<typeof Button>>('confirmButton')
 const isMobile = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const sheet = computed(() => props.mobileSheet && isMobile.value)
 
@@ -78,6 +81,24 @@ function answer(confirmed: boolean) {
 function focusCancel() {
   const element = cancelButton.value?.$el as HTMLElement | undefined
   element?.focus({ preventScroll: true })
+}
+
+// Two answers side by side (one above the other on a sheet): any arrow key
+// moves focus to the other one, from wherever in the dialog focus is, so
+// the keyboard picks Discard with → Enter instead of Tab. Home and End
+// name them outright. A modifier makes it the browser's key again.
+function onKeydown(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  const cancel = cancelButton.value?.$el as HTMLElement | undefined
+  const confirm = confirmButton.value?.$el as HTMLElement | undefined
+  if (!cancel || !confirm) return
+  let target: HTMLElement | undefined
+  if (event.key === 'Home') target = cancel
+  else if (event.key === 'End') target = confirm
+  else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) target = document.activeElement === cancel ? confirm : cancel
+  if (!target) return
+  event.preventDefault()
+  target.focus({ preventScroll: true })
 }
 
 const { open, onCancel, onClose, onPointerdown, onClick, raise: raiseDialog } = useDialog({

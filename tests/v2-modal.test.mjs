@@ -400,6 +400,16 @@ test('ConfirmDialog: Cancel focused; Escape answers cancel, the primary button c
   await settle()
   assert.equal(await isOpen('confirm'), true)
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Cancel')
+  // An arrow key moves between the two answers from either one, so → Enter confirms from the keyboard without Tab; Home and End name them; a modifier leaves the key to the browser.
+  const focused = () => page.evaluate(() => document.activeElement.textContent.trim())
+  for (const [key, expected] of [['ArrowRight', 'Delete'], ['ArrowRight', 'Cancel'], ['ArrowLeft', 'Delete'], ['ArrowDown', 'Cancel'], ['ArrowUp', 'Delete'], ['Home', 'Cancel'], ['End', 'Delete'], ['Shift+ArrowLeft', 'Delete']]) {
+    await page.keyboard.press(key)
+    assert.equal(await focused(), expected, `${key} lands on ${expected}`)
+  }
+  // From the × an arrow goes to Cancel, the safe one.
+  await page.focus('#confirm .ik-modal__close')
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await focused(), 'Cancel')
   // The × and its tap target stay inside the panel: the Modal header's −7px margin on it once put the target past the edge, and the panel scrolled sideways.
   const panel = await page.evaluate(() => { const p = document.querySelector('#confirm .ik-confirm__panel'); return { scrollWidth: p.scrollWidth, clientWidth: p.clientWidth } })
   assert.ok(panel.scrollWidth <= panel.clientWidth, `nothing past the panel's edge: ${panel.scrollWidth} <= ${panel.clientWidth}`)
@@ -415,9 +425,10 @@ test('ConfirmDialog: Cancel focused; Escape answers cancel, the primary button c
   })
   assert.equal(danger.label, 'Delete')
   assert.equal(danger.danger, true, 'a danger confirm colours its button')
-  await page.click('#confirm .ik-button--primary')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Enter')
   await settle()
-  assert.deepEqual(await log(), ['cancelled', 'confirmed'])
+  assert.deepEqual(await log(), ['cancelled', 'confirmed'], '→ Enter confirmed')
   assert.equal(await isOpen('confirm'), false)
 })
 
