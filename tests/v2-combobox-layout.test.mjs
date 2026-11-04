@@ -22,12 +22,16 @@ const listOf = id => page.evaluate(id => {
   return { open: list.matches(':popover-open'), rect: r.toJSON(), onTop: list.contains(hit), hitText: hit?.textContent?.trim() }
 }, id)
 
-test('on the page: the list opens 4px under the control, as wide as it, on top; a click picks', { skip }, async () => {
+test('on the page: the list opens 4px under the control, as wide as it, on top; a click picks; the chevron turns in place', { skip }, async () => {
+  const chevronClosed = await rect('#f-page .ik-combo__chevron svg')
   await page.click('#page-combo')
-  await page.waitForTimeout(150)
+  await page.waitForTimeout(250)
   const control = await rect('#f-page .ik-combo')
   const list = await listOf('page-combo')
   assert.equal(list.open, true, 'a popover, open')
+  // Turning the padded affix instead of the glyph moved the glyph sideways by the inset.
+  const chevronOpen = await rect('#f-page .ik-combo__chevron svg')
+  near(chevronOpen.left + chevronOpen.width / 2, chevronClosed.left + chevronClosed.width / 2, 'the chevron turns about its own centre')
   near(list.rect.top - control.bottom, 4, '4px under the control')
   near(list.rect.left, control.left, 'aligned to its left edge')
   near(list.rect.width, control.width, 'as wide as the control')

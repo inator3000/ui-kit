@@ -515,11 +515,13 @@ defineExpose({ focus: () => input.value?.focus() })
   }
 }
 
-.ik-combo__chevron {
+/* The glyph turns, not the affix: that has the inset on one side only, so
+   turning it moved the glyph sideways. */
+.ik-combo__chevron svg {
   transition: transform .15s;
 }
 
-.ik-combo--open .ik-combo__chevron {
+.ik-combo--open .ik-combo__chevron svg {
   transform: rotate(180deg);
 }
 
