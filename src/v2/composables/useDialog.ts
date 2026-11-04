@@ -9,6 +9,13 @@ export type DialogOptions = {
   show: () => boolean
   /** Escape, a click on the backdrop: the user asks to close; the owner decides. */
   dismiss: () => void
+  /**
+   * The browser closed the element on its own (Chromium stops honouring a
+   * prevented `cancel` after repeated Escapes with no user activation
+   * between them) while the owner still wants it open: it is shown again
+   * first, then this is called in `dismiss`'s place.
+   */
+  closedByBrowser?: () => void
   /** Called once the dialog is in and its enter transition is over. */
   opened?: () => void
   /** Called once the dialog has closed. */
@@ -78,10 +85,18 @@ export function useDialog(options: DialogOptions) {
     options.dismiss()
   }
 
-  /** The browser closed it anyway (a second Escape without a gesture, a close watcher): tell the owner. */
+  /** The browser closed it anyway (repeated Escapes without a gesture, a close
+   * watcher). While the owner wants it open it goes straight back up, as it
+   * was (`open` stays true: no transition), and the owner decides as for an
+   * Escape; a dirty or busy dialog stays, with its edits. */
   function onClose() {
+    const element = options.dialog.value
+    if (options.show() && element?.isConnected) {
+      if (!element.open) element.showModal()
+      ;(options.closedByBrowser ?? options.dismiss)()
+      return
+    }
     open.value = false
-    if (options.show()) options.dismiss()
   }
 
   function onPointerdown(event: PointerEvent) {

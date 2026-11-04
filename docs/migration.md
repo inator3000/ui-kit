@@ -56,8 +56,8 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
 | Standard select | `FilterField` + `NSelect` from `naive-ui` | domain values, options and menu content |
 | Date range filter | `FilterDateRange` | date values and query serialization |
-| Outer page surface | `PageCard` / `.inator-page-card` | domain content and internal layout |
-| Card heading | `SectionHeader` / `.inator-section-header` | section title, hint, actions |
+| Outer page surface | `PageCard` / `.inator-page-card`; from `/v2`: `Card` + `CardContent` (a card of text, key/value lists, a framed photo) | domain content and internal layout |
+| Card heading | `SectionHeader` / `.inator-section-header`; from `/v2`: `CardHeader` (`title`, `hint`, `badge`, `description`, `#actions`) inside a `Card` | section title, hint, actions |
 | Card or row icon action | `CardAction` | label, icon, and the handler or route |
 | Metric hierarchy | `MetricGrid`, `MetricCard`, `Eyebrow` | values, formatting, finance/domain meaning |
 | Empty presentation | `EmptyState` | empty copy, icon, and recovery actions |
@@ -71,7 +71,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Context action menu | `ActionMenu` | options, permissions, and handlers |
 | Range picker (segments, a chip on phones, remembered) | `useRangePicker`, `RangePicker`, `DashboardHeader` `range` | the ranges, the storage key, and the requests |
 | Single choice as a chip | `SelectChip` | options, labels, and the chosen value |
-| Interactive list row | `InteractiveRow` | domain row content, trailing values, and actions |
+| Interactive list row | `InteractiveRow`; from `/v2`: `CardRows` + `Row` + `RowTile` (a list in a card, no line between rows) | domain row content, trailing values, and actions |
 | Data table look | kit stylesheet (`.n-data-table` rules) | columns, cell content, and `max-height` |
 | Table selection and near-end loading | `selectionColumn`, `useTableAutoLoad` | row keys, row names, selection state, pager |
 | Page-scroll near-end loading (grids, feeds) | `AutoLoadMore`, `usePageAutoLoad` | items, pager, labels |
@@ -83,14 +83,14 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Bounded number with − / + buttons | `NumberStepper` | value, bounds, step, prefix, and labels |
 | A record's photos (grid, viewer, adding) | `PhotoGallery`, `createAuthedImages` | photo list, cover, limit, upload/delete/cover requests and their errors |
 | A full-screen photo viewer | `PhotoViewer`, `PhotoBackdrop` | items, actions and what they do, the info slot's content |
-| Destructive confirmation | `useConfirmAction` | operation, copy, and post-confirm side effect |
+| Destructive confirmation | `useConfirmAction`; from `/v2`: `ConfirmDialog` (a component with `v-model:show`, no dialog provider) | operation, copy, and post-confirm side effect |
 | Async mutation | `useAsyncAction` | validation, API operation, success/error handling |
 | Cursor pagination | `useCursorPager` | endpoint filters, page fetcher, optional keyed merge |
-| Standard modal | `ModalCard` / `.inator-modal-card` | form state and `busy` binding |
+| Standard modal | `ModalCard` / `.inator-modal-card`; from `/v2`: `Modal` (a native `<dialog>`) for a dialog without naive popovers in it (a select menu, a date picker cannot open inside), `ModalCard` for the rest until the v2 controls land | form state and `busy` / `dirty` binding |
 | Custom modal surface | `.inator-modal-surface` | custom header/body structure only |
-| Modal actions | `ModalFooter` / `.inator-modal-footer` | buttons and destructive actions |
-| Form label/error and page control surface | `FormField` | control, validation state, domain help |
-| Form field spacing | `FormStack` | field order, values, and validation state |
+| Modal actions | `ModalFooter` / `.inator-modal-footer`; from `/v2`: `ModalFooter` with `Button` | buttons and destructive actions |
+| Form label/error and page control surface | `FormField`; from `/v2`: `Field` (no `surface`: a v2 control owns its look) | control, validation state, domain help |
+| Form field spacing | `FormStack`; from `/v2`: `FormStack`, `FormGrid` | field order, values, and validation state |
 | Inline feedback | `InlineNotice` | message copy, retry/action behavior, and severity |
 | Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
 | Tokens/invites | lists/modals plus `useTokenManager` / `useInviteManager`, and `createKitRoutes` for the `/tokens` and `/invites` calls | routes of its own (token scopes), permissions, toast copy |
@@ -511,7 +511,13 @@ selection. Keep timezone conversion and URL serialization in the application.
 
 ## 8. Modals and fields
 
-Use `ModalCard` for standard Naive UI card modals:
+The clean layer has its own dialog: `Modal` from `@inator/ui-kit/v2`, a native
+`<dialog>` (the page behind it inert, focus kept by the browser), with
+`ConfirmDialog`, `ModalFooter`, `Button`, `Field`, `FormStack` and `FormGrid`
+beside it; see `docs/v2.md`. Use it for a dialog whose controls are native
+or v2: a naive popover (a select menu, a date picker) renders at the end of
+`<body>` and cannot be used inside. For the rest, until the v2 controls
+land, `ModalCard`:
 
 ```vue
 <ModalCard
@@ -1649,9 +1655,12 @@ differences are not yet a safe shared primitive.
 - [ ] Replace duplicated modal base CSS with shared modal primitives/classes.
 - [ ] Move standard modal context into `#subtitle` and actions into `#footer`.
 - [ ] Wrap modal mutations with `useAsyncAction` and bind `pending` to
-      `ModalCard.busy` plus action buttons.
-- [ ] Replace local field wrappers with `FormField` where contracts match.
-- [ ] Replace repeated field-stack grids with `FormStack`.
+      `busy` (`Modal` from `/v2` for a dialog without naive popovers in it,
+      else `ModalCard`) plus action buttons.
+- [ ] Replace local field wrappers with `Field` (`/v2`) or `FormField` where
+      contracts match.
+- [ ] Replace repeated field-stack grids with `FormStack` / `FormGrid` (`/v2`)
+      or the root `FormStack`.
 - [ ] Replace repeated warning/retry surfaces with `InlineNotice`.
 - [ ] Replace repeated real KPI wrappers with `MetricGrid` / `MetricCard`; do
       not turn static feature or implementation copy into metrics.

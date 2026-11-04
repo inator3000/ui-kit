@@ -109,6 +109,56 @@ test('a busy dialog does not close: not on Escape, not on the backdrop, not on t
   assert.equal(await isOpen('form'), false, 'closes once no longer busy')
 })
 
+// Escape grants no user activation, so after a few of them in a row Chromium
+// closes the element itself, whatever `cancel` said: the dialog must come
+// straight back and keep its rule (Rei, #150 r1).
+test('Escape pressed again and again with no click between: a dirty dialog keeps asking, a busy one stays', { skip }, async () => {
+  await set('dirty', true)
+  await page.click('#open')
+  await settle()
+  await page.fill('#name', 'kept')
+  for (let i = 0; i < 8; i += 1) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(80)
+  }
+  await settle()
+  const state = await page.evaluate(() => {
+    const form = document.querySelector('#form')
+    const confirm = form.querySelector('.ik-confirm')
+    const box = confirm.querySelector('.ik-confirm__panel').getBoundingClientRect()
+    return { formOpen: form.open, confirmOpen: confirm.open, confirmSeen: box.width > 0 && box.height > 0, name: document.querySelector('#name').value, show: window.fixture.open.value }
+  })
+  assert.equal(state.show, true, 'the owner still wants it open')
+  assert.equal(state.formOpen, true, 'the dialog is open')
+  assert.equal(state.name, 'kept', 'with its edits')
+  assert.equal(state.confirmOpen && state.confirmSeen, true, 'and the question is up and seen')
+  await page.click('#form .ik-confirm .ik-button:not(.ik-button--primary)')
+  await settle()
+  assert.equal(await isOpen('form'), true, 'Keep editing keeps it')
+  await page.click('#cancel')
+  await settle()
+  await page.click('#form .ik-confirm .ik-button--primary')
+  await settle()
+  assert.equal(await isOpen('form'), false, 'Discard closes it')
+
+  await set('dirty', false)
+  await set('busy', true)
+  await page.click('#open')
+  await settle()
+  for (let i = 0; i < 6; i += 1) {
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(80)
+  }
+  await settle()
+  assert.equal(await isOpen('form'), true, 'a busy dialog is still open')
+  assert.equal(await page.evaluate(() => window.fixture.open.value), true)
+  await set('busy', false)
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('form'), false, 'and closes once it is not')
+  assert.deepEqual((await log()).slice(-2), ['show:false', 'left'], 'after-leave still comes')
+})
+
 test('geometry: the 22px inset, the title 18px from the top, the × on its line, the footer under a line', { skip }, async () => {
   await page.click('#open')
   await settle()

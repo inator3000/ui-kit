@@ -217,6 +217,12 @@ const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogCli
   dialog,
   show: () => props.show,
   dismiss: () => { void requestClose() },
+  // Shown again after the browser closed it: focus back where it was placed,
+  // then the Escape rule (none with `closeOnEsc` off).
+  closedByBrowser() {
+    placeFocus()
+    if (props.closeOnEsc) void requestClose()
+  },
   opened() {
     placeFocus()
     emit('after-enter')

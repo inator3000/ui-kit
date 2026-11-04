@@ -8,8 +8,9 @@
 <script setup lang="ts">
 // A modal's actions, right-aligned: Cancel, then what the dialog is for
 // (`Button variant="primary"`). Each is 36px tall here; on a phone sheet
-// they stack, 44px tall, the primary first so it is nearest the thumb. A
-// `meta` slot (a count, "esc to close") sits at the left edge.
+// 44px, sharing a row while they fit and stacking, the primary on top
+// nearest the thumb, when they do not. A `meta` slot (a count, "esc to
+// close") sits at the left edge.
 import { useSlots } from 'vue'
 
 const slots = useSlots()
