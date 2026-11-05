@@ -19,6 +19,9 @@ once its forms and dialogs were on v2. Nothing in the root changes.
   inert: an error raised by the dialog's Save can be read and dismissed. A
   success or an info is a `status` and stands
   4s; a warning is an `alert` for 6s, an error for 8s; `duration: 0` stays.
+  A timed toast stands while focus is inside it (its × reached with Tab),
+  and runs its full duration again once focus has left, so it never expires
+  under a keyboard user and drops their focus to the body.
 - `Progress` (v2): a rail with the done part in the brand colour, `value`
   of `max` (clamped), `height` (8), `active` for a sheen while the job runs,
   `value: null` for a job of unknown length. A `progressbar` with

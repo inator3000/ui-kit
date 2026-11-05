@@ -39,6 +39,10 @@ let nextId = 1
 /** The toasts standing now, oldest first; what a `Toaster` draws. */
 export const toasts = readonly(queue)
 
+function startTimer(toast: Toast): void {
+  if (toast.duration > 0) timers.set(toast.id, setTimeout(() => dismissToast(toast.id), toast.duration))
+}
+
 export function dismissToast(id: number): void {
   const timer = timers.get(id)
   if (timer) clearTimeout(timer)
@@ -47,11 +51,30 @@ export function dismissToast(id: number): void {
   if (at >= 0) queue.splice(at, 1)
 }
 
+/**
+ * The toast's timer stopped while the user is on it (focus inside it: a
+ * keyboard user who Tabbed onto it to read it must not have it taken from
+ * under them, and with it the focus); `releaseToast` starts the full
+ * duration again. Nothing for a toast that stands (`duration: 0`) or is gone.
+ */
+export function holdToast(id: number): void {
+  const timer = timers.get(id)
+  if (timer) clearTimeout(timer)
+  timers.delete(id)
+}
+
+export function releaseToast(id: number): void {
+  if (timers.has(id)) return
+  const toast = queue.find(toast => toast.id === id)
+  if (toast) startTimer(toast)
+}
+
 export function showToast(tone: ToastTone, text: string, options: ToastOptions = {}): ToastHandle {
   const id = nextId++
   const duration = options.duration ?? TOAST_DURATION[tone]
-  queue.push({ id, tone, text, duration })
-  if (duration > 0) timers.set(id, setTimeout(() => dismissToast(id), duration))
+  const toast = { id, tone, text, duration }
+  queue.push(toast)
+  startTimer(toast)
   return { id, dismiss: () => dismissToast(id) }
 }
 

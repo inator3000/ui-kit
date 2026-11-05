@@ -8,6 +8,8 @@
         class="ik-toast"
         :class="`ik-toast--${toast.tone}`"
         :role="toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'"
+        @focusin="holdToast(toast.id)"
+        @focusout="onToastFocusout($event, toast.id)"
       >
         <span class="ik-toast__mark" aria-hidden="true" />
         <span class="ik-toast__text">{{ toast.text }}</span>
@@ -36,7 +38,7 @@
 // `Toaster` at the application's root; `useToast()` anywhere else.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dialogShows, openDialogs } from '../composables/useDialog'
-import { dismissToast, toasts } from '../toast'
+import { dismissToast, holdToast, releaseToast, toasts } from '../toast'
 
 withDefaults(defineProps<{
   /** The ×'s name for a screen reader. */
@@ -102,6 +104,15 @@ let cameFrom: HTMLElement | null = null
 function onFocusin(event: FocusEvent) {
   const from = event.relatedTarget as HTMLElement | null
   if (from && !root.value?.contains(from)) cameFrom = from
+}
+
+// A timed toast stands while focus is inside it (its × reached with Tab):
+// expiring under a keyboard user would drop their focus to the body. The
+// timer runs again, in full, once focus has left the toast.
+function onToastFocusout(event: FocusEvent, id: number) {
+  const to = event.relatedTarget as Node | null
+  if (to && (event.currentTarget as HTMLElement).contains(to)) return
+  releaseToast(id)
 }
 
 // The × of the nearest toast still standing: one that is leaving (its 180ms

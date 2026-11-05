@@ -118,6 +118,24 @@ test('a toast with duration 0 stands until dismissed: by its handle, or by its Ã
   assert.equal(toasts.length, 0, 'dismissing twice is nothing')
 })
 
+test('a timed toast stands while focus is inside it, and runs its full duration again once focus leaves', async () => {
+  mounted = mount(Toaster)
+  await settle()
+  useToast().info('Copied', { duration: 40 })
+  await settle()
+  document.querySelector('.ik-toast__close').focus()
+  await new Promise(resolve => setTimeout(resolve, 90))
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast').length, 1, 'held past its 40ms while its Ã— has focus')
+  document.querySelector('.ik-toast__close').blur()
+  await new Promise(resolve => setTimeout(resolve, 20))
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast').length, 1, 'the timer starts over, it does not fire at once')
+  await new Promise(resolve => setTimeout(resolve, 60))
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast').length, 0, 'gone 40ms after focus left')
+})
+
 // happy-dom has no popover API: one that records its calls, for the length of `run`.
 async function withPopover(run) {
   const calls = []

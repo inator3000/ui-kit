@@ -107,6 +107,19 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   await settle()
   assert.equal(await count(), 0)
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'name', 'back to the control focus came from, not to the × of the toast that was leaving')
+
+  // A timed toast does not expire under a keyboard user who is on it: with focus on its × it stands past its
+  // duration (focus stays, not on the body), and goes its full duration after focus has moved on.
+  await page.evaluate(() => { window.fixture.showToast('info', 'timed', { duration: 900 }) })
+  await settle()
+  await page.evaluate(() => { document.querySelector('.ik-toast__close').focus() })
+  await page.waitForTimeout(1200)
+  assert.equal(await count(), 1, 'held while its × has focus')
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-toast__close')), true, 'focus is still on the ×, not on the body')
+  await page.evaluate(() => { document.querySelector('#name').focus() })
+  await page.waitForTimeout(1200)
+  assert.equal(await count(), 0, 'timed out once focus left it')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'name')
   await raise('third')
   await settle()
 
