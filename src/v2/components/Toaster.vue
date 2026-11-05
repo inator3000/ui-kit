@@ -1,6 +1,6 @@
 <template>
   <Teleport :to="host ?? 'body'" :disabled="!host">
-    <div ref="root" class="ik-toaster" popover="manual">
+    <div ref="root" class="ik-toaster" popover="manual" @focusin="onFocusin">
     <TransitionGroup name="ik-toast" tag="div" class="ik-toaster__stack" @after-leave="onAfterLeave">
       <div
         v-for="toast in toasts"
@@ -11,7 +11,7 @@
       >
         <span class="ik-toast__mark" aria-hidden="true" />
         <span class="ik-toast__text">{{ toast.text }}</span>
-        <button type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissToast(toast.id)">
+        <button type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissFrom($event, toast.id)">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" /></svg>
         </button>
       </div>
@@ -31,10 +31,11 @@
 // the top open dialog: the browser makes everything outside a modal dialog
 // inert, so a column left at the root would show over the dialog but could
 // not be dismissed or read by a screen reader. It goes back to the root
-// when the dialog closes. One `Toaster` at the application's root;
-// `useToast()` anywhere else.
+// when the dialog closes. A × dismissed from the keyboard hands focus to
+// the next toast's ×, else back where it came from in the dialog. One
+// `Toaster` at the application's root; `useToast()` anywhere else.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { openDialogs } from '../composables/useDialog'
+import { dialogShows, openDialogs } from '../composables/useDialog'
 import { dismissToast, toasts } from '../toast'
 
 withDefaults(defineProps<{
@@ -87,9 +88,35 @@ onMounted(() => {
 
 // Moved into a dialog that opened, or back out of one that closed: the move
 // took the column off the top layer, so it is shown again where it is now.
-watch(host, () => {
+// Also on every show of a dialog that keeps the top (one put back on top
+// with `close()` + `showModal()`, as the kit does for the question when the
+// browser closed the form under it): the dialog is above the column then
+// until the column is shown again.
+watch(() => [host.value, dialogShows.value] as const, () => {
   if (toasts.length) raise()
 }, { flush: 'post' })
+
+// Where focus came from when it entered the column (Tab from a control of
+// the dialog): a × dismissed from the keyboard sends it back there.
+let cameFrom: HTMLElement | null = null
+function onFocusin(event: FocusEvent) {
+  const from = event.relatedTarget as HTMLElement | null
+  if (from && !root.value?.contains(from)) cameFrom = from
+}
+
+function dismissFrom(event: MouseEvent, id: number) {
+  const button = event.currentTarget as HTMLElement
+  const hadFocus = document.activeElement === button
+  const toast = button.closest('.ik-toast')
+  const neighbour = (toast?.nextElementSibling ?? toast?.previousElementSibling)?.querySelector<HTMLElement>('.ik-toast__close') ?? null
+  dismissToast(id)
+  if (!hadFocus) return
+  // Focus must not fall to the body: outside an open dialog, and lost to the keyboard.
+  const dialog = host.value
+  const back = cameFrom?.isConnected && (!dialog || dialog.contains(cameFrom)) && !cameFrom.matches(':disabled') ? cameFrom : null
+  const target = neighbour ?? back ?? dialog?.querySelector<HTMLElement>('.ik-modal__panel, .ik-confirm__panel') ?? null
+  target?.focus({ preventScroll: true })
+}
 
 function onAfterLeave() {
   if (toasts.length === 0) lower()

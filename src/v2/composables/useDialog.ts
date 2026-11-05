@@ -10,10 +10,19 @@ export const DIALOG_TRANSITION_MS = 220
 const shownDialogs = shallowReactive<HTMLDialogElement[]>([])
 /** The open modal dialogs, bottom to top; empty when none is open. */
 export const openDialogs: readonly HTMLDialogElement[] = shallowReadonly(shownDialogs)
+const shows = ref(0)
+/**
+ * Counts every `showModal()`, including one that puts an already open
+ * dialog back on top (`raise`, the re-show after the browser closed it):
+ * the top of the list does not change then, but the top layer's order
+ * does, and what stood over that dialog must be shown again.
+ */
+export const dialogShows: Readonly<Ref<number>> = shows
 function noteShown(element: HTMLDialogElement) {
   const at = shownDialogs.indexOf(element)
   if (at >= 0) shownDialogs.splice(at, 1)
   shownDialogs.push(element)
+  shows.value += 1
 }
 function noteClosed(element: HTMLDialogElement | null | undefined) {
   if (!element) return

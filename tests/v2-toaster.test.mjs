@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
@@ -81,10 +81,34 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   assert.equal(await host(), 'ik-confirm', 'inside the question, the top one')
   where = await usable()
   assert.equal(where.hit && where.focused, true)
+  // The browser closes the form under the question (repeated Escapes do):
+  // the kit shows the form again and puts the question back on top with
+  // close() + showModal(), which put the question over the column.
+  await page.evaluate(() => { document.querySelector('#form').close() })
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('#form').open && document.querySelector('.ik-confirm').open), true, 'both open again')
+  assert.equal(await host(), 'ik-confirm')
+  where = await usable()
+  assert.equal(where.hit, true, 'the × is still what the pointer meets after the question was raised again')
   await page.click('.ik-confirm .ik-modal__close')
   await settle()
   assert.equal(await host(), 'form', 'back inside the form once the question closed')
   assert.equal(await visible(), true)
+
+  // Dismissed from the keyboard: focus goes to the next toast's ×, then back where it came from, never to the body.
+  await raise('second')
+  await settle()
+  await page.evaluate(() => { document.querySelector('#name').focus(); document.querySelector('.ik-toast__close').focus() })
+  await page.keyboard.press('Enter')
+  await settle()
+  assert.equal(await count(), 1)
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-toast__close')), true, 'the next toast\'s ×')
+  await page.keyboard.press('Enter')
+  await settle()
+  assert.equal(await count(), 0)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'name', 'back to the control focus came from')
+  await raise('third')
+  await settle()
 
   await set('dirty', false)
   await set('open', false)

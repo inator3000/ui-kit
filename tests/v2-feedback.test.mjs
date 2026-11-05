@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { accessibleName, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 
@@ -169,6 +169,25 @@ test('while a Modal is open the column renders inside it (the one part of the pa
     const toaster = document.querySelector('.ik-toaster')
     assert.ok(dialog.contains(toaster), 'inside the open dialog')
     assert.deepEqual(calls, ['show'])
+    // The browser closed the dialog while the app keeps it open: the kit shows
+    // it again at once (the top of the list does not change), and the column
+    // is shown again, or the dialog would stand over it on the top layer.
+    dialog.close()
+    await settle()
+    assert.equal(dialog.open, true, 'shown again by the kit')
+    assert.deepEqual(calls.slice(1), ['hide', 'show'], 'the column is re-shown after a show that kept the top')
+    calls.length = 1
+    // Dismissed from the keyboard inside the dialog: focus stays in the dialog, not on the body.
+    const close = toaster.querySelector('.ik-toast__close')
+    close.focus()
+    assert.equal(document.activeElement, close)
+    close.click()
+    await settle()
+    assert.equal(toasts.length, 0)
+    assert.ok(dialog.contains(document.activeElement), `focus is in the dialog, not on ${document.activeElement?.tagName}`)
+    useToast().error('Could not save', { duration: 0 })
+    await settle()
+    calls.length = 1
     show.value = false
     await new Promise(resolve => setTimeout(resolve, 300))
     await settle()
