@@ -46,6 +46,30 @@ class Label {
   [inspect.custom]() { return this.text }
 }
 
+// Two parts rendered one after the other: a value's own header (an Error's
+// `[Error: boom]`, a typed array's first items) and what follows it (its
+// keys, the cut label).
+class Rendered {
+  constructor(head, tail) { this.head = head; this.tail = tail }
+  [inspect.custom](depth, options, inspectFn = inspect) {
+    const nested = { ...options, depth }
+    return `${inspectFn(this.head, nested)} ${inspectFn(this.tail, nested)}`
+  }
+}
+
+// A value `inspect` renders with a header of its own, kept as a bare copy
+// (or a label) so that its own keys go through the object branch like any
+// other's: an Error's `details`, a function's statics, a Date's extra
+// field would otherwise be rendered by `inspect` with no budget and no DOM
+// labels. An Error keeps `name: message`; its stack is not a value.
+function header(value) {
+  if (typeof value === 'function') return new Label(`[Function: ${value.name || 'anonymous'}]`)
+  if (value instanceof Error) return new Label(`[${String(value.name)}: ${String(value.message).slice(0, 500)}]`)
+  if (value instanceof Date) return new Date(value.getTime())
+  if (value instanceof RegExp) return new RegExp(value.source, value.flags)
+  return null
+}
+
 const DEPTH = 4
 const MAX_LENGTH = 4000
 // Entries (array items, Map and Set entries, object keys) copied for one
@@ -72,7 +96,6 @@ function printable(root) {
   function walk(value, depth) {
     if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return value
     if (isDomValue(value)) return new Label(label(value))
-    if (typeof value === 'function') return value
     if (walking.has(value)) return new Label('[Circular]')
     if (copies.has(value)) {
       const { copy, cost } = copies.get(value)
@@ -80,21 +103,29 @@ function printable(root) {
       budget -= cost
       return copy
     }
-    if (value instanceof Date || value instanceof RegExp || value instanceof Error) return value
-    if (depth >= DEPTH) return new Label(Array.isArray(value) ? '[Array]' : `[${value.constructor?.name ?? 'Object'}]`)
+    const own = header(value)
+    if (depth >= DEPTH) return own ?? new Label(Array.isArray(value) ? '[Array]' : `[${value.constructor?.name ?? 'Object'}]`)
     walking.add(value)
     const before = budget
     const next = item => walk(item, depth + 1)
     let copy
-    if (Array.isArray(value) || ArrayBuffer.isView(value)) {
-      // A typed array or a Buffer too: indexed under the budget, never its
-      // million own keys listed.
-      const length = value.length ?? 0
+    if (ArrayBuffer.isView(value)) {
+      // A typed array or a Buffer: its items are primitives, so the first
+      // ones under the budget render as themselves (`Uint8Array(200) [ … ]`),
+      // never its million own keys listed; a DataView has no items to show.
+      if (value instanceof DataView) {
+        copy = new Label(`DataView(${value.byteLength})`)
+      } else {
+        const taken = take(value.length)
+        const head = value.subarray(0, taken)
+        copy = taken < value.length ? new Rendered(head, cut(value.length - taken, 'items')) : head
+      }
+    } else if (Array.isArray(value)) {
+      const length = value.length
       const taken = take(length)
       copy = []
       for (let at = 0; at < taken; at += 1) copy.push(next(value[at]))
       if (taken < length) copy.push(cut(length - taken, 'items'))
-      if (!Array.isArray(value)) Object.defineProperty(copy, Symbol.toStringTag, { value: value.constructor?.name ?? 'TypedArray' })
     } else if (value instanceof Map || value instanceof Set) {
       const taken = take(value.size)
       copy = value instanceof Map ? new Map() : new Set()
@@ -110,17 +141,24 @@ function printable(root) {
         else copy.add(cut(value.size - taken, 'entries'))
       }
     } else {
-      copy = {}
-      // The keys alone (one list), then a descriptor for each taken key only.
+      const fields = {}
+      // The keys alone (one list), then a descriptor for each taken key
+      // only. An Error's `cause` is its own but not enumerable.
       const keys = Object.keys(value)
+      if (value instanceof Error && Object.hasOwn(value, 'cause') && !keys.includes('cause')) keys.push('cause')
       const taken = take(keys.length)
       for (const key of keys.slice(0, taken)) {
         const descriptor = Object.getOwnPropertyDescriptor(value, key)
-        copy[key] = descriptor && 'value' in descriptor ? next(descriptor.value) : new Label('[Getter]')
+        fields[key] = descriptor && 'value' in descriptor ? next(descriptor.value) : new Label('[Getter]')
       }
-      if (taken < keys.length) copy['…'] = cut(keys.length - taken, 'keys')
-      const name = value.constructor?.name
-      if (name && name !== 'Object') Object.defineProperty(copy, Symbol.toStringTag, { value: name })
+      if (taken < keys.length) fields['…'] = cut(keys.length - taken, 'keys')
+      if (own) {
+        copy = keys.length ? new Rendered(own, fields) : own
+      } else {
+        copy = fields
+        const name = value.constructor?.name
+        if (name && name !== 'Object') Object.defineProperty(copy, Symbol.toStringTag, { value: name })
+      }
     }
     walking.delete(value)
     copies.set(value, { copy, cost: before - budget })

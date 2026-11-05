@@ -24,6 +24,13 @@ test('a failing strictEqual on two nodes reports both briefly', () => {
       && /<button\.ik-btn>#\d+/.test(error.message),
   )
   assert.ok(process.memoryUsage().rss - before < 200e6)
+  // A node on an Error (its `target`, its `cause`) is a label there too.
+  const failed = new Error('boom', { cause: { node: first } })
+  failed.target = second
+  assert.throws(
+    () => assert.equal({ failed }, {}),
+    error => error.message.length < 1000 && /\[Error: boom\] \{\s*target: <button\.ik-btn>#\d+,\s*cause: \{ node: <button\.ik-btn>#\d+ \}/.test(error.message),
+  )
   window.happyDOM.close()
 })
 
@@ -99,6 +106,27 @@ test('a failure on a broad or shared graph costs bounded work, not only a bounde
   const beforeBytes = process.memoryUsage().rss
   assert.throws(() => assert.deepEqual(bytes, new Uint8Array(1)), error => error instanceof assert.AssertionError && /more items/.test(error.message))
   assert.ok(process.memoryUsage().rss - beforeBytes < 50e6)
+  assert.throws(() => assert.deepEqual(new Uint8Array([1, 2, 3]), new Uint8Array(1)), /Uint8Array\(3\) \[ 1, 2, 3 \]/, 'a typed array reads as its own type')
+  assert.throws(() => assert.deepEqual(bytes, new Uint8Array(1)), /Uint8Array\(200\) \[[^\]]*\] … 19999800 more items/, 'the taken items as themselves, then the cut')
+  assert.throws(() => assert.deepEqual(new DataView(new ArrayBuffer(8)), {}), /DataView\(8\)/)
+
+  // An Error or a function carrying the wide graph on an own property is
+  // walked under the same budget, its header kept: `inspect` left to itself
+  // renders those own properties without one.
+  const boom = new Error('boom')
+  boom.details = nested
+  const beforeBoom = process.memoryUsage().rss
+  const startedBoom = Date.now()
+  assert.throws(() => assert.deepEqual({ e: boom }, {}), error => error instanceof assert.AssertionError && error.message.length < 5000 && /\[Error: boom\] \{\s*details:/.test(error.message))
+  const fn = () => {}
+  fn.details = nested
+  assert.throws(() => assert.deepEqual({ fn }, {}), error => error.message.length < 5000 && /\[Function: fn\] \{\s*details:/.test(error.message))
+  assert.ok(Date.now() - startedBoom < 500, 'an Error or a function with a wide graph on it renders as quickly as the graph alone')
+  assert.ok(process.memoryUsage().rss - beforeBoom < 50e6)
+  assert.throws(() => assert.deepEqual({ fn: () => {} }, {}), /fn: \[Function: fn\] \}/, 'a function without own keys is its name alone')
+  const stamped = new Date(0)
+  stamped.details = nested
+  assert.throws(() => assert.deepEqual({ stamped }, {}), error => error.message.length < 5000 && /1970-01-01T00:00:00\.000Z \{\s*details:/.test(error.message))
 
   // A plain object of a million keys: the keys are listed once (one array),
   // a descriptor is read for the taken ones only, never a million of them.
