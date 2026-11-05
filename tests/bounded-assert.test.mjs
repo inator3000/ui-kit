@@ -110,23 +110,32 @@ test('a failure on a broad or shared graph costs bounded work, not only a bounde
   assert.throws(() => assert.deepEqual(bytes, new Uint8Array(1)), /Uint8Array\(200\) \[[^\]]*\] … 19999800 more items/, 'the taken items as themselves, then the cut')
   assert.throws(() => assert.deepEqual(new DataView(new ArrayBuffer(8)), {}), /DataView\(8\)/)
 
-  // An Error or a function carrying the wide graph on an own property is
-  // walked under the same budget, its header kept: `inspect` left to itself
-  // renders those own properties without one.
+  // An Error, a function, a Date or a RegExp carrying the wide graph on an
+  // own property is walked under the same budget, its header kept: `inspect`
+  // left to itself renders those own properties without one.
   const boom = new Error('boom')
   boom.details = nested
+  const fn = () => {}
+  fn.details = nested
+  const stamped = new Date(0)
+  stamped.details = nested
+  const pattern = /x/g
+  pattern.details = nested
   const beforeBoom = process.memoryUsage().rss
   const startedBoom = Date.now()
   assert.throws(() => assert.deepEqual({ e: boom }, {}), error => error instanceof assert.AssertionError && error.message.length < 5000 && /\[Error: boom\] \{\s*details:/.test(error.message))
-  const fn = () => {}
-  fn.details = nested
   assert.throws(() => assert.deepEqual({ fn }, {}), error => error.message.length < 5000 && /\[Function: fn\] \{\s*details:/.test(error.message))
-  assert.ok(Date.now() - startedBoom < 500, 'an Error or a function with a wide graph on it renders as quickly as the graph alone')
+  assert.throws(() => assert.deepEqual({ stamped }, {}), error => error.message.length < 5000 && /1970-01-01T00:00:00\.000Z \{\s*details:/.test(error.message))
+  assert.throws(() => assert.deepEqual({ pattern }, {}), error => error.message.length < 5000 && /\/x\/g \{\s*details:/.test(error.message))
+  assert.ok(Date.now() - startedBoom < 500, 'an Error, a function, a Date or a RegExp with a wide graph on it renders as quickly as the graph alone')
   assert.ok(process.memoryUsage().rss - beforeBoom < 50e6)
   assert.throws(() => assert.deepEqual({ fn: () => {} }, {}), /fn: \[Function: fn\] \}/, 'a function without own keys is its name alone')
-  const stamped = new Date(0)
-  stamped.details = nested
-  assert.throws(() => assert.deepEqual({ stamped }, {}), error => error.message.length < 5000 && /1970-01-01T00:00:00\.000Z \{\s*details:/.test(error.message))
+  // The kind of function stays in its header, and an AggregateError's own
+  // `errors` (not enumerable, like `cause`) are shown under the budget.
+  const kinds = { af: async function af() {}, g: function* g() {}, Bar: class Bar {} }
+  assert.throws(() => assert.deepEqual(kinds, {}), /af: \[AsyncFunction: af\],\s*g: \[GeneratorFunction: g\],\s*Bar: \[class Bar\]/)
+  const agg = new AggregateError([new Error('a1'), new Error('a2')], 'agg')
+  assert.throws(() => assert.deepEqual({ agg }, {}), /\[AggregateError: agg\] \{\s*errors: \[ \[Error: a1\], \[Error: a2\] \]/)
 
   // A plain object of a million keys: the keys are listed once (one array),
   // a descriptor is read for the taken ones only, never a million of them.

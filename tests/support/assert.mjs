@@ -61,9 +61,14 @@ class Rendered {
 // (or a label) so that its own keys go through the object branch like any
 // other's: an Error's `details`, a function's statics, a Date's extra
 // field would otherwise be rendered by `inspect` with no budget and no DOM
-// labels. An Error keeps `name: message`; its stack is not a value.
+// labels. An Error keeps `name: message`; its stack is not a value. A
+// function keeps its kind (`[AsyncFunction: af]`, `[class Bar]`).
 function header(value) {
-  if (typeof value === 'function') return new Label(`[Function: ${value.name || 'anonymous'}]`)
+  if (typeof value === 'function') {
+    const isClass = Function.prototype.toString.call(value).startsWith('class')
+    const kind = isClass ? 'class' : value.constructor?.name || 'Function'
+    return new Label(isClass ? `[class ${value.name || '(anonymous)'}]` : `[${kind}: ${value.name || '(anonymous)'}]`)
+  }
   if (value instanceof Error) return new Label(`[${String(value.name)}: ${String(value.message).slice(0, 500)}]`)
   if (value instanceof Date) return new Date(value.getTime())
   if (value instanceof RegExp) return new RegExp(value.source, value.flags)
@@ -143,9 +148,12 @@ function printable(root) {
     } else {
       const fields = {}
       // The keys alone (one list), then a descriptor for each taken key
-      // only. An Error's `cause` is its own but not enumerable.
+      // only. An Error's `cause` and an AggregateError's `errors` are its
+      // own but not enumerable.
       const keys = Object.keys(value)
-      if (value instanceof Error && Object.hasOwn(value, 'cause') && !keys.includes('cause')) keys.push('cause')
+      if (value instanceof Error) {
+        for (const key of ['cause', 'errors']) if (Object.hasOwn(value, key) && !keys.includes(key)) keys.push(key)
+      }
       const taken = take(keys.length)
       for (const key of keys.slice(0, taken)) {
         const descriptor = Object.getOwnPropertyDescriptor(value, key)
