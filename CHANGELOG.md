@@ -9,8 +9,10 @@
   failed comparison through every getter to a depth of 1000, so one red
   `assert.equal(document.activeElement, button)` walked the whole document;
   in a mounted app one test process grew to 88 GB before the kernel killed
-  it. Every test now imports `tests/support/assert.mjs`, which compares such
-  values by a short label (`<button.ik-btn>#3`) that keeps their identity.
+  it. Every test now imports `tests/support/assert.mjs`. It compares exactly
+  as node:assert does, but a failure renders both values bounded, with DOM
+  values shown as short labels (`<button.ik-btn>#3`) wherever they sit. A
+  test fails if any test file imports `node:assert` directly.
 
 ## 1.22.1 — 2026-11-04
 
