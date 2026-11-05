@@ -104,11 +104,22 @@ function onFocusin(event: FocusEvent) {
   if (from && !root.value?.contains(from)) cameFrom = from
 }
 
+// The × of the nearest toast still standing: one that is leaving (its 180ms
+// out, dismissed or expired a moment ago) is in the DOM but about to go,
+// and focus put there would fall to the body with it.
+function standingNeighbour(toast: Element | null): HTMLElement | null {
+  for (const step of ['nextElementSibling', 'previousElementSibling'] as const) {
+    for (let other = toast?.[step]; other; other = other[step]) {
+      if (!other.classList.contains('ik-toast-leave-active')) return other.querySelector<HTMLElement>('.ik-toast__close')
+    }
+  }
+  return null
+}
+
 function dismissFrom(event: MouseEvent, id: number) {
   const button = event.currentTarget as HTMLElement
   const hadFocus = document.activeElement === button
-  const toast = button.closest('.ik-toast')
-  const neighbour = (toast?.nextElementSibling ?? toast?.previousElementSibling)?.querySelector<HTMLElement>('.ik-toast__close') ?? null
+  const neighbour = standingNeighbour(button.closest('.ik-toast'))
   dismissToast(id)
   if (!hadFocus) return
   // Focus must not fall to the body: outside an open dialog, and lost to the keyboard.

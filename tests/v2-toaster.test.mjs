@@ -96,17 +96,17 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   assert.equal(await visible(), true)
 
   // Dismissed from the keyboard: focus goes to the next toast's ×, then back where it came from, never to the body.
+  // The second Enter lands inside the first toast's 180ms leave, when that toast is still in the DOM on its way out: not a place for focus.
   await raise('second')
   await settle()
   await page.evaluate(() => { document.querySelector('#name').focus(); document.querySelector('.ik-toast__close').focus() })
   await page.keyboard.press('Enter')
-  await settle()
-  assert.equal(await count(), 1)
-  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-toast__close')), true, 'the next toast\'s ×')
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-toast__close') && !document.activeElement.closest('.ik-toast-leave-active')), true, 'the × of the toast still standing')
+  await page.waitForTimeout(40)
   await page.keyboard.press('Enter')
   await settle()
   assert.equal(await count(), 0)
-  assert.equal(await page.evaluate(() => document.activeElement?.id), 'name', 'back to the control focus came from')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'name', 'back to the control focus came from, not to the × of the toast that was leaving')
   await raise('third')
   await settle()
 
