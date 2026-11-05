@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict'
+import test, { after, afterEach } from 'node:test'
+import { accessibleName, closeDom, loadModule, mount, settle } from './support/dom.mjs'
+
+// The three ways a page tells the user something beside its content: an
+// Icon in the text (decorative unless named), a Progress rail that reports
+// how far a job is, and a toast after an action (a word that stands a
+// while and goes, or goes when dismissed). The toast queue is the module's
+// own: `useToast()` anywhere, one `Toaster` showing them.
+const { Icon, Progress, Toaster, useToast, clearToasts, toasts, TOAST_DURATION } = await loadModule('/dist/v2.js')
+const { h } = await import('vue')
+after(closeDom)
+
+let mounted
+afterEach(async () => {
+  clearToasts()
+  mounted?.unmount()
+  mounted = undefined
+  await settle()
+})
+
+const glyph = () => h('svg', { viewBox: '0 0 16 16' }, [h('path', { d: 'M0 0h16v16H0z' })])
+
+test('Icon: decorative by default, hidden from a screen reader; a label makes it an image with that name', async () => {
+  mounted = mount({ render: () => [h(Icon, { size: 12 }, glyph), h(Icon, { label: 'Warranty' }, glyph)] })
+  await settle()
+  const [plain, named] = document.querySelectorAll('.ik-icon')
+  assert.equal(plain.getAttribute('aria-hidden'), 'true')
+  assert.equal(plain.getAttribute('role'), null)
+  assert.equal(plain.style.getPropertyValue('--ik-icon-size'), '12px', 'size sets the glyph box in px')
+  assert.equal(named.getAttribute('role'), 'img')
+  assert.equal(accessibleName(named), 'Warranty')
+  assert.equal(named.hasAttribute('aria-hidden'), false)
+  assert.equal(named.style.getPropertyValue('--ik-icon-size'), '', 'without size the glyph is the text\'s 1em')
+  assert.ok(plain.querySelector('svg'), 'the glyph is the slot')
+})
+
+test('Progress: reports value of max and draws the done part; out-of-range values are clamped', async () => {
+  mounted = mount(Progress, { value: 30, max: 120, label: 'Importing' })
+  await settle()
+  const bar = document.querySelector('[role="progressbar"]')
+  assert.equal(accessibleName(bar), 'Importing')
+  assert.equal(bar.getAttribute('aria-valuemin'), '0')
+  assert.equal(bar.getAttribute('aria-valuemax'), '120')
+  assert.equal(bar.getAttribute('aria-valuenow'), '30')
+  assert.equal(bar.querySelector('.ik-progress__fill').style.width, '25%')
+  assert.equal(bar.style.getPropertyValue('--ik-progress-height'), '8px')
+  mounted.unmount()
+  mounted = mount(Progress, { value: 250, height: 4 })
+  await settle()
+  const over = document.querySelector('[role="progressbar"]')
+  assert.equal(over.getAttribute('aria-valuenow'), '100', 'a value past max reads as max')
+  assert.equal(over.querySelector('.ik-progress__fill').style.width, '100%')
+  assert.equal(over.style.getPropertyValue('--ik-progress-height'), '4px')
+  mounted.unmount()
+  mounted = mount(Progress, { value: -5 })
+  await settle()
+  assert.equal(document.querySelector('[role="progressbar"]').getAttribute('aria-valuenow'), '0')
+})
+
+test('Progress without a value is a job of unknown length: no valuenow, the sliding band', async () => {
+  mounted = mount(Progress, { value: null, active: true })
+  await settle()
+  const bar = document.querySelector('[role="progressbar"]')
+  assert.equal(bar.hasAttribute('aria-valuenow'), false)
+  assert.ok(bar.classList.contains('ik-progress--indeterminate'))
+  assert.ok(bar.classList.contains('ik-progress--active'))
+  assert.equal(bar.querySelector('.ik-progress__fill').style.width, '', 'the band is the stylesheet\'s, not a width')
+})
+
+test('a toast shows with its text and tone; a success is a status, an error an alert', async () => {
+  mounted = mount(Toaster)
+  await settle()
+  const toast = useToast()
+  toast.success('Token revoked', { duration: 0 })
+  toast.error('Token revocation failed', { duration: 0 })
+  await settle()
+  const shown = [...document.querySelectorAll('.ik-toast')]
+  assert.deepEqual(shown.map(el => el.querySelector('.ik-toast__text').textContent), ['Token revoked', 'Token revocation failed'])
+  assert.deepEqual(shown.map(el => el.getAttribute('role')), ['status', 'alert'])
+  assert.ok(shown[0].classList.contains('ik-toast--success'))
+  assert.ok(shown[1].classList.contains('ik-toast--error'))
+  assert.equal(accessibleName(shown[0].querySelector('.ik-toast__close')), 'Dismiss')
+})
+
+test('a toast goes on its own after its duration; the default duration is the tone\'s', async () => {
+  mounted = mount(Toaster)
+  await settle()
+  const toast = useToast()
+  toast.info('Photos went to documents', { duration: 40 })
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast').length, 1)
+  await new Promise(resolve => setTimeout(resolve, 80))
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast').length, 0, 'gone after 40ms')
+  const kept = toast.warning('Still here')
+  assert.equal(toasts.find(t => t.id === kept.id).duration, TOAST_DURATION.warning)
+  assert.ok(TOAST_DURATION.error > TOAST_DURATION.success, 'an error stands longer than a success')
+})
+
+test('a toast with duration 0 stands until dismissed: by its handle, or by its ×', async () => {
+  mounted = mount(Toaster)
+  await settle()
+  const toast = useToast()
+  const first = toast.success('Invite revoked', { duration: 0 })
+  toast.success('Invite code copied', { duration: 0 })
+  await new Promise(resolve => setTimeout(resolve, 30))
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast').length, 2, 'duration 0 does not time out')
+  first.dismiss()
+  await settle()
+  const texts = [...document.querySelectorAll('.ik-toast')].map(el => el.querySelector('.ik-toast__text').textContent)
+  assert.deepEqual(texts, ['Invite code copied'])
+  document.querySelector('.ik-toast__close').click()
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast').length, 0)
+  first.dismiss()
+  assert.equal(toasts.length, 0, 'dismissing twice is nothing')
+})
+
+test('a toast raised before the Toaster mounts is shown once it does', async () => {
+  const toast = useToast()
+  toast.success('Saved', { duration: 0 })
+  mounted = mount(Toaster)
+  await settle()
+  assert.equal(document.querySelector('.ik-toast__text').textContent, 'Saved')
+})
+
+test('the Toaster is a manual popover and re-shows itself as each toast arrives, so it stands over a dialog opened before', async () => {
+  const calls = []
+  const proto = window.HTMLElement.prototype
+  const had = 'showPopover' in proto
+  proto.showPopover = function () { calls.push('show'); this.dataset.open = '1' }
+  proto.hidePopover = function () { calls.push('hide'); delete this.dataset.open }
+  const matches = proto.matches
+  proto.matches = function (selector) {
+    if (selector === ':popover-open') return this.dataset.open === '1'
+    return matches.call(this, selector)
+  }
+  try {
+    mounted = mount(Toaster)
+    await settle()
+    const toaster = document.querySelector('.ik-toaster')
+    assert.equal(toaster.getAttribute('popover'), 'manual')
+    const toast = useToast()
+    toast.success('One', { duration: 0 })
+    await settle()
+    assert.deepEqual(calls, ['show'], 'the first toast shows the column')
+    toast.success('Two', { duration: 0 })
+    await settle()
+    assert.deepEqual(calls, ['show', 'hide', 'show'], 'the next re-shows it, to the top of the top layer')
+    toast.dismiss(toasts[0].id)
+    await settle()
+    assert.deepEqual(calls, ['show', 'hide', 'show'], 'one toast left keeps the column')
+  } finally {
+    proto.matches = matches
+    if (!had) {
+      delete proto.showPopover
+      delete proto.hidePopover
+    }
+  }
+})

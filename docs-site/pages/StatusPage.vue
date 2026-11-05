@@ -71,6 +71,12 @@
         <td>A long form's sections with a band, an × and a folded Undo strip; a picker's search, groups and check.</td>
       </tr>
       <tr>
+        <td>naive <code>useMessage</code>, <code>NProgress</code>, <code>NIcon</code></td>
+        <td><code>Toaster</code> + <code>useToast()</code>, <code>Progress</code>, <code>Icon</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>A toast queue of the module's own (no provider), shown by one <code>Toaster</code> on the top layer; a progress rail with the sheen and an unknown-length band; an icon box that is decorative unless named.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>

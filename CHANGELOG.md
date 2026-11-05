@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 1.23.0 — 2026-11-05
+
+A minor release: the three naive pieces an application still reached for
+once its forms and dialogs were on v2. Nothing in the root changes.
+
+### Added
+
+- `Toaster` + `useToast()` (v2): a word after an action. `success`, `info`,
+  `warning`, `error` `(text, { duration? })` add one; a handle's `dismiss()`
+  or its × takes it away. The queue is the module's own, so there is no
+  provider: one `Toaster` at the application's root shows every toast,
+  including one raised before it mounted. The column is a manual popover on
+  the top layer, re-shown as each toast arrives, so it stands over a
+  `Modal` opened before it. A success or an info is a `status` and stands
+  4s; a warning is an `alert` for 6s, an error for 8s; `duration: 0` stays.
+- `Progress` (v2): a rail with the done part in the brand colour, `value`
+  of `max` (clamped), `height` (8), `active` for a sheen while the job runs,
+  `value: null` for a job of unknown length. A `progressbar` with
+  `aria-valuenow`; `label` names it when nothing beside it does.
+- `Icon` (v2): an inline box of 1em (or `size` px) around the `<svg>` in its
+  slot, in the current colour, on the baseline. Decorative unless `label`
+  names it, which makes it an image.
+
 ### Fixed
 
 - Tests only, nothing published changes: a failing assertion on a happy-dom

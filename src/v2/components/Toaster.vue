@@ -1,0 +1,196 @@
+<template>
+  <div ref="root" class="ik-toaster" popover="manual">
+    <TransitionGroup name="ik-toast" tag="div" class="ik-toaster__stack" @after-leave="onAfterLeave">
+      <div
+        v-for="toast in toasts"
+        :key="toast.id"
+        class="ik-toast"
+        :class="`ik-toast--${toast.tone}`"
+        :role="toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'"
+      >
+        <span class="ik-toast__mark" aria-hidden="true" />
+        <span class="ik-toast__text">{{ toast.text }}</span>
+        <button type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissToast(toast.id)">
+          <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" /></svg>
+        </button>
+      </div>
+    </TransitionGroup>
+  </div>
+</template>
+
+<script setup lang="ts">
+// Where the toasts stand: a column at the top of the viewport, centred,
+// each 44px tall on a 10px radius in the list panel's look (surface-2, a
+// border, a shadow) with a 3px bar in the tone's colour at its start and
+// an × at its end; one `role="status"`, a warning or an error
+// `role="alert"`. The column is a popover on the top layer, re-shown as
+// each toast arrives so it stands over a `Modal` opened before it. One
+// `Toaster` at the application's root; `useToast()` anywhere else.
+import { onBeforeUnmount, ref, watch } from 'vue'
+import { dismissToast, toasts } from '../toast'
+
+withDefaults(defineProps<{
+  /** The ×'s name for a screen reader. */
+  dismissLabel?: string
+}>(), {
+  dismissLabel: 'Dismiss',
+})
+
+const root = ref<HTMLDivElement | null>(null)
+
+type PopoverElement = HTMLElement & { showPopover?: () => void; hidePopover?: () => void }
+
+function canPopover(element: PopoverElement | null): element is PopoverElement & { showPopover: () => void; hidePopover: () => void } {
+  return !!element && typeof element.showPopover === 'function' && typeof element.hidePopover === 'function'
+}
+
+function raise() {
+  const element = root.value as PopoverElement | null
+  if (!canPopover(element)) return
+  try {
+    if (element.matches(':popover-open')) element.hidePopover()
+    element.showPopover()
+  } catch { /* not attached, or the browser refused */ }
+}
+
+function lower() {
+  const element = root.value as PopoverElement | null
+  if (!canPopover(element)) return
+  try {
+    if (element.matches(':popover-open')) element.hidePopover()
+  } catch { /* already hidden */ }
+}
+
+// Each arrival re-shows the column, so it moves above whatever the top
+// layer holds already (a dialog opened before it).
+watch(() => toasts.length, (count, before) => {
+  if (count > (before ?? 0)) raise()
+})
+
+function onAfterLeave() {
+  if (toasts.length === 0) lower()
+}
+
+onBeforeUnmount(lower)
+</script>
+
+<style>
+.ik-toaster {
+  position: fixed;
+  inset: 12px 12px auto;
+  box-sizing: border-box;
+  width: auto;
+  max-width: none;
+  height: auto;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  pointer-events: none;
+}
+
+.ik-toaster__stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.ik-toast {
+  --ik-toast-tone: var(--color-info, #7dd3fc);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-sizing: border-box;
+  min-height: 44px;
+  max-width: min(420px, calc(100vw - 24px));
+  padding: 10px 8px 10px 14px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
+  font-size: 14px;
+  line-height: 1.35;
+  pointer-events: auto;
+}
+
+.ik-toast--success { --ik-toast-tone: var(--color-success, #4ade80); }
+.ik-toast--warning { --ik-toast-tone: var(--color-warning, #fbbf24); }
+.ik-toast--error { --ik-toast-tone: var(--color-danger, #ff8fa1); }
+
+.ik-toast__mark {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--ik-toast-tone);
+}
+
+.ik-toast__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ik-toast__close {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.ik-toast__close svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-toast__close:hover {
+    background: rgba(255, 255, 255, .055);
+    color: var(--color-text-strong);
+  }
+}
+
+.ik-toast__close:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline-offset: 2px;
+}
+
+/* In and out: 180ms, from 8px above. */
+.ik-toast-enter-active,
+.ik-toast-leave-active {
+  transition: opacity .18s ease, transform .18s ease;
+}
+
+.ik-toast-enter-from,
+.ik-toast-leave-to {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.ik-toast-move {
+  transition: transform .18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-toast-enter-active,
+  .ik-toast-leave-active,
+  .ik-toast-move {
+    transition: none;
+  }
+}
+</style>
