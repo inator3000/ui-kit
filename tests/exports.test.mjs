@@ -2,7 +2,7 @@
 // are read from the built modules, so a refactor of the sources that keeps
 // these exports needs no change here; the exported types are compiled in
 // tests/types/public-exports.ts.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test from 'node:test'
 
 const [root, api, runtime, vite] = await Promise.all([

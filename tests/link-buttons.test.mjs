@@ -1,7 +1,7 @@
 // SoftButton and ActionButton with `to` are real links that look like the
 // buttons: middle click, "open in new tab" and a screen reader's "link" work,
 // while sizes, tones, the icon slot and the disabled look stay the button's.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 import { useBuiltStyles } from './support/styles.mjs'

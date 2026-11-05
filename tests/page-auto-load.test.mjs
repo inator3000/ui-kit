@@ -1,7 +1,7 @@
 // AutoLoadMore / usePageAutoLoad: a list that grows with the page scroll asks
 // for its next page as its end nears, and never while a page loads, past the
 // last page or after a failed one until it is retried.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 import { useBuiltStyles } from './support/styles.mjs'

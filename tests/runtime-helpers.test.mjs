@@ -1,6 +1,6 @@
 // Calendar days, byte sizes and cursor collections that applications computed
 // by hand, each a little differently (kits audit 2026-10-12, X3, X4, X6).
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test from 'node:test'
 
 // West of UTC, so a UTC day and a local day differ in the evening; New York

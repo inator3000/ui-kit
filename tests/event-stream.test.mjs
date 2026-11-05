@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import { getEventListeners } from 'node:events'
 import test from 'node:test'
 

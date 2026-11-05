@@ -3,7 +3,7 @@
 // (the old photo stays until the next has decoded, a stale one is dropped),
 // the neighbours preloaded, the info panel's remembered choice, actions that
 // do not fit a 360px phone in ⋯, and originals requested only once zoomed in.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach, beforeEach } from 'node:test'
 import { button, closeDom, loadModule, mount, pressEscape, settle } from './support/dom.mjs'
 

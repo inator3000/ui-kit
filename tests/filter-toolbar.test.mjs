@@ -1,7 +1,7 @@
 // ui-kit#58: an application sets attributes on FilterToolbar's search field
 // (a phone's "Search" Enter key, no form-history suggestions over results)
 // without copying the toolbar.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 

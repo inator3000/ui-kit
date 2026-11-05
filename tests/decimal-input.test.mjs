@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test from 'node:test'
 
 const { parseDecimalInput } = await import('../dist/runtime.js')

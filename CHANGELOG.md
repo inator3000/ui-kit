@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- Tests only, nothing published changes: a failing assertion on a happy-dom
+  node no longer eats the machine. node:assert renders both sides of a
+  failed comparison through every getter to a depth of 1000, so one red
+  `assert.equal(document.activeElement, button)` walked the whole document;
+  in a mounted app one test process grew to 88 GB before the kernel killed
+  it. Every test now imports `tests/support/assert.mjs`, which compares such
+  values by a short label (`<button.ik-btn>#3`) that keeps their identity.
+
 ## 1.22.1 — 2026-11-04
 
 A patch: the question's focus after the browser closes it. Nothing in the

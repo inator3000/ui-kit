@@ -1,7 +1,7 @@
 // SignInPage and SignUpPage (kits audit 2026-10-12, X1): the login and
 // register views ten applications wrote around useAuthPageController, each
 // mapping errors and the next path its own way.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, loadModule, settle, type } from './support/dom.mjs'
 

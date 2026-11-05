@@ -1,7 +1,7 @@
 // CardAction is a card's or a row's action shown as one icon: its label is
 // the name a screen reader says, `disabled` makes it inert, `to` makes it a
 // link, and a click is emitted (thinginator's CardAction, moved into the kit).
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { accessibleName, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 

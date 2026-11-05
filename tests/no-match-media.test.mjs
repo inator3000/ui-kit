@@ -2,7 +2,7 @@
 // ResizeObserver. A kit popup or measurement view mounted there must render
 // (as the desktop layout) instead of throwing, so an application needs no
 // stub of its own to bump the kit.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 

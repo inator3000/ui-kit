@@ -2,7 +2,7 @@
 // timeline) in DashboardHeader: a segmented picker on wide screens, a chip on
 // the greeting's line on phones that opens the kit's action sheet. Driven the
 // way a finger or a mouse does, at 390 px and at desktop width.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach, beforeEach } from 'node:test'
 import { accessibleName, button, closeDom, dialog, loadModule, mount, settle } from './support/dom.mjs'
 import { useBuiltStyles } from './support/styles.mjs'

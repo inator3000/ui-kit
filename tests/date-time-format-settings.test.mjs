@@ -2,7 +2,7 @@
 // format (ui-kit#129): choosing 24h or a date format stores it and every date
 // on the open page changes at once, the example shows the choice, and the
 // hint says the choice is per browser and per application.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { accessibleName, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 import { useBuiltStyles } from './support/styles.mjs'

@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test from 'node:test'
 
 import { ApiError, createApiClient } from '../dist/api.js'

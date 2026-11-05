@@ -2,7 +2,7 @@
 // (kits audit 2026-10-12, E2-P2-2 / E2-P2-3): ten applications mapped them by
 // hand, one showed "Wrong password" for a 502, two showed "Already taken" for
 // a one-letter username. Codes are inator-backend-kit 0.23's.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test from 'node:test'
 
 import { ApiError, registrationError, retryAfterSeconds, signInError } from '../dist/api.js'

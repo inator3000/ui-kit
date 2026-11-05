@@ -1,7 +1,7 @@
 // Images an API serves only with its credentials: createAuthedImages fetches
 // them through the application's transport, useAuthedImage shows cached
 // thumbnails and useOwnedObjectUrl holds one large original at a time.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, beforeEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 

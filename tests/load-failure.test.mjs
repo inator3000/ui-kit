@@ -1,7 +1,7 @@
 // A page whose load failed says why and offers «Try again» (familyinator audit
 // 2026-10-22, C-P2-2: the person and tree pages showed the error and nothing
 // to do about it; most applications wrote the same notice and button).
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { button, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 

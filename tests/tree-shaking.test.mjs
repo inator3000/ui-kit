@@ -3,7 +3,7 @@
 // gzip of initial JavaScript (wave 3 of the kits fixes, 2026-10-12). The
 // package now ships one module per source file and says which files have side
 // effects, so an application build keeps only what it imports.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'

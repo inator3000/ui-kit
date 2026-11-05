@@ -1,7 +1,7 @@
 // On a phone every kit popup is a bottom sheet: ModalCard, the
 // useConfirmAction dialog, FilterPopover and ActionMenu. These tests drive
 // them the way a finger or a keyboard does, at 390 px and at desktop width.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach, beforeEach } from 'node:test'
 import {
   accessibleName,

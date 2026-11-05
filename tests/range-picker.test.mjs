@@ -2,7 +2,7 @@
 // tokens like '7d'), remembers the choice in localStorage, and `RangePicker`
 // shows it as segments on a desktop and as a chip with a sheet on a phone.
 // steaminator3000's reporting period and todoinator3000's timeline use it.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach, beforeEach } from 'node:test'
 import { accessibleName, button, closeDom, dialog, loadModule, mount, settle } from './support/dom.mjs'
 import { useBuiltStyles } from './support/styles.mjs'

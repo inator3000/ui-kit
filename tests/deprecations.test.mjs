@@ -2,7 +2,7 @@
 // (0/10); the kit uses both only inside createAuthStoreController and
 // AppScaffold. They warn once in 0.10.0 and go in 0.11.0. The kit's own use
 // must stay silent, or every application would see a warning it cannot fix.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 

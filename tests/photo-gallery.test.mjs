@@ -2,7 +2,7 @@
 // picked or dropped (filtered by `accept`, cut to `max`), drags from inside
 // the page that it ignores, the progress and errors it shows from `uploads`,
 // the viewer's cover change, download and confirmed delete, and read-only mode.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, dialog, loadModule, mount, settle } from './support/dom.mjs'
 

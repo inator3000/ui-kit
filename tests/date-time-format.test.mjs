@@ -3,7 +3,7 @@
 // 24.10.2026 without changing the browser's language. Every combination of
 // the two formats, a `YYYY-MM-DD` day that stays a calendar day, midnight
 // and noon, and that Auto writes exactly what the kit wrote before.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test from 'node:test'
 import { computed } from 'vue'
 

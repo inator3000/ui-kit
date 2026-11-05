@@ -3,7 +3,7 @@
 // route.path.startsWith in nine App.vue files) and what a sign-out does when
 // the server cannot confirm it (X2 / E2-P2-1: three applications stayed on a
 // shell-less private page with advice to "try again").
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 

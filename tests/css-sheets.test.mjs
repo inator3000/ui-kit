@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import { access, readFile } from 'node:fs/promises'
 import test from 'node:test'
 

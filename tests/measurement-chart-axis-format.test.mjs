@@ -2,7 +2,7 @@
 // (ui-kit#129): a span of two days or less carries the time (24h is 17:59,
 // never 05:59 PM), a longer one the day, a year or more a short year, and
 // eighteen months or more the month.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule } from './support/dom.mjs'
 

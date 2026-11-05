@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 

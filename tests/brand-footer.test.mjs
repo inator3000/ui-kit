@@ -2,7 +2,7 @@
 // names its three builders — misaka, asuka and rei — each a Telegram link
 // that opens in a new tab, in its own colour; an application can recolour
 // each name.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 

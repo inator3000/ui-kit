@@ -1,7 +1,7 @@
 // usePolling (kits audit 2026-10-12, X5): applications polled with a bare
 // setInterval, so slow responses overlapped and could land out of order, and
 // most kept polling in a hidden tab.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { mock } from 'node:test'
 
 const { effectScope, nextTick, ref } = await import('vue')

@@ -1,7 +1,7 @@
 // A choice an application remembers between visits (a dashboard's range): what
 // comes back from localStorage, and that a missing or denied storage never
 // breaks the page that reads or writes it.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import test, { afterEach } from 'node:test'
 
 const { readStoredChoice, writeStoredChoice } = await import('../dist/runtime.js')

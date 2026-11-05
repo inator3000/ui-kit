@@ -1,7 +1,7 @@
 // `@inator/ui-kit/vite` (kits audit 2026-10-12, X8): five applications copied a
 // chunk-size guard with the number from .ci/frontend-tooling.json typed in a
 // second time. The plugin reads that file's budget and fails the build.
-import assert from 'node:assert/strict'
+import assert from './support/assert.mjs'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
