@@ -14,8 +14,10 @@ once its forms and dialogs were on v2. Nothing in the root changes.
   or its × takes it away. The queue is the module's own, so there is no
   provider: one `Toaster` at the application's root shows every toast,
   including one raised before it mounted. The column is a manual popover on
-  the top layer, re-shown as each toast arrives, so it stands over a
-  `Modal` opened before it. A success or an info is a `status` and stands
+  the top layer, re-shown as each toast arrives; while a `Modal` is open it
+  renders inside the top open dialog, so it stands over it and is not
+  inert: an error raised by the dialog's Save can be read and dismissed. A
+  success or an info is a `status` and stands
   4s; a warning is an `alert` for 6s, an error for 8s; `duration: 0` stays.
 - `Progress` (v2): a rail with the done part in the brand colour, `value`
   of `max` (clamped), `height` (8), `active` for a sheen while the job runs,

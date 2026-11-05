@@ -7,8 +7,8 @@ import { accessibleName, closeDom, loadModule, mount, settle } from './support/d
 // how far a job is, and a toast after an action (a word that stands a
 // while and goes, or goes when dismissed). The toast queue is the module's
 // own: `useToast()` anywhere, one `Toaster` showing them.
-const { Icon, Progress, Toaster, useToast, clearToasts, toasts, TOAST_DURATION } = await loadModule('/dist/v2.js')
-const { h } = await import('vue')
+const { Icon, Modal, Progress, Toaster, useToast, clearToasts, toasts, TOAST_DURATION } = await loadModule('/dist/v2.js')
+const { h, ref } = await import('vue')
 after(closeDom)
 
 let mounted
@@ -118,15 +118,8 @@ test('a toast with duration 0 stands until dismissed: by its handle, or by its Ã
   assert.equal(toasts.length, 0, 'dismissing twice is nothing')
 })
 
-test('a toast raised before the Toaster mounts is shown once it does', async () => {
-  const toast = useToast()
-  toast.success('Saved', { duration: 0 })
-  mounted = mount(Toaster)
-  await settle()
-  assert.equal(document.querySelector('.ik-toast__text').textContent, 'Saved')
-})
-
-test('the Toaster is a manual popover and re-shows itself as each toast arrives, so it stands over a dialog opened before', async () => {
+// happy-dom has no popover API: one that records its calls, for the length of `run`.
+async function withPopover(run) {
   const calls = []
   const proto = window.HTMLElement.prototype
   const had = 'showPopover' in proto
@@ -138,6 +131,58 @@ test('the Toaster is a manual popover and re-shows itself as each toast arrives,
     return matches.call(this, selector)
   }
   try {
+    await run(calls)
+  } finally {
+    proto.matches = matches
+    if (!had) {
+      delete proto.showPopover
+      delete proto.hidePopover
+    }
+  }
+}
+
+test('a toast raised before the Toaster mounts is shown once it does: rendered, and the column opened on mount', async () => {
+  await withPopover(async (calls) => {
+    const toast = useToast()
+    toast.success('Saved', { duration: 0 })
+    mounted = mount(Toaster)
+    await settle()
+    assert.equal(document.querySelector('.ik-toast__text').textContent, 'Saved')
+    assert.deepEqual(calls, ['show'], 'a closed manual popover is display: none; mounting with the queue non-empty opens it')
+  })
+})
+
+test('while a Modal is open the column renders inside it (the one part of the page that is not inert), and back at the root once it closes', async () => {
+  await withPopover(async (calls) => {
+    const show = ref(true)
+    mounted = mount({
+      render: () => [
+        h(Modal, { show: show.value, 'onUpdate:show': v => { show.value = v }, title: 'Edit thing' }, () => h('input')),
+        h(Toaster),
+      ],
+    })
+    await settle()
+    const dialog = document.querySelector('dialog.ik-modal')
+    assert.equal(dialog.open, true)
+    useToast().error('Could not save', { duration: 0 })
+    await settle()
+    const toaster = document.querySelector('.ik-toaster')
+    assert.ok(dialog.contains(toaster), 'inside the open dialog')
+    assert.deepEqual(calls, ['show'])
+    show.value = false
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await settle()
+    assert.equal(dialog.open, false)
+    const moved = document.querySelector('.ik-toaster')
+    assert.ok(moved && !dialog.contains(moved) && document.body.contains(moved), 'back at the root')
+    assert.equal(moved.querySelector('.ik-toast__text').textContent, 'Could not save', 'the toast came along')
+    // A browser drops a popover from the top layer when its element moves; the stub keeps its flag, so the raise hides first.
+    assert.deepEqual(calls.slice(1), ['hide', 'show'], 'shown again where it is now: the move took it off the top layer')
+  })
+})
+
+test('the Toaster is a manual popover and re-shows itself as each toast arrives, so it stands over a dialog opened before', async () => {
+  await withPopover(async (calls) => {
     mounted = mount(Toaster)
     await settle()
     const toaster = document.querySelector('.ik-toaster')
@@ -152,11 +197,5 @@ test('the Toaster is a manual popover and re-shows itself as each toast arrives,
     toast.dismiss(toasts[0].id)
     await settle()
     assert.deepEqual(calls, ['show', 'hide', 'show'], 'one toast left keeps the column')
-  } finally {
-    proto.matches = matches
-    if (!had) {
-      delete proto.showPopover
-      delete proto.hidePopover
-    }
-  }
+  })
 })

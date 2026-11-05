@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict'
+import test, { after, before, beforeEach } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+
+// What the Toaster promises that only a browser can show: a toast is visible
+// (the popover is open, not just rendered) when raised before the Toaster
+// mounted, and one raised while a Modal is open stands over the dialog and
+// can be used: everything outside a modal dialog is inert, so the column
+// renders inside the top open one. Needs the top layer, so Chromium.
+let page
+before(async () => {
+  if (skip) return
+  page = await openPage('../fixtures/v2-toaster-page.mjs')
+})
+after(closeBrowser)
+
+const settle = () => page.waitForTimeout(300)
+const set = (name, value) => page.evaluate(([name, value]) => { window.fixture[name].value = value }, [name, value])
+const raise = text => page.evaluate(text => { window.fixture.showToast('error', text, { duration: 0 }) }, text)
+const count = () => page.evaluate(() => window.fixture.toasts.length)
+const visible = () => page.evaluate(() => {
+  const toast = document.querySelector('.ik-toast')
+  const column = document.querySelector('.ik-toaster')
+  return Boolean(toast?.checkVisibility() && column?.matches(':popover-open'))
+})
+/** Where the column stands: the id (or first class) of the dialog it is inside, or 'root'. */
+const host = () => page.evaluate(() => {
+  const dialog = document.querySelector('.ik-toaster')?.closest('dialog')
+  return dialog ? dialog.id || dialog.classList[0] : 'root'
+})
+/** Whether the ×, as the user meets it, is the element under the pointer and takes focus. */
+const usable = () => page.evaluate(() => {
+  const close = document.querySelector('.ik-toast__close')
+  const rect = close.getBoundingClientRect()
+  const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+  close.focus()
+  return { hit: close.contains(hit), focused: document.activeElement === close, top: Math.round(document.querySelector('.ik-toast').getBoundingClientRect().top) }
+})
+
+beforeEach(async () => {
+  if (skip) return
+  await page.evaluate(() => { window.fixture.clearToasts() })
+  await set('open', false)
+  await set('dirty', false)
+  await settle()
+})
+
+test('a toast raised before the Toaster mounts is visible once it does', { skip }, async () => {
+  await raise('early error')
+  assert.equal(await page.evaluate(() => document.querySelector('.ik-toast')), null, 'nothing shows it yet')
+  await set('toaster', true)
+  await settle()
+  assert.equal(await visible(), true, 'the column is open on mount, not only rendered')
+  assert.equal(await page.evaluate(() => document.querySelector('.ik-toast__text').textContent), 'early error')
+})
+
+test('over an open Modal the toast can be dismissed: the column renders inside the top open dialog, so it is not inert', { skip }, async () => {
+  await set('toaster', true)
+  await page.click('#open')
+  await settle()
+  await page.click('#save')
+  await settle()
+  assert.equal(await host(), 'form', 'inside the open dialog')
+  assert.equal(await visible(), true)
+  let where = await usable()
+  assert.equal(where.hit, true, 'the × is what the pointer meets, not the dialog')
+  assert.equal(where.focused, true, 'the × takes focus')
+  assert.equal(where.top, 12, 'the column keeps its place at the top of the viewport')
+  await page.click('.ik-toast__close')
+  await settle()
+  assert.equal(await count(), 0, 'the click dismissed it')
+
+  // The dialog asks "Discard changes?": a modal dialog of its own, on top.
+  await set('dirty', true)
+  await page.click('#name')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('.ik-confirm').open), true)
+  await raise('still failing')
+  await settle()
+  assert.equal(await host(), 'ik-confirm', 'inside the question, the top one')
+  where = await usable()
+  assert.equal(where.hit && where.focused, true)
+  await page.click('.ik-confirm .ik-modal__close')
+  await settle()
+  assert.equal(await host(), 'form', 'back inside the form once the question closed')
+  assert.equal(await visible(), true)
+
+  await set('dirty', false)
+  await set('open', false)
+  await settle()
+  assert.equal(await host(), 'root', 'back at the root once the dialog closed')
+  assert.equal(await visible(), true, 'still standing')
+  await page.click('.ik-toast__close')
+  await settle()
+  assert.equal(await count(), 0)
+})

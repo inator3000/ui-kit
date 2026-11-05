@@ -1,5 +1,6 @@
 <template>
-  <div ref="root" class="ik-toaster" popover="manual">
+  <Teleport :to="host ?? 'body'" :disabled="!host">
+    <div ref="root" class="ik-toaster" popover="manual">
     <TransitionGroup name="ik-toast" tag="div" class="ik-toaster__stack" @after-leave="onAfterLeave">
       <div
         v-for="toast in toasts"
@@ -15,7 +16,8 @@
         </button>
       </div>
     </TransitionGroup>
-  </div>
+    </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -23,10 +25,16 @@
 // each 44px tall on a 10px radius in the list panel's look (surface-2, a
 // border, a shadow) with a 3px bar in the tone's colour at its start and
 // an × at its end; one `role="status"`, a warning or an error
-// `role="alert"`. The column is a popover on the top layer, re-shown as
-// each toast arrives so it stands over a `Modal` opened before it. One
-// `Toaster` at the application's root; `useToast()` anywhere else.
-import { onBeforeUnmount, ref, watch } from 'vue'
+// `role="alert"`. The column is a popover on the top layer, shown when the
+// first toast arrives (or on mount, for one raised before) and re-shown as
+// each next one comes. While a `Modal` is open the column renders inside
+// the top open dialog: the browser makes everything outside a modal dialog
+// inert, so a column left at the root would show over the dialog but could
+// not be dismissed or read by a screen reader. It goes back to the root
+// when the dialog closes. One `Toaster` at the application's root;
+// `useToast()` anywhere else.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { openDialogs } from '../composables/useDialog'
 import { dismissToast, toasts } from '../toast'
 
 withDefaults(defineProps<{
@@ -37,6 +45,10 @@ withDefaults(defineProps<{
 })
 
 const root = ref<HTMLDivElement | null>(null)
+
+// The top open modal dialog, where the column renders while one is open;
+// null at the root.
+const host = computed(() => openDialogs[openDialogs.length - 1] ?? null)
 
 type PopoverElement = HTMLElement & { showPopover?: () => void; hidePopover?: () => void }
 
@@ -66,6 +78,18 @@ function lower() {
 watch(() => toasts.length, (count, before) => {
   if (count > (before ?? 0)) raise()
 })
+
+// Mounted with toasts already queued (raised during startup, before the
+// root rendered): shown now, not at the next arrival.
+onMounted(() => {
+  if (toasts.length) raise()
+})
+
+// Moved into a dialog that opened, or back out of one that closed: the move
+// took the column off the top layer, so it is shown again where it is now.
+watch(host, () => {
+  if (toasts.length) raise()
+}, { flush: 'post' })
 
 function onAfterLeave() {
   if (toasts.length === 0) lower()

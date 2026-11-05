@@ -1,7 +1,25 @@
-import { onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowReactive, shallowReadonly, watch, type Ref } from 'vue'
 
 /** How long the panel's enter and leave transitions run (Modal.vue, ConfirmDialog.vue). */
 export const DIALOG_TRANSITION_MS = 220
+
+// The modal dialogs open now, in the order they were shown: the last is the
+// top one, the only part of the page the browser has not made inert.
+// Anything that must stay usable over a dialog (the `Toaster`) renders
+// inside it.
+const shownDialogs = shallowReactive<HTMLDialogElement[]>([])
+/** The open modal dialogs, bottom to top; empty when none is open. */
+export const openDialogs: readonly HTMLDialogElement[] = shallowReadonly(shownDialogs)
+function noteShown(element: HTMLDialogElement) {
+  const at = shownDialogs.indexOf(element)
+  if (at >= 0) shownDialogs.splice(at, 1)
+  shownDialogs.push(element)
+}
+function noteClosed(element: HTMLDialogElement | null | undefined) {
+  if (!element) return
+  const at = shownDialogs.indexOf(element)
+  if (at >= 0) shownDialogs.splice(at, 1)
+}
 
 export type DialogOptions = {
   dialog: Readonly<Ref<HTMLDialogElement | null>>
@@ -107,6 +125,7 @@ export function useDialog(options: DialogOptions) {
     if (!element) return
     clearTimeout(leaveTimer)
     if (!element.open) element.showModal()
+    noteShown(element)
     options.shown?.()
     const panel = options.panel?.value
     if (panel) panel.style.transformOrigin = originFor(panel, element)
@@ -132,6 +151,7 @@ export function useDialog(options: DialogOptions) {
     leaveTimer = setTimeout(() => {
       if (options.show()) return
       if (element.open) element.close()
+      noteClosed(element)
       options.closed?.()
     }, duration())
   }
@@ -144,6 +164,7 @@ export function useDialog(options: DialogOptions) {
     clearTimeout(leaveTimer)
     const element = options.dialog.value
     if (element?.open) element.close()
+    noteClosed(element)
   })
 
   /** Escape: the browser's `cancel`; prevented, the owner decides. */
@@ -166,9 +187,11 @@ export function useDialog(options: DialogOptions) {
     const element = options.dialog.value
     if (options.show() && element?.isConnected) {
       if (!element.open) element.showModal()
+      noteShown(element)
       ;(options.closedByBrowser ?? options.dismiss)()
       return
     }
+    noteClosed(element)
     open.value = false
   }
 
@@ -192,6 +215,7 @@ export function useDialog(options: DialogOptions) {
     raising = true
     element.close()
     element.showModal()
+    noteShown(element)
   }
 
   return { open, onCancel, onClose, onPointerdown, onClick, raise }
