@@ -78,6 +78,34 @@ test('a failure on a broad or shared graph costs bounded work, not only a bounde
   // A shared child is rendered in each place it stands, copied once.
   const shared = { id: 'leaf' }
   assert.throws(() => assert.equal({ a: shared, b: shared }, {}), error => (error.message.match(/id: 'leaf'/g) ?? []).length >= 2)
+
+  // One wide object referenced 8000 times (20 × 20 × 20): each reference
+  // pays the copy's entries, so the render is cut, not multiplied.
+  const wideLeaf = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`k${i}`, 'x'.repeat(500)]))
+  const nested = Array(20).fill(Array(20).fill(Array(20).fill(wideLeaf)))
+  const beforeNested = process.memoryUsage().rss
+  const started = Date.now()
+  // (The 500-char strings fill the 4000-char message before the cut label shows; the bound is the work.)
+  assert.throws(() => assert.deepEqual(nested, []), error => error instanceof assert.AssertionError && error.message.length < 5000)
+  assert.ok(Date.now() - started < 500, 'a cut render is quick')
+  const small = { id: 'leaf', n: 1 }
+  const manyRefs = Object.fromEntries(Array.from({ length: 150 }, (_, i) => [`r${i}`, small]))
+  assert.throws(() => assert.deepEqual(manyRefs, {}), error => /more entries/.test(error.message) && (error.message.match(/id: 'leaf'/g) ?? []).length < 150, 'a shared value is rendered while the budget lasts, then cut')
+  assert.ok(process.memoryUsage().rss - beforeNested < 50e6)
+
+  // A typed array is indexed under the budget, not listed key by key; a
+  // huge one still fails as an assertion, not with a RangeError.
+  const bytes = new Uint8Array(20_000_000)
+  const beforeBytes = process.memoryUsage().rss
+  assert.throws(() => assert.deepEqual(bytes, new Uint8Array(1)), error => error instanceof assert.AssertionError && /more items/.test(error.message))
+  assert.ok(process.memoryUsage().rss - beforeBytes < 50e6)
+
+  // A plain object of a million keys: the keys are listed once (one array),
+  // a descriptor is read for the taken ones only, never a million of them.
+  const many = Object.fromEntries(Array.from({ length: 1_000_000 }, (_, i) => [`k${i}`, i]))
+  const beforeMany = process.memoryUsage().rss
+  assert.throws(() => assert.deepEqual(many, {}), error => error instanceof assert.AssertionError && /more keys/.test(error.message))
+  assert.ok(process.memoryUsage().rss - beforeMany < 120e6, 'no descriptor per key before the budget applies')
 })
 
 test('node comparisons keep their meaning', () => {

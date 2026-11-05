@@ -56,7 +56,9 @@ const MAX_ITEMS = 200
 // A copy for rendering only: DOM values become labels in every container
 // shape the copy walks into, anything deeper than DEPTH is cut off, and
 // the copy stops at MAX_ITEMS entries. Accessors are not run (a getter may
-// be a document walk of its own); a value reached twice is copied once.
+// be a document walk of its own); a value reached twice is copied once,
+// and each further reference pays the copy's entries again (`inspect`
+// renders it again there), so a value shared widely is cut, not multiplied.
 function printable(root) {
   let budget = MAX_ITEMS
   const copies = new Map()
@@ -72,18 +74,27 @@ function printable(root) {
     if (isDomValue(value)) return new Label(label(value))
     if (typeof value === 'function') return value
     if (walking.has(value)) return new Label('[Circular]')
-    if (copies.has(value)) return copies.get(value)
+    if (copies.has(value)) {
+      const { copy, cost } = copies.get(value)
+      if (cost > budget) return cut(cost, 'entries')
+      budget -= cost
+      return copy
+    }
     if (value instanceof Date || value instanceof RegExp || value instanceof Error) return value
     if (depth >= DEPTH) return new Label(Array.isArray(value) ? '[Array]' : `[${value.constructor?.name ?? 'Object'}]`)
     walking.add(value)
+    const before = budget
     const next = item => walk(item, depth + 1)
     let copy
-    if (Array.isArray(value)) {
-      const length = value.length
+    if (Array.isArray(value) || ArrayBuffer.isView(value)) {
+      // A typed array or a Buffer too: indexed under the budget, never its
+      // million own keys listed.
+      const length = value.length ?? 0
       const taken = take(length)
       copy = []
       for (let at = 0; at < taken; at += 1) copy.push(next(value[at]))
       if (taken < length) copy.push(cut(length - taken, 'items'))
+      if (!Array.isArray(value)) Object.defineProperty(copy, Symbol.toStringTag, { value: value.constructor?.name ?? 'TypedArray' })
     } else if (value instanceof Map || value instanceof Set) {
       const taken = take(value.size)
       copy = value instanceof Map ? new Map() : new Set()
@@ -100,19 +111,19 @@ function printable(root) {
       }
     } else {
       copy = {}
-      const descriptors = Object.getOwnPropertyDescriptors(value)
-      const keys = Object.keys(descriptors).filter(key => descriptors[key].enumerable)
+      // The keys alone (one list), then a descriptor for each taken key only.
+      const keys = Object.keys(value)
       const taken = take(keys.length)
       for (const key of keys.slice(0, taken)) {
-        const descriptor = descriptors[key]
-        copy[key] = 'value' in descriptor ? next(descriptor.value) : new Label('[Getter]')
+        const descriptor = Object.getOwnPropertyDescriptor(value, key)
+        copy[key] = descriptor && 'value' in descriptor ? next(descriptor.value) : new Label('[Getter]')
       }
       if (taken < keys.length) copy['…'] = cut(keys.length - taken, 'keys')
       const name = value.constructor?.name
       if (name && name !== 'Object') Object.defineProperty(copy, Symbol.toStringTag, { value: name })
     }
     walking.delete(value)
-    copies.set(value, copy)
+    copies.set(value, { copy, cost: before - budget })
     return copy
   }
   return walk(root, 0)
