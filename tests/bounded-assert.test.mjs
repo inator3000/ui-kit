@@ -51,6 +51,35 @@ for (const [name, wrap] of [
   })
 }
 
+test('a failure on a broad or shared graph costs bounded work, not only a bounded message', () => {
+  // Three arrays sharing one leaf of 40 accessors: rendering must not run
+  // an accessor (each may be a document walk of its own) nor copy the
+  // leaf once per reference.
+  let gets = 0
+  const leaf = {}
+  for (let i = 0; i < 40; i += 1) Object.defineProperty(leaf, `g${i}`, { enumerable: true, get() { gets += 1; return i } })
+  const graph = [0, 1, 2].map(() => Array.from({ length: 40 }, () => leaf))
+  const before = process.memoryUsage().rss
+  assert.throws(
+    () => assert.equal(graph, []),
+    error => error instanceof assert.AssertionError && error.message.length < 5000 && /\[Getter\]/.test(error.message),
+  )
+  assert.equal(gets, 0, 'accessors are not run to render a failure')
+  assert.ok(process.memoryUsage().rss - before < 50e6)
+
+  // A million entries behind proxies that count their reads: the copy stops
+  // at its item budget, so only a sliver is read.
+  let reads = 0
+  const counting = { get(target, key, receiver) { reads += 1; return Reflect.get(target, key, receiver) } }
+  const wide = Array.from({ length: 1000 }, () => new Proxy(Array.from({ length: 1000 }, (_, i) => i), counting))
+  assert.throws(() => assert.deepEqual(wide, [wide[0]]), error => error instanceof assert.AssertionError && /more items/.test(error.message))
+  assert.ok(reads < 5000, `a bounded copy reads a bounded number of entries, not ${reads}`)
+
+  // A shared child is rendered in each place it stands, copied once.
+  const shared = { id: 'leaf' }
+  assert.throws(() => assert.equal({ a: shared, b: shared }, {}), error => (error.message.match(/id: 'leaf'/g) ?? []).length >= 2)
+})
+
 test('node comparisons keep their meaning', () => {
   const window = page()
   const [first, second] = window.document.querySelectorAll('button')

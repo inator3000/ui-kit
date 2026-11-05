@@ -48,32 +48,74 @@ class Label {
 
 const DEPTH = 4
 const MAX_LENGTH = 4000
+// Entries (array items, Map and Set entries, object keys) copied for one
+// rendered value, all its containers together: the work a failure costs is
+// bounded before its message is, not only the message's length.
+const MAX_ITEMS = 200
 
 // A copy for rendering only: DOM values become labels in every container
-// shape the copy walks into, and anything deeper is cut off.
-function printable(value, depth = 0, seen = new WeakSet()) {
-  if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return value
-  if (isDomValue(value)) return new Label(label(value))
-  if (typeof value === 'function') return value
-  if (seen.has(value)) return new Label('[Circular]')
-  if (depth >= DEPTH) return new Label(Array.isArray(value) ? '[Array]' : `[${value.constructor?.name ?? 'Object'}]`)
-  seen.add(value)
-  const next = item => printable(item, depth + 1, seen)
-  let copy
-  if (Array.isArray(value)) copy = value.map(next)
-  else if (value instanceof Map) copy = new Map([...value].map(([key, item]) => [next(key), next(item)]))
-  else if (value instanceof Set) copy = new Set([...value].map(next))
-  else if (value instanceof Date || value instanceof RegExp || value instanceof Error) copy = value
-  else {
-    copy = {}
-    for (const key of Object.keys(value)) {
-      try { copy[key] = next(value[key]) } catch { copy[key] = new Label('[Throws]') }
-    }
-    const name = value.constructor?.name
-    if (name && name !== 'Object') Object.defineProperty(copy, Symbol.toStringTag, { value: name })
+// shape the copy walks into, anything deeper than DEPTH is cut off, and
+// the copy stops at MAX_ITEMS entries. Accessors are not run (a getter may
+// be a document walk of its own); a value reached twice is copied once.
+function printable(root) {
+  let budget = MAX_ITEMS
+  const copies = new Map()
+  const walking = new Set()
+  const take = count => {
+    const taken = Math.min(count, budget)
+    budget -= taken
+    return taken
   }
-  seen.delete(value)
-  return copy
+  const cut = (left, what) => new Label(`… ${left} more ${what}`)
+  function walk(value, depth) {
+    if (value === null || (typeof value !== 'object' && typeof value !== 'function')) return value
+    if (isDomValue(value)) return new Label(label(value))
+    if (typeof value === 'function') return value
+    if (walking.has(value)) return new Label('[Circular]')
+    if (copies.has(value)) return copies.get(value)
+    if (value instanceof Date || value instanceof RegExp || value instanceof Error) return value
+    if (depth >= DEPTH) return new Label(Array.isArray(value) ? '[Array]' : `[${value.constructor?.name ?? 'Object'}]`)
+    walking.add(value)
+    const next = item => walk(item, depth + 1)
+    let copy
+    if (Array.isArray(value)) {
+      const length = value.length
+      const taken = take(length)
+      copy = []
+      for (let at = 0; at < taken; at += 1) copy.push(next(value[at]))
+      if (taken < length) copy.push(cut(length - taken, 'items'))
+    } else if (value instanceof Map || value instanceof Set) {
+      const taken = take(value.size)
+      copy = value instanceof Map ? new Map() : new Set()
+      let at = 0
+      for (const entry of value) {
+        if (at >= taken) break
+        if (copy instanceof Map) copy.set(next(entry[0]), next(entry[1]))
+        else copy.add(next(entry))
+        at += 1
+      }
+      if (taken < value.size) {
+        if (copy instanceof Map) copy.set(new Label('…'), cut(value.size - taken, 'entries'))
+        else copy.add(cut(value.size - taken, 'entries'))
+      }
+    } else {
+      copy = {}
+      const descriptors = Object.getOwnPropertyDescriptors(value)
+      const keys = Object.keys(descriptors).filter(key => descriptors[key].enumerable)
+      const taken = take(keys.length)
+      for (const key of keys.slice(0, taken)) {
+        const descriptor = descriptors[key]
+        copy[key] = 'value' in descriptor ? next(descriptor.value) : new Label('[Getter]')
+      }
+      if (taken < keys.length) copy['…'] = cut(keys.length - taken, 'keys')
+      const name = value.constructor?.name
+      if (name && name !== 'Object') Object.defineProperty(copy, Symbol.toStringTag, { value: name })
+    }
+    walking.delete(value)
+    copies.set(value, copy)
+    return copy
+  }
+  return walk(root, 0)
 }
 
 function render(value) {
@@ -107,13 +149,16 @@ const comparisons = {
 
 function fail(name, actual, expected, message, stackStartFn) {
   if (message instanceof Error) throw message
-  const values = `actual: ${render(actual)}\nexpected: ${render(expected)}`
+  // Each operand rendered once, for the message and the error's own fields.
+  const shownActual = render(actual)
+  const shownExpected = render(expected)
+  const values = `actual: ${shownActual}\nexpected: ${shownExpected}`
   // operator 'fail' keeps node:assert from appending its own diff of the
   // two rendered strings; the real operator is restored afterwards.
   const error = new strict.AssertionError({
     message: message === undefined ? `${descriptions[name]}\n\n${values}` : `${message}\n\n${values}`,
-    actual: render(actual),
-    expected: render(expected),
+    actual: shownActual,
+    expected: shownExpected,
     operator: 'fail',
     stackStartFn,
   })
