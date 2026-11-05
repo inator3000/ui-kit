@@ -136,6 +136,21 @@ test('a timed toast stands while focus is inside it, and runs its full duration 
   assert.equal(document.querySelectorAll('.ik-toast').length, 0, 'gone 40ms after focus left')
 })
 
+test('a toast taken by its handle while its × has focus hands the focus to the next toast\'s ×, not to the body', async () => {
+  mounted = mount(Toaster)
+  await settle()
+  const toast = useToast()
+  toast.info('other', { duration: 0 })
+  const saving = toast.info('Saving…', { duration: 0 })
+  await settle()
+  const closes = document.querySelectorAll('.ik-toast__close')
+  closes[1].focus()
+  assert.equal(document.activeElement, closes[1])
+  saving.dismiss()
+  await settle()
+  assert.equal(document.activeElement, closes[0], 'the × of the toast still standing')
+})
+
 // happy-dom has no popover API: one that records its calls, for the length of `run`.
 async function withPopover(run) {
   const calls = []

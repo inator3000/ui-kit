@@ -21,7 +21,10 @@ once its forms and dialogs were on v2. Nothing in the root changes.
   4s; a warning is an `alert` for 6s, an error for 8s; `duration: 0` stays.
   A timed toast stands while focus is inside it (its × reached with Tab),
   and runs its full duration again once focus has left, so it never expires
-  under a keyboard user and drops their focus to the body.
+  under a keyboard user and drops their focus to the body. A toast that
+  leaves with focus inside it (its × pressed from the keyboard, its handle
+  dismissed by the app) hands the focus to the next toast's ×, else back
+  where it came from, else to the dialog's panel: never to the body.
 - `Progress` (v2): a rail with the done part in the brand colour, `value`
   of `max` (clamped), `height` (8), `active` for a sheen while the job runs,
   `value: null` for a job of unknown length. A `progressbar` with

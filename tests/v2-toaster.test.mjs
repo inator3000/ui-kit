@@ -120,6 +120,20 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   await page.waitForTimeout(1200)
   assert.equal(await count(), 0, 'timed out once focus left it')
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'name')
+
+  // Taken by its handle (the app's own "Saving…" toast, dismissed once the save is done) with focus on its ×:
+  // the same handoff as from the keyboard, to the neighbour's ×, then back where focus came from.
+  await raise('other')
+  await page.evaluate(() => { window.saving = window.fixture.showToast('info', 'Saving…', { duration: 0 }) })
+  await settle()
+  await page.evaluate(() => { document.querySelector('#name').focus(); document.querySelectorAll('.ik-toast__close')[1].focus() })
+  await page.evaluate(() => { window.saving.dismiss() })
+  await settle()
+  assert.equal(await count(), 1)
+  assert.equal(await page.evaluate(() => document.activeElement?.closest('.ik-toast')?.textContent.includes('other') ?? false), true, 'on the × of the toast still standing, not on the body')
+  await page.evaluate(() => { window.fixture.clearToasts() })
+  await settle()
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'name', 'the last one gone by its handle: back where focus came from')
   await raise('third')
   await settle()
 

@@ -7,13 +7,14 @@
         :key="toast.id"
         class="ik-toast"
         :class="`ik-toast--${toast.tone}`"
+        :data-toast-id="toast.id"
         :role="toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'"
         @focusin="holdToast(toast.id)"
         @focusout="onToastFocusout($event, toast.id)"
       >
         <span class="ik-toast__mark" aria-hidden="true" />
         <span class="ik-toast__text">{{ toast.text }}</span>
-        <button type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissFrom($event, toast.id)">
+        <button type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissToast(toast.id)">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" /></svg>
         </button>
       </div>
@@ -33,9 +34,10 @@
 // the top open dialog: the browser makes everything outside a modal dialog
 // inert, so a column left at the root would show over the dialog but could
 // not be dismissed or read by a screen reader. It goes back to the root
-// when the dialog closes. A × dismissed from the keyboard hands focus to
-// the next toast's ×, else back where it came from in the dialog. One
-// `Toaster` at the application's root; `useToast()` anywhere else.
+// when the dialog closes. A toast that leaves with focus inside it (its ×
+// pressed from the keyboard, or its handle dismissed by the app) hands
+// focus to the next toast's ×, else back where it came from in the dialog.
+// One `Toaster` at the application's root; `useToast()` anywhere else.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dialogShows, openDialogs } from '../composables/useDialog'
 import { dismissToast, holdToast, releaseToast, toasts } from '../toast'
@@ -127,18 +129,28 @@ function standingNeighbour(toast: Element | null): HTMLElement | null {
   return null
 }
 
-function dismissFrom(event: MouseEvent, id: number) {
-  const button = event.currentTarget as HTMLElement
-  const hadFocus = document.activeElement === button
-  const neighbour = standingNeighbour(button.closest('.ik-toast'))
-  dismissToast(id)
-  if (!hadFocus) return
-  // Focus must not fall to the body: outside an open dialog, and lost to the keyboard.
+// Focus must not fall to the body: outside an open dialog, and lost to the
+// keyboard. Whatever took the toast (its ×, its handle, a timer that ran
+// while focus was elsewhere in it), when it leaves with focus inside it
+// the focus goes to a neighbour's ×, else where it came from, else the
+// dialog's panel. Run as the queue changes, before the DOM does: the toast
+// is still standing then, so its neighbours can be found from it.
+function handOff() {
+  const active = document.activeElement as HTMLElement | null
+  if (!active || !root.value?.contains(active)) return
+  const toast = active.closest<HTMLElement>('.ik-toast')
+  const id = Number(toast?.dataset.toastId)
+  if (!toast || toasts.some(standing => standing.id === id)) return
+  const neighbour = standingNeighbour(toast)
   const dialog = host.value
   const back = cameFrom?.isConnected && (!dialog || dialog.contains(cameFrom)) && !cameFrom.matches(':disabled') ? cameFrom : null
   const target = neighbour ?? back ?? dialog?.querySelector<HTMLElement>('.ik-modal__panel, .ik-confirm__panel') ?? null
   target?.focus({ preventScroll: true })
 }
+
+watch(() => toasts.length, (count, before) => {
+  if (count < before) handOff()
+}, { flush: 'sync' })
 
 function onAfterLeave() {
   if (toasts.length === 0) lower()
