@@ -73,8 +73,10 @@ const functionKinds = new Map([
 ])
 function header(value) {
   if (typeof value === 'function') {
-    // `class{}`, `class Bar{}`, `class/*c*/Q{}` are classes; `class(){}` and `classify(){}` are methods.
-    const isClass = /^class\b(?!\s*\()/.test(Function.prototype.toString.call(value))
+    // A class starts with the keyword and has an own non-writable `prototype`; a method named `class` (with or
+    // without a comment before its parentheses) and `classify(){}` have no own `prototype`. The source text alone
+    // cannot tell `class/*c*/Q{}` from `class/*c*/(){}`.
+    const isClass = /^class\b/.test(Function.prototype.toString.call(value)) && Object.getOwnPropertyDescriptor(value, 'prototype')?.writable === false
     const kind = isClass ? 'class' : functionKinds.get(Object.getPrototypeOf(value)) ?? 'Function'
     return new Label(isClass ? `[class ${value.name || '(anonymous)'}]` : `[${kind}: ${value.name || '(anonymous)'}]`)
   }
