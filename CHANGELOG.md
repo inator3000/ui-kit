@@ -10,13 +10,16 @@ A patch: nothing lights up under a finger.
 
 - No tap highlight: Android Chrome tinted every tappable element blue on
   touch, since the kit never set `-webkit-tap-highlight-color`. The base
-  sheet sets it transparent on `html`; pressed and hover states are the
-  components' own.
-- v2 `Toaster`: a × tapped or clicked no longer hands its focus to the next
-  toast. That hand-off is for the keyboard (`:focus-visible`); from a
-  pointer it held the next toast past its duration and, in browsers that
-  paint script focus, put a ring on its ×. A pointer's focus is dropped
-  instead.
+  sheet sets it transparent on `html`. The controls whose only press
+  feedback on a phone was that tint now have a pressed (`:active`) state of
+  their own: `SoftButton`, v2 `CardAction`, `SegmentedPicker` options, the
+  control buttons (clear, step, calendar) and the toast ×.
+- v2 `Toaster`: a × tapped, clicked or pressed no longer holds the toast or
+  hands its focus to the next one. Holding a timed toast and the hand-off on
+  leaving are for the keyboard (`:focus-visible`); from a pointer they kept
+  the toast, or the next one, up for good and, in browsers that paint script
+  focus, put a ring on its ×. A pointer's focus holds nothing and is dropped
+  on leaving.
 
 ## 1.24.0 — 2026-11-06
 

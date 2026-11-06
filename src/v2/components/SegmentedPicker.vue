@@ -204,6 +204,11 @@ function onKeydown(event: KeyboardEvent, index: number) {
   }
 }
 
+.ik-segments__option:not(:disabled):not(.ik-segments__option--active):active {
+  background: rgba(255, 255, 255, .05);
+  color: var(--color-text);
+}
+
 .ik-segments__option--active {
   color: var(--ik-segment-tone, var(--color-text-strong));
 }

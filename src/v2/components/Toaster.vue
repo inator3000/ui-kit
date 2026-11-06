@@ -9,7 +9,7 @@
         :class="`ik-toast--${toast.tone}`"
         :data-toast-id="toast.id"
         :role="toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'"
-        @focusin="holdToast(toast.id)"
+        @focusin="onToastFocusin($event, toast.id)"
         @focusout="onToastFocusout($event, toast.id)"
       >
         <span class="ik-toast__mark" aria-hidden="true" />
@@ -157,7 +157,12 @@ function onFocusin(event: FocusEvent) {
 
 // A timed toast stands while focus is inside it (its × reached with Tab):
 // expiring under a keyboard user would drop their focus to the body. The
-// timer runs again, in full, once focus has left the toast.
+// timer runs again, in full, once focus has left the toast. Only a focus
+// the keyboard put there (`:focus-visible`) holds it: a × pressed and let
+// go has focus too, and that must not keep a toast up for good.
+function onToastFocusin(event: FocusEvent, id: number) {
+  if ((event.target as HTMLElement).matches(':focus-visible')) holdToast(id)
+}
 function onToastFocusout(event: FocusEvent, id: number) {
   const to = event.relatedTarget as Node | null
   if (to && (event.currentTarget as HTMLElement).contains(to)) return
@@ -315,6 +320,11 @@ onBeforeUnmount(lower)
 .ik-toast__close:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
   outline-offset: 2px;
+}
+
+.ik-toast__close:active {
+  background: rgba(255, 255, 255, .09);
+  color: var(--color-text-strong);
 }
 
 /* In and out: 180ms, from 8px above. */

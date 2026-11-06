@@ -175,6 +175,20 @@ test('a × tapped or clicked hands focus on to nothing: the next toast expires o
   assert.equal(await page.evaluate(() => document.activeElement?.closest('.ik-toaster') ?? null) !== null, false, 'focus is not on the other toast\'s ×')
   await page.waitForTimeout(1200)
   assert.equal(await count(), 0, 'the timed toast expired: not held by focus the tap never asked for')
+
+  // Pressed and let go off it: the × has focus (not `:focus-visible`) and the toast is not dismissed.
+  // Such a focus does not hold it either: it expires on time.
+  await page.evaluate(() => { window.fixture.showToast('info', 'pressed', { duration: 900 }) })
+  await settle()
+  const box = await page.evaluate(() => { const r = document.querySelector('.ik-toast__close').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+  await page.mouse.move(box.x, box.y)
+  await page.mouse.down()
+  await page.mouse.move(box.x, box.y + 120)
+  await page.mouse.up()
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-toast__close') ?? false), true, 'the press put focus on the ×')
+  assert.equal(await count(), 1, 'let go off it: not dismissed')
+  await page.waitForTimeout(1200)
+  assert.equal(await count(), 0, 'expired on time: a pressed × does not hold the toast')
 })
 
 // A text that wraps ends where its words do. Measured in the kit's faces (the

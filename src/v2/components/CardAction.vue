@@ -55,6 +55,10 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
   }
 }
 
+.ik-action:active:not(:disabled) {
+  background: rgba(255, 255, 255, .09);
+}
+
 .ik-action:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
   outline-offset: 2px;
