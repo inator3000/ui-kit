@@ -38,7 +38,10 @@ lifecycle composables. See [docs/app-runtime.md](docs/app-runtime.md) for
 navigation, request, pagination, SSE, and router lifecycle helpers (the
 lifecycle also returns back/forward to the page's scroll offset). See
 [docs/push.md](docs/push.md) for Web Push notifications (service worker,
-`usePushNotifications`, `PushNotificationsRow`) and what each platform allows.
+`usePushNotifications`, `PushNotificationsRow`) and what each platform allows. See
+[docs/equipment.md](docs/equipment.md) for the Equipment page
+(`EquipmentPage`, `createEquipmentClient`) over the backend kit's equipment
+routes.
 
 Use [docs/migration.md](docs/migration.md) as the canonical checklist when
 moving another Inator frontend onto the shared shell, page surfaces, modals,

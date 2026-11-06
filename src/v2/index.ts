@@ -57,3 +57,29 @@ export type {
   RegisterPushServiceWorkerOptions,
   UsePushNotificationsOptions,
 } from './composables/usePushNotifications'
+
+// Equipment: the page over backend-kit's equipment routes (docs/equipment.md).
+export { default as EquipmentPage } from './components/EquipmentPage.vue'
+export { default as EquipmentCards } from './components/EquipmentCards.vue'
+export { default as EquipmentEmptyState } from './components/EquipmentEmptyState.vue'
+export { default as EquipmentWizard } from './components/EquipmentWizard.vue'
+export { default as EquipmentConfigForm } from './components/EquipmentConfigForm.vue'
+export { default as EquipmentDiagnosticsModal } from './components/EquipmentDiagnosticsModal.vue'
+export { default as EquipmentStatus } from './components/EquipmentStatus.vue'
+export { useEquipment } from './equipment/useEquipment'
+export type { EquipmentController, UseEquipmentOptions } from './equipment/useEquipment'
+export { useEquipmentDiagnostics } from './equipment/useEquipmentDiagnostics'
+export type { EquipmentStreamState, UseEquipmentDiagnosticsOptions } from './equipment/useEquipmentDiagnostics'
+export {
+  capabilityLabel,
+  equipmentClearedSecrets,
+  equipmentConfigPayload,
+  equipmentDraft,
+  equipmentDraftProblems,
+  equipmentErrorFields,
+  equipmentTone,
+  humanize as equipmentHumanize,
+} from './equipment/form'
+export type { EquipmentDraft, EquipmentErrorFields, EquipmentTone } from './equipment/form'
+export { equipmentGlyph } from './equipment/icons'
+export type * from './equipment/types'

@@ -1,0 +1,96 @@
+# Equipment
+
+The v2 `Equipment*` components are an application's Equipment page: the
+devices it reaches through installed providers, each with its live state, an
+add/configure wizard that renders the provider's settings form, connection
+tests, diagnostics and delete. They are the browser half of
+inator-backend-kit's `inator_backend_kit.equipment` (its `docs/equipment.md`
+is the server contract) and reproduce fitnessinator3000's equipment page, so
+every application shows the same page.
+
+```ts
+import { createEquipmentClient } from '@inator/ui-kit/api'
+import { EquipmentPage } from '@inator/ui-kit/v2'
+
+const equipment = createEquipmentClient(api)          // api: the app's ApiClient
+// createEquipmentClient(api, { basePath: '/devices' }) if mounted elsewhere
+```
+
+```vue
+<EquipmentPage :client="equipment" app-name="Cookinator" note="Offline equipment never blocks cooking." />
+```
+
+The application keeps its page shell and heading. The backend kit's API is
+provisional until fitnessinator3000 runs on it, and these components with it.
+
+## The client
+
+`createEquipmentClient(api, { basePath = '/equipment' })` answers an
+`EquipmentClient` over the application's `ApiClient` (same session,
+workspace and refresh as every other call):
+
+| Method | Route |
+| --- | --- |
+| `providers()` | `GET /equipment/providers` |
+| `list()` | `GET /equipment` |
+| `create(input)` | `POST /equipment` |
+| `update(id, input)` | `PUT /equipment/{id}` |
+| `remove(id)` | `DELETE /equipment/{id}` |
+| `test(id)` | `POST /equipment/{id}/test` |
+| `testDraft(input)` | `POST /equipment/test` |
+| `diagnostics(id, { after, limit })` | `GET /equipment/{id}/diagnostics` |
+| `streamDiagnostics(id, after, handlers)` | SSE `GET /equipment/{id}/diagnostics/events` |
+| `streamStatus(handlers)` | SSE `GET /equipment/status/events` |
+
+Ids are escaped in the path. The streams reconnect after a drop and end for
+good on a refusal or the server's `revoked` event (`onError` says why). An
+application with another transport implements `EquipmentClient` itself; the
+two stream methods are optional, and without them the page polls.
+
+## Components
+
+| Component | Props | Events · slots |
+| --- | --- | --- |
+| `EquipmentPage` | `client`, `appName`, `addLabel` ("Add equipment"), `showAdd`, `emptyTitle`, `emptyText`, `note`, `meta(item)` | slots `icon`, `chips`, `extra` (to the cards), `wizard-extra` (into the form); exposes `openWizard()` and `controller` |
+| `EquipmentCards` | `equipment`, `testing`, `meta(item)` | `diagnostics`, `test`, `configure`, `remove` · slots `icon`, `chips`, `extra` |
+| `EquipmentEmptyState` | `eyebrow`, `title`, `text`, `kinds`, `addLabel`, `disabled` | `add` · slot `icon` |
+| `EquipmentWizard` | `show`, `providers`, `equipment` (null adds), `create`, `update`, `testDraft`, `appName` | `update:show`, `saved` · slots `icon`, `extra` |
+| `EquipmentConfigForm` | `fields`, `storedSecrets`, `errors`, `disabled`, `v-model:values`, `v-model:clear-secrets` | |
+| `EquipmentDiagnosticsModal` | `show`, `equipment`, `client`, `note` | `update:show`, `tested` |
+| `EquipmentStatus` | `state` | |
+
+Composables: `useEquipment(client, { live, pollSeconds })` (providers,
+equipment, live state, create/update/remove/test) and
+`useEquipmentDiagnostics(client, equipmentId, { maxEvents, pollSeconds })`
+(snapshot, then the stream's new events on top; "Clear view"). Helpers:
+`equipmentDraft`, `equipmentConfigPayload`, `equipmentClearedSecrets`,
+`equipmentDraftProblems`, `equipmentErrorFields`, `equipmentTone`,
+`capabilityLabel`, `equipmentGlyph`. The wire types are exported as well.
+
+## Behaviour
+
+- The settings form is the provider's manifest: `string`/`text` inputs,
+  numbers with their bounds, a `select`, a switch for `boolean`; a secret is a
+  password field (`autocomplete="new-password"`).
+- A choice and a switch start at their default; a typed setting shows its
+  default as the placeholder and is left out when empty, so the server
+  applies it.
+- A stored secret is never put back into the form: its field is empty, says
+  "Stored — leave empty to keep it", and an empty one is left out of the
+  request (the server keeps it). An optional stored secret is removed only
+  with its own switch (`clear_secrets`); a required one has none. A typed
+  secret is wiped from the form when the dialog closes.
+- Required settings (a stored secret counts) and number bounds are checked
+  before sending; the server's per-field refusals
+  (`equipment.config_invalid`, `detail.fields`) land on their fields and the
+  wizard stays open. Leaving a changed form asks first.
+- Test connection in the wizard tests the unsaved settings, using the stored
+  secret when its field is empty (`equipment_id`). A card's test answers in a
+  toast and shows the state the test saw.
+- The cards follow the status stream; a frame naming equipment the page does
+  not have, or leaving out some it has, re-reads the list (added or deleted in
+  another tab). A stale good state is shown as a warning.
+- Diagnostics: state, freshness, parsed metrics and facts, then the event
+  feed newest first, each event with its parsed data and raw payload. The
+  stream resumes after the snapshot's newest event and stops when the dialog
+  closes.

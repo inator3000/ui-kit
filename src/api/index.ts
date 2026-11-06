@@ -136,3 +136,5 @@ export {
   type KitTokenRoutes,
 } from './kit-routes'
 export type { EntityId } from '../types'
+
+export { createEquipmentClient, type EquipmentClientOptions } from './equipment'

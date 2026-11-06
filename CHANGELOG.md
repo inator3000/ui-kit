@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.25.0 — 2026-11-06
+
+A minor release: the Equipment page, the browser half of
+inator-backend-kit's `equipment` module (1.8.0). Nothing existing changes.
+
+### Added
+
+- v2 Equipment components (docs/equipment.md), reproducing fitnessinator3000's
+  equipment page: `EquipmentPage` (cards or the empty state, Add equipment,
+  the wizard, diagnostics, delete), `EquipmentCards` with live state,
+  `EquipmentEmptyState`, `EquipmentWizard` (choose a provider, its settings
+  form, Test connection before saving, per-field refusals from the server,
+  ask before leaving a changed form), `EquipmentConfigForm` (rendered from
+  the provider's manifest; a stored secret is never shown again, left out
+  unless retyped, removed only with its own switch, and a typed one is wiped
+  when the dialog closes), `EquipmentDiagnosticsModal` (state, freshness,
+  metrics, the event feed following the diagnostics stream) and
+  `EquipmentStatus`; `useEquipment`, `useEquipmentDiagnostics`, the form
+  helpers and the wire types. `/api`: `createEquipmentClient(api)` over the
+  backend kit's equipment routes, with both event streams. Provisional with
+  the backend kit's API until fitnessinator3000 runs on it.
+
 ## 1.24.1 — 2026-11-06
 
 A patch: nothing lights up under a finger.
