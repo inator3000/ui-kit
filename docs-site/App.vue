@@ -11,6 +11,7 @@ import ModalPage from './pages/ModalPage.vue'
 import FormPage from './pages/FormPage.vue'
 import FormSectionPage from './pages/FormSectionPage.vue'
 import FeedbackPage from './pages/FeedbackPage.vue'
+import PushPage from './pages/PushPage.vue'
 import StatusPage from './pages/StatusPage.vue'
 
 // The shell: a brand switch (every Inator's colours), the pages, and the
@@ -24,6 +25,7 @@ const pages = [
   { id: 'form', title: 'Button, Field, Form', component: FormPage, group: 'v2 components' },
   { id: 'sections', title: 'FormSection, pickers', component: FormSectionPage, group: 'v2 components' },
   { id: 'feedback', title: 'Toast, Progress, Icon', component: FeedbackPage, group: 'v2 components' },
+  { id: 'push', title: 'Push notifications', component: PushPage, group: 'v2 components' },
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
 ]
 const current = ref(location.hash.slice(1) || 'overview')

@@ -46,3 +46,14 @@ export { useToast, showToast, dismissToast, clearToasts, toasts, TOAST_DURATION 
 export type { Toast, ToastApi, ToastHandle, ToastOptions, ToastTone } from './toast'
 export { IK_MOBILE_BREAKPOINT } from './constants'
 export { useMediaQuery } from './composables/useMediaQuery'
+export { default as PushNotificationsRow } from './components/PushNotificationsRow.vue'
+export type { PushNotificationsRowLabels } from './components/PushNotificationsRow.vue'
+export { usePushNotifications, registerPushServiceWorker, pushSupport } from './composables/usePushNotifications'
+export type {
+  PushNotifications,
+  PushNotificationsApi,
+  PushPermission,
+  PushSupport,
+  RegisterPushServiceWorkerOptions,
+  UsePushNotificationsOptions,
+} from './composables/usePushNotifications'

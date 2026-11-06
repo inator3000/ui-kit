@@ -36,7 +36,9 @@ heading, [docs/settings.md](docs/settings.md) for Settings page primitives, and
 [docs/data-controllers.md](docs/data-controllers.md) for cursor and credential
 lifecycle composables. See [docs/app-runtime.md](docs/app-runtime.md) for
 navigation, request, pagination, SSE, and router lifecycle helpers (the
-lifecycle also returns back/forward to the page's scroll offset).
+lifecycle also returns back/forward to the page's scroll offset). See
+[docs/push.md](docs/push.md) for Web Push notifications (service worker,
+`usePushNotifications`, `PushNotificationsRow`) and what each platform allows.
 
 Use [docs/migration.md](docs/migration.md) as the canonical checklist when
 moving another Inator frontend onto the shared shell, page surfaces, modals,

@@ -1,0 +1,263 @@
+// `usePushNotifications` and `PushNotificationsRow`: what the backend kit's
+// push routes are sent when a user turns a device's notifications on and
+// off, and what the row tells them where the platform says no. The browser's
+// Push API is faked: a push manager that hands out subscriptions bound to the
+// key it was given, and a permission prompt with a chosen answer.
+import assert from './support/assert.mjs'
+import test, { after, afterEach, beforeEach } from 'node:test'
+import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
+
+const SERVER_KEY = new Uint8Array(65).map((_, index) => (index === 0 ? 4 : index))
+const OTHER_KEY = new Uint8Array(65).map((_, index) => (index === 0 ? 4 : 200 - index))
+const b64url = bytes => Buffer.from(bytes).toString('base64url')
+
+const browser = {
+  permission: 'default',
+  answer: 'granted',
+  prompts: 0,
+  current: null,
+  made: 0,
+  unsubscribed: [],
+  registered: [],
+}
+
+class FakeSubscription {
+  constructor(key) {
+    browser.made += 1
+    this.endpoint = `https://fcm.googleapis.com/fcm/send/device-${browser.made}`
+    this.options = { applicationServerKey: new Uint8Array(key).buffer, userVisibleOnly: true }
+  }
+
+  toJSON() {
+    return { endpoint: this.endpoint, expirationTime: null, keys: { p256dh: 'BPublic', auth: 'secret' } }
+  }
+
+  async unsubscribe() {
+    browser.unsubscribed.push(this.endpoint)
+    if (browser.current === this) browser.current = null
+    return true
+  }
+}
+
+const registration = {
+  pushManager: {
+    getSubscription: async () => browser.current,
+    subscribe: async ({ applicationServerKey }) => {
+      browser.current = new FakeSubscription(applicationServerKey)
+      return browser.current
+    },
+  },
+}
+const messageListeners = []
+const serviceWorker = {
+  register: async (url, options) => {
+    browser.registered.push([url, options])
+    return registration
+  },
+  ready: Promise.resolve(registration),
+  addEventListener: (type, listener) => { if (type === 'message') messageListeners.push(listener) },
+}
+const FakeNotification = {
+  get permission() { return browser.permission },
+  requestPermission: () => {
+    browser.prompts += 1
+    browser.permission = browser.answer
+    return Promise.resolve(browser.answer)
+  },
+}
+
+function installPushApi() {
+  Object.defineProperty(navigator, 'serviceWorker', { value: serviceWorker, configurable: true })
+  window.PushManager = function PushManager() {}
+  window.Notification = FakeNotification
+  globalThis.Notification = FakeNotification
+}
+installPushApi()
+
+const { usePushNotifications, PushNotificationsRow, pushSupport, registerPushServiceWorker } = await loadModule('/dist/v2.js')
+const { h } = await import('vue')
+after(closeDom)
+
+/** The backend kit's push routes, recording what they were sent. */
+function backend({ key = SERVER_KEY, refuse = null } = {}) {
+  const calls = []
+  return {
+    calls,
+    key,
+    posted: path => calls.filter(([method, at]) => method === 'POST' && at === path).map(([, , body]) => body),
+    async get(path) {
+      calls.push(['GET', path])
+      return { public_key: b64url(this.key) }
+    },
+    async post(path, body) {
+      calls.push(['POST', path, body])
+      if (refuse === path) throw new Error('The server is unavailable')
+      if (path.endsWith('/test')) return { delivered: 1, failed: 0 }
+      return undefined
+    },
+  }
+}
+
+let mounted
+beforeEach(() => {
+  Object.assign(browser, { permission: 'default', answer: 'granted', prompts: 0, current: null, unsubscribed: [], registered: [] })
+})
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  await settle()
+})
+
+test('enable asks once, subscribes with the server key and gives the backend the subscription', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false })
+  assert.equal(await push.enable(), true)
+
+  assert.equal(browser.prompts, 1)
+  assert.deepEqual([...new Uint8Array(browser.current.options.applicationServerKey)], [...SERVER_KEY])
+  assert.deepEqual(api.posted('/push/subscribe'), [
+    { endpoint: browser.current.endpoint, expirationTime: null, keys: { p256dh: 'BPublic', auth: 'secret' } },
+  ])
+  assert.equal(push.subscribed.value, true)
+  assert.equal(push.permission.value, 'granted')
+})
+
+test('a refused permission subscribes nothing and tells the backend nothing', async () => {
+  browser.answer = 'denied'
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false })
+  assert.equal(await push.enable(), false)
+  assert.equal(browser.current, null)
+  assert.deepEqual(api.posted('/push/subscribe'), [])
+  assert.equal(push.permission.value, 'denied')
+  assert.equal(push.subscribed.value, false)
+})
+
+test('disable makes the backend forget the endpoint, then drops the browser subscription', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false })
+  await push.enable()
+  const endpoint = browser.current.endpoint
+
+  assert.equal(await push.disable(), true)
+  assert.deepEqual(api.posted('/push/unsubscribe'), [{ endpoint }])
+  assert.deepEqual(browser.unsubscribed, [endpoint])
+  assert.equal(push.subscribed.value, false)
+})
+
+test('when the backend cannot forget it, the device stays subscribed and says why', async () => {
+  const api = backend({ refuse: '/push/unsubscribe' })
+  const push = usePushNotifications({ api, immediate: false })
+  await push.enable()
+
+  assert.equal(await push.disable(), false)
+  assert.notEqual(browser.current, null)
+  assert.deepEqual(browser.unsubscribed, [])
+  assert.equal(push.subscribed.value, true)
+  assert.equal(push.error.value, 'The server is unavailable')
+})
+
+test('on start a granted device re-sends its subscription, so a pruned one comes back', async () => {
+  const first = backend()
+  await usePushNotifications({ api: first, immediate: false }).enable()
+  const endpoint = browser.current.endpoint
+
+  const api = backend()
+  const push = usePushNotifications({ api })
+  await settle()
+  assert.deepEqual(api.posted('/push/subscribe').map(body => body.endpoint), [endpoint])
+  assert.equal(push.subscribed.value, true)
+})
+
+test('on start a subscription made with an old server key is replaced by one with the new key', async () => {
+  await usePushNotifications({ api: backend({ key: OTHER_KEY }), immediate: false }).enable()
+  const stale = browser.current.endpoint
+
+  const api = backend()
+  usePushNotifications({ api })
+  await settle()
+  assert.deepEqual(browser.unsubscribed, [stale])
+  assert.deepEqual([...new Uint8Array(browser.current.options.applicationServerKey)], [...SERVER_KEY])
+  assert.deepEqual(api.posted('/push/subscribe').map(body => body.endpoint), [browser.current.endpoint])
+})
+
+test('on start without a permission nothing is registered or sent', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api })
+  await settle()
+  assert.deepEqual(api.calls, [])
+  assert.equal(push.subscribed.value, false)
+})
+
+test('a notification click hands a same-origin path to the router and ignores anything else', async () => {
+  const visited = []
+  await registerPushServiceWorker({ navigate: path => visited.push(path) })
+  for (const listener of messageListeners) {
+    listener({ data: { type: 'inator-push:navigate', url: `${window.location.origin}/coffee?brew=7` } })
+    listener({ data: { type: 'inator-push:navigate', url: 'https://evil.example/coffee' } })
+    listener({ data: { type: 'something-else', url: '/x' } })
+  }
+  assert.deepEqual(visited, ['/coffee?brew=7'])
+})
+
+function withoutPushApi(userAgent, run) {
+  const realAgent = navigator.userAgent
+  delete navigator.serviceWorker
+  delete window.PushManager
+  Object.defineProperty(navigator, 'userAgent', { value: userAgent, configurable: true })
+  try {
+    return run()
+  } finally {
+    Object.defineProperty(navigator, 'userAgent', { value: realAgent, configurable: true })
+    installPushApi()
+  }
+}
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
+
+test('an iPhone tab is told to add the app to the Home Screen; another browser without push is unsupported', () => {
+  assert.equal(withoutPushApi(IPHONE, pushSupport), 'needs-home-screen')
+  assert.equal(withoutPushApi('Mozilla/5.0 (X11; Linux x86_64) Gecko/20100101 Firefox/60.0', pushSupport), 'unsupported')
+  assert.equal(pushSupport(), 'supported')
+})
+
+const control = () => document.querySelector('[role="switch"]')
+const noteText = () => document.querySelector('.ik-toggle-field__description')?.textContent.trim()
+
+test('the row turns the device on from the switch and offers a test once it is on', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false })
+  mounted = mount(PushNotificationsRow, { push, test: true })
+  await settle()
+  assert.equal(noteText(), 'Turn on to get notifications on this device.')
+  assert.equal(document.querySelector('.ik-push-row__test'), null)
+
+  control().click()
+  await settle()
+  assert.equal(push.subscribed.value, true)
+  assert.equal(control().checked, true)
+  assert.equal(noteText(), 'This device gets notifications.')
+
+  document.querySelector('.ik-push-row__test button').click()
+  await settle()
+  assert.deepEqual(api.posted('/push/test'), [undefined])
+  assert.equal(document.querySelector('.ik-push-row__tested').textContent.trim(), 'Sent. It should arrive in a moment.')
+})
+
+test('the row locks the switch and says why when the browser blocked notifications', async () => {
+  browser.permission = 'denied'
+  const push = usePushNotifications({ api: backend() })
+  mounted = mount(PushNotificationsRow, { push, labels: { denied: 'Сповіщення заблоковані.' } })
+  await settle()
+  assert.equal(control().disabled, true)
+  assert.equal(noteText(), 'Сповіщення заблоковані.')
+})
+
+test('the row in an iPhone tab locks the switch and explains the Home Screen', async () => {
+  const push = withoutPushApi(IPHONE, () => usePushNotifications({ api: backend() }))
+  mounted = mount({ render: () => h(PushNotificationsRow, { push }) })
+  await settle()
+  assert.equal(push.support, 'needs-home-screen')
+  assert.equal(control().disabled, true)
+  assert.match(noteText(), /Home Screen/)
+})

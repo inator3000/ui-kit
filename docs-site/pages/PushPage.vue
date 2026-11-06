@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import Example from '../components/Example.vue'
+import PushRowExample from '../examples/PushRowExample.vue'
+import PushRowSource from '../examples/PushRowExample.vue?raw'
+</script>
+
+<template>
+  <h1>Push notifications</h1>
+  <p class="lead">
+    A device's notifications on and off: the browser half of the kits' Web Push. The backend kit sends,
+    replaces and withdraws notifications by tag; the service worker from <code>inatorPushServiceWorker()</code>
+    shows and closes them. Wiring and platform limits: <code>docs/push.md</code>.
+  </p>
+  <pre class="ex__code"><code>import { PushNotificationsRow, usePushNotifications, registerPushServiceWorker } from '@inator/ui-kit/v2'
+import { inatorPushServiceWorker } from '@inator/ui-kit/vite'</code></pre>
+
+  <h2>Parts</h2>
+  <table>
+    <thead><tr><th>Part</th><th>Takes</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td><code>PushNotificationsRow</code></td><td><code>push</code>, <code>test</code>, <code>labels</code></td><td>A <code>ToggleField</code> whose note says what the switch does or why it cannot move (no Web Push, an iPhone tab that must go to the Home Screen first, a blocked permission) and shows the last failure. <code>test</code> adds "Send a test" while the device is on.</td></tr>
+      <tr><td><code>usePushNotifications</code></td><td><code>api</code>, <code>basePath</code> (<code>/push</code>), <code>url</code> (<code>/sw.js</code>), <code>navigate</code>, <code>immediate</code></td><td>Permission, subscription and <code>enable</code> · <code>disable</code> · <code>sync</code> · <code>sendTest</code> against the backend kit's routes.</td></tr>
+      <tr><td><code>registerPushServiceWorker</code></td><td><code>url</code>, <code>navigate</code></td><td>Registers the worker once at start-up and hands a notification click's path to the router.</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Examples</h2>
+  <Example title="Settings row" description="Each state the row can be in; the switch and the test answer after a short wait, as a real subscription does." :code="PushRowSource">
+    <PushRowExample />
+  </Example>
+</template>

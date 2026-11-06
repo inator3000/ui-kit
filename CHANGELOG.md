@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.24.0 — 2026-11-06
+
+A minor release: Web Push notifications, the browser half of
+inator-backend-kit's `push` module. Nothing existing changes.
+
+### Added
+
+- Web Push, the browser half of the backend kit's `inator_backend_kit.push`
+  (docs/push.md). `inatorPushServiceWorker()` (`/vite`) writes `/sw.js`: it
+  shows the backend's notifications, replaces one with the same tag, closes
+  exactly the notifications of a withdrawn tag, and on a click focuses the app
+  (asking it to go to the message's same-origin `url`) or opens it there.
+  `inatorPushServiceWorkerSource()` is the same script for an app's own
+  worker. v2: `usePushNotifications` (permission, subscribe and unsubscribe
+  against the backend routes, re-sync on start, a new server key handled),
+  `registerPushServiceWorker` (clicks reach the router), `pushSupport` and
+  the `PushNotificationsRow` settings row, which says why it cannot be
+  switched on in an iPhone tab, a browser without push or after a block.
+
 ## 1.23.1 — 2026-11-06
 
 A patch: a toast's text that wraps. Nothing in the root changes.

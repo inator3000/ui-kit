@@ -59,5 +59,5 @@ test('the API client is exported from the root and from /api', () => {
 })
 
 test('the Vite build plugin is exported from /vite', () => {
-  assertExports(vite, ['inatorBundleBudget'], '/vite')
+  assertExports(vite, ['inatorBundleBudget', 'inatorPushServiceWorker', 'inatorPushServiceWorkerSource'], '/vite')
 })
