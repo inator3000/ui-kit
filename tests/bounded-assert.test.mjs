@@ -142,8 +142,9 @@ test('a failure on a broad or shared graph costs bounded work, not only a bounde
   const u = () => {}
   u[Symbol.toStringTag] = 'Fake'
   const commented = { class/*c*/() {} }
-  const kinds = { af: async function af() {}, g: function* g() {}, ag: async function* ag() {}, Bar: class Bar {}, Q: class/*c*/Q {}, E: class extends Error {}, classify() {}, class() {}, cm: commented.class, f, t, u }
-  assert.throws(() => assert.deepEqual(kinds, {}), error => error instanceof assert.AssertionError && /af: \[AsyncFunction: af\],\s*g: \[GeneratorFunction: g\],\s*ag: \[AsyncGeneratorFunction: ag\],\s*Bar: \[class Bar\],\s*Q: \[class Q\],\s*E: \[class E\],\s*classify: \[Function: classify\],\s*class: \[Function: class\],\s*cm: \[Function: class\],\s*f: \[Function: f\],\s*t: \[Function: t\],\s*u: \[Function: u\]/.test(error.message))
+  // A built-in constructor has a non-writable `prototype` too; without the keyword it is a function (`[Function: Map]`).
+  const kinds = { af: async function af() {}, g: function* g() {}, ag: async function* ag() {}, Bar: class Bar {}, Q: class/*c*/Q {}, E: class extends Error {}, M: Map, classify() {}, class() {}, cm: commented.class, f, t, u }
+  assert.throws(() => assert.deepEqual(kinds, {}), error => error instanceof assert.AssertionError && /af: \[AsyncFunction: af\],\s*g: \[GeneratorFunction: g\],\s*ag: \[AsyncGeneratorFunction: ag\],\s*Bar: \[class Bar\],\s*Q: \[class Q\],\s*E: \[class E\],\s*M: \[Function: Map\],\s*classify: \[Function: classify\],\s*class: \[Function: class\],\s*cm: \[Function: class\],\s*f: \[Function: f\],\s*t: \[Function: t\],\s*u: \[Function: u\]/.test(error.message))
   assert.equal(constructorReads, 0, 'the accessor constructor and Symbol.toStringTag are never run')
   const agg = new AggregateError([new Error('a1'), new Error('a2')], 'agg')
   assert.throws(() => assert.deepEqual({ agg }, {}), /\[AggregateError: agg\] \{\s*errors: \[ \[Error: a1\], \[Error: a2\] \]/)
