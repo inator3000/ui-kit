@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 1.24.1 — 2026-11-06
+
+A patch: nothing lights up under a finger.
+
+### Fixed
+
+- No tap highlight: Android Chrome tinted every tappable element blue on
+  touch, since the kit never set `-webkit-tap-highlight-color`. The base
+  sheet sets it transparent on `html`; pressed and hover states are the
+  components' own.
+- v2 `Toaster`: a × tapped or clicked no longer hands its focus to the next
+  toast. That hand-off is for the keyboard (`:focus-visible`); from a
+  pointer it held the next toast past its duration and, in browsers that
+  paint script focus, put a ring on its ×. A pointer's focus is dropped
+  instead.
+
 ## 1.24.0 — 2026-11-06
 
 A minor release: Web Push notifications, the browser half of
