@@ -159,19 +159,18 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
 
 // A text that wraps ends where its words do. Measured in the kit's faces (the
 // page is served from dist/, so Inter loads), since what wraps in a fallback
-// face is not what wraps for users; and measured again when the lines change:
-// a face that finished loading (the Cyrillic subset comes with the first
-// Cyrillic glyph, after the toast was first fitted in a fallback face), the
-// column narrowed to a phone (a text that stood on one line wraps) and widened
-// again (a fit taken on the phone would hold the text narrow).
-test('a text that wraps ends where its words do: the box is its longest line, the toast shrinks to it, the × stands next to the words; in Inter, and again when a face loads or the column changes width', { skip }, async () => {
+// face is not what wraps for users; and measured again when the column
+// changes width: narrowed to a phone (a text that stood on one line wraps)
+// and widened again (a fit taken on the phone would hold the text narrow).
+// Latin texts only, whose face the page has from the start, so no face
+// loads along the way and the column's observer is what re-fits.
+test('a text that wraps ends where its words do: the box is its longest line, the toast shrinks to it, the × stands next to the words; in Inter, and again when the column changes width', { skip }, async () => {
   const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
   try {
     await kit.evaluate(() => { window.fixture.toaster.value = true })
-    assert.equal(await kit.evaluate(() => [...document.fonts].some(face => face.status === 'loaded' && /U\+4[0-9A-F]{2}/i.test(face.unicodeRange))), false, 'no Cyrillic face yet: the Ukrainian toast is first laid out in a fallback face')
     await kit.evaluate(() => { window.fixture.showToast('error', 'Invite revoked, but the invite list could not be refreshed.', { duration: 0 }) })
-    await kit.evaluate(() => { window.fixture.showToast('error', 'Запрошення відкликано, але список запрошень не вдалося оновити.', { duration: 0 }) })
-    await kit.evaluate(() => { window.fixture.showToast('info', 'Запрошення відкликано, список оновлено.', { duration: 0 }) })
+    await kit.evaluate(() => { window.fixture.showToast('warning', 'The invite list could not be refreshed after the invite was revoked.', { duration: 0 }) })
+    await kit.evaluate(() => { window.fixture.showToast('info', 'Invite revoked, but the list was refreshed.', { duration: 0 }) })
     // Layout asks for the faces the texts need; wait for them, then for the fit that follows.
     await kit.evaluate(async () => {
       document.body.getBoundingClientRect()
@@ -179,7 +178,7 @@ test('a text that wraps ends where its words do: the box is its longest line, th
       await document.fonts.ready
     })
     await kit.waitForTimeout(300)
-    assert.equal(await kit.evaluate(() => [...document.fonts].some(face => face.family.replace(/"/g, '') === 'Inter' && face.status === 'loaded' && /U\+4[0-9A-F]{2}/i.test(face.unicodeRange))), true, 'the Cyrillic Inter face is loaded: the numbers are the ones users see')
+    assert.equal(await kit.evaluate(() => [...document.fonts].some(face => face.family.replace(/"/g, '') === 'Inter' && face.status === 'loaded' && /U\+20-7F/i.test(face.unicodeRange))), true, 'the Latin Inter face is loaded: the numbers are the ones users see')
     const measure = () => kit.evaluate(() => [...document.querySelectorAll('.ik-toast')].map((toast) => {
       const text = toast.querySelector('.ik-toast__text')
       const range = document.createRange()
@@ -198,31 +197,88 @@ test('a text that wraps ends where its words do: the box is its longest line, th
       assert.ok(item.box - item.longest <= 2, `${what}: the box is the longest line, not the full width (box ${item.box}, longest ${item.longest})`)
       assert.ok(item.gap <= 12, `${what}: the × is next to the words (gap ${item.gap})`)
     }
-    let [long, cyrillic, short] = await measure()
+    let [long, longer, short] = await measure()
     assert.ok(long.lines >= 2, `the long text wraps (${long.lines} lines)`)
     assert.ok(long.toast < 420, `its toast shrank to the words (${long.toast})`)
     fitted(long, 'desktop, long')
-    assert.ok(cyrillic.lines >= 2, `the Ukrainian text wraps (${cyrillic.lines} lines)`)
-    fitted(cyrillic, 'desktop, Ukrainian, after its face loaded')
+    assert.ok(longer.lines >= 2, `the longer text wraps (${longer.lines} lines)`)
+    fitted(longer, 'desktop, longer')
     assert.equal(short.lines, 1, 'the short text stands on one line at 1280px')
     assert.ok(short.gap <= 12, `one line: the × is next to the words as it was (gap ${short.gap})`)
 
     await kit.setViewportSize({ width: 320, height: 720 })
     await kit.waitForTimeout(300)
-    ;[long, cyrillic, short] = await measure()
+    ;[long, longer, short] = await measure()
     assert.ok(short.lines >= 2, `on a phone the short text wraps (${short.lines} lines)`)
     fitted(short, 'phone, short')
     assert.ok(long.toast <= 296, `the long toast fits the phone (${long.toast})`)
     fitted(long, 'phone, long')
-    fitted(cyrillic, 'phone, Ukrainian')
+    fitted(longer, 'phone, longer')
 
     await kit.setViewportSize({ width: 1280, height: 720 })
     await kit.waitForTimeout(300)
-    ;[long, cyrillic, short] = await measure()
+    ;[long, longer, short] = await measure()
     assert.equal(short.lines, 1, 'back on the desktop the short text stands on one line again: the phone fit did not hold it narrow')
     assert.ok(long.toast > 296, `the long toast took its desktop width again (${long.toast})`)
     fitted(long, 'desktop again, long')
-    fitted(cyrillic, 'desktop again, Ukrainian')
+    fitted(longer, 'desktop again, longer')
+  } finally {
+    await kit.close()
+  }
+})
+
+// The face swap on its own: a toast first laid out in a fallback face, whose
+// Inter lines are as many as the fallback's. Its height does not change, so
+// the column's observer has nothing to see; the fit taken in the fallback
+// face is wrong by the width difference, and only the face's `loadingdone`
+// takes it again. One toast on its own page, so no other toast's height
+// change can stand in for the font path; the Cyrillic face's request is
+// held until the fallback fit has been read (served from dist/ it would
+// arrive within the tick), as a slow network holds it for a user.
+test('a text fitted in a fallback face is fitted again when its face loads, even when the swap keeps the line count', { skip }, async () => {
+  const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
+  try {
+    let releaseFace
+    const faceHeld = new Promise((resolve) => { releaseFace = resolve })
+    await kit.route('**/Inter-Variable-Cyrillic.woff2', async (route) => {
+      await faceHeld
+      await route.fallback()
+    })
+    await kit.evaluate(() => { window.fixture.toaster.value = true })
+    await kit.evaluate(() => { window.fixture.showToast('error', 'Запрошення відкликано, список не оновлено: спробуйте\u2011ще\u2011раз\u2011пізніше.', { duration: 0 }) })
+    const measure = () => kit.evaluate(() => {
+      const toast = document.querySelector('.ik-toast')
+      const text = toast.querySelector('.ik-toast__text')
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const lines = Array.from(range.getClientRects())
+      const right = Math.max(...lines.map(line => line.right))
+      return {
+        lines: lines.length,
+        longest: right - Math.min(...lines.map(line => line.left)),
+        box: text.getBoundingClientRect().width,
+        height: toast.getBoundingClientRect().height,
+        gap: toast.querySelector('.ik-toast__close').getBoundingClientRect().left - right,
+      }
+    })
+    // The first fit, in the fallback face: taken at the tick after the raise, while the face it asked for is on its way.
+    await kit.waitForTimeout(300)
+    const fallback = await measure()
+    assert.equal(await kit.evaluate(() => [...document.fonts].some(face => face.status === 'loaded' && /U\+4[0-9A-F]{2}/i.test(face.unicodeRange))), false, 'the fallback face at the first fit: the Cyrillic face is still on its way')
+    assert.ok(fallback.lines >= 2, `the text wraps in the fallback face (${fallback.lines} lines)`)
+    assert.ok(fallback.box - fallback.longest <= 2, `fitted in the fallback face (box ${fallback.box}, longest ${fallback.longest})`)
+    releaseFace()
+    await kit.evaluate(async () => { await document.fonts.ready })
+    await kit.waitForTimeout(300)
+    assert.equal(await kit.evaluate(() => [...document.fonts].some(face => face.family.replace(/"/g, '') === 'Inter' && face.status === 'loaded' && /U\+4[0-9A-F]{2}/i.test(face.unicodeRange))), true, 'the Cyrillic Inter face is loaded')
+    const inter = await measure()
+    assert.equal(inter.lines, fallback.lines, `the swap kept the line count (${fallback.lines})`)
+    assert.equal(inter.height, fallback.height, 'and the toast height: nothing for the column observer to see')
+    // Non-breaking hyphens keep the last words one word, so the first line ends well before the column's limit in
+    // both faces and the longest line is the words' own width, which the faces set apart.
+    assert.ok(Math.abs(inter.longest - fallback.longest) > 10, `the faces set the longest line differently (${fallback.longest} → ${inter.longest}), so the fallback fit is wrong for Inter`)
+    assert.ok(inter.box - inter.longest <= 2, `fitted again for Inter: the box is its longest line (box ${inter.box}, longest ${inter.longest})`)
+    assert.ok(inter.gap <= 12, `the × is next to the words (gap ${inter.gap})`)
   } finally {
     await kit.close()
   }
