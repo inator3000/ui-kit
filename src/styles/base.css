@@ -77,6 +77,9 @@ html {
   height: 100%;
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
+  /* No blue tint under a finger: Android Chrome paints one on every tappable
+     element by default. Hover and pressed states are the components' own. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body, #app {
