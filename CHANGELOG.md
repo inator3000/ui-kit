@@ -16,7 +16,10 @@ the v2 Equipment components. Nothing existing changes; every hook is optional.
   draft)` is the application's own check of settings it renders itself, and
   keeps Save and Test connection disabled while it finds any;
   `canChangeSecrets: false` hides secret fields from a person the server
-  would refuse (backend-kit's `may_change_secrets`).
+  would refuse (backend-kit's `may_change_secrets`); for them a provider
+  with a required secret is a blocked choice («Needs a secret you cannot
+  set»), and a refusal on a hidden secret is said above the buttons. A
+  single provider that is blocked shows its choice instead of opening.
 - `EquipmentWizard` slot `before-fields` (`EquipmentPage`:
   `wizard-before-fields`), before the provider's settings; it and `extra`
   also get `errors` (the server's per-field refusals), `problems` (from

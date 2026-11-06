@@ -200,8 +200,14 @@ const appProblems = computed<Record<string, string>>(() =>
 )
 const ready = computed(() => Boolean(draft.value?.name.trim()) && Object.keys(appProblems.value).length === 0)
 
+// A person who may not set secrets cannot add a provider whose settings need one.
+const SECRET_NEEDED = 'Needs a secret you cannot set'
+
 function blockedOf(chosen: EquipmentProviderManifest): string | null {
-  return props.choiceBlocked?.(chosen) ?? null
+  const reason = props.choiceBlocked?.(chosen) ?? null
+  if (reason) return reason
+  if (!props.canChangeSecrets && chosen.fields.some(field => field.secret && field.required)) return SECRET_NEEDED
+  return null
 }
 
 function actionOf(chosen: EquipmentProviderManifest): string {
@@ -222,7 +228,7 @@ function reset() {
   const editing = props.equipment
   const chosen = editing
     ? props.providers.find(item => item.id === editing.provider_id)
-    : props.providers.length === 1 ? props.providers[0] : undefined
+    : props.providers.length === 1 && !blockedOf(props.providers[0]) ? props.providers[0] : undefined
   if (chosen) start(chosen, editing)
   else {
     step.value = 'choose'
@@ -258,15 +264,24 @@ function problems(): boolean {
   const found = equipmentDraftProblems(manifest.value, draft.value, props.equipment)
   if (!draft.value.name.trim()) found.name = 'Required'
   fieldErrors.value = found
+  formError.value = hiddenProblem(found)
   return Object.keys(found).length > 0
+}
+
+// A problem on a field this person does not see (a hidden secret) is said
+// above the buttons, by the field's label.
+function hiddenProblem(found: Record<string, string>): string | null {
+  if (props.canChangeSecrets || !manifest.value) return null
+  const hidden = manifest.value.fields.filter(field => field.secret && found[field.key])
+  return hidden.length ? hidden.map(field => `${field.label}: ${found[field.key]}`).join('; ') : null
 }
 
 function refused(error: unknown, fallback: string) {
   const { message, fields } = equipmentErrorFields(error)
   fieldErrors.value = fields
-  formError.value = Object.keys(fields).length && message === 'Some settings are not valid'
+  formError.value = hiddenProblem(fields) ?? (Object.keys(fields).length && message === 'Some settings are not valid'
     ? null
-    : message ?? fallback
+    : message ?? fallback)
 }
 
 async function save() {

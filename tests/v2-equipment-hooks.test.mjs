@@ -106,3 +106,33 @@ test('a person who may not change secrets sees no secret field and no secret not
   assert.equal(await page.locator('dialog[open] [data-equipment-field="noise_psk"]').count(), 1)
   await closeWizard()
 })
+
+test('with secrets hidden, a provider that needs a secret cannot be chosen and says why', { skip }, async () => {
+  await page.evaluate(() => { window.fixture.requirePsk(); window.fixture.setSecrets(false) })
+  await settle()
+  await openWizard()
+  assert.equal(await choice('gateway').isDisabled(), true)
+  assert.match(await choice('gateway').textContent(), /Needs a secret you cannot set/)
+  assert.equal(await choice('manual').isDisabled(), false)
+  await closeWizard()
+  await page.evaluate(() => window.fixture.setSecrets(true))
+  await settle()
+  await openWizard()
+  assert.equal(await choice('gateway').isDisabled(), false)
+  await closeWizard()
+})
+
+test('a single provider that is blocked shows its reason instead of opening its form', { skip }, async () => {
+  const single = await openPage('../fixtures/v2-equipment-hooks-single.mjs')
+  try {
+    await single.waitForTimeout(300)
+    await single.locator('.ik-equipment-empty button').first().click()
+    await single.waitForTimeout(300)
+    const only = single.locator('dialog[open] [data-provider-id="treadmill"]')
+    assert.equal(await only.isDisabled(), true)
+    assert.match(await only.textContent(), /Add gateway first/)
+    assert.equal(await single.locator('dialog[open] [data-equipment-save]').count(), 0)
+  } finally {
+    await single.close()
+  }
+})

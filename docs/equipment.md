@@ -80,7 +80,10 @@ disabled. `choiceBlocked(manifest)` answers why a provider cannot be chosen
 yet ("Add gateway first"; null when it can), `choiceAction(manifest)` its
 action word ("Configure" by default). `canChangeSecrets: false` (the
 person the server's `may_change_secrets` refuses) leaves secret fields out
-of the form. `hasDiagnostics(item)` false drops a card's diagnostics action.
+of the form; a provider with a required secret is then blocked for them
+(«Needs a secret you cannot set»), and a problem on a hidden secret is said
+above the buttons. A blocked provider is never opened directly, even when
+it is the only one. `hasDiagnostics(item)` false drops a card's diagnostics action.
 
 ## Behaviour
 
