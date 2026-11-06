@@ -1,5 +1,5 @@
 <template>
-  <template v-for="field in fields" :key="field.key">
+  <template v-for="field in shown" :key="field.key">
     <ToggleField
       v-if="field.type === 'boolean'"
       :model-value="values[field.key] === true"
@@ -83,6 +83,7 @@
 // its caption says "stored" and the placeholder says an empty field keeps
 // it; an optional stored secret gets a switch that removes it on save. The
 // controls go inside the caller's `FormStack`.
+import { computed } from 'vue'
 import Field from './Field.vue'
 import NumberInput from './NumberInput.vue'
 import Select from './Select.vue'
@@ -98,11 +99,16 @@ const props = withDefaults(defineProps<{
   /** Setting key → the server's (or the form's) message. */
   errors?: Record<string, string>
   disabled?: boolean
+  /** False hides the secret fields (this person may not set or remove them). */
+  secrets?: boolean
 }>(), {
   storedSecrets: () => [],
   errors: () => ({}),
   disabled: false,
+  secrets: true,
 })
+
+const shown = computed(() => (props.secrets ? props.fields : props.fields.filter(field => !field.secret)))
 
 const values = defineModel<Record<string, unknown>>('values', { required: true })
 const clearSecrets = defineModel<string[]>('clearSecrets', { default: () => [] })

@@ -18,6 +18,7 @@
         :equipment="equipment"
         :testing="testing"
         :meta="meta"
+        :has-diagnostics="hasDiagnostics"
         @diagnostics="openDiagnostics"
         @test="testCard"
         @configure="openWizard"
@@ -47,8 +48,13 @@
       :update="update"
       :test-draft="testDraft"
       :app-name="appName"
+      :choice-blocked="choiceBlocked"
+      :choice-action="choiceAction"
+      :draft-problems="draftProblems"
+      :can-change-secrets="canChangeSecrets"
       @saved="onSaved"
     >
+      <template v-if="$slots['wizard-before-fields']" #before-fields="scope"><slot name="wizard-before-fields" v-bind="scope" /></template>
       <template v-if="$slots['wizard-extra']" #extra="scope"><slot name="wizard-extra" v-bind="scope" /></template>
     </EquipmentWizard>
 
@@ -77,7 +83,8 @@
 // answers in a toast. The application keeps its page shell and heading;
 // `openWizard()` is exposed for an Add button of its own (`show-add` off).
 // The slots pass through: `icon`, `chips` and `extra` to the cards,
-// `wizard-extra` into the form.
+// `wizard-before-fields` and `wizard-extra` into the form (before and after
+// the provider's settings).
 import { computed, onMounted, ref } from 'vue'
 import Button from './Button.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -87,7 +94,8 @@ import EquipmentEmptyState from './EquipmentEmptyState.vue'
 import EquipmentWizard from './EquipmentWizard.vue'
 import Loading from './Loading.vue'
 import { EquipmentPlusGlyph } from '../equipment/icons'
-import type { Equipment, EquipmentClient, EquipmentConnectionTest } from '../equipment/types'
+import type { EquipmentDraft } from '../equipment/form'
+import type { Equipment, EquipmentClient, EquipmentConnectionTest, EquipmentProviderManifest } from '../equipment/types'
 import { useEquipment } from '../equipment/useEquipment'
 import { showToast } from '../toast'
 
@@ -103,7 +111,19 @@ const props = withDefaults(defineProps<{
   /** A line under the cards ("Offline equipment never blocks a workout"). */
   note?: string
   meta?: (item: Equipment) => string
+  /** See EquipmentCards. */
+  hasDiagnostics?: (item: Equipment) => boolean
+  /** See EquipmentWizard: `choiceBlocked`, `choiceAction`, `draftProblems`, `canChangeSecrets`. */
+  choiceBlocked?: (manifest: EquipmentProviderManifest) => string | null
+  choiceAction?: (manifest: EquipmentProviderManifest) => string
+  draftProblems?: (manifest: EquipmentProviderManifest, draft: EquipmentDraft) => Record<string, string>
+  canChangeSecrets?: boolean
 }>(), {
+  hasDiagnostics: undefined,
+  choiceBlocked: undefined,
+  choiceAction: undefined,
+  draftProblems: undefined,
+  canChangeSecrets: true,
   appName: '',
   addLabel: 'Add equipment',
   showAdd: true,

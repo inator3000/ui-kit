@@ -26,7 +26,11 @@
           <slot name="chips" :item="item" />
         </div>
         <div class="ik-equipment-card__actions">
-          <CardAction :label="`View ${item.name} diagnostics`" @click="emit('diagnostics', item)">
+          <CardAction
+            v-if="!hasDiagnostics || hasDiagnostics(item)"
+            :label="`View ${item.name} diagnostics`"
+            @click="emit('diagnostics', item)"
+          >
             <EquipmentPulseGlyph />
           </CardAction>
           <CardAction
@@ -88,9 +92,12 @@ const props = withDefaults(defineProps<{
   testing?: Record<EquipmentId, boolean>
   /** The meta line under a name; the provider and the kind by default. */
   meta?: (item: Equipment) => string
+  /** False for equipment without a diagnostics view (a gateway): no diagnostics action. */
+  hasDiagnostics?: (item: Equipment) => boolean
 }>(), {
   testing: () => ({}),
   meta: undefined,
+  hasDiagnostics: undefined,
 })
 
 const emit = defineEmits<{

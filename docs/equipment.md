@@ -51,11 +51,11 @@ two stream methods are optional, and without them the page polls.
 
 | Component | Props | Events · slots |
 | --- | --- | --- |
-| `EquipmentPage` | `client`, `appName`, `addLabel` ("Add equipment"), `showAdd`, `emptyTitle`, `emptyText`, `note`, `meta(item)` | slots `icon`, `chips`, `extra` (to the cards), `wizard-extra` (into the form); exposes `openWizard()` and `controller` |
-| `EquipmentCards` | `equipment`, `testing`, `meta(item)` | `diagnostics`, `test`, `configure`, `remove` · slots `icon`, `chips`, `extra` |
+| `EquipmentPage` | `client`, `appName`, `addLabel` ("Add equipment"), `showAdd`, `emptyTitle`, `emptyText`, `note`, `meta(item)`, `hasDiagnostics(item)`, `choiceBlocked(manifest)`, `choiceAction(manifest)`, `draftProblems(manifest, draft)`, `canChangeSecrets` | slots `icon`, `chips`, `extra` (to the cards), `wizard-before-fields`, `wizard-extra` (into the form); exposes `openWizard()` and `controller` |
+| `EquipmentCards` | `equipment`, `testing`, `meta(item)`, `hasDiagnostics(item)` | `diagnostics`, `test`, `configure`, `remove` · slots `icon`, `chips`, `extra` |
 | `EquipmentEmptyState` | `eyebrow`, `title`, `text`, `kinds`, `addLabel`, `disabled` | `add` · slot `icon` |
-| `EquipmentWizard` | `show`, `providers`, `equipment` (null adds), `create`, `update`, `testDraft`, `appName` | `update:show`, `saved` · slots `icon`, `extra` |
-| `EquipmentConfigForm` | `fields`, `storedSecrets`, `errors`, `disabled`, `v-model:values`, `v-model:clear-secrets` | |
+| `EquipmentWizard` | `show`, `providers`, `equipment` (null adds), `create`, `update`, `testDraft`, `appName`, `choiceBlocked`, `choiceAction`, `draftProblems`, `canChangeSecrets` | `update:show`, `saved` · slots `icon`, `before-fields`, `extra` |
+| `EquipmentConfigForm` | `fields`, `storedSecrets`, `errors`, `disabled`, `secrets`, `v-model:values`, `v-model:clear-secrets` | |
 | `EquipmentDiagnosticsModal` | `show`, `equipment`, `client`, `note` | `update:show`, `tested` |
 | `EquipmentStatus` | `state` | |
 
@@ -66,6 +66,21 @@ equipment, live state, create/update/remove/test) and
 `equipmentDraft`, `equipmentConfigPayload`, `equipmentClearedSecrets`,
 `equipmentDraftProblems`, `equipmentErrorFields`, `equipmentTone`,
 `capabilityLabel`, `equipmentGlyph`. The wire types are exported as well.
+
+### An application's own settings
+
+A provider with `extra_config` (backend kit) takes settings outside its
+`fields`, which the application renders itself in the wizard's
+`before-fields` slot (before the provider's settings) or `extra` (after
+them). Both get `{manifest, draft, errors, problems, disabled}`: the slot
+writes `draft.values[key]`, which is sent with the rest; `errors` holds the
+server's refusals by key, `problems` what `draftProblems(manifest, draft)`
+found. While `draftProblems` finds anything, Save and Test connection stay
+disabled. `choiceBlocked(manifest)` answers why a provider cannot be chosen
+yet ("Add gateway first"; null when it can), `choiceAction(manifest)` its
+action word ("Configure" by default). `canChangeSecrets: false` (the
+person the server's `may_change_secrets` refuses) leaves secret fields out
+of the form. `hasDiagnostics(item)` false drops a card's diagnostics action.
 
 ## Behaviour
 

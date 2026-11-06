@@ -16,7 +16,9 @@
           :key="manifest.id"
           type="button"
           class="ik-equipment-choice"
+          :class="{ 'ik-equipment-choice--blocked': blockedOf(manifest) }"
           :data-provider-id="manifest.id"
+          :disabled="Boolean(blockedOf(manifest))"
           @click="choose(manifest)"
         >
           <span class="ik-equipment-choice__icon" aria-hidden="true">
@@ -28,7 +30,8 @@
               {{ manifest.description || 'Connect this device and follow its live state.' }}
             </span>
           </span>
-          <span class="ik-equipment-choice__action">Configure <span aria-hidden="true">→</span></span>
+          <span v-if="blockedOf(manifest)" class="ik-equipment-choice__badge">{{ blockedOf(manifest) }}</span>
+          <span v-else class="ik-equipment-choice__action">{{ actionOf(manifest) }} <span aria-hidden="true">→</span></span>
         </button>
       </div>
     </template>
@@ -37,6 +40,7 @@
       <Field label="Name" :error="fieldErrors.name ?? ''" data-equipment-field="name">
         <TextInput v-model="draft.name" :placeholder="manifest.label" maxlength="160" :disabled="saving" />
       </Field>
+      <slot name="before-fields" :manifest="manifest" :draft="draft" :errors="fieldErrors" :problems="appProblems" :disabled="saving" />
       <EquipmentConfigForm
         v-model:values="draft.values"
         v-model:clear-secrets="draft.clearSecrets"
@@ -44,8 +48,9 @@
         :stored-secrets="equipment?.stored_secrets ?? []"
         :errors="fieldErrors"
         :disabled="saving"
+        :secrets="canChangeSecrets"
       />
-      <slot name="extra" :manifest="manifest" :draft="draft" />
+      <slot name="extra" :manifest="manifest" :draft="draft" :errors="fieldErrors" :problems="appProblems" :disabled="saving" />
       <Field label="Notes" optional data-equipment-field="notes">
         <TextArea v-model="draft.notes" :disabled="saving" />
       </Field>
@@ -66,7 +71,7 @@
         </span>
       </div>
       <p class="ik-equipment-wizard__note">
-        Settings are checked by the provider.<template v-if="hasSecrets">
+        Settings are checked by the provider.<template v-if="hasSecrets && canChangeSecrets">
           Secrets stay on the server and are never returned by the API.</template>
       </p>
     </FormStack>
@@ -140,10 +145,32 @@ const props = withDefaults(defineProps<{
   testDraft?: (input: EquipmentDraftTestInput) => Promise<EquipmentConnectionTest>
   /** "Choose how this equipment connects to <appName>." */
   appName?: string
+  /**
+   * Why a provider cannot be chosen yet ("Add gateway first"), or null: the
+   * choice is disabled and shows the reason instead of its action.
+   */
+  choiceBlocked?: (manifest: EquipmentProviderManifest) => string | null
+  /** A choice's action word, "Configure" by default ("Add" for a device without settings). */
+  choiceAction?: (manifest: EquipmentProviderManifest) => string
+  /**
+   * The application's own checks of a draft, for settings it renders in the
+   * `before-fields` or `extra` slot: `{key: message}`. While any is found,
+   * Save and Test connection stay disabled; the slots get them as `problems`.
+   */
+  draftProblems?: (manifest: EquipmentProviderManifest, draft: EquipmentDraft) => Record<string, string>
+  /**
+   * False when this person may not set or remove secrets (backend-kit's
+   * `may_change_secrets`): secret fields are not shown at all.
+   */
+  canChangeSecrets?: boolean
 }>(), {
   equipment: null,
   testDraft: undefined,
   appName: '',
+  choiceBlocked: undefined,
+  choiceAction: undefined,
+  draftProblems: undefined,
+  canChangeSecrets: true,
 })
 
 const emit = defineEmits<{
@@ -168,7 +195,18 @@ const title = computed(() => {
 const intro = computed(() => `Choose how this equipment connects${props.appName ? ` to ${props.appName}` : ''}.`)
 const hasSecrets = computed(() => manifest.value?.fields.some(field => field.secret) ?? false)
 const dirty = computed(() => step.value === 'configure' && draft.value !== null && JSON.stringify(draft.value) !== initial.value)
-const ready = computed(() => Boolean(draft.value?.name.trim()))
+const appProblems = computed<Record<string, string>>(() =>
+  manifest.value && draft.value && props.draftProblems ? props.draftProblems(manifest.value, draft.value) : {},
+)
+const ready = computed(() => Boolean(draft.value?.name.trim()) && Object.keys(appProblems.value).length === 0)
+
+function blockedOf(chosen: EquipmentProviderManifest): string | null {
+  return props.choiceBlocked?.(chosen) ?? null
+}
+
+function actionOf(chosen: EquipmentProviderManifest): string {
+  return props.choiceAction?.(chosen) ?? 'Configure'
+}
 
 function start(chosen: EquipmentProviderManifest, equipment: Equipment | null) {
   manifest.value = chosen
@@ -205,6 +243,7 @@ function forgetSecrets() {
 watch(() => props.show, (open) => { if (open) reset(); else forgetSecrets() }, { immediate: true })
 
 function choose(chosen: EquipmentProviderManifest) {
+  if (blockedOf(chosen)) return
   start(chosen, null)
 }
 
@@ -314,6 +353,26 @@ async function runTest() {
     background: color-mix(in srgb, var(--color-brand) 5%, var(--color-surface-2));
     transform: translateY(-1px);
   }
+}
+
+.ik-equipment-choice--blocked,
+.ik-equipment-choice--blocked:hover {
+  cursor: not-allowed;
+  opacity: .5;
+  border-color: var(--color-border);
+  background: color-mix(in srgb, var(--color-surface-1) 70%, transparent);
+  transform: none;
+}
+
+.ik-equipment-choice__badge {
+  padding: 5px 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-1);
 }
 
 .ik-equipment-choice:focus-visible {
@@ -428,7 +487,8 @@ async function runTest() {
     height: 42px;
   }
 
-  .ik-equipment-choice__action {
+  .ik-equipment-choice__action,
+  .ik-equipment-choice__badge {
     grid-column: 2;
     justify-self: start;
     margin-top: -2px;

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 1.26.0 — 2026-11-06
+
+A minor release: the hooks fitnessinator3000's Equipment page needs to run on
+the v2 Equipment components. Nothing existing changes; every hook is optional.
+
+### Added
+
+- `EquipmentWizard` (and `EquipmentPage`, which passes them on):
+  `choiceBlocked(manifest)` disables a provider's choice and shows why
+  ("Add gateway first") in place of its action; `choiceAction(manifest)`
+  names the action ("Add" for a device without settings); `draftProblems(manifest,
+  draft)` is the application's own check of settings it renders itself, and
+  keeps Save and Test connection disabled while it finds any;
+  `canChangeSecrets: false` hides secret fields from a person the server
+  would refuse (backend-kit's `may_change_secrets`).
+- `EquipmentWizard` slot `before-fields` (`EquipmentPage`:
+  `wizard-before-fields`), before the provider's settings; it and `extra`
+  also get `errors` (the server's per-field refusals), `problems` (from
+  `draftProblems`) and `disabled`.
+- `EquipmentConfigForm` prop `secrets` (default true): false leaves the
+  secret fields out.
+- `EquipmentCards` (and `EquipmentPage`): `hasDiagnostics(item)`; false
+  leaves out that card's diagnostics action (a gateway with no event feed).
+
 ## 1.25.0 — 2026-11-06
 
 A minor release: the Equipment page, the browser half of
