@@ -186,12 +186,23 @@ function standingNeighbour(toast: Element | null): HTMLElement | null {
 // the focus goes to a neighbour's ×, else where it came from, else the
 // dialog's panel. Run as the queue changes, before the DOM does: the toast
 // is still standing then, so its neighbours can be found from it.
+//
+// Only for a focus the keyboard put there (`:focus-visible`). A × tapped or
+// clicked has focus too, on Android and in desktop Chromium, and handing
+// that on would hold the next toast past its duration under a finger that
+// never asked for it, and in browsers that paint script focus ring its ×.
+// That focus is dropped instead: the pointer user's focus was on nothing
+// they could see, and it goes back to nothing.
 function handOff() {
   const active = document.activeElement as HTMLElement | null
   if (!active || !root.value?.contains(active)) return
   const toast = active.closest<HTMLElement>('.ik-toast')
   const id = Number(toast?.dataset.toastId)
   if (!toast || toasts.some(standing => standing.id === id)) return
+  if (!active.matches(':focus-visible')) {
+    active.blur()
+    return
+  }
   const neighbour = standingNeighbour(toast)
   const dialog = host.value
   const back = cameFrom?.isConnected && (!dialog || dialog.contains(cameFrom)) && !cameFrom.matches(':disabled') ? cameFrom : null

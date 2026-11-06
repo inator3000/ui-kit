@@ -157,6 +157,26 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   assert.equal(await count(), 0)
 })
 
+// Dismissed with a pointer (a tap on a phone, a click): the × had focus
+// from the tap, as a button does on Android and desktop Chromium, but the
+// hand-off is for keyboard users. Moving focus to the next toast's × would
+// hold that toast past its duration and, in browsers that paint script
+// focus, put a ring on it under a finger. Focus goes nowhere, the next toast
+// keeps its timer, and nothing in the column has focus.
+test('a × tapped or clicked hands focus on to nothing: the next toast expires on time and no × is left focused', { skip }, async () => {
+  await set('toaster', true)
+  await page.evaluate(() => { window.fixture.showToast('info', 'timed', { duration: 900 }) })
+  await raise('pinned')
+  await settle()
+  assert.equal(await count(), 2)
+  await page.click('.ik-toast:has-text("pinned") .ik-toast__close')
+  await settle()
+  assert.equal(await count(), 1, 'the click dismissed the pinned toast')
+  assert.equal(await page.evaluate(() => document.activeElement?.closest('.ik-toaster') ?? null) !== null, false, 'focus is not on the other toast\'s ×')
+  await page.waitForTimeout(1200)
+  assert.equal(await count(), 0, 'the timed toast expired: not held by focus the tap never asked for')
+})
+
 // A text that wraps ends where its words do. Measured in the kit's faces (the
 // page is served from dist/, so Inter loads), since what wraps in a fallback
 // face is not what wraps for users; and measured again when the column
