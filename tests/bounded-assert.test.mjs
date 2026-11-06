@@ -132,8 +132,14 @@ test('a failure on a broad or shared graph costs bounded work, not only a bounde
   assert.throws(() => assert.deepEqual({ fn: () => {} }, {}), /fn: \[Function: fn\] \}/, 'a function without own keys is its name alone')
   // The kind of function stays in its header, and an AggregateError's own
   // `errors` (not enumerable, like `cause`) are shown under the budget.
-  const kinds = { af: async function af() {}, g: function* g() {}, Bar: class Bar {} }
-  assert.throws(() => assert.deepEqual(kinds, {}), /af: \[AsyncFunction: af\],\s*g: \[GeneratorFunction: g\],\s*Bar: \[class Bar\]/)
+  // A method whose name starts with `class` is a function, not a class; the kind is read without running an
+  // accessor `constructor` on the function.
+  let constructorReads = 0
+  const f = () => {}
+  Object.defineProperty(f, 'constructor', { get() { constructorReads++; throw new Error('constructor read') } })
+  const kinds = { af: async function af() {}, g: function* g() {}, Bar: class Bar {}, classify() {}, f }
+  assert.throws(() => assert.deepEqual(kinds, {}), error => error instanceof assert.AssertionError && /af: \[AsyncFunction: af\],\s*g: \[GeneratorFunction: g\],\s*Bar: \[class Bar\],\s*classify: \[Function: classify\],\s*f: \[Function: f\]/.test(error.message))
+  assert.equal(constructorReads, 0, 'the accessor constructor is never run')
   const agg = new AggregateError([new Error('a1'), new Error('a2')], 'agg')
   assert.throws(() => assert.deepEqual({ agg }, {}), /\[AggregateError: agg\] \{\s*errors: \[ \[Error: a1\], \[Error: a2\] \]/)
 
