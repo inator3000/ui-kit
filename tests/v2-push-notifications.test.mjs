@@ -5,7 +5,9 @@
 // key it was given, and a permission prompt with a chosen answer.
 import assert from './support/assert.mjs'
 import test, { after, afterEach, beforeEach } from 'node:test'
+import vm from 'node:vm'
 import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
+import { inatorPushServiceWorkerSource } from '../dist/vite.js'
 
 const SERVER_KEY = new Uint8Array(65).map((_, index) => (index === 0 ? 4 : index))
 const OTHER_KEY = new Uint8Array(65).map((_, index) => (index === 0 ? 4 : 200 - index))
@@ -111,7 +113,11 @@ afterEach(async () => {
 test('enable asks once, subscribes with the server key and gives the backend the subscription', async () => {
   const api = backend()
   const push = usePushNotifications({ api, immediate: false })
-  assert.equal(await push.enable(), true)
+  const enabling = push.enable()
+  // Asked before enable() awaits anything: Safari shows the prompt only
+  // inside the click that asked.
+  assert.equal(browser.prompts, 1)
+  assert.equal(await enabling, true)
 
   assert.equal(browser.prompts, 1)
   assert.deepEqual([...new Uint8Array(browser.current.options.applicationServerKey)], [...SERVER_KEY])
@@ -198,6 +204,24 @@ test('a notification click hands a same-origin path to the router and ignores an
     listener({ data: { type: 'something-else', url: '/x' } })
   }
   assert.deepEqual(visited, ['/coffee?brew=7'])
+})
+
+test('a click in the service worker reaches the router through the page listener', async () => {
+  const visited = []
+  await registerPushServiceWorker({ navigate: path => visited.push(path) })
+  const listeners = {}
+  const page = { url: `${window.location.origin}/recipes`, focus: async () => {}, postMessage: data => messageListeners.forEach(listener => listener({ data })) }
+  const self = {
+    location: { origin: window.location.origin },
+    addEventListener: (type, listener) => { listeners[type] = listener },
+    clients: { matchAll: async () => [page], openWindow: async () => {} },
+    registration: {},
+  }
+  vm.runInNewContext(inatorPushServiceWorkerSource(), { self, URL, Date })
+  const work = []
+  listeners.notificationclick({ notification: { data: { url: `${window.location.origin}/coffee` }, close() {} }, waitUntil: promise => work.push(promise) })
+  await Promise.all(work)
+  assert.deepEqual(visited, ['/coffee'])
 })
 
 function withoutPushApi(userAgent, run) {

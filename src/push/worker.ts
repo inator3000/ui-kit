@@ -14,9 +14,6 @@ export interface InatorPushWorkerOptions {
   badge?: string
 }
 
-/** The message the page receives when a notification click asks it to go somewhere. */
-export const INATOR_PUSH_NAVIGATE = 'inator-push:navigate'
-
 /**
  * Handle the backend's push messages on a service worker global `scope`:
  *
@@ -33,6 +30,8 @@ export const INATOR_PUSH_NAVIGATE = 'inator-push:navigate'
  */
 export function installInatorPushHandlers(scope: any, options: InatorPushWorkerOptions = {}): void {
   const origin: string = scope.location.origin
+  // The page's listener (usePushNotifications.ts) reads the same type; the
+  // round-trip test in tests/v2-push-notifications.test.mjs holds them together.
   const navigateMessage = 'inator-push:navigate'
 
   function localUrl(candidate: unknown): string {

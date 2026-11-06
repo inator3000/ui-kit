@@ -55,6 +55,8 @@ export interface PushNotifications {
   sendTest(): Promise<{ delivered: number, failed: number } | null>
 }
 
+// The type the service worker posts (src/push/worker.ts); the round-trip test
+// in tests/v2-push-notifications.test.mjs holds the two together.
 const NAVIGATE = 'inator-push:navigate'
 let registration: Promise<ServiceWorkerRegistration> | null = null
 let listening = false
