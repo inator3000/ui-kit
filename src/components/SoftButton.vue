@@ -181,23 +181,6 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   min-width: 36px;
 }
 
-/* Pressed, with a finger or a mouse: a touch past hover. */
-.ak-soft-button:active:not(:disabled, [aria-disabled="true"]) {
-  border-color: rgba(255, 255, 255, .22);
-  background: rgba(255, 255, 255, .095);
-}
-
-.ak-soft-button--quiet:active:not(:disabled, [aria-disabled="true"]) {
-  border-color: transparent;
-  background: rgba(255, 255, 255, .075);
-}
-
-.ak-soft-button--danger:active:not(:disabled, [aria-disabled="true"]) {
-  border-color: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 62%, transparent);
-  background: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 17%, transparent);
-  color: var(--color-danger, var(--color-error, #ff8fa1));
-}
-
 @media (hover: hover) and (pointer: fine) {
   .ak-soft-button:hover:not(:disabled, [aria-disabled="true"]) {
     border-color: rgba(255, 255, 255, .18);
@@ -218,6 +201,28 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   .ak-soft-button--quiet.ak-soft-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
     border-color: transparent;
   }
+}
+
+/* Pressed, with a finger or a mouse: a touch past hover. After the hover
+   block, at the same specificity, so under a mouse the press wins. */
+.ak-soft-button:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .095);
+}
+
+.ak-soft-button--quiet:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: transparent;
+  background: rgba(255, 255, 255, .075);
+}
+
+.ak-soft-button--danger:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 62%, transparent);
+  background: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 17%, transparent);
+  color: var(--color-danger, var(--color-error, #ff8fa1));
+}
+
+.ak-soft-button--quiet.ak-soft-button--danger:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: transparent;
 }
 
 .ak-soft-button__icon {
