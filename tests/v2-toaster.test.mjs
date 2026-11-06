@@ -134,6 +134,16 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   await page.evaluate(() => { window.fixture.clearToasts() })
   await settle()
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'name', 'the last one gone by its handle: back where focus came from')
+
+  // Several toasts gone in one tick (`clearToasts()`, two handles dismissed together) with focus on one of them:
+  // the others are leaving too, so none of them is a neighbour to hand focus to, and it goes back where it came from.
+  await page.evaluate(() => { for (const text of ['a', 'b', 'c']) window.fixture.showToast('info', text, { duration: 0 }) })
+  await settle()
+  await page.evaluate(() => { document.querySelector('#name').focus(); document.querySelectorAll('.ik-toast__close')[1].focus() })
+  await page.evaluate(() => { window.fixture.clearToasts() })
+  await settle()
+  assert.equal(await count(), 0)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'name', 'all gone at once: back where focus came from, not on a × that was leaving too, not the body')
   await raise('third')
   await settle()
 

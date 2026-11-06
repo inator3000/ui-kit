@@ -119,11 +119,15 @@ function onToastFocusout(event: FocusEvent, id: number) {
 
 // The × of the nearest toast still standing: one that is leaving (its 180ms
 // out, dismissed or expired a moment ago) is in the DOM but about to go,
-// and focus put there would fall to the body with it.
+// and focus put there would fall to the body with it. Standing means in
+// the queue, not without the leave class: the handoff runs before the DOM
+// patch that adds the class, so when several toasts go in one tick the
+// others on their way out carry no mark yet.
 function standingNeighbour(toast: Element | null): HTMLElement | null {
   for (const step of ['nextElementSibling', 'previousElementSibling'] as const) {
     for (let other = toast?.[step]; other; other = other[step]) {
-      if (!other.classList.contains('ik-toast-leave-active')) return other.querySelector<HTMLElement>('.ik-toast__close')
+      const id = Number((other as HTMLElement).dataset.toastId)
+      if (toasts.some(standing => standing.id === id)) return other.querySelector<HTMLElement>('.ik-toast__close')
     }
   }
   return null
