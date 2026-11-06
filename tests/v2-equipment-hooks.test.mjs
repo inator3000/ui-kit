@@ -122,6 +122,22 @@ test('with secrets hidden, a provider that needs a secret cannot be chosen and s
   await closeWizard()
 })
 
+test('with secrets hidden, a required secret that is not stored is named above the buttons', { skip }, async () => {
+  // The PSK is required since the test before; Hall proxy has none stored.
+  await page.evaluate(() => window.fixture.setSecrets(false))
+  await settle()
+  await page.locator('.ik-equipment-card', { hasText: 'Hall proxy' }).getByRole('button', { name: 'Configure' }).click()
+  await settle()
+  assert.equal(await page.locator('dialog[open] [data-equipment-field="noise_psk"]').count(), 0)
+  await save().click()
+  await settle()
+  assert.equal(await page.locator('dialog[open] [role="alert"]').textContent(), 'Noise PSK: Required')
+  assert.equal((await calls('update')).length, 0)
+  await closeWizard()
+  await page.evaluate(() => window.fixture.setSecrets(true))
+  await settle()
+})
+
 test('a single provider that is blocked shows its reason instead of opening its form', { skip }, async () => {
   const single = await openPage('../fixtures/v2-equipment-hooks-single.mjs')
   try {
