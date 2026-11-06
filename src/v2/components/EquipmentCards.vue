@@ -217,8 +217,10 @@ function metaOf(item: Equipment): string {
   gap: 2px;
 }
 
-.ik-equipment-card__delete:hover:not(:disabled) {
-  color: var(--color-danger);
+@media (hover: hover) and (pointer: fine) {
+  .ik-equipment-card__delete:hover:not(:disabled) {
+    color: var(--color-danger);
+  }
 }
 
 .ik-equipment-card__testing svg {

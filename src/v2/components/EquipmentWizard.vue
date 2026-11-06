@@ -308,10 +308,12 @@ async function runTest() {
   transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
 }
 
-.ik-equipment-choice:hover {
-  border-color: color-mix(in srgb, var(--color-brand) 58%, var(--color-border));
-  background: color-mix(in srgb, var(--color-brand) 5%, var(--color-surface-2));
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .ik-equipment-choice:hover {
+    border-color: color-mix(in srgb, var(--color-brand) 58%, var(--color-border));
+    background: color-mix(in srgb, var(--color-brand) 5%, var(--color-surface-2));
+    transform: translateY(-1px);
+  }
 }
 
 .ik-equipment-choice:focus-visible {
