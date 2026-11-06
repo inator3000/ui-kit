@@ -162,8 +162,10 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
 // face is not what wraps for users; and measured again when the column
 // changes width: narrowed to a phone (a text that stood on one line wraps)
 // and widened again (a fit taken on the phone would hold the text narrow).
-// Latin texts only, whose face the page has from the start, so no face
-// loads along the way and the column's observer is what re-fits.
+// Latin texts only, whose face the page has from the start. In Chromium a
+// viewport resize still raises `loading` and `loadingdone` for that face, so
+// either path re-fits here: the case goes red only with both the observer
+// and the font listeners gone.
 test('a text that wraps ends where its words do: the box is its longest line, the toast shrinks to it, the × stands next to the words; in Inter, and again when the column changes width', { skip }, async () => {
   const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
   try {
