@@ -132,14 +132,18 @@ test('a failure on a broad or shared graph costs bounded work, not only a bounde
   assert.throws(() => assert.deepEqual({ fn: () => {} }, {}), /fn: \[Function: fn\] \}/, 'a function without own keys is its name alone')
   // The kind of function stays in its header, and an AggregateError's own
   // `errors` (not enumerable, like `cause`) are shown under the budget.
-  // A method whose name starts with `class` is a function, not a class; the kind is read without running an
-  // accessor `constructor` on the function.
+  // A method named `class…` is a function, a class with a comment after the keyword is a class; the kind is read
+  // without running an accessor `constructor` or `Symbol.toStringTag` on the function, and a data tag does not spoof it.
   let constructorReads = 0
   const f = () => {}
   Object.defineProperty(f, 'constructor', { get() { constructorReads++; throw new Error('constructor read') } })
-  const kinds = { af: async function af() {}, g: function* g() {}, Bar: class Bar {}, classify() {}, f }
-  assert.throws(() => assert.deepEqual(kinds, {}), error => error instanceof assert.AssertionError && /af: \[AsyncFunction: af\],\s*g: \[GeneratorFunction: g\],\s*Bar: \[class Bar\],\s*classify: \[Function: classify\],\s*f: \[Function: f\]/.test(error.message))
-  assert.equal(constructorReads, 0, 'the accessor constructor is never run')
+  const t = () => {}
+  Object.defineProperty(t, Symbol.toStringTag, { get() { constructorReads++; throw new Error('tag read') } })
+  const u = () => {}
+  u[Symbol.toStringTag] = 'Fake'
+  const kinds = { af: async function af() {}, g: function* g() {}, ag: async function* ag() {}, Bar: class Bar {}, Q: class/*c*/Q {}, classify() {}, class() {}, f, t, u }
+  assert.throws(() => assert.deepEqual(kinds, {}), error => error instanceof assert.AssertionError && /af: \[AsyncFunction: af\],\s*g: \[GeneratorFunction: g\],\s*ag: \[AsyncGeneratorFunction: ag\],\s*Bar: \[class Bar\],\s*Q: \[class Q\],\s*classify: \[Function: classify\],\s*class: \[Function: class\],\s*f: \[Function: f\],\s*t: \[Function: t\],\s*u: \[Function: u\]/.test(error.message))
+  assert.equal(constructorReads, 0, 'the accessor constructor and Symbol.toStringTag are never run')
   const agg = new AggregateError([new Error('a1'), new Error('a2')], 'agg')
   assert.throws(() => assert.deepEqual({ agg }, {}), /\[AggregateError: agg\] \{\s*errors: \[ \[Error: a1\], \[Error: a2\] \]/)
 

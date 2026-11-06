@@ -63,12 +63,19 @@ class Rendered {
 // field would otherwise be rendered by `inspect` with no budget and no DOM
 // labels. An Error keeps `name: message`; its stack is not a value. A
 // function keeps its kind (`[AsyncFunction: af]`, `[class Bar]`), read
-// through `Object.prototype.toString`, not a `constructor` property that
-// may be an accessor; `name` and `message` are property reads.
+// from its prototype against the intrinsic ones, not from a `constructor`
+// or `Symbol.toStringTag` property that may be an accessor or a spoof;
+// `name` and `message` are property reads.
+const functionKinds = new Map([
+  [Object.getPrototypeOf(async function () {}), 'AsyncFunction'],
+  [Object.getPrototypeOf(function* () {}), 'GeneratorFunction'],
+  [Object.getPrototypeOf(async function* () {}), 'AsyncGeneratorFunction'],
+])
 function header(value) {
   if (typeof value === 'function') {
-    const isClass = /^class[\s{]/.test(Function.prototype.toString.call(value))
-    const kind = isClass ? 'class' : Object.prototype.toString.call(value).slice(8, -1)
+    // `class{}`, `class Bar{}`, `class/*c*/Q{}` are classes; `class(){}` and `classify(){}` are methods.
+    const isClass = /^class\b(?!\s*\()/.test(Function.prototype.toString.call(value))
+    const kind = isClass ? 'class' : functionKinds.get(Object.getPrototypeOf(value)) ?? 'Function'
     return new Label(isClass ? `[class ${value.name || '(anonymous)'}]` : `[${kind}: ${value.name || '(anonymous)'}]`)
   }
   if (value instanceof Error) return new Label(`[${String(value.name)}: ${String(value.message).slice(0, 500)}]`)
