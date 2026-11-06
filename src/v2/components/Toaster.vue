@@ -38,7 +38,7 @@
 // pressed from the keyboard, or its handle dismissed by the app) hands
 // focus to the next toast's ×, else back where it came from in the dialog.
 // One `Toaster` at the application's root; `useToast()` anywhere else.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dialogShows, openDialogs } from '../composables/useDialog'
 import { dismissToast, holdToast, releaseToast, toasts } from '../toast'
 
@@ -81,14 +81,40 @@ function lower() {
 // Each arrival re-shows the column, so it moves above whatever the top
 // layer holds already (a dialog opened before it).
 watch(() => toasts.length, (count, before) => {
-  if (count > (before ?? 0)) raise()
+  if (count > (before ?? 0)) {
+    raise()
+    nextTick(fitTexts)
+  }
 })
 
 // Mounted with toasts already queued (raised during startup, before the
 // root rendered): shown now, not at the next arrival.
 onMounted(() => {
-  if (toasts.length) raise()
+  if (toasts.length) {
+    raise()
+    nextTick(fitTexts)
+  }
 })
+
+// A text that wraps keeps the full width its words did not fill, and the
+// × stands at that edge, away from them. Once a toast stands, its text is
+// read line by line and given the longest line's width, so its box (and
+// the toast, which shrinks to it) ends where the words do. The lines are
+// taken as a share of the box, so a transform in the enter does not skew
+// the number; a text on one line is left alone.
+function fitTexts() {
+  for (const text of root.value?.querySelectorAll<HTMLElement>('.ik-toast__text:not([data-fit])') ?? []) {
+    const box = text.getBoundingClientRect()
+    if (!box.width) continue
+    text.dataset.fit = ''
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const lines = Array.from(range.getClientRects())
+    if (lines.length < 2) continue
+    const longest = Math.max(...lines.map(line => line.right)) - Math.min(...lines.map(line => line.left))
+    text.style.maxWidth = `${Math.ceil((text.clientWidth * longest) / box.width) + 1}px`
+  }
+}
 
 // Moved into a dialog that opened, or back out of one that closed: the move
 // took the column off the top layer, so it is shown again where it is now.

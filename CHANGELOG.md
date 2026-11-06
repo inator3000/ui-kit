@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 1.23.1 — 2026-11-06
+
+A patch: a toast's text that wraps. Nothing in the root changes.
+
+### Fixed
+
+- A v2 toast whose text wraps kept its box at the full width the words did
+  not fill, so the × stood at that edge, away from the text. Once a toast
+  stands, `Toaster` reads its text line by line and gives the box the
+  longest line's width: the toast shrinks to the words and the × stands
+  next to them. A text on one line is left as it was.
+
 ## 1.23.0 — 2026-11-05
 
 A minor release: the three naive pieces an application still reached for

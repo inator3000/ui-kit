@@ -156,3 +156,33 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   await settle()
   assert.equal(await count(), 0)
 })
+
+test('a text that wraps ends where its words do: the box is its longest line, the toast shrinks to it, and the × stands next to the words', { skip }, async () => {
+  await set('toaster', true)
+  await settle()
+  await raise('Invite revoked, but the invite list could not be refreshed.')
+  await settle()
+  const measured = await page.evaluate(() => {
+    const toast = document.querySelector('.ik-toast')
+    const text = toast.querySelector('.ik-toast__text')
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const lines = Array.from(range.getClientRects())
+    const right = Math.max(...lines.map(line => line.right))
+    const longest = right - Math.min(...lines.map(line => line.left))
+    return {
+      lines: lines.length,
+      longest,
+      box: text.getBoundingClientRect().width,
+      toast: toast.getBoundingClientRect().width,
+      gap: toast.querySelector('.ik-toast__close').getBoundingClientRect().left - right,
+    }
+  })
+  assert.ok(measured.lines >= 2, `the text wraps (${measured.lines} lines)`)
+  assert.ok(measured.box - measured.longest <= 2, `the box is the longest line, not the full width (box ${measured.box}, longest ${measured.longest})`)
+  assert.ok(measured.toast < 420, `the toast shrank to the words (${measured.toast})`)
+  assert.ok(measured.gap <= 12, `the × is next to the words (gap ${measured.gap})`)
+  await page.click('.ik-toast__close')
+  await settle()
+  assert.equal(await count(), 0)
+})
