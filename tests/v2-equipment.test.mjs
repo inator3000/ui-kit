@@ -232,6 +232,16 @@ test('diagnostics: the snapshot, then the stream’s new events on top', { skip 
   assert.equal(await text('dialog[open] [data-equipment-diagnostics-state]'), 'Brewing')
   assert.deepEqual(await page.locator('dialog[open] .ik-equipment-diagnostics__event p').allTextContents(), ['Brewing', 'State ready', 'Connected'])
 
+  // A stream the server ended says why; Reconnect opens it again and the alert goes.
+  await page.evaluate(() => window.fixture.endDiagnostics('Live updates stopped: sign in again to resume them'))
+  await settle()
+  assert.match(await text('dialog[open] [role="alert"]'), /sign in again/)
+  await page.locator('dialog[open]').getByRole('button', { name: 'Reconnect' }).click()
+  await settle()
+  assert.equal(await page.locator('dialog[open] [role="alert"]').count(), 0)
+  assert.equal(await text('dialog[open] [data-equipment-stream]'), 'Live updates')
+  assert.equal((await page.evaluate(() => window.fixture.openStreams())).diagnostics, 1)
+
   await page.locator('dialog[open]').getByRole('button', { name: 'Clear view' }).click()
   await settle()
   assert.match(await text('dialog[open] .ik-equipment-diagnostics__section:last-of-type .ik-equipment-diagnostics__empty'), /View cleared/)

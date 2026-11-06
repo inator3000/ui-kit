@@ -156,6 +156,13 @@ window.fixture = {
   pushStatus(items) {
     for (const stream of streams.status.filter(entry => entry.open)) stream.handlers.onFrame({ items })
   },
+  /** The server ended the diagnostics stream for good (a `revoked` event). */
+  endDiagnostics(message) {
+    for (const stream of streams.diagnostics.filter(entry => entry.open)) {
+      stream.open = false
+      stream.handlers.onError?.(message)
+    }
+  },
   pushDiagnostics(frame) {
     for (const stream of streams.diagnostics.filter(entry => entry.open)) stream.handlers.onFrame(frame)
   },

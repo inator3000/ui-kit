@@ -66,6 +66,8 @@ export function useEquipmentDiagnostics(
 
   function follow(id: EquipmentId, current: number) {
     stopLive()
+    // A new attempt: the failure that ended the last one no longer applies.
+    error.value = null
     if (client.streamDiagnostics) {
       streamState.value = 'connecting'
       stopStream = client.streamDiagnostics(id, diagnostics.value?.latest_event_id ?? null, {
