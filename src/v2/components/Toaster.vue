@@ -101,12 +101,18 @@ onMounted(() => {
 // read line by line and given the longest line's width, so its box (and
 // the toast, which shrinks to it) ends where the words do. The lines are
 // taken as a share of the box, so a transform in the enter does not skew
-// the number; a text on one line is left alone.
+// the number; a text on one line is left alone. Measured again from the
+// full width whenever the lines can change: a font that finished loading
+// (the kit's faces swap in, and the Cyrillic subset comes with the first
+// Cyrillic glyph) and a resize of the column (the viewport), so a fit taken
+// under a fallback face, or a one-line text that wraps once the column is
+// narrower, does not keep a stale width.
 function fitTexts() {
-  for (const text of root.value?.querySelectorAll<HTMLElement>('.ik-toast__text:not([data-fit])') ?? []) {
+  const texts = Array.from(root.value?.querySelectorAll<HTMLElement>('.ik-toast__text') ?? [])
+  for (const text of texts) text.style.maxWidth = ''
+  for (const text of texts) {
     const box = text.getBoundingClientRect()
     if (!box.width) continue
-    text.dataset.fit = ''
     const range = document.createRange()
     range.selectNodeContents(text)
     const lines = Array.from(range.getClientRects())
@@ -115,6 +121,21 @@ function fitTexts() {
     text.style.maxWidth = `${Math.ceil((text.clientWidth * longest) / box.width) + 1}px`
   }
 }
+
+const fonts = typeof document !== 'undefined' ? document.fonts : undefined
+let column: ResizeObserver | null = null
+onMounted(() => {
+  fonts?.addEventListener('loadingdone', fitTexts)
+  fonts?.ready.then(fitTexts)
+  if (typeof ResizeObserver !== 'undefined' && root.value) {
+    column = new ResizeObserver(fitTexts)
+    column.observe(root.value)
+  }
+})
+onBeforeUnmount(() => {
+  fonts?.removeEventListener('loadingdone', fitTexts)
+  column?.disconnect()
+})
 
 // Moved into a dialog that opened, or back out of one that closed: the move
 // took the column off the top layer, so it is shown again where it is now.

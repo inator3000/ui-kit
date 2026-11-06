@@ -75,10 +75,14 @@ const contentTypes = { css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
  * Open `html` at https://kit.test/, where every other path is served from
  * dist/ as an application serves the package's assets: `<link
  * rel="stylesheet" href="index.css">` then loads the fonts by their relative
- * URLs, which an inline sheet on about:blank cannot.
+ * URLs, which an inline sheet on about:blank cannot. `options.entry` (a
+ * path relative to this directory, as for `openPage`) is bundled and run on
+ * the page once it has loaded, for a fixture that must measure in the
+ * kit's faces.
  */
 export async function openDistPage(html, options = {}) {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options })
+  const { entry, ...pageOptions } = options
+  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
   const errors = []
   page.on('pageerror', error => errors.push(error))
   await page.route('https://kit.test/**', async (route) => {
@@ -92,6 +96,7 @@ export async function openDistPage(html, options = {}) {
     }
   })
   await page.goto('https://kit.test/')
+  if (entry) await page.addScriptTag({ content: await bundle(entry) })
   if (errors.length) throw errors[0]
   return page
 }

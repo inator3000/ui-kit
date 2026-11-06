@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openDistPage, openPage } from './support/browser.mjs'
 
 // What the Toaster promises that only a browser can show: a toast is visible
 // (the popover is open, not just rendered) when raised before the Toaster
@@ -157,32 +157,73 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
   assert.equal(await count(), 0)
 })
 
-test('a text that wraps ends where its words do: the box is its longest line, the toast shrinks to it, and the × stands next to the words', { skip }, async () => {
-  await set('toaster', true)
-  await settle()
-  await raise('Invite revoked, but the invite list could not be refreshed.')
-  await settle()
-  const measured = await page.evaluate(() => {
-    const toast = document.querySelector('.ik-toast')
-    const text = toast.querySelector('.ik-toast__text')
-    const range = document.createRange()
-    range.selectNodeContents(text)
-    const lines = Array.from(range.getClientRects())
-    const right = Math.max(...lines.map(line => line.right))
-    const longest = right - Math.min(...lines.map(line => line.left))
-    return {
-      lines: lines.length,
-      longest,
-      box: text.getBoundingClientRect().width,
-      toast: toast.getBoundingClientRect().width,
-      gap: toast.querySelector('.ik-toast__close').getBoundingClientRect().left - right,
+// A text that wraps ends where its words do. Measured in the kit's faces (the
+// page is served from dist/, so Inter loads), since what wraps in a fallback
+// face is not what wraps for users; and measured again when the lines change:
+// a face that finished loading (the Cyrillic subset comes with the first
+// Cyrillic glyph, after the toast was first fitted in a fallback face), the
+// column narrowed to a phone (a text that stood on one line wraps) and widened
+// again (a fit taken on the phone would hold the text narrow).
+test('a text that wraps ends where its words do: the box is its longest line, the toast shrinks to it, the × stands next to the words; in Inter, and again when a face loads or the column changes width', { skip }, async () => {
+  const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
+  try {
+    await kit.evaluate(() => { window.fixture.toaster.value = true })
+    assert.equal(await kit.evaluate(() => [...document.fonts].some(face => face.status === 'loaded' && /U\+4[0-9A-F]{2}/i.test(face.unicodeRange))), false, 'no Cyrillic face yet: the Ukrainian toast is first laid out in a fallback face')
+    await kit.evaluate(() => { window.fixture.showToast('error', 'Invite revoked, but the invite list could not be refreshed.', { duration: 0 }) })
+    await kit.evaluate(() => { window.fixture.showToast('error', 'Запрошення відкликано, але список запрошень не вдалося оновити.', { duration: 0 }) })
+    await kit.evaluate(() => { window.fixture.showToast('info', 'Запрошення відкликано, список оновлено.', { duration: 0 }) })
+    // Layout asks for the faces the texts need; wait for them, then for the fit that follows.
+    await kit.evaluate(async () => {
+      document.body.getBoundingClientRect()
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      await document.fonts.ready
+    })
+    await kit.waitForTimeout(300)
+    assert.equal(await kit.evaluate(() => [...document.fonts].some(face => face.family.replace(/"/g, '') === 'Inter' && face.status === 'loaded' && /U\+4[0-9A-F]{2}/i.test(face.unicodeRange))), true, 'the Cyrillic Inter face is loaded: the numbers are the ones users see')
+    const measure = () => kit.evaluate(() => [...document.querySelectorAll('.ik-toast')].map((toast) => {
+      const text = toast.querySelector('.ik-toast__text')
+      const range = document.createRange()
+      range.selectNodeContents(text)
+      const lines = Array.from(range.getClientRects())
+      const right = Math.max(...lines.map(line => line.right))
+      return {
+        lines: lines.length,
+        longest: right - Math.min(...lines.map(line => line.left)),
+        box: text.getBoundingClientRect().width,
+        toast: toast.getBoundingClientRect().width,
+        gap: toast.querySelector('.ik-toast__close').getBoundingClientRect().left - right,
+      }
+    }))
+    const fitted = (item, what) => {
+      assert.ok(item.box - item.longest <= 2, `${what}: the box is the longest line, not the full width (box ${item.box}, longest ${item.longest})`)
+      assert.ok(item.gap <= 12, `${what}: the × is next to the words (gap ${item.gap})`)
     }
-  })
-  assert.ok(measured.lines >= 2, `the text wraps (${measured.lines} lines)`)
-  assert.ok(measured.box - measured.longest <= 2, `the box is the longest line, not the full width (box ${measured.box}, longest ${measured.longest})`)
-  assert.ok(measured.toast < 420, `the toast shrank to the words (${measured.toast})`)
-  assert.ok(measured.gap <= 12, `the × is next to the words (gap ${measured.gap})`)
-  await page.click('.ik-toast__close')
-  await settle()
-  assert.equal(await count(), 0)
+    let [long, cyrillic, short] = await measure()
+    assert.ok(long.lines >= 2, `the long text wraps (${long.lines} lines)`)
+    assert.ok(long.toast < 420, `its toast shrank to the words (${long.toast})`)
+    fitted(long, 'desktop, long')
+    assert.ok(cyrillic.lines >= 2, `the Ukrainian text wraps (${cyrillic.lines} lines)`)
+    fitted(cyrillic, 'desktop, Ukrainian, after its face loaded')
+    assert.equal(short.lines, 1, 'the short text stands on one line at 1280px')
+    assert.ok(short.gap <= 12, `one line: the × is next to the words as it was (gap ${short.gap})`)
+
+    await kit.setViewportSize({ width: 320, height: 720 })
+    await kit.waitForTimeout(300)
+    ;[long, cyrillic, short] = await measure()
+    assert.ok(short.lines >= 2, `on a phone the short text wraps (${short.lines} lines)`)
+    fitted(short, 'phone, short')
+    assert.ok(long.toast <= 296, `the long toast fits the phone (${long.toast})`)
+    fitted(long, 'phone, long')
+    fitted(cyrillic, 'phone, Ukrainian')
+
+    await kit.setViewportSize({ width: 1280, height: 720 })
+    await kit.waitForTimeout(300)
+    ;[long, cyrillic, short] = await measure()
+    assert.equal(short.lines, 1, 'back on the desktop the short text stands on one line again: the phone fit did not hold it narrow')
+    assert.ok(long.toast > 296, `the long toast took its desktop width again (${long.toast})`)
+    fitted(long, 'desktop again, long')
+    fitted(cyrillic, 'desktop again, Ukrainian')
+  } finally {
+    await kit.close()
+  }
 })
