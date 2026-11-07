@@ -1,5 +1,19 @@
 <template>
+  <RouterLink v-if="to !== undefined" v-slot="{ href, navigate }" :to="to" custom>
+    <a
+      class="ik-action"
+      :href="disabled ? undefined : href"
+      :role="disabled ? 'link' : undefined"
+      :aria-disabled="disabled || undefined"
+      :aria-label="label"
+      :title="label"
+      @click="follow($event, navigate)"
+    >
+      <span class="ik-action__icon" aria-hidden="true"><slot /></span>
+    </a>
+  </RouterLink>
   <button
+    v-else
     type="button"
     class="ik-action"
     :aria-label="label"
@@ -13,15 +27,32 @@
 
 <script setup lang="ts">
 // A card's or a row's action as one icon: a 28px button with no chrome at
-// rest around a 17px glyph (the default slot). `label` is its name for a
-// screen reader and its tooltip with a mouse (the browser's own, which a
-// tap does not leave standing). Beside a title in a `CardHeader` the glyph,
-// not the button, sits on the card's inset.
-defineProps<{
+// rest around a 17px glyph (the default slot), or with `to` a link to a
+// route with the same look (a new tab on a modified or middle click, a URL
+// to copy). `label` is its name for a screen reader and its tooltip with a
+// mouse (the browser's own, which a tap does not leave standing). Beside a
+// title in a `CardHeader` the glyph, not the button, sits on the card's
+// inset.
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+
+const props = withDefaults(defineProps<{
   label: string
   disabled?: boolean
-}>()
+  /** A link to this route with the action's look; inert while `disabled`. */
+  to?: RouteLocationRaw
+}>(), { disabled: false, to: undefined })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
+
+// RouterLink's navigate leaves modified and middle clicks to the browser
+// and skips a click a listener prevented.
+function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
+  if (props.disabled) {
+    event.preventDefault()
+    return
+  }
+  emit('click', event)
+  void navigate(event)
+}
 </script>
 
 <style>
@@ -33,6 +64,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
   flex: none;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
   width: var(--ik-action-size);
   height: var(--ik-action-size);
   padding: 0;
@@ -40,22 +72,24 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
   border-radius: 7px;
   background: transparent;
   color: var(--color-text-strong);
+  text-decoration: none;
   cursor: pointer;
   transition: background-color .15s, opacity .15s;
 }
 
-.ik-action:disabled {
+.ik-action:disabled,
+.ik-action[aria-disabled="true"] {
   cursor: not-allowed;
   opacity: .48;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .ik-action:hover:not(:disabled) {
+  .ik-action:hover:not(:disabled, [aria-disabled="true"]) {
     background: rgba(255, 255, 255, .055);
   }
 }
 
-.ik-action:active:not(:disabled) {
+.ik-action:active:not(:disabled, [aria-disabled="true"]) {
   background: rgba(255, 255, 255, .09);
 }
 

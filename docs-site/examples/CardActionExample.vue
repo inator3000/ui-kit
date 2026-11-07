@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AddOutline, CreateOutline, EllipsisVerticalOutline, TrashOutline } from '@vicons/ionicons5'
+import { AddOutline, ArrowForwardOutline, CreateOutline, EllipsisVerticalOutline, TrashOutline } from '@vicons/ionicons5'
 import { CardAction } from '@inator/ui-kit/v2'
 </script>
 
@@ -9,6 +9,7 @@ import { CardAction } from '@inator/ui-kit/v2'
     <CardAction label="Add"><AddOutline /></CardAction>
     <CardAction label="More"><EllipsisVerticalOutline /></CardAction>
     <CardAction label="Delete" disabled><TrashOutline /></CardAction>
+    <CardAction label="All things" to="/things"><ArrowForwardOutline /></CardAction>
   </div>
 </template>
 
