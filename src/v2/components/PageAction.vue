@@ -1,0 +1,172 @@
+<template>
+  <span ref="anchor" class="ik-page-action__anchor" hidden />
+  <Button
+    v-if="!isPhone"
+    class="ik-page-action"
+    v-bind="$attrs"
+    variant="primary"
+    :disabled="disabled"
+    :loading="loading"
+    :to="to"
+    @click="emit('click', $event)"
+  >
+    <template v-if="$slots.icon" #icon><slot name="icon" /></template>
+    {{ label }}
+  </Button>
+  <Teleport v-else to="body">
+    <Button
+      class="ik-page-action ik-page-action--floating"
+      :class="{ 'ik-page-action--folded': folded }"
+      v-bind="$attrs"
+      variant="primary"
+      :disabled="disabled"
+      :loading="loading"
+      :to="to"
+      :aria-label="label"
+      :title="folded ? label : undefined"
+      @click="emit('click', $event)"
+    >
+      <template v-if="$slots.icon" #icon><slot name="icon" /></template>
+      {{ label }}
+    </Button>
+  </Teleport>
+</template>
+
+<script setup lang="ts">
+// The page's one primary action ("Add thing", "New class", "Save changes"),
+// in a `PageHeader`'s `#actions`. On a desktop a primary `Button` in the
+// row; on a phone (767px and under) a floating button over the page
+// instead: fixed at the right gutter, 14px above the bottom (and the safe
+// area), 42px tall with a 12px radius and a shadow, teleported to the body
+// so no scrolling pane clips it. Once the page has scrolled 96px it folds to
+// its icon alone (a 42px square; its label is its name and its tooltip) and
+// opens again at the top; without an `#icon` it keeps its label. One or the
+// other is rendered, never both. A `PageShell` around it leaves 96px under
+// the last row, so the row scrolls out from under the button. A `Modal` is
+// a `<dialog>` on the top layer, so the button is under its backdrop and
+// inert while one is open: the root's `floatingHidden` is not ported, nor
+// `floatingCompact` and `collapseAfter`.
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, onScopeDispose, ref, useSlots, watch } from 'vue'
+import type { RouteLocationRaw } from 'vue-router'
+import Button from './Button.vue'
+import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { PAGE_SHELL } from './pageShell'
+
+defineOptions({ inheritAttrs: false })
+
+withDefaults(defineProps<{
+  /** The words on the button, and its name when it has folded to its icon. */
+  label: string
+  disabled?: boolean
+  loading?: boolean
+  /** A link to this route with the action's look; inert while `disabled` or `loading`. */
+  to?: RouteLocationRaw
+}>(), {
+  disabled: false,
+  loading: false,
+  to: undefined,
+})
+const emit = defineEmits<{ click: [event: MouseEvent] }>()
+const slots = useSlots()
+
+defineSlots<{
+  /** A 16px glyph before the label; what the floating button folds to. */
+  icon?(): unknown
+}>()
+
+/** How far the page has scrolled before the floating button folds to its icon. */
+const FOLD_AFTER = 96
+
+const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
+const anchor = ref<HTMLElement | null>(null)
+const scrolled = ref(false)
+const folded = computed(() => scrolled.value && !!slots.icon)
+
+// The page scrolls in the window, or in a pane of the application's frame:
+// the nearest ancestor that scrolls, found from where the action stands.
+let scrollTarget: HTMLElement | Window | null = null
+
+function scrollParent(from: HTMLElement | null): HTMLElement | Window {
+  for (let element = from?.parentElement; element; element = element.parentElement) {
+    if (element === document.body || element === document.documentElement) break
+    const { overflowY } = getComputedStyle(element)
+    if (overflowY === 'auto' || overflowY === 'scroll') return element
+  }
+  return window
+}
+
+function readScroll() {
+  const top = scrollTarget instanceof HTMLElement ? scrollTarget.scrollTop : window.scrollY
+  scrolled.value = top > FOLD_AFTER
+}
+
+function disconnect() {
+  scrollTarget?.removeEventListener('scroll', readScroll)
+  scrollTarget = null
+}
+
+function connect() {
+  disconnect()
+  if (!isPhone.value) {
+    scrolled.value = false
+    return
+  }
+  scrollTarget = scrollParent(anchor.value)
+  scrollTarget.addEventListener('scroll', readScroll, { passive: true })
+  readScroll()
+}
+
+// The frame may change which pane scrolls as the window is resized.
+function onResize() {
+  void nextTick(connect)
+}
+
+onMounted(() => {
+  window.addEventListener('resize', onResize, { passive: true })
+  void nextTick(connect)
+})
+watch(isPhone, () => { void nextTick(connect) })
+onBeforeUnmount(() => {
+  disconnect()
+  window.removeEventListener('resize', onResize)
+})
+
+const shell = inject(PAGE_SHELL, null)
+const unregister = shell?.registerFloatingAction()
+onScopeDispose(() => unregister?.())
+</script>
+
+<style>
+.ik-button.ik-page-action--floating {
+  --ik-button-height: 42px;
+  --ik-button-padding: 14px;
+  --ik-button-radius: 12px;
+  position: fixed;
+  right: calc(var(--ik-page-gutter, 12px) + env(safe-area-inset-right, 0px));
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  gap: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
+  transition: padding .18s ease, gap .18s ease, border-color .15s, background-color .15s, color .15s, opacity .15s;
+}
+
+/* The label ends in "…" before the button reaches the left gutter. */
+.ik-page-action--floating .ik-button__label {
+  max-width: min(180px, calc(100vw - 84px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  transition: max-width .18s ease, opacity .14s ease;
+}
+
+.ik-button.ik-page-action--folded {
+  width: var(--ik-button-height);
+  padding: 0;
+  gap: 0;
+}
+
+.ik-page-action--folded .ik-button__label {
+  flex: 0 0 0;
+  width: 0;
+  max-width: 0;
+  opacity: 0;
+}
+</style>
