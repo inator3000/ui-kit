@@ -20,6 +20,10 @@ import { Card, CardAction, CardEmpty, CardHeader } from '@inator/ui-kit/v2'
     <Card>
       <CardEmpty>No photos yet · add one</CardEmpty>
     </Card>
+    <Card>
+      <CardHeader title="Warranties ending" hint="next 60 days" />
+      <CardEmpty :interactive="false">Nothing ends in the next 60 days.</CardEmpty>
+    </Card>
   </div>
 </template>
 

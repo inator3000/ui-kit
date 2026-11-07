@@ -1,5 +1,8 @@
 <template>
-  <button type="button" class="ik-card__empty" :disabled="disabled" @click="emit('click', $event)">
+  <p v-if="!interactive" class="ik-card__empty ik-card__empty--plain">
+    <span class="ik-card__empty-text"><slot /></span>
+  </p>
+  <button v-else type="button" class="ik-card__empty" :disabled="disabled" @click="emit('click', $event)">
     <span class="ik-card__empty-plus" aria-hidden="true">
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
         <path d="M8 3v10M3 8h10" />
@@ -14,7 +17,14 @@
 // adds it: the plus in the brand colour, the words muted, the whole row the
 // button. The same row in every card, so an empty Notes, Documents or
 // Maintenance card reads the same (there had been five different ones).
-defineProps<{ disabled?: boolean }>()
+// With `interactive` false the row only says so ("Nothing ends in the next
+// 60 days."): the same words on the same line, no plus, no button, nothing
+// for Tab to stop on.
+withDefaults(defineProps<{
+  disabled?: boolean
+  /** A row that adds (the default), or with `false` one that only says what is not there. */
+  interactive?: boolean
+}>(), { disabled: false, interactive: true })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 </script>
 
@@ -58,6 +68,10 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
 .ik-card__empty:disabled {
   cursor: default;
   opacity: .6;
+}
+
+.ik-card__empty--plain {
+  cursor: default;
 }
 
 .ik-card__empty-plus {
