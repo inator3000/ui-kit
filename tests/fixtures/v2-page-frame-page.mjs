@@ -1,0 +1,71 @@
+// A v2 page frame for v2-page-frame-layout.test.mjs: a PageShell holding a
+// PageHeader (or a DashboardHeader) and a card. `window.show(state)` sets
+// what the header has: `eyebrow`, `title`, `description`, `meta` (two
+// chips), `actions` ('none' | 'icons' two icon buttons | 'wide' two text
+// buttons), `pageAction` (a PageAction, with an icon unless `icon: false`),
+// `dashboard` with `username`, and `tall` (a 2000px block under the card,
+// so the page scrolls).
+import { createApp, h, nextTick, reactive } from 'vue'
+import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { Button, Card, CardAction, CardContent, DashboardHeader, PageAction, PageHeader, PageShell, ToneChip } from '../../dist/v2.js'
+
+const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
+
+const defaults = {
+  eyebrow: '',
+  title: 'Things',
+  description: '',
+  meta: false,
+  actions: 'none',
+  pageAction: false,
+  icon: true,
+  dashboard: false,
+  username: 'misaka',
+  tall: false,
+}
+const state = reactive({ ...defaults })
+
+function actions() {
+  const items = []
+  if (state.actions === 'icons') {
+    items.push(
+      h(CardAction, { id: 'icon-action', label: 'More' }, glyph),
+      h(Button, { id: 'icon-button', iconOnly: true, ariaLabel: 'Edit' }, { icon: glyph }),
+    )
+  }
+  if (state.actions === 'wide') {
+    items.push(
+      h(Button, { id: 'wide-primary', variant: 'primary' }, () => 'Save changes'),
+      h(Button, { id: 'wide-secondary' }, () => 'Discard changes'),
+    )
+  }
+  if (state.pageAction) {
+    items.push(h(PageAction, { id: 'page-action', label: 'Add thing' }, state.icon ? { icon: glyph } : {}))
+  }
+  return items
+}
+
+function header() {
+  const items = actions()
+  const slots = items.length ? { actions: () => items } : {}
+  if (state.dashboard) return h(DashboardHeader, { id: 'header', username: state.username }, slots)
+  if (state.meta) slots.meta = () => [h(ToneChip, { id: 'chip', tone: 'success', dot: true }, () => 'Active'), h(ToneChip, { tone: 'brand' }, () => 'Place')]
+  return h(PageHeader, { id: 'header', title: state.title, eyebrow: state.eyebrow, description: state.description }, slots)
+}
+
+createApp({
+  render: () => h('div', { id: 'frame', style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+    h(PageShell, { id: 'page' }, () => [
+      header(),
+      h(Card, { id: 'card' }, () => h(CardContent, () => 'The first card')),
+      ...(state.tall ? [h('div', { id: 'tall', style: { height: '2000px' } })] : []),
+    ]),
+  ]),
+}).mount('#app')
+
+window.show = async (next) => {
+  Object.assign(state, defaults, next)
+  await nextTick()
+  await nextTick()
+}
