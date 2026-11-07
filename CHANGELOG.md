@@ -2,6 +2,91 @@
 
 ## Unreleased
 
+## 1.32.0 — 2026-11-08
+
+A minor release: the page frame has a v2 twin, the four root components
+every page still imported from the root once its cards, rows, forms and
+notices were on v2. Nothing in the root changes.
+
+### Added
+
+- `PageShell` (v2): the page's `<main>`, owning the page's margins so no
+  page sets them: 26px above the header and a 16px gutter at each side on
+  a desktop, 18px and 12px on a phone (with the Card's inset, a card's text
+  sits 36px and 28px from the pane's edge); its rows (a `PageHeader`,
+  cards, a notice) 14px apart in one column as wide as the pane; 48px under
+  the last row and the phone's safe area, 96px while a `PageAction` floats
+  over the page, so the last row scrolls out from under the button.
+  Attributes land on the `<main>`. Not ported: `paddingBottom`, `maxWidth`,
+  `contentClass`.
+- `PageHeader` (v2): the page's `<h1>` (25px bold on a 28px line that
+  breaks anywhere, so a login wraps instead of running off a phone), 14px
+  in from a 3px brand bar 30px tall; `eyebrow` (12px monospace capitals 6px
+  above the title; the bar then covers both, 48px), `description` (the
+  root's `subtitle`, as a prop and a slot; 14px muted 7px under the title,
+  no wider than 680px), `#meta` (a wrapping row 8px under that), `#title`.
+  `#actions` is rendered once, in a box the title's line tall at the right
+  end, so a 28px `CardAction` fits and a 32px `Button` overhangs it 2px
+  above and below (the root centred the actions on the whole copy block,
+  which thinginator's Thing header overrode: #113); the copy keeps at least
+  55% of the width, and actions that need more drop under it, 12px below,
+  still at the right end: on a phone a ⋮ and a toggle stay on the title's
+  line, a "Save changes" beside a ⋮ drops under a long name. Not ported:
+  `#mobile-actions`, `collapseActionsOnMobile`.
+- `PageAction` (v2; the root's `ResponsivePageAction` with its
+  `FloatingActionButton`): the page's primary action, in a `PageHeader`'s
+  `#actions`. A primary `Button` in the row on a desktop; on a phone a
+  floating button instead, fixed at the right gutter 14px above the bottom
+  (and the safe area), 42px tall with a 12px radius and a shadow, on the
+  body so no scrolling pane clips it. Once the page has scrolled 96px it
+  folds to its icon (a 42px square; the `label` is its name and its
+  tooltip) and opens again at the top; without an `#icon` it keeps its
+  label. One or the other is rendered, never both. `label`, `disabled`,
+  `loading`, `to`, `#icon`; `click`. Not ported: `floatingHidden` (a v2
+  `Modal` is a `<dialog>` on the top layer, so the button is under its
+  backdrop and inert while one is open), `floatingCompact`,
+  `collapseAfter`, `size`, `ariaLabel`.
+- `DashboardHeader` (v2): a `PageHeader` whose title is the greeting for
+  the hour and the `username` (in the brand colour, on one line, cut with
+  "…", the whole of it its tooltip), whose description is the day with its
+  ISO week in the kit's monospace, in `locale`'s long form (the browser's
+  `Intl`), kept current by the minute; `#meta`, `#actions`, and
+  `#description` for a day written another way. `dashboardGreeting`,
+  `dashboardDateLabel` and `dashboardIsoWeek` are exported. Not ported:
+  `range`, `rangeLabel` (no application passes one; a range is a
+  `SegmentedPicker` in `#actions`), the root's date-format setting.
+- The four on a page of the interactive documentation (Page frame), and
+  in the status table of `docs/v2.md`.
+
+### Migrating
+
+Edits when an import moves from `@inator/ui-kit` to `@inator/ui-kit/v2`,
+since Vue drops an unknown prop or slot without a word:
+
+- `<PageShell :padding-bottom>`, `max-width` and `content-class`: delete
+  them; the shell's margins are its own (96px under the last row on a
+  phone while a `PageAction` stands, 48px otherwise). A class on the shell
+  still lands on the `<main>`; a class for the content column has no home
+  (lay the page out inside the column, in an element of the page's own).
+- `<PageHeader subtitle>` and `<template #subtitle>` are `description` and
+  `#description`; unrenamed, the line is gone.
+- `<template #mobile-actions>` is gone, and `collapse-actions-on-mobile`
+  with it: put the phone's controls in `#actions` with `v-if="isPhone"`
+  (`useMediaQuery` on `IK_MOBILE_BREAKPOINT`) and the desktop's with
+  `v-if="!isPhone"`; a control for both stands once. Unrenamed, the phone
+  has no actions. A ⋮ menu that was in both slots is written once. The
+  actions now centre on the title's line, not on the copy block: an
+  application's `align-items: flex-start` override of the root header goes.
+- `<ResponsivePageAction>` is `<PageAction>`: drop `floating-hidden` (a
+  `Modal` covers the button), `floating-compact`, `collapse-after` and
+  `size`; `label`, `disabled`, `loading`, `#icon` and `@click` are the
+  same. A `Button variant="primary"` that was the page's action ("Save
+  changes") may be a `PageAction` as well, and float on a phone.
+- `<DashboardHeader :range>` has no `range`: a `SegmentedPicker` bound by
+  the page in `#actions`. The date is the browser's long form for `locale`,
+  not the application's date-format setting; `#description` for the
+  application's own.
+
 ## 1.31.0 — 2026-11-08
 
 A minor release: the dark surfaces are one elevation scale, and a card's

@@ -4,6 +4,7 @@ import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '@inator/ui-kit'
 import { brands } from './brands'
 import Overview from './pages/Overview.vue'
+import PagePage from './pages/PagePage.vue'
 import CardPage from './pages/CardPage.vue'
 import RowsPage from './pages/RowsPage.vue'
 import ActionsPage from './pages/ActionsPage.vue'
@@ -20,6 +21,7 @@ import StatusPage from './pages/StatusPage.vue'
 // page from the hash so a link lands on a component.
 const pages = [
   { id: 'overview', title: 'v2 overview', component: Overview, group: '' },
+  { id: 'page', title: 'Page frame', component: PagePage, group: 'v2 components' },
   { id: 'card', title: 'Card', component: CardPage, group: 'v2 components' },
   { id: 'rows', title: 'Rows', component: RowsPage, group: 'v2 components' },
   { id: 'actions', title: 'CardAction, CardEmpty', component: ActionsPage, group: 'v2 components' },

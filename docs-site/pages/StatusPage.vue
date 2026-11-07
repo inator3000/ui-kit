@@ -89,6 +89,12 @@
         <td>Four edits when the import path changes, since Vue drops an unknown slot or attribute without a word: add <code>tone="warning"</code> to a notice that had no <code>tone</code> (the v2 default is <code>info</code>); rename <code>#action</code> to <code>#actions</code> (else the button is gone); turn <code>&lt;ToneChip as="button" @click&gt;</code> into a small <code>Button</code> (else it is a span that answers a mouse click and nothing else); replace <code>size="compact"</code> on an empty state with <code>compact</code>, and its <code>as</code> / <code>interactive</code> with a <code>Button</code> in <code>#actions</code>. A notice is 36px tall for one line and is an <code>alert</code> for a warning as for an error. A chip is a label, not a control. The empty state fills a <code>Card</code> with no dashed frame of its own.</td>
       </tr>
       <tr>
+        <td><code>PageShell</code>, <code>PageHeader</code>, <code>ResponsivePageAction</code> (+ <code>FloatingActionButton</code>), <code>DashboardHeader</code></td>
+        <td><code>PageShell</code>, <code>PageHeader</code>, <code>PageAction</code>, <code>DashboardHeader</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The shell owns the page's margins: <code>padding-bottom</code>, <code>max-width</code> and <code>content-class</code> are gone (the room under a floating action is the shell's own: 96px on a phone while a <code>PageAction</code> stands, 48px otherwise). The header renders <code>#actions</code> once, in a box the title's line tall; <code>#mobile-actions</code> and <code>collapse-actions-on-mobile</code> are gone, a phone-only control is <code>v-if="isPhone"</code>; <code>subtitle</code> is <code>description</code> (prop and slot), as on every v2 component. <code>ResponsivePageAction</code> is <code>PageAction</code>: <code>floating-hidden</code> (a <code>Modal</code> on the top layer covers it), <code>floating-compact</code>, <code>collapse-after</code> and <code>size</code> are gone. The dashboard's <code>range</code> is a <code>SegmentedPicker</code> in <code>#actions</code>; its date is the browser's long form for <code>locale</code>.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>
