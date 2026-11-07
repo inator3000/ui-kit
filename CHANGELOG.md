@@ -44,7 +44,7 @@ forms were on v2. Nothing in the root changes.
 
 ### Migrating
 
-Three edits when an import moves from `@inator/ui-kit` to
+Four edits when an import moves from `@inator/ui-kit` to
 `@inator/ui-kit/v2`, since Vue drops an unknown slot or attribute without
 a word:
 
@@ -52,7 +52,12 @@ a word:
   v2 default is `info`).
 - `<template #action>` on a notice is `<template #actions>`; unrenamed, the
   button is gone.
-- `<EmptyState size="compact">` is `<EmptyState compact>`.
+- `<ToneChip as="button" @click>` (a filter-reset chip) becomes a small
+  `Button`; left unchanged, it is a span that answers a mouse click and
+  nothing else: no button role, no Tab stop.
+- `<EmptyState size="compact">` is `<EmptyState compact>`; its `as` and
+  `interactive` are gone the same way (the one thing to do is a `Button`
+  in `#actions`).
 
 ## 1.29.0 — 2026-11-07
 

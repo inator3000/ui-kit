@@ -35,9 +35,10 @@
 // `title`, a bold line, above the words. `#actions` (a small Button, a
 // link) stands at the right end of the strip on a wide notice and drops
 // under the words,
-// still at the right, when there is no room beside them (the words claim
-// 180px before they give way, so a small button fits beside a short line
-// in a 340px side column and drops under it on a phone).
+// still at the right, when there is no room beside them (the words, with
+// the glyph and its gap if there is one, claim 180px before they give way,
+// so a small button fits beside a short line in a 340px side column and
+// drops under it on a phone).
 //
 // The browser announces it: `status` (polite) for an info or a success,
 // `alert` (assertive) for a warning or an error, as a toast of the same
@@ -98,7 +99,8 @@ const resolvedRole = computed(() => (
 
 /* The glyph and the words together, so the glyph stays on the words' first
    line when a taller action beside them centres the pair lower on the strip.
-   The words claim 180px before the actions drop under them. */
+   The pair claims 180px (the glyph and its gap included) before the actions
+   drop under them. */
 .ik-notice__main {
   display: flex;
   flex: 1 1 180px;
