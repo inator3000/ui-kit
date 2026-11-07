@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.27.0 — 2026-11-07
+
+A minor release: two v2 card pieces take what their root counterparts had.
+Nothing existing changes.
+
+### Added
+
+- v2 `CardAction` takes `to`: a link to a route with the action's look, as
+  the root `CardAction` has, so a header action such as "All things"
+  renders a real `<a href>` (a new tab on a middle click, a URL to copy)
+  instead of a button that pushes the route. `click` is emitted either way;
+  `disabled` leaves the link inert.
+- v2 `CardEmpty` takes `interactive`: with `false` the row only says what is
+  not there ("Nothing ends in the next 60 days."), the same words on the same
+  line, no plus, no button, nothing for Tab to stop on. Until now an app
+  hand-made that line in `CardContent`.
+
 ## 1.26.0 — 2026-11-06
 
 A minor release: the hooks fitnessinator3000's Equipment page needs to run on
