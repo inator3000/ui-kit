@@ -49,6 +49,7 @@ function application(answer, options) {
         call: `${init.method} ${String(url)}`,
         workspace: headers.get('X-Workspace-ID'),
         accept: headers.get('Accept'),
+        token: headers.get('Authorization')?.replace(/^Bearer /, '') ?? null,
         ...(init.body ? { body: JSON.parse(init.body) } : {}),
       }
       requests.push(request)
@@ -135,19 +136,90 @@ test('the diagnostics stream resumes after the newest event the view has', async
   assert.deepEqual(requests.map(request => request.call), ['GET /api/equipment/eq%201/diagnostics/events?after=ab12-7'])
 })
 
-test('a revoked stream ends for good and says why', async t => {
-  // Every reconnect delay passes at once: a stream that would reopen does.
+// Every reconnect delay passes at once: a stream that would reopen does.
+function immediateTimers(t) {
   const realSetTimeout = globalThis.setTimeout
   globalThis.setTimeout = callback => { setImmediate(callback); return 0 }
   t.after(() => { globalThis.setTimeout = realSetTimeout })
-  const { equipment, requests } = application((request, signal) => eventStream([
-    'event: revoked\ndata: {"reason": "access_revoked"}\n\n',
-  ], signal, { close: true }))
+}
+
+const items = [{ id: 'eq-1', state: { status: 'ready', health: 'ok', detail: null, metrics: {}, facts: {}, updated_at: null, stale: false } }]
+const status = `event: status\ndata: ${JSON.stringify({ items })}\n\n`
+const revoked = 'event: revoked\ndata: {"reason": "access_revoked"}\n\n'
+const unauthorized = () => new Response(JSON.stringify({ detail: 'Not authenticated' }), {
+  status: 401,
+  headers: { 'Content-Type': 'application/json' },
+})
+
+test('a stream revoked when its access token expired reopens with a fresh token and keeps streaming', async t => {
+  immediateTimers(t)
+  // backend-kit's recheck reruns the stream's original bearer: once access-1
+  // expires the stream is revoked, and access-1 is refused from then on.
+  let expired = false
+  const { equipment, requests } = application((request, signal) => {
+    if (request.call === 'POST /api/auth/refresh') return json({ access_token: 'access-2', refresh_token: 'refresh-2' })
+    if (request.token === 'access-1' && expired) return unauthorized()
+    if (request.token === 'access-1') {
+      expired = true
+      return eventStream([status, revoked], signal, { close: true })
+    }
+    return eventStream([status], signal)
+  })
+  const frames = []
+  const errors = []
+  const connection = []
+  const stop = equipment.streamStatus({
+    onFrame: frame => frames.push(frame),
+    onError: message => errors.push(message),
+    onConnectionChange: connected => connection.push(connected),
+  })
+  await flush(80)
+  stop()
+
+  assert.deepEqual(frames, [{ items }, { items }], 'frames keep arriving')
+  assert.deepEqual(errors, [], 'no sign-in message')
+  assert.deepEqual(connection, [true], 'the reopen is not shown as a drop')
+  assert.deepEqual(requests.map(({ call, token }) => `${call} ${token}`), [
+    'GET /api/equipment/status/events access-1',
+    'GET /api/equipment/status/events access-1',
+    'POST /api/auth/refresh null',
+    'GET /api/equipment/status/events access-2',
+  ])
+})
+
+test('a revoked stream whose reopen the server refuses ends and asks to sign in again', async t => {
+  immediateTimers(t)
+  const { equipment, requests } = application((request, signal) => {
+    if (request.call === 'POST /api/auth/refresh') return unauthorized()
+    if (requests.length === 1) return eventStream([status, revoked], signal, { close: true })
+    return unauthorized()
+  })
+  const frames = []
+  const errors = []
+  const stop = equipment.streamStatus({ onFrame: frame => frames.push(frame), onError: message => errors.push(message) })
+  await flush(80)
+  const settled = requests.length
+  await flush(40)
+  stop()
+
+  assert.deepEqual(frames, [{ items }])
+  assert.deepEqual(errors, ['Live updates stopped: sign in again to resume them'])
+  assert.equal(requests.length, settled, 'not reopened again')
+  assert.deepEqual(requests.map(request => request.call), [
+    'GET /api/equipment/status/events',
+    'GET /api/equipment/status/events',
+    'POST /api/auth/refresh',
+  ])
+})
+
+test('a stream the server revokes again after every reopen ends and asks to sign in again', async t => {
+  immediateTimers(t)
+  const { equipment, requests } = application((request, signal) => eventStream([revoked], signal, { close: true }))
   const errors = []
   const stop = equipment.streamStatus({ onFrame: () => assert.fail('no frame'), onError: message => errors.push(message) })
-  await flush(60)
+  await flush(120)
   stop()
 
   assert.deepEqual(errors, ['Live updates stopped: sign in again to resume them'])
-  assert.equal(requests.length, 1, 'not reopened')
+  assert.equal(requests.length, 3, 'reopened twice, then given up')
 })

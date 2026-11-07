@@ -25,6 +25,11 @@ export interface EventStreamError {
    * status is not enough, such as a 404 for a job that is gone.
    */
   readonly code?: string
+  /**
+   * Only when the stream ended because the server kept sending
+   * `revokedEvent` right after every reopen (see `revokedEvent`).
+   */
+  readonly revoked?: true
 }
 
 /**
@@ -77,6 +82,23 @@ export interface EventStreamOptions {
    * has already moved the state on.
    */
   onResync?: () => void
+  /**
+   * The event a server sends when it stops a stream because the stream's
+   * credentials no longer pass, before it closes it: backend-kit's
+   * `event_stream` sends `revoked`. Without it such an event reaches
+   * `onEvent` like any other.
+   *
+   * With it the event is not delivered, and the stream is reopened at once
+   * through `request`, which carries the current access token and refreshes
+   * an expired one: an access token that expired under an open stream is the
+   * usual reason, and the session behind it is still fine. A session that
+   * really is over refuses the reopen, and the refusal ends the stream as
+   * usual. A server that keeps revoking a reopened stream before it delivers
+   * any event gets the reconnect backoff, and on the third revoke in a row the
+   * stream ends with an `EventStreamError` with `revoked: true`. Applies with
+   * or without `reconnect`; `shouldReconnect` is asked before every reopen.
+   */
+  revokedEvent?: string
 }
 
 export interface EventStream {
@@ -87,6 +109,10 @@ export interface EventStream {
 // 1s, 2s, 4s, 8s, then every 15s. Long enough not to hammer a backend that is
 // restarting, short enough that a page left open comes back on its own.
 const RECONNECT_DELAYS_MS = [1000, 2000, 4000, 8000, 15000]
+
+// Revokes in a row, with no event between them, that end a stream. One reopen
+// can still carry an access token about to expire, so two are not enough.
+const REVOKES_THAT_END = 3
 
 // 408 and 429 say "not now" rather than "no", so they are retried like a 5xx.
 function isRefusal(error: unknown): boolean {
@@ -139,24 +165,61 @@ export function openEventStream(
     }
   }
 
+  function report(failure: EventStreamError) {
+    if (reportError) notify(() => onEvent(failure, null))
+  }
+
+  function wait(delay: number) {
+    return new Promise<void>((resolve) => {
+      const timer = setTimeout(finish, delay)
+      function finish() {
+        clearTimeout(timer)
+        // `{ once: true }` only removes the listener when abort fires, so a
+        // stream that never aborts would keep one live listener per retry.
+        signal.removeEventListener('abort', finish)
+        resolve()
+      }
+      signal.addEventListener('abort', finish, { once: true })
+    })
+  }
+
   async function run() {
     let attempt = 0
+    // Revokes since the last delivered event, and whether the connection just
+    // reopened after one was reported down (see `revokedEvent`).
+    let revokes = 0
+    let quietReopen = false
     let everConnected = false
     // The SSE rules keep the last id for the whole stream. Every connection
     // gets a fresh decoder, so the id as of the last delivered event is
     // carried here across reconnects; an empty `id:` line clears it.
     let lastId: string | null = null
     while (!signal.aborted) {
+      // The body of each connection is read under its own signal, so a
+      // revoke can close it without ending the stream.
+      const connection = new AbortController()
+      const close = () => connection.abort()
+      let revoked = false
       try {
         const response = await request(path, { signal, responseType: 'response' })
         if (signal.aborted) return
+        signal.addEventListener('abort', close, { once: true })
         const reconnected = everConnected
         everConnected = true
         attempt = 0
-        notify(() => options.onConnectionChange?.(true))
+        // A reopen after a revoke was never reported down.
+        if (!quietReopen) notify(() => options.onConnectionChange?.(true))
+        quietReopen = false
         if (reconnected) notify(options.onResync)
-        await consumeSse(response, signal, ({ data, event, id }) => {
+        await consumeSse(response, connection.signal, ({ data, event, id }) => {
+          if (options.revokedEvent !== undefined && event === options.revokedEvent) {
+            revoked = true
+            revokes += 1
+            connection.abort()
+            return
+          }
           if (id !== null) lastId = id === '' ? null : id
+          revokes = 0
           try {
             onEvent(JSON.parse(data), { event, id: lastId })
           } catch {
@@ -164,44 +227,64 @@ export function openEventStream(
           }
         })
       } catch (error) {
-        if (aborted(error)) return
+        if (aborted(error) && !revoked) return
         // A refusal ends even a reconnecting stream: asking again only gets it
-        // again, every 15s, for as long as the page stays open.
-        if (!options.reconnect || isRefusal(error)) {
-          if (reportError) {
-            const code = apiErrorCode(error)
-            const failure: EventStreamError = {
-              type: 'error',
-              message: error instanceof Error ? error.message : String(error),
-              ...(isApiError(error) ? { status: error.status } : {}),
-              ...(code === undefined ? {} : { code }),
-            }
-            notify(() => onEvent(failure, null))
-          }
+        // again, every 15s, for as long as the page stays open. A revoke
+        // closed its connection itself; reopening is decided below.
+        if (!revoked && (!options.reconnect || isRefusal(error))) {
+          const code = apiErrorCode(error)
+          report({
+            type: 'error',
+            message: error instanceof Error ? error.message : String(error),
+            ...(isApiError(error) ? { status: error.status } : {}),
+            ...(code === undefined ? {} : { code }),
+          })
           return
         }
+      } finally {
+        signal.removeEventListener('abort', close)
+      }
+      if (signal.aborted) return
+      if (revoked) {
+        if (revokes >= REVOKES_THAT_END) {
+          report({ type: 'error', message: 'The server revoked the event stream', revoked: true })
+          return
+        }
+        if (!wantsReconnect()) return
+        // The first revoke reopens at once and stays connected for the
+        // caller; a stream revoked again before any event backs off.
+        if (revokes === 1) {
+          quietReopen = true
+          continue
+        }
+        notify(() => options.onConnectionChange?.(false))
+        await wait(RECONNECT_DELAYS_MS[Math.min(revokes - 2, RECONNECT_DELAYS_MS.length - 1)])
+        continue
       }
       // Reached on a clean end of the stream as well as on a failure; only the
       // caller knows which it was, and that is what `shouldReconnect` is for.
-      if (!options.reconnect || signal.aborted) return
+      if (!options.reconnect) return
       if (!wantsReconnect()) return
+      quietReopen = false
       notify(() => options.onConnectionChange?.(false))
       const delay = RECONNECT_DELAYS_MS[Math.min(attempt, RECONNECT_DELAYS_MS.length - 1)]
       attempt += 1
-      await new Promise<void>((resolve) => {
-        const timer = setTimeout(finish, delay)
-        function finish() {
-          clearTimeout(timer)
-          // `{ once: true }` only removes the listener when abort fires, so a
-          // stream that never aborts would keep one live listener per retry.
-          signal.removeEventListener('abort', finish)
-          resolve()
-        }
-        signal.addEventListener('abort', finish, { once: true })
-      })
+      await wait(delay)
     }
   }
 
   void run()
   return { abort: () => controller.abort() }
+}
+
+/**
+ * What a live view says when its stream has ended with `failure`: a stream
+ * that ended for want of a session (a 401, or `revoked: true`) asks the user
+ * to sign in again, any other with the failure's message.
+ */
+export function eventStreamEndMessage(failure: EventStreamError): string {
+  if (failure.revoked || failure.status === 401) {
+    return 'Live updates stopped: sign in again to resume them'
+  }
+  return failure.message || 'Live updates stopped'
 }

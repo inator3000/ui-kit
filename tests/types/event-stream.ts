@@ -1,5 +1,6 @@
 import {
   createInatorApiContext,
+  eventStreamEndMessage,
   openEventStream,
   type ApiRequestOptions,
   type EventStream,
@@ -24,6 +25,7 @@ openEventStream(request, '/accounts/1/events', () => {}, {
   onResync: () => {},
   onConnectionChange: (connected: boolean) => void connected,
   reportError: false,
+  revokedEvent: 'revoked',
 })
 
 // @ts-expect-error a request must resolve to the raw Response
@@ -53,3 +55,12 @@ void code
 // @ts-expect-error the code is the canonical body's string code
 const numeric: EventStreamError = { type: 'error', message: 'HTTP 404', code: 404 }
 void numeric
+
+// A stream that kept being revoked ends with `revoked`, and the kit says what
+// a live view shows for it.
+const ended: EventStreamError = { type: 'error', message: 'The server revoked the event stream', revoked: true }
+const sentence: string = eventStreamEndMessage(ended)
+void sentence
+// @ts-expect-error a revoked end is marked with true only
+const notRevoked: EventStreamError = { type: 'error', message: 'HTTP 503', revoked: false }
+void notRevoked

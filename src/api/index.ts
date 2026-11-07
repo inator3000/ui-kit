@@ -47,6 +47,7 @@ export {
 } from './auth-errors'
 
 export {
+  eventStreamEndMessage,
   openEventStream,
   type EventStream,
   type EventStreamError,

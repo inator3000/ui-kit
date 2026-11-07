@@ -501,6 +501,30 @@ onBeforeUnmount(() => stream.abort())
   not replay.
 - `abort()` also cancels a pending reconnect; a retrying stream never holds
   more than one listener on its signal.
+- `revokedEvent: 'revoked'` is for backend-kit's `event_stream`, which
+  rechecks access while a stream stays open and, once the access token the
+  stream opened with has expired, sends one `revoked` event and closes it.
+  That is usually all that happened: the session is fine. So the event is not
+  delivered; the stream is reopened at once through the same request, which
+  carries the current access token and refreshes an expired one, and the
+  caller sees neither a drop nor an error (`onResync` fires, as after any
+  reconnect). A session that is really over refuses the reopen, and the
+  refusal ends the stream as above. A reopened stream revoked again before it
+  delivers any event backs off like a drop, and the third revoke in a row
+  ends it with `{ type: 'error', message, revoked: true }`. It applies with
+  or without `reconnect`.
+- `eventStreamEndMessage(failure)` is the sentence a live view shows for the
+  failure that ended it: "Live updates stopped: sign in again to resume
+  them" for a 401 or `revoked: true`, the failure's message otherwise.
+
+```ts
+import { eventStreamEndMessage, openEventStream, type EventStreamError } from '@inator/ui-kit/api'
+
+const stream = openEventStream(request, '/coffee/events', (data, frame) => {
+  if (frame === null) return showEnded(eventStreamEndMessage(data as EventStreamError))
+  if (frame.event === 'machines') showMachines(data)
+}, { reconnect: true, revokedEvent: 'revoked', onConnectionChange })
+```
 
 ## Canonical auth/workspace request scope
 

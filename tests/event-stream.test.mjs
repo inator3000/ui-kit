@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import { getEventListeners } from 'node:events'
 import test from 'node:test'
 
-import { ApiError, openEventStream } from '../dist/api.js'
+import { ApiError, eventStreamEndMessage, openEventStream } from '../dist/api.js'
 
 const encoder = new TextEncoder()
 const realSetImmediate = globalThis.setImmediate
@@ -377,4 +377,123 @@ test('the last id survives a reconnect, and an empty id line clears it', async t
   // Each body is its own connection: the id from the first reaches the
   // second, as EventSource's lastEventId would.
   assert.deepEqual(ids, [[1, '7'], [2, '7'], [3, null]])
+})
+
+// Each call answers the next body, raw SSE text; `hold` keeps it open until
+// the request is aborted or the reader cancels it. Past the list the request
+// never settles.
+function namedRequest(bodies) {
+  const calls = []
+  const cancelled = []
+  const request = async (path, options) => {
+    calls.push({ path, options })
+    const next = bodies.shift()
+    if (next === undefined) return new Promise(() => {})
+    const { text, hold } = typeof next === 'string' ? { text: next, hold: false } : next
+    const index = calls.length
+    const body = new ReadableStream({
+      start(controller) {
+        controller.enqueue(encoder.encode(text))
+        if (!hold) controller.close()
+      },
+      cancel() {
+        cancelled.push(index)
+      },
+    })
+    return new Response(body, { headers: { 'Content-Type': 'text/event-stream' } })
+  }
+  return { request, calls, cancelled }
+}
+
+const REVOKED = 'event: revoked\ndata: {"reason":"access_revoked"}\n\n'
+
+test('with revokedEvent a revoke reopens the stream at once, unseen, and it stays up', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  // The second server keeps the revoked stream open: the kit closes it itself.
+  const { request, calls, cancelled } = namedRequest([
+    `data: {"n":1}\n\n${REVOKED}`,
+    { text: `data: {"n":2}\n\n${REVOKED}`, hold: true },
+    { text: 'data: {"n":3}\n\n', hold: true },
+  ])
+  const events = []
+  const log = []
+  const stream = openEventStream(request, '/accounts/11/events', (data, frame) => events.push([data, frame?.event]), {
+    revokedEvent: 'revoked',
+    onConnectionChange: connected => log.push(connected ? 'up' : 'down'),
+    onResync: () => log.push('resync'),
+  })
+  await flush(60)
+  stream.abort()
+
+  assert.equal(calls.length, 3)
+  assert.deepEqual(events, [[{ n: 1 }, null], [{ n: 2 }, null], [{ n: 3 }, null]], 'the revoke itself is not delivered')
+  assert.deepEqual(timers.delays(), [], 'reopened without waiting')
+  assert.deepEqual(log, ['up', 'resync', 'resync'], 'never shown as down')
+  assert.ok(cancelled.includes(2), 'the revoked connection that stayed open is closed')
+})
+
+test('a stream revoked again before any event backs off, and the third revoke in a row ends it', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  const { request, calls } = namedRequest([REVOKED, REVOKED, REVOKED, 'data: {"late":true}\n\n'])
+  const events = []
+  const changes = []
+  openEventStream(request, '/accounts/12/events', (data, frame) => events.push([data, frame]), {
+    reconnect: true,
+    revokedEvent: 'revoked',
+    onConnectionChange: connected => changes.push(connected),
+  })
+  await flush(60)
+
+  assert.equal(calls.length, 3)
+  assert.deepEqual(timers.delays(), [1000])
+  assert.deepEqual(changes, [true, false, true])
+  const failure = { type: 'error', message: 'The server revoked the event stream', revoked: true }
+  assert.deepEqual(events, [[failure, null]])
+  assert.equal(eventStreamEndMessage(failure), 'Live updates stopped: sign in again to resume them')
+})
+
+test('an event between revokes keeps a revoked stream reopening', async t => {
+  const timers = fakeTimers(t, { auto: true })
+  // The server closes each stream after its revoke; the reopened one sends an
+  // event before it is revoked in turn.
+  const { request, calls } = namedRequest([
+    REVOKED,
+    ...[1, 2, 3, 4].map(n => `data: {"n":${n}}\n\n${REVOKED}`),
+  ])
+  const events = []
+  openEventStream(request, '/accounts/13/events', data => events.push(data), { revokedEvent: 'revoked' })
+  await flush(80)
+
+  assert.equal(calls.length, 6)
+  assert.deepEqual(events, [{ n: 1 }, { n: 2 }, { n: 3 }, { n: 4 }])
+  assert.deepEqual(timers.delays(), [])
+})
+
+test('a reopen after a revoke that the server refuses ends the stream with the refusal', async t => {
+  fakeTimers(t, { auto: true })
+  const answers = [
+    () => new Response(REVOKED, { headers: { 'Content-Type': 'text/event-stream' } }),
+    () => { throw new ApiError(new Response(null, { status: 401 }), 'HTTP 401', null, 'GET') },
+    () => new Response('data: {"late":true}\n\n', { headers: { 'Content-Type': 'text/event-stream' } }),
+  ]
+  let calls = 0
+  const request = async () => answers[calls++]()
+  const events = []
+  openEventStream(request, '/accounts/14/events', data => events.push(data), { reconnect: true, revokedEvent: 'revoked' })
+  await flush(60)
+
+  assert.equal(calls, 2)
+  assert.deepEqual(events, [{ type: 'error', message: 'HTTP 401', status: 401 }])
+  assert.equal(eventStreamEndMessage(events[0]), 'Live updates stopped: sign in again to resume them')
+})
+
+test('without revokedEvent a revoked event is delivered like any other', async t => {
+  fakeTimers(t, { auto: true })
+  const { request, calls } = namedRequest([REVOKED])
+  const events = []
+  openEventStream(request, '/accounts/15/events', (data, frame) => events.push([data, frame?.event]))
+  await flush()
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(events, [[{ reason: 'access_revoked' }, 'revoked']])
 })

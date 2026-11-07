@@ -42,8 +42,11 @@ workspace and refresh as every other call):
 | `streamDiagnostics(id, after, handlers)` | SSE `GET /equipment/{id}/diagnostics/events` |
 | `streamStatus(handlers)` | SSE `GET /equipment/status/events` |
 
-Ids are escaped in the path. The streams reconnect after a drop and end for
-good on a refusal or the server's `revoked` event (`onError` says why). An
+Ids are escaped in the path. The streams reconnect after a drop, and on the
+server's `revoked` event (sent when the access token the stream opened with
+has expired) reopen at once with a fresh one; they end only when the server
+refuses them, or keeps revoking them before any frame (`onError` says why: a
+401 or a revoke asks the user to sign in again). An
 application with another transport implements `EquipmentClient` itself; the
 two stream methods are optional, and without them the page polls.
 

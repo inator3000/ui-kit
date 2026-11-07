@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- `openEventStream` takes `revokedEvent` (`'revoked'` for backend-kit's
+  `event_stream`). backend-kit rechecks a stream with the access token it was
+  opened with, so every stream got `revoked` within an access token's life
+  (10 minutes) while the session was fine, and the page said to sign in
+  again. With the option the event is not delivered: the stream reopens at
+  once through the application's request, with the current or a refreshed
+  access token, and stays up for the caller. It ends only when the reopen is
+  refused (a 401 after a failed refresh, a 403), as any refusal does, or on
+  the third revoke in a row with no event between them, with
+  `revoked: true` on the reported `EventStreamError`.
+- `eventStreamEndMessage(failure)`: "Live updates stopped: sign in again to
+  resume them" for a 401 or a revoked end, the failure's message otherwise.
+
+### Changed
+
+- `createEquipmentClient`'s streams reopen on `revoked` instead of ending,
+  and ask the user to sign in again only when the reopen is refused or keeps
+  being revoked. An application on it gets this by upgrading.
+
 ## 1.28.0 — 2026-11-07
 
 A minor release: the kit's own messages are v2 toasts, and the scaffold shows

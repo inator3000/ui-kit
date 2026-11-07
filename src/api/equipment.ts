@@ -7,7 +7,7 @@ import type {
   EquipmentStatusItem,
 } from '../v2/equipment/types'
 import type { ApiClient } from './contracts'
-import { openEventStream, type EventStreamRequest } from './event-stream'
+import { eventStreamEndMessage, openEventStream, type EventStreamError, type EventStreamRequest } from './event-stream'
 import { withQuery } from './transport'
 
 export interface EquipmentClientOptions {
@@ -38,7 +38,8 @@ function statusFrame(value: unknown): { items: EquipmentStatusItem[] } | null {
  * The v2 Equipment components' client over backend-kit's equipment routes
  * (`create_equipment_router`), on the application's `ApiClient`: the same
  * session, workspace and refresh as every other call. The streams reconnect
- * on a drop and end on a refusal or a `revoked` event.
+ * on a drop and reopen with a fresh access token on a `revoked` event; they
+ * end only when the server refuses them.
  */
 export function createEquipmentClient(
   client: ApiClient,
@@ -58,13 +59,7 @@ export function createEquipmentClient(
     let ended = false
     const opened = openEventStream(request, streamPath, (data, frame) => {
       if (frame === null) {
-        handlers.onError?.((data as { message?: string }).message || 'The live stream ended')
-        return
-      }
-      if (frame.event === 'revoked') {
-        ended = true
-        opened.abort()
-        handlers.onError?.('Live updates stopped: sign in again to resume them')
+        handlers.onError?.(eventStreamEndMessage(data as EventStreamError))
         return
       }
       if (frame.event !== eventName) return
@@ -72,6 +67,7 @@ export function createEquipmentClient(
       if (parsed !== null) handlers.onFrame(parsed)
     }, {
       reconnect: true,
+      revokedEvent: 'revoked',
       shouldReconnect: () => !ended,
       onConnectionChange: handlers.onConnectionChange,
     })
