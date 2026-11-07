@@ -1,10 +1,11 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
 import { computed } from 'vue'
-import { NButton, NSpace, useMessage } from 'naive-ui'
+import { NButton, NSpace } from 'naive-ui'
 import SoftButton from './SoftButton.vue'
 import ToneChip from './ToneChip.vue'
 import type { BatchActionBarHelper } from './batchRunnerContracts'
 import { formatCount } from '../runtime/numbers'
+import { useToast } from '../v2/toast'
 
 const props = withDefaults(
   defineProps<{
@@ -45,7 +46,8 @@ const emit = defineEmits<{
   (e: 'show-log'): void
 }>()
 
-const message = useMessage()
+// The v2 toasts: no provider between here and the `Toaster` the application mounts.
+const toast = useToast()
 
 const selectedCount = computed(() => props.selected.length)
 
@@ -64,7 +66,7 @@ function clearSelection() {
 async function copyText(text: string, label: string) {
   try {
     await navigator.clipboard.writeText(text)
-    message.success(`${label} (${text.split('\n').filter(Boolean).length}) copied`)
+    toast.success(`${label} (${text.split('\n').filter(Boolean).length}) copied`)
   } catch {
     const ta = document.createElement('textarea')
     ta.value = text
@@ -72,7 +74,7 @@ async function copyText(text: string, label: string) {
     ta.select()
     document.execCommand('copy')
     document.body.removeChild(ta)
-    message.success(`${label} copied`)
+    toast.success(`${label} copied`)
   }
 }
 
@@ -83,7 +85,7 @@ function copySelectedLogins() {
     .filter(Boolean)
     .sort()
   if (!logins.length) {
-    message.warning('Nothing to copy')
+    toast.warning('Nothing to copy')
     return
   }
   copyText(logins.join('\n'), 'Logins')
@@ -95,11 +97,11 @@ function selectFromResults(matchType: 'success' | 'fail') {
     .map((r) => r.account_id)
     .filter((x) => x !== undefined && x !== null) as (number | string)[]
   if (!ids.length) {
-    message.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
+    toast.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
     return
   }
   setSelected(ids)
-  message.info(`Selected ${ids.length} ${matchType === 'success' ? 'OK' : 'failed'}`)
+  toast.info(`Selected ${ids.length} ${matchType === 'success' ? 'OK' : 'failed'}`)
 }
 
 function copyFromResults(matchType: 'success' | 'fail') {
@@ -109,7 +111,7 @@ function copyFromResults(matchType: 'success' | 'fail') {
     .filter(Boolean)
     .sort()
   if (!logins.length) {
-    message.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
+    toast.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
     return
   }
   copyText(logins.join('\n'), `${matchType === 'success' ? 'OK' : 'Failed'} logins`)

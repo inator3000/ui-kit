@@ -77,6 +77,12 @@
         <td>A toast queue of the module's own (no provider), shown by one <code>Toaster</code> on the top layer; a progress rail with the sheen and an unknown-length band; an icon box that is decorative unless named.</td>
       </tr>
       <tr>
+        <td>the messages of <code>BatchRunner</code>, <code>BatchActionBar</code>, <code>CopyButton</code>, <code>SignUpPage</code></td>
+        <td><code>useToast()</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The four root components that said something after an action raise it as a v2 toast, the same words and tones. An application mounts one <code>Toaster</code> and needs no <code>NMessageProvider</code> for them.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>

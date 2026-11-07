@@ -1,13 +1,14 @@
 <script setup lang="ts" generic="T extends Record<string, any>">
 import { computed, ref } from 'vue'
 import { ClipboardOutline } from '@vicons/ionicons5'
-import { NIcon, NInput, NTooltip, useMessage } from 'naive-ui'
+import { NIcon, NInput, NTooltip } from 'naive-ui'
 import type {
   AccountBatchResult,
   BatchRunnerActionOption,
   BatchRunnerProgress,
 } from './batchRunnerContracts'
 import { isNetworkFailure, UNREACHABLE_MESSAGE } from '../api/errors'
+import { useToast } from '../v2/toast'
 import ActionButton from './ActionButton.vue'
 import BatchRunnerCore from './BatchRunnerCore.vue'
 import FormField from './FormField.vue'
@@ -69,7 +70,8 @@ defineSlots<{
   'selection-actions'(props: { disabled: boolean; pending: boolean }): unknown
 }>()
 
-const message = useMessage()
+// The v2 toasts: no provider between here and the `Toaster` the application mounts.
+const toast = useToast()
 const controlsDisabled = computed(() => props.disabled || props.pending)
 const showSelectByLoginModal = ref(false)
 const selectByLoginText = ref('')
@@ -113,10 +115,10 @@ async function applySelectByLogin(): Promise<void> {
     emit('update:selected', matchedIds, { source: 'paste' })
     showSelectByLoginModal.value = false
     selectByLoginText.value = ''
-    if (matchedIds.length > 0) message.success(`Selected ${matchedIds.length} accounts`)
-    else message.warning('No matching accounts found')
+    if (matchedIds.length > 0) toast.success(`Selected ${matchedIds.length} accounts`)
+    else toast.warning('No matching accounts found')
   } catch (error) {
-    message.error(isNetworkFailure(error) ? UNREACHABLE_MESSAGE : error instanceof Error ? error.message : 'Accounts could not be resolved')
+    toast.error(isNetworkFailure(error) ? UNREACHABLE_MESSAGE : error instanceof Error ? error.message : 'Accounts could not be resolved')
   } finally {
     resolvingByLogin.value = false
   }
@@ -133,7 +135,7 @@ async function copyText(text: string, label: string): Promise<void> {
     document.execCommand('copy')
     document.body.removeChild(textarea)
   }
-  message.success(`${label} copied`)
+  toast.success(`${label} copied`)
 }
 
 function copyFailedLogins(): void {
@@ -143,7 +145,7 @@ function copyFailedLogins(): void {
     .filter(Boolean)
     .sort()
   if (!logins.length) {
-    message.info('No failed results')
+    toast.info('No failed results')
     return
   }
   void copyText(logins.join('\n'), `Failed logins (${logins.length})`)
@@ -155,11 +157,11 @@ function selectFromResults(matchType: 'success' | 'fail'): void {
     .map(result => result.account_id)
     .filter(value => value !== undefined && value !== null) as (number | string)[]
   if (!ids.length) {
-    message.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
+    toast.info(`No ${matchType === 'success' ? 'OK' : 'failed'} results`)
     return
   }
   emit('update:selected', ids, { source: 'results' })
-  message.info(`Selected ${ids.length} ${matchType === 'success' ? 'OK' : 'failed'}`)
+  toast.info(`Selected ${ids.length} ${matchType === 'success' ? 'OK' : 'failed'}`)
 }
 </script>
 

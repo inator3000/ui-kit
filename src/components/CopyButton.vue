@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NButton, useMessage } from 'naive-ui'
+import { NButton } from 'naive-ui'
+import { useToast } from '../v2/toast'
 
 const props = withDefaults(
   defineProps<{
@@ -22,7 +23,8 @@ const props = withDefaults(
   { label: 'Value', mask: false, size: 'tiny', quaternary: true, mono: false },
 )
 
-const message = useMessage()
+// The v2 toasts: no provider between here and the `Toaster` the application mounts.
+const toast = useToast()
 const displayText = computed(() => (
   props.mask ? '****' : (props.display ?? props.value ?? '')
 ))
@@ -36,9 +38,9 @@ async function copy() {
   if (!props.value) return
   try {
     await navigator.clipboard.writeText(props.value)
-    message.success(`${props.label} copied`)
+    toast.success(`${props.label} copied`)
   } catch {
-    message.error('Copy failed')
+    toast.error('Copy failed')
   }
 }
 </script>

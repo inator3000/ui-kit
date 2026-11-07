@@ -7,14 +7,18 @@ import { button, closeDom, loadModule, settle, type } from './support/dom.mjs'
 
 const { createApp, h, reactive } = await import('vue')
 const { createMemoryHistory, createRouter } = await import('vue-router')
-const { NMessageProvider } = await import('naive-ui')
 const { default: SignInPage } = await loadModule('/src/components/auth/SignInPage.vue')
 const { default: SignUpPage } = await loadModule('/src/components/auth/SignUpPage.vue')
 const { ApiError } = await loadModule('/src/api/transport.ts')
+// The pages are loaded from the sources, so their toast queue is the
+// sources' module too, not dist's.
+const { default: Toaster } = await loadModule('/src/v2/components/Toaster.vue')
+const { clearToasts, toasts, TOAST_DURATION } = await loadModule('/src/v2/toast.ts')
 after(closeDom)
 
 let mounted
 afterEach(async () => {
+  clearToasts()
   mounted?.unmount()
   mounted = undefined
   await settle()
@@ -22,7 +26,7 @@ afterEach(async () => {
 
 const Page = { render: () => h('p', 'page') }
 
-/** `props` may be reactive: the page re-renders when the test changes it. */
+/** The page under the app's Toaster. `props` may be reactive: the page re-renders when the test changes it. */
 async function mountPage(component, path, props) {
   const router = createRouter({
     history: createMemoryHistory(),
@@ -32,7 +36,7 @@ async function mountPage(component, path, props) {
   const root = document.createElement('div')
   document.body.append(root)
   const app = createApp({
-    render: () => h(NMessageProvider, null, { default: () => h(component, { logoName: 'Testinator', ...props }) }),
+    render: () => [h(Toaster), h(component, { logoName: 'Testinator', ...props })],
   })
   app.use(router)
   app.mount(root)
@@ -150,7 +154,20 @@ test('an account created without a session goes to sign in with a notice', async
   })
   await submitSignUp()
   assert.equal(router.currentRoute.value.fullPath, '/sign-in?next=/start')
-  assert.match(document.body.textContent, /Account created\. Sign in to continue\./)
+  const notice = document.querySelector('.ik-toast')
+  assert.equal(notice?.querySelector('.ik-toast__text').textContent, 'Account created. Sign in to continue.')
+  assert.ok(notice.classList.contains('ik-toast--warning'), 'a warning: the account is there but not signed in')
+  assert.equal(notice.getAttribute('role'), 'alert')
+  assert.equal(toasts[0].duration, TOAST_DURATION.warning, 'timed; it goes on its own')
+})
+
+test('the notice is the application\'s own text when it gives one', async () => {
+  await mountPage(SignUpPage, '/register?invite=WI-1', {
+    register: async () => false,
+    createdMessage: 'Check your inbox, then sign in.',
+  })
+  await submitSignUp()
+  assert.deepEqual(toasts.map(t => [t.tone, t.text]), [['warning', 'Check your inbox, then sign in.']])
 })
 
 test('a username of the wrong shape says so instead of "already taken"', async () => {

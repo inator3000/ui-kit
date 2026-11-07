@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+
+- `BatchRunner`, `BatchActionBar`, `CopyButton` and `SignUpPage` raise their
+  messages through the v2 `Toaster` (`useToast`) instead of naive-ui's
+  `useMessage`; an application must mount `Toaster` (as thinginator3000 does
+  inside `AppScaffold`) and no longer needs `NMessageProvider` for them. The
+  words, tones and timing are the same: a success or an info stands 4s, a
+  warning 6s, an error 8s.
+
 ## 1.27.0 — 2026-11-07
 
 A minor release: two v2 card pieces take what their root counterparts had.

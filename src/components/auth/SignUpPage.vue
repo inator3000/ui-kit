@@ -2,15 +2,16 @@
   SignUpPage.vue — the whole register page of an inator app: AuthPageTemplate,
   SignUpForm with the `?invite=` code filled in, the sign-in link, and what
   happens after: the home path when the account is signed in, the login page
-  with a notice when it was created but not signed in, the form's field or
-  message on failure (registrationError). Attributes (logo-name,
-  tagline, …) go to AuthPageTemplate.
+  with a notice (a v2 warning toast, shown by the application's `Toaster`)
+  when it was created but not signed in, the form's field or message on
+  failure (registrationError). Attributes (logo-name, tagline, …) go to
+  AuthPageTemplate.
 -->
 <script setup lang="ts">
-import { useMessage } from 'naive-ui'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { registrationError, type AuthFormErrorOptions } from '../../api/auth-errors'
 import { useAuthPageController, type AuthPageSessionRequest } from '../../api/auth-page'
+import { useToast } from '../../v2/toast'
 import AuthPageTemplate from './AuthPageTemplate.vue'
 import type { SignUpDetails } from './authPages'
 import SignUpForm from './SignUpForm.vue'
@@ -59,7 +60,7 @@ const props = withDefaults(defineProps<{
 
 const route = useRoute()
 const router = useRouter()
-const message = useMessage()
+const toast = useToast()
 const { error, initialInvite, loading, register } = useAuthPageController({
   sessionError: () => props.sessionError,
   inviteQuery: () => route.query.invite,
@@ -69,7 +70,7 @@ async function submit(details: SignUpDetails) {
   await register(() => props.register(details), {
     onAuthenticated: () => router.push(props.homePath),
     onCreatedUnverified: text => {
-      message.warning(text || props.createdMessage)
+      toast.warning(text || props.createdMessage)
       return router.replace({ path: props.loginPath, query: { next: props.homePath } })
     },
     mapError: failure => registrationError(failure, props.errorOptions),
