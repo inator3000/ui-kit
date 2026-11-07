@@ -1,5 +1,5 @@
 <template>
-  <Teleport :to="host ?? 'body'" :disabled="!host">
+  <Teleport v-if="draws" :to="host ?? 'body'" :disabled="!host">
     <div ref="root" class="ik-toaster" popover="manual" @focusin="onFocusin">
     <TransitionGroup name="ik-toast" tag="div" class="ik-toaster__stack" @after-leave="onAfterLeave">
       <div
@@ -23,6 +23,16 @@
   </Teleport>
 </template>
 
+<script lang="ts">
+// Module state, once per page, not per instance (a `<script setup>` runs
+// for each `Toaster`): the `Toaster`s standing, in the order they were set
+// up. The first draws; see below.
+import { shallowReactive } from 'vue'
+
+const columns = shallowReactive<number[]>([])
+let nextColumn = 1
+</script>
+
 <script setup lang="ts">
 // Where the toasts stand: a column at the top of the viewport, centred,
 // each 44px tall on a 10px radius in the list panel's look (surface-2, a
@@ -37,7 +47,14 @@
 // when the dialog closes. A toast that leaves with focus inside it (its ×
 // pressed from the keyboard, or its handle dismissed by the app) hands
 // focus to the next toast's ×, else back where it came from in the dialog.
-// One `Toaster` at the application's root; `useToast()` anywhere else.
+// One column per page: `AppScaffold` (and `AppLayout`) render a `Toaster`
+// themselves, on the public and the private branch alike, so the four root
+// components that toast are heard in an application that mounts none; an
+// application that mounts its own as well (inside the scaffold's slot, or
+// beside it) must not get two columns. Every `Toaster` registers itself
+// when it is set up; only the first registered draws, the others render
+// nothing, and when the drawing one goes the next in line takes over and
+// shows whatever is standing. `useToast()` anywhere.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dialogShows, openDialogs } from '../composables/useDialog'
 import { dismissToast, holdToast, releaseToast, toasts } from '../toast'
@@ -48,6 +65,15 @@ withDefaults(defineProps<{
 }>(), {
   dismissLabel: 'Dismiss',
 })
+
+const column = nextColumn++
+columns.push(column)
+onBeforeUnmount(() => {
+  const at = columns.indexOf(column)
+  if (at >= 0) columns.splice(at, 1)
+})
+/** This `Toaster` is the one that draws: the first still standing. */
+const draws = computed(() => columns[0] === column)
 
 const root = ref<HTMLDivElement | null>(null)
 
@@ -87,15 +113,6 @@ watch(() => toasts.length, (count, before) => {
   }
 })
 
-// Mounted with toasts already queued (raised during startup, before the
-// root rendered): shown now, not at the next arrival.
-onMounted(() => {
-  if (toasts.length) {
-    raise()
-    nextTick(fitTexts)
-  }
-})
-
 // A text that wraps keeps the full width its words did not fill, and the
 // × stands at that edge, away from them. Once a toast stands, its text is
 // read line by line and given the longest line's width, so its box (and
@@ -123,18 +140,35 @@ function fitTexts() {
 }
 
 const fonts = typeof document !== 'undefined' ? document.fonts : undefined
-let column: ResizeObserver | null = null
 onMounted(() => {
   fonts?.addEventListener('loadingdone', fitTexts)
   fonts?.ready.then(fitTexts)
-  if (typeof ResizeObserver !== 'undefined' && root.value) {
-    column = new ResizeObserver(fitTexts)
-    column.observe(root.value)
-  }
 })
+// The column's root came into the document: at mount, or later when this
+// `Toaster` took over from the one before it (an application's own inside
+// a branch of the scaffold that closed). With toasts already standing
+// (raised during startup, before the root rendered; or left by the
+// `Toaster` that went) the column is shown now, not at the next arrival.
+// Read from the root, not from mount or from `draws`: the takeover's
+// post-flush callbacks run inside the other app's unmount, before this
+// column has rendered. Its width is watched while it is there.
+let resize: ResizeObserver | null = null
+watch(root, element => {
+  resize?.disconnect()
+  resize = null
+  if (!element) return
+  if (typeof ResizeObserver !== 'undefined') {
+    resize = new ResizeObserver(fitTexts)
+    resize.observe(element)
+  }
+  if (toasts.length) {
+    raise()
+    fitTexts()
+  }
+}, { flush: 'post' })
 onBeforeUnmount(() => {
   fonts?.removeEventListener('loadingdone', fitTexts)
-  column?.disconnect()
+  resize?.disconnect()
 })
 
 // Moved into a dialog that opened, or back out of one that closed: the move

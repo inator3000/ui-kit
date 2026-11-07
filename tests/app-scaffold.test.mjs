@@ -14,10 +14,16 @@ const { default: AppScaffold } = await loadModule('/src/components/AppScaffold.v
 const { menuGroup, menuItem } = await loadModule('/src/components/menuHelper.ts')
 const { activeMenuKey } = await loadModule('/src/layout/activeMenuKey.ts')
 const { DEFAULT_AUTH_STORE_MESSAGES } = await loadModule('/src/api/auth-store.ts')
+// The scaffold and its pages are loaded from the sources: the toast queue
+// is the sources' module too.
+const { default: Toaster } = await loadModule('/src/v2/components/Toaster.vue')
+const { default: AppLayout } = await loadModule('/src/layout/AppLayout.vue')
+const { clearToasts, useToast } = await loadModule('/src/v2/toast.ts')
 after(closeDom)
 
 let mounted
 afterEach(async () => {
+  clearToasts()
   mounted?.unmount()
   mounted = undefined
   await settle()
@@ -299,4 +305,76 @@ test('after a sign-out and a new sign-in, a later session error shows on the sig
   await settle()
 
   assert.equal(occurrences(store.sessionError), 1)
+})
+
+// Rei on #166: ten applications render a kit component that toasts
+// (CopyButton in a credential bar, BatchActionBar, SignUpPage) and mount no
+// Toaster. The scaffold renders one, so they are heard without a change,
+// on the public branch too, where the sign-up notice is raised.
+const shownToasts = () => [...document.querySelectorAll('.ik-toast')]
+  .map(el => ({ text: el.querySelector('.ik-toast__text').textContent, role: el.getAttribute('role') }))
+
+test('a toast raised on the public branch is shown by the scaffold itself, with no Toaster of the app\'s', async () => {
+  await mountScaffold('/login', { authenticated: false })
+  useToast().warning('Account created. Sign in to continue.')
+  await settle()
+  assert.deepEqual(shownToasts(), [{ text: 'Account created. Sign in to continue.', role: 'alert' }])
+  assert.equal(document.querySelectorAll('.ik-toaster').length, 1)
+})
+
+test('a toast raised on the private branch is shown too, and it stands across the branch change', async () => {
+  const context = await mountScaffold('/settings')
+  useToast().success('Token copied', { duration: 0 })
+  await settle()
+  assert.deepEqual(shownToasts(), [{ text: 'Token copied', role: 'status' }])
+  context.live.authenticated = false
+  await context.router.push('/login')
+  await settle()
+  assert.ok(document.querySelector('.public'), 'on the public branch now')
+  assert.deepEqual(shownToasts(), [{ text: 'Token copied', role: 'status' }], 'still standing, in one column')
+  assert.equal(document.querySelectorAll('.ik-toaster').length, 1)
+})
+
+test('an application that mounts its own Toaster inside the scaffold\'s slot gets one column, not two', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:rest(.*)*', component: Page }],
+  })
+  await router.push('/settings')
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(AppScaffold, { authenticated: true, brandName: 'Testinator', menuOptions: menu }, {
+      default: () => [h('main', { class: 'private' }, 'private'), h(Toaster)],
+    }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  useToast().success('Logins (2) copied')
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toaster').length, 1)
+  assert.deepEqual(shownToasts(), [{ text: 'Logins (2) copied', role: 'status' }], 'once')
+})
+
+test('AppLayout on its own shows the toasts as well', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:rest(.*)*', component: Page }],
+  })
+  await router.push('/')
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(AppLayout, { menuOptions: menu }, { default: () => h('main', { class: 'content' }, 'content') }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  useToast().error('Copy failed')
+  await settle()
+  assert.deepEqual(shownToasts(), [{ text: 'Copy failed', role: 'alert' }])
+  assert.equal(document.querySelectorAll('.ik-toaster').length, 1)
 })

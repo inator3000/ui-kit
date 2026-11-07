@@ -1,4 +1,9 @@
 <template>
+  <!-- The toasts' column, on the public and the private branch alike: the
+       kit's own components say "Copied", "Selected 2 failed" and the sign-up
+       notice through it. An application's own Toaster beside this one draws
+       nothing: one column per page. -->
+  <Toaster />
   <n-config-provider
     v-if="publicPage || !authenticated"
     :theme="darkTheme"
@@ -75,6 +80,7 @@ import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import SoftButton from './SoftButton.vue'
 import { signOutReportKey } from './signOutReport'
+import Toaster from '../v2/components/Toaster.vue'
 
 /** The menu key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'

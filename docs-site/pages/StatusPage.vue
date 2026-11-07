@@ -80,7 +80,7 @@
         <td>the messages of <code>BatchRunner</code>, <code>BatchActionBar</code>, <code>CopyButton</code>, <code>SignUpPage</code></td>
         <td><code>useToast()</code></td>
         <td><span class="st st--ported">ported</span></td>
-        <td>The four root components that said something after an action raise it as a v2 toast, the same words and tones. An application mounts one <code>Toaster</code> and needs no <code>NMessageProvider</code> for them.</td>
+        <td>The four root components that said something after an action raise it as a v2 toast, the same words and tones. <code>AppScaffold</code>'s own <code>Toaster</code> shows them on either branch, so an application needs no <code>NMessageProvider</code> for them and no change.</td>
       </tr>
       <tr>
         <td>everything else</td>

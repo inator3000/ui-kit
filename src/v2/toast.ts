@@ -1,9 +1,9 @@
 // A word after an action: "Token revoked", "Invite link copied", "The
 // history entry could not be deleted". `useToast()` in any component adds
-// one; one `Toaster` at the application's root shows them. The queue is the
-// module's own, so a toast needs no provider between it and the component
-// that shows it (an app that renders two `Toaster`s shows every toast
-// twice, which is its mistake to see).
+// one; a `Toaster` shows them (`AppScaffold` renders one; an application on
+// no scaffold mounts one at its root). The queue is the module's own, so a
+// toast needs no provider between it and the component that shows it, and
+// two `Toaster`s on a page draw one column (the first registered).
 import { readonly, shallowReactive } from 'vue'
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error'

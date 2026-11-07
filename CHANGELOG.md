@@ -6,10 +6,21 @@
 
 - `BatchRunner`, `BatchActionBar`, `CopyButton` and `SignUpPage` raise their
   messages through the v2 `Toaster` (`useToast`) instead of naive-ui's
-  `useMessage`; an application must mount `Toaster` (as thinginator3000 does
-  inside `AppScaffold`) and no longer needs `NMessageProvider` for them. The
-  words, tones and timing are the same: a success or an info stands 4s, a
-  warning 6s, an error 8s.
+  `useMessage`, and no longer need `NMessageProvider`. The words, tones and
+  timing are the same: a success or an info stands 4s, a warning 6s, an error
+  8s. Nothing to do in an application: `AppScaffold` shows them (below).
+
+### Added
+
+- `AppScaffold` and `AppLayout` render a v2 `Toaster` themselves, on the
+  public and the private branch alike, so the kit's own toasts (and an
+  application's `useToast` calls) are shown on the sign-up page as on a
+  private one without the application mounting one. Two `Toaster`s on a
+  page draw one column (the first registered; the next takes over when it
+  goes): an application's own, inside `AppScaffold`'s slot as
+  thinginator3000's or beside it as cookinator3000's, shows nothing twice
+  and can be dropped at leisure. An application on neither scaffold mounts
+  one `Toaster` at its root, outside any branch that hides its public pages.
 
 ## 1.27.0 — 2026-11-07
 

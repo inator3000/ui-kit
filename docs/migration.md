@@ -1585,8 +1585,10 @@ invite". `SignUpPage` fills the invite from `?invite=`, opens `home-path` when
 the new account is signed in, and otherwise `login-path?next=<home-path>` with
 `created-message` as a notice; its failures go through `registrationError`. It
 links "already have one? sign in" to `login-path`. The notice is a v2 warning
-toast (`useToast` from `@inator/ui-kit/v2`), so the application mounts one
-`Toaster` at its root; neither page needs a `NMessageProvider`.
+toast (`useToast` from `@inator/ui-kit/v2`), shown by the `Toaster` that
+`AppScaffold` renders on its public branch; an application on no scaffold
+mounts one `Toaster` at its root, outside any branch that hides its public
+pages. Neither page needs a `NMessageProvider`.
 
 Use `signInError` and `registrationError` from `@inator/ui-kit/api` as
 `mapError` for `SignInForm` and `SignUpForm`. They read the error codes of

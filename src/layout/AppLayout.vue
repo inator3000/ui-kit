@@ -14,6 +14,7 @@ import AppDesktopLayout from './AppDesktopLayout.vue'
 import AppFocusLayout from './AppFocusLayout.vue'
 import AppMobileLayout from './AppMobileLayout.vue'
 import { menuValueKey } from '../components/menuHelper'
+import Toaster from '../v2/components/Toaster.vue'
 import './appLayout.css'
 
 const props = withDefaults(defineProps<{
@@ -172,6 +173,9 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
     :date-locale="dateLocale"
   >
     <n-message-provider>
+      <!-- The toasts' column for an application on this layout alone; under
+           AppScaffold its own column draws and this one nothing. -->
+      <Toaster />
       <AppDesktopLayout
         v-if="!isMobile && !immersiveFocus"
         :menu-options="menuOptions"

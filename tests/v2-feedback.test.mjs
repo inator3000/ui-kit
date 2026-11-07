@@ -151,6 +151,51 @@ test('a toast taken by its handle while its × has focus hands the focus to the 
   assert.equal(document.activeElement, closes[0], 'the × of the toast still standing')
 })
 
+// AppScaffold renders a Toaster of its own; an application that mounts one
+// too (thinginator3000 inside the scaffold's slot, cookinator3000 beside it)
+// must not see every toast twice.
+test('two Toasters on a page draw one column; when the drawing one goes, the other shows what stands', async () => {
+  mounted = mount(Toaster)
+  const second = mount(Toaster)
+  try {
+    await settle()
+    const toast = useToast()
+    toast.success('Saved', { duration: 0 })
+    await settle()
+    assert.equal(document.querySelectorAll('.ik-toaster').length, 1, 'one column')
+    assert.deepEqual([...document.querySelectorAll('.ik-toast__text')].map(el => el.textContent), ['Saved'], 'the toast once')
+    mounted.unmount()
+    mounted = undefined
+    await settle()
+    assert.equal(document.querySelectorAll('.ik-toaster').length, 1, 'the second took over')
+    assert.deepEqual([...document.querySelectorAll('.ik-toast__text')].map(el => el.textContent), ['Saved'], 'with the standing toast')
+    toast.info('And this', { duration: 0 })
+    await settle()
+    assert.deepEqual([...document.querySelectorAll('.ik-toast__text')].map(el => el.textContent), ['Saved', 'And this'])
+  } finally {
+    second.unmount()
+  }
+})
+
+test('a Toaster that takes over opens its column, as one mounted with the queue non-empty does', async () => {
+  await withPopover(async (calls) => {
+    mounted = mount(Toaster)
+    const second = mount(Toaster)
+    try {
+      await settle()
+      useToast().success('Saved', { duration: 0 })
+      await settle()
+      assert.deepEqual(calls, ['show'], 'the first column, once')
+      mounted.unmount()
+      mounted = undefined
+      await settle()
+      assert.deepEqual(calls.slice(1), ['hide', 'show'], 'the column that went hid itself; the one the second draws is a new popover, shown')
+    } finally {
+      second.unmount()
+    }
+  })
+})
+
 // happy-dom has no popover API: one that records its calls, for the length of `run`.
 async function withPopover(run) {
   const calls = []
