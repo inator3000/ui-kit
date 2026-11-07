@@ -38,6 +38,10 @@ createApp({
         h(CardHeader, { title: 'Notes' }),
         h(CardEmpty, { id: 'empty-add' }, () => 'Add notes'),
       ]),
+      h(Card, { id: 'plain' }, () => [
+        h(CardHeader, { title: 'Warranties ending', hint: 'next 60 days' }),
+        h(CardEmpty, { id: 'plain-line', interactive: false }, () => 'Nothing ends in the next 60 days.'),
+      ]),
       h(Card, { id: 'only' }, () => h(CardHeader, { title: 'Parts & slots', hint: '0 recorded' })),
     ]),
   ),

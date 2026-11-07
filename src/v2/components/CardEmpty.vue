@@ -56,7 +56,8 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
   padding-bottom: var(--ik-card-step);
 }
 
-.ik-card__empty:hover:not(:disabled) {
+/* The add row brightens under the pointer; the plain row, which does nothing, does not. */
+.ik-card__empty:hover:not(:disabled, .ik-card__empty--plain) {
   color: var(--color-text);
 }
 
