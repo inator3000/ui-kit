@@ -53,8 +53,10 @@ notices were on v2. Nothing in the root changes.
   `Intl`), kept current by the minute; `#meta`, `#actions`, and
   `#description` for a day written another way. `dashboardGreeting`,
   `dashboardDateLabel` and `dashboardIsoWeek` are exported. Not ported:
-  `range`, `rangeLabel` (no application passes one; a range is a
-  `SegmentedPicker` in `#actions`), the root's date-format setting.
+  `range` and `rangeLabel` (the root's `RangePicker` in the header:
+  segments on a desktop, a chip opening a sheet on a phone; v2 has no chip
+  and sheet yet, so a range is a `SegmentedPicker` the page binds in
+  `#actions`), the root's date-format setting.
 - The four on a page of the interactive documentation (Page frame), and
   in the status table of `docs/v2.md`.
 
@@ -82,10 +84,19 @@ since Vue drops an unknown prop or slot without a word:
   `size`; `label`, `disabled`, `loading`, `#icon` and `@click` are the
   same. A `Button variant="primary"` that was the page's action ("Save
   changes") may be a `PageAction` as well, and float on a phone.
-- `<DashboardHeader :range>` has no `range`: a `SegmentedPicker` bound by
-  the page in `#actions`. The date is the browser's long form for `locale`,
-  not the application's date-format setting; `#description` for the
-  application's own.
+- `<DashboardHeader :range :range-label>` (steaminator3000's
+  `DashboardContent.vue`, its reporting period; todoinator3000's
+  `DashboardView.vue`, its timeline range) has neither prop: the page
+  binds a small `SegmentedPicker` in `#actions` to the range's `value` and
+  `options`, with the old `range-label` as its `aria-label`, and three
+  things the root's `RangePicker` did come back to the page: a click on
+  the current segment is a no-op there (guard `select` against the current
+  value if a reselect reloads), the picker named the sheet (there is no
+  sheet), and on a phone the root showed a chip opening a sheet on the
+  greeting's line, where the segments now drop under the greeting (v2 has
+  no chip and sheet yet). The date is the browser's long form for
+  `locale`, not the application's date-format setting; `#description` for
+  the application's own.
 
 ## 1.31.0 — 2026-11-08
 

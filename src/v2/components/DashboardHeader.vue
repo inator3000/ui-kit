@@ -25,9 +25,11 @@
 // page has. `#meta` and `#actions` are the `PageHeader`'s; `#description`
 // replaces the date for an application that writes the day its own way (the
 // root followed the application's date-format setting; here the date is
-// `locale`'s long form). The root's `range` and `rangeLabel` are not
-// ported: no application passes one, and a range control is a
-// `SegmentedPicker` in `#actions`.
+// `locale`'s long form). The root's `range` and `rangeLabel` (a
+// `RangePicker`: segments on a desktop, a chip opening a sheet on a phone)
+// are not ported: a dashboard's range is a `SegmentedPicker` the page binds
+// in `#actions`, which drops under the greeting on a phone; v2 has no chip
+// and sheet yet.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import PageHeader from './PageHeader.vue'
 import { dashboardDateLabel, dashboardGreeting } from './dashboardHeader'
