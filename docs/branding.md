@@ -292,6 +292,13 @@ app's handler keeps only its own keys. Do not override the store's
 `logoutUnavailable` with "Couldn't sign out… try again": the local sign-out did
 happen, and the text has to say that a reload can restore the session.
 
+**Toasts.** `AppScaffold` renders the v2 `Toaster` itself, on the public and
+the private branch alike, so `useToast()` (and the kit's own `CopyButton`,
+`BatchActionBar`, `BatchRunner` and `SignUpPage`) are heard without the app
+mounting one. Two `Toaster`s on a page draw one column, the scaffold's, so an
+app's own `<Toaster />` shows nothing twice and its props have no effect; the
+×'s name for a screen reader is `toast-dismiss-label` (default "Dismiss").
+
 Pass a cache-versioned `favicon-src` when the collapsed desktop sidebar icon
 changes. `AppScaffold` forwards `favicon-src`, `favicon-alt`, and `favicon-size`
 to `AppLayout`; do not replace the shared collapsed-brand rendering locally.

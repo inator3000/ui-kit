@@ -19,8 +19,12 @@
   page draw one column (the first registered; the next takes over when it
   goes): an application's own, inside `AppScaffold`'s slot as
   thinginator3000's or beside it as cookinator3000's, shows nothing twice
-  and can be dropped at leisure. An application on neither scaffold mounts
-  one `Toaster` at its root, outside any branch that hides its public pages.
+  and can be dropped at leisure; under the scaffold its props have no
+  effect, since the scaffold's column is the one that draws. The ×'s name
+  for a screen reader is `AppScaffold`'s and `AppLayout`'s new
+  `toast-dismiss-label` ("Dismiss"). An application on neither scaffold
+  mounts one `Toaster` at its root, outside any branch that hides its public
+  pages.
 
 ## 1.27.0 — 2026-11-07
 

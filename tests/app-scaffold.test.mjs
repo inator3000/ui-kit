@@ -5,7 +5,7 @@
 // shell-less private page with advice to "try again").
 import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
-import { closeDom, loadModule, settle } from './support/dom.mjs'
+import { accessibleName, closeDom, loadModule, settle } from './support/dom.mjs'
 
 const { createApp, h } = await import('vue')
 const { RouterView, createMemoryHistory, createRouter } = await import('vue-router')
@@ -377,4 +377,41 @@ test('AppLayout on its own shows the toasts as well', async () => {
   await settle()
   assert.deepEqual(shownToasts(), [{ text: 'Copy failed', role: 'alert' }])
   assert.equal(document.querySelectorAll('.ik-toaster').length, 1)
+})
+
+// Rei r2 on #166: the scaffold's column is the one that draws, so an
+// application's own Toaster cannot name the ×; the scaffold's prop does,
+// on both branches.
+test('the × on a toast is named by the scaffold\'s toast-dismiss-label, on the private and the public branch', async () => {
+  const context = await mountScaffold('/settings', { toastDismissLabel: 'Schließen' })
+  useToast().success('Kopiert', { duration: 0 })
+  await settle()
+  assert.equal(accessibleName(document.querySelector('.ik-toast__close')), 'Schließen')
+  context.live.authenticated = false
+  await context.router.push('/login')
+  await settle()
+  assert.equal(accessibleName(document.querySelector('.ik-toast__close')), 'Schließen', 'the same column on the public branch')
+})
+
+test('without the prop the × is "Dismiss"; an application\'s own Toaster inside the slot does not rename it', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:rest(.*)*', component: Page }],
+  })
+  await router.push('/settings')
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(AppScaffold, { authenticated: true, brandName: 'Testinator', menuOptions: menu }, {
+      default: () => [h('main', { class: 'private' }, 'private'), h(Toaster, { dismissLabel: 'Fermer' })],
+    }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  useToast().success('Copié', { duration: 0 })
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-toast__close').length, 1)
+  assert.equal(accessibleName(document.querySelector('.ik-toast__close')), 'Dismiss', 'the scaffold\'s column draws; the slot Toaster\'s prop has no effect')
 })

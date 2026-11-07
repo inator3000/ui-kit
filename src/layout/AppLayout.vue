@@ -69,6 +69,8 @@ const props = withDefaults(defineProps<{
   /** Persists the desktop sidebar's collapsed state across reloads. */
   persistSidebar?: boolean
   sidebarStorageKey?: string
+  /** The name of the × on a toast, for a screen reader ("Dismiss"), for an application on this layout alone. */
+  toastDismissLabel?: string
 }>(), {
   pullToRefresh: true,
   contentMode: 'page',
@@ -80,6 +82,7 @@ const props = withDefaults(defineProps<{
   homeAriaLabel: 'Go to home',
   persistSidebar: true,
   sidebarStorageKey: 'inator:app-layout:sidebar-collapsed',
+  toastDismissLabel: 'Dismiss',
 })
 
 const emit = defineEmits<{
@@ -175,7 +178,7 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
     <n-message-provider>
       <!-- The toasts' column for an application on this layout alone; under
            AppScaffold its own column draws and this one nothing. -->
-      <Toaster />
+      <Toaster :dismiss-label="toastDismissLabel" />
       <AppDesktopLayout
         v-if="!isMobile && !immersiveFocus"
         :menu-options="menuOptions"

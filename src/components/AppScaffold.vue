@@ -2,8 +2,8 @@
   <!-- The toasts' column, on the public and the private branch alike: the
        kit's own components say "Copied", "Selected 2 failed" and the sign-up
        notice through it. An application's own Toaster beside this one draws
-       nothing: one column per page. -->
-  <Toaster />
+       nothing: one column per page, so the ×'s name is set here. -->
+  <Toaster :dismiss-label="toastDismissLabel" />
   <n-config-provider
     v-if="publicPage || !authenticated"
     :theme="darkTheme"
@@ -106,6 +106,12 @@ const props = withDefaults(defineProps<{
   signOut?: () => unknown
   loginPath?: string
   signOutFailedMessage?: string
+  /**
+   * The name of the × on a toast, for a screen reader ("Dismiss"). The
+   * scaffold's `Toaster` is the one that draws, so an application's own
+   * `Toaster` cannot set it; this prop can.
+   */
+  toastDismissLabel?: string
   /** Enables AppLayout's responsive immersive route surface. */
   focusMode?: boolean
   /** Extends focus mode to desktop; disabled by default for existing apps. */
@@ -131,6 +137,7 @@ const props = withDefaults(defineProps<{
   signOut: undefined,
   loginPath: '/login',
   signOutFailedMessage: DEFAULT_AUTH_STORE_MESSAGES.logoutUnavailable as string,
+  toastDismissLabel: 'Dismiss',
   focusMode: false,
   desktopFocus: false,
   compactHeightFocus: true,
