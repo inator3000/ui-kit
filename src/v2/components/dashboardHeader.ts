@@ -1,0 +1,30 @@
+// The words of a `DashboardHeader`: the greeting by the hour and the day's
+// date with its ISO week, in the browser's own date formatting (`Intl`).
+
+/** "Good morning" from 5:00, "Good afternoon" from 12:00, "Good evening" from 18:00, "Late night" from 22:00. */
+export function dashboardGreeting(input: Date | number = Date.now()): string {
+  const date = input instanceof Date ? input : new Date(input)
+  const hour = date.getHours()
+  if (hour < 5) return 'Late night'
+  if (hour < 12) return 'Good morning'
+  if (hour < 18) return 'Good afternoon'
+  if (hour < 22) return 'Good evening'
+  return 'Late night'
+}
+
+/** The ISO 8601 week of the local calendar day (weeks start on Monday; week 1 holds January 4th). */
+export function dashboardIsoWeek(input: Date | number = Date.now()): number {
+  const local = input instanceof Date ? input : new Date(input)
+  const date = new Date(Date.UTC(local.getFullYear(), local.getMonth(), local.getDate()))
+  const weekday = date.getUTCDay() || 7
+  date.setUTCDate(date.getUTCDate() + 4 - weekday)
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1))
+  return Math.ceil((((date.getTime() - yearStart.getTime()) / 86_400_000) + 1) / 7)
+}
+
+/** "Sat, October 24, 2026 · week 43" in `en-US`; the weekday, the long month, the day and the year as `locale` orders them. */
+export function dashboardDateLabel(input: Date | number = Date.now(), locale = 'en-US'): string {
+  const date = input instanceof Date ? input : new Date(input)
+  const calendarDate = new Intl.DateTimeFormat(locale, { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' }).format(date)
+  return `${calendarDate} · week ${dashboardIsoWeek(date)}`
+}
