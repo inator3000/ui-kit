@@ -51,10 +51,12 @@ let nextColumn = 1
 // themselves, on the public and the private branch alike, so the four root
 // components that toast are heard in an application that mounts none; an
 // application that mounts its own as well (inside the scaffold's slot, or
-// beside it) must not get two columns. Every `Toaster` registers itself
-// when it is set up; only the first registered draws, the others render
-// nothing, and when the drawing one goes the next in line takes over and
-// shows whatever is standing. `useToast()` anywhere.
+// after it) must not get two columns. Every `Toaster` registers itself
+// when it is set up; only the first set up draws (under `AppScaffold` the
+// scaffold's, for an application's placed inside its slot or after it; one
+// placed before the scaffold would draw instead, with its own props), the
+// others render nothing, and when the drawing one goes the next in line
+// takes over and shows whatever is standing. `useToast()` anywhere.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dialogShows, openDialogs } from '../composables/useDialog'
 import { dismissToast, holdToast, releaseToast, toasts } from '../toast'

@@ -367,7 +367,7 @@ test('AppLayout on its own shows the toasts as well', async () => {
   const root = document.createElement('div')
   document.body.append(root)
   const app = createApp({
-    render: () => h(AppLayout, { menuOptions: menu }, { default: () => h('main', { class: 'content' }, 'content') }),
+    render: () => h(AppLayout, { menuOptions: menu, toastDismissLabel: 'Schließen' }, { default: () => h('main', { class: 'content' }, 'content') }),
   })
   app.use(router)
   app.mount(root)
@@ -377,6 +377,7 @@ test('AppLayout on its own shows the toasts as well', async () => {
   await settle()
   assert.deepEqual(shownToasts(), [{ text: 'Copy failed', role: 'alert' }])
   assert.equal(document.querySelectorAll('.ik-toaster').length, 1)
+  assert.equal(accessibleName(document.querySelector('.ik-toast__close')), 'Schließen', 'the layout\'s own toast-dismiss-label names the ×')
 })
 
 // Rei r2 on #166: the scaffold's column is the one that draws, so an
@@ -414,4 +415,19 @@ test('without the prop the × is "Dismiss"; an application\'s own Toaster inside
   await settle()
   assert.equal(document.querySelectorAll('.ik-toast__close').length, 1)
   assert.equal(accessibleName(document.querySelector('.ik-toast__close')), 'Dismiss', 'the scaffold\'s column draws; the slot Toaster\'s prop has no effect')
+})
+
+// Rei r3 on #166: the Toaster beside the two branches makes the scaffold's
+// root a fragment, which drops the attributes an application puts on it
+// (steaminator3000 passes one). They reach the branch root as in 1.26.
+test('a class and a data attribute on AppScaffold reach its root, on the private and the public branch', async () => {
+  const context = await mountScaffold('/settings', { class: 'app-x', 'data-app': 'steam' })
+  assert.equal(document.querySelectorAll('.app-x').length, 1)
+  assert.ok(document.querySelector('.app-x').contains(document.querySelector('.private')), 'the private branch root')
+  assert.equal(document.querySelector('.app-x').dataset.app, 'steam')
+  context.live.authenticated = false
+  await context.router.push('/login')
+  await settle()
+  assert.equal(document.querySelectorAll('.app-x').length, 1)
+  assert.ok(document.querySelector('.app-x').contains(document.querySelector('.public')), 'the public branch root')
 })

@@ -1,11 +1,15 @@
 <template>
   <!-- The toasts' column, on the public and the private branch alike: the
        kit's own components say "Copied", "Selected 2 failed" and the sign-up
-       notice through it. An application's own Toaster beside this one draws
-       nothing: one column per page, so the ×'s name is set here. -->
+       notice through it. An application's own Toaster set up after this one
+       (inside the slot, or after the scaffold) draws nothing: one column per
+       page, so the ×'s name is set here. Beside the two branches it makes the
+       root a fragment, so the attributes an application puts on the scaffold
+       (class, style, data-*) are bound to the branch root by hand. -->
   <Toaster :dismiss-label="toastDismissLabel" />
   <n-config-provider
     v-if="publicPage || !authenticated"
+    v-bind="$attrs"
     :theme="darkTheme"
     :theme-overrides="themeOverrides"
     :locale="locale || enUS"
@@ -29,6 +33,7 @@
 
   <AppLayout
     v-else
+    v-bind="$attrs"
     :menu-options="menuOptions"
     :bottom-menu-options="bottomMenuOptions"
     :menu-value="selectedMenuKey"
@@ -84,6 +89,8 @@ import Toaster from '../v2/components/Toaster.vue'
 
 /** The menu key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'
+
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
   authenticated: boolean

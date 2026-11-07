@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { Button, Toaster, useToast } from '@inator/ui-kit/v2'
 
-// One Toaster belongs at the application's root; it is here so the example
-// stands on its own. Every button adds a toast through useToast().
+// An application on no scaffold mounts one Toaster at its root (AppScaffold
+// renders one); it is here so the example stands on its own. Every button
+// adds a toast through useToast().
 const toast = useToast()
 let kept: ReturnType<typeof toast.info> | undefined
 

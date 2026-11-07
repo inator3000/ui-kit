@@ -16,11 +16,12 @@
   public and the private branch alike, so the kit's own toasts (and an
   application's `useToast` calls) are shown on the sign-up page as on a
   private one without the application mounting one. Two `Toaster`s on a
-  page draw one column (the first registered; the next takes over when it
-  goes): an application's own, inside `AppScaffold`'s slot as
-  thinginator3000's or beside it as cookinator3000's, shows nothing twice
-  and can be dropped at leisure; under the scaffold its props have no
-  effect, since the scaffold's column is the one that draws. The ×'s name
+  page draw one column (the first set up; the next takes over when it
+  goes): an application's own set up after the scaffold's, inside
+  `AppScaffold`'s slot as thinginator3000's or after it as cookinator3000's,
+  shows nothing twice and can be dropped at leisure; its props have no
+  effect, since the scaffold's column is the one that draws (one placed
+  before `<AppScaffold>` would draw instead, with its own). The ×'s name
   for a screen reader is `AppScaffold`'s and `AppLayout`'s new
   `toast-dismiss-label` ("Dismiss"). An application on neither scaffold
   mounts one `Toaster` at its root, outside any branch that hides its public

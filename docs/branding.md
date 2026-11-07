@@ -295,9 +295,12 @@ happen, and the text has to say that a reload can restore the session.
 **Toasts.** `AppScaffold` renders the v2 `Toaster` itself, on the public and
 the private branch alike, so `useToast()` (and the kit's own `CopyButton`,
 `BatchActionBar`, `BatchRunner` and `SignUpPage`) are heard without the app
-mounting one. Two `Toaster`s on a page draw one column, the scaffold's, so an
-app's own `<Toaster />` shows nothing twice and its props have no effect; the
-×'s name for a screen reader is `toast-dismiss-label` (default "Dismiss").
+mounting one. Two `Toaster`s on a page draw one column, the first set up: an
+app's own `<Toaster />` inside the slot or after `</AppScaffold>` shows nothing
+twice and its props have no effect; the ×'s name for a screen reader is
+`toast-dismiss-label` (default "Dismiss"). Do not place one before
+`<AppScaffold>`: it would draw instead, and the scaffold's label would do
+nothing.
 
 Pass a cache-versioned `favicon-src` when the collapsed desktop sidebar icon
 changes. `AppScaffold` forwards `favicon-src`, `favicon-alt`, and `favicon-size`
