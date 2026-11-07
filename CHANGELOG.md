@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.28.0 — 2026-11-07
+
+A minor release: the kit's own messages are v2 toasts, and the scaffold shows
+them. Nothing an application does changes; one it mounts itself stays
+harmless.
+
 ### Changed
 
 - `BatchRunner`, `BatchActionBar`, `CopyButton` and `SignUpPage` raise their
