@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.29.0 — 2026-11-07
+
+A minor release: a live stream survives its access token. Nothing existing
+changes unless an application asks for it; the Equipment client does.
+
 ### Added
 
 - `openEventStream` takes `revokedEvent` (`'revoked'` for backend-kit's
