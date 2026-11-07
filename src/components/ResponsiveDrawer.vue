@@ -221,7 +221,7 @@ const labelledBy = computed(() => {
 .inator-responsive-drawer {
   --inator-responsive-drawer-header-top: 19px;
   border-color: var(--color-border);
-  background: var(--color-surface-1);
+  background: var(--color-surface-raised);
   color: var(--color-text-strong);
   box-shadow: 0 24px 70px rgba(0, 0, 0, .5);
 }
@@ -318,7 +318,7 @@ const labelledBy = computed(() => {
 }
 
 .inator-responsive-drawer .n-drawer-content {
-  background: var(--color-surface-1);
+  background: var(--color-surface-raised);
 }
 
 .inator-responsive-drawer .n-drawer-header {

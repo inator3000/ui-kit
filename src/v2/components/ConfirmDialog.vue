@@ -183,7 +183,7 @@ defineExpose({ raise })
   overflow: auto;
   border: 1px solid var(--color-border);
   border-radius: 14px;
-  background: var(--color-surface-1);
+  background: var(--color-surface-raised);
   box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
   opacity: 0;
   transform: scale(.5); /* from the press that asked (useDialog sets the origin): half size, so the growth reads */

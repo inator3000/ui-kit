@@ -5,7 +5,7 @@
   padding: 0;
   border: 1px solid var(--color-border, #2a2a2e);
   border-radius: var(--inator-page-card-radius, 14px);
-  background: var(--color-surface-1, #1d1d20);
+  background: var(--color-surface-raised, #1f1f23);
   color: var(--color-text, #cccccc);
   box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
 }
@@ -121,7 +121,7 @@
   margin: 0;
   border-width: 1px 0 0;
   border-radius: 18px 18px 0 0;
-  background: var(--inator-sheet-background, var(--color-surface-1, #1d1d20));
+  background: var(--inator-sheet-background, var(--color-surface-raised, #1f1f23));
   box-shadow: 0 -12px 40px rgba(0, 0, 0, .45);
   transform: none;
 }

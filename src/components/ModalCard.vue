@@ -364,7 +364,7 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   overflow: visible;
   border: 1px solid var(--color-border);
   border-radius: var(--inator-page-card-radius);
-  background: var(--color-surface-1);
+  background: var(--color-surface-raised);
   color: var(--color-text-strong);
   box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4);
 }
@@ -460,7 +460,7 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   padding: 18px 22px 20px;
   border: 1px solid var(--color-border);
   border-radius: var(--inator-page-card-radius);
-  background: var(--color-surface-1);
+  background: var(--color-surface-raised);
   color: var(--color-text-strong);
   box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.4);
 }
@@ -506,7 +506,7 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   margin: 0;
   border-width: 1px 0 0;
   border-radius: 18px 18px 0 0;
-  background: var(--inator-sheet-background, var(--color-surface-1));
+  background: var(--inator-sheet-background, var(--color-surface-raised));
   box-shadow: 0 -12px 40px rgba(0,0,0,.45);
   transform: translateY(var(--inator-sheet-drag, 0px));
 }
@@ -571,7 +571,7 @@ watch([cardElement, swipe.offset], ([element, offset]) => {
   border-top: 1px solid var(--inator-sheet-divider);
   /* The sheet's own colour: .n-card-content is transparent, so `inherit`
      let the fields scrolling under the footer show through it (#63). */
-  background: var(--inator-sheet-background, var(--color-surface-1));
+  background: var(--inator-sheet-background, var(--color-surface-raised));
 }
 .inator-modal-card--sheet .inator-modal-footer__meta { text-align: center; }
 /* The actions share a row while their labels fit and take more rows when

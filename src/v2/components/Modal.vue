@@ -382,7 +382,7 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   max-height: min(900px, calc(100dvh - 28px));
   border: 1px solid var(--color-border);
   border-radius: var(--ik-modal-radius);
-  background: var(--color-surface-1);
+  background: var(--color-surface-raised);
   box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
   outline: none;
   opacity: 0;

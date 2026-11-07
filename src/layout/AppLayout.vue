@@ -141,19 +141,22 @@ function goHome(closeDrawer = false) {
   void router.push('/')
 }
 
-/** Caller's overrides win over the canonical dark application surfaces. */
+/** Caller's overrides win over the canonical dark application surfaces.
+ * Naive mixes these colours in JS, so they are the hex values of base.css's
+ * elevation scale: canvas (surface-0), surface (surface-1), raised
+ * (surface-raised) and surface-2. */
 const DEFAULT_THEME_OVERRIDES: GlobalThemeOverrides = {
   common: {
-    bodyColor: '#18181c',
-    cardColor: '#1d1d20',
-    modalColor: '#1d1d20',
-    popoverColor: '#1d1d20',
+    bodyColor: '#131316',
+    cardColor: '#18181c',
+    modalColor: '#1f1f23',
+    popoverColor: '#222226',
     tableColor: '#18181c',
     baseColor: '#18181c',
   },
   Layout: {
-    color: '#18181c',
-    siderColor: '#131316',
+    color: '#131316',
+    siderColor: '#18181c',
   },
 }
 
