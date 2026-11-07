@@ -36,7 +36,10 @@
 // (a second set, rendered as well and hidden by width) is not ported: one
 // set, one DOM; a control for the phone only is `v-if="isPhone"`
 // (`useMediaQuery`). The page's primary action is a `PageAction` in
-// `#actions`: a button here on a desktop, a floating one on a phone.
+// `#actions`: a button here on a desktop, a floating one on a phone; when
+// it is the only action, the box holds nothing on a phone (the anchor it
+// leaves behind is hidden) and folds away, so the title keeps the whole
+// width.
 withDefaults(defineProps<{
   title?: string
   /** Above the title in small capitals: the kind of thing the page is. */
@@ -152,5 +155,12 @@ defineSlots<{
   gap: 8px;
   height: var(--ik-page-header-line);
   margin-left: auto;
+}
+
+/* A PageAction alone, floating on a phone, leaves only its hidden anchor in
+   the box: no box then, or the copy would give up the 16px column gap to
+   nothing. */
+.ik-page-header__actions:has(> .ik-page-action__anchor:only-child) {
+  display: none;
 }
 </style>

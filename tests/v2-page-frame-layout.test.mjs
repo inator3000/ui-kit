@@ -21,6 +21,8 @@ after(closeBrowser)
 
 const DESKTOP = { width: 1280, height: 720 }
 const PHONE = { width: 390, height: 800 }
+// backend-kit's USERNAME_MAX_LENGTH.
+const LOGIN_64 = 'misaka.mikoto-tokiwadai-level5.railgun-sisters-network.no-20001x'
 
 // The media query's change event follows the resize by a frame: let it land
 // before the fixture renders, as it does under a user's hands.
@@ -208,6 +210,21 @@ test('on a phone a PageAction floats at the right gutter, 14px above the bottom,
   await page.waitForFunction(() => document.querySelector('.ik-page-action--floating').getBoundingClientRect().width > 42.5)
 })
 
+// Rei's r1 on #169: the floating action left its hidden anchor in the actions
+// box, and the box with its 16px column gap took that from the title.
+test('a PageAction alone leaves no actions box on a phone: the copy has the whole width', { skip }, async () => {
+  await show(PHONE, { pageAction: true })
+  const g = await geometry()
+  near(g.copy.right, g.header.right, 'the copy reaches the right end')
+  assert.equal(g.actions.width, 0, 'no actions box')
+  await show(PHONE, { pageAction: true, actions: 'icons' })
+  const other = await geometry()
+  near(other.iconButton.right, other.header.right, 'with another action the box stands as before')
+  await show(PHONE, { dashboard: true, username: LOGIN_64, pageAction: true })
+  const dashboard = await geometry()
+  near(dashboard.name.right, dashboard.header.right, 'the long login runs to the header\'s right end')
+})
+
 test('without an icon the floating button keeps its label when the page scrolls', { skip }, async () => {
   await show(PHONE, { pageAction: true, icon: false, tall: true })
   await page.evaluate(() => window.scrollTo(0, 300))
@@ -215,9 +232,6 @@ test('without an icon the floating button keeps its label when the page scrolls'
   const g = await geometry()
   assert.ok(g.floating.width > 42 && g.floating.labelWidth > 0, 'the label stays: there is no icon to fold to')
 })
-
-// backend-kit's USERNAME_MAX_LENGTH.
-const LOGIN_64 = 'misaka.mikoto-tokiwadai-level5.railgun-sisters-network.no-20001x'
 
 test('a dashboard\'s greeting takes at most two lines on a phone and a long login ends in "…" on one', { skip }, async () => {
   for (const username of ['misaka', LOGIN_64]) {
