@@ -83,6 +83,12 @@
         <td>The four root components that said something after an action raise it as a v2 toast, the same words and tones. <code>AppScaffold</code>'s own <code>Toaster</code> shows them on either branch, so an application needs no <code>NMessageProvider</code> for them and no change.</td>
       </tr>
       <tr>
+        <td><code>InlineNotice</code>, <code>ToneChip</code>, <code>EmptyState</code></td>
+        <td><code>InlineNotice</code>, <code>ToneChip</code>, <code>EmptyState</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The same names and props. A notice is 36px tall for one line and is an <code>alert</code> for a warning as for an error; its actions slot is <code>#actions</code>. A chip is a label, not a control (no <code>as</code>). The empty state fills a <code>Card</code> with no dashed frame of its own; <code>compact</code> is a boolean.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>

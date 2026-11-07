@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+## 1.30.0 — 2026-11-07
+
+A minor release: three more root components have a v2 twin, the three
+every application still imported from the root once its cards, rows and
+forms were on v2. Nothing in the root changes.
+
+### Added
+
+- `InlineNotice` (v2): a notice in the page's flow, where the words belong
+  (a failed save under its form, a warning above the rows it is about). A
+  tinted strip in the tone's colour, the words at 13px on an 18px line, 8px
+  above and below and 12px in: one line is 36px tall with its frame, a
+  control's height, so one in a form stack lines up with the inputs. `tone`
+  info · success · warning · error (`success` is new; the default is `info`,
+  the root's was `warning`); `title` a bold line above the words; `message`
+  the words without a slot; `#icon` a 16px glyph on the first line;
+  `#actions` (the root's `#action`, named as every other v2 actions slot) a
+  small `Button` at the strip's right end, beside the words in a 340px side
+  column and under them where there is no room. The browser announces it: a
+  `status` for an info or a success, an `alert` for a warning or an error,
+  as a toast of the same tone (the root raised an alert for an error only);
+  `role` overrides it.
+- `ToneChip` (v2): the same pill, in the kit's monospace at 11px, 24px tall
+  (`compact` 20px at 10px), never wrapping, cut with an ellipsis where its
+  box ends. `tone` neutral · brand · info · success · warning · danger,
+  `dot`, `color`, `#leading`. A label, not a control: a `<span>`; the
+  root's `as` is not ported (a chip that does something is a small
+  `Button`).
+- `EmptyState` (v2): the state of a page with nothing on it yet, or one
+  that cannot show what was asked for, filling a `Card`: everything centred
+  on the card's middle, two card steps above and below, 150px tall at the
+  least; `#icon` (36px, brand colour) above the `title`, the `description`
+  (no wider than 48ch) under it, `#actions` (one primary `Button`) under
+  that, the default slot for more. The card is its frame, so no dashed box
+  of its own as the root drew inside `PageCard`. `compact` (a boolean, as
+  `Loading`'s; the root's `size="compact"`) for a list filtered to nothing.
+  Not ported: `as`, `interactive`. Not the per-row `CardEmpty`.
+- The three on a page of the interactive documentation (Notice, Chip,
+  EmptyState), and in the status table of `docs/v2.md`.
+
 ## 1.29.0 — 2026-11-07
 
 A minor release: a live stream survives its access token. Nothing existing
