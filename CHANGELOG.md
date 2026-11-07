@@ -42,6 +42,18 @@ forms were on v2. Nothing in the root changes.
 - The three on a page of the interactive documentation (Notice, Chip,
   EmptyState), and in the status table of `docs/v2.md`.
 
+### Migrating
+
+Three edits when an import moves from `@inator/ui-kit` to
+`@inator/ui-kit/v2`, since Vue drops an unknown slot or attribute without
+a word:
+
+- `<InlineNotice>` with no `tone` was a warning; add `tone="warning"` (the
+  v2 default is `info`).
+- `<template #action>` on a notice is `<template #actions>`; unrenamed, the
+  button is gone.
+- `<EmptyState size="compact">` is `<EmptyState compact>`.
+
 ## 1.29.0 — 2026-11-07
 
 A minor release: a live stream survives its access token. Nothing existing

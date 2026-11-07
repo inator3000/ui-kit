@@ -1,6 +1,7 @@
 // v2 InlineNotices for v2-inline-notice-layout.test.mjs: one line, two
 // lines, one with an icon, one with an action beside the words, the same
-// in a column too narrow for both, and one with a title.
+// in a column too narrow for both, one with a title, and one with an icon
+// and an action both.
 import { createApp, h } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
@@ -29,6 +30,11 @@ createApp({
         actions: () => h(Button, { id: 'narrow-button', size: 'small' }, () => 'Show all'),
       }),
       h(InlineNotice, { id: 'titled', tone: 'info', title: 'Already imported', style: { width: '100%' } }, () => words('titled', 'This export was imported on 3 May; importing it again adds nothing.')),
+      h(InlineNotice, { id: 'both', tone: 'error', style: { width: '100%' } }, {
+        icon: glyph,
+        default: () => words('both', 'Could not load'),
+        actions: () => h(Button, { id: 'both-button', size: 'small' }, () => 'Retry'),
+      }),
     ]),
   ),
 }).mount('#app')

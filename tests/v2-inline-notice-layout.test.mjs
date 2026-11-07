@@ -73,6 +73,15 @@ test('in a column too narrow for both, the actions drop under the words and keep
   near(narrow.inner.bottom - narrow.button.bottom, 8, '8px under the button')
 })
 
+test('with an icon and an action both, the icon stays on the words\' first line while the action centres on the strip', { skip }, async () => {
+  const both = await geometry('both')
+  near(both.outer.height, 46, 'the small button sets the strip')
+  near(both.icon.top + both.icon.height / 2, both.text.top + 9, 'the icon centred on the first line')
+  near(both.text.left - both.icon.right, 12, 'the words 12px after the glyph')
+  near(both.button.top + both.button.height / 2, both.outer.top + both.outer.height / 2, 'the button centred on the strip')
+  assert.ok(both.button.left > both.text.right, 'beside the words')
+})
+
 test('a title is a line above the words, on the same inset', { skip }, async () => {
   const titled = await geometry('titled')
   near(titled.title.left, titled.text.left, 'the title on the words\' inset')

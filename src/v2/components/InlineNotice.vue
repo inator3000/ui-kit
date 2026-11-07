@@ -5,10 +5,12 @@
     :role="resolvedRole"
     aria-atomic="true"
   >
-    <span v-if="$slots.icon" class="ik-notice__icon" aria-hidden="true"><slot name="icon" /></span>
-    <div class="ik-notice__body">
-      <p v-if="title" class="ik-notice__title">{{ title }}</p>
-      <div class="ik-notice__text"><slot>{{ message }}</slot></div>
+    <div class="ik-notice__main">
+      <span v-if="$slots.icon" class="ik-notice__icon" aria-hidden="true"><slot name="icon" /></span>
+      <div class="ik-notice__body">
+        <p v-if="title" class="ik-notice__title">{{ title }}</p>
+        <div class="ik-notice__text"><slot>{{ message }}</slot></div>
+      </div>
     </div>
     <div v-if="$slots.actions" class="ik-notice__actions">
       <slot name="actions" />
@@ -27,9 +29,12 @@
 // Geometry: the text is 13px on an 18px line, 8px above and below it and
 // 12px in from the frame, so a one-line notice is 36px tall with its frame,
 // a control's height: one in a form stack lines up with the inputs. The
-// `#icon` (16px, in the tone's colour) sits on the first line; `title`, a
-// bold line, above the words. `#actions` (a small Button, a link) stands at
-// the right end of the strip on a wide notice and drops under the words,
+// `#icon` (16px, in the tone's colour) sits on the first line, whatever
+// else is on the strip: it and the words are one flex item, the icon on
+// the words' top, so a taller action beside them moves both together.
+// `title`, a bold line, above the words. `#actions` (a small Button, a
+// link) stands at the right end of the strip on a wide notice and drops
+// under the words,
 // still at the right, when there is no room beside them (the words claim
 // 180px before they give way, so a small button fits beside a short line
 // in a 340px side column and drops under it on a phone).
@@ -91,6 +96,16 @@ const resolvedRole = computed(() => (
 .ik-notice--warning { --ik-notice-tone: var(--color-warning, #fbbf24); }
 .ik-notice--error { --ik-notice-tone: var(--color-danger, var(--color-error, #ff8fa1)); }
 
+/* The glyph and the words together, so the glyph stays on the words' first
+   line when a taller action beside them centres the pair lower on the strip.
+   The words claim 180px before the actions drop under them. */
+.ik-notice__main {
+  display: flex;
+  flex: 1 1 180px;
+  gap: 12px;
+  min-width: 0;
+}
+
 /* On the first line, whatever the words do below it: 16px centred on an 18px line. */
 .ik-notice__icon {
   display: inline-flex;
@@ -107,9 +122,8 @@ const resolvedRole = computed(() => (
   height: 100%;
 }
 
-/* The words claim 180px before the actions drop under them. */
 .ik-notice__body {
-  flex: 1 1 180px;
+  flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
 }

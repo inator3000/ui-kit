@@ -86,7 +86,7 @@
         <td><code>InlineNotice</code>, <code>ToneChip</code>, <code>EmptyState</code></td>
         <td><code>InlineNotice</code>, <code>ToneChip</code>, <code>EmptyState</code></td>
         <td><span class="st st--ported">ported</span></td>
-        <td>The same names and props. A notice is 36px tall for one line and is an <code>alert</code> for a warning as for an error; its actions slot is <code>#actions</code>. A chip is a label, not a control (no <code>as</code>). The empty state fills a <code>Card</code> with no dashed frame of its own; <code>compact</code> is a boolean.</td>
+        <td>Three edits when the import path changes, since Vue drops an unknown slot or attribute without a word: add <code>tone="warning"</code> to a notice that had no <code>tone</code> (the v2 default is <code>info</code>); rename <code>#action</code> to <code>#actions</code> (else the button is gone); replace <code>size="compact"</code> on an empty state with <code>compact</code>. A notice is 36px tall for one line and is an <code>alert</code> for a warning as for an error. A chip is a label, not a control (no <code>as</code>). The empty state fills a <code>Card</code> with no dashed frame of its own.</td>
       </tr>
       <tr>
         <td>everything else</td>
