@@ -18,6 +18,8 @@ const row = id => h(Row, { id }, {
   default: () => h('span', null, `${id}.pdf`),
 })
 const own = id => h('div', { id: `${id}-own`, style: { padding: '4px 20px' } }, h('p', { style: { margin: 0 } }, 'No entries left.'))
+// Each kind of element that renders nothing.
+const inert = () => [h('div', { hidden: true }, 'Dropped files'), h('template'), h('script', { type: 'application/json' }, '{}'), h('style', null, '')]
 const modal = () => h(Modal, { show: false, title: 'Add maintenance' }, () => 'Form')
 
 const text = (id, copy) => h(CardContent, { id: `${id}-content` }, () => h('p', { id: `${id}-text`, style: { margin: 0, lineHeight: '20px' } }, copy))
@@ -83,11 +85,13 @@ createApp({
       h(Card, { id: 'one-hidden' }, () => [
         h(CardHeader, { title: 'Maintenance', hint: '1' }),
         h(CardRows, null, () => row('one-hidden-row')),
-        h('div', { hidden: true }, 'Dropped files'),
-        h('template'),
-        h('script', { type: 'application/json' }, '{}'),
-        h('style', null, ''),
+        ...inert(),
       ]),
+      h(Card, { id: 'only-inert' }, () => [h(CardHeader, { title: 'Parts & slots', hint: '0 recorded' }), ...inert()]),
+      h(Card, { id: 'empty-inert' }, () => [h(CardHeader, { title: 'Notes' }), h(CardEmpty, null, () => 'Add notes'), ...inert()]),
+      h(Card, { id: 'bare-inert' }, () => [...inert(), text('bare-inert', 'No header above this.')]),
+      h(Card, { id: 'rows-bare-inert' }, () => [...inert(), h(CardRows, null, () => row('rows-bare-inert-row'))]),
+      h(Card, { id: 'empty-bare-inert' }, () => [...inert(), h(CardEmpty, null, () => 'Add notes')]),
       h(Card, { id: 'own-header' }, () => [h(CardHeader, { title: 'History' }), own('own-header'), h('dialog')]),
       h(Card, { id: 'own-rows' }, () => [h(CardHeader, { title: 'Documents' }), h(CardRows, null, () => row('own-rows-row')), own('own-rows'), h('dialog')]),
       h(Card, { id: 'own-empty' }, () => [h(CardHeader, { title: 'Notes' }), h(CardEmpty, null, () => 'Add notes'), own('own-empty')]),

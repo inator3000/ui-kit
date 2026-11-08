@@ -127,6 +127,11 @@ test('a dialog among a card\'s children leaves its end gaps as they are without 
     ['rows-bare', 'rows-bare-dialog'],
     ['empty-bare', 'empty-bare-dialog'],
     ['one', 'one-hidden'],
+    ['only', 'only-inert'],
+    ['empty', 'empty-inert'],
+    ['bare', 'bare-inert'],
+    ['rows-bare', 'rows-bare-inert'],
+    ['empty-bare', 'empty-bare-inert'],
   ]) {
     const [a, b] = [await gaps(plain), await gaps(withDialog)]
     for (const end of ['top', 'bottom']) {
@@ -166,7 +171,7 @@ test('an element of the app\'s own beside a part keeps it from the card\'s end',
 // without; one of a single class still loses to them, so a card with a
 // dialog keeps the paddings of its twin without one.
 test('an app\'s override of a part\'s padding wins or loses as against the child rules', { skip }, async () => {
-  const twins = [['one', 'one-modal'], ['empty', 'empty-dialog'], ['only', 'only-dialog'], ['bare', 'bare-dialog'], ['rows-bare', 'rows-bare-dialog'], ['empty-bare', 'empty-bare-dialog'], ['one', 'one-hidden']]
+  const twins = [['one', 'one-modal'], ['empty', 'empty-dialog'], ['only', 'only-dialog'], ['bare', 'bare-dialog'], ['rows-bare', 'rows-bare-dialog'], ['empty-bare', 'empty-bare-dialog'], ['one', 'one-hidden'], ['only', 'only-inert'], ['empty', 'empty-inert'], ['bare', 'bare-inert'], ['rows-bare', 'rows-bare-inert'], ['empty-bare', 'empty-bare-inert']]
   const paddings = await page.evaluate(({ twins }) => {
     const parts = id => [...document.querySelector(`#${id}`).children].filter(child => child.matches('.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty'))
     const read = id => parts(id).map(part => {
