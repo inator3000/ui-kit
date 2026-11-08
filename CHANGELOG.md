@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 1.32.1 — 2026-11-08
+
+A patch release: the ends of a v2 card with a modal inside it.
+
+### Fixed
+
+- v2 `Card`: a `Modal` declared inside the card (it renders its native
+  `<dialog>` in place, after the card's parts) took the card's closing
+  space: the last of one row's hover underlay sat on the bottom edge (0
+  instead of half a step), an empty card's add row kept half a step under
+  its words instead of the step, a header-only card ended half a step
+  short; a `<dialog>` before the parts did the same at the top. The ends of
+  a card are now its first and last parts (`CardHeader`, `CardContent`,
+  `CardRows`, `CardEmpty`): any other element among its children moves
+  neither. Outside a card (a modal's body, a `ListSection`'s frame) the
+  rows keep their place among the children as before. A dialog declared
+  *between* two parts still separates them: declare it after them.
+
 ## 1.32.0 — 2026-11-08
 
 A minor release: the page frame has a v2 twin, the four root components
