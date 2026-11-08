@@ -98,8 +98,11 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   outline-offset: 2px;
 }
 
+/* What the slot holds sits in the box's middle, as in a Button. */
 .ik-action__icon {
   display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: var(--ik-action-glyph);
   height: var(--ik-action-glyph);
 }

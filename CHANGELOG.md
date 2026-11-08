@@ -16,10 +16,11 @@ state sits in the middle of its box.
   page action folded to its 42px square (thinginator's Add thing on a
   phone). The box now centres its contents; a bare `<svg>`, which fills it,
   does not move.
-- The same for the other v2 icon boxes, whose `#icon` slot took a smaller
-  glyph to its top left corner: `CardHeader` (17px box, an `Icon` 1.5px up
-  and left), `InlineNotice` (16px, 1.5px), `EmptyState` (36px, 11px; 28px
-  compact, 7px). No application passes an `Icon` there today.
+- The same for the other v2 icon boxes, which took a smaller glyph to their
+  top left corner: `CardHeader`'s `#icon` (17px box, an `Icon` 1.5px up and
+  left), `CardAction`'s glyph (17px, 1.5px), `InlineNotice`'s `#icon` (16px,
+  1.5px), `EmptyState`'s `#icon` (36px, 11px; 28px compact, 7px). No
+  application passes an `Icon` there today.
 
 ## 1.32.2 — 2026-11-08
 

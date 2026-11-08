@@ -97,8 +97,14 @@ createApp({
       h(Card, { id: 'own-empty' }, () => [h(CardHeader, { title: 'Notes' }), h(CardEmpty, null, () => 'Add notes'), own('own-empty')]),
       h(Card, { id: 'own-lead' }, () => [own('own-lead'), text('own-lead', 'After the app\'s own line.'), h('dialog')]),
       h(Card, { id: 'own-lead-rows' }, () => [own('own-lead-rows'), h(CardRows, null, () => row('own-lead-rows-row'))]),
-      h(Card, { id: 'icon-bare' }, () => h(CardHeader, { title: 'Documents' }, { icon: () => h(DocumentTextOutline) })),
-      h(Card, { id: 'icon-wrapped' }, () => h(CardHeader, { title: 'Documents' }, { icon: () => h(Icon, null, () => h(AddOutline)) })),
+      h(Card, { id: 'icon-bare' }, () => h(CardHeader, { title: 'Documents' }, {
+        icon: () => h(DocumentTextOutline),
+        actions: () => h(CardAction, { label: 'Edit' }, () => h(CreateOutline)),
+      })),
+      h(Card, { id: 'icon-wrapped' }, () => h(CardHeader, { title: 'Documents' }, {
+        icon: () => h(Icon, null, () => h(AddOutline)),
+        actions: () => h(CardAction, { label: 'Add a document' }, () => h(Icon, null, () => h(AddOutline))),
+      })),
       h(Card, { id: 'empty-bare' }, () => h(CardEmpty, null, () => 'Add notes')),
       h(Card, { id: 'empty-bare-dialog' }, () => [h('dialog'), h(CardEmpty, null, () => 'Add notes')]),
     ]),

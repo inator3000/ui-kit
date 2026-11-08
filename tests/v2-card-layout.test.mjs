@@ -241,15 +241,16 @@ test('a row\'s actions show under the pointer, stay while one holds focus, and g
   assert.equal(await opacity(), '0', 'gone once the focus is')
 })
 
-// What an `#icon` slot holds sits in the middle of the icon box: a bare
-// <svg>, which fills it, and an app's smaller `Icon`. Within half a pixel.
-test('a header\'s icon sits in the middle of its box, an app\'s Icon as a bare glyph', { skip }, async () => {
-  const off = await page.evaluate((ids) => ids.flatMap((id) => {
-    const box = document.querySelector(`#${id} .ik-card__icon`).getBoundingClientRect()
-    const glyph = document.querySelector(`#${id} .ik-card__icon svg`).getBoundingClientRect()
+// What an icon box holds sits in its middle: a bare <svg>, which fills it,
+// and an app's smaller `Icon`; the header's `#icon` and a `CardAction`'s
+// glyph. Within half a pixel.
+test('a header\'s icon and an action\'s glyph sit in the middle of their boxes, an app\'s Icon as a bare glyph', { skip }, async () => {
+  const off = await page.evaluate((ids) => ids.flatMap((id) => ['.ik-card__icon', '.ik-action__icon'].flatMap((boxClass) => {
+    const box = document.querySelector(`#${id} ${boxClass}`).getBoundingClientRect()
+    const glyph = document.querySelector(`#${id} ${boxClass} svg`).getBoundingClientRect()
     const x = (glyph.left + glyph.right - box.left - box.right) / 2
     const y = (glyph.top + glyph.bottom - box.top - box.bottom) / 2
-    return Math.abs(x) > 0.5 || Math.abs(y) > 0.5 ? [`${id}: (${x.toFixed(2)}, ${y.toFixed(2)}) glyph ${glyph.width}×${glyph.height} in ${box.width}×${box.height}`] : []
-  }), ['icon-bare', 'icon-wrapped'])
+    return Math.abs(x) > 0.5 || Math.abs(y) > 0.5 ? [`${id} ${boxClass}: (${x.toFixed(2)}, ${y.toFixed(2)}) glyph ${glyph.width}×${glyph.height} in ${box.width}×${box.height}`] : []
+  })), ['icon-bare', 'icon-wrapped'])
   assert.deepEqual(off, [], 'every glyph centred in its box')
 })
