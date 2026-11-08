@@ -85,6 +85,8 @@ createApp({
         h(CardRows, null, () => row('one-hidden-row')),
         h('div', { hidden: true }, 'Dropped files'),
         h('template'),
+        h('script', { type: 'application/json' }, '{}'),
+        h('style', null, ''),
       ]),
       h(Card, { id: 'own-header' }, () => [h(CardHeader, { title: 'History' }), own('own-header'), h('dialog')]),
       h(Card, { id: 'own-rows' }, () => [h(CardHeader, { title: 'Documents' }), h(CardRows, null, () => row('own-rows-row')), own('own-rows'), h('dialog')]),
