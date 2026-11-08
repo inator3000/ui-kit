@@ -1,0 +1,173 @@
+import assert from './support/assert.mjs'
+import test, { after, afterEach } from 'node:test'
+import { closeDom, loadModule, mount, settle, tabStops } from './support/dom.mjs'
+
+// A v2 ActionMenu is a button with a menu: the button names the menu and
+// says it has one and whether it is open; the menu's rows are menuitems (a
+// link for one with `to`), a separator for a divider, a heading over a
+// group; a disabled row is skipped by the arrows; a choice closes the menu,
+// gives focus back to the button and then emits `select` with the key and
+// the item and runs its `onSelect`. happy-dom has no Popover API and no
+// layout, so where the menu lands is the browser test; here it is open by
+// ARIA and class.
+const { ActionMenu } = await loadModule('/dist/v2.js')
+const { h } = await import('vue')
+const { createMemoryHistory, createRouter } = await import('vue-router')
+after(closeDom)
+
+let mounted
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  await settle()
+})
+
+function mountWithRouter(render) {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { render: () => null } }, { path: '/classes/:id', component: { render: () => null } }] })
+  const root = document.createElement('div')
+  document.body.append(root)
+  return import('vue').then(({ createApp }) => {
+    const app = createApp({ render })
+    app.use(router)
+    app.mount(root)
+    return { router, unmount() { app.unmount(); root.remove() } }
+  })
+}
+
+const options = [
+  { key: 'edit', label: 'Edit' },
+  { key: 'move', label: 'Move up', disabled: true },
+  { type: 'group', key: 'status', label: 'Mark as', children: [{ key: 'status:owned', label: 'Owned' }, { key: 'status:gone', label: 'Gone' }] },
+  { type: 'divider', key: 'd' },
+  { key: 'delete', label: 'Delete', tone: 'danger' },
+]
+
+const trigger = () => document.querySelector('.ik-action-menu__trigger')
+const menu = () => document.querySelector('.ik-action-menu [role="menu"]')
+const items = () => [...document.querySelectorAll('.ik-action-menu [role="menuitem"]')]
+const labels = () => items().map(item => item.textContent.trim())
+const key = (element, k) => element.dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }))
+
+test('the button names the menu, says it has one and whether it is open; the rows are menuitems, a separator and a heading', async () => {
+  mounted = mount(ActionMenu, { options, ariaLabel: 'Thing actions' })
+  await settle()
+  const button = trigger()
+  assert.equal(button.tagName, 'BUTTON')
+  assert.equal(button.getAttribute('aria-label'), 'Thing actions')
+  assert.equal(button.getAttribute('aria-haspopup'), 'menu')
+  assert.equal(button.getAttribute('aria-expanded'), 'false')
+  assert.ok(button.classList.contains('ik-button--icon-only'), 'a ⋮ alone without a label')
+  assert.ok(button.querySelector('.ik-button__icon svg'), 'the glyph')
+  assert.deepEqual(tabStops(document.body).map(stop => stop.tagName), ['BUTTON'], 'the button is the one Tab stop: the items are reached by the arrows')
+  assert.equal(button.getAttribute('aria-controls'), menu().id, 'the button controls the menu')
+  assert.equal(menu().getAttribute('aria-label'), 'Thing actions')
+  assert.deepEqual(labels(), ['Edit', 'Move up', 'Owned', 'Gone', 'Delete'])
+  assert.equal(document.querySelector('.ik-action-menu [role="separator"]') !== null, true, 'the divider is a separator')
+  assert.equal(document.querySelector('.ik-action-menu__heading').textContent, 'Mark as')
+  assert.equal(items()[1].disabled, true, 'the disabled row')
+  assert.ok(items()[4].classList.contains('ik-action-menu__item--danger'), 'the danger row')
+  button.click()
+  await settle()
+  assert.equal(button.getAttribute('aria-expanded'), 'true')
+  assert.ok(document.querySelector('.ik-action-menu').classList.contains('ik-action-menu--open'))
+  assert.equal(document.activeElement, items()[0], 'the first item holds focus')
+  button.click()
+  await settle()
+  assert.equal(button.getAttribute('aria-expanded'), 'false', 'a second click closes it')
+})
+
+test('a label makes the button one with words, the glyph before them', async () => {
+  mounted = mount(ActionMenu, { options, label: 'Export' })
+  await settle()
+  const button = trigger()
+  assert.equal(button.textContent.trim(), 'Export')
+  assert.equal(button.getAttribute('aria-label'), null, 'its words are its name')
+  assert.equal(button.classList.contains('ik-button--icon-only'), false)
+  assert.ok(button.querySelector('.ik-button__icon'), 'the glyph stays')
+})
+
+test('a choice closes the menu, focuses the button, then emits select with the key and the item and runs onSelect', async () => {
+  const log = []
+  const option = { key: 'edit', label: 'Edit', onSelect: item => log.push(`onSelect:${item.key}`) }
+  mounted = mount({ render: () => h(ActionMenu, { options: [option, { key: 'delete', label: 'Delete' }], onSelect: (k, item) => log.push(`select:${k}:${item.label}:${document.activeElement === trigger()}`) }) })
+  await settle()
+  trigger().click()
+  await settle()
+  items()[0].click()
+  assert.equal(document.activeElement, trigger(), 'focus back on the button at once')
+  assert.deepEqual(log, [], 'the application hears of it a tick later')
+  await settle()
+  assert.equal(trigger().getAttribute('aria-expanded'), 'false', 'closed')
+  assert.deepEqual(log, ['select:edit:Edit:true', 'onSelect:edit'], 'select first, with the key and the item, while focus is on the button; then onSelect')
+})
+
+test('the arrows move among the enabled items and wrap; Home and End; Escape closes and focuses the button; Tab closes', async () => {
+  mounted = mount(ActionMenu, { options })
+  await settle()
+  const button = trigger()
+  button.focus()
+  key(button, 'ArrowDown')
+  await settle()
+  assert.equal(button.getAttribute('aria-expanded'), 'true', 'ArrowDown opens')
+  assert.equal(document.activeElement.textContent.trim(), 'Edit')
+  key(menu(), 'ArrowDown')
+  assert.equal(document.activeElement.textContent.trim(), 'Owned', 'the disabled row is skipped')
+  key(menu(), 'End')
+  assert.equal(document.activeElement.textContent.trim(), 'Delete')
+  key(menu(), 'ArrowDown')
+  assert.equal(document.activeElement.textContent.trim(), 'Edit', 'wraps')
+  key(menu(), 'ArrowUp')
+  assert.equal(document.activeElement.textContent.trim(), 'Delete', 'wraps back')
+  key(menu(), 'Home')
+  assert.equal(document.activeElement.textContent.trim(), 'Edit')
+  key(menu(), 'Escape')
+  await settle()
+  assert.equal(button.getAttribute('aria-expanded'), 'false', 'Escape closes')
+  assert.equal(document.activeElement, button, 'and focus is on the button')
+  key(button, 'ArrowUp')
+  await settle()
+  assert.equal(document.activeElement.textContent.trim(), 'Delete', 'ArrowUp opens with the last item')
+  key(menu(), 'Tab')
+  await settle()
+  assert.equal(button.getAttribute('aria-expanded'), 'false', 'Tab closes')
+})
+
+test('a pointer down outside closes the menu without moving focus; one inside does not', async () => {
+  mounted = mount({ render: () => [h('button', { id: 'elsewhere', type: 'button' }, 'Elsewhere'), h(ActionMenu, { options })] })
+  await settle()
+  trigger().click()
+  await settle()
+  menu().dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }))
+  await settle()
+  assert.equal(trigger().getAttribute('aria-expanded'), 'true', 'inside: stays')
+  document.querySelector('#elsewhere').dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true }))
+  await settle()
+  assert.equal(trigger().getAttribute('aria-expanded'), 'false', 'outside: closes')
+})
+
+test('an item with `to` is a link that follows its route when chosen, and still emits select', async () => {
+  const selected = []
+  mounted = await mountWithRouter(() => h(ActionMenu, { options: [{ key: 'open', label: 'Open its class', to: '/classes/camera' }, { key: 'edit', label: 'Edit' }], onSelect: k => selected.push(k) }))
+  await settle()
+  trigger().click()
+  await settle()
+  const link = items()[0]
+  assert.equal(link.tagName, 'A')
+  assert.equal(link.getAttribute('href'), '/classes/camera')
+  assert.equal(link.getAttribute('role'), 'menuitem')
+  link.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
+  await settle()
+  assert.equal(mounted.router.currentRoute.value.path, '/classes/camera')
+  assert.deepEqual(selected, ['open'])
+  assert.equal(trigger().getAttribute('aria-expanded'), 'false')
+})
+
+test('disabled, the button is inert and nothing opens', async () => {
+  mounted = mount(ActionMenu, { options, disabled: true })
+  await settle()
+  assert.equal(trigger().disabled, true)
+  key(trigger(), 'ArrowDown')
+  await settle()
+  assert.equal(trigger().getAttribute('aria-expanded'), 'false')
+  assert.equal(tabStops(document.body).length, 0)
+})

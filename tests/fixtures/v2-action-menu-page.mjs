@@ -1,0 +1,59 @@
+// v2 ActionMenus for v2-action-menu-layout.test.mjs: one in a page header's
+// actions at the right end of the page (the popover must stay inside the
+// viewport), one at a row's end, one with a label, one near the bottom of
+// the screen (the popover flips above it), and a long menu with a group, a
+// divider and a danger row. `window.fixture.log` records the selections.
+import { createApp, h, ref } from 'vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { ActionMenu, Button, Card, CardRows, PageHeader, Row } from '../../dist/v2.js'
+
+const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
+const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
+
+const short = [
+  { key: 'import', label: 'Import…' },
+  { key: 'export', label: 'Export…' },
+]
+const long = [
+  { key: 'edit', label: 'Edit', icon: glyph },
+  { key: 'duplicate', label: 'Duplicate' },
+  { key: 'move', label: 'Move to…', disabled: true },
+  { type: 'group', key: 'status', label: 'Mark as', children: [
+    { key: 'status:owned', label: 'Owned' },
+    { key: 'status:wanted', label: 'Wanted' },
+    { key: 'status:gone', label: 'Gone' },
+  ] },
+  { type: 'divider', key: 'd1' },
+  { key: 'open', label: 'Open its class', to: '/classes/camera' },
+  { key: 'delete', label: 'Delete', tone: 'danger', icon: glyph },
+]
+
+createApp({
+  setup() {
+    const log = ref([])
+    const tall = ref(false)
+    window.fixture = { log, tall }
+    const note = (key) => { log.value = [...log.value, key] }
+    return () => h('div', { style: { ...inatorBrandCssVars(theme), minHeight: '100vh', padding: '16px', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
+      h(PageHeader, { id: 'header', title: 'Things' }, {
+        actions: () => [
+          h(Button, { id: 'other' }, () => 'Other'),
+          h(ActionMenu, { id: 'header-menu', options: short, ariaLabel: 'More actions', onSelect: note }),
+        ],
+      }),
+      h(Card, { id: 'card', style: { marginTop: '16px' } }, () => h(CardRows, null, () => [
+        h(Row, { id: 'row' }, {
+          default: () => 'Nikon D750',
+          actions: () => h(ActionMenu, { id: 'row-menu', options: long, ariaLabel: 'Nikon D750 actions', variant: 'quiet', size: 'small', onSelect: note }),
+        }),
+      ])),
+      h('div', { style: { marginTop: '16px' } }, [
+        h(ActionMenu, { id: 'labelled', options: short, label: 'Export', onSelect: note }, { icon: glyph }),
+      ]),
+      h('div', { id: 'filler', style: { height: tall.value ? '2000px' : 'calc(100vh - 300px)' } }),
+      h(ActionMenu, { id: 'bottom-menu', options: long, ariaLabel: 'Bottom actions', onSelect: note }),
+    ])
+  },
+}).use(router).mount('#app')
