@@ -1,0 +1,70 @@
+<script setup lang="ts">
+import Example from '../components/Example.vue'
+import ActionMenuExample from '../examples/ActionMenuExample.vue'
+import ActionMenuSource from '../examples/ActionMenuExample.vue?raw'
+</script>
+
+<template>
+  <h1>ActionMenu</h1>
+  <p class="lead">
+    A button that opens a menu of what can be done to the thing beside it: the ⋮ at a row's end, in a
+    page header, in a card's header; or a labelled one ("Export"). The root's <code>ActionMenu</code>
+    was naive-ui's dropdown with a sheet of its own on a phone; this one is the kit's <code>Button</code>
+    with a popover of the kit's list panel, and on a phone an action sheet on a native
+    <code>&lt;dialog&gt;</code>.
+  </p>
+  <pre class="ex__code"><code>import { ActionMenu, type ActionMenuOption } from '@inator/ui-kit/v2'</code></pre>
+
+  <h2>Parts</h2>
+  <table>
+    <thead><tr><th>Component</th><th>Props</th><th>Slots · events</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><code>ActionMenu</code></td>
+        <td><code>options</code>, <code>aria-label</code> ("Actions"), <code>label</code>, <code>variant</code> soft · quiet · primary, <code>size</code>, <code>disabled</code>, <code>cancel-label</code> ("Cancel"), <code>mobile-sheet</code></td>
+        <td><code>#icon</code> (a 16px glyph in the ⋮'s place); <code>select(key, item)</code></td>
+        <td>The trigger is a <code>Button</code>: a ⋮ alone named by <code>aria-label</code>, or one with <code>label</code>'s words (and the <code>#icon</code> before them). The menu opens under its right end, 4px below, 160px wide at the least, rows 34px in the kit's list panel; it flips above the button where the screen below is short, slides left to stay 8px inside the viewport, and closes when its button scrolls out of sight. On the top layer, so it opens inside a <code>Modal</code> and nothing clips it. On a phone (767px and under) an action sheet at the bottom of the screen instead, titled with <code>aria-label</code>, 48px rows and a Cancel row last; <code>mobile-sheet="false"</code> keeps the popover there. Choosing closes the menu and puts focus back on the button first, then emits <code>select</code> with the item's key and the item and runs the item's <code>onSelect</code>: a <code>ConfirmDialog</code> the page opens on it takes focus from the button, and gives it back there.</td>
+      </tr>
+      <tr>
+        <td><code>ActionMenuOption</code></td>
+        <td colspan="2">an item: <code>key</code>, <code>label</code>, <code>icon</code>, <code>tone</code> danger, <code>disabled</code>, <code>to</code>, <code>onSelect</code>; <code>{ type: 'divider', key }</code>; <code>{ type: 'group', key, label, children }</code></td>
+        <td>An item is a <code>menuitem</code>: a button, or a link when it has <code>to</code> (a modified click opens it in a new tab and leaves the menu open). <code>tone: 'danger'</code> colours it red (a Delete); <code>disabled</code> dims it and the arrows skip it. A divider is a 1px line; a group is a heading in small capitals over its items. Keys of items in different groups may repeat.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>Keyboard</h2>
+  <table>
+    <thead><tr><th>Key</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td>Enter, Space, ArrowDown on the button</td><td>Opens the menu with the first item focused; ArrowUp with the last.</td></tr>
+      <tr><td>ArrowDown, ArrowUp</td><td>The next or previous enabled item, wrapping at the ends; Home and End to the first and last.</td></tr>
+      <tr><td>Enter, Space</td><td>Chooses the focused item (follows its route for one with <code>to</code>).</td></tr>
+      <tr><td>Escape</td><td>Closes the menu; focus is back on the button.</td></tr>
+      <tr><td>Tab</td><td>Closes the menu and moves on to the next control after the button. In the sheet, Tab stays in the dialog (to the Cancel row and round).</td></tr>
+    </tbody>
+  </table>
+  <p>
+    A click outside closes the menu without moving focus. The button has <code>aria-haspopup="menu"</code>,
+    <code>aria-expanded</code> and <code>aria-controls</code>; the menu is <code>role="menu"</code> named by
+    <code>aria-label</code>, a divider a <code>separator</code>. In a <code>Row</code>'s <code>#actions</code> the
+    ⋮ shows under the pointer and keeps the row's actions shown while the menu holds focus.
+  </p>
+
+  <h2>Not ported</h2>
+  <p>
+    The root's <code>#trigger</code> slot: the trigger is the kit's <code>Button</code>, and its look is
+    <code>variant</code>, <code>size</code> and <code>#icon</code> (thinginator's quiet small ⋮ at a timeline
+    entry's end is <code>variant="quiet" size="small"</code>; its ⋮ in an <code>Icon</code> is the default).
+    <code>trigger</code> hover · focus · manual, <code>placement</code> (the menu is always under the
+    button's right end, flipped above when it must) and <code>v-model:show</code>: no application passes them.
+    naive-ui's option fields (<code>show</code>, <code>type: 'render'</code>, a function <code>label</code>,
+    <code>children</code> as a submenu): a label is a string, a group is <code>type: 'group'</code>, an option not
+    to show is left out of the array.
+  </p>
+
+  <h2>Examples</h2>
+  <Example title="ActionMenu" description="A ⋮ in a page header; a quiet small one at each row's end with icons, a group, a divider, a link and a danger row (the second row's Duplicate is disabled); a labelled one. Narrow the window to a phone's width and each opens as a sheet." :code="ActionMenuSource" width="full">
+    <ActionMenuExample />
+  </Example>
+</template>

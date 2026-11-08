@@ -13,6 +13,7 @@ import FormPage from './pages/FormPage.vue'
 import FormSectionPage from './pages/FormSectionPage.vue'
 import FeedbackPage from './pages/FeedbackPage.vue'
 import NoticePage from './pages/NoticePage.vue'
+import MenuPage from './pages/MenuPage.vue'
 import PushPage from './pages/PushPage.vue'
 import EquipmentPage from './pages/EquipmentPage.vue'
 import StatusPage from './pages/StatusPage.vue'
@@ -30,6 +31,7 @@ const pages = [
   { id: 'sections', title: 'FormSection, pickers', component: FormSectionPage, group: 'v2 components' },
   { id: 'feedback', title: 'Toast, Progress, Icon', component: FeedbackPage, group: 'v2 components' },
   { id: 'notice', title: 'Notice, Chip, EmptyState', component: NoticePage, group: 'v2 components' },
+  { id: 'menu', title: 'ActionMenu', component: MenuPage, group: 'v2 components' },
   { id: 'push', title: 'Push notifications', component: PushPage, group: 'v2 components' },
   { id: 'equipment', title: 'Equipment', component: EquipmentPage, group: 'v2 components' },
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },

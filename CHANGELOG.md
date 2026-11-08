@@ -2,6 +2,81 @@
 
 ## Unreleased
 
+## 1.34.0 — 2026-11-08
+
+A minor release: the ⋮ menu has a v2 twin, the last root component on
+thinginator's Thing and Things pages, and a v2 page header keeps its
+actions beside a short title on a phone.
+
+### Added
+
+- `ActionMenu` (v2): a `Button` that opens a menu of what can be done to the
+  thing beside it. The button is a ⋮ named by `aria-label` ("Actions"), or
+  one with `label`'s words and `#icon` before them; `variant` (`soft`, or
+  `quiet` at a row's end), `size`, `disabled`. The menu is a popover of the
+  kit's list panel on the top layer, under the button's right end 4px
+  below it, 160px wide at the least with 34px rows: flipped above the
+  button where the screen below is short, slid left to stay 8px inside the
+  viewport, closed once the button has scrolled out of sight; it opens
+  inside a `Modal` and nothing clips it. On a phone (767px and under) an
+  action sheet on a native `<dialog>` instead, as the root's: titled with
+  the menu's name, 48px rows, a Cancel row last (`cancelLabel`;
+  `mobileSheet: false` keeps the popover). `options` are items (`key`,
+  `label`, `icon`, `tone: 'danger'` for a red row, `disabled`, `to` for a
+  link, `onSelect`), `{ type: 'divider' }` lines and `{ type: 'group',
+  label, children }` headings. `select(key, item)` is emitted once the menu
+  has closed and focus is back on the button, then the item's `onSelect`
+  runs: a `ConfirmDialog` the page opens on it takes focus from there and
+  gives it back there. For the keyboard: Enter, Space or ArrowDown on the
+  button opens with the first item focused (ArrowUp the last); the arrows
+  wrap and skip a disabled item, Home and End; Escape closes and refocuses
+  the button; Tab closes and moves on. `aria-haspopup="menu"`,
+  `aria-expanded`, `aria-controls`; `role="menu"`, `menuitem`,
+  `separator`. Types `ActionMenuOption`, `ActionMenuItem`,
+  `ActionMenuDivider`, `ActionMenuGroup`. Not ported: the `#trigger` slot
+  (the look is the props), `trigger` hover · focus · manual, `placement`,
+  `v-model:show`, naive-ui's option fields (a function `label`, `show`,
+  `type: 'render'`, a submenu). Docs: the ActionMenu page of the docs site,
+  `docs/v2.md`.
+
+### Fixed
+
+- v2 `PageHeader`: the copy kept at least 55% of the width whatever its
+  title needed, so on a phone actions wider than 45% dropped under a short
+  title and cost the page 36px: thinginator's Things ("Things", 85px, with
+  a view toggle and a ⋮, 185px of 366px). The floor is now the smaller of
+  55% and the copy's natural width (the longest of its title, description
+  and meta row unwrapped), measured by a `ResizeObserver` on the header as
+  it resizes and on each render (a new title), and handed to the sheet as
+  `--ik-page-header-copy`; without one (a server, an old browser) the
+  floor is the 55% as before. Actions stay on the title's line whenever
+  they fit beside the copy's natural width; a title that needs the room
+  still drops them under it, 12px below, at the right end.
+
+### What an application sees
+
+- Nothing until it imports `ActionMenu` from `@inator/ui-kit/v2`: the root's
+  `ActionMenu` is untouched.
+- A v2 `PageHeader` on a phone keeps a toggle and a ⋮ (or two icon
+  buttons and a third) on the line of a short title where they dropped
+  under it; the header is 36px shorter there. Nothing moves on a desktop,
+  nor beside a long title. The header's `<header>` carries a
+  `--ik-page-header-copy` custom property once measured.
+
+### Migrating
+
+- `import { ActionMenu } from '@inator/ui-kit'` → `from '@inator/ui-kit/v2'`.
+  A `#trigger` slot is gone without a word (Vue drops an unknown slot):
+  thinginator's quiet small ⋮ at a timeline entry's end becomes
+  `variant="quiet" size="small"`, and a trigger that was the kit's own ⋮
+  in a v2 `Button` (ThingsView) is the default and goes. `@select` still
+  receives `(key, item)`; an option's `label` is a string (a render
+  function is not); `type: 'divider'` and `type: 'group'` + `children`
+  stay; an option with `show: false` is left out of the array instead.
+  Every other root `ActionMenu` in thinginator (ThingHeader, ClassFieldRow,
+  ClassEditorView, ThingMaintenance, ThingDocuments) changes only its
+  import path.
+
 ## 1.33.0 — 2026-11-08
 
 A minor release: a menu entry can carry a live badge after its label
