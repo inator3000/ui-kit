@@ -2,7 +2,8 @@
 // PageHeader (or a DashboardHeader) and a card. `window.show(state)` sets
 // what the header has: `eyebrow`, `title`, `description`, `meta` (two
 // chips), `actions` ('none' | 'icons' two icon buttons | 'wide' two text
-// buttons), `pageAction` (a PageAction, with an icon unless `icon: false`;
+// buttons | 'toggle' a 145px view toggle and a ⋮, thinginator's Things on a
+// phone, 185px together), `pageAction` (a PageAction, with an icon unless `icon: false`;
 // `icon: 'wrapped'` is an app's: a plus in an `Icon`, as thinginator's Add thing),
 // `dashboard` with `username`, and `tall` (a 2000px block under the card,
 // so the page scrolls).
@@ -42,6 +43,12 @@ function actions() {
       h(Button, { id: 'wide-secondary' }, () => 'Discard changes'),
     )
   }
+  if (state.actions === 'toggle') {
+    items.push(
+      h('div', { id: 'toggle', style: { width: '145px', height: '32px', background: 'var(--color-surface-2)', borderRadius: '7px' } }),
+      h(Button, { id: 'icon-button', iconOnly: true, ariaLabel: 'More actions' }, { icon: glyph }),
+    )
+  }
   if (state.pageAction) {
     const icon = state.icon === 'wrapped' ? () => h(Icon, null, () => h(AddOutline)) : glyph
     items.push(h(PageAction, { id: 'page-action', label: 'Add thing' }, state.icon ? { icon } : {}))
@@ -67,8 +74,12 @@ createApp({
   ]),
 }).mount('#app')
 
+// Two frames after the render: the header measures its copy in a
+// ResizeObserver, which delivers after layout, and renders once more.
 window.show = async (next) => {
   Object.assign(state, defaults, next)
   await nextTick()
+  await nextTick()
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
   await nextTick()
 }

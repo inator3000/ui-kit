@@ -1,7 +1,12 @@
 <template>
-  <header class="ik-page-header" :class="{ 'ik-page-header--eyebrow': eyebrow }">
+  <header
+    ref="header"
+    class="ik-page-header"
+    :class="{ 'ik-page-header--eyebrow': eyebrow }"
+    :style="copyWidth === null ? undefined : { '--ik-page-header-copy': `${copyWidth}px` }"
+  >
     <p v-if="eyebrow" class="ik-page-header__eyebrow">{{ eyebrow }}</p>
-    <div class="ik-page-header__copy">
+    <div ref="copy" class="ik-page-header__copy">
       <h1 class="ik-page-header__title"><slot name="title">{{ title }}</slot></h1>
       <p v-if="description || $slots.description" class="ik-page-header__description">
         <slot name="description">{{ description }}</slot>
@@ -29,10 +34,17 @@
 //
 // `#actions` is rendered once, at the right end, in a 28px box centred on
 // the title's line (a 32px `Button` overhangs it 2px above and below, a
-// `CardAction` fits); the copy keeps at least 55% of the width, and actions
-// that need more drop under the copy, still at the right end, 12px below
-// it: on a phone a ⋮ and a toggle stay on the title's line, a "Save changes"
-// and a ⋮ beside a long name drop under it. The root's `#mobile-actions`
+// `CardAction` fits); the copy keeps the smaller of 55% of the width and
+// its own natural width (what its longest line takes unwrapped: the
+// title, the description up to its 680px, the meta row), and actions that
+// need more drop under the copy, still at the right end, 12px below it: on
+// a phone a ⋮ and a toggle stay on the line of a short title ("Things"), a
+// "Save changes" and a ⋮ beside a long name drop under it, and so does a
+// ⋮ beside a name that fills the line. CSS cannot compare a flex item's
+// natural width with the room it has, so a `ResizeObserver` measures the
+// copy as the header resizes (and on each render, for a new title) and
+// hands it to the sheet as `--ik-page-header-copy`; without one (a server,
+// an old browser) the floor is the 55%. The root's `#mobile-actions`
 // (a second set, rendered as well and hidden by width) is not ported: one
 // set, one DOM; a control for the phone only is `v-if="isPhone"`
 // (`useMediaQuery`). The page's primary action is a `PageAction` in
@@ -40,6 +52,8 @@
 // it is the only action, the box holds nothing on a phone (the anchor it
 // leaves behind is hidden) and folds away, so the title keeps the whole
 // width.
+import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
+
 withDefaults(defineProps<{
   title?: string
   /** Above the title in small capitals: the kind of thing the page is. */
@@ -62,6 +76,41 @@ defineSlots<{
   /** What the page can do: `Button`s, a `PageAction`, a menu; rendered once. */
   actions?(): unknown
 }>()
+
+const header = useTemplateRef<HTMLElement>('header')
+const copy = useTemplateRef<HTMLElement>('copy')
+/** The copy's natural width in px, measured; null until it is (the floor is then 55%). */
+const copyWidth = ref<number | null>(null)
+
+// The copy's max-content width: measured with the copy taken out of the
+// row's arithmetic for the length of one layout read (its own size, no
+// floor), then put back. Two layouts on a resize or a new title; nothing
+// on a scroll. The header is as it was once this returns, so the observer
+// sees no change of its own making.
+function measure() {
+  const element = copy.value
+  if (!element) return
+  const style = element.style
+  const previous = style.cssText
+  style.cssText = `${previous};flex:0 0 auto;min-width:0;width:max-content;max-width:none`
+  const width = Math.ceil(element.getBoundingClientRect().width)
+  style.cssText = previous
+  if (width !== copyWidth.value) copyWidth.value = width
+}
+
+let observer: ResizeObserver | null = null
+onMounted(() => {
+  if (typeof ResizeObserver === 'undefined' || !header.value) return
+  observer = new ResizeObserver(measure)
+  observer.observe(header.value)
+  measure()
+})
+// A new title or description changes the natural width without resizing the header.
+onUpdated(() => { if (observer) measure() })
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  observer = null
+})
 </script>
 
 <style>
@@ -108,11 +157,13 @@ defineSlots<{
   text-transform: uppercase;
 }
 
-/* At least 55% of the width: actions wider than the rest drop under it. */
+/* The floor: 55% of the width, or the copy's natural width when that is
+   less (measured by the component; without it, the 55%). Actions wider
+   than what is left drop under it. */
 .ik-page-header__copy {
   flex: 1 1 0;
   box-sizing: border-box;
-  min-width: 55%;
+  min-width: min(55%, var(--ik-page-header-copy, 100%));
   padding-left: 14px;
 }
 

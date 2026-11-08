@@ -8,8 +8,8 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // The header: the title 25px on a 28px line, 14px in from a 3px brand bar
 // 30px tall (48px over an eyebrow), the description 7px under the title,
 // the meta row 8px under that; the actions in a box the title's line tall,
-// at the right end, under the copy when they need more than 45% of the
-// width. The page action: a button in the row on a desktop, a 42px floating
+// at the right end, under the copy when they do not fit beside the copy's
+// natural width and would leave it less than 55%. The page action: a button in the row on a desktop, a 42px floating
 // one at the right gutter and 14px above the bottom on a phone, folded to
 // its icon once the page has scrolled 96px. Layout, so Chromium.
 let page
@@ -74,6 +74,8 @@ async function geometry() {
       iconButton: rect(document.querySelector('#icon-button')),
       widePrimary: rect(document.querySelector('#wide-primary')),
       wideSecondary: rect(document.querySelector('#wide-secondary')),
+      toggle: rect(document.querySelector('#toggle')),
+      copyFloor: getComputedStyle(header).getPropertyValue('--ik-page-header-copy').trim(),
       card: rect(document.querySelector('#card')),
       inline: rect(inline),
       inlineText: inline?.textContent.trim() ?? null,
@@ -168,6 +170,35 @@ test('on a phone, icon actions stay on the title\'s line; two text buttons drop 
   assert.ok(g.widePrimary.left >= g.header.left, 'inside the header')
   near(g.copy.right, g.header.right, 'the copy takes the whole width above them')
   near(g.card.top - g.header.bottom, g.step, 'the card one step under the actions\' box')
+})
+
+// thinginator's Things on a phone: a view toggle and a ⋮ are 185px, more
+// than 45% of the 366px header, and the root's 55% floor dropped them under
+// a title that takes 85px. The floor is the copy's natural width when that
+// is less than 55%, so they stay on the line; a title that needs the width
+// still wins.
+test('on a phone, actions wider than 45% stay on the line of a short title; a long title still drops them', { skip }, async () => {
+  await show(PHONE, { title: 'Things', actions: 'toggle' })
+  let g = await geometry()
+  assert.ok(g.toggle.width + 8 + g.iconButton.width > 0.45 * g.header.width, `the actions need more than 45%: ${g.toggle.width + 8 + g.iconButton.width} of ${g.header.width}`)
+  assert.match(g.copyFloor, /^\d+px$/, 'the header measured its copy')
+  near(middle(g.iconButton), middle(g.title), 'the ⋮ on the title\'s line')
+  near(middle(g.toggle), middle(g.title), 'the toggle too')
+  near(g.iconButton.right, g.header.right, 'at the right end')
+  assert.ok(g.copy.width < 0.55 * g.header.width, `the copy gave up the 55%: ${g.copy.width} of ${g.header.width}`)
+  assert.ok(g.copy.width >= g.title.width + 14 - 1, 'and keeps what its title takes')
+  near(g.title.height, 28, 'the title on one line')
+  near(g.header.height, 28, 'the header is one line tall')
+
+  await show(PHONE, { title: 'Nikon D750 with the 24-120mm kit lens', actions: 'toggle' })
+  g = await geometry()
+  near(g.actions.top - g.copy.bottom, 12, 'the actions 12px under the copy')
+  near(g.copy.right, g.header.right, 'the copy takes the whole width above them')
+  near(g.iconButton.right, g.header.right, 'still at the right end')
+
+  await show(DESKTOP, { title: 'Things', actions: 'toggle' })
+  g = await geometry()
+  near(middle(g.iconButton), middle(g.title), 'on a desktop, beside the title as before')
 })
 
 test('a title without a break point wraps on a phone instead of running off it', { skip }, async () => {
