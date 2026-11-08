@@ -138,7 +138,11 @@ test('a Select opens the kit\'s list where the browser hands it over (base-selec
     const select = document.querySelector('#select')
     const row = select.options[1]
     const picker = getComputedStyle(select, '::picker(select)')
-    return { open: select.matches(':open'), appearance: getComputedStyle(select).appearance, row: row.getBoundingClientRect().height, rowRadius: getComputedStyle(row).borderTopLeftRadius, panel: picker.backgroundColor, panelRadius: picker.borderTopLeftRadius, chevron: getComputedStyle(document.querySelector('#f-select .ik-select__chevron svg')).transform }
+    // The kit's surface-2 as the browser resolves it, whatever its value.
+    const probe = document.body.appendChild(Object.assign(document.createElement('div'), { style: 'background: var(--color-surface-2)' }))
+    const surface2 = getComputedStyle(probe).backgroundColor
+    probe.remove()
+    return { surface2, open: select.matches(':open'), appearance: getComputedStyle(select).appearance, row: row.getBoundingClientRect().height, rowRadius: getComputedStyle(row).borderTopLeftRadius, panel: picker.backgroundColor, panelRadius: picker.borderTopLeftRadius, chevron: getComputedStyle(document.querySelector('#f-select .ik-select__chevron svg')).transform }
   })
   assert.equal(open.open, true, 'open')
   assert.equal(open.chevron, 'matrix(-1, 0, 0, -1, 0, 0)', 'the chevron is turned while the list is open')
@@ -146,7 +150,8 @@ test('a Select opens the kit\'s list where the browser hands it over (base-selec
   near(open.row, 34, 'a row is 34px')
   assert.equal(open.rowRadius, '7px')
   assert.equal(open.panelRadius, '10px', 'the panel on a 10px radius')
-  assert.equal(open.panel, 'rgb(34, 34, 38)', 'surface-2, not the browser\'s white')
+  assert.notEqual(open.surface2, 'rgba(0, 0, 0, 0)', 'the page has the kit\'s surface-2')
+  assert.equal(open.panel, open.surface2, 'surface-2, not the browser\'s white')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(200)
   assert.equal(await page.evaluate(() => document.querySelector('#select').matches(':open')), false)

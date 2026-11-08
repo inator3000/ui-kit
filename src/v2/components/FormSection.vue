@@ -111,7 +111,7 @@ watch(() => props.removed, async (removed, before) => {
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: var(--ik-form-section-radius);
-  background: var(--color-surface-1);
+  background: transparent;
   scroll-margin-top: 12px;
   outline: 2px solid transparent;
   outline-offset: 3px;
@@ -136,7 +136,7 @@ watch(() => props.removed, async (removed, before) => {
 
 .ik-form-section__band {
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-2);
+  background: rgba(255, 255, 255, .03);
 }
 
 .ik-form-section__title {

@@ -79,8 +79,8 @@ function reloadPage() {
   >
     <header
       style="display: flex; align-items: center; gap: 12px;
-             padding: 10px 14px; border-bottom: 1px solid var(--color-border, #26262b);
-             background: var(--inator-app-chrome-background, #18181c); flex-shrink: 0"
+             padding: 10px 14px; border-bottom: 1px solid var(--color-border, #2a2a2e);
+             background: var(--inator-app-chrome-background, #0f1012); flex-shrink: 0"
     >
       <button
         type="button"

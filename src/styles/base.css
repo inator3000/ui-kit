@@ -1,25 +1,29 @@
 /* Shared neutral Inator tokens. Apps may override brand/accent locally, but
    surfaces and text should stay consistent unless a product explicitly opts out. */
 :root {
-  /* Dark elevation scale: a higher layer is lighter, one level is one colour.
-     canvas (surface-0) < surface (surface-1: cards, sidebar, top bar) <
-     raised (surface-raised: modals, sheets) < surface-2 (popovers, menus,
-     toasts, tiles and inputs on a raised layer). */
+  /* Dark elevation scale for content: a higher layer is lighter.
+     canvas (surface-0) < surface (surface-1: cards) < raised (surface-raised:
+     modals, sheets). surface-2 (popovers, menus, toasts, tiles, chips) is the
+     raised colour, so a tile or a list inside a modal is the modal's colour
+     and is told apart by its border. The shell chrome is its own, darkest
+     colour (--inator-app-chrome-background). */
   --color-surface-0: #131316;
   --color-surface-1: #18181c;
   --color-surface-inset: #141418;
-  --color-surface-raised: #1f1f23;
-  --color-surface-2: #222226;
+  --color-surface-raised: #1d1d20;
+  --color-surface-2: #1d1d20;
   /* The canvas; the sidebar's colour before the elevation scale. */
   --color-bg-2: var(--color-surface-0);
   --color-input-bg: var(--color-surface-2);
-  --color-border: #26262b;
-  --color-divider: #232328;
+  --color-border: #2a2a2e;
+  --color-divider: #1f1f23;
   /* A border that still shows on the surface it sits on (FileDropzone). */
   --color-border-strong: rgba(255, 255, 255, .16);
   --inator-app-content-background: var(--color-surface-0);
-  /* Shell chrome (desktop sidebar, mobile top bar) sits on the card level. */
-  --inator-app-chrome-background: var(--color-surface-1);
+  /* Shell chrome (desktop sidebar, mobile top bar): darker than the canvas,
+     below the content's elevation scale. AppLayout's Naive siderColor
+     mirrors it. */
+  --inator-app-chrome-background: #0f1012;
   --inator-sheet-background: var(--color-surface-raised);
   /* The scrim behind every phone sheet (ModalCard, confirm, bottom drawers). */
   --inator-sheet-scrim: rgba(0, 0, 0, .62);

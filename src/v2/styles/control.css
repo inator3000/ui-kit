@@ -10,7 +10,7 @@
   --ik-control-radius: 9px;
   --ik-control-padding: 11px;
   --ik-control-font: 14px;
-  --ik-control-background: rgba(255, 255, 255, .05);
+  --ik-control-background: rgba(255, 255, 255, .03);
   --ik-control-background-disabled: rgba(255, 255, 255, .015);
   --ik-control-boundary: rgba(255, 255, 255, .08);
   --ik-control-placeholder: rgba(255, 255, 255, .45);
