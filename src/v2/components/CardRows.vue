@@ -31,9 +31,10 @@
    <dialog> in place, and neither that nor any other element that is not a
    header, a content, rows or an empty line moves them. Elsewhere (a modal's
    body, a list section's frame) what follows is content of its own, so the
-   rows' own place among the children decides. */
+   rows' own place among the children decides. Each weighs what the child
+   rule does, two classes, so an app's override wins or loses as it did. */
 .ik-card__rows:first-child,
-:where(.ik-card) > .ik-card__rows:not(:is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty) ~ .ik-card__rows) {
+:where(.ik-card) > .ik-card__rows:not(:is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty) ~ *) {
   padding-top: calc(var(--ik-card-step) / 2);
 }
 

@@ -137,6 +137,29 @@ test('a dialog among a card\'s children leaves its end gaps as they are without 
   near(empty.bottom, STEP, 'an empty card\'s add row: the step under its words')
 })
 
+// The ends weigh what they did, two classes: an app's override of that weight
+// declared after the kit (a scoped style, `.ik-card__rows[data-v-…]`) still
+// wins, with a dialog in the card or without.
+test('an app\'s override of a part\'s end padding still wins', { skip }, async () => {
+  const paddings = await page.evaluate(() => {
+    const style = document.createElement('style')
+    style.textContent = ['.ik-card__header', '.ik-card__content', '.ik-card__rows', '.ik-card__empty']
+      .map(part => `${part}[data-app] { padding-top: 3px; padding-bottom: 3px }`).join('\n')
+    document.head.append(style)
+    const ids = ['one', 'one-modal', 'empty', 'empty-dialog', 'only', 'only-dialog', 'bare', 'bare-dialog', 'rows-bare', 'rows-bare-dialog', 'empty-bare', 'empty-bare-dialog']
+    const parts = ids.flatMap(id => [...document.querySelector(`#${id}`).children].filter(child => child.tagName !== 'DIALOG'))
+    for (const part of parts) part.setAttribute('data-app', '')
+    const seen = parts.map(part => {
+      const s = getComputedStyle(part)
+      return `${part.closest('.ik-card').id} ${part.className}: ${s.paddingTop} ${s.paddingBottom}`
+    })
+    for (const part of parts) part.removeAttribute('data-app')
+    style.remove()
+    return seen
+  })
+  assert.deepEqual(paddings.filter(line => !line.endsWith(': 3px 3px')), [], 'the override on every part')
+})
+
 test('a plain empty line sits where the add row does and does not brighten under the pointer', { skip }, async () => {
   const add = await geometry('empty')
   const plain = await geometry('plain')
