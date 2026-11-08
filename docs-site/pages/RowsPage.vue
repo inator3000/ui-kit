@@ -19,7 +19,7 @@ import RowsLinksSource from '../examples/RowsLinks.vue?raw'
   <table>
     <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
     <tbody>
-      <tr><td><code>CardRows</code></td><td>—</td><td>default</td><td>Rows on the card's inset; 4px above the first and under the last, so with a row's own 10px the step holds. A content before or after gives up its 10px so there is one step between them.</td></tr>
+      <tr><td><code>CardRows</code></td><td>—</td><td>default</td><td>Rows on the card's inset; half a step above the first and under the last, so with a row's own half step the step holds. A content before or after keeps only its half so there is one step between them.</td></tr>
       <tr><td><code>Row</code></td><td><code>interactive</code>, <code>disabled</code>, <code>to</code>, <code>indent</code>, <code>ariaLabel</code></td><td><code>#leading</code>, default, <code>#trailing</code>, <code>#actions</code></td><td>One button, or one link with <code>to</code> (a new tab on a modified or middle click; <code>activate</code> only on a plain one). 10px above and below; half a card step (8px) inside <code>CardRows</code>, hover underlay inside the inset.</td></tr>
       <tr><td><code>RowTile</code></td><td><code>dashed</code></td><td>default</td><td>A 36px tile for the leading icon, so every list's rows line up; <code>dashed</code> for a row that adds something.</td></tr>
     </tbody>
