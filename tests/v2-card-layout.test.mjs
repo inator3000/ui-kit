@@ -137,27 +137,38 @@ test('a dialog among a card\'s children leaves its end gaps as they are without 
   near(empty.bottom, STEP, 'an empty card\'s add row: the step under its words')
 })
 
-// The ends weigh what they did, two classes: an app's override of that weight
-// declared after the kit (a scoped style, `.ik-card__rows[data-v-…]`) still
-// wins, with a dialog in the card or without.
-test('an app\'s override of a part\'s end padding still wins', { skip }, async () => {
-  const paddings = await page.evaluate(() => {
-    const style = document.createElement('style')
-    style.textContent = ['.ik-card__header', '.ik-card__content', '.ik-card__rows', '.ik-card__empty']
-      .map(part => `${part}[data-app] { padding-top: 3px; padding-bottom: 3px }`).join('\n')
-    document.head.append(style)
-    const ids = ['one', 'one-modal', 'empty', 'empty-dialog', 'only', 'only-dialog', 'bare', 'bare-dialog', 'rows-bare', 'rows-bare-dialog', 'empty-bare', 'empty-bare-dialog']
-    const parts = ids.flatMap(id => [...document.querySelector(`#${id}`).children].filter(child => child.tagName !== 'DIALOG'))
-    for (const part of parts) part.setAttribute('data-app', '')
-    const seen = parts.map(part => {
+// The ends weigh what they did, two classes, as the child rules: an app's
+// override of that weight declared after the kit (a scoped style,
+// `.ik-card__rows[data-v-…]`) still wins, with a dialog in the card or
+// without; one of a single class still loses to them, so a card with a
+// dialog keeps the paddings of its twin without one.
+test('an app\'s override of a part\'s padding wins or loses as against the child rules', { skip }, async () => {
+  const twins = [['one', 'one-modal'], ['empty', 'empty-dialog'], ['only', 'only-dialog'], ['bare', 'bare-dialog'], ['rows-bare', 'rows-bare-dialog'], ['empty-bare', 'empty-bare-dialog']]
+  const paddings = await page.evaluate(({ twins }) => {
+    const parts = id => [...document.querySelector(`#${id}`).children].filter(child => child.tagName !== 'DIALOG')
+    const read = id => parts(id).map(part => {
       const s = getComputedStyle(part)
-      return `${part.closest('.ik-card').id} ${part.className}: ${s.paddingTop} ${s.paddingBottom}`
+      return `${part.className}: ${s.paddingTop} ${s.paddingBottom}`
     })
-    for (const part of parts) part.removeAttribute('data-app')
-    style.remove()
-    return seen
-  })
-  assert.deepEqual(paddings.filter(line => !line.endsWith(': 3px 3px')), [], 'the override on every part')
+    const under = (selector, take) => {
+      const style = document.createElement('style')
+      style.textContent = ['.ik-card__header', '.ik-card__content', '.ik-card__rows', '.ik-card__empty']
+        .map(part => `${part}${selector} { padding-top: 3px; padding-bottom: 3px }`).join('\n')
+      document.head.append(style)
+      const all = twins.flat()
+      for (const id of all) for (const part of parts(id)) part.setAttribute('data-app', '')
+      const seen = take()
+      for (const id of all) for (const part of parts(id)) part.removeAttribute('data-app')
+      style.remove()
+      return seen
+    }
+    return {
+      heavier: under('[data-app]', () => twins.flat().flatMap(id => read(id).map(line => `${id} ${line}`))),
+      lighter: under('', () => twins.map(([plain, withDialog]) => [withDialog, read(plain), read(withDialog)])),
+    }
+  }, { twins })
+  assert.deepEqual(paddings.heavier.filter(line => !line.endsWith(': 3px 3px')), [], 'an override of two classes on every part')
+  for (const [id, plain, withDialog] of paddings.lighter) assert.deepEqual(withDialog, plain, `${id}: an override of one class as on the card without the dialog`)
 })
 
 test('a plain empty line sits where the add row does and does not brighten under the pointer', { skip }, async () => {
