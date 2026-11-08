@@ -1,4 +1,4 @@
-export { menuItem, menuGroup, menuDivider } from './menuHelper'
+export { menuItem, menuGroup, menuDivider, type MenuBadge, type MenuItemOptions } from './menuHelper'
 export {
   SELECTION_COLUMN_KEY,
   selectionColumn,

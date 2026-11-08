@@ -3,7 +3,7 @@ export { AppLayout, activeMenuKey } from './layout'
 
 // Components
 export {
-  menuItem, menuGroup, menuDivider,
+  menuItem, menuGroup, menuDivider, type MenuBadge, type MenuItemOptions,
   SELECTION_COLUMN_KEY, selectionColumn,
   type SelectionColumnAction, type SelectionColumnChange, type SelectionColumnOptions,
   VersionFooter, BrandFooter,

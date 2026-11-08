@@ -420,6 +420,40 @@ menuItem('No icon', '/y', null)        // skip
 menuGroup('CS2 Farm', '/farm', null, [ /* children */ ])
 ```
 
+### A live badge after the label
+
+`menuItem`'s fourth argument takes `{ badge }`: a short text after the
+label, such as how far something has got (`45%`) or a count (`3`). It is a
+`MenuBadge`: a ref, a computed or a getter the menu follows while it is
+open, or a fixed string. An empty, blank, `null` or `undefined` value shows
+nothing, so the application clears the badge by clearing its value; the
+menu options themselves never change.
+
+```ts
+const progress = computed(() => (pouring.value ? `${percent.value}%` : null))
+
+const menuOptions = [
+  menuItem('Recipes', '/recipes'),
+  menuItem('Coffee',  '/coffee', undefined, { badge: progress }),
+]
+```
+
+- **Sidebar and phone drawer:** the badge sits at the row's end, in the
+  brand colour (`--color-brand`), 12px JetBrains Mono with tabular figures,
+  so `9%` → `45%` → `100%` do not jiggle. A long label gives way to it with
+  an ellipsis; the badge stays whole.
+- **Collapsed sidebar:** the labels are hidden, so an entry with a badge
+  shows an 8px brand dot on its icon's top right corner instead (ringed in
+  the sidebar's colour, `--inator-app-chrome-background`); the tooltip of
+  the collapsed entry reads the label and the badge. An entry without an
+  icon (`null`) has nowhere to show the dot.
+- **Reading:** the badge is part of the entry's text, so the link reads as
+  "Coffee 45%". Keep it short and self-explaining; it is not announced as
+  it changes (it is not a live region).
+- An entry built with a `badge` keeps the same layout whether or not a
+  value is showing; entries without one render exactly as before.
+  `menuGroup` headers take no badge.
+
 ### Splitting primary nav from utility actions
 
 `AppScaffold` accepts a second `bottom-menu-options` prop and its
