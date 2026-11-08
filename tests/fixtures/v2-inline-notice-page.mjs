@@ -1,11 +1,12 @@
 // v2 InlineNotices for v2-inline-notice-layout.test.mjs: one line, two
 // lines, one with an icon, one with an action beside the words, the same
 // in a column too narrow for both, one with a title, and one with an icon
-// and an action both.
+// and an action both; and one with an app's icon (a plus in an `Icon`).
 import { createApp, h } from 'vue'
+import { AddOutline } from '@vicons/ionicons5'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { Button, InlineNotice } from '../../dist/v2.js'
+import { Button, Icon, InlineNotice } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
@@ -34,6 +35,10 @@ createApp({
         icon: glyph,
         default: () => words('both', 'Could not load'),
         actions: () => h(Button, { id: 'both-button', size: 'small' }, () => 'Retry'),
+      }),
+      h(InlineNotice, { id: 'wrapped', tone: 'info', style: { width: '100%' } }, {
+        icon: () => h(Icon, null, () => h(AddOutline)),
+        default: () => words('wrapped', 'Added to the shelf.'),
       }),
     ]),
   ),

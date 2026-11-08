@@ -88,3 +88,16 @@ test('a title is a line above the words, on the same inset', { skip }, async () 
   near(titled.text.top - titled.title.bottom, 0, 'the words follow the title on the next line')
   near(titled.title.top - titled.inner.top, 8, '8px above the title')
 })
+
+// What an `#icon` slot holds sits in the middle of the icon box: a bare
+// <svg>, which fills it, and an app's smaller `Icon`. Within half a pixel.
+test('a notice\'s icon sits in the middle of its box, an app\'s Icon as a bare glyph', { skip }, async () => {
+  const off = await page.evaluate((ids) => ids.flatMap((id) => {
+    const box = document.querySelector(`#${id} .ik-notice__icon`).getBoundingClientRect()
+    const glyph = document.querySelector(`#${id} .ik-notice__icon svg`).getBoundingClientRect()
+    const x = (glyph.left + glyph.right - box.left - box.right) / 2
+    const y = (glyph.top + glyph.bottom - box.top - box.bottom) / 2
+    return Math.abs(x) > 0.5 || Math.abs(y) > 0.5 ? [`${id}: (${x.toFixed(2)}, ${y.toFixed(2)}) glyph ${glyph.width}×${glyph.height} in ${box.width}×${box.height}`] : []
+  }), ['icon', 'wrapped'])
+  assert.deepEqual(off, [], 'every glyph centred in its box')
+})

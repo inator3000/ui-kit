@@ -7,9 +7,9 @@
 // beside a part, which does render.
 import { createApp, h } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
-import { CreateOutline, DocumentTextOutline } from '@vicons/ionicons5'
+import { AddOutline, CreateOutline, DocumentTextOutline } from '@vicons/ionicons5'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { Card, CardAction, CardContent, CardEmpty, CardHeader, CardRows, Modal, Row, RowTile } from '../../dist/v2.js'
+import { Card, CardAction, CardContent, CardEmpty, CardHeader, CardRows, Icon, Modal, Row, RowTile } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
@@ -97,6 +97,8 @@ createApp({
       h(Card, { id: 'own-empty' }, () => [h(CardHeader, { title: 'Notes' }), h(CardEmpty, null, () => 'Add notes'), own('own-empty')]),
       h(Card, { id: 'own-lead' }, () => [own('own-lead'), text('own-lead', 'After the app\'s own line.'), h('dialog')]),
       h(Card, { id: 'own-lead-rows' }, () => [own('own-lead-rows'), h(CardRows, null, () => row('own-lead-rows-row'))]),
+      h(Card, { id: 'icon-bare' }, () => h(CardHeader, { title: 'Documents' }, { icon: () => h(DocumentTextOutline) })),
+      h(Card, { id: 'icon-wrapped' }, () => h(CardHeader, { title: 'Documents' }, { icon: () => h(Icon, null, () => h(AddOutline)) })),
       h(Card, { id: 'empty-bare' }, () => h(CardEmpty, null, () => 'Add notes')),
       h(Card, { id: 'empty-bare-dialog' }, () => [h('dialog'), h(CardEmpty, null, () => 'Add notes')]),
     ]),

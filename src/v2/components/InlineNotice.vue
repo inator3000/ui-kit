@@ -109,9 +109,12 @@ const resolvedRole = computed(() => (
 }
 
 /* On the first line, whatever the words do below it: 16px centred on an 18px line. */
+/* What the slot holds sits in the box's middle, as in a Button. */
 .ik-notice__icon {
   display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   align-self: flex-start;
   width: 16px;
   height: 16px;

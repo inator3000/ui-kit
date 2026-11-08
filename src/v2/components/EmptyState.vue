@@ -70,9 +70,12 @@ defineSlots<{
   padding: 18px var(--ik-card-inset, 20px);
 }
 
+/* What the slot holds sits in the box's middle, as in a Button. */
 .ik-empty-state__icon {
   display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   width: 36px;
   height: 36px;
   margin-bottom: 4px;

@@ -4,7 +4,8 @@
 
 ## 1.32.3 — 2026-11-08
 
-A patch release: an app's icon in a v2 button sits in its middle.
+A patch release: an app's icon in a v2 button, card header, notice or empty
+state sits in the middle of its box.
 
 ### Fixed
 
@@ -15,6 +16,10 @@ A patch release: an app's icon in a v2 button sits in its middle.
   page action folded to its 42px square (thinginator's Add thing on a
   phone). The box now centres its contents; a bare `<svg>`, which fills it,
   does not move.
+- The same for the other v2 icon boxes, whose `#icon` slot took a smaller
+  glyph to its top left corner: `CardHeader` (17px box, an `Icon` 1.5px up
+  and left), `InlineNotice` (16px, 1.5px), `EmptyState` (36px, 11px; 28px
+  compact, 7px). No application passes an `Icon` there today.
 
 ## 1.32.2 — 2026-11-08
 

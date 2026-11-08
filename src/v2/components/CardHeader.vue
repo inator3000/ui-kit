@@ -70,9 +70,13 @@ withDefaults(defineProps<{
   min-width: 0;
 }
 
+/* What the slot holds sits in the box's middle: a bare <svg> fills it, an
+   app's smaller `Icon` is centred, as in a Button. */
 .ik-card__icon {
   display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   width: 17px;
   height: 17px;
   color: var(--color-text-muted);
