@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.32.3 — 2026-11-08
+
+A patch release: an app's icon in a v2 button sits in its middle.
+
+### Fixed
+
+- v2 `Button` (so `PageAction`, folded or not): a glyph an app passes in an
+  `Icon` sat in the top left corner of the button's 16px icon box, since the
+  `Icon` is 1em of the button's 14px type and the box did not centre what it
+  holds: a pixel up and left of the middle. Most visible on the floating
+  page action folded to its 42px square (thinginator's Add thing on a
+  phone). The box now centres its contents; a bare `<svg>`, which fills it,
+  does not move.
+
 ## 1.32.2 — 2026-11-08
 
 A patch release: 1.32.1's fix passed over too much.
