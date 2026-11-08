@@ -155,10 +155,12 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   background: rgba(255, 255, 255, .045);
 }
 
-/* primary: the brand colour, tinted at rest and filled under the pointer. */
+/* primary: the brand colour, tinted at rest and filled under the pointer.
+   The tint is the brand at 12% over whatever the button sits on (a card, a
+   modal, the canvas), not over the card's colour wherever it is. */
 .ik-button--primary {
   border-color: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 52%, transparent);
-  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 12%, var(--color-surface-1));
+  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 12%, transparent);
   color: var(--color-brand, var(--color-text-muted));
 }
 

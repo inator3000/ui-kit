@@ -87,10 +87,11 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   gap: 8px;
   min-height: 34px;
   color: var(--color-brand, var(--inator-color-text-muted));
+  /* The brand at 12% over whatever the button sits on, as v2's Button. */
   background: color-mix(
     in srgb,
     var(--color-brand, var(--inator-color-text-muted)) 12%,
-    var(--color-surface-1, #1c1c20)
+    transparent
   );
   border: 1px solid color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 52%, transparent);
   border-radius: 8px;
