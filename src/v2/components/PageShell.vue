@@ -42,7 +42,8 @@ defineSlots<{
   --ik-page-gutter: 16px;
   --ik-page-top: 26px;
   --ik-page-bottom: 48px;
-  --ik-page-gap: 14px;
+  /* One card step between the rows, as a card's title is from its edge. */
+  --ik-page-gap: var(--ik-card-step);
 }
 
 @media (max-width: 767px) {

@@ -14,7 +14,8 @@ notices were on v2. Nothing in the root changes.
   page sets them: 26px above the header and a 16px gutter at each side on
   a desktop, 18px and 12px on a phone (with the Card's inset, a card's text
   sits 36px and 28px from the pane's edge); its rows (a `PageHeader`,
-  cards, a notice) 14px apart in one column as wide as the pane; 48px under
+  cards, a notice) one card step apart (`--ik-card-step`, 16px; the root's
+  14px) in one column as wide as the pane; 48px under
   the last row and the phone's safe area, 96px while a `PageAction` floats
   over the page, so the last row scrolls out from under the button.
   Attributes land on the `<main>`. Not ported: `paddingBottom`, `maxWidth`,
@@ -70,6 +71,9 @@ since Vue drops an unknown prop or slot without a word:
   phone while a `PageAction` stands, 48px otherwise). A class on the shell
   still lands on the `<main>`; a class for the content column has no home
   (lay the page out inside the column, in an element of the page's own).
+  Its rows are one card step apart, 16px, where the root's were 14px: an
+  application's own gap between a page's cards (a wrapper's `gap: 14px`, a
+  `--inator-page-section-gap` read) is `var(--ik-card-step)`.
 - `<PageHeader subtitle>` and `<template #subtitle>` are `description` and
   `#description`; unrenamed, the line is gone.
 - `<template #mobile-actions>` is gone, and `collapse-actions-on-mobile`

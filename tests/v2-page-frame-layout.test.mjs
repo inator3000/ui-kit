@@ -3,8 +3,8 @@ import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // The v2 page frame's geometry is its contract. The shell: 26px above the
-// header and a 16px gutter on a desktop, 18px and 12px on a phone, 14px
-// between its rows, 48px under the last (96px while a PageAction floats).
+// header and a 16px gutter on a desktop, 18px and 12px on a phone, one
+// card step (16px) between its rows, 48px under the last (96px while a PageAction floats).
 // The header: the title 25px on a 28px line, 14px in from a 3px brand bar
 // 30px tall (48px over an eyebrow), the description 7px under the title,
 // the meta row 8px under that; the actions in a box the title's line tall,
@@ -58,6 +58,7 @@ async function geometry() {
     const inline = header.querySelector('.ik-page-action:not(.ik-page-action--floating)')
     return {
       viewport: { width: innerWidth, height: innerHeight },
+      step: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ik-card-step')),
       shell: { ...rect(shell), padding: [shellStyle.paddingTop, shellStyle.paddingRight, shellStyle.paddingBottom, shellStyle.paddingLeft].map(parseFloat) },
       header: rect(header),
       bar: { left: parseFloat(bar.left), top: parseFloat(bar.top), width: parseFloat(bar.width), height: parseFloat(bar.height) },
@@ -85,14 +86,15 @@ async function geometry() {
 const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 1, `${message}: ${a} vs ${b}`)
 const middle = rect => (rect.top + rect.bottom) / 2
 
-test('the shell: 26px above the header, a 16px gutter, 14px between rows and 48px under the last on a desktop', { skip }, async () => {
+test('the shell: 26px above the header, a 16px gutter, a card step between rows and 48px under the last on a desktop', { skip }, async () => {
   await show(DESKTOP)
   const g = await geometry()
   assert.deepEqual(g.shell.padding, [26, 16, 48, 16])
   near(g.header.top - g.shell.top, 26, 'the header 26px from the top')
   near(g.header.left - g.shell.left, 16, 'the header on the gutter')
   near(g.shell.right - g.header.right, 16, 'and the gutter at the right')
-  near(g.card.top - g.header.bottom, 14, 'the card one step under the header')
+  near(g.card.top - g.header.bottom, g.step, 'the card one step under the header')
+  near(g.step, 16, 'the step')
   near(g.card.right, g.header.right, 'the card as wide as the header')
 })
 
@@ -165,7 +167,7 @@ test('on a phone, icon actions stay on the title\'s line; two text buttons drop 
   near(g.wideSecondary.right, g.header.right, 'at the right end')
   assert.ok(g.widePrimary.left >= g.header.left, 'inside the header')
   near(g.copy.right, g.header.right, 'the copy takes the whole width above them')
-  near(g.card.top - g.header.bottom, 14, 'the card one step under the actions\' box')
+  near(g.card.top - g.header.bottom, g.step, 'the card one step under the actions\' box')
 })
 
 test('a title without a break point wraps on a phone instead of running off it', { skip }, async () => {
