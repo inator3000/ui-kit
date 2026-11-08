@@ -2,6 +2,87 @@
 
 ## Unreleased
 
+## 1.31.0 — 2026-11-08
+
+A minor release: the dark surfaces are one elevation scale, and a card's
+parts split its vertical step in halves, on a step of 16px. No prop, slot,
+export or token goes away; one token is new. Every page looks different,
+so the effects an application sees are listed below.
+
+### Added
+
+- `--color-surface-raised` (`#1d1d20`): the colour of what floats over the
+  page, between the card and `--color-surface-2`. `Modal`, `ConfirmDialog`,
+  the root `ModalCard` and confirm dialog, the phone sheets and
+  `ResponsiveDrawer` are painted with it; `--inator-sheet-background`
+  defaults to it.
+- `--inator-app-chrome-background` (`#0f1012`): the shell's own colour, the
+  desktop sidebar and the phone top bar, darker than the canvas. `AppLayout`'s
+  Naive `siderColor` mirrors it.
+- The scale on a page of its own in `docs/branding.md` (Surfaces).
+
+### Changed
+
+- The dark palette ("Designer"). A higher layer is lighter:
+  `--color-surface-0` (the canvas, and now `body`) `#18181c` → `#131316`;
+  `--color-surface-1` (cards) `#1d1d20` → `#18181c`; raised `#1d1d20`;
+  `--color-surface-2` (popovers, menus, toasts, a row's tile, a select's
+  list) `#222226` → `#212125`; `--color-surface-inset` `#17171b` →
+  `#141418`; `--color-bg-2` (the old sidebar colour) is now the canvas.
+  `--color-border` `#2a2a2e` and `--color-divider` `#1f1f23` stay. Naive's
+  `bodyColor`, `cardColor`, `popoverColor` and the layout colours follow
+  through `AppLayout` (`modalColor` stays `#1d1d20`, now the raised level).
+- Fills that sit on a surface are white at 3% over it: a v2 control
+  (`--ik-control-background`, was 5%; its 8% boundary stays), a
+  `FormSection`'s band (was surface-2) and both `ToggleField`s (the root's
+  was 2.5%, v2's 2.5%). A `FormSection` itself is transparent (was
+  surface-1), so it is the card or the modal it stands on.
+- A primary button (v2 `Button variant="primary"`, the root `ActionButton`)
+  is the brand at 12% over whatever it sits on. It was mixed into
+  `--color-surface-1`, so in a modal or on the canvas it was a card-coloured
+  patch; on a card it paints the same as before.
+- `--ik-card-step` 14px → 16px, and everything inside a card that was 4px or
+  10px is half the step (8px): the header's strip under the title, a
+  content's top under a header, `CardEmpty`'s padding, a `CardRows`' own top
+  and bottom and the content beside it, and a row's padding and hover
+  underlay inside `CardRows`. So a row's hover underlay sits half a step
+  from the title, from the card's sides and from its bottom, and the title
+  is one step from the first row's tile. A `Row` outside `CardRows` keeps
+  its own 10px; the inline inset (20px, 16px on a phone) does not change.
+- `EmptyState`'s two steps above and below are 32px (were 28px); its 14px
+  between the description and the actions stays.
+
+### What an application sees
+
+Measured in Chromium on a 372px card:
+
+- A card with a header and content: +6px (92 → 98). A card with no header,
+  or only a header: +4px.
+- A card of rows: a 1-row list +6px (108 → 114); a 3-row list about the same
+  (220 → 218); each row in `CardRows` 4px shorter (56 → 52). That includes
+  the rows in a `Modal` body and in a `ListSection` (3 rows: 178 → 174).
+- `EmptyState`: +8px when its content is taller than the 150px minimum.
+- Every page, sheet and modal changes colour; a modal is now lighter than
+  the card it opens over, and the sidebar darker than the page.
+
+### Migrating
+
+Nothing has to change. An application that copied a kit value into its own
+CSS now misses the scale or the step, and should read the token instead:
+
+- A spacing copied from the old card (4px or 10px beside `CardRows`, a
+  `CardHeader` or a `CardEmpty`, or 14px for the step) is
+  `calc(var(--ik-card-step) / 2)` or `var(--ik-card-step)`. Known on `main`:
+  thinginator3000 `ClassBlock.vue` (`.c-block__values + .c-slot` 4px top,
+  `.c-slot:has(+ .c-block__quiet)` 4px bottom), cookinator3000
+  `RecipeTiles.vue` (the empty line's 10px top, the grid's 0).
+- A surface copied as a hex (`#18181c` as the page, `#1d1d20` or `#222226` as
+  a card or a panel, `#131316` as the sidebar) is the token for that level:
+  `--color-surface-0`, `-1`, `-raised`, `-2`, `--inator-app-chrome-background`.
+- A box an app paints in `--color-surface-2` inside a modal is now one step
+  above the modal; one painted `--color-surface-1` inside a modal is darker
+  than it.
+
 ## 1.30.0 — 2026-11-07
 
 A minor release: three more root components have a v2 twin, the three

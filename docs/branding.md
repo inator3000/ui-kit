@@ -122,6 +122,32 @@ generic tokens first; app-local tokens are for domain pages.
 Keep every inator on a distinct main hue. Do not reuse another active
 project's brand color unless the products are intentionally paired.
 
+## Surfaces — the dark elevation scale
+
+The kit's neutral surfaces (`src/styles/base.css`) are one scale for the
+content, where a higher layer is lighter, and one colour of its own for the
+shell around it:
+
+| Token | Value | What sits on it |
+| --- | --- | --- |
+| `--color-surface-0` | `#131316` | the canvas (the page behind the cards), and `body` |
+| `--color-surface-1` | `#18181c` | cards (`Card`, `PageCard`) |
+| `--color-surface-raised` | `#1d1d20` | modals, confirm dialogs, sheets, drawers |
+| `--color-surface-2` | `#212125` | popovers, menus, toasts, a row's tile, a select's list: one step above raised, so a tile in a modal is still its own layer |
+| `--color-surface-inset` | `#141418` | wells sunk into a card |
+| `--inator-app-chrome-background` | `#0f1012` | the desktop sidebar and the phone top bar, darker than the canvas |
+| `--color-border` | `#2a2a2e` | frames |
+| `--color-divider` | `#1f1f23` | lines between parts of one surface |
+
+`AppLayout` hands the same hex values to Naive (`bodyColor`, `cardColor`,
+`modalColor`, `popoverColor`, the layout's `color` and `siderColor`),
+because Naive mixes its colours in JavaScript and cannot read a CSS
+variable. A form control, a `FormSection`'s band and a `ToggleField` are
+white at 3% over whatever they sit on, and a primary button is the brand at
+12% over it: they follow the surface, so the same control reads the same on
+a card and in a modal. An app that paints its own boxes takes these tokens,
+not copies of their values: a copied hex stays behind when the scale moves.
+
 ## Logo — `InatorLogo`
 
 ```vue
