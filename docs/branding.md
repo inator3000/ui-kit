@@ -452,7 +452,9 @@ const menuOptions = [
   it changes (it is not a live region).
 - An entry built with a `badge` keeps the same layout whether or not a
   value is showing; entries without one render exactly as before.
-  `menuGroup` headers take no badge.
+  `menuGroup` headers take no badge, so a badged entry inside a group
+  shows nothing in the collapsed sidebar until the group's popover opens:
+  give a value that matters at a glance a top-level entry.
 
 ### Splitting primary nav from utility actions
 

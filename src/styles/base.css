@@ -205,7 +205,7 @@ button.inator-menu-entry {
   margin-left: auto;
   color: var(--color-brand, var(--inator-color-text-muted));
   font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-  font-size: 12px;
+  font-size: var(--inator-font-caption, 12px);
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
