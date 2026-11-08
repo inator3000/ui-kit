@@ -13,10 +13,10 @@
 // the header and a 16px gutter at each side on a desktop, 18px and 12px on a
 // phone (the Card's inset is 20px and 16px, so a card's text sits 36px and
 // 28px from the pane's edge). Its children (a `PageHeader`, cards, a notice)
-// stand one card step (14px) apart in one column as wide as the pane. 48px
-// under the last row, and a phone's safe area under that; while a
-// `PageAction` floats over the page (a phone), 96px, so the last row scrolls
-// out from under the button. The root's `paddingBottom`, `maxWidth` and
+// stand one card step (16px; the root's 14px) apart in one column as wide
+// as the pane. 48px under the last row, and a phone's safe area under
+// that; while a `PageAction` floats over the page (a phone), 96px, so the
+// last row scrolls out from under the button. The root's `paddingBottom`, `maxWidth` and
 // `contentClass` are not ported: the shell's geometry is its own.
 import { provide, ref } from 'vue'
 import { PAGE_SHELL } from './pageShell'
