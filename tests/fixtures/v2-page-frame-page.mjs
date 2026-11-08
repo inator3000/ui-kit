@@ -2,12 +2,14 @@
 // PageHeader (or a DashboardHeader) and a card. `window.show(state)` sets
 // what the header has: `eyebrow`, `title`, `description`, `meta` (two
 // chips), `actions` ('none' | 'icons' two icon buttons | 'wide' two text
-// buttons), `pageAction` (a PageAction, with an icon unless `icon: false`),
+// buttons), `pageAction` (a PageAction, with an icon unless `icon: false`;
+// `icon: 'wrapped'` is an app's: a plus in an `Icon`, as thinginator's Add thing),
 // `dashboard` with `username`, and `tall` (a 2000px block under the card,
 // so the page scrolls).
 import { createApp, h, nextTick, reactive } from 'vue'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { Button, Card, CardAction, CardContent, DashboardHeader, PageAction, PageHeader, PageShell, ToneChip } from '../../dist/v2.js'
+import { AddOutline } from '@vicons/ionicons5'
+import { Button, Card, CardAction, CardContent, DashboardHeader, Icon, PageAction, PageHeader, PageShell, ToneChip } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
@@ -41,7 +43,8 @@ function actions() {
     )
   }
   if (state.pageAction) {
-    items.push(h(PageAction, { id: 'page-action', label: 'Add thing' }, state.icon ? { icon: glyph } : {}))
+    const icon = state.icon === 'wrapped' ? () => h(Icon, null, () => h(AddOutline)) : glyph
+    items.push(h(PageAction, { id: 'page-action', label: 'Add thing' }, state.icon ? { icon } : {}))
   }
   return items
 }

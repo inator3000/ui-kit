@@ -212,6 +212,43 @@ test('on a phone a PageAction floats at the right gutter, 14px above the bottom,
   await page.waitForFunction(() => document.querySelector('.ik-page-action--floating').getBoundingClientRect().width > 42.5)
 })
 
+// Folded, the floating action is its icon in a 42px square: the glyph's box
+// centred in the button's, the kit's own glyph and an app's (a plus in an
+// `Icon`, thinginator's Add thing), and the same with the label showing on
+// the label's line and on a desktop. Within half a pixel.
+test('the page action\'s icon is centred: folded in its square, beside its label, and in the row on a desktop', { skip }, async () => {
+  const offsets = () => page.evaluate(() => {
+    const button = document.querySelector('.ik-page-action')
+    const b = button.getBoundingClientRect()
+    const g = button.querySelector('.ik-button__icon svg').getBoundingClientRect()
+    const label = button.querySelector('.ik-button__label').getBoundingClientRect()
+    return {
+      x: (g.left + g.right) / 2 - (b.left + b.right) / 2,
+      y: (g.top + g.bottom) / 2 - (b.top + b.bottom) / 2,
+      glyph: [g.width, g.height],
+      labelY: label.height ? (label.top + label.bottom) / 2 - (b.top + b.bottom) / 2 : 0,
+      folded: button.classList.contains('ik-page-action--folded'),
+    }
+  })
+  const off = []
+  const check = (name, o, axes) => {
+    for (const axis of axes) if (Math.abs(o[axis]) > 0.5) off.push(`${name} ${axis}: ${o[axis].toFixed(2)}px (glyph ${o.glyph.join('×')})`)
+  }
+  for (const icon of [true, 'wrapped']) {
+    await show(PHONE, { pageAction: true, tall: true, icon })
+    check(`${icon} phone open`, await offsets(), ['y', 'labelY'])
+    await page.evaluate(() => window.scrollTo(0, 200))
+    await page.waitForFunction(() => document.querySelector('.ik-page-action--floating').getBoundingClientRect().width <= 42.5)
+    await page.waitForTimeout(300)
+    const folded = await offsets()
+    assert.ok(folded.folded)
+    check(`${icon} phone folded`, folded, ['x', 'y'])
+    await show(DESKTOP, { pageAction: true, icon })
+    check(`${icon} desktop`, await offsets(), ['y', 'labelY'])
+  }
+  assert.deepEqual(off, [], 'every icon centred within 0.5px')
+})
+
 // Rei's r1 on #169: the floating action left its hidden anchor in the actions
 // box, and the box with its 16px column gap took that from the title.
 test('a PageAction alone leaves no actions box on a phone: the copy has the whole width', { skip }, async () => {

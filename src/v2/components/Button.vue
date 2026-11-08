@@ -230,9 +230,14 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   }
 }
 
+/* A 16px box; what the slot holds sits in its middle. A bare <svg> fills
+   it; an app's `Icon` is 1em of the button's type (14px) and would sit in
+   its top left corner, a pixel up and left of the button's middle. */
 .ik-button__icon {
   display: inline-flex;
   flex: none;
+  align-items: center;
+  justify-content: center;
   width: 16px;
   height: 16px;
 }
