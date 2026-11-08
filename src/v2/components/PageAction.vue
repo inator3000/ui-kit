@@ -148,7 +148,16 @@ onScopeDispose(() => unregister?.())
   z-index: 20;
   gap: 8px;
   box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
+  /* A primary button is the brand at 12% over the surface it sits on; a
+     floating one sits on whatever scrolls under it, so its surface is its
+     own: the raised level, what floats over the page. Under the pointer and
+     pressed it is the brand, opaque already. */
+  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 12%, var(--color-surface-raised));
   transition: padding .18s ease, gap .18s ease, border-color .15s, background-color .15s, color .15s, opacity .15s;
+}
+
+.ik-button.ik-page-action--floating:is(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--color-text-disabled, #66666d) 10%, var(--color-surface-raised));
 }
 
 /* The label ends in "…" before the button reaches the left gutter. */

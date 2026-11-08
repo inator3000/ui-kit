@@ -6,7 +6,8 @@
 
 A minor release: the page frame has a v2 twin, the four root components
 every page still imported from the root once its cards, rows, forms and
-notices were on v2. Nothing in the root changes.
+notices were on v2. In the root, only the floating action's fill changes
+(Fixed).
 
 ### Added
 
@@ -60,6 +61,18 @@ notices were on v2. Nothing in the root changes.
   `#actions`), the root's date-format setting.
 - The four on a page of the interactive documentation (Page frame), and
   in the status table of `docs/v2.md`.
+
+### Fixed
+
+- A floating page action was see-through since 1.31.0: a primary button
+  became the brand at 12% over the surface it sits on, and the root
+  `FloatingActionButton` (so `ResponsivePageAction` on a phone) sits on
+  whatever scrolls under it, so a card's text or a photo showed through it.
+  It, and the v2 `PageAction` floating on a phone, now bring their own
+  surface, the raised level (`--color-surface-raised`, what floats over the
+  page): the brand at 12% over it at rest, the disabled grey at 10% over it
+  when disabled, opaque either way. Under the pointer and pressed they were
+  the brand, opaque, already.
 
 ### Migrating
 

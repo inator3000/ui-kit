@@ -84,7 +84,13 @@ onBeforeUnmount(() => {
     padding: 10px 13px;
     border-radius: 12px;
     box-shadow: 0 8px 28px rgba(0, 0, 0, .38);
+    /* The ActionButton's tint is over the surface it sits on; floating, it
+       sits on whatever scrolls under it, so it brings the raised level. */
+    background: color-mix(in srgb, var(--color-brand, var(--inator-color-text-muted)) 12%, var(--color-surface-raised));
     transition: gap .18s ease, padding .18s ease, background-color .15s, border-color .15s, color .15s, opacity .15s;
+  }
+  :global(.ak-action-button.ak-floating-action:is(:disabled, [aria-disabled="true"])) {
+    background: color-mix(in srgb, var(--color-text-disabled, #66666d) 10%, var(--color-surface-raised));
   }
   :global(.ak-floating-action .ak-action-button__label) {
     max-width: min(
