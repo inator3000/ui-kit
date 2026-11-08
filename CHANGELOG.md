@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 1.33.0 — 2026-11-08
+
+A minor release: a menu entry can carry a live badge after its label
+(cookinator's "Coffee 45%" while a drink pours).
+
+### Added
+
+- `menuItem(label, key, icon, { badge })`: a short text after the entry's
+  label, a `MenuBadge` (a ref, a computed, a getter or a string) the menu
+  follows while it is open; an empty, blank, `null` or `undefined` value
+  shows nothing. At the row's end in the brand colour, 12px JetBrains Mono
+  with tabular figures, in the desktop sidebar and the phone drawer; a long
+  label gives way to it with an ellipsis. The collapsed sidebar shows an 8px
+  brand dot on the entry's icon instead. New types `MenuBadge`,
+  `MenuItemOptions`. Docs: `docs/branding.md` § "A live badge after the
+  label".
+
+### What an application sees
+
+- Nothing until it passes a `badge`: `menuItem`'s fourth argument is
+  optional and entries without it render as before (same text, same
+  markup).
+- An entry with a `badge` reads as its label and the badge ("Coffee 45%")
+  to the keyboard and a screen reader, and its label sits in its own span
+  (`.inator-menu-entry__label`) so it can be cut with an ellipsis.
+
 ## 1.32.3 — 2026-11-08
 
 A patch release: an app's icon in a v2 button, card header, notice or empty
