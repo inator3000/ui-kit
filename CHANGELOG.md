@@ -21,7 +21,9 @@ actions beside a short title on a phone.
   inside a `Modal` and nothing clips it. On a phone (767px and under) an
   action sheet on a native `<dialog>` instead, as the root's: titled with
   the menu's name, 48px rows, a Cancel row last (`cancelLabel`;
-  `mobileSheet: false` keeps the popover). `options` are items (`key`,
+  `mobileSheet: false` keeps the popover); Cancel, the scrim and Escape
+  slide it out, a choice closes it at once, so focus is on the button
+  before the application hears of it. `options` are items (`key`,
   `label`, `icon`, `tone: 'danger'` for a red row, `disabled`, `to` for a
   link, `onSelect`), `{ type: 'divider' }` lines and `{ type: 'group',
   label, children }` headings. `select(key, item)` is emitted once the menu
@@ -46,10 +48,12 @@ actions beside a short title on a phone.
   title and cost the page 36px: thinginator's Things ("Things", 85px, with
   a view toggle and a ⋮, 185px of 366px). The floor is now the smaller of
   55% and the copy's natural width (the longest of its title, description
-  and meta row unwrapped), measured by a `ResizeObserver` on the header as
-  it resizes and on each render (a new title), and handed to the sheet as
-  `--ik-page-header-copy`; without one (a server, an old browser) the
-  floor is the 55% as before. Actions stay on the title's line whenever
+  and meta row unwrapped), measured by a `ResizeObserver` on the header
+  and on the copy's parts (a title that wraps grows taller: words changed
+  by a child component, glyphs widened as the kit's font arrives), on each
+  render (a new title) and once the fonts are loaded, and handed to the
+  sheet as `--ik-page-header-copy`; without an observer (a server, an old
+  browser) the floor is the 55% as before. Actions stay on the title's line whenever
   they fit beside the copy's natural width; a title that needs the room
   still drops them under it, 12px below, at the right end.
 

@@ -75,7 +75,12 @@
 // On a phone (767px and under) the menu is an action sheet instead, as the
 // root's was: a native `<dialog>` at the bottom of the screen titled with
 // the menu's name, each action a 48px row and a Cancel row last; a tap on
-// the scrim or Escape closes it. The browser gives focus back to the button.
+// the scrim, Cancel or Escape slides it out, and the browser gives focus
+// back to the button as it closes. A choice closes the dialog at once
+// instead (no slide: the action is what matters now), so that focus is on
+// the button before `select` is emitted, as in the popover; a dialog the
+// application opens on it then records the button as its opener and
+// returns focus there, not to a row inside a closed sheet.
 import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -263,9 +268,18 @@ function onFocusout(event: FocusEvent) {
 // The menu closes first, so focus is back on the button before the
 // application reacts; the route is followed inside the click (RouterLink's
 // `navigate` prevents the link's own default); the event and the item's
-// handler come a tick later.
+// handler come a tick later. The sheet is closed now, not after its leave
+// transition: the button is inert under a modal dialog and cannot be
+// focused while it is open, and the browser's own focus return comes with
+// `close()`; `useDialog` hears the dialog's `close` event and settles.
 function choose(item: ActionMenuItem, navigate?: () => void) {
-  close(true)
+  if (sheet.value) {
+    shown.value = false
+    const element = dialog.value
+    if (element?.open) element.close()
+  } else {
+    close(true)
+  }
   navigate?.()
   void nextTick(() => {
     emit('select', item.key, item)

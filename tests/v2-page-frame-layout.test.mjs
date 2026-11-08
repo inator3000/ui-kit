@@ -201,6 +201,26 @@ test('on a phone, actions wider than 45% stay on the line of a short title; a lo
   near(middle(g.iconButton), middle(g.title), 'on a desktop, beside the title as before')
 })
 
+// Rei's r1: the copy's natural width changed without the header resizing
+// or rendering (a title's words set by a child component of their own; the
+// kit's font arriving and widening the glyphs), and the floor stayed
+// stale: a long title wrapped beside the actions instead of dropping them.
+// The header observes the copy's parts, which grow taller when they wrap.
+test('on a phone, a title whose words change inside a child component still drops the actions once it needs the room', { skip }, async () => {
+  await show(PHONE, { words: true, actions: 'toggle' })
+  let g = await geometry()
+  near(middle(g.iconButton), middle(g.title), 'short words: the actions on the title\'s line')
+  const before = g.copyFloor
+  await page.evaluate(() => window.setWords('Nikon D750 with the 24-120mm kit lens'))
+  g = await geometry()
+  assert.notEqual(g.copyFloor, before, 'the floor was measured again')
+  near(g.actions.top - g.copy.bottom, 12, 'the actions dropped under the copy')
+  near(g.copy.right, g.header.right, 'which takes the whole width')
+  await page.evaluate(() => window.setWords('Things'))
+  g = await geometry()
+  near(middle(g.iconButton), middle(g.title), 'short again: back on the line')
+})
+
 test('a title without a break point wraps on a phone instead of running off it', { skip }, async () => {
   await show(PHONE, { title: 'very.long.mailbox.name.for.layout.checks@example-long-domain.test' })
   const g = await geometry()

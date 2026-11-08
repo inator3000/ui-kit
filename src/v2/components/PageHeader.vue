@@ -42,9 +42,12 @@
 // "Save changes" and a ⋮ beside a long name drop under it, and so does a
 // ⋮ beside a name that fills the line. CSS cannot compare a flex item's
 // natural width with the room it has, so a `ResizeObserver` measures the
-// copy as the header resizes (and on each render, for a new title) and
-// hands it to the sheet as `--ik-page-header-copy`; without one (a server,
-// an old browser) the floor is the 55%. The root's `#mobile-actions`
+// copy as the header resizes, as the title, description or meta row
+// changes height (what they do when their words change inside a child
+// component, or the kit's font arrives and they wrap), on each render
+// (a new title) and once the fonts are loaded, and hands it to the sheet
+// as `--ik-page-header-copy`; without an observer (a server, an old
+// browser) the floor is the 55%. The root's `#mobile-actions`
 // (a second set, rendered as well and hidden by width) is not ported: one
 // set, one DOM; a control for the phone only is `v-if="isPhone"`
 // (`useMediaQuery`). The page's primary action is a `PageAction` in
@@ -99,17 +102,36 @@ function measure() {
 }
 
 let observer: ResizeObserver | null = null
+// The copy's parts as well as the header: the copy is a flex item of a
+// fixed share, so words that change inside a child component, or glyphs
+// that widen as the kit's font arrives (`font-display: swap`), move
+// nothing until a part wraps and grows taller; that growth is seen here.
+// Observing an element twice is a no-op; one removed is dropped.
+function observe() {
+  if (!observer || !header.value) return
+  observer.observe(header.value)
+  for (const part of copy.value?.children ?? []) observer.observe(part)
+}
+const fonts = typeof document !== 'undefined' ? document.fonts : undefined
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !header.value) return
   observer = new ResizeObserver(measure)
-  observer.observe(header.value)
+  observe()
   measure()
+  // The first measure may be in the fallback face: once more in the kit's own.
+  fonts?.ready.then(() => { if (observer) measure() })
+  fonts?.addEventListener?.('loadingdone', measure)
 })
 // A new title or description changes the natural width without resizing the header.
-onUpdated(() => { if (observer) measure() })
+onUpdated(() => {
+  if (!observer) return
+  observe()
+  measure()
+})
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = null
+  fonts?.removeEventListener?.('loadingdone', measure)
 })
 </script>
 

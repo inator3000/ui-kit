@@ -2,11 +2,13 @@
 // actions at the right end of the page (the popover must stay inside the
 // viewport), one at a row's end, one with a label, one near the bottom of
 // the screen (the popover flips above it), and a long menu with a group, a
-// divider and a danger row. `window.fixture.log` records the selections.
+// divider and a danger row whose `onSelect` opens a ConfirmDialog (as a
+// Delete in an application does). `window.fixture.log` records the
+// selections.
 import { createApp, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { ActionMenu, Button, Card, CardRows, PageHeader, Row } from '../../dist/v2.js'
+import { ActionMenu, Button, Card, CardRows, ConfirmDialog, PageHeader, Row } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
@@ -34,8 +36,10 @@ createApp({
   setup() {
     const log = ref([])
     const tall = ref(false)
-    window.fixture = { log, tall }
+    const confirm = ref(false)
+    window.fixture = { log, tall, confirm }
     const note = (key) => { log.value = [...log.value, key] }
+    const menu = long.map(option => (option.key === 'delete' ? { ...option, onSelect: () => { confirm.value = true } } : option))
     return () => h('div', { style: { ...inatorBrandCssVars(theme), minHeight: '100vh', padding: '16px', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h(PageHeader, { id: 'header', title: 'Things' }, {
         actions: () => [
@@ -46,7 +50,7 @@ createApp({
       h(Card, { id: 'card', style: { marginTop: '16px' } }, () => h(CardRows, null, () => [
         h(Row, { id: 'row' }, {
           default: () => 'Nikon D750',
-          actions: () => h(ActionMenu, { id: 'row-menu', options: long, ariaLabel: 'Nikon D750 actions', variant: 'quiet', size: 'small', onSelect: note }),
+          actions: () => h(ActionMenu, { id: 'row-menu', options: menu, ariaLabel: 'Nikon D750 actions', variant: 'quiet', size: 'small', onSelect: note }),
         }),
       ])),
       h('div', { style: { marginTop: '16px' } }, [
@@ -54,6 +58,7 @@ createApp({
       ]),
       h('div', { id: 'filler', style: { height: tall.value ? '2000px' : 'calc(100vh - 300px)' } }),
       h(ActionMenu, { id: 'bottom-menu', options: long, ariaLabel: 'Bottom actions', onSelect: note }),
+      h(ConfirmDialog, { id: 'confirm', show: confirm.value, 'onUpdate:show': value => { confirm.value = value }, title: 'Delete Nikon D750?', content: 'It cannot be brought back.', confirmLabel: 'Delete', tone: 'danger' }),
     ])
   },
 }).use(router).mount('#app')

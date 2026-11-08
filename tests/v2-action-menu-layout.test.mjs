@@ -149,6 +149,55 @@ test('the keyboard: ArrowDown opens with the first item focused, Escape closes a
   assert.equal((await active()).text, 'Export', 'and focus moved on past the button, to the next control on the page')
 })
 
+// Rei's r1: a ConfirmDialog opened in a choice's `onSelect` records the
+// focused element as its opener and returns focus there when it closes.
+// That must be the button, in the popover and in the sheet alike: the
+// sheet's own `close()` came after its leave transition, after the
+// application had reacted, so the confirm's opener was a row inside a
+// closed dialog and focus fell to the body.
+const confirmOpen = () => page.$eval('#confirm', el => el.open)
+async function chooseDeleteThenCancelTheConfirm() {
+  await page.waitForTimeout(400)
+  assert.equal(await confirmOpen(), true, 'the confirm opened on the choice')
+  assert.equal((await active()).text, 'Cancel', 'with Cancel focused')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  assert.equal(await confirmOpen(), false, 'answered')
+  assert.equal((await active()).label, 'Nikon D750 actions', 'focus is back on the button that opened the menu')
+}
+
+test('a choice that opens a ConfirmDialog leaves focus on the button once the confirm closes: popover, by pointer and by keyboard', { skip }, async () => {
+  await openRowMenu()
+  await settle()
+  await page.click(`${menuOf('row-menu')} .ik-action-menu__item--danger`)
+  await chooseDeleteThenCancelTheConfirm()
+
+  await page.focus('#row-menu .ik-action-menu__trigger')
+  await page.keyboard.press('ArrowUp')
+  await settle()
+  assert.deepEqual((await active()).text, 'Delete')
+  await page.keyboard.press('Enter')
+  await chooseDeleteThenCancelTheConfirm()
+  assert.deepEqual(await page.evaluate(() => window.fixture.log.value), ['delete', 'delete'])
+})
+
+test('the same from the sheet on a phone: the sheet closes at once on a choice, so the button is the confirm\'s opener', { skip }, async () => {
+  await show(PHONE)
+  await openRowMenu()
+  await page.waitForTimeout(400)
+  await page.click(`${sheetOf('row-menu')} .ik-action-menu__item--danger`)
+  assert.equal(await page.$eval(sheetOf('row-menu'), el => el.open), false, 'the sheet is closed before the application hears of the choice')
+  await chooseDeleteThenCancelTheConfirm()
+
+  await page.focus('#row-menu .ik-action-menu__trigger')
+  await page.keyboard.press('ArrowUp')
+  await page.waitForTimeout(400)
+  assert.deepEqual((await active()).text, 'Delete')
+  await page.keyboard.press('Enter')
+  await chooseDeleteThenCancelTheConfirm()
+  assert.deepEqual(await page.evaluate(() => window.fixture.log.value), ['delete', 'delete'])
+})
+
 test('on a phone the menu is a sheet at the bottom with 48px rows and a Cancel row; closing gives focus back to the button', { skip }, async () => {
   await show(PHONE)
   await openRowMenu()
@@ -176,8 +225,9 @@ test('on a phone the menu is a sheet at the bottom with 48px rows and a Cancel r
 
   await openRowMenu()
   await page.waitForTimeout(400)
-  await page.click(`${sheetOf('row-menu')} .ik-action-menu__item--danger`)
+  await page.click(`${sheetOf('row-menu')} [role="menuitem"]`)
   await page.waitForTimeout(400)
   assert.equal(await page.$eval(sheetOf('row-menu'), el => el.open), false, 'a choice closes it')
-  assert.deepEqual(await page.evaluate(() => window.fixture.log.value), ['delete'])
+  assert.equal((await active()).label, 'Nikon D750 actions', 'focus is back on the button')
+  assert.deepEqual(await page.evaluate(() => window.fixture.log.value), ['edit'])
 })

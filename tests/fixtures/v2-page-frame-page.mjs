@@ -5,9 +5,11 @@
 // buttons | 'toggle' a 145px view toggle and a ⋮, thinginator's Things on a
 // phone, 185px together), `pageAction` (a PageAction, with an icon unless `icon: false`;
 // `icon: 'wrapped'` is an app's: a plus in an `Icon`, as thinginator's Add thing),
-// `dashboard` with `username`, and `tall` (a 2000px block under the card,
-// so the page scrolls).
-import { createApp, h, nextTick, reactive } from 'vue'
+// `dashboard` with `username`, `tall` (a 2000px block under the card, so
+// the page scrolls), and `words`: the title's words rendered by a child
+// component of their own, so `window.setWords()` changes them without the
+// header rendering again (what a component in `#title` does).
+import { createApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import { AddOutline } from '@vicons/ionicons5'
 import { Button, Card, CardAction, CardContent, DashboardHeader, Icon, PageAction, PageHeader, PageShell, ToneChip } from '../../dist/v2.js'
@@ -26,8 +28,13 @@ const defaults = {
   dashboard: false,
   username: 'misaka',
   tall: false,
+  words: false,
 }
 const state = reactive({ ...defaults })
+
+// The title's words, in a component that renders on its own.
+const words = ref('Things')
+const Words = defineComponent({ setup: () => () => h('span', { id: 'words' }, words.value) })
 
 function actions() {
   const items = []
@@ -61,6 +68,7 @@ function header() {
   const slots = items.length ? { actions: () => items } : {}
   if (state.dashboard) return h(DashboardHeader, { id: 'header', username: state.username }, slots)
   if (state.meta) slots.meta = () => [h(ToneChip, { id: 'chip', tone: 'success', dot: true }, () => 'Active'), h(ToneChip, { tone: 'brand' }, () => 'Place')]
+  if (state.words) slots.title = () => h(Words)
   return h(PageHeader, { id: 'header', title: state.title, eyebrow: state.eyebrow, description: state.description }, slots)
 }
 
@@ -76,10 +84,19 @@ createApp({
 
 // Two frames after the render: the header measures its copy in a
 // ResizeObserver, which delivers after layout, and renders once more.
+const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 window.show = async (next) => {
   Object.assign(state, defaults, next)
+  words.value = 'Things'
   await nextTick()
   await nextTick()
-  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+  await frames()
   await nextTick()
+}
+window.setWords = async (next) => {
+  words.value = next
+  await nextTick()
+  await frames()
+  await nextTick()
+  await frames()
 }
