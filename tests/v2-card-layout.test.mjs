@@ -104,6 +104,39 @@ test('an empty card\'s add row sits on the inset and ends with the step', { skip
   near(empty.empty.bottom - empty.empty.text.bottom, STEP, 'the step under its words')
 })
 
+// A dialog among a card's children is not one of its parts: a Modal declared
+// inside the card (it renders its <dialog> in place) leaves the gaps at the
+// card's ends what they are without it.
+test('a dialog among a card\'s children leaves its end gaps as they are without one', { skip }, async () => {
+  const gaps = async (id) => {
+    const g = await geometry(id)
+    const last = g.rows.at(-1)
+    const line = last ? last.underlay : g.empty ? g.empty.text : g.text ?? g.title
+    const first = g.rows[0] ? g.rows[0].underlay : g.empty ? g.empty.text : g.text ?? g.title
+    return { top: first.top - g.inner.top, bottom: g.inner.bottom - line.bottom }
+  }
+  const one = await gaps('one')
+  near(one.bottom, STEP / 2, 'one row: its hover underlay half a step from the bottom')
+  const moved = []
+  for (const [plain, withDialog] of [
+    ['one', 'one-modal'],
+    ['empty', 'empty-dialog'],
+    ['only', 'only-dialog'],
+    ['kv', 'kv-dialog'],
+    ['bare', 'bare-dialog'],
+    ['rows-bare', 'rows-bare-dialog'],
+    ['empty-bare', 'empty-bare-dialog'],
+  ]) {
+    const [a, b] = [await gaps(plain), await gaps(withDialog)]
+    for (const end of ['top', 'bottom']) {
+      if (Math.abs(a[end] - b[end]) > 1) moved.push(`${withDialog} ${end}: ${b[end]} (${a[end]} without the dialog)`)
+    }
+  }
+  assert.deepEqual(moved, [], 'every end gap as it is without the dialog')
+  const empty = await gaps('empty-dialog')
+  near(empty.bottom, STEP, 'an empty card\'s add row: the step under its words')
+})
+
 test('a plain empty line sits where the add row does and does not brighten under the pointer', { skip }, async () => {
   const add = await geometry('empty')
   const plain = await geometry('plain')

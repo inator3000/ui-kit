@@ -48,11 +48,15 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
   cursor: pointer;
 }
 
-.ik-card__empty:first-child {
+/* The card's first and last parts, as with rows: a <dialog> beside them is
+   no part. */
+.ik-card__empty:first-child,
+:where(.ik-card) > .ik-card__empty:not(:is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty) ~ .ik-card__empty) {
   padding-top: var(--ik-card-step);
 }
 
-.ik-card__empty:last-child {
+.ik-card__empty:last-child,
+:where(.ik-card) > .ik-card__empty:not(:has(~ :is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty))) {
   padding-bottom: var(--ik-card-step);
 }
 
