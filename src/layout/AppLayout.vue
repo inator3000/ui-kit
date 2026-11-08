@@ -151,7 +151,7 @@ const DEFAULT_THEME_OVERRIDES: GlobalThemeOverrides = {
     bodyColor: '#131316',
     cardColor: '#18181c',
     modalColor: '#1d1d20',
-    popoverColor: '#1d1d20',
+    popoverColor: '#212125',
     tableColor: '#18181c',
     baseColor: '#18181c',
   },

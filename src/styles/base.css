@@ -3,15 +3,15 @@
 :root {
   /* Dark elevation scale for content: a higher layer is lighter.
      canvas (surface-0) < surface (surface-1: cards) < raised (surface-raised:
-     modals, sheets). surface-2 (popovers, menus, toasts, tiles, chips) is the
-     raised colour, so a tile or a list inside a modal is the modal's colour
-     and is told apart by its border. The shell chrome is its own, darkest
-     colour (--inator-app-chrome-background). */
+     modals, sheets) < surface-2 (popovers, menus, toasts, tiles, chips), one
+     small step above raised so a tile or a list inside a modal still reads
+     as its own layer next to its border. The shell chrome is its own,
+     darkest colour (--inator-app-chrome-background). */
   --color-surface-0: #131316;
   --color-surface-1: #18181c;
   --color-surface-inset: #141418;
   --color-surface-raised: #1d1d20;
-  --color-surface-2: #1d1d20;
+  --color-surface-2: #212125;
   /* The canvas; the sidebar's colour before the elevation scale. */
   --color-bg-2: var(--color-surface-0);
   --color-input-bg: var(--color-surface-2);
