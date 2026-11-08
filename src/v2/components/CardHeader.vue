@@ -55,11 +55,10 @@ withDefaults(defineProps<{
 /* A header with nothing under it (a card that is only its heading, or whose
    contents are not rendered for now — `v-if`; one kept with `v-show` is
    still there) ends with the step it began with, so the title sits as far
-   from the bottom edge as from the top. In a card it is the last of the
-   card's parts that counts: a modal declared inside the card renders its
-   <dialog> after them, and that is no part. */
-.ik-card__header:last-child,
-:where(.ik-card) > .ik-card__header:not(:has(~ :is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty))) {
+   from the bottom edge as from the top. Last among what renders: a modal
+   declared inside the card renders its <dialog> after it, and that is passed
+   over (CardRows says which elements are). */
+.ik-card__header:not(:has(~ :not(dialog, template, script, style, [hidden]))) {
   padding-bottom: var(--ik-card-step);
 }
 

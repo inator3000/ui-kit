@@ -17,9 +17,9 @@
   padding: calc(var(--ik-card-step) / 2) var(--ik-card-inset) var(--ik-card-step);
 }
 
-/* In a card the first of its parts: a <dialog> before them is no part. */
-.ik-card__content:first-child,
-:where(.ik-card) > .ik-card__content:not(:is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty) ~ *) {
+/* First among what renders: a <dialog> before it is passed over (CardRows
+   says which elements are). */
+.ik-card__content:not(:not(dialog, template, script, style, [hidden]) ~ *) {
   padding-top: var(--ik-card-step);
 }
 

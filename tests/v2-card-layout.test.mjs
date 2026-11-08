@@ -126,6 +126,7 @@ test('a dialog among a card\'s children leaves its end gaps as they are without 
     ['bare', 'bare-dialog'],
     ['rows-bare', 'rows-bare-dialog'],
     ['empty-bare', 'empty-bare-dialog'],
+    ['one', 'one-hidden'],
   ]) {
     const [a, b] = [await gaps(plain), await gaps(withDialog)]
     for (const end of ['top', 'bottom']) {
@@ -137,15 +138,37 @@ test('a dialog among a card\'s children leaves its end gaps as they are without 
   near(empty.bottom, STEP, 'an empty card\'s add row: the step under its words')
 })
 
+// An element of the app's own beside a part (a card's body of its own
+// markup, a footer line) renders: the part beside it is not at the card's
+// end and keeps the half step it has beside another part. Only what renders
+// nothing (a dialog, a template, a hidden element) is passed over.
+test('an element of the app\'s own beside a part keeps it from the card\'s end', { skip }, async () => {
+  const STEP_HALF = `${STEP / 2}px`
+  const seen = await page.evaluate(() => {
+    const pad = (id, part) => {
+      const s = getComputedStyle(document.querySelector(`#${id} > .ik-card__${part}`))
+      return { top: s.paddingTop, bottom: s.paddingBottom }
+    }
+    return {
+      header: pad('own-header', 'header').bottom,
+      rows: pad('own-rows', 'rows').bottom,
+      empty: pad('own-empty', 'empty').bottom,
+      content: pad('own-lead', 'content').top,
+      leadRows: pad('own-lead-rows', 'rows').top,
+    }
+  })
+  assert.deepEqual(seen, { header: STEP_HALF, rows: '0px', empty: STEP_HALF, content: STEP_HALF, leadRows: '0px' })
+})
+
 // The ends weigh what they did, two classes, as the child rules: an app's
 // override of that weight declared after the kit (a scoped style,
 // `.ik-card__rows[data-v-…]`) still wins, with a dialog in the card or
 // without; one of a single class still loses to them, so a card with a
 // dialog keeps the paddings of its twin without one.
 test('an app\'s override of a part\'s padding wins or loses as against the child rules', { skip }, async () => {
-  const twins = [['one', 'one-modal'], ['empty', 'empty-dialog'], ['only', 'only-dialog'], ['bare', 'bare-dialog'], ['rows-bare', 'rows-bare-dialog'], ['empty-bare', 'empty-bare-dialog']]
+  const twins = [['one', 'one-modal'], ['empty', 'empty-dialog'], ['only', 'only-dialog'], ['bare', 'bare-dialog'], ['rows-bare', 'rows-bare-dialog'], ['empty-bare', 'empty-bare-dialog'], ['one', 'one-hidden']]
   const paddings = await page.evaluate(({ twins }) => {
-    const parts = id => [...document.querySelector(`#${id}`).children].filter(child => child.tagName !== 'DIALOG')
+    const parts = id => [...document.querySelector(`#${id}`).children].filter(child => child.matches('.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty'))
     const read = id => parts(id).map(part => {
       const s = getComputedStyle(part)
       return `${part.className}: ${s.paddingTop} ${s.paddingBottom}`

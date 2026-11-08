@@ -26,20 +26,17 @@
   --ik-row-underlay-inset: calc(var(--ik-card-step) / 2);
 }
 
-/* At the card's ends, half a step outside the rows. In a card the ends are
-   its first and last parts: a modal declared inside the card renders its
-   <dialog> in place, and neither that nor any other element that is not a
-   header, a content, rows or an empty line moves them. Elsewhere (a modal's
-   body, a list section's frame) what follows is content of its own, so the
-   rows' own place among the children decides. Each weighs what the child
-   rule does, two classes, so an app's override wins or loses as it did. */
-.ik-card__rows:first-child,
-:where(.ik-card) > .ik-card__rows:not(:is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty) ~ *) {
+/* At the card's ends, half a step outside the rows: first and last among
+   the siblings that render. A modal declared inside the card renders its
+   <dialog> in place, and that, a <template>, a <script>, a <style> or a
+   `hidden` element is passed over; anything else, a part or the app's own
+   markup, is not. Each rule weighs two classes, as `:first-child` did, so an
+   app's override wins or loses as it did. */
+.ik-card__rows:not(:not(dialog, template, script, style, [hidden]) ~ *) {
   padding-top: calc(var(--ik-card-step) / 2);
 }
 
-.ik-card__rows:last-child,
-:where(.ik-card) > .ik-card__rows:not(:has(~ :is(.ik-card__header, .ik-card__content, .ik-card__rows, .ik-card__empty))) {
+.ik-card__rows:not(:has(~ :not(dialog, template, script, style, [hidden]))) {
   padding-bottom: calc(var(--ik-card-step) / 2);
 }
 

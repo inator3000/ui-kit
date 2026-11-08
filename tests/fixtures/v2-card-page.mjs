@@ -2,7 +2,9 @@
 // action, one with a hint and two contents, one without a header, one of
 // rows, one empty, one that is only its header; and the same ends with a
 // dialog among the card's children (a Modal renders its <dialog> in place,
-// so an app's modal declared inside the card lands there).
+// so an app's modal declared inside the card lands there), or another
+// element that renders nothing; and cards with an element of the app's own
+// beside a part, which does render.
 import { createApp, h } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { CreateOutline, DocumentTextOutline } from '@vicons/ionicons5'
@@ -15,6 +17,7 @@ const row = id => h(Row, { id }, {
   leading: () => h(RowTile, null, () => h(DocumentTextOutline)),
   default: () => h('span', null, `${id}.pdf`),
 })
+const own = id => h('div', { id: `${id}-own`, style: { padding: '4px 20px' } }, h('p', { style: { margin: 0 } }, 'No entries left.'))
 const modal = () => h(Modal, { show: false, title: 'Add maintenance' }, () => 'Form')
 
 const text = (id, copy) => h(CardContent, { id: `${id}-content` }, () => h('p', { id: `${id}-text`, style: { margin: 0, lineHeight: '20px' } }, copy))
@@ -77,6 +80,17 @@ createApp({
       h(Card, { id: 'bare-dialog' }, () => [h('dialog'), text('bare-dialog', 'No header above this.')]),
       h(Card, { id: 'rows-bare' }, () => h(CardRows, null, () => row('rows-bare-row'))),
       h(Card, { id: 'rows-bare-dialog' }, () => [h('dialog'), h(CardRows, null, () => row('rows-bare-dialog-row')), h('dialog')]),
+      h(Card, { id: 'one-hidden' }, () => [
+        h(CardHeader, { title: 'Maintenance', hint: '1' }),
+        h(CardRows, null, () => row('one-hidden-row')),
+        h('div', { hidden: true }, 'Dropped files'),
+        h('template'),
+      ]),
+      h(Card, { id: 'own-header' }, () => [h(CardHeader, { title: 'History' }), own('own-header'), h('dialog')]),
+      h(Card, { id: 'own-rows' }, () => [h(CardHeader, { title: 'Documents' }), h(CardRows, null, () => row('own-rows-row')), own('own-rows'), h('dialog')]),
+      h(Card, { id: 'own-empty' }, () => [h(CardHeader, { title: 'Notes' }), h(CardEmpty, null, () => 'Add notes'), own('own-empty')]),
+      h(Card, { id: 'own-lead' }, () => [own('own-lead'), text('own-lead', 'After the app\'s own line.'), h('dialog')]),
+      h(Card, { id: 'own-lead-rows' }, () => [own('own-lead-rows'), h(CardRows, null, () => row('own-lead-rows-row'))]),
       h(Card, { id: 'empty-bare' }, () => h(CardEmpty, null, () => 'Add notes')),
       h(Card, { id: 'empty-bare-dialog' }, () => [h('dialog'), h(CardEmpty, null, () => 'Add notes')]),
     ]),
