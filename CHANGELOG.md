@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.32.2 — 2026-11-08
+
+A patch release: 1.32.1's fix passed over too much.
+
+### Fixed
+
+- v2 `Card` (1.32.1): every element among a card's children that was not
+  one of its parts was passed over at the card's ends, so markup of the
+  app's own beside a part counted for nothing: a `CardHeader` over a body of
+  the app's own (thinginator's History) took the step under it instead of
+  half, 8px more; rows or an add row before a footer line of the app's own
+  took their closing padding, content after a line of the app's own its
+  opening step. Now only what renders nothing is passed over: a `<dialog>`
+  (a `Modal` or `ConfirmDialog` declared in the card), a `<template>`, a
+  `<script>`, a `<style>`, a `hidden` element; anything else counts as
+  1.32.0's `:first-child` / `:last-child` did. The same holds outside a card
+  (a modal's body, a `ListSection`'s frame), where a dialog beside rows now
+  leaves their ends as well. The rules weigh what they did, two classes.
+
 ## 1.32.1 — 2026-11-08
 
 A patch release: the ends of a v2 card with a modal inside it.
