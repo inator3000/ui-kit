@@ -25,7 +25,7 @@
   </p>
   <h2>Geometry</h2>
   <p>
-    A card has one vertical step, <code>--ik-card-step</code> (14px): edge to title, title to the
+    A card has one vertical step, <code>--ik-card-step</code> (16px): edge to title, title to the
     first line, last line to the edge. The sides keep <code>--ik-card-inset</code> (20px, 16px on a
     phone). A header action's glyph sits on the inset; its button reaches into it. No line under a
     header and none between rows: on this background a divider is not seen, and a line that is not

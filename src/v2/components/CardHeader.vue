@@ -22,10 +22,11 @@
 // total, a range — muted, monospace) or a badge (the same in a chip, for a
 // state), under it a description when the title alone does not say what the
 // card is for, before it an icon. The actions at the right edge with their
-// glyphs on the inset. The step above the title; 4px under the strip, so a
-// content's 10px or a row's 10px make the step to the first line. No line
-// under it: on the kit's background a divider is not seen, and a line that
-// is not seen reads as dirt.
+// glyphs on the inset. The step above the title; half of it under the strip,
+// so a content's or a row's half makes the step to the first line, and a
+// row's hover underlay starts half a step under the title. No line under
+// it: on the kit's background a divider is not seen, and a line that is not
+// seen reads as dirt.
 withDefaults(defineProps<{
   title?: string
   /** Beside the title, muted: a count, a total, a range. */
@@ -48,7 +49,7 @@ withDefaults(defineProps<{
   align-items: center;
   gap: 10px 14px;
   min-width: 0;
-  padding: var(--ik-card-step) var(--ik-card-inset) 4px;
+  padding: var(--ik-card-step) var(--ik-card-inset) calc(var(--ik-card-step) / 2);
 }
 
 /* A header with nothing under it (a card that is only its heading, or whose

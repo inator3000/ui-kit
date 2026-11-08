@@ -112,8 +112,9 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   --ik-row-radius: 7px;
   --ik-row-hover: rgba(255, 255, 255, .045);
   /* How far the hover underlay stays in from the row's sides: 0 on its
-     own; a CardRows keeps it 8px inside the card's edges, so its corners
-     never meet the card's. */
+     own; a CardRows keeps it half a card step (8px) inside the card's
+     edges, so its corners never meet the card's. In a CardRows the row's
+     block padding is that half step too. */
   --ik-row-underlay-inset: 0px;
   position: relative;
   isolation: isolate;

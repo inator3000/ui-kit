@@ -37,7 +37,7 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
   width: 100%;
   min-height: 32px;
   margin: 0;
-  padding: 10px var(--ik-card-inset);
+  padding: calc(var(--ik-card-step) / 2) var(--ik-card-inset);
   border: 0;
   background: transparent;
   color: var(--color-text-muted);

@@ -38,7 +38,7 @@ import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
   <table>
     <thead><tr><th>Token</th><th>Default</th><th></th></tr></thead>
     <tbody>
-      <tr><td><code>--ik-card-step</code></td><td>14px</td><td>The vertical step.</td></tr>
+      <tr><td><code>--ik-card-step</code></td><td>16px</td><td>The vertical step; the parts and a list's rows split it in halves (8px).</td></tr>
       <tr><td><code>--ik-card-inset</code></td><td>20px · 16px ≤767px</td><td>The horizontal inset.</td></tr>
       <tr><td><code>--ik-card-radius</code></td><td>14px</td><td></td></tr>
       <tr><td><code>--ik-card-action-overhang</code></td><td>6px</td><td>An icon button's chrome beyond its glyph; the actions shift right by it.</td></tr>

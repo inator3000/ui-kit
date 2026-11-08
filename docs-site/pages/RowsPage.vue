@@ -20,7 +20,7 @@ import RowsLinksSource from '../examples/RowsLinks.vue?raw'
     <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
     <tbody>
       <tr><td><code>CardRows</code></td><td>—</td><td>default</td><td>Rows on the card's inset; 4px above the first and under the last, so with a row's own 10px the step holds. A content before or after gives up its 10px so there is one step between them.</td></tr>
-      <tr><td><code>Row</code></td><td><code>interactive</code>, <code>disabled</code>, <code>to</code>, <code>indent</code>, <code>ariaLabel</code></td><td><code>#leading</code>, default, <code>#trailing</code>, <code>#actions</code></td><td>One button, or one link with <code>to</code> (a new tab on a modified or middle click; <code>activate</code> only on a plain one). 10px above and below; hover underlay inside the inset.</td></tr>
+      <tr><td><code>Row</code></td><td><code>interactive</code>, <code>disabled</code>, <code>to</code>, <code>indent</code>, <code>ariaLabel</code></td><td><code>#leading</code>, default, <code>#trailing</code>, <code>#actions</code></td><td>One button, or one link with <code>to</code> (a new tab on a modified or middle click; <code>activate</code> only on a plain one). 10px above and below; half a card step (8px) inside <code>CardRows</code>, hover underlay inside the inset.</td></tr>
       <tr><td><code>RowTile</code></td><td><code>dashed</code></td><td>default</td><td>A 36px tile for the leading icon, so every list's rows line up; <code>dashed</code> for a row that adds something.</td></tr>
     </tbody>
   </table>
@@ -29,11 +29,11 @@ import RowsLinksSource from '../examples/RowsLinks.vue?raw'
   <table>
     <thead><tr><th>Token</th><th>Default</th><th></th></tr></thead>
     <tbody>
-      <tr><td><code>--ik-row-block</code></td><td>10px</td><td>Above and below a row.</td></tr>
+      <tr><td><code>--ik-row-block</code></td><td>10px · half <code>--ik-card-step</code> inside <code>CardRows</code></td><td>Above and below a row.</td></tr>
       <tr><td><code>--ik-row-inset</code></td><td>12px · the card's inset inside <code>CardRows</code></td><td></td></tr>
       <tr><td><code>--ik-row-gap</code></td><td>12px</td><td>Between the tile, the content and the trailing figure.</td></tr>
       <tr><td><code>--ik-row-hover</code></td><td>rgba(255,255,255,.045)</td><td>The underlay under the pointer.</td></tr>
-      <tr><td><code>--ik-row-underlay-inset</code></td><td>0 · 8px inside <code>CardRows</code></td><td>How far the underlay stays in from the row's sides.</td></tr>
+      <tr><td><code>--ik-row-underlay-inset</code></td><td>0 · half <code>--ik-card-step</code> (8px) inside <code>CardRows</code></td><td>How far the underlay stays in from the row's sides.</td></tr>
       <tr><td><code>--ik-row-tile</code></td><td>36px</td><td></td></tr>
     </tbody>
   </table>

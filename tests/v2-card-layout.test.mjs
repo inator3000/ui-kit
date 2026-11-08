@@ -2,18 +2,21 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// A v2 Card's geometry is its contract: one step (14px) from the edge to the
-// title, from the title to the first line and from the last line to the edge;
-// the content's text and a header action's glyph on the same inset as the
-// title; no line under the header. Layout, so Chromium.
+// A v2 Card's geometry is its contract: one step from the edge to the title,
+// from the title to the first line and from the last line to the edge; the
+// content's text and a header action's glyph on the same inset as the title;
+// no line under the header. In a list everything is half the step: a row's
+// hover underlay half a step from the title, the card's sides and its bottom.
+// The step is read from the page, so these hold whatever it is set to.
+// Layout, so Chromium.
 let page
+let STEP
 before(async () => {
   if (skip) return
   page = await openPage('../fixtures/v2-card-page.mjs')
+  STEP = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ik-card')).getPropertyValue('--ik-card-step')))
 })
 after(closeBrowser)
-
-const STEP = 14
 
 async function geometry(id) {
   return page.evaluate((id) => {
@@ -31,9 +34,15 @@ async function geometry(id) {
       glyph: rect(glyph),
       text: rect(document.querySelector(`#${id}-text`)),
       textB: rect(document.querySelector(`#${id}-b-text`)),
-      rows: rows.map(row => ({ ...rect(row), border: getComputedStyle(row).borderBottomWidth })),
+      rows: rows.map(row => {
+        const r = row.getBoundingClientRect()
+        const u = getComputedStyle(row, '::before')
+        const underlay = { left: r.left + parseFloat(u.left), right: r.right - parseFloat(u.right), top: r.top + parseFloat(u.top), bottom: r.bottom - parseFloat(u.bottom) }
+        return { ...rect(row), border: getComputedStyle(row).borderBottomWidth, underlay }
+      }),
       rowText: rows.map(row => rect(row.querySelector('.ik-row__content span'))),
       tile: rect(card.querySelector('.ik-row__tile')),
+      tiles: [...card.querySelectorAll('.ik-row__tile')].map(rect),
       empty: empty && { ...rect(empty), text: rect(empty.querySelector('.ik-card__empty-text')) },
     }
   }, id)
@@ -49,7 +58,7 @@ test('the title, the content and the action glyph share the inset; the step abov
   near(kv.header.top, kv.inner.top, 'the header starts at the edge')
   near(kv.title.top - kv.inner.top, STEP, 'the step above the title line')
   assert.equal(kv.header.borderBottom, '0px', 'no line under the header')
-  near(kv.text.top - kv.header.bottom, 10, 'the content 10px under the strip, its 4px making the step')
+  near(kv.text.top - kv.title.bottom, STEP, 'the step from the title line to the content')
   near(kv.inner.bottom - kv.text.bottom, STEP, 'the step under the last line')
 })
 
@@ -73,9 +82,17 @@ test('rows sit on the inset with no line between them; the step at the top and t
   const list = await geometry('list')
   near(list.tile.left, list.title.left, 'a row\'s tile starts where the title does')
   for (const row of list.rows) assert.equal(row.border, '0px', 'no line under a row')
-  near(list.rows[0].top - list.header.bottom, 0, 'the first row follows the strip; its 10px make the step')
-  near(list.inner.bottom - list.rows.at(-1).bottom, 4, 'the card ends 4px under the last row, the row\'s 10px making the step')
+  near(list.rows[0].top - list.header.bottom, 0, 'the first row follows the strip')
   near(list.rows[1].top - list.rows[0].bottom, 0, 'rows touch: the step between their lines is their own padding')
+  const [first, last] = [list.rows[0], list.rows.at(-1)]
+  near(first.underlay.top - list.title.bottom, STEP / 2, 'the hover underlay half a step under the title line')
+  near(first.underlay.left - list.inner.left, STEP / 2, 'half a step in from the left side')
+  near(list.inner.right - first.underlay.right, STEP / 2, 'and from the right')
+  near(list.inner.bottom - last.underlay.bottom, STEP / 2, 'and from the bottom')
+  const tiles = list.tiles
+  near(tiles[0].top - list.title.bottom, STEP, 'the step from the title line to the first row\'s tile')
+  near(list.inner.bottom - tiles.at(-1).bottom, STEP, 'the step from the last row\'s tile to the edge')
+  near(tiles[0].top - first.underlay.top, first.underlay.bottom - tiles[0].bottom, 'a row\'s tile centred in its underlay')
 })
 
 test('an empty card\'s add row sits on the inset and ends with the step', { skip }, async () => {
@@ -83,6 +100,7 @@ test('an empty card\'s add row sits on the inset and ends with the step', { skip
   near(empty.empty.text.left - empty.title.left, 23, 'the words after the plus and its gap, the plus on the inset')
   near(empty.empty.left - empty.inner.left, 0, 'the row is the card\'s width')
   near(empty.inner.bottom - empty.empty.bottom, 0, 'the row is the card\'s last child')
+  near(empty.empty.text.top - empty.title.bottom, STEP, 'the step from the title line to its words')
   near(empty.empty.bottom - empty.empty.text.bottom, STEP, 'the step under its words')
 })
 

@@ -19,7 +19,7 @@
 // `PageCard`'s padding) and is not the per-row `CardEmpty`, which is one
 // line in a card that has a header and will have rows.
 //
-// Geometry: everything centred on the card's middle; two card steps (28px)
+// Geometry: everything centred on the card's middle; two card steps (32px)
 // above and below, the inset at the sides, 150px tall at the least, so a
 // page's one card does not look like a strip. The `#icon` (36px, in the
 // brand colour) above the title (15px bold, the card title's size), the
@@ -59,7 +59,7 @@ defineSlots<{
   width: 100%;
   min-width: 0;
   min-height: 150px;
-  padding: calc(2 * var(--ik-card-step, 14px)) var(--ik-card-inset, 20px);
+  padding: calc(2 * var(--ik-card-step, 16px)) var(--ik-card-inset, 20px);
   color: var(--color-text-muted);
   text-align: center;
 }

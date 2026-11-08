@@ -23,8 +23,11 @@ withDefaults(defineProps<{
    wherever a Card is; colours come from the kit's shared `--color-*`. */
 :root {
   /* One vertical step inside a card: edge to title, title to the first line,
-     last line to the edge. */
-  --ik-card-step: 14px;
+     last line to the edge. The parts split it in halves (8 of 16): the
+     header's strip and a content each carry half, a list's rows half above
+     and below their text, so a row's hover underlay sits half a step from
+     the title, from the card's sides and from its bottom. */
+  --ik-card-step: 16px;
   /* The horizontal inset of a card's text and controls. */
   --ik-card-inset: 20px;
   --ik-card-radius: 14px;

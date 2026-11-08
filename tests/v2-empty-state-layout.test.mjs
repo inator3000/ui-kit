@@ -3,18 +3,19 @@ import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // A v2 EmptyState's geometry is its contract: it fills its Card, everything
-// centred on the card's middle, two card steps (28px) above and below, the
+// centred on the card's middle, two card steps above and below, the
 // description 6px under the title and the actions 14px under that, 150px
 // tall at the least; the icon 36px above the title; compact 88px with 18px
 // around. Layout, so Chromium.
+// The card step is read from the page, so the two steps hold whatever it is.
 let page
+let STEP
 before(async () => {
   if (skip) return
   page = await openPage('../fixtures/v2-empty-state-page.mjs')
+  STEP = await page.evaluate(() => parseFloat(getComputedStyle(document.querySelector('.ik-card')).getPropertyValue('--ik-card-step')))
 })
 after(closeBrowser)
-
-const STEP = 14
 
 async function geometry(id) {
   return page.evaluate((id) => {
@@ -55,7 +56,7 @@ test('it fills the card, centred, two steps above the title and under the action
   near(centre(plain.button), centre(plain.inner), 'the action on the card\'s middle')
   near(plain.title.top - plain.inner.top, 2 * STEP, 'two steps above the title')
   near(plain.description.top - plain.title.bottom, 6, 'the description 6px under the title')
-  near(plain.button.top - plain.description.bottom, STEP, 'the action one step under the description')
+  near(plain.button.top - plain.description.bottom, 14, 'the action 14px under the description')
   near(plain.inner.bottom - plain.button.bottom, 2 * STEP, 'two steps under the action')
   near(plain.description.maxWidthInCh, 48, 'the description no wider than 48ch')
 })
