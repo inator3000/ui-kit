@@ -5,7 +5,7 @@ import ts from 'typescript'
 
 async function settingsActions() {
   const source = await readFile(
-    new URL('../src/components/settings/credentialSettings.ts', import.meta.url),
+    new URL('../src/v2/credentials/settings.ts', import.meta.url),
     'utf8',
   )
   const { outputText } = ts.transpileModule(source, {

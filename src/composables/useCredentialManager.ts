@@ -1,20 +1,9 @@
-import type { Ref } from 'vue'
-import type {
-  InviteCreatePayload,
-  InviteListItem,
-  InviteRevealMeta,
-  TokenCreatePayload,
-  TokenListItem,
-  TokenRevealMeta,
-} from '../components/credentialTypes'
-import {
-  useCredentialManager,
-  type CredentialManager,
-  type CredentialManagerOptions,
-} from './credentialManagerEngine'
-
+// Moved under src/v2 (`src/v2/composables/useCredentialManager.ts`), one
+// module for both layers; the root re-exports it.
 export {
   useCredentialManager,
+  useInviteManager,
+  useTokenManager,
   type CredentialManager,
   type CredentialManagerCreated,
   type CredentialManagerMutationResult,
@@ -23,64 +12,10 @@ export {
   type CredentialManagerRequestContext,
   type CredentialManagerResult,
   type CredentialManagerSkipReason,
-} from './credentialManagerEngine'
-
-export interface TokenManagerReveal {
-  token: string
-  meta: TokenRevealMeta
-}
-
-export interface InviteManagerReveal {
-  code: string
-  meta: InviteRevealMeta
-}
-
-export type TokenManagerOptions = Omit<
-  CredentialManagerOptions<TokenListItem, TokenCreatePayload, TokenManagerReveal>,
-  'key' | 'markRevoked'
->
-
-export type InviteManagerOptions = Omit<
-  CredentialManagerOptions<InviteListItem, InviteCreatePayload, InviteManagerReveal>,
-  'key' | 'markRevoked'
->
-
-export type TokenManager = Omit<
-  CredentialManager<TokenListItem, TokenCreatePayload, TokenManagerReveal>,
-  'items'
-> & {
-  tokens: Readonly<Ref<readonly TokenListItem[]>>
-}
-
-export type InviteManager = Omit<
-  CredentialManager<InviteListItem, InviteCreatePayload, InviteManagerReveal>,
-  'items'
-> & {
-  invites: Readonly<Ref<readonly InviteListItem[]>>
-}
-
-export function useTokenManager(options: TokenManagerOptions): TokenManager {
-  const { items, ...manager } = useCredentialManager<
-    TokenListItem,
-    TokenCreatePayload,
-    TokenManagerReveal
-  >({
-    ...options,
-    key: token => token.id,
-    markRevoked: (token): TokenListItem => ({ ...token, status: 'revoked' }),
-  })
-  return { ...manager, tokens: items }
-}
-
-export function useInviteManager(options: InviteManagerOptions): InviteManager {
-  const { items, ...manager } = useCredentialManager<
-    InviteListItem,
-    InviteCreatePayload,
-    InviteManagerReveal
-  >({
-    ...options,
-    key: invite => invite.code,
-    markRevoked: (invite): InviteListItem => ({ ...invite, status: 'revoked' }),
-  })
-  return { ...manager, invites: items }
-}
+  type InviteManager,
+  type InviteManagerOptions,
+  type InviteManagerReveal,
+  type TokenManager,
+  type TokenManagerOptions,
+  type TokenManagerReveal,
+} from '../v2/composables/useCredentialManager'

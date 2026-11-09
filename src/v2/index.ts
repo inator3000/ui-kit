@@ -129,3 +129,96 @@ export {
 export type { EquipmentDraft, EquipmentErrorFields, EquipmentTone } from './equipment/form'
 export { equipmentGlyph } from './equipment/icons'
 export type * from './equipment/types'
+
+// Settings: the account card, the sections and rows of a Settings page, the
+// token and invite lifecycle over backend-kit's routes (docs/settings.md).
+export { default as SettingsSection } from './components/SettingsSection.vue'
+export { default as SettingsRow } from './components/SettingsRow.vue'
+export { default as AccountSettingsCard } from './components/AccountSettingsCard.vue'
+export { default as PasswordChangeButton } from './components/PasswordChangeButton.vue'
+export { default as TokenSettingsPanel } from './components/TokenSettingsPanel.vue'
+export { default as InviteSettingsPanel } from './components/InviteSettingsPanel.vue'
+export { default as TokenList } from './components/TokenList.vue'
+export { default as CreateTokenModal } from './components/CreateTokenModal.vue'
+export { default as TokenRevealModal } from './components/TokenRevealModal.vue'
+export { default as RevokeTokenModal } from './components/RevokeTokenModal.vue'
+export { default as MaskedToken } from './components/MaskedToken.vue'
+export { default as TokenStatusChip } from './components/TokenStatusChip.vue'
+export { default as InviteList } from './components/InviteList.vue'
+export { default as GenerateInviteModal } from './components/GenerateInviteModal.vue'
+export { default as InviteRevealModal } from './components/InviteRevealModal.vue'
+export { default as RevokeInviteModal } from './components/RevokeInviteModal.vue'
+export { default as InviteCodeChip } from './components/InviteCodeChip.vue'
+export { default as InviteStatusChip } from './components/InviteStatusChip.vue'
+export {
+  useCredentialManager,
+  useInviteManager,
+  useTokenManager,
+} from './composables/useCredentialManager'
+export type {
+  CredentialManager,
+  CredentialManagerCreated,
+  CredentialManagerMutationResult,
+  CredentialManagerOperation,
+  CredentialManagerOptions,
+  CredentialManagerRequestContext,
+  CredentialManagerResult,
+  CredentialManagerSkipReason,
+  InviteManager,
+  InviteManagerOptions,
+  InviteManagerReveal,
+  TokenManager,
+  TokenManagerOptions,
+  TokenManagerReveal,
+} from './composables/useCredentialManager'
+export { PASSWORD_CHANGE_PATH, usePasswordChange } from './composables/usePasswordChange'
+export type {
+  PasswordChange,
+  PasswordChangeOptions,
+  PasswordChangeResult,
+  PasswordChanged,
+  PasswordTransport,
+} from './composables/usePasswordChange'
+export type {
+  CredentialSettingsNoticeTone,
+  InviteSettingsCreateResult,
+  InviteSettingsLoadResult,
+  InviteSettingsRevokeResult,
+  TokenSettingsCreateResult,
+  TokenSettingsLoadResult,
+  TokenSettingsRevokeResult,
+} from './credentials/settings'
+export type {
+  CredentialExpiryPreset,
+  InviteCreatePayload,
+  InviteListItem,
+  InviteRevealMeta,
+  InviteStatus,
+  TokenCreatePayload,
+  TokenListItem,
+  TokenRevealMeta,
+  TokenScopeOption,
+  TokenStatus,
+} from './credentials/types'
+export { formatCredentialTime, buildInviteShareUrl } from './credentials/format'
+
+// The API client's error and the words for a failed request, one module for
+// both layers (the root's `src/api` re-exports them).
+export { ApiError } from './api/error'
+export {
+  UNREACHABLE_MESSAGE,
+  apiErrorCode,
+  errorMessage,
+  hasApiStatus,
+  isAbortFailure,
+  isAuthenticationFailure,
+  isAuthorizationFailure,
+  isClientFailure,
+  isConflictFailure,
+  isNetworkFailure,
+  isNotFoundFailure,
+  isServerFailure,
+  isTimeoutFailure,
+  requestFailureMessage,
+} from './api/errors'
+export type { RequestFailureMessageOptions } from './api/errors'

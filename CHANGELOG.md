@@ -2,6 +2,117 @@
 
 ## Unreleased
 
+## 1.39.0 — 2026-11-09
+
+A minor release: the settings layer has v2 twins. A Settings page's shared
+blocks (who is signed in and the password change, the API tokens and the
+invites with their create → reveal → revoke dialogs, the sections of rows an
+application's own settings sit in) are v2 components on the v2 `Card`,
+`Row`, `Modal` and controls, and the composables under them (the credential
+managers, the password change, `requestFailureMessage` with the client's
+`ApiError`) moved under `src/v2`, the root re-exporting them.
+
+### Added
+
+- `SettingsSection` (v2): a `Card` whose `CardHeader` is the section's
+  heading (`title`, `description`, `#icon`, `#actions`), its body a
+  `CardRows` of `SettingsRow`s (their text on the card's inset) or a
+  `CardContent` with `padded` for an application's own form, `#footer` a
+  row of buttons at the right end; a `<section>` named by its heading
+  (`headingId` or one of its own), `aria-busy` with `busy`. `description`
+  is the root's `subtitle`, named as on every v2 component. Not ported:
+  `eyebrow` and `#eyebrow` (one use, fitnessinator's "Healthinator": a
+  `CardHeader` has a `badge` beside the title and nothing above it),
+  `#subtitle` (the prop; no application passed the slot).
+- `SettingsRow` (v2): one setting as a `Row` that only shows: `label` (a
+  `<label for>` with `controlId`), `description`, `#meta` in the monospace,
+  a 34px `#icon` tile, the control at the row's end (`layout="inline"`) or
+  under the copy as wide as the row (`stacked`); `#control` or the default
+  slot, `#label`, `#description`.
+- `AccountSettingsCard` (v2): a `Card` with the 44px rounded v2
+  `EntityAvatar` in the brand colour (the initials of `username` without
+  `avatarSrc`), `caption`, the username as the heading, `secondary`,
+  `#meta`, `#actions` beside the identity and on a row of their own on a
+  phone, each button at least its words wide and sharing the rest (two
+  that do not fit take two rows; no label is cut); `#avatar`, `#username`,
+  `#secondary`;
+  `ariaLabel` ("Account"). Not ported: `initials` (the v2 avatar takes
+  them from the name; no application passed it).
+- `PasswordChangeButton` (v2): the v2 `Button` opening a v2 `Modal` (a
+  sheet on a phone) with the three password `TextInput`s in `Field`s, the
+  "Also revoke all API tokens" switch as a `ToggleField`, the server's
+  refusal as an `InlineNotice` inside the dialog; every prop and event of
+  the root's (`manager`, `username`, `revokesTokens`,
+  `offerTokenRevocation`, the labels, `changed`, `failed`). Submit is
+  disabled until the fields are filled and the confirmation matches (the
+  mismatch is the confirm field's error); Escape, the ×, a click outside
+  and Cancel forget what was typed and are refused while the request is in
+  flight; the dialog's focus starts on the current password. Not ported:
+  naive's show-password eye on the fields.
+- `TokenSettingsPanel`, `InviteSettingsPanel` (v2): the root's props,
+  slots and events over a `TokenManager` / `InviteManager`; the recovery
+  surfaces are a `Card` with a compact `EmptyState` and Try again when the
+  list could not load and is empty, and an `InlineNotice` with a small
+  Retry `Button` in `#actions` when it could not reload.
+- `TokenList`, `InviteList` (v2): a `Card` of `Row`s instead of a table: a
+  `CardHeader` with the count as its hint ("1 active", "3") and the one
+  action as a small primary `Button` ending on the inset; `Loading` while
+  loading; a `CardEmpty` row with nothing in it, which adds the first when
+  the action is allowed and only says so otherwise; a row per item with the
+  name and its `MaskedToken` / `InviteCodeChip`, "last used · created" or
+  "created · expires" under them in the monospace, the status chip at the
+  row's end and a quiet small ⋮ `ActionMenu` (shown on hover, always on a
+  touch screen) with Revoke or Delete in red, Copy code and Copy share
+  link; the token list's `rowActions` items first and `#extraColumn` as a
+  line of the row under the meta line. The invite list's copies write the
+  clipboard and say "Invite code copied" / "Invite link copied" as a v2
+  toast themselves (`copiedCodeText`, `copiedLinkText`), then emit
+  `copy-code` / `copy-link`. Not ported: the table and its column headings,
+  `extraColumnTitle` (a line has no heading: the slot's words name it).
+- `CreateTokenModal`, `GenerateInviteModal`, `TokenRevealModal`,
+  `InviteRevealModal`, `RevokeTokenModal`, `RevokeInviteModal` (v2): the
+  same dialogs on the v2 `Modal`, rendered while wanted (`v-if`) with
+  `close` and `submit` / `confirm` as the root's: `FormStack`s of `Field`s
+  with a `TextInput` and `SegmentedPicker`s and their help lines, Enter
+  submits, nothing dismisses a dialog while `loading`; the reveals show
+  the secret in the monospace beside a Copy that toasts "Token copied" /
+  "Invite code copied" (a refused clipboard says so as an error), the
+  token's with a warning `InlineNotice` and the quick-start snippet
+  (`#quickStart`), not closed by a click outside; the invite's with the
+  share link and Copy link; the revokes narrow, with the type-to-confirm
+  field on the token's (Delete and `deleteConfirmWord` for an expired
+  token), the red primary button disabled until the word is typed. A
+  `Modal`, not a `ConfirmDialog`: the request runs with the dialog open.
+- `MaskedToken`, `TokenStatusChip`, `InviteCodeChip`, `InviteStatusChip`
+  (v2): 24px framed monospace chips, and the statuses as compact
+  `ToneChip`s with their dot.
+- Exported from v2 too: `useTokenManager`, `useInviteManager`,
+  `useCredentialManager`, `usePasswordChange`, `PASSWORD_CHANGE_PATH`,
+  `requestFailureMessage` and the `is*Failure` helpers, `apiErrorCode`,
+  `errorMessage`, `ApiError`, `formatCredentialTime`,
+  `buildInviteShareUrl`, and the types (`TokenListItem`, `InviteListItem`,
+  `TokenCreatePayload`, `InviteCreatePayload`, `TokenScopeOption`,
+  `CredentialExpiryPreset`, the managers', the panels' results,
+  `PasswordTransport`).
+
+### Changed
+
+- The credential and password composables moved under `src/v2` unchanged
+  (`credentials/types.ts`, `credentials/manager.ts`,
+  `credentials/settings.ts`, `composables/useCredentialManager.ts`,
+  `composables/usePasswordChange.ts`), and with them the API client's
+  `ApiError` (`v2/api/error.ts`) and `requestFailureMessage` with its
+  helpers (`v2/api/errors.ts`), which the manager and the password change
+  import; the root re-exports them from there, as it did `usePageAutoLoad`
+  and the photo helpers, so an application on either entry sees one
+  module and one `ApiError` class. `usePasswordChange`'s `api` is a
+  `PasswordTransport` (structural: `post(path, json, options)`), which the
+  kit's `ApiClient` is; `TokenListItem.id` is `string`, which `EntityId`
+  is. `buildInviteShareUrl` and `normalizeCredentialBaseUrl` have one copy
+  (v2's); the root's `formatCredentialTime` keeps writing an old day in
+  the page's date-format preference, v2's as the ISO day. The root
+  settings components are untouched.
+
 ## 1.38.0 — 2026-11-09
 
 A minor release: the photo stack has v2 twins, the last root components on

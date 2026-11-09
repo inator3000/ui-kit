@@ -1,0 +1,134 @@
+<template>
+  <Modal
+    :show="show"
+    title="New API token"
+    subtitle="long-lived bearer credential"
+    size="compact"
+    :busy="loading"
+    @update:show="onShow"
+  >
+    <form :id="formId" class="ik-credential-form" novalidate @submit.prevent="submit">
+      <FormStack>
+        <Field label="Name">
+          <TextInput v-model="name" placeholder="e.g. home-server sync" :maxlength="128" :disabled="loading" name="token-name" />
+          <span class="ik-credential-form__help">you'll see this in the list — pick something memorable.</span>
+        </Field>
+
+        <Field v-if="requireCurrentPassword" :label="currentPasswordLabel">
+          <TextInput
+            v-model="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            name="current-password"
+            :disabled="loading"
+          />
+          <span class="ik-credential-form__help">a token outlives this session, so it asks for your password.</span>
+        </Field>
+
+        <Field v-if="scopeOptions.length" label="Access" group>
+          <SegmentedPicker v-model="scope" :options="scopePickerOptions" aria-label="Token access" :disabled="loading" />
+          <span v-if="scopeHelp" class="ik-credential-form__help">{{ scopeHelp }}</span>
+        </Field>
+
+        <Field label="Expires in" group>
+          <SegmentedPicker v-model="expiry" :options="expiryOptions" aria-label="Token expiry" :disabled="loading" />
+          <span class="ik-credential-form__help">shorter expiries are safer. you can always rotate later.</span>
+        </Field>
+      </FormStack>
+    </form>
+
+    <template #footer="{ requestClose }">
+      <ModalFooter>
+        <template #meta>
+          <template v-if="loading">creating…</template>
+          <template v-else>esc to close</template>
+        </template>
+        <Button size="large" :disabled="loading" @click="requestClose">Cancel</Button>
+        <Button size="large" variant="primary" type="submit" :form="formId" :disabled="!canSubmit" :loading="loading">Create token</Button>
+      </ModalFooter>
+    </template>
+  </Modal>
+</template>
+
+<script setup lang="ts">
+// Name and expiry (and, when asked, the current password and a scope) for
+// a new long-lived API token, in a v2 `Modal`: a `FormStack` of `Field`s
+// with a `TextInput` and two `SegmentedPicker`s, each with its help line
+// under the control. Create stays disabled until a name is typed (and the
+// password, with `requireCurrentPassword`); Enter in a field submits.
+// Rendered while it is wanted (`v-if`), as the root's: Escape, the ×, a
+// click outside and Cancel emit `close`; `submit` carries the payload. The
+// dialog stays open while `loading` and cannot be dismissed then.
+import { computed, ref, useId } from 'vue'
+import type { CredentialExpiryPreset, TokenCreatePayload, TokenScopeOption } from '../credentials/types'
+import Button from './Button.vue'
+import Field from './Field.vue'
+import FormStack from './FormStack.vue'
+import Modal from './Modal.vue'
+import ModalFooter from './ModalFooter.vue'
+import SegmentedPicker from './SegmentedPicker.vue'
+import type { SegmentOption } from './segmentedPicker'
+import TextInput from './TextInput.vue'
+import '../styles/credential-form.css'
+
+const props = withDefaults(defineProps<{
+  presetExpiries?: readonly CredentialExpiryPreset[]
+  defaultExpiry?: string
+  loading?: boolean
+  /** Ask for the current password and send it as `currentPassword`. */
+  requireCurrentPassword?: boolean
+  currentPasswordLabel?: string
+  /**
+   * Scopes to pick one from (backend-kit `token_scopes`, plus `all`); the
+   * first is preselected. Empty: no picker and no `scopes` in the payload.
+   */
+  scopeOptions?: readonly TokenScopeOption[]
+}>(), {
+  presetExpiries: () => [
+    ['7d', '7 days'],
+    ['30d', '30 days'],
+    ['90d', '90 days'],
+    ['1y', '1 year'],
+    ['never', 'never'],
+  ],
+  defaultExpiry: '90d',
+  loading: false,
+  requireCurrentPassword: false,
+  currentPasswordLabel: 'Current password',
+  scopeOptions: () => [],
+})
+
+const emit = defineEmits<{
+  close: []
+  submit: [payload: TokenCreatePayload]
+}>()
+
+const show = ref(true)
+const formId = `ik-create-token-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+const name = ref('')
+const currentPassword = ref('')
+const expiry = ref(props.defaultExpiry)
+const scope = ref(props.scopeOptions[0]?.[0] ?? '')
+const scopePickerOptions = computed<SegmentOption<string>[]>(() => props.scopeOptions.map(([value, label]) => ({ value, label })))
+const scopeHelp = computed(() => props.scopeOptions.find(([value]) => value === scope.value)?.[2] ?? '')
+const expiryOptions = computed<SegmentOption<string>[]>(() => props.presetExpiries.map(([value, label]) => ({ value, label })))
+
+const canSubmit = computed(() => Boolean(
+  name.value.trim() && (!props.requireCurrentPassword || currentPassword.value),
+))
+
+function submit() {
+  if (!canSubmit.value || props.loading) return
+  const payload: TokenCreatePayload = { name: name.value.trim(), expiresIn: expiry.value }
+  // Only when asked: a backend without the option has no such field.
+  if (props.requireCurrentPassword) payload.currentPassword = currentPassword.value
+  if (props.scopeOptions.length) payload.scopes = [scope.value]
+  emit('submit', payload)
+}
+
+function onShow(value: boolean) {
+  if (value) return
+  show.value = false
+  emit('close')
+}
+</script>

@@ -6,28 +6,11 @@ import type {
   ApiResponseType,
   ApiTokenPair,
 } from './contracts'
+import { ApiError } from '../v2/api/error'
 
-export class ApiError extends Error {
-  readonly name = 'ApiError'
-  readonly status: number
-  readonly statusText: string
-  readonly detail: string
-  readonly body: unknown
-  readonly url: string
-  readonly method: string
-  readonly response: Response
-
-  constructor(response: Response, detail: string, body: unknown, method: string) {
-    super(detail || `HTTP ${response.status}`)
-    this.status = response.status
-    this.statusText = response.statusText
-    this.detail = detail || `HTTP ${response.status}`
-    this.body = body
-    this.url = response.url
-    this.method = method
-    this.response = response
-  }
-}
+// Moved under src/v2 (one class for both layers); re-exported here so
+// `import { ApiError } from './transport'` keeps working.
+export { ApiError }
 
 export function isApiError(error: unknown): error is ApiError {
   return error instanceof ApiError

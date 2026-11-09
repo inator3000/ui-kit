@@ -1,0 +1,65 @@
+// The token and invite records backend-kit's `/tokens` and `/invites` routes
+// return, and what the dialogs send. Moved from the root's
+// `components/credentialTypes.ts` unchanged, but for the token id: the root
+// typed it `EntityId`, which is `string`; v2 says `string`.
+export type TokenStatus = 'active' | 'expired' | 'revoked'
+
+export interface TokenListItem {
+  id: string
+  name: string
+  prefix: string
+  last4: string
+  created: string | null
+  last_used: string | null
+  status: TokenStatus
+}
+
+export type InviteStatus = 'unused' | 'redeemed' | 'expired' | 'revoked'
+
+export interface InviteListItem {
+  code: string
+  note: string
+  status: InviteStatus
+  created: string | null
+  expires: string | null
+  redeemed_at?: string | null
+  redeemed_as?: string | null
+}
+
+export type CredentialExpiryPreset = readonly [value: string, label: string]
+
+/**
+ * A scope the token dialog offers: the backend's scope name, its label, and
+ * an optional one-line help text shown while it is picked.
+ */
+export type TokenScopeOption = readonly [value: string, label: string, help?: string]
+
+export interface TokenCreatePayload {
+  name: string
+  expiresIn: string
+  /**
+   * The account's current password, present only when the panel has
+   * `requireCurrentPassword` (backend-kit `token_requires_password`).
+   */
+  currentPassword?: string
+  /**
+   * The one scope the user picked, present only when the dialog has
+   * `scopeOptions` (backend-kit `token_scopes`).
+   */
+  scopes?: string[]
+}
+
+export interface InviteCreatePayload {
+  note: string
+  expiresIn: string
+}
+
+export interface TokenRevealMeta {
+  name: string
+  expires?: string | null
+}
+
+export interface InviteRevealMeta {
+  note?: string
+  expiresIn?: string
+}

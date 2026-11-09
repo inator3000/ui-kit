@@ -19,6 +19,7 @@ import FiltersPage from './pages/FiltersPage.vue'
 import PhotosPage from './pages/PhotosPage.vue'
 import PushPage from './pages/PushPage.vue'
 import EquipmentPage from './pages/EquipmentPage.vue'
+import SettingsPage from './pages/SettingsPage.vue'
 import StatusPage from './pages/StatusPage.vue'
 
 // The shell: a brand switch (every Inator's colours), the pages, and the
@@ -40,6 +41,7 @@ const pages = [
   { id: 'photos', title: 'Photos, Dropzone, Avatar', component: PhotosPage, group: 'v2 components' },
   { id: 'push', title: 'Push notifications', component: PushPage, group: 'v2 components' },
   { id: 'equipment', title: 'Equipment', component: EquipmentPage, group: 'v2 components' },
+  { id: 'settings', title: 'Settings', component: SettingsPage, group: 'v2 components' },
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
 ]
 const current = ref(location.hash.slice(1) || 'overview')

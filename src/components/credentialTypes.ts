@@ -1,63 +1,14 @@
-import type { EntityId } from '../types'
-
-export type TokenStatus = 'active' | 'expired' | 'revoked'
-
-export interface TokenListItem {
-  id: EntityId
-  name: string
-  prefix: string
-  last4: string
-  created: string | null
-  last_used: string | null
-  status: TokenStatus
-}
-
-export type InviteStatus = 'unused' | 'redeemed' | 'expired' | 'revoked'
-
-export interface InviteListItem {
-  code: string
-  note: string
-  status: InviteStatus
-  created: string | null
-  expires: string | null
-  redeemed_at?: string | null
-  redeemed_as?: string | null
-}
-
-export type CredentialExpiryPreset = readonly [value: string, label: string]
-
-/**
- * A scope the token dialog offers: the backend's scope name, its label, and
- * an optional one-line help text shown while it is picked.
- */
-export type TokenScopeOption = readonly [value: string, label: string, help?: string]
-
-export interface TokenCreatePayload {
-  name: string
-  expiresIn: string
-  /**
-   * The account's current password, present only when the panel has
-   * `requireCurrentPassword` (backend-kit `token_requires_password`).
-   */
-  currentPassword?: string
-  /**
-   * The one scope the user picked, present only when the dialog has
-   * `scopeOptions` (backend-kit `token_scopes`).
-   */
-  scopes?: string[]
-}
-
-export interface InviteCreatePayload {
-  note: string
-  expiresIn: string
-}
-
-export interface TokenRevealMeta {
-  name: string
-  expires?: string | null
-}
-
-export interface InviteRevealMeta {
-  note?: string
-  expiresIn?: string
-}
+// Moved under src/v2 (`src/v2/credentials/types.ts`); the root re-exports
+// the same types. A token's `id` is `string` there, which `EntityId` is.
+export type {
+  CredentialExpiryPreset,
+  InviteCreatePayload,
+  InviteListItem,
+  InviteRevealMeta,
+  InviteStatus,
+  TokenCreatePayload,
+  TokenListItem,
+  TokenRevealMeta,
+  TokenScopeOption,
+  TokenStatus,
+} from '../v2/credentials/types'

@@ -65,14 +65,8 @@ function formatFutureDistance(seconds: number): string {
   return `in ${Math.round(seconds / (86400 * 30))}mo`
 }
 
-export function normalizeCredentialBaseUrl(value: string | null | undefined): string {
-  return value?.trim().replace(/\/+$/, '') ?? ''
-}
-
-export function buildInviteShareUrl(baseUrl: string, code: string): string {
-  const normalized = normalizeCredentialBaseUrl(baseUrl)
-  return normalized ? `${normalized}/register?invite=${encodeURIComponent(code)}` : ''
-}
+// One copy for both layers: the URL helpers live under src/v2.
+export { buildInviteShareUrl, normalizeCredentialBaseUrl } from '../../v2/credentials/format'
 
 export interface CredentialClipboard<Key extends string> {
   copied: Ref<Key | null>

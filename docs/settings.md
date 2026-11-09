@@ -19,6 +19,15 @@ import {
 } from '@inator/ui-kit'
 ```
 
+Since 1.39.0 the same components exist on the clean layer,
+`@inator/ui-kit/v2` (`SettingsSection`, `SettingsRow`, `AccountSettingsCard`,
+`PasswordChangeButton`, `TokenSettingsPanel`, `InviteSettingsPanel`, the
+lists, dialogs and chips), on the v2 `Card`, `Row`, `Modal` and controls; the
+composables below are exported from both entries and are one module. The
+props, slots and events are the root's but for `SettingsSection`'s
+`description` (the root's `subtitle`); what was not ported and why is in
+[v2.md](v2.md#status).
+
 See [Shared data lifecycle controllers](data-controllers.md#token-and-invite-managers)
 for the canonical token/invite adapters, modal bindings, stale-request
 behavior, and migration map.
