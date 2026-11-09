@@ -36,7 +36,16 @@ export const browserUnavailable = missing
 
 export const closeBrowser = async () => { await browser?.close() }
 
-async function bundle(entry) {
+// One build per fixture entry for the process: a sweep opens the same fixture
+// on a page per width, and the bundle is the same each time.
+const bundles = new Map()
+
+function bundle(entry) {
+  if (!bundles.has(entry)) bundles.set(entry, buildBundle(entry))
+  return bundles.get(entry)
+}
+
+async function buildBundle(entry) {
   const [{ output }] = await build({
     configFile: false,
     root,

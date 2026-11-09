@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed
+
+- `CardHeader` (v2): a `hint` beside an `aside` keeps its words. The hint
+  was capped at 40% of the titles' width, and while the titles share the
+  line with the aside they are, at the narrowest, exactly title, gap and
+  hint wide, so the cap cut the hint in a band of widths just before the
+  aside wrapped under the title (cookinator3000 #63: "Wed, 30 Sep" beside
+  "Today" cut by up to 24px at 504–560 and 768–790px; the kit's own docs
+  "Aside" example at 460–490px). Beside an aside the hint is now never
+  cut: the aside goes under the title first, and the title gives way with
+  its ellipsis only alone on its line. Without an aside a hint that fits
+  the line beside its title is not cut either (a range beside "This week"
+  on a phone was); the cap now only keeps the title's first two letters
+  and ellipsis on the line beside a hint longer than the line itself.
+
 ## 1.39.0 — 2026-11-09
 
 A minor release: the settings layer has v2 twins. A Settings page's shared

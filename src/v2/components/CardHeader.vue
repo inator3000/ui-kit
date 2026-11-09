@@ -99,9 +99,10 @@ withDefaults(defineProps<{
 }
 
 .ik-card__title-row {
+  --ik-card-title-gap: 10px;
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--ik-card-title-gap);
   min-width: 0;
 }
 
@@ -120,10 +121,15 @@ withDefaults(defineProps<{
   text-overflow: ellipsis;
 }
 
-/* The hint keeps its words; a long title gives way, not the count beside it. */
+/* The hint keeps its words; a long title gives way, not the count beside it.
+   A hint that fits the line beside its title is never cut. The cap is
+   there for a hint longer than the line: it keeps the title's first two
+   letters and its ellipsis (30px) on the line and lets nothing stick out of
+   the row. (A share of the row, 40%, cut a date beside "Today" on a phone's
+   line although both fit.) */
 .ik-card__hint {
   flex: none;
-  max-width: 40%;
+  max-width: calc(100% - var(--ik-card-title-gap) - 30px);
   overflow: hidden;
   color: var(--color-text-muted);
   font-family: var(--ik-font-mono);
@@ -172,6 +178,17 @@ withDefaults(defineProps<{
 
 .ik-card__heading--aside .ik-card__description {
   contain: inline-size;
+}
+
+/* Beside an aside the hint is never cut. While the titles share the line
+   with the aside they are, at the narrowest, exactly as wide as the title,
+   the gap and the hint together (any narrower and the aside has gone under
+   the title), so a cap that keeps a share of that width for the title cut
+   the hint in a band of widths just before the aside wrapped. The cap is
+   the row less the gap: only a hint wider than the whole line is held to
+   it, alone on its line with the title. */
+.ik-card__heading--aside .ik-card__hint {
+  max-width: calc(100% - var(--ik-card-title-gap));
 }
 
 .ik-card__aside {
