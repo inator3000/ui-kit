@@ -8,7 +8,8 @@ A minor release: the photo stack has v2 twins, the last root components on
 thinginator's Thing page (its photos, its documents' dropzone, its avatars),
 and the helpers they load images and files with moved under v2, the root
 re-exporting them. A phone's filter toolbar wraps a trailing part its line
-cannot hold.
+cannot hold, and the v2 equipment empty state stacks by its own width, not
+the viewport's.
 
 ### Added
 
