@@ -219,6 +219,10 @@ test('on a phone, a title whose words change inside a child component still drop
   await page.evaluate(() => window.setWords('Things'))
   g = await geometry()
   near(middle(g.iconButton), middle(g.title), 'short again: back on the line')
+  // Rei's r2: the width measured in the observer's callback re-rendered the
+  // header in the same frame, a change of the observer's own making that
+  // Chromium reports as an error on the window (once per drop or rise).
+  assert.deepEqual(await page.evaluate(() => window.observerErrors), [], 'the observer never changes what it observes within its own frame')
 })
 
 test('a title without a break point wraps on a phone instead of running off it', { skip }, async () => {

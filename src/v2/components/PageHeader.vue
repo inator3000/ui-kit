@@ -88,9 +88,15 @@ const copyWidth = ref<number | null>(null)
 // The copy's max-content width: measured with the copy taken out of the
 // row's arithmetic for the length of one layout read (its own size, no
 // floor), then put back. Two layouts on a resize or a new title; nothing
-// on a scroll. The header is as it was once this returns, so the observer
-// sees no change of its own making.
-function measure() {
+// on a scroll. The style swap leaves the header as it was, but a new width
+// does not: the actions drop or rise, and the header changes height. Done
+// inside the observer's callback that is a change of its own making in the
+// same frame, which the browser reports ("ResizeObserver loop completed
+// with undelivered notifications"), so from the observer the width lands
+// on the next frame (`deferred`); from mount, a render or the fonts it
+// lands at once.
+let pending: number | undefined
+function measure(deferred = false) {
   const element = copy.value
   if (!element) return
   const style = element.style
@@ -98,7 +104,19 @@ function measure() {
   style.cssText = `${previous};flex:0 0 auto;min-width:0;width:max-content;max-width:none`
   const width = Math.ceil(element.getBoundingClientRect().width)
   style.cssText = previous
-  if (width !== copyWidth.value) copyWidth.value = width
+  if (pending !== undefined) {
+    cancelAnimationFrame(pending)
+    pending = undefined
+  }
+  if (width === copyWidth.value) return
+  if (!deferred) {
+    copyWidth.value = width
+    return
+  }
+  pending = requestAnimationFrame(() => {
+    pending = undefined
+    copyWidth.value = width
+  })
 }
 
 let observer: ResizeObserver | null = null
@@ -115,13 +133,16 @@ function observe() {
 const fonts = typeof document !== 'undefined' ? document.fonts : undefined
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !header.value) return
-  observer = new ResizeObserver(measure)
+  observer = new ResizeObserver(() => measure(true))
   observe()
   measure()
   // The first measure may be in the fallback face: once more in the kit's own.
   fonts?.ready.then(() => { if (observer) measure() })
-  fonts?.addEventListener?.('loadingdone', measure)
+  fonts?.addEventListener?.('loadingdone', onFonts)
 })
+function onFonts() {
+  measure()
+}
 // A new title or description changes the natural width without resizing the header.
 onUpdated(() => {
   if (!observer) return
@@ -131,7 +152,9 @@ onUpdated(() => {
 onBeforeUnmount(() => {
   observer?.disconnect()
   observer = null
-  fonts?.removeEventListener?.('loadingdone', measure)
+  if (pending !== undefined) cancelAnimationFrame(pending)
+  pending = undefined
+  fonts?.removeEventListener?.('loadingdone', onFonts)
 })
 </script>
 

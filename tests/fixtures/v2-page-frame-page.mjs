@@ -82,21 +82,32 @@ createApp({
   ]),
 }).mount('#app')
 
-// Two frames after the render: the header measures its copy in a
-// ResizeObserver, which delivers after layout, and renders once more.
+// The browser reports a ResizeObserver that changes what it observes in
+// the frame it is told of it ("ResizeObserver loop completed with
+// undelivered notifications") as an error on the window, which Playwright's
+// hooks do not see: kept here for the tests.
+window.observerErrors = []
+window.addEventListener('error', (event) => {
+  if (String(event.message).includes('ResizeObserver')) window.observerErrors.push(event.message)
+})
+
+// Three frames after the render: the header measures its copy in a
+// ResizeObserver, which delivers after layout, lands the width on the
+// next frame and renders once more.
 const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+const rendered = async () => {
+  await nextTick()
+  await frames()
+  await nextTick()
+  await frames()
+}
 window.show = async (next) => {
   Object.assign(state, defaults, next)
   words.value = 'Things'
   await nextTick()
-  await nextTick()
-  await frames()
-  await nextTick()
+  await rendered()
 }
 window.setWords = async (next) => {
   words.value = next
-  await nextTick()
-  await frames()
-  await nextTick()
-  await frames()
+  await rendered()
 }
