@@ -26,27 +26,35 @@ application.
   320px wide on a 14px radius with the kit's second surface: the fields
   12px apart and a "Reset filters" button (`resetLabel`, disabled at zero)
   under them; focus goes to the first control, Escape closes it and puts
-  focus back on the button, a press or focus outside closes it; it flips
+  focus back on the button, a press or focus outside closes it; a Reset
+  pressed from the keyboard puts focus on the first control again, since
+  it disables itself once the count is zero and a disabled button would
+  drop focus to the page with the panel still open; it flips
   above where the screen below is short, slides inside the viewport and
   closes when the button scrolls away. On a phone the panel is a `Modal`,
   which is a bottom sheet there, with Reset and "Done" (`doneLabel`) in
   its footer. `v-model:search`, `v-model:show-filters`, `searchPlaceholder`,
   `searchAriaLabel`, `searchDisabled`; `reset` is emitted by either Reset
   and the application clears its filters (the panel stays open, so the
-  user sees them clear). Not ported: `searchInputProps` (the search sets
+  user sees them clear). The button is a disclosure (`aria-expanded`,
+  `aria-controls`; `aria-haspopup="dialog"` on a phone only, where the
+  panel is one). Not ported: `searchInputProps` (the search sets
   `enterkeyhint` and `autocomplete` itself, which is all any application
   passed), `popoverWidth` (the panel is 320px; two columns are two fields
   in a `FormGrid`), `buttonSize` (the button is the search's height, so
   the row is one height), `placement`. The root's `FilterPopover` on its
-  own, a filter button without a search (healthinator's history panels,
-  movieinator's library), is not offered yet.
+  own, a filter button without a search (healthinator's
+  `ConditionActivityPanel`, movieinator's library), is not offered yet.
 - `FilterField` (v2): a filter's caption over its control, the kit's
   monospace at 10px, bold, spaced capitals, muted, 6px above the control.
   A `<label>`, so a click on the caption focuses the one control it holds
   (a `Select`, a `ComboBox`, a `DateInput`) and names it; `group` makes
   it a `<fieldset>` with the caption as its legend, for controls a label
   must not wrap (a `SegmentedPicker`'s buttons, two dates). Not ported:
-  `columns` (no application passed it).
+  `columns` (one application passed it once, healthinator's Symptoms, for
+  a min and a max select under one caption: that is `group` around a
+  `FormGrid` of the two; a `<label>` around two selects would name and
+  focus only the first).
 - `SelectChip` (v2): one choice among a few as a pill with the chosen
   one's word and a chevron, 28px tall in the monospace at 12px bold on a
   faint fill under a 1px frame, named for a screen reader as
@@ -98,7 +106,8 @@ application.
   cannot, a tap opens and closes it and a tap elsewhere closes it.
   Keyboard focus that shows a ring opens it, Enter or Space toggles it,
   Escape closes it wherever focus is and only it (heard in the capture
-  phase, so a `Modal` around the trigger stays), as the root's. `class`
+  phase and default-prevented, which is what a native `<dialog>` closes
+  on, so a `Modal` around the trigger stays), as the root's. `class`
   and `style` land on the box, every other attribute (`id`) on the
   trigger. Not ported: `placement`, `width` (no application passed them).
 - `useAnchoredPopover` (v2, exported): the placing every anchored popover
@@ -153,7 +162,8 @@ application.
     phone's sheet. A `FormStack` around the fields (steaminator) goes: the
     panel spaces them.
   - `FilterField`: a `SegmentedPicker` or two controls under one caption
-    add `group` (a `<label>` around buttons would activate the first).
+    add `group` (a `<label>` around buttons would activate the first);
+    `:columns="2"` becomes `group` around a `FormGrid` of the two.
   - `SelectChip`: the same props; an option's `menuLabel` stays.
   - `AutoLoadMore`: the same `:pager`; a `CursorPager` from the root fits.
   - `InfoTip`: `class` now lands on the box around the trigger, not the

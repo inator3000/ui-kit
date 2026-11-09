@@ -7,12 +7,14 @@
 // `fixture.loading`, `fixture.error`, `fixture.appends` (how many times the
 // pager was asked), `fixture.sort` (the chip's value), `fixture.resets`.
 // A second InfoTip (#tip-left) stands in a line of prose at the left of the
-// page, where its tip has room to hang from its trigger's left end.
+// page, where its tip has room to hang from its trigger's left end; a third
+// (#modal-tip) inside a Modal (`fixture.modal`) before a Button
+// (#modal-button), for Escape on the tip under a native dialog.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import {
-  AutoLoadMore, Card, CardContent, CardRows, FilterField, FilterToolbar, InfoTip, PageHeader, PageShell, Row, Select, SelectChip, ToneChip, Button,
+  AutoLoadMore, Card, CardContent, CardRows, FilterField, FilterToolbar, InfoTip, Modal, PageHeader, PageShell, Row, Select, SelectChip, ToneChip, Button,
 } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
@@ -32,6 +34,8 @@ const fixture = reactive({
   error: null,
   appends: 0,
   tipText: 'Parts and slots €80',
+  modal: false,
+  modalClosed: 0,
 })
 window.fixture = fixture
 
@@ -102,6 +106,14 @@ createApp({
       h('div', { id: 'list', style: 'display: grid; gap: 0' }, Array.from({ length: fixture.count }, (_, index) => h('div', { class: 'item', style: 'height: 100px; box-sizing: border-box; border-bottom: 1px solid var(--color-border)' }, `Item ${index + 1}`))),
       h(AutoLoadMore, { id: 'more', pager }),
       h('button', { id: 'elsewhere', type: 'button', style: 'margin-top: 16px' }, 'Elsewhere'),
+      h(Modal, { id: 'modal', show: fixture.modal, title: 'Edit thing', 'onUpdate:show': (value) => { fixture.modal = value; if (!value) fixture.modalClosed += 1 } }, () => [
+        h('p', { style: 'margin: 0 0 12px' }, [
+          'Worth ',
+          h(InfoTip, { id: 'modal-tip' }, { trigger: () => h('span', { id: 'modal-tip-term' }, '€40 inside'), default: () => 'Inside €40' }),
+          ' today.',
+        ]),
+        h(Button, { id: 'modal-button' }, () => 'Save'),
+      ]),
     ]),
   ]),
 }).use(router).mount('#app')

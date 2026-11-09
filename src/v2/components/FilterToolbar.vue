@@ -13,7 +13,7 @@
         ref="trigger"
         class="ik-filter-toolbar__button"
         size="large"
-        :aria-haspopup="sheet ? 'dialog' : 'true'"
+        :aria-haspopup="sheet ? 'dialog' : undefined"
         :aria-expanded="showFilters"
         :aria-controls="sheet ? undefined : panelId"
         @click="toggle"
@@ -35,7 +35,7 @@
         :aria-label="filterLabel"
         @keydown="onPanelKeydown"
       >
-        <div class="ik-filter-toolbar__fields">
+        <div ref="fields" class="ik-filter-toolbar__fields">
           <slot />
         </div>
         <Button class="ik-filter-toolbar__reset" size="small" :disabled="activeCount <= 0" @click="reset">{{ resetLabel }}</Button>
@@ -47,7 +47,7 @@
         size="narrow"
         @update:show="showFilters = $event"
       >
-        <div class="ik-filter-toolbar__fields">
+        <div ref="fields" class="ik-filter-toolbar__fields">
           <slot />
         </div>
         <template #footer>
@@ -84,7 +84,10 @@
 // kit's second surface, the fields (`FilterField`s, 12px apart) and a
 // "Reset filters" button (`resetLabel`, disabled while nothing is active)
 // under them; focus goes to the first control, Escape closes it and puts
-// focus back on the button, a press or focus outside closes it
+// focus back on the button, a press or focus outside closes it; a Reset
+// pressed from the keyboard puts focus on the first control again, since
+// it disables itself once the count is zero and a disabled button drops
+// focus to the page (the panel open, no Escape to close it)
 // (`useAnchoredPopover`: flipped above where the screen below is short,
 // slid inside the viewport, closed when the button scrolls away). On a
 // phone the panel is a `Modal`, which is a bottom sheet there: the fields
@@ -143,6 +146,7 @@ const panelId = useId()
 const host = useTemplateRef<HTMLElement>('host')
 const trigger = useTemplateRef<InstanceType<typeof Button>>('trigger')
 const popover = useTemplateRef<HTMLElement>('popover')
+const fields = useTemplateRef<HTMLElement>('fields')
 
 const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const sheet = computed(() => isPhone.value)
@@ -189,8 +193,20 @@ function toggle() {
   else showFilters.value = true
 }
 
+// The application clears its filters on `reset`, so the count drops and the
+// Reset button disables itself: a disabled button loses focus to the page
+// (the panel still open, Escape no longer heard). Focus goes to the first
+// control instead, as on open, in the popover and in the sheet alike.
 function reset() {
   emit('reset')
+  void nextTick(() => {
+    if (!showFilters.value) return
+    const panel = fields.value
+    if (!panel) return
+    const active = document.activeElement as HTMLElement | null
+    if (active && panel.contains(active) && !active.matches(':disabled')) return
+    ;(firstControl(panel) ?? panel).focus({ preventScroll: true })
+  })
 }
 
 function onTriggerKeydown(event: KeyboardEvent) {

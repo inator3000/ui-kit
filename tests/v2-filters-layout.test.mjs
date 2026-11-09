@@ -38,7 +38,7 @@ const active = (on = page) => on.evaluate(() => {
 async function reset(on = page, viewport = DESKTOP) {
   await on.setViewportSize(viewport)
   await on.evaluate(async () => {
-    Object.assign(window.fixture, { search: '', showFilters: false, status: null, place: null, tag: null, sort: 'name', resets: 0, count: 3, hasMore: true, loading: false, error: null, appends: 0 })
+    Object.assign(window.fixture, { search: '', showFilters: false, status: null, place: null, tag: null, sort: 'name', resets: 0, count: 3, hasMore: true, loading: false, error: null, appends: 0, modal: false, modalClosed: 0 })
     await window.settle()
     window.scrollTo(0, 0)
   })
@@ -111,7 +111,7 @@ test('the Filters button opens a 320px panel under its right end, 6px below, wit
   assert.ok((await active()).text.startsWith('Filters'), 'focus is back on the button')
 })
 
-test('a set filter counts on the button in a brand pill; Reset emits and clears it; a press outside closes the panel', { skip }, async () => {
+test('a set filter counts on the button in a brand pill; a keyboard Reset emits, clears it and keeps focus in the panel; a press outside closes the panel', { skip }, async () => {
   await page.evaluate(async () => { window.fixture.status = 'owned'; await window.settle() })
   const count = await page.$eval('#toolbar .ik-filter-toolbar__count', el => ({ text: el.textContent.trim(), bg: getComputedStyle(el).backgroundColor, height: el.getBoundingClientRect().height }))
   assert.equal(count.text, '1')
@@ -120,12 +120,25 @@ test('a set filter counts on the button in a brand pill; Reset emits and clears 
   await page.click('#toolbar .ik-filter-toolbar__button')
   await settle()
   assert.equal(await page.$eval('#toolbar .ik-filter-toolbar__reset', el => el.disabled), false, 'Reset enabled')
-  await page.click('#toolbar .ik-filter-toolbar__reset')
+  // From the keyboard: Tab from the last field to Reset, Enter.
+  await page.focus('#tag')
+  await page.keyboard.press('Tab')
+  assert.equal((await active()).text, 'Reset filters', 'Tab reaches Reset')
+  await page.keyboard.press('Enter')
   await settle()
   assert.equal(await page.evaluate(() => window.fixture.resets), 1, 'reset emitted')
   assert.equal(await page.evaluate(() => window.fixture.status), null, 'the application cleared it')
   assert.equal(await page.$('#toolbar .ik-filter-toolbar__count'), null, 'no count')
   assert.ok(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), 'the panel stays open after Reset')
+  assert.equal(await page.$eval('#toolbar .ik-filter-toolbar__reset', el => el.disabled), true, 'Reset disabled itself')
+  assert.equal((await active()).id, 'status', 'focus is on the first control, not dropped to the page')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'so Escape still closes the panel')
+  assert.ok((await active()).text.startsWith('Filters'), 'and focus is back on the button')
+  await page.click('#toolbar .ik-filter-toolbar__button')
+  await settle()
+  assert.ok(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'))
   await page.mouse.click(640, 700)
   await settle()
   assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'a press outside closes it')
@@ -246,6 +259,42 @@ test('an InfoTip opens under its trigger\'s left end on hover, 6px below; at a r
   assert.equal(await isPopoverOpen(rowTip), false, 'Escape closes it')
   await page.mouse.move(640, 700)
   await page.waitForTimeout(400)
+})
+
+test('inside a Modal, Escape on an open tip closes the tip and the Modal stays, whether the keyboard or the pointer opened it', { skip }, async () => {
+  await page.evaluate(async () => { window.fixture.modal = true; await window.settle() })
+  await page.waitForTimeout(400)
+  assert.equal(await page.evaluate(() => document.querySelector('#modal').open), true, 'the Modal is open')
+  const modalTip = '#modal .ik-info-tip__tip'
+  // The keyboard: the Modal put focus on the tip's trigger (its first
+  // control), which opens the tip when the browser shows a ring for it (a
+  // Modal opened with no pointer: it does); Enter opens it otherwise.
+  assert.equal((await active()).id, 'modal-tip', 'focus on the trigger')
+  if (!(await isPopoverOpen(modalTip))) {
+    await page.keyboard.press('Enter')
+    await settle()
+  }
+  assert.ok(await isPopoverOpen(modalTip), 'focus or Enter opens it')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isPopoverOpen(modalTip), false, 'Escape closes the tip')
+  assert.equal(await page.evaluate(() => document.querySelector('#modal').open), true, 'and not the Modal')
+  assert.equal(await page.evaluate(() => window.fixture.modalClosed), 0, 'no close was asked of it')
+  // The pointer: hover opens it while focus is on another control in the Modal.
+  await page.focus('#modal-button')
+  await page.hover('#modal-tip')
+  await settle()
+  assert.ok(await isPopoverOpen(modalTip), 'hover opens it')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isPopoverOpen(modalTip), false, 'Escape closes the tip')
+  assert.equal(await page.evaluate(() => document.querySelector('#modal').open), true, 'the Modal still stands')
+  await page.mouse.move(640, 10)
+  await page.waitForTimeout(300)
+  // With no tip open, Escape is the Modal's.
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(500)
+  assert.equal(await page.evaluate(() => window.fixture.modal), false, 'the next Escape closes the Modal')
 })
 
 test('on a touch screen a tap opens the tip, a tap elsewhere closes it', { skip }, async () => {

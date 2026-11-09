@@ -50,7 +50,9 @@
 // wherever focus is, and only the tip (heard in the capture phase, before
 // a `Modal` around the trigger would close). A tip the keyboard opened
 // stays until Escape, a blur or a toggle; one the pointer opened follows
-// it. `aria-expanded` on the trigger, `aria-describedby` to the tip
+// it. Escape is default-prevented as well as stopped: a native `<dialog>`
+// closes on an Escape that was not, whoever heard it first.
+// `aria-expanded` on the trigger, `aria-describedby` to the tip
 // (`role="tooltip"`) while it is open. `class` and `style` land on the
 // box, every other attribute (`id`) on the trigger.
 import { onBeforeUnmount, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
@@ -123,9 +125,12 @@ function onTipEnter() {
 
 // Escape closes an open tip wherever focus is (a tip opened by hover too),
 // and only the tip: listening in the capture phase, it answers before a
-// dialog around the trigger would.
+// listener around the trigger would, and it prevents the default, which is
+// what a native `<dialog>` (the v2 `Modal`) closes on; stopping the
+// propagation alone would leave the Modal to close too.
 function onEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
+  event.preventDefault()
   event.stopPropagation()
   close()
 }

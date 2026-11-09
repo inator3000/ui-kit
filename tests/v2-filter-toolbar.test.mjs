@@ -86,7 +86,7 @@ test('without filter fields there is no Filters button; with them the button nam
   const button = filtersButton()
   assert.equal(button.tagName, 'BUTTON')
   assert.equal(button.textContent.trim(), 'Filters', 'no count at zero')
-  assert.equal(button.getAttribute('aria-haspopup'), 'true')
+  assert.equal(button.getAttribute('aria-haspopup'), null, 'a disclosure, not a menu button: expanded and controls say it all')
   assert.equal(button.getAttribute('aria-expanded'), 'false')
   assert.equal(button.getAttribute('aria-controls'), panel().id, 'the button controls the panel')
   assert.equal(panel().getAttribute('role'), 'group')
@@ -121,10 +121,17 @@ test('Reset is disabled at zero, enabled with a count, and emits reset', async (
   state.active = 1
   await settle()
   assert.equal(reset.disabled, false)
+  reset.focus()
   reset.click()
+  state.active = 0 // the application cleared its filters
   await settle()
   assert.equal(state.resets, 1)
   assert.equal(state.show, true, 'the panel stays open: the application clears, the user sees')
+  assert.equal(reset.disabled, true, 'Reset disabled itself')
+  assert.equal(document.activeElement, document.querySelector('#status'), 'focus moved to the first control, not to the page')
+  document.activeElement.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+  await settle()
+  assert.equal(state.show, false, 'so Escape still closes the panel')
 })
 
 test('the labels come from the props', async () => {
