@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.37.0 — 2026-11-09
+
+A minor release: a v2 card header can carry a summary at the right end of
+its title's line. A header without one is laid out as before.
+
 ### Added
 
 - `CardHeader` (v2) `aside` and `#aside` (the slot wins): a summary at the
