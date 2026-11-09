@@ -58,9 +58,11 @@ const emit = defineEmits<{ add: [] }>()
 <style>
 .ik-equipment-empty {
   /* An inline-size container has no width of its own: it takes its parent's
-     (a block, or a stretched flex or grid item). In a parent that sizes it
-     to its content (a flex row) `width: 100%` asks for the row and the
-     floor keeps it from collapsing to its border. */
+     (a block, or a stretched flex or grid item). In a flex row or a
+     centring column `width: 100%` asks for the full width and the floor
+     holds in a row narrower than 300px; a parent sized to its own content
+     (an inline-block, an `auto` grid track) still collapses it: not a
+     supported placement (docs/equipment.md). */
   container-type: inline-size;
   width: 100%;
   min-width: min(100%, 300px);
