@@ -5,6 +5,8 @@ import CardBasicSource from '../examples/CardBasic.vue?raw'
 import CardActions from '../examples/CardActions.vue'
 import CardActionsSource from '../examples/CardActions.vue?raw'
 import CardHint from '../examples/CardHint.vue'
+import CardAside from '../examples/CardAside.vue'
+import CardAsideSource from '../examples/CardAside.vue?raw'
 import CardHintSource from '../examples/CardHint.vue?raw'
 import CardStacked from '../examples/CardStacked.vue'
 import CardStackedSource from '../examples/CardStacked.vue?raw'
@@ -29,7 +31,7 @@ import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
     <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
     <tbody>
       <tr><td><code>Card</code></td><td><code>as</code> (default <code>section</code>)</td><td>default</td><td>The surface: border, radius, background. Nothing else.</td></tr>
-      <tr><td><code>CardHeader</code></td><td><code>title</code>, <code>hint</code>, <code>badge</code>, <code>description</code></td><td><code>#icon</code>, <code>#title</code>, <code>#actions</code></td><td>The step above the title, half a step under the strip; the hint muted and monospace, the badge the same in a chip, the description one muted line under the title; actions at the edge with their glyphs on the inset.</td></tr>
+      <tr><td><code>CardHeader</code></td><td><code>title</code>, <code>hint</code>, <code>badge</code>, <code>description</code>, <code>aside</code></td><td><code>#icon</code>, <code>#title</code>, <code>#aside</code>, <code>#actions</code></td><td>The step above the title, half a step under the strip; the hint muted and monospace, the badge the same in a chip, the description one muted line under the title; the aside at the right end of the title's line, like the hint, under the title when the line cannot hold both; actions at the edge with their glyphs on the inset.</td></tr>
       <tr><td><code>CardContent</code></td><td>—</td><td>default</td><td>Content on the inset: half a step under a header (the strip's half makes the step), the full step when first, the step below. Two in a row share one step.</td></tr>
     </tbody>
   </table>
@@ -54,6 +56,9 @@ import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
   </Example>
   <Example title="Hint" description="A count, a total or a range beside the title, muted and monospace." :code="CardHintSource">
     <CardHint />
+  </Example>
+  <Example title="Aside" description="A summary at the right end of the title's line: on the title's baseline, its right edge on the inset, muted and monospace like the hint; before the actions, which keep their place. When the line cannot hold both it goes onto its own line under the title, from the inset, every word kept — narrow the window to see it." :code="CardAsideSource">
+    <CardAside />
   </Example>
   <Example title="Two contents" description="Contents stack with one step between them." :code="CardStackedSource">
     <CardStacked />

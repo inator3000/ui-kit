@@ -1,6 +1,6 @@
 <template>
   <header class="ik-card__header">
-    <div class="ik-card__heading">
+    <div class="ik-card__heading" :class="{ 'ik-card__heading--aside': hasAside }">
       <span v-if="$slots.icon" class="ik-card__icon" aria-hidden="true"><slot name="icon" /></span>
       <div class="ik-card__titles">
         <div class="ik-card__title-row">
@@ -10,6 +10,7 @@
         </div>
         <p v-if="description" class="ik-card__description">{{ description }}</p>
       </div>
+      <span v-if="hasAside" class="ik-card__aside"><slot name="aside">{{ aside }}</slot></span>
     </div>
     <div v-if="$slots.actions" class="ik-card__actions">
       <slot name="actions" />
@@ -18,16 +19,20 @@
 </template>
 
 <script setup lang="ts">
+import { computed, useSlots } from 'vue'
+
 // A card's header: the title on the inset, beside it a hint (a count, a
 // total, a range — muted, monospace) or a badge (the same in a chip, for a
 // state), under it a description when the title alone does not say what the
-// card is for, before it an icon. The actions at the right edge with their
-// glyphs on the inset. The step above the title; half of it under the strip,
-// so a content's or a row's half makes the step to the first line, and a
-// row's hover underlay starts half a step under the title. No line under
-// it: on the kit's background a divider is not seen, and a line that is not
-// seen reads as dirt.
-withDefaults(defineProps<{
+// card is for, before it an icon. At the right end of the title's line an
+// aside (a summary: "8 drinks", "1 drink today · ★ 5.0"), muted and
+// monospace like the hint, before the actions. The actions at the right edge
+// with their glyphs on the inset. The step above the title; half of it under
+// the strip, so a content's or a row's half makes the step to the first line,
+// and a row's hover underlay starts half a step under the title. No line
+// under it: on the kit's background a divider is not seen, and a line that
+// is not seen reads as dirt.
+const props = withDefaults(defineProps<{
   title?: string
   /** Beside the title, muted: a count, a total, a range. */
   hint?: string
@@ -35,12 +40,18 @@ withDefaults(defineProps<{
   badge?: string
   /** One line under the title, muted: what the card is for. */
   description?: string
+  /** At the right end of the title's line, muted: a summary of the card. `#aside` wins. */
+  aside?: string
 }>(), {
   title: '',
   hint: '',
   badge: '',
   description: '',
+  aside: '',
 })
+
+const slots = useSlots()
+const hasAside = computed(() => Boolean(slots.aside || props.aside))
 </script>
 
 <style>
@@ -144,6 +155,37 @@ withDefaults(defineProps<{
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.4;
+}
+
+/* The aside shares the title's line while both fit and goes onto a line of
+   its own under the title (and the description), from the inset, when they
+   do not: a wrapping flex line breaks exactly there, so CSS decides it and
+   nothing is measured (PageHeader measures because its copy must keep a
+   share of a line it never leaves). The titles grow and push the aside to
+   the right end; on its own line it starts on the inset. Only the title's
+   line decides: the description gives no width of its own to the titles.
+   The title gives way with its ellipsis only when it is alone on its line;
+   the aside keeps its words and wraps them when one line is not enough. */
+.ik-card__heading--aside {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.ik-card__heading--aside .ik-card__titles {
+  align-self: baseline;
+}
+
+.ik-card__heading--aside .ik-card__description {
+  contain: inline-size;
+}
+
+.ik-card__aside {
+  flex: 0 1 auto;
+  align-self: baseline;
+  color: var(--color-text-muted);
+  font-family: var(--ik-font-mono);
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .ik-card__actions {

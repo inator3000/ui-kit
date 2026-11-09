@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- `CardHeader` (v2) `aside` and `#aside` (the slot wins): a summary at the
+  right end of the title's line ("8 drinks", "1 drink today · 0.1 L water ·
+  ★ 5.0"), muted, in the kit's monospace at 12px like the hint, its right
+  edge on the card's inset and on the title's baseline; before `#actions`,
+  which keep their overhang. Markup in the slot may colour a part. When the
+  line cannot hold the title (with its hint or badge) and the aside, the
+  aside goes onto a line of its own under the title and the description,
+  from the inset, every word kept and wrapped if one line is not enough;
+  the title is cut with its ellipsis only when it is alone on its line.
+  Nothing overlaps or scrolls sideways. A header without an aside is laid
+  out as before.
+
 ## 1.36.0 — 2026-11-09
 
 A minor release: the list page's filter layer has v2 twins, the last root
