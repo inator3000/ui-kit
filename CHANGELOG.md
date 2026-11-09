@@ -55,16 +55,21 @@ components on thinginator's dashboard and import flow.
   10px apart, so a card's content needs no grid of its own. `to` makes
   the whole row a link with a `Row`'s hover underlay. Not ported: `tone`
   as a CSS colour (`color` is that; `tone` is one of the kit's six).
-- The six tones every v2 `tone` prop names, declared once:
-  `--ik-tone-neutral` · `brand` · `info` · `success` · `warning` ·
-  `danger` in `src/v2/styles/tokens.css`, each reading the shared
-  `--color-*` token first and falling back to the kit's value there. The
-  kit's shared sheet defines no semantic colour (`--color-success` and its
-  kin exist only where an application sets them, and none of the twelve
-  does), so every v2 component that named a tone carried the hex as a
-  fallback of its own; `ToneChip`, `InlineNotice` and `Button` now read the
-  tokens instead, the same values, and the two new components read them
-  with no hex of their own.
+- The kit's own value for each semantic tone, declared once:
+  `--ik-tone-info-fallback`, `-success-`, `-warning-`, `-danger-` in
+  `src/v2/styles/tokens.css`. The kit's shared sheet defines no semantic
+  colour (`--color-success` and its kin exist only where an application
+  sets them: cookinator3000, dashinator3000 and fitnessinator3000 do, in
+  their Tailwind sheets, and cookinator's v2 success is its `#5be7a9`;
+  the others do not), so every v2 component that named a tone carried the
+  hex as a fallback of its own. A component still reads the shared token
+  on its own element, where a scope's override reaches it (`--color-brand`
+  set on a wrapper by `inatorBrandCssVars`, or on one button by an
+  application), and falls back to the value in `tokens.css`:
+  `var(--color-success, var(--ik-tone-success-fallback))`. `ToneChip`,
+  `InlineNotice` and `Button` read the fallbacks instead of their copies,
+  the same values; the two new components read them with no hex of their
+  own.
 - Docs: the Metrics page of the docs site (two examples), `docs/v2.md`
   rows for the three; the `PageShell` row no longer compares the step to
   the root's 14px section gap, since the grid now closes it.
@@ -73,9 +78,10 @@ components on thinginator's dashboard and import flow.
 
 - Nothing until it imports the three from `@inator/ui-kit/v2`: the root's
   `MetricCard`, `MetricGrid` and `RankedBarRow` are untouched.
-- `--ik-tone-*` custom properties on `:root` from the v2 sheet; a v2
-  chip, notice or danger button is the colour it was, and an application's
-  own `--color-success` (and kin) still wins where it sets one.
+- Four `--ik-tone-*-fallback` custom properties on `:root` from the v2
+  sheet; a v2 chip, notice or danger button is the colour it was, and an
+  application's own `--color-success` (and kin), on its root or on a
+  scope, still wins where it sets one.
 - Moved, a dashboard's grid of metrics is 2px further apart (16px, the
   page's gap, where the root's was 14px), its cards stand on the Card's
   surface with its frame and 14px corners (the root's "inset" card was a

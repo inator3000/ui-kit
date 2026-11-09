@@ -1,16 +1,17 @@
-/* The six tones every v2 `tone` prop names (a chip, a notice, a button's
-   danger, a metric's figure, a ranking's bar), declared once. The kit's
+/* The kit's own value for each semantic tone, declared once. The kit's
    shared sheet (`base.css`) defines surfaces, borders and text but no
    semantic colour: `--color-success` and its kin exist only where an
-   application sets them. So each tone reads the shared token first and
-   falls back to the kit's own value here, in one place, instead of in every
-   component that names it. Imported by the components that use a tone;
-   Vite keeps one copy. */
+   application sets them (cookinator3000, dashinator3000 and
+   fitnessinator3000 do, in their Tailwind sheets; the others do not). So a
+   component that names a tone reads the shared token on its own element,
+   where a scope's override reaches it (`--color-brand` set on a wrapper by
+   `inatorBrandCssVars`, or on one button by an application), and falls back
+   to the value here: `var(--color-success, var(--ik-tone-success-fallback))`.
+   Only the fallbacks live on the root, so nothing resolves there. Imported
+   by the components that use a tone; Vite keeps one copy. */
 :root {
-  --ik-tone-neutral: var(--color-text-muted);
-  --ik-tone-brand: var(--color-brand, var(--color-text-muted));
-  --ik-tone-info: var(--color-info, #7dd3fc);
-  --ik-tone-success: var(--color-success, #4ade80);
-  --ik-tone-warning: var(--color-warning, #fbbf24);
-  --ik-tone-danger: var(--color-danger, var(--color-error, #ff8fa1));
+  --ik-tone-info-fallback: #7dd3fc;
+  --ik-tone-success-fallback: #4ade80;
+  --ik-tone-warning-fallback: #fbbf24;
+  --ik-tone-danger-fallback: #ff8fa1;
 }

@@ -1,12 +1,30 @@
 <template>
-  <RouterLink v-if="to !== undefined" v-slot="{ href, navigate }" :to="to" custom>
-    <a class="ik-ranked-bar ik-ranked-bar--link" :class="classes" :style="style" :href="href" @click="navigate">
-      <Parts />
-    </a>
-  </RouterLink>
-  <div v-else class="ik-ranked-bar" :class="classes" :style="style">
-    <Parts />
-  </div>
+  <component
+    :is="tag"
+    class="ik-ranked-bar"
+    :class="[classes, { 'ik-ranked-bar--link': tag === 'a' }]"
+    :style="style"
+    :href="tag === 'a' ? href : undefined"
+    :aria-labelledby="tag === 'a' ? `${labelId} ${valueId}` : undefined"
+    @click="activate"
+  >
+    <span :id="labelId" class="ik-ranked-bar__label">
+      <span v-if="$slots.leading" class="ik-ranked-bar__leading" aria-hidden="true"><slot name="leading" /></span>
+      <span class="ik-ranked-bar__name"><slot name="label">{{ label }}</slot></span>
+    </span>
+    <span
+      class="ik-ranked-bar__rail"
+      role="meter"
+      :aria-labelledby="labelId"
+      aria-valuemin="0"
+      :aria-valuemax="safeMax"
+      :aria-valuenow="shown"
+      :aria-valuetext="valueText"
+    >
+      <span class="ik-ranked-bar__bar" :style="{ width: `${percent}%` }" />
+    </span>
+    <span :id="valueId" class="ik-ranked-bar__value"><slot name="value">{{ valueText }}</slot></span>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -21,7 +39,10 @@
 // even digits, right-aligned, never wrapping; `valueLabel` for words
 // instead of the grouped number, `#value` for markup). The rail is a
 // `meter` named by the label, its value `value` of `max` and its text the
-// figure as shown. With `to` the whole row is a link to that route.
+// figure as shown. With `to` the whole row is a link to that route
+// (`useLink`, so the one template holds the slots), named by the label and
+// the figure, so a screen reader hears "Tripod 30" and not the meter's
+// text a second time.
 //
 // Geometry: three columns, the name 120 to 180px, the rail the rest (80px
 // at the least), the figure as wide as its words and 72px at the least (so
@@ -29,8 +50,8 @@
 // phone (767px and under) the name and the figure share the first line
 // and the rail runs the full width 6px under them. Rows that follow each
 // other stand 10px apart, so a card's content needs no grid of its own.
-import { computed, h, useId, useSlots, type FunctionalComponent } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import { computed, inject, useId } from 'vue'
+import { routerKey, useLink, type RouteLocationRaw } from 'vue-router'
 import { formatCount } from '../number'
 import '../styles/tokens.css'
 import type { MetricTone } from './metric'
@@ -63,8 +84,15 @@ defineSlots<{
   /** The figure as markup, instead of `valueLabel` or the grouped number. */
   value?(): unknown
 }>()
-const slots = useSlots()
 const labelId = useId()
+const valueId = useId()
+
+// The link is resolved by the router when there is one; without a router
+// (a page outside an application) a row with `to` is a plain row.
+const router = inject(routerKey, null)
+const link = router ? useLink({ to: computed(() => props.to ?? '/') }) : null
+const tag = computed(() => (props.to !== undefined && link ? 'a' : 'div'))
+const href = computed(() => (tag.value === 'a' ? link!.href.value : undefined))
 
 const safeValue = computed(() => (Number.isFinite(props.value) ? Math.max(0, props.value) : 0))
 const safeMax = computed(() => (Number.isFinite(props.max) && props.max > 0 ? props.max : Math.max(1, safeValue.value)))
@@ -75,28 +103,16 @@ const valueText = computed(() => props.valueLabel || formatCount(props.value))
 const classes = computed(() => `ik-ranked-bar--${props.tone}`)
 const style = computed(() => (props.color ? { '--ik-ranked-bar-color': props.color } : undefined))
 
-// The parts, once, for the link and for the rest.
-const Parts: FunctionalComponent = () => [
-  h('span', { class: 'ik-ranked-bar__label', id: labelId }, [
-    slots.leading ? h('span', { class: 'ik-ranked-bar__leading', 'aria-hidden': 'true' }, slots.leading()) : null,
-    h('span', { class: 'ik-ranked-bar__name' }, slots.label ? slots.label() : props.label),
-  ]),
-  h('span', {
-    class: 'ik-ranked-bar__rail',
-    role: 'meter',
-    'aria-labelledby': labelId,
-    'aria-valuemin': 0,
-    'aria-valuemax': safeMax.value,
-    'aria-valuenow': shown.value,
-    'aria-valuetext': valueText.value,
-  }, h('span', { class: 'ik-ranked-bar__bar', style: { width: `${percent.value}%` } })),
-  h('span', { class: 'ik-ranked-bar__value' }, slots.value ? slots.value() : valueText.value),
-]
+// A link's navigate leaves modified and middle clicks to the browser and
+// skips a click a listener prevented.
+function activate(event: MouseEvent) {
+  if (tag.value === 'a') void link!.navigate(event)
+}
 </script>
 
 <style>
 .ik-ranked-bar {
-  --ik-ranked-bar-tone: var(--ik-tone-brand);
+  --ik-ranked-bar-tone: var(--color-brand, var(--color-text-muted));
   --ik-ranked-bar-ink: var(--ik-ranked-bar-color, var(--ik-ranked-bar-tone));
   position: relative;
   isolation: isolate;
@@ -114,11 +130,11 @@ const Parts: FunctionalComponent = () => [
   margin-top: 10px;
 }
 
-.ik-ranked-bar--neutral { --ik-ranked-bar-tone: var(--ik-tone-neutral); }
-.ik-ranked-bar--info { --ik-ranked-bar-tone: var(--ik-tone-info); }
-.ik-ranked-bar--success { --ik-ranked-bar-tone: var(--ik-tone-success); }
-.ik-ranked-bar--warning { --ik-ranked-bar-tone: var(--ik-tone-warning); }
-.ik-ranked-bar--danger { --ik-ranked-bar-tone: var(--ik-tone-danger); }
+.ik-ranked-bar--neutral { --ik-ranked-bar-tone: var(--color-text-muted); }
+.ik-ranked-bar--info { --ik-ranked-bar-tone: var(--color-info, var(--ik-tone-info-fallback)); }
+.ik-ranked-bar--success { --ik-ranked-bar-tone: var(--color-success, var(--ik-tone-success-fallback)); }
+.ik-ranked-bar--warning { --ik-ranked-bar-tone: var(--color-warning, var(--ik-tone-warning-fallback)); }
+.ik-ranked-bar--danger { --ik-ranked-bar-tone: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback))); }
 
 .ik-ranked-bar__label {
   display: flex;

@@ -62,7 +62,17 @@ async function geometry() {
         value: rect(row.querySelector('.ik-ranked-bar__value')),
       }
     }
+    const styleOf = (selector, property) => {
+      const element = document.querySelector(selector)
+      return element && getComputedStyle(element)[property]
+    }
     return {
+      brand: getComputedStyle(document.querySelector('#frame')).getPropertyValue('--color-brand').trim(),
+      rootBrand: getComputedStyle(document.documentElement).getPropertyValue('--color-brand').trim(),
+      brandFigure: styleOf('#card-3 .ik-metric__value', 'color'),
+      neutralFigure: styleOf('#card-1 .ik-metric__value', 'color'),
+      brandBar: styleOf('#bar-1 .ik-ranked-bar__bar', 'backgroundColor'),
+      successBar: styleOf('#bar-2 .ik-ranked-bar__bar', 'backgroundColor'),
       step: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ik-card-step')),
       inset: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ik-card-inset')),
       header: rect(document.querySelector('#header')),
@@ -199,6 +209,21 @@ test('a row\'s bar is as long as value is of max on an 8px rail; name, rail and 
   assert.ok(half.value.width >= 72 - 1, `the figure's column is 72px at the least: ${half.value.width}`)
   near(half.left, half.label.left, 'the name on the row\'s left')
   near(half.value.right, half.right, 'the figure on its right')
+})
+
+// Rei's r1: the tone tokens were resolved on the root, so a `--color-brand`
+// set below it (the fixture's, on `#frame`, as `inatorBrandCssVars` on a
+// wrapper or an application's scoped override) never reached a figure or a
+// bar: both came out muted. A tone is resolved on the element that shows it.
+test('a brand colour set on a wrapper, not the root, colours the brand figure and the brand bar; a success bar is the kit\'s green', { skip }, async () => {
+  await show(DESKTOP)
+  const g = await geometry()
+  assert.equal(g.rootBrand, '', 'the fixture sets no brand on the root')
+  assert.equal(g.brand, '#ff7a1a', 'only on the frame')
+  assert.equal(g.brandFigure, 'rgb(255, 122, 26)', 'the brand figure is the frame\'s brand')
+  assert.equal(g.brandBar, 'rgb(255, 122, 26)', 'the default bar too')
+  assert.notEqual(g.neutralFigure, g.brandFigure, 'a neutral figure is not')
+  assert.equal(g.successBar, 'rgb(74, 222, 128)', 'the kit\'s success, with no --color-success anywhere')
 })
 
 test('on a phone the name and the figure share the first line and the rail runs the full width under them', { skip }, async () => {

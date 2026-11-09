@@ -1,19 +1,17 @@
 <template>
-  <RouterLink v-if="to !== undefined" v-slot="{ href, navigate }" :to="to" custom>
-    <Card as="a" class="ik-metric ik-metric--interactive" :class="classes" :style="style" :href="href" @click="follow($event, navigate)">
-      <Parts />
-    </Card>
-  </RouterLink>
   <Card
-    v-else
-    :as="interactive ? 'button' : 'div'"
-    :type="interactive ? 'button' : undefined"
+    :as="tag"
+    :type="tag === 'button' ? 'button' : undefined"
+    :href="tag === 'a' ? href : undefined"
     class="ik-metric"
-    :class="[classes, { 'ik-metric--interactive': interactive }]"
+    :class="classes"
     :style="style"
-    @click="interactive && emit('click', $event)"
+    @click="activate"
   >
-    <Parts />
+    <span v-if="label || $slots.label" class="ik-metric__label"><slot name="label">{{ label }}</slot></span>
+    <span v-if="$slots.value || value !== undefined" class="ik-metric__value"><slot name="value">{{ displayValue }}</slot></span>
+    <span v-if="$slots.default" class="ik-metric__content"><slot /></span>
+    <span v-if="$slots.meta" class="ik-metric__meta"><slot name="meta" /></span>
   </Card>
 </template>
 
@@ -38,14 +36,15 @@
 // the sides and the parts 6px apart. The figure is on a 1.1 line.
 //
 // With `to` the whole card is a link to that route (a new tab on a modified
-// or middle click), with `interactive` a button that emits `click`: the
-// frame and the surface lift a little under the pointer, the brand ring on
-// focus. Otherwise a `<div>`: nothing for Tab to stop on. Not ported from
-// the root: `as` (a link is `to`, a button `interactive`), `surface` (the
-// card is the Card), `#trend` (no application had one: the meta line says
-// it).
-import { computed, h, useSlots, type FunctionalComponent } from 'vue'
-import { RouterLink, type RouteLocationRaw } from 'vue-router'
+// or middle click; `useLink`, so the one template holds the slots and a
+// slot's new content lands on each render), with `interactive` a button
+// that emits `click`: the frame and the surface lift a little under the
+// pointer, the brand ring on focus. Otherwise a `<div>`: nothing for Tab to
+// stop on. Not ported from the root: `as` (a link is `to`, a button
+// `interactive`), `surface` (the card is the Card), `#trend` (no
+// application had one: the meta line says it).
+import { computed, inject } from 'vue'
+import { routerKey, useLink, type RouteLocationRaw } from 'vue-router'
 import Card from './Card.vue'
 import { formatCount } from '../number'
 import '../styles/tokens.css'
@@ -88,33 +87,28 @@ defineSlots<{
   /** One muted line at the bottom: "+3 this week", "to get later". */
   meta?(): unknown
 }>()
-const slots = useSlots()
+
+// The link is resolved by the router when there is one; without a router
+// (a page outside an application) a card with `to` is a plain card.
+const router = inject(routerKey, null)
+const link = router ? useLink({ to: computed(() => props.to ?? '/') }) : null
+const tag = computed(() => (props.to !== undefined && link ? 'a' : props.interactive ? 'button' : 'div'))
+const href = computed(() => (tag.value === 'a' ? link!.href.value : undefined))
 
 const classes = computed(() => [
   `ik-metric--${props.tone}`,
   `ik-metric--value-${props.valueSize}`,
-  { 'ik-metric--compact': props.compact },
+  { 'ik-metric--compact': props.compact, 'ik-metric--interactive': tag.value !== 'div' },
 ])
 const style = computed(() => (props.color ? { '--ik-metric-color': props.color } : undefined))
 const displayValue = computed(() => (typeof props.value === 'string' ? props.value : formatCount(props.value)))
 
-// The parts, once, for the link and for the rest.
-const Parts: FunctionalComponent = () => [
-  props.label || slots.label
-    ? h('span', { class: 'ik-metric__label' }, slots.label ? slots.label() : props.label)
-    : null,
-  slots.value || props.value !== undefined
-    ? h('span', { class: 'ik-metric__value' }, slots.value ? slots.value() : displayValue.value)
-    : null,
-  slots.default ? h('span', { class: 'ik-metric__content' }, slots.default()) : null,
-  slots.meta ? h('span', { class: 'ik-metric__meta' }, slots.meta()) : null,
-]
-
-// RouterLink's navigate leaves modified and middle clicks to the browser
-// and skips a click a listener prevented.
-function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
+// A link's navigate leaves modified and middle clicks to the browser and
+// skips a click a listener prevented; a plain card emits nothing.
+function activate(event: MouseEvent) {
+  if (tag.value === 'div') return
   emit('click', event)
-  void navigate(event)
+  if (tag.value === 'a') void link!.navigate(event)
 }
 </script>
 
@@ -140,11 +134,11 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   text-align: left;
 }
 
-.ik-metric--brand { --ik-metric-tone: var(--ik-tone-brand); }
-.ik-metric--info { --ik-metric-tone: var(--ik-tone-info); }
-.ik-metric--success { --ik-metric-tone: var(--ik-tone-success); }
-.ik-metric--warning { --ik-metric-tone: var(--ik-tone-warning); }
-.ik-metric--danger { --ik-metric-tone: var(--ik-tone-danger); }
+.ik-metric--brand { --ik-metric-tone: var(--color-brand, var(--color-text-strong)); }
+.ik-metric--info { --ik-metric-tone: var(--color-info, var(--ik-tone-info-fallback)); }
+.ik-metric--success { --ik-metric-tone: var(--color-success, var(--ik-tone-success-fallback)); }
+.ik-metric--warning { --ik-metric-tone: var(--color-warning, var(--ik-tone-warning-fallback)); }
+.ik-metric--danger { --ik-metric-tone: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback))); }
 
 .ik-metric--value-medium { --ik-metric-size: 28px; }
 .ik-metric--value-large { --ik-metric-size: 36px; }

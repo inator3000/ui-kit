@@ -78,7 +78,7 @@ const resolvedRole = computed(() => (
 
 <style>
 .ik-notice {
-  --ik-notice-tone: var(--ik-tone-info);
+  --ik-notice-tone: var(--color-info, var(--ik-tone-info-fallback));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -94,9 +94,9 @@ const resolvedRole = computed(() => (
   line-height: 18px;
 }
 
-.ik-notice--success { --ik-notice-tone: var(--ik-tone-success); }
-.ik-notice--warning { --ik-notice-tone: var(--ik-tone-warning); }
-.ik-notice--error { --ik-notice-tone: var(--ik-tone-danger); }
+.ik-notice--success { --ik-notice-tone: var(--color-success, var(--ik-tone-success-fallback)); }
+.ik-notice--warning { --ik-notice-tone: var(--color-warning, var(--ik-tone-warning-fallback)); }
+.ik-notice--error { --ik-notice-tone: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback))); }
 
 /* The glyph and the words together, so the glyph stays on the words' first
    line when a taller action beside them centres the pair lower on the strip.

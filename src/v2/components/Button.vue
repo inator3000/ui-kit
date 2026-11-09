@@ -95,7 +95,7 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   --ik-button-padding: 11px;
   --ik-button-font: 14px;
   --ik-button-radius: 7px;
-  --ik-button-danger: var(--ik-tone-danger);
+  --ik-button-danger: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback)));
   --ik-button-focus: var(--color-brand, var(--color-text-muted));
   appearance: none;
   display: inline-flex;

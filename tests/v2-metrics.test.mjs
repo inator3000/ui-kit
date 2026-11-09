@@ -9,7 +9,7 @@ import { closeDom, loadModule, settle, tabStops } from './support/dom.mjs'
 // stylesheet. A RankedBarRow is a name, a `meter` named by it and the
 // figure, a link with `to`.
 const { MetricCard, MetricGrid, RankedBarRow } = await loadModule('/dist/v2.js')
-const { createApp, h } = await import('vue')
+const { computed, createApp, h, nextTick, ref } = await import('vue')
 const { createMemoryHistory, createRouter } = await import('vue-router')
 after(closeDom)
 
@@ -115,6 +115,32 @@ test('interactive makes the card a button that emits click; to makes it a link t
   assert.equal(mounted.router.currentRoute.value.path, '/classes/camera')
 })
 
+// Rei's r1: the slots were rendered by a prop-less functional component
+// inside the card, which Vue did not update when the parent passed new
+// slot functions, so a figure fed from a plain object (a `computed` of
+// cards, as fitnessinator's and healthinator's dashboards build) kept its
+// first render. The slots are outlets of the component's own template.
+test('a slot whose content is a plain object from a computed shows the new content when the parent renders again', async () => {
+  const n = ref(1)
+  const cards = computed(() => [{ text: `n=${n.value}` }])
+  mounted = mount(() => cards.value.flatMap(card => [
+    h(MetricCard, { label: 'Period', class: 'probe-card' }, { value: () => card.text, meta: () => `meta ${card.text}` }),
+    h(RankedBarRow, { value: 1, max: 2, class: 'probe-row' }, { label: () => card.text, value: () => `figure ${card.text}` }),
+  ]))
+  await settle()
+  const texts = () => ({
+    value: document.querySelector('.probe-card .ik-metric__value').textContent.trim(),
+    meta: document.querySelector('.probe-card .ik-metric__meta').textContent.trim(),
+    name: document.querySelector('.probe-row .ik-ranked-bar__name').textContent.trim(),
+    figure: document.querySelector('.probe-row .ik-ranked-bar__value').textContent.trim(),
+  })
+  assert.deepEqual(texts(), { value: 'n=1', meta: 'meta n=1', name: 'n=1', figure: 'figure n=1' })
+  n.value = 2
+  await nextTick()
+  await settle()
+  assert.deepEqual(texts(), { value: 'n=2', meta: 'meta n=2', name: 'n=2', figure: 'figure n=2' })
+})
+
 test('a MetricGrid hands its columns\' floor to the stylesheet: min alone, or the share of a capped row', async () => {
   mounted = mount(() => h(MetricGrid, null, () => [h(MetricCard, { label: 'A', value: 1 }), h(MetricCard, { label: 'B', value: 2 })]))
   await settle()
@@ -138,6 +164,7 @@ test('a RankedBarRow is a name, a meter named by it with the value of max, and t
   mounted = mount(() => h(RankedBarRow, { label: 'Camera', value: 1500, max: 3000 }))
   await settle()
   assert.equal(row().tagName, 'DIV')
+  assert.equal(row().hasAttribute('aria-labelledby'), false, 'a plain row has no name of its own; the meter has')
   assert.ok(row().classList.contains('ik-ranked-bar--brand'), 'brand unless said')
   const label = row().querySelector('.ik-ranked-bar__label')
   assert.equal(label.textContent.trim(), 'Camera')
@@ -203,6 +230,12 @@ test('with to the whole row is a link that follows its route', async () => {
   assert.equal(row().getAttribute('href'), '/classes/camera')
   assert.ok(row().classList.contains('ik-ranked-bar--link'))
   assert.equal(rail().getAttribute('role'), 'meter', 'the meter is inside the link')
+  // Rei's r1: named from its content, the link read "Tripod 30 30" (the
+  // meter's text, then the figure); it is named by the label and the figure.
+  const label = row().querySelector('.ik-ranked-bar__label')
+  const figure = row().querySelector('.ik-ranked-bar__value')
+  assert.ok(label.id && figure.id)
+  assert.equal(row().getAttribute('aria-labelledby'), `${label.id} ${figure.id}`, 'the link is named by the label and the figure')
   assert.deepEqual(tabStops(row().parentElement), [row()], 'the row is the one stop')
   row().dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }))
   await settle()

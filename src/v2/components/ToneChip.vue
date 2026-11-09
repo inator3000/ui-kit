@@ -72,11 +72,11 @@ defineSlots<{
   vertical-align: middle;
 }
 
-.ik-chip--brand { --ik-chip-tone: var(--ik-tone-brand); }
-.ik-chip--info { --ik-chip-tone: var(--ik-tone-info); }
-.ik-chip--success { --ik-chip-tone: var(--ik-tone-success); }
-.ik-chip--warning { --ik-chip-tone: var(--ik-tone-warning); }
-.ik-chip--danger { --ik-chip-tone: var(--ik-tone-danger); }
+.ik-chip--brand { --ik-chip-tone: var(--color-brand, var(--color-text-muted)); }
+.ik-chip--info { --ik-chip-tone: var(--color-info, var(--ik-tone-info-fallback)); }
+.ik-chip--success { --ik-chip-tone: var(--color-success, var(--ik-tone-success-fallback)); }
+.ik-chip--warning { --ik-chip-tone: var(--color-warning, var(--ik-tone-warning-fallback)); }
+.ik-chip--danger { --ik-chip-tone: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback))); }
 
 .ik-chip--compact {
   gap: 5px;
