@@ -8,8 +8,12 @@
   box is narrower than 560px (a container query), not when the viewport is:
   in a card's side column or a 340px frame on a desktop its two columns
   (540px at the least) overflowed and the words were cut off at the right.
-  The title's size follows the box's width as well. Markup: the two parts
-  now sit in `.ik-equipment-empty__body` inside the section.
+  The title's size follows the box's width as well. As a container it has
+  no width of its own: it takes its parent's, so give it a block or a
+  stretched parent (as `EquipmentPage` and `PageShell` do); in a parent that
+  sizes it to its content (a flex row) it asks for the full row and never
+  goes under 300px or the parent's width. Markup: the two parts now sit in
+  `.ik-equipment-empty__body` inside the section.
 
 ## 1.37.0 — 2026-11-09
 

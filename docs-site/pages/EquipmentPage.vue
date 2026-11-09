@@ -34,13 +34,17 @@ const withDemo = (source: string) => `${source.trim()}\n\n// equipmentDemo.ts\n$
 import { EquipmentPage } from '@inator/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
+  <p>
+    What each part takes, in short; the full props, events and slots of every one are in
+    <code>docs/equipment.md</code>.
+  </p>
   <table>
     <thead><tr><th>Part</th><th>Takes</th><th>Does</th></tr></thead>
     <tbody>
       <tr><td><code>EquipmentPage</code></td><td><code>client</code>, <code>appName</code>, <code>note</code>, <code>meta</code>, <code>showAdd</code>, <code>hasDiagnostics</code></td><td>The whole page body: cards or the empty state, Add equipment, the wizard, diagnostics and delete. Exposes <code>openWizard()</code>.</td></tr>
       <tr><td><code>EquipmentCards</code></td><td><code>equipment</code>, <code>testing</code>, <code>meta</code>, <code>hasDiagnostics</code></td><td>A card per device: icon, name, meta line, the state chip; capabilities and the four actions (<code>diagnostics</code>, <code>test</code>, <code>configure</code>, <code>remove</code> events); notes and the state's detail under them.</td></tr>
       <tr><td><code>EquipmentStatus</code></td><td><code>state</code></td><td>The state as a chip: the provider's word, coloured by health; "· stale" in amber past the freshness window.</td></tr>
-      <tr><td><code>EquipmentEmptyState</code></td><td><code>kinds</code>, <code>title</code>, <code>text</code>, <code>addLabel</code>, <code>disabled</code></td><td>The page with nothing yet: the glyph beside (or above, in a narrow box) the words, the kinds that can be added, the one Add button (<code>add</code> event).</td></tr>
+      <tr><td><code>EquipmentEmptyState</code></td><td><code>eyebrow</code>, <code>title</code>, <code>text</code>, <code>kinds</code>, <code>addLabel</code>, <code>disabled</code></td><td>The page with nothing yet: the glyph beside (or above, in a box under 560px) the words, the kinds that can be added, the one Add button (<code>add</code> event). Takes its parent's width: a block or a stretched parent.</td></tr>
       <tr><td><code>EquipmentWizard</code></td><td><code>providers</code>, <code>equipment</code>, <code>create</code>, <code>update</code>, <code>testDraft</code></td><td>Choose a provider, fill its form, test before saving. A stored secret is never shown again and kept unless retyped.</td></tr>
       <tr><td><code>EquipmentConfigForm</code></td><td><code>fields</code>, <code>storedSecrets</code>, <code>errors</code>, <code>v-model:values</code>, <code>v-model:clear-secrets</code></td><td>A provider's settings as controls by field type, inside the caller's <code>FormStack</code>; the wizard's form, usable on its own.</td></tr>
       <tr><td><code>EquipmentDiagnosticsModal</code></td><td><code>equipment</code>, <code>client</code></td><td>State, freshness, metrics and the event feed following the diagnostics stream.</td></tr>

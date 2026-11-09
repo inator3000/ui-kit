@@ -7,7 +7,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // under 560px the glyph goes above them and nothing is cut off at the
 // right, on a desktop viewport as on a phone. Before, the stacking followed
 // the viewport, so a 340px box on a 1280px screen kept the two columns
-// (540px at the least) and clipped the words. Layout, so Chromium.
+// (540px at the least) and clipped the words. As a container it has no
+// width of its own, so a parent that sizes it to its content (a flex row)
+// must still get the whole row, not a 2px border. Layout, so Chromium.
 let page
 before(async () => {
   if (skip) return
@@ -44,6 +46,15 @@ for (const [id, width] of [['column', 340], ['narrow', 520]]) {
     assert.ok(Math.abs(content.left - visual.left) < 2, 'both start at the box’s left edge')
     assert.ok(furthest <= box.right + 1, `the words’ right edge ${furthest} is inside the box’s ${box.right}`)
     assert.ok(button.right <= box.right + 1 && button.width > 100, 'the Add button is whole')
+  })
+}
+
+for (const [id, parent] of [['row', 'a flex row'], ['centred', 'a centring flex column']]) {
+  test(`in ${parent} it takes the parent's width instead of collapsing`, { skip }, async () => {
+    const { box, visual, content } = await measure(id)
+    const section = await page.evaluate(id => document.querySelector(`#${id} .ik-equipment-empty`).getBoundingClientRect().width, id)
+    assert.equal(Math.round(section), Math.round(box.width), `the state is as wide as its ${box.width}px parent`)
+    assert.ok(content.left >= visual.right - 1, 'and lays out as a page')
   })
 }
 

@@ -30,7 +30,8 @@
 // columns need 540px; under 560px of the box's own width (a container
 // query, not the viewport's: a card's side column on a desktop is as narrow
 // as a phone) the visual goes above the words, so nothing is ever cut off
-// by the frame.
+// by the frame. Being a container, it takes its parent's width: give it a
+// block or a stretched parent, as `EquipmentPage` and `PageShell` do.
 import Button from './Button.vue'
 import { EquipmentDeviceGlyph, EquipmentPlusGlyph } from '../equipment/icons'
 
@@ -56,7 +57,14 @@ const emit = defineEmits<{ add: [] }>()
 
 <style>
 .ik-equipment-empty {
+  /* An inline-size container has no width of its own: it takes its parent's
+     (a block, or a stretched flex or grid item). In a parent that sizes it
+     to its content (a flex row) `width: 100%` asks for the row and the
+     floor keeps it from collapsing to its border. */
   container-type: inline-size;
+  width: 100%;
+  min-width: min(100%, 300px);
+  box-sizing: border-box;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 14px;
