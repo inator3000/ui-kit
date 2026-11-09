@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.39.1 — 2026-11-09
+
+A patch release: a v2 `CardHeader` hint keeps its words beside an aside.
+
 ### Fixed
 
 - `CardHeader` (v2): a `hint` beside an `aside` keeps its words. The hint
