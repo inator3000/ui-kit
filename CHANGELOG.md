@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- `EquipmentEmptyState` (v2) stacks its glyph over its words when its own
+  box is narrower than 560px (a container query), not when the viewport is:
+  in a card's side column or a 340px frame on a desktop its two columns
+  (540px at the least) overflowed and the words were cut off at the right.
+  The title's size follows the box's width as well. Markup: the two parts
+  now sit in `.ik-equipment-empty__body` inside the section.
+
 ## 1.37.0 — 2026-11-09
 
 A minor release: a v2 card header can carry a summary at the right end of

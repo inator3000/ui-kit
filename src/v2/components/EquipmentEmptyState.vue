@@ -1,30 +1,36 @@
 <template>
   <section class="ik-equipment-empty">
-    <div class="ik-equipment-empty__visual" aria-hidden="true">
-      <span class="ik-equipment-empty__ring ik-equipment-empty__ring--outer" />
-      <span class="ik-equipment-empty__ring ik-equipment-empty__ring--inner" />
-      <span class="ik-equipment-empty__icon"><slot name="icon"><EquipmentDeviceGlyph /></slot></span>
-    </div>
-    <div class="ik-equipment-empty__content">
-      <div class="ik-equipment-empty__eyebrow">{{ eyebrow }}</div>
-      <h2 class="ik-equipment-empty__title">{{ title }}</h2>
-      <p class="ik-equipment-empty__text">{{ text }}</p>
-      <div v-if="kinds.length" class="ik-equipment-empty__kinds">
-        <span v-for="kind in kinds" :key="kind">{{ kind }}</span>
+    <div class="ik-equipment-empty__body">
+      <div class="ik-equipment-empty__visual" aria-hidden="true">
+        <span class="ik-equipment-empty__ring ik-equipment-empty__ring--outer" />
+        <span class="ik-equipment-empty__ring ik-equipment-empty__ring--inner" />
+        <span class="ik-equipment-empty__icon"><slot name="icon"><EquipmentDeviceGlyph /></slot></span>
       </div>
-      <Button variant="primary" :disabled="disabled" @click="emit('add')">
-        <template #icon><EquipmentPlusGlyph /></template>
-        {{ addLabel }}
-      </Button>
+      <div class="ik-equipment-empty__content">
+        <div class="ik-equipment-empty__eyebrow">{{ eyebrow }}</div>
+        <h2 class="ik-equipment-empty__title">{{ title }}</h2>
+        <p class="ik-equipment-empty__text">{{ text }}</p>
+        <div v-if="kinds.length" class="ik-equipment-empty__kinds">
+          <span v-for="kind in kinds" :key="kind">{{ kind }}</span>
+        </div>
+        <Button variant="primary" :disabled="disabled" @click="emit('add')">
+          <template #icon><EquipmentPlusGlyph /></template>
+          {{ addLabel }}
+        </Button>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
 // The Equipment page with nothing on it yet: a device glyph in rings at the
-// left (above on a phone), and what to do at the right: an eyebrow, a
-// heading, a line, the kinds of equipment there are (the providers' labels)
-// and the one button that adds the first.
+// left (above where the box is narrow), and what to do at the right: an
+// eyebrow, a heading, a line, the kinds of equipment there are (the
+// providers' labels) and the one button that adds the first. The two
+// columns need 540px; under 560px of the box's own width (a container
+// query, not the viewport's: a card's side column on a desktop is as narrow
+// as a phone) the visual goes above the words, so nothing is ever cut off
+// by the frame.
 import Button from './Button.vue'
 import { EquipmentDeviceGlyph, EquipmentPlusGlyph } from '../equipment/icons'
 
@@ -50,16 +56,20 @@ const emit = defineEmits<{ add: [] }>()
 
 <style>
 .ik-equipment-empty {
-  display: grid;
-  grid-template-columns: minmax(220px, .72fr) minmax(320px, 1fr);
-  align-items: center;
-  min-height: 330px;
+  container-type: inline-size;
   overflow: hidden;
   border: 1px solid var(--color-border);
   border-radius: 14px;
   background:
     linear-gradient(90deg, color-mix(in srgb, var(--color-brand) 4%, transparent), transparent 48%),
     var(--color-surface-1);
+}
+
+.ik-equipment-empty__body {
+  display: grid;
+  grid-template-columns: minmax(220px, .72fr) minmax(320px, 1fr);
+  align-items: center;
+  min-height: 330px;
 }
 
 .ik-equipment-empty__visual {
@@ -137,7 +147,7 @@ const emit = defineEmits<{ add: [] }>()
 .ik-equipment-empty__title {
   margin: 0;
   color: var(--color-text-strong);
-  font-size: clamp(21px, 2.3vw, 28px);
+  font-size: clamp(21px, 3.2cqi, 28px);
   line-height: 1.15;
 }
 
@@ -165,8 +175,8 @@ const emit = defineEmits<{ add: [] }>()
   font-size: 12px;
 }
 
-@media (max-width: 560px) {
-  .ik-equipment-empty {
+@container (max-width: 560px) {
+  .ik-equipment-empty__body {
     grid-template-columns: 1fr;
   }
 
