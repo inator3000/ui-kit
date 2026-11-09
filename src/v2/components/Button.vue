@@ -40,6 +40,7 @@
 // icon's place and makes the button inert; its width keeps the label's.
 import { computed, useSlots } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
+import '../styles/tokens.css'
 
 const props = withDefaults(defineProps<{
   variant?: 'primary' | 'soft' | 'quiet'
@@ -94,7 +95,7 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   --ik-button-padding: 11px;
   --ik-button-font: 14px;
   --ik-button-radius: 7px;
-  --ik-button-danger: var(--color-danger, var(--color-error, #ff8fa1));
+  --ik-button-danger: var(--ik-tone-danger);
   --ik-button-focus: var(--color-brand, var(--color-text-muted));
   appearance: none;
   display: inline-flex;

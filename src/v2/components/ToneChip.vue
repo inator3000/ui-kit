@@ -24,6 +24,8 @@
 // Never wraps: a long word is cut with an ellipsis, the chip no wider than
 // what holds it. A label, not a control: it is a `<span>`, nothing for Tab
 // to stop on; a chip that does something is a small `Button`.
+import '../styles/tokens.css'
+
 withDefaults(defineProps<{
   tone?: 'neutral' | 'brand' | 'info' | 'success' | 'warning' | 'danger'
   /** A 6px dot before the word, in the chip's colour. */
@@ -70,11 +72,11 @@ defineSlots<{
   vertical-align: middle;
 }
 
-.ik-chip--brand { --ik-chip-tone: var(--color-brand, var(--color-text-muted)); }
-.ik-chip--info { --ik-chip-tone: var(--color-info, #7dd3fc); }
-.ik-chip--success { --ik-chip-tone: var(--color-success, #4ade80); }
-.ik-chip--warning { --ik-chip-tone: var(--color-warning, #fbbf24); }
-.ik-chip--danger { --ik-chip-tone: var(--color-danger, var(--color-error, #ff8fa1)); }
+.ik-chip--brand { --ik-chip-tone: var(--ik-tone-brand); }
+.ik-chip--info { --ik-chip-tone: var(--ik-tone-info); }
+.ik-chip--success { --ik-chip-tone: var(--ik-tone-success); }
+.ik-chip--warning { --ik-chip-tone: var(--ik-tone-warning); }
+.ik-chip--danger { --ik-chip-tone: var(--ik-tone-danger); }
 
 .ik-chip--compact {
   gap: 5px;

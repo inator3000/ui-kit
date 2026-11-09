@@ -32,6 +32,7 @@
 import { computed, h, useId, useSlots, type FunctionalComponent } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import { formatCount } from '../number'
+import '../styles/tokens.css'
 import type { MetricTone } from './metric'
 
 const props = withDefaults(defineProps<{
@@ -95,7 +96,7 @@ const Parts: FunctionalComponent = () => [
 
 <style>
 .ik-ranked-bar {
-  --ik-ranked-bar-tone: var(--color-brand, var(--color-text-muted));
+  --ik-ranked-bar-tone: var(--ik-tone-brand);
   --ik-ranked-bar-ink: var(--ik-ranked-bar-color, var(--ik-ranked-bar-tone));
   position: relative;
   isolation: isolate;
@@ -113,11 +114,11 @@ const Parts: FunctionalComponent = () => [
   margin-top: 10px;
 }
 
-.ik-ranked-bar--neutral { --ik-ranked-bar-tone: var(--color-text-muted); }
-.ik-ranked-bar--info { --ik-ranked-bar-tone: var(--color-info, var(--color-text-muted)); }
-.ik-ranked-bar--success { --ik-ranked-bar-tone: var(--color-success, var(--color-text-muted)); }
-.ik-ranked-bar--warning { --ik-ranked-bar-tone: var(--color-warning, var(--color-text-muted)); }
-.ik-ranked-bar--danger { --ik-ranked-bar-tone: var(--color-danger, var(--color-error, var(--color-text-muted))); }
+.ik-ranked-bar--neutral { --ik-ranked-bar-tone: var(--ik-tone-neutral); }
+.ik-ranked-bar--info { --ik-ranked-bar-tone: var(--ik-tone-info); }
+.ik-ranked-bar--success { --ik-ranked-bar-tone: var(--ik-tone-success); }
+.ik-ranked-bar--warning { --ik-ranked-bar-tone: var(--ik-tone-warning); }
+.ik-ranked-bar--danger { --ik-ranked-bar-tone: var(--ik-tone-danger); }
 
 .ik-ranked-bar__label {
   display: flex;

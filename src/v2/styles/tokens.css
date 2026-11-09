@@ -1,0 +1,16 @@
+/* The six tones every v2 `tone` prop names (a chip, a notice, a button's
+   danger, a metric's figure, a ranking's bar), declared once. The kit's
+   shared sheet (`base.css`) defines surfaces, borders and text but no
+   semantic colour: `--color-success` and its kin exist only where an
+   application sets them. So each tone reads the shared token first and
+   falls back to the kit's own value here, in one place, instead of in every
+   component that names it. Imported by the components that use a tone;
+   Vite keeps one copy. */
+:root {
+  --ik-tone-neutral: var(--color-text-muted);
+  --ik-tone-brand: var(--color-brand, var(--color-text-muted));
+  --ik-tone-info: var(--color-info, #7dd3fc);
+  --ik-tone-success: var(--color-success, #4ade80);
+  --ik-tone-warning: var(--color-warning, #fbbf24);
+  --ik-tone-danger: var(--color-danger, var(--color-error, #ff8fa1));
+}

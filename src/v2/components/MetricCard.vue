@@ -28,8 +28,9 @@
 // `value` that is a number is grouped for the locale ("12,345"), null is an
 // em dash; `#value` writes the figure itself (a unit after it, a signed
 // amount). The figure takes `tone`'s colour (the kit's six: neutral is the
-// strong text) or `color`'s, a colour of the card's own (a class's, an
-// envelope's); the label and the meta stay muted whatever the tone.
+// strong text; the others the kit's tone tokens, `styles/tokens.css`) or
+// `color`'s, a colour of the card's own (a class's, an envelope's); the
+// label and the meta stay muted whatever the tone.
 //
 // Geometry: the card's step above and below (16px), its inset at the sides
 // (20px; 16px on a phone), the parts 8px apart; `compact` (a grid of small
@@ -47,6 +48,7 @@ import { computed, h, useSlots, type FunctionalComponent } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import Card from './Card.vue'
 import { formatCount } from '../number'
+import '../styles/tokens.css'
 import type { MetricTone, MetricValueSize } from './metric'
 
 const props = withDefaults(defineProps<{
@@ -138,11 +140,11 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   text-align: left;
 }
 
-.ik-metric--brand { --ik-metric-tone: var(--color-brand, var(--color-text-strong)); }
-.ik-metric--info { --ik-metric-tone: var(--color-info, var(--color-text-strong)); }
-.ik-metric--success { --ik-metric-tone: var(--color-success, var(--color-text-strong)); }
-.ik-metric--warning { --ik-metric-tone: var(--color-warning, var(--color-text-strong)); }
-.ik-metric--danger { --ik-metric-tone: var(--color-danger, var(--color-error, var(--color-text-strong))); }
+.ik-metric--brand { --ik-metric-tone: var(--ik-tone-brand); }
+.ik-metric--info { --ik-metric-tone: var(--ik-tone-info); }
+.ik-metric--success { --ik-metric-tone: var(--ik-tone-success); }
+.ik-metric--warning { --ik-metric-tone: var(--ik-tone-warning); }
+.ik-metric--danger { --ik-metric-tone: var(--ik-tone-danger); }
 
 .ik-metric--value-medium { --ik-metric-size: 28px; }
 .ik-metric--value-large { --ik-metric-size: 36px; }

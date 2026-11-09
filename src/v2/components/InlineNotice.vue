@@ -45,6 +45,7 @@
 // tone; `role` overrides it (an error that is the page's state, already
 // read as it loads, is better as a `status`).
 import { computed } from 'vue'
+import '../styles/tokens.css'
 
 const props = withDefaults(defineProps<{
   tone?: 'info' | 'success' | 'warning' | 'error'
@@ -77,7 +78,7 @@ const resolvedRole = computed(() => (
 
 <style>
 .ik-notice {
-  --ik-notice-tone: var(--color-info, #7dd3fc);
+  --ik-notice-tone: var(--ik-tone-info);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -93,9 +94,9 @@ const resolvedRole = computed(() => (
   line-height: 18px;
 }
 
-.ik-notice--success { --ik-notice-tone: var(--color-success, #4ade80); }
-.ik-notice--warning { --ik-notice-tone: var(--color-warning, #fbbf24); }
-.ik-notice--error { --ik-notice-tone: var(--color-danger, var(--color-error, #ff8fa1)); }
+.ik-notice--success { --ik-notice-tone: var(--ik-tone-success); }
+.ik-notice--warning { --ik-notice-tone: var(--ik-tone-warning); }
+.ik-notice--error { --ik-notice-tone: var(--ik-tone-danger); }
 
 /* The glyph and the words together, so the glyph stays on the words' first
    line when a taller action beside them centres the pair lower on the strip.
