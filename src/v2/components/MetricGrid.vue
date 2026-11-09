@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 // A row of `MetricCard`s, as many across as fit: a CSS grid whose columns
-// are at least `min` wide (150px) and share the rest, one card step (16px,
+// are at least `min` wide (140px) and share the rest, one card step (16px,
 // the page's own gap) between them, so a grid of metrics stands in a
 // `PageShell` as one of its rows and its cards are as far apart as the
 // rows are. Four cards on a desktop pane are four columns; on a phone
@@ -25,7 +25,7 @@ const props = withDefaults(defineProps<{
   /** The most columns on a row; without it, as many as fit. */
   columns?: number
 }>(), {
-  min: 150,
+  min: 140,
   columns: undefined,
 })
 
@@ -50,7 +50,7 @@ const track = computed(() => {
 <style>
 .ik-metric-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(var(--ik-metric-grid-track, 150px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(var(--ik-metric-grid-track, 140px), 1fr));
   gap: var(--ik-card-step);
   min-width: 0;
 }

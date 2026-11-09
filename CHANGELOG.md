@@ -31,7 +31,7 @@ components on thinginator's dashboard and import flow.
   a button `interactive`), `surface` (the card is the Card), `#trend` (no
   application had one).
 - `MetricGrid` (v2): a CSS grid of as many columns as fit, each at least
-  `min` px (150) and sharing the rest, its gap one card step
+  `min` px (140) and sharing the rest, its gap one card step
   (`--ik-card-step`, 16px: the page's own gap, so a grid of metrics stands
   in a `PageShell` as one of its rows and its cards are as far apart as
   the rows; the root's was 14px). Four cards on a desktop pane are four
@@ -55,6 +55,16 @@ components on thinginator's dashboard and import flow.
   10px apart, so a card's content needs no grid of its own. `to` makes
   the whole row a link with a `Row`'s hover underlay. Not ported: `tone`
   as a CSS colour (`color` is that; `tone` is one of the kit's six).
+- The six tones every v2 `tone` prop names, declared once:
+  `--ik-tone-neutral` · `brand` · `info` · `success` · `warning` ·
+  `danger` in `src/v2/styles/tokens.css`, each reading the shared
+  `--color-*` token first and falling back to the kit's value there. The
+  kit's shared sheet defines no semantic colour (`--color-success` and its
+  kin exist only where an application sets them, and none of the twelve
+  does), so every v2 component that named a tone carried the hex as a
+  fallback of its own; `ToneChip`, `InlineNotice` and `Button` now read the
+  tokens instead, the same values, and the two new components read them
+  with no hex of their own.
 - Docs: the Metrics page of the docs site (two examples), `docs/v2.md`
   rows for the three; the `PageShell` row no longer compares the step to
   the root's 14px section gap, since the grid now closes it.
@@ -63,6 +73,9 @@ components on thinginator's dashboard and import flow.
 
 - Nothing until it imports the three from `@inator/ui-kit/v2`: the root's
   `MetricCard`, `MetricGrid` and `RankedBarRow` are untouched.
+- `--ik-tone-*` custom properties on `:root` from the v2 sheet; a v2
+  chip, notice or danger button is the colour it was, and an application's
+  own `--color-success` (and kin) still wins where it sets one.
 - Moved, a dashboard's grid of metrics is 2px further apart (16px, the
   page's gap, where the root's was 14px), its cards stand on the Card's
   surface with its frame and 14px corners (the root's "inset" card was a

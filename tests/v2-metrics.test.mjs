@@ -119,7 +119,7 @@ test('a MetricGrid hands its columns\' floor to the stylesheet: min alone, or th
   mounted = mount(() => h(MetricGrid, null, () => [h(MetricCard, { label: 'A', value: 1 }), h(MetricCard, { label: 'B', value: 2 })]))
   await settle()
   const grid = document.querySelector('.ik-metric-grid')
-  assert.equal(grid.style.getPropertyValue('--ik-metric-grid-track'), '150px')
+  assert.equal(grid.style.getPropertyValue('--ik-metric-grid-track'), '140px')
   assert.equal(grid.querySelectorAll('.ik-metric').length, 2)
   mounted.unmount()
   mounted = mount(() => h(MetricGrid, { min: 200, columns: 4 }))

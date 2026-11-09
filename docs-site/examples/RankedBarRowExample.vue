@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { Card, CardContent, CardHeader, RankedBarRow } from '@inator/ui-kit/v2'
+import { CafeOutline, CartOutline, HomeOutline, TrainOutline } from '@vicons/ionicons5'
+import { Card, CardContent, CardHeader, Icon, RankedBarRow } from '@inator/ui-kit/v2'
 
 // A card of classes ranked by how many things, each row a link to its
 // class (thinginator's dashboard); and a card of what was spent, the
-// figures as money in words, a mark before each name, in the danger tone
+// figures as money in words, a glyph before each name, in the danger tone
 // with one row in a colour of its own.
 const classes = [
   { id: 'camera', name: 'Camera', count: 48 },
@@ -13,10 +14,10 @@ const classes = [
   { id: 'book', name: 'Book with a name long enough to be cut', count: 4 },
 ]
 const spent = [
-  { name: 'Groceries', mark: '🛒', amount: 1240.5 },
-  { name: 'Rent', mark: '🏠', amount: 980 },
-  { name: 'Transport', mark: '🚆', amount: 312.2, color: '#c4b5fd' },
-  { name: 'Coffee', mark: '☕', amount: 86.4 },
+  { name: 'Groceries', icon: CartOutline, amount: 1240.5 },
+  { name: 'Rent', icon: HomeOutline, amount: 980 },
+  { name: 'Transport', icon: TrainOutline, amount: 312.2, color: '#c4b5fd' },
+  { name: 'Coffee', icon: CafeOutline, amount: 86.4 },
 ]
 const money = (amount: number) => amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 </script>
@@ -50,7 +51,7 @@ const money = (amount: number) => amount.toLocaleString('en-US', { style: 'curre
           tone="danger"
           :color="row.color"
         >
-          <template #leading>{{ row.mark }}</template>
+          <template #leading><Icon :size="16"><component :is="row.icon" /></Icon></template>
         </RankedBarRow>
       </CardContent>
     </Card>

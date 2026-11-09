@@ -27,7 +27,7 @@ import RankedBarRowSource from '../examples/RankedBarRowExample.vue?raw'
       </tr>
       <tr>
         <td><code>MetricGrid</code></td>
-        <td><code>min</code> (150), <code>columns</code></td>
+        <td><code>min</code> (140), <code>columns</code></td>
         <td>default (the cards)</td>
         <td>A CSS grid of as many columns as fit, each at least <code>min</code> px and sharing the rest, one card step (16px, the page's own gap) between them, so a grid of metrics stands in a <code>PageShell</code> as one of its rows and its cards are as far apart as the rows. Four cards on a desktop pane are four columns; on a phone two fit side by side and a third wraps; a phone too narrow for two of <code>min</code> shows one, and a card that wants a line to itself there asks for a wider <code>min</code>. <code>columns</code> caps the count (six totals in two rows of three, a modal's two by two) by giving each column a floor of its share of the row; fewer cards than columns stretch to fill it.</td>
       </tr>
