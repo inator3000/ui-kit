@@ -74,8 +74,9 @@
 // right end. Rendered once, whatever the width: on a phone (767px and
 // under) the trailing part takes a line of its own under the search, 10px
 // below, so a page keeps one toolbar and one set of controls (the root hid
-// `#trailing` there, and thinginator drew its sort twice). Attributes
-// land on the row.
+// `#trailing` there, and thinginator drew its sort twice); controls that
+// line cannot hold wrap onto another, 8px below, so nothing is cut off at
+// the card's edge. Attributes land on the row.
 //
 // The button is the kit's `Button` with a funnel, "Filters" (`filterLabel`)
 // and, while `activeCount` is above zero, the count in a brand pill. It
@@ -258,6 +259,7 @@ watch([showFilters, sheet], ([show, onSheet]) => {
 .ik-filter-toolbar__trailing {
   display: flex;
   flex: none;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
@@ -265,7 +267,9 @@ watch([showFilters, sheet], ([show, onSheet]) => {
   margin-inline-start: auto;
 }
 
-/* A phone: the trailing part on a line of its own under the search. */
+/* A phone: the trailing part on a line of its own under the search; what
+   that line cannot hold wraps onto the next, 8px below, nothing cut off
+   (thinginator's sort and view toggle, 394px of a 312px line). */
 @media (max-width: 767px) {
   .ik-filter-toolbar__trailing {
     flex-basis: 100%;

@@ -36,6 +36,8 @@ const fixture = reactive({
   tipText: 'Parts and slots €80',
   modal: false,
   modalClosed: 0,
+  // More in #trailing than a phone's line holds: a second chip and a view toggle (thinginator's Things).
+  wideTrailing: false,
 })
 window.fixture = fixture
 
@@ -91,6 +93,11 @@ createApp({
           h('span', { id: 'sort-caption', style: 'font-size: 12px; color: var(--color-text-muted)' }, 'Sort'),
           h(SelectChip, { id: 'sort', modelValue: fixture.sort, options: sortOptions, ariaLabel: 'Sort by', 'onUpdate:modelValue': (value) => { fixture.sort = value } }),
           h(Button, { id: 'view', size: 'small' }, () => 'Tiles'),
+          ...(fixture.wideTrailing ? [
+            h('span', { id: 'group-caption', style: 'font-size: 12px; color: var(--color-text-muted)' }, 'Group'),
+            h(SelectChip, { id: 'group', modelValue: 'place', options: [{ value: 'place', label: 'By place' }, { value: 'class', label: 'By class' }], ariaLabel: 'Group by' }),
+            h('span', { id: 'view-toggle', style: 'display: inline-flex; gap: 2px' }, ['Rows', 'Map'].map(name => h(Button, { size: 'small' }, () => name))),
+          ] : []),
         ],
       }))),
       h(Card, { id: 'rows' }, () => h(CardRows, null, () => [

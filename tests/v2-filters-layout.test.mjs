@@ -38,7 +38,7 @@ const active = (on = page) => on.evaluate(() => {
 async function reset(on = page, viewport = DESKTOP) {
   await on.setViewportSize(viewport)
   await on.evaluate(async () => {
-    Object.assign(window.fixture, { search: '', showFilters: false, status: null, place: null, tag: null, sort: 'name', resets: 0, count: 3, hasMore: true, loading: false, error: null, appends: 0, modal: false, modalClosed: 0 })
+    Object.assign(window.fixture, { search: '', showFilters: false, status: null, place: null, tag: null, sort: 'name', resets: 0, count: 3, hasMore: true, loading: false, error: null, appends: 0, modal: false, modalClosed: 0, wideTrailing: false })
     await window.settle()
     window.scrollTo(0, 0)
   })
@@ -81,6 +81,30 @@ test('on a phone the trailing part takes a line of its own under the search, 10p
   near(trailing.left, toolbar.left, 'from the left end')
   assert.equal(await page.$$eval('#toolbar .ik-filter-toolbar__trailing', nodes => nodes.length), 1, 'rendered once')
   assert.equal(await page.$$eval('#sort', nodes => nodes.length), 1, 'one sort chip')
+  await reset()
+})
+
+test('on a phone a trailing part wider than its line wraps onto another, 8px below, nothing cut off at the card\'s edge', { skip }, async () => {
+  await reset(page, PHONE)
+  await page.evaluate(async () => { window.fixture.wideTrailing = true; await window.settle() })
+  await settle()
+  const toolbar = await rect('#toolbar')
+  const trailing = await rect('#toolbar .ik-filter-toolbar__trailing')
+  const parts = await page.$$eval('#toolbar .ik-filter-toolbar__trailing > *', nodes => nodes.map(n => ({ id: n.id, ...n.getBoundingClientRect().toJSON() })))
+  const widths = parts.reduce((sum, part) => sum + part.width, 0) + 8 * (parts.length - 1)
+  assert.ok(widths > toolbar.width, `the fixture's trailing part is wider than the line: ${widths} of ${toolbar.width}`)
+  for (const part of parts) assert.ok(part.right <= toolbar.right + 0.5, `${part.id || 'a part'} inside the toolbar: ${part.right} vs ${toolbar.right}`)
+  // The lines: a part whose top is under everything before it starts a new one (the parts differ in height and are centred on their line).
+  const lines = []
+  for (const part of [...parts].sort((a, b) => a.top - b.top)) {
+    const last = lines.at(-1)
+    if (last && part.top < last.bottom) { last.parts.push(part); last.bottom = Math.max(last.bottom, part.bottom) } else lines.push({ top: part.top, bottom: part.bottom, parts: [part] })
+  }
+  assert.ok(lines.length >= 2, `the parts take more than one line: ${lines.length}`)
+  near(lines[1].top - lines[0].bottom, 8, 'the lines are the kit\'s 8px apart')
+  near(trailing.left, toolbar.left, 'from the left end')
+  assert.equal(await page.evaluate(() => { const card = document.querySelector('#toolbar-card'); return card.scrollWidth <= card.clientWidth }), true, 'the card does not scroll sideways')
+  assert.equal(await page.$$eval('#view-toggle', nodes => nodes.length), 1, 'the toggle is rendered once')
   await reset()
 })
 

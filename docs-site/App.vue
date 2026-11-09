@@ -16,6 +16,7 @@ import NoticePage from './pages/NoticePage.vue'
 import MenuPage from './pages/MenuPage.vue'
 import MetricsPage from './pages/MetricsPage.vue'
 import FiltersPage from './pages/FiltersPage.vue'
+import PhotosPage from './pages/PhotosPage.vue'
 import PushPage from './pages/PushPage.vue'
 import EquipmentPage from './pages/EquipmentPage.vue'
 import StatusPage from './pages/StatusPage.vue'
@@ -36,6 +37,7 @@ const pages = [
   { id: 'menu', title: 'ActionMenu', component: MenuPage, group: 'v2 components' },
   { id: 'metrics', title: 'Metrics, RankedBarRow', component: MetricsPage, group: 'v2 components' },
   { id: 'filters', title: 'Filters, SelectChip, InfoTip', component: FiltersPage, group: 'v2 components' },
+  { id: 'photos', title: 'Photos, Dropzone, Avatar', component: PhotosPage, group: 'v2 components' },
   { id: 'push', title: 'Push notifications', component: PushPage, group: 'v2 components' },
   { id: 'equipment', title: 'Equipment', component: EquipmentPage, group: 'v2 components' },
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },

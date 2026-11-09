@@ -2,8 +2,112 @@
 
 ## Unreleased
 
+## 1.38.0 — 2026-11-09
+
+A minor release: the photo stack has v2 twins, the last root components on
+thinginator's Thing page (its photos, its documents' dropzone, its avatars),
+and the helpers they load images and files with moved under v2, the root
+re-exporting them. A phone's filter toolbar wraps a trailing part its line
+cannot hold.
+
+### Added
+
+- `PhotoViewer` (v2): one photo at a time, full screen, on a native
+  `<dialog>` on the top layer: the page behind it inert, focus on the stage
+  as it opens and back on the opener when it closes. The same stage as
+  the root's (the photo fitting a frame that never changes size, over a
+  blurred copy of itself), the glass bar 52px tall 12px in from the top
+  (the counter and the × glyph 18px in), the zoom group (−, the percent,
+  +, Fit; wheel, pinch, double-click or double-tap, `+` `-` `0`, to 6×),
+  the application's actions as 32px quiet v2 `Button`s with `label` as
+  the browser's tooltip and the name, those that do not fit the row in a
+  ⋯ v2 `ActionMenu` (an action sheet on a phone), the Details toggle (the
+  info panel, 300px at the right: title, meta lines, description, `#info`;
+  open or closed remembered under one key), the × (`busy` disables it);
+  44px arrows; a filmstrip of 56px thumbs centred under the photo, left
+  of the panel, scrolled by a vertical wheel and its own glass arrows.
+  ←/→ page (and a sideways swipe on a phone), wrapping at the ends, and
+  pan once zoomed with ↑/↓; paging keeps the photo on screen until the
+  next has decoded and preloads both neighbours; `originalUrl` loads once
+  zoomed in (`originals: 'zoom'`) or at once (`'open'`), held only while
+  shown. An action with `confirm` opens the v2 `ConfirmDialog` centred over
+  the viewer (on a phone too) and is emitted only once confirmed, for the
+  item it named and never for another on screen by then; `busy` holds the
+  actions; `actionError` is a v2 `InlineNotice` until the viewer moves on.
+  Escape is the dialog's `cancel`, prevented and handled: a busy viewer
+  stays, and a confirmation or the ⋯ menu over it takes Escape alone; a
+  key in a field of the info, in the menu or in a dialog over the viewer
+  is theirs. On a phone (767px and under) the bar is a sticky 60px row
+  with a drag handle (a swipe down closes), the photo pinned under it at
+  56dvh over the blurred photo, the info scrolling below; an item without
+  a preview shows a placeholder in the same frame (`placeholder`,
+  `noPreviewText`), a failed one `failedText`. Not ported: `infoKey` (no
+  application passed one), the ids as `EntityId` (strings), naive's
+  tooltips and dialog provider.
+- `PhotoGallery` (v2): the photos of one record on the v2 `Card`: a
+  `CardHeader` with the count as its hint and Add photos (and Take a photo
+  on a phone) as `CardAction`s; the cover 4:3 shown whole, up to two more
+  beside it sharing its height (three cropped 4:3 tiles under it on a
+  phone), the last saying "+n"; one alone 16:10, two side by side; a
+  `CardEmpty` row with no photos; `Loading`, an `InlineNotice` for an
+  error, the refused files and the failed uploads. Files from the picker,
+  the camera or a drop from outside the page, filtered by `accept`
+  (`PHOTO_ACCEPT`) and cut to `max`; the viewer with Set as cover,
+  Download (through `images`, or a same-origin fetch, saved under the
+  photo's name) and Delete, asked first; `uploads`, `busy`, `actionError`
+  as the root's; the words as props (`addLabel`, `cameraLabel`,
+  `emptyText`, `addWord`, `coverWord`, `setCoverLabel`, `downloadLabel`,
+  `deleteLabel`, `deleteTitle`, `deleteText`).
+- `PhotoThumb` (v2, new to the public API: the root's was internal): one
+  small photo as a button "Open `label`" on the inset surface under a 1px
+  border on a 10px radius, the brand border under the pointer, the brand
+  ring on keyboard focus; the image out of the flow so the parent sizes
+  the tile; `whole` shows it entire over a `PhotoBackdrop` (thinginator's
+  own `PhotoThumb.vue` was this), `more` writes "+n" over it; `images`.
+- `PhotoBackdrop` (v2): the blurred, darkened copy of a photo filling the
+  room it leaves in its frame, as the root's.
+- `FileDropzone` (v2): the 74px dashed target that is a button (a click
+  opens the picker) and takes files dragged in from outside the page, lit
+  while they are over it; `title` in bold over `hint` in the monospace;
+  `accept` (a MIME type, `type/*`, an extension; everything without one),
+  `multiple` (the first replaces otherwise), `activeTitle`, `moreTitle`
+  ("Add more files"); the picked files in a `<ul>` under it, 190px at the
+  most, each with its type and size and a small quiet danger `Button`
+  named "Remove `name`" (`removeLabel`).
+- `EntityAvatar` (v2): the picture in a round (or `rounded`, 24% of the
+  size) frame, or the name's initials (first and last word; two letters
+  of one) in the monospace at 36% of the size; `size` a number (36),
+  `tone` neutral · brand, `color`; an image that fails gives way to the
+  initials, a new `src` tries again; named `alt` or `name`. Not ported:
+  `initials`, the `sm` · `md` · `lg` sizes (no application passed them).
+- Exported from v2 too: `PHOTO_ACCEPT`, `matchesAccept` (new to the
+  public API), `isOutsideFileDrag`, `trackInPageDrags`, `createAuthedImages`
+  (its transport an `ImageTransport`: anything with `request(path, {
+  responseType: 'blob' })`, which the kit's `ApiClient` is),
+  `useAuthedImage`, `useOwnedObjectUrl`, `formatBytes`, `usePhotoZoom`,
+  `PHOTO_ZOOM_MAX`, `decodePhoto`, and the types `PhotoViewerItem`,
+  `PhotoViewerAction`, `PhotoViewerConfirm`, `PhotoGalleryPhoto`,
+  `PhotoGalleryUpload`, `PhotoGalleryUploadState`, `AuthedImages`,
+  `AuthedImagesOptions`, `FormatBytesOptions`.
+
+### Changed
+
+- The photo helpers moved under `src/v2` unchanged (`photos/files.ts`,
+  `photos/photoZoom.ts`, `photos/photoDecode.ts`, `photos/types.ts`,
+  `composables/useAuthedImage.ts`, `format.ts`); the root re-exports them
+  from there, as it did `usePageAutoLoad` in 1.36.0, so an application on
+  the root sees the same functions and one module: one drag tracker, one
+  decode cache, one image cache whichever entry it imports from. The root
+  `PhotoViewer`, `PhotoGallery`, `FileDropzone` and `EntityAvatar` are
+  untouched.
+
 ### Fixed
 
+- `FilterToolbar` (v2): on a phone a trailing part wider than its line
+  (thinginator's sort chip and view toggle, 394px of a 312px line) wraps
+  onto another line, 8px below, instead of running past the card's edge
+  with the toggle cut off (thinginator3000 #132 wrapped it app-side in
+  `.t-toolbar-controls`; it need not now).
 - `EquipmentEmptyState` (v2) stacks its glyph over its words when its own
   box is narrower than 560px (a container query), not when the viewport is:
   in a card's side column or a 340px frame on a desktop its two columns

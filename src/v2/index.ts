@@ -42,6 +42,28 @@ export { default as SelectChip } from './components/SelectChip.vue'
 export type { SelectChipOption } from './components/selectChip'
 export { default as AutoLoadMore } from './components/AutoLoadMore.vue'
 export { default as InfoTip } from './components/InfoTip.vue'
+export { default as PhotoViewer } from './components/PhotoViewer.vue'
+export { default as PhotoGallery } from './components/PhotoGallery.vue'
+export { default as PhotoThumb } from './components/PhotoThumb.vue'
+export { default as PhotoBackdrop } from './components/PhotoBackdrop.vue'
+export { default as FileDropzone } from './components/FileDropzone.vue'
+export { default as EntityAvatar } from './components/EntityAvatar.vue'
+export type {
+  PhotoGalleryPhoto,
+  PhotoGalleryUpload,
+  PhotoGalleryUploadState,
+  PhotoViewerAction,
+  PhotoViewerConfirm,
+  PhotoViewerItem,
+} from './photos/types'
+export { PHOTO_ACCEPT, matchesAccept, isOutsideFileDrag, trackInPageDrags } from './photos/files'
+export { PHOTO_ZOOM_MAX, usePhotoZoom } from './photos/photoZoom'
+export type { PhotoZoom } from './photos/photoZoom'
+export { decodePhoto } from './photos/photoDecode'
+export { createAuthedImages, useAuthedImage, useOwnedObjectUrl } from './composables/useAuthedImage'
+export type { AuthedImages, AuthedImagesOptions, ImageTransport } from './composables/useAuthedImage'
+export { formatBytes } from './format'
+export type { FormatBytesOptions } from './format'
 export { usePageAutoLoad, PAGE_AUTO_LOAD_AHEAD_PX } from './composables/usePageAutoLoad'
 export type { PageAutoLoad, PageAutoLoadOptions, PageAutoLoadPager } from './composables/usePageAutoLoad'
 export { useAnchoredPopover } from './composables/useAnchoredPopover'
