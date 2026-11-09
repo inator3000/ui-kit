@@ -196,17 +196,21 @@ withDefaults(defineProps<{
   contain: inline-size;
 }
 
-/* Beside an aside the hint is never cut. While the titles share the line
-   with the aside they are, at the narrowest, exactly as wide as their
+/* Beside an aside the hint is whole while the titles share the line with
+   the aside; it is cut only when the title is alone on its line at its
+   floor and the hint and the badge still do not fit. While the titles
+   share the line they are, at the narrowest, exactly as wide as their
    content (any narrower and the aside has gone under the title), so a cap
    that kept a share of that width for the title cut the hint in a band of
    widths just before the aside wrapped. The title's floor is part of that
    content here: the line the titles ask for holds the floor, the gap and
    the whole hint and badge, so beside the aside the cap above never bites,
    and alone on its line with a hint longer than the line the title keeps
-   its floor instead of shrinking to nothing. A title narrower than the
-   floor ("Go") takes the floor's width beside an aside. */
-.ik-card__heading--aside .ik-card__title {
+   its floor instead of shrinking to nothing. Only with something beside
+   the title: a title alone in its row asks for its own width, as on main,
+   so the aside wraps under it no sooner. A title narrower than the floor
+   ("Go") takes the floor's width beside a hint or a badge and an aside. */
+.ik-card__heading--aside .ik-card__title-row:has(.ik-card__beside) .ik-card__title {
   min-width: var(--ik-card-title-floor);
 }
 

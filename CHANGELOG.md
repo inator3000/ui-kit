@@ -10,15 +10,19 @@
   hint wide, so the cap cut the hint in a band of widths just before the
   aside wrapped under the title (cookinator3000 #63: "Wed, 30 Sep" beside
   "Today" cut by up to 24px at 504–560 and 768–790px; the kit's own docs
-  "Aside" example at 460–490px). Beside an aside the hint is now never
-  cut: the aside goes under the title first, and the title gives way with
-  its ellipsis only alone on its line. Without an aside a hint that fits
+  "Aside" example at 460–490px). Beside an aside the hint is now whole
+  while the titles share the line with the aside: the aside goes under the
+  title first, the title gives way with its ellipsis only alone on its
+  line, and the hint is cut only when the title is alone on its line at
+  its floor and the hint and badge still do not fit. Without an aside a hint that fits
   the line beside its title is not cut either (a range beside "This week"
   on a phone was). What is cut is a hint longer than the line itself: the
   title keeps its first two letters and ellipsis, a `badge` beside the
   hint keeps its words (the hint and the badge sit in one `.ik-card__beside`
   span now), and nothing sticks out of the row. A title narrower than two
-  letters and an ellipsis ("Go") takes that width beside an aside.
+  letters and an ellipsis ("Go") takes that width beside a hint or badge
+  and an aside; a title alone in its row, with an aside, is laid out as
+  before.
 
 ## 1.39.0 — 2026-11-09
 

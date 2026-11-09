@@ -15,7 +15,7 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // page of its own (one long-lived page crashed a CI renderer elsewhere).
 // Chromium.
 const WIDTHS = Array.from({ length: (1920 - 320) / 10 + 1 }, (_, i) => 320 + i * 10)
-const CARDS = ['today', 'long', 'range', 'long-plain', 'flood', 'badge-range', 'badge-flood', 'aside-flood', 'tea', 'half-today', 'half-long']
+const CARDS = ['today', 'long', 'range', 'long-plain', 'flood', 'badge-range', 'badge-flood', 'aside-flood', 'tea', 'go', 'half-today', 'half-long']
 /** What the title keeps of its line beside a hint longer than the line: two letters and its ellipsis. */
 const FLOOR = 30
 
@@ -23,7 +23,9 @@ const FLOOR = 30
 const sweep = new Map()
 /** The same, at every 1px width up to where each of `FINE`'s aside first comes beside its title on the grid. */
 const fine = new Map()
-const FINE = ['tea', 'today']
+const FINE = ['tea', 'today', 'go']
+/** id -> the 1px widths measured for it */
+const windows = new Map()
 
 async function measure(width) {
   const page = await openPage('../fixtures/v2-card-hint-page.mjs', { viewport: { width, height: 1200 } })
@@ -31,10 +33,21 @@ async function measure(width) {
     return await page.evaluate((ids) => {
         const cut = element => element.scrollWidth > element.clientWidth
         const rect = element => element && element.getBoundingClientRect().toJSON()
+        // The width of an element's words on one line, however it is laid out now (a title's
+        // scrollWidth is its box when the box is wider than the words).
+        const words = (element) => {
+          const probe = element.cloneNode(true)
+          probe.style.cssText = 'position:absolute;white-space:nowrap;visibility:hidden;max-width:none;min-width:0'
+          element.parentNode.appendChild(probe)
+          const width = probe.getBoundingClientRect().width
+          probe.remove()
+          return width
+        }
         const out = {}
         for (const id of ids) {
           const card = document.querySelector(`#${id}`)
           const header = card.querySelector('.ik-card__header')
+          const heading = card.querySelector('.ik-card__heading')
           const row = card.querySelector('.ik-card__title-row')
           const title = card.querySelector('.ik-card__title')
           const hint = card.querySelector('.ik-card__hint')
@@ -42,12 +55,13 @@ async function measure(width) {
           const aside = card.querySelector('.ik-card__aside')
           out[id] = {
             overflow: header.scrollWidth > header.clientWidth,
+            line: heading.getBoundingClientRect().width,
             row: { ...rect(row), width: row.clientWidth },
             gap: parseFloat(getComputedStyle(row).columnGap),
-            title: { ...rect(title), cut: cut(title), words: title.scrollWidth },
-            hint: { ...rect(hint), cut: cut(hint), words: hint.scrollWidth },
+            title: { ...rect(title), cut: cut(title), words: words(title) },
+            hint: hint && { ...rect(hint), cut: cut(hint), words: hint.scrollWidth },
             badge: badge && { ...rect(badge), cut: cut(badge), words: badge.scrollWidth },
-            aside: aside && { ...rect(aside), cut: cut(aside), under: aside.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 6 },
+            aside: aside && { ...rect(aside), cut: cut(aside), words: words(aside), under: aside.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 6 },
           }
         }
       return { cards: out, sideways: document.documentElement.scrollWidth > window.innerWidth }
@@ -63,12 +77,11 @@ before(async () => {
   // The hint was cut at the narrowest widths where the titles and the aside share the line, a band
   // narrower than 10px for a short title: the 1px widths from the last on the grid where the aside
   // is under the title to the first where it is beside; the narrowest shared line is among them.
-  const windows = new Set()
   for (const id of FINE) {
     const first = WIDTHS.find(width => !sweep.get(width).cards[id].aside.under)
-    if (first) for (let width = first - 9; width <= first; width++) windows.add(width)
+    windows.set(id, first ? Array.from({ length: 10 }, (_, i) => first - 9 + i) : [])
   }
-  for (const width of [...windows].sort((a, b) => a - b)) fine.set(width, await measure(width))
+  for (const width of [...new Set([...windows.values()].flat())].sort((a, b) => a - b)) fine.set(width, await measure(width))
 }, { timeout: 600_000 })
 after(closeBrowser)
 
@@ -88,6 +101,16 @@ const none = (id, check) => {
 /** Title, gap, hint (and gap, badge) are no wider than the line. */
 const fits = g => g.title.words + g.gap + g.hint.words + (g.badge ? g.gap + g.badge.words : 0) <= g.row.width + 0.5
 const inRow = (g, part) => part.left >= g.row.left - 0.5 && part.right <= g.row.right + 0.5
+/** Whether the title alone (nothing beside it), the heading's 10px gap and the aside's words fit the heading's line: true, false, or null within 1px of it. */
+const shareLine = (g) => {
+  const spare = g.line - (g.title.words + 10 + g.aside.words)
+  return spare > 1 ? true : spare < -1 ? false : null
+}
+/** The aside is under the title only when the two do not fit the line, and beside it only when they do. */
+const wrapsRight = (g) => {
+  const fit = shareLine(g)
+  return (g.aside.under && fit === true) ? `aside under though ${g.title.words} + 10 + ${g.aside.words.toFixed(1)} fit ${g.line.toFixed(1)}` : (!g.aside.under && fit === false) ? 'aside beside though they do not fit' : null
+}
 
 test('the sweep covers 320–1920px in 10px steps and the page never scrolls sideways', { skip }, () => {
   assert.equal(sweep.size, WIDTHS.length)
@@ -114,14 +137,18 @@ test('a title narrower than two letters and an ellipsis ("Tea") beside the date 
   none('tea', g => g.overflow ? 'header overflows' : g.hint.cut ? 'hint cut' : g.aside.cut ? 'aside cut' : g.title.cut ? 'title cut' : null)
 })
 
-test('at every 1px width where the aside first comes beside "Tea" or "Today", the hint keeps its words', { skip }, () => {
+test('a two-letter title with an aside and nothing beside it: the aside goes under exactly when the two do not fit the line, as on main', { skip }, () => {
+  none('go', g => g.overflow ? 'header overflows' : g.aside.cut ? 'aside cut' : g.title.cut ? 'title cut' : wrapsRight(g))
+})
+
+test('at every 1px width where the aside first comes beside "Tea", "Today" or "Go", the hint keeps its words and the aside wraps only when it must', { skip }, () => {
   for (const id of FINE) {
-    const widths = [...fine.keys()]
-    assert.ok(widths.length >= 10, `${id}: the sweep found where the aside comes beside the title`)
+    const widths = windows.get(id)
+    assert.equal(widths.length, 10, `${id}: the sweep found where the aside comes beside the title`)
     const list = []
-    for (const [width, { cards }] of fine) {
-      const g = cards[id]
-      const what = g.overflow ? 'header overflows' : g.hint.cut ? `hint cut (${g.hint.words} in ${g.hint.width.toFixed(1)}px)` : g.aside.cut ? 'aside cut' : g.title.cut ? 'title cut' : null
+    for (const width of widths) {
+      const g = fine.get(width).cards[id]
+      const what = g.overflow ? 'header overflows' : g.hint?.cut ? `hint cut (${g.hint.words} in ${g.hint.width.toFixed(1)}px)` : g.aside.cut ? 'aside cut' : g.title.cut ? 'title cut' : (g.hint || g.badge) ? null : wrapsRight(g)
       if (what) list.push(`${width}:${what}${g.aside.under ? ' (aside under)' : ' (beside)'}`)
     }
     assert.deepEqual(list, [], `${id}: ${list.join(' ')}`)

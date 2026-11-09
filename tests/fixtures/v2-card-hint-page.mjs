@@ -5,7 +5,8 @@
 // short title with a range hint that fits the line, a long title with a
 // short hint, and a hint far longer than any line; the range and the flood
 // again with a badge, the flood beside an aside, and a three-letter title
-// (narrower than the title's floor) with the date and an aside. The first column is the
+// (narrower than the title's floor) with the date and an aside, and a two-letter title
+// with an aside and nothing beside it. The first column is the
 // page less its padding; `half-*` repeat the first two in a grid that is two
 // columns of at least 300px from about 630px up (as an app's dashboard is),
 // so the aside wraps at other widths too.
@@ -37,6 +38,7 @@ createApp({
         card('badge-flood', { title: 'Today', hint: flood, badge: 'overdue' }),
         card('aside-flood', { title: 'Today', hint: flood, aside: '3 wears' }),
         card('tea', { title: 'Tea', hint: 'Mon 9 Nov', aside: today }),
+        card('go', { title: 'Go', aside: today }),
       ]),
       h('div', { style: { display: 'grid', gap: '14px', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', marginTop: '14px' } }, [
         card('half-today', { title: 'Today', hint: 'Mon 9 Nov', aside: today }),
