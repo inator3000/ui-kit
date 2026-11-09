@@ -1,0 +1,262 @@
+<template>
+  <span ref="root" v-bind="rootAttrs" class="ik-info-tip" :class="{ 'ik-info-tip--open': open }">
+    <button
+      ref="button"
+      v-bind="buttonAttrs"
+      type="button"
+      class="ik-info-tip__trigger"
+      :aria-expanded="open ? 'true' : 'false'"
+      :aria-describedby="open ? tipId : undefined"
+      @mouseenter="onHoverEnter"
+      @mouseleave="onHoverLeave"
+      @focus="onFocus"
+      @blur="close"
+      @click="onClick"
+    >
+      <slot name="trigger" />
+    </button>
+    <div
+      :id="tipId"
+      ref="popover"
+      class="ik-info-tip__tip"
+      role="tooltip"
+      popover="manual"
+      @mouseenter="onTipEnter"
+      @mouseleave="onHoverLeave"
+    >
+      <slot />
+    </div>
+  </span>
+</template>
+
+<script setup lang="ts">
+// A tip under a thing in the page (a chip, a figure, a word) that a touch
+// screen can open too. The trigger is a button that looks like what it
+// holds (`#trigger`: no chrome of its own, the brand ring on keyboard
+// focus); the tip (the default slot) is a popover on the top layer under
+// the trigger's left end, 6px below, 280px wide at the most, the kit's
+// second surface on a 10px radius with 8px by 10px of padding, 12.5px type
+// (`useAnchoredPopover`: flipped above where the screen below is short,
+// slid inside the viewport, closed when the trigger scrolls away or a tap
+// lands elsewhere). On the top layer, so it opens inside a `Modal`, is
+// never clipped, and takes the pointer whatever its parent does (a row's
+// actions are `pointer-events: none` until hovered).
+//
+// Where the pointer can hover, hovering the trigger or the tip keeps it
+// open (WCAG 1.4.13: the pointer may move onto it, the 150ms grace covers
+// the gap); where it cannot (`hover: none`), a tap on the trigger opens
+// and closes it, and a tap elsewhere closes it. Keyboard focus that shows
+// a focus ring opens it; Enter or Space toggles it; Escape closes it
+// wherever focus is, and only the tip (heard in the capture phase, before
+// a `Modal` around the trigger would close). A tip the keyboard opened
+// stays until Escape, a blur or a toggle; one the pointer opened follows
+// it. `aria-expanded` on the trigger, `aria-describedby` to the tip
+// (`role="tooltip"`) while it is open. `class` and `style` land on the
+// box, every other attribute (`id`) on the trigger.
+import { onBeforeUnmount, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
+import { splitAttrs } from '../attrs'
+import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { useMediaQuery } from '../composables/useMediaQuery'
+
+defineOptions({ inheritAttrs: false })
+
+defineSlots<{
+  /** What is shown in the page: text, a chip, an icon with a label. */
+  trigger(): unknown
+  /** The tip. */
+  default(): unknown
+}>()
+
+const { root: rootAttrs, input: buttonAttrs } = splitAttrs(useAttrs())
+const hoverable = useMediaQuery('(hover: hover)')
+const open = ref(false)
+const root = useTemplateRef<HTMLElement>('root')
+const button = useTemplateRef<HTMLButtonElement>('button')
+const popover = useTemplateRef<HTMLElement>('popover')
+const tipId = useId()
+
+const anchored = useAnchoredPopover({
+  anchor: () => button.value,
+  popover,
+  align: 'start',
+  gap: 6,
+  inside: () => [root.value],
+  onDismiss: () => close(),
+})
+
+// Leaving the trigger for the tip crosses the gap between them: the tip
+// closes only once the pointer has been on neither for a moment.
+const HOVER_GRACE_MS = 150
+let closeTimer: ReturnType<typeof setTimeout> | undefined
+// A tip the keyboard opened stays until Escape, a blur or a toggle: the
+// pointer leaving does not close it. One the pointer opened follows it.
+let openedFromKeyboard = false
+
+function show() {
+  if (open.value) return
+  open.value = true
+}
+
+function close() {
+  clearTimeout(closeTimer)
+  open.value = false
+}
+
+function onHoverEnter() {
+  if (!hoverable.value) return
+  clearTimeout(closeTimer)
+  if (!open.value) openedFromKeyboard = false
+  show()
+}
+
+function onHoverLeave() {
+  if (!hoverable.value) return
+  if (open.value && openedFromKeyboard) return
+  clearTimeout(closeTimer)
+  closeTimer = setTimeout(close, HOVER_GRACE_MS)
+}
+
+// The tip's own body: hovering it keeps the tip; it opens from the trigger only.
+function onTipEnter() {
+  if (open.value) onHoverEnter()
+}
+
+// Escape closes an open tip wherever focus is (a tip opened by hover too),
+// and only the tip: listening in the capture phase, it answers before a
+// dialog around the trigger would.
+function onEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  event.stopPropagation()
+  close()
+}
+
+watch(open, (shown) => {
+  if (shown) {
+    document.addEventListener('keydown', onEscape, true)
+    anchored.show()
+  } else {
+    document.removeEventListener('keydown', onEscape, true)
+    anchored.hide()
+  }
+}, { flush: 'post' })
+
+onBeforeUnmount(() => {
+  clearTimeout(closeTimer)
+  document.removeEventListener('keydown', onEscape, true)
+})
+
+function onFocus(event: FocusEvent) {
+  if (!(event.target as HTMLElement).matches(':focus-visible')) return
+  // The keyboard holds it now, whoever opened it.
+  openedFromKeyboard = true
+  show()
+}
+
+// A tap toggles; so do Enter and Space (a click with no pointer behind it),
+// which on a hover device is the way back after Escape closed it.
+function onClick(event: MouseEvent) {
+  if (!hoverable.value || event.detail === 0) {
+    clearTimeout(closeTimer)
+    if (!open.value) openedFromKeyboard = event.detail === 0
+    if (open.value) close()
+    else show()
+  }
+}
+</script>
+
+<style>
+.ik-info-tip {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* The trigger looks like what it holds: no button chrome of its own. */
+.ik-info-tip__trigger {
+  appearance: none;
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: inherit;
+}
+
+.ik-info-tip__trigger:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline-offset: 2px;
+}
+
+/* The tip: on the top layer, placed by the component. */
+.ik-info-tip__tip {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  margin: 0;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
+  font-size: 12.5px;
+  line-height: 1.45;
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity .15s ease,
+    transform .15s ease,
+    display .15s allow-discrete,
+    overlay .15s allow-discrete;
+}
+
+.ik-info-tip__tip:not(:popover-open) {
+  display: none;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.ik-info-tip__tip[data-placement="top"]:not(:popover-open) {
+  transform: translateY(4px);
+}
+
+@starting-style {
+  .ik-info-tip__tip:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  .ik-info-tip__tip[data-placement="top"]:popover-open {
+    transform: translateY(4px);
+  }
+}
+
+.ik-info-tip__tip::backdrop {
+  background: transparent;
+}
+
+.ik-info-tip__tip > :first-child {
+  margin-top: 0;
+}
+
+.ik-info-tip__tip > :last-child {
+  margin-bottom: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-info-tip__tip {
+    transition: none;
+  }
+}
+</style>
