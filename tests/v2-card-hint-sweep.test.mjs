@@ -21,12 +21,14 @@ const FLOOR = 30
 
 /** width -> { cards: id -> geometry, sideways } */
 const sweep = new Map()
-before(async () => {
-  if (skip) return
-  for (const width of WIDTHS) {
-    const page = await openPage('../fixtures/v2-card-hint-page.mjs', { viewport: { width, height: 1200 } })
-    try {
-      sweep.set(width, await page.evaluate((ids) => {
+/** The same, at every 1px width up to where each of `FINE`'s aside first comes beside its title on the grid. */
+const fine = new Map()
+const FINE = ['tea', 'today']
+
+async function measure(width) {
+  const page = await openPage('../fixtures/v2-card-hint-page.mjs', { viewport: { width, height: 1200 } })
+  try {
+    return await page.evaluate((ids) => {
         const cut = element => element.scrollWidth > element.clientWidth
         const rect = element => element && element.getBoundingClientRect().toJSON()
         const out = {}
@@ -48,12 +50,25 @@ before(async () => {
             aside: aside && { ...rect(aside), cut: cut(aside), under: aside.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 6 },
           }
         }
-        return { cards: out, sideways: document.documentElement.scrollWidth > window.innerWidth }
-      }, CARDS))
-    } finally {
-      await page.close()
-    }
+      return { cards: out, sideways: document.documentElement.scrollWidth > window.innerWidth }
+    }, CARDS)
+  } finally {
+    await page.close()
   }
+}
+
+before(async () => {
+  if (skip) return
+  for (const width of WIDTHS) sweep.set(width, await measure(width))
+  // The hint was cut at the narrowest widths where the titles and the aside share the line, a band
+  // narrower than 10px for a short title: the 1px widths from the last on the grid where the aside
+  // is under the title to the first where it is beside; the narrowest shared line is among them.
+  const windows = new Set()
+  for (const id of FINE) {
+    const first = WIDTHS.find(width => !sweep.get(width).cards[id].aside.under)
+    if (first) for (let width = first - 9; width <= first; width++) windows.add(width)
+  }
+  for (const width of [...windows].sort((a, b) => a - b)) fine.set(width, await measure(width))
 }, { timeout: 600_000 })
 after(closeBrowser)
 
@@ -97,6 +112,20 @@ test('a long title beside a hint and an aside: the hint keeps its words; the tit
 
 test('a title narrower than two letters and an ellipsis ("Tea") beside the date and an aside: the hint keeps its words', { skip }, () => {
   none('tea', g => g.overflow ? 'header overflows' : g.hint.cut ? 'hint cut' : g.aside.cut ? 'aside cut' : g.title.cut ? 'title cut' : null)
+})
+
+test('at every 1px width where the aside first comes beside "Tea" or "Today", the hint keeps its words', { skip }, () => {
+  for (const id of FINE) {
+    const widths = [...fine.keys()]
+    assert.ok(widths.length >= 10, `${id}: the sweep found where the aside comes beside the title`)
+    const list = []
+    for (const [width, { cards }] of fine) {
+      const g = cards[id]
+      const what = g.overflow ? 'header overflows' : g.hint.cut ? `hint cut (${g.hint.words} in ${g.hint.width.toFixed(1)}px)` : g.aside.cut ? 'aside cut' : g.title.cut ? 'title cut' : null
+      if (what) list.push(`${width}:${what}${g.aside.under ? ' (aside under)' : ' (beside)'}`)
+    }
+    assert.deepEqual(list, [], `${id}: ${list.join(' ')}`)
+  }
 })
 
 test('without an aside, a short title and a range hint that fits the line: neither is cut; a badge beside them keeps its words and the title gives way', { skip }, () => {
