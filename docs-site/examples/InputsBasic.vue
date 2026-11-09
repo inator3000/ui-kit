@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Checkbox, DateInput, Field, FormGrid, FormStack, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, ToggleField } from '@inator/ui-kit/v2'
+import { Checkbox, DateInput, Field, FormGrid, FormStack, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '@inator/ui-kit/v2'
 
 // Every control, each in a Field. Type a name over 20 characters to see
 // the error; hover a field to see nothing happen.
@@ -12,6 +12,7 @@ const bought = ref<string | null>(null)
 const quantity = ref<number | null>(1)
 const status = ref<'owned' | 'wanted' | 'gone'>('owned')
 const place = ref(false)
+const searchable = ref(true)
 const keep = ref(true)
 const policy = ref<'move' | 'delete'>('move')
 const notes = ref('')
@@ -45,6 +46,9 @@ const notes = ref('')
       <SegmentedPicker v-model="status" :options="[{ value: 'owned', label: 'Owned' }, { value: 'wanted', label: 'Wanted', tone: '#f5c451' }, { value: 'gone', label: 'Gone' }]" aria-label="Status" />
     </Field>
     <ToggleField v-model="place" label="It is a place" description="A room, shelf or box: it shows under Places." />
+    <Field label="Found by search" hint="A bare Toggle, named by its aria-label" group>
+      <Toggle v-model="searchable" aria-label="Found by search" />
+    </Field>
     <Field label="What happens to the things inside" group>
       <RadioGroup v-model="policy" aria-label="What happens to the things inside">
         <Radio value="move">Move them to the top level</Radio>

@@ -4,6 +4,8 @@ import FormSectionExample from '../examples/FormSectionExample.vue'
 import FormSectionExampleSource from '../examples/FormSectionExample.vue?raw'
 import PickerExample from '../examples/PickerExample.vue'
 import PickerExampleSource from '../examples/PickerExample.vue?raw'
+import PickerPartsExample from '../examples/PickerPartsExample.vue'
+import PickerPartsExampleSource from '../examples/PickerPartsExample.vue?raw'
 </script>
 
 <template>
@@ -32,6 +34,9 @@ import PickerExampleSource from '../examples/PickerExample.vue?raw'
   <h2>Examples</h2>
   <Example title="Sections of a form" description="The × folds Details; Undo unfolds it. Light outlines it as a pencil would." :code="FormSectionExampleSource" width="full">
     <FormSectionExample />
+  </Example>
+  <Example title="A picker's parts" description="SearchInput, a ListSection with the chosen row ringed, one with its #empty line, and both Loading lines." :code="PickerPartsExampleSource">
+    <PickerPartsExample />
   </Example>
   <Example title="A picker" description="A search over two groups in a tall dialog; pick a row and Install takes it." :code="PickerExampleSource" width="full">
     <PickerExample />

@@ -159,5 +159,8 @@ html, body { margin: 0; overflow: hidden; background: var(--color-surface-0); co
   .docs--menu-open .docs__menu { display: block; }
   .docs__theme { margin: 0 6px 14px; }
   .docs__main { padding: 20px 16px 60px; }
+  /* A props table is wider than a phone: it scrolls inside itself, so the
+     pane keeps the phone's width and no example is pushed sideways. */
+  .docs__page > table { display: block; max-width: 100%; overflow-x: auto; }
 }
 </style>
