@@ -1,0 +1,347 @@
+<template>
+  <div class="ik-filter-toolbar">
+    <SearchInput
+      v-model="search"
+      class="ik-filter-toolbar__search"
+      :placeholder="searchPlaceholder"
+      :aria-label="searchAriaLabel"
+      :disabled="searchDisabled"
+      enterkeyhint="search"
+    />
+    <span v-if="slots.default" ref="host" class="ik-filter-toolbar__filters" @focusout="onFocusout">
+      <Button
+        ref="trigger"
+        class="ik-filter-toolbar__button"
+        size="large"
+        :aria-haspopup="sheet ? 'dialog' : 'true'"
+        :aria-expanded="showFilters"
+        :aria-controls="sheet ? undefined : panelId"
+        @click="toggle"
+        @keydown="onTriggerKeydown"
+      >
+        <template #icon>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3-1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+        </template>
+        {{ filterLabel }}
+        <span v-if="activeCount > 0" class="ik-filter-toolbar__count">{{ activeCount }}</span>
+      </Button>
+      <div
+        v-if="!sheet"
+        :id="panelId"
+        ref="popover"
+        class="ik-filter-toolbar__panel"
+        popover="manual"
+        role="group"
+        :aria-label="filterLabel"
+        @keydown="onPanelKeydown"
+      >
+        <div class="ik-filter-toolbar__fields">
+          <slot />
+        </div>
+        <Button class="ik-filter-toolbar__reset" size="small" :disabled="activeCount <= 0" @click="reset">{{ resetLabel }}</Button>
+      </div>
+      <Modal
+        v-else
+        :show="showFilters"
+        :title="filterLabel"
+        size="narrow"
+        @update:show="showFilters = $event"
+      >
+        <div class="ik-filter-toolbar__fields">
+          <slot />
+        </div>
+        <template #footer>
+          <ModalFooter>
+            <Button :disabled="activeCount <= 0" @click="reset">{{ resetLabel }}</Button>
+            <Button variant="primary" @click="showFilters = false">{{ doneLabel }}</Button>
+          </ModalFooter>
+        </template>
+      </Modal>
+    </span>
+    <div v-if="slots.trailing" class="ik-filter-toolbar__trailing">
+      <slot name="trailing" />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// The row over a list: a search, a "Filters" button whose panel holds the
+// list's other filters, and the list's own controls after them (`#trailing`:
+// a sort chip, a view toggle). One row with 10px between the parts: the
+// search (the v2 `SearchInput`, `enterkeyhint="search"` so a phone's
+// keyboard says Search, 200px at the least) takes the width the others
+// leave, the button is its height (36px), the trailing part stands at the
+// right end. Rendered once, whatever the width: on a phone (767px and
+// under) the trailing part takes a line of its own under the search, 10px
+// below, so a page keeps one toolbar and one set of controls (the root hid
+// `#trailing` there, and thinginator drew its sort twice). Attributes
+// land on the row.
+//
+// The button is the kit's `Button` with a funnel, "Filters" (`filterLabel`)
+// and, while `activeCount` is above zero, the count in a brand pill. It
+// opens the panel: on a desktop a popover on the top layer under the
+// button's right end, 6px below, 320px wide on a 14px radius with the
+// kit's second surface, the fields (`FilterField`s, 12px apart) and a
+// "Reset filters" button (`resetLabel`, disabled while nothing is active)
+// under them; focus goes to the first control, Escape closes it and puts
+// focus back on the button, a press or focus outside closes it
+// (`useAnchoredPopover`: flipped above where the screen below is short,
+// slid inside the viewport, closed when the button scrolls away). On a
+// phone the panel is a `Modal`, which is a bottom sheet there: the fields
+// in its body, Reset and "Done" (`doneLabel`) in its footer; the browser
+// keeps the page inert and gives focus back to the button on close.
+// `v-model:search` is the search text, `v-model:show-filters` whether the
+// panel is open; `reset` is emitted by either Reset button and the
+// application clears its filters.
+import { computed, nextTick, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
+import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { firstControl } from '../composables/useDialog'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { IK_MOBILE_BREAKPOINT } from '../constants'
+import Button from './Button.vue'
+import Modal from './Modal.vue'
+import ModalFooter from './ModalFooter.vue'
+import SearchInput from './SearchInput.vue'
+
+const props = withDefaults(defineProps<{
+  /** How many filters are set: the count on the button; Reset is disabled at zero. */
+  activeCount?: number
+  searchPlaceholder?: string
+  searchAriaLabel?: string
+  searchDisabled?: boolean
+  filterLabel?: string
+  resetLabel?: string
+  /** The sheet's button that closes it (a phone). */
+  doneLabel?: string
+}>(), {
+  activeCount: 0,
+  searchPlaceholder: 'Search…',
+  searchAriaLabel: 'Search',
+  searchDisabled: false,
+  filterLabel: 'Filters',
+  resetLabel: 'Reset filters',
+  doneLabel: 'Done',
+})
+
+const search = defineModel<string>('search', { default: '' })
+const showFilters = defineModel<boolean>('showFilters', { default: false })
+
+const emit = defineEmits<{
+  /** A Reset button was pressed: the application clears its filters. */
+  reset: []
+}>()
+
+defineSlots<{
+  /** The filters: `FilterField`s with a control each. Without it there is no Filters button. */
+  default?(): unknown
+  /** The list's own controls after the button: a sort chip, a view toggle. */
+  trailing?(): unknown
+}>()
+
+const slots = useSlots()
+const panelId = useId()
+const host = useTemplateRef<HTMLElement>('host')
+const trigger = useTemplateRef<InstanceType<typeof Button>>('trigger')
+const popover = useTemplateRef<HTMLElement>('popover')
+
+const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
+const sheet = computed(() => isPhone.value)
+const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
+
+const anchored = useAnchoredPopover({
+  anchor: triggerElement,
+  popover,
+  align: 'end',
+  gap: 6,
+  inside: () => [host.value],
+  onDismiss: () => close(),
+})
+
+// Whether the popover is up now (the sheet is the Modal's own).
+const popoverShown = ref(false)
+
+function openPopover() {
+  if (popoverShown.value) return
+  popoverShown.value = true
+  void nextTick(() => {
+    if (!showFilters.value || sheet.value) return
+    anchored.show()
+    const panel = popover.value
+    if (panel) (firstControl(panel) ?? panel).focus({ preventScroll: true })
+  })
+}
+
+function closePopover(refocus = false) {
+  if (!popoverShown.value) return
+  popoverShown.value = false
+  anchored.hide()
+  if (refocus) triggerElement()?.focus({ preventScroll: true })
+}
+
+/** The application's model follows; the popover follows the model. */
+function close(refocus = false) {
+  showFilters.value = false
+  closePopover(refocus)
+}
+
+function toggle() {
+  if (showFilters.value) close(true)
+  else showFilters.value = true
+}
+
+function reset() {
+  emit('reset')
+}
+
+function onTriggerKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && showFilters.value && !sheet.value) {
+    event.preventDefault()
+    close(true)
+  }
+}
+
+function onPanelKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  event.preventDefault()
+  event.stopPropagation()
+  close(true)
+}
+
+function onFocusout(event: FocusEvent) {
+  if (sheet.value) return
+  const to = event.relatedTarget as Node | null
+  if (!to || host.value?.contains(to)) return
+  close()
+}
+
+watch([showFilters, sheet], ([show, onSheet]) => {
+  if (show && !onSheet) openPopover()
+  else closePopover()
+}, { immediate: true })
+</script>
+
+<style>
+.ik-filter-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ik-filter-toolbar__search {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+
+.ik-filter-toolbar__filters {
+  display: inline-flex;
+  flex: none;
+}
+
+.ik-filter-toolbar__trailing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+/* A phone: the trailing part on a line of its own under the search. */
+@media (max-width: 767px) {
+  .ik-filter-toolbar__trailing {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+}
+
+/* The count: a brand pill after the words. */
+.ik-filter-toolbar__count {
+  display: inline-grid;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-brand, var(--color-text-muted));
+  color: var(--color-brand-fg, #1a1207);
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1;
+  vertical-align: text-bottom;
+}
+
+/* The panel: on the top layer, placed by the component; the fields, then Reset. */
+.ik-filter-toolbar__panel {
+  position: fixed;
+  inset: auto;
+  display: grid;
+  gap: 14px;
+  box-sizing: border-box;
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  margin: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3);
+  pointer-events: auto;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity .15s ease,
+    transform .15s ease,
+    display .15s allow-discrete,
+    overlay .15s allow-discrete;
+}
+
+.ik-filter-toolbar__panel:not(:popover-open) {
+  display: none;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.ik-filter-toolbar__panel[data-placement="top"]:not(:popover-open) {
+  transform: translateY(4px);
+}
+
+@starting-style {
+  .ik-filter-toolbar__panel:popover-open {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  .ik-filter-toolbar__panel[data-placement="top"]:popover-open {
+    transform: translateY(4px);
+  }
+}
+
+.ik-filter-toolbar__panel::backdrop {
+  background: transparent;
+}
+
+.ik-filter-toolbar__fields {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ik-filter-toolbar__reset {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-filter-toolbar__panel {
+    transition: none;
+  }
+}
+</style>
