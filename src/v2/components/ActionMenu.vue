@@ -32,19 +32,19 @@
     <dialog
       v-else
       ref="dialog"
-      class="ik-action-menu__sheet"
-      :class="{ 'ik-action-menu__sheet--open': sheetIn }"
+      class="ik-sheet ik-action-menu__sheet"
+      :class="{ 'ik-sheet--open': sheetIn, 'ik-action-menu__sheet--open': sheetIn }"
       :aria-labelledby="titleId"
       @cancel="onCancel"
       @close="onClose"
       @pointerdown="onPointerdown"
       @click="onClick"
     >
-      <div ref="panel" class="ik-action-menu__panel">
-        <h2 :id="titleId" class="ik-action-menu__title">{{ ariaLabel }}</h2>
+      <div ref="panel" class="ik-sheet__panel ik-action-menu__panel">
+        <h2 :id="titleId" class="ik-sheet__title ik-action-menu__title">{{ ariaLabel }}</h2>
         <ActionMenuList ref="list" :id="menuId" :rows="rows" @choose="choose" @close="closeFromKeyboard" />
         <div class="ik-action-menu__divider" role="presentation" />
-        <button type="button" class="ik-action-menu__cancel" @click="close()">{{ cancelLabel }}</button>
+        <button type="button" class="ik-sheet__cancel ik-action-menu__cancel" @click="close()">{{ cancelLabel }}</button>
       </div>
     </dialog>
   </span>
@@ -60,8 +60,9 @@
 // rows 34px, a danger row red, a disabled one dimmed, a heading over a
 // group and a line for a divider. It flips above the button where the
 // screen below is short, slides left to stay inside the viewport, and
-// closes when its button scrolls out of sight. On the top layer, so it
-// opens inside a `Modal` and nothing clips it.
+// closes when its button scrolls out of sight (`useAnchoredPopover`, the
+// placing every anchored popover of the kit shares). On the top layer, so
+// it opens inside a `Modal` and nothing clips it.
 //
 // A menu for the keyboard: Enter, Space or ArrowDown on the button opens
 // it with the first item focused (ArrowUp, the last); arrows move among the
@@ -73,7 +74,8 @@
 // emitted with the key and the item, and the item's own `onSelect` runs.
 //
 // On a phone (767px and under) the menu is an action sheet instead, as the
-// root's was: a native `<dialog>` at the bottom of the screen titled with
+// root's was: a native `<dialog>` at the bottom of the screen (`sheet.css`,
+// the sheet every list of the kit opens on a phone) titled with
 // the menu's name, each action a 48px row and a Cancel row last; a tap on
 // the scrim, Cancel or Escape slides it out, and the browser gives focus
 // back to the button as it closes. A choice closes the dialog at once
@@ -81,7 +83,8 @@
 // the button before `select` is emitted, as in the popover; a dialog the
 // application opens on it then records the button as its opener and
 // returns focus there, not to a row inside a closed sheet.
-import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
@@ -89,6 +92,7 @@ import Button from './Button.vue'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuRows, type ActionMenuItem, type ActionMenuOption } from './actionMenu'
 import '../styles/popup.css'
+import '../styles/sheet.css'
 
 const props = withDefaults(defineProps<{
   options: readonly ActionMenuOption[]
@@ -146,54 +150,18 @@ const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
 // The popover: on the top layer, under the button's right end (its right
 // edge on the button's), 4px below; above it where the screen below is
 // short and there is more room above; slid left or right to stay 8px
-// inside the viewport; no taller than the room it has. Placed again as the
-// page scrolls or the window resizes, and closed once the button has
-// scrolled out of sight (as the browser's own select closes its list).
-function place() {
-  const anchor = triggerElement()
-  const menu = popover.value
-  if (!anchor || !menu) return
-  const rect = anchor.getBoundingClientRect()
-  if (rect.bottom < 0 || rect.top > window.innerHeight || rect.right < 0 || rect.left > window.innerWidth) {
-    close()
-    return
-  }
-  const gap = 4
-  const margin = 8
-  const width = menu.offsetWidth
-  const height = menu.scrollHeight
-  let left = rect.right - width
-  if (left < margin) left = Math.min(rect.left, Math.max(margin, window.innerWidth - margin - width))
-  if (left + width > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - margin - width)
-  const below = window.innerHeight - rect.bottom - gap - margin
-  const above = rect.top - gap - margin
-  const up = height > below && above > below
-  const room = Math.max(2 * 34 + 12, Math.min(height, up ? above : below))
-  menu.style.left = `${Math.round(left)}px`
-  menu.style.maxHeight = `${Math.round(room)}px`
-  menu.style.top = `${Math.round(up ? rect.top - gap - Math.min(height, room) : rect.bottom + gap)}px`
-  menu.dataset.placement = up ? 'top' : 'bottom'
-}
-
-function showPopover() {
-  const menu = popover.value
-  if (menu && 'showPopover' in menu && typeof menu.showPopover === 'function' && !menu.matches(':popover-open')) {
-    try { menu.showPopover() } catch { /* already shown or not attached */ }
-  }
-}
-function hidePopover() {
-  const menu = popover.value
-  if (menu && 'hidePopover' in menu && typeof menu.hidePopover === 'function' && menu.matches(':popover-open')) {
-    try { menu.hidePopover() } catch { /* already hidden */ }
-  }
-}
-
-function listen(on: boolean) {
-  const method = on ? 'addEventListener' : 'removeEventListener'
-  window[method]('scroll', place, true)
-  window[method]('resize', place)
-  document[method]('pointerdown', onOutside as EventListener, true)
-}
+// inside the viewport; no taller than the room it has, two rows at the
+// least. Placed again as the page scrolls or the window resizes, and
+// closed once the button has scrolled out of sight or a press lands
+// outside the menu and its button.
+const anchored = useAnchoredPopover({
+  anchor: triggerElement,
+  popover,
+  align: 'end',
+  minHeight: 2 * 34 + 12,
+  inside: () => [root.value],
+  onDismiss: () => close(),
+})
 
 function open(last = false) {
   if (shown.value || props.disabled) return
@@ -202,9 +170,7 @@ function open(last = false) {
   if (sheet.value) return // the dialog takes it from here (useDialog's `shown`)
   void nextTick(() => {
     if (!shown.value) return
-    showPopover()
-    place()
-    listen(true)
+    anchored.show()
     if (focusLast) list.value?.focusLast()
     else list.value?.focusFirst()
   })
@@ -215,8 +181,7 @@ function close(refocus = false) {
   if (!shown.value) return
   shown.value = false
   if (!sheet.value) {
-    listen(false)
-    hidePopover()
+    anchored.hide()
     if (refocus) triggerElement()?.focus({ preventScroll: true })
   }
   // On the sheet the browser returns focus to the button as the dialog closes.
@@ -250,12 +215,6 @@ function closeFromKeyboard(byTab: boolean) {
   // Tab: the menu hides first and focus goes to the button, so the browser
   // moves on from there (the hidden items are not in its way).
   close(true)
-}
-
-function onOutside(event: PointerEvent) {
-  const target = event.target as Node | null
-  if (root.value?.contains(target)) return
-  close()
 }
 
 function onFocusout(event: FocusEvent) {
@@ -300,9 +259,8 @@ const { open: sheetIn, onCancel, onClose, onPointerdown, onClick } = useDialog({
 
 // A resize across the breakpoint while the menu is open: close it, since
 // the other kind renders in its place.
-watch(sheet, () => { if (shown.value) { listen(false); hidePopover(); shown.value = false } })
+watch(sheet, () => { if (shown.value) { anchored.hide(); shown.value = false } })
 watch(() => props.disabled, (disabled) => { if (disabled) close() })
-onBeforeUnmount(() => { listen(false) })
 </script>
 
 <style>
@@ -417,69 +375,8 @@ onBeforeUnmount(() => { listen(false) })
   background: var(--color-divider);
 }
 
-/* The sheet (a phone): a native dialog at the bottom of the screen. */
-.ik-action-menu__sheet {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-text);
-  overflow: visible;
-  pointer-events: auto; /* as the popover: not its parent's `none` */
-}
-
-.ik-action-menu__sheet[open] {
-  display: grid;
-  align-items: end;
-}
-
-.ik-action-menu__sheet::backdrop {
-  background: rgba(0, 0, 0, .45);
-  opacity: 0;
-  transition: opacity .22s ease;
-}
-
-.ik-action-menu__sheet--open::backdrop {
-  opacity: 1;
-}
-
-.ik-action-menu__panel {
-  box-sizing: border-box;
-  width: 100%;
-  max-height: min(92dvh, calc(100dvh - 12px));
-  padding: 0 8px max(8px, env(safe-area-inset-bottom, 0px));
-  overflow: auto;
-  overscroll-behavior: contain;
-  border: 1px solid var(--color-border);
-  border-width: 1px 0 0;
-  border-radius: 18px 18px 0 0;
-  background: var(--color-surface-raised);
-  box-shadow: 0 -12px 40px rgba(0, 0, 0, .45);
-  transform: translateY(100%);
-  transition: transform .28s cubic-bezier(.32, .72, 0, 1);
-}
-
-.ik-action-menu__sheet--open .ik-action-menu__panel {
-  transform: none;
-}
-
-.ik-action-menu__title {
-  margin: 0;
-  padding: 18px 10px 6px;
-  color: var(--color-text-muted);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-/* The sheet's rows: 48px, 16px type, a 10px radius, the glyph 20px. */
+/* The sheet (a phone): the kit's action sheet (`sheet.css`); its rows
+   here are 48px, 16px type, a 10px radius, the glyph 20px. */
 .ik-action-menu__sheet .ik-action-menu__item {
   gap: 12px;
   min-height: 48px;
@@ -502,38 +399,8 @@ onBeforeUnmount(() => { listen(false) })
   padding: 12px 10px 4px;
 }
 
-.ik-action-menu__cancel {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-height: 48px;
-  margin: 0;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.ik-action-menu__cancel:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
-}
-
-.ik-action-menu__cancel:active {
-  background: rgba(255, 255, 255, .07);
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ik-action-menu__menu,
-  .ik-action-menu__sheet::backdrop,
-  .ik-action-menu__panel {
+  .ik-action-menu__menu {
     transition: none;
   }
 }
