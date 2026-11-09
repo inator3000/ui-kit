@@ -6,21 +6,25 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // (the aside goes under the title first, and the title gives way with its
 // ellipsis only when it is alone on its line and still too long), and
 // without one a hint that fits the line beside its title is not cut either;
-// a long title still gives way to a short hint, and a hint longer than the
-// line leaves the title something and sticks out of nothing. What wraps
-// and what is cut depends on the width, and the hint used to be cut only in
-// narrow bands just before the aside wrapped, so this is a sweep: every
-// viewport width from 320 to 1920px in 10px steps, each on a page of its
-// own (one long-lived page crashed a CI renderer elsewhere). Chromium.
+// a long title still gives way to a short hint. A hint longer than the line
+// is the one that is cut: the title keeps two letters and its ellipsis, a
+// badge beside the hint keeps its words, and nothing sticks out of the row.
+// What wraps and what is cut depends on the width, and the hint used to be
+// cut only in narrow bands just before the aside wrapped, so this is a
+// sweep: every viewport width from 320 to 1920px in 10px steps, each on a
+// page of its own (one long-lived page crashed a CI renderer elsewhere).
+// Chromium.
 const WIDTHS = Array.from({ length: (1920 - 320) / 10 + 1 }, (_, i) => 320 + i * 10)
-const CARDS = ['today', 'long', 'range', 'long-plain', 'flood', 'half-today', 'half-long']
+const CARDS = ['today', 'long', 'range', 'long-plain', 'flood', 'badge-range', 'badge-flood', 'aside-flood', 'tea', 'half-today', 'half-long']
+/** What the title keeps of its line beside a hint longer than the line: two letters and its ellipsis. */
+const FLOOR = 30
 
-/** width -> card id -> geometry */
+/** width -> { cards: id -> geometry, sideways } */
 const sweep = new Map()
 before(async () => {
   if (skip) return
   for (const width of WIDTHS) {
-    const page = await openPage('../fixtures/v2-card-hint-page.mjs', { viewport: { width, height: 900 } })
+    const page = await openPage('../fixtures/v2-card-hint-page.mjs', { viewport: { width, height: 1200 } })
     try {
       sweep.set(width, await page.evaluate((ids) => {
         const cut = element => element.scrollWidth > element.clientWidth
@@ -32,13 +36,15 @@ before(async () => {
           const row = card.querySelector('.ik-card__title-row')
           const title = card.querySelector('.ik-card__title')
           const hint = card.querySelector('.ik-card__hint')
+          const badge = card.querySelector('.ik-card__badge')
           const aside = card.querySelector('.ik-card__aside')
           out[id] = {
             overflow: header.scrollWidth > header.clientWidth,
-            row: row.clientWidth,
+            row: { ...rect(row), width: row.clientWidth },
             gap: parseFloat(getComputedStyle(row).columnGap),
             title: { ...rect(title), cut: cut(title), words: title.scrollWidth },
             hint: { ...rect(hint), cut: cut(hint), words: hint.scrollWidth },
+            badge: badge && { ...rect(badge), cut: cut(badge), words: badge.scrollWidth },
             aside: aside && { ...rect(aside), cut: cut(aside), under: aside.getBoundingClientRect().top >= title.getBoundingClientRect().bottom - 6 },
           }
         }
@@ -51,7 +57,7 @@ before(async () => {
 }, { timeout: 600_000 })
 after(closeBrowser)
 
-/** The widths at which `fails(geometry)` names a fault, as "320:what, 330:what". */
+/** The widths at which `check(geometry)` names a fault, as "320:what". */
 function faults(id, check) {
   const list = []
   for (const [width, { cards }] of sweep) {
@@ -64,6 +70,9 @@ const none = (id, check) => {
   const list = faults(id, check)
   assert.deepEqual(list, [], `${id}: ${list.length} of ${WIDTHS.length} widths: ${list.slice(0, 12).join(' ')}${list.length > 12 ? ' …' : ''}`)
 }
+/** Title, gap, hint (and gap, badge) are no wider than the line. */
+const fits = g => g.title.words + g.gap + g.hint.words + (g.badge ? g.gap + g.badge.words : 0) <= g.row.width + 0.5
+const inRow = (g, part) => part.left >= g.row.left - 0.5 && part.right <= g.row.right + 0.5
 
 test('the sweep covers 320–1920px in 10px steps and the page never scrolls sideways', { skip }, () => {
   assert.equal(sweep.size, WIDTHS.length)
@@ -73,7 +82,7 @@ test('the sweep covers 320–1920px in 10px steps and the page never scrolls sid
 
 test('the docs example: a short title, a date hint and a long aside; nothing is cut at any width', { skip }, () => {
   for (const id of ['today', 'half-today']) {
-    none(id, g => g.overflow ? 'header overflows' : g.hint.cut ? 'hint cut' : g.aside.cut ? 'aside cut' : (g.title.cut && g.title.words + g.gap + g.hint.words <= g.row) ? 'title cut though it fits beside the hint' : null)
+    none(id, g => g.overflow ? 'header overflows' : g.hint.cut ? 'hint cut' : g.aside.cut ? 'aside cut' : (g.title.cut && fits(g)) ? 'title cut though it fits beside the hint' : null)
   }
 })
 
@@ -86,8 +95,17 @@ test('a long title beside a hint and an aside: the hint keeps its words; the tit
   assert.ok(beside.length > 0 && beside.length < WIDTHS.length, `the aside is beside the long title at ${beside.length} widths`)
 })
 
-test('without an aside, a short title and a hint that fits the line: neither is cut', { skip }, () => {
-  none('range', g => (g.title.words + g.gap + g.hint.words > g.row) ? 'does not fit: the fixture is wrong' : g.title.cut ? 'title cut' : g.hint.cut ? 'hint cut' : null)
+test('a title narrower than two letters and an ellipsis ("Tea") beside the date and an aside: the hint keeps its words', { skip }, () => {
+  none('tea', g => g.overflow ? 'header overflows' : g.hint.cut ? 'hint cut' : g.aside.cut ? 'aside cut' : g.title.cut ? 'title cut' : null)
+})
+
+test('without an aside, a short title and a range hint that fits the line: neither is cut; a badge beside them keeps its words and the title gives way', { skip }, () => {
+  none('range', g => !fits(g) ? 'does not fit: the fixture is wrong' : g.title.cut ? 'title cut' : g.hint.cut ? 'hint cut' : null)
+  // With the badge the three do not fit a phone's narrowest lines: there the title gives way first, down to its floor, and
+  // only then the hint; the badge keeps its words throughout.
+  none('badge-range', g => g.overflow ? 'header overflows' : (g.hint.cut && g.title.width > FLOOR + 0.5) ? `hint cut beside a ${g.title.width.toFixed(1)}px title` : g.badge.cut ? 'badge cut' : !inRow(g, g.badge) ? 'badge out of the row' : (g.title.cut && fits(g)) ? 'title cut though all fit' : (!g.title.cut && !fits(g)) ? 'title whole though all do not fit' : null)
+  const tight = faults('badge-range', g => fits(g) ? null : 'tight')
+  assert.ok(tight.length > 0 && tight.length < WIDTHS.length, `the badge row is too tight at ${tight.length} widths`)
 })
 
 test('without an aside, a long title gives way to a short hint and never pushes it out of the line', { skip }, () => {
@@ -96,6 +114,12 @@ test('without an aside, a long title gives way to a short hint and never pushes 
   assert.ok(cut.length > 0, 'the long title is cut at the narrow widths')
 })
 
-test('a hint longer than the line leaves the title something and sticks out of nothing', { skip }, () => {
-  none('flood', g => g.overflow ? 'header overflows' : g.title.width < 20 ? `title ${g.title.width}px` : g.hint.right > g.title.left + g.row + 0.5 ? 'hint past the line' : null)
+test('a hint longer than the line: the title keeps two letters and its ellipsis, a badge or an aside keeps its words, nothing sticks out', { skip }, () => {
+  const floor = g => g.title.width < FLOOR - 0.5 ? `title ${g.title.width.toFixed(1)}px` : null
+  none('flood', g => g.overflow ? 'header overflows' : floor(g) ?? (!inRow(g, g.hint) ? 'hint out of the row' : null))
+  none('badge-flood', g => g.overflow ? 'header overflows' : floor(g) ?? (g.badge.cut ? 'badge cut' : !inRow(g, g.badge) ? 'badge out of the row' : g.hint.right > g.badge.left + 0.5 ? 'hint under the badge' : null))
+  none('aside-flood', g => g.overflow ? 'header overflows' : floor(g) ?? (g.aside.cut ? 'aside cut' : !inRow(g, g.hint) ? 'hint out of the row' : null))
+  // The flood fits a wide desktop's line and is cut on narrower ones.
+  const cut = faults('flood', g => g.hint.cut ? 'cut' : null)
+  assert.ok(cut.length > 0 && cut.length < WIDTHS.length, `the flood is cut at ${cut.length} widths`)
 })

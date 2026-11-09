@@ -14,8 +14,11 @@
   cut: the aside goes under the title first, and the title gives way with
   its ellipsis only alone on its line. Without an aside a hint that fits
   the line beside its title is not cut either (a range beside "This week"
-  on a phone was); the cap now only keeps the title's first two letters
-  and ellipsis on the line beside a hint longer than the line itself.
+  on a phone was). What is cut is a hint longer than the line itself: the
+  title keeps its first two letters and ellipsis, a `badge` beside the
+  hint keeps its words (the hint and the badge sit in one `.ik-card__beside`
+  span now), and nothing sticks out of the row. A title narrower than two
+  letters and an ellipsis ("Go") takes that width beside an aside.
 
 ## 1.39.0 — 2026-11-09
 

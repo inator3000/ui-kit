@@ -5,8 +5,10 @@
       <div class="ik-card__titles">
         <div class="ik-card__title-row">
           <h2 class="ik-card__title"><slot name="title">{{ title }}</slot></h2>
-          <span v-if="hint" class="ik-card__hint">{{ hint }}</span>
-          <span v-if="badge" class="ik-card__badge">{{ badge }}</span>
+          <span v-if="hint || badge" class="ik-card__beside">
+            <span v-if="hint" class="ik-card__hint">{{ hint }}</span>
+            <span v-if="badge" class="ik-card__badge">{{ badge }}</span>
+          </span>
         </div>
         <p v-if="description" class="ik-card__description">{{ description }}</p>
       </div>
@@ -98,8 +100,11 @@ withDefaults(defineProps<{
   min-width: 0;
 }
 
+/* The floor: what a title keeps of its line beside a hint longer than the
+   line itself, two letters and its ellipsis. */
 .ik-card__title-row {
   --ik-card-title-gap: 10px;
+  --ik-card-title-floor: 30px;
   display: flex;
   align-items: baseline;
   gap: var(--ik-card-title-gap);
@@ -121,15 +126,26 @@ withDefaults(defineProps<{
   text-overflow: ellipsis;
 }
 
-/* The hint keeps its words; a long title gives way, not the count beside it.
-   A hint that fits the line beside its title is never cut. The cap is
-   there for a hint longer than the line: it keeps the title's first two
-   letters and its ellipsis (30px) on the line and lets nothing stick out of
-   the row. (A share of the row, 40%, cut a date beside "Today" on a phone's
-   line although both fit.) */
-.ik-card__hint {
+/* The hint and the badge beside the title, as one: the title gives way
+   first (a long title, not the count beside it), and they keep their words
+   while they fit the line beside the title's floor. Only a hint longer than
+   the line less the floor and the badge is cut, so that the title keeps its
+   two letters and its ellipsis and nothing sticks out of the row; the badge,
+   a state, is never cut, so the hint is cut by as much as the badge takes.
+   (A cap of 40% of the row on the hint alone cut a date beside "Today" on a
+   phone's line although both fit, and left no room for a badge.) */
+.ik-card__beside {
+  display: flex;
   flex: none;
-  max-width: calc(100% - var(--ik-card-title-gap) - 30px);
+  align-items: baseline;
+  gap: var(--ik-card-title-gap);
+  min-width: 0;
+  max-width: calc(100% - var(--ik-card-title-gap) - var(--ik-card-title-floor));
+}
+
+.ik-card__hint {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
   font-family: var(--ik-font-mono);
@@ -181,14 +197,17 @@ withDefaults(defineProps<{
 }
 
 /* Beside an aside the hint is never cut. While the titles share the line
-   with the aside they are, at the narrowest, exactly as wide as the title,
-   the gap and the hint together (any narrower and the aside has gone under
-   the title), so a cap that keeps a share of that width for the title cut
-   the hint in a band of widths just before the aside wrapped. The cap is
-   the row less the gap: only a hint wider than the whole line is held to
-   it, alone on its line with the title. */
-.ik-card__heading--aside .ik-card__hint {
-  max-width: calc(100% - var(--ik-card-title-gap));
+   with the aside they are, at the narrowest, exactly as wide as their
+   content (any narrower and the aside has gone under the title), so a cap
+   that kept a share of that width for the title cut the hint in a band of
+   widths just before the aside wrapped. The title's floor is part of that
+   content here: the line the titles ask for holds the floor, the gap and
+   the whole hint and badge, so beside the aside the cap above never bites,
+   and alone on its line with a hint longer than the line the title keeps
+   its floor instead of shrinking to nothing. A title narrower than the
+   floor ("Go") takes the floor's width beside an aside. */
+.ik-card__heading--aside .ik-card__title {
+  min-width: var(--ik-card-title-floor);
 }
 
 .ik-card__aside {
