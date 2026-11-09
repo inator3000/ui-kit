@@ -101,6 +101,12 @@
         <td>The trigger is the kit's <code>Button</code> (a ⋮, or <code>label</code>'s words; <code>variant</code>, <code>size</code>, <code>#icon</code>), the menu a popover of the kit's list panel on the top layer, an action sheet on a native dialog on a phone; <code>select(key, item)</code> as on the root, after the menu has closed and focus is back on the button. Options: items (<code>key</code>, <code>label</code>, <code>icon</code>, <code>tone: 'danger'</code>, <code>disabled</code>, <code>to</code>, <code>onSelect</code>), <code>type: 'divider'</code>, <code>type: 'group'</code> with <code>children</code>. Not ported: the <code>#trigger</code> slot (the look is the props: thinginator's quiet small ⋮ is <code>variant="quiet" size="small"</code>), <code>trigger</code>, <code>placement</code>, <code>v-model:show</code>, naive-ui's option fields (a function <code>label</code>, <code>show</code>, <code>type: 'render'</code>, a submenu).</td>
       </tr>
       <tr>
+        <td><code>MetricCard</code>, <code>MetricGrid</code>, <code>RankedBarRow</code></td>
+        <td><code>MetricCard</code>, <code>MetricGrid</code>, <code>RankedBarRow</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The card is a <code>Card</code>: <code>label</code>, <code>value</code> (grouped, null an em dash), <code>tone</code> in the kit's six (<code>positive</code> → <code>success</code>, <code>negative</code> → <code>danger</code>), <code>color</code>, <code>value-size</code> small · medium · large, <code>compact</code>, <code>#label</code>, <code>#value</code>, the default slot, <code>#meta</code>; <code>to</code> makes it a link, <code>interactive</code> a button (the root's <code>as="button"</code>). The grid's gap is the card step (16px; the root's 14px): columns at least <code>min</code> wide (150px), as many as fit, capped by <code>columns</code>; a phone shows two when two fit. The row's rail is a <code>meter</code> named by the label; <code>tone</code> is one of the kit's six and a colour of the row's own is <code>color</code> (the root took a CSS colour as <code>tone</code>); <code>value-label</code> for the figure in words; <code>to</code> makes it a link; rows 10px apart on their own. Not ported: <code>as</code>, <code>surface</code>, <code>#trend</code>, <code>mobile-columns</code>.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>

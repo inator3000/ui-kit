@@ -2,6 +2,95 @@
 
 ## Unreleased
 
+## 1.35.0 — 2026-11-09
+
+A minor release: the dashboard's figures have v2 twins, the last root
+components on thinginator's dashboard and import flow.
+
+### Added
+
+- `MetricCard` (v2): one figure with its name on the v2 `Card`, the same
+  surface, frame and 14px corners as every other card. The label in the
+  kit's monospace at 10px, bold, spaced capitals, muted, one line cut with
+  an ellipsis; the figure under it in the monospace at 24px bold with even
+  digits (`valueSize` medium 28px, large 36px), in `tone`'s colour (the
+  kit's six: neutral · brand · info · success · warning · danger; neutral
+  is the strong text) or `color`'s, a colour of the card's own; more under
+  it in the default slot (a sparkline); a meta line last, 12px muted. A
+  `value` that is a number is grouped for the locale ("12,345"), null is
+  an em dash, a string is as given; `#value` writes the figure itself (a
+  unit after it, a signed amount), `#label` the label. The Card's step
+  (16px) above and below and its inset (20px, 16px on a phone) at the
+  sides, the parts 8px apart; `compact` is 12px above and below, 4px less
+  at the sides, 6px apart. `to` makes the whole card a link to that route
+  (a new tab on a modified or middle click), `interactive` a button that
+  emits `click`: the frame and the surface lift a little under the pointer
+  (hover with a mouse only), the brand ring on focus. Otherwise a `<div>`,
+  nothing for Tab to stop on; attributes (`aria-busy`) land on the card.
+  Types `MetricTone`, `MetricValueSize`. Not ported: `as` (a link is `to`,
+  a button `interactive`), `surface` (the card is the Card), `#trend` (no
+  application had one).
+- `MetricGrid` (v2): a CSS grid of as many columns as fit, each at least
+  `min` px (150) and sharing the rest, its gap one card step
+  (`--ik-card-step`, 16px: the page's own gap, so a grid of metrics stands
+  in a `PageShell` as one of its rows and its cards are as far apart as
+  the rows; the root's was 14px). Four cards on a desktop pane are four
+  columns; on a phone two fit side by side and a third wraps, and a phone
+  too narrow for two of `min` shows one. `columns` caps the count (six
+  totals in two rows of three, a modal's two by two) by giving each column
+  a floor of its share of the row; fewer cards than the cap stretch to
+  fill it. Not ported: `mobileColumns` (the width decides).
+- `RankedBarRow` (v2): one line of a ranking. The name (13px, one line,
+  cut with an ellipsis; `#leading` an 18px glyph or mark before it,
+  decorative; `#label`), a rail (8px, rounded, the kit's second surface)
+  with the bar as long as `value` is of `max` in `tone`'s colour (brand
+  unless said) or `color`'s, and the figure at the end (the monospace at
+  12px bold with even digits, right-aligned, never wrapping): the grouped
+  number, `valueLabel`'s words ("$1,240.50") or `#value`'s markup. The
+  rail is a `meter` named by the label (`aria-labelledby`), its value of
+  its max, its text the figure as shown. Name, rail and figure on one line
+  on a desktop (the name 120 to 180px, the figure's column 72px at the
+  least so the rails of a ranking line up, 12px between), the rail on its
+  own line 6px under them on a phone; rows that follow each other stand
+  10px apart, so a card's content needs no grid of its own. `to` makes
+  the whole row a link with a `Row`'s hover underlay. Not ported: `tone`
+  as a CSS colour (`color` is that; `tone` is one of the kit's six).
+- Docs: the Metrics page of the docs site (two examples), `docs/v2.md`
+  rows for the three; the `PageShell` row no longer compares the step to
+  the root's 14px section gap, since the grid now closes it.
+
+### What an application sees
+
+- Nothing until it imports the three from `@inator/ui-kit/v2`: the root's
+  `MetricCard`, `MetricGrid` and `RankedBarRow` are untouched.
+- Moved, a dashboard's grid of metrics is 2px further apart (16px, the
+  page's gap, where the root's was 14px), its cards stand on the Card's
+  surface with its frame and 14px corners (the root's "inset" card was a
+  10px tint), a neutral figure is in the strong text (the root's was
+  muted), and a ranking's rails line up at the right end (the figure's
+  column has a floor). Rows in a card need no gap of the page's own.
+
+### Migrating
+
+- `import { MetricCard, MetricGrid, RankedBarRow } from '@inator/ui-kit'`
+  → `from '@inator/ui-kit/v2'`. Vue drops an unknown prop or slot
+  without a word, so these edits go with the path:
+  - `MetricCard`: `tone="positive"` → `"success"`, `tone="negative"` →
+    `"danger"`; `value-size="sm" | "md" | "lg"` → `"small" | "medium" |
+    "large"` (the default is small, so `sm` goes); `surface="page"` goes
+    (every card is the Card); `as="button" @click` → `interactive @click`,
+    or `to="/accounts"` when the click only navigates (healthinator's
+    snapshot cards, mailinator's and netruninator's dashboards); a
+    `:color` of the app's own stays.
+  - `MetricGrid`: `:columns` stays as the cap (it may go where the count
+    is the cap: four cards in `:columns="4"`); `:mobile-columns` goes (a
+    phone shows two when two fit; `:min="200"` for one, healthinator's
+    marker panel).
+  - `RankedBarRow`: `tone="#70a7ff"` → `color="#70a7ff"`;
+    `tone="var(--color-brand)"` goes (the default); `:tone="row.color"` →
+    `:color="row.color"`; the app's own gap between rows (thinginator's
+    `.t-dash__classes { display: grid; gap: 10px }`) goes.
+
 ## 1.34.0 — 2026-11-08
 
 A minor release: the ⋮ menu has a v2 twin, the last root component on
