@@ -2,6 +2,165 @@
 
 ## Unreleased
 
+## 1.36.0 — 2026-11-09
+
+A minor release: the list page's filter layer has v2 twins, the last root
+components on thinginator's Things page and in a list page of every other
+application.
+
+### Added
+
+- `FilterToolbar` (v2): the row over a list. The v2 `SearchInput` (200px
+  at the least, `enterkeyhint="search"` so a phone's keyboard says Search,
+  `autocomplete="off"`) takes the width the Filters button and the
+  trailing part leave, 10px between the parts; the button is the search's
+  height (36px) with a funnel, `filterLabel`'s words ("Filters") and,
+  while `activeCount` is above zero, the count in a 16px brand pill;
+  `#trailing` (a sort chip, a view toggle) stands at the right end. The
+  row is rendered once whatever the width: on a phone (767px and under)
+  the trailing part takes a line of its own under the search, 10px below,
+  so a page keeps one toolbar and one set of controls (the root hid
+  `#trailing` there, and thinginator drew its sort twice to have one on
+  each width). Without filter fields there is no button. On a desktop the
+  button opens a popover on the top layer under its right end, 6px below,
+  320px wide on a 14px radius with the kit's second surface: the fields
+  12px apart and a "Reset filters" button (`resetLabel`, disabled at zero)
+  under them; focus goes to the first control, Escape closes it and puts
+  focus back on the button, a press or focus outside closes it; it flips
+  above where the screen below is short, slides inside the viewport and
+  closes when the button scrolls away. On a phone the panel is a `Modal`,
+  which is a bottom sheet there, with Reset and "Done" (`doneLabel`) in
+  its footer. `v-model:search`, `v-model:show-filters`, `searchPlaceholder`,
+  `searchAriaLabel`, `searchDisabled`; `reset` is emitted by either Reset
+  and the application clears its filters (the panel stays open, so the
+  user sees them clear). Not ported: `searchInputProps` (the search sets
+  `enterkeyhint` and `autocomplete` itself, which is all any application
+  passed), `popoverWidth` (the panel is 320px; two columns are two fields
+  in a `FormGrid`), `buttonSize` (the button is the search's height, so
+  the row is one height), `placement`. The root's `FilterPopover` on its
+  own, a filter button without a search (healthinator's history panels,
+  movieinator's library), is not offered yet.
+- `FilterField` (v2): a filter's caption over its control, the kit's
+  monospace at 10px, bold, spaced capitals, muted, 6px above the control.
+  A `<label>`, so a click on the caption focuses the one control it holds
+  (a `Select`, a `ComboBox`, a `DateInput`) and names it; `group` makes
+  it a `<fieldset>` with the caption as its legend, for controls a label
+  must not wrap (a `SegmentedPicker`'s buttons, two dates). Not ported:
+  `columns` (no application passed it).
+- `SelectChip` (v2): one choice among a few as a pill with the chosen
+  one's word and a chevron, 28px tall in the monospace at 12px bold on a
+  faint fill under a 1px frame, named for a screen reader as
+  "`ariaLabel`: the word" (`placeholder` on the pill while no option has
+  the value; a value may be null). Pressing it opens the kit's list panel
+  as a popover on the top layer under its right end, 4px below, 160px wide
+  at the least, 34px rows with the chosen one in the brand colour and a
+  check at its end, a `listbox` of `option`s: Enter, Space or an arrow on
+  the pill opens it with the chosen row focused (ArrowUp the last), the
+  arrows move, wrapping and skipping a disabled row, Home and End, Enter
+  or Space chooses, Escape closes and refocuses the pill, Tab closes and
+  moves on. Choosing closes the list and puts focus back on the pill
+  first, then emits `update:modelValue` (nothing for the option already
+  chosen). On a phone the list is the kit's action sheet on a native
+  `<dialog>`: titled with the chip's name, 48px rows, a Cancel row
+  (`cancelLabel`), closed at once by a choice; `mobileSheet: false` keeps
+  the popover. An option is `{ value, label, menuLabel?, disabled? }`,
+  type `SelectChipOption`: `menuLabel` is the row's words when the pill's
+  are short for them ("Recently added" for "Added"). The root rendered the
+  root `ActionMenu` with a `#trigger` and naive-ui's menu; this one has a
+  list of its own, a listbox rather than a menu.
+- `AutoLoadMore` (v2): the end of a list that grows with the page, on the
+  v2 `Button`. `usePageAutoLoad` watches the row (the composable moved
+  under `src/v2`, unchanged, and is exported from v2 too; the root
+  re-exports it): the next page is asked for once the row comes within
+  `aheadPx` (600) of the bottom of the box the list scrolls in, never
+  while a page loads, past the last page, or after a failed one until it
+  is retried; a page that added nothing pauses it until the button is
+  pressed. While a page loads a 14px spinner and `loadingLabel` in the dim
+  text at 13px, the row 48px tall, the words in a `status`; a failed page
+  is the pager's error in the danger colour as an `alert` and a small soft
+  "Try again" (`retryLabel`); "Load more" (`label`) is shown without an
+  observer, after a pause and after a failure, and otherwise kept for the
+  keyboard, shown while it has focus. `pager` (anything with `hasMore`,
+  `canAppend`, `loadingMore`, `loadMoreError` and `append()`; the root's
+  `useCursorPager` fits as it is), `check()` exposed.
+- `InfoTip` (v2): a tip under a thing in the page that a touch screen can
+  open too, with no naive tooltip. The trigger is a button that looks like
+  what it holds (`#trigger`; the brand ring on keyboard focus); the tip
+  (the default slot) is a popover on the top layer under the trigger's
+  left end, 6px below, 280px wide at the most, the kit's second surface on
+  a 10px radius with 8px by 10px of padding, 12.5px type, `role="tooltip"`,
+  the trigger `aria-expanded` and `aria-describedby` to it while it is
+  open. Flipped above where the screen below is short, slid inside the
+  viewport, closed when the trigger scrolls away; `pointer-events: auto`,
+  so it works at a row's trailing end where the row's actions take no
+  pointer until hovered. Where the pointer can hover, hovering the trigger
+  or the tip keeps it open (a 150ms grace covers the gap); where it
+  cannot, a tap opens and closes it and a tap elsewhere closes it.
+  Keyboard focus that shows a ring opens it, Enter or Space toggles it,
+  Escape closes it wherever focus is and only it (heard in the capture
+  phase, so a `Modal` around the trigger stays), as the root's. `class`
+  and `style` land on the box, every other attribute (`id`) on the
+  trigger. Not ported: `placement`, `width` (no application passed them).
+- `useAnchoredPopover` (v2, exported): the placing every anchored popover
+  of the kit shares, taken out of `ActionMenu` for the four above: a
+  `popover="manual"` element `fixed` under its anchor's end (`align`
+  start · end), `gap` px below, flipped above where the screen below is
+  short and there is more room above (`data-placement`), slid sideways to
+  stay `margin` (8) px inside the viewport, no taller than the room it
+  has (`minHeight` at the least), placed again on scroll and resize, and
+  dismissed (`onDismiss`) once the anchor has scrolled out of sight or a
+  pointer goes down outside the popover and `inside`. The owner keeps the
+  state and the focus. Types `AnchoredPopover`, `AnchoredPopoverOptions`,
+  `PopoverAlign`. The action sheet's look (`src/v2/styles/sheet.css`,
+  `.ik-sheet*`) is shared the same way by `ActionMenu` and `SelectChip`.
+- Docs: the Filters page of the docs site (two examples), `docs/v2.md`
+  rows for the five and two house rules (an anchored popover is
+  `useAnchoredPopover` + `sheet.css`; a closed popover's rows are in the
+  DOM, so a spec scopes its finder).
+
+### What an application sees
+
+- Nothing until it imports the five from `@inator/ui-kit/v2`: the root's
+  `FilterToolbar`, `FilterField`, `SelectChip`, `AutoLoadMore` and
+  `InfoTip` are untouched, and the root's `usePageAutoLoad` is the same
+  function from a new file.
+- A v2 `ActionMenu` is placed by the shared composable and dressed by the
+  shared sheet: the same pixels (its own tests pin them); its sheet's
+  dialog, panel, title and Cancel row carry `ik-sheet*` classes beside
+  their own.
+- Moved, a list page's toolbar shows its trailing controls on a phone (on
+  a line under the search) where the root hid them, its Filters button is
+  36px (the root's 32), its panel opens as a sheet on a phone with Reset
+  and Done, and a sort chip is 12px monospace with the chosen row lit in
+  its list. A `FilterField`'s caption is 10px (the root's
+  `--inator-font-label`), and a click on it focuses the control. The row
+  at the end of a list is the same height and words. A tip is the kit's
+  own panel, 280px at the most, under the trigger's left end.
+
+### Migrating
+
+- `import { FilterToolbar, FilterField, SelectChip, AutoLoadMore, InfoTip }
+  from '@inator/ui-kit'` → `from '@inator/ui-kit/v2'`. Vue drops an
+  unknown prop or slot without a word, so these edits go with the path:
+  - `FilterToolbar`: `:search-input-props="{ enterkeyhint: 'search',
+    autocomplete: 'off' }"` goes (the search does that); `:popover-width`,
+    `button-size` and `placement` go. A second copy of what `#trailing`
+    holds, drawn for the phone (thinginator's `SortControls` with
+    `t-sort--below`, and its `ViewToggle v-if="isPhone"` in the header),
+    goes: the one in `#trailing` shows on every width. The fields inside
+    are v2 controls (`Select`, `ComboBox`, `DateInput`): a naive `n-select`
+    in the panel renders its list at the end of `<body>`, inert under the
+    phone's sheet. A `FormStack` around the fields (steaminator) goes: the
+    panel spaces them.
+  - `FilterField`: a `SegmentedPicker` or two controls under one caption
+    add `group` (a `<label>` around buttons would activate the first).
+  - `SelectChip`: the same props; an option's `menuLabel` stays.
+  - `AutoLoadMore`: the same `:pager`; a `CursorPager` from the root fits.
+  - `InfoTip`: `class` now lands on the box around the trigger, not the
+    trigger button (thinginator's `t-value-chip-trigger`: a rule on the
+    button becomes one on `.ik-info-tip__trigger` inside it, or moves to
+    the box); `placement` and `width` go.
+
 ## 1.35.0 — 2026-11-09
 
 A minor release: the dashboard's figures have v2 twins, the last root
