@@ -144,7 +144,7 @@ test('a set filter counts on the button in a brand pill; a keyboard Reset emits,
   assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'a press outside closes it')
 })
 
-test('on a phone the Filters button opens a sheet with the fields, Reset and Done in its footer', { skip }, async () => {
+test('on a phone the Filters button opens a sheet with the fields, Reset and Done in its footer; a keyboard Reset keeps focus in the sheet and Escape closes it', { skip }, async () => {
   await reset(touch, PHONE)
   await touch.tap('#toolbar .ik-filter-toolbar__button')
   await touch.waitForTimeout(500)
@@ -161,6 +161,29 @@ test('on a phone the Filters button opens a sheet with the fields, Reset and Don
   assert.deepEqual(dialog.captions, ['Status', 'Place', 'Tag'])
   assert.deepEqual(dialog.buttons, ['Reset filters', 'Done'])
   assert.equal(await touch.$('#toolbar .ik-filter-toolbar__panel'), null, 'no popover on a phone')
+  assert.equal((await active(touch)).id, 'status', 'the Modal put focus on the first control')
+  // A filter set, Reset enabled; Reset from the keyboard disables itself and
+  // focus goes to the first control again, so Escape still reaches the sheet.
+  await touch.evaluate(async () => { window.fixture.status = 'owned'; await window.settle() })
+  const resetButton = '#toolbar .ik-modal__footer button:first-child'
+  assert.equal(await touch.$eval(resetButton, el => el.disabled), false, 'Reset enabled')
+  await touch.focus(resetButton)
+  await touch.keyboard.press('Enter')
+  await touch.waitForTimeout(400)
+  assert.equal(await touch.evaluate(() => window.fixture.resets), 1, 'reset emitted')
+  assert.equal(await touch.evaluate(() => window.fixture.status), null, 'the application cleared it')
+  assert.equal(await touch.$eval(resetButton, el => el.disabled), true, 'Reset disabled itself')
+  assert.equal(await touch.evaluate(() => document.querySelector('#toolbar dialog.ik-modal').open), true, 'the sheet stays open')
+  assert.equal((await active(touch)).id, 'status', 'focus on the first control, not dropped to the page')
+  await touch.keyboard.press('Escape')
+  await touch.waitForTimeout(500)
+  assert.equal(await touch.evaluate(() => window.fixture.showFilters), false, 'Escape closes the sheet')
+  assert.equal(await touch.evaluate(() => document.querySelector('#toolbar dialog.ik-modal')?.open ?? false), false)
+  assert.ok((await active(touch)).text.startsWith('Filters'), 'focus is back on the button')
+  // Done closes it too.
+  await touch.tap('#toolbar .ik-filter-toolbar__button')
+  await touch.waitForTimeout(500)
+  assert.equal(await touch.evaluate(() => document.querySelector('#toolbar dialog.ik-modal').open), true)
   await touch.tap('#toolbar .ik-modal__footer button:last-child')
   await touch.waitForTimeout(500)
   assert.equal(await touch.evaluate(() => window.fixture.showFilters), false, 'Done closes it')
