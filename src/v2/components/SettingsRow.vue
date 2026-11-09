@@ -16,10 +16,13 @@
       </p>
       <div v-if="$slots.meta" class="ik-settings-row__meta"><slot name="meta" /></div>
     </div>
-    <div v-if="layout === 'stacked' && hasControl" class="ik-settings-row__control">
+    <!-- The slots are read in the template, where Vue re-renders when a
+         conditional `#control` appears or goes; a computed over useSlots()
+         would keep the first render's answer. -->
+    <div v-if="layout === 'stacked' && ($slots.control || $slots.default)" class="ik-settings-row__control">
       <slot name="control"><slot /></slot>
     </div>
-    <template v-if="layout === 'inline' && hasControl" #trailing>
+    <template v-if="layout === 'inline' && ($slots.control || $slots.default)" #trailing>
       <div class="ik-settings-row__control"><slot name="control"><slot /></slot></div>
     </template>
   </Row>
@@ -35,7 +38,6 @@
 // slotted control, so a click on it focuses the control and names it.
 // In a `SettingsSection` the rows are in its `CardRows`, their text on the
 // card's inset; no line between them.
-import { computed, useSlots } from 'vue'
 import Row from './Row.vue'
 
 withDefaults(defineProps<{
@@ -63,8 +65,6 @@ defineSlots<{
   meta?(): unknown
 }>()
 
-const slots = useSlots()
-const hasControl = computed(() => Boolean(slots.control || slots.default))
 </script>
 
 <style>

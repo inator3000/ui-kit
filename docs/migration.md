@@ -92,8 +92,8 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Form label/error and page control surface | `FormField`; from `/v2`: `Field` (no `surface`: a v2 control owns its look) | control, validation state, domain help |
 | Form field spacing | `FormStack`; from `/v2`: `FormStack`, `FormGrid` | field order, values, and validation state |
 | Inline feedback | `InlineNotice` | message copy, retry/action behavior, and severity |
-| Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow` | domain settings |
-| Tokens/invites | lists/modals plus `useTokenManager` / `useInviteManager`, and `createKitRoutes` for the `/tokens` and `/invites` calls | routes of its own (token scopes), permissions, toast copy |
+| Settings account/sections | `AccountSettingsCard`, `SettingsSection`, `SettingsRow`; from `/v2`: the same names (`SettingsSection` takes `description` for the root's `subtitle` and has no `eyebrow`; the rows sit in the card's `CardRows`) | domain settings |
+| Tokens/invites | lists/modals plus `useTokenManager` / `useInviteManager`, and `createKitRoutes` for the `/tokens` and `/invites` calls; from `/v2`: `TokenSettingsPanel` / `InviteSettingsPanel`, or the lists and dialogs under the same names, the managers exported from `/v2` too (one module) | routes of its own (token scopes), permissions, toast copy (the v2 lists' and reveals' copies toast themselves) |
 | Transport/session | `createApiClient`, `createRequestScope`, `createWorkspaceStore`, shared failure helpers | endpoint types, domain methods, and app-specific path additions |
 
 Component form is preferred for new markup. Global utility classes exist for
@@ -1486,18 +1486,24 @@ be, in this exact order:
 
 Do not insert app-specific blocks between them, reorder them, or override their
 caption, title, or subtitle. App-owned `SettingsSection` blocks come after these
-three shared blocks.
+three shared blocks. From `/v2` the three are the same names (or
+`TokenSettingsPanel` / `InviteSettingsPanel` for the whole lifecycle), in the
+same order.
 
 Use the shared token/invite create, reveal, and revoke modals. Keep backend
 permissions in the app; the `/tokens` and `/invites` calls come from
 `createKitRoutes`, and only routes of the application's own (token scopes)
 stay in its client.
 
-`TokenList` and `InviteList` own their responsive table behavior, including
-early column collapse below `1180px`. On mobile they become compact identity
-rows: name/note plus the token suffix or invite code, followed by status and the
-shared action menu. Do not add app-local overflow rules, column hiding, or
-action-button breakpoints around these components.
+The root `TokenList` and `InviteList` own their responsive table behavior,
+including early column collapse below `1180px`; on mobile they become compact
+identity rows: name/note plus the token suffix or invite code, followed by
+status and the shared action menu. The `/v2` lists are a card of `Row`s with no
+table at any width: the name and its chip on one line, "last used · created"
+(or "created · expires") under them, the status chip at the row's end and the
+⋮ menu, shown on hover and always on a touch screen; the token list's
+`#extraColumn` is a line of the row. Do not add app-local overflow rules,
+column hiding, or action-button breakpoints around either.
 
 During migration, remove stale product-name, workspace, and implementation-
 detail overrides instead of preserving slightly different copy in every app.
@@ -1678,7 +1684,9 @@ differences are not yet a safe shared primitive.
 - [ ] Standardize shared mobile CSS/JS behavior on `767px` and
       `INATOR_MOBILE_BREAKPOINT`.
 - [ ] Use `TokenSettingsPanel` / `InviteSettingsPanel` for the standard
-      credential lifecycle; keep endpoint adapters, permissions, and toasts local.
+      credential lifecycle (from `/v2`: the same names); keep endpoint adapters,
+      permissions, and the toasts after create and revoke local (the v2 lists'
+      and reveals' copies toast themselves: drop a local "copied" toast).
 - [ ] Install `createRequestScope` on `createApiClient`; keep only app-specific
       public/workspace-free additions in the consumer.
 - [ ] Remove local `fetchWithSessionTimeout`; rely on the client's default 15s
@@ -1686,15 +1694,19 @@ differences are not yet a safe shared primitive.
 - [ ] Replace copied API status/message helpers with shared classifiers and
       `requestFailureMessage`; never classify `403` as invalid credentials.
 - [ ] Keep the first Settings blocks exactly `Signed in as` → `API tokens` → `Invites`.
-- [ ] Put `DateTimeFormatSettings` on Settings directly after `Invites` (after
-      `API tokens` where an app has no invites), before the app's own blocks.
+- [ ] An app that offers the date-format preference puts the root
+      `DateTimeFormatSettings` directly after `Invites` (after `API tokens`
+      where it has no invites), before its own blocks. It is optional: no
+      application renders it today, and `/v2` has no twin, so a v2 Settings
+      page omits it.
 - [ ] Write dates with the kit's `formatDate`, `formatTime`, `formatDateTime`,
       `formatMonth` and `formatDayHeading` instead of local
       `Intl.DateTimeFormat(undefined, …)` / `toLocale*String` helpers, so the
       user's date and time format reaches them; keep `YYYY-MM-DD` days as days.
 - [ ] Put `PasswordChangeButton` with `usePasswordChange({ api })` and
-      `:username="auth.user.username"` in `AccountSettingsCard`'s `actions`,
-      before the sign-out action, once the backend is on backend kit 0.3.0,
+      `:username="auth.user.username"` in `AccountSettingsCard`'s `actions`
+      (from `/v2`: the same names; the composable is exported from both
+      entries), before the sign-out action, once the backend is on backend kit 0.3.0,
       which serves `POST /auth/password`. If `.ci/smoke.json` declares
       `api.tagged_operations`, add `"POST /api/auth/password"` to its `auth`
       list; a file without `tagged_operations` needs no entry.

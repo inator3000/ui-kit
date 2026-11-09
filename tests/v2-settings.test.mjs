@@ -89,6 +89,30 @@ test('a padded SettingsSection holds a form as content, and a stacked row puts i
   assert.equal(stacked.querySelector('.ik-row__trailing'), null, 'nothing at the trailing end')
 })
 
+test('a SettingsRow shows a conditional control once it is there and drops its box once it is gone, inline and stacked', async () => {
+  const { ref: makeRef, nextTick } = await import('vue')
+  const can = makeRef(false)
+  mounted = mount({
+    render: () => [
+      h(SettingsRow, { id: 'inline', label: 'Export' }, { control: can.value ? () => h('button', { id: 'export' }, 'Export') : undefined }),
+      h(SettingsRow, { id: 'stacked', label: 'URL', layout: 'stacked' }, { default: can.value ? () => h('input', { id: 'url' }) : undefined }),
+    ],
+  })
+  await settle()
+  assert.equal(document.querySelector('#inline .ik-settings-row__control'), null, 'no box without a control')
+  assert.equal(document.querySelector('#stacked .ik-settings-row__control'), null)
+  can.value = true
+  await nextTick()
+  await settle()
+  assert.ok(document.querySelector('#inline .ik-row__trailing #export'), 'the control that appeared is shown at the end')
+  assert.ok(document.querySelector('#stacked .ik-row__content #url'), 'and under the copy when stacked')
+  can.value = false
+  await nextTick()
+  await settle()
+  assert.equal(document.querySelector('#inline .ik-settings-row__control'), null, 'the box goes with the control')
+  assert.equal(document.querySelector('#stacked .ik-settings-row__control'), null)
+})
+
 test('the AccountSettingsCard shows who is signed in, the initials where there is no picture, and the actions', async () => {
   mounted = mount({
     render: () => h(AccountSettingsCard, { username: 'Asuka Langley', secondary: 'asuka@example.test' }, {
