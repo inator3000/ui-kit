@@ -1,6 +1,6 @@
 <template>
   <header class="ik-card__header">
-    <div class="ik-card__heading" :class="{ 'ik-card__heading--aside': hasAside }">
+    <div class="ik-card__heading" :class="{ 'ik-card__heading--aside': $slots.aside || aside }">
       <span v-if="$slots.icon" class="ik-card__icon" aria-hidden="true"><slot name="icon" /></span>
       <div class="ik-card__titles">
         <div class="ik-card__title-row">
@@ -10,7 +10,7 @@
         </div>
         <p v-if="description" class="ik-card__description">{{ description }}</p>
       </div>
-      <span v-if="hasAside" class="ik-card__aside"><slot name="aside">{{ aside }}</slot></span>
+      <span v-if="$slots.aside || aside" class="ik-card__aside"><slot name="aside">{{ aside }}</slot></span>
     </div>
     <div v-if="$slots.actions" class="ik-card__actions">
       <slot name="actions" />
@@ -19,8 +19,6 @@
 </template>
 
 <script setup lang="ts">
-import { computed, useSlots } from 'vue'
-
 // A card's header: the title on the inset, beside it a hint (a count, a
 // total, a range — muted, monospace) or a badge (the same in a chip, for a
 // state), under it a description when the title alone does not say what the
@@ -32,7 +30,7 @@ import { computed, useSlots } from 'vue'
 // and a row's hover underlay starts half a step under the title. No line
 // under it: on the kit's background a divider is not seen, and a line that
 // is not seen reads as dirt.
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   title?: string
   /** Beside the title, muted: a count, a total, a range. */
   hint?: string
@@ -49,9 +47,6 @@ const props = withDefaults(defineProps<{
   description: '',
   aside: '',
 })
-
-const slots = useSlots()
-const hasAside = computed(() => Boolean(slots.aside || props.aside))
 </script>
 
 <style>
