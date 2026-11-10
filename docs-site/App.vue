@@ -21,6 +21,7 @@ import PushPage from './pages/PushPage.vue'
 import EquipmentPage from './pages/EquipmentPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import AuthPage from './pages/AuthPage.vue'
+import ShellPage from './pages/ShellPage.vue'
 import StatusPage from './pages/StatusPage.vue'
 
 // The shell: a brand switch (every Inator's colours), the pages, and the
@@ -44,6 +45,7 @@ const pages = [
   { id: 'equipment', title: 'Equipment', component: EquipmentPage, group: 'v2 components' },
   { id: 'settings', title: 'Settings', component: SettingsPage, group: 'v2 components' },
   { id: 'auth', title: 'Auth', component: AuthPage, group: 'v2 components' },
+  { id: 'shell', title: 'AppScaffold, NotFoundPage', component: ShellPage, group: 'v2 components' },
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
 ]
 const current = ref(location.hash.slice(1) || 'overview')

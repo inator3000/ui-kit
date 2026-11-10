@@ -2,6 +2,79 @@
 
 ## Unreleased
 
+## 1.43.0 — 2026-11-10
+
+A minor release: the application's frame on v2. Thinginator3000 is on
+`/v2` everywhere but its shell (`App.vue`, `router.ts`); with these it
+imports the whole frame from `@inator/ui-kit/v2`. The root's `AppScaffold`
+and everything around it stay as they were for the other applications.
+
+### Added
+
+- `AppScaffold` (v2): the root's frame on native elements, without
+  naive-ui. Signed out or on a public route, the `#public` slot alone (with
+  the notice of an unconfirmed sign-out over it); signed in, on a desktop a
+  200px sidebar in the chrome colour (the wordmark a link home, the nav,
+  the credits) that a 24px round button on its edge collapses to 64px
+  ("Collapse sidebar" / "Expand sidebar", `aria-expanded`; remembered
+  under the root's storage key), the page in its own pane 24px in and 1200px
+  at the widest; on a phone a 57px bar with the ☰ and the wordmark, the
+  page 16px in with the pull to refresh, the nav in a 280px drawer on a
+  native `<dialog>` (the browser keeps the page inert and focus inside, and
+  gives it back to the ☰; Escape, the scrim or a choice closes it). The
+  nav is a `<nav>` of lists: a route entry is an `<a href>` the scaffold
+  follows (a Ctrl, Cmd or middle click opens a tab), the current page's
+  `aria-current="page"` on the brand's pill; an action entry and a group's
+  header are buttons (`aria-expanded` on a group). `focusMode`,
+  `desktopFocus`, `compactHeightFocus`, `contentMode`, `contentMaxWidth`,
+  the favicon, `signOut` with `loginPath` and `signOutFailedMessage`,
+  `toastDismissLabel`, the `Toaster` on both branches and the sign-out
+  report for the v2 `SignInPage`, as on the root. `brandColors` sets
+  `--color-brand` (and `-hover`, `-pressed`) on the document. New:
+  `navLabel`, `openMenuLabel`, `collapseLabel`, `expandLabel`.
+- `menuItem`, `menuGroup`, `menuDivider`, `navIcons`, `resolveNavIcon`
+  (v2): the root's signatures returning plain data (`NavItem`, `NavDivider`,
+  `NavEntry`), the icons the same Ionicons outlines drawn inline.
+- `NotFoundPage` (v2): the root's props and `#actions` on `PageShell`,
+  `PageHeader`, `Card`, `EmptyState` and `Button`.
+- `installInatorRouterLifecycle`, `installScrollRestoration`,
+  `INATOR_SCROLL_ROOT_SELECTOR`, `activeMenuKey` exported from v2.
+
+### Changed
+
+- `installInatorRouterLifecycle` and `installScrollRestoration` moved under
+  `src/v2/runtime/`, `activeMenuKey` under `src/v2/shell/` (typed over any
+  `{ key, children }`), the pull-to-refresh gesture under
+  `src/v2/composables/`: unchanged, the root re-exporting them. The scroll
+  restoration also finds the v2 scaffold's pane (`.ik-app__scroll`).
+
+### Migrating
+
+From the root `AppScaffold` to the v2 one (thinginator3000 first; the other
+applications whenever they move, none has to):
+
+- `import { AppScaffold, menuItem, menuGroup, menuDivider, navIcons,
+  NotFoundPage, installInatorRouterLifecycle } from '@inator/ui-kit'` →
+  `from '@inator/ui-kit/v2'`; `firstQueryValue` too (v2's since 1.40.0).
+- On `<AppScaffold>`: `:menu-options` → `:nav`, `:bottom-menu-options` →
+  `:bottom-nav`, `:menu-value` → `:current`, `:menu-expanded-keys` →
+  `:expanded`. Vue drops an unknown prop without a word, so these go with
+  the path.
+- `@menu-select` → `@select`, and it is called for action keys only: a
+  handler that did `router.push(key)` for a route key goes (the entry is a
+  link the scaffold follows). An application that passes `:sign-out` gets
+  no `__logout` either; one that signs out in its handler keeps that branch.
+- `:theme-overrides="createInatorTheme({ primary, primaryHover,
+  primaryPressed })"` → `:brand-colors="{ primary, primaryHover,
+  primaryPressed }"` (the same object, without the call). `createInatorTheme`
+  stays on the root.
+- `:locale` and `:date-locale` go, and with them naive's providers around
+  the page: nothing naive may be left inside (a naive component there
+  renders in naive's light theme), or the application wraps its own
+  `NConfigProvider`.
+- `NotFoundPage`: the same props and `#actions`; a root `SoftButton` in
+  `#actions` becomes a v2 `Button`.
+
 ## 1.42.0 — 2026-11-10
 
 A minor release: v2's second field shape, the floating label, and the v2

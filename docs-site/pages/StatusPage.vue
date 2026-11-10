@@ -125,6 +125,12 @@
         <td>On the v2 <code>Card</code>, <code>Field</code>, <code>TextInput</code> (with its new eye), <code>Button</code> and <code>InlineNotice</code>. <code>tagline</code> is <code>description</code> and <code>headline</code> is <code>title</code>; the backdrop takes the application's art only (<code>art</code> field · lines · trace; the nine kit arts behind <code>backdrop</code> / <code>variant</code> are gone); <code>FloatingField</code> is a <code>Field floating</code> with a <code>TextInput</code> (1.42.0: the caption inside the box, rising on focus; the auth forms use it); <code>AuthLayout</code> and <code>AuthCard</code> are the template. The props nobody passed are gone (<code>submit-label</code>, <code>show-invite</code>, <code>show-email</code>, <code>require-email</code>, <code>email-hint</code>, <code>min-password-length</code>, <code>created-message</code>, <code>error-options</code>, <code>logo-size</code>, <code>logo-color</code>, <code>#brand</code>). <code>useAuthPageController</code>, <code>signInError</code>, <code>registrationError</code>, <code>safeNextPath</code> and the form types moved under v2, the root re-exporting them.</td>
       </tr>
       <tr>
+        <td><code>AppScaffold</code> (and <code>AppLayout</code> under it), <code>menuItem</code>, <code>menuGroup</code>, <code>menuDivider</code>, <code>navIcons</code>, <code>NotFoundPage</code>, <code>installInatorRouterLifecycle</code>, <code>activeMenuKey</code></td>
+        <td>the same names</td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The frame on native elements, no naive provider around the page. <code>menu-options</code> is <code>nav</code>, <code>bottom-menu-options</code> <code>bottom-nav</code>, <code>menu-value</code> <code>current</code>, <code>menu-expanded-keys</code> <code>expanded</code>; a route entry is a link the scaffold follows, so <code>@menu-select</code> is <code>@select</code> and only for actions; <code>theme-overrides</code> is <code>brand-colors</code> (the colours <code>createInatorTheme</code> took, which is not ported); <code>locale</code> and <code>date-locale</code> are gone. The nav helpers return plain data. The router lifecycle moved under v2 unchanged.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>
