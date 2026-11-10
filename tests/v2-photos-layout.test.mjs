@@ -102,7 +102,7 @@ test('Escape closes the viewer and the browser gives focus back to the opener; t
   assert.equal((await active()).id, 'opener', 'focus is back on the button that opened it')
 })
 
-test('an Escape the viewer takes goes no further: the page under it (a drawer listening on the window) hears none, from the viewer or from the question over it', { skip }, async () => {
+test('an Escape the viewer takes goes no further: the page under it (a drawer listening on the window) hears none, from the viewer, the question over it or its ⋯ menu', { skip }, async () => {
   await page.evaluate(() => {
     window.escapesHeard = 0
     window.countEscape ??= (event) => { if (event.key === 'Escape') window.escapesHeard += 1 }
@@ -121,10 +121,25 @@ test('an Escape the viewer takes goes no further: the page under it (a drawer li
     await settle()
     assert.equal(await viewerOpen(), false, 'the next Escape closes the viewer')
     assert.equal(await page.evaluate(() => window.escapesHeard), 0, 'the window heard neither Escape')
+    // At 800px the actions that do not fit are in the ⋯ menu, a popover in the viewer.
+    await page.setViewportSize({ width: 800, height: 700 })
+    await page.click('#opener')
+    await show({ actionCount: 14 })
+    await page.click('.ik-photo-viewer__more .ik-button')
+    await settle()
+    await page.keyboard.press('Escape')
+    await settle()
+    assert.equal(await page.evaluate(() => document.querySelector('.ik-photo-viewer__more .ik-action-menu__menu').matches(':popover-open')), false, 'the menu closed')
+    assert.equal(await viewerOpen(), true, 'the viewer stays')
+    await page.keyboard.press('Escape')
+    await settle()
+    assert.equal(await viewerOpen(), false)
+    assert.equal(await page.evaluate(() => window.escapesHeard), 0, 'the window heard none from the menu or the viewer')
     await page.keyboard.press('Escape')
     assert.equal(await page.evaluate(() => window.escapesHeard), 1, 'with the viewer closed, an Escape is the page\'s again')
   } finally {
     await page.evaluate(() => window.removeEventListener('keydown', window.countEscape))
+    await page.setViewportSize({ width: 1280, height: 800 })
   }
 })
 
