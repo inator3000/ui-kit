@@ -40,6 +40,15 @@ menu.
   since 1.47.0, shows the plain cursor. The zoom-in, or the grab once
   zoomed, is over the photo's painted box only; it used to cover the
   whole stage.
+- `Modal` (v2): a Modal opened inside another one (thinginator's "Where
+  it lives" picker in the Add/Edit thing form) comes in and goes out
+  again. The outer dialog's open class reached the inner panel through
+  descendant selectors, so that panel was always at rest: it appeared at
+  once and, on close, stayed whole for 220ms before vanishing. The
+  modal's open, sheet, tall and dragging states now reach its own panel,
+  header, body and footer by child combinators, and so do the open states
+  of `ConfirmDialog`, `PhotoViewer`, the `AppScaffold` drawer and the
+  `ActionMenu` and `SelectChip` sheets. Specificity is unchanged.
 
 ## 1.47.0 — 2026-11-10
 

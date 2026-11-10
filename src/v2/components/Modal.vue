@@ -386,13 +386,17 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   transition: opacity .22s ease, transform .22s cubic-bezier(.32, .72, 0, 1);
 }
 
-.ik-modal--open .ik-modal__panel {
+/* The state classes reach the panel and its parts by child combinators: a
+   Modal opened inside another one (a picker in a form) must not take the
+   outer one's open, sheet or tall look, or its panel neither comes in nor
+   goes out. */
+.ik-modal--open > .ik-modal__panel {
   opacity: 1;
   transform: none;
 }
 
 /* One height whatever the body holds. */
-.ik-modal--tall .ik-modal__panel {
+.ik-modal--tall > .ik-modal__panel {
   height: min(640px, calc(100dvh - 28px));
 }
 
@@ -536,7 +540,7 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   --ik-modal-inset: 18px;
 }
 
-.ik-modal--sheet .ik-modal__panel {
+.ik-modal--sheet > .ik-modal__panel {
   width: 100%;
   max-height: min(92dvh, calc(var(--ik-visual-viewport-height, 100dvh) - 12px));
   margin-bottom: var(--ik-keyboard-inset, 0px);
@@ -548,19 +552,19 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   transition: transform .28s cubic-bezier(.32, .72, 0, 1);
 }
 
-.ik-modal--sheet.ik-modal--open .ik-modal__panel {
+.ik-modal--sheet.ik-modal--open > .ik-modal__panel {
   transform: translateY(var(--ik-sheet-drag, 0px));
 }
 
-.ik-modal--sheet.ik-modal--dragging .ik-modal__panel {
+.ik-modal--sheet.ik-modal--dragging > .ik-modal__panel {
   transition: none;
 }
 
-.ik-modal--sheet.ik-modal--tall .ik-modal__panel {
+.ik-modal--sheet.ik-modal--tall > .ik-modal__panel {
   height: min(82dvh, 760px);
 }
 
-.ik-modal--sheet .ik-modal__header {
+.ik-modal--sheet > :where(.ik-modal__panel) > .ik-modal__header {
   padding: 22px var(--ik-modal-inset) 8px;
   touch-action: none;
   user-select: none;
@@ -577,17 +581,17 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   transform: translateX(-50%);
 }
 
-.ik-modal--sheet .ik-modal__body {
+.ik-modal--sheet > :where(.ik-modal__panel) > .ik-modal__body {
   padding: 8px var(--ik-modal-inset) 16px;
 }
 
-.ik-modal--sheet .ik-modal__footer {
+.ik-modal--sheet > :where(.ik-modal__panel) > .ik-modal__footer {
   padding: 12px var(--ik-modal-inset) max(12px, env(safe-area-inset-bottom, 0px));
   border-top-color: var(--ik-modal-sheet-divider);
 }
 
 /* The keyboard covers the home indicator: no safe-area gap above it. */
-.ik-modal--sheet .ik-modal__panel[data-ik-keyboard] .ik-modal__footer {
+.ik-modal--sheet > .ik-modal__panel[data-ik-keyboard] > .ik-modal__footer {
   padding-bottom: 12px;
 }
 
@@ -597,20 +601,20 @@ onBeforeUnmount(() => contentWatch?.disconnect())
     --ik-modal-inset: 16px;
   }
 
-  .ik-modal:not(.ik-modal--sheet) .ik-modal__panel {
+  .ik-modal:not(.ik-modal--sheet) > .ik-modal__panel {
     width: calc(100vw - 24px);
     max-height: calc(100dvh - 24px);
   }
 
-  .ik-modal:not(.ik-modal--sheet) .ik-modal__header {
+  .ik-modal:not(.ik-modal--sheet) > :where(.ik-modal__panel) > .ik-modal__header {
     padding: 16px var(--ik-modal-inset) 7px;
   }
 
-  .ik-modal:not(.ik-modal--sheet) .ik-modal__body {
+  .ik-modal:not(.ik-modal--sheet) > :where(.ik-modal__panel) > .ik-modal__body {
     padding: 9px var(--ik-modal-inset) 16px;
   }
 
-  .ik-modal:not(.ik-modal--sheet) .ik-modal__footer {
+  .ik-modal:not(.ik-modal--sheet) > :where(.ik-modal__panel) > .ik-modal__footer {
     padding-bottom: 16px;
   }
 }
@@ -618,7 +622,7 @@ onBeforeUnmount(() => contentWatch?.disconnect())
 @media (prefers-reduced-motion: reduce) {
   .ik-modal::backdrop,
   .ik-modal__panel,
-  .ik-modal--sheet .ik-modal__panel {
+  .ik-modal--sheet > .ik-modal__panel {
     transition: none;
   }
 }

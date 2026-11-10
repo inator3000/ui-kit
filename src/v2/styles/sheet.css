@@ -54,7 +54,7 @@
   transition: transform .28s cubic-bezier(.32, .72, 0, 1);
 }
 
-.ik-sheet--open .ik-sheet__panel {
+.ik-sheet--open > .ik-sheet__panel {
   transform: none;
 }
 

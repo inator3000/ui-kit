@@ -30,7 +30,7 @@ const entryScale = selector => page.evaluate(s => {
 beforeEach(async () => {
   if (skip) return
   await page.evaluate(() => {
-    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'confirmInput', 'files']) window.fixture[key].value = false
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'confirmInput', 'files', 'picker']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
   await settle()
@@ -178,11 +178,11 @@ test('a file picker dismissed inside the dialog leaves it open, dirty or not; Es
   await set('dirty', true)
   await pickerDismissed('#photos')
   await settle()
-  assert.equal(await page.evaluate(() => document.querySelector('#files .ik-confirm').open), false, 'dirty: no "Discard changes?" either')
+  assert.equal(await page.evaluate(() => document.querySelector('#files > .ik-modal__panel > .ik-confirm').open), false, 'dirty: no "Discard changes?" either')
   await page.focus('#photos')
   await page.keyboard.press('Escape')
   await settle()
-  assert.equal(await page.evaluate(() => document.querySelector('#files .ik-confirm').open), true, 'Escape on a dirty one asks')
+  assert.equal(await page.evaluate(() => document.querySelector('#files > .ik-modal__panel > .ik-confirm').open), true, 'Escape on a dirty one asks')
   await page.keyboard.press('Escape')
   await settle()
   assert.equal(await isOpen('files'), true, 'kept editing')
@@ -191,6 +191,65 @@ test('a file picker dismissed inside the dialog leaves it open, dirty or not; Es
   await settle()
   assert.equal(await isOpen('files'), false, 'Escape closes a clean one')
   assert.deepEqual(await log(), ['files:false'])
+})
+
+// The panel's running transitions: each property and the value it ends on, a transform as its scale.
+const transitionEnds = selector => page.evaluate(s => Object.fromEntries(document.querySelector(s).getAnimations()
+  .filter(a => a instanceof CSSTransition && a.playState === 'running')
+  .map(a => {
+    const end = a.effect.getKeyframes().at(-1)[a.transitionProperty]
+    return [a.transitionProperty, a.transitionProperty === 'transform' ? new DOMMatrix(end).a : Number(end)]
+  })), selector)
+
+test('a dialog opened inside another comes in and goes out on its own: the outer one being open does not hold its panel', { skip }, async () => {
+  await set('files', true)
+  await settle()
+  await set('picker', true)
+  await page.waitForTimeout(30)
+  const from = await entryScale('#picker .ik-modal__panel')
+  assert.ok(from !== null && Math.abs(from - .5) < .01, `the inner panel grows in from half size: ${from}`)
+  await settle()
+  await set('picker', false)
+  await page.waitForTimeout(30)
+  // Leaving, it fades and shrinks while its dialog is still open; it does not stay whole for 220ms and vanish.
+  assert.equal(await isOpen('picker'), true, 'the inner dialog is still open while its panel leaves')
+  const ends = await transitionEnds('#picker .ik-modal__panel')
+  assert.equal(ends.opacity, 0, `the opacity transition runs to 0: ${JSON.stringify(ends)}`)
+  assert.ok(Math.abs(ends.transform - .5) < .01, `the transform transition runs to half size: ${JSON.stringify(ends)}`)
+  await settle()
+  assert.equal(await isOpen('picker'), false)
+  assert.equal(await isOpen('files'), true, 'the outer dialog stays')
+  // On a phone both are sheets: the inner one slides up, and down again.
+  const phone = await openPage('../fixtures/v2-modal-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
+  try {
+    await phone.evaluate(() => { window.fixture.files.value = true })
+    await phone.waitForTimeout(400)
+    // The running transform transition's first and last vertical offset, read off the panel with the transition held at each end (its keyframes keep the sheet's `var()` unresolved).
+    const slide = () => phone.evaluate(() => {
+      const panel = document.querySelector('#picker .ik-modal__panel')
+      const transition = panel.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform' && a.playState === 'running')
+      if (!transition) return null
+      const at = (time) => {
+        transition.currentTime = time
+        return new DOMMatrix(getComputedStyle(panel).transform).f
+      }
+      transition.pause()
+      const ends = [at(0), at(transition.effect.getTiming().duration - 1)]
+      transition.play()
+      return ends
+    })
+    await phone.evaluate(() => { window.fixture.picker.value = true })
+    await phone.waitForTimeout(30)
+    const up = await slide()
+    assert.ok(up && up[0] > 0 && Math.abs(up.at(-1)) < 1, `the inner sheet slides up from below: ${up}`)
+    await phone.waitForTimeout(400)
+    await phone.evaluate(() => { window.fixture.picker.value = false })
+    await phone.waitForTimeout(30)
+    const down = await slide()
+    assert.ok(down && Math.abs(down[0]) < 1 && down.at(-1) > 0, `the inner sheet slides down: ${down}`)
+  } finally {
+    await phone.close()
+  }
 })
 
 test('ConfirmDialog: a picker dismissed in its content does not answer it', { skip }, async () => {

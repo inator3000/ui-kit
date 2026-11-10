@@ -845,7 +845,7 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
   transition: transform .22s cubic-bezier(.32, .72, 0, 1);
 }
 
-.ik-app__drawer--open .ik-app__drawer-panel {
+.ik-app__drawer--open > .ik-app__drawer-panel {
   transform: none;
 }
 

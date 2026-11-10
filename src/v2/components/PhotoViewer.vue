@@ -955,7 +955,7 @@ const stageLabel = computed(() => {
   transition: opacity .22s ease;
 }
 
-.ik-photo-viewer--open .ik-photo-viewer__panel {
+.ik-photo-viewer--open > .ik-photo-viewer__panel {
   opacity: 1;
 }
 

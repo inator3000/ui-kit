@@ -5,7 +5,8 @@
 // and another has a text field in its content. A lazy dialog renders its
 // body with its own open flag, as a `<template v-if="record">` set together
 // with `show` does. A files dialog holds a file input, whose picker
-// dismissed fires a bubbling `cancel` at it.
+// dismissed fires a bubbling `cancel` at it, and a dialog of its own inside
+// it ("Where it lives"), opened over it.
 import { createApp, h, ref } from 'vue'
 import { Button, CardRows, ConfirmDialog, Field, FormGrid, FormStack, Modal, ModalFooter, Row } from '../../dist/v2.js'
 
@@ -20,11 +21,12 @@ createApp({
     const lazy = ref(false)
     const confirmInput = ref(false)
     const files = ref(false)
+    const picker = ref(false)
     const name = ref('')
     const log = ref([])
     const note = (what) => { log.value = [...log.value, what] }
     const modal = ref(null)
-    window.fixture = { open, rows, confirm, dirty, busy, tall, lazy, confirmInput, files, name, log, requestClose: () => modal.value.requestClose() }
+    window.fixture = { open, rows, confirm, dirty, busy, tall, lazy, confirmInput, files, picker, name, log, requestClose: () => modal.value.requestClose() }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
@@ -88,7 +90,18 @@ createApp({
         size: 'compact',
         dirty: dirty.value,
       }, {
-        default: () => h(Field, { label: 'Photos' }, () => h('input', { id: 'photos', type: 'file', accept: 'image/*', multiple: true })),
+        default: () => [
+          h(Field, { label: 'Photos' }, () => h('input', { id: 'photos', type: 'file', accept: 'image/*', multiple: true })),
+          h(Modal, {
+            id: 'picker',
+            show: picker.value,
+            'onUpdate:show': v => { picker.value = v },
+            title: 'Where it lives',
+            size: 'narrow',
+          }, {
+            default: () => h('p', { style: { margin: 0 } }, 'Shelf 1'),
+          }),
+        ],
       }),
       h(ConfirmDialog, {
         id: 'confirm-input',

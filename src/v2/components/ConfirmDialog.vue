@@ -190,7 +190,7 @@ defineExpose({ raise })
   transition: opacity .22s ease, transform .22s cubic-bezier(.32, .72, 0, 1);
 }
 
-.ik-confirm--open .ik-confirm__panel {
+.ik-confirm--open > .ik-confirm__panel {
   opacity: 1;
   transform: none;
 }
@@ -236,7 +236,7 @@ defineExpose({ raise })
   align-items: end;
 }
 
-.ik-confirm--sheet .ik-confirm__panel {
+.ik-confirm--sheet > .ik-confirm__panel {
   width: 100%;
   max-height: min(92dvh, calc(100dvh - 12px));
   border-width: 1px 0 0;
@@ -246,7 +246,7 @@ defineExpose({ raise })
   transition: transform .28s cubic-bezier(.32, .72, 0, 1);
 }
 
-.ik-confirm--sheet.ik-confirm--open .ik-confirm__panel {
+.ik-confirm--sheet.ik-confirm--open > .ik-confirm__panel {
   opacity: 1;
   transform: none;
 }
@@ -276,7 +276,7 @@ defineExpose({ raise })
 }
 
 @media (max-width: 520px) {
-  .ik-confirm:not(.ik-confirm--sheet) .ik-confirm__panel {
+  .ik-confirm:not(.ik-confirm--sheet) > .ik-confirm__panel {
     width: calc(100vw - 24px);
   }
 
@@ -295,7 +295,7 @@ defineExpose({ raise })
 @media (prefers-reduced-motion: reduce) {
   .ik-confirm::backdrop,
   .ik-confirm__panel,
-  .ik-confirm--sheet .ik-confirm__panel {
+  .ik-confirm--sheet > .ik-confirm__panel {
     transition: none;
   }
 }
