@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.41.0 — 2026-11-10
+
+A minor release: three v2 additions the cookinator migration asked for: a
+`DateGroupHeader` for a list grouped by day, a `Card` whose content can
+stick, and the show-password eyes on the `PasswordChangeButton`.
+
 ### Added
 
 - `DateGroupHeader` (v2): a day's band between the day's `CardRows` in one
