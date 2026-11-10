@@ -183,8 +183,9 @@
 //   them; a 24px round button on the edge, centred, collapses it to 64px (the
 //   icons, the favicon for the brand, no credits), remembered under
 //   `sidebarStorageKey` as the root's sidebar was. The page beside it scrolls
-//   in its own pane (`ik-app__scroll`), 24px in, at most `contentMaxWidth`
-//   (1200px) wide and centred.
+//   in its own pane (`ik-app__scroll`), 12px in (the PageShell's own 26px
+//   and 16px inside that), the scrollbar's room kept whether the page
+//   scrolls or not, at most `contentMaxWidth` (1200px) wide and centred.
 // - a phone (767px and narrower): a 57px bar with the ☰ and the brand, the
 //   page under it in its pane, 16px in, pulled down to reload
 //   (`pullToRefresh`), and the nav in a drawer: a native `<dialog>` 280px wide
@@ -651,10 +652,17 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  padding: 24px;
+  padding: 12px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
+  /* The scrollbar's room is kept while the page is short too, so a page
+     that grows past the pane (a form opened, Edit mode) moves nothing
+     sideways; the bar itself is thin and in the chrome's colours, where the
+     root's naive scrollbar drew over the page and took no room. */
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: #3a3a40 transparent;
   background: var(--color-surface-0);
 }
 
@@ -667,6 +675,8 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
   display: flex;
   padding: 0;
   overflow: hidden;
+  /* A surface scrolls inside itself, edge to edge: no room kept. */
+  scrollbar-gutter: auto;
 }
 
 .ik-app--surface .ik-app__frame {

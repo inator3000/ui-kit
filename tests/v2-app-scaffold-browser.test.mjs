@@ -6,7 +6,7 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // phone's nav is a drawer on a modal dialog: the ☰ opens it with focus on its
 // first link, the keyboard cannot leave it, Escape and a choice close it and
 // focus is back on the ☰. Its geometry is the root shell's: a 200px sidebar
-// (64px collapsed) beside a pane 24px in, rows 42px tall and 6px apart with
+// (64px collapsed) beside a pane 12px in whose scrollbar's room is kept, rows 42px tall and 6px apart with
 // the icon 32px in and the label 8px after it; on a phone a 57px bar over a
 // pane 16px in; nothing wider than the window at 1280px or 390px.
 let page
@@ -110,18 +110,20 @@ async function geometry() {
       longCut: label ? label.scrollWidth > label.clientWidth : null,
       longRight: label ? rect(label).right : null,
       overflow: document.documentElement.scrollWidth - innerWidth,
+      gutter: (() => { const pane = document.querySelector('.ik-app__scroll'); return pane ? pane.offsetWidth - pane.clientWidth : 0 })(),
+      scrolls: (() => { const pane = document.querySelector('.ik-app__scroll'); return pane ? pane.scrollHeight > pane.clientHeight : false })(),
     }
   })
 }
 
-test('desktop: the sidebar is 200px, its rows 42px and 6px apart, the page 24px from the pane\'s edge', { skip }, async () => {
+test('desktop: the sidebar is 200px, its rows 42px and 6px apart, the page 12px from the pane\'s edge', { skip }, async () => {
   await show(DESKTOP)
   const g = await geometry()
   assert.equal(g.sidebar.width, 200)
   assert.equal(g.sidebar.height, DESKTOP.height)
-  assert.equal(g.page.left, 224)
-  assert.equal(g.page.top, 24)
-  assert.equal(g.page.right, DESKTOP.width - 24)
+  assert.equal(g.page.left, 212)
+  assert.equal(g.page.top, 12)
+  assert.equal(g.page.right, DESKTOP.width - 12 - g.gutter)
   for (const row of g.rows) assert.equal(row.rect.height, 42)
   assert.equal(g.rows[1].rect.top - g.rows[0].rect.bottom, 6)
   assert.equal(g.rows[0].icon.left, 32)
@@ -137,7 +139,7 @@ test('desktop collapsed: the sidebar is 64px with the icons centred, the page be
   await page.waitForTimeout(100)
   const g = await geometry()
   assert.equal(g.sidebar.width, 64)
-  assert.equal(g.page.left, 64 + 24)
+  assert.equal(g.page.left, 64 + 12)
   for (const row of g.rows) assert.ok(Math.abs((row.icon.left + row.icon.right) / 2 - 32) <= 0.5, `icon centred at ${(row.icon.left + row.icon.right) / 2}`)
   assert.equal(g.overflow, 0)
 })
@@ -148,8 +150,23 @@ test('phone: a 57px bar over the page, 16px in', { skip }, async () => {
   assert.equal(g.bar.height, 57)
   assert.equal(g.page.left, 16)
   assert.equal(g.page.top, 57 + 16)
-  assert.equal(g.page.right, PHONE.width - 16)
+  // A phone's scrollbar draws over the page (0); a narrow desktop window keeps its room.
+  assert.equal(g.page.right, PHONE.width - 16 - g.gutter)
   assert.equal(g.overflow, 0)
+})
+
+test('desktop: a page that grows past the pane moves nothing sideways', { skip }, async () => {
+  await show(DESKTOP, { rows: 3 })
+  const short = await geometry()
+  await show(DESKTOP, { rows: 80 })
+  const tall = await geometry()
+  assert.ok(tall.scrolls && !short.scrolls, 'one page scrolls and the other does not')
+  // Headless Chromium hides scrollbars, so a scrolling page takes no room
+  // here by itself; the room the pane keeps for one shows on the short page.
+  assert.ok(short.gutter > 0, `the short page keeps the scrollbar's room (${short.gutter}px)`)
+  assert.equal(tall.gutter, short.gutter)
+  assert.equal(tall.page.left, short.page.left)
+  assert.equal(tall.page.right, short.page.right)
 })
 
 test('surface content fills the pane edge to edge, on a desktop and a phone', { skip }, async () => {

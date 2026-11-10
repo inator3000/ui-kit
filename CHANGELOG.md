@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.46.0 — 2026-11-10
+
+A minor release: the v2 `AppScaffold`'s pane.
+
+### Changed
+
+- `AppScaffold` (v2): the page's pane is 12px in on a desktop, not 24px.
+  With the `PageShell`'s own 26px that put 50px over the title; it is 38px
+  now, and 28px at each side. The phone's 16px is unchanged.
+
+### Fixed
+
+- `AppScaffold` (v2): a page that grows past the pane (a form opened, an
+  edit mode) no longer moves sideways. The pane keeps the scrollbar's room
+  while the page is short too (`scrollbar-gutter: stable`), and the bar is
+  thin and in the chrome's colours. The root's naive scrollbar drew over the
+  page; the native one took 15px when it appeared. A `contentMode: 'surface'`
+  pane keeps no room.
+
 ## 1.45.0 — 2026-11-10
 
 A minor release: an application on v2 alone needs no naive-ui. thinginator3000
