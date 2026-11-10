@@ -171,3 +171,45 @@ test('disabled, the button is inert and nothing opens', async () => {
   assert.equal(trigger().getAttribute('aria-expanded'), 'false')
   assert.equal(tabStops(document.body).length, 0)
 })
+
+test('an item with children is a submenu: its row says so, choosing it shows the children under Back, and a child chosen is emitted with its own key', async () => {
+  const log = []
+  const marks = [{ key: 'wanted', label: 'Wanted' }, { key: 'gone', label: 'Gone', onSelect: item => log.push(`onSelect:${item.key}`) }]
+  mounted = mount({ render: () => h(ActionMenu, { options: [{ key: 'edit', label: 'Edit' }, { key: 'mark', label: 'Mark as…', children: marks }], backLabel: 'Up', onSelect: k => log.push(`select:${k}`) }) })
+  await settle()
+  trigger().click()
+  await settle()
+  const parent = items()[1]
+  assert.equal(parent.getAttribute('aria-haspopup'), 'menu', 'the row says it opens a menu')
+  parent.click()
+  await settle()
+  assert.deepEqual(log, [], 'going in chooses nothing')
+  assert.deepEqual(labels(), ['Up', 'Wanted', 'Gone'], 'the children under the Back row, in its words')
+  assert.equal(menu().getAttribute('aria-label'), 'Mark as…', 'the menu is named after the submenu')
+  assert.equal(trigger().getAttribute('aria-expanded'), 'true', 'still open')
+  items()[2].click()
+  await settle()
+  assert.deepEqual(log, ['select:gone', 'onSelect:gone'], 'the child\'s key, then its onSelect')
+  assert.equal(trigger().getAttribute('aria-expanded'), 'false', 'closed')
+  trigger().click()
+  await settle()
+  assert.deepEqual(labels(), ['Edit', 'Mark as…'], 'it opens at the top again')
+})
+
+test('options that change under an open submenu leave it at the deepest level that still exists', async () => {
+  const { reactive } = await import('vue')
+  const state = reactive({ options: [{ key: 'mark', label: 'Mark as…', children: [{ key: 'wanted', label: 'Wanted' }] }] })
+  mounted = mount({ render: () => h(ActionMenu, { options: state.options }) })
+  await settle()
+  trigger().click()
+  await settle()
+  items()[0].click()
+  await settle()
+  assert.deepEqual(labels(), ['Back', 'Wanted'])
+  state.options = [{ key: 'mark', label: 'Mark as…', children: [{ key: 'wanted', label: 'Wanted' }, { key: 'gone', label: 'Gone' }] }]
+  await settle()
+  assert.deepEqual(labels(), ['Back', 'Wanted', 'Gone'], 'the same submenu, its new children')
+  state.options = [{ key: 'mark', label: 'Mark as…', disabled: true, children: [{ key: 'wanted', label: 'Wanted' }] }]
+  await settle()
+  assert.deepEqual(labels(), ['Mark as…'], 'its row disabled: the top level')
+})

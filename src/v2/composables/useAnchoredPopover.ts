@@ -33,11 +33,31 @@ export interface AnchoredPopover {
 }
 
 /**
+ * The element's whole height with nothing capping it: content, padding and
+ * border, rounded up. Not `scrollHeight`: that leaves the border out and
+ * rounds a fractional height (a heading's 11px line) to the nearest pixel,
+ * so a `box-sizing: border-box` panel capped at it came out 2px short and
+ * scrolled with every row in room. The panel's own scroll is kept (the cap
+ * lifted for the measure would reset it).
+ */
+export function naturalHeight(element: HTMLElement): number {
+  const capped = element.style.maxHeight
+  const scrolled = element.scrollTop
+  element.style.maxHeight = 'none'
+  const height = element.getBoundingClientRect().height
+  element.style.maxHeight = capped
+  element.scrollTop = scrolled
+  return Math.ceil(height)
+}
+
+/**
  * A `popover="manual"` element placed under an anchor, on the top layer:
  * `fixed` under the anchor's end (`align`), `gap` px below; above it where
  * the screen below is short and there is more room above (`data-placement`
  * says which); slid sideways to stay `margin` px inside the viewport; no
- * taller than the room it has (`max-height`). Placed again as the page
+ * taller than the room it has (`max-height`; a panel whose rows all fit is
+ * capped at its whole height, border included, so it does not scroll).
+ * Placed again as the page
  * scrolls or the window resizes, and dismissed once the anchor has
  * scrolled out of sight (as the browser's own select closes its list) or
  * a pointer goes down outside the popover and `inside`. The owner keeps
@@ -60,7 +80,7 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
       return
     }
     const width = element.offsetWidth
-    const height = element.scrollHeight
+    const height = naturalHeight(element)
     let left = align === 'end' ? rect.right - width : rect.left
     if (left < margin) left = Math.min(rect.left, Math.max(margin, window.innerWidth - margin - width))
     if (left + width > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - margin - width)
@@ -74,6 +94,13 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
     element.dataset.placement = up ? 'top' : 'bottom'
   }
 
+  // The page or a pane scrolled: the anchor may have moved. The popover's
+  // own rows scrolling moves nothing.
+  function onScroll(event: Event) {
+    if (options.popover.value?.contains(event.target as Node | null)) return
+    place()
+  }
+
   function onOutside(event: PointerEvent) {
     const target = event.target as Node | null
     if (options.popover.value?.contains(target)) return
@@ -85,7 +112,7 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
     if (on === listening) return
     listening = on
     const method = on ? 'addEventListener' : 'removeEventListener'
-    window[method]('scroll', place, true)
+    window[method]('scroll', onScroll, true)
     window[method]('resize', place)
     document[method]('pointerdown', onOutside as EventListener, true)
   }

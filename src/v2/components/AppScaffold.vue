@@ -68,18 +68,22 @@
           @toggle="toggle"
         />
       </nav>
-      <div v-if="!collapsed" class="ik-app__footer">
-        <slot name="footer"><BrandFooter /></slot>
-      </div>
       <button
         type="button"
         class="ik-app__collapse"
         :aria-label="collapsed ? expandLabel : collapseLabel"
         :aria-expanded="!collapsed"
+        :title="collapsed ? expandLabel : undefined"
         @click="setCollapsed(!collapsed)"
       >
-        <component :is="collapsed ? ChevronForwardOutline : ChevronBackOutline" />
+        <span class="ik-app__collapse-icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M7.5 4L3.5 8l4 4M12.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+        <span v-if="!collapsed" class="ik-app__collapse-label">{{ collapseLabel }}</span>
       </button>
+      <div v-if="!collapsed" class="ik-app__footer">
+        <slot name="footer"><BrandFooter /></slot>
+      </div>
     </aside>
     <div class="ik-app__scroll">
       <div class="ik-app__frame">
@@ -180,9 +184,12 @@
 //   line: the brand (the wordmark, 20px, 20px from the top, centred; a link
 //   home), the nav (`nav` at the top, `bottomNav` at the bottom: links for
 //   routes, buttons for actions and groups, see AppNav), the credits under
-//   them; a 24px round button on the edge, centred, collapses it to 64px (the
-//   icons, the favicon for the brand, no credits), remembered under
-//   `sidebarStorageKey` as the root's sidebar was. The page beside it scrolls
+//   them; at its foot, over the credits, a 42px row as the nav's (a « 32px
+//   in, its words 8px after it, muted; the pill under the pointer) collapses
+//   it to 64px (the icons, the favicon for the brand, no credits; the row
+//   then a » centred, 8px off the bottom), remembered under
+//   `sidebarStorageKey` as the root's sidebar was. Named "Collapse sidebar"
+//   or "Expand sidebar" (`collapseLabel`, `expandLabel`), `aria-expanded`. The page beside it scrolls
 //   in its own pane (`ik-app__scroll`), 12px in (the PageShell's own 26px
 //   and 16px inside that), the scrollbar's room kept whether the page
 //   scrolls or not, at most `contentMaxWidth` (1200px) wide and centred.
@@ -226,7 +233,7 @@ import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { activeMenuKey } from '../shell/activeMenuKey'
 import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
-import { ChevronBackOutline, ChevronForwardOutline, MenuOutline } from '../shell/navGlyphs'
+import { MenuOutline } from '../shell/navGlyphs'
 
 /** The action key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'
@@ -609,40 +616,89 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
   color: inherit;
 }
 
+/* The collapse row at the sidebar's foot: a nav row's geometry (42px, the
+   glyph's 22px box 32px in, the words 8px after it, the pill 8px in), in
+   the muted colour so it does not compete with the nav. */
 .ik-app__collapse {
   appearance: none;
-  position: absolute;
-  top: 50%;
-  /* Centred on the sidebar's outer edge, its line included. */
-  right: -13px;
-  z-index: 1;
-  display: inline-flex;
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
   align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin: -12px 0 0;
-  padding: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 50%;
-  background: var(--color-surface-2);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, .06);
+  width: 100%;
+  height: 42px;
+  margin: 0;
+  padding: 0 18px 0 32px;
+  border: 0;
+  background: transparent;
   color: var(--color-text-muted);
+  font: inherit;
+  font-size: 14px;
+  line-height: 24.5px;
+  text-align: left;
   cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.ik-app__collapse > svg {
-  width: 14px;
-  height: 14px;
+.ik-app__collapse::before {
+  content: '';
+  position: absolute;
+  inset: 0 8px;
+  z-index: -1;
+  border-radius: 3px;
+  background: transparent;
+  transition: background-color .15s ease;
 }
 
 .ik-app__collapse:hover {
   color: var(--color-text-strong);
 }
 
-.ik-app__collapse:focus-visible {
+.ik-app__collapse:hover::before {
+  background: rgba(255, 255, 255, .06);
+}
+
+.ik-app__collapse:focus-visible::before {
   outline: 2px solid var(--color-brand, var(--color-text-muted));
-  outline-offset: 1px;
+  outline-offset: -2px;
+}
+
+.ik-app__collapse-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 8px;
+}
+
+.ik-app__collapse-icon > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ik-app__collapse-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Collapsed: the » alone, centred, 8px off the bottom (no credits under it). */
+.ik-app--collapsed .ik-app__collapse {
+  justify-content: center;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.ik-app--collapsed .ik-app__collapse-icon {
+  margin: 0;
+  transform: scaleX(-1);
 }
 
 /* The page's pane. */

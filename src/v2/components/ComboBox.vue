@@ -127,6 +127,7 @@
 // on anything, not only a label).
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
 import { splitAttrs } from '../attrs'
+import { naturalHeight } from '../composables/useAnchoredPopover'
 import type { SelectOption } from './select'
 import '../styles/control.css'
 import '../styles/popup.css'
@@ -289,7 +290,9 @@ function place() {
     return
   }
   const rowHeight = 34
-  const height = Math.min(popover.scrollHeight, props.maxRows * rowHeight + 12)
+  // `maxRows` rows, the 6px padding above and below and the 1px border: the
+  // whole box, as `max-height` caps it (`naturalHeight`).
+  const height = Math.min(naturalHeight(popover), props.maxRows * rowHeight + 14)
   const below = window.innerHeight - rect.bottom - 8
   const above = rect.top - 8
   const up = below < height && above > below

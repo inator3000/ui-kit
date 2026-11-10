@@ -8,7 +8,7 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // The header: the title 25px on a 28px line, 14px in from a 3px brand bar
 // 30px tall (48px over an eyebrow), the description 7px under the title,
 // the meta row 8px under that; the actions in a box the title's line tall,
-// at the right end, under the copy when they do not fit beside the copy's
+// at the header's top right (with an eyebrow too, as high as without), under the copy when they do not fit beside the copy's
 // natural width and would leave it less than 55%. The page action: a button in the row on a desktop, a 42px floating
 // one at the right gutter and 14px above the bottom on a phone, folded to
 // its icon once the page has scrolled 96px. Layout, so Chromium.
@@ -144,7 +144,9 @@ test('the description 7px under the title and no wider than 680px; the meta row 
   near(g.meta.bottom, g.header.bottom, 'the header ends with the meta row')
 })
 
-test('an eyebrow stands 6px over the title; the bar covers both; the actions still centre on the title', { skip }, async () => {
+test('an eyebrow stands 6px over the title; the bar covers both; the actions at the header\'s top right, as high as on a page without one', { skip }, async () => {
+  await show(DESKTOP, { title: 'Places', actions: 'icons' })
+  const plain = await geometry()
   await show(DESKTOP, { eyebrow: 'Class', title: 'Camera', actions: 'icons' })
   const g = await geometry()
   near(g.eyebrow.top, g.header.top, 'the eyebrow at the top')
@@ -152,7 +154,18 @@ test('an eyebrow stands 6px over the title; the bar covers both; the actions sti
   near(g.eyebrow.height, 12, 'a 12px line')
   near(g.title.top - g.eyebrow.bottom, 6, 'the title 6px under it')
   near(g.bar.height, 48, 'the bar over the eyebrow and the title')
-  near(middle(g.iconButton), middle(g.title), 'the actions on the title\'s line, not the eyebrow\'s')
+  near(g.actions.top, g.header.top, 'the actions box on the header\'s first line, the eyebrow\'s')
+  near(g.iconButton.top - g.header.top, plain.iconButton.top - plain.header.top, 'the actions as high as on a page without an eyebrow')
+  near(g.iconButton.right, g.header.right, 'at the right end')
+  assert.ok(g.iconButton.bottom < g.title.bottom, 'above the title\'s baseline, not on its line lower down')
+})
+
+test('on a phone with an eyebrow, actions that do not fit still drop under the copy, at the right end', { skip }, async () => {
+  await show(PHONE, { eyebrow: 'Class', title: 'Camera', actions: 'wide' })
+  const g = await geometry()
+  near(g.eyebrow.top, g.header.top, 'the eyebrow at the top')
+  near(g.actions.top - g.copy.bottom, 12, 'under the copy, 12px below it')
+  near(g.wideSecondary.right, g.header.right, 'at the right end')
 })
 
 test('on a phone, icon actions stay on the title\'s line; two text buttons drop under the copy, at the right end', { skip }, async () => {

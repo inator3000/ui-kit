@@ -4,7 +4,8 @@
 // PhotoGallery in a 640px column (`window.gallery(shapes)`), a FileDropzone
 // beside a picture in the page (`window.state.files`), and two
 // EntityAvatars: one whose image fails, one of initials at 84px.
-// `window.state.emitted` holds what the viewer emitted.
+// `window.state.emitted` holds what the viewer emitted; `window.state.busy`
+// is the viewer's `busy`.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import { EntityAvatar, FileDropzone, PhotoGallery, PhotoViewer } from '../../dist/v2.js'
@@ -54,7 +55,7 @@ function actions(count) {
   return list
 }
 
-const state = reactive({ items: [], index: null, actions: [], emitted: [], files: [], gallery: [] })
+const state = reactive({ items: [], index: null, actions: [], emitted: [], files: [], gallery: [], busy: false })
 window.state = state
 
 createApp({
@@ -64,6 +65,7 @@ createApp({
       items: state.items,
       index: state.index,
       actions: state.actions,
+      busy: state.busy,
       label: 'Media',
       'onUpdate:index': (value) => { state.index = value },
       onAction: (key, item) => { state.emitted.push([key, item.id]) },

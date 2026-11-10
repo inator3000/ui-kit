@@ -196,6 +196,93 @@ test('at 800px the actions that do not fit go into a ⋯ popover menu; Escape cl
   await page.setViewportSize({ width: 1280, height: 800 })
 })
 
+// A click on the blurred backdrop around the photo closes the viewer, as
+// Escape does; a click on the photo, on the chrome, or a drag that ends
+// out there does not, and neither does a busy viewer or a press that only
+// closes the ⋯ menu.
+const photoBox = (on = page) => on.evaluate(() => {
+  const image = document.querySelector('.ik-photo-viewer__image')
+  const box = image.getBoundingClientRect()
+  const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight)
+  const width = image.naturalWidth * scale
+  const height = image.naturalHeight * scale
+  const left = box.left + (box.width - width) / 2
+  const top = box.top + (box.height - height) / 2
+  return { left, top, right: left + width, bottom: top + height, middle: top + height / 2 }
+})
+// A point on the backdrop left of a portrait photo, above the arrows' band
+// (they are centred on the frame), with the stage itself under it.
+async function backdropPoint(on = page) {
+  const photo = await photoBox(on)
+  const fit = await rect('.ik-photo-viewer__fit', on)
+  const point = { x: Math.round((fit.left + photo.left) / 2), y: Math.round(photo.top + 24) }
+  const under = await on.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button, .ik-photo-viewer__stage')?.className ?? '', [point.x, point.y])
+  assert.ok(photo.left - fit.left > 40, 'the backdrop shows beside the photo')
+  assert.ok(under.startsWith('ik-photo-viewer__stage'), `the stage is under the point, not a control: ${under}`)
+  return point
+}
+
+test('a click on the backdrop outside the photo closes the viewer; on the photo, the bar, the panel, after a drag, or while busy it does not', { skip }, async () => {
+  await page.click('#opener')
+  await show({ actionCount: 3, info: 'open' })
+  const photo = await photoBox()
+  const side = await backdropPoint()
+
+  await page.mouse.click(Math.round((photo.left + photo.right) / 2), Math.round(photo.middle))
+  await settle()
+  assert.equal(await viewerOpen(), true, 'a click on the photo leaves it open')
+  await page.mouse.click(Math.round(photo.left + 4), Math.round(photo.top + 4))
+  await settle()
+  assert.equal(await viewerOpen(), true, 'and on its corner')
+  await page.click('.ik-photo-viewer__counter')
+  await page.click('.ik-photo-viewer__title')
+  await settle()
+  assert.equal(await viewerOpen(), true, 'a click on the bar or the info panel leaves it open')
+
+  await page.mouse.move(side.x, side.y)
+  await page.mouse.down()
+  await page.mouse.move(side.x - 30, side.y + 40, { steps: 4 })
+  await page.mouse.up()
+  await settle()
+  assert.equal(await viewerOpen(), true, 'a drag that starts and ends on the backdrop leaves it open')
+  await page.mouse.move(Math.round((photo.left + photo.right) / 2), Math.round(photo.middle))
+  await page.mouse.down()
+  await page.mouse.move(side.x, side.y, { steps: 6 })
+  await page.mouse.up()
+  await settle()
+  assert.equal(await viewerOpen(), true, 'a press on the photo released on the backdrop leaves it open')
+
+  await page.evaluate(() => { window.state.busy = true })
+  await page.mouse.click(side.x, side.y)
+  await settle()
+  assert.equal(await viewerOpen(), true, 'a busy viewer stays, as on Escape')
+  await page.evaluate(() => { window.state.busy = false })
+  await settle()
+
+  await page.mouse.click(side.x, side.y)
+  await settle(page, 400)
+  assert.equal(await viewerOpen(), false, 'a click on the backdrop closes it')
+  assert.equal(await page.evaluate(() => window.state.index), null)
+})
+
+test('a press on the backdrop that closes the ⋯ menu closes only the menu', { skip }, async () => {
+  await page.setViewportSize({ width: 800, height: 700 })
+  await page.click('#opener')
+  await show({ actionCount: 14, info: 'closed' })
+  const side = await backdropPoint()
+  await page.click('.ik-photo-viewer__more .ik-button')
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('.ik-photo-viewer__more .ik-action-menu__menu').matches(':popover-open')), true)
+  await page.mouse.click(side.x, side.y)
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('.ik-photo-viewer__more .ik-action-menu__menu').matches(':popover-open')), false, 'the menu closed')
+  assert.equal(await viewerOpen(), true, 'the viewer stays')
+  await page.mouse.click(side.x, side.y)
+  await settle(page, 400)
+  assert.equal(await viewerOpen(), false, 'the next click on the backdrop closes it')
+  await page.setViewportSize({ width: 1280, height: 800 })
+})
+
 test('phone: the bar is a sticky 60px row, the photo pinned under it at 56dvh, the info below; nothing is wider than the screen; the ⋯ opens a sheet that Escape closes alone', { skip }, async () => {
   await touch.click('#opener')
   await show({ actionCount: 8, long: true }, touch)

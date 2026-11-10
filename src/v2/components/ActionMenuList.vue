@@ -1,16 +1,39 @@
 <template>
-  <div :id="id" ref="list" class="ik-action-menu__list" role="menu" :aria-label="label || undefined" @keydown="onKeydown">
+  <div
+    :id="id"
+    ref="list"
+    class="ik-action-menu__list"
+    role="menu"
+    :aria-label="label || undefined"
+    :data-modality="pointer ? 'pointer' : undefined"
+    @keydown="onKeydown"
+  >
     <template v-for="row in rows" :key="row.key">
       <div v-if="row.kind === 'divider'" class="ik-action-menu__divider" role="separator" />
       <div v-else-if="row.kind === 'heading'" class="ik-popup__group ik-action-menu__heading" role="presentation">{{ row.label }}</div>
-      <RouterLink v-else-if="row.item.to !== undefined && !row.item.disabled" v-slot="{ href, navigate }" :to="row.item.to" custom>
+      <button
+        v-else-if="row.kind === 'back'"
+        type="button"
+        class="ik-popup__option ik-action-menu__item ik-action-menu__item--back"
+        role="menuitem"
+        tabindex="-1"
+        data-back
+        @click="emit('back')"
+      >
+        <span class="ik-action-menu__icon" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
+        <span class="ik-action-menu__label">{{ row.label }}</span>
+      </button>
+      <RouterLink v-else-if="row.item.to !== undefined && !row.item.disabled && !hasSubmenu(row.item)" v-slot="{ href, navigate }" :to="row.item.to" custom>
         <a
           class="ik-popup__option ik-action-menu__item"
           :class="itemClass(row.item)"
           role="menuitem"
           :href="href"
           tabindex="-1"
-          @click="choose(row.item, $event, navigate)"
+          :data-row="row.key"
+          @click="choose(row, $event, navigate)"
         >
           <span v-if="row.item.icon" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" /></span>
           <span class="ik-action-menu__label">{{ row.item.label }}</span>
@@ -23,11 +46,16 @@
         :class="itemClass(row.item)"
         role="menuitem"
         tabindex="-1"
+        :aria-haspopup="hasSubmenu(row.item) ? 'menu' : undefined"
         :disabled="row.item.disabled"
-        @click="choose(row.item, $event)"
+        :data-row="row.key"
+        @click="choose(row, $event)"
       >
         <span v-if="row.item.icon" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" /></span>
         <span class="ik-action-menu__label">{{ row.item.label }}</span>
+        <span v-if="hasSubmenu(row.item)" class="ik-action-menu__chevron" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
       </button>
     </template>
   </div>
@@ -36,32 +64,59 @@
 <script setup lang="ts">
 // The rows of an `ActionMenu`, in its popover or its phone sheet: the
 // `role="menu"` with a `menuitem` per action (a `<button>`, or an `<a>` for
-// one with `to`), a `separator` for a divider, a heading over a group. The
-// keyboard moves among the enabled items: ArrowDown and ArrowUp (wrapping),
-// Home and End; Enter and Space choose the focused one; Escape and Tab are
-// the menu's to close (`close`). A disabled item is skipped, as the root's
-// sheet skipped it.
+// one with `to`), a `separator` for a divider, a heading over a group. An
+// item with `children` is a `menuitem` with `aria-haspopup="menu"` and a
+// chevron at its end; inside its submenu the first row is Back (a ‹ and
+// the menu's `backLabel`) with a line under it. The keyboard moves among
+// the enabled items: ArrowDown and ArrowUp (wrapping), Home and End;
+// Enter and Space choose the focused one, and on a submenu's row, as
+// ArrowRight does, go into it; ArrowLeft is Back; Escape and Tab are the
+// menu's (`close`: Escape inside a submenu goes back a level). A disabled
+// item is skipped, as the root's sheet skipped it.
+//
+// `pointer`: the menu was opened with a click or a tap, so the row focus
+// lands on is not lit as the keyboard's until a key is pressed in the
+// menu (`keyboard`). Chromium keeps `:focus-visible` on a row focused by a
+// script after a click on a button that was already focused from the
+// keyboard (an Escape had put focus back on it), so `:focus-visible` alone
+// does not tell the two apart.
 import { useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
-import type { ActionMenuItem, ActionMenuRow } from './actionMenu'
+import { hasSubmenu, type ActionMenuItem, type ActionMenuRow } from './actionMenu'
+
+type ItemRow = Extract<ActionMenuRow, { kind: 'item' }>
 
 const props = defineProps<{
   id: string
   rows: readonly ActionMenuRow[]
   /** The menu's name, when nothing else labels it (the sheet's title does). */
   label?: string
+  /** Opened by a pointer, and no key pressed since: the focused row shows no ring. */
+  pointer?: boolean
 }>()
 const emit = defineEmits<{
-  /** An item was chosen; `navigate` follows its route, for one with `to`, and must be called inside the click. */
-  choose: [item: ActionMenuItem, navigate?: () => void]
-  /** Escape, or Tab (`byTab`): the menu closes and focus returns to its trigger. */
+  /**
+   * A row was chosen, its submenu's row as well (the owner goes into it);
+   * `navigate` follows its route, for one with `to`, and must be called
+   * inside the click.
+   */
+  choose: [row: ItemRow, navigate?: () => void]
+  /** The Back row, or ArrowLeft: up a level. */
+  back: []
+  /** Escape, or Tab (`byTab`): the menu closes (or, for Escape in a submenu, goes back) and focus returns to its trigger. */
   close: [byTab: boolean]
+  /** A key was pressed in the menu: its focus is the keyboard's from now on. */
+  keyboard: []
 }>()
 
 const list = useTemplateRef<HTMLElement>('list')
 
 function itemClass(item: ActionMenuItem) {
-  return { 'ik-action-menu__item--danger': item.tone === 'danger', 'ik-popup__option--disabled': item.disabled }
+  return {
+    'ik-action-menu__item--danger': item.tone === 'danger',
+    'ik-action-menu__item--submenu': hasSubmenu(item),
+    'ik-popup__option--disabled': item.disabled,
+  }
 }
 
 /** The items the keyboard can land on, in order. */
@@ -81,14 +136,20 @@ function focusAt(index: number) {
 // it must run inside the click, so it is handed up as is (the owner closes
 // first, then follows it). A modified click on a link is the browser's: a
 // new tab, not the menu's choice.
-function choose(item: ActionMenuItem, event: MouseEvent, navigate?: (event: MouseEvent) => unknown) {
-  if (item.disabled) return
+function choose(row: ItemRow, event: MouseEvent, navigate?: (event: MouseEvent) => unknown) {
+  if (row.item.disabled) return
   if (navigate && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0)) return
-  emit('choose', item, navigate ? () => { void navigate(event) } : undefined)
+  emit('choose', row, navigate ? () => { void navigate(event) } : undefined)
+}
+
+function rowOf(element: HTMLElement | null): ItemRow | undefined {
+  const key = element?.dataset.row
+  return props.rows.find((row): row is ItemRow => row.kind === 'item' && row.key === key)
 }
 
 function onKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (props.pointer) emit('keyboard')
   const all = items()
   const current = all.indexOf(document.activeElement as HTMLElement)
   switch (event.key) {
@@ -107,6 +168,18 @@ function onKeydown(event: KeyboardEvent) {
     case 'End':
       event.preventDefault()
       focusAt(-1)
+      return
+    case 'ArrowRight': {
+      const row = rowOf(event.target as HTMLElement | null)
+      if (row && hasSubmenu(row.item) && !row.item.disabled) {
+        event.preventDefault()
+        emit('choose', row)
+      }
+      return
+    }
+    case 'ArrowLeft':
+      event.preventDefault()
+      emit('back')
       return
     case ' ': {
       // A button answers Space itself; a link does not.
@@ -130,9 +203,19 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 defineExpose({
-  /** Focus the first enabled item (ArrowDown or Enter on the trigger, a click). */
-  focusFirst: () => focusAt(0),
+  /** Focus the first enabled item, past a submenu's Back row (ArrowDown or Enter on the trigger, a click, going into a submenu). */
+  focusFirst: () => {
+    const all = items()
+    const first = all.findIndex(element => !element.hasAttribute('data-back'))
+    focusAt(first < 0 ? 0 : first)
+  },
   /** Focus the last enabled item (ArrowUp on the trigger). */
   focusLast: () => focusAt(-1),
+  /** Focus the row with this key (the submenu's row, back from it); the first item when it is not there. */
+  focusRow: (key: string) => {
+    const all = items()
+    const at = all.findIndex(element => element.dataset.row === key)
+    focusAt(at < 0 ? 0 : at)
+  },
 })
 </script>

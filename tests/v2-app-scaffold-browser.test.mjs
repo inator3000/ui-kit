@@ -144,6 +144,47 @@ test('desktop collapsed: the sidebar is 64px with the icons centred, the page be
   assert.equal(g.overflow, 0)
 })
 
+// The collapse toggle is a row at the sidebar's foot (Misaka's choice), not
+// a round button halfway down its edge: under the bottom nav, over the
+// credits, a nav row's geometry; collapsed, its glyph centred in the 64px.
+const foot = () => page.evaluate(() => {
+  const rect = element => element && element.getBoundingClientRect().toJSON()
+  const sidebar = document.querySelector('.ik-app__sidebar')
+  const toggle = [...sidebar.querySelectorAll('button')].find(button => /sidebar$/.test(button.getAttribute('aria-label') ?? ''))
+  const rows = [...sidebar.querySelectorAll('.ik-app-nav__row')]
+  return {
+    sidebar: rect(sidebar),
+    toggle: rect(toggle),
+    glyph: rect(toggle.querySelector('svg')),
+    name: toggle.getAttribute('aria-label'),
+    lastNav: rect(rows.at(-1)),
+    credits: rect(sidebar.querySelector('.ik-app__footer')),
+  }
+})
+
+test('desktop: the collapse toggle is a 42px row at the sidebar\'s foot, under the bottom nav and over the credits; collapsed, its glyph is centred', { skip }, async () => {
+  await show(DESKTOP)
+  let g = await foot()
+  assert.equal(g.name, 'Collapse sidebar')
+  assert.equal(g.toggle.height, 42)
+  assert.equal(g.toggle.left, g.sidebar.left)
+  assert.ok(g.toggle.right <= g.sidebar.right, 'inside the sidebar, not on its edge')
+  assert.ok(g.toggle.top >= g.lastNav.bottom, `under the bottom nav (${g.toggle.top} vs ${g.lastNav.bottom})`)
+  assert.ok(g.toggle.bottom <= g.credits.top + 0.5, 'over the credits')
+  assert.ok(g.credits.bottom >= g.sidebar.bottom - 0.5, 'the credits last, at the foot')
+  assert.ok(g.toggle.top > g.sidebar.top + g.sidebar.height / 2, 'in the bottom half, not the middle')
+  assert.ok(Math.abs((g.glyph.left + g.glyph.right) / 2 - (32 + 11)) <= 0.5, `the glyph in a nav row's icon box, 32px in (${g.glyph.left})`)
+  await page.click('button[aria-label="Collapse sidebar"]')
+  await page.waitForTimeout(100)
+  g = await foot()
+  assert.equal(g.name, 'Expand sidebar')
+  assert.equal(g.sidebar.width, 64)
+  assert.equal(g.toggle.height, 42)
+  assert.ok(Math.abs((g.glyph.left + g.glyph.right) / 2 - 32) <= 0.5, `the glyph centred (${(g.glyph.left + g.glyph.right) / 2})`)
+  assert.equal(g.toggle.bottom, g.sidebar.bottom - 8, '8px off the bottom with no credits under it')
+  assert.ok(g.toggle.top >= g.lastNav.bottom, 'still under the bottom nav')
+})
+
 test('phone: a 57px bar over the page, 16px in', { skip }, async () => {
   await show(PHONE, { rows: 40 })
   const g = await geometry()

@@ -250,7 +250,13 @@
 // tooltip), those that do not fit the row go into a ⋯ `ActionMenu`, and
 // one that asks first opens a `ConfirmDialog` centred over the viewer.
 // Escape closes the viewer unless `busy` (the topmost dialog takes it: a
-// confirmation over the viewer closes alone). The info panel's open or
+// confirmation over the viewer closes alone), and so does a click or a tap
+// on the stage outside the photo (the blurred backdrop around it, the
+// photo's own painted box being what is inside): pressed and released
+// there without moving, by one pointer, with no menu of the viewer's open
+// (that press closes the menu alone). A press on the photo, on the bar,
+// the info panel, the arrows or the filmstrip, or the end of a drag, a pan
+// or a pinch, does not close it. The info panel's open or
 // closed choice is remembered in `localStorage`.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
@@ -622,6 +628,39 @@ let lastTap = { time: 0, x: 0, y: 0 }
 let lastPointer = 'mouse'
 let photoPresses = 0
 const dragging = ref(false)
+// A press that may be a click on the backdrop: where it went down; dropped
+// once it moves, a second pointer joins or it started on the photo.
+let backdropPress: { x: number; y: number } | null = null
+const TAP_SLOP = 6
+// A popover of the viewer's (the ⋯ menu) open when a press began: it closes
+// on that press (in the document's capture phase, before the stage hears
+// it), so this is noted earlier still, on the window.
+let popoverAtPress = false
+function notePopover() {
+  popoverAtPress = !!dialog.value?.querySelector(':popover-open')
+}
+onMounted(() => window.addEventListener('pointerdown', notePopover, true))
+onBeforeUnmount(() => window.removeEventListener('pointerdown', notePopover, true))
+
+/** The photo's painted box on screen (object-fit: contain, zoomed and panned), or the frame for a placeholder. */
+function photoBox(): { left: number; top: number; right: number; bottom: number } | null {
+  const frame = fit.value
+  if (!frame) return null
+  const image = frame.querySelector('img')
+  if (!image?.naturalWidth || !image.naturalHeight) return frame.getBoundingClientRect()
+  const box = image.getBoundingClientRect()
+  const scale = Math.min(box.width / image.naturalWidth, box.height / image.naturalHeight)
+  const width = image.naturalWidth * scale
+  const height = image.naturalHeight * scale
+  const left = box.left + (box.width - width) / 2
+  const top = box.top + (box.height - height) / 2
+  return { left, top, right: left + width, bottom: top + height }
+}
+
+function onBackdrop(x: number, y: number): boolean {
+  const box = photoBox()
+  return !!box && (x < box.left || x > box.right || y < box.top || y > box.bottom)
+}
 watch(shownId, () => {
   photoPresses = 0
   lastTap = { time: 0, x: 0, y: 0 }
@@ -633,9 +672,13 @@ function onPointerDown(event: PointerEvent) {
   if ((event.target as Element | null)?.closest('button')) {
     photoPresses = 0
     lastTap = { time: 0, x: 0, y: 0 }
+    backdropPress = null
     return
   }
   photoPresses += 1
+  backdropPress = !pointers.size && !popoverAtPress && onBackdrop(event.clientX, event.clientY)
+    ? { x: event.clientX, y: event.clientY }
+    : null
   // The drag stays the stage's when the pointer leaves it: released over the
   // bar or the panel, it still ends here.
   ;(event.currentTarget as Element).setPointerCapture?.(event.pointerId)
@@ -660,6 +703,7 @@ function onPointerMove(event: PointerEvent) {
   }
   const point = { x: event.clientX, y: event.clientY }
   pointers.set(event.pointerId, point)
+  if (backdropPress && Math.hypot(point.x - backdropPress.x, point.y - backdropPress.y) > TAP_SLOP) backdropPress = null
   if (pointers.size === 2 && pinch) {
     const [a, b] = [...pointers.values()]
     const distance = Math.hypot(a!.x - b!.x, a!.y - b!.y)
@@ -678,6 +722,13 @@ function onPointerUp(event: PointerEvent) {
   dragging.value = false
   const start = swipeStart
   swipeStart = null
+  const press = backdropPress
+  backdropPress = null
+  // A click on the backdrop: released where it went down, still off the photo.
+  if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) <= TAP_SLOP && onBackdrop(event.clientX, event.clientY)) {
+    close()
+    return
+  }
   if (!start || event.pointerType === 'mouse') return
   const dx = event.clientX - start.x
   const dy = event.clientY - start.y
@@ -697,6 +748,7 @@ function onPointerUp(event: PointerEvent) {
 }
 
 function onPointerCancel(event: PointerEvent) {
+  backdropPress = null
   pointers.delete(event.pointerId)
   if (pointers.size < 2) pinch = null
   if (!pointers.size) dragging.value = false

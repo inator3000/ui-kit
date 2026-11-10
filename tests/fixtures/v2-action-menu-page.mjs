@@ -3,7 +3,8 @@
 // viewport), one at a row's end, one with a label, one near the bottom of
 // the screen (the popover flips above it), and a long menu with a group, a
 // divider and a danger row whose `onSelect` opens a ConfirmDialog (as a
-// Delete in an application does). `window.fixture.log` records the
+// Delete in an application does), and thinginator's thing menu with its
+// "Mark as…" submenu (`children`). `window.fixture.log` records the
 // selections.
 import { createApp, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -31,6 +32,20 @@ const long = [
   { key: 'open', label: 'Open its class', to: '/classes/camera' },
   { key: 'delete', label: 'Delete', tone: 'danger', icon: glyph },
 ]
+// thinginator's ⋯ on a thing: eight rows, "Mark as…" holding two.
+const thing = [
+  { key: 'edit', label: 'Edit' },
+  { key: 'duplicate', label: 'Duplicate' },
+  { key: 'move', label: 'Move to…' },
+  { key: 'mark', label: 'Mark as…', children: [
+    { key: 'wanted', label: 'Wanted' },
+    { key: 'gone', label: 'Gone' },
+  ] },
+  { key: 'print', label: 'Print label' },
+  { key: 'photos', label: 'Add photos' },
+  { type: 'divider', key: 'd1' },
+  { key: 'delete', label: 'Delete', tone: 'danger' },
+]
 
 createApp({
   setup() {
@@ -55,6 +70,7 @@ createApp({
       ])),
       h('div', { style: { marginTop: '16px' } }, [
         h(ActionMenu, { id: 'labelled', options: short, label: 'Export', onSelect: note }, { icon: glyph }),
+        h(ActionMenu, { id: 'thing-menu', options: thing, ariaLabel: 'Leica M6 actions', variant: 'quiet', onSelect: note }),
       ]),
       h('div', { id: 'filler', style: { height: tall.value ? '2000px' : 'calc(100vh - 300px)' } }),
       h(ActionMenu, { id: 'bottom-menu', options: long, ariaLabel: 'Bottom actions', onSelect: note }),

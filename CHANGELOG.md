@@ -2,6 +2,56 @@
 
 ## Unreleased
 
+## 1.47.0 — 2026-11-10
+
+A minor release: a batch of v2 fixes asked for on thinginator's v2
+shell, and submenus in the `ActionMenu`.
+
+### Added
+
+- `ActionMenu` (v2): an item's `children` make it a submenu ("Mark as…" →
+  Wanted, Gone). Its row has `aria-haspopup="menu"` and a chevron at its
+  end. Choosing it (a click, Enter, Space or ArrowRight) shows its children
+  in the same panel under a Back row (`backLabel`, "Back") and a line, with
+  focus on the first child. Back, ArrowLeft or Escape go up a level with
+  focus on the row again. A child chosen closes the menu and emits
+  `select` with the child's key. The phone's action sheet drills in the
+  same way.
+
+### Changed
+
+- `PageHeader` (v2): `#actions` stand at the header's top right on every
+  page. With an `eyebrow` they are on the eyebrow's line, as high as on a
+  page without one; they used to sit 18px lower, on the title's line.
+  Actions that do not fit still drop under the copy.
+- `AppScaffold` (v2): the sidebar's collapse toggle is a 42px row at its
+  foot, under the bottom nav and over the credits: a « and "Collapse
+  sidebar" laid out like a nav row; collapsed, a » centred. It used to be a
+  24px round button halfway down the sidebar's edge. Its names,
+  `aria-expanded` and the remembered choice are unchanged.
+- `PhotoViewer` (v2): a click or a tap on the blurred backdrop around the
+  photo closes the viewer, as Escape does. These do not: a busy viewer, a
+  click on the photo, the bar, the info panel, the arrows or the
+  filmstrip, the end of a drag, pan or pinch, and a press that only closes
+  the ⋯ menu.
+
+### Fixed
+
+- v2 popovers: a menu or list whose rows all fit showed a scrollbar.
+  Its `max-height` was the element's `scrollHeight`, which leaves out the
+  1px border (and rounds a fractional row), so the `border-box` panel was
+  capped 2px short of its content. This affected `ActionMenu`,
+  `SelectChip`, the `FilterToolbar` panel, `InfoTip` and the `ComboBox`
+  list, which also showed 2px less than its `maxRows`. A panel taller than
+  the room it has still scrolls, and keeps its scroll position as the page
+  scrolls.
+- `ActionMenu`, `SelectChip` (v2): opening with a mouse click drew the
+  keyboard's focus ring on the first row. Chromium keeps `:focus-visible`
+  on a row focused by script after a click on a trigger that already had
+  keyboard focus (for example after an Escape). A pointer open now leaves
+  the focused row unringed and unlit until a key is pressed in the menu. A
+  keyboard open (Enter, Space, ArrowDown) keeps the ring.
+
 ## 1.46.0 — 2026-11-10
 
 A minor release: the v2 `AppScaffold`'s pane.

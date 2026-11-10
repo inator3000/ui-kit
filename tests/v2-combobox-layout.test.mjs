@@ -57,6 +57,27 @@ test('opened from the chevron with the control not yet focused, a click on the p
   assert.equal(await page.evaluate(() => document.activeElement.id), '', 'and the control gave up focus')
 })
 
+test('a list whose options all fit has no scrollbar; past maxRows it scrolls with maxRows whole rows in view', { skip }, async () => {
+  // The list was capped at its scrollHeight, which leaves its border out: 2px short, a scrollbar with every option in room.
+  const measure = id => page.evaluate(id => {
+    const list = document.querySelector(`#${id}`).closest('.ik-combo').querySelector('.ik-combo__list')
+    return { rows: list.querySelectorAll('[role="option"]').length, scrollHeight: list.scrollHeight, clientHeight: list.clientHeight }
+  }, id)
+  await page.click('#long-combo')
+  await page.waitForTimeout(250)
+  let list = await measure('long-combo')
+  assert.equal(list.rows, 1)
+  assert.ok(list.scrollHeight <= list.clientHeight, `one option, nothing to scroll: ${list.scrollHeight} > ${list.clientHeight}`)
+  await page.keyboard.press('Escape')
+  await page.click('#page-combo')
+  await page.waitForTimeout(250)
+  list = await measure('page-combo')
+  assert.equal(list.rows, 9, 'more options than the 7 maxRows')
+  assert.ok(list.scrollHeight > list.clientHeight, 'it scrolls')
+  near(list.clientHeight, 7 * 34 + 12, 'seven whole rows and the padding in view')
+  await page.keyboard.press('Escape')
+})
+
 test('narrow, with a chip: the chip and the input share the line, the chevron stays at the end, 36px tall', { skip }, async () => {
   const control = await rect('#f-narrow .ik-combo')
   const chip = await rect('#f-narrow .ik-combo__chip')

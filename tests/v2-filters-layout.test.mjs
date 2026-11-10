@@ -244,6 +244,45 @@ test('a SelectChip is a 28px pill; its list opens under its right end with the c
   assert.equal((await active()).label, 'Sort by: Warranty', 'focus back on the pill')
 })
 
+// Each of these popovers was capped 2px short of its height (the border
+// left out) and showed a scrollbar with everything in room.
+const fits = selector => page.$eval(selector, el => el.scrollHeight <= el.clientHeight)
+
+test('the SelectChip\'s list, the Filters panel and an InfoTip have no scrollbar when what they hold fits', { skip }, async () => {
+  await page.click('#sort .ik-select-chip__button')
+  await settle()
+  assert.equal(await fits('#sort .ik-select-chip__list'), true, 'the chip\'s list')
+  await page.keyboard.press('Escape')
+  await settle()
+  await page.click('#toolbar .ik-filter-toolbar__button')
+  await settle()
+  assert.equal(await fits('#toolbar .ik-filter-toolbar__panel'), true, 'the Filters panel')
+  await page.keyboard.press('Escape')
+  await settle()
+  await page.hover('#tip-left')
+  await settle(page)
+  assert.ok(await isPopoverOpen('#prose .ik-info-tip__tip'), 'the tip is up')
+  assert.equal(await fits('#prose .ik-info-tip__tip'), true, 'the tip')
+})
+
+test('a SelectChip opened with a click shows no ring on the focused row, even after its pill had keyboard focus; from the keyboard it does', { skip }, async () => {
+  const ring = () => page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement)
+    return { text: document.activeElement.textContent.trim(), ring: style.boxShadow !== 'none' }
+  })
+  await page.focus('#sort .ik-select-chip__button')
+  await page.keyboard.press('Enter')
+  await settle()
+  assert.deepEqual(await ring(), { text: 'Name', ring: true }, 'Enter: the ring on the chosen row')
+  await page.keyboard.press('Escape')
+  await settle()
+  await page.click('#sort .ik-select-chip__button')
+  await settle()
+  assert.deepEqual(await ring(), { text: 'Name', ring: false }, 'a click on the pill that had keyboard focus: no ring')
+  await page.keyboard.press('ArrowDown')
+  assert.deepEqual(await ring(), { text: 'Recently added', ring: true }, 'a key in the list brings it back')
+})
+
 test('on a phone the SelectChip\'s list is a sheet with 48px rows and a Cancel row; a tap picks and closes it', { skip }, async () => {
   await reset(touch, PHONE)
   await touch.tap('#sort .ik-select-chip__button')

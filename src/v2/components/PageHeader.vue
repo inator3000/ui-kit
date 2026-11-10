@@ -5,8 +5,8 @@
     :class="{ 'ik-page-header--eyebrow': eyebrow }"
     :style="copyWidth === null ? undefined : { '--ik-page-header-copy': `${copyWidth}px` }"
   >
-    <p v-if="eyebrow" class="ik-page-header__eyebrow">{{ eyebrow }}</p>
     <div ref="copy" class="ik-page-header__copy">
+      <p v-if="eyebrow" class="ik-page-header__eyebrow">{{ eyebrow }}</p>
       <h1 class="ik-page-header__title"><slot name="title">{{ title }}</slot></h1>
       <p v-if="description || $slots.description" class="ik-page-header__description">
         <slot name="description">{{ description }}</slot>
@@ -32,9 +32,11 @@
 // The bar is 30px tall on the title's line, 48px when it covers the eyebrow
 // as well.
 //
-// `#actions` is rendered once, at the right end, in a 28px box centred on
-// the title's line (a 32px `Button` overhangs it 2px above and below, a
-// `CardAction` fits); the copy keeps the smaller of 55% of the width and
+// `#actions` is rendered once, at the top right, in a 28px box on the
+// header's first line (a 32px `Button` overhangs it 2px above and below, a
+// `CardAction` fits): the title's line, or with an eyebrow the eyebrow's
+// line and the 16px under it, so the actions stand at the same height on
+// every page whether it has an eyebrow or not; the copy keeps the smaller of 55% of the width and
 // its own natural width (what its longest line takes unwrapped: the
 // title, the description up to its 680px, the meta row), and actions that
 // need more drop under the copy, still at the right end, 12px below it: on
@@ -187,12 +189,9 @@ onBeforeUnmount(() => {
   height: 48px;
 }
 
-/* A line of its own above the copy and the actions; 6px above the title,
-   so the row gap is taken back. */
+/* The copy's first line, 6px above the title; beside the actions. */
 .ik-page-header__eyebrow {
-  flex: 1 0 100%;
-  margin: 0 0 -6px;
-  padding-left: 14px;
+  margin: 0 0 6px;
   color: var(--color-brand, var(--color-text-muted));
   font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
   font-size: 12px;
@@ -241,8 +240,9 @@ onBeforeUnmount(() => {
   margin-top: 8px;
 }
 
-/* The title's line tall, so what is in it centres on the title; a taller
-   control overhangs the box equally above and below. */
+/* The title's line tall, at the header's top: centred on the title, or on
+   an eyebrow's page at the same height (over the eyebrow and the top of the
+   title). A taller control overhangs the box equally above and below. */
 .ik-page-header__actions {
   display: flex;
   flex: 0 0 auto;

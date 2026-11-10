@@ -21,7 +21,7 @@
       class="ik-popup ik-select-chip__list"
       popover="manual"
     >
-      <div :id="listId" ref="list" class="ik-select-chip__options" role="listbox" :aria-label="ariaLabel" @keydown="onListKeydown">
+      <div :id="listId" ref="list" class="ik-select-chip__options" role="listbox" :aria-label="ariaLabel" :data-modality="byPointer ? 'pointer' : undefined" @keydown="onListKeydown">
         <button
           v-for="(option, index) in options"
           :key="String(option.value)"
@@ -53,7 +53,7 @@
     >
       <div ref="panel" class="ik-sheet__panel">
         <h2 :id="titleId" class="ik-sheet__title">{{ ariaLabel }}</h2>
-        <div :id="listId" ref="list" class="ik-select-chip__options" role="listbox" :aria-labelledby="titleId" @keydown="onListKeydown">
+        <div :id="listId" ref="list" class="ik-select-chip__options" role="listbox" :aria-labelledby="titleId" :data-modality="byPointer ? 'pointer' : undefined" @keydown="onListKeydown">
           <button
             v-for="(option, index) in options"
             :key="String(option.value)"
@@ -94,7 +94,10 @@
 // and End; Enter or Space chooses; Escape closes and puts focus back on
 // the pill; Tab closes and moves on. Choosing closes the list first, so
 // focus is back on the pill before `update:modelValue` is emitted (and
-// nothing is emitted for the option already chosen).
+// nothing is emitted for the option already chosen). Opened with a click
+// or a tap, the focused option is neither ringed nor lit until a key is
+// pressed in the list (Chromium keeps `:focus-visible` on it after a click
+// on a pill that had keyboard focus), as in `ActionMenu`.
 //
 // On a phone (767px and under) the list is the kit's action sheet instead
 // (`sheet.css`): a native `<dialog>` at the bottom of the screen titled
@@ -150,6 +153,8 @@ const selected = computed(() => props.options.find(option => option.value === pr
 const shown = ref(false)
 // Where focus goes once the list is up: the chosen option, or the last for ArrowUp.
 let focusLast = false
+// Opened with a click or a tap and no key pressed in it since: no ring on the focused option.
+const byPointer = ref(false)
 
 const anchored = useAnchoredPopover({
   anchor: () => trigger.value,
@@ -183,9 +188,10 @@ function focusChosen() {
   focusAt(picked < 0 ? 0 : picked)
 }
 
-function open(last = false) {
+function open(last = false, pointer = false) {
   if (shown.value || props.disabled) return
   focusLast = last
+  byPointer.value = pointer
   shown.value = true
   if (sheet.value) return // the dialog takes it from here (useDialog's `shown`)
   void nextTick(() => {
@@ -206,9 +212,10 @@ function close(refocus = false) {
   // On the sheet the browser returns focus to the pill as the dialog closes.
 }
 
-function toggle() {
+// A click from a pointer has a count (`detail`); Enter or Space on the pill makes one without.
+function toggle(event: MouseEvent) {
   if (shown.value) close(true)
-  else open()
+  else open(false, event.detail > 0)
 }
 
 // The list closes first, so focus is back on the pill before the
@@ -232,6 +239,7 @@ function onTriggerKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
+    byPointer.value = false
     if (shown.value) {
       if (event.key === 'ArrowDown') focusAt(0)
       else focusAt(-1)
@@ -247,6 +255,7 @@ function onTriggerKeydown(event: KeyboardEvent) {
 
 function onListKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey) return
+  byPointer.value = false
   const all = focusable()
   const current = all.indexOf(document.activeElement as HTMLElement)
   switch (event.key) {
@@ -426,6 +435,16 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
   .ik-select-chip__option:hover:not(:disabled) {
     background: rgba(255, 255, 255, .07);
   }
+}
+
+/* Opened by a pointer: the option focus landed on is neither ringed nor lit
+   (the one under the pointer still is) until a key is pressed in the list. */
+.ik-select-chip__options[data-modality="pointer"] .ik-select-chip__option:focus-visible {
+  box-shadow: none;
+}
+
+.ik-select-chip__options[data-modality="pointer"] .ik-select-chip__option:focus-visible:not(:hover) {
+  background: transparent;
 }
 
 .ik-select-chip__option:disabled {

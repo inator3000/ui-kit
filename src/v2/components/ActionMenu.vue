@@ -27,7 +27,17 @@
       class="ik-popup ik-action-menu__menu"
       popover="manual"
     >
-      <ActionMenuList ref="list" :id="menuId" :rows="rows" :label="ariaLabel" @choose="choose" @close="closeFromKeyboard" />
+      <ActionMenuList
+        ref="list"
+        :id="menuId"
+        :rows="rows"
+        :label="level.parent?.label ?? ariaLabel"
+        :pointer="byPointer"
+        @choose="choose"
+        @back="back"
+        @close="closeFromKeyboard"
+        @keyboard="byPointer = false"
+      />
     </div>
     <dialog
       v-else
@@ -42,7 +52,17 @@
     >
       <div ref="panel" class="ik-sheet__panel ik-action-menu__panel">
         <h2 :id="titleId" class="ik-sheet__title ik-action-menu__title">{{ ariaLabel }}</h2>
-        <ActionMenuList ref="list" :id="menuId" :rows="rows" @choose="choose" @close="closeFromKeyboard" />
+        <ActionMenuList
+          ref="list"
+          :id="menuId"
+          :rows="rows"
+          :label="level.parent?.label"
+          :pointer="byPointer"
+          @choose="choose"
+          @back="back"
+          @close="closeFromKeyboard"
+          @keyboard="byPointer = false"
+        />
         <div class="ik-action-menu__divider" role="presentation" />
         <button type="button" class="ik-sheet__cancel ik-action-menu__cancel" @click="close()">{{ cancelLabel }}</button>
       </div>
@@ -72,6 +92,20 @@
 // focus is back on the button before the application reacts (a
 // `ConfirmDialog` it opens then takes focus from there), then `select` is
 // emitted with the key and the item, and the item's own `onSelect` runs.
+// Opened with a click or a tap, focus is on the first item all the same
+// (the arrows go on from there) but the row is not lit or ringed until a
+// key is pressed in the menu: the ring is the keyboard's.
+//
+// An item with `children` is a submenu ("Mark as…" → Wanted, Gone): its
+// row has `aria-haspopup="menu"` and a chevron at its end, and choosing it
+// (a click, Enter, Space or ArrowRight) shows its children in the same
+// panel, drilled in: a Back row (‹ and `backLabel`) and a line over them,
+// focus on the first child. Back, ArrowLeft or Escape go up a level with
+// focus on the submenu's row again (Escape at the top closes, Tab closes
+// from any level); choosing a child closes the menu and emits `select`
+// with the child's key. The popover is placed again for the new rows. The
+// phone's sheet drills in the same way. The menu opens at the top level
+// each time.
 //
 // On a phone (767px and under) the menu is an action sheet instead, as the
 // root's was: a native `<dialog>` at the bottom of the screen (`sheet.css`,
@@ -90,7 +124,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import Button from './Button.vue'
 import ActionMenuList from './ActionMenuList.vue'
-import { actionMenuRows, type ActionMenuItem, type ActionMenuOption } from './actionMenu'
+import { actionMenuLevel, hasSubmenu, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
 import '../styles/popup.css'
 import '../styles/sheet.css'
 
@@ -108,6 +142,8 @@ const props = withDefaults(defineProps<{
   cancelLabel?: string
   /** On a phone an action sheet; `false` keeps the popover there too. */
   mobileSheet?: boolean
+  /** The first row inside a submenu, which goes back up. */
+  backLabel?: string
 }>(), {
   ariaLabel: 'Actions',
   label: '',
@@ -116,6 +152,7 @@ const props = withDefaults(defineProps<{
   disabled: false,
   cancelLabel: 'Cancel',
   mobileSheet: true,
+  backLabel: 'Back',
 })
 const emit = defineEmits<{
   /** An item was chosen: its key, and the item itself. */
@@ -136,7 +173,11 @@ const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const panel = useTemplateRef<HTMLElement>('panel')
 const list = useTemplateRef<InstanceType<typeof ActionMenuList>>('list')
 
-const rows = computed(() => actionMenuRows(props.options))
+// The submenus gone into, as row keys from the top; the level shown is the
+// deepest of them that still leads somewhere (the options may change).
+const trail = ref<string[]>([])
+const level = computed(() => actionMenuLevel(props.options, trail.value, props.backLabel))
+const rows = computed(() => level.value.rows)
 const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const sheet = computed(() => props.mobileSheet && isPhone.value)
 
@@ -144,6 +185,8 @@ const sheet = computed(() => props.mobileSheet && isPhone.value)
 const shown = ref(false)
 // Where focus goes once the menu is up: the first item, or the last for ArrowUp.
 let focusLast = false
+// Opened with a click or a tap and no key pressed in it since: no ring on the focused row.
+const byPointer = ref(false)
 
 const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
 
@@ -163,9 +206,11 @@ const anchored = useAnchoredPopover({
   onDismiss: () => close(),
 })
 
-function open(last = false) {
+function open(last = false, pointer = false) {
   if (shown.value || props.disabled) return
   focusLast = last
+  byPointer.value = pointer
+  trail.value = []
   shown.value = true
   if (sheet.value) return // the dialog takes it from here (useDialog's `shown`)
   void nextTick(() => {
@@ -187,15 +232,18 @@ function close(refocus = false) {
   // On the sheet the browser returns focus to the button as the dialog closes.
 }
 
-function toggle() {
+// A click from a pointer has a count (`detail`); one the keyboard makes on
+// the button (Enter, Space) has none.
+function toggle(event?: MouseEvent) {
   if (shown.value) close(true)
-  else open()
+  else open(false, (event?.detail ?? 0) > 0)
 }
 
 function onTriggerKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
     event.preventDefault()
+    byPointer.value = false
     if (shown.value) {
       if (event.key === 'ArrowDown') list.value?.focusFirst()
       else list.value?.focusLast()
@@ -212,6 +260,11 @@ function onTriggerKeydown(event: KeyboardEvent) {
 function closeFromKeyboard(byTab: boolean) {
   // In the sheet Tab is the dialog's: it moves to the Cancel row and round.
   if (byTab && sheet.value) return
+  // Escape in a submenu goes up a level.
+  if (!byTab && level.value.parent) {
+    back()
+    return
+  }
   // Tab: the menu hides first and focus goes to the button, so the browser
   // moves on from there (the hidden items are not in its way).
   close(true)
@@ -231,7 +284,12 @@ function onFocusout(event: FocusEvent) {
 // transition: the button is inert under a modal dialog and cannot be
 // focused while it is open, and the browser's own focus return comes with
 // `close()`; `useDialog` hears the dialog's `close` event and settles.
-function choose(item: ActionMenuItem, navigate?: () => void) {
+function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => void) {
+  const item = row.item
+  if (hasSubmenu(item)) {
+    enter(row.key)
+    return
+  }
   if (sheet.value) {
     shown.value = false
     const element = dialog.value
@@ -243,6 +301,28 @@ function choose(item: ActionMenuItem, navigate?: () => void) {
   void nextTick(() => {
     emit('select', item.key, item)
     item.onSelect?.(item)
+  })
+}
+
+// Into a submenu, focus on its first child; back up, focus on the row that
+// led there. The popover is placed again: the rows changed its size.
+function enter(key: string) {
+  trail.value = [...level.value.trail, key]
+  void nextTick(() => {
+    if (!shown.value) return
+    if (!sheet.value) anchored.place()
+    list.value?.focusFirst()
+  })
+}
+
+function back() {
+  const left = level.value.trail.at(-1)
+  if (left === undefined) return
+  trail.value = level.value.trail.slice(0, -1)
+  void nextTick(() => {
+    if (!shown.value) return
+    if (!sheet.value) anchored.place()
+    list.value?.focusRow(left)
   })
 }
 
@@ -341,6 +421,37 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 40%, transparent);
 }
 
+/* Opened by a pointer: the row focus landed on is neither ringed nor lit
+   (the one under the pointer still is) until a key is pressed in the menu. */
+.ik-action-menu__list[data-modality="pointer"] .ik-action-menu__item:focus-visible {
+  box-shadow: none;
+}
+
+.ik-action-menu__list[data-modality="pointer"] .ik-action-menu__item:focus-visible:not(:hover) {
+  background: transparent;
+}
+
+/* A submenu's row: a chevron at its end, in the muted colour. */
+.ik-action-menu__chevron {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  margin-right: -4px;
+  color: var(--color-text-muted);
+}
+
+.ik-action-menu__chevron svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Back, over a submenu's rows: muted, its ‹ where a glyph stands. */
+.ik-action-menu__item--back {
+  color: var(--color-text-muted);
+}
+
 /* A 16px box for the glyph; an `Icon` or a bare `<svg>` sits in its middle. */
 .ik-action-menu__icon {
   display: inline-flex;
@@ -390,7 +501,7 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
   background: rgba(255, 255, 255, .07);
 }
 
-.ik-action-menu__sheet .ik-action-menu__icon {
+.ik-action-menu__sheet :is(.ik-action-menu__icon, .ik-action-menu__chevron) {
   width: 20px;
   height: 20px;
 }
