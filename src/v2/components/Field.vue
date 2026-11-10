@@ -199,6 +199,14 @@ provide(FIELD, props.group ? null : {
   color: var(--color-brand, var(--color-text-muted));
 }
 
+/* Still under reduced motion: the caption jumps to its place, only its
+   colour fades. */
+@media (prefers-reduced-motion: reduce) {
+  .ik-field--floating > .ik-field__label {
+    transition: color .15s;
+  }
+}
+
 .ik-field--floating.ik-field--invalid > .ik-field__label {
   color: var(--color-danger, var(--color-error, #ff6b81));
 }

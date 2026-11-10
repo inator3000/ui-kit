@@ -9,7 +9,8 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // the input's own placeholder only once the caption is out of its way; the
 // browser names the input by the caption alone and describes it by the
 // error, which stands under the box; the eye shows the password; a long
-// caption stops short of the eye. Layout, so Chromium.
+// caption stops short of the eye; under reduced motion the caption does not
+// travel. Layout, so Chromium.
 let page
 before(async () => {
   if (skip) return
@@ -66,6 +67,24 @@ test('the caption sits inside the empty box where the text goes, and moves up on
   const emptied = await look('f-user')
   near(emptied.top, 15, 'emptied and left, it is back inside')
   assert.equal(emptied.size, 14)
+})
+
+test('under reduced motion the caption is at its raised place on the next frame', { skip }, async () => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.fill('#f-user input', '')
+  await page.evaluate(() => document.activeElement?.blur())
+  await settle()
+  const top = await page.evaluate(() => new Promise((resolve) => {
+    document.querySelector('#f-user input').focus()
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const box = document.querySelector('#f-user .ik-control').getBoundingClientRect()
+      resolve(document.querySelector('#f-user .ik-field__label').getBoundingClientRect().top - box.top)
+    }))
+  }))
+  near(top, 7, 'no travel')
+  await page.evaluate(() => document.activeElement?.blur())
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await settle()
 })
 
 test('a press where the caption sits puts the cursor in its input', { skip }, async () => {
