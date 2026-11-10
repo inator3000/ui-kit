@@ -74,6 +74,12 @@ applications whenever they move, none has to):
   `NConfigProvider`.
 - `NotFoundPage`: the same props and `#actions`; a root `SoftButton` in
   `#actions` becomes a v2 `Button`.
+- `@inator/ui-kit/style/core.css` (or `style.css`) stays: the shared
+  tokens (`--color-*`) and base rules are there, not in `v2.css`.
+- The page's text inherits the kit's line-height (1.5) again: naive-ui
+  wrote `body { line-height: 1.6 }` once one of its components (the root
+  scaffold's menu) had mounted, so a line of inherited text is 1.4px
+  shorter under the v2 scaffold.
 
 ## 1.42.0 — 2026-11-10
 

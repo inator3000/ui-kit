@@ -556,10 +556,8 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
 }
 
 .ik-app__home {
-  display: flex;
+  display: block;
   flex: none;
-  align-items: center;
-  justify-content: center;
   box-sizing: border-box;
   min-width: 0;
   padding: 20px 16px;
@@ -724,7 +722,6 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
 
 .ik-app__home--bar {
   flex: 1 1 auto;
-  justify-content: flex-start;
   padding: 0;
   text-align: left;
 }
@@ -780,6 +777,12 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
 
 .ik-app__drawer--open .ik-app__drawer-panel {
   transform: none;
+}
+
+/* The drawer's icons have a 24px box, as the root drawer's: the labels 64px in. */
+.ik-app__drawer .ik-app-nav__icon {
+  width: 24px;
+  height: 24px;
 }
 
 .ik-app__footer--drawer {

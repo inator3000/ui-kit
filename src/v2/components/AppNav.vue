@@ -184,7 +184,7 @@ function onButton(entry: NavItem) {
   position: absolute;
   inset: 0 8px;
   z-index: -1;
-  border-radius: 6px;
+  border-radius: 3px;
   background: transparent;
   transition: background-color .15s ease;
 }
@@ -312,10 +312,6 @@ function onButton(entry: NavItem) {
 
 .ik-app-nav--collapsed .ik-app-nav__chevron {
   display: none;
-}
-
-.ik-app-nav--collapsed .ik-app-nav__divider {
-  margin-inline: 12px;
 }
 
 @media (prefers-reduced-motion: reduce) {
