@@ -1,33 +1,4 @@
-import type { MenuOption } from 'naive-ui'
-
-function routeKeys(options: readonly MenuOption[], keys: string[] = []): string[] {
-  for (const option of options) {
-    if (typeof option.key === 'string' && option.key.startsWith('/')) keys.push(option.key)
-    if (Array.isArray(option.children)) routeKeys(option.children as MenuOption[], keys)
-  }
-  return keys
-}
-
-/**
- * The menu key for the page at `path`: the longest route key (a key starting
- * with `/`) that is `path` itself or one of its parent paths, segment by
- * segment, so `/lists/7/tasks` selects `/lists/7` over `/lists` and `/`, and
- * `/listsarchive` does not select `/lists`. Keys of submenus count; action
- * keys (`__logout`) never match. `undefined` when nothing matches.
- */
-export function activeMenuKey(path: string, ...menus: readonly (readonly MenuOption[])[]): string | undefined {
-  const pathname = path.split(/[?#]/, 1)[0] || '/'
-  let best: string | undefined
-  let bestLength = -1
-  for (const key of menus.flatMap(options => routeKeys(options))) {
-    const base = key.length > 1 && key.endsWith('/') ? key.slice(0, -1) : key
-    // '/' is the home page, not every page's parent: a not-found page must
-    // not select it.
-    const matches = pathname === base || (base !== '/' && pathname.startsWith(`${base}/`))
-    if (matches && base.length > bestLength) {
-      best = key
-      bestLength = base.length
-    }
-  }
-  return best
-}
+// Moved under src/v2 (`src/v2/shell/activeMenuKey.ts`): the v2 AppScaffold
+// marks the current page's entry by the same rule, over its plain nav items
+// as over naive-ui's menu options.
+export { activeMenuKey, type MenuKeyed } from '../v2/shell/activeMenuKey'

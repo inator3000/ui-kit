@@ -237,6 +237,22 @@ export { registrationError, retryAfterSeconds, signInError } from './api/auth-er
 export type { AuthFormErrorOptions } from './api/auth-errors'
 export { firstQueryValue, safeNextPath } from './runtime/navigation'
 export type { QueryValue, SafeNextPathOptions } from './runtime/navigation'
+
+// The shell: the application's frame and its nav, the not-found page, and
+// the router lifecycle under them (the root re-exports the moved modules).
+export { default as AppScaffold } from './components/AppScaffold.vue'
+export { default as NotFoundPage } from './components/NotFoundPage.vue'
+export { menuItem, menuGroup, menuDivider } from './shell/nav'
+export type { MenuBadge, MenuItemOptions, NavDivider, NavEntry, NavItem } from './shell/nav'
+export { navIcons, resolveNavIcon } from './shell/navIcons'
+export type { NavIconName } from './shell/navIcons'
+export { activeMenuKey } from './shell/activeMenuKey'
+export type { MenuKeyed } from './shell/activeMenuKey'
+export type { AppBrandColors } from './shell/brand'
+export { installInatorRouterLifecycle } from './runtime/router'
+export type { InatorRouterLifecycle, InatorRouterLifecycleOptions, InatorRouterWindow } from './runtime/router'
+export { INATOR_SCROLL_ROOT_SELECTOR, installScrollRestoration } from './runtime/scrollRestoration'
+export type { ScrollRestorationOptions, ScrollRestorationWindow } from './runtime/scrollRestoration'
 export { createLatestRequestGate } from './runtime/requests'
 export type { LatestRequestGate, LatestRequestToken } from './runtime/requests'
 
