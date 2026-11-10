@@ -15,7 +15,7 @@
       <span v-if="hint" class="ik-field__meta">— {{ hint }}</span>
     </span>
     <slot />
-    <span v-if="error" class="ik-field__error" role="alert">{{ error }}</span>
+    <span v-if="error" :id="errorId" class="ik-field__error" role="alert">{{ error }}</span>
   </label>
 </template>
 
@@ -27,10 +27,10 @@
 // "optional" or a hint after the name, quieter. With an `error` the field is
 // `.ik-field--invalid`, which colours a v2 control's boundary. Attributes
 // (`data-focus`) land on the field's element. A `TextInput` inside is
-// named by the caption alone (`FIELD_CAPTION`), not by everything else the
-// label holds.
-import { provide, useId } from 'vue'
-import { FIELD_CAPTION } from './field'
+// named by the caption alone, not by everything else the label holds, and
+// described by the error while there is one (`FIELD`).
+import { computed, provide, useId } from 'vue'
+import { FIELD } from './field'
 
 const props = defineProps<{
   label: string
@@ -44,7 +44,8 @@ const props = defineProps<{
 }>()
 
 const captionId = useId()
-provide(FIELD_CAPTION, props.group ? null : captionId)
+const errorId = `${captionId}-error`
+provide(FIELD, props.group ? null : { captionId, errorId: computed(() => (props.error ? errorId : undefined)) })
 </script>
 
 <style>

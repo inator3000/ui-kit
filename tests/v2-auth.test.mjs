@@ -1,6 +1,7 @@
 // The v2 sign-in and create-account pages as a user meets them: each
 // field's caption names its input; a sign-in sends what was typed and
-// shows the server's refusal under the field it is about, or as a notice;
+// shows the server's refusal under the field it is about (describing it),
+// or as a notice;
 // the button is busy and a second submit is ignored while the request
 // runs; the create-account form keeps the button off for a short password
 // while the strength meter says how strong it is, and shows the server's
@@ -50,6 +51,9 @@ const submit = async () => {
   await settle()
 }
 const fieldError = caption => field(caption).closest('.ik-field').querySelector('[role="alert"]')?.textContent.trim()
+// What `aria-describedby` points at, joined.
+const description = caption => (field(caption).getAttribute('aria-describedby') ?? '').split(/\s+/).filter(Boolean)
+  .map(id => document.getElementById(id)?.textContent.trim() ?? '').join(' ')
 const notice = () => document.querySelector('.ik-notice')?.textContent.replace(/\s+/g, ' ').trim()
 const meter = () => document.querySelector('[role="meter"]')
 
@@ -86,6 +90,7 @@ test('a sign-in sends what was typed and shows a refusal under the password, the
   assert.deepEqual(sent, [{ username: 'alice', password: 'hunter22' }])
   assert.equal(fieldError('Password'), 'Wrong password. Try again.')
   assert.equal(field('Password').getAttribute('aria-invalid'), 'true')
+  assert.equal(description('Password'), 'Wrong password. Try again.', 'the reason describes the field')
   assert.equal(notice(), undefined, 'a field\'s refusal is not a notice too')
 
   answer = () => { throw apiError(400, 'This account is locked. Ask the admin.') }
@@ -155,6 +160,7 @@ test('a short password keeps Create account off while the meter climbs; the serv
   await submit()
   assert.deepEqual(sent, [{ invite: 'WI-AAAA-BBBB-CCCC', username: 'rei', email: '', password: 'Abcdefgh-12' }])
   assert.equal(fieldError('Password'), 'Pick something stronger — at least 6 characters.')
+  assert.equal(description('Password'), 'Pick something stronger — at least 6 characters.')
 })
 
 test('the eye shows the password and hides it again', async () => {

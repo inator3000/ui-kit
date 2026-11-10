@@ -1,10 +1,11 @@
 // The v2 sign-in page for v2-auth-layout.test.mjs: SignInPage on a memory
-// router over a pretend store that records what it was sent, with an
+// router over a pretend store that records what it was sent (and refuses
+// the password "wrong" as backend-kit does), with an
 // AuthBackdrop whose art the test switches (`window.setArt`);
 // `window.showForm('up')` shows the SignUpPage in its place.
 import { createApp, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { AuthBackdrop, SignInPage, SignUpPage, Toaster } from '../../dist/v2.js'
+import { ApiError, AuthBackdrop, SignInPage, SignUpPage, Toaster } from '../../dist/v2.js'
 
 window.sent = []
 const art = ref('field')
@@ -33,7 +34,12 @@ createApp({
           logoName: 'Test',
           description: 'Your things are waiting.',
           registerPath: '/register',
-          login: async (credentials) => { window.sent.push(credentials); return true },
+          login: async (credentials) => {
+            window.sent.push(credentials)
+            if (credentials.password !== 'wrong') return true
+            const body = { detail: { code: 'invalid_credentials', message: 'Invalid credentials' } }
+            throw new ApiError(new Response(JSON.stringify(body), { status: 401 }), 'Invalid credentials', body, 'POST')
+          },
         }, { background: backdrop }),
   ],
 }).use(router).mount('#app')

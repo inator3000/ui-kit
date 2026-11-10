@@ -236,6 +236,8 @@ export { registrationError, retryAfterSeconds, signInError } from './api/auth-er
 export type { AuthFormErrorOptions } from './api/auth-errors'
 export { firstQueryValue, safeNextPath } from './runtime/navigation'
 export type { QueryValue, SafeNextPathOptions } from './runtime/navigation'
+export { createLatestRequestGate } from './runtime/requests'
+export type { LatestRequestGate, LatestRequestToken } from './runtime/requests'
 
 // The API client's error and the words for a failed request, one module for
 // both layers (the root's `src/api` re-exports them).

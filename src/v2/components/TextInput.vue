@@ -5,6 +5,7 @@
       ref="input"
       v-bind="inputAttrs"
       :aria-labelledby="labelledBy"
+      :aria-describedby="describedBy"
       class="ik-control__input"
       :type="type === 'password' && revealed ? 'text' : type"
       :value="modelValue ?? ''"
@@ -49,12 +50,13 @@
 // `clearable` adds an × while there is text. `revealable` on a password
 // adds an eye that shows the text while pressed on (a toggle button named
 // `revealLabel`, "Show password", in the tab order after the input).
-// In a `Field` the input is named by its caption alone. `class` and `style` land on
+// In a `Field` the input is named by its caption alone and described by
+// the field's error (after any `aria-describedby` of its own). `class` and `style` land on
 // the control; attributes not listed (`aria-label`, `name`, `autofocus`,
 // `spellcheck`) on the input.
 import { computed, inject, ref, useAttrs, useSlots, useTemplateRef } from 'vue'
 import { splitAttrs } from '../attrs'
-import { FIELD_CAPTION } from './field'
+import { FIELD } from './field'
 import '../styles/control.css'
 
 defineOptions({ inheritAttrs: false })
@@ -99,12 +101,17 @@ const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const slots = useSlots()
 const input = useTemplateRef<HTMLInputElement>('input')
 const revealed = ref(false)
-// In a `Field`, the caption names the input (unless the application named it).
-const caption = inject(FIELD_CAPTION, null)
+// In a `Field`, the caption names the input (unless the application named
+// it) and the error describes it.
+const field = inject(FIELD, null)
 const labelledBy = computed(() => {
   const own = inputAttrs.value['aria-labelledby']
   if (own !== undefined) return own as string
-  return inputAttrs.value['aria-label'] ? undefined : caption ?? undefined
+  return inputAttrs.value['aria-label'] ? undefined : field?.captionId
+})
+const describedBy = computed(() => {
+  const ids = [inputAttrs.value['aria-describedby'], field?.errorId.value].filter(Boolean)
+  return ids.length ? ids.join(' ') : undefined
 })
 
 function onInput(event: Event) {

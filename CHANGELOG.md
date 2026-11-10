@@ -61,12 +61,16 @@ under `src/v2`, the root re-exporting them.
   (`aria-labelledby`): the `<label>`'s whole text named it before, so the
   × of a `clearable` input ("Clear"), an eye, the error and anything else
   in the field were read as part of its name. An `aria-label` or
-  `aria-labelledby` the application sets still wins.
+  `aria-labelledby` the application sets still wins. While the field shows
+  an error, the error describes the input (`aria-describedby`, after the
+  application's own), so the reason is heard again on a return to the
+  field; before, only `aria-invalid` stayed once the alert had been read.
 - `useAuthPageController`, `signInError`, `registrationError`,
   `retryAfterSeconds`, `safeNextPath`, `firstQueryValue`,
   `createLatestRequestGate`, `SignInCredentials`, `SignUpDetails` and
   AppScaffold's sign-out key moved under `src/v2` unchanged; the root
   re-exports them from there (one module whichever entry imports them).
+  All but the key are exported from `@inator/ui-kit/v2`.
 
 ## 1.39.1 — 2026-11-09
 

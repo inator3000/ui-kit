@@ -3,7 +3,8 @@ import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // The v2 auth page where only a browser can tell: Enter in a field sends
-// the form (and does not while the create-account password is too short);
+// the form (and does not while the create-account password is too short),
+// and a refusal describes the field it is about;
 // a click on a caption puts the cursor in its input, and the browser names
 // each input by its caption; the backdrop's art is a tilted faint field
 // past the page's edges, or untilted line art over exactly the page, and
@@ -33,10 +34,16 @@ async function ax(selector, on = page) {
   return { name: nodes[0]?.name?.value ?? '', description: nodes[0]?.description?.value ?? '' }
 }
 
-test('Enter in the password field signs in with what was typed', { skip }, async () => {
+test('Enter in the password field signs in with what was typed; a refusal stays with the field as its description', { skip }, async () => {
+  const password = page.getByLabel('Password', { exact: true })
   await page.getByLabel('Username').fill('alice')
-  await page.getByLabel('Password', { exact: true }).fill('hunter22')
-  await page.getByLabel('Password', { exact: true }).press('Enter')
+  await password.fill('wrong')
+  await password.press('Enter')
+  await settle()
+  assert.deepEqual(await page.evaluate(() => window.sent.splice(0)), [{ username: 'alice', password: 'wrong' }])
+  assert.deepEqual(await ax('input[name="password"]'), { name: 'Password', description: 'Wrong password. Try again.' }, 'the reason, heard again on return to the field')
+  await password.fill('hunter22')
+  await password.press('Enter')
   await settle()
   assert.deepEqual(await page.evaluate(() => window.sent.splice(0)), [{ username: 'alice', password: 'hunter22' }])
   assert.equal(await page.evaluate(() => window.route()), '/', 'signed in: home')
