@@ -20,7 +20,7 @@
         <Button size="small" :aria-label="`${copyLabel} token`" @click="copyToken">{{ copyLabel }}</Button>
       </div>
 
-      <div>
+      <div class="ik-credential-snippet">
         <p class="ik-credential-eyebrow">quick start</p>
         <slot name="quickStart">
           <pre class="ik-credential-code">{{ quickStartSnippet }}</pre>

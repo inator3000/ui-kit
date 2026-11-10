@@ -27,7 +27,6 @@
         aria-autocomplete="list"
         aria-haspopup="listbox"
         @input="onInput"
-        @focus="onFocus"
         @blur="onBlur"
         @keydown="onKeydown"
       >
@@ -116,7 +115,12 @@
 // the Popover API, so it is never clipped by a scrolling body and it opens
 // inside a `Modal` (it is a child of the dialog, so not inert). A
 // combobox for the keyboard: arrows move, Enter picks or creates, Escape
-// closes, Backspace on an empty field removes the last chip. `search` is
+// closes, Backspace on an empty field removes the last chip. The list opens
+// on what the user does (a press on the control, typing, ArrowDown or
+// ArrowUp, Alt+ArrowDown), not on focus: focus moved by a script (a panel
+// or a dialog putting it on its first control) or by Tab leaves the list
+// shut, as a native select's, so it does not cover what is beside it until
+// asked for. `search` is
 // emitted with what was typed; with `filterable` the list filters by label
 // on its own as well, without it the list is `options` as given, for an
 // application that answers `search` with what the server found (matching
@@ -242,7 +246,12 @@ const selectable = (index: number) => {
 // Whether the control shows at all: inside the viewport and inside every
 // ancestor that clips (a scrolling body, a pane). The top layer is not
 // clipped by them, so a list left open would follow its control out of
-// the pane and up the screen.
+// the pane and up the screen. The walk ends at the control's nearest
+// ancestor on the top layer (an open popover, such as a FilterToolbar's
+// panel, or a modal dialog): that box can clip the control, but the boxes
+// its DOM parents draw do not, so a clipping card around a toolbar does not
+// hide the control in the toolbar's panel below it.
+const onTopLayer = (node: Element) => node.matches(':popover-open, :modal')
 function controlShows(anchor: HTMLElement, rect: DOMRect): boolean {
   // No box at all means no layout yet (or none, as in a DOM without one):
   // there is nothing to compare, so the control is taken as shown.
@@ -254,10 +263,14 @@ function controlShows(anchor: HTMLElement, rect: DOMRect): boolean {
   for (let node = anchor.parentElement; node; node = node.parentElement) {
     const { overflowX, overflowY } = getComputedStyle(node)
     const clips = (v: string) => v !== 'visible'
-    if (!clips(overflowX) && !clips(overflowY)) continue
+    if (!clips(overflowX) && !clips(overflowY)) {
+      if (onTopLayer(node)) break
+      continue
+    }
     const box = node.getBoundingClientRect()
     if (clips(overflowY)) { top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom) }
     if (clips(overflowX)) { left = Math.max(left, box.left); right = Math.min(right, box.right) }
+    if (onTopLayer(node)) break
   }
   return rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
 }
@@ -334,7 +347,6 @@ function onControlPointerdown(event: PointerEvent) {
   if (props.disabled) return
   // The list is a child of the control in the DOM: its own pointerdowns are its.
   if (list.value?.contains(event.target as Node)) return
-  // What to do is read before the focus moves: focusing the input opens the list (`onFocus`), and a toggle read after that would shut what this very press just opened.
   const wasOpen = open.value
   if (event.target !== input.value) {
     event.preventDefault()
@@ -342,9 +354,6 @@ function onControlPointerdown(event: PointerEvent) {
   }
   if (wasOpen && event.target !== input.value) hideList()
   else showList()
-}
-function onFocus() {
-  showList()
 }
 function onBlur(event: FocusEvent) {
   const to = event.relatedTarget as Node | null
@@ -409,7 +418,11 @@ function onKeydown(event: KeyboardEvent) {
   switch (event.key) {
     case 'ArrowDown':
       event.preventDefault()
-      if (!open.value) showList()
+      if (!open.value) {
+        showList()
+        // Alt+ArrowDown only opens the list, nothing made active (the ARIA combobox pattern).
+        if (event.altKey) return
+      }
       move(1)
       return
     case 'ArrowUp':

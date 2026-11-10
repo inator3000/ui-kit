@@ -110,8 +110,13 @@ test('inside a scrolling Modal: the list is on top of the dialog, clickable, and
   const chip = await rect('#f-modal .ik-combo__chip')
   const input = await rect('#f-modal .ik-combo__input')
   assert.ok(chip.right <= input.left, 'the chip is drawn before the input')
-  // A click on the control's chrome toggles the list, as on the control itself: it is closed now.
-  assert.equal((await listOf('modal-combo')).open, false, 'a click on the chip text toggled the list closed')
+  // A click on the control's chrome toggles the list, as on the control itself. The caption's
+  // press was outside the control and shut the list (the focus it gave the input does not open
+  // it), so the chip text's click opened it; the next one shuts it.
+  assert.equal((await listOf('modal-combo')).open, true, 'a click on the chip text toggled the list open')
+  await page.click('#f-modal .ik-combo__chip-label')
+  await page.waitForTimeout(100)
+  assert.equal((await listOf('modal-combo')).open, false, 'and the next one toggled it closed')
   await page.click('#modal-combo')
   await page.waitForTimeout(150)
   assert.equal((await listOf('modal-combo')).open, true, 'and the input opens it again')

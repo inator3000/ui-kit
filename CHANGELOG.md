@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Fixed
+
+- `ComboBox` (v2): in a `FilterToolbar` inside a clipping box (a v2
+  `Card`, a root `PageCard`) the list stays up and takes a pick (#186).
+  The check that closes the list once its control has scrolled out of
+  sight counted every clipping ancestor of the control, and the toolbar's
+  panel is on the top layer below the card while its DOM parent is still
+  inside it, so the list closed in the frame it opened. The check now ends
+  at the control's nearest ancestor on the top layer (an open popover, a
+  modal dialog).
+- `ComboBox` (v2): the list opens on what the user does, a press on the
+  control, typing, ArrowDown or ArrowUp, Alt+ArrowDown (only opening,
+  nothing made active), and no longer on focus (#188). Opening a
+  `FilterToolbar` panel or a `Modal` puts focus on its first control,
+  and a ComboBox there covered the filters beside it at once (cookinator's
+  Tag list over Sort and Reset). Focus by Tab leaves the list shut too, as
+  a native select's; a click on a `Field`'s caption focuses the input
+  without opening it. Every other key is as before.
+- `TokenRevealModal` (v2): on a phone the sheet is no wider than the
+  screen with a real-length token, and Copy is on it (#183). The
+  quick-start line (`white-space: pre`) widened its grid row to the whole
+  line; its block (`.ik-credential-snippet`) is now no wider than the form
+  and the line scrolls inside the snippet.
+- `TokenRevealModal`, `InviteRevealModal` (v2): a Copy button beside a
+  long value keeps its words (#185: Copy link was 47px for 59px of words
+  at 360); the value wraps instead.
+- `PhotoViewer` (v2): an Escape pressed in the viewer, or in the
+  confirmation or the ⋯ menu over it, stops at the viewer, so a drawer or
+  sheet under it that listens for Escape on the window no longer closes as
+  well (#189). The viewer still closes on the dialog's `cancel`.
+
 ## 1.40.0 — 2026-11-10
 
 A minor release: the auth layer has v2 twins. The public sign-in and

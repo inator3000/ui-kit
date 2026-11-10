@@ -102,6 +102,32 @@ test('Escape closes the viewer and the browser gives focus back to the opener; t
   assert.equal((await active()).id, 'opener', 'focus is back on the button that opened it')
 })
 
+test('an Escape the viewer takes goes no further: the page under it (a drawer listening on the window) hears none, from the viewer or from the question over it', { skip }, async () => {
+  await page.evaluate(() => {
+    window.escapesHeard = 0
+    window.countEscape ??= (event) => { if (event.key === 'Escape') window.escapesHeard += 1 }
+    window.addEventListener('keydown', window.countEscape)
+  })
+  try {
+    await page.click('#opener')
+    await show({ actionCount: 3 })
+    await page.click('[data-action="delete"]')
+    await settle()
+    await page.keyboard.press('Escape')
+    await settle()
+    assert.equal(await page.evaluate(() => document.querySelector('.ik-confirm')?.open), false, 'the question closed')
+    assert.equal(await viewerOpen(), true, 'the viewer stays')
+    await page.keyboard.press('Escape')
+    await settle()
+    assert.equal(await viewerOpen(), false, 'the next Escape closes the viewer')
+    assert.equal(await page.evaluate(() => window.escapesHeard), 0, 'the window heard neither Escape')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.evaluate(() => window.escapesHeard), 1, 'with the viewer closed, an Escape is the page\'s again')
+  } finally {
+    await page.evaluate(() => window.removeEventListener('keydown', window.countEscape))
+  }
+})
+
 test('an action that asks first opens a ConfirmDialog over the viewer with focus on Cancel; Escape closes the question alone and focus is back on the action', { skip }, async () => {
   await page.click('#opener')
   await show({ actionCount: 3 })

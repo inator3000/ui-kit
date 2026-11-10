@@ -561,8 +561,12 @@ function runKey(key: string | number) {
 // Keyboard: ←/→ page (pan once zoomed), ↑/↓ pan, + - 0 zoom; each handled
 // key is default-prevented. Escape is the dialog's own `cancel`. Keys in a
 // field of the info, in the ⋯ menu or in a dialog over the viewer (the
-// confirmation, the menu's phone sheet) are theirs.
+// confirmation, the menu's phone sheet) are theirs. An Escape pressed in
+// the viewer is the viewer's (or the dialog over it's) and goes no further:
+// a page, a drawer or a sheet listening for Escape under the viewer would
+// close as well. The browser's `cancel` still comes, from the default action.
 function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape') event.stopPropagation()
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
   const target = event.target as HTMLElement | null
   if (target?.closest('input, textarea, select, [contenteditable="true"], [role="menu"]')) return
