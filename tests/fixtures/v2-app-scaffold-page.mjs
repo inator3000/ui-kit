@@ -1,0 +1,53 @@
+// The v2 AppScaffold under a hash router, for v2-app-scaffold-browser.test.mjs
+// and the release screenshots: a nav with a badge and a group, the bottom nav,
+// and a page as tall as `window.show({ rows })` asks. `window.show(props)`
+// mounts it afresh with those props; `window.state.route` is the route.
+import { createApp, h, reactive } from 'vue'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import { AppScaffold, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
+
+const state = reactive({ route: '/', rows: 3 })
+window.state = state
+
+const Page = {
+  render: () => h('div', { id: 'page' }, Array.from({ length: state.rows }, (_, index) => h('p', {
+    style: 'margin: 0 0 12px; padding: 16px; border-radius: 12px; background: var(--color-surface-1)',
+  }, `${state.route} · row ${index + 1}`))),
+}
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [{ path: '/:rest(.*)*', component: Page }],
+})
+router.afterEach((to) => { state.route = to.fullPath })
+
+const nav = [
+  menuItem('Dashboard', '/', navIcons.dashboard),
+  menuItem('Things', '/things', navIcons.inventory),
+  menuItem('Places', '/places', navIcons.home, { badge: '3' }),
+  menuItem('A label far too long for the sidebar to hold', '/long', navIcons.tasks),
+  menuGroup('Lists', 'lists', navIcons.tasks, [menuItem('Inbox', '/lists/1', null), menuItem('Work', '/lists/2', null)]),
+]
+const bottomNav = [menuItem('Settings', '/settings', navIcons.settings), menuItem('Sign out', '__logout', navIcons.logout)]
+
+let app
+window.show = async (props = {}) => {
+  app?.unmount()
+  state.rows = props.rows ?? 3
+  app = createApp({
+    render: () => h(AppScaffold, {
+      authenticated: true,
+      brandName: 'Testinator',
+      nav,
+      bottomNav,
+      expanded: ['lists'],
+      persistSidebar: false,
+      brandColors: { primary: '#ff7a1a' },
+      ...props,
+    }, { default: () => h(Page) }),
+  })
+  app.use(router)
+  app.mount('#app')
+  await router.isReady()
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
+window.ready = window.show()
