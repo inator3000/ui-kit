@@ -63,8 +63,10 @@ under `src/v2`, the root re-exporting them.
   in the field were read as part of its name. An `aria-label` or
   `aria-labelledby` the application sets still wins. While the field shows
   an error, the error describes the input (`aria-describedby`, after the
-  application's own), so the reason is heard again on a return to the
-  field; before, only `aria-invalid` stayed once the alert had been read.
+  application's own) and the input is `aria-invalid` (unless the
+  application sets it), so the reason is heard again on a return to the
+  field; before, only the red boundary said so once the alert had been
+  read.
 - `useAuthPageController`, `signInError`, `registrationError`,
   `retryAfterSeconds`, `safeNextPath`, `firstQueryValue`,
   `createLatestRequestGate`, `SignInCredentials`, `SignUpDetails` and

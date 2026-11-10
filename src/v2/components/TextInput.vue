@@ -6,6 +6,7 @@
       v-bind="inputAttrs"
       :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
+      :aria-invalid="invalid"
       class="ik-control__input"
       :type="type === 'password' && revealed ? 'text' : type"
       :value="modelValue ?? ''"
@@ -50,8 +51,9 @@
 // `clearable` adds an × while there is text. `revealable` on a password
 // adds an eye that shows the text while pressed on (a toggle button named
 // `revealLabel`, "Show password", in the tab order after the input).
-// In a `Field` the input is named by its caption alone and described by
-// the field's error (after any `aria-describedby` of its own). `class` and `style` land on
+// In a `Field` the input is named by its caption alone, described by the
+// field's error (after any `aria-describedby` of its own) and
+// `aria-invalid` while there is one. `class` and `style` land on
 // the control; attributes not listed (`aria-label`, `name`, `autofocus`,
 // `spellcheck`) on the input.
 import { computed, inject, ref, useAttrs, useSlots, useTemplateRef } from 'vue'
@@ -109,6 +111,8 @@ const labelledBy = computed(() => {
   if (own !== undefined) return own as string
   return inputAttrs.value['aria-label'] ? undefined : field?.captionId
 })
+// Invalid while its field shows an error, unless the application says otherwise.
+const invalid = computed(() => (inputAttrs.value['aria-invalid'] as 'true' | 'false' | boolean | undefined) ?? (field?.errorId.value ? 'true' : undefined))
 const describedBy = computed(() => {
   const ids = [inputAttrs.value['aria-describedby'], field?.errorId.value].filter(Boolean)
   return ids.length ? ids.join(' ') : undefined

@@ -6,7 +6,7 @@ import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 // picks comes out typed and settled (a number parsed as typed, clamped and
 // rounded when the field is left; a select's value as it was given; a date
 // as yyyy-MM-dd or null), and each is named and operated as its role says.
-const { Checkbox, DateInput, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextInput, Toggle, ToggleField, parseNumber } = await loadModule('/dist/v2.js')
+const { Checkbox, DateInput, Field, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextInput, Toggle, ToggleField, parseNumber } = await loadModule('/dist/v2.js')
 const { h, ref, nextTick } = await import('vue')
 after(closeDom)
 
@@ -48,6 +48,21 @@ test('TextInput: the model follows typing; clearable empties it; the prefix sits
   await nextTick()
   document.querySelector('.ik-input .ik-control__button').click()
   assert.equal(value.value, '')
+})
+
+test('TextInput in a Field: named by the caption, described and marked invalid by the field\'s error while it has one', async () => {
+  const error = ref('Too far')
+  mounted = mount({ render: () => h(Field, { label: 'City', error: error.value }, () => h(TextInput, { modelValue: 'Lyon', clearable: true, 'aria-describedby': 'own' })) })
+  await settle()
+  const input = document.querySelector('.ik-field input')
+  const text = ids => ids.split(/\s+/).map(id => document.getElementById(id)?.textContent.trim() ?? `#${id}`).join(' | ')
+  assert.equal(text(input.getAttribute('aria-labelledby')), 'City', 'the caption alone, not the × or the error')
+  assert.equal(text(input.getAttribute('aria-describedby')), '#own | Too far', 'its own description first, then the error')
+  assert.equal(input.getAttribute('aria-invalid'), 'true')
+  error.value = ''
+  await settle()
+  assert.equal(input.getAttribute('aria-describedby'), 'own', 'the error goes with it')
+  assert.equal(input.getAttribute('aria-invalid'), null)
 })
 
 test('NumberInput: null while empty, the typed number as typed, settled to min, max and precision on blur; arrows step', async () => {
