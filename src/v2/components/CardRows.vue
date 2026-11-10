@@ -13,6 +13,7 @@
 // row's hover underlay sits half a step from the title, from the card's
 // sides and from its bottom — its corners inside the card's, not against
 // them — and the row's text stays on the card's inset, under the title.
+// A `DateGroupHeader` between lists counts as a card's end for both.
 </script>
 
 <style>
@@ -46,5 +47,15 @@
 
 .ik-card__rows + .ik-card__content {
   padding-top: calc(var(--ik-card-step) / 2);
+}
+
+/* A day's `DateGroupHeader` between lists: each list keeps its half step
+   from the band on either side, as from the card's ends. */
+.ik-date-group + .ik-card__rows {
+  padding-top: calc(var(--ik-card-step) / 2);
+}
+
+.ik-card__rows:has(+ .ik-date-group) {
+  padding-bottom: calc(var(--ik-card-step) / 2);
 }
 </style>

@@ -30,7 +30,7 @@ import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
   <table>
     <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
     <tbody>
-      <tr><td><code>Card</code></td><td><code>as</code> (default <code>section</code>)</td><td>default</td><td>The surface: border, radius, background. Nothing else.</td></tr>
+      <tr><td><code>Card</code></td><td><code>as</code> (default <code>section</code>)</td><td>default</td><td>The surface: border, radius, background. Nothing else. It clips what it holds to its rounded frame without being a scroll container (<code>overflow: clip</code>), so a <code>position: sticky</code> child sticks to the page's scroll.</td></tr>
       <tr><td><code>CardHeader</code></td><td><code>title</code>, <code>hint</code>, <code>badge</code>, <code>description</code>, <code>aside</code></td><td><code>#icon</code>, <code>#title</code>, <code>#aside</code>, <code>#actions</code></td><td>The step above the title, half a step under the strip; the hint muted and monospace, the badge the same in a chip, the description one muted line under the title; the aside at the right end of the title's line, like the hint, under the title when the line cannot hold both; actions at the edge with their glyphs on the inset.</td></tr>
       <tr><td><code>CardContent</code></td><td>—</td><td>default</td><td>Content on the inset: half a step under a header (the strip's half makes the step), the full step when first, the step below. Two in a row share one step.</td></tr>
     </tbody>

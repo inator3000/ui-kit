@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Added
+
+- `DateGroupHeader` (v2): a day's band between the day's `CardRows` in one
+  v2 `Card` (a history, a log by date; #187). Edge to edge, tinted, a line
+  above and below (none against the card's edge), 10px above and below its
+  text; `title` / `#title` and `count` / `#meta` beside it on its baseline,
+  on the card's inset, as the root's; `#actions` at the right end, wrapping
+  under the title where the line is short; `sticky`
+  (`--ik-date-group-sticky-top`). `CardRows` keeps half a step from a band
+  on either side, so a day's first and last rows are a step from its
+  header and the next one; with the root header there they were flush
+  against it.
+- `PasswordChangeButton` (v2): each password has the `TextInput`'s eye, a
+  toggle named after its field ("Show Current password"; `revealLabel`,
+  `"Show {label}"`), as the root's fields had; hidden again on the next
+  opening (#191).
+
+### Changed
+
+- `Card` (v2): clips with `overflow: clip` instead of `hidden` (#192). The
+  rounded clip is the same, but the card is no longer a scroll container,
+  so a `position: sticky` child sticks to the page's scroll while the card
+  is in view (cookinator's ingredients beside the steps had to turn the
+  clipping off); nothing to set.
+
 ## 1.40.1 — 2026-11-10
 
 A patch release: five v2 fixes the cookinator migration ran into: the

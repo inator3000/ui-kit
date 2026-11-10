@@ -9,7 +9,11 @@
 // a `CardHeader` (title, hint, actions), a `CardContent` (text, key/value
 // lists, a framed photo), in any order and number. Each part carries its own
 // share of the card's one vertical step (`--ik-card-step`), so an empty slot
-// costs nothing and nothing has to be aligned by hand.
+// costs nothing and nothing has to be aligned by hand. The card clips what
+// it holds to its rounded frame (`overflow: clip`) without being a scroll
+// container, so a `position: sticky` child (a day's `DateGroupHeader`, a
+// column beside a long one) sticks to the page's scroll while the card is
+// in view; nothing to set.
 withDefaults(defineProps<{
   /** The element rendered; a card of its own content is a section. */
   as?: string
@@ -48,7 +52,7 @@ withDefaults(defineProps<{
 
 .ik-card {
   min-width: 0;
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--ik-card-border);
   border-radius: var(--ik-card-radius);
   background: var(--ik-card-background);

@@ -1,5 +1,5 @@
 <template>
-  <Button v-bind="$attrs" :disabled="disabled" @click="open = true">{{ label }}</Button>
+  <Button v-bind="$attrs" :disabled="disabled" @click="openDialog">{{ label }}</Button>
 
   <Modal
     :show="open"
@@ -9,7 +9,7 @@
     @update:show="onShow"
   >
     <template #default>
-      <form :id="formId" class="ik-password-change" novalidate @submit.prevent="submit">
+      <form :id="formId" :key="opened" class="ik-password-change" novalidate @submit.prevent="submit">
         <FormStack>
           <p v-if="shownDescription" class="ik-password-change__description">{{ shownDescription }}</p>
           <Field :label="currentLabel">
@@ -19,6 +19,8 @@
               autocomplete="current-password"
               name="current-password"
               :disabled="manager.submitting.value"
+              revealable
+              :reveal-label="revealName(currentLabel)"
             />
           </Field>
           <Field :label="newLabel">
@@ -28,6 +30,8 @@
               autocomplete="new-password"
               name="new-password"
               :disabled="manager.submitting.value"
+              revealable
+              :reveal-label="revealName(newLabel)"
             />
           </Field>
           <Field :label="confirmLabel" :error="manager.mismatch.value ? mismatchMessage : undefined">
@@ -37,6 +41,8 @@
               autocomplete="new-password"
               name="confirm-password"
               :disabled="manager.submitting.value"
+              revealable
+              :reveal-label="revealName(confirmLabel)"
             />
           </Field>
           <ToggleField
@@ -90,7 +96,9 @@
 // the confirming password in v2 `TextInput`s, the "Also revoke all API
 // tokens" switch (`offerTokenRevocation`) as a `ToggleField`, and the
 // server's refusal as an `InlineNotice` inside the dialog, so what was
-// typed stays to be corrected. Submit stays disabled until the three
+// typed stays to be corrected. Each password has an eye (the `TextInput`'s
+// `revealable`) that shows what was typed, a toggle named after its field
+// ("Show Current password": `revealLabel`). Submit stays disabled until the three
 // fields are filled and the confirmation matches; a mismatch is the
 // confirm field's error. Escape, the ×, a click outside and Cancel close it
 // and forget what was typed, never while the request is in flight. On
@@ -147,6 +155,8 @@ const props = withDefaults(defineProps<{
   cancelLabel?: string
   submitLabel?: string
   mismatchMessage?: string
+  /** The name of each field's show-password toggle; `{label}` is the field's caption. */
+  revealLabel?: string
 }>(), {
   username: '',
   disabled: false,
@@ -163,6 +173,7 @@ const props = withDefaults(defineProps<{
   cancelLabel: 'Cancel',
   submitLabel: 'Change password',
   mismatchMessage: 'The new passwords do not match.',
+  revealLabel: 'Show {label}',
 })
 
 const emit = defineEmits<{
@@ -183,8 +194,18 @@ const shownDescription = computed(() => {
   return 'Other devices will be signed out. API tokens keep working; revoke any you don’t recognise.'
 })
 
+const revealName = (label: string) => props.revealLabel.replace('{label}', label)
+
 const formId = `ik-password-change-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 const open = shallowRef(false)
+// Each opening renders the fields anew, so a password shown with its eye
+// last time is hidden again.
+const opened = shallowRef(0)
+
+function openDialog(): void {
+  opened.value += 1
+  open.value = true
+}
 
 // The Modal refuses Escape, the mask, its × and Cancel while busy, so an
 // in-flight change cannot be dismissed. Nothing typed or refused survives

@@ -59,9 +59,9 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
       </tr>
       <tr>
         <td><code>PasswordChangeButton</code></td>
-        <td><code>manager</code>, <code>username</code>, <code>disabled</code>, <code>revokes-tokens</code>, <code>offer-token-revocation</code>, <code>revoke-tokens-label</code>, <code>revoke-tokens-description</code>, <code>label</code>, <code>title</code>, <code>description</code>, the field and button labels, <code>mismatch-message</code></td>
+        <td><code>manager</code>, <code>username</code>, <code>disabled</code>, <code>revokes-tokens</code>, <code>offer-token-revocation</code>, <code>revoke-tokens-label</code>, <code>revoke-tokens-description</code>, <code>label</code>, <code>title</code>, <code>description</code>, the field and button labels, <code>mismatch-message</code>, <code>reveal-label</code> ("Show {label}")</td>
         <td><code>changed({ revokedApiTokens })</code>, <code>failed(result)</code></td>
-        <td>A <code>Button</code> opening a <code>Modal</code> (a sheet on a phone) with three password <code>TextInput</code>s in <code>Field</code>s, the "Also revoke all API tokens" switch as a <code>ToggleField</code>, the refusal as an <code>InlineNotice</code> in the dialog. Submit is disabled until the fields are filled and match; Escape, the ×, a click outside and Cancel forget what was typed, never while in flight. The toast after success is the application's. Not ported: naive's show-password eye on the fields.</td>
+        <td>A <code>Button</code> opening a <code>Modal</code> (a sheet on a phone) with three password <code>TextInput</code>s in <code>Field</code>s, the "Also revoke all API tokens" switch as a <code>ToggleField</code>, the refusal as an <code>InlineNotice</code> in the dialog. Submit is disabled until the fields are filled and match; Escape, the ×, a click outside and Cancel forget what was typed, never while in flight. The toast after success is the application's. Each password has an eye, a toggle named after its field ("Show Current password"), hidden again on the next opening.</td>
       </tr>
       <tr>
         <td><code>TokenSettingsPanel</code>, <code>InviteSettingsPanel</code></td>
