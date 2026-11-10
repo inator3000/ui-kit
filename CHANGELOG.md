@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.40.1 — 2026-11-10
+
+A patch release: five v2 fixes the cookinator migration ran into: the
+`ComboBox` in a clipping card and on focus moved by a script, the token and
+invite reveals on a phone, and the `PhotoViewer`'s Escape.
+
 ### Fixed
 
 - `ComboBox` (v2): in a `FilterToolbar` inside a clipping box (a v2
