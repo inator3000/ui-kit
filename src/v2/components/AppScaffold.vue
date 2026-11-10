@@ -658,11 +658,11 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
   overscroll-behavior-y: contain;
   /* The scrollbar's room is kept while the page is short too, so a page
      that grows past the pane (a form opened, Edit mode) moves nothing
-     sideways; the bar itself is thin and in the chrome's colours, where the
+     sideways; the bar itself is thin, its thumb the strong border, where the
      root's naive scrollbar drew over the page and took no room. */
   scrollbar-gutter: stable;
   scrollbar-width: thin;
-  scrollbar-color: #3a3a40 transparent;
+  scrollbar-color: var(--color-border-strong) transparent;
   background: var(--color-surface-0);
 }
 

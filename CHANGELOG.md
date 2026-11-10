@@ -17,7 +17,7 @@ A minor release: the v2 `AppScaffold`'s pane.
 - `AppScaffold` (v2): a page that grows past the pane (a form opened, an
   edit mode) no longer moves sideways. The pane keeps the scrollbar's room
   while the page is short too (`scrollbar-gutter: stable`), and the bar is
-  thin and in the chrome's colours. The root's naive scrollbar drew over the
+  thin, its thumb `--color-border-strong`. The root's naive scrollbar drew over the
   page; the native one took 15px when it appeared. A `contentMode: 'surface'`
   pane keeps no room.
 
