@@ -30,7 +30,7 @@ const entryScale = selector => page.evaluate(s => {
 beforeEach(async () => {
   if (skip) return
   await page.evaluate(() => {
-    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'confirmInput']) window.fixture[key].value = false
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'confirmInput', 'files']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
   await settle()
@@ -156,6 +156,52 @@ test('Escape, a click on the backdrop and Cancel close a clean dialog; focus goe
   await page.click('#cancel')
   await settle()
   assert.equal(await isOpen('form'), false, 'Cancel (requestClose) closed it')
+})
+
+// Chromium fires `cancel` at a file input whose picker was dismissed, and it
+// bubbles (HTML: "fire an event named cancel at element, with the bubbles
+// attribute initialized to true"); headless Chromium shows no picker, so the
+// event is fired here as the browser fires it.
+const pickerDismissed = selector => page.evaluate(s => document.querySelector(s).dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true })), selector)
+
+test('a file picker dismissed inside the dialog leaves it open, dirty or not; Escape still closes it, through the guard', { skip }, async () => {
+  await set('files', true)
+  await settle()
+  await pickerDismissed('#photos')
+  await settle()
+  assert.equal(await isOpen('files'), true, 'the picker\'s cancel did not close the dialog')
+  assert.deepEqual(await log(), [], 'nor asked to')
+  // A `close` from inside is not the dialog's own either.
+  await page.evaluate(() => document.querySelector('#photos').dispatchEvent(new Event('close', { bubbles: true })))
+  await settle()
+  assert.equal(await isOpen('files'), true, 'a bubbled close did not close it')
+  await set('dirty', true)
+  await pickerDismissed('#photos')
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('#files .ik-confirm').open), false, 'dirty: no "Discard changes?" either')
+  await page.focus('#photos')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('#files .ik-confirm').open), true, 'Escape on a dirty one asks')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('files'), true, 'kept editing')
+  await set('dirty', false)
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('files'), false, 'Escape closes a clean one')
+  assert.deepEqual(await log(), ['files:false'])
+})
+
+test('ConfirmDialog: a picker dismissed in its content does not answer it', { skip }, async () => {
+  await set('confirmInput', true)
+  await settle()
+  await pickerDismissed('#confirm-field')
+  await settle()
+  assert.equal(await isOpen('confirm-input'), true, 'still asking')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isOpen('confirm-input'), false, 'Escape answers it')
 })
 
 test('a dirty dialog asks "Discard changes?" first; Keep editing keeps it, Discard closes it', { skip }, async () => {

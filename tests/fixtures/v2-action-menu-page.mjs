@@ -4,8 +4,10 @@
 // the screen (the popover flips above it), and a long menu with a group, a
 // divider and a danger row whose `onSelect` opens a ConfirmDialog (as a
 // Delete in an application does), and thinginator's thing menu with its
-// "Mark as…" submenu (`children`). `window.fixture.log` records the
-// selections.
+// "Mark as…" submenu (`children`), whose submenu flies out beside it; the
+// same menu drilled in (`submenu: 'drill'`), and again at the right edge
+// of the page, where the flyout has no room on the right.
+// `window.fixture.log` records the selections.
 import { createApp, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
@@ -71,6 +73,8 @@ createApp({
       h('div', { style: { marginTop: '16px' } }, [
         h(ActionMenu, { id: 'labelled', options: short, label: 'Export', onSelect: note }, { icon: glyph }),
         h(ActionMenu, { id: 'thing-menu', options: thing, ariaLabel: 'Leica M6 actions', variant: 'quiet', onSelect: note }),
+        h(ActionMenu, { id: 'drill-menu', options: thing, ariaLabel: 'Leica M6 drill actions', variant: 'quiet', submenu: 'drill', onSelect: note }),
+        h('span', { style: { position: 'absolute', right: '16px' } }, h(ActionMenu, { id: 'edge-menu', options: thing, ariaLabel: 'Edge actions', variant: 'quiet', onSelect: note })),
       ]),
       h('div', { id: 'filler', style: { height: tall.value ? '2000px' : 'calc(100vh - 300px)' } }),
       h(ActionMenu, { id: 'bottom-menu', options: long, ariaLabel: 'Bottom actions', onSelect: note }),

@@ -4,7 +4,8 @@
 // shows CardRows running edge to edge; a confirm dialog stands on its own,
 // and another has a text field in its content. A lazy dialog renders its
 // body with its own open flag, as a `<template v-if="record">` set together
-// with `show` does.
+// with `show` does. A files dialog holds a file input, whose picker
+// dismissed fires a bubbling `cancel` at it.
 import { createApp, h, ref } from 'vue'
 import { Button, CardRows, ConfirmDialog, Field, FormGrid, FormStack, Modal, ModalFooter, Row } from '../../dist/v2.js'
 
@@ -18,11 +19,12 @@ createApp({
     const tall = ref(false)
     const lazy = ref(false)
     const confirmInput = ref(false)
+    const files = ref(false)
     const name = ref('')
     const log = ref([])
     const note = (what) => { log.value = [...log.value, what] }
     const modal = ref(null)
-    window.fixture = { open, rows, confirm, dirty, busy, tall, lazy, confirmInput, name, log, requestClose: () => modal.value.requestClose() }
+    window.fixture = { open, rows, confirm, dirty, busy, tall, lazy, confirmInput, files, name, log, requestClose: () => modal.value.requestClose() }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
@@ -77,6 +79,16 @@ createApp({
         size: 'compact',
       }, {
         default: () => (lazy.value ? h('input', { id: 'lazy-field', style: { width: '100%', height: '36px', boxSizing: 'border-box' } }) : null),
+      }),
+      h(Modal, {
+        id: 'files',
+        show: files.value,
+        'onUpdate:show': v => { files.value = v; note(`files:${v}`) },
+        title: 'Add thing',
+        size: 'compact',
+        dirty: dirty.value,
+      }, {
+        default: () => h(Field, { label: 'Photos' }, () => h('input', { id: 'photos', type: 'file', accept: 'image/*', multiple: true })),
       }),
       h(ConfirmDialog, {
         id: 'confirm-input',

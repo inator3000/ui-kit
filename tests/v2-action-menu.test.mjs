@@ -172,10 +172,10 @@ test('disabled, the button is inert and nothing opens', async () => {
   assert.equal(tabStops(document.body).length, 0)
 })
 
-test('an item with children is a submenu: its row says so, choosing it shows the children under Back, and a child chosen is emitted with its own key', async () => {
+test('an item with children is a submenu: its row says so; drilled in (`submenu: drill`), choosing it shows the children under Back, and a child chosen is emitted with its own key', async () => {
   const log = []
   const marks = [{ key: 'wanted', label: 'Wanted' }, { key: 'gone', label: 'Gone', onSelect: item => log.push(`onSelect:${item.key}`) }]
-  mounted = mount({ render: () => h(ActionMenu, { options: [{ key: 'edit', label: 'Edit' }, { key: 'mark', label: 'Mark as…', children: marks }], backLabel: 'Up', onSelect: k => log.push(`select:${k}`) }) })
+  mounted = mount({ render: () => h(ActionMenu, { options: [{ key: 'edit', label: 'Edit' }, { key: 'mark', label: 'Mark as…', children: marks }], backLabel: 'Up', submenu: 'drill', onSelect: k => log.push(`select:${k}`) }) })
   await settle()
   trigger().click()
   await settle()
@@ -196,10 +196,10 @@ test('an item with children is a submenu: its row says so, choosing it shows the
   assert.deepEqual(labels(), ['Edit', 'Mark as…'], 'it opens at the top again')
 })
 
-test('options that change under an open submenu leave it at the deepest level that still exists', async () => {
+test('options that change under an open drilled-in submenu leave it at the deepest level that still exists', async () => {
   const { reactive } = await import('vue')
   const state = reactive({ options: [{ key: 'mark', label: 'Mark as…', children: [{ key: 'wanted', label: 'Wanted' }] }] })
-  mounted = mount({ render: () => h(ActionMenu, { options: state.options }) })
+  mounted = mount({ render: () => h(ActionMenu, { options: state.options, submenu: 'drill' }) })
   await settle()
   trigger().click()
   await settle()
@@ -212,4 +212,35 @@ test('options that change under an open submenu leave it at the deepest level th
   state.options = [{ key: 'mark', label: 'Mark as…', disabled: true, children: [{ key: 'wanted', label: 'Wanted' }] }]
   await settle()
   assert.deepEqual(labels(), ['Mark as…'], 'its row disabled: the top level')
+})
+
+test('by default a submenu flies out: a menu of its own beside the menu, whose rows stay; its row is expanded while it is open, and options that take it away close it', async () => {
+  const { reactive } = await import('vue')
+  const log = []
+  const state = reactive({ options: [{ key: 'edit', label: 'Edit' }, { key: 'mark', label: 'Mark as…', children: [{ key: 'wanted', label: 'Wanted' }, { key: 'gone', label: 'Gone' }] }] })
+  mounted = mount({ render: () => h(ActionMenu, { options: state.options, onSelect: k => log.push(k) }) })
+  await settle()
+  trigger().click()
+  await settle()
+  const parent = items()[1]
+  assert.equal(parent.getAttribute('aria-expanded'), 'false', 'a closed submenu says so')
+  parent.click()
+  await settle()
+  const menus = [...document.querySelectorAll('.ik-action-menu [role="menu"]')]
+  assert.equal(menus.length, 2, 'two menus: the menu and its flyout')
+  assert.deepEqual(labels(), ['Edit', 'Mark as…', 'Wanted', 'Gone'], 'the menu\'s rows stay, no Back row')
+  assert.equal(menus[1].getAttribute('aria-label'), 'Mark as…', 'the flyout is named after its row')
+  assert.equal(parent.getAttribute('aria-expanded'), 'true')
+  assert.equal(parent.getAttribute('aria-controls'), menus[1].id, 'the row controls the flyout')
+  assert.equal(document.activeElement, items()[2], 'focus on its first child')
+  key(document.activeElement, 'ArrowLeft')
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-action-menu [role="menu"]').length, 1, 'ArrowLeft closes the flyout')
+  assert.equal(document.activeElement, items()[1], 'focus back on its row')
+  parent.click()
+  await settle()
+  state.options = [{ key: 'edit', label: 'Edit' }, { key: 'mark', label: 'Mark as…', disabled: true, children: [{ key: 'wanted', label: 'Wanted' }] }]
+  await settle()
+  assert.deepEqual(labels(), ['Edit', 'Mark as…'], 'its row disabled: the flyout is gone')
+  assert.deepEqual(log, [], 'nothing chosen')
 })

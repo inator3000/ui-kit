@@ -106,6 +106,7 @@
         :class="{
           'ik-photo-viewer__stage--zoomed': zoom.zoomed.value,
           'ik-photo-viewer__stage--dragging': dragging,
+          'ik-photo-viewer__stage--on-photo': overPhoto,
         }"
         tabindex="0"
         role="group"
@@ -116,6 +117,7 @@
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
         @pointercancel="onPointerCancel"
+        @pointerleave="onPointerLeave"
       >
         <PhotoBackdrop v-if="shown?.src" :src="shown.src" />
         <div ref="fit" class="ik-photo-viewer__fit">
@@ -257,7 +259,10 @@
 // (that press closes the menu alone). A press on the photo, on the bar,
 // the info panel, the arrows or the filmstrip, or the end of a drag, a pan
 // or a pinch, does not close it. The info panel's open or
-// closed choice is remembered in `localStorage`.
+// closed choice is remembered in `localStorage`. The cursor says which is
+// which: the zoom-in (the grab once zoomed) over the photo's painted box
+// only, the plain arrow on the backdrop around it, as over a `Modal`'s
+// scrim, which a click also closes.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useId, useTemplateRef, watch } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -661,6 +666,20 @@ function onBackdrop(x: number, y: number): boolean {
   const box = photoBox()
   return !!box && (x < box.left || x > box.right || y < box.top || y > box.bottom)
 }
+
+// The mouse over the photo (its painted box, not the frame around it): the
+// stage's zoom cursors are for there only. Read again where the photo moves
+// under a still pointer: a zoom, a pan, another photo.
+const overPhoto = ref(false)
+let hoverAt: { x: number; y: number } | null = null
+function noteHover() {
+  overPhoto.value = !!hoverAt && !!stageSrc.value && !!photoBox() && !onBackdrop(hoverAt.x, hoverAt.y)
+}
+function onPointerLeave() {
+  hoverAt = null
+  overPhoto.value = false
+}
+watch(() => [zoom.style.value, stageSrc.value], () => nextTick(noteHover))
 watch(shownId, () => {
   photoPresses = 0
   lastTap = { time: 0, x: 0, y: 0 }
@@ -694,6 +713,10 @@ function onPointerDown(event: PointerEvent) {
 }
 
 function onPointerMove(event: PointerEvent) {
+  if (event.pointerType === 'mouse') {
+    hoverAt = { x: event.clientX, y: event.clientY }
+    noteHover()
+  }
   const last = pointers.get(event.pointerId)
   if (!last) return
   // A mouse whose button is up is not dragging (a release we did not see).
@@ -1041,22 +1064,31 @@ const stageLabel = computed(() => {
   flex: none;
 }
 
-/* The stage fills the screen; the photo keeps clear of the chrome. */
+/* The stage fills the screen; the photo keeps clear of the chrome. The
+   backdrop around the photo closes on a click: the plain cursor there; the
+   zoom-in, or the grab once zoomed, over the photo only. */
 .ik-photo-viewer__stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
   outline: none;
   touch-action: pan-y;
+  cursor: default;
+}
+
+.ik-photo-viewer__stage--on-photo {
   cursor: zoom-in;
 }
 
 .ik-photo-viewer__stage--zoomed {
   touch-action: none;
+}
+
+.ik-photo-viewer__stage--zoomed.ik-photo-viewer__stage--on-photo {
   cursor: grab;
 }
 
-.ik-photo-viewer__stage--dragging {
+.ik-photo-viewer__stage.ik-photo-viewer__stage--dragging {
   cursor: grabbing;
 }
 

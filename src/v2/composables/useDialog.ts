@@ -176,17 +176,27 @@ export function useDialog(options: DialogOptions) {
     noteClosed(element)
   })
 
-  /** Escape: the browser's `cancel`; prevented, the owner decides. */
+  /** Escape: the browser's `cancel`; prevented, the owner decides. Only the
+   * dialog's own: a file input's picker dismissed fires a `cancel` that
+   * bubbles up to here, and is no Escape (it closed the form it was in). */
   function onCancel(event: Event) {
+    if (!isOwn(event)) return
     event.preventDefault()
     options.dismiss()
+  }
+
+  /** Whether the event is the dialog's own, not one bubbled from inside it. */
+  function isOwn(event: Event) {
+    return event.target === options.dialog.value
   }
 
   /** The browser closed it anyway (repeated Escapes without a gesture, a close
    * watcher). While the owner wants it open it goes straight back up, as it
    * was (`open` stays true: no transition), and the owner decides as for an
-   * Escape; a dirty or busy dialog stays, with its edits. */
-  function onClose() {
+   * Escape; a dirty or busy dialog stays, with its edits. Only the dialog's
+   * own `close`, as for `cancel`. */
+  function onClose(event?: Event) {
+    if (event && !isOwn(event)) return
     // `close()` queues its event: the one from `raise()` arrives here later,
     // and is the raise, not a close.
     if (raising) {
@@ -227,7 +237,7 @@ export function useDialog(options: DialogOptions) {
     noteShown(element)
   }
 
-  return { open, onCancel, onClose, onPointerdown, onClick, raise }
+  return { open, onCancel, onClose, onPointerdown, onClick, raise, isOwn }
 }
 
 export const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'

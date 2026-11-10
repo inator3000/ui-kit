@@ -86,7 +86,9 @@
 // 22px inset throughout (18 on the sheet, 16 under 640px); the title 18px
 // from the top. Escape, the ×, a click outside, a swipe and `requestClose`
 // (the Cancel button) all go the same way: never while `busy`, and with
-// `dirty` only once "Discard changes?" is answered. Focus goes to the first
+// `dirty` only once "Discard changes?" is answered. A file input's picker
+// dismissed inside it (its `cancel` bubbles to the dialog) is not an
+// Escape: the form stays. Focus goes to the first
 // control of the body (not the footer: a Delete must not take it); the
 // browser gives it back where it was on close.
 //
@@ -221,7 +223,7 @@ function restoreFocus() {
   else placeFocus()
 }
 
-const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogClick } = useDialog({
+const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogClick, isOwn } = useDialog({
   dialog,
   panel,
   show: () => props.show,
@@ -254,7 +256,9 @@ const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogCli
   },
 })
 
+// Escape only: a file input's dismissed picker fires a bubbling `cancel` too.
 function onCancel(event: Event) {
+  if (!isOwn(event)) return
   if (!props.closeOnEsc) {
     event.preventDefault()
     return

@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 1.48.0 — 2026-11-10
+
+A minor release: a second batch of v2 fixes asked for on
+thinginator's v2 shell, and `ActionMenu` submenus that open beside the
+menu.
+
+### Added
+
+- `ActionMenu` (v2): `submenu`, `flyout` (the default) or `drill`. With
+  `flyout` an item's `children` open beside the menu, which stays shown: a
+  second list panel 4px to the right of the menu, its first row level with
+  the submenu's row, on the left of the menu where the right has no room,
+  kept 8px inside the viewport. It opens under the mouse after 150ms on the
+  row and at once on a click, Enter, Space or ArrowRight (those focus its
+  first child). The row stays lit with `aria-expanded="true"` and
+  `aria-controls`; the flyout is a `role="menu"` named after it. Resting
+  on another row closes it; the mouse may cross the rows below on its way
+  into it, and the flyout waits 300ms while the mouse heads its way.
+  ArrowLeft or Escape close it with focus on its row, a second Escape
+  closes the menu, and a child chosen closes everything and emits `select`
+  with the child's key. `submenu="drill"` keeps 1.47.0's drill-in under a
+  Back row, and the phone's action sheet always drills in.
+
+### Fixed
+
+- `Modal` (v2): dismissing a file input's picker inside it (thinginator's
+  Add thing, its Photos field) no longer closes the dialog. Chromium fires
+  `cancel` at the file input when its picker is dismissed, the event
+  bubbles to the `<dialog>`, and the kit took it for an Escape: the form
+  closed, or asked "Discard changes?" when dirty. Only the dialog's own
+  `cancel` and `close` count now (`useDialog`), so the same holds for
+  `ConfirmDialog`, `PhotoViewer`, the `AppScaffold` drawer and the
+  `ActionMenu` and `SelectChip` sheets. Escape still closes, through the
+  busy and discard guards.
+- `PhotoViewer` (v2): the backdrop around the photo, which a click closes
+  since 1.47.0, shows the plain cursor. The zoom-in, or the grab once
+  zoomed, is over the photo's painted box only; it used to cover the
+  whole stage.
+
 ## 1.47.0 — 2026-11-10
 
 A minor release: a batch of v2 fixes asked for on thinginator's v2

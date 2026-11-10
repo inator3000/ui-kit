@@ -265,6 +265,40 @@ test('a click on the backdrop outside the photo closes the viewer; on the photo,
   assert.equal(await page.evaluate(() => window.state.index), null)
 })
 
+test('the cursor: the plain arrow on the backdrop, which a click closes; the zoom-in over the photo only, the grab once zoomed', { skip }, async () => {
+  await page.click('#opener')
+  await show({ actionCount: 3, info: 'open' })
+  const photo = await photoBox()
+  const side = await backdropPoint()
+  const centre = { x: Math.round((photo.left + photo.right) / 2), y: Math.round(photo.middle) }
+  const cursorAt = ({ x, y }) => page.evaluate(([x, y]) => getComputedStyle(document.elementFromPoint(x, y)).cursor, [x, y])
+  await page.mouse.move(side.x, side.y, { steps: 3 })
+  assert.equal(await cursorAt(side), 'default', 'the backdrop: no zoom cursor')
+  await page.mouse.move(centre.x, centre.y, { steps: 4 })
+  assert.equal(await cursorAt(centre), 'zoom-in', 'the photo: the zoom-in')
+  await page.mouse.move(side.x, side.y, { steps: 4 })
+  assert.equal(await cursorAt(side), 'default', 'back on the backdrop')
+  await page.mouse.move(centre.x, centre.y, { steps: 4 })
+  await page.keyboard.press('+')
+  await settle()
+  assert.equal(await cursorAt(centre), 'grab', 'zoomed in, under a still pointer: the grab')
+  await page.keyboard.press('0')
+  await settle()
+  assert.equal(await cursorAt(centre), 'zoom-in', 'fitted again')
+  await close()
+})
+
+test('a `cancel` bubbling up from inside the viewer (a file input\'s picker dismissed) leaves it open; Escape still closes it', { skip }, async () => {
+  await page.click('#opener')
+  await show({ actionCount: 3, info: 'open' })
+  await page.evaluate(() => document.querySelector('.ik-photo-viewer__stage').dispatchEvent(new Event('cancel', { bubbles: true, cancelable: true })))
+  await settle()
+  assert.equal(await viewerOpen(), true, 'still open')
+  await page.keyboard.press('Escape')
+  await settle(page, 400)
+  assert.equal(await viewerOpen(), false, 'Escape closes it')
+})
+
 test('a press on the backdrop that closes the ⋯ menu closes only the menu', { skip }, async () => {
   await page.setViewportSize({ width: 800, height: 700 })
   await page.click('#opener')

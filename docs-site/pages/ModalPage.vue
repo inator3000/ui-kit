@@ -17,7 +17,9 @@ import DiscardGuardSource from '../examples/DiscardGuardExample.vue?raw'
     behind it is inert and focus stays inside without a trap of the kit's own. A centred card
     on a desktop, a bottom sheet on a phone (swipe down to close, kept above the keyboard).
     Every way out goes through one rule: never while <code>busy</code>, and with
-    <code>dirty</code> only once "Discard changes?" is answered.
+    <code>dirty</code> only once "Discard changes?" is answered. A file input's picker dismissed
+    inside it is no way out: its <code>cancel</code> bubbles up to the dialog, and only the
+    dialog's own <code>cancel</code> (Escape) counts.
   </p>
   <pre class="ex__code"><code>import { Modal, ModalFooter, ConfirmDialog, ConfirmHost, useConfirmAction, useDiscardGuard } from '@inator/ui-kit/v2'</code></pre>
 

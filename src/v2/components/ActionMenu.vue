@@ -26,6 +26,8 @@
       ref="popover"
       class="ik-popup ik-action-menu__menu"
       popover="manual"
+      @pointermove="onHover(0, $event)"
+      @focusin="onFocusin(0, $event)"
     >
       <ActionMenuList
         ref="list"
@@ -33,9 +35,12 @@
         :rows="rows"
         :label="level.parent?.label ?? ariaLabel"
         :pointer="byPointer"
-        @choose="choose"
-        @back="back"
-        @close="closeFromKeyboard"
+        :flyout="flyoutMode"
+        :expanded="flyTrail[0] ?? null"
+        :controls="flyoutId(0)"
+        @choose="(row, navigate) => choose(row, navigate, 0)"
+        @back="onBack(0)"
+        @close="byTab => closeFromKeyboard(byTab, 0)"
         @keyboard="byPointer = false"
       />
     </div>
@@ -59,14 +64,38 @@
           :label="level.parent?.label"
           :pointer="byPointer"
           @choose="choose"
-          @back="back"
-          @close="closeFromKeyboard"
+          @back="onBack(0)"
+          @close="byTab => closeFromKeyboard(byTab, 0)"
           @keyboard="byPointer = false"
         />
         <div class="ik-action-menu__divider" role="presentation" />
         <button type="button" class="ik-sheet__cancel ik-action-menu__cancel" @click="close()">{{ cancelLabel }}</button>
       </div>
     </dialog>
+    <div
+      v-for="(submenu, place) in flyouts"
+      :key="submenu.key"
+      :ref="element => setFlyout(place, element as HTMLElement | null)"
+      class="ik-popup ik-action-menu__menu ik-action-menu__flyout"
+      popover="manual"
+      @pointermove="onHover(place + 1, $event)"
+      @focusin="onFocusin(place + 1, $event)"
+    >
+      <ActionMenuList
+        :ref="list => setFlyoutList(place, list as InstanceType<typeof ActionMenuList> | null)"
+        :id="flyoutId(place)"
+        :rows="submenu.rows"
+        :label="submenu.parent.label"
+        :pointer="byPointer"
+        flyout
+        :expanded="flyTrail[place + 1] ?? null"
+        :controls="flyoutId(place + 1)"
+        @choose="(row, navigate) => choose(row, navigate, place + 1)"
+        @back="onBack(place + 1)"
+        @close="byTab => closeFromKeyboard(byTab, place + 1)"
+        @keyboard="byPointer = false"
+      />
+    </div>
   </span>
 </template>
 
@@ -97,15 +126,32 @@
 // key is pressed in the menu: the ring is the keyboard's.
 //
 // An item with `children` is a submenu ("Mark as…" → Wanted, Gone): its
-// row has `aria-haspopup="menu"` and a chevron at its end, and choosing it
-// (a click, Enter, Space or ArrowRight) shows its children in the same
-// panel, drilled in: a Back row (‹ and `backLabel`) and a line over them,
-// focus on the first child. Back, ArrowLeft or Escape go up a level with
-// focus on the submenu's row again (Escape at the top closes, Tab closes
-// from any level); choosing a child closes the menu and emits `select`
-// with the child's key. The popover is placed again for the new rows. The
-// phone's sheet drills in the same way. The menu opens at the top level
-// each time.
+// row has `aria-haspopup="menu"` and a chevron at its end. By default
+// (`submenu="flyout"`) its children open beside the menu, which stays
+// shown: a second list panel, the same rows, 4px right of the menu's
+// panel with its first row level with the submenu's row (the panel's 6px
+// padding and 1px border above it), on the left of the menu where the
+// right has no room (the roomier side, slid inside, when neither has),
+// moved up to stay 8px inside the viewport and never taller than it. It
+// opens under the mouse after 150ms on the row, and at once on a click,
+// Enter, Space or ArrowRight (those put focus on its first child); the
+// row stays lit and says `aria-expanded="true"` while it is open, and the
+// flyout is a `role="menu"` named after it. The mouse may cross other rows
+// on its way into the flyout: while it heads for it (inside the triangle
+// from where it was to the flyout's near corners) the flyout waits 300ms
+// before it gives way to the row under it. ArrowLeft or Escape in a
+// flyout close it with focus on its row again; Escape closes the
+// innermost flyout first, then the menu; Tab closes everything. A child
+// chosen closes the menu and its flyouts and emits `select` with the
+// child's key. A child with children of its own opens a flyout beside
+// its flyout the same way.
+//
+// `submenu="drill"` shows the children in the same panel instead,
+// drilled in: a Back row (‹ and `backLabel`) and a line over them, focus
+// on the first child. Back, ArrowLeft or Escape go up a level with focus
+// on the submenu's row again (Escape at the top closes, Tab closes from
+// any level); the popover is placed again for the new rows. The phone's
+// sheet always drills in. The menu opens at the top level each time.
 //
 // On a phone (767px and under) the menu is an action sheet instead, as the
 // root's was: a native `<dialog>` at the bottom of the screen (`sheet.css`,
@@ -117,14 +163,14 @@
 // the button before `select` is emitted, as in the popover; a dialog the
 // application opens on it then records the button as its opener and
 // returns focus there, not to a row inside a closed sheet.
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
-import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
+import { naturalHeight, useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import Button from './Button.vue'
 import ActionMenuList from './ActionMenuList.vue'
-import { actionMenuLevel, hasSubmenu, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
+import { actionMenuLevel, actionMenuSubmenus, flyoutPlacement, hasSubmenu, headingInto, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
 import '../styles/popup.css'
 import '../styles/sheet.css'
 
@@ -142,8 +188,14 @@ const props = withDefaults(defineProps<{
   cancelLabel?: string
   /** On a phone an action sheet; `false` keeps the popover there too. */
   mobileSheet?: boolean
-  /** The first row inside a submenu, which goes back up. */
+  /** The first row inside a drilled-in submenu, which goes back up. */
   backLabel?: string
+  /**
+   * How a submenu opens in the popover: `flyout` beside the menu, which
+   * stays shown; `drill` in its place, under a Back row. The phone's sheet
+   * always drills in.
+   */
+  submenu?: 'flyout' | 'drill'
 }>(), {
   ariaLabel: 'Actions',
   label: '',
@@ -153,6 +205,7 @@ const props = withDefaults(defineProps<{
   cancelLabel: 'Cancel',
   mobileSheet: true,
   backLabel: 'Back',
+  submenu: 'flyout',
 })
 const emit = defineEmits<{
   /** An item was chosen: its key, and the item itself. */
@@ -211,6 +264,7 @@ function open(last = false, pointer = false) {
   focusLast = last
   byPointer.value = pointer
   trail.value = []
+  flyTrail.value = []
   shown.value = true
   if (sheet.value) return // the dialog takes it from here (useDialog's `shown`)
   void nextTick(() => {
@@ -225,6 +279,8 @@ function open(last = false, pointer = false) {
 function close(refocus = false) {
   if (!shown.value) return
   shown.value = false
+  flyTrail.value = []
+  clearTimeout(hoverTimer)
   if (!sheet.value) {
     anchored.hide()
     if (refocus) triggerElement()?.focus({ preventScroll: true })
@@ -257,10 +313,15 @@ function onTriggerKeydown(event: KeyboardEvent) {
   // Enter and Space are the button's own click, which toggles.
 }
 
-function closeFromKeyboard(byTab: boolean) {
+function closeFromKeyboard(byTab: boolean, depth = 0) {
   // In the sheet Tab is the dialog's: it moves to the Cancel row and round.
   if (byTab && sheet.value) return
-  // Escape in a submenu goes up a level.
+  // Escape closes the innermost flyout, focus on its row; in a drilled-in
+  // submenu it goes up a level.
+  if (!byTab && openKeys.value.length) {
+    closeFlyouts(Math.min(depth, openKeys.value.length - 1), true)
+    return
+  }
   if (!byTab && level.value.parent) {
     back()
     return
@@ -284,10 +345,11 @@ function onFocusout(event: FocusEvent) {
 // transition: the button is inert under a modal dialog and cannot be
 // focused while it is open, and the browser's own focus return comes with
 // `close()`; `useDialog` hears the dialog's `close` event and settles.
-function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => void) {
+function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => void, depth = 0) {
   const item = row.item
   if (hasSubmenu(item)) {
-    enter(row.key)
+    if (flyoutMode.value) openFlyout(depth, row.key, true)
+    else enter(row.key)
     return
   }
   if (sheet.value) {
@@ -324,6 +386,145 @@ function back() {
     if (!sheet.value) anchored.place()
     list.value?.focusRow(left)
   })
+}
+
+// ArrowLeft (or Back): a flyout closes, focus on its row; a drilled-in
+// submenu goes up a level.
+function onBack(depth: number) {
+  if (depth > 0) closeFlyouts(depth - 1, true)
+  else if (!flyoutMode.value) back()
+}
+
+// The flyouts: `flyTrail` names the submenu rows opened, one per level
+// beside the menu (the first from the menu's own rows, the next from the
+// first flyout's); `flyouts` are those that still exist (the options may
+// change). The flyout at place i hangs from the row `flyTrail[i]` of the
+// list at depth i (0 the menu, i the flyout at place i - 1).
+const flyTrail = ref<string[]>([])
+const flyoutMode = computed(() => !sheet.value && props.submenu === 'flyout')
+const flyouts = computed(() => (flyoutMode.value && shown.value ? actionMenuSubmenus(props.options, flyTrail.value) : []))
+const openKeys = computed(() => flyouts.value.map(submenu => submenu.key))
+const flyoutId = (place: number) => `${menuId}-flyout-${place}`
+const flyoutElements: (HTMLElement | null)[] = []
+const flyoutLists: (InstanceType<typeof ActionMenuList> | null)[] = []
+// Only the places below `flyouts.length` are read, each set as it mounts: a
+// replaced flyout's `null` may come after its successor's element.
+function setFlyout(place: number, element: HTMLElement | null) { if (element) flyoutElements[place] = element }
+function setFlyoutList(place: number, list: InstanceType<typeof ActionMenuList> | null) { if (list) flyoutLists[place] = list }
+/** The list at `depth`: the menu's own (0), or a flyout's. */
+const listAt = (depth: number) => (depth === 0 ? list.value : flyoutLists[depth - 1] ?? null)
+/** The panel at `depth`: the menu's popover (0), or a flyout. */
+const panelAt = (depth: number) => (depth === 0 ? popover.value : flyoutElements[depth - 1] ?? null)
+
+/** Opens the submenu of row `key` of the list at `depth` beside it (closing any deeper one); `focus` puts focus on its first child. */
+function openFlyout(depth: number, key: string, focus = false) {
+  clearTimeout(hoverTimer)
+  const kept = openKeys.value.slice(0, depth)
+  if (openKeys.value[depth] !== key || openKeys.value.length > depth + 1) flyTrail.value = [...kept, key]
+  void nextTick(() => {
+    showFlyouts()
+    if (focus) listAt(depth + 1)?.focusFirst()
+  })
+}
+
+/** Closes the flyouts from place `place` on; `refocus` puts focus on the row the first of them hung from. */
+function closeFlyouts(place: number, refocus = false) {
+  clearTimeout(hoverTimer)
+  const key = openKeys.value[place]
+  if (key === undefined) return
+  flyTrail.value = openKeys.value.slice(0, place)
+  if (refocus) void nextTick(() => listAt(place)?.focusRow(key))
+}
+
+// Each flyout on the top layer, the deeper ones over the shallower, and placed.
+function showFlyouts() {
+  for (const element of flyoutElements.slice(0, flyouts.value.length)) {
+    if (element && typeof element.showPopover === 'function' && !element.matches(':popover-open')) {
+      try { element.showPopover() } catch { /* not attached */ }
+    }
+  }
+  placeFlyouts()
+}
+
+function placeFlyouts() {
+  openKeys.value.forEach((key, place) => {
+    const element = flyoutElements[place]
+    const menu = panelAt(place)
+    const row = [...(menu?.querySelectorAll<HTMLElement>('[data-row]') ?? [])].find(element => element.dataset.row === key)
+    if (!element || !menu || !row) return
+    const style = getComputedStyle(element)
+    const inset = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth)
+    const at = flyoutPlacement(
+      row.getBoundingClientRect(),
+      menu.getBoundingClientRect(),
+      { width: element.offsetWidth, height: naturalHeight(element) },
+      { width: window.innerWidth, height: window.innerHeight },
+      { inset: Number.isFinite(inset) ? inset : 7 },
+    )
+    element.style.left = `${at.left}px`
+    element.style.top = `${at.top}px`
+    element.style.maxHeight = `${at.maxHeight}px`
+    element.dataset.side = at.side
+  })
+}
+
+// The page scrolls or the window resizes under open flyouts: they follow
+// their rows (the menu itself follows its button).
+function followPage(on: boolean) {
+  const method = on ? 'addEventListener' : 'removeEventListener'
+  window[method]('scroll', placeFlyouts, true)
+  window[method]('resize', placeFlyouts)
+}
+watch(() => openKeys.value.length > 0, followPage)
+onBeforeUnmount(() => {
+  followPage(false)
+  clearTimeout(hoverTimer)
+})
+
+// Focus moved to another row of a list (the arrows, a click): the flyouts
+// that hang from another of its rows close.
+function onFocusin(depth: number, event: FocusEvent) {
+  const key = (event.target as HTMLElement | null)?.dataset?.row
+  if (key === undefined) return
+  if (openKeys.value.length > depth && openKeys.value[depth] !== key) closeFlyouts(depth)
+}
+
+// The mouse over the rows: a submenu's row opens its flyout after a moment
+// (150ms), another row closes the flyouts of its list after the same
+// moment; while the mouse heads into the open flyout (the safe triangle)
+// that waits 300ms from its last move, so a diagonal path across the rows
+// below does not lose it. Touch and pen taps are clicks.
+const HOVER_MS = 150
+const HEADING_MS = 300
+let hoverTimer: ReturnType<typeof setTimeout> | undefined
+let lastPoint: { x: number; y: number } | null = null
+function onHover(depth: number, event: PointerEvent) {
+  if (event.pointerType !== 'mouse' || !flyoutMode.value || !shown.value) return
+  const point = { x: event.clientX, y: event.clientY }
+  const from = lastPoint
+  lastPoint = point
+  const rowElement = (event.target as Element | null)?.closest<HTMLElement>('[role="menuitem"]')
+  if (!rowElement || rowElement.closest('.ik-action-menu__menu') !== panelAt(depth)) return
+  const key = rowElement.dataset.row
+  const row = key === undefined ? undefined : listRows(depth).find(candidate => candidate.kind === 'item' && candidate.key === key)
+  const opens = !!row && row.kind === 'item' && hasSubmenu(row.item) && !row.item.disabled
+  // Its own row again: what is open beside it stays, deeper flyouts too.
+  const wanted = !opens ? openKeys.value.slice(0, depth) : openKeys.value[depth] === key ? openKeys.value : [...openKeys.value.slice(0, depth), key!]
+  clearTimeout(hoverTimer)
+  if (wanted.length === openKeys.value.length && wanted.every((part, at) => part === openKeys.value[at])) return
+  const open = flyoutElements[depth]
+  const side = open?.dataset.side === 'left' ? 'left' : 'right'
+  const heading = !!from && openKeys.value.length > depth && !!open && headingInto(from, point, open.getBoundingClientRect(), side)
+  hoverTimer = setTimeout(() => {
+    if (!shown.value) return
+    if (opens) openFlyout(depth, key!)
+    else closeFlyouts(depth)
+  }, heading ? HEADING_MS : HOVER_MS)
+}
+
+/** The rows of the list at `depth`. */
+function listRows(depth: number): readonly ActionMenuRow[] {
+  return depth === 0 ? rows.value : flyouts.value[depth - 1]?.rows ?? []
 }
 
 const { open: sheetIn, onCancel, onClose, onPointerdown, onClick } = useDialog({
@@ -445,6 +646,17 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 .ik-action-menu__chevron svg {
   width: 100%;
   height: 100%;
+}
+
+/* A flyout fades in beside the menu, without the menu's drop. */
+.ik-action-menu__menu.ik-action-menu__flyout:not(:popover-open) {
+  transform: none;
+}
+
+@starting-style {
+  .ik-action-menu__menu.ik-action-menu__flyout:popover-open {
+    transform: none;
+  }
 }
 
 /* Back, over a submenu's rows: muted, its ‹ where a glyph stands. */

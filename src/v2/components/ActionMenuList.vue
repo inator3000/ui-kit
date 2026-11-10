@@ -43,10 +43,12 @@
         v-else
         type="button"
         class="ik-popup__option ik-action-menu__item"
-        :class="itemClass(row.item)"
+        :class="[itemClass(row.item), { 'ik-popup__option--active ik-action-menu__item--expanded': flyout && row.key === expanded }]"
         role="menuitem"
         tabindex="-1"
         :aria-haspopup="hasSubmenu(row.item) ? 'menu' : undefined"
+        :aria-expanded="flyout && hasSubmenu(row.item) ? row.key === expanded : undefined"
+        :aria-controls="flyout && row.key === expanded ? controls : undefined"
         :disabled="row.item.disabled"
         :data-row="row.key"
         @click="choose(row, $event)"
@@ -74,6 +76,12 @@
 // menu's (`close`: Escape inside a submenu goes back a level). A disabled
 // item is skipped, as the root's sheet skipped it.
 //
+// `flyout`: the submenus open beside the menu instead (`ActionMenu`'s
+// `submenu="flyout"`): a submenu's row says whether its flyout is open
+// (`aria-expanded`, and `aria-controls` the flyout's menu while it is),
+// and stays lit while it is (`expanded`, its row key). The keys are the
+// same; the owner tells the levels apart.
+//
 // `pointer`: the menu was opened with a click or a tap, so the row focus
 // lands on is not lit as the keyboard's until a key is pressed in the
 // menu (`keyboard`). Chromium keeps `:focus-visible` on a row focused by a
@@ -93,6 +101,12 @@ const props = defineProps<{
   label?: string
   /** Opened by a pointer, and no key pressed since: the focused row shows no ring. */
   pointer?: boolean
+  /** Submenus open beside the menu: their rows carry `aria-expanded`. */
+  flyout?: boolean
+  /** The row key whose flyout is open. */
+  expanded?: string | null
+  /** The id of that flyout's menu. */
+  controls?: string
 }>()
 const emit = defineEmits<{
   /**

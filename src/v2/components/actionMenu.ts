@@ -84,26 +84,112 @@ export interface ActionMenuLevel {
  * deepest level that still exists.
  */
 export function actionMenuLevel(options: readonly ActionMenuOption[], trail: readonly string[], backLabel: string): ActionMenuLevel {
+  const submenus = actionMenuSubmenus(options, trail)
+  const last = submenus.at(-1)
+  if (!last) return { rows: actionMenuRows(options), parent: null, trail: [] }
+  return {
+    rows: [
+      { kind: 'back', key: `${last.key}>back`, label: backLabel },
+      { kind: 'divider', key: `${last.key}>back-line` },
+      ...last.rows,
+    ],
+    parent: last.parent,
+    trail: submenus.map(submenu => submenu.key),
+  }
+}
+
+/** A submenu gone into: the row that leads there and the rows it holds. */
+export interface ActionMenuSubmenu {
+  /** The row key of the item that holds it. */
+  key: string
+  parent: ActionMenuItem
+  rows: ActionMenuRow[]
+}
+
+/**
+ * The submenus `trail` names (row keys, from the top), each with its own
+ * rows and no Back row: the flyouts open beside the menu. A key that no
+ * longer leads to a submenu (the options changed, the row went or was
+ * disabled) ends the walk there.
+ */
+export function actionMenuSubmenus(options: readonly ActionMenuOption[], trail: readonly string[]): ActionMenuSubmenu[] {
   let current: readonly ActionMenuOption[] = options
   let path = ''
-  let parent: ActionMenuItem | null = null
-  const kept: string[] = []
+  const submenus: ActionMenuSubmenu[] = []
   for (const key of trail) {
     const row = actionMenuRows(current, path).find(candidate => candidate.kind === 'item' && candidate.key === key)
     if (!row || row.kind !== 'item' || row.item.disabled || !hasSubmenu(row.item)) break
-    parent = row.item
     current = row.item.children ?? []
     path = `${key}>`
-    kept.push(key)
+    submenus.push({ key, parent: row.item, rows: actionMenuRows(current, path) })
   }
-  if (!parent) return { rows: actionMenuRows(options), parent: null, trail: [] }
-  return {
-    rows: [
-      { kind: 'back', key: `${path}back`, label: backLabel },
-      { kind: 'divider', key: `${path}back-line` },
-      ...actionMenuRows(current, path),
-    ],
-    parent,
-    trail: kept,
+  return submenus
+}
+
+type Box = { left: number; top: number; right: number; bottom: number }
+
+/** Where a flyout stands: its box's left and top, its height cap, and the side of the menu it opened on. */
+export interface FlyoutPlacement {
+  left: number
+  top: number
+  maxHeight: number
+  side: 'right' | 'left'
+}
+
+/**
+ * A flyout beside its menu: `gap` px right of the menu's panel, its first
+ * row level with the row that opened it (`inset`: the panel's top padding
+ * and border); on the left of the panel where the right has no room, on
+ * the roomier side and slid inside when neither has; moved up to keep its
+ * bottom `margin` px inside the viewport, and never taller than the
+ * viewport less the margins.
+ */
+export function flyoutPlacement(
+  row: Box,
+  menu: Box,
+  size: { width: number; height: number },
+  viewport: { width: number; height: number },
+  { gap = 4, margin = 8, inset = 7 }: { gap?: number; margin?: number; inset?: number } = {},
+): FlyoutPlacement {
+  const right = menu.right + gap
+  const left = menu.left - gap - size.width
+  const roomRight = viewport.width - margin - right
+  const roomLeft = menu.left - gap - margin
+  let side: FlyoutPlacement['side'] = 'right'
+  let x = right
+  if (size.width > roomRight) {
+    if (size.width <= roomLeft || roomLeft > roomRight) {
+      side = 'left'
+      x = left
+    }
   }
+  x = Math.min(Math.max(x, margin), Math.max(margin, viewport.width - margin - size.width))
+  const maxHeight = Math.max(0, viewport.height - 2 * margin)
+  const height = Math.min(size.height, maxHeight)
+  let y = row.top - inset
+  if (y + height > viewport.height - margin) y = viewport.height - margin - height
+  y = Math.max(margin, y)
+  return { left: Math.round(x), top: Math.round(y), maxHeight: Math.round(maxHeight), side }
+}
+
+type Point = { x: number; y: number }
+
+/**
+ * Whether a pointer that moved from `from` to `to` is on its way into the
+ * flyout `target` on `side` of the menu: `to` lies inside the triangle
+ * from `from` to the flyout's two near corners (a little widened, so a
+ * move along its edge counts). The menu then waits before it changes the
+ * flyout for the row the pointer crosses on the way.
+ */
+export function headingInto(from: Point, to: Point, target: Box, side: 'right' | 'left'): boolean {
+  const edge = side === 'right' ? target.left : target.right
+  const a = { x: edge, y: target.top - 8 }
+  const b = { x: edge, y: target.bottom + 8 }
+  const cross = (p: Point, q: Point, r: Point) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+  const d1 = cross(from, a, to)
+  const d2 = cross(a, b, to)
+  const d3 = cross(b, from, to)
+  const negative = d1 < 0 || d2 < 0 || d3 < 0
+  const positive = d1 > 0 || d2 > 0 || d3 > 0
+  return !(negative && positive)
 }
