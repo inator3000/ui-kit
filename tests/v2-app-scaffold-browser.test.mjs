@@ -68,7 +68,7 @@ test('the phone\'s ☰ opens the nav in a drawer that keeps the keyboard inside,
   assert.deepEqual(await focused(), { inDrawer: false, name: 'Open menu' })
 })
 
-test('a link chosen in the drawer takes the user there, closes the drawer, and the link is the current page', { skip }, async () => {
+test('a link chosen in the drawer takes the user there and closes the drawer, the current page\'s link too', { skip }, async () => {
   await show(PHONE)
   await page.click('button[aria-label="Open menu"]')
   await page.waitForTimeout(350)
@@ -80,6 +80,13 @@ test('a link chosen in the drawer takes the user there, closes the drawer, and t
   await page.click('button[aria-label="Open menu"]')
   await page.waitForTimeout(350)
   assert.equal(await page.getAttribute('dialog[open] [aria-current="page"]', 'href'), '#/places')
+  // The current page's own entry changes no route, and still closes the drawer.
+  await page.click('dialog[open] a[href="#/places"]')
+  await page.waitForTimeout(350)
+  assert.equal(await page.evaluate(() => window.state.route), '/places')
+  assert.equal(await drawerOpen(), false, 'a choice of the page already shown closes the drawer')
+  await page.click('button[aria-label="Open menu"]')
+  await page.waitForTimeout(350)
   // A tap on the scrim, beside the panel, closes it too.
   await page.mouse.click(360, 400)
   await page.waitForTimeout(350)
