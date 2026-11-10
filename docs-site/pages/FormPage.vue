@@ -6,6 +6,8 @@ import InputsBasic from '../examples/InputsBasic.vue'
 import InputsBasicSource from '../examples/InputsBasic.vue?raw'
 import ComboBoxExample from '../examples/ComboBoxExample.vue'
 import ComboBoxExampleSource from '../examples/ComboBoxExample.vue?raw'
+import FloatingFieldExample from '../examples/FloatingFieldExample.vue'
+import FloatingFieldExampleSource from '../examples/FloatingFieldExample.vue?raw'
 </script>
 
 <template>
@@ -41,7 +43,7 @@ import ComboBoxExampleSource from '../examples/ComboBoxExample.vue?raw'
   <table>
     <thead><tr><th>Component</th><th>Props</th><th>Slots</th><th>Does</th></tr></thead>
     <tbody>
-      <tr><td><code>Field</code></td><td><code>label</code>, <code>optional</code>, <code>hint</code>, <code>error</code>, <code>group</code></td><td>default</td><td>The caption 6px over the control, the error 6px under it (<code>role="alert"</code>); an error colours the control's boundary. A <code>&lt;label&gt;</code>; <code>group</code> a fieldset for several controls. Attributes (<code>data-focus</code>) land on it.</td></tr>
+      <tr><td><code>Field</code></td><td><code>label</code>, <code>optional</code>, <code>hint</code>, <code>error</code>, <code>group</code>, <code>floating</code></td><td>default</td><td>The caption 6px over the control, the error 6px under it (<code>role="alert"</code>); an error colours the control's boundary. A <code>&lt;label&gt;</code>; <code>group</code> a fieldset for several controls. <code>floating</code> (around a <code>TextInput</code>; the auth forms): the caption inside a 46px box until the input has the focus or a value, then small capitals at its top edge; the input's placeholder only then; the error 5px under the box. The caption names the input either way. Attributes (<code>data-focus</code>) land on it.</td></tr>
       <tr><td><code>FormStack</code></td><td><code>gap</code> (14), <code>as</code></td><td>default</td><td>Fields one under another.</td></tr>
       <tr><td><code>FormGrid</code></td><td><code>columns</code> (2)</td><td>default</td><td>Fields side by side, 12px apart; one column at ≤480px.</td></tr>
       <tr><td><code>Button</code></td><td><code>variant</code> primary · soft · quiet, <code>tone</code> neutral · danger, <code>size</code> small · medium · large, <code>loading</code>, <code>disabled</code>, <code>type</code>, <code>to</code>, <code>iconOnly</code>, <code>ariaLabel</code></td><td>default, <code>#icon</code></td><td>28, 32 or 36px tall. One primary per surface. <code>loading</code> puts a spinner where the icon goes and makes it inert.</td></tr>
@@ -63,6 +65,9 @@ import ComboBoxExampleSource from '../examples/ComboBoxExample.vue?raw'
   <h2>Examples</h2>
   <Example title="Every control" description="In a FormStack with a FormGrid; the name shows an error past 20 characters." :code="InputsBasicSource" width="full">
     <InputsBasic />
+  </Example>
+  <Example title="Floating field" description="Field floating, the auth forms' shape: the caption inside the empty box, up at its top edge on focus or with a value. A password of three characters or fewer shows the error." :code="FloatingFieldExampleSource">
+    <FloatingFieldExample />
   </Example>
   <Example title="ComboBox" description="One choice typed into, several as chips, tags that can be made up (type one, Enter)." :code="ComboBoxExampleSource" width="full">
     <ComboBoxExample />

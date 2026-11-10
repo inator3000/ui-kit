@@ -5,8 +5,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // The v2 auth page where only a browser can tell: Enter in a field sends
 // the form (and does not while the create-account password is too short),
 // and a refusal describes the field it is about;
-// a click on a caption puts the cursor in its input, and the browser names
-// each input by its caption; the backdrop's art is a tilted faint field
+// a click on a caption (inside its box) puts the cursor in its input, and
+// the browser names each input by its caption; the form has the root's
+// geometry (46px boxes 14px apart, a 40px button: 160px); the backdrop's art is a tilted faint field
 // past the page's edges, or untilted line art over exactly the page, and
 // switches between them; the card is 340px in the middle of a desktop and
 // 32px from each side of a phone, nothing wider than the screen.
@@ -49,10 +50,20 @@ test('Enter in the password field signs in with what was typed; a refusal stays 
   assert.equal(await page.evaluate(() => window.route()), '/', 'signed in: home')
 })
 
+// A press in the middle of the caption: it lies over the input and lets the press through.
+async function pressCaption(text) {
+  const caption = await page.locator('.ik-field__label', { hasText: text }).first().boundingBox()
+  await page.mouse.click(caption.x + caption.width / 2, caption.y + caption.height / 2)
+}
+
 test('a click on a caption focuses its input; each input is named by its caption alone', { skip }, async () => {
-  await page.click('.ik-field__label >> text=Password')
+  await page.evaluate(() => document.activeElement?.blur())
+  await pressCaption('Password')
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('autocomplete')), 'current-password')
-  await page.click('.ik-field__label >> text=Username')
+  await page.evaluate(() => document.activeElement?.blur())
+  await page.fill('input[name="username"]', '')
+  await settle()
+  await pressCaption('Username')
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('autocomplete')), 'username')
   const card = page.getByRole('region', { name: 'Welcome back' })
   assert.equal(await card.getByRole('textbox', { name: 'Username', exact: true }).count(), 1)
@@ -107,6 +118,12 @@ test('the card: 340px in the middle of a desktop, 32px from a phone\'s sides, th
   near(390 - phoneCard.right, 32, 'and 32px from the right')
   const submit = await rect('.ik-auth__card button[type="submit"]', phone)
   near(submit.width, phoneCard.width - 54, 'the button as wide as the form (the card\'s 26px padding and 1px frame)')
+  const form = await rect('.ik-auth__card form', phone)
+  const boxes = await phone.evaluate(() => [...document.querySelectorAll('.ik-auth__card .ik-control')].map(el => el.getBoundingClientRect().toJSON()))
+  assert.deepEqual(boxes.map(box => Math.round(box.height)), [46, 46], 'two 46px boxes')
+  near(boxes[1].top - boxes[0].bottom, 14, '14px apart')
+  near(submit.height, 40, 'a 40px button')
+  near(form.height, 160, 'the root\'s form')
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth <= 390), true, 'nothing wider than the phone')
 })
 
@@ -122,7 +139,7 @@ test('create account: Enter does nothing while the password is short and sends t
   assert.deepEqual(await page.evaluate(() => window.sent.splice(0)), [], 'nothing sent')
   assert.equal(await page.getByRole('meter', { name: 'Password strength' }).getAttribute('aria-valuetext'), 'too short')
   assert.deepEqual(await ax('input[name="new-password"]'), { name: 'Password', description: 'At least 6 characters.' })
-  assert.deepEqual(await ax('input[name="email"]'), { name: 'Email optional', description: '' })
+  assert.deepEqual(await ax('input[name="email"]'), { name: 'Email', description: 'Optional.' })
   const bar = () => page.$eval('.ik-strength__bar', el => el.getBoundingClientRect().width)
   assert.equal(await bar(), 0)
   await password.fill('Abcdefgh-12')

@@ -5,7 +5,7 @@
     <div class="ik-auth__center">
       <Card class="ik-auth__card" :aria-labelledby="titleText ? titleId : undefined">
         <header class="ik-auth__head">
-          <InatorLogo :name="logoName" :size="22" />
+          <InatorLogo class="ik-auth__logo" :name="logoName" :size="22" />
           <div v-if="eyebrowText" class="ik-auth__eyebrow">{{ eyebrowText }}</div>
           <h1 v-if="titleText" :id="titleId" class="ik-auth__title">{{ titleText }}</h1>
           <p v-if="description" class="ik-auth__description">{{ description }}</p>
@@ -35,11 +35,14 @@
 // glass blur and a drop shadow, 340px wide and never closer than 32px to
 // the stage's sides (326px on a 390px phone), 24px in at the top, 26px at
 // the sides, 22px at the bottom. Its head is centred: the 22px
-// `InatorLogo` of `logoName`, the eyebrow (11px monospace capitals, 6px
-// under the logo), the `<h1>` title (18px, 14px under them) naming the
-// card, the description (13px, 6px under it); 18px to the form in the
-// default slot; the `#footer` line (a link to the other page) 16px under
-// it, 13px muted, links in the brand colour.
+// `InatorLogo` of `logoName` (a box of its own height, no taller line),
+// the eyebrow (12px monospace capitals on a 19.2px line, 6px under the
+// logo), the `<h1>` title (18px, 14px under them) naming the card, the
+// description (13px, 6px under it); 18px to the form in the default slot;
+// the `#footer` line (a link to the other page, not underlined until
+// hovered) 16px under it, 13px on a 20.8px line, muted, links in the brand
+// colour. The head and the footer have the root template's heights, so the
+// sign-in card is the root's 375px.
 //
 // `mode` gives the eyebrow and title their words: "sign in" · "Welcome
 // back", "create account" · "Create your account"; `eyebrow` and `title`
@@ -129,14 +132,21 @@ const titleText = computed(() => props.title ?? (props.mode === 'register' ? 'Cr
   text-align: center;
 }
 
+/* A block as tall as the wordmark: inline, it stood on a line 1.2px taller. */
+.ik-auth__logo.ik-logo {
+  display: flex;
+  width: fit-content;
+  margin-inline: auto;
+}
+
 .ik-auth__eyebrow {
   margin-top: 6px;
   color: var(--color-text-muted);
   font-family: var(--ik-font-mono);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   letter-spacing: 1.5px;
-  line-height: 1.4;
+  line-height: 1.6;
   text-transform: uppercase;
 }
 
@@ -160,7 +170,7 @@ const titleText = computed(() => props.title ?? (props.mode === 'register' ? 'Cr
   margin-top: 16px;
   color: var(--color-text-dim, var(--color-text-muted));
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.6;
   text-align: center;
 }
 

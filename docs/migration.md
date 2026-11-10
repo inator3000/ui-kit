@@ -1556,8 +1556,9 @@ From `/v2` the pages and their parts have the same names (`docs/v2.md`,
 Status): `tagline` is `description` and `headline` is `title`; there is no
 `backdrop` and no `variant` (an application on a kit art draws its own in
 `#background` first); `#brand`, `submit-label`, `show-email` and the other
-props no application passed are gone; `FloatingField`, `AuthLayout` and
-`AuthCard` have no v2 twin. `useAuthPageController`, `signInError`,
+props no application passed are gone; `FloatingField` is a `Field` with
+`floating` around a `TextInput` (1.42.0); `AuthLayout` and `AuthCard` have
+no v2 twin. `useAuthPageController`, `signInError`,
 `registrationError` and `safeNextPath` are the same functions from either
 entry.
 

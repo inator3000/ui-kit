@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+## 1.42.0 — 2026-11-10
+
+A minor release: v2's second field shape, the floating label, and the v2
+sign-in and create-account forms on it. Side by side, the root sign-in
+(dashinator) and the v2 one (thinginator) were not the same page; the
+auth forms keep the root's look. Every other v2 form keeps the
+caption over the control.
+
+### Added
+
+- `Field` (v2) `floating`: the caption inside a 46px box as its
+  placeholder, 14px in and 15px down at 14px, moving up to the box's top
+  edge (7px down, 11px monospace capitals, the brand colour while focused)
+  while the input has the focus or a value (an autofilled one too); the
+  input's own `placeholder` shows only once the caption is up; the text 19px
+  down and 13px in; the error 5px under the box at 13px after a dot. For a
+  `TextInput` (text, email, password with `revealable`'s eye, `mono`). The
+  1.40.0 contract holds: the input is named by the caption alone, in its
+  own letters (the capitals are CSS, which Chromium would read into the
+  name, so a copy out of sight names it), described by the error and
+  `aria-invalid` while there is one. A press on the caption lands in the
+  input. The root's `FloatingField` is ported as this variant.
+
+### Changed
+
+- `SignInForm`, `SignUpForm` (v2): every field floating; the submit
+  `Button` 40px, as the root's. The sign-in form is the root's 160px (two
+  46px boxes 14px apart, the button 14px under them) and its card the
+  root's 375px. The email's "optional" is the line "Optional." under its
+  box, describing it (the input's name is "Email", no longer "Email
+  optional"), and the help lines are 13px, 5px under their box, as the
+  root's: the create-account card is the root's 560px too (587px with a
+  password and its meter). The footer's link stays without an underline.
+- `AuthPageTemplate` (v2): the eyebrow 12px on a 19.2px line, the footer
+  line 20.8px, the logo a box of its own height (it stood on a line 1.2px
+  taller): the root template's head and footer heights.
+- `PasswordStrengthMeter` (v2): its word on a 19.2px line, as the root's.
+
 ## 1.41.0 — 2026-11-10
 
 A minor release: three v2 additions the cookinator migration asked for: a

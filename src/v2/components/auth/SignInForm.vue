@@ -1,6 +1,6 @@
 <template>
   <FormStack as="form" class="ik-auth-form" novalidate @submit.prevent="onSubmit">
-    <Field label="Username" :error="usernameError">
+    <Field floating label="Username" :error="usernameError">
       <TextInput
         ref="first"
         v-model="username"
@@ -13,7 +13,7 @@
       />
     </Field>
 
-    <Field label="Password" :error="passwordError">
+    <Field floating label="Password" :error="passwordError">
       <TextInput
         v-model="password"
         type="password"
@@ -34,11 +34,14 @@
 </template>
 
 <script setup lang="ts">
-// The sign-in form: Username and Password in `Field`s (each a `<label>`
-// around its `TextInput`, so the caption names the input), the password
+// The sign-in form: Username and Password in floating `Field`s (each a
+// `<label>` around its `TextInput`, the caption inside the 46px box until
+// the field has the focus or a value, and naming the input), the password
 // with its eye, a failure that is not about a field as an error
-// `InlineNotice` over the button, and Sign in as a 36px primary `Button`
-// as wide as the form, 14px apart (`FormStack`). Enter in either field
+// `InlineNotice` over the button, and Sign in as a 40px primary `Button`
+// as wide as the form, 14px apart (`FormStack`): the root's form, 160px.
+// The floating label is the auth forms' alone (Misaka kept the root's look
+// for them); every other v2 form has the caption over the control. Enter in either field
 // submits. The button is disabled until both are filled and within
 // bounds (64 characters, 72 UTF-8 bytes: what inator-backend-kit takes),
 // and busy ("Signing in…", a spinner, inert) while `loading`; a submit
@@ -106,5 +109,8 @@ function onSubmit() {
 </script>
 
 <style>
-.ik-auth-form__submit.ik-button { width: 100%; }
+.ik-auth-form__submit.ik-button {
+  --ik-button-height: 40px;
+  width: 100%;
+}
 </style>

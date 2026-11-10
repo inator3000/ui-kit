@@ -18,8 +18,9 @@
 <script setup lang="ts">
 // How strong a password is, under its field: a 3px rail with the bar a
 // quarter longer for each point of `passwordStrength` (none for "too
-// short") and the word after it (12px monospace bold), both in the step's
-// tone: danger, warning, the brand, success. 8px between them. A `meter`
+// short") and the word after it (12px monospace bold on a 19.2px line, as
+// the root's), both in the step's tone: danger, warning, the brand,
+// success. 8px between them. A `meter`
 // named `label` ("Password strength"), its value the score of 4 and the
 // word its text. Nothing for an empty password.
 import { computed } from 'vue'
@@ -69,7 +70,7 @@ const strength = computed(() => passwordStrength(props.password))
   font-size: 12px;
   font-weight: 600;
   letter-spacing: .4px;
-  line-height: 1.4;
+  line-height: 1.6;
 }
 
 @media (prefers-reduced-motion: reduce) {

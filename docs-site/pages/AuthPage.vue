@@ -51,13 +51,13 @@ const withArt = (source: string) => `${source.trim()}\n\n<!-- DemoAuthArt.vue --
         <td><code>SignInForm</code>, <code>SignUpForm</code></td>
         <td><code>loading</code>, <code>error</code>, <code>autofocus</code>; the sign-up form's <code>initial-invite</code>, <code>invite-placeholder</code>, <code>invite-hint</code></td>
         <td><code>submit({ username, password })</code> / <code>submit({ invite, username, email, password })</code></td>
-        <td><code>Field</code>s with <code>TextInput</code>s (the password's with its eye), the strength meter under the new password, a failure not about a field as an error <code>InlineNotice</code>, the primary <code>Button</code> as wide as the form: off until the form is complete (a password of 6 characters at the least), busy while <code>loading</code>. Enter submits. <code>error</code> is <code>signInError</code>'s / <code>registrationError</code>'s: a field code or the words.</td>
+        <td>Floating <code>Field</code>s with <code>TextInput</code>s (the root's look: the caption inside the 46px box, rising to its top edge on focus or with a value; the password's with its eye), the strength meter and the help lines (the invite's hint, the email's "Optional.") under their box, a failure not about a field as an error <code>InlineNotice</code>, the 40px primary <code>Button</code> as wide as the form: off until the form is complete (a password of 6 characters at the least), busy while <code>loading</code>. Enter submits. <code>error</code> is <code>signInError</code>'s / <code>registrationError</code>'s: a field code or the words.</td>
       </tr>
       <tr>
         <td><code>AuthPageTemplate</code></td>
         <td><code>logo-name</code>, <code>mode</code> login · register, <code>eyebrow</code>, <code>title</code>, <code>description</code> (the root's <code>tagline</code>)</td>
         <td><code>#background</code>, the default slot, <code>#footer</code></td>
-        <td>The stage the viewport's height (<code>--ik-auth-min-height</code>), the card (a v2 <code>Card</code>, 340px, glass) centred above the <code>BrandFooter</code>: the logo, the eyebrow, the <code>&lt;h1&gt;</code> naming the card, the description. Not ported: <code>backdrop</code>, <code>logo-size</code>, <code>logo-color</code>, <code>#brand</code>; <code>AuthLayout</code> and <code>AuthCard</code> (this is them).</td>
+        <td>The stage the viewport's height (<code>--ik-auth-min-height</code>), the card (a v2 <code>Card</code>, 340px, glass) centred above the <code>BrandFooter</code>: the logo, the eyebrow, the <code>&lt;h1&gt;</code> naming the card, the description; the footer's link not underlined until hovered. With the sign-in form the card is the root's 375px. Not ported: <code>backdrop</code>, <code>logo-size</code>, <code>logo-color</code>, <code>#brand</code>; <code>AuthLayout</code> and <code>AuthCard</code> (this is them).</td>
       </tr>
       <tr>
         <td><code>AuthBackdrop</code></td>

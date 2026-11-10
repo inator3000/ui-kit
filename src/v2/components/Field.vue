@@ -8,11 +8,17 @@
     <slot />
     <span v-if="error" class="ik-field__error" role="alert">{{ error }}</span>
   </fieldset>
-  <label v-else class="ik-field" :class="{ 'ik-field--invalid': error }">
-    <span :id="captionId" class="ik-field__label">
-      {{ label }}
-      <span v-if="optional" class="ik-field__meta">optional</span>
-      <span v-if="hint" class="ik-field__meta">— {{ hint }}</span>
+  <label v-else class="ik-field" :class="{ 'ik-field--invalid': error, 'ik-field--floating': floating }">
+    <span :id="floating ? undefined : captionId" class="ik-field__label">
+      <template v-if="floating">
+        <span :id="captionId" class="ik-field__spoken">{{ spokenCaption }}</span>
+        <span aria-hidden="true">{{ label }}<span v-if="optional" class="ik-field__meta">optional</span><span v-if="hint" class="ik-field__meta">— {{ hint }}</span></span>
+      </template>
+      <template v-else>
+        {{ label }}
+        <span v-if="optional" class="ik-field__meta">optional</span>
+        <span v-if="hint" class="ik-field__meta">— {{ hint }}</span>
+      </template>
     </span>
     <slot />
     <span v-if="error" :id="errorId" class="ik-field__error" role="alert">{{ error }}</span>
@@ -29,6 +35,19 @@
 // (`data-focus`) land on the field's element. A `TextInput` inside is
 // named by the caption alone, not by everything else the label holds, and
 // described by the error while there is one (`FIELD`).
+//
+// `floating` is the second shape, for a `TextInput` (the auth forms): the
+// caption inside a 46px box as its placeholder, 14px in and 15px down at
+// 14px, moving up to the box's top edge (7px down, 11px monospace
+// capitals, the brand colour while focused) while the input has the focus
+// or a value, its own `placeholder` shown only then; the text 19px down,
+// 13px in; the error 5px under the box at 13px after a dot. The caption
+// still names the input, in its own letters: the capitals are drawn by
+// CSS, which Chromium would read into the name ("PASSWORD"), so the
+// drawn caption is hidden from it and a copy out of sight, alone, names
+// the input (a test's `getByLabel('Password', { exact: true })` finds it).
+// The error describes it. Not with `group`, nor around another control or
+// a `prefix`.
 import { computed, provide, useId } from 'vue'
 import { FIELD } from './field'
 
@@ -41,11 +60,18 @@ const props = defineProps<{
   hint?: string
   /** Under the control, in the error colour. */
   error?: string
+  /** The caption inside the box, floating up on focus or with a value. */
+  floating?: boolean
 }>()
 
+const spokenCaption = computed(() => [props.label, props.optional && 'optional', props.hint && `— ${props.hint}`].filter(Boolean).join(' '))
 const captionId = useId()
 const errorId = `${captionId}-error`
-provide(FIELD, props.group ? null : { captionId, errorId: computed(() => (props.error ? errorId : undefined)) })
+provide(FIELD, props.group ? null : {
+  captionId,
+  errorId: computed(() => (props.error ? errorId : undefined)),
+  floating: computed(() => props.floating),
+})
 </script>
 
 <style>
@@ -101,5 +127,97 @@ provide(FIELD, props.group ? null : { captionId, errorId: computed(() => (props.
   color: var(--color-danger, var(--color-error, #ff6b81));
   font-size: 11px;
   line-height: 1.4;
+}
+
+/* The floating shape: the caption and the control share the first row of a
+   grid, the caption over the control's text; the error is the second row.
+   The control's own height and padding: control.css. */
+.ik-field--floating {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.ik-field--floating > .ik-field__label,
+.ik-field--floating > .ik-control {
+  grid-area: 1 / 1;
+}
+
+.ik-field--floating > .ik-field__label {
+  z-index: 1;
+  align-self: start;
+  box-sizing: border-box;
+  width: auto;
+  max-width: calc(100% - 28px);
+  margin: 15px 0 0 14px;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: margin-top .15s, font-size .15s, letter-spacing .15s, color .15s;
+}
+
+/* The caption's words as written, for the input's name; out of sight. */
+.ik-field__spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* "optional" or a hint beside the caption keeps it on its 18px line. */
+.ik-field--floating .ik-field__meta {
+  line-height: 1;
+}
+
+/* Clear of the eye or the × at the box's right end. */
+.ik-field--floating:has(.ik-control__button) > .ik-field__label {
+  max-width: calc(100% - 50px);
+}
+
+.ik-field--floating:focus-within > .ik-field__label,
+.ik-field--floating:has(.ik-control__input:is(:not(:placeholder-shown), :autofill, :-webkit-autofill)) > .ik-field__label {
+  margin-top: 7px;
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, monospace);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 12px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.ik-field--floating:focus-within > .ik-field__label {
+  color: var(--color-brand, var(--color-text-muted));
+}
+
+.ik-field--floating.ik-field--invalid > .ik-field__label {
+  color: var(--color-danger, var(--color-error, #ff6b81));
+}
+
+.ik-field--floating > .ik-field__error {
+  display: flex;
+  grid-row: 2;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  font-size: 13px;
+}
+
+.ik-field--floating > .ik-field__error::before {
+  content: '';
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
 }
 </style>

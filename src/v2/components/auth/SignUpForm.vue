@@ -1,7 +1,7 @@
 <template>
   <FormStack as="form" class="ik-auth-form" novalidate @submit.prevent="onSubmit">
     <div class="ik-auth-form__field">
-      <Field label="Invite code" :error="inviteError">
+      <Field floating label="Invite code" :error="inviteError">
         <TextInput
           ref="first"
           v-model="invite"
@@ -19,7 +19,7 @@
       <span v-if="showInviteHint" :id="`${id}-invite-help`" class="ik-auth-form__help">{{ inviteHint }}</span>
     </div>
 
-    <Field label="Username" :error="usernameError">
+    <Field floating label="Username" :error="usernameError">
       <TextInput
         v-model="username"
         name="username"
@@ -31,19 +31,23 @@
       />
     </Field>
 
-    <Field label="Email" optional :error="emailError">
-      <TextInput
-        v-model="email"
-        type="email"
-        name="email"
-        autocomplete="email"
-        :maxlength="EMAIL_MAX"
-        :aria-invalid="emailError ? 'true' : undefined"
-      />
-    </Field>
+    <div class="ik-auth-form__field">
+      <Field floating label="Email" :error="emailError">
+        <TextInput
+          v-model="email"
+          type="email"
+          name="email"
+          autocomplete="email"
+          :maxlength="EMAIL_MAX"
+          :aria-invalid="emailError ? 'true' : undefined"
+          :aria-describedby="emailError ? undefined : `${id}-email-help`"
+        />
+      </Field>
+      <span v-if="!emailError" :id="`${id}-email-help`" class="ik-auth-form__help">Optional.</span>
+    </div>
 
     <div class="ik-auth-form__field">
-      <Field label="Password" :error="passwordError">
+      <Field floating label="Password" :error="passwordError">
         <TextInput
           v-model="password"
           type="password"
@@ -69,12 +73,14 @@
 
 <script setup lang="ts">
 // The create-account form: Invite code (monospace, `invitePlaceholder` in
-// it while empty, `inviteHint` under it), Username, Email (optional, in
-// the caption), Password with its eye and the `PasswordStrengthMeter`
+// it while empty, `inviteHint` under it), Username, Email ("Optional."
+// under it, as the root's), Password with its eye and the `PasswordStrengthMeter`
 // under it, a failure that is not about a field as an error
-// `InlineNotice`, and Create account as a 36px primary `Button` as wide as
-// the form; `Field`s 14px apart (`FormStack`), each a `<label>` around its
-// `TextInput`. The help lines and the meter stand under the field's label,
+// `InlineNotice`, and Create account as a 40px primary `Button` as wide as
+// the form; floating `Field`s 14px apart (`FormStack`), each a `<label>`
+// around its `TextInput` with the caption inside the box (the invite's
+// placeholder shows once it has moved up). A help line stands 5px under
+// its box (13px), the meter 8px. The help lines and the meter stand under the field's label,
 // not in it, so they describe the input (`aria-describedby`) instead of
 // adding to its name. Enter submits. The button is disabled until the invite, the
 // username and a password of `PASSWORD_MIN_LENGTH` (6) are there and
@@ -189,22 +195,27 @@ function onSubmit() {
 </script>
 
 <style>
-.ik-auth-form__submit.ik-button { width: 100%; }
+.ik-auth-form__submit.ik-button {
+  --ik-button-height: 40px;
+  width: 100%;
+}
 
 /* A field and what stands under it outside its label (so it is not part
-   of the input's name): the strength meter 8px under, a help line 6px. */
+   of the input's name): the strength meter 8px under, a help line 5px,
+   as the root's. */
 .ik-auth-form__field {
   display: grid;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
 }
 
-.ik-auth-form__strength { margin-top: 2px; }
+.ik-auth-form__strength { margin-top: 3px; }
 
-/* A field's help line, under its control: quieter than the caption. */
+/* A field's help line, under its box: the caption's muted colour, 13px as
+   a floating field's error. */
 .ik-auth-form__help {
   color: var(--color-text-muted);
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
 }
 </style>

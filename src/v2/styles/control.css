@@ -47,6 +47,30 @@
   --ik-control-border: var(--color-danger, var(--color-error, #ff6b81));
 }
 
+/* In a floating field (Field.vue) the box is 46px and the text sits under
+   the caption's raised place: 19px down on an 18px line, 13px in. The
+   placeholder shows only while the input has the focus: until then the
+   caption is where it would be. */
+.ik-field--floating .ik-control {
+  --ik-control-height: 46px;
+  --ik-control-padding: 13px;
+}
+
+.ik-field--floating .ik-control__input {
+  padding-top: 19px;
+  padding-bottom: 7px;
+  line-height: 18px;
+}
+
+.ik-field--floating .ik-control__input::placeholder {
+  color: transparent;
+  transition: color .15s;
+}
+
+.ik-field--floating .ik-control__input:focus::placeholder {
+  color: var(--ik-control-placeholder);
+}
+
 /* The native element inside: no chrome of its own, the control's height. */
 .ik-control__input {
   appearance: none;

@@ -10,7 +10,7 @@
       class="ik-control__input"
       :type="type === 'password' && revealed ? 'text' : type"
       :value="modelValue ?? ''"
-      :placeholder="placeholder || undefined"
+      :placeholder="placeholder || (field?.floating.value ? ' ' : undefined)"
       :disabled="disabled"
       :readonly="readonly"
       :maxlength="maxlength"
@@ -53,7 +53,9 @@
 // `revealLabel`, "Show password", in the tab order after the input).
 // In a `Field` the input is named by its caption alone, described by the
 // field's error (after any `aria-describedby` of its own) and
-// `aria-invalid` while there is one. `class` and `style` land on
+// `aria-invalid` while there is one. In a `floating` field the caption is
+// inside the box and the `placeholder` shows only once it has moved up.
+// `class` and `style` land on
 // the control; attributes not listed (`aria-label`, `name`, `autofocus`,
 // `spellcheck`) on the input.
 import { computed, inject, ref, useAttrs, useSlots, useTemplateRef } from 'vue'
