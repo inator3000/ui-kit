@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+## 1.44.0 — 2026-11-10
+
+A minor release: the unsaved-changes question on the v2 shell. The v2
+`AppScaffold` mounts no naive provider, so the root's `useDiscardGuard`
+under it asked through the browser's own `confirm()` (thinginator's class
+editors). v2 now has its own, asking with the kit's `ConfirmDialog`.
+
+### Added
+
+- `useDiscardGuard` (v2): the root's options (`dirty`, `active`, `prompt`,
+  `warnOnUnload`, `route`), API (`confirmDiscard`, `guarding`) and words
+  ("Discard changes?", Discard red, Keep editing first), with
+  `DEFAULT_DISCARD_PROMPT` and the `DiscardGuard`, `DiscardGuardOptions`
+  types. `route: true` asks before the router leaves the page or moves it
+  to another path (a query alone does not ask); a reload or closing the tab
+  asks the browser while dirty. The question is a v2 `ConfirmDialog`
+  (Escape, the ×, a click outside: Keep editing); a second ask while one is
+  open is false at once. An application on the root's composable switches
+  the import.
+- `useConfirmAction` (v2) and `ConfirmHost`: the root's function and
+  options (`title`, `content`, `confirmLabel`, `cancelLabel`, `tone`,
+  `mobileSheet`, resolving true or false), with no naive dialog provider:
+  the questions are the module's own queue, as the toasts are, and a
+  `ConfirmHost` shows them as `ConfirmDialog`s, one at a time, oldest
+  first. `AppScaffold` renders one on both branches; an application on no
+  scaffold mounts one at its root (two show each question once). A
+  question standing when the last host goes is answered Cancel, so no
+  router guard waits on it; with no host at all the browser's `confirm()`
+  asks, as the root's did with no provider.
+
+### Changed
+
+- The v2 `Modal`'s "Discard changes?" words and the root's
+  `DEFAULT_DISCARD_PROMPT` are the v2 composable's (the same words; the
+  root re-exports them). `DiscardPrompt` from `@inator/ui-kit/v2` is the
+  composable's type, the same shape.
+- docs/v2.md: `useDiscardGuard` and `useConfirmAction` have rows; the
+  `AppScaffold` row no longer says thinginator had no naive component
+  inside the shell (it had `useDiscardGuard`).
+
 ## 1.43.0 — 2026-11-10
 
 A minor release: the application's frame on v2. Thinginator3000 is on

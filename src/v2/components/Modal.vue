@@ -95,6 +95,7 @@
 // cannot be used inside; v2 controls draw theirs inside the dialog.
 import { computed, onBeforeUnmount, onMounted, ref, useAttrs, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { firstControl, useDialog } from '../composables/useDialog'
+import { DEFAULT_DISCARD_PROMPT, type DiscardPrompt } from '../composables/useDiscardGuard'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { useSwipeToClose } from '../composables/useSwipeToClose'
@@ -102,15 +103,6 @@ import { IK_MOBILE_BREAKPOINT } from '../constants'
 import ConfirmDialog from './ConfirmDialog.vue'
 
 defineOptions({ inheritAttrs: false })
-
-export type DiscardPrompt = Partial<{ title: string; content: string; confirmLabel: string; cancelLabel: string }>
-
-const DEFAULT_DISCARD_PROMPT: Required<DiscardPrompt> = {
-  title: 'Discard changes?',
-  content: 'What you changed here is not saved yet.',
-  confirmLabel: 'Discard',
-  cancelLabel: 'Keep editing',
-}
 
 const props = withDefaults(defineProps<{
   show: boolean

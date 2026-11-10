@@ -1,17 +1,14 @@
 import { onBeforeUnmount, onMounted, toValue, type MaybeRefOrGetter } from 'vue'
 import { useDialog } from 'naive-ui'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { DEFAULT_DISCARD_PROMPT } from '../v2/composables/useDiscardGuard'
 import { createConfirmAction, type ConfirmAction, type ConfirmActionOptions } from './useConfirmAction'
 
 /** The words of the "Discard changes?" question; each one has a default. */
 export type DiscardPrompt = Partial<Pick<ConfirmActionOptions, 'title' | 'content' | 'confirmLabel' | 'cancelLabel'>>
 
-export const DEFAULT_DISCARD_PROMPT: Required<DiscardPrompt> = {
-  title: 'Discard changes?',
-  content: 'What you changed here is not saved yet.',
-  confirmLabel: 'Discard',
-  cancelLabel: 'Keep editing',
-}
+// The words are v2's (the v2 composable and `Modal` ask the same question).
+export { DEFAULT_DISCARD_PROMPT }
 
 export type DiscardGuardOptions = {
   /** True while there is something the user would lose. */

@@ -5,6 +5,9 @@
        the root a fragment: the attributes an application puts on the scaffold
        are bound to the branch root by hand. -->
   <Toaster :dismiss-label="toastDismissLabel" />
+  <!-- Where `useDiscardGuard` and `useConfirmAction` ask, on both branches
+       too: the kit's ConfirmDialog with no naive dialog provider. -->
+  <ConfirmHost />
 
   <div v-if="publicPage || !authenticated" class="ik-app-public" v-bind="$attrs">
     <div v-if="signOutFailed && !authenticated" class="ik-app-public__notice">
@@ -211,6 +214,7 @@ import AppNav from './AppNav.vue'
 import AppPullToRefresh from './AppPullToRefresh.vue'
 import BrandFooter from './BrandFooter.vue'
 import Button from './Button.vue'
+import ConfirmHost from './ConfirmHost.vue'
 import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import Toaster from './Toaster.vue'

@@ -6,6 +6,8 @@ import ModalRows from '../examples/ModalRows.vue'
 import ModalRowsSource from '../examples/ModalRows.vue?raw'
 import ConfirmDelete from '../examples/ConfirmDelete.vue'
 import ConfirmDeleteSource from '../examples/ConfirmDelete.vue?raw'
+import DiscardGuardExample from '../examples/DiscardGuardExample.vue'
+import DiscardGuardSource from '../examples/DiscardGuardExample.vue?raw'
 </script>
 
 <template>
@@ -17,7 +19,7 @@ import ConfirmDeleteSource from '../examples/ConfirmDelete.vue?raw'
     Every way out goes through one rule: never while <code>busy</code>, and with
     <code>dirty</code> only once "Discard changes?" is answered.
   </p>
-  <pre class="ex__code"><code>import { Modal, ModalFooter, ConfirmDialog } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { Modal, ModalFooter, ConfirmDialog, ConfirmHost, useConfirmAction, useDiscardGuard } from '@inator/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>
@@ -26,6 +28,9 @@ import ConfirmDeleteSource from '../examples/ConfirmDelete.vue?raw'
       <tr><td><code>Modal</code></td><td><code>show</code> (v-model), <code>title</code>, <code>subtitle</code>, <code>size</code> narrow · compact · medium · default · wide, <code>closable</code>, <code>maskClosable</code>, <code>closeOnEsc</code>, <code>busy</code>, <code>dirty</code>, <code>discardPrompt</code>, <code>warnOnUnload</code>, <code>mobileSheet</code>, <code>tall</code></td><td>default <code>{ requestClose }</code>, <code>#title</code>, <code>#subtitle</code>, <code>#footer { requestClose }</code></td><td>The header (title, subtitle, ×), a body that scrolls, a footer that does not. Focus goes to the body's first control (never the footer's Delete), back to the opener on close. Emits <code>after-enter</code>, <code>after-leave</code>; exposes <code>requestClose()</code>.</td></tr>
       <tr><td><code>ModalFooter</code></td><td>—</td><td>default, <code>#meta</code></td><td>The actions right-aligned, 36px tall; on a sheet stacked, 44px, the primary first.</td></tr>
       <tr><td><code>ConfirmDialog</code></td><td><code>show</code> (v-model), <code>title</code>, <code>content</code>, <code>confirmLabel</code>, <code>cancelLabel</code>, <code>tone</code> warning · danger, <code>mobileSheet</code></td><td>default (the content)</td><td>A question with two answers; emits <code>confirm</code> or <code>cancel</code> and closes. Focus starts on Cancel; an arrow key moves it to the other answer. Opens over a <code>Modal</code> too (its "Discard changes?" is one).</td></tr>
+      <tr><td><code>useConfirmAction()</code></td><td><code>title</code>, <code>content</code>, <code>confirmLabel</code>, <code>cancelLabel</code>, <code>tone</code>, <code>mobileSheet</code></td><td>—</td><td>Returns the function that asks from code: a <code>ConfirmDialog</code> with those words, resolving <code>true</code> or <code>false</code> (Cancel, Escape, the ×, a click outside). No provider: the questions are the module's own, shown by a <code>ConfirmHost</code> one at a time.</td></tr>
+      <tr><td><code>ConfirmHost</code></td><td>—</td><td>—</td><td>Where those questions show. <code>AppScaffold</code> renders one; an application on no scaffold mounts one at its root. Two on a page show each question once. With none mounted, the browser's <code>confirm()</code> asks.</td></tr>
+      <tr><td><code>useDiscardGuard()</code></td><td><code>dirty</code>, <code>active</code>, <code>prompt</code>, <code>warnOnUnload</code>, <code>route</code></td><td>—</td><td>"Discard changes?" (or <code>prompt</code>'s words) before unsaved changes go: <code>confirmDiscard()</code> for a Cancel, <code>route: true</code> for the router leaving the page or moving it to another path (not a query), the browser's own warning on a reload. Asks through <code>useConfirmAction</code>. Not for a <code>Modal</code>: its <code>dirty</code> asks.</td></tr>
     </tbody>
   </table>
 
@@ -56,5 +61,8 @@ import ConfirmDeleteSource from '../examples/ConfirmDelete.vue?raw'
   </Example>
   <Example title="A question" description="ConfirmDialog on its own: Cancel is focused, → or ← moves to the other answer, the danger button is red." :code="ConfirmDeleteSource" width="full">
     <ConfirmDelete />
+  </Example>
+  <Example title="Asked from code" description="Change the name, then Cancel: useDiscardGuard asks before the edit is thrown away. Delete asks with useConfirmAction. Both through the ConfirmHost, no provider." :code="DiscardGuardSource" width="full">
+    <DiscardGuardExample />
   </Example>
 </template>
