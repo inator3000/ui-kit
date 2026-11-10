@@ -119,6 +119,12 @@
         <td>The section is a <code>Card</code> with a <code>CardHeader</code> (<code>subtitle</code> is <code>description</code>; <code>eyebrow</code> and <code>#subtitle</code> are gone), its rows in a <code>CardRows</code>, <code>padded</code> a <code>CardContent</code>. The lists are cards of <code>Row</code>s, not tables (<code>extra-column-title</code> is gone; <code>#extraColumn</code> is a line of the row); the dialogs are native <code>Modal</code>s; a copy toasts itself. The composables (<code>useTokenManager</code>, <code>useInviteManager</code>, <code>usePasswordChange</code>, <code>requestFailureMessage</code>, <code>ApiError</code>) moved under v2, the root re-exporting them. <code>DateTimeFormatSettings</code> is not ported: no application renders it.</td>
       </tr>
       <tr>
+        <td><code>SignInPage</code>, <code>SignUpPage</code>, <code>AuthPageTemplate</code>, <code>AuthBackdrop</code>, <code>SignInForm</code>, <code>SignUpForm</code>, <code>PasswordStrengthMeter</code>, <code>InatorLogo</code>, <code>BrandFooter</code></td>
+        <td>the same names</td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>On the v2 <code>Card</code>, <code>Field</code>, <code>TextInput</code> (with its new eye), <code>Button</code> and <code>InlineNotice</code>. <code>tagline</code> is <code>description</code> and <code>headline</code> is <code>title</code>; the backdrop takes the application's art only (<code>art</code> field · lines · trace; the nine kit arts behind <code>backdrop</code> / <code>variant</code> are gone); <code>FloatingField</code> is a <code>Field</code> with a <code>TextInput</code>, its caption over the input; <code>AuthLayout</code> and <code>AuthCard</code> are the template. The props nobody passed are gone (<code>submit-label</code>, <code>show-invite</code>, <code>show-email</code>, <code>require-email</code>, <code>email-hint</code>, <code>min-password-length</code>, <code>created-message</code>, <code>error-options</code>, <code>logo-size</code>, <code>logo-color</code>, <code>#brand</code>). <code>useAuthPageController</code>, <code>signInError</code>, <code>registrationError</code>, <code>safeNextPath</code> and the form types moved under v2, the root re-exporting them.</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>

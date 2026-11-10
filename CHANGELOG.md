@@ -2,6 +2,72 @@
 
 ## Unreleased
 
+## 1.40.0 — 2026-11-10
+
+A minor release: the auth layer has v2 twins. The public sign-in and
+create-account pages (`SignInPage`, `SignUpPage`), their frame
+(`AuthPageTemplate`, `AuthBackdrop`), their forms (`SignInForm`,
+`SignUpForm`, `PasswordStrengthMeter`) and the wordmark and credits they
+draw (`InatorLogo`, `BrandFooter`) are v2 components on the v2 `Card`,
+`Field`, `TextInput`, `Button` and `InlineNotice`, with no naive-ui; the
+controller and the error words under them (`useAuthPageController`,
+`signInError`, `registrationError`, `safeNextPath`, the form types) moved
+under `src/v2`, the root re-exporting them.
+
+### Added
+
+- `SignInPage`, `SignUpPage` (v2): the root's pages, the same flow (the
+  safe `?next=`, the saved-session retry, the invite from `?invite=`, the
+  created-but-not-signed-in toast, the notice held back after an
+  `AppScaffold` sign-out), the same props an application passes
+  (`logoName`, `login` / `register`, `retrySession`, `sessionError`,
+  `hasCredentials`, `homePath`, `registerPath` / `loginPath`,
+  `inviteHint`, `invitePlaceholder`), `#background` and `#footer`;
+  attributes go to the template. `autofocus` (on, as the root's) is new.
+  Not ported: `submitLabel`, `errorOptions`, `createdMessage`,
+  `showInvite`, `showEmail`, `requireEmail`, `emailHint`,
+  `minPasswordLength`, `#brand` (no application passed them).
+- `SignInForm`, `SignUpForm` (v2): `Field`s with `TextInput`s, each input
+  named by its caption; the password with an eye; a failure that is not
+  about a field as an error `InlineNotice` over the button; the primary
+  36px `Button` as wide as the form, off until the form is complete and
+  busy (spinner, "Signing in…", inert) while `loading`. Enter submits. The
+  new password has the strength meter under it and, while shorter than 6
+  characters, a line saying so; the help lines describe their input
+  (`aria-describedby`) instead of adding to its name. `FloatingField` is
+  not ported: a v2 field is the caption over the control.
+- `AuthPageTemplate` (v2): the stage the viewport's height
+  (`--ik-auth-min-height`), the card a v2 `Card` (340px, glass, 32px from
+  a phone's sides) with the logo, eyebrow, the `<h1>` naming the card and
+  `description` (the root's `tagline`; `headline` is `title`), the credits
+  under it. Not ported: `backdrop`, `logoSize`, `logoColor`, `#brand`;
+  `AuthLayout` and `AuthCard` (this is them).
+- `AuthBackdrop` (v2): the glow, the application's art (`art` field ·
+  lines · trace), the vignette. Not ported: `variant` and the nine kit
+  arts, deprecated since 1.14.0: an application draws its own.
+- `PasswordStrengthMeter`, `passwordStrength`, `usePasswordStrength`,
+  `PASSWORD_MIN_LENGTH` (v2): the five steps in the kit's tones, a
+  `meter`; under 6 characters "too short" whatever else the password has
+  (the root's scorer called "Ab1" good while the form refused it; the
+  root's is unchanged).
+- `InatorLogo`, `BrandFooter` (v2): the wordmark and the version over
+  "built by misaka, asuka & rei", with `ik-*` classes.
+- `TextInput` (v2) `revealable` (and `revealLabel`, "Show password"): on
+  a password, an eye that shows the text, a toggle button in the tab order.
+
+### Changed
+
+- `TextInput` (v2) in a `Field` is named by the field's caption alone
+  (`aria-labelledby`): the `<label>`'s whole text named it before, so the
+  × of a `clearable` input ("Clear"), an eye, the error and anything else
+  in the field were read as part of its name. An `aria-label` or
+  `aria-labelledby` the application sets still wins.
+- `useAuthPageController`, `signInError`, `registrationError`,
+  `retryAfterSeconds`, `safeNextPath`, `firstQueryValue`,
+  `createLatestRequestGate`, `SignInCredentials`, `SignUpDetails` and
+  AppScaffold's sign-out key moved under `src/v2` unchanged; the root
+  re-exports them from there (one module whichever entry imports them).
+
 ## 1.39.1 — 2026-11-09
 
 A patch release: a v2 `CardHeader` hint keeps its words beside an aside.

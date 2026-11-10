@@ -50,7 +50,7 @@ are not imported anywhere in the application. `style.css` stays the default.
 | Provider/layout shell | `AppScaffold` | auth state, routes, navigation handlers |
 | Sidebar/drawer | `AppScaffold` (renders `AppLayout`) | menu options; direct `AppLayout` use is deprecated (0.10.0, removed in 0.11.0) |
 | Brand/theme | `InatorLogo`, `BrandFooter`, `createInatorTheme` | brand colors and app name |
-| Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm`, `useAuthPageController` | endpoint payloads, copy, navigation, toast/error mapping |
+| Auth pages | `AuthPageTemplate`, `SignInForm`, `SignUpForm`, `useAuthPageController`; from `/v2`: `SignInPage` / `SignUpPage` or the same parts (`description` for the root's `tagline`, an `AuthBackdrop` with the app's own art for `backdrop`), the controller and `safeNextPath` from `/v2` too (one module) | endpoint payloads, copy, navigation, toast/error mapping, the backdrop art |
 | Page geometry | `PageShell` | bottom clearance value and optional content class |
 | Page heading | `PageHeader`, `DashboardHeader` | title, informative subtitle, page actions |
 | Search filters | `FilterToolbar`, `FilterField`, `FilterPopover` | domain values, options and filter state |
@@ -1551,6 +1551,15 @@ them and the store's calls. Attributes other than their props (`tagline`,
 through. The `background` slot holds the app's own backdrop art in the kit's
 `AuthBackdrop` frame (branding.md, "The backdrop"); the `backdrop` attribute
 with a kit variant is deprecated since 1.14.0.
+
+From `/v2` the pages and their parts have the same names (`docs/v2.md`,
+Status): `tagline` is `description` and `headline` is `title`; there is no
+`backdrop` and no `variant` (an application on a kit art draws its own in
+`#background` first); `#brand`, `submit-label`, `show-email` and the other
+props no application passed are gone; `FloatingField`, `AuthLayout` and
+`AuthCard` have no v2 twin. `useAuthPageController`, `signInError`,
+`registrationError` and `safeNextPath` are the same functions from either
+entry.
 
 ```vue
 <!-- views/auth/LoginView.vue -->

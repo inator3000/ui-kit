@@ -9,7 +9,7 @@
     <span v-if="error" class="ik-field__error" role="alert">{{ error }}</span>
   </fieldset>
   <label v-else class="ik-field" :class="{ 'ik-field--invalid': error }">
-    <span class="ik-field__label">
+    <span :id="captionId" class="ik-field__label">
       {{ label }}
       <span v-if="optional" class="ik-field__meta">optional</span>
       <span v-if="hint" class="ik-field__meta">— {{ hint }}</span>
@@ -26,8 +26,13 @@
 // its search, radio buttons), its caption the legend. The caption says
 // "optional" or a hint after the name, quieter. With an `error` the field is
 // `.ik-field--invalid`, which colours a v2 control's boundary. Attributes
-// (`data-focus`) land on the field's element.
-defineProps<{
+// (`data-focus`) land on the field's element. A `TextInput` inside is
+// named by the caption alone (`FIELD_CAPTION`), not by everything else the
+// label holds.
+import { provide, useId } from 'vue'
+import { FIELD_CAPTION } from './field'
+
+const props = defineProps<{
   label: string
   /** Several controls under one caption: a fieldset. */
   group?: boolean
@@ -37,6 +42,9 @@ defineProps<{
   /** Under the control, in the error colour. */
   error?: string
 }>()
+
+const captionId = useId()
+provide(FIELD_CAPTION, props.group ? null : captionId)
 </script>
 
 <style>

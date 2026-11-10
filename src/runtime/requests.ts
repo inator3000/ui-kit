@@ -1,11 +1,8 @@
-export interface LatestRequestToken {
-  isCurrent(): boolean
-}
+// The latest-wins gate moved under src/v2 (`src/v2/runtime/requests.ts`):
+// the v2 auth page controller runs on it. Re-exported here, one module.
+import type { LatestRequestToken } from '../v2/runtime/requests'
 
-export interface LatestRequestGate {
-  start(): LatestRequestToken
-  invalidate(): void
-}
+export { createLatestRequestGate, type LatestRequestGate, type LatestRequestToken } from '../v2/runtime/requests'
 
 export interface AbortableRequestToken extends LatestRequestToken {
   readonly signal: AbortSignal
@@ -22,22 +19,6 @@ export type DurableMutationLease = () => void
 export interface DurableMutationGate {
   begin(): DurableMutationLease | null
   isPending(): boolean
-}
-
-export function createLatestRequestGate(): LatestRequestGate {
-  let generation = 0
-
-  return {
-    start() {
-      const requestGeneration = ++generation
-      return {
-        isCurrent: () => requestGeneration === generation,
-      }
-    },
-    invalidate() {
-      generation += 1
-    },
-  }
 }
 
 export function createAbortableRequestGate(): AbortableRequestGate {

@@ -202,6 +202,41 @@ export type {
 } from './credentials/types'
 export { formatCredentialTime, buildInviteShareUrl } from './credentials/format'
 
+// Auth: the public sign-in and create-account pages, their parts, and the
+// controller and error words under them (the root re-exports the modules).
+export { default as AuthPageTemplate } from './components/auth/AuthPageTemplate.vue'
+export { default as AuthBackdrop } from './components/auth/AuthBackdrop.vue'
+export type { AuthBackdropArt } from './components/auth/AuthBackdrop.vue'
+export { default as SignInPage } from './components/auth/SignInPage.vue'
+export { default as SignUpPage } from './components/auth/SignUpPage.vue'
+export { default as SignInForm } from './components/auth/SignInForm.vue'
+export { default as SignUpForm } from './components/auth/SignUpForm.vue'
+export { default as PasswordStrengthMeter } from './components/auth/PasswordStrengthMeter.vue'
+export type { SignInCredentials, SignUpDetails } from './components/auth/authPages'
+export { default as InatorLogo } from './components/InatorLogo.vue'
+export { default as BrandFooter } from './components/BrandFooter.vue'
+export { PASSWORD_MIN_LENGTH, passwordStrength, usePasswordStrength } from './composables/usePasswordStrength'
+export type { PasswordStrength, PasswordStrengthTone } from './composables/usePasswordStrength'
+export { useAuthPageController } from './api/auth-page'
+export type {
+  AuthPageActionResult,
+  AuthPageAuthenticationCallbacks,
+  AuthPageAuthenticationResult,
+  AuthPageCallback,
+  AuthPageController,
+  AuthPageControllerOptions,
+  AuthPageErrorCallback,
+  AuthPageFailureCallbacks,
+  AuthPageMessageCallback,
+  AuthPageRegistrationCallbacks,
+  AuthPageRegistrationResult,
+  AuthPageSessionRequest,
+} from './api/auth-page'
+export { registrationError, retryAfterSeconds, signInError } from './api/auth-errors'
+export type { AuthFormErrorOptions } from './api/auth-errors'
+export { firstQueryValue, safeNextPath } from './runtime/navigation'
+export type { QueryValue, SafeNextPathOptions } from './runtime/navigation'
+
 // The API client's error and the words for a failed request, one module for
 // both layers (the root's `src/api` re-exports them).
 export { ApiError } from './api/error'
