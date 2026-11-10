@@ -41,7 +41,7 @@
         <td></td>
       </tr>
       <tr>
-        <td><code>ModalCard</code> + <code>useDiscardGuard</code></td>
+        <td><code>ModalCard</code> + <code>useDiscardGuard</code> (its <code>dirty</code>)</td>
         <td><code>Modal</code></td>
         <td><span class="st st--ported">ported</span></td>
         <td>A native <code>&lt;dialog&gt;</code>: the browser keeps the page inert and the focus inside. Card or phone sheet, <code>busy</code>, <code>dirty</code> asks through a <code>ConfirmDialog</code> inside it, <code>tall</code>, rows edge to edge. naive popovers inside are not supported (inert): v2 controls draw theirs inside.</td>
@@ -51,6 +51,18 @@
         <td><code>ModalFooter</code>, <code>ConfirmDialog</code>, <code>Button</code>, <code>Field</code>, <code>FormStack</code> + <code>FormGrid</code></td>
         <td><span class="st st--ported">ported</span></td>
         <td>One <code>Button</code> for both looks. <code>Field</code> without <code>surface</code>. <code>FormGrid</code> for the two-column rows every form drew itself.</td>
+      </tr>
+      <tr>
+        <td><code>useConfirmAction</code> (asked from code)</td>
+        <td><code>useConfirmAction</code> + <code>ConfirmHost</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The root's function and options, resolving true or false; the question a <code>ConfirmDialog</code> with the root's words, tones and button order. No naive provider: the module's own queue, shown one at a time by a <code>ConfirmHost</code> (<code>AppScaffold</code> renders one; an application on no scaffold mounts one). With no host, the browser's <code>confirm()</code>.</td>
+      </tr>
+      <tr>
+        <td><code>useDiscardGuard</code> (a full-page editor, <code>route: true</code>)</td>
+        <td><code>useDiscardGuard</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The root's options, API and words; asks through <code>useConfirmAction</code>, so under <code>AppScaffold</code> it is the kit's dialog, not the browser's <code>confirm()</code>. The router guard and the reload warning as on the root. An application switches the import.</td>
       </tr>
       <tr>
         <td><code>NInput</code>, <code>NInputNumber</code>, <code>NDatePicker</code> (a date), <code>NSelect</code> (one choice), <code>NSwitch</code>, <code>NCheckbox</code>, <code>NRadio</code>, <code>NumberStepper</code>, <code>SegmentedPicker</code>, <code>ToggleField</code></td>

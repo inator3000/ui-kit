@@ -32,11 +32,13 @@ async function go(path) {
   await settle()
 }
 
+// Each test starts on `path` with the browser's confirm() not asked yet (and
+// throwing again), so a count is the test's own.
 async function edit(path, { dirty = true, prompt = LEAVE_PROMPT } = {}) {
   await page.evaluate(() => { window.state.dirty = false })
   await go(path)
   assert.equal(await where(), path)
-  await page.evaluate(([dirty, prompt]) => Object.assign(window.state, { dirty, prompt }), [dirty, prompt])
+  await page.evaluate(([dirty, prompt]) => Object.assign(window.state, { dirty, prompt, nativeAsked: 0, nativeAnswer: null }), [dirty, prompt])
 }
 
 /** The open kit question: its title, words and buttons in the order shown; null when none is open. */
