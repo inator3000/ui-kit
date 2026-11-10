@@ -5,11 +5,12 @@
 import assert from './support/assert.mjs'
 import test from 'node:test'
 
-const [root, api, runtime, vite] = await Promise.all([
+const [root, api, runtime, vite, v2] = await Promise.all([
   import('../dist/index.js'),
   import('../dist/api.js'),
   import('../dist/runtime.js'),
   import('../dist/vite.js'),
+  import('../dist/v2.js'),
 ])
 
 function assertExports(entry, names, label) {
@@ -43,6 +44,19 @@ const RUNTIME = [
 test('the application runtime is exported from the root and from /runtime', () => {
   assertExports(runtime, RUNTIME, '/runtime')
   assertExports(root, RUNTIME, 'the root entry')
+})
+
+// An application on v2 alone (no root import, so no naive-ui) loads, pages,
+// polls and remembers through /v2; the root keeps exporting the same helpers.
+const DATA_HELPERS = [
+  'useScopedLoader', 'useRequestGate', 'useCursorPager', 'usePolling', 'useStoredChoice', 'readStoredChoice',
+  'writeStoredChoice', 'localDateKey', 'parseLocalDate', 'addLocalDays', 'localDayRange', 'createLatestRequestGate',
+  'createAbortableRequestGate',
+]
+
+test('the data helpers are exported from /v2 and from the root', () => {
+  assertExports(v2, [...DATA_HELPERS, 'Card', 'CardContent', 'SectionHeader'], '/v2')
+  assertExports(root, DATA_HELPERS, 'the root entry')
 })
 
 const API = [

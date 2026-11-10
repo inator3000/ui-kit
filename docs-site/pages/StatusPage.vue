@@ -14,7 +14,19 @@
         <td><code>PageCard</code> + <code>SectionHeader</code> + <code>.inator-page-card__body</code></td>
         <td><code>Card</code>, <code>CardHeader</code>, <code>CardContent</code></td>
         <td><span class="st st--ported">ported</span></td>
-        <td>The three were assembled by hand in every card and no two came out the same. <code>SectionHeader</code> stays for a heading outside a card; <code>PageCard</code> for a form or a search card.</td>
+        <td>The three were assembled by hand in every card and no two came out the same. A form or a search alone in its card is a <code>CardContent</code> with <code>padding</code>; a heading outside a card is the v2 <code>SectionHeader</code>.</td>
+      </tr>
+      <tr>
+        <td><code>PageCard</code> (a form card), <code>PageCard compact</code> (a search card)</td>
+        <td><code>Card</code> + <code>CardContent</code> <code>padding="even"</code>, <code>padding="compact"</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The root's padding to the pixel: <code>even</code> the inset on every side (20px, 16px on a phone), <code>compact</code> 10px by 14px (8px by 10px up to 560px).</td>
+      </tr>
+      <tr>
+        <td><code>SectionHeader</code> outside a card</td>
+        <td><code>SectionHeader</code></td>
+        <td><span class="st st--ported">ported</span></td>
+        <td>The heading of the cards that follow it: <code>title</code>, <code>hint</code>, <code>size</code>, <code>#actions</code>, nothing around it. The band inside a card is a <code>CardHeader</code>.</td>
       </tr>
       <tr>
         <td><code>InteractiveRow</code> in a flush card</td>
@@ -143,6 +155,12 @@
         <td>The frame on native elements, no naive provider around the page. <code>menu-options</code> is <code>nav</code>, <code>bottom-menu-options</code> <code>bottom-nav</code>, <code>menu-value</code> <code>current</code>, <code>menu-expanded-keys</code> <code>expanded</code>; a route entry is a link the scaffold follows, so <code>@menu-select</code> is <code>@select</code> and only for actions; <code>theme-overrides</code> is <code>brand-colors</code> (the colours <code>createInatorTheme</code> took, which is not ported); <code>locale</code> and <code>date-locale</code> are gone. The nav helpers return plain data. The router lifecycle moved under v2 unchanged.</td>
       </tr>
       <tr>
+        <td><code>useScopedLoader</code>, <code>useRequestGate</code>, <code>useCursorPager</code>, <code>usePolling</code>, <code>useStoredChoice</code>, <code>localDateKey</code>, <code>parseLocalDate</code> and their kin</td>
+        <td>the same names</td>
+        <td><span class="st st--moved">moved</span></td>
+        <td>The same modules, now under <code>src/v2</code>; the root re-exports them. With these, an application whose code imports only <code>/v2</code>, <code>/api</code>, <code>/runtime</code> and the stylesheets needs no naive-ui (an optional peer since 1.45.0; <code>docs/v2.md</code>, "Leaving naive-ui").</td>
+      </tr>
+      <tr>
         <td>everything else</td>
         <td>—</td>
         <td><span class="st st--pending">pending</span></td>
@@ -158,6 +176,7 @@
 <style>
 .st { display: inline-block; padding: 1px 8px; border-radius: 999px; font-family: var(--ik-font-mono); font-size: 11.5px; }
 .st--ported { background: rgba(91, 231, 169, .14); color: #5be7a9; }
+.st--moved { background: rgba(91, 231, 169, .08); color: #5be7a9; }
 .st--pending { background: var(--color-surface-2); color: var(--color-text-muted); }
 .st--mixed { background: color-mix(in srgb, var(--color-brand) 16%, transparent); color: var(--color-brand); }
 </style>

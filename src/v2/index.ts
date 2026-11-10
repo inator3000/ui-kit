@@ -10,6 +10,7 @@ export { default as CardContent } from './components/CardContent.vue'
 export { default as CardRows } from './components/CardRows.vue'
 export { default as CardEmpty } from './components/CardEmpty.vue'
 export { default as DateGroupHeader } from './components/DateGroupHeader.vue'
+export { default as SectionHeader } from './components/SectionHeader.vue'
 export { default as CardAction } from './components/CardAction.vue'
 export { default as Row } from './components/Row.vue'
 export { default as RowTile } from './components/RowTile.vue'
@@ -257,8 +258,44 @@ export { installInatorRouterLifecycle } from './runtime/router'
 export type { InatorRouterLifecycle, InatorRouterLifecycleOptions, InatorRouterWindow } from './runtime/router'
 export { INATOR_SCROLL_ROOT_SELECTOR, installScrollRestoration } from './runtime/scrollRestoration'
 export type { ScrollRestorationOptions, ScrollRestorationWindow } from './runtime/scrollRestoration'
-export { createLatestRequestGate } from './runtime/requests'
-export type { LatestRequestGate, LatestRequestToken } from './runtime/requests'
+export { createAbortableRequestGate, createLatestRequestGate } from './runtime/requests'
+export type {
+  AbortableRequestGate,
+  AbortableRequestToken,
+  LatestRequestGate,
+  LatestRequestToken,
+} from './runtime/requests'
+
+// The data helpers a page runs on, with no component of their own: loading
+// what belongs to a scope, paging a cursor list, polling, a remembered choice,
+// a calendar day. Moved from the root unchanged (the root re-exports them).
+export { useRequestGate } from './composables/useRequestGate'
+export type {
+  RequestGateOptions,
+  ScopedAbortableRequestGate,
+  ScopedGate,
+  ScopedLatestRequestGate,
+} from './composables/useRequestGate'
+export { useScopedLoader } from './composables/useScopedLoader'
+export type { ScopedLoader, ScopedLoaderOptions, ScopedLoaderRequest } from './composables/useScopedLoader'
+export { useCursorPager } from './composables/useCursorPager'
+export type {
+  CountedCursorPage,
+  CursorPage,
+  CursorPager,
+  CursorPagerOptions,
+  CursorPagerPhase,
+  CursorPagerRequestContext,
+  CursorPagerResult,
+  CursorPagerSkipReason,
+} from './composables/useCursorPager'
+export { usePolling } from './composables/usePolling'
+export type { Polling, PollingOptions } from './composables/usePolling'
+export { useStoredChoice } from './composables/useStoredChoice'
+export { readStoredChoice, writeStoredChoice } from './runtime/storedChoice'
+export type { StoredChoiceValue } from './runtime/storedChoice'
+export { addLocalDays, localDateKey, localDayRange, parseLocalDate } from './runtime/dates'
+export type { LocalDateKey, LocalDayRange } from './runtime/dates'
 
 // The API client's error and the words for a failed request, one module for
 // both layers (the root's `src/api` re-exports them).

@@ -15,6 +15,11 @@ context includes an `AbortSignal`; pass it through when the local transport
 supports cancellation. Generation checks still prevent a response from an
 older request from changing current state when cancellation is unavailable.
 
+`useScopedLoader`, `useRequestGate`, `useCursorPager` (with `AutoLoadMore`)
+and `usePolling` are exported from `@inator/ui-kit/v2` too, the same modules:
+an application on v2 imports them from there and needs no root import for
+them (docs/v2.md, "Leaving naive-ui").
+
 ## Scope-bound loads
 
 A list or detail view loads data that belongs to something the user can

@@ -1,56 +1,21 @@
-// The latest-wins gate moved under src/v2 (`src/v2/runtime/requests.ts`):
-// the v2 auth page controller runs on it. Re-exported here, one module.
-import type { LatestRequestToken } from '../v2/runtime/requests'
-
-export { createLatestRequestGate, type LatestRequestGate, type LatestRequestToken } from '../v2/runtime/requests'
-
-export interface AbortableRequestToken extends LatestRequestToken {
-  readonly signal: AbortSignal
-  finish(): void
-}
-
-export interface AbortableRequestGate {
-  start(): AbortableRequestToken
-  invalidate(): void
-}
+// The latest-wins and the abortable gates moved under src/v2
+// (`src/v2/runtime/requests.ts`): the v2 auth page controller runs on the
+// first, the v2 `useRequestGate` on both. Re-exported here, one module. The
+// durable mutation gate stays on the root.
+export {
+  createAbortableRequestGate,
+  createLatestRequestGate,
+  type AbortableRequestGate,
+  type AbortableRequestToken,
+  type LatestRequestGate,
+  type LatestRequestToken,
+} from '../v2/runtime/requests'
 
 export type DurableMutationLease = () => void
 
 export interface DurableMutationGate {
   begin(): DurableMutationLease | null
   isPending(): boolean
-}
-
-export function createAbortableRequestGate(): AbortableRequestGate {
-  let generation = 0
-  let active: AbortController | null = null
-
-  const invalidate = () => {
-    generation += 1
-    active?.abort()
-    active = null
-  }
-
-  return {
-    start() {
-      invalidate()
-      const requestGeneration = generation
-      const controller = new AbortController()
-      active = controller
-      return {
-        signal: controller.signal,
-        isCurrent: () => (
-          requestGeneration === generation
-          && active === controller
-          && !controller.signal.aborted
-        ),
-        finish: () => {
-          if (requestGeneration === generation && active === controller) active = null
-        },
-      }
-    },
-    invalidate,
-  }
 }
 
 export function createDurableMutationGate(

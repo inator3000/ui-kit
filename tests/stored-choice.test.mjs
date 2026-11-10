@@ -4,8 +4,8 @@
 import assert from './support/assert.mjs'
 import test, { afterEach } from 'node:test'
 
-const { readStoredChoice, writeStoredChoice } = await import('../dist/runtime.js')
-const { useStoredChoice } = await import('../dist/index.js')
+const { readStoredChoice, writeStoredChoice } = await import('../dist/v2.js')
+const { useStoredChoice } = await import('../dist/v2.js')
 
 function installStorage(storage) {
   Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true })

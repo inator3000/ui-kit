@@ -9,7 +9,7 @@ const vite = await createServer({
   appType: 'custom',
   logLevel: 'silent',
 })
-const { useCursorPager } = await vite.ssrLoadModule('/src/composables/useCursorPager.ts')
+const { useCursorPager } = await vite.ssrLoadModule('/src/v2/composables/useCursorPager.ts')
 after(() => vite.close())
 
 const deferred = () => {

@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+## 1.45.0 — 2026-11-10
+
+A minor release: an application on v2 alone needs no naive-ui. thinginator3000
+had no naive-ui import of its own left, and no naive chunk in its bundle,
+but it still imported a few naive-free things from the root (its loaders,
+pager, polling, stored choices, two date helpers, `PageCard`,
+`SectionHeader`). The root entry re-exports modules that import naive-ui,
+so its build needed naive-ui installed. Each of those now has a v2 import,
+and the two packages are optional peers.
+
+### Added
+
+- `SectionHeader` (v2): a heading between cards, on the page: `title` /
+  `#title`, `hint`, `size` (sm · md · lg: 15, 16, 22px), `#actions`. It
+  draws the same as the root's (flush) `SectionHeader`. The band inside a
+  card is a `CardHeader`.
+- `CardContent` `padding` (v2): `even` (the inset on all four sides) for a
+  form alone in its card, `compact` (10px by 14px, 8px by 10px up to
+  560px) for one row of controls, a search or a `FilterToolbar`. These are
+  the root `PageCard`'s padding and its `compact`. The default `step` is
+  unchanged.
+- From `@inator/ui-kit/v2`: `useScopedLoader`, `useRequestGate`,
+  `createAbortableRequestGate`, `useCursorPager` (+ `CursorPager`,
+  `CursorPage`, `CountedCursorPage` and their option and result types),
+  `usePolling`, `useStoredChoice`, `readStoredChoice`, `writeStoredChoice`,
+  `localDateKey`, `parseLocalDate`, `addLocalDays`, `localDayRange` and
+  their types. They are the root's modules, moved under `src/v2`
+  unchanged; the root and `/runtime` re-export them, so a root application
+  changes nothing.
+- docs/v2.md "Leaving naive-ui": when an application may remove `naive-ui`
+  (and `@vicons/ionicons5`) and how to check it.
+
+### Changed
+
+- `naive-ui` and `@vicons/ionicons5` are optional peers
+  (`peerDependenciesMeta`). The root entry still needs both installed; an
+  application that imports only `/v2`, `/api`, `/runtime` and the
+  stylesheets does not. `tests/no-naive-app.test.mjs` builds such an
+  application with both unresolvable.
+- docs/v2.md: the `PageCard` + `SectionHeader` row no longer says those two
+  stay on the root. New rows for the search and form cards, the heading
+  outside a card, each moved helper and `EntityId` (a `string`; `/api`
+  exports the name). The docs-site status and Card pages say the same.
+
 ## 1.44.0 — 2026-11-10
 
 A minor release: the unsaved-changes question on the v2 shell. The v2

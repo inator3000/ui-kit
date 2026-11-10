@@ -10,8 +10,8 @@ const vite = await createServer({
   logLevel: 'silent',
 })
 const { effectScope, nextTick, ref } = await import('vue')
-const { useRequestGate } = await vite.ssrLoadModule('/src/composables/useRequestGate.ts')
-const { useScopedLoader } = await vite.ssrLoadModule('/src/composables/useScopedLoader.ts')
+const { useRequestGate } = await vite.ssrLoadModule('/src/v2/composables/useRequestGate.ts')
+const { useScopedLoader } = await vite.ssrLoadModule('/src/v2/composables/useScopedLoader.ts')
 after(() => vite.close())
 
 function deferred() {

@@ -5,7 +5,7 @@ import assert from './support/assert.mjs'
 import test, { mock } from 'node:test'
 
 const { effectScope, nextTick, ref } = await import('vue')
-const { usePolling } = await import('../dist/index.js')
+const { usePolling } = await import('../dist/v2.js')
 
 // After the kit is loaded: a document whose visibility a test switches.
 const page = Object.assign(new EventTarget(), { visibilityState: 'visible' })

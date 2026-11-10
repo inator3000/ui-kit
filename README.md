@@ -18,6 +18,12 @@ npm install --save-exact @inator/ui-kit@1.2.0
 After the release is published, applications should pin the exact immutable version and commit their lockfile,
 so local, CI, and production builds use the same reviewed package.
 
+`vue` and `vue-router` are required peers. `naive-ui` and `@vicons/ionicons5`
+are optional peers: the root entry (`@inator/ui-kit`) needs both installed,
+while an application that imports only `@inator/ui-kit/v2`, `/api`,
+`/runtime` and the stylesheets may leave them out (see
+[docs/v2.md](docs/v2.md), "Leaving naive-ui").
+
 Version 1.0.0 establishes the stable compatibility baseline without changing
 the runtime API or dependencies from 0.14.0. See
 [docs/releases.md](docs/releases.md) for the compatibility policy and release gates.

@@ -2,7 +2,10 @@
 
 `@inator/ui-kit/runtime` contains app-neutral browser lifecycle helpers shared
 by Inator frontends. Domain routes, stores, API adapters, titles, and menu
-configuration remain application-owned.
+configuration remain application-owned. Nothing here imports naive-ui. The
+day helpers (`localDateKey`, `parseLocalDate`, `addLocalDays`,
+`localDayRange`), the stored choices and the latest and abortable request
+gates are exported from `@inator/ui-kit/v2` as well.
 
 ```ts
 import {
@@ -284,7 +287,7 @@ const horizon = readStoredChoice('todoinator_timeline_horizon_days', [1, 30, 365
 writeStoredChoice('todoinator_timeline_horizon_days', 365)
 ```
 
-`useStoredChoice(key, choices, fallback)` (root entry, it is a Vue ref) starts
+`useStoredChoice(key, choices, fallback)` (the root entry or `/v2`, it is a Vue ref) starts
 with the stored choice at once, so the first request already uses it, and
 stores every change. It needs no component, so a store can own it. Use these
 instead of an app-local `localStorage` read with its own validation and

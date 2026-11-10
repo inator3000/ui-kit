@@ -16,6 +16,10 @@ import CardLongTitle from '../examples/CardLongTitle.vue'
 import CardLongTitleSource from '../examples/CardLongTitle.vue?raw'
 import CardHeaderStates from '../examples/CardHeaderStates.vue'
 import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
+import CardPadding from '../examples/CardPadding.vue'
+import CardPaddingSource from '../examples/CardPadding.vue?raw'
+import SectionHeaderExample from '../examples/SectionHeaderExample.vue'
+import SectionHeaderExampleSource from '../examples/SectionHeaderExample.vue?raw'
 </script>
 
 <template>
@@ -24,7 +28,7 @@ import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
     A surface, a header and content, each carrying its share of one vertical step. Compose what the
     card needs; an empty part costs nothing.
   </p>
-  <pre class="ex__code"><code>import { Card, CardHeader, CardContent } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { Card, CardHeader, CardContent, SectionHeader } from '@inator/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>
@@ -32,7 +36,8 @@ import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
     <tbody>
       <tr><td><code>Card</code></td><td><code>as</code> (default <code>section</code>)</td><td>default</td><td>The surface: border, radius, background. Nothing else. It clips what it holds to its rounded frame without being a scroll container (<code>overflow: clip</code>), so a <code>position: sticky</code> child sticks to the page's scroll.</td></tr>
       <tr><td><code>CardHeader</code></td><td><code>title</code>, <code>hint</code>, <code>badge</code>, <code>description</code>, <code>aside</code></td><td><code>#icon</code>, <code>#title</code>, <code>#aside</code>, <code>#actions</code></td><td>The step above the title, half a step under the strip; the hint muted and monospace, the badge the same in a chip, the description one muted line under the title; the aside at the right end of the title's line, like the hint, under the title when the line cannot hold both; actions at the edge with their glyphs on the inset.</td></tr>
-      <tr><td><code>CardContent</code></td><td>—</td><td>default</td><td>Content on the inset: half a step under a header (the strip's half makes the step), the full step when first, the step below. Two in a row share one step.</td></tr>
+      <tr><td><code>CardContent</code></td><td><code>padding</code>: <code>step</code> (default), <code>even</code>, <code>compact</code></td><td>default</td><td>Content on the inset: half a step under a header (the strip's half makes the step), the full step when first, the step below. Two in a row share one step. For a content that is the whole card: <code>even</code> puts the inset on all four sides (a form alone in its card), <code>compact</code> 10px above and below and 14px at the sides, 8px and 10px up to 560px (one row of controls: a search, a <code>FilterToolbar</code>).</td></tr>
+      <tr><td><code>SectionHeader</code></td><td><code>title</code>, <code>hint</code>, <code>size</code> (<code>sm</code> 15px · <code>md</code> 16px · <code>lg</code> 22px)</td><td><code>#title</code>, <code>#actions</code></td><td>Not a part of a card: the heading of the cards that follow it, on the page. No inset, no padding, no line; the hint beside the title on its baseline (under it up to 420px), the actions at the right end, centred on the line.</td></tr>
     </tbody>
   </table>
 
@@ -68,6 +73,12 @@ import CardHeaderStatesSource from '../examples/CardHeaderStates.vue?raw'
   </Example>
   <Example title="Long title" description="Cut with an ellipsis; hint and actions stay put." :code="CardLongTitleSource">
     <CardLongTitle />
+  </Example>
+  <Example title="A search card, a form card" description="One content, the whole card: padding=&quot;compact&quot; around a row of controls, padding=&quot;even&quot; around a form." :code="CardPaddingSource">
+    <CardPadding />
+  </Example>
+  <Example title="A heading between cards" description="SectionHeader over a group of cards: the title, a hint and the actions, nothing around them." :code="SectionHeaderExampleSource">
+    <SectionHeaderExample />
   </Example>
   <Example title="Header states" description="An icon before the title and a badge beside it; a description under the title." :code="CardHeaderStatesSource">
     <CardHeaderStates />
