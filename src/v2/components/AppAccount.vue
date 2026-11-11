@@ -17,14 +17,15 @@
       @keydown="onTriggerKeydown"
     >
       <span v-if="workspace" class="ik-app-account__badge" aria-hidden="true">
-        {{ initialOf(workspace.name) }}<span v-if="flagged" class="ik-app-account__dot" />
+        {{ initialOf(workspace.name) }}<span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span v-else class="ik-app-account__avatar" aria-hidden="true">
-        {{ initialOf(account.name) }}<span v-if="flagged" class="ik-app-account__dot" />
+        {{ initialOf(account.name) }}<span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span class="ik-app-account__text">
         <span class="ik-app-account__primary">{{ workspace ? workspace.name : account.name }}</span>
         <span v-if="secondary" class="ik-app-account__secondary">{{ secondary }}</span>
+        <span v-if="flags" class="ik-app-account__flags">{{ flags }}</span>
       </span>
       <span class="ik-app-account__chevron" aria-hidden="true">
         <svg viewBox="0 0 16 16"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -69,8 +70,10 @@
 // end. With no workspace the user's avatar instead (a 28px circle, the
 // initial on the tint) and the name, over `subtitle` when given. An entry
 // with a badge (an unread count on Settings) puts a dot on the badge or
-// avatar, as on a collapsed nav row's icon; the count is on its row in the
-// menu.
+// avatar, as on a collapsed nav row's icon, and its label and count into
+// the button's name (out of sight); the count is on its row in the menu. A
+// group's own badge is not shown: in the menu a group is a heading over
+// its entries, and their badges count.
 // `collapsed` (the 64px sidebar): the badge or avatar alone, centred in a
 // 36px button, the words out of sight (still the button's name) and its
 // title.
@@ -94,13 +97,13 @@
 // `action` with an action's entry, `navigated` once a route was followed.
 // In the phone's drawer it is the same popover, not a sheet: the drawer is
 // the phone's sheet already, and the menu stands over its foot.
-import { computed, markRaw, nextTick, h, ref, toValue, useId, useTemplateRef } from 'vue'
+import { computed, markRaw, nextTick, h, ref, useId, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuRows, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
 import { initialOf, type AppAccount, type AppWorkspace } from '../shell/account'
-import type { NavEntry, NavItem } from '../shell/nav'
+import { navBadge as badgeOf, type NavEntry, type NavItem } from '../shell/nav'
 import '../styles/popup.css'
 
 const props = withDefaults(defineProps<{
@@ -152,17 +155,17 @@ function workspaceIcon(name: string) {
   return markRaw({ render: () => h('span', { class: 'ik-app-account__badge ik-app-account__badge--row' }, initialOf(name)) })
 }
 
-// An entry's badge as the nav shows it: its ref or getter read, trimmed.
-function badgeOf(entry: NavItem) {
-  if (entry.badge === undefined) return ''
-  const value = toValue(entry.badge)
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-const flagged = computed(() => {
-  const any = (entries: readonly NavEntry[]): boolean => entries.some(entry => entry.type !== 'divider'
-    && (badgeOf(entry) !== '' || any(entry.children ?? [])))
-  return any(props.entries)
+// The menu's rows with a badge, as their names read ("Settings 2"): the
+// dot on the closed block, and its words in the block's name. A group's
+// own badge is left out, as in the menu.
+const flags = computed(() => {
+  const named = (entries: readonly NavEntry[]): string[] => entries.flatMap((entry) => {
+    if (entry.type === 'divider') return []
+    if (entry.children) return named(entry.children)
+    const badge = badgeOf(entry)
+    return badge ? [`${entry.label} ${badge}`] : []
+  })
+  return named(props.entries).join(', ')
 })
 
 function entryOptions(entries: readonly NavEntry[]): ActionMenuItem[] {
@@ -439,6 +442,16 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
 .ik-app-account--collapsed .ik-app-account__block:hover,
 .ik-app-account--collapsed.ik-app-account--open .ik-app-account__block {
   background: rgba(255, 255, 255, .06);
+}
+
+/* The badged rows in the button's name, out of sight. */
+.ik-app-account__flags {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .ik-app-account--collapsed .ik-app-account__block :is(.ik-app-account__text, .ik-app-account__chevron) {

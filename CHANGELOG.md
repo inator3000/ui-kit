@@ -32,7 +32,9 @@ collapse button.
   a line between the parts. Settings stays a link the router follows;
   `__logout` still signs out through `signOut`; an entry's badge (an
   unread count) stands at its row's end, and while any entry has one the
-  block's badge (or avatar) carries a dot, as a collapsed nav icon does.
+  block's badge (or avatar) carries a dot, as a collapsed nav icon does,
+  and the block's name says it ("Settings 2", out of sight); a group's own
+  badge is not shown in the menu (its heading has none), its entries' are.
   In the collapsed sidebar the block is the badge (or avatar) alone, in a
   36px button, and the menu opens beside the sidebar, its foot on the
   button's. For thinginator: `account`

@@ -70,9 +70,8 @@
 // the rows are their icons, centred on the same pill, named by the label (out of sight) and
 // titled with it; a badge is a dot on the icon, and a group's entries are
 // not shown (its header opens the sidebar first: the scaffold's doing).
-import { toValue } from 'vue'
 import { useRouter } from 'vue-router'
-import type { NavEntry, NavItem } from '../shell/nav'
+import { navBadge as badgeOf, type NavEntry, type NavItem } from '../shell/nav'
 import { ChevronDownOutline } from '../shell/navGlyphs'
 
 const props = withDefaults(defineProps<{
@@ -107,12 +106,6 @@ function hrefOf(key: string) {
   } catch {
     return key
   }
-}
-
-function badgeOf(entry: NavItem) {
-  if (entry.badge === undefined) return ''
-  const value = toValue(entry.badge)
-  return typeof value === 'string' ? value.trim() : ''
 }
 
 function isOpen(entry: NavItem) {

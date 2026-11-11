@@ -1,4 +1,4 @@
-import { markRaw, type Component, type MaybeRefOrGetter } from 'vue'
+import { markRaw, toValue, type Component, type MaybeRefOrGetter } from 'vue'
 import { resolveNavIcon } from './navIcons'
 
 /**
@@ -35,6 +35,17 @@ export interface NavDivider {
 }
 
 export type NavEntry = NavItem | NavDivider
+
+/**
+ * The text an entry's badge shows now: its ref or getter read, trimmed;
+ * empty for none (`null`, `undefined`, blank). The nav's rows and the
+ * account menu read it alike.
+ */
+export function navBadge(entry: NavItem): string {
+  if (entry.badge === undefined) return ''
+  const value = toValue(entry.badge)
+  return typeof value === 'string' ? value.trim() : ''
+}
 
 function entryIcon(label: string, key: string, icon?: Component | null): Component | null {
   const resolved = icon === null ? null : (icon ?? resolveNavIcon(label, key))

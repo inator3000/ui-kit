@@ -176,9 +176,16 @@ test('a badge on a bottom entry stays: at its row\'s end in the menu, and a dot 
   await show(DESKTOP, withAccount({ bottomNav }))
   const dot = () => page.locator(`${block()} .ik-app-account__dot`).count()
   assert.equal(await dot(), 1, 'the closed block says something waits')
+  assert.equal((await menu()).name, 'Home misaka Settings 2', 'and says what, to a screen reader')
   await page.click(block())
   await settle()
   assert.deepEqual((await menu()).items.slice(3).map(item => item.name), ['Settings 2', 'Sign out'])
+
+  // A group's own badge has no row in the menu, so no dot either; its entries' do.
+  const group = { label: 'More', key: 'more', icon: null, badge: '5', children: [{ label: 'Help', key: '/help', icon: null }] }
+  await show(DESKTOP, withAccount({ bottomNav: [group] }))
+  assert.equal(await dot(), 0, 'no row with a count, no dot')
+  assert.equal((await menu()).name, 'Home misaka')
 
   await show(DESKTOP, withAccount())
   assert.equal(await dot(), 0, 'no badge, no dot')
