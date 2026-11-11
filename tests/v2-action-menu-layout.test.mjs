@@ -1,6 +1,7 @@
 import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { contrast, dividerOnSurface } from './support/contrast.mjs'
 
 // A v2 ActionMenu's popover is on the top layer, under its button's right
 // end, 4px below, 160px wide at the least with 34px rows; it slides left
@@ -299,6 +300,71 @@ test('opened with a click the first row has focus without the ring; opened from 
   await page.keyboard.press('ArrowDown')
   await settle()
   assert.deepEqual(await ring(), { text: 'Edit', ring: true, lit: true }, 'and ArrowDown')
+})
+
+// A modifier on its own is not the keyboard taking over: Shift lit the row
+// focus had landed on in a menu opened by a click (thinginator's account
+// menu), Caps Lock the same. Shift with a key that does something still is.
+test('opened with a click, a modifier pressed alone (Shift, Control, Alt, Meta, Caps Lock) leaves the row without the ring; ArrowDown or Shift+ArrowDown bring it', { skip }, async () => {
+  const trigger = '#thing-menu .ik-action-menu__trigger'
+  await page.click(trigger)
+  await settle()
+  for (const key of ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'CapsLock']) {
+    await page.keyboard.press(key)
+    assert.deepEqual(await ring(), { text: 'Edit', ring: false, lit: false }, `${key} alone: still no ring`)
+  }
+  await page.keyboard.press('ArrowDown')
+  assert.deepEqual(await ring(), { text: 'Duplicate', ring: true, lit: true }, 'ArrowDown: the ring')
+  await page.keyboard.press('Escape')
+  await settle()
+  await page.mouse.move(0, 0)
+  await page.click(trigger)
+  await settle()
+  await page.keyboard.press('Shift+ArrowDown')
+  assert.deepEqual(await ring(), { text: 'Duplicate', ring: true, lit: true }, 'Shift+ArrowDown: a key with Shift is the keyboard')
+})
+
+// A divider has to be seen on the menu it divides: --color-divider is
+// about 1:1 on the popup (surface-2) and on the sheet. The sheets' footer
+// line asks 1.5:1 (sheet-footer-divider); so does a menu's.
+const MIN_CONTRAST = 1.5
+const assertSeen = (seen, where) => {
+  assert.ok(seen, `${where}: a divider`)
+  near(seen.height, 1, `${where}: a 1px line`)
+  const ratio = contrast(seen.line, seen.surface)
+  assert.ok(ratio >= MIN_CONTRAST, `${where}: ${seen.line} on ${seen.surface} is ${ratio.toFixed(2)}:1`)
+}
+
+test('a divider is seen on the menu it divides: the popover, a drilled-in submenu\'s line, the phone\'s sheet and its line above Cancel', { skip }, async () => {
+  await openRowMenu()
+  await settle()
+  assertSeen(await page.evaluate(dividerOnSurface, `${menuOf('row-menu')} .ik-action-menu__divider`), 'the popover')
+  await page.keyboard.press('Escape')
+  await settle()
+
+  await page.focus('#drill-menu .ik-action-menu__trigger')
+  await page.keyboard.press('Enter')
+  await settle()
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowUp')
+  assert.equal((await active()).text, 'Mark as…')
+  await page.keyboard.press('ArrowRight')
+  await settle()
+  assertSeen(await page.evaluate(dividerOnSurface, `${menuOf('drill-menu')} .ik-action-menu__divider`), 'the line over a submenu\'s children')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await settle()
+
+  await show(PHONE)
+  await page.hover('#row')
+  await page.click('#row-menu .ik-action-menu__trigger')
+  await page.waitForTimeout(500)
+  assertSeen(await page.evaluate(dividerOnSurface, `${sheetOf('row-menu')} .ik-action-menu__list .ik-action-menu__divider`), 'the sheet')
+  assertSeen(await page.evaluate(dividerOnSurface, `${sheetOf('row-menu')} .ik-action-menu__panel > .ik-action-menu__divider`), 'the sheet\'s line above Cancel')
+  await page.click(`${sheetOf('row-menu')} .ik-action-menu__cancel`)
+  await settle()
 })
 
 const rowsOf = id => page.$$eval(`#${id} [role="menuitem"]`, items => items.filter(i => i.checkVisibility()).map(i => i.textContent.trim()))

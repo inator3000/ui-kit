@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.51.1 — 2026-11-11
+
+A patch release: two things seen in thinginator's account menu.
+
+### Fixed
+
+- `ActionMenu`, `AppScaffold`'s account menu, `SelectChip` (v2): a list
+  opened with a click or a tap shows the row focus landed on without the
+  ring until a key is pressed in it, and Shift pressed alone counted as
+  one: it lit the first row (the account menu's Settings). A modifier on
+  its own (Shift, Control, Alt, Meta, Caps Lock and their kin) no longer
+  does; a key with it does (Shift+Tab, Shift+ArrowDown), as does any other.
+- The lines in a v2 menu are seen now: between an `ActionMenu`'s groups
+  (the popover, a flyout, a drilled-in submenu's line, the phone's sheet
+  and its line above Cancel), under the name in the account menu, and
+  above the `SelectChip` sheet's Cancel. They were `--color-divider`
+  (`#1f1f23`), about 1.02:1 on the menu's surface (surface-2) and on the
+  sheet; they are a new token, `--inator-popup-divider` (`base.css`, the
+  same `--color-border-strong` as the sheets' footer line), about 1.67:1
+  on the menu and 1.66:1 on the sheet. `--color-divider` itself is
+  unchanged.
+
 ## 1.51.0 — 2026-11-11
 
 A minor release: photos shown whole, on a plain surface, everywhere

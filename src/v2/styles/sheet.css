@@ -70,7 +70,7 @@
 .ik-sheet__divider {
   height: 1px;
   margin: 6px 4px;
-  background: var(--color-divider);
+  background: var(--inator-popup-divider, rgba(255, 255, 255, .16));
 }
 
 .ik-sheet__cancel {

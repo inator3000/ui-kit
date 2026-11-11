@@ -31,6 +31,11 @@
   /* The line above every phone sheet's footer. --color-divider is about
      1.02:1 on the sheet and cannot be seen there; this is about 1.65:1 (#98). */
   --inator-sheet-divider: var(--color-border-strong);
+  /* The line between a popup menu's groups (the v2 ActionMenu, its flyouts
+     and its phone sheet, the account menu under the name, the action
+     sheets' line above Cancel). --color-divider is about 1:1 on the popup
+     (surface-2) and on the sheet; this is about 1.65:1 on both. */
+  --inator-popup-divider: var(--color-border-strong);
 
   --inator-color-text-strong: #e2e3e5;
   --inator-color-text: #cccccc;

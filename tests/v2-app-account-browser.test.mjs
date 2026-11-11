@@ -1,6 +1,7 @@
 import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { contrast, dividerOnSurface } from './support/contrast.mjs'
 
 // The account at the foot of the v2 AppScaffold (`account`, `workspaces`,
 // `activeWorkspace`): a block that opens a menu of the user, the workspaces
@@ -220,6 +221,51 @@ test('Escape closes the account menu with focus back on the block; a press outsi
   await page.mouse.click(700, 300)
   await settle()
   assert.equal((await menu()).open, false)
+})
+
+// thinginator's account menu (no workspaces): opened with a click, focus is
+// on Settings without the ring, and Shift alone lit it.
+test('opened with a click, Shift or Caps Lock alone leave the focused row without the ring; ArrowDown brings it', { skip }, async () => {
+  await show(DESKTOP, { account: ACCOUNT })
+  await page.click(block())
+  await settle()
+  const ring = () => page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement)
+    return { ring: style.boxShadow !== 'none', lit: style.backgroundColor !== 'rgba(0, 0, 0, 0)' }
+  })
+  assert.equal(await focused(), 'Settings')
+  assert.deepEqual(await ring(), { ring: false, lit: false }, 'a click: no ring')
+  for (const key of ['Shift', 'CapsLock', 'CapsLock']) {
+    await page.keyboard.press(key)
+    assert.deepEqual(await ring(), { ring: false, lit: false }, `${key} alone: still no ring`)
+  }
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await focused(), 'Sign out')
+  assert.deepEqual(await ring(), { ring: true, lit: true }, 'ArrowDown: the ring')
+  await page.keyboard.press('Escape')
+  await settle()
+})
+
+// The line under the name and the one between the workspaces and the
+// bottom entries were --color-divider, about 1:1 on the menu's surface.
+test('the account menu\'s lines are seen on it: under the name, between the workspaces and Settings', { skip }, async () => {
+  await show(DESKTOP, withAccount())
+  await page.click(block())
+  await settle()
+  const panel = `[id="${await page.getAttribute(block(), 'aria-controls')}"]`
+  const lines = {
+    'under the name': `.ik-app-account__menu:has(> ${panel}) > .ik-action-menu__divider`,
+    'between the workspaces and Settings': `${panel} > .ik-action-menu__divider`,
+  }
+  for (const [where, selector] of Object.entries(lines)) {
+    const seen = await page.evaluate(dividerOnSurface, selector)
+    assert.ok(seen, `${where}: a line`)
+    assert.ok(Math.abs(seen.height - 1) <= 0.5, `${where}: 1px (${seen.height})`)
+    const ratio = contrast(seen.line, seen.surface)
+    assert.ok(ratio >= 1.5, `${where}: ${seen.line} on ${seen.surface} is ${ratio.toFixed(2)}:1`)
+  }
+  await page.keyboard.press('Escape')
+  await settle()
 })
 
 test('collapsed: the account is its badge, which opens the same menu beside the sidebar', { skip }, async () => {

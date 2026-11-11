@@ -1,6 +1,7 @@
 import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { contrast, dividerOnSurface } from './support/contrast.mjs'
 
 // The v2 filter layer's geometry and its top-layer parts: the toolbar is
 // one row on a desktop (the search taking the width the button and the
@@ -281,6 +282,37 @@ test('a SelectChip opened with a click shows no ring on the focused row, even af
   assert.deepEqual(await ring(), { text: 'Name', ring: false }, 'a click on the pill that had keyboard focus: no ring')
   await page.keyboard.press('ArrowDown')
   assert.deepEqual(await ring(), { text: 'Recently added', ring: true }, 'a key in the list brings it back')
+})
+
+test('a SelectChip opened with a click keeps its row unringed while a modifier is pressed alone (Shift, Caps Lock); ArrowDown rings it', { skip }, async () => {
+  const ring = () => page.evaluate(() => {
+    const style = getComputedStyle(document.activeElement)
+    return { text: document.activeElement.textContent.trim(), ring: style.boxShadow !== 'none' }
+  })
+  await page.click('#sort .ik-select-chip__button')
+  await settle()
+  assert.deepEqual(await ring(), { text: 'Name', ring: false }, 'a click: no ring')
+  for (const key of ['Shift', 'CapsLock', 'CapsLock']) {
+    await page.keyboard.press(key)
+    assert.deepEqual(await ring(), { text: 'Name', ring: false }, `${key} alone: still no ring`)
+  }
+  await page.keyboard.press('ArrowDown')
+  assert.deepEqual(await ring(), { text: 'Recently added', ring: true }, 'ArrowDown: the ring')
+  await page.keyboard.press('Escape')
+  await settle()
+})
+
+test('on a phone the line above the SelectChip sheet\'s Cancel is seen on the sheet', { skip }, async () => {
+  await reset(touch, PHONE)
+  await touch.tap('#sort .ik-select-chip__button')
+  await touch.waitForTimeout(500)
+  const seen = await touch.evaluate(dividerOnSurface, '#sort dialog.ik-sheet .ik-sheet__divider')
+  assert.ok(seen, 'a line above Cancel')
+  near(seen.height, 1, 'a 1px line')
+  const ratio = contrast(seen.line, seen.surface)
+  assert.ok(ratio >= 1.5, `${seen.line} on ${seen.surface} is ${ratio.toFixed(2)}:1`)
+  await touch.tap('#sort .ik-sheet__cancel')
+  await touch.waitForTimeout(400)
 })
 
 test('on a phone the SelectChip\'s list is a sheet with 48px rows and a Cancel row; a tap picks and closes it', { skip }, async () => {

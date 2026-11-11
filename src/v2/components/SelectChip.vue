@@ -111,6 +111,7 @@ import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { isModifierOnly } from '../modality'
 import type { SelectChipOption } from './selectChip'
 import '../styles/popup.css'
 import '../styles/sheet.css'
@@ -254,7 +255,7 @@ function onTriggerKeydown(event: KeyboardEvent) {
 }
 
 function onListKeydown(event: KeyboardEvent) {
-  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.altKey || event.ctrlKey || event.metaKey || isModifierOnly(event)) return
   byPointer.value = false
   const all = focusable()
   const current = all.indexOf(document.activeElement as HTMLElement)

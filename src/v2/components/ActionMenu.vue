@@ -721,7 +721,7 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 .ik-action-menu__divider {
   height: 1px;
   margin: 6px 4px;
-  background: var(--color-divider);
+  background: var(--inator-popup-divider, rgba(255, 255, 255, .16));
 }
 
 /* The sheet (a phone): the kit's action sheet (`sheet.css`); its rows

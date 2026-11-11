@@ -92,12 +92,14 @@
 //
 // `pointer`: the menu was opened with a click or a tap, so the row focus
 // lands on is not lit as the keyboard's until a key is pressed in the
-// menu (`keyboard`). Chromium keeps `:focus-visible` on a row focused by a
+// menu (`keyboard`); a modifier on its own (Shift, Control) is not one.
+// Chromium keeps `:focus-visible` on a row focused by a
 // script after a click on a button that was already focused from the
 // keyboard (an Escape had put focus back on it), so `:focus-visible` alone
 // does not tell the two apart.
 import { useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
+import { isModifierOnly } from '../modality'
 import { hasSubmenu, type ActionMenuItem, type ActionMenuRow } from './actionMenu'
 
 type ItemRow = Extract<ActionMenuRow, { kind: 'item' }>
@@ -170,7 +172,7 @@ function rowOf(element: HTMLElement | null): ItemRow | undefined {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.altKey || event.ctrlKey || event.metaKey) return
+  if (event.altKey || event.ctrlKey || event.metaKey || isModifierOnly(event)) return
   if (props.pointer) emit('keyboard')
   const all = items()
   const current = all.indexOf(document.activeElement as HTMLElement)
