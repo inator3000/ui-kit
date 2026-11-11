@@ -62,7 +62,12 @@
     >
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
     </button>
-    <span class="ik-control__affix ik-control__affix--suffix ik-combo__chevron" aria-hidden="true">
+    <!-- The control's click on the chevron itself (not again on the control):
+         an element with a click listener of its own is what a browser's
+         touch adjustment looks for, so a finger's tap is not moved off it
+         onto the input beside it. Its box (below) is what does that in
+         Chromium; the listener keeps it so where the listener counts. -->
+    <span class="ik-control__affix ik-control__affix--suffix ik-combo__chevron" aria-hidden="true" @click.stop="onControlClick">
       <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </span>
     <div
@@ -129,7 +134,12 @@
 // field neither opens the list nor focuses the input (and raises no
 // keyboard). In the same way a finger going down outside an open list
 // closes it only once it lifts as a tap: a scroll begun beside the field
-// keeps the list, which follows the control. `search` is
+// keeps the list, which follows the control. The chevron toggles the list,
+// for a finger as for the mouse: its box is the control's height and 39px
+// wide (the glyph where it was, 12px of it before the glyph), a target of
+// its own; a finger is wider than a 16px glyph, and the browser's touch
+// adjustment moved a tap on it onto the input, which only opens (a tap on
+// the input keeps an open list for typing). `search` is
 // emitted with what was typed; with `filterable` the list filters by label
 // on its own as well, without it the list is `options` as given, for an
 // application that answers `search` with what the server found (matching
@@ -635,6 +645,18 @@ defineExpose({ focus: () => input.value?.focus() })
     background: rgba(255, 255, 255, .1);
     color: var(--color-text-strong);
   }
+}
+
+/* The chevron's box: the control's height, 12px before the glyph and the
+   control's padding after it, so a finger's tap lands on it (above). */
+.ik-combo__chevron {
+  align-self: stretch;
+  padding-left: 12px;
+  cursor: pointer;
+}
+
+.ik-control--disabled .ik-combo__chevron {
+  cursor: inherit;
 }
 
 /* The glyph turns (its transition is popup.css's), not the affix: that has

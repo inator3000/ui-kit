@@ -1,25 +1,32 @@
 <template>
   <div class="ik-dropzone">
-    <button
-      type="button"
-      class="ik-dropzone__target"
-      :class="{ 'ik-dropzone__target--dragging': dragging }"
-      @click="input?.click()"
-      @dragenter="onDragEnter"
-      @dragover="onDragOver"
-      @dragleave="onDragLeave"
-      @drop="onDrop"
-    >
-      <svg class="ik-dropzone__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M7 18.5A4.5 4.5 0 0 1 6.3 9.6 6 6 0 0 1 17.9 8.2 4 4 0 0 1 17.5 16.2" />
-        <path d="M12 12v9M8.5 15.5 12 12l3.5 3.5" />
-      </svg>
-      <span class="ik-dropzone__copy">
-        <b class="ik-dropzone__title">{{ dragging ? activeTitle : (modelValue.length && multiple ? moreTitle : title) }}</b>
-        <small v-if="hint" class="ik-dropzone__hint">{{ hint }}</small>
-      </span>
-      <input ref="input" tabindex="-1" type="file" :accept="accept" :multiple="multiple" @change="onInput">
-    </button>
+    <div class="ik-dropzone__targets">
+      <button
+        type="button"
+        class="ik-dropzone__target"
+        :class="{ 'ik-dropzone__target--dragging': dragging }"
+        @click="input?.click()"
+        @dragenter="onDragEnter"
+        @dragover="onDragOver"
+        @dragleave="onDragLeave"
+        @drop="onDrop"
+      >
+        <svg class="ik-dropzone__glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 18.5A4.5 4.5 0 0 1 6.3 9.6 6 6 0 0 1 17.9 8.2 4 4 0 0 1 17.5 16.2" />
+          <path d="M12 12v9M8.5 15.5 12 12l3.5 3.5" />
+        </svg>
+        <span class="ik-dropzone__copy">
+          <b class="ik-dropzone__title">{{ shownTitle }}</b>
+          <small v-if="hint" class="ik-dropzone__hint">{{ hint }}</small>
+        </span>
+        <input ref="input" tabindex="-1" type="file" :accept="accept" :multiple="multiple" @change="onInput">
+      </button>
+      <button v-if="camera && isPhone" type="button" class="ik-dropzone__target ik-dropzone__camera" @click="cameraInput?.click()">
+        <PhotoCameraGlyph class="ik-dropzone__glyph" />
+        <b class="ik-dropzone__title">{{ cameraLabel }}</b>
+        <input ref="cameraInput" tabindex="-1" type="file" accept="image/*" capture="environment" @change="onInput">
+      </button>
+    </div>
 
     <ul v-if="modelValue.length" class="ik-dropzone__files">
       <li v-for="(file, index) in modelValue" :key="`${file.name}-${file.size}-${file.lastModified}-${index}`" class="ik-dropzone__file">
@@ -57,10 +64,21 @@
 // extension); without `multiple` the first replaces what was there. A drag
 // that started inside the page (an image nudged with the mouse) is not an
 // upload (`isOutsideFileDrag`).
+// On a phone (the kit's 767px rule, as `PhotoGallery`'s) nothing is dragged
+// in, so the words say nothing of a drop: `phoneTitle` ("Choose a file",
+// "Choose files" with `multiple`) instead of `title`, and no `activeTitle`.
+// With `camera`, a phone has a second target beside the first, the same
+// dashed tile 96px wide (at most 40% of the row) with the camera glyph
+// over `cameraLabel`: it opens the camera (`capture="environment"`), and
+// the photo it takes goes the way a picked file does (`accept`,
+// `multiple`). A desktop is as it was.
 import { computed, ref } from 'vue'
 import Button from './Button.vue'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { formatBytes } from '../format'
 import { isOutsideFileDrag, matchesAccept, trackInPageDrags } from '../photos/files'
+import { PhotoCameraGlyph } from '../photos/icons'
 
 const props = withDefaults(defineProps<{
   modelValue: File[]
@@ -68,6 +86,8 @@ const props = withDefaults(defineProps<{
   accept?: string
   multiple?: boolean
   title?: string
+  /** The words on a phone, where nothing is dropped: "Choose a file", or "Choose files" with `multiple`, unless given. */
+  phoneTitle?: string
   /** The words while files are over the target. */
   activeTitle?: string
   /** The words with files in and `multiple`. */
@@ -76,14 +96,21 @@ const props = withDefaults(defineProps<{
   hint?: string
   /** The remove button's name, before the file's: "Remove scan.pdf". */
   removeLabel?: string
+  /** On a phone, a second target that opens the camera. */
+  camera?: boolean
+  /** The camera target's words. */
+  cameraLabel?: string
 }>(), {
   accept: '',
   multiple: false,
   title: 'Drop or choose a file',
+  phoneTitle: undefined,
   activeTitle: 'Drop files here',
   moreTitle: 'Add more files',
   hint: '',
   removeLabel: 'Remove',
+  camera: false,
+  cameraLabel: 'Take photo',
 })
 
 const emit = defineEmits<{
@@ -91,8 +118,16 @@ const emit = defineEmits<{
 }>()
 
 const input = ref<HTMLInputElement | null>(null)
+const cameraInput = ref<HTMLInputElement | null>(null)
+const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const dragDepth = ref(0)
 const dragging = computed(() => dragDepth.value > 0)
+const shownTitle = computed(() => {
+  if (dragging.value && !isPhone.value) return props.activeTitle
+  if (props.modelValue.length && props.multiple) return props.moreTitle
+  if (!isPhone.value) return props.title
+  return props.phoneTitle ?? (props.multiple ? 'Choose files' : 'Choose a file')
+})
 
 trackInPageDrags()
 
@@ -143,8 +178,16 @@ function removeFile(index: number) {
   min-width: 0;
 }
 
+.ik-dropzone__targets {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
 .ik-dropzone__target {
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   box-sizing: border-box;
   width: 100%;
   min-height: 74px;
@@ -182,6 +225,24 @@ function removeFile(index: number) {
 
 .ik-dropzone__target input {
   display: none;
+}
+
+/* The camera's tile: the glyph over its words, centred, as tall as the
+   target beside it. */
+.ik-dropzone__camera {
+  flex: 0 0 auto;
+  width: 96px;
+  max-width: 40%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  text-align: center;
+}
+
+.ik-dropzone__camera .ik-dropzone__title {
+  font-size: 13px;
+  line-height: 1.2;
 }
 
 .ik-dropzone__glyph {

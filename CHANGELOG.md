@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 1.49.0 — 2026-11-11
+
+A minor release: the v2 `ComboBox`'s chevron under a finger, and the v2
+`FileDropzone` on a phone (thinginator's Add thing on a phone).
+
+### Added
+
+- `FileDropzone` (v2): `camera` and `cameraLabel` ("Take photo"). On a
+  phone (the kit's 767px rule, as `PhotoGallery`'s) a second target stands
+  beside the first, the same dashed tile 96px wide (40% of the row at the
+  most) and as tall, the camera glyph over its words: it opens the camera
+  (`accept="image/*" capture="environment"`), and the photo it takes goes
+  the way a picked file does (`accept`, `multiple`). A desktop has none.
+- `FileDropzone` (v2): `phoneTitle`. Nothing is dragged in on a phone, so
+  there the target says `phoneTitle` instead of `title` ("Choose a file",
+  "Choose files" with `multiple`, unless given) and never `activeTitle`;
+  `moreTitle` is unchanged. An application whose `title` speaks of a drop
+  ("Drop or choose photos") passes its own words for the phone
+  (`phone-title="Choose photos"`), or gets the default.
+
+### Fixed
+
+- `ComboBox` (v2): on a phone a tap on the chevron (▾) of an open list
+  left it open. A finger's contact is wider than the 16px glyph, and the
+  browser's touch adjustment moved the tap onto the input beside it, where
+  a tap only opens (to keep the list for typing). The chevron is now a
+  target of its own, the control's height and 39px wide (12px before the
+  glyph, which stays where it was), with a click listener of its own: a
+  tap on it shuts an open list and opens a shut one, for a finger as for
+  the mouse; a tap in the text keeps an open list open. The input is 12px
+  narrower for it.
+
 ## 1.48.1 — 2026-11-11
 
 A patch release: a v2 list that opened under a finger starting a scroll.

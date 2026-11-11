@@ -186,3 +186,53 @@ test('the mouse still opens the list as it goes down, and a press outside shuts 
   assert.equal(now.listOpen, false, 'a press outside shuts it before the button comes up')
   await page.mouse.up()
 })
+
+// A finger is wider than the chevron's 16px glyph: Chromium's touch
+// adjustment moves a tap whose contact covers the chevron and the input
+// onto the input, which only opens. Misaka on a phone: with the Classes
+// list open, a tap on ▾ left it open. A finger's contact, 30px across.
+const fingerTap = async ({ x, y }) => {
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, radiusX: 15, radiusY: 15 }] })
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await pause(250)
+}
+// The glyph's centre, where a finger aims.
+const glyph = () => center('#f-classes .ik-combo__chevron svg')
+
+test('a finger\'s tap on the chevron shuts an open list and opens a shut one; one in the text keeps it open', { skip }, async () => {
+  await reset()
+  await tap(await center('#classes'))
+  assert.equal((await state()).listOpen, true)
+  await fingerTap(await glyph())
+  let now = await state()
+  assert.equal(now.listOpen, false, 'a tap on ▾ shuts the open list')
+  assert.equal(now.expanded, 'false')
+  await fingerTap(await glyph())
+  now = await state()
+  assert.equal(now.listOpen, true, 'the next opens it')
+  assert.equal(now.focused, 'classes', 'focus in the input')
+  // In the text, even at its end beside the chevron, a tap keeps the list for typing.
+  const input = await page.evaluate(() => { const r = document.querySelector('#classes').getBoundingClientRect(); return { x: r.right - 24, y: r.top + r.height / 2 } })
+  await fingerTap(input)
+  assert.equal((await state()).listOpen, true, 'a tap in the text keeps it open')
+  assert.deepEqual((await state()).classes, [1], 'and picks nothing')
+  await page.keyboard.press('Escape')
+})
+
+test('the mouse\'s press on the chevron shuts an open list as the next opens it', { skip }, async () => {
+  await reset()
+  const point = await glyph()
+  await page.mouse.click(point.x, point.y)
+  await pause(100)
+  assert.equal((await state()).listOpen, true, 'a click on ▾ opens it')
+  await page.mouse.click(point.x, point.y)
+  await pause(100)
+  let now = await state()
+  assert.equal(now.listOpen, false, 'the next shuts it')
+  assert.equal(now.focused, 'classes', 'focus kept in the input')
+  await page.mouse.click(point.x, point.y)
+  await pause(100)
+  now = await state()
+  assert.equal(now.listOpen, true, 'and the next opens it again')
+  await page.keyboard.press('Escape')
+})
