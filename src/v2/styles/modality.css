@@ -1,0 +1,27 @@
+/* A focus ring is the keyboard's. Chromium also lights the element a click
+   focused as `:focus-visible` once any key is pressed, Shift alone included,
+   so a sidebar link clicked a moment ago took the ring for a Shift. While
+   the document's last input was a pointer (`data-inator-modality="pointer"`
+   on <html>, kept by `installInputModality`), the rings drawn with an
+   outline (on the element, its ::before or ::after, the box beside a
+   checkbox) and those drawn with a box-shadow below are off; Tab, an arrow
+   or Enter makes it `keyboard` and they show at once. A field one types
+   into keeps its ring: it is `:focus-visible` on a click as well, and says
+   where the typing goes. An application's own outline rings follow too. */
+:root[data-inator-modality="pointer"] :focus-visible:not(:is(input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"]), textarea, [contenteditable]:not([contenteditable="false"]))),
+:root[data-inator-modality="pointer"] :focus-visible:not(:is(input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"]), textarea, [contenteditable]:not([contenteditable="false"])))::before,
+:root[data-inator-modality="pointer"] :focus-visible:not(:is(input:not([type="button"], [type="checkbox"], [type="color"], [type="file"], [type="image"], [type="radio"], [type="range"], [type="reset"], [type="submit"]), textarea, [contenteditable]:not([contenteditable="false"])))::after,
+:root[data-inator-modality="pointer"] :focus-visible + :is(.ik-check__box, .ik-radio__dot),
+:root[data-inator-modality="pointer"] .ik-photo-viewer__stage:focus-visible .ik-photo-viewer__fit {
+  outline: none !important;
+}
+
+/* The rings drawn with a box-shadow. */
+:root[data-inator-modality="pointer"] :is(.ik-toggle, .ik-modal__close, .ik-sheet__cancel):focus-visible {
+  box-shadow: none !important;
+}
+
+/* A row whose button holds the focus is lit as under the pointer. */
+:root[data-inator-modality="pointer"] .ik-row--interactive:not(:hover):has(:focus-visible)::before {
+  background: transparent;
+}

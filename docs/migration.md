@@ -167,6 +167,17 @@ the same moderately contrasted surface, inset boundary and placeholder tone;
 disabled controls are deliberately darker. Do not add local control-surface or
 select-background overrides.
 
+Focus rings show for the keyboard only. `AppScaffold`, `AppLayout` and the
+auth pages keep `data-inator-modality="pointer|keyboard"` on `<html>`, and
+while it is `pointer` every outline on a `:focus-visible` element (and its
+`::before`/`::after`) is off, the application's own rings included: a click,
+then Shift alone, no longer rings the clicked link (1.51.2). Draw an
+application's ring as an outline and it follows; one drawn with a box-shadow
+needs `:root[data-inator-modality="pointer"] .my-thing:focus-visible {
+box-shadow: none }`. Text fields keep their ring on a click. An application
+that renders its own frame calls `installInputModality()` from
+`@inator/ui-kit/v2` once.
+
 Pass `menu-expanded-keys` through `AppScaffold` when an application has menu
 groups that must stay expanded. Do not fall back to a local `AppLayout` wrapper
 for this standard navigation case.

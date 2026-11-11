@@ -17,6 +17,10 @@
 
 <script setup lang="ts">
 import BrandFooter from '../BrandFooter.vue'
+import { installInputModality } from '../../v2/modality'
+
+// The focus rings are the keyboard's, not a clicked element's (modality.ts).
+installInputModality()
 </script>
 
 <style scoped>

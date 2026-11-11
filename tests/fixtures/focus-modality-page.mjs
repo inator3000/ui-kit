@@ -1,0 +1,44 @@
+// The v2 AppScaffold with a page of the controls a click focuses (a Button,
+// a Toggle, a Checkbox) and a text field, for focus-modality-browser.test.mjs
+// and the release screenshots. Nothing here installs the modality tracker:
+// the scaffold does.
+import { createApp, h, ref } from 'vue'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import { AppScaffold, Button, Checkbox, Field, TextInput, Toggle, menuItem, navIcons } from '../../dist/v2.js'
+
+const Page = {
+  setup() {
+    const name = ref('')
+    const on = ref(false)
+    const checked = ref(false)
+    return () => h('div', { id: 'page', style: 'display: grid; gap: 16px; justify-items: start; padding: 16px' }, [
+      h(Button, { id: 'save' }, () => 'Save'),
+      h(Button, { id: 'cancel' }, () => 'Cancel'),
+      h(Field, { label: 'Name' }, () => h(TextInput, { id: 'name', modelValue: name.value, 'onUpdate:modelValue': (value) => { name.value = value } })),
+      h(Toggle, { id: 'notify', 'aria-label': 'Notify', modelValue: on.value, 'onUpdate:modelValue': (value) => { on.value = value } }),
+      h(Checkbox, { id: 'agree', modelValue: checked.value, 'onUpdate:modelValue': (value) => { checked.value = value } }, () => 'Agree'),
+    ])
+  },
+}
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [{ path: '/:rest(.*)*', component: Page }],
+})
+
+const nav = [
+  menuItem('Dashboard', '/', navIcons.dashboard),
+  menuItem('Things', '/things', navIcons.inventory),
+  menuItem('Places', '/places', navIcons.home),
+]
+
+createApp({
+  render: () => h(AppScaffold, {
+    authenticated: true,
+    brandName: 'Testinator',
+    nav,
+    bottomNav: [menuItem('Settings', '/settings', navIcons.settings)],
+    persistSidebar: false,
+    brandColors: { primary: '#ff7a1a' },
+  }, { default: () => h(Page) }),
+}).use(router).mount('#app')
+window.ready = router.isReady().then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))

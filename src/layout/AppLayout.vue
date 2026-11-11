@@ -15,6 +15,7 @@ import AppFocusLayout from './AppFocusLayout.vue'
 import AppMobileLayout from './AppMobileLayout.vue'
 import { menuValueKey } from '../components/menuHelper'
 import Toaster from '../v2/components/Toaster.vue'
+import { installInputModality } from '../v2/modality'
 import './appLayout.css'
 
 const props = withDefaults(defineProps<{
@@ -170,6 +171,9 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
     Layout: { ...DEFAULT_THEME_OVERRIDES.Layout, ...(passed.Layout ?? {}) },
   }
 })
+
+// The focus rings are the keyboard's, not a clicked element's (modality.ts).
+installInputModality()
 </script>
 
 <template>

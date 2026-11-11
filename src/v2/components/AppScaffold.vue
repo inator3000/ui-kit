@@ -269,6 +269,7 @@ import type { AppAccount as Account, AppWorkspace } from '../shell/account'
 import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
 import { MenuOutline } from '../shell/navGlyphs'
+import { installInputModality } from '../modality'
 
 /** The action key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'
@@ -586,6 +587,9 @@ onBeforeUnmount(clearBrandVars)
 
 // A page that changes under an open drawer (the back button) closes it.
 watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = false }) })
+
+// The focus rings are the keyboard's, not a clicked element's (modality.ts).
+installInputModality()
 </script>
 
 <style>

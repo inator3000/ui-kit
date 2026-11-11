@@ -55,6 +55,7 @@ import { computed, useId, useSlots } from 'vue'
 import BrandFooter from '../BrandFooter.vue'
 import Card from '../Card.vue'
 import InatorLogo from '../InatorLogo.vue'
+import { installInputModality } from '../../modality'
 
 const props = withDefaults(defineProps<{
   /** The application's prefix in the logo: "Thing". */
@@ -86,6 +87,9 @@ const slots = useSlots()
 const titleId = useId()
 const eyebrowText = computed(() => props.eyebrow ?? (props.mode === 'register' ? 'create account' : props.mode === 'login' ? 'sign in' : ''))
 const titleText = computed(() => props.title ?? (props.mode === 'register' ? 'Create your account' : props.mode === 'login' ? 'Welcome back' : ''))
+
+// The focus rings are the keyboard's, not a clicked element's (modality.ts).
+installInputModality()
 </script>
 
 <style>

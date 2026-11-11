@@ -10,6 +10,7 @@ import AuthCard from './AuthCard.vue'
 import AuthBackdrop, { type AuthBackdropVariant } from './AuthBackdrop.vue'
 import BrandFooter from '../BrandFooter.vue'
 import InatorLogo from '../InatorLogo.vue'
+import { installInputModality } from '../../v2/modality'
 
 const props = withDefaults(defineProps<{
   logoName: string
@@ -37,6 +38,9 @@ const props = withDefaults(defineProps<{
 
 const effectiveEyebrow = computed(() => props.eyebrow ?? (props.mode === 'register' ? 'create account' : props.mode === 'login' ? 'sign in' : undefined))
 const effectiveHeadline = computed(() => props.headline ?? (props.mode === 'register' ? 'Create your account' : props.mode === 'login' ? 'Welcome back' : undefined))
+
+// The focus rings are the keyboard's, not a clicked element's (modality.ts).
+installInputModality()
 </script>
 
 <template>

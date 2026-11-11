@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 1.51.2 — 2026-11-11
+
+A patch release: in thinginator, a sidebar link clicked, then Shift
+pressed alone, and the link took the orange focus ring.
+
+### Fixed
+
+- A focus ring is the keyboard's, everywhere the kit draws one. Chromium
+  lights the element a click focused as `:focus-visible` once any key is
+  pressed, Shift alone included, so a clicked nav row, button, toggle,
+  checkbox or legacy menu entry took the ring for a Shift (1.51.1 kept it
+  off the menus' rows only). `AppScaffold` (v2), `AppLayout` (and the
+  legacy `AppScaffold` on it) and the auth pages now follow the
+  document's input modality on `<html>`, as `data-inator-modality`:
+  `pointer` after a press of a mouse, a finger or a pen, `keyboard` after a
+  key that does something; a modifier alone and a shortcut (Control, Alt
+  or Meta held) leave it. Under `pointer` the kit's rings are off: every
+  outline drawn on a `:focus-visible` element, its `::before` or `::after`
+  (an application's own outline rings with them), the box beside a
+  `Checkbox` or `Radio`, and the box-shadow rings (`Toggle`, the `Modal`'s
+  ×, a sheet's Cancel, the legacy action sheet, `FloatingPanel`,
+  `MeasurementExplorer`'s chart, the naive close button). Tab, Shift+Tab,
+  an arrow or Enter makes it `keyboard`, and the ring shows at once. A text
+  field keeps its ring on a click: it says where the typing goes. Nothing
+  for an application to wire; one that renders its own frame calls
+  `installInputModality()` (`@inator/ui-kit/v2`).
+
 ## 1.51.1 — 2026-11-11
 
 A patch release: two things seen in thinginator's account menu.

@@ -98,6 +98,8 @@ export { useToast, showToast, dismissToast, clearToasts, toasts, TOAST_DURATION 
 export type { Toast, ToastApi, ToastHandle, ToastOptions, ToastTone } from './toast'
 export { IK_MOBILE_BREAKPOINT } from './constants'
 export { useMediaQuery } from './composables/useMediaQuery'
+export { installInputModality, MODALITY_ATTRIBUTE } from './modality'
+export type { InputModality } from './modality'
 export { default as PushNotificationsRow } from './components/PushNotificationsRow.vue'
 export type { PushNotificationsRowLabels } from './components/PushNotificationsRow.vue'
 export { usePushNotifications, registerPushServiceWorker, pushSupport } from './composables/usePushNotifications'

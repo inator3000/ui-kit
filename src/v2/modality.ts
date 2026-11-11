@@ -1,3 +1,5 @@
+import './styles/modality.css'
+
 // The keys that only change what the next key means (UI Events' modifier
 // keys, `OS` is Firefox's old name for the Windows key). Pressed on their
 // own they are not the keyboard taking over: Shift on its way to Shift+Tab
@@ -27,4 +29,42 @@ const MODIFIER_KEYS = new Set([
  */
 export function isModifierOnly(event: KeyboardEvent): boolean {
   return MODIFIER_KEYS.has(event.key)
+}
+
+/** What the user last moved focus with, on `<html>` as `data-inator-modality`. */
+export type InputModality = 'pointer' | 'keyboard'
+
+/** The attribute on `<html>` the kit's sheets read: `pointer` or `keyboard`. */
+export const MODALITY_ATTRIBUTE = 'data-inator-modality'
+
+let installed = false
+
+function set(modality: InputModality) {
+  const root = document.documentElement
+  if (root.getAttribute(MODALITY_ATTRIBUTE) !== modality) root.setAttribute(MODALITY_ATTRIBUTE, modality)
+}
+
+/**
+ * Follows the document's input modality on `<html>` (`data-inator-modality`):
+ * `pointer` from a press of a mouse, a finger or a pen, `keyboard` from a
+ * key that does something. A modifier alone (Shift on its way to Shift+Tab,
+ * Caps Lock) and a shortcut (Control, Alt or Meta held) leave it as it was,
+ * although Chromium turns a clicked element's focus `:focus-visible` on any
+ * key; under `pointer` the kit's focus rings stay off (`modality.css`), and
+ * the first Tab or arrow brings them back. Installed once for the document
+ * by the frames every application goes through (AppScaffold, AppLayout, the
+ * auth pages); listens for the page's life.
+ */
+export function installInputModality(): void {
+  if (installed || typeof document === 'undefined') return
+  installed = true
+  const pointer = () => set('pointer')
+  const options = { capture: true, passive: true }
+  document.addEventListener('pointerdown', pointer, options)
+  document.addEventListener('mousedown', pointer, options)
+  document.addEventListener('touchstart', pointer, options)
+  document.addEventListener('keydown', (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || isModifierOnly(event)) return
+    set('keyboard')
+  }, options)
 }
