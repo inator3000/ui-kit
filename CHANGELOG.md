@@ -30,14 +30,19 @@ collapse button.
   one in use (with two or more; choosing another emits `selectWorkspace`
   with its id, the one in use nothing), then the `bottomNav` entries,
   a line between the parts. Settings stays a link the router follows;
-  `__logout` still signs out through `signOut`. In the collapsed sidebar
-  the block is the badge (or avatar) alone and the menu opens beside the
-  sidebar, its foot level with the badge's. For thinginator: `account`
+  `__logout` still signs out through `signOut`; an entry's badge (an
+  unread count) stands at its row's end, and while any entry has one the
+  block's badge (or avatar) carries a dot, as a collapsed nav icon does.
+  In the collapsed sidebar the block is the badge (or avatar) alone, in a
+  36px button, and the menu opens beside the sidebar, its foot on the
+  button's. For thinginator: `account`
   from `auth.user`, `workspaces` from the workspace store, and
   `@select-workspace` calls `auth.setActiveWorkspace`.
 - `ActionMenu` (v2): an item's `checked` makes its row a `menuitemradio`
   (`aria-checked`) with a check at its end in the brand colour, the row of
-  one choice among several (the account menu's workspaces).
+  one choice among several (the account menu's workspaces); an item's
+  `badge` is short text at its row's end, in the monospace and the brand
+  colour, as a nav entry's.
 - `useAnchoredPopover` (v2, internal): `beside`, a popover right of its
   anchor with its foot on the anchor's, kept inside the viewport.
 

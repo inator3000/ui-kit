@@ -17,6 +17,8 @@ export type ActionMenuItem = {
    * brand colour. Not on a link or a row with `children`.
    */
   checked?: boolean
+  /** Short text at the row's end (`2`), in the monospace and the brand colour, as a nav entry's badge. */
+  badge?: string
   /** Makes the row a link to this route; `select` is still emitted. Not on a row with `children`. */
   to?: RouteLocationRaw
   /**

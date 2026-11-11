@@ -290,7 +290,8 @@ const props = withDefaults(defineProps<{
   bottomNav?: readonly NavEntry[]
   /**
    * The signed-in user (`{ name, subtitle? }`): an account block at the
-   * sidebar's foot (and the drawer's) whose menu holds `bottomNav`.
+   * sidebar's foot (and the drawer's) whose menu holds `bottomNav`, their
+   * badges at their rows' ends (a dot on the block while any has one).
    * Without it, `bottomNav` is rows at the bottom of the nav.
    */
   account?: Account

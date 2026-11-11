@@ -37,6 +37,7 @@
         >
           <span v-if="row.item.icon" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" /></span>
           <span class="ik-action-menu__label">{{ row.item.label }}</span>
+          <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
         </a>
       </RouterLink>
       <button
@@ -56,6 +57,7 @@
       >
         <span v-if="row.item.icon" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" /></span>
         <span class="ik-action-menu__label">{{ row.item.label }}</span>
+        <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
         <span v-if="row.item.checked" class="ik-action-menu__check" aria-hidden="true">
           <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </span>
@@ -70,7 +72,8 @@
 <script setup lang="ts">
 // The rows of an `ActionMenu`, in its popover or its phone sheet: the
 // `role="menu"` with a `menuitem` per action (a `<button>`, or an `<a>` for
-// one with `to`; a `menuitemradio` with a check for one with `checked`), a
+// one with `to`; a `menuitemradio` with a check for one with `checked`; a
+// `badge` at the row's end), a
 // `separator` for a divider, a heading over a group. An
 // item with `children` is a `menuitem` with `aria-haspopup="menu"` and a
 // chevron at its end; inside its submenu the first row is Back (a ‹ and

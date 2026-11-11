@@ -664,6 +664,17 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
   color: var(--color-text-muted);
 }
 
+/* A badge (`badge`): short text at the row's end, as a nav entry's. */
+.ik-action-menu__badge {
+  flex: none;
+  margin-left: 8px;
+  color: var(--color-brand, var(--color-text-muted));
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A checked row (`checked`): a check at its end, in the brand colour. */
 .ik-action-menu__check {
   display: inline-flex;

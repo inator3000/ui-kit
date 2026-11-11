@@ -171,6 +171,19 @@ test('with one workspace the menu has no workspace list; with none, the block is
   assert.deepEqual(m.items.map(item => item.name), ['Settings', 'Sign out'])
 })
 
+test('a badge on a bottom entry stays: at its row\'s end in the menu, and a dot on the closed block', { skip }, async () => {
+  const bottomNav = [{ label: 'Settings', key: '/settings', icon: null, badge: '2' }, { label: 'Sign out', key: '__logout', icon: null }]
+  await show(DESKTOP, withAccount({ bottomNav }))
+  const dot = () => page.locator(`${block()} .ik-app-account__dot`).count()
+  assert.equal(await dot(), 1, 'the closed block says something waits')
+  await page.click(block())
+  await settle()
+  assert.deepEqual((await menu()).items.slice(3).map(item => item.name), ['Settings 2', 'Sign out'])
+
+  await show(DESKTOP, withAccount())
+  assert.equal(await dot(), 0, 'no badge, no dot')
+})
+
 test('Escape closes the account menu with focus back on the block; a press outside closes it', { skip }, async () => {
   await show(DESKTOP, withAccount())
   await page.focus(block())
@@ -205,6 +218,7 @@ test('collapsed: the account is its badge, which opens the same menu beside the 
   assert.equal(m.open, true)
   assert.deepEqual(m.items.map(item => item.name), ['Home', 'Office', "Parents' house", 'Settings', 'Sign out'])
   assert.ok(m.rect.left >= 64, `right of the sidebar (${m.rect.left})`)
+  assert.ok(Math.abs(m.rect.bottom - m.button.bottom) <= 1, `its foot on the button's (${m.rect.bottom} vs ${m.button.bottom})`)
   await page.locator('[role="menuitemradio"]', { hasText: 'Office' }).click()
   await settle()
   assert.deepEqual((await state()).workspaces, [2])

@@ -16,8 +16,12 @@
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <span v-if="workspace" class="ik-app-account__badge" aria-hidden="true">{{ initialOf(workspace.name) }}</span>
-      <span v-else class="ik-app-account__avatar" aria-hidden="true">{{ initialOf(account.name) }}</span>
+      <span v-if="workspace" class="ik-app-account__badge" aria-hidden="true">
+        {{ initialOf(workspace.name) }}<span v-if="flagged" class="ik-app-account__dot" />
+      </span>
+      <span v-else class="ik-app-account__avatar" aria-hidden="true">
+        {{ initialOf(account.name) }}<span v-if="flagged" class="ik-app-account__dot" />
+      </span>
       <span class="ik-app-account__text">
         <span class="ik-app-account__primary">{{ workspace ? workspace.name : account.name }}</span>
         <span v-if="secondary" class="ik-app-account__secondary">{{ secondary }}</span>
@@ -63,19 +67,25 @@
 // radius, its initial in the brand colour on the brand's tint) and two
 // lines, the workspace's name (strong) over the user's (muted), a ↕ at the
 // end. With no workspace the user's avatar instead (a 28px circle, the
-// initial on the tint) and the name, over `subtitle` when given.
-// `collapsed` (the 64px sidebar): the badge or avatar alone, centred, the
-// words out of sight (still the button's name) and its title.
+// initial on the tint) and the name, over `subtitle` when given. An entry
+// with a badge (an unread count on Settings) puts a dot on the badge or
+// avatar, as on a collapsed nav row's icon; the count is on its row in the
+// menu.
+// `collapsed` (the 64px sidebar): the badge or avatar alone, centred in a
+// 36px button, the words out of sight (still the button's name) and its
+// title.
 //
 // The block is a button that opens a menu, `ActionMenu`'s: a popover of the
 // kit's list panel (`popup.css`) on the top layer, placed by
 // `useAnchoredPopover` above the block from its left edge (beside it, its
-// foot on the block's, from the collapsed sidebar), 240px at the least. In
+// foot on the button's, from the collapsed sidebar's edge), 240px at the
+// least. In
 // it: the user (the avatar, the name, `subtitle` under it; the workspace is
 // not said twice), a line, the workspaces under a heading (`workspacesLabel`)
 // with a check on the active one (`menuitemradio`, only with two or more),
 // a line, then `entries`, the scaffold's `bottomNav` (a route a link, an
-// action a button; a group's entries under its heading). The keyboard is
+// action a button, its badge at the row's end; a group's entries under its
+// heading). The keyboard is
 // `ActionMenu`'s: Enter, Space or ArrowDown on the block open it with the
 // first item focused (ArrowUp the last), arrows wrap, Escape closes it and
 // puts focus back on the block, Tab closes it and moves on; a press outside
@@ -84,7 +94,7 @@
 // `action` with an action's entry, `navigated` once a route was followed.
 // In the phone's drawer it is the same popover, not a sheet: the drawer is
 // the phone's sheet already, and the menu stands over its foot.
-import { computed, markRaw, nextTick, h, ref, useId, useTemplateRef } from 'vue'
+import { computed, markRaw, nextTick, h, ref, toValue, useId, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import ActionMenuList from './ActionMenuList.vue'
@@ -138,9 +148,22 @@ const secondary = computed(() => (workspace.value ? props.account.name : props.a
 const summary = computed(() => [workspace.value?.name, props.account.name].filter(Boolean).join(' · '))
 
 // A workspace's row: its badge, smaller, where a glyph stands.
-function badgeOf(name: string) {
+function workspaceIcon(name: string) {
   return markRaw({ render: () => h('span', { class: 'ik-app-account__badge ik-app-account__badge--row' }, initialOf(name)) })
 }
+
+// An entry's badge as the nav shows it: its ref or getter read, trimmed.
+function badgeOf(entry: NavItem) {
+  if (entry.badge === undefined) return ''
+  const value = toValue(entry.badge)
+  return typeof value === 'string' ? value.trim() : ''
+}
+
+const flagged = computed(() => {
+  const any = (entries: readonly NavEntry[]): boolean => entries.some(entry => entry.type !== 'divider'
+    && (badgeOf(entry) !== '' || any(entry.children ?? [])))
+  return any(props.entries)
+})
 
 function entryOptions(entries: readonly NavEntry[]): ActionMenuItem[] {
   return entries.flatMap((entry): ActionMenuItem[] => {
@@ -151,6 +174,7 @@ function entryOptions(entries: readonly NavEntry[]): ActionMenuItem[] {
       key: entry.key,
       label: entry.label,
       icon: entry.icon ?? undefined,
+      badge: badgeOf(entry) || undefined,
       to: route && router ? entry.key : undefined,
       onSelect: () => (route ? emit('navigated', entry) : emit('action', entry)),
     }]
@@ -167,7 +191,7 @@ const options = computed(() => {
       children: props.workspaces.map(candidate => ({
         key: String(candidate.id),
         label: candidate.name,
-        icon: badgeOf(candidate.name),
+        icon: workspaceIcon(candidate.name),
         checked: candidate.id === props.activeWorkspace,
         // The one in use is no choice: nothing to report.
         onSelect: () => { if (candidate.id !== props.activeWorkspace) emit('selectWorkspace', candidate.id) },
@@ -328,6 +352,23 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
   border-radius: 50%;
 }
 
+.ik-app-account__badge,
+.ik-app-account__avatar {
+  position: relative;
+}
+
+/* An entry of the menu has a badge: a dot on the badge or avatar. */
+.ik-app-account__dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-brand, var(--color-text-muted));
+  box-shadow: 0 0 0 2px var(--ik-app-chrome, var(--color-surface-1));
+}
+
 /* In a workspace's row of the menu: 20px, where a glyph stands. */
 .ik-app-account__badge--row {
   width: 20px;
@@ -375,11 +416,14 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
   height: 100%;
 }
 
-/* Collapsed: the badge or avatar alone, centred, the words still its name. */
+/* Collapsed: the badge or avatar alone, centred, the words still its name.
+   The room above and below is margin, so the box the menu stands beside
+   is the sidebar's width and the button's height: its foot the button's. */
 .ik-app-account--collapsed {
   display: flex;
   justify-content: center;
-  padding: 8px 0;
+  margin: 8px 0;
+  padding: 0;
 }
 
 .ik-app-account--collapsed .ik-app-account__block {
