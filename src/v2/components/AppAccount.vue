@@ -463,14 +463,14 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
   white-space: nowrap;
 }
 
-/* The menu: `ActionMenu`'s panel, its glyphs 20px as the nav's. */
+/* The menu: `ActionMenu`'s panel, its glyphs 18px as the nav's. */
 .ik-app-account__menu {
   min-width: 240px;
 }
 
 .ik-app-account__menu .ik-action-menu__icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 /* Beside the collapsed sidebar it comes in from 4px left. */
