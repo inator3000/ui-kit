@@ -18,7 +18,7 @@ before(async () => {
 after(closeBrowser)
 
 const titles = page => page.evaluate(() => [...document.querySelectorAll('.ik-dropzone')].map(zone => [...zone.querySelectorAll('.ik-dropzone__target .ik-dropzone__title')].map(title => title.textContent.trim())))
-const camera = (page, field) => page.locator(`#${field} button`, { hasText: 'Take photo' })
+const camera = (page, field) => page.locator(`#${field} button`, { hasText: 'Take a photo' })
 const jpeg = name => ({ name, mimeType: 'image/jpeg', buffer: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) })
 
 test('on a phone the words say nothing of a drop: phoneTitle, or "Choose a file" by default', { skip }, async () => {

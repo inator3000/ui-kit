@@ -9,7 +9,7 @@ A minor release: the v2 `ComboBox`'s chevron under a finger, and the v2
 
 ### Added
 
-- `FileDropzone` (v2): `camera` and `cameraLabel` ("Take photo"). On a
+- `FileDropzone` (v2): `camera` and `cameraLabel` ("Take a photo"). On a
   phone (the kit's 767px rule, as `PhotoGallery`'s) a second target stands
   beside the first, the same dashed tile 96px wide (40% of the row at the
   most) and as tall, the camera glyph over its words: it opens the camera

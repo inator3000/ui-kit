@@ -71,7 +71,9 @@
 // dashed tile 96px wide (at most 40% of the row) with the camera glyph
 // over `cameraLabel`: it opens the camera (`capture="environment"`), and
 // the photo it takes goes the way a picked file does (`accept`,
-// `multiple`). A desktop is as it was.
+// `multiple`). A desktop is as it was; a desktop window narrowed under
+// 767px is a phone here, as for `PhotoGallery` (its camera tile a second
+// picker, the browser ignoring `capture`).
 import { computed, ref } from 'vue'
 import Button from './Button.vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -110,7 +112,7 @@ const props = withDefaults(defineProps<{
   hint: '',
   removeLabel: 'Remove',
   camera: false,
-  cameraLabel: 'Take photo',
+  cameraLabel: 'Take a photo',
 })
 
 const emit = defineEmits<{
