@@ -23,6 +23,13 @@ export interface AnchoredPopoverOptions {
   onDismiss: () => void
   /** Elements a press inside which is not outside (the anchor's root). */
   inside?: () => (Node | null | undefined)[]
+  /**
+   * Beside the anchor instead of under it, while this says so: `gap` px
+   * right of its right edge, its foot level with the anchor's foot (moved
+   * up or down to stay `margin` px inside), as a menu from the collapsed
+   * sidebar's foot.
+   */
+  beside?: () => boolean
 }
 
 export interface AnchoredPopover {
@@ -55,7 +62,8 @@ export function naturalHeight(element: HTMLElement): number {
  * A `popover="manual"` element placed under an anchor, on the top layer:
  * `fixed` under the anchor's end (`align`), `gap` px below; above it where
  * the screen below is short and there is more room above (`data-placement`
- * says which); slid sideways to stay `margin` px inside the viewport; no
+ * says which; `beside`: right of it, its foot on the anchor's); slid
+ * sideways to stay `margin` px inside the viewport; no
  * taller than the room it has (`max-height`; a panel whose rows all fit is
  * capped at its whole height, border included, so it does not scroll).
  * Placed again as the page
@@ -83,6 +91,16 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
     }
     const width = element.offsetWidth
     const height = naturalHeight(element)
+    if (options.beside?.()) {
+      const capped = Math.max(minHeight, Math.min(height, window.innerHeight - 2 * margin))
+      const left = Math.max(margin, Math.min(rect.right + gap, window.innerWidth - margin - width))
+      const top = Math.max(margin, Math.min(rect.bottom - capped, window.innerHeight - margin - capped))
+      element.style.left = `${Math.round(left)}px`
+      element.style.maxHeight = `${Math.round(capped)}px`
+      element.style.top = `${Math.round(top)}px`
+      element.dataset.placement = 'right'
+      return
+    }
     let left = align === 'end' ? rect.right - width : rect.left
     if (left < margin) left = Math.min(rect.left, Math.max(margin, window.innerWidth - margin - width))
     if (left + width > window.innerWidth - margin) left = Math.max(margin, window.innerWidth - margin - width)

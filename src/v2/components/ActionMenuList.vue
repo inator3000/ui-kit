@@ -44,7 +44,8 @@
         type="button"
         class="ik-popup__option ik-action-menu__item"
         :class="[itemClass(row.item), { 'ik-popup__option--active ik-action-menu__item--expanded': flyout && row.key === expanded }]"
-        role="menuitem"
+        :role="row.item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+        :aria-checked="row.item.checked === undefined ? undefined : row.item.checked"
         tabindex="-1"
         :aria-haspopup="hasSubmenu(row.item) ? 'menu' : undefined"
         :aria-expanded="flyout && hasSubmenu(row.item) ? row.key === expanded : undefined"
@@ -55,6 +56,9 @@
       >
         <span v-if="row.item.icon" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" /></span>
         <span class="ik-action-menu__label">{{ row.item.label }}</span>
+        <span v-if="row.item.checked" class="ik-action-menu__check" aria-hidden="true">
+          <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </span>
         <span v-if="hasSubmenu(row.item)" class="ik-action-menu__chevron" aria-hidden="true">
           <svg viewBox="0 0 16 16"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </span>
@@ -66,7 +70,8 @@
 <script setup lang="ts">
 // The rows of an `ActionMenu`, in its popover or its phone sheet: the
 // `role="menu"` with a `menuitem` per action (a `<button>`, or an `<a>` for
-// one with `to`), a `separator` for a divider, a heading over a group. An
+// one with `to`; a `menuitemradio` with a check for one with `checked`), a
+// `separator` for a divider, a heading over a group. An
 // item with `children` is a `menuitem` with `aria-haspopup="menu"` and a
 // chevron at its end; inside its submenu the first row is Back (a ‹ and
 // the menu's `backLabel`) with a line under it. The keyboard moves among
@@ -135,7 +140,7 @@ function itemClass(item: ActionMenuItem) {
 
 /** The items the keyboard can land on, in order. */
 function items(): HTMLElement[] {
-  return [...(list.value?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])]
+  return [...(list.value?.querySelectorAll<HTMLElement>(':is([role="menuitem"], [role="menuitemradio"]):not(:disabled)') ?? [])]
 }
 
 function focusAt(index: number) {

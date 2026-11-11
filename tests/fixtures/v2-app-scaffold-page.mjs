@@ -1,12 +1,15 @@
 // The v2 AppScaffold under a hash router, for v2-app-scaffold-browser.test.mjs
 // and the release screenshots: a nav with a badge and a group, the bottom nav,
 // and a page as tall as `window.show({ rows })` asks. `window.show(props)`
-// mounts it afresh with those props; `window.state.route` is the route.
+// mounts it afresh with those props; `window.state.route` is the route,
+// `state.selected` the action keys reported, `state.workspaces` the
+// workspaces chosen, `state.signOuts` the sign-outs (`signOut: true` passes
+// one that resolves).
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { AppScaffold, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
 
-const state = reactive({ route: '/', rows: 3 })
+const state = reactive({ route: '/', rows: 3, selected: [], workspaces: [], signOuts: 0 })
 window.state = state
 
 const Page = {
@@ -33,6 +36,10 @@ let app
 window.show = async (props = {}) => {
   app?.unmount()
   state.rows = props.rows ?? 3
+  state.selected = []
+  state.workspaces = []
+  state.signOuts = 0
+  const { signOut, ...rest } = props
   app = createApp({
     render: () => h(AppScaffold, {
       authenticated: true,
@@ -42,7 +49,10 @@ window.show = async (props = {}) => {
       expanded: ['lists'],
       persistSidebar: false,
       brandColors: { primary: '#ff7a1a' },
-      ...props,
+      signOut: signOut ? async () => { state.signOuts += 1 } : undefined,
+      onSelect: (key) => { state.selected.push(key) },
+      onSelectWorkspace: (id) => { state.workspaces.push(id) },
+      ...rest,
     }, { default: () => h(Page) }),
   })
   app.use(router)

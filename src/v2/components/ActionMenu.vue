@@ -503,7 +503,7 @@ function onHover(depth: number, event: PointerEvent) {
   const point = { x: event.clientX, y: event.clientY }
   const from = lastPoint
   lastPoint = point
-  const rowElement = (event.target as Element | null)?.closest<HTMLElement>('[role="menuitem"]')
+  const rowElement = (event.target as Element | null)?.closest<HTMLElement>('[role="menuitem"], [role="menuitemradio"]')
   if (!rowElement || rowElement.closest('.ik-action-menu__menu') !== panelAt(depth)) return
   const key = rowElement.dataset.row
   const row = key === undefined ? undefined : listRows(depth).find(candidate => candidate.kind === 'item' && candidate.key === key)
@@ -662,6 +662,21 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 /* Back, over a submenu's rows: muted, its ‹ where a glyph stands. */
 .ik-action-menu__item--back {
   color: var(--color-text-muted);
+}
+
+/* A checked row (`checked`): a check at its end, in the brand colour. */
+.ik-action-menu__check {
+  display: inline-flex;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 4px;
+  color: var(--color-brand, var(--color-text-strong));
+}
+
+.ik-action-menu__check svg {
+  width: 100%;
+  height: 100%;
 }
 
 /* A 16px box for the glyph; an `Icon` or a bare `<svg>` sits in its middle. */

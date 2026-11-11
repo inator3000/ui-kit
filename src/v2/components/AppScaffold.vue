@@ -57,7 +57,7 @@
           @toggle="toggle"
         />
         <AppNav
-          v-if="bottomNav.length"
+          v-if="bottomNav.length && !account"
           class="ik-app__bottom-nav"
           :entries="bottomNav"
           :current="currentKey"
@@ -68,21 +68,33 @@
           @toggle="toggle"
         />
       </nav>
-      <button
-        type="button"
-        class="ik-app__collapse"
-        :aria-label="collapsed ? expandLabel : collapseLabel"
-        :aria-expanded="!collapsed"
-        :title="collapsed ? expandLabel : undefined"
-        @click="setCollapsed(!collapsed)"
-      >
-        <span class="ik-app__collapse-icon" aria-hidden="true">
-          <svg viewBox="0 0 16 16"><path d="M7.5 4L3.5 8l4 4M12.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </span>
-        <span v-if="!collapsed" class="ik-app__collapse-label">{{ collapseLabel }}</span>
-      </button>
-      <div v-if="!collapsed" class="ik-app__footer">
-        <slot name="footer"><BrandFooter /></slot>
+      <AppAccount
+        v-if="account"
+        :account="account"
+        :workspaces="workspaces"
+        :active-workspace="activeWorkspace"
+        :entries="bottomNav"
+        :collapsed="collapsed"
+        :menu-label="accountLabel"
+        :workspaces-label="workspacesLabel"
+        @select-workspace="selectWorkspace"
+        @action="act"
+        @navigated="drawerOpen = false"
+      />
+      <div class="ik-app__footer">
+        <div v-if="!collapsed" class="ik-app__credits">
+          <slot name="footer"><BrandFooter /></slot>
+        </div>
+        <button
+          type="button"
+          class="ik-app__collapse"
+          :aria-label="collapsed ? expandLabel : collapseLabel"
+          :aria-expanded="!collapsed"
+          :title="collapsed ? expandLabel : collapseLabel"
+          @click="setCollapsed(!collapsed)"
+        >
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M7.5 4L3.5 8l4 4M12.5 4l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
       </div>
     </aside>
     <div class="ik-app__scroll">
@@ -155,7 +167,7 @@
             @toggle="toggle"
           />
           <AppNav
-            v-if="bottomNav.length"
+            v-if="bottomNav.length && !account"
             class="ik-app__bottom-nav"
             :entries="bottomNav"
             :current="currentKey"
@@ -165,8 +177,22 @@
             @toggle="toggle"
           />
         </nav>
+        <AppAccount
+          v-if="account"
+          :account="account"
+          :workspaces="workspaces"
+          :active-workspace="activeWorkspace"
+          :entries="bottomNav"
+          :menu-label="accountLabel"
+          :workspaces-label="workspacesLabel"
+          @select-workspace="selectWorkspace"
+          @action="act"
+          @navigated="drawerOpen = false"
+        />
         <div class="ik-app__footer ik-app__footer--drawer">
-          <slot name="footer"><BrandFooter /></slot>
+          <div class="ik-app__credits">
+            <slot name="footer"><BrandFooter /></slot>
+          </div>
         </div>
       </div>
     </dialog>
@@ -183,13 +209,19 @@
 // - a desktop: a 200px sidebar in the shell's chrome colour, its right edge a
 //   line: the brand (the wordmark, 20px, 20px from the top, centred; a link
 //   home), the nav (`nav` at the top, `bottomNav` at the bottom: links for
-//   routes, buttons for actions and groups, see AppNav), the credits under
-//   them; at its foot, over the credits, a 42px row as the nav's (a « 32px
-//   in, its words 8px after it, muted; the pill under the pointer) collapses
-//   it to 64px (the icons, the favicon for the brand, no credits; the row
-//   then a » centred, 8px off the bottom), remembered under
-//   `sidebarStorageKey` as the root's sidebar was. Named "Collapse sidebar"
-//   or "Expand sidebar" (`collapseLabel`, `expandLabel`), `aria-expanded`. The page beside it scrolls
+//   routes, buttons for actions and groups, see AppNav). With `account`,
+//   the account block at its foot instead of `bottomNav` (AppAccount: the
+//   workspace of `workspaces` that is `activeWorkspace` and the user, its
+//   menu the workspaces to switch to, reported as `selectWorkspace`, and
+//   `bottomNav`'s entries). Under it the credits, from 20px in (the
+//   version in the monospace over "built by", on one line), and at their
+//   right end, centred on them and 6px from the edge, a 28px button with a
+//   muted « (16px) that collapses the
+//   sidebar to 64px (the icons, the favicon for the brand, the account's
+//   badge alone, no credits; the button then a », centred under the
+//   badge), remembered under `sidebarStorageKey` as the root's sidebar was.
+//   Named "Collapse sidebar" or "Expand sidebar" (`collapseLabel`,
+//   `expandLabel`, its title too), `aria-expanded`. The page beside it scrolls
 //   in its own pane (`ik-app__scroll`), 12px in (the PageShell's own 26px
 //   and 16px inside that), the scrollbar's room kept whether the page
 //   scrolls or not, at most `contentMaxWidth` (1200px) wide and centred.
@@ -199,6 +231,7 @@
 //   sliding in from the left over a scrim, so the browser keeps the page
 //   inert and focus inside, and gives it back to the ☰ on close. Escape, a
 //   tap on the scrim or a choice closes it; focus starts on its first link.
+//   The same rows, the same account block and the credits at its foot.
 // - `focusMode` (on a phone, or under 540px of height with
 //   `compactHeightFocus`, or everywhere with `desktopFocus`): no frame, the
 //   page on the whole screen inside its safe area.
@@ -218,6 +251,7 @@ import {
   computed, nextTick, onBeforeUnmount, provide, readonly, ref, useTemplateRef, watch, watchEffect,
 } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import AppAccount from './AppAccount.vue'
 import AppNav from './AppNav.vue'
 import AppPullToRefresh from './AppPullToRefresh.vue'
 import BrandFooter from './BrandFooter.vue'
@@ -231,6 +265,7 @@ import { firstControl, useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { activeMenuKey } from '../shell/activeMenuKey'
+import type { AppAccount as Account, AppWorkspace } from '../shell/account'
 import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
 import { MenuOutline } from '../shell/navGlyphs'
@@ -248,8 +283,25 @@ const props = withDefaults(defineProps<{
   brandName: string
   /** The nav at the top of the sidebar (`menuItem`, `menuGroup`, `menuDivider`). */
   nav: readonly NavEntry[]
-  /** The nav at the bottom of the sidebar: Settings, Sign out. */
+  /**
+   * The nav at the bottom of the sidebar: Settings, Sign out. With `account`,
+   * the entries of the account menu instead.
+   */
   bottomNav?: readonly NavEntry[]
+  /**
+   * The signed-in user (`{ name, subtitle? }`): an account block at the
+   * sidebar's foot (and the drawer's) whose menu holds `bottomNav`.
+   * Without it, `bottomNav` is rows at the bottom of the nav.
+   */
+  account?: Account
+  /** The user's workspaces: the menu lists them to switch between when there are two or more. */
+  workspaces?: readonly AppWorkspace[]
+  /** The id of the workspace in use: its badge and name on the account block. */
+  activeWorkspace?: string | number
+  /** The name of the account menu. */
+  accountLabel?: string
+  /** The heading over the workspaces in the account menu. */
+  workspacesLabel?: string
   /**
    * The key of the current page's entry. Without it, the route entry that is
    * the current path or its longest parent path (`activeMenuKey`).
@@ -299,6 +351,11 @@ const props = withDefaults(defineProps<{
 }>(), {
   publicPage: false,
   bottomNav: () => [],
+  account: undefined,
+  workspaces: () => [],
+  activeWorkspace: undefined,
+  accountLabel: 'Account',
+  workspacesLabel: 'Workspaces',
   current: undefined,
   expanded: () => [],
   signOut: undefined,
@@ -327,6 +384,8 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   /** An action key was chosen (not a route: the scaffold navigates those). */
   select: [key: string]
+  /** A workspace was chosen in the account menu: its id. */
+  selectWorkspace: [id: string | number]
 }>()
 
 defineSlots<{
@@ -441,6 +500,11 @@ function act(item: NavItem) {
   drawerOpen.value = false
   if (item.key === SIGN_OUT_KEY && props.signOut) void runSignOut()
   else emit('select', item.key)
+}
+
+function selectWorkspace(id: string | number) {
+  drawerOpen.value = false
+  emit('selectWorkspace', id)
 }
 
 function goHome(event: MouseEvent) {
@@ -606,98 +670,79 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
   padding-top: 6px;
 }
 
+/* The credits 20px in, the collapse button 6px from the edge (its glyph
+   12px), 4px between them: the kit's credits hold one line beside it. */
 .ik-app__footer {
+  display: flex;
   flex: none;
-  padding: 8px 12px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px 12px 20px;
   color: var(--ik-app-footer-color);
+}
+
+.ik-app__credits {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ik-app__credits > .ik-brand-footer {
+  white-space: nowrap;
 }
 
 .ik-app__footer .ik-brand-footer {
   color: inherit;
+  text-align: left;
 }
 
-/* The collapse row at the sidebar's foot: a nav row's geometry (42px, the
-   glyph's 22px box 32px in, the words 8px after it, the pill 8px in), in
-   the muted colour so it does not compete with the nav. */
+.ik-app__footer .ik-brand-footer__version {
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
+}
+
+/* The collapse button: a 28px square at the credits' right end, centred on
+   them, the « 16px and muted so it does not compete with the nav. */
 .ik-app__collapse {
   appearance: none;
-  position: relative;
-  isolation: isolate;
-  box-sizing: border-box;
-  display: flex;
-  flex: none;
-  align-items: center;
-  width: 100%;
-  height: 42px;
-  margin: 0;
-  padding: 0 18px 0 32px;
-  border: 0;
-  background: transparent;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-size: 14px;
-  line-height: 24.5px;
-  text-align: left;
-  cursor: pointer;
-  outline: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ik-app__collapse::before {
-  content: '';
-  position: absolute;
-  inset: 0 8px;
-  z-index: -1;
-  border-radius: 3px;
-  background: transparent;
-  transition: background-color .15s ease;
-}
-
-.ik-app__collapse:hover {
-  color: var(--color-text-strong);
-}
-
-.ik-app__collapse:hover::before {
-  background: rgba(255, 255, 255, .06);
-}
-
-.ik-app__collapse:focus-visible::before {
-  outline: 2px solid var(--color-brand, var(--color-text-muted));
-  outline-offset: -2px;
-}
-
-.ik-app__collapse-icon {
   display: inline-flex;
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin-right: 8px;
-}
-
-.ik-app__collapse-icon > svg {
-  width: 18px;
-  height: 18px;
-}
-
-.ik-app__collapse-label {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Collapsed: the » alone, centred, 8px off the bottom (no credits under it). */
-.ik-app--collapsed .ik-app__collapse {
-  justify-content: center;
-  margin-bottom: 8px;
-  padding: 0;
-}
-
-.ik-app--collapsed .ik-app__collapse-icon {
+  width: 28px;
+  height: 28px;
   margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  outline: none;
+  transition: background-color .15s ease, color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ik-app__collapse > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ik-app__collapse:hover {
+  background: rgba(255, 255, 255, .06);
+  color: var(--color-text-strong);
+}
+
+.ik-app__collapse:focus-visible {
+  outline: 2px solid var(--color-brand, var(--color-text-muted));
+  outline-offset: -2px;
+}
+
+/* Collapsed: the » alone, centred under the account, no credits. */
+.ik-app--collapsed .ik-app__footer {
+  justify-content: center;
+  padding: 4px 0 12px;
+}
+
+.ik-app--collapsed .ik-app__collapse > svg {
   transform: scaleX(-1);
 }
 
@@ -849,14 +894,9 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
   transform: none;
 }
 
-/* The drawer's icons have a 24px box, as the root drawer's: the labels 64px in. */
-.ik-app__drawer .ik-app-nav__icon {
-  width: 24px;
-  height: 24px;
-}
-
 .ik-app__footer--drawer {
-  padding: 12px 12px max(12px, env(safe-area-inset-bottom, 0px));
+  padding-right: 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
 }
 
 /* Focus mode: the page on the whole screen, inside its safe area. */
@@ -895,6 +935,7 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ik-app__collapse,
   .ik-app__drawer::backdrop,
   .ik-app__drawer-panel {
     transition: none;

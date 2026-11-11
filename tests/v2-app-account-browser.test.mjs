@@ -1,0 +1,253 @@
+import assert from './support/assert.mjs'
+import test, { after, before } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+
+// The account at the foot of the v2 AppScaffold (`account`, `workspaces`,
+// `activeWorkspace`): a block that opens a menu of the user, the workspaces
+// to switch to and the application's bottom entries (Settings, Sign out),
+// on a desktop, in the collapsed sidebar and in the phone's drawer; the
+// small collapse button beside the credits; and the bottom nav as rows
+// when no account is given.
+let page
+before(async () => {
+  if (skip) return
+  page = await openPage('../fixtures/v2-app-scaffold-page.mjs')
+  await page.evaluate(() => window.ready)
+})
+after(closeBrowser)
+
+const DESKTOP = { width: 1280, height: 720 }
+const PHONE = { width: 390, height: 800 }
+const ACCOUNT = { name: 'misaka', subtitle: 'misaka.eth · owner' }
+const WORKSPACES = [{ id: 1, name: 'Home' }, { id: 2, name: 'Office' }, { id: 3, name: "Parents' house" }]
+
+async function show(viewport, props = {}) {
+  await page.setViewportSize(viewport)
+  await page.evaluate(async (props) => {
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+    location.hash = '#/things'
+    await window.show(props)
+    await document.fonts.ready
+  }, props)
+}
+
+const withAccount = (more = {}) => ({ account: ACCOUNT, workspaces: WORKSPACES, activeWorkspace: 1, ...more })
+const state = () => page.evaluate(() => JSON.parse(JSON.stringify(window.state)))
+
+// The account's button and its menu (scoped by `aria-controls`: a closed
+// popover keeps its rows in the DOM).
+const block = (scope = 'body') => `${scope} button[aria-haspopup="menu"]`
+async function menu(scope = 'body') {
+  return page.evaluate((selector) => {
+    const button = document.querySelector(selector)
+    const list = button && document.getElementById(button.getAttribute('aria-controls'))
+    const panel = list?.closest('[popover]')
+    const open = !!panel?.matches(':popover-open')
+    // What a screen reader reads: the words, a space between the boxes,
+    // nothing under `aria-hidden` (the initials on a badge).
+    const text = (element) => {
+      const parts = []
+      const walk = (node) => {
+        if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent)
+        if (node.nodeType !== Node.ELEMENT_NODE || node.getAttribute('aria-hidden') === 'true') return
+        const box = getComputedStyle(node).display !== 'inline'
+        if (box) parts.push(' ')
+        node.childNodes.forEach(walk)
+        if (box) parts.push(' ')
+      }
+      element.childNodes.forEach(walk)
+      return parts.join('').replace(/\s+/g, ' ').trim()
+    }
+    return {
+      expanded: button?.getAttribute('aria-expanded'),
+      open,
+      label: list?.getAttribute('aria-label') ?? null,
+      header: panel ? text(panel.firstElementChild) : null,
+      items: open ? [...list.querySelectorAll('[role^="menuitem"]')].map(item => ({
+        role: item.getAttribute('role'),
+        name: text(item),
+        href: item.getAttribute('href'),
+        checked: item.getAttribute('aria-checked'),
+      })) : [],
+      headings: open ? [...list.querySelectorAll('.ik-action-menu__heading')].map(text) : [],
+      rect: open ? panel.getBoundingClientRect().toJSON() : null,
+      name: button ? text(button) : null,
+      button: button?.getBoundingClientRect().toJSON(),
+    }
+  }, block(scope))
+}
+
+const focused = () => page.evaluate(() => {
+  const element = document.activeElement
+  if (!element || element === document.body) return null
+  if (element.getAttribute('aria-haspopup') === 'menu') return 'account'
+  return [...element.childNodes].filter(node => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && node.getAttribute('aria-hidden') !== 'true'))
+    .map(node => node.textContent).join(' ').replace(/\s+/g, ' ').trim()
+})
+
+const settle = (ms = 250) => page.waitForTimeout(ms)
+
+test('desktop: the account block names the workspace and the user, and opens a menu of the user, the workspaces and Settings and Sign out', { skip }, async () => {
+  await show(DESKTOP, withAccount())
+  assert.equal((await menu()).name, 'Home misaka')
+  // The bottom entries are in the menu now, not rows in the nav.
+  assert.equal(await page.locator('.ik-app__sidebar nav a[href="#/settings"]').count(), 0)
+
+  await page.click(block())
+  await settle()
+  const m = await menu()
+  assert.equal(m.open, true)
+  assert.equal(m.expanded, 'true')
+  assert.equal(m.label, 'Account')
+  assert.match(m.header, /misaka/)
+  assert.match(m.header, /misaka\.eth · owner/)
+  assert.doesNotMatch(m.header, /Home/, 'the workspace is said once, on the block and in its list')
+  assert.deepEqual(m.headings, ['Workspaces'])
+  assert.deepEqual(m.items.map(item => item.name), ['Home', 'Office', "Parents' house", 'Settings', 'Sign out'])
+  assert.deepEqual(m.items.slice(0, 3).map(item => [item.role, item.checked]), [['menuitemradio', 'true'], ['menuitemradio', 'false'], ['menuitemradio', 'false']])
+  assert.equal(m.items[3].href, '#/settings', 'Settings is a link')
+  assert.ok(m.rect.bottom <= m.button.top, 'the menu stands above the block')
+  assert.equal(await focused(), 'Home', 'focus on the first item')
+
+  await page.click(`#${await page.getAttribute(block(), 'aria-controls')} a[href="#/settings"]`)
+  await settle()
+  assert.equal((await state()).route, '/settings')
+  assert.equal((await menu()).open, false)
+  assert.equal(await focused(), 'account', 'focus back on the block')
+})
+
+test('Sign out in the account menu signs out with `signOut`', { skip }, async () => {
+  await show(DESKTOP, withAccount({ signOut: true }))
+  await page.click(block())
+  await settle()
+  await page.locator('[role="menu"] button', { hasText: 'Sign out' }).click()
+  await settle()
+  const s = await state()
+  assert.equal(s.signOuts, 1)
+  assert.equal(s.route, '/login')
+  assert.deepEqual(s.selected, [], 'not reported as `select`')
+})
+
+test('a workspace chosen is reported with its id and closes the menu; the one in use reports nothing', { skip }, async () => {
+  await show(DESKTOP, withAccount())
+  await page.click(block())
+  await settle()
+  await page.locator('[role="menuitemradio"]', { hasText: 'Office' }).click()
+  await settle()
+  assert.deepEqual((await state()).workspaces, [2])
+  assert.equal((await menu()).open, false)
+  assert.equal(await focused(), 'account')
+
+  // By the keyboard: ArrowDown opens with the first item focused, Enter chooses.
+  await page.keyboard.press('ArrowDown')
+  await settle()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Enter')
+  await settle()
+  assert.deepEqual((await state()).workspaces, [2, 3])
+
+  await page.click(block())
+  await settle()
+  await page.locator('[role="menuitemradio"]', { hasText: 'Home' }).click()
+  await settle()
+  assert.deepEqual((await state()).workspaces, [2, 3], 'Home is in use: nothing to report')
+})
+
+test('with one workspace the menu has no workspace list; with none, the block is the user', { skip }, async () => {
+  await show(DESKTOP, withAccount({ workspaces: [{ id: 'w1', name: 'Home' }], activeWorkspace: 'w1' }))
+  assert.equal((await menu()).name, 'Home misaka')
+  await page.click(block())
+  await settle()
+  let m = await menu()
+  assert.deepEqual(m.headings, [])
+  assert.deepEqual(m.items.map(item => item.name), ['Settings', 'Sign out'])
+
+  await show(DESKTOP, { account: ACCOUNT })
+  assert.equal((await menu()).name, 'misaka misaka.eth · owner')
+  await page.click(block())
+  await settle()
+  m = await menu()
+  assert.deepEqual(m.items.map(item => item.name), ['Settings', 'Sign out'])
+})
+
+test('Escape closes the account menu with focus back on the block; a press outside closes it', { skip }, async () => {
+  await show(DESKTOP, withAccount())
+  await page.focus(block())
+  await page.keyboard.press('Enter')
+  await settle()
+  assert.equal((await menu()).open, true)
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal((await menu()).open, false)
+  assert.equal((await menu()).expanded, 'false')
+  assert.equal(await focused(), 'account')
+
+  await page.click(block())
+  await settle()
+  assert.equal((await menu()).open, true)
+  await page.mouse.click(700, 300)
+  await settle()
+  assert.equal((await menu()).open, false)
+})
+
+test('collapsed: the account is its badge, which opens the same menu beside the sidebar', { skip }, async () => {
+  await show(DESKTOP, withAccount())
+  await page.click('button[aria-label="Collapse sidebar"]')
+  await settle(100)
+  const b = await menu()
+  assert.ok(b.button.width <= 40, `the badge alone (${b.button.width}px)`)
+  assert.equal(b.name, 'Home misaka', 'still named by the workspace and the user')
+  await page.click(block())
+  await settle()
+  const m = await menu()
+  assert.equal(m.open, true)
+  assert.deepEqual(m.items.map(item => item.name), ['Home', 'Office', "Parents' house", 'Settings', 'Sign out'])
+  assert.ok(m.rect.left >= 64, `right of the sidebar (${m.rect.left})`)
+  await page.locator('[role="menuitemradio"]', { hasText: 'Office' }).click()
+  await settle()
+  assert.deepEqual((await state()).workspaces, [2])
+})
+
+test('phone: the drawer has the account block; its menu opens over the drawer, Escape closes the menu alone, a choice closes both', { skip }, async () => {
+  await show(PHONE, withAccount())
+  await page.click('button[aria-label="Open menu"]')
+  await settle(350)
+  const drawerOpen = () => page.evaluate(() => !!document.querySelector('dialog[open]'))
+  await page.click(block('dialog[open]'))
+  await settle()
+  let m = await menu('dialog[open]')
+  assert.equal(m.open, true)
+  assert.deepEqual(m.items.map(item => item.name), ['Home', 'Office', "Parents' house", 'Settings', 'Sign out'])
+  assert.ok(m.rect.left >= 0 && m.rect.right <= PHONE.width, 'inside the screen')
+  await page.keyboard.press('Escape')
+  await settle(350)
+  m = await menu('dialog[open]')
+  assert.equal(m.open, false)
+  assert.equal(await drawerOpen(), true, 'the drawer stays')
+  assert.equal(await focused(), 'account')
+
+  await page.click(block('dialog[open]'))
+  await settle()
+  await page.click(`#${await page.getAttribute(block('dialog[open]'), 'aria-controls')} a[href="#/settings"]`)
+  await settle(350)
+  assert.equal((await state()).route, '/settings')
+  assert.equal(await drawerOpen(), false)
+})
+
+test('without `account`, the bottom nav is rows at the foot of the nav, as before', { skip }, async () => {
+  await show(DESKTOP)
+  assert.equal(await page.locator(block()).count(), 0, 'no account block')
+  await page.click('.ik-app__sidebar a[href="#/settings"]')
+  await settle()
+  assert.equal((await state()).route, '/settings')
+  await page.locator('.ik-app__sidebar button', { hasText: 'Sign out' }).click()
+  await settle()
+  assert.deepEqual((await state()).selected, ['__logout'])
+
+  await show(PHONE)
+  await page.click('button[aria-label="Open menu"]')
+  await settle(350)
+  assert.equal(await page.locator('dialog[open] a[href="#/settings"]').count(), 1)
+})

@@ -2,6 +2,61 @@
 
 ## Unreleased
 
+## 1.50.0 — 2026-11-11
+
+A minor release: the v2 shell's new sidebar (chosen from the prototypes:
+"D2 with A's rows"): an account menu with the workspaces at the sidebar's foot,
+compact rounded nav rows, and a small collapse button beside the credits.
+Only thinginator renders the v2 `AppScaffold`; nothing changes for an
+application until it passes `account`, apart from the rows' look and the
+collapse button.
+
+### Added
+
+- `AppScaffold` (v2): `account` (`{ name, subtitle? }`, the `AppAccount`
+  type), `workspaces` (`{ id, name }[]`, `AppWorkspace`),
+  `activeWorkspace`, `accountLabel` ("Account"), `workspacesLabel`
+  ("Workspaces") and the `selectWorkspace(id)` event. With `account`, the
+  sidebar's foot (and the phone drawer's) is an account block in place of
+  the `bottomNav` rows: a bordered 52px block on the first surface (a 10px
+  radius, 10px in from the sidebar's edges) with the active workspace's
+  badge (a 28px rounded square, its initial in the brand colour on the
+  brand's tint) over two lines, the workspace's name and the user's, and a
+  ↕ at its end; with no active workspace, the user's avatar (a 28px
+  circle) and the name, over `subtitle` when given. The block opens a menu,
+  `ActionMenu`'s (the kit's list panel on the top layer, its keyboard,
+  Escape back to the block, a press outside closes it): the user and
+  `subtitle`, then the workspaces under their heading with a check on the
+  one in use (with two or more; choosing another emits `selectWorkspace`
+  with its id, the one in use nothing), then the `bottomNav` entries,
+  a line between the parts. Settings stays a link the router follows;
+  `__logout` still signs out through `signOut`. In the collapsed sidebar
+  the block is the badge (or avatar) alone and the menu opens beside the
+  sidebar, its foot level with the badge's. For thinginator: `account`
+  from `auth.user`, `workspaces` from the workspace store, and
+  `@select-workspace` calls `auth.setActiveWorkspace`.
+- `ActionMenu` (v2): an item's `checked` makes its row a `menuitemradio`
+  (`aria-checked`) with a check at its end in the brand colour, the row of
+  one choice among several (the account menu's workspaces).
+- `useAnchoredPopover` (v2, internal): `beside`, a popover right of its
+  anchor with its foot on the anchor's, kept inside the viewport.
+
+### Changed
+
+- `AppScaffold` (v2): the nav rows are 34px tall and 2px apart (were 42px
+  and 6px), the pill 10px in from the sidebar's edges on an 8px radius
+  (was 8px in on 3px), the icon 20px, 20px in, the label 10px after it; a
+  group's entries keep their 32px indent. The same rows in the collapsed
+  sidebar, icon alone and centred on the pill, and in the phone's drawer
+  (its icons were 24px).
+- `AppScaffold` (v2): the collapse control is a 28px button with a muted «
+  at the credits' right end, centred on them (it was a 42px row of its own
+  over them, with "Collapse sidebar" written out); its name, title,
+  `aria-expanded` and the remembered choice are unchanged. Collapsed, a »
+  centred under the account's badge (or the bottom nav). The credits start
+  20px in, left-aligned, the version in the monospace over "built by", on
+  one line beside the button.
+
 ## 1.49.0 — 2026-11-11
 
 A minor release: the v2 `ComboBox`'s chevron under a finger, and the v2

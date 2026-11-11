@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { AddOutline } from '@vicons/ionicons5'
+import { ref } from 'vue'
 import {
   AppScaffold,
   Card,
@@ -16,10 +17,12 @@ import {
 } from '@inator/ui-kit/v2'
 
 // An application's frame: the nav (a badge on Places, a group of lists, a
-// line), Settings and Sign out at the bottom, and a page on the v2 frame.
-// The links go somewhere (the docs' router keeps them in memory); Sign out
-// is an action reported as `select`. Narrow the window to a phone's width:
-// the sidebar becomes a bar with a ☰ and the nav a drawer.
+// line), the account at the sidebar's foot with three workspaces, and a
+// page on the v2 frame. Settings and Sign out are in the account's menu;
+// the links go somewhere (the docs' router keeps them in memory); Sign out
+// is an action reported as `select`, a workspace chosen `selectWorkspace`.
+// Narrow the window to a phone's width: the sidebar becomes a bar with a ☰
+// and the nav a drawer.
 const nav = [
   menuItem('Dashboard', '/', navIcons.dashboard),
   menuItem('Things', '/things', navIcons.inventory),
@@ -36,9 +39,22 @@ const bottomNav = [
   menuItem('Sign out', '__logout', navIcons.logout),
 ]
 
+// Plain data, as an auth store and a workspace store hold it.
+const account = { name: 'misaka', subtitle: 'misaka.eth · owner' }
+const workspaces = [
+  { id: 1, name: 'Home' },
+  { id: 2, name: 'Office' },
+  { id: 3, name: "Parents' house" },
+]
+const activeWorkspace = ref(1)
+
 const toast = useToast()
 function onSelect(key: string) {
   toast.info(`select: ${key}`)
+}
+function onSelectWorkspace(id: string | number) {
+  activeWorkspace.value = Number(id)
+  toast.info(`selectWorkspace: ${id}`)
 }
 </script>
 
@@ -49,9 +65,13 @@ function onSelect(key: string) {
       brand-name="Thing"
       :nav="nav"
       :bottom-nav="bottomNav"
+      :account="account"
+      :workspaces="workspaces"
+      :active-workspace="activeWorkspace"
       :expanded="['lists']"
       :persist-sidebar="false"
       @select="onSelect"
+      @select-workspace="onSelectWorkspace"
     >
       <PageShell>
         <PageHeader title="Things" description="128 things in 14 places · 3 wanted">

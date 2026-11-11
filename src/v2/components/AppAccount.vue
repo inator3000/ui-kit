@@ -1,0 +1,443 @@
+<template>
+  <div
+    ref="root"
+    class="ik-app-account"
+    :class="{ 'ik-app-account--collapsed': collapsed, 'ik-app-account--open': shown }"
+    @focusout="onFocusout"
+  >
+    <button
+      ref="trigger"
+      type="button"
+      class="ik-app-account__block"
+      aria-haspopup="menu"
+      :aria-expanded="shown"
+      :aria-controls="menuId"
+      :title="collapsed ? summary : undefined"
+      @click="toggle"
+      @keydown="onTriggerKeydown"
+    >
+      <span v-if="workspace" class="ik-app-account__badge" aria-hidden="true">{{ initialOf(workspace.name) }}</span>
+      <span v-else class="ik-app-account__avatar" aria-hidden="true">{{ initialOf(account.name) }}</span>
+      <span class="ik-app-account__text">
+        <span class="ik-app-account__primary">{{ workspace ? workspace.name : account.name }}</span>
+        <span v-if="secondary" class="ik-app-account__secondary">{{ secondary }}</span>
+      </span>
+      <span class="ik-app-account__chevron" aria-hidden="true">
+        <svg viewBox="0 0 16 16"><path d="M5 6l3-3 3 3M5 10l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      </span>
+    </button>
+    <div
+      ref="popover"
+      class="ik-popup ik-action-menu__menu ik-app-account__menu"
+      popover="manual"
+    >
+      <div class="ik-app-account__who">
+        <span class="ik-app-account__avatar" aria-hidden="true">{{ initialOf(account.name) }}</span>
+        <span class="ik-app-account__text">
+          <span class="ik-app-account__primary">{{ account.name }}</span>
+          <span v-if="account.subtitle" class="ik-app-account__secondary">{{ account.subtitle }}</span>
+        </span>
+      </div>
+      <template v-if="rows.length">
+        <div class="ik-action-menu__divider" role="presentation" />
+        <ActionMenuList
+          :id="menuId"
+          ref="list"
+          :rows="rows"
+          :label="menuLabel"
+          :pointer="byPointer"
+          @choose="choose"
+          @close="close(true)"
+          @keyboard="byPointer = false"
+        />
+      </template>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+// The account block at the foot of the scaffold's sidebar and of the
+// phone's drawer: who is signed in, in which workspace, and a menu of the
+// rest (`AppScaffold`'s `account`). A bordered block on the first surface,
+// 52px tall, a 10px radius: the workspace's badge (a 28px square on a 7px
+// radius, its initial in the brand colour on the brand's tint) and two
+// lines, the workspace's name (strong) over the user's (muted), a ↕ at the
+// end. With no workspace the user's avatar instead (a 28px circle, the
+// initial on the tint) and the name, over `subtitle` when given.
+// `collapsed` (the 64px sidebar): the badge or avatar alone, centred, the
+// words out of sight (still the button's name) and its title.
+//
+// The block is a button that opens a menu, `ActionMenu`'s: a popover of the
+// kit's list panel (`popup.css`) on the top layer, placed by
+// `useAnchoredPopover` above the block from its left edge (beside it, its
+// foot on the block's, from the collapsed sidebar), 240px at the least. In
+// it: the user (the avatar, the name, `subtitle` under it; the workspace is
+// not said twice), a line, the workspaces under a heading (`workspacesLabel`)
+// with a check on the active one (`menuitemradio`, only with two or more),
+// a line, then `entries`, the scaffold's `bottomNav` (a route a link, an
+// action a button; a group's entries under its heading). The keyboard is
+// `ActionMenu`'s: Enter, Space or ArrowDown on the block open it with the
+// first item focused (ArrowUp the last), arrows wrap, Escape closes it and
+// puts focus back on the block, Tab closes it and moves on; a press outside
+// closes it. Choosing closes it first (focus back on the block), follows a
+// link inside the click, and then reports: `selectWorkspace` with the id,
+// `action` with an action's entry, `navigated` once a route was followed.
+// In the phone's drawer it is the same popover, not a sheet: the drawer is
+// the phone's sheet already, and the menu stands over its foot.
+import { computed, markRaw, nextTick, h, ref, useId, useTemplateRef } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import ActionMenuList from './ActionMenuList.vue'
+import { actionMenuRows, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
+import { initialOf, type AppAccount, type AppWorkspace } from '../shell/account'
+import type { NavEntry, NavItem } from '../shell/nav'
+import '../styles/popup.css'
+
+const props = withDefaults(defineProps<{
+  account: AppAccount
+  workspaces?: readonly AppWorkspace[]
+  activeWorkspace?: string | number
+  /** The scaffold's `bottomNav`: Settings, Sign out. */
+  entries?: readonly NavEntry[]
+  collapsed?: boolean
+  /** The menu's name. */
+  menuLabel?: string
+  /** The heading over the workspaces. */
+  workspacesLabel?: string
+}>(), {
+  workspaces: () => [],
+  activeWorkspace: undefined,
+  entries: () => [],
+  collapsed: false,
+  menuLabel: 'Account',
+  workspacesLabel: 'Workspaces',
+})
+
+const emit = defineEmits<{
+  selectWorkspace: [id: string | number]
+  /** An action entry was chosen (`__logout`). */
+  action: [item: NavItem]
+  /** A route entry was chosen and followed. */
+  navigated: [item: NavItem]
+}>()
+
+// Optional: outside an application's router a route entry is a button that
+// only closes the menu (a `RouterLink` needs one).
+const router = useRouter() as ReturnType<typeof useRouter> | undefined
+
+const menuId = useId()
+const root = useTemplateRef<HTMLElement>('root')
+const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const popover = useTemplateRef<HTMLElement>('popover')
+const list = useTemplateRef<InstanceType<typeof ActionMenuList>>('list')
+
+const workspace = computed(() => (props.activeWorkspace === undefined
+  ? undefined
+  : props.workspaces.find(candidate => candidate.id === props.activeWorkspace)))
+const secondary = computed(() => (workspace.value ? props.account.name : props.account.subtitle))
+const summary = computed(() => [workspace.value?.name, props.account.name].filter(Boolean).join(' · '))
+
+// A workspace's row: its badge, smaller, where a glyph stands.
+function badgeOf(name: string) {
+  return markRaw({ render: () => h('span', { class: 'ik-app-account__badge ik-app-account__badge--row' }, initialOf(name)) })
+}
+
+function entryOptions(entries: readonly NavEntry[]): ActionMenuItem[] {
+  return entries.flatMap((entry): ActionMenuItem[] => {
+    if (entry.type === 'divider') return []
+    if (entry.children) return entryOptions(entry.children)
+    const route = entry.key.startsWith('/')
+    return [{
+      key: entry.key,
+      label: entry.label,
+      icon: entry.icon ?? undefined,
+      to: route && router ? entry.key : undefined,
+      onSelect: () => (route ? emit('navigated', entry) : emit('action', entry)),
+    }]
+  })
+}
+
+const options = computed(() => {
+  const sections: ActionMenuOption[][] = []
+  if (props.workspaces.length > 1) {
+    sections.push([{
+      type: 'group',
+      key: 'workspaces',
+      label: props.workspacesLabel,
+      children: props.workspaces.map(candidate => ({
+        key: String(candidate.id),
+        label: candidate.name,
+        icon: badgeOf(candidate.name),
+        checked: candidate.id === props.activeWorkspace,
+        // The one in use is no choice: nothing to report.
+        onSelect: () => { if (candidate.id !== props.activeWorkspace) emit('selectWorkspace', candidate.id) },
+      })),
+    }])
+  }
+  // A divider stays where the application put it; a group is its heading
+  // over its entries.
+  const entries = props.entries.flatMap((entry, at): ActionMenuOption[] => {
+    if (entry.type === 'divider') return [{ type: 'divider', key: `divider-${at}` }]
+    if (entry.children) return [{ type: 'group', key: entry.key, label: entry.label, children: entryOptions(entry.children) }]
+    return entryOptions([entry])
+  })
+  if (entries.length) sections.push(entries)
+  return sections.flatMap((section, at): ActionMenuOption[] => (at ? [{ type: 'divider', key: `section-${at}` }, ...section] : section))
+})
+const rows = computed(() => actionMenuRows(options.value))
+
+/** Whether the menu is open. */
+const shown = ref(false)
+// Opened with a click and no key pressed in it since: no ring on the focused row.
+const byPointer = ref(false)
+
+const anchored = useAnchoredPopover({
+  anchor: () => (props.collapsed ? root.value : trigger.value),
+  popover,
+  align: 'start',
+  minHeight: 2 * 34 + 12,
+  inside: () => [root.value],
+  beside: () => props.collapsed,
+  onDismiss: () => close(),
+})
+
+function open(last = false, pointer = false) {
+  if (shown.value) return
+  byPointer.value = pointer
+  shown.value = true
+  void nextTick(() => {
+    if (!shown.value) return
+    anchored.show()
+    if (last) list.value?.focusLast()
+    else list.value?.focusFirst()
+  })
+}
+
+/** Closes the menu; `refocus` puts focus back on the block (a keyboard close, a choice). */
+function close(refocus = false) {
+  if (!shown.value) return
+  shown.value = false
+  anchored.hide()
+  if (refocus) trigger.value?.focus({ preventScroll: true })
+}
+
+// A click from a pointer has a count (`detail`); one the keyboard makes has none.
+function toggle(event: MouseEvent) {
+  if (shown.value) close(true)
+  else open(false, event.detail > 0)
+}
+
+function onTriggerKeydown(event: KeyboardEvent) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    event.preventDefault()
+    byPointer.value = false
+    if (!shown.value) open(event.key === 'ArrowUp')
+    else if (event.key === 'ArrowDown') list.value?.focusFirst()
+    else list.value?.focusLast()
+  } else if (event.key === 'Escape' && shown.value) {
+    // Not the drawer's Escape as well.
+    event.preventDefault()
+    event.stopPropagation()
+    close(true)
+  }
+}
+
+function onFocusout(event: FocusEvent) {
+  const to = event.relatedTarget as Node | null
+  if (!to || root.value?.contains(to)) return
+  close()
+}
+
+// As `ActionMenu`'s: closed first, the route followed inside the click,
+// the report a tick later.
+function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => void) {
+  close(true)
+  navigate?.()
+  void nextTick(() => row.item.onSelect?.(row.item))
+}
+</script>
+
+<style>
+.ik-app-account {
+  position: relative;
+  flex: none;
+  padding: 8px 10px;
+}
+
+/* The block: a nav row's surface, bordered, 52px. */
+.ik-app-account__block {
+  appearance: none;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 52px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-surface-1);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition: background-color .15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ik-app-account__block:hover,
+.ik-app-account--open .ik-app-account__block {
+  background: var(--color-surface-2);
+}
+
+.ik-app-account__block:focus-visible {
+  outline: 2px solid var(--color-brand, var(--color-text-muted));
+  outline-offset: -2px;
+}
+
+/* The workspace's badge and the user's avatar: 28px, the initial in the
+   brand colour on its tint. */
+.ik-app-account__badge,
+.ik-app-account__avatar {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 14%, var(--color-surface-1));
+  color: var(--color-brand, var(--color-text-strong));
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  user-select: none;
+}
+
+.ik-app-account__badge {
+  border: 1px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 30%, transparent);
+  border-radius: 7px;
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
+}
+
+.ik-app-account__avatar {
+  border-radius: 50%;
+}
+
+/* In a workspace's row of the menu: 20px, where a glyph stands. */
+.ik-app-account__badge--row {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 11px;
+}
+
+.ik-app-account__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.ik-app-account__primary,
+.ik-app-account__secondary {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ik-app-account__primary {
+  color: var(--color-text-strong);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.ik-app-account__secondary {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.ik-app-account__chevron {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-muted);
+}
+
+.ik-app-account__chevron > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* Collapsed: the badge or avatar alone, centred, the words still its name. */
+.ik-app-account--collapsed {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.ik-app-account--collapsed .ik-app-account__block {
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-color: transparent;
+  border-radius: 8px;
+  background: transparent;
+}
+
+.ik-app-account--collapsed .ik-app-account__block:hover,
+.ik-app-account--collapsed.ik-app-account--open .ik-app-account__block {
+  background: rgba(255, 255, 255, .06);
+}
+
+.ik-app-account--collapsed .ik-app-account__block :is(.ik-app-account__text, .ik-app-account__chevron) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The menu: `ActionMenu`'s panel, its glyphs 20px as the nav's. */
+.ik-app-account__menu {
+  min-width: 240px;
+}
+
+.ik-app-account__menu .ik-action-menu__icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Beside the collapsed sidebar it comes in from 4px left. */
+.ik-app-account__menu[data-placement="right"]:not(:popover-open) {
+  transform: translateX(-4px);
+}
+
+@starting-style {
+  .ik-app-account__menu[data-placement="right"]:popover-open {
+    transform: translateX(-4px);
+  }
+}
+
+/* The user over the menu's rows. */
+.ik-app-account__who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-app-account__block {
+    transition: none;
+  }
+}
+</style>

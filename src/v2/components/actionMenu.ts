@@ -11,6 +11,12 @@ export type ActionMenuItem = {
   /** `danger` colours the row red (a Delete). */
   tone?: 'neutral' | 'danger'
   disabled?: boolean
+  /**
+   * One of a choice of several (a workspace): the row is a `menuitemradio`,
+   * `aria-checked` this, and the one checked has a check at its end in the
+   * brand colour. Not on a link or a row with `children`.
+   */
+  checked?: boolean
   /** Makes the row a link to this route; `select` is still emitted. Not on a row with `children`. */
   to?: RouteLocationRaw
   /**

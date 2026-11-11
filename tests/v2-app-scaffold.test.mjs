@@ -184,6 +184,30 @@ test('the collapsed sidebar keeps every entry named, and its button opens it aga
   assert.ok(navLink('Inbox'))
 })
 
+test('the collapsed sidebar is remembered across a reload, with an account at its foot as without', async () => {
+  const key = 'test:sidebar-collapsed'
+  const toggle = () => [...document.querySelectorAll('button')].find(button => /sidebar$/.test(accessibleName(button)))
+  for (const props of [{}, { account: { name: 'misaka' } }]) {
+    localStorage.removeItem(key)
+    const options = { ...props, persistSidebar: true, sidebarStorageKey: key }
+    await mountScaffold('/', options)
+    click(toggle())
+    await settle()
+    mounted.unmount()
+    await mountScaffold('/', options)
+    assert.equal(accessibleName(toggle()), 'Expand sidebar', 'collapsed after the reload')
+    assert.equal(toggle().getAttribute('aria-expanded'), 'false')
+    click(toggle())
+    await settle()
+    mounted.unmount()
+    await mountScaffold('/', options)
+    assert.equal(accessibleName(toggle()), 'Collapse sidebar', 'open after the next')
+    mounted.unmount()
+    mounted = undefined
+  }
+  localStorage.removeItem(key)
+})
+
 test('a badge is part of the entry and follows its getter', async () => {
   const progress = reactive({ value: '45%' })
   await mountScaffold('/', {
