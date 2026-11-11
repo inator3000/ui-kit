@@ -6,10 +6,20 @@
 
 A minor release: photos shown whole, on a plain surface, everywhere
 (the blurred copy behind a cut-out product photo made a grey smudge round
-it, and "don't crop thumbnails"), and the v2 `InfoTip` wrapping beside a
-card's title (thinginator's Class → Fields → (i)).
+it, and "don't crop thumbnails"), the v2 `InfoTip` wrapping beside a
+card's title (thinginator's Class → Fields → (i)), and roomier v2 nav rows
+(1.50.0's were too dense).
 
 ### Changed
+
+- `AppScaffold` (v2): the nav rows are the coffee design's (Claude design,
+  `CoffeeDesktop`'s sidebar): 40px tall and 4px apart (34px and 2px in
+  1.50.0), the pill 10px in from the sidebar's edges as before on a 10px
+  radius (8px) with 12px inside it (10px), the icon 18px (20px) and the
+  label 12px after it (10px), 14px at weight 500, the current page's at
+  600. The same rows collapsed (the icon centred on its pill) and in the
+  phone's drawer; a group's entries keep their 32px indent; the sidebar
+  stays 200px. A sidebar of many entries is taller by 6px a row.
 
 - `PhotoThumb`, `PhotoGallery`, `PhotoViewer` (v2 and the root's): no
   blurred, darkened copy of the photo behind it any more. Over a

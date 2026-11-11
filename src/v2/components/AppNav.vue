@@ -56,14 +56,15 @@
 
 <script setup lang="ts">
 // The entries of the scaffold's nav, in the sidebar and in the phone's
-// drawer alike: a `<ul>` of rows 34px tall and 2px apart, the icon (20px)
-// 20px in and the label 10px after it, 14px on a 24.5px line, a badge at the
-// row's end 20px in, in the monospace and the brand colour.
+// drawer alike: a `<ul>` of rows 40px tall and 4px apart, the icon (18px)
+// 22px in (12px inside the pill) and the label 12px after it, 14px at
+// weight 500 (600 on the current page) on a 24.5px line, a badge at the
+// row's end 22px in, in the monospace and the brand colour.
 // A route key is a link (`<a href>`): a plain click is the router's (`navigate`),
 // a Ctrl, Cmd, Shift or middle click the browser's, which opens the page
 // elsewhere; the current page's link is `aria-current="page"`, on a pill of
-// the brand's tint 10px in from the row's ends (10px around the icon and the
-// label inside it) on an 8px radius, its text and icon in the brand colour;
+// the brand's tint 10px in from the row's ends (12px around the icon and the
+// label inside it) on a 10px radius, its text and icon in the brand colour;
 // the pointer's pill the same, faint. Any other key is a button: an action (`action`) or a group's header
 // (`toggle`; `aria-expanded`, a chevron that turns), whose entries are a list
 // of their own under it, 32px further in. Collapsed (the sidebar at 64px),
@@ -156,14 +157,15 @@ function onButton(entry: NavItem) {
   align-items: center;
   width: 100%;
   min-width: 0;
-  height: 34px;
-  margin: 2px 0 0;
-  padding: 0 20px 0 calc(20px + var(--ik-app-nav-depth, 0) * 32px);
+  height: 40px;
+  margin: 4px 0 0;
+  padding: 0 22px 0 calc(22px + var(--ik-app-nav-depth, 0) * 32px);
   border: 0;
   background: transparent;
   color: var(--color-text);
   font: inherit;
   font-size: 14px;
+  font-weight: 500;
   line-height: 24.5px;
   text-align: left;
   text-decoration: none;
@@ -178,7 +180,7 @@ function onButton(entry: NavItem) {
   position: absolute;
   inset: 0 10px;
   z-index: -1;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   transition: background-color .15s ease;
 }
@@ -190,6 +192,10 @@ function onButton(entry: NavItem) {
 .ik-app-nav__row--current,
 .ik-app-nav__row--holds-current {
   color: var(--color-brand, var(--color-text-strong));
+}
+
+.ik-app-nav__row--current {
+  font-weight: 600;
 }
 
 .ik-app-nav__row--current::before,
@@ -208,9 +214,9 @@ function onButton(entry: NavItem) {
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  margin-right: 10px;
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
   color: var(--color-text-strong);
 }
 
@@ -220,8 +226,8 @@ function onButton(entry: NavItem) {
 }
 
 .ik-app-nav__icon > svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 .ik-app-nav__label {

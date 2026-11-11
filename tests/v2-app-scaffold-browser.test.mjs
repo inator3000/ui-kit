@@ -6,8 +6,10 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // phone's nav is a drawer on a modal dialog: the ☰ opens it with focus on its
 // first link, the keyboard cannot leave it, Escape and a choice close it and
 // focus is back on the ☰. Its geometry is the root shell's: a 200px sidebar
-// (64px collapsed) beside a pane 12px in whose scrollbar's room is kept, rows 34px tall and 2px apart with
-// the icon 20px in and the label 10px after it; on a phone a 57px bar over a
+// (64px collapsed) beside a pane 12px in whose scrollbar's room is kept, rows 40px tall and 4px apart with
+// the 18px icon 22px in (12px inside its pill, which is 10px in from the
+// sidebar's edges on a 10px radius) and the label 12px after it, 14px at
+// weight 500, 600 on the current page; on a phone a 57px bar over a
 // pane 16px in; nothing wider than the window at 1280px or 390px.
 let page
 before(async () => {
@@ -96,11 +98,19 @@ test('a link chosen in the drawer takes the user there and closes the drawer, th
 async function geometry() {
   return page.evaluate(() => {
     const rect = element => element && element.getBoundingClientRect().toJSON()
-    const rows = [...document.querySelectorAll('.ik-app__sidebar .ik-app-nav__row')].map(row => ({
-      rect: rect(row),
-      icon: rect(row.querySelector('.ik-app-nav__icon')),
-      label: rect(row.querySelector('.ik-app-nav__label')),
-    }))
+    const rows = [...document.querySelectorAll('.ik-app__sidebar .ik-app-nav__row')].map(row => {
+      const pill = getComputedStyle(row, '::before')
+      const box = row.getBoundingClientRect()
+      return {
+        rect: rect(row),
+        icon: rect(row.querySelector('.ik-app-nav__icon')),
+        label: rect(row.querySelector('.ik-app-nav__label')),
+        current: row.getAttribute('aria-current') === 'page',
+        weight: getComputedStyle(row.querySelector('.ik-app-nav__label')).fontWeight,
+        fontSize: getComputedStyle(row.querySelector('.ik-app-nav__label')).fontSize,
+        pill: { left: box.left + parseFloat(pill.left), right: box.right - parseFloat(pill.right), radius: pill.borderTopLeftRadius },
+      }
+    })
     const label = document.querySelector('a[href="#/long"] .ik-app-nav__label')
     return {
       sidebar: rect(document.querySelector('.ik-app__sidebar')),
@@ -116,7 +126,7 @@ async function geometry() {
   })
 }
 
-test('desktop: the sidebar is 200px, its rows 34px and 2px apart, the page 12px from the pane\'s edge', { skip }, async () => {
+test('desktop: the sidebar is 200px, its rows 40px and 4px apart on a pill 10px in, the page 12px from the pane\'s edge', { skip }, async () => {
   await show(DESKTOP)
   const g = await geometry()
   assert.equal(g.sidebar.width, 200)
@@ -124,12 +134,22 @@ test('desktop: the sidebar is 200px, its rows 34px and 2px apart, the page 12px 
   assert.equal(g.page.left, 212)
   assert.equal(g.page.top, 12)
   assert.equal(g.page.right, DESKTOP.width - 12 - g.gutter)
-  for (const row of g.rows) assert.equal(row.rect.height, 34)
-  assert.equal(g.rows[1].rect.top - g.rows[0].rect.bottom, 2)
-  assert.equal(g.rows[0].icon.left, 20)
-  assert.equal(g.rows[0].label.left - g.rows[0].icon.right, 10)
+  for (const row of g.rows) assert.equal(row.rect.height, 40)
+  assert.equal(g.rows[1].rect.top - g.rows[0].rect.bottom, 4)
+  for (const row of g.rows.filter(row => row.icon)) {
+    assert.equal(row.icon.width, 18)
+    assert.equal(row.icon.left, 22, 'the icon 12px inside a pill 10px in')
+    assert.equal(row.label.left - row.icon.right, 12)
+  }
+  const current = g.rows.find(row => row.current)
+  // The sidebar's inner edge is 199: its 1px border is the line beside the pane.
+  assert.deepEqual(current.pill, { left: 10, right: current.rect.right - 10, radius: '10px' }, 'the pill 10px in from the sidebar\'s edges')
+  assert.equal(current.rect.right, 199)
+  assert.equal(current.weight, '600', 'the current page in 600')
+  assert.ok(g.rows.filter(row => !row.current).every(row => row.weight === '500'), 'the others in 500')
+  assert.equal(current.fontSize, '14px')
   assert.equal(g.longCut, true, 'a long label is cut with an ellipsis')
-  assert.ok(g.longRight <= 200 - 20, `and ends 20px in, inside its pill (${g.longRight})`)
+  assert.ok(g.longRight <= 200 - 22, `and ends 22px in, inside its pill (${g.longRight})`)
   assert.equal(g.overflow, 0)
 })
 
@@ -141,7 +161,45 @@ test('desktop collapsed: the sidebar is 64px with the icons centred, the page be
   assert.equal(g.sidebar.width, 64)
   assert.equal(g.page.left, 64 + 12)
   for (const row of g.rows) assert.ok(Math.abs((row.icon.left + row.icon.right) / 2 - 32) <= 0.5, `icon centred at ${(row.icon.left + row.icon.right) / 2}`)
+  for (const row of g.rows) assert.equal(row.rect.height, 40, 'the same 40px rows')
+  assert.equal(g.rows[1].rect.top - g.rows[0].rect.bottom, 4, '4px apart')
+  for (const row of g.rows) assert.equal(row.icon.width, 18)
   assert.equal(g.overflow, 0)
+  await page.click('button[aria-label="Expand sidebar"]')
+  await page.waitForTimeout(100)
+})
+
+test('desktop: a group\'s entries keep their indent, 32px further in than the group\'s own row', { skip }, async () => {
+  // The fixture's group (Lists) holds the current page's neighbours and is open.
+  await show(DESKTOP)
+  const g = await page.evaluate(() => {
+    const group = document.querySelector('.ik-app__sidebar button.ik-app-nav__row[aria-expanded="true"]')
+    const child = group.parentElement.querySelector('.ik-app-nav .ik-app-nav .ik-app-nav__row')
+    const inset = row => parseFloat(getComputedStyle(row).paddingLeft)
+    return { group: inset(group), child: inset(child), height: child.getBoundingClientRect().height }
+  })
+  assert.equal(g.child - g.group, 32)
+  assert.equal(g.height, 40)
+})
+
+test('phone: the drawer\'s rows are the sidebar\'s, 40px and 4px apart, the 18px icon 12px before the label', { skip }, async () => {
+  await show(PHONE)
+  await page.click('button[aria-label="Open menu"]')
+  await page.waitForTimeout(350)
+  const rows = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .ik-app-nav__row')].map(row => ({
+    rect: row.getBoundingClientRect().toJSON(),
+    icon: row.querySelector('.ik-app-nav__icon')?.getBoundingClientRect().toJSON() ?? null,
+    label: row.querySelector('.ik-app-nav__label').getBoundingClientRect().toJSON(),
+  })))
+  assert.ok(rows.length >= 4, 'the drawer holds the nav')
+  for (const row of rows) assert.equal(row.rect.height, 40)
+  assert.equal(rows[1].rect.top - rows[0].rect.bottom, 4)
+  for (const row of rows.filter(row => row.icon)) {
+    assert.equal(row.icon.width, 18)
+    assert.equal(row.label.left - row.icon.right, 12)
+  }
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(350)
 })
 
 // The collapse toggle is a small button beside the credits (Misaka's
