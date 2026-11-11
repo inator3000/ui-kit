@@ -137,6 +137,35 @@ test('a v2 popover (InfoTip) opened by a tap stays through a scroll begun outsid
   assert.equal(now.tipOpen, false, 'a tap outside shuts it')
 })
 
+// What WebKit on iOS does for a tap on what has no click handler of its own:
+// the pointer events and no click. A finger lifted outside closes on its
+// pointerup; one the browser took for a scroll (a pointercancel) does not.
+const fingerOn = (selector, types) => page.evaluate(([s, list]) => {
+  const target = document.querySelector(s)
+  for (const type of list) target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, composed: true, pointerType: 'touch', isPrimary: true, pointerId: 7 }))
+}, [selector, types])
+
+test('a finger lifted outside closes an open list and a v2 popover with no click after it; one cancelled (a scroll) does not', { skip }, async () => {
+  await reset()
+  await tap(await center('#classes'))
+  assert.equal((await state()).listOpen, true)
+  await fingerOn('#below', ['pointerdown', 'pointercancel', 'pointerup'])
+  await pause(100)
+  assert.equal((await state()).listOpen, true, 'a cancelled touch keeps the list')
+  await fingerOn('#below', ['pointerdown', 'pointerup'])
+  await pause(100)
+  assert.equal((await state()).listOpen, false, 'a lifted touch closes it, with no click')
+  await reset()
+  await tap(await center('.ik-info-tip__trigger'))
+  assert.equal((await state()).tipOpen, true)
+  await fingerOn('#below', ['pointerdown', 'pointercancel', 'pointerup'])
+  await pause(100)
+  assert.equal((await state()).tipOpen, true, 'a cancelled touch keeps the tip')
+  await fingerOn('#below', ['pointerdown', 'pointerup'])
+  await pause(100)
+  assert.equal((await state()).tipOpen, false, 'a lifted touch closes it, with no click')
+})
+
 test('the mouse still opens the list as it goes down, and a press outside shuts it as it goes down', { skip }, async () => {
   await reset()
   const field = await center('#f-classes .ik-combo__chevron')
