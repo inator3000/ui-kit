@@ -705,7 +705,8 @@ installInputModality()
 }
 
 /* The collapse button: a 28px square at the credits' right end, centred on
-   them, the « 16px and muted so it does not compete with the nav. */
+   them, the « 16px in the credits' colour (the version line's), as quiet as
+   they are, collapsed too; under the pointer it lights as a quiet control. */
 .ik-app__collapse {
   appearance: none;
   display: inline-flex;
@@ -719,7 +720,7 @@ installInputModality()
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--color-text-muted);
+  color: var(--ik-app-footer-color);
   cursor: pointer;
   outline: none;
   transition: background-color .15s ease, color .15s ease;

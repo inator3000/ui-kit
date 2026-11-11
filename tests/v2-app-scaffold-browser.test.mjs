@@ -240,6 +240,41 @@ test('desktop: the collapse toggle is a 28px button at the credits\' right end; 
   assert.ok(g.toggle.top >= g.lastNav.bottom, 'still under the bottom nav')
 })
 
+// The « is as quiet as the version line beside it (Misaka, 1.51.3: it was
+// the muted text colour, brighter than the credits), in the collapsed
+// sidebar too, and brightens under the pointer.
+test('desktop: the collapse button\'s glyph is the version line\'s colour, collapsed too; hovered it brightens', { skip }, async () => {
+  await page.evaluate(() => {
+    const original = window.fetch
+    window.fetch = async (url, init) => String(url).endsWith('/api/version')
+      ? new Response(JSON.stringify({ version: '0.1.0+393.g93352e0a' }), { headers: { 'content-type': 'application/json' } })
+      : original(url, init)
+  })
+  await page.addStyleTag({ content: '.ik-app__collapse { transition: none !important }' })
+  await show(DESKTOP)
+  await page.waitForSelector('.ik-app__sidebar .ik-brand-footer__version')
+  await page.mouse.move(900, 400)
+  const colours = () => page.evaluate(() => {
+    const glyph = document.querySelector('.ik-app__collapse > svg')
+    const line = document.querySelector('.ik-app__sidebar .ik-brand-footer__version')
+    return { glyph: getComputedStyle(glyph).color, version: line && getComputedStyle(line).color }
+  })
+  const open = await colours()
+  assert.equal(open.glyph, open.version, `the « (${open.glyph}) in the version's colour (${open.version})`)
+  await page.hover('.ik-app__collapse')
+  const hovered = await colours()
+  assert.notEqual(hovered.glyph, open.version, 'hovered: brighter than the version line')
+  await page.click('.ik-app__collapse')
+  await page.mouse.move(900, 400)
+  await page.waitForTimeout(100)
+  const shut = await colours()
+  assert.equal(shut.version, null, 'collapsed: no credits')
+  assert.equal(shut.glyph, open.version, `collapsed: the » (${shut.glyph}) in the version's colour`)
+  await page.hover('.ik-app__collapse')
+  assert.notEqual((await colours()).glyph, open.version, 'collapsed and hovered: brighter')
+  await page.click('.ik-app__collapse')
+})
+
 test('phone: a 57px bar over the page, 16px in', { skip }, async () => {
   await show(PHONE, { rows: 40 })
   const g = await geometry()

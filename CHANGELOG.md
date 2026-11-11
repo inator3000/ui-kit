@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.51.3 — 2026-11-11
+
+A patch release: the sidebar's collapse button stood out against
+the credits beside it.
+
+### Fixed
+
+- `AppScaffold` (v2): the « (and the collapsed sidebar's ») is drawn in the
+  credits' colour, the version line's (`--ik-app-footer-color`, `#555`),
+  as quiet as they are; it was the muted text colour (`#a0a0a8`). Under
+  the pointer it still lights (the strong text on a faint ground), and the
+  keyboard's ring is unchanged.
+
 ## 1.51.2 — 2026-11-11
 
 A patch release: in thinginator, a sidebar link clicked, then Shift
