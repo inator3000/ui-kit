@@ -13,7 +13,9 @@ the credits beside it.
   credits' colour, the version line's (`--ik-app-footer-color`, `#555`),
   as quiet as they are; it was the muted text colour (`#a0a0a8`). Under
   the pointer it still lights (the strong text on a faint ground), and the
-  keyboard's ring is unchanged.
+  keyboard's ring is unchanged. At rest the glyph is 2.55:1 on the
+  sidebar's chrome, under WCAG's 3:1 for a control: the price of matching
+  the credits, taken knowingly.
 
 ## 1.51.2 — 2026-11-11
 

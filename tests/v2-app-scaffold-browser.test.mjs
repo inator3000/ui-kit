@@ -243,14 +243,19 @@ test('desktop: the collapse toggle is a 28px button at the credits\' right end; 
 // The « is as quiet as the version line beside it (Misaka, 1.51.3: it was
 // the muted text colour, brighter than the credits), in the collapsed
 // sidebar too, and brightens under the pointer.
-test('desktop: the collapse button\'s glyph is the version line\'s colour, collapsed too; hovered it brightens', { skip }, async () => {
+test('desktop: the collapse button\'s glyph is the version line\'s colour, collapsed too; hovered it brightens', { skip }, async (t) => {
   await page.evaluate(() => {
     const original = window.fetch
+    window.restoreFetch = () => { window.fetch = original }
     window.fetch = async (url, init) => String(url).endsWith('/api/version')
       ? new Response(JSON.stringify({ version: '0.1.0+393.g93352e0a' }), { headers: { 'content-type': 'application/json' } })
       : original(url, init)
   })
-  await page.addStyleTag({ content: '.ik-app__collapse { transition: none !important }' })
+  const still = await page.addStyleTag({ content: '.ik-app__collapse { transition: none !important }' })
+  t.after(async () => {
+    await page.evaluate(() => window.restoreFetch())
+    await still.evaluate(element => element.remove())
+  })
   await show(DESKTOP)
   await page.waitForSelector('.ik-app__sidebar .ik-brand-footer__version')
   await page.mouse.move(900, 400)

@@ -706,7 +706,10 @@ installInputModality()
 
 /* The collapse button: a 28px square at the credits' right end, centred on
    them, the « 16px in the credits' colour (the version line's), as quiet as
-   they are, collapsed too; under the pointer it lights as a quiet control. */
+   they are, collapsed too; under the pointer it lights as a quiet control.
+   Misaka's choice (1.51.3), knowing the cost: #555 on the chrome is 2.55:1,
+   under WCAG's 3:1 for a control's only glyph (#636363 would be the
+   quietest grey at 3:1); hovered and focused it is well over. */
 .ik-app__collapse {
   appearance: none;
   display: inline-flex;
