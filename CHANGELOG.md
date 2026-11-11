@@ -23,7 +23,9 @@ A patch release: a v2 list that opened under a finger starting a scroll.
 - `ComboBox`, and every v2 popover placed by `useAnchoredPopover`
   (`ActionMenu`, `SelectChip`, `FilterToolbar`'s panel, `InfoTip`): a
   finger going down outside an open list or panel closes it only once it
-  is a tap, on its click, so a scroll begun beside it keeps it open,
+  lifts as a tap (a pointerup with no pointercancel before it: not the
+  tap's click, which iOS makes none of on what has no click handler of its
+  own), so a scroll begun beside it keeps it open,
   following its anchor (and closing once the anchor has scrolled out of
   sight, as before). A press of the mouse outside closes it as it goes
   down, as before.

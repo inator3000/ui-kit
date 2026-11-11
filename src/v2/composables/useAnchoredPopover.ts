@@ -17,7 +17,7 @@ export interface AnchoredPopoverOptions {
   minHeight?: number
   /**
    * The anchor scrolled out of sight, or a press landed outside the popover
-   * and `inside` (a mouse's as it goes down, a finger's once it is a tap):
+   * and `inside` (a mouse's as it goes down, a finger's once it lifts as a tap):
    * the owner closes.
    */
   onDismiss: () => void
@@ -105,10 +105,12 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
 
   const isOutside = (target: Node | null) => !options.popover.value?.contains(target) && !options.inside?.().some(node => node?.contains(target))
 
-  // A finger (or a pen) going down outside dismisses only once it is a tap,
-  // on its click: a scroll of the page starts with the same pointerdown and
-  // ends in no click, and the popover follows its anchor through it. A mouse,
-  // or a pointer of no stated type, dismisses as it goes down.
+  // A finger (or a pen) going down outside dismisses only once it lifts as a
+  // tap: a scroll of the page starts with the same pointerdown and ends in a
+  // pointercancel, and the popover follows its anchor through it. On the
+  // pointerup, not the tap's click: WebKit on iOS makes none for a tap on
+  // what has no click handler of its own. A mouse, or a pointer of no stated
+  // type, dismisses as it goes down.
   let touchedOutside = false
   function onOutside(event: PointerEvent) {
     touchedOutside = false
@@ -119,7 +121,10 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
     }
     options.onDismiss()
   }
-  function onOutsideClick(event: MouseEvent) {
+  function onOutsideCancel() {
+    touchedOutside = false
+  }
+  function onOutsideUp(event: PointerEvent) {
     if (!touchedOutside) return
     touchedOutside = false
     if (isOutside(event.target as Node | null)) options.onDismiss()
@@ -132,7 +137,8 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
     window[method]('scroll', onScroll, true)
     window[method]('resize', place)
     document[method]('pointerdown', onOutside as EventListener, true)
-    document[method]('click', onOutsideClick as EventListener, true)
+    document[method]('pointerup', onOutsideUp as EventListener, true)
+    document[method]('pointercancel', onOutsideCancel, true)
     touchedOutside = false
   }
 

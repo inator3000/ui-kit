@@ -128,8 +128,8 @@
 // pointerdown, and only a tap ends in a click; so a scroll begun on the
 // field neither opens the list nor focuses the input (and raises no
 // keyboard). In the same way a finger going down outside an open list
-// closes it only once it is a tap: a scroll begun beside the field keeps
-// the list, which follows the control. `search` is
+// closes it only once it lifts as a tap: a scroll begun beside the field
+// keeps the list, which follows the control. `search` is
 // emitted with what was typed; with `filterable` the list filters by label
 // on its own as well, without it the list is `options` as given, for an
 // application that answers `search` with what the server found (matching
@@ -326,7 +326,8 @@ function showList() {
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     document.addEventListener('pointerdown', onOutside, true)
-    document.addEventListener('click', onOutsideClick, true)
+    document.addEventListener('pointerup', onOutsideUp, true)
+    document.addEventListener('pointercancel', onOutsideCancel, true)
   })
 }
 function hideList() {
@@ -340,7 +341,8 @@ function hideList() {
   window.removeEventListener('scroll', place, true)
   window.removeEventListener('resize', place)
   document.removeEventListener('pointerdown', onOutside, true)
-  document.removeEventListener('click', onOutsideClick, true)
+  document.removeEventListener('pointerup', onOutsideUp, true)
+  document.removeEventListener('pointercancel', onOutsideCancel, true)
   touchedOutside = false
 }
 onBeforeUnmount(hideList)
@@ -349,7 +351,9 @@ onBeforeUnmount(hideList)
 // cancels (a scroll). A mouse, or a pointer of no stated type, acts at once.
 const byFinger = (event: PointerEvent) => event.pointerType === 'touch' || event.pointerType === 'pen'
 const isOutside = (target: EventTarget | null) => !root.value?.contains(target as Node | null) && !list.value?.contains(target as Node | null)
-// A finger went down outside: it closes the list if it ends in a tap.
+// A finger went down outside: it closes the list if it lifts without the
+// browser taking it for a scroll (a pointercancel). Not on the tap's click:
+// WebKit on iOS makes none for a tap on what has no click handler of its own.
 let touchedOutside = false
 function onOutside(event: PointerEvent) {
   touchedOutside = false
@@ -361,7 +365,10 @@ function onOutside(event: PointerEvent) {
   hideList()
   setQuery('')
 }
-function onOutsideClick(event: MouseEvent) {
+function onOutsideCancel() {
+  touchedOutside = false
+}
+function onOutsideUp(event: PointerEvent) {
   if (!touchedOutside) return
   touchedOutside = false
   if (!isOutside(event.target)) return
