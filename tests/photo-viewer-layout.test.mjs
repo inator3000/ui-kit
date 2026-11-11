@@ -225,7 +225,7 @@ test('360px: nothing overflows, and the actions that do not fit go into ⋯', { 
     const overflowing = await page.evaluate(() => [...document.querySelectorAll('.inator-photo-viewer *')]
       .filter(element => element.getBoundingClientRect().right > innerWidth + 0.5)
       .map(element => element.className.toString()))
-    assert.deepEqual(overflowing.filter(name => !name.includes('photo-backdrop')), [])
+    assert.deepEqual(overflowing, [])
   }
 })
 

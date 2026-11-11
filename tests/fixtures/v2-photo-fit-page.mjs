@@ -3,10 +3,13 @@
 // (green, blue, magenta, cyan), so a screenshot tells whether the whole
 // photo is shown (all four markers) and what is drawn round the object
 // (the frame's own surface, or a smudge). `window.gallery(shapes)` fills a
-// PhotoGallery in a 640px column; `window.show(shapes, index)` opens a
-// PhotoViewer on them and resolves once the photo has painted.
+// v2 PhotoGallery (#gallery) and the root's (#root-gallery, under naive's
+// dark theme as an application has it) in 640px columns;
+// `window.show(shapes, index)` opens a v2 PhotoViewer on them and resolves
+// once the photo has painted.
 import { createApp, h, nextTick, reactive } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { NConfigProvider, darkTheme } from 'naive-ui'
+import { PhotoGallery as RootPhotoGallery, createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import { PhotoGallery, PhotoViewer } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#8b9ef7', primaryHover: '#a5b4fa', primaryPressed: '#6f82e6' })
@@ -36,15 +39,16 @@ const state = reactive({ gallery: [], items: [], index: null })
 window.state = state
 
 createApp({
-  render: () => h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
+  render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () => h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
     h('div', { style: 'max-width: 640px' }, h(PhotoGallery, { id: 'gallery', label: 'Lamp', photos: state.gallery })),
+    h('div', { style: 'max-width: 640px; margin-top: 16px' }, h(RootPhotoGallery, { id: 'root-gallery', label: 'Lamp', photos: state.gallery })),
     h(PhotoViewer, {
       items: state.items,
       index: state.index,
       label: 'Photos',
       'onUpdate:index': (value) => { state.index = value },
     }),
-  ]),
+  ])),
 }).mount('#app')
 
 const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
@@ -63,7 +67,7 @@ window.gallery = async (shapes) => {
     return { id: `g${index}`, thumbnailUrl: url, originalUrl: url, name: `lamp-${index}.png` }
   })
   await nextTick()
-  await decoded('#gallery img')
+  await decoded('#gallery img, #root-gallery img')
   await frames()
 }
 
