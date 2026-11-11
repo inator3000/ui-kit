@@ -709,7 +709,8 @@ installInputModality()
    they are, collapsed too; under the pointer it lights as a quiet control.
    Misaka's choice (1.51.3), knowing the cost: #555 on the chrome is 2.55:1,
    under WCAG's 3:1 for a control's only glyph (#636363 would be the
-   quietest grey at 3:1); hovered and focused it is well over. */
+   quietest grey at 3:1); hovered it is well over, and focused the ring
+   identifies it. */
 .ik-app__collapse {
   appearance: none;
   display: inline-flex;
