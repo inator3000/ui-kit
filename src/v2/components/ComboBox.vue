@@ -5,6 +5,9 @@
     class="ik-control ik-combo"
     :class="{ 'ik-control--disabled': disabled, 'ik-combo--open': open, 'ik-combo--multiple': multiple }"
     @pointerdown="onControlPointerdown"
+    @pointercancel="tapPending = false"
+    @mousedown="onControlMousedown"
+    @click="onControlClick"
   >
     <span class="ik-combo__field">
       <!-- The input comes first in the DOM (the chips before it by `order`): a
@@ -116,11 +119,17 @@
 // inside a `Modal` (it is a child of the dialog, so not inert). A
 // combobox for the keyboard: arrows move, Enter picks or creates, Escape
 // closes, Backspace on an empty field removes the last chip. The list opens
-// on what the user does (a press on the control, typing, ArrowDown or
-// ArrowUp, Alt+ArrowDown), not on focus: focus moved by a script (a panel
-// or a dialog putting it on its first control) or by Tab leaves the list
-// shut, as a native select's, so it does not cover what is beside it until
-// asked for. `search` is
+// on what the user does (a press of the mouse on the control, a tap, typing,
+// ArrowDown or ArrowUp, Alt+ArrowDown), not on focus: focus moved by a script
+// (a panel or a dialog putting it on its first control) or by Tab leaves the
+// list shut, as a native select's, so it does not cover what is beside it
+// until asked for. A finger (or a pen) acts on the tap's click, not where it
+// goes down: a scroll of the page or the modal starts with the same
+// pointerdown, and only a tap ends in a click; so a scroll begun on the
+// field neither opens the list nor focuses the input (and raises no
+// keyboard). In the same way a finger going down outside an open list
+// closes it only once it is a tap: a scroll begun beside the field keeps
+// the list, which follows the control. `search` is
 // emitted with what was typed; with `filterable` the list filters by label
 // on its own as well, without it the list is `options` as given, for an
 // application that answers `search` with what the server found (matching
@@ -317,6 +326,7 @@ function showList() {
     window.addEventListener('scroll', place, true)
     window.addEventListener('resize', place)
     document.addEventListener('pointerdown', onOutside, true)
+    document.addEventListener('click', onOutsideClick, true)
   })
 }
 function hideList() {
@@ -330,12 +340,31 @@ function hideList() {
   window.removeEventListener('scroll', place, true)
   window.removeEventListener('resize', place)
   document.removeEventListener('pointerdown', onOutside, true)
+  document.removeEventListener('click', onOutsideClick, true)
+  touchedOutside = false
 }
 onBeforeUnmount(hideList)
 
+// A touch or a pen: what it does is known once it lifts (a tap, a click) or
+// cancels (a scroll). A mouse, or a pointer of no stated type, acts at once.
+const byFinger = (event: PointerEvent) => event.pointerType === 'touch' || event.pointerType === 'pen'
+const isOutside = (target: EventTarget | null) => !root.value?.contains(target as Node | null) && !list.value?.contains(target as Node | null)
+// A finger went down outside: it closes the list if it ends in a tap.
+let touchedOutside = false
 function onOutside(event: PointerEvent) {
-  const target = event.target as Node | null
-  if (root.value?.contains(target) || list.value?.contains(target)) return
+  touchedOutside = false
+  if (!isOutside(event.target)) return
+  if (byFinger(event)) {
+    touchedOutside = true
+    return
+  }
+  hideList()
+  setQuery('')
+}
+function onOutsideClick(event: MouseEvent) {
+  if (!touchedOutside) return
+  touchedOutside = false
+  if (!isOutside(event.target)) return
   hideList()
   setQuery('')
 }
@@ -346,17 +375,41 @@ function setQuery(next: string) {
   emit('search', next.trim())
 }
 
+// A press on the control: on the input it opens the list; on the rest (a
+// chip's text, the chevron, the padding) it puts focus in the input and
+// toggles the list.
+function press(target: EventTarget | null) {
+  const wasOpen = open.value
+  if (target !== input.value) input.value?.focus()
+  if (wasOpen && target !== input.value) hideList()
+  else showList()
+}
+// A finger (or a pen) down on the control, not yet a tap: its click acts.
+const tapPending = ref(false)
 function onControlPointerdown(event: PointerEvent) {
+  tapPending.value = false
   if (props.disabled) return
   // The list is a child of the control in the DOM: its own pointerdowns are its.
   if (list.value?.contains(event.target as Node)) return
-  const wasOpen = open.value
-  if (event.target !== input.value) {
-    event.preventDefault()
-    input.value?.focus()
+  if (byFinger(event)) {
+    tapPending.value = true
+    return
   }
-  if (wasOpen && event.target !== input.value) hideList()
-  else showList()
+  if (event.target !== input.value) event.preventDefault()
+  press(event.target)
+}
+// The mouse event a tap makes before its click: off the input it would move
+// focus out of it (shutting the list) before the click toggles it.
+function onControlMousedown(event: MouseEvent) {
+  if (tapPending.value && event.target !== input.value) event.preventDefault()
+}
+function onControlClick(event: MouseEvent) {
+  // Only the tap's own click: not a mouse's (its press acted), nor the one
+  // the Field's label sends on to the input after it, nor the list's.
+  if (!tapPending.value) return
+  tapPending.value = false
+  if (props.disabled || list.value?.contains(event.target as Node)) return
+  press(event.target)
 }
 function onBlur(event: FocusEvent) {
   const to = event.relatedTarget as Node | null

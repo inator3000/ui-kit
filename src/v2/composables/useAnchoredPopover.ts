@@ -17,7 +17,8 @@ export interface AnchoredPopoverOptions {
   minHeight?: number
   /**
    * The anchor scrolled out of sight, or a press landed outside the popover
-   * and `inside`: the owner closes.
+   * and `inside` (a mouse's as it goes down, a finger's once it is a tap):
+   * the owner closes.
    */
   onDismiss: () => void
   /** Elements a press inside which is not outside (the anchor's root). */
@@ -60,7 +61,8 @@ export function naturalHeight(element: HTMLElement): number {
  * Placed again as the page
  * scrolls or the window resizes, and dismissed once the anchor has
  * scrolled out of sight (as the browser's own select closes its list) or
- * a pointer goes down outside the popover and `inside`. The owner keeps
+ * a pointer goes down outside the popover and `inside` (a finger or a pen:
+ * once it is a tap, so a scroll begun outside keeps it). The owner keeps
  * the state and the focus; this only places and watches.
  */
 export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPopover {
@@ -101,11 +103,26 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
     place()
   }
 
+  const isOutside = (target: Node | null) => !options.popover.value?.contains(target) && !options.inside?.().some(node => node?.contains(target))
+
+  // A finger (or a pen) going down outside dismisses only once it is a tap,
+  // on its click: a scroll of the page starts with the same pointerdown and
+  // ends in no click, and the popover follows its anchor through it. A mouse,
+  // or a pointer of no stated type, dismisses as it goes down.
+  let touchedOutside = false
   function onOutside(event: PointerEvent) {
-    const target = event.target as Node | null
-    if (options.popover.value?.contains(target)) return
-    if (options.inside?.().some(node => node?.contains(target))) return
+    touchedOutside = false
+    if (!isOutside(event.target as Node | null)) return
+    if (event.pointerType === 'touch' || event.pointerType === 'pen') {
+      touchedOutside = true
+      return
+    }
     options.onDismiss()
+  }
+  function onOutsideClick(event: MouseEvent) {
+    if (!touchedOutside) return
+    touchedOutside = false
+    if (isOutside(event.target as Node | null)) options.onDismiss()
   }
 
   function listen(on: boolean) {
@@ -115,6 +132,8 @@ export function useAnchoredPopover(options: AnchoredPopoverOptions): AnchoredPop
     window[method]('scroll', onScroll, true)
     window[method]('resize', place)
     document[method]('pointerdown', onOutside as EventListener, true)
+    document[method]('click', onOutsideClick as EventListener, true)
+    touchedOutside = false
   }
 
   function show() {

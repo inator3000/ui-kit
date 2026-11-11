@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 1.48.1 — 2026-11-11
+
+A patch release: a v2 list that opened under a finger starting a scroll.
+
+### Fixed
+
+- `ComboBox` (v2): on a touch screen the list opened, and the input took
+  the focus and raised the keyboard, the moment a finger touched the field,
+  even when the touch was the start of a scroll of the page or the modal
+  (thinginator's Add thing, its Classes field). The control acted on
+  `pointerdown`, which a scroll starts with too. A finger or a pen now acts
+  on the tap's click, which only a tap ends in: a scroll begun on the field
+  opens nothing and focuses nothing; a tap on the input opens the list, a
+  tap on the rest of the control (a chip's text, the chevron) toggles it
+  with the focus kept in the input. Tapping an option still picks it with
+  the input focused, and a chip's × still takes the chip away without
+  opening the list. The mouse is unchanged: the list opens as the button
+  goes down.
+- `ComboBox`, and every v2 popover placed by `useAnchoredPopover`
+  (`ActionMenu`, `SelectChip`, `FilterToolbar`'s panel, `InfoTip`): a
+  finger going down outside an open list or panel closes it only once it
+  is a tap, on its click, so a scroll begun beside it keeps it open,
+  following its anchor (and closing once the anchor has scrolled out of
+  sight, as before). A press of the mouse outside closes it as it goes
+  down, as before.
+
 ## 1.48.0 — 2026-11-10
 
 A minor release: a second batch of v2 fixes asked for on
