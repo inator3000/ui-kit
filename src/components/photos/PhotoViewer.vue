@@ -25,12 +25,11 @@ import { useStoredChoice } from '../../composables/useStoredChoice'
 import { useSwipeToClose } from '../../composables/useSwipeToClose'
 import { decodePhoto } from './photoDecode'
 import { PHOTO_ZOOM_MAX, usePhotoZoom } from './photoZoom'
-import PhotoBackdrop from './PhotoBackdrop.vue'
 import PhotoViewerThumb from './PhotoViewerThumb.vue'
 import type { PhotoViewerAction, PhotoViewerItem } from './types'
 
 // One photo at a time, full screen, out of `items`: the photo fits a frame
-// that never changes size, over a blurred copy of itself, with the counter,
+// that never changes size, whole on the stage's dark ground, with the counter,
 // zoom and the application's actions in a glass bar at the top, an info
 // panel on the right and a filmstrip under the photo. On a phone the row is
 // on top, the photo is pinned under it and the info scrolls below; pinch and
@@ -549,11 +548,6 @@ const stageLabel = computed(() => {
     >
       <n-dialog-provider ref="dialogs" />
 
-      <!-- Phone: the blurred photo behind the glass row and info as well. -->
-      <div v-if="isPhone && shown?.src" class="inator-photo-viewer__screen" aria-hidden="true">
-        <PhotoBackdrop :src="shown.src" />
-      </div>
-
       <!-- The top row: counter … zoom | actions | (i) | ×. -->
       <div
         class="inator-photo-viewer__bar inator-glass"
@@ -694,7 +688,6 @@ const stageLabel = computed(() => {
         @pointerup="onPointerUp"
         @pointercancel="onPointerCancel"
       >
-        <PhotoBackdrop v-if="shown?.src" :src="shown.src" />
         <div ref="fit" class="inator-photo-viewer__fit">
           <img
             v-if="stageSrc && shownItem"
@@ -1137,15 +1130,6 @@ const stageLabel = computed(() => {
   border-width: 0 0 1px;
   border-radius: 0;
   touch-action: none;
-}
-.inator-photo-viewer__screen {
-  position: sticky;
-  top: 0;
-  z-index: 0;
-  height: 100dvh;
-  margin-bottom: -100dvh;
-  overflow: hidden;
-  pointer-events: none;
 }
 .inator-photo-viewer__handle {
   position: absolute;

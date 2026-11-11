@@ -7,7 +7,7 @@ import {
 import { samplePhotos, type SamplePhoto } from './photoSamples'
 
 // A Thing's Photos card (thinginator): the photos as tiles in the content,
-// each a PhotoThumb shown whole, and the viewer over them with the
+// each a PhotoThumb (the whole photo, never cropped), and the viewer over them with the
 // application's three actions: Set as cover (hidden on the cover),
 // Download, and Delete, which asks first. The application maps its
 // photos onto PhotoViewerItems and runs what the viewer emits.
@@ -74,7 +74,6 @@ async function onAction(key: string, item: PhotoViewerItem) {
             :key="photo.id"
             :url="photo.thumbnailUrl"
             :label="`Server shelf, photo ${index + 1}`"
-            whole
             @open="openIndex = index"
           />
         </div>

@@ -2,11 +2,9 @@
   <button
     type="button"
     class="ik-photo-thumb"
-    :class="{ 'ik-photo-thumb--whole': whole }"
     :aria-label="`Open ${label}`"
     @click="emit('open')"
   >
-    <PhotoBackdrop v-if="src && whole" :src="src" />
     <img v-if="src" :src="src" alt="" draggable="false">
     <span v-if="more" class="ik-photo-thumb__more">+{{ more }}</span>
   </button>
@@ -14,13 +12,13 @@
 
 <script setup lang="ts">
 // One small photo in a row or a grid, a button that opens it: the kit's
-// inset surface under a 1px border on a 10px radius, the brand border under
-// the pointer, the brand ring on keyboard focus. The image is out of the
-// flow, so the tile's box is its parent's to size (an aspect ratio, a grid
-// row): cropped to fill it, or with `whole` shown entire over a blurred
-// copy of itself. `more` writes "+n" over it for the photos a strip does
-// not show. Loaded through `images` when the API wants its credentials.
-import PhotoBackdrop from './PhotoBackdrop.vue'
+// 1px border on a 10px radius, the brand border under the pointer, the
+// brand ring on keyboard focus. The image is out of the flow, so the
+// tile's box is its parent's to size (an aspect ratio, a grid row), and it
+// is never cropped: the whole photo, fitted inside, on the surface of the
+// card around it (a transparent PNG's object on the card's own colour).
+// `more` writes "+n" over it for the photos a strip does not show. Loaded
+// through `images` when the API wants its credentials.
 import { useAuthedImage, type AuthedImages } from '../composables/useAuthedImage'
 
 const props = withDefaults(defineProps<{
@@ -31,7 +29,10 @@ const props = withDefaults(defineProps<{
   label: string
   /** How many more photos stand behind this one: "+n" over it. */
   more?: number
-  /** The whole photo over a blurred copy of itself instead of a cropped tile. */
+  /**
+   * @deprecated since 1.51.0: every tile shows the whole photo; the prop
+   * changes nothing.
+   */
   whole?: boolean
 }>(), { images: null, more: 0, whole: false })
 const emit = defineEmits<{ open: [] }>()
@@ -48,7 +49,7 @@ const src = useAuthedImage(() => props.images, () => props.url)
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 10px;
-  background: var(--color-surface-inset);
+  background: var(--ik-card-background, var(--color-surface-1));
   cursor: zoom-in;
 }
 
@@ -63,16 +64,13 @@ const src = useAuthedImage(() => props.images, () => props.url)
   outline-offset: -2px;
 }
 
-/* Out of the flow: the tile's box never depends on the photo's shape. */
+/* Out of the flow: the tile's box never depends on the photo's shape; the
+   whole photo fitted inside it. */
 .ik-photo-thumb img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-}
-
-.ik-photo-thumb--whole img {
   object-fit: contain;
 }
 

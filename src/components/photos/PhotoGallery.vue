@@ -22,7 +22,6 @@ import { downloadBlob } from '../../runtime/download'
 import { formatBytes } from '../../runtime/numbers'
 import type { EntityId } from '../../types'
 import { isOutsideFileDrag, matchesAccept, PHOTO_ACCEPT, trackInPageDrags } from './files'
-import PhotoBackdrop from './PhotoBackdrop.vue'
 import PhotoThumb from './PhotoThumb.vue'
 import PhotoViewer from './PhotoViewer.vue'
 import type { PhotoGalleryPhoto, PhotoGalleryUpload, PhotoViewerAction, PhotoViewerItem } from './types'
@@ -98,8 +97,8 @@ const room = computed(() =>
 )
 const full = computed(() => room.value <= 0)
 // Beside the cover (under it on a phone, three across), up to two more; the
-// last one shown says how many more there are. Beside the cover they show
-// whole like the cover; a phone's small strip crops them.
+// last one shown says how many more there are. Every photo shows whole,
+// never cropped.
 const shown = computed(() => others.value.slice(0, isMobile.value ? 3 : 2))
 const hidden = computed(() => others.value.length - shown.value.length)
 
@@ -369,10 +368,7 @@ async function download(photo: PhotoGalleryPhoto) {
           }"
         >
           <button type="button" class="inator-photo-gallery__hero" @click="show(coverPhoto)">
-            <template v-if="coverSrc">
-              <PhotoBackdrop :src="coverSrc" />
-              <img :src="coverSrc" :alt="photoLabel(coverPhoto)" draggable="false">
-            </template>
+            <img v-if="coverSrc" :src="coverSrc" :alt="photoLabel(coverPhoto)" draggable="false">
           </button>
           <div v-if="shown.length" class="inator-photo-gallery__strip">
             <PhotoThumb
@@ -382,7 +378,6 @@ async function download(photo: PhotoGalleryPhoto) {
               :images="images"
               :label="photoLabel(photo)"
               :more="index === shown.length - 1 && hidden > 0 ? hidden : 0"
-              :whole="others.length === 1 || !isMobile"
               @open="show(photo)"
             />
           </div>

@@ -981,7 +981,7 @@ Its layout follows the width (the kit's 767px breakpoint):
 
 - **Desktop:** a dark screen. A glass bar on top holds the counter, the zoom
   pill (−, %, +, Fit), the actions, (i) and ×. The photo fits (`contain`) the
-  room the chrome leaves, over a blurred copy of itself (`PhotoBackdrop`);
+  room the chrome leaves, on the dark screen (no blurred copy since 1.51.0);
   44px glass arrows sit at its sides, a 300px glass info panel on the right
   (open by default, toggled by (i) and remembered), and a filmstrip under the
   photo, centred under the photo area, with the current photo ringed in the
@@ -1088,9 +1088,9 @@ over the viewer is open: that one closes first).
   (`useStoredChoice`); `inator.photo-viewer.info` by default, shared by every
   viewer of an application unless it passes its own.
 
-`PhotoBackdrop` (the blurred copy that fills the room a whole photo leaves
-in its frame) is exported for frames of the application's own: it needs a
-positioned parent with `overflow: hidden`.
+`PhotoBackdrop` is deprecated and draws nothing since 1.51.0: the blurred
+copy it put behind a whole photo showed as a grey smudge round a cut-out.
+It stays exported so a template that places it builds; drop it.
 
 familyinator's `MediaViewer` maps onto it like this:
 

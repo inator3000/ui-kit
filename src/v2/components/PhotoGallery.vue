@@ -55,10 +55,7 @@
         }"
       >
         <button type="button" class="ik-photo-gallery__hero" :aria-label="`Open ${photoLabel(coverPhoto)}`" @click="show(coverPhoto)">
-          <template v-if="coverSrc">
-            <PhotoBackdrop :src="coverSrc" />
-            <img :src="coverSrc" alt="" draggable="false">
-          </template>
+          <img v-if="coverSrc" :src="coverSrc" alt="" draggable="false">
         </button>
         <div v-if="shownOthers.length" class="ik-photo-gallery__strip">
           <PhotoThumb
@@ -68,7 +65,6 @@
             :images="images"
             :label="photoLabel(photo)"
             :more="place === shownOthers.length - 1 && hidden > 0 ? hidden : 0"
-            :whole="others.length === 1 || !isPhone"
             @open="show(photo)"
           />
         </div>
@@ -104,10 +100,10 @@
 </template>
 
 <script setup lang="ts">
-// The photos of one record as a card: the cover large (4:3, shown whole
-// over a blurred copy of itself), up to two more beside it sharing its
-// height (three cropped 4:3 tiles under it on a phone), the last tile
-// saying how many more there are, 10px between the tiles; one photo alone
+// The photos of one record as a card: the cover large (4:3), up to two
+// more beside it sharing its height (three 4:3 tiles under it on a phone),
+// the last tile saying how many more there are, 10px between the tiles;
+// every photo whole, never cropped, on the card's own surface; one photo alone
 // across the card (16:10, 360px tall at the most), two side by side. The
 // card's header carries the count as its hint and the actions as
 // `CardAction`s: Add photos (the picker) and, on a phone, Take a photo
@@ -135,7 +131,6 @@ import CardEmpty from './CardEmpty.vue'
 import CardHeader from './CardHeader.vue'
 import InlineNotice from './InlineNotice.vue'
 import Loading from './Loading.vue'
-import PhotoBackdrop from './PhotoBackdrop.vue'
 import PhotoThumb from './PhotoThumb.vue'
 import PhotoViewer from './PhotoViewer.vue'
 import ToneChip from './ToneChip.vue'
@@ -226,8 +221,7 @@ const room = computed(() =>
 )
 const full = computed(() => room.value <= 0)
 // Beside the cover (under it on a phone, three across), up to two more; the
-// last one shown says how many more there are. Beside the cover they show
-// whole like the cover; a phone's small strip crops them.
+// last one shown says how many more there are.
 const shownOthers = computed(() => others.value.slice(0, isPhone.value ? 3 : 2))
 const hidden = computed(() => others.value.length - shownOthers.value.length)
 
@@ -449,7 +443,7 @@ function saveBlob(blob: Blob, filename: string) {
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 10px;
-  background: var(--color-surface-inset);
+  background: var(--ik-card-background, var(--color-surface-1));
   cursor: zoom-in;
 }
 

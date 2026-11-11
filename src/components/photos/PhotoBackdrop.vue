@@ -1,25 +1,17 @@
-<script setup lang="ts">
-import { computed } from 'vue'
+<script lang="ts">
+// Deprecated since 1.51.0, and draws nothing. It filled the room a whole
+// photo left in its frame with a blurred, darkened copy of the photo; over
+// a transparent PNG that copy showed through as a grey smudge round the
+// object. A whole photo now sits on the frame's own surface. Still
+// exported, so an application that places it keeps building; drop it from
+// the template.
+import { defineComponent } from 'vue'
 
-// Fills the room a whole (uncropped) photo leaves in its frame with a
-// blurred, darkened copy of itself. The frame clips it and the photo sits on
-// top, so it needs a positioned parent with overflow hidden.
-const props = defineProps<{ src: string }>()
-const style = computed(() => ({ backgroundImage: `url(${JSON.stringify(props.src)})` }))
+export default defineComponent({
+  name: 'PhotoBackdrop',
+  props: {
+    src: { type: String, required: true },
+  },
+  render: () => null,
+})
 </script>
-
-<template>
-  <span class="inator-photo-backdrop" :style="style" aria-hidden="true" />
-</template>
-
-<style scoped>
-.inator-photo-backdrop {
-  position: absolute;
-  /* The blur fades towards transparent at the edges; overshoot hides that. */
-  inset: -48px;
-  background-position: center;
-  background-size: cover;
-  filter: blur(24px) brightness(0.5);
-  pointer-events: none;
-}
-</style>

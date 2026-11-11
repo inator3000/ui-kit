@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import type { AuthedImages } from '../../composables/useAuthedImage'
 import { useAuthedImage } from '../../composables/useAuthedImage'
-import PhotoBackdrop from './PhotoBackdrop.vue'
 
-// One small photo of the gallery's strip. `whole` shows all of it over a
-// blurred copy instead of a cropped tile.
+// One small photo of the gallery's strip: the whole photo fitted inside the
+// tile, never cropped, on the kit's inset surface. `whole` is deprecated
+// since 1.51.0 and changes nothing.
 const props = withDefaults(
   defineProps<{ url: string; images?: AuthedImages | null; label: string; more?: number; whole?: boolean }>(),
   { images: null, more: 0, whole: false },
@@ -17,11 +17,9 @@ const src = useAuthedImage(() => props.images, () => props.url)
   <button
     type="button"
     class="inator-photo-thumb"
-    :class="{ 'inator-photo-thumb--whole': whole }"
     :aria-label="`Open ${label}`"
     @click="$emit('open')"
   >
-    <PhotoBackdrop v-if="src && whole" :src="src" />
     <img v-if="src" :src="src" alt="" draggable="false">
     <span v-if="more" class="inator-photo-thumb__more">+{{ more }}</span>
   </button>
@@ -48,9 +46,6 @@ const src = useAuthedImage(() => props.images, () => props.url)
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-}
-.inator-photo-thumb--whole img {
   object-fit: contain;
 }
 .inator-photo-thumb__more {

@@ -42,7 +42,7 @@ const src = useAuthedImage(() => props.images, () => props.url)
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 @media (hover: hover) and (pointer: fine) {
   .inator-photo-viewer-thumb:hover {

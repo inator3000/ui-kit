@@ -199,7 +199,11 @@ function onClick(event: MouseEvent) {
   outline-offset: 2px;
 }
 
-/* The tip: on the top layer, placed by the component. */
+/* The tip: on the top layer, placed by the component. Still a DOM child of
+   where the trigger stands, so it inherits that text's setting: beside a
+   card's title (`white-space: nowrap`, bold, an ellipsis) a long tip was
+   one line scrolling sideways. Its own text setting, then, wrapping a
+   word longer than the box as well. */
 .ik-info-tip__tip {
   position: fixed;
   inset: auto;
@@ -208,7 +212,17 @@ function onClick(event: MouseEvent) {
   max-width: min(280px, calc(100vw - 16px));
   margin: 0;
   padding: 8px 10px;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  text-overflow: clip;
+  text-transform: none;
+  text-indent: 0;
+  letter-spacing: normal;
+  font-style: normal;
+  font-weight: 400;
   border: 1px solid var(--color-border);
   border-radius: 10px;
   background: var(--color-surface-2);

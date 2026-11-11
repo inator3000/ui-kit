@@ -2,8 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// PhotoViewer's chrome is glass the photo shows through (familyinator,
-// Misaka 18985), on a phone too, and its text stays readable: at least
+// PhotoViewer's chrome is glass, and its text stays readable: at least
 // 4.5:1 (WCAG AA) against what is really painted behind it, over a light
 // and over a dark photo. Measured on the rendered pixels in Chromium.
 let pages
@@ -84,7 +83,10 @@ for (const name of ['desktop', 'phone']) {
   })
 }
 
-test('phone: the photo shows through the row and the info', { skip }, async () => {
+// No blurred copy of the photo behind the phone's row and info since 1.51.0
+// (Misaka: over a cut-out photo it was a grey smudge): what is under the
+// glass is the panel's own surface, the same over a red photo as over a blue one.
+test('phone: the row and the info stand on the panel\'s surface, whatever the photo\'s colour', { skip }, async () => {
   const page = pages.phone
   const seen = []
   for (const colour of ['#e03030', '#3050e0']) {
@@ -94,7 +96,6 @@ test('phone: the photo shows through the row and the info', { skip }, async () =
   }
   for (const [place, surface] of ['bar', 'info'].entries()) {
     const [red, blue] = [seen[0][place], seen[1][place]]
-    assert.ok(red[0] - red[2] >= 8, `${surface} over red is reddish: rgb(${red})`)
-    assert.ok(blue[2] - blue[0] >= 8, `${surface} over blue is bluish: rgb(${blue})`)
+    assert.ok(red.every((channel, at) => Math.abs(channel - blue[at]) <= 3), `${surface}: rgb(${red}) over red, rgb(${blue}) over blue`)
   }
 })

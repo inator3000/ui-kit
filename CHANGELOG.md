@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+## 1.51.0 — 2026-11-11
+
+A minor release: photos shown whole, on a plain surface, everywhere
+(the blurred copy behind a cut-out product photo made a grey smudge round
+it, and "don't crop thumbnails"), and the v2 `InfoTip` wrapping beside a
+card's title (thinginator's Class → Fields → (i)).
+
+### Changed
+
+- `PhotoThumb`, `PhotoGallery`, `PhotoViewer` (v2 and the root's): no
+  blurred, darkened copy of the photo behind it any more. Over a
+  transparent PNG it showed through as a grey smudge round the object, and
+  beside a photo of nearly the frame's shape as a dirty vignette. A whole
+  photo now sits on the frame's own ground: the card's surface
+  (`--ik-card-background`, the first surface outside a card) in the v2
+  gallery's cover and tiles, the inset surface in the root's, the stage's
+  dark ground in the viewer (the phone's too: the blurred photo behind the
+  bar and the info is gone, the panel's first surface shows there).
+- Thumbnails are never cropped: `PhotoThumb` (v2 and the root's) and the
+  viewer's filmstrip thumbs show the whole photo fitted inside their frame
+  (`object-fit: contain`). The frames keep their sizes, so a grid stays
+  even: the phone's three 4:3 tiles under the gallery's cover, which were
+  cropped, now show their photos whole too.
+
+### Deprecated
+
+- `PhotoBackdrop` (v2 and the root's) draws nothing. It stays exported so
+  an application that places it keeps building, and gets the plain ground
+  as well; drop it from the template. familyinator's `MediaTile` places
+  the root's.
+- `PhotoThumb`'s `whole` (v2 and the root's): every tile is whole; the prop
+  changes nothing.
+
+### Fixed
+
+- `InfoTip` (v2): a long tip beside a card's title was one line scrolling
+  sideways. The tip is on the top layer but still a DOM child of the
+  title, so it inherited the title's `white-space: nowrap` (and its
+  weight); with its `width: max-content` it never wrapped. The tip sets
+  its own text now (wrapping, a word longer than the box broken, the
+  normal weight) and never scrolls sideways: 280px at the most (the screen
+  less 16px on a phone), in a `Modal` too.
+
 ## 1.50.0 — 2026-11-11
 
 A minor release: the v2 shell's new sidebar (chosen from the prototypes:

@@ -20,11 +20,6 @@
       :class="{ 'ik-photo-viewer__panel--dragging': swipe.dragging.value }"
       :style="panelStyle"
     >
-      <!-- Phone: the blurred photo behind the glass row and the info as well. -->
-      <div v-if="isPhone && shown?.src" class="ik-photo-viewer__screen" aria-hidden="true">
-        <PhotoBackdrop :src="shown.src" />
-      </div>
-
       <!-- The top row: counter … zoom | actions | (i) | ×. -->
       <div
         class="ik-photo-viewer__bar ik-photo-viewer__glass"
@@ -119,7 +114,6 @@
         @pointercancel="onPointerCancel"
         @pointerleave="onPointerLeave"
       >
-        <PhotoBackdrop v-if="shown?.src" :src="shown.src" />
         <div ref="fit" class="ik-photo-viewer__fit">
           <img
             v-if="stageSrc && shownItem"
@@ -235,7 +229,7 @@
 // One photo at a time, full screen, out of `items`, on a native `<dialog>`
 // on the top layer (the page behind it inert, focus kept inside and given
 // back to the opener on close): the photo fits a frame that never changes
-// size, over a blurred copy of itself, with the counter, the zoom group,
+// size, whole on the stage's own dark ground, with the counter, the zoom group,
 // the application's actions, the info toggle and the × in a glass bar 52px
 // tall floating 12px in from the top; an info panel 300px wide on the
 // right, 12px in; the arrows 44px round at the sides; a filmstrip of 56px
@@ -243,8 +237,8 @@
 // panel. The frame keeps 76px clear above, 24px at the sides and below
 // (72 and 104 with the arrows and the strip). On a phone (767px and
 // under) the bar is a sticky 60px row at the top with a drag handle (a
-// swipe down on it closes), the photo is pinned under it at 56dvh over the
-// blurred photo, and the info scrolls below; pinch and double-tap zoom, a
+// swipe down on it closes), the photo is pinned under it at 56dvh on the
+// stage's dark ground, and the info scrolls below; pinch and double-tap zoom, a
 // sideways swipe pages. Paging keeps the photo on screen until the next
 // one has decoded, and preloads both neighbours. The application owns the
 // requests: it hands the items and actions in and runs what the viewer
@@ -253,7 +247,7 @@
 // one that asks first opens a `ConfirmDialog` centred over the viewer.
 // Escape closes the viewer unless `busy` (the topmost dialog takes it: a
 // confirmation over the viewer closes alone), and so does a click or a tap
-// on the stage outside the photo (the blurred backdrop around it, the
+// on the stage outside the photo (the dark ground around it, the
 // photo's own painted box being what is inside): pressed and released
 // there without moving, by one pointer, with no menu of the viewer's open
 // (that press closes the menu alone). A press on the photo, on the bar,
@@ -289,7 +283,6 @@ import type { ActionMenuOption } from './actionMenu'
 import Button from './Button.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import InlineNotice from './InlineNotice.vue'
-import PhotoBackdrop from './PhotoBackdrop.vue'
 import PhotoViewerThumb from './PhotoViewerThumb.vue'
 
 const index = defineModel<number | null>('index', { required: true })
@@ -1331,16 +1324,6 @@ const stageLabel = computed(() => {
   border-width: 0 0 1px;
   border-radius: 0;
   touch-action: none;
-}
-
-.ik-photo-viewer__screen {
-  position: sticky;
-  top: 0;
-  z-index: 0;
-  height: 100dvh;
-  margin-bottom: -100dvh;
-  overflow: hidden;
-  pointer-events: none;
 }
 
 .ik-photo-viewer__handle {

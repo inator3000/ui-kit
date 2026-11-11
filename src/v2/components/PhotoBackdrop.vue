@@ -1,26 +1,18 @@
-<template>
-  <span class="ik-photo-backdrop" :style="style" aria-hidden="true" />
-</template>
+<script lang="ts">
+// Deprecated since 1.51.0, and draws nothing. It filled the room a whole
+// photo left in its frame with a blurred, darkened copy of the photo; over
+// a transparent PNG that copy showed through as a grey smudge round the
+// object, and beside a photo of nearly the frame's shape as a dirty
+// vignette. A whole photo now sits on the frame's own surface. Still
+// exported, so an application that places it keeps building, and gets the
+// plain surface too; drop it from the template.
+import { defineComponent } from 'vue'
 
-<script setup lang="ts">
-// Fills the room a whole (uncropped) photo leaves in its frame with a
-// blurred, darkened copy of itself: the frame clips it and the photo sits
-// on top, so it goes first inside a positioned parent with `overflow:
-// hidden`. It overshoots the frame by 48px on every side, since the blur
-// fades towards transparent at its edges.
-import { computed } from 'vue'
-
-const props = defineProps<{ src: string }>()
-const style = computed(() => ({ backgroundImage: `url(${JSON.stringify(props.src)})` }))
+export default defineComponent({
+  name: 'PhotoBackdrop',
+  props: {
+    src: { type: String, required: true },
+  },
+  render: () => null,
+})
 </script>
-
-<style>
-.ik-photo-backdrop {
-  position: absolute;
-  inset: -48px;
-  background-position: center;
-  background-size: cover;
-  filter: blur(24px) brightness(0.5);
-  pointer-events: none;
-}
-</style>

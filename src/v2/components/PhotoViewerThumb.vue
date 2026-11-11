@@ -12,7 +12,8 @@
 </template>
 
 <script setup lang="ts">
-// One 56px square of the PhotoViewer's filmstrip, cropped; the current one
+// One 56px square of the PhotoViewer's filmstrip, the whole photo fitted
+// inside it, never cropped; the current one
 // at full opacity with a 2px brand ring, the others dimmed to 62% (90% under
 // the pointer).
 import { useAuthedImage, type AuthedImages } from '../composables/useAuthedImage'
@@ -47,7 +48,7 @@ const src = useAuthedImage(() => props.images, () => props.url)
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 @media (hover: hover) and (pointer: fine) {
