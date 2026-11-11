@@ -106,14 +106,15 @@ test('desktop: the account block names the workspace and the user, and opens a m
   assert.deepEqual(m.items.map(item => item.name), ['Home', 'Office', "Parents' house", 'Settings', 'Sign out'])
   assert.deepEqual(m.items.slice(0, 3).map(item => [item.role, item.checked]), [['menuitemradio', 'true'], ['menuitemradio', 'false'], ['menuitemradio', 'false']])
   assert.equal(m.items[3].href, '#/settings', 'Settings is a link')
-  // Settings and Sign out wear the glyphs the nav's rows wear, at the nav's size.
+  // The workspaces' badges and the Settings and Sign out glyphs, at the nav's glyph size.
   const glyphs = await page.evaluate((selector) => {
     const list = document.getElementById(document.querySelector(selector).getAttribute('aria-controls'))
-    const menuIcons = [...list.querySelectorAll('.ik-action-menu__icon')].map(icon => icon.getBoundingClientRect().width)
+    // The glyph's own box, or a workspace's badge in its place: whatever is drawn there.
+    const menuIcons = [...list.querySelectorAll('.ik-action-menu__icon')].map(icon => (icon.firstElementChild ?? icon).getBoundingClientRect().width)
     const navIcon = document.querySelector('.ik-app__sidebar .ik-app-nav__icon').getBoundingClientRect().width
     return { menuIcons, navIcon }
   }, block())
-  assert.ok(glyphs.menuIcons.length >= 2, 'the bottom entries carry their glyphs')
+  assert.ok(glyphs.menuIcons.length >= 5, 'the workspaces and the bottom entries carry their glyphs')
   for (const width of glyphs.menuIcons) assert.equal(width, glyphs.navIcon, `a menu glyph ${width}px, the nav's ${glyphs.navIcon}px`)
   assert.ok(m.rect.bottom <= m.button.top, 'the menu stands above the block')
   assert.equal(await focused(), 'Home', 'focus on the first item')

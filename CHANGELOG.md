@@ -20,7 +20,8 @@ card's title (thinginator's Class → Fields → (i)), and roomier v2 nav rows
   600. The same rows collapsed (the icon centred on its pill) and in the
   phone's drawer; a group's entries keep their 32px indent; the sidebar
   stays 200px. A sidebar of many entries is taller by 6px a row. The
-  account menu's glyphs (Settings, Sign out) are 18px with them (20px).
+  account menu's glyphs (Settings, Sign out) and its workspaces' badges
+  are 18px with them (20px).
 
 - `PhotoThumb`, `PhotoGallery`, `PhotoViewer` (v2 and the root's): no
   blurred, darkened copy of the photo behind it any more. Over a

@@ -372,12 +372,12 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
   box-shadow: 0 0 0 2px var(--ik-app-chrome, var(--color-surface-1));
 }
 
-/* In a workspace's row of the menu: 20px, where a glyph stands. */
+/* In a workspace's row of the menu: 18px, where a glyph stands. */
 .ik-app-account__badge--row {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 10.5px;
 }
 
 .ik-app-account__text {
