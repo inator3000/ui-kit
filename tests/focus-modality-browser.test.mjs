@@ -101,17 +101,18 @@ test('a Button, a Toggle and a Checkbox clicked, then Shift alone: no ring; the 
   }
 })
 
-test('a text field clicked keeps its focus ring through Shift and typing', { skip }, async () => {
-  await home(v2)
-  const control = '.ik-control:has(#name)'
-  const rest = await ring(v2, control)
-  await v2.click('#name')
-  assert.equal(await focusedId(v2), 'name')
-  assert.equal(await ringed(v2, control, rest), true, 'the click: the field is ringed')
-  await v2.keyboard.press('Shift')
-  assert.equal(await ringed(v2, control, rest), true, 'Shift: still ringed')
-  await v2.keyboard.type('Ab')
-  assert.equal(await ringed(v2, control, rest), true, 'typing: still ringed')
+test('a text field clicked keeps its focus ring through Shift and typing: the kit\'s and one ringed by an outline', { skip }, async () => {
+  for (const [target, ringOn] of [['#name', '.ik-control:has(#name)'], ['#note', '#note']]) {
+    await home(v2)
+    const rest = await ring(v2, ringOn)
+    await v2.click(target)
+    assert.equal(await focusedId(v2), target.slice(1))
+    assert.equal(await ringed(v2, ringOn, rest), true, `${target}, the click: ringed`)
+    await v2.keyboard.press('Shift')
+    assert.equal(await ringed(v2, ringOn, rest), true, `${target}, Shift: still ringed`)
+    await v2.keyboard.type('Ab')
+    assert.equal(await ringed(v2, ringOn, rest), true, `${target}, typing: still ringed`)
+  }
 })
 
 test('the legacy AppScaffold\'s menu: an entry clicked, then Shift alone: no ring; Tab rings the next', { skip }, async () => {
