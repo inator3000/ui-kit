@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 1.52.0 — 2026-11-12
+
+A minor release: the kit accepts vue-router 5, so an application can move to
+it (and to pinia 4, which the kit does not use) without a peer conflict.
+
+### Changed
+
+- The `vue-router` peer range is `>=4.6 <6` (was `>=4.6 <5`). vue-router 5 is
+  a transition release with no breaking change for an application on
+  vue-router 4 without file-based routing (its migration guide); the kit's
+  `RouterLink` users (`ActionMenu`, `ActionMenuList`, `AppAccount`, `Row`,
+  `Button`, `CardAction`, the auth pages, the legacy `ActionButton`,
+  `SoftButton` and `InteractiveRow`) and the v2 runtime's router helpers
+  (scroll restoration among them) pass their tests on 5.4.0. An application on vue-router 4.6 keeps working with
+  this release unchanged.
+- Development dependencies: vue-router 5.4.0, @types/node 26, Vite 8.3.7,
+  @vitejs/plugin-vue 6.0.10, vue 3.5.45, vue-tsc and @vue/language-core
+  3.3.14, vite-plugin-dts 5.1.2, playwright-core 1.65.0. TypeScript stays on
+  5.9: vue-tsc 3.3.14 cannot load TypeScript 7.
+- The browser tests build their fixtures with the flags an application's
+  production build gets from @vitejs/plugin-vue (`__VUE_PROD_DEVTOOLS__`
+  false among them). vue-router 5 depends on @vue/devtools-api 8, whose kit
+  reads `localStorage` when it loads; with the flag off that code is not in
+  the bundle, as in an application's build, and the tests' `about:blank`
+  page (which denies storage) loads them again.
+
 ## 1.51.3 — 2026-11-11
 
 A patch release: the sidebar's collapse button stood out against

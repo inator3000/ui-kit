@@ -1,6 +1,6 @@
 {
   "name": "@inator/ui-kit",
-  "version": "1.51.3",
+  "version": "1.52.0",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
   "private": false,
@@ -59,26 +59,26 @@
   },
   "devDependencies": {
     "@css-render/vue3-ssr": "^0.15.14",
-    "@types/node": "^24.12.0",
+    "@types/node": "^26.6.6",
     "@vicons/ionicons5": "^0.13.0",
-    "@vitejs/plugin-vue": "^6.0.5",
-    "@vue/language-core": "^3.3.8",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/language-core": "^3.3.14",
     "@vue/tsconfig": "^0.9.0",
     "happy-dom": "^21.0.4",
     "naive-ui": "^2.45.3",
-    "playwright-core": "1.63.0",
+    "playwright-core": "1.65.0",
     "typescript": "~5.9.3",
-    "vite": "^8.1.6",
-    "vite-plugin-dts": "^5.0.3",
-    "vue": "^3.5.30",
-    "vue-router": "^4.6.4",
-    "vue-tsc": "^3.2.5"
+    "vite": "^8.3.7",
+    "vite-plugin-dts": "^5.1.2",
+    "vue": "^3.5.45",
+    "vue-router": "^5.4.0",
+    "vue-tsc": "^3.3.14"
   },
   "peerDependencies": {
     "@vicons/ionicons5": ">=0.13 <1",
     "naive-ui": ">=2.44 <3",
     "vue": ">=3.5 <4",
-    "vue-router": ">=4.6 <5"
+    "vue-router": ">=4.6 <6"
   },
   "peerDependenciesMeta": {
     "@vicons/ionicons5": {

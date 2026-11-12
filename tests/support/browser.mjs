@@ -50,7 +50,15 @@ async function buildBundle(entry) {
     configFile: false,
     root,
     logLevel: 'silent',
-    define: { 'process.env.NODE_ENV': '"production"' },
+    // The flags an application's production build gets from @vitejs/plugin-vue.
+    // Without __VUE_PROD_DEVTOOLS__ vue-router 5 keeps its devtools hook, whose
+    // @vue/devtools-kit 8 reads localStorage on load, which about:blank denies.
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      __VUE_OPTIONS_API__: 'true',
+      __VUE_PROD_DEVTOOLS__: 'false',
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false',
+    },
     build: {
       write: false,
       minify: false,
