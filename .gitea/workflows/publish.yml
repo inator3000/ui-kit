@@ -137,6 +137,18 @@ jobs:
       - name: Test API client
         run: node --test tests/*.test.mjs
 
+      # The vue-router peer range starts at 4.6 while the dev dependency is 5,
+      # so the lowest supported release gets its own run against the same
+      # dist: a v5-only export or type fails here, not in an application
+      # still on 4.x. --ignore-scripts keeps `prepare` from rebuilding dist.
+      - name: Test against the lowest vue-router peer (4.6)
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts --no-audit --no-fund vue-router@4.6.4
+          test "$(node -p 'require("vue-router/package.json").version')" = 4.6.4
+          npm run typecheck:contracts
+          node --test tests/*.test.mjs
+
       # ChristopherHX/gitea-upload-artifact pinned Gitea v4 fork.
       - name: Upload package, inventory, and SBOM
         uses: https://github.com/ChristopherHX/gitea-upload-artifact@81f940d004763f986ba3582c007fd842dd5cb0d7
