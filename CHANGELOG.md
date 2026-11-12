@@ -17,8 +17,8 @@ it (and to pinia 4, which the kit does not use) without a peer conflict.
   `SoftButton` and `InteractiveRow`) and the v2 runtime's router helpers
   (scroll restoration among them) pass their tests on 5.4.0. An application on vue-router 4.6 keeps working with
   this release unchanged, and CI holds it so: after the suite on 5.4.0 it
-  installs vue-router 4.6.4 in its place and runs the type contracts and the
-  suite again against the same `dist`.
+  installs vue-router 4.6.4 in its place, type-checks the sources against it
+  and runs the suite again against the same `dist`.
 - Development dependencies: vue-router 5.4.0, @types/node 26, Vite 8.3.7,
   @vitejs/plugin-vue 6.0.10, vue 3.5.45, vue-tsc and @vue/language-core
   3.3.14, vite-plugin-dts 5.1.2, playwright-core 1.65.0. TypeScript stays on
