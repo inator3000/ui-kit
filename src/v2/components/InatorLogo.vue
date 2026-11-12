@@ -8,8 +8,9 @@
 // The Inator wordmark: the application's prefix in the brand colour,
 // "inator" in the strong text, "3000" as a superscript in gold, all in the
 // kit's monospace bold. `size` is the font size (18px); the superscript is
-// 55% of it (9px at the least), 2px after the word and 1px down from its
-// top. The root's `InatorLogo` drew the same with inline styles.
+// 55% of it in whole pixels (9px at the least, 10px at 18) on the
+// wordmark's 1.1 line, 2px after the word and 1px down from its top. The
+// root's `InatorLogo` drew the same with inline styles.
 withDefaults(defineProps<{
   /** The application's prefix: "Thing", "Steam". */
   name: string
@@ -44,8 +45,9 @@ withDefaults(defineProps<{
 .ik-logo__sup {
   margin: 1px 0 0 2px;
   color: var(--ik-logo-sup-color);
+  /* Unrounded where round() is unknown. */
   font-size: max(9px, calc(var(--ik-logo-size, 18px) * .55));
-  line-height: 1;
+  font-size: round(nearest, max(9px, calc(var(--ik-logo-size, 18px) * .55)), 1px);
   vertical-align: baseline;
 }
 </style>

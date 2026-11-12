@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.52.1 — 2026-11-12
+
+A patch release: the v2 wordmark's "3000" sat a little higher and
+smaller than the root's.
+
+### Fixed
+
+- `InatorLogo` (v2): the "3000" is set as the root's is, 55% of the size
+  in whole pixels (10px at 18, 11px at 20, 12px at 22; 9px at the least)
+  on the wordmark's 1.1 line. It was an unrounded 55% (9.9px at 18) on a
+  line of 1, so the glyph was smaller and about half a pixel higher, in
+  the sidebar's brand, on the sign-in card and wherever an app draws it.
+  The prefix and "inator" already matched, at every size.
+
 ## 1.52.0 — 2026-11-12
 
 A minor release: the kit accepts vue-router 5, so an application can move to
