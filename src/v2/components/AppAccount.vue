@@ -89,7 +89,7 @@
 // or with `workspaceEntries`: "New workspace", "Manage workspaces" under
 // them, links and actions as the entries below), a line, then `entries`, the scaffold's `bottomNav` (a route a link, an
 // action a button, its badge at the row's end; a group's entries under its
-// heading). The keyboard is
+// heading; Sign out, `__logout`, under a line of its own). The keyboard is
 // `ActionMenu`'s: Enter, Space or ArrowDown on the block open it with the
 // first item focused (ArrowUp the last), arrows wrap, Escape closes it and
 // puts focus back on the block, Tab closes it and moves on; a press outside
@@ -145,6 +145,8 @@ const emit = defineEmits<{
 // Optional: outside an application's router a route entry is a button that
 // only closes the menu (a `RouterLink` needs one).
 const router = useRouter() as ReturnType<typeof useRouter> | undefined
+
+const SIGN_OUT_KEY = '__logout'
 
 const menuId = useId()
 const root = useTemplateRef<HTMLElement>('root')
@@ -210,12 +212,25 @@ const options = computed(() => {
     }])
   }
   // A divider stays where the application put it; a group is its heading
-  // over its entries.
-  const entries = props.entries.flatMap((entry, at): ActionMenuOption[] => {
-    if (entry.type === 'divider') return [{ type: 'divider', key: `divider-${at}` }]
-    if (entry.children) return [{ type: 'group', key: entry.key, label: entry.label, children: entryOptions(entry.children) }]
-    return entryOptions([entry])
+  // over its entries. Sign out (`__logout`) is a group of its own: a line
+  // above it and, when an entry follows, below it, one line where the
+  // application drew its own.
+  const entries: ActionMenuOption[] = []
+  props.entries.forEach((entry, at) => {
+    const line = (where: string) => {
+      if (entries.length && entries.at(-1)?.type !== 'divider') entries.push({ type: 'divider', key: `divider-${at}${where}` })
+    }
+    if (entry.type === 'divider') return line('')
+    if (entry.children) {
+      entries.push({ type: 'group', key: entry.key, label: entry.label, children: entryOptions(entry.children) })
+      return
+    }
+    const signOut = entry.key === SIGN_OUT_KEY
+    if (signOut) line('-above')
+    entries.push(...entryOptions([entry]))
+    if (signOut && at < props.entries.length - 1) line('-below')
   })
+  if (entries.at(-1)?.type === 'divider') entries.pop()
   if (entries.length) sections.push(entries)
   return sections.flatMap((section, at): ActionMenuOption[] => (at ? [{ type: 'divider', key: `section-${at}` }, ...section] : section))
 })

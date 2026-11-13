@@ -268,6 +268,61 @@ test('the account menu\'s lines are seen on it: under the name, between the work
   await settle()
 })
 
+// The open menu's rows in order: a line as '—', a heading as '# <words>',
+// an item by its words.
+const rowsInOrder = () => page.evaluate((selector) => {
+  const list = document.getElementById(document.querySelector(selector).getAttribute('aria-controls'))
+  return [...list.children].map((row) => {
+    if (row.getAttribute('role') === 'separator') return '—'
+    if (row.classList.contains('ik-action-menu__heading')) return `# ${row.textContent.trim()}`
+    return row.querySelector('.ik-action-menu__label')?.textContent.trim() ?? row.textContent.trim()
+  })
+}, block())
+
+async function openRows(props) {
+  await show(DESKTOP, props)
+  await page.click(block())
+  await settle()
+  const rows = await rowsInOrder()
+  await page.keyboard.press('Escape')
+  await settle()
+  return rows
+}
+
+test('Sign out stands apart: a line between it and Settings, the same line as between the workspaces and Settings', { skip }, async () => {
+  await show(DESKTOP, withAccount())
+  await page.click(block())
+  await settle()
+  assert.deepEqual(await rowsInOrder(), ['# Workspaces', 'Home', 'Office', "Parents' house", '—', 'Settings', '—', 'Sign out'])
+  // Drawn alike: the line above Sign out is the one above Settings.
+  const look = await page.evaluate((selector) => {
+    const list = document.getElementById(document.querySelector(selector).getAttribute('aria-controls'))
+    const lines = [...list.querySelectorAll(':scope > [role="separator"]')]
+    return lines.map((line) => {
+      const style = getComputedStyle(line)
+      return [line.getBoundingClientRect().height, style.backgroundColor, style.marginTop, style.marginBottom].join(' ')
+    })
+  }, block())
+  assert.equal(look.length, 2)
+  assert.equal(look[1], look[0], `the lines: ${JSON.stringify(look)}`)
+  await page.keyboard.press('Escape')
+  await settle()
+
+  const settings = { label: 'Settings', key: '/settings', icon: null }
+  const signOut = { label: 'Sign out', key: '__logout', icon: null }
+  const help = { label: 'Help', key: '/help', icon: null }
+  // One workspace, no list: Settings, a line, Sign out.
+  assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [settings, signOut] }), ['Settings', '—', 'Sign out'])
+  // The application's own line there is the one line.
+  assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [settings, { type: 'divider', key: 'line' }, signOut] }), ['Settings', '—', 'Sign out'])
+  // An entry after Sign out keeps its place, under a line of its own.
+  assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [settings, signOut, help] }), ['Settings', '—', 'Sign out', '—', 'Help'])
+  // Sign out alone: nothing to set it apart from.
+  assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [signOut] }), ['Sign out'])
+  // A menu without Sign out is as before: no line among its entries.
+  assert.deepEqual(await openRows(withAccount({ bottomNav: [settings, help] })), ['# Workspaces', 'Home', 'Office', "Parents' house", '—', 'Settings', 'Help'])
+})
+
 // Where each row's words begin, by name, from the open menu's left edge.
 const labelStarts = () => page.evaluate((selector) => {
   const list = document.getElementById(document.querySelector(selector).getAttribute('aria-controls'))
