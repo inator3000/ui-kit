@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-1.56.0 is kept for the admin panel (`feat/admin-panel`, invites and
-bootstrap, not released yet); it is published as the next free number if
-1.57.0 is out first.
+1.56.0 is skipped: it was held for the admin panel (`feat/admin-panel`,
+invites and bootstrap, not released yet), and 1.57.0 came out first. The
+admin panel takes the next free number when it lands, so `latest` never
+moves back to an older one.
 
 ## 1.57.0 — 2026-11-13
 
