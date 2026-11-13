@@ -189,7 +189,7 @@ async function onRowAction(key: string | number, user: KitAdminUser) {
     if (key === 'revoke-admin' && isSelf(user)) {
       const ok = await confirm({
         title: 'Remove your own admin role?',
-        content: 'You lose this panel at once; another admin has to give the role back.',
+        content: 'You can no longer manage accounts or registration; another admin has to give the role back.',
         confirmLabel: 'Remove admin',
         tone: 'danger',
       })

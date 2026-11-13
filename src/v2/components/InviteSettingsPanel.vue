@@ -20,7 +20,7 @@
         :empty-label="emptyLabel"
         :loading-label="loadingLabel"
         :loading="loading"
-        :can-generate="canGenerate"
+        :can-generate="mayGenerate"
         :can-revoke="canRevoke"
         :code-prefix="codePrefix"
         @generate="actions.openCreate"
@@ -41,15 +41,15 @@
     <slot name="after" :manager="manager" />
 
     <GenerateInviteModal
-      v-if="canGenerate && manager.createOpen.value"
-      :preset-expiries="presetExpiries"
-      :default-expiry="defaultExpiry"
+      v-if="mayGenerate && manager.createOpen.value"
+      :preset-expiries="expiries"
+      :default-expiry="expiry"
       :loading="manager.creating.value"
       @close="actions.closeCreate"
       @submit="actions.create"
     />
     <InviteRevealModal
-      v-if="canGenerate && manager.reveal.value"
+      v-if="mayGenerate && manager.reveal.value"
       :code="manager.reveal.value.code"
       :meta="manager.reveal.value.meta"
       :base-url="baseUrl"
@@ -73,7 +73,10 @@
 // with Retry when it could not reload). `visible`, `canGenerate` and
 // `canRevoke` as there. The list's copies toast on their own and the panel
 // re-emits `copy-code` and `copy-link`; `loaded`, `created`, `revoked`
-// carry the manager's typed result.
+// carry the manager's typed result. `inviteSettings` (backend-kit's
+// `GET /invites/settings`, `createKitRoutes(...).inviteSettings`) applies
+// the instance's: New invite only with `can_create`, the admin's default
+// lifetime preselected, and the lifetimes within the server's maximum.
 import { computed, watch } from 'vue'
 import type { InviteManager } from '../composables/useCredentialManager'
 import {
@@ -83,6 +86,7 @@ import {
   type InviteSettingsLoadResult,
   type InviteSettingsRevokeResult,
 } from '../credentials/settings'
+import { invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
 import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
 import Button from './Button.vue'
 import Card from './Card.vue'
@@ -115,6 +119,8 @@ const props = withDefaults(defineProps<{
   defaultExpiry?: string
   /** The code prefix (`THING`) for the masked code of a hashed invite. */
   codePrefix?: string
+  /** `GET /invites/settings`: may this account create invites, their default and longest lifetime. */
+  inviteSettings?: KitInviteSettings | null
 }>(), {
   visible: true,
   canGenerate: true,
@@ -135,6 +141,7 @@ const props = withDefaults(defineProps<{
   presetExpiries: undefined,
   defaultExpiry: '7d',
   codePrefix: '',
+  inviteSettings: null,
 })
 
 const emit = defineEmits<{
@@ -150,6 +157,16 @@ defineSlots<{
   notice?(props: { error: string; loading: boolean; retry: () => Promise<InviteSettingsLoadResult | undefined> }): unknown
   after?(props: { manager: InviteManager }): unknown
 }>()
+
+// GenerateInviteModal's own presets, when the application names none.
+const DEFAULT_PRESETS: readonly CredentialExpiryPreset[] = [['1d', '1 day'], ['7d', '7 days'], ['30d', '30 days']]
+const mayGenerate = computed(() => props.canGenerate && (props.inviteSettings?.can_create ?? true))
+const expiry = computed(() => props.inviteSettings?.default_expires_in || props.defaultExpiry)
+const expiries = computed(() => (
+  props.inviteSettings
+    ? invitePresetsWithin(props.presetExpiries ?? DEFAULT_PRESETS, props.inviteSettings)
+    : props.presetExpiries
+))
 
 const invites = computed(() => props.manager.invites.value)
 const loading = computed(() => props.manager.loading.value)
@@ -170,7 +187,7 @@ const actions = createCredentialSettingsActions<
 >({
   manager: () => props.manager,
   visible: () => props.visible,
-  canCreate: () => props.canGenerate,
+  canCreate: () => mayGenerate.value,
   canRevoke: () => props.canRevoke,
   onLoaded: result => emit('loaded', result),
   onCreated: result => emit('created', result),
@@ -178,7 +195,7 @@ const actions = createCredentialSettingsActions<
 })
 
 watch(
-  () => [props.manager, props.visible, props.canGenerate, props.canRevoke] as const,
+  () => [props.manager, props.visible, mayGenerate.value, props.canRevoke] as const,
   actions.dismissForbiddenState,
   { immediate: true },
 )

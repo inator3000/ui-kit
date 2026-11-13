@@ -40,8 +40,8 @@ by `BOOTSTRAP_CODE`). 1.56.0 is skipped: it was held for this release, and
   placeholder, and with no account yet the field is the setup code
   (`BOOTSTRAP_CODE`) and the page says the account becomes the admin.
   Without `registration`, or while it fails, the page asks for an invite as
-  before. `SignUpForm` gains `showInvite`, `inviteLabel` and
-  `badInviteMessage`; `registrationError` reads `bootstrap_code_invalid` as
+  before. `SignUpForm` gains `showInvite` (the focus goes on to the username
+  when the invite field goes), `inviteLabel` and `badInviteMessage`; `registrationError` reads `bootstrap_code_invalid` as
   a wrong code.
 
 ### Changed
@@ -55,6 +55,11 @@ by `BOOTSTRAP_CODE`). 1.56.0 is skipped: it was held for this release, and
   characters. `useInviteManager` keys invites by `id` when they have one.
   Plaintext invites are unchanged. `InviteSettingsPanel` passes `codePrefix`
   through.
+- v2 `InviteSettingsPanel` `inviteSettings` (`createKitRoutes(api).inviteSettings`,
+  `GET /invites/settings`): New invite only with `can_create`, the admin's
+  default lifetime preselected and the lifetimes within the server's maximum.
+  The dialog always sends a lifetime, so without it the admin's default never
+  reaches an invite made there.
 
 ## 1.57.0 — 2026-11-13
 

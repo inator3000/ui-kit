@@ -21,6 +21,7 @@
 
     <Field floating label="Username" :error="usernameError">
       <TextInput
+        ref="user"
         v-model="username"
         name="username"
         autocomplete="username"
@@ -99,7 +100,7 @@
 // `requireEmail`, `emailHint`, `minPasswordLength`, `submitLabel` (nobody
 // passed them but `show-email`, which was the default): an optional email
 // is every application's form.
-import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { PASSWORD_MIN_LENGTH } from '../../composables/usePasswordStrength'
 import Button from '../Button.vue'
 import Field from '../Field.vue'
@@ -154,8 +155,16 @@ const username = ref('')
 const email = ref('')
 const password = ref('')
 const first = useTemplateRef<{ focus: () => void }>('first')
+const user = useTemplateRef<{ focus: () => void }>('user')
+// Open registration may be known only after the invite took the focus: the
+// field goes, and the focus goes on to the username instead of the page.
+watch(() => props.showInvite, async (shown) => {
+  if (shown || !props.autofocus) return
+  await nextTick()
+  if (!document.activeElement || document.activeElement === document.body) user.value?.focus()
+})
 onMounted(() => {
-  if (props.autofocus) first.value?.focus()
+  if (props.autofocus) (first.value ?? user.value)?.focus()
 })
 
 const utf8Length = (value: string) => new TextEncoder().encode(value).length

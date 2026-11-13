@@ -28,7 +28,7 @@
 // server's maximum. A refused save comes back as a toast and the row shows
 // the stored value again; `saved` carries the settings after a save.
 import { computed, onMounted, ref, useId } from 'vue'
-import type { AdminSettingsRoutes, KitAdminSettings } from '../credentials/admin'
+import { invitePresetsWithin, type AdminSettingsRoutes, type KitAdminSettings } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
 import { useToast } from '../toast'
 import Button from './Button.vue'
@@ -76,22 +76,12 @@ const modeDescription = computed(() => ({
   closed: 'Nobody can make an account; invites stop working.',
 }[settings.value?.registration_mode ?? 'invite']))
 
-function days(value: string): number {
-  if (value === 'never') return Number.POSITIVE_INFINITY
-  const match = /^(\d+)([dy])$/.exec(value)
-  if (!match) return Number.NaN
-  return Number(match[1]) * (match[2] === 'y' ? 365 : 1)
-}
-
 const expiryOptions = computed<SelectOption<string>[]>(() => {
-  const max = settings.value?.invite_max_expires_in
-  const limit = max ? days(max) : Number.POSITIVE_INFINITY
-  const options = props.presetExpiries
-    .filter(([value]) => days(value) <= limit)
-    .map(([value, label]) => ({ value, label }))
-  const current = settings.value?.invite_default_expires_in
-  if (current && !options.some(option => option.value === current)) options.push({ value: current, label: current })
-  return options
+  if (!settings.value) return []
+  return invitePresetsWithin(props.presetExpiries, {
+    default_expires_in: settings.value.invite_default_expires_in,
+    max_expires_in: settings.value.invite_max_expires_in,
+  }).map(([value, label]) => ({ value, label }))
 })
 
 const expiryDescription = computed(() => {

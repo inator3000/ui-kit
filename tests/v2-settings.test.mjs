@@ -351,6 +351,28 @@ async function renderInvitePanel(stored, props = {}) {
   return { server, manager, events }
 }
 
+test('with the instance\'s invite settings, New invite follows can_create and the admin\'s default within the maximum', async () => {
+  await renderInvitePanel([], { inviteSettings: { can_create: false, default_expires_in: '7d', max_expires_in: '30d' } })
+  assert.equal([...document.querySelectorAll('button')].some(one => one.textContent.trim() === 'New invite'), false)
+  mounted.unmount()
+  mounted = undefined
+  await settle()
+
+  const { server } = await renderInvitePanel([], {
+    inviteSettings: { can_create: true, default_expires_in: '14d', max_expires_in: '30d' },
+    presetExpiries: [['1d', '1 day'], ['7d', '7 days'], ['30d', '30 days'], ['1y', '1 year']],
+  })
+  button('New invite').click()
+  await settle()
+  const dialog = openDialog()
+  const options = [...dialog.querySelectorAll('[role="radio"]')]
+  assert.deepEqual(options.map(one => one.textContent.trim()), ['1 day', '7 days', '14 days', '30 days'])
+  assert.equal(options.find(one => one.getAttribute('aria-checked') === 'true')?.textContent.trim(), '14 days')
+  button('Generate invite', dialog).click()
+  await settle()
+  assert.deepEqual(server.payloads, [{ note: '', expiresIn: '14d' }])
+})
+
 test('an invite is generated and revealed with its share link; copying the code and the link writes the clipboard, toasts and emits', async () => {
   const { server, events } = await renderInvitePanel([])
   assert.equal(text('.ik-card__empty'), 'No invites yet.')

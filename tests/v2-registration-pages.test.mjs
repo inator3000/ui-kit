@@ -109,6 +109,19 @@ test('an invite instance shows its own code prefix; without an answer the page s
   assert.ok(field('Invite code'))
 })
 
+test('open registration known after the invite took the focus moves it to the username', async () => {
+  let answer
+  await mountPage(SignUpPage, '/register', {
+    registration: () => new Promise((resolve) => { answer = resolve }),
+    register: async () => {},
+  })
+  assert.equal(document.activeElement?.getAttribute('name'), 'invite')
+  answer({ mode: 'open', invite_code_prefix: 'THING' })
+  await settle()
+  assert.ok(!hasField('Invite code'))
+  assert.equal(document.activeElement?.getAttribute('name'), 'username')
+})
+
 test('the reset code from the link is sent once and leaves the address bar', async () => {
   const sent = []
   const router = await mountPage(ResetPasswordPage, '/reset-password?code=RESET-CODE-1&from=mail', {

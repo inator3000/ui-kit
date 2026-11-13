@@ -197,12 +197,12 @@ every `/admin` route answers 403 to anyone else anyway.
 ```vue
 <script setup lang="ts">
 const kit = createKitRoutes(api)   // api: the kit's ApiClient (it has patch())
-const settings = await kit.inviteSettings()   // can_create for InviteSettingsPanel
+const inviteSettings = await kit.inviteSettings()   // can_create, default and longest lifetime
 </script>
 
-<AdminUsersPanel :routes="kit.admin" :current-user-id="me.id" :base-url="origin" reset-path="/reset-password" />
+<AdminUsersPanel :routes="kit.admin" :current-user-id="me.id" :base-url="origin" reset-path="/reset-password" @changed="onChanged" />
 <AdminInviteSettings :routes="kit.admin" />
-<InviteSettingsPanel :manager="invites" :can-generate="settings.can_create" code-prefix="THING" />
+<InviteSettingsPanel :manager="invites" :invite-settings="inviteSettings" code-prefix="THING" />
 
 <!-- routes -->
 <SignUpPage :register="register" :registration="kit.registration" logo-name="Thinginator" />
@@ -212,6 +212,13 @@ const settings = await kit.inviteSettings()   // can_create for InviteSettingsPa
 - A password reset answers a one-time code; the panel shows it once, as
   `<baseUrl><resetPath>?code=…` and bare. `ResetPasswordPage` takes the code
   off the address bar as soon as it has read it.
+- `inviteSettings` on `InviteSettingsPanel` is the instance's: New invite only
+  with `can_create`, the admin's default lifetime preselected (the dialog
+  always sends a lifetime, so the server's default applies only through
+  this), and the lifetimes within `max_expires_in`.
+- `changed` carries an account after a change. When it is the caller's own
+  and no longer an admin, reload `me` and leave the Admin section: the
+  panel stays mounted otherwise, and the server refuses every action.
 - `canDelete` only when the application wires `delete_user_fn`; without it the
   server answers `user_deletion_unavailable`.
 - The sign-up page sends the setup code (`BOOTSTRAP_CODE`) in the same field
