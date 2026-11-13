@@ -55,7 +55,7 @@ const router = createRouter({
     { path: '/', component: Page },
     { path: '/things', component: Page },
     { path: '/things/:id', component: Page },
-    { path: '/edit', component: EditPage },
+    { path: '/edit/:id?', component: EditPage },
     modalRoute('/settings/:rest(.*)*', { fallback: '/things' }),
   ],
 })

@@ -327,3 +327,20 @@ test('a link out of the dialog asks the dirty page under it before it goes', { s
   assert.equal(await page.locator('dialog[open]').count(), 1)
   await page.close()
 })
+
+test('a page reused for another path is that path under the dialog: a link to its old one asks', { skip }, async () => {
+  const page = await open('/edit/a')
+  await page.evaluate(() => { window.router.push('/edit/b') })
+  await settle(page)
+  // The page asks before it is reused; discarding goes on to /edit/b on the same page.
+  await page.click('dialog[open] button:has-text("Discard")')
+  await settle(page)
+  assert.equal((await look(page)).path, '/edit/b')
+  await page.evaluate(() => { window.router.push('/settings/account') })
+  await settle(page)
+  await page.evaluate(() => { window.router.push('/edit/a') })
+  await settle(page)
+  assert.equal((await look(page)).path, '/settings/account', 'the navigation waits for the answer')
+  assert.equal(await page.locator('dialog[open]').count(), 2, 'the question is up over the settings')
+  await page.close()
+})

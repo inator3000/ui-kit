@@ -50,7 +50,9 @@ installModalRoutes(router)
 - The scaffold's nav keeps the page under the dialog current; the scroll
   restoration (`installInatorRouterLifecycle`) leaves the page where it was;
   `useDiscardGuard` does not ask "Discard changes?" when a modal route opens
-  over the page (nothing is left).
+  over the page (nothing is left); a navigation from the dialog to another
+  page (a link in it) asks, through a router guard the page holds while it is
+  mounted, and closing the dialog back onto the page asks nothing.
 
 ## The dialog
 
@@ -138,5 +140,5 @@ the control on the right; `layout="stacked"` for a wide one):
 rows under the workspaces in the account menu: "New workspace" as an action
 key (emitted as `select`), "Manage workspaces" as the route
 `/settings/workspaces`. With them the workspaces' group is shown for a single
-workspace too. Menu labels carry no trailing "…", even when the entry opens a
-dialog.
+workspace too. These two labels carry no trailing "…", though "New
+workspace" opens a dialog.

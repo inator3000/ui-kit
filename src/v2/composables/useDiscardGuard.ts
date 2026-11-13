@@ -87,9 +87,10 @@ export function useDiscardGuard(options: DiscardGuardOptions): DiscardGuard {
     const page = useRoute() as RouteLocationNormalizedLoaded | undefined
     let removeGuard: (() => void) | undefined
     onMounted(() => {
-      const pagePath = page?.path
+      // The page's path as the guard runs: a reused page (`/edit/a` → `/edit/b`)
+      // is the same instance on another path.
       removeGuard = router?.beforeEach((to, from) => (
-        !isModalRoute(from) || isModalRoute(to) || to.path === pagePath || confirmDiscard()
+        !isModalRoute(from) || isModalRoute(to) || to.path === page?.path || confirmDiscard()
       ))
     })
     onBeforeUnmount(() => removeGuard?.())
