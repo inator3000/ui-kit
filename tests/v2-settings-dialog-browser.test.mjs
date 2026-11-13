@@ -304,3 +304,26 @@ test('a page with unsaved changes is not asked to discard them when the dialog o
   assert.equal(await page.locator('dialog[open]').count(), 1, 'the question is up')
   await page.close()
 })
+
+test('a link out of the dialog asks the dirty page under it before it goes', { skip }, async () => {
+  const page = await open('/edit')
+  await page.evaluate(() => { window.router.push('/settings/account') })
+  await settle(page)
+  await page.evaluate(() => { window.router.push('/things') })
+  await settle(page)
+  let state = await look(page)
+  assert.equal(state.path, '/settings/account', 'the navigation waits for the answer')
+  assert.equal(await page.locator('dialog[open]').count(), 2, 'the question is up over the settings')
+  assert.equal(state.pageRoute, 'editing')
+
+  // To another screen of the dialog: nothing is left, nothing is asked.
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.equal((await look(page)).path, '/settings/account')
+  await page.click('.ik-settings-dialog__nav a:has-text("Workspaces")')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/settings/workspaces')
+  assert.equal(await page.locator('dialog[open]').count(), 1)
+  await page.close()
+})

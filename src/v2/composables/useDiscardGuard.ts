@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, toValue, type MaybeRefOrGetter } from 'vue'
-import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
+import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter, type RouteLocationNormalizedLoaded, type Router } from 'vue-router'
 import { confirmAction } from '../confirm'
 import { isModalRoute } from '../shell/modalRoute'
 
@@ -78,6 +78,21 @@ export function useDiscardGuard(options: DiscardGuardOptions): DiscardGuard {
     // A modal route (a SettingsDialog) opens over the page: nothing is left.
     onBeforeRouteLeave(to => isModalRoute(to) || confirmDiscard())
     onBeforeRouteUpdate((to, from) => to.path === from.path || confirmDiscard())
+    // With the dialog open the route is the dialog's, so the router runs no
+    // leave guard of the page under it: a navigation from the dialog to
+    // another page (a link in it) asks here. Back to this page (closing the
+    // dialog) or to another screen of it leaves nothing. Inside
+    // `PageRouterView`, `useRoute()` is this page's route.
+    const router = useRouter() as Router | undefined
+    const page = useRoute() as RouteLocationNormalizedLoaded | undefined
+    let removeGuard: (() => void) | undefined
+    onMounted(() => {
+      const pagePath = page?.path
+      removeGuard = router?.beforeEach((to, from) => (
+        !isModalRoute(from) || isModalRoute(to) || to.path === pagePath || confirmDiscard()
+      ))
+    })
+    onBeforeUnmount(() => removeGuard?.())
   }
 
   onMounted(() => window.addEventListener('beforeunload', onBeforeUnload))
