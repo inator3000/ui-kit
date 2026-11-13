@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 1.54.0 — 2026-11-13
+
+A minor release: thinginator's Things search becomes a query language, and
+its field needs highlighting and suggestions the kit's search does not draw.
+
+### Added
+
+- `FilterToolbar` (v2): a `#search` slot. The application's own search
+  control stands where the `SearchInput` does, at its width (flexible from
+  200px), before the Filters button; `v-model:search` and the search props
+  then go unused. Without the slot nothing changes.
+
 ## 1.53.1 — 2026-11-13
 
 A patch release: an avatar's initials sat a little left of the

@@ -1,6 +1,10 @@
 <template>
   <div class="ik-filter-toolbar">
+    <div v-if="slots.search" class="ik-filter-toolbar__search">
+      <slot name="search" />
+    </div>
     <SearchInput
+      v-else
       v-model="search"
       class="ik-filter-toolbar__search"
       :placeholder="searchPlaceholder"
@@ -95,7 +99,9 @@
 // in its body, Reset and "Done" (`doneLabel`) in its footer; the browser
 // keeps the page inert and gives focus back to the button on close.
 // `v-model:search` is the search text, `v-model:show-filters` whether the
-// panel is open; `reset` is emitted by either Reset button and the
+// panel is open; `#search` puts the application's own search control (a
+// query field with highlighting and suggestions) where the `SearchInput`
+// stands, at its width, and the search props then go unused; `reset` is emitted by either Reset button and the
 // application clears its filters.
 import { computed, nextTick, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
@@ -136,6 +142,10 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
+  /** The application's own search control in the search's place and width, instead of the
+   * kit's `SearchInput` (a query field with highlighting and suggestions); `v-model:search`
+   * and the search props are then unused. */
+  search?(): unknown
   /** The filters: `FilterField`s with a control each. Without it there is no Filters button. */
   default?(): unknown
   /** The list's own controls after the button: a sort chip, a view toggle. */

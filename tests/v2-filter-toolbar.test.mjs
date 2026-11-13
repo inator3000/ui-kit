@@ -45,6 +45,7 @@ function mountToolbar(state, extra = {}) {
           h(FilterField, { label: 'Dates', group: true }, () => [h('input', { id: 'from', type: 'date' }), h('input', { id: 'to', type: 'date' })]),
         ],
         trailing: extra.noTrailing ? undefined : () => h('button', { id: 'sort', type: 'button' }, 'Sort'),
+        ...(extra.search ? { search: extra.search } : {}),
       }),
     })
     app.mount(root)
@@ -168,4 +169,19 @@ test('a FilterField is a label over its control, named by the caption; group mak
   assert.equal(fields[1].querySelector('legend').textContent.trim(), 'Dates')
   assert.equal(fields[1].querySelector('legend').classList.contains('ik-filter-field__label'), true)
   assert.equal(fields[1].querySelectorAll('input').length, 2, 'two controls under one caption')
+})
+
+test('#search stands in the search\'s place instead of the kit\'s SearchInput, with the button and #trailing after it', async () => {
+  const state = reactive({ search: 'ignored', show: false, active: 1, resets: 0 })
+  mounted = await mountToolbar(state, {
+    search: () => h('input', { id: 'own-query', 'aria-label': 'Query' }),
+  })
+  await settle()
+  const parts = [...document.querySelector('.ik-filter-toolbar').children].map(el => el.className.split(' ')[0])
+  assert.deepEqual(parts, ['ik-filter-toolbar__search', 'ik-filter-toolbar__filters', 'ik-filter-toolbar__trailing'], 'the slot takes the search\'s place and width')
+  assert.ok(document.querySelector('.ik-filter-toolbar__search #own-query'), 'the application\'s control is rendered there')
+  assert.equal(document.querySelectorAll('input[type="search"]').length, 0, 'no kit SearchInput beside it')
+  filtersButton().click()
+  await settle()
+  assert.equal(state.show, true, 'the Filters button still opens its panel')
 })
