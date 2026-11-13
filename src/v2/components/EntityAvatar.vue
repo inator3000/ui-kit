@@ -98,11 +98,12 @@ const initials = computed(() => {
   object-fit: cover;
 }
 
+/* Untracked: letter-spacing goes after the last letter too and pulls
+   the initials left of the middle. */
 .ik-avatar__initials {
   font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
   font-size: var(--ik-avatar-font-size);
   font-weight: 700;
-  letter-spacing: .02em;
   line-height: 1;
 }
 </style>

@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 1.53.1 — 2026-11-13
+
+A patch release: an avatar's initials sat a little left of the
+middle.
+
+### Fixed
+
+- `EntityAvatar` (the root's and v2): the initials stand in the middle of
+  the frame. They were tracked .02em apart, and Chromium sets that space
+  after the last letter too, so the letters sat about a quarter of a pixel
+  left of the middle ("KI" in thinginator's rows looked pushed left, and
+  centred once zoomed in). They are untracked now and stand where
+  the browser centres the same letters in a box of the same size, at pixel
+  ratios 1, 1.25, 1.5 and 2; they stood 0.24-0.28px left of that on
+  average, up to half a pixel in one avatar.
+
 ## 1.53.0 — 2026-11-13
 
 A minor release: settings as a dialog over the page, as Claude's
