@@ -4,7 +4,7 @@
 // reads with `useRoute()` and counts its mounts), the dialog's sections
 // Account, Workspaces (a list, a workspace's screen under it with a danger
 // zone) and API tokens; the account menu with two workspaces, "New
-// workspace…" and "Manage workspaces…"; `/edit` a page with unsaved
+// workspace" and "Manage workspaces"; `/edit` a page with unsaved
 // changes (`useDiscardGuard`). `window.state.selected` is the
 // action keys reported, `window.router` the router.
 import { computed, createApp, h, reactive } from 'vue'
@@ -108,7 +108,7 @@ const app = createApp({
     brandName: 'Testinator',
     nav: [menuItem('Dashboard', '/', navIcons.dashboard), menuItem('Things', '/things', navIcons.inventory)],
     bottomNav: [menuItem('Settings', '/settings/account', navIcons.settings), menuItem('Sign out', '__logout', navIcons.logout)],
-    workspaceNav: [menuItem('New workspace…', 'new-workspace', null), menuItem('Manage workspaces…', '/settings/workspaces', null)],
+    workspaceNav: [menuItem('New workspace', 'new-workspace', null), menuItem('Manage workspaces', '/settings/workspaces', null)],
     account: { name: 'misaka' },
     workspaces,
     activeWorkspace: 'home',

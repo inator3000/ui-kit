@@ -86,7 +86,7 @@
 // it: the user (the avatar, the name, `subtitle` under it; the workspace is
 // not said twice), a line, the workspaces under a heading (`workspacesLabel`)
 // with a check on the active one (`menuitemradio`, only with two or more,
-// or with `workspaceEntries`: "New workspace…", "Manage workspaces…" under
+// or with `workspaceEntries`: "New workspace", "Manage workspaces" under
 // them, links and actions as the entries below), a line, then `entries`, the scaffold's `bottomNav` (a route a link, an
 // action a button, its badge at the row's end; a group's entries under its
 // heading). The keyboard is
@@ -115,7 +115,7 @@ const props = withDefaults(defineProps<{
   entries?: readonly NavEntry[]
   /**
    * Rows at the end of the workspaces' group, under the workspaces: "New
-   * workspace…" (an action), "Manage workspaces…" (a route). With them the
+   * workspace" (an action), "Manage workspaces" (a route). With them the
    * group is shown for a single workspace too.
    */
   workspaceEntries?: readonly NavEntry[]

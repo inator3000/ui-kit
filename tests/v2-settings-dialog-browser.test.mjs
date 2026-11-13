@@ -190,18 +190,18 @@ test('desktop: Tab stays inside the dialog; the search filters by keywords and E
   await page.close()
 })
 
-test('desktop: the account menu lists New workspace… and Manage workspaces… under the workspaces', { skip }, async () => {
+test('desktop: the account menu lists New workspace and Manage workspaces under the workspaces', { skip }, async () => {
   const page = await open('/things')
   await openAccountMenu(page)
   const rows = await page.$$eval('.ik-app-account__menu:popover-open [role^="menuitem"] .ik-action-menu__label', labels => labels.map(label => label.textContent.trim()))
-  assert.deepEqual(rows.slice(0, 4), ['Home', 'Office', 'New workspace…', 'Manage workspaces…'])
+  assert.deepEqual(rows.slice(0, 4), ['Home', 'Office', 'New workspace', 'Manage workspaces'])
 
-  await menuItem(page, 'New workspace…').click()
+  await menuItem(page, 'New workspace').click()
   await settle(page)
   assert.deepEqual((await look(page)).selected, ['new-workspace'], 'an action entry is reported as select')
 
   await openAccountMenu(page)
-  await menuItem(page, 'Manage workspaces…').click()
+  await menuItem(page, 'Manage workspaces').click()
   await settle(page)
   const state = await look(page)
   assert.equal(state.path, '/settings/workspaces')

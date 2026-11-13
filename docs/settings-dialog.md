@@ -135,7 +135,8 @@ the control on the right; `layout="stacked"` for a wide one):
 ## The account menu
 
 `AppScaffold`'s `workspaceNav` (and `AppAccount`'s `workspaceEntries`) are
-rows under the workspaces in the account menu: "New workspace…" as an action
-key (emitted as `select`), "Manage workspaces…" as the route
+rows under the workspaces in the account menu: "New workspace" as an action
+key (emitted as `select`), "Manage workspaces" as the route
 `/settings/workspaces`. With them the workspaces' group is shown for a single
-workspace too.
+workspace too. Menu labels carry no trailing "…", even when the entry opens a
+dialog.

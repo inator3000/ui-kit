@@ -27,8 +27,8 @@ screen is a URL, so a reload, a deep link and the browser's back work.
 - `SettingsGroup` (a heading line with a count and actions over rows in a
   frame, as `ListSection`'s; `tone="danger"`) and `SettingsDangerZone`.
 - `AppScaffold`'s `workspaceNav` and `AppAccount`'s `workspaceEntries`:
-  rows under the workspaces in the account menu ("New workspace…",
-  "Manage workspaces…"). With them the group shows a single workspace too.
+  rows under the workspaces in the account menu ("New workspace",
+  "Manage workspaces"). With them the group shows a single workspace too.
 - `navIcons.account`, `.workspaces`, `.tokens`, `.invites`, `.preferences`
   (and the lookup by those keys and labels).
 - `TokenSettingsPanel` (v2) passes `TokenList`'s `#extraColumn` through: a

@@ -302,8 +302,8 @@ const props = withDefaults(defineProps<{
   /** The user's workspaces: the menu lists them to switch between when there are two or more. */
   workspaces?: readonly AppWorkspace[]
   /**
-   * Entries under the workspaces in the account menu: "New workspace…" (an
-   * action key, emitted as `select`), "Manage workspaces…" (a route, e.g. a
+   * Entries under the workspaces in the account menu: "New workspace" (an
+   * action key, emitted as `select`), "Manage workspaces" (a route, e.g. a
    * `SettingsDialog`'s `/settings/workspaces`).
    */
   workspaceNav?: readonly NavEntry[]
