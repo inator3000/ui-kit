@@ -197,11 +197,13 @@ every `/admin` route answers 403 to anyone else anyway.
 ```vue
 <script setup lang="ts">
 const kit = createKitRoutes(api)   // api: the kit's ApiClient (it has patch())
-const inviteSettings = await kit.inviteSettings()   // can_create, default and longest lifetime
+// can_create, default and longest lifetime; read again after an admin saves
+const inviteSettings = ref(await kit.inviteSettings())
+const reloadInviteSettings = async () => { inviteSettings.value = await kit.inviteSettings() }
 </script>
 
 <AdminUsersPanel :routes="kit.admin" :current-user-id="me.id" :base-url="origin" reset-path="/reset-password" @changed="onChanged" />
-<AdminInviteSettings :routes="kit.admin" />
+<AdminInviteSettings :routes="kit.admin" @saved="reloadInviteSettings" />
 <InviteSettingsPanel :manager="invites" :invite-settings="inviteSettings" code-prefix="THING" />
 
 <!-- routes -->
@@ -215,7 +217,9 @@ const inviteSettings = await kit.inviteSettings()   // can_create, default and l
 - `inviteSettings` on `InviteSettingsPanel` is the instance's: New invite only
   with `can_create`, the admin's default lifetime preselected (the dialog
   always sends a lifetime, so the server's default applies only through
-  this), and the lifetimes within `max_expires_in`.
+  this), and the lifetimes within `max_expires_in`. The panel shows what it
+  is given: on the same screen as `AdminInviteSettings`, read the settings
+  again on its `saved`.
 - `changed` carries an account after a change. When it is the caller's own
   and no longer an admin, reload `me` and leave the Admin section: the
   panel stays mounted otherwise, and the server refuses every action.
