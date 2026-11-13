@@ -18,9 +18,10 @@ import {
 
 // An application's frame: the nav (a badge on Places, a group of lists, a
 // line), the account at the sidebar's foot with three workspaces (New
-// workspace and Manage workspaces under them), and a page on the v2 frame. Settings and Sign out are in the account's menu;
-// the links go somewhere (the docs' router keeps them in memory); Sign out
-// is an action reported as `select`, a workspace chosen `selectWorkspace`.
+// workspace and Manage workspaces under them), and a page on the v2
+// frame. Settings and Sign out are in the account's menu; the links go
+// somewhere (the docs' router keeps them in memory); Sign out is an action
+// reported as `select`, a workspace chosen `selectWorkspace`.
 // Narrow the window to a phone's width: the sidebar becomes a bar with a ☰
 // and the nav a drawer.
 const nav = [

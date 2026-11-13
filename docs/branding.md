@@ -492,7 +492,7 @@ Settings; the label stays concise.
 
 `navIcons` already maps the common names across all sister projects:
 
-- generic: `dashboard`, `home`, `settings`, `stats`, `logout`, `search`, `profile`
+- generic: `dashboard`, `home`, `settings`, `stats`, `logout`, `search`, `add`, `profile`, `workspaces`, `newWorkspace`
 - mail: `accounts`, `providers`, `proxies`, `services`, `domains`, `mail`, `secrets`
 - money: `envelopes`, `wallets`, `transactions`, `categories`, `buckets`, `projects`, `year`, `people`
 - movie: `library`, `movies`, `watchlist`, `reviews`
