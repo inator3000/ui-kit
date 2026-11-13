@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, toValue, type MaybeRefOrGetter } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate } from 'vue-router'
 import { confirmAction } from '../confirm'
+import { isModalRoute } from '../shell/modalRoute'
 
 /** The words of the "Discard changes?" question; each one has a default. */
 export type DiscardPrompt = Partial<{ title: string; content: string; confirmLabel: string; cancelLabel: string }>
@@ -74,7 +75,8 @@ export function useDiscardGuard(options: DiscardGuardOptions): DiscardGuard {
   }
 
   if (options.route) {
-    onBeforeRouteLeave(() => confirmDiscard())
+    // A modal route (a SettingsDialog) opens over the page: nothing is left.
+    onBeforeRouteLeave(to => isModalRoute(to) || confirmDiscard())
     onBeforeRouteUpdate((to, from) => to.path === from.path || confirmDiscard())
   }
 

@@ -74,6 +74,7 @@
         :workspaces="workspaces"
         :active-workspace="activeWorkspace"
         :entries="bottomNav"
+        :workspace-entries="workspaceNav"
         :collapsed="collapsed"
         :menu-label="accountLabel"
         :workspaces-label="workspacesLabel"
@@ -183,6 +184,7 @@
           :workspaces="workspaces"
           :active-workspace="activeWorkspace"
           :entries="bottomNav"
+          :workspace-entries="workspaceNav"
           :menu-label="accountLabel"
           :workspaces-label="workspacesLabel"
           @select-workspace="selectWorkspace"
@@ -265,6 +267,7 @@ import { firstControl, useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { activeMenuKey } from '../shell/activeMenuKey'
+import { useModalRoute } from '../shell/modalRoute'
 import type { AppAccount as Account, AppWorkspace } from '../shell/account'
 import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
@@ -298,6 +301,12 @@ const props = withDefaults(defineProps<{
   account?: Account
   /** The user's workspaces: the menu lists them to switch between when there are two or more. */
   workspaces?: readonly AppWorkspace[]
+  /**
+   * Entries under the workspaces in the account menu: "New workspace…" (an
+   * action key, emitted as `select`), "Manage workspaces…" (a route, e.g. a
+   * `SettingsDialog`'s `/settings/workspaces`).
+   */
+  workspaceNav?: readonly NavEntry[]
   /** The id of the workspace in use: its badge and name on the account block. */
   activeWorkspace?: string | number
   /** The name of the account menu. */
@@ -355,6 +364,7 @@ const props = withDefaults(defineProps<{
   bottomNav: () => [],
   account: undefined,
   workspaces: () => [],
+  workspaceNav: () => [],
   activeWorkspace: undefined,
   accountLabel: 'Account',
   workspacesLabel: 'Workspaces',
@@ -417,8 +427,10 @@ const frameStyle = computed(() => {
   return { '--ik-app-content-max-width': typeof width === 'number' ? `${width}px` : width }
 })
 
+// Under a modal route (a SettingsDialog), the page under it is the current one.
+const modalRoute = useModalRoute()
 const currentKey = computed(() => props.current
-  ?? activeMenuKey(route?.path ?? '/', props.nav, props.bottomNav))
+  ?? activeMenuKey((modalRoute.open.value ? modalRoute.page.value?.path : route?.path) ?? '/', props.nav, props.bottomNav))
 
 const homeHref = computed(() => {
   try {

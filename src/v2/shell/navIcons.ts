@@ -88,6 +88,12 @@ export const navIcons = {
   tasks: ListOutline,
   servers: GridOutline,
   reports: BarChartOutline,
+  /* Settings sections (SettingsDialog) */
+  account: PersonOutline,
+  workspaces: LayersOutline,
+  tokens: KeyOutline,
+  invites: MailOutline,
+  preferences: SettingsOutline,
 } as const
 
 export type NavIconName = keyof typeof navIcons

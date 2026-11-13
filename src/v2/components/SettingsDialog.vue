@@ -1,0 +1,790 @@
+<template>
+  <dialog
+    ref="dialog"
+    class="ik-settings-dialog"
+    :class="{
+      'ik-settings-dialog--sheet': phone,
+      'ik-settings-dialog--open': entered,
+      'ik-settings-dialog--dragging': phone && swipe.dragging.value,
+    }"
+    :aria-labelledby="titleId"
+    @cancel="onCancel"
+    @close="onClose"
+    @pointerdown="onPointerdown"
+    @click="onClick"
+  >
+    <div
+      ref="panel"
+      class="ik-settings-dialog__panel"
+      tabindex="-1"
+      :style="swipe.offset.value > 0 ? { '--ik-sheet-drag': `${swipe.offset.value}px` } : undefined"
+    >
+      <template v-if="rendered && !phone">
+        <aside class="ik-settings-dialog__aside">
+          <h2 :id="titleId" class="ik-settings-dialog__title">{{ title }}</h2>
+          <SearchInput
+            v-if="searchable"
+            v-model="query"
+            class="ik-settings-dialog__search"
+            :placeholder="searchPlaceholder"
+            :aria-label="searchPlaceholder"
+            @keydown.enter.prevent="openFirstMatch"
+          />
+          <nav class="ik-settings-dialog__nav" :aria-label="title">
+            <ul class="ik-settings-dialog__list">
+              <li v-for="item in matches" :key="item.key">
+                <a
+                  class="ik-settings-dialog__row"
+                  :class="{ 'ik-settings-dialog__row--current': item.key === current?.key }"
+                  :href="hrefOf(item.key)"
+                  :aria-current="item.key === current?.key ? 'page' : undefined"
+                  @click="follow($event, item.key)"
+                >
+                  <span v-if="iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
+                  <span class="ik-settings-dialog__label">{{ item.label }}</span>
+                </a>
+              </li>
+            </ul>
+            <p v-if="!matches.length" class="ik-settings-dialog__empty" role="status">{{ noMatchesLabel }}</p>
+          </nav>
+        </aside>
+        <section class="ik-settings-dialog__pane" :aria-labelledby="headingId">
+          <header class="ik-settings-dialog__head">
+            <h3 :id="headingId" ref="heading" class="ik-settings-dialog__heading" tabindex="-1">
+              <template v-if="shown.sub && subLabel">
+                <a class="ik-settings-dialog__crumb" :href="hrefOf(current?.key)" @click="follow($event, current?.key)">{{ current?.label }}</a>
+                <svg class="ik-settings-dialog__crumb-sep" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <span class="ik-settings-dialog__heading-text">{{ subLabel }}</span>
+              </template>
+              <span v-else class="ik-settings-dialog__heading-text">{{ current?.label }}</span>
+              <slot name="heading" v-bind="slotProps" />
+            </h3>
+            <button type="button" class="ik-settings-dialog__close" :aria-label="closeLabel" @click="close">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            </button>
+          </header>
+          <div ref="body" class="ik-settings-dialog__body">
+            <slot v-if="current" v-bind="slotProps" />
+          </div>
+        </section>
+      </template>
+
+      <template v-else-if="rendered">
+        <header
+          class="ik-settings-dialog__bar"
+          @pointerdown="swipe.handlers.onPointerdown"
+          @pointermove="swipe.handlers.onPointermove"
+          @pointerup="swipe.handlers.onPointerup"
+          @pointercancel="swipe.handlers.onPointercancel"
+          @touchstart.passive="swipe.handlers.onTouchstart"
+          @touchmove.passive="swipe.handlers.onTouchmove"
+          @touchend="swipe.handlers.onTouchend"
+          @touchcancel="swipe.handlers.onTouchcancel"
+        >
+          <span class="ik-settings-dialog__handle" aria-hidden="true" />
+          <a
+            v-if="current"
+            class="ik-settings-dialog__back"
+            :href="backHref"
+            @click="goBack"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            <span class="ik-settings-dialog__back-label">{{ backLabel }}</span>
+          </a>
+          <h2 :id="titleId" ref="heading" class="ik-settings-dialog__bar-title" tabindex="-1">{{ screenTitle }}</h2>
+          <button type="button" class="ik-settings-dialog__close" :aria-label="closeLabel" @click="close">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          </button>
+        </header>
+        <div ref="body" class="ik-settings-dialog__body">
+          <template v-if="!current">
+            <SearchInput
+              v-if="searchable"
+              v-model="query"
+              class="ik-settings-dialog__search"
+              :placeholder="searchPlaceholder"
+              :aria-label="searchPlaceholder"
+              @keydown.enter.prevent="openFirstMatch"
+            />
+            <nav class="ik-settings-dialog__index" :aria-label="title">
+              <ul class="ik-settings-dialog__list">
+                <li v-for="item in matches" :key="item.key">
+                  <a class="ik-settings-dialog__row ik-settings-dialog__row--index" :href="hrefOf(item.key)" @click="follow($event, item.key)">
+                    <span v-if="iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
+                    <span class="ik-settings-dialog__label">{{ item.label }}</span>
+                    <svg class="ik-settings-dialog__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </a>
+                </li>
+              </ul>
+              <p v-if="!matches.length" class="ik-settings-dialog__empty" role="status">{{ noMatchesLabel }}</p>
+            </nav>
+          </template>
+          <slot v-else v-bind="slotProps" />
+        </div>
+      </template>
+    </div>
+  </dialog>
+</template>
+
+<script setup lang="ts">
+// The application's settings as a routed dialog (`/settings/<section>/<sub>`)
+// over the page the user is on: a modal route (`modalRoute`,
+// `installModalRoutes`), shown while the route is under `basePath`. The
+// page stays under it; closing (the ×, Escape, a click outside, a swipe
+// down) goes back to it, through the history when the dialog was opened
+// over it, else (a deep link, a reload in a new tab) to the route's
+// fallback page. Every screen is a URL: a reload, a link opened in a new
+// tab and the browser's back all work.
+//
+// A desktop: a 900×680 card (less on a small screen), the modal's surface,
+// border, radius and shadow. On its left a 232px column on the first
+// surface: the title, an optional search that filters the sections by
+// label and `keywords` (Enter opens the first), and the sections as 40px
+// rows like the sidebar's (an 18px glyph, the current one in the brand
+// colour on its tint; links, so they open in a new tab too). On the right
+// the section: its heading (or "Section › `subLabel`" for a screen under
+// it, the section a link back), the ×, and the body that scrolls: the
+// default slot, given `{ section, sub, open, close }`. With no section in
+// the URL the first one is shown.
+//
+// A phone: a sheet over the whole height, its bar the drag handle: on
+// `/settings` the sections as rows with a chevron (the index); on a
+// section its screen with "‹ Settings" back to the index, on a screen under
+// it "‹ Section"; the bar's title is the screen's. Back is the browser's
+// back when the previous entry is that screen, otherwise a replace, so one
+// back affordance and the browser's back agree.
+//
+// Focus stays inside (a native `<dialog>` on the top layer, the page
+// inert); it starts on the current section's row (the search with
+// `searchable`) on a desktop and on the screen's title on a phone, and
+// moves to the new screen's title when a phone screen changes. The
+// browser puts it back where it was on close.
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useDialog, firstControl } from '../composables/useDialog'
+import { useKeyboardInset } from '../composables/useKeyboardInset'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { useSwipeToClose } from '../composables/useSwipeToClose'
+import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { isModalRoute, useModalRoute } from '../shell/modalRoute'
+import { resolveNavIcon } from '../shell/navIcons'
+import SearchInput from './SearchInput.vue'
+import {
+  filterSettingsSections,
+  settingsLocation,
+  settingsPath,
+  type SettingsDialogSection,
+  type SettingsLocation,
+  type SettingsSlotProps,
+} from './settingsDialog'
+
+const props = withDefaults(defineProps<{
+  sections: readonly SettingsDialogSection[]
+  /** The dialog's title, the nav's name and the phone's index title. */
+  title?: string
+  /** The route the dialog is shown on, and its sections under it. */
+  basePath?: string
+  /** The name of the screen under the section (the workspace's name): the heading then reads "Section › name". */
+  subLabel?: string
+  /** A search over the sections at the top of the nav. */
+  searchable?: boolean
+  searchPlaceholder?: string
+  noMatchesLabel?: string
+  closeLabel?: string
+}>(), {
+  title: 'Settings',
+  basePath: '/settings',
+  subLabel: '',
+  searchable: false,
+  searchPlaceholder: 'Search settings',
+  noMatchesLabel: 'No settings match.',
+  closeLabel: 'Close settings',
+})
+
+defineSlots<{
+  /** The section's screen: `section` its key, `sub` the rest of the path (or null), `open(section, sub?)` to go to another screen, `close()`. */
+  default?(props: SettingsSlotProps): unknown
+  /** After the heading's words, inside it: a chip ("current"). */
+  heading?(props: SettingsSlotProps): unknown
+}>()
+
+const route = useRoute()
+const router = useRouter()
+const modal = useModalRoute()
+
+const titleId = useId()
+const headingId = useId()
+const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const panel = useTemplateRef<HTMLElement>('panel')
+const body = useTemplateRef<HTMLElement>('body')
+const heading = useTemplateRef<HTMLElement>('heading')
+
+const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
+
+// Shown while the route is a modal route under `basePath`.
+const location = computed<SettingsLocation | null>(() => {
+  if (!isModalRoute(route)) return null
+  const base = settingsPath(props.basePath)
+  if (route.path !== base && !route.path.startsWith(`${base}/`)) return null
+  return settingsLocation(route.path, props.basePath)
+})
+const show = computed(() => location.value !== null)
+
+// The screen on show, kept through the leave transition: the dialog goes
+// out as it was, not as the page under it.
+const shown = ref<SettingsLocation>({ section: null, sub: null })
+watch(location, (next) => { if (next) shown.value = next }, { immediate: true })
+
+const query = ref('')
+const matches = computed(() => filterSettingsSections(props.sections, query.value))
+const byKey = (key: string | null | undefined) => props.sections.find(item => item.key === key)
+// A desktop with no section (or an unknown one) shows the first; a phone its index.
+const current = computed(() => byKey(shown.value.section) ?? (phone.value ? undefined : props.sections[0]))
+const screenTitle = computed(() => {
+  if (!current.value) return props.title
+  return shown.value.sub && props.subLabel ? props.subLabel : current.value.label
+})
+const backLabel = computed(() => (shown.value.sub ? current.value?.label ?? props.title : props.title))
+const backPath = computed(() => (shown.value.sub ? settingsPath(props.basePath, current.value?.key) : settingsPath(props.basePath)))
+const backHref = computed(() => router.resolve(backPath.value).href)
+
+const iconOf = (item: SettingsDialogSection) => (item.icon === null ? null : item.icon ?? resolveNavIcon(item.label, item.key))
+const hrefOf = (key: string | undefined) => router.resolve(settingsPath(props.basePath, key)).href
+
+function open(section: string, sub: string | null = null) {
+  const target = settingsPath(props.basePath, section, sub)
+  if (target === route.path) return
+  void modal.push(target)
+}
+
+function close() {
+  void modal.close()
+}
+
+const slotProps = computed<SettingsSlotProps>(() => ({
+  section: current.value?.key ?? '',
+  sub: shown.value.sub,
+  open,
+  close,
+}))
+
+// A link's own click: a modified one (a new tab) is the browser's.
+function follow(event: MouseEvent, key: string | undefined) {
+  if (!key || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  open(key)
+}
+
+function openFirstMatch() {
+  const first = matches.value[0]
+  if (first) open(first.key)
+}
+
+function goBack(event: MouseEvent) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  void modal.back(backPath.value)
+}
+
+// The dialog's content is there while it is shown and through its leave.
+const rendered = ref(false)
+
+function placeFocus() {
+  if (phone.value) {
+    ;(heading.value ?? panel.value)?.focus({ preventScroll: true })
+    return
+  }
+  const root = panel.value
+  const target = root?.querySelector<HTMLElement>(props.searchable
+    ? '.ik-settings-dialog__search input'
+    : '.ik-settings-dialog__row--current')
+  ;(target ?? (root ? firstControl(root) : null) ?? root)?.focus({ preventScroll: true })
+}
+
+const { open: entered, onCancel: dialogCancel, onClose, onPointerdown, onClick } = useDialog({
+  dialog,
+  panel,
+  show: () => show.value,
+  dismiss: close,
+  shown() {
+    rendered.value = true
+    void nextTick(placeFocus)
+  },
+  closed() {
+    rendered.value = false
+    query.value = ''
+  },
+})
+defineExpose({ close, open })
+
+// Escape: the dialog's own `cancel` only (a file input's dismissed picker bubbles one too).
+function onCancel(event: Event) {
+  if (event.target !== dialog.value) return
+  dialogCancel(event)
+}
+
+// A new screen starts at its top; on a phone focus goes to its title.
+watch(() => [shown.value.section, shown.value.sub], () => {
+  if (!show.value || !rendered.value) return
+  void nextTick(() => {
+    body.value?.scrollTo?.({ top: 0 })
+    if (phone.value) heading.value?.focus({ preventScroll: true })
+  })
+})
+
+// Swiping the sheet down by its bar closes it.
+const swipe = useSwipeToClose(() => phone.value && show.value, () => close())
+watch(show, (visible) => { if (visible) swipe.reset() })
+
+// The sheet stays above the on-screen keyboard.
+useKeyboardInset(panel, computed(() => show.value && phone.value))
+</script>
+
+<style>
+.ik-settings-dialog {
+  --ik-settings-dialog-width: 900px;
+  --ik-settings-dialog-height: 680px;
+  --ik-settings-dialog-nav-width: 232px;
+  --ik-settings-dialog-inset: 22px;
+  --ik-card-inset: var(--ik-settings-dialog-inset);
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  overflow: visible;
+}
+
+.ik-settings-dialog[open] {
+  display: grid;
+  place-items: center;
+}
+
+/* The modal's scrim. */
+.ik-settings-dialog::backdrop {
+  background: rgba(0, 0, 0, .55);
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+
+.ik-settings-dialog--open::backdrop {
+  opacity: 1;
+}
+
+/* The modal's card: its surface, border, radius and shadow. */
+.ik-settings-dialog__panel {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--ik-settings-dialog-nav-width) minmax(0, 1fr);
+  width: min(var(--ik-settings-dialog-width), calc(100vw - 28px));
+  height: min(var(--ik-settings-dialog-height), calc(100dvh - 28px));
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-raised);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 8px 24px rgba(0, 0, 0, .4);
+  outline: none;
+  opacity: 0;
+  transform: scale(.5);
+  transition: opacity .22s ease, transform .22s cubic-bezier(.32, .72, 0, 1);
+}
+
+.ik-settings-dialog--open > .ik-settings-dialog__panel {
+  opacity: 1;
+  transform: none;
+}
+
+/* The nav: a column on the first surface, a line at its right edge. */
+.ik-settings-dialog__aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 18px 10px 12px;
+  border-right: 1px solid var(--color-divider);
+  background: var(--color-surface-1);
+}
+
+.ik-settings-dialog__title {
+  margin: 0 0 14px;
+  padding: 0 12px;
+  color: var(--color-text-strong);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  line-height: 1.25;
+}
+
+.ik-settings-dialog__search {
+  flex: none;
+  margin: 0 2px 6px;
+}
+
+.ik-settings-dialog__nav {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ik-settings-dialog__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A section's row: the sidebar's (AppNav): 40px, the pill behind it. */
+.ik-settings-dialog__row {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  margin-top: 4px;
+  padding: 0 12px;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24.5px;
+  text-decoration: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ik-settings-dialog__row::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 10px;
+  background: transparent;
+  transition: background-color .15s ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-settings-dialog__row:hover::before {
+    background: rgba(255, 255, 255, .06);
+  }
+}
+
+.ik-settings-dialog__row--current {
+  color: var(--color-brand, var(--color-text-strong));
+  font-weight: 600;
+}
+
+.ik-settings-dialog__row--current::before,
+.ik-settings-dialog__row--current:hover::before {
+  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 15%, transparent);
+}
+
+.ik-settings-dialog__row:focus-visible::before {
+  outline: 2px solid var(--color-brand, var(--color-text-muted));
+  outline-offset: -2px;
+}
+
+.ik-settings-dialog__icon {
+  display: inline-flex;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 12px;
+  color: var(--color-text-strong);
+}
+
+.ik-settings-dialog__row--current .ik-settings-dialog__icon {
+  color: inherit;
+}
+
+.ik-settings-dialog__icon > svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ik-settings-dialog__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ik-settings-dialog__empty {
+  margin: 10px 12px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+/* The section: its heading and the ×, the body that scrolls. */
+.ik-settings-dialog__pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ik-settings-dialog__head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 18px var(--ik-settings-dialog-inset) 8px;
+}
+
+.ik-settings-dialog__heading {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -.3px;
+  line-height: 1.25;
+  outline: none;
+}
+
+.ik-settings-dialog__heading-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ik-settings-dialog__crumb {
+  color: var(--color-text-muted);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 4px;
+}
+
+.ik-settings-dialog__crumb:hover {
+  color: var(--color-text-strong);
+}
+
+.ik-settings-dialog__crumb:focus-visible {
+  outline: 2px solid var(--color-brand, var(--color-text-muted));
+  outline-offset: 2px;
+}
+
+.ik-settings-dialog__crumb-sep {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--color-text-dim);
+}
+
+/* The ×: the modal's, a bare 18px glyph in a 32px round button. */
+.ik-settings-dialog__close {
+  position: relative;
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -7px 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+
+.ik-settings-dialog__close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.ik-settings-dialog__close::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40px;
+  height: 40px;
+  transform: translate(-50%, -50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-settings-dialog__close:hover {
+    background: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
+    color: var(--color-text-strong);
+  }
+}
+
+.ik-settings-dialog__close:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
+  color: var(--color-text-strong);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+}
+
+.ik-settings-dialog__body {
+  display: grid;
+  flex: 1 1 auto;
+  align-content: start;
+  gap: 22px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px var(--ik-settings-dialog-inset) 24px;
+}
+
+/* A phone: a sheet over the whole height, from the bottom edge. */
+.ik-settings-dialog--sheet {
+  --ik-settings-dialog-inset: 16px;
+}
+
+.ik-settings-dialog--sheet[open] {
+  align-items: end;
+}
+
+.ik-settings-dialog--sheet::backdrop {
+  background: rgba(0, 0, 0, .62);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+
+.ik-settings-dialog--sheet > .ik-settings-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: calc(var(--ik-visual-viewport-height, 100dvh) - max(8px, env(safe-area-inset-top, 0px)));
+  margin-bottom: var(--ik-keyboard-inset, 0px);
+  border-width: 1px 0 0;
+  border-radius: 18px 18px 0 0;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, .45);
+  opacity: 1;
+  transform: translateY(100%);
+  transition: transform .28s cubic-bezier(.32, .72, 0, 1);
+}
+
+.ik-settings-dialog--sheet.ik-settings-dialog--open > .ik-settings-dialog__panel {
+  transform: translateY(var(--ik-sheet-drag, 0px));
+}
+
+.ik-settings-dialog--sheet.ik-settings-dialog--dragging > .ik-settings-dialog__panel {
+  transition: none;
+}
+
+/* The bar: the drag handle, back on the left, the title in the middle, the × on the right. */
+.ik-settings-dialog__bar {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 14px 12px 6px;
+  border-bottom: 1px solid var(--color-divider);
+  touch-action: none;
+  user-select: none;
+}
+
+.ik-settings-dialog__handle {
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 38px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-muted) 58%, transparent);
+  transform: translateX(-50%);
+}
+
+.ik-settings-dialog__back {
+  grid-column: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 2px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 0 6px 0 2px;
+  border-radius: 8px;
+  color: var(--color-brand, var(--color-text-strong));
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ik-settings-dialog__back:focus-visible {
+  outline: 2px solid var(--color-brand, var(--color-text-muted));
+  outline-offset: -2px;
+}
+
+.ik-settings-dialog__back svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
+.ik-settings-dialog__back-label {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ik-settings-dialog__bar-title {
+  grid-column: 2;
+  max-width: 52vw;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text-strong);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  outline: none;
+}
+
+.ik-settings-dialog__bar > .ik-settings-dialog__close {
+  grid-column: 3;
+  justify-self: end;
+  margin: 0;
+}
+
+.ik-settings-dialog--sheet .ik-settings-dialog__body {
+  padding: 16px var(--ik-settings-dialog-inset) max(24px, env(safe-area-inset-bottom, 0px));
+}
+
+/* The phone's index: the sections as 48px rows with a chevron. */
+.ik-settings-dialog__index .ik-settings-dialog__row {
+  height: 48px;
+  margin-top: 2px;
+  font-size: 15px;
+}
+
+.ik-settings-dialog__index .ik-settings-dialog__row:active::before {
+  background: rgba(255, 255, 255, .06);
+}
+
+.ik-settings-dialog__chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-settings-dialog::backdrop,
+  .ik-settings-dialog__panel,
+  .ik-settings-dialog--sheet > .ik-settings-dialog__panel {
+    transition: none;
+  }
+}
+</style>

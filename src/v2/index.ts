@@ -142,6 +142,12 @@ export type * from './equipment/types'
 // token and invite lifecycle over backend-kit's routes (docs/settings.md).
 export { default as SettingsSection } from './components/SettingsSection.vue'
 export { default as SettingsRow } from './components/SettingsRow.vue'
+// The settings as a routed dialog over the page (docs/settings-dialog.md).
+export { default as SettingsDialog } from './components/SettingsDialog.vue'
+export { default as SettingsGroup } from './components/SettingsGroup.vue'
+export { default as SettingsDangerZone } from './components/SettingsDangerZone.vue'
+export { filterSettingsSections, settingsLocation, settingsPath } from './components/settingsDialog'
+export type { SettingsDialogSection, SettingsLocation, SettingsSlotProps } from './components/settingsDialog'
 export { default as AccountSettingsCard } from './components/AccountSettingsCard.vue'
 export { default as PasswordChangeButton } from './components/PasswordChangeButton.vue'
 export { default as TokenSettingsPanel } from './components/TokenSettingsPanel.vue'
@@ -257,6 +263,17 @@ export { activeMenuKey } from './shell/activeMenuKey'
 export type { MenuKeyed } from './shell/activeMenuKey'
 export type { AppBrandColors } from './shell/brand'
 export type { AppAccount, AppWorkspace } from './shell/account'
+export {
+  installModalRoutes,
+  isModalRoute,
+  modalRoute,
+  ModalRouteOutlet,
+  MODAL_ROUTE_META,
+  MODAL_STATE_KEY,
+  PageRouterView,
+  useModalRoute,
+} from './shell/modalRoute'
+export type { ModalRoute, ModalRouteMeta } from './shell/modalRoute'
 export { installInatorRouterLifecycle } from './runtime/router'
 export type { InatorRouterLifecycle, InatorRouterLifecycleOptions, InatorRouterWindow } from './runtime/router'
 export { INATOR_SCROLL_ROOT_SELECTOR, installScrollRestoration } from './runtime/scrollRestoration'

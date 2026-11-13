@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+## 1.53.0 — 2026-11-13
+
+A minor release: settings as a dialog over the page, as Claude's
+(thinginator's settings and workspaces first). It is a routed dialog: every
+screen is a URL, so a reload, a deep link and the browser's back work.
+
+### Added
+
+- `SettingsDialog` (v2): the application's settings on a modal route
+  (`/settings/<section>/<sub>`) over the page the user is on. A desktop: a
+  900×680 card with the sections in a 232px nav column (40px rows like the
+  sidebar's, an optional search over labels and keywords) and the section's
+  screen beside it (a "Section › name" heading for a screen under it). A
+  phone: a sheet over the whole height, the sections' index, then a section's
+  screen with one back button that is the browser's back when it can be.
+  Escape, the ×, the scrim and a swipe close it, back through the history to
+  the page. Focus stays inside. See `docs/settings-dialog.md`.
+- `modalRoute`, `installModalRoutes`, `PageRouterView`, `useModalRoute`,
+  `isModalRoute`: a route whose page is a dialog over the page the user was
+  on. The page stays mounted under it, keeps its own route in `useRoute()`
+  and its scroll; a deep link opens over the route's `fallback` page; a
+  reload keeps the page it was opened over.
+- `SettingsGroup` (a heading line with a count and actions over rows in a
+  frame, as `ListSection`'s; `tone="danger"`) and `SettingsDangerZone`.
+- `AppScaffold`'s `workspaceNav` and `AppAccount`'s `workspaceEntries`:
+  rows under the workspaces in the account menu ("New workspace…",
+  "Manage workspaces…"). With them the group shows a single workspace too.
+- `navIcons.account`, `.workspaces`, `.tokens`, `.invites`, `.preferences`
+  (and the lookup by those keys and labels).
+
+### Changed
+
+- The scroll restoration leaves the page where it was when a modal route
+  opens over it (it scrolled the page under the dialog to the top).
+- `useDiscardGuard`'s route guard lets a modal route open over a page with
+  unsaved changes without asking: nothing is left.
+
+### Migrating
+
+Nothing to change. To use the dialog: add `modalRoute(...)` to the routes,
+call `installModalRoutes(router)` before mounting, and put `PageRouterView`
+where the `<RouterView>` was (`docs/settings-dialog.md`).
+
 ## 1.52.1 — 2026-11-12
 
 A patch release: the v2 wordmark's "3000" sat a little higher and

@@ -85,8 +85,9 @@
 // least. In
 // it: the user (the avatar, the name, `subtitle` under it; the workspace is
 // not said twice), a line, the workspaces under a heading (`workspacesLabel`)
-// with a check on the active one (`menuitemradio`, only with two or more),
-// a line, then `entries`, the scaffold's `bottomNav` (a route a link, an
+// with a check on the active one (`menuitemradio`, only with two or more,
+// or with `workspaceEntries`: "New workspace…", "Manage workspaces…" under
+// them, links and actions as the entries below), a line, then `entries`, the scaffold's `bottomNav` (a route a link, an
 // action a button, its badge at the row's end; a group's entries under its
 // heading). The keyboard is
 // `ActionMenu`'s: Enter, Space or ArrowDown on the block open it with the
@@ -112,6 +113,12 @@ const props = withDefaults(defineProps<{
   activeWorkspace?: string | number
   /** The scaffold's `bottomNav`: Settings, Sign out. */
   entries?: readonly NavEntry[]
+  /**
+   * Rows at the end of the workspaces' group, under the workspaces: "New
+   * workspace…" (an action), "Manage workspaces…" (a route). With them the
+   * group is shown for a single workspace too.
+   */
+  workspaceEntries?: readonly NavEntry[]
   collapsed?: boolean
   /** The menu's name. */
   menuLabel?: string
@@ -121,6 +128,7 @@ const props = withDefaults(defineProps<{
   workspaces: () => [],
   activeWorkspace: undefined,
   entries: () => [],
+  workspaceEntries: () => [],
   collapsed: false,
   menuLabel: 'Account',
   workspacesLabel: 'Workspaces',
@@ -165,7 +173,7 @@ const flags = computed(() => {
     const badge = badgeOf(entry)
     return badge ? [`${entry.label} ${badge}`] : []
   })
-  return named(props.entries).join(', ')
+  return named([...props.workspaceEntries, ...props.entries]).join(', ')
 })
 
 function entryOptions(entries: readonly NavEntry[]): ActionMenuItem[] {
@@ -186,19 +194,19 @@ function entryOptions(entries: readonly NavEntry[]): ActionMenuItem[] {
 
 const options = computed(() => {
   const sections: ActionMenuOption[][] = []
-  if (props.workspaces.length > 1) {
+  if (props.workspaces.length > 1 || props.workspaceEntries.length) {
     sections.push([{
       type: 'group',
       key: 'workspaces',
       label: props.workspacesLabel,
-      children: props.workspaces.map(candidate => ({
+      children: [...props.workspaces.map(candidate => ({
         key: String(candidate.id),
         label: candidate.name,
         icon: workspaceIcon(candidate.name),
         checked: candidate.id === props.activeWorkspace,
         // The one in use is no choice: nothing to report.
         onSelect: () => { if (candidate.id !== props.activeWorkspace) emit('selectWorkspace', candidate.id) },
-      })),
+      })), ...entryOptions(props.workspaceEntries)],
     }])
   }
   // A divider stays where the application put it; a group is its heading

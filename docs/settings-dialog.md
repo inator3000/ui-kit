@@ -1,0 +1,141 @@
+# SettingsDialog: settings as a routed dialog
+
+`@inator/ui-kit/v2` since 1.53.0. The application's settings open as a dialog
+over the page the user is on, as Claude's do, and every screen of it is a URL
+(`/settings/workspaces/7`): a reload, a link opened in a new tab, a deep link
+and the browser's back all work, and the page under it stays mounted.
+
+## Wiring it
+
+Three parts: the route, the page view and the dialog.
+
+```ts
+// router.ts
+import { createRouter, createWebHistory } from 'vue-router'
+import { installModalRoutes, modalRoute } from '@inator/ui-kit/v2'
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    // ...the pages
+    // The dialog's route: draws nothing itself. `fallback` is the page under
+    // it when it is opened from no page (a deep link, a new tab).
+    modalRoute('/settings/:rest(.*)*', { fallback: '/', meta: { requiresAuth: true, title: 'Settings' } }),
+    { path: '/:pathMatch(.*)*', component: NotFoundPage },
+  ],
+})
+// Before the app mounts, so the first navigation (a reload on /settings/...) is seen.
+installModalRoutes(router)
+```
+
+```vue
+<!-- App.vue -->
+<AppScaffold v-bind="..." :workspace-nav="workspaceNav" @select="onSelect">
+  <PageRouterView />
+  <SettingsDialog :sections="sections" searchable :sub-label="workspaceName">
+    <template #default="{ section, sub, open }">
+      <AccountSection v-if="section === 'account'" />
+      <WorkspaceScreen v-else-if="section === 'workspaces' && sub" :id="sub" />
+      <WorkspacesSection v-else-if="section === 'workspaces'" @open="id => open('workspaces', id)" />
+    </template>
+  </SettingsDialog>
+</AppScaffold>
+```
+
+- `PageRouterView` replaces the application's `<RouterView>`: the route's
+  page, or with a modal route on screen the page under it. Inside it
+  `useRoute()` is that page's route, so `/things/:id` keeps its `id` while
+  the dialog is over it, and the page is not mounted again when the dialog
+  closes. Its default slot is `RouterView`'s.
+- The scaffold's nav keeps the page under the dialog current; the scroll
+  restoration (`installInatorRouterLifecycle`) leaves the page where it was;
+  `useDiscardGuard` does not ask "Discard changes?" when a modal route opens
+  over the page (nothing is left).
+
+## The dialog
+
+`SettingsDialog` is shown while the route is under `basePath` (`/settings`).
+The path after it is `section/sub`: `section` one of `sections`' keys, `sub`
+the rest (a workspace's id), both given to the default slot with
+`open(section, sub?)` and `close()`.
+
+| Prop | Default | |
+| --- | --- | --- |
+| `sections` | | `{ key, label, icon?, keywords? }[]`: the nav's rows, in order. `icon` an 18px glyph component (`navIcons.account`, `.workspaces`, `.tokens`, `.invites`, `.preferences`), looked up by the key and the label when left out, none with `null`. `keywords` more words the search finds it by. |
+| `title` | `Settings` | The dialog's title, the nav's name, the phone's index title. |
+| `basePath` | `/settings` | |
+| `subLabel` | | The name of the screen under the section: the heading reads "Workspaces › Home" (the section a link back), the phone's bar "Home" with "‹ Workspaces". |
+| `searchable` | `false` | A search at the top of the nav: filters the sections by label and keywords; Enter opens the first. |
+| `searchPlaceholder`, `noMatchesLabel`, `closeLabel` | | The words. |
+
+Slots: the default (the screen), `#heading` (after the heading's words: a
+"current" chip). It exposes `open` and `close`.
+
+**A desktop**: a 900×680 card (less on a small screen) with the modal's
+surface, border, radius, shadow and scrim. On its left a 232px column on the
+first surface with the title, the search and the sections as 40px rows like
+the sidebar's (the current one in the brand colour on its tint; links, so a
+middle click opens a section in a new tab). On the right the heading, the ×
+and the screen, which scrolls; a new screen starts at its top. With no
+section in the URL the first one is shown.
+
+**A phone** (767px and narrower): a sheet over the whole height from the
+bottom edge, its bar the drag handle (a swipe down closes it). `/settings` is
+the index (the sections as 48px rows with a chevron); a section's screen has
+"‹ Settings" back to the index, a screen under it "‹ Section". Back is the
+browser's back when the entry before is that screen (so the button and the
+browser's back agree), a replace otherwise (a deep link).
+
+**Closing**: the ×, Escape, a click on the scrim, the swipe. It goes back
+through the history to the page the dialog was opened over (past every screen
+visited in it), or (a deep link, a reload in a new tab) replaces the URL with
+that page: the route's `fallback`. A reload keeps the page the dialog was
+opened over (it is kept in the history entry's state).
+
+**Focus**: a native `<dialog>` on the top layer, the page inert, Tab stays
+inside. It starts on the search (`searchable`) or the current section's row on
+a desktop, on the screen's title on a phone, and moves to the new screen's
+title when a phone screen changes; the browser gives it back on close. A
+`Modal` or `ConfirmDialog` opened from a screen stands over it.
+
+## The content
+
+The screens are `SettingsGroup`s of `SettingsRow`s (the label on the left,
+the control on the right; `layout="stacked"` for a wide one):
+
+```vue
+<SettingsGroup title="Members" :count="members.length">
+  <template #actions><Button size="small" @click="invite">Invite member</Button></template>
+  <SettingsRow v-for="m in members" :key="m.id" :label="m.name" :description="m.joined">
+    <Select v-model="m.role" :options="roles" />
+  </SettingsRow>
+</SettingsGroup>
+<SettingsDangerZone>
+  <SettingsRow label="Leave workspace" description="You are the only owner.">
+    <Button tone="danger" disabled>Leave</Button>
+  </SettingsRow>
+</SettingsDangerZone>
+```
+
+- `SettingsGroup`: a heading line (`title`, `count` beside it in the
+  monospace, `#actions` at its right end) and the rows in a frame of their
+  own (a border, a 12px radius, as `ListSection` frames a picker's rows),
+  `description` under the heading, `#empty` for a frame with no rows,
+  `tone="danger"` for the danger colour. A `<section>` named by its heading.
+- `SettingsDangerZone`: a `SettingsGroup` in the danger tone titled "Danger
+  zone". Say in a disabled action's row why it is disabled.
+
+## Useful pieces
+
+- `useModalRoute()`: `{ open, page, close(), push(to), back(to) }` for an
+  application's own modal route.
+- `isModalRoute(route)`, `settingsPath(base, section?, sub?)`,
+  `settingsLocation(path, base)`, `filterSettingsSections(sections, query)`.
+
+## The account menu
+
+`AppScaffold`'s `workspaceNav` (and `AppAccount`'s `workspaceEntries`) are
+rows under the workspaces in the account menu: "New workspace…" as an action
+key (emitted as `select`), "Manage workspaces…" as the route
+`/settings/workspaces`. With them the workspaces' group is shown for a single
+workspace too.

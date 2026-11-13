@@ -1,0 +1,306 @@
+import assert from './support/assert.mjs'
+import test, { after } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openRoutedPage } from './support/browser.mjs'
+
+// The v2 SettingsDialog on a modal route (`modalRoute`, `installModalRoutes`,
+// `PageRouterView`): settings opened from the account menu are a URL
+// (`/settings/<section>/<sub>`) drawn over the page the user was on, which
+// stays mounted, keeps its own route and its scroll; closing goes back to
+// it through the history; a deep link and a reload open over a page; on a
+// phone the dialog is a sheet with an index, one back button that agrees
+// with the browser's back. Focus stays inside while it is open.
+after(closeBrowser)
+
+const DESKTOP = { width: 1280, height: 800 }
+const PHONE = { width: 390, height: 844 }
+const FIXTURE = '../fixtures/v2-settings-dialog-page.mjs'
+
+async function open(path, viewport = DESKTOP) {
+  const page = await openRoutedPage(FIXTURE, path, { viewport })
+  await page.evaluate(() => window.ready)
+  return page
+}
+
+const settle = page => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 320)))
+
+const look = page => page.evaluate(() => {
+  const dialog = document.querySelector('dialog.ik-settings-dialog')
+  const scroll = [...document.querySelectorAll('.ik-app__scroll')].find(element => element.getClientRects().length)
+  const visible = element => element && element.getClientRects().length > 0
+  return {
+    path: location.pathname,
+    position: history.state?.position,
+    open: Boolean(dialog?.open),
+    pageRoute: document.getElementById('page-route')?.textContent ?? null,
+    mounts: window.state.mounts,
+    scroll: scroll ? Math.round(scroll.scrollTop) : null,
+    current: dialog?.querySelector('[aria-current="page"]')?.textContent.trim() ?? null,
+    // The heading's words, a space between its parts (the crumb, the screen's name).
+    heading: (() => {
+      const heading = dialog?.querySelector('.ik-settings-dialog__heading, .ik-settings-dialog__bar-title')
+      if (!heading) return null
+      const parts = heading.querySelectorAll('a, .ik-settings-dialog__heading-text')
+      return (parts.length ? [...parts].map(part => part.textContent.trim()).join(' ') : heading.textContent.trim())
+    })(),
+    back: visible(dialog?.querySelector('.ik-settings-dialog__back')) ? dialog.querySelector('.ik-settings-dialog__back').textContent.trim() : null,
+    index: [...(dialog?.querySelectorAll('.ik-settings-dialog__index a') ?? [])].map(link => link.textContent.trim()),
+    focusInside: Boolean(dialog?.contains(document.activeElement)),
+    active: document.activeElement?.className || document.activeElement?.id || null,
+    selected: [...window.state.selected],
+  }
+})
+
+async function openAccountMenu(page) {
+  await page.click('.ik-app--desktop button[aria-haspopup="menu"]')
+  await page.waitForSelector('.ik-app-account__menu:popover-open')
+}
+
+const menuItem = (page, name) => page.locator('.ik-app-account__menu:popover-open [role^="menuitem"]', { hasText: name })
+
+test('desktop: Settings opens over the page, which keeps its route, its mount and its scroll; Escape goes back to it', { skip }, async () => {
+  const page = await open('/things/7')
+  await page.evaluate(() => { document.querySelector('.ik-app__scroll').scrollTop = 600 })
+  const before = await look(page)
+  assert.equal(before.open, false)
+
+  await openAccountMenu(page)
+  await menuItem(page, 'Settings').click()
+  await settle(page)
+  const shown = await look(page)
+  assert.equal(shown.path, '/settings/account')
+  assert.equal(shown.open, true)
+  assert.equal(shown.position, before.position + 1, 'the dialog is a new history entry')
+  assert.equal(shown.pageRoute, '/things/7', 'useRoute() in the page is still its own route')
+  assert.equal(shown.mounts, before.mounts, 'the page under the dialog is not mounted again')
+  assert.equal(shown.scroll, 600, 'the page keeps its scroll under the dialog')
+  assert.equal(shown.current, 'Account')
+  assert.equal(shown.heading, 'Account')
+  assert.ok(shown.focusInside, 'focus moved into the dialog')
+
+  await page.keyboard.press('Escape')
+  await settle(page)
+  const closed = await look(page)
+  assert.equal(closed.path, '/things/7')
+  assert.equal(closed.open, false)
+  assert.equal(closed.position, before.position, 'closing went back through the history')
+  assert.equal(closed.mounts, before.mounts)
+  assert.equal(closed.scroll, 600)
+  assert.equal(closed.focusInside, false)
+  await page.close()
+})
+
+test('desktop: sections and a screen under one are URLs; the × goes back past all of them to the page', { skip }, async () => {
+  const page = await open('/things')
+  const start = await look(page)
+  await page.evaluate(() => window.router.push('/settings/account'))
+  await settle(page)
+
+  await page.click('.ik-settings-dialog__nav a:has-text("Workspaces")')
+  await settle(page)
+  assert.equal((await look(page)).path, '/settings/workspaces')
+  assert.equal((await look(page)).current, 'Workspaces')
+
+  await page.click('#open-home')
+  await settle(page)
+  let state = await look(page)
+  assert.equal(state.path, '/settings/workspaces/home')
+  assert.equal(state.heading, 'Workspaces Home', 'the heading reads Section › name')
+  assert.equal(state.current, 'Workspaces', 'the section stays current under its screen')
+  assert.ok(await page.isVisible('.ik-settings-group--danger'), 'the danger zone is there')
+
+  // The browser's back steps back through the screens, the dialog stays.
+  await page.goBack()
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/settings/workspaces')
+  assert.equal(state.open, true)
+
+  await page.click('.ik-settings-dialog__close')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/things')
+  assert.equal(state.open, false)
+  assert.equal(state.position, start.position, 'back to the page entry itself, not a new one')
+  await page.close()
+})
+
+test('desktop: a deep link opens over the fallback page, survives a reload, and closes to that page', { skip }, async () => {
+  const page = await open('/settings/workspaces/home')
+  await settle(page)
+  let state = await look(page)
+  assert.equal(state.open, true)
+  assert.equal(state.heading, 'Workspaces Home')
+  assert.equal(state.pageRoute, '/things', 'the route\'s fallback page is under it')
+
+  await page.reload()
+  await page.evaluate(() => window.ready)
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.open, true)
+  assert.equal(state.path, '/settings/workspaces/home')
+  assert.equal(state.pageRoute, '/things')
+
+  await page.keyboard.press('Escape')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/things')
+  assert.equal(state.open, false)
+  await page.close()
+})
+
+test('desktop: a reload keeps the page the dialog was opened over', { skip }, async () => {
+  const page = await open('/things/42')
+  const start = await look(page)
+  await page.evaluate(() => window.router.push('/settings/tokens'))
+  await settle(page)
+  await page.reload()
+  await page.evaluate(() => window.ready)
+  await settle(page)
+  let state = await look(page)
+  assert.equal(state.open, true)
+  assert.equal(state.pageRoute, '/things/42')
+  await page.click('.ik-settings-dialog__close')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/things/42')
+  assert.equal(state.position, start.position)
+  await page.close()
+})
+
+test('desktop: Tab stays inside the dialog; the search filters by keywords and Enter opens the match', { skip }, async () => {
+  const page = await open('/things')
+  await page.evaluate(() => window.router.push('/settings/workspaces'))
+  await settle(page)
+  for (let step = 0; step < 14; step += 1) {
+    await page.keyboard.press('Tab')
+    const inside = await page.evaluate(() => {
+      const active = document.activeElement
+      return !active || active === document.body || document.querySelector('dialog.ik-settings-dialog').contains(active)
+    })
+    assert.ok(inside, `Tab ${step + 1} left the dialog`)
+  }
+  assert.equal(await page.evaluate(() => document.getElementById('page-button').matches(':focus')), false)
+
+  await page.fill('.ik-settings-dialog__search input', 'pass')
+  const rows = await page.$$eval('.ik-settings-dialog__nav a', links => links.map(link => link.textContent.trim()))
+  assert.deepEqual(rows, ['Account'])
+  await page.press('.ik-settings-dialog__search input', 'Enter')
+  await settle(page)
+  assert.equal((await look(page)).path, '/settings/account')
+  await page.close()
+})
+
+test('desktop: the account menu lists New workspace… and Manage workspaces… under the workspaces', { skip }, async () => {
+  const page = await open('/things')
+  await openAccountMenu(page)
+  const rows = await page.$$eval('.ik-app-account__menu:popover-open [role^="menuitem"] .ik-action-menu__label', labels => labels.map(label => label.textContent.trim()))
+  assert.deepEqual(rows.slice(0, 4), ['Home', 'Office', 'New workspace…', 'Manage workspaces…'])
+
+  await menuItem(page, 'New workspace…').click()
+  await settle(page)
+  assert.deepEqual((await look(page)).selected, ['new-workspace'], 'an action entry is reported as select')
+
+  await openAccountMenu(page)
+  await menuItem(page, 'Manage workspaces…').click()
+  await settle(page)
+  const state = await look(page)
+  assert.equal(state.path, '/settings/workspaces')
+  assert.equal(state.open, true)
+  assert.equal(state.pageRoute, '/things')
+  await page.close()
+})
+
+test('phone: a sheet with the sections\' index; one back button that agrees with the browser\'s back', { skip }, async () => {
+  const page = await open('/things', PHONE)
+  const start = await look(page)
+  await page.evaluate(() => window.router.push('/settings'))
+  await settle(page)
+  let state = await look(page)
+  assert.equal(state.open, true)
+  assert.deepEqual(state.index, ['Account', 'Workspaces', 'API tokens'])
+  assert.equal(state.heading, 'Settings')
+  assert.equal(state.back, null, 'no back on the index')
+  const box = await page.$eval('.ik-settings-dialog__panel', panel => panel.getBoundingClientRect().toJSON())
+  assert.equal(Math.round(box.width), PHONE.width, 'the sheet is as wide as the screen')
+  assert.ok(box.height >= PHONE.height - 60, `the sheet takes the whole height (${box.height})`)
+
+  await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/settings/workspaces')
+  assert.equal(state.heading, 'Workspaces')
+  assert.equal(state.back, 'Settings')
+  assert.equal(state.active, 'ik-settings-dialog__bar-title', 'focus on the new screen\'s title')
+
+  await page.click('#open-home')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.heading, 'Home')
+  assert.equal(state.back, 'Workspaces')
+  const deep = state.position
+
+  // The back button is the browser's back here: the entry before is its target.
+  await page.click('.ik-settings-dialog__back')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/settings/workspaces')
+  assert.equal(state.position, deep - 1)
+
+  await page.goBack()
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/settings')
+  assert.equal(state.open, true)
+
+  await page.goBack()
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/things')
+  assert.equal(state.open, false)
+  assert.equal(state.position, start.position)
+  await page.close()
+})
+
+test('phone: a deep link to a screen goes back to its section with a replace, then to the index', { skip }, async () => {
+  const page = await open('/settings/workspaces/home', PHONE)
+  await settle(page)
+  const start = await look(page)
+  assert.equal(start.heading, 'Home')
+  await page.click('.ik-settings-dialog__back')
+  await settle(page)
+  let state = await look(page)
+  assert.equal(state.path, '/settings/workspaces')
+  assert.equal(state.position, start.position, 'nothing to go back to: a replace')
+  await page.click('.ik-settings-dialog__back')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/settings')
+  assert.equal(state.heading, 'Settings')
+  await page.click('.ik-settings-dialog__close')
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/things')
+  assert.equal(state.open, false)
+  await page.close()
+})
+
+test('a page with unsaved changes is not asked to discard them when the dialog opens over it; leaving it still is', { skip }, async () => {
+  const page = await open('/edit')
+  await page.evaluate(() => { window.router.push('/settings/account') })
+  await settle(page)
+  let state = await look(page)
+  assert.equal(state.path, '/settings/account')
+  assert.equal(state.open, true)
+  assert.equal(state.pageRoute, 'editing', 'the edit page stays under the dialog')
+  assert.equal(await page.locator('.ik-confirm-dialog, dialog[open]:not(.ik-settings-dialog)').count(), 0, 'no "Discard changes?"')
+
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.equal((await look(page)).path, '/edit')
+  await page.evaluate(() => { window.router.push('/things') })
+  await settle(page)
+  state = await look(page)
+  assert.equal(state.path, '/edit', 'leaving waits for the answer')
+  assert.equal(await page.locator('dialog[open]').count(), 1, 'the question is up')
+  await page.close()
+})

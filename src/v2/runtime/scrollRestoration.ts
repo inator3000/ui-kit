@@ -1,4 +1,5 @@
 import type { Router } from 'vue-router'
+import { isModalRoute } from '../shell/modalRoute'
 
 /**
  * The elements AppScaffold's pages scroll in: the root scaffold's phone
@@ -236,6 +237,8 @@ export function installScrollRestoration(
       for (const key of [...saved.keys()]) if (key >= position) saved.delete(key)
       if (previous === null) return
     }
+    // A modal route opens over the page, which keeps its place under it.
+    if (isModalRoute(to)) return
     if (to.hash || to.path !== from.path) scrollAfterRender(to.hash, to.path !== from.path)
   })
 

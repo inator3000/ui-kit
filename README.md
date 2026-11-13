@@ -38,7 +38,8 @@ import '@inator/ui-kit/style.css'
 See [docs/branding.md](docs/branding.md) for layout and branding conventions,
 [docs/api-client.md](docs/api-client.md) for the shared transport/session
 client, [docs/dashboard.md](docs/dashboard.md) for the canonical dashboard
-heading, [docs/settings.md](docs/settings.md) for Settings page primitives, and
+heading, [docs/settings.md](docs/settings.md) for Settings page primitives,
+[docs/settings-dialog.md](docs/settings-dialog.md) for settings as a routed dialog, and
 [docs/data-controllers.md](docs/data-controllers.md) for cursor and credential
 lifecycle composables. See [docs/app-runtime.md](docs/app-runtime.md) for
 navigation, request, pagination, SSE, and router lifecycle helpers (the

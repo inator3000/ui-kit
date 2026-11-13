@@ -1,0 +1,128 @@
+// A v2 AppScaffold under a web-history router with a SettingsDialog on the
+// modal route `/settings/...`, for v2-settings-dialog-browser.test.mjs:
+// pages at `/`, `/things` and `/things/:id` (the page shows the route it
+// reads with `useRoute()` and counts its mounts), the dialog's sections
+// Account, Workspaces (a list, a workspace's screen under it with a danger
+// zone) and API tokens; the account menu with two workspaces, "New
+// workspace…" and "Manage workspaces…"; `/edit` a page with unsaved
+// changes (`useDiscardGuard`). `window.state.selected` is the
+// action keys reported, `window.router` the router.
+import { computed, createApp, h, reactive } from 'vue'
+import { createRouter, createWebHistory, useRoute } from 'vue-router'
+import {
+  AppScaffold,
+  Button,
+  PageRouterView,
+  SettingsDangerZone,
+  SettingsDialog,
+  SettingsGroup,
+  SettingsRow,
+  TextInput,
+  installModalRoutes,
+  installScrollRestoration,
+  menuItem,
+  modalRoute,
+  navIcons,
+  useDiscardGuard,
+} from '../../dist/v2.js'
+
+const state = reactive({ selected: [], mounts: 0 })
+window.state = state
+
+const Page = {
+  setup() {
+    const route = useRoute()
+    state.mounts += 1
+    return () => h('div', { id: 'page' }, [
+      h('p', { id: 'page-route' }, route.fullPath),
+      h('button', { id: 'page-button', type: 'button' }, 'A button of the page'),
+      ...Array.from({ length: 40 }, (_, index) => h('p', { style: 'margin: 0 0 12px; padding: 16px' }, `row ${index + 1}`)),
+    ])
+  },
+}
+
+// An edit page with unsaved changes: leaving it asks "Discard changes?".
+const EditPage = {
+  setup() {
+    useDiscardGuard({ dirty: () => true, route: true })
+    return () => h('p', { id: 'page-route' }, 'editing')
+  },
+}
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', component: Page },
+    { path: '/things', component: Page },
+    { path: '/things/:id', component: Page },
+    { path: '/edit', component: EditPage },
+    modalRoute('/settings/:rest(.*)*', { fallback: '/things' }),
+  ],
+})
+installModalRoutes(router)
+installScrollRestoration(router)
+window.router = router
+
+const sections = [
+  { key: 'account', label: 'Account', icon: navIcons.profile, keywords: ['password', 'profile'] },
+  { key: 'workspaces', label: 'Workspaces' },
+  { key: 'tokens', label: 'API tokens' },
+]
+const workspaces = [{ id: 'home', name: 'Home' }, { id: 'office', name: 'Office' }]
+
+function screen({ section, sub, open }) {
+  if (section === 'account') {
+    return h(SettingsGroup, { title: 'Profile' }, () => [
+      h(SettingsRow, { label: 'Name', controlId: 'name' }, () => h(TextInput, { id: 'name', modelValue: 'misaka' })),
+    ])
+  }
+  if (section === 'workspaces' && sub) {
+    return [
+      h(SettingsGroup, { title: 'General' }, () => [
+        h(SettingsRow, { label: 'Name', description: 'Shown in the account menu.' }, () => h(TextInput, { modelValue: sub })),
+      ]),
+      h(SettingsDangerZone, null, () => [
+        h(SettingsRow, { label: 'Delete workspace', description: 'This cannot be undone.' }, () => h(Button, { tone: 'danger', id: 'delete' }, () => 'Delete…')),
+      ]),
+    ]
+  }
+  if (section === 'workspaces') {
+    return h(SettingsGroup, { title: 'Your workspaces', count: workspaces.length }, () => workspaces.map(one => h(
+      SettingsRow,
+      { label: one.name },
+      () => h(Button, { size: 'small', id: `open-${one.id}`, onClick: () => open('workspaces', one.id) }, () => 'Open'),
+    )))
+  }
+  return h('p', { id: 'tokens' }, 'No tokens yet.')
+}
+
+const route = computed(() => router.currentRoute.value)
+const subLabel = computed(() => {
+  const match = /^\/settings\/workspaces\/([^/]+)/.exec(route.value.path)
+  return match ? workspaces.find(one => one.id === match[1])?.name ?? match[1] : ''
+})
+
+const app = createApp({
+  render: () => h(AppScaffold, {
+    authenticated: true,
+    brandName: 'Testinator',
+    nav: [menuItem('Dashboard', '/', navIcons.dashboard), menuItem('Things', '/things', navIcons.inventory)],
+    bottomNav: [menuItem('Settings', '/settings/account', navIcons.settings), menuItem('Sign out', '__logout', navIcons.logout)],
+    workspaceNav: [menuItem('New workspace…', 'new-workspace', null), menuItem('Manage workspaces…', '/settings/workspaces', null)],
+    account: { name: 'misaka' },
+    workspaces,
+    activeWorkspace: 'home',
+    persistSidebar: false,
+    pullToRefresh: false,
+    brandColors: { primary: '#ff7a1a' },
+    onSelect: (key) => { state.selected.push(key) },
+  }, {
+    default: () => [
+      h(PageRouterView),
+      h(SettingsDialog, { sections, searchable: true, subLabel: subLabel.value }, { default: screen }),
+    ],
+  }),
+})
+app.use(router)
+app.mount('#app')
+window.ready = router.isReady().then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
