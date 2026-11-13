@@ -211,10 +211,10 @@ const options = computed(() => {
       })), ...entryOptions(props.workspaceEntries)],
     }])
   }
-  // A divider stays where the application put it; a group is its heading
-  // over its entries. Sign out (`__logout`) is a group of its own: a line
-  // above it and, when an entry follows, below it, one line where the
-  // application drew its own.
+  // A divider stays where the application put it, drawn once and never at
+  // the ends; a group is its heading over its entries. Sign out
+  // (`__logout`) is a group of its own: a line above it and, when an entry
+  // follows, below it, one line where the application drew its own.
   const entries: ActionMenuOption[] = []
   props.entries.forEach((entry, at) => {
     const line = (where: string) => {

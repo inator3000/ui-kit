@@ -317,10 +317,18 @@ test('Sign out stands apart: a line between it and Settings, the same line as be
   assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [settings, { type: 'divider', key: 'line' }, signOut] }), ['Settings', '—', 'Sign out'])
   // An entry after Sign out keeps its place, under a line of its own.
   assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [settings, signOut, help] }), ['Settings', '—', 'Sign out', '—', 'Help'])
+  // Nothing under Sign out: no line under it either, the application's dropped.
+  assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [settings, signOut, { type: 'divider', key: 'end' }] }), ['Settings', '—', 'Sign out'])
   // Sign out alone: nothing to set it apart from.
   assert.deepEqual(await openRows({ account: ACCOUNT, bottomNav: [signOut] }), ['Sign out'])
   // A menu without Sign out is as before: no line among its entries.
   assert.deepEqual(await openRows(withAccount({ bottomNav: [settings, help] })), ['# Workspaces', 'Home', 'Office', "Parents' house", '—', 'Settings', 'Help'])
+  // Its stray lines are drawn once: none under the workspaces' own, one for two in a row, none at the end.
+  const line = key => ({ type: 'divider', key })
+  assert.deepEqual(
+    await openRows(withAccount({ bottomNav: [line('start'), settings, line('a'), line('b'), help, line('end')] })),
+    ['# Workspaces', 'Home', 'Office', "Parents' house", '—', 'Settings', '—', 'Help'],
+  )
 })
 
 // Where each row's words begin, by name, from the open menu's left edge.

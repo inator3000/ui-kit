@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+1.56.0 is kept for the admin panel (`feat/admin-panel`, invites and
+bootstrap, not released yet); it is published as the next free number if
+1.57.0 is out first.
+
 ## 1.57.0 — 2026-11-13
 
 A minor release: in the account menu Sign out stood right under
@@ -13,9 +17,10 @@ Settings, one press away by a slip.
   is a group of its own, under the same line as the one between the
   workspaces and Settings (and over one, when an entry follows it). Where
   the application already drew a line there, it is the one line; a line at
-  the start or the end of the entries, or two in a row, is drawn once. A
-  menu without `__logout` is as before. Every application with an account
-  gets it on the repin; nothing to change in its code.
+  the start or the end of the entries, or two in a row, is drawn once, in a
+  menu without `__logout` too; otherwise such a menu is as before. Every
+  application with an account gets it on the repin; nothing to change in
+  its code.
 
 ## 1.55.0 — 2026-11-13
 
