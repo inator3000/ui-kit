@@ -69,6 +69,27 @@ test('on a desktop the toolbar is one row: the search takes what the 36px button
   assert.equal(await page.$$eval('#toolbar .ik-filter-toolbar__search', nodes => nodes.length), 1, 'one search')
 })
 
+test('#search: the application\'s own control fills the search\'s place, what the button and the trailing part leave, on a desktop and on a phone', { skip }, async () => {
+  for (const viewport of [DESKTOP, PHONE]) {
+    await reset(page, viewport)
+    const kit = await rect('#toolbar .ik-filter-toolbar__search')
+    await page.evaluate(async () => { window.fixture.ownSearch = true; await window.settle() })
+    await settle()
+    const box = await rect('#toolbar .ik-filter-toolbar__search')
+    const own = await rect('#own-search')
+    const button = await rect('#toolbar .ik-filter-toolbar__button')
+    assert.equal(await page.$$eval('#toolbar input[type="search"]', nodes => nodes.length), 0, 'no SearchInput beside it')
+    near(box.left, kit.left, 'the box where the SearchInput stood')
+    near(box.width, kit.width, 'as wide as the SearchInput was')
+    near(own.left, box.left, 'the control from the box\'s left')
+    near(own.width, box.width, 'the control across the whole box')
+    near(own.top, button.top, 'on the button\'s line')
+    near(button.left - box.right, 10, '10px before the button')
+    await page.evaluate(async () => { window.fixture.ownSearch = false; await window.settle() })
+  }
+  await reset()
+})
+
 test('on a phone the trailing part takes a line of its own under the search, 10px below, and nothing is drawn twice', { skip }, async () => {
   await reset(page, PHONE)
   const toolbar = await rect('#toolbar')

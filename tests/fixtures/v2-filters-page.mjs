@@ -38,6 +38,8 @@ const fixture = reactive({
   modalClosed: 0,
   // More in #trailing than a phone's line holds: a second chip and a view toggle (thinginator's Things).
   wideTrailing: false,
+  // The application's own search control in #search (thinginator's query field).
+  ownSearch: false,
 })
 window.fixture = fixture
 
@@ -84,6 +86,7 @@ createApp({
         activeCount: activeCount(),
         onReset: () => { fixture.resets += 1; fixture.status = null; fixture.place = null; fixture.tag = null },
       }, {
+        ...(fixture.ownSearch ? { search: () => h('input', { id: 'own-search', 'aria-label': 'Query', style: 'box-sizing: border-box; height: 36px' }) } : {}),
         default: () => [
           h(FilterField, { label: 'Status' }, () => h(Select, { id: 'status', modelValue: fixture.status, options: statusOptions, placeholder: 'Any', clearable: true, 'onUpdate:modelValue': (value) => { fixture.status = value } })),
           h(FilterField, { label: 'Place' }, () => h(Select, { id: 'place', modelValue: fixture.place, options: statusOptions, placeholder: 'Anywhere', clearable: true, 'onUpdate:modelValue': (value) => { fixture.place = value } })),

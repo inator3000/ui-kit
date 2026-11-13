@@ -1,6 +1,6 @@
 <template>
   <div class="ik-filter-toolbar">
-    <div v-if="slots.search" class="ik-filter-toolbar__search">
+    <div v-if="slots.search" class="ik-filter-toolbar__search ik-filter-toolbar__search--own">
       <slot name="search" />
     </div>
     <SearchInput
@@ -101,7 +101,10 @@
 // `v-model:search` is the search text, `v-model:show-filters` whether the
 // panel is open; `#search` puts the application's own search control (a
 // query field with highlighting and suggestions) where the `SearchInput`
-// stands, at its width, and the search props then go unused; `reset` is emitted by either Reset button and the
+// stands: its box takes the same width, and the control in it is
+// stretched across that box (a flex item, no less wide than 0), so an
+// `<input>` fills it as the `SearchInput` would; the search props then go
+// unused; `reset` is emitted by either Reset button and the
 // application clears its filters.
 import { computed, nextTick, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
@@ -142,9 +145,10 @@ const emit = defineEmits<{
 }>()
 
 defineSlots<{
-  /** The application's own search control in the search's place and width, instead of the
-   * kit's `SearchInput` (a query field with highlighting and suggestions); `v-model:search`
-   * and the search props are then unused. */
+  /** The application's own search control, instead of the kit's
+   * `SearchInput`, stretched across the search's place and width (a query
+   * field with highlighting and suggestions); `v-model:search` and the
+   * search props are then unused. */
   search?(): unknown
   /** The filters: `FilterField`s with a control each. Without it there is no Filters button. */
   default?(): unknown
@@ -258,6 +262,17 @@ watch([showFilters, sheet], ([show, onSheet]) => {
 
 .ik-filter-toolbar__search {
   flex: 1 1 200px;
+  min-width: 0;
+}
+
+/* The application's own control fills the box, as the SearchInput does. */
+.ik-filter-toolbar__search--own {
+  display: flex;
+  align-items: center;
+}
+
+.ik-filter-toolbar__search--own > * {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
