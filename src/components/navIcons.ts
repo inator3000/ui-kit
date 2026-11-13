@@ -49,6 +49,8 @@ export const navIcons = {
   search: SearchOutline,
   add: AddOutline,
   profile: PersonOutline,
+  workspaces: LayersOutline,
+  newWorkspace: AddOutline,
 
   /* Mail / accounts ops (mailinator) */
   accounts: PeopleOutline,

@@ -268,6 +268,43 @@ test('the account menu\'s lines are seen on it: under the name, between the work
   await settle()
 })
 
+// Where each row's words begin, by name, from the open menu's left edge.
+const labelStarts = () => page.evaluate((selector) => {
+  const list = document.getElementById(document.querySelector(selector).getAttribute('aria-controls'))
+  const left = list.getBoundingClientRect().left
+  return Object.fromEntries([...list.querySelectorAll('[role^="menuitem"]')].map(item => {
+    const label = item.querySelector('.ik-action-menu__label')
+    return [label.textContent.trim(), Math.round((label.getBoundingClientRect().left - left) * 10) / 10]
+  }))
+}, block())
+
+test('the account menu\'s words stand in one column, rows without a glyph among rows with one too (thinginator\'s New workspace under Settings\' cog)', { skip }, async () => {
+  const workspaceNav = [{ label: 'New workspace', key: 'new-workspace', icon: null }, { label: 'Manage workspaces', key: '/settings/workspaces', icon: null }]
+  let column
+  for (const props of [withAccount({ workspaceNav }), { account: ACCOUNT, workspaceNav }]) {
+    await show(DESKTOP, props)
+    await page.click(block())
+    await settle()
+    const starts = await labelStarts()
+    assert.ok('New workspace' in starts && 'Settings' in starts, `the rows: ${Object.keys(starts)}`)
+    assert.equal(new Set(Object.values(starts)).size, 1, `every row's words begin at one x: ${JSON.stringify(starts)}`)
+    column = starts.Settings
+    await page.keyboard.press('Escape')
+    await settle()
+  }
+
+  // No glyph on any row: no empty room for one either, the words start where the glyphs would.
+  const bottomNav = [{ label: 'Settings', key: '/settings', icon: null }, { label: 'Sign out', key: '__logout', icon: null }]
+  await show(DESKTOP, { account: ACCOUNT, bottomNav })
+  await page.click(block())
+  await settle()
+  const plain = await labelStarts()
+  assert.equal(new Set(Object.values(plain)).size, 1, `one column: ${JSON.stringify(plain)}`)
+  assert.ok(plain.Settings <= column - 18, `no room kept for a glyph: ${plain.Settings}px, ${column}px with glyphs`)
+  await page.keyboard.press('Escape')
+  await settle()
+})
+
 test('collapsed: the account is its badge, which opens the same menu beside the sidebar', { skip }, async () => {
   await show(DESKTOP, withAccount())
   await page.click('button[aria-label="Collapse sidebar"]')

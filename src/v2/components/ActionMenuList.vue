@@ -35,7 +35,7 @@
           :data-row="row.key"
           @click="choose(row, $event, navigate)"
         >
-          <span v-if="row.item.icon" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" /></span>
+          <span v-if="row.item.icon || glyphs" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" v-if="row.item.icon" /></span>
           <span class="ik-action-menu__label">{{ row.item.label }}</span>
           <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
         </a>
@@ -55,7 +55,7 @@
         :data-row="row.key"
         @click="choose(row, $event)"
       >
-        <span v-if="row.item.icon" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" /></span>
+        <span v-if="row.item.icon || glyphs" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" v-if="row.item.icon" /></span>
         <span class="ik-action-menu__label">{{ row.item.label }}</span>
         <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
         <span v-if="row.item.checked" class="ik-action-menu__check" aria-hidden="true">
@@ -97,7 +97,7 @@
 // script after a click on a button that was already focused from the
 // keyboard (an Escape had put focus back on it), so `:focus-visible` alone
 // does not tell the two apart.
-import { useTemplateRef } from 'vue'
+import { computed, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { isModifierOnly } from '../modality'
 import { hasSubmenu, type ActionMenuItem, type ActionMenuRow } from './actionMenu'
@@ -134,6 +134,10 @@ const emit = defineEmits<{
 }>()
 
 const list = useTemplateRef<HTMLElement>('list')
+// When one item has a glyph, every item keeps its place: a row without one
+// (thinginator's "New workspace" under Settings' cog) has an empty box, so
+// the labels stand in one column. A menu with no glyphs has no boxes.
+const glyphs = computed(() => props.rows.some(row => row.kind === 'item' && row.item.icon))
 
 function itemClass(item: ActionMenuItem) {
   return {

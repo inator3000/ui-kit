@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 1.55.0 — 2026-11-13
+
+A minor release: in thinginator's account menu "New workspace" and
+"Manage workspaces" had no glyph and their words stood left of Settings'
+and Sign out's.
+
+### Added
+
+- `navIcons.newWorkspace` (a +) in the root's and v2's maps, and
+  `navIcons.workspaces` (layers, v2's already) in the root's: the account
+  menu's "New workspace" and "Manage workspaces".
+
+### Fixed
+
+- `ActionMenu` and the v2 `AppScaffold`'s account menu: when one row has a
+  glyph, a row without one keeps its place empty, so every row's words
+  stand in one column. A menu with no glyphs is as before.
+
 ## 1.54.0 — 2026-11-13
 
 A minor release: thinginator's Things search becomes a query language, and

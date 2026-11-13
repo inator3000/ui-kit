@@ -17,8 +17,8 @@ import {
 } from '@inator/ui-kit/v2'
 
 // An application's frame: the nav (a badge on Places, a group of lists, a
-// line), the account at the sidebar's foot with three workspaces, and a
-// page on the v2 frame. Settings and Sign out are in the account's menu;
+// line), the account at the sidebar's foot with three workspaces (New
+// workspace and Manage workspaces under them), and a page on the v2 frame. Settings and Sign out are in the account's menu;
 // the links go somewhere (the docs' router keeps them in memory); Sign out
 // is an action reported as `select`, a workspace chosen `selectWorkspace`.
 // Narrow the window to a phone's width: the sidebar becomes a bar with a ☰
@@ -47,6 +47,10 @@ const workspaces = [
   { id: 3, name: "Parents' house" },
 ]
 const activeWorkspace = ref(1)
+const workspaceNav = [
+  menuItem('New workspace', 'new-workspace', navIcons.newWorkspace),
+  menuItem('Manage workspaces', '/settings/workspaces', navIcons.workspaces),
+]
 
 const toast = useToast()
 function onSelect(key: string) {
@@ -68,6 +72,7 @@ function onSelectWorkspace(id: string | number) {
       :account="account"
       :workspaces="workspaces"
       :active-workspace="activeWorkspace"
+      :workspace-nav="workspaceNav"
       :expanded="['lists']"
       :persist-sidebar="false"
       @select="onSelect"
