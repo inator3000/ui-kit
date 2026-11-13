@@ -22,6 +22,7 @@
         :loading="loading"
         :can-generate="canGenerate"
         :can-revoke="canRevoke"
+        :code-prefix="codePrefix"
         @generate="actions.openCreate"
         @revoke="actions.openRevoke"
         @copy-code="emit('copy-code', $event)"
@@ -112,6 +113,8 @@ const props = withDefaults(defineProps<{
   noticeTone?: CredentialSettingsNoticeTone
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
+  /** The code prefix (`THING`) for the masked code of a hashed invite. */
+  codePrefix?: string
 }>(), {
   visible: true,
   canGenerate: true,
@@ -131,6 +134,7 @@ const props = withDefaults(defineProps<{
   noticeTone: 'warning',
   presetExpiries: undefined,
   defaultExpiry: '7d',
+  codePrefix: '',
 })
 
 const emit = defineEmits<{

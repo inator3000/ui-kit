@@ -79,7 +79,8 @@ export function useInviteManager(options: InviteManagerOptions): InviteManager {
     InviteManagerReveal
   >({
     ...options,
-    key: invite => invite.code,
+    // A hashed invite is listed without its code; its id names it.
+    key: invite => invite.id || invite.code,
     markRevoked: (invite): InviteListItem => ({ ...invite, status: 'revoked' }),
   })
   return { ...manager, invites: items }

@@ -1,15 +1,17 @@
 <template>
   <AuthPageTemplate v-bind="$attrs" :logo-name="logoName" mode="register">
     <template v-if="slots.background" #background><slot name="background" /></template>
+    <InlineNotice v-if="mode === 'closed'" tone="info" title="Registration is closed">
+      {{ closedText }}
+    </InlineNotice>
     <SignUpForm
+      v-else
       :loading="loading"
       :error="error"
       :initial-invite="initialInvite"
       :autofocus="autofocus"
-      v-bind="{
-        ...(invitePlaceholder === undefined ? {} : { invitePlaceholder }),
-        ...(inviteHint === undefined ? {} : { inviteHint }),
-      }"
+      :show-invite="mode !== 'open'"
+      v-bind="formText"
       @submit="submit"
     />
     <template #footer>
@@ -30,14 +32,24 @@
 // (`registrationError`). Attributes (`description`, `eyebrow`, `title`)
 // go to the template.
 //
+// With `registration` (`createKitRoutes(...).registration`, backend-kit's
+// `GET /auth/registration`) the page follows the instance's mode: `open`
+// drops the invite field, `closed` shows `closedText` instead of the form,
+// and `bootstrap` (no account yet) asks for the setup code, the
+// `BOOTSTRAP_CODE` the operator set, and says the account will be the admin.
+// `invite` puts the application's prefix in the placeholder. Until it
+// answers, and if it fails, the page asks for an invite as before.
+//
 // Not ported: `createdMessage`, `showInvite`, `showEmail`, `requireEmail`,
 // `emailHint`, `minPasswordLength`, `submitLabel`, `errorOptions`,
 // `#brand` (nobody passed them).
-import { useSlots } from 'vue'
+import { computed, onMounted, ref, useSlots } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { registrationError } from '../../api/auth-errors'
 import { useAuthPageController, type AuthPageSessionRequest } from '../../api/auth-page'
 import { useToast } from '../../toast'
+import type { KitRegistration } from '../../credentials/admin'
+import InlineNotice from '../InlineNotice.vue'
 import AuthPageTemplate from './AuthPageTemplate.vue'
 import type { SignUpDetails } from './authPages'
 import SignUpForm from './SignUpForm.vue'
@@ -61,6 +73,9 @@ const props = withDefaults(defineProps<{
   inviteHint?: string
   /** Focus the invite when the page is shown. */
   autofocus?: boolean
+  /** The instance's registration mode (`kit.registration`); without it, invite-only. */
+  registration?: () => Promise<KitRegistration>
+  closedText?: string
 }>(), {
   sessionError: null,
   homePath: '/',
@@ -68,6 +83,8 @@ const props = withDefaults(defineProps<{
   invitePlaceholder: undefined,
   inviteHint: undefined,
   autofocus: true,
+  registration: undefined,
+  closedText: 'This instance doesn’t take new accounts right now. Ask whoever runs it.',
 })
 
 defineSlots<{
@@ -78,6 +95,35 @@ defineSlots<{
 }>()
 
 const slots = useSlots()
+const registration = ref<KitRegistration | null>(null)
+const mode = computed(() => registration.value?.mode ?? 'invite')
+
+onMounted(async () => {
+  if (!props.registration) return
+  try {
+    registration.value = await props.registration()
+  } catch {
+    // The server decides at submit anyway; the invite form is the safe guess.
+  }
+})
+
+const formText = computed(() => {
+  if (mode.value === 'bootstrap') {
+    return {
+      inviteLabel: 'Setup code',
+      invitePlaceholder: '',
+      inviteHint: 'This instance has no account yet. Enter the setup code (BOOTSTRAP_CODE) its operator set; this account becomes the admin.',
+      badInviteMessage: 'That isn’t this instance’s setup code.',
+    }
+  }
+  const prefix = registration.value?.invite_code_prefix
+  return {
+    ...(props.invitePlaceholder !== undefined
+      ? { invitePlaceholder: props.invitePlaceholder }
+      : prefix ? { invitePlaceholder: `${prefix}-XXXX-XXXX-XXXX` } : {}),
+    ...(props.inviteHint === undefined ? {} : { inviteHint: props.inviteHint }),
+  }
+})
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()

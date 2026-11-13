@@ -5,7 +5,22 @@ import type {
   TokenCreatePayload,
   TokenRevealMeta,
 } from '../components/credentialTypes'
+import type {
+  KitAdminSettings,
+  KitAdminUser,
+  KitInviteSettings,
+  KitPasswordReset,
+  KitRegistration,
+} from '../v2/credentials/admin'
 import type { EntityId } from '../types'
+
+export type {
+  KitAdminSettings,
+  KitAdminUser,
+  KitInviteSettings,
+  KitPasswordReset,
+  KitRegistration,
+}
 import type { ApiClient } from './contracts'
 
 /**
@@ -31,9 +46,15 @@ export interface KitApiToken {
   status: 'active' | 'expired'
 }
 
-/** One invite as backend-kit lists it (`InviteOut`). */
+/**
+ * One invite as backend-kit lists it (`InviteOut`, or `HashedInviteOut` for
+ * a table that keeps hashes). The routes below hand the managers `code: ''`
+ * for a hashed invite: its code is only in the reveal, once.
+ */
 export interface KitInvite {
   code: string
+  id?: string
+  hint?: string | null
   note: string
   status: InviteStatus
   created: string | null
@@ -63,7 +84,20 @@ export interface KitInviteRoutes {
     item: KitInvite
     reveal: { code: string, meta: InviteRevealMeta }
   }>
-  revoke: (invite: Pick<KitInvite, 'code'>, context?: KitRouteContext) => Promise<unknown>
+  /** By `id` when the invite has one (a hashed invite), else by its code. */
+  revoke: (invite: Pick<KitInvite, 'code' | 'id'>, context?: KitRouteContext) => Promise<unknown>
+}
+
+/** backend-kit's `/admin` routes, for an admin. */
+export interface KitAdminRoutes {
+  users: (context?: KitRouteContext) => Promise<KitAdminUser[]>
+  disable: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<KitAdminUser>
+  enable: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<KitAdminUser>
+  setAdmin: (user: Pick<KitAdminUser, 'id'>, isAdmin: boolean, context?: KitRouteContext) => Promise<KitAdminUser>
+  passwordReset: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<KitPasswordReset>
+  remove: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<unknown>
+  settings: (context?: KitRouteContext) => Promise<KitAdminSettings>
+  updateSettings: (changes: Partial<Omit<KitAdminSettings, 'invite_max_expires_in'>>, context?: KitRouteContext) => Promise<KitAdminSettings>
 }
 
 export interface KitRoutes<
@@ -76,6 +110,19 @@ export interface KitRoutes<
   tokens: KitTokenRoutes<Token>
   /** `/invites`, in the shape `useInviteManager` takes. */
   invites: KitInviteRoutes
+  /** `GET /invites/settings` (backend-kit with `setting_model`). */
+  inviteSettings: (context?: KitRouteContext) => Promise<KitInviteSettings>
+  /** `GET /auth/registration` (backend-kit with `setting_model` or `bootstrap`). */
+  registration: (context?: KitRouteContext) => Promise<KitRegistration>
+  /** `POST /auth/password-reset`: a reset code from an admin and the new password. */
+  resetPassword: (payload: { code: string, newPassword: string }, context?: KitRouteContext) => Promise<unknown>
+  /** `/admin` (backend-kit with `setting_model`); every route answers 403 to a non-admin. */
+  admin: KitAdminRoutes
+}
+
+function hiddenCode(invite: KitInvite): KitInvite {
+  // A hashed invite (it has an id) is listed without its code.
+  return invite.id ? { ...invite, code: '' } : invite
 }
 
 /**
@@ -97,7 +144,13 @@ export interface KitRoutes<
 export function createKitRoutes<
   User extends KitAuthUser = KitAuthUser,
   Token extends KitApiToken = KitApiToken,
->(api: Pick<ApiClient, 'get' | 'post' | 'delete'>): KitRoutes<User, Token> {
+>(api: Pick<ApiClient, 'get' | 'post' | 'delete'> & Partial<Pick<ApiClient, 'patch'>>): KitRoutes<User, Token> {
+  const instance = { workspace: false } as const
+  const userPath = ({ id }: Pick<KitAdminUser, 'id'>) => `/admin/users/${encodeURIComponent(id)}`
+  function patch<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+    if (!api.patch) throw new TypeError('createKitRoutes: the admin routes need a client with patch()')
+    return api.patch<T>(path, body, { signal, ...instance })
+  }
   return {
     me: ({ signal } = {}) => api.get<User>('/auth/me', { signal, workspace: false }),
     tokens: {
@@ -113,17 +166,39 @@ export function createKitRoutes<
       revoke: ({ id }, { signal } = {}) => api.delete(`/tokens/${encodeURIComponent(String(id))}`, { signal }),
     },
     invites: {
-      list: ({ signal } = {}) => api.get<KitInvite[]>('/invites', { signal, workspace: false }),
+      list: async ({ signal } = {}) => (
+        await api.get<(KitInvite & { code: string | null })[]>('/invites', { signal, workspace: false })
+      ).map(invite => hiddenCode({ ...invite, code: invite.code ?? '' })),
       async create(payload, { signal } = {}) {
         const invite = await api.post<KitInvite>('/invites', payload, { signal, workspace: false })
         return {
-          item: invite,
+          // A hashed invite's code is shown once and kept nowhere, as a token's.
+          item: hiddenCode(invite),
           reveal: { code: invite.code, meta: { note: invite.note, expiresIn: payload.expiresIn } },
         }
       },
-      revoke: ({ code }, { signal } = {}) => (
-        api.delete(`/invites/${encodeURIComponent(code)}`, { signal, workspace: false })
+      revoke: ({ code, id }, { signal } = {}) => (
+        id
+          ? api.delete(`/invites/by-id/${encodeURIComponent(id)}`, { signal, ...instance })
+          : api.delete(`/invites/${encodeURIComponent(code)}`, { signal, ...instance })
       ),
+    },
+    inviteSettings: ({ signal } = {}) => api.get<KitInviteSettings>('/invites/settings', { signal, ...instance }),
+    registration: ({ signal } = {}) => api.get<KitRegistration>('/auth/registration', { signal, ...instance }),
+    resetPassword: ({ code, newPassword }, { signal } = {}) => (
+      api.post('/auth/password-reset', { code, new_password: newPassword }, { signal, ...instance })
+    ),
+    admin: {
+      users: ({ signal } = {}) => api.get<KitAdminUser[]>('/admin/users', { signal, ...instance }),
+      disable: (user, { signal } = {}) => api.post<KitAdminUser>(`${userPath(user)}/disable`, undefined, { signal, ...instance }),
+      enable: (user, { signal } = {}) => api.post<KitAdminUser>(`${userPath(user)}/enable`, undefined, { signal, ...instance }),
+      setAdmin: (user, isAdmin, { signal } = {}) => patch<KitAdminUser>(userPath(user), { is_admin: isAdmin }, signal),
+      passwordReset: (user, { signal } = {}) => (
+        api.post<KitPasswordReset>(`${userPath(user)}/password-reset`, undefined, { signal, ...instance })
+      ),
+      remove: (user, { signal } = {}) => api.delete(userPath(user), { signal, ...instance }),
+      settings: ({ signal } = {}) => api.get<KitAdminSettings>('/admin/settings', { signal, ...instance }),
+      updateSettings: (changes, { signal } = {}) => patch<KitAdminSettings>('/admin/settings', changes, signal),
     },
   }
 }

@@ -187,3 +187,78 @@ test('useTokenManager and useInviteManager run on the routes as they are', async
   assert.equal(invites.openRevoke(invites.invites.value[0]), true)
   assert.equal((await invites.revoke()).status, 'applied')
 })
+
+const HASHED_INVITE = {
+  id: '0199a000-0000-7000-8000-0000000000aa',
+  code: null,
+  hint: 'M2QD',
+  note: 'for rei',
+  status: 'unused',
+  created: '2026-11-13T12:00:00Z',
+  expires: '2026-11-20T12:00:00Z',
+  redeemed_at: null,
+  redeemed_as: null,
+}
+
+test('a hashed invite is listed without a code, revealed once and revoked by its id', async () => {
+  const { kit, requests } = application({
+    'GET /api/invites': [HASHED_INVITE],
+    'POST /api/invites': { ...HASHED_INVITE, code: 'THING-7HX9-AS3K-M2QD' },
+    [`DELETE /api/invites/by-id/${HASHED_INVITE.id}`]: { ok: true },
+  })
+
+  const [listed] = await kit.invites.list()
+  const created = await kit.invites.create({ note: 'for rei', expiresIn: '7d' })
+  await kit.invites.revoke(listed)
+
+  assert.equal(listed.code, '')
+  assert.equal(listed.hint, 'M2QD')
+  assert.equal(created.reveal.code, 'THING-7HX9-AS3K-M2QD')
+  assert.doesNotMatch(JSON.stringify(created.item), /7HX9/)
+  assert.deepEqual(sent(requests).map(({ call }) => call), [
+    'GET /api/invites',
+    'POST /api/invites',
+    `DELETE /api/invites/by-id/${HASHED_INVITE.id}`,
+  ])
+})
+
+test('the admin routes reach /admin outside any workspace with the bodies backend-kit reads', async () => {
+  const user = { id: 'u/1', username: 'rei', created: null, last_seen: null, is_admin: false, disabled: false }
+  const path = `/api/admin/users/${encodeURIComponent(user.id)}`
+  const settings = { registration_mode: 'invite', invite_creators: 'all', invite_default_expires_in: '7d', invite_max_expires_in: '30d' }
+  const { kit, requests } = application({
+    'GET /api/admin/users': [user],
+    [`POST ${path}/disable`]: { ...user, disabled: true },
+    [`POST ${path}/enable`]: user,
+    [`PATCH ${path}`]: { ...user, is_admin: true },
+    [`POST ${path}/password-reset`]: { code: 'reset-once', expires: '2026-11-14T12:00:00Z' },
+    [`DELETE ${path}`]: null,
+    'GET /api/admin/settings': settings,
+    'PATCH /api/admin/settings': { ...settings, registration_mode: 'closed' },
+    'GET /api/auth/registration': { mode: 'bootstrap', invite_code_prefix: 'THING' },
+    'GET /api/invites/settings': { can_create: false, default_expires_in: '7d', max_expires_in: '30d' },
+    'POST /api/auth/password-reset': null,
+  })
+
+  await kit.admin.users()
+  await kit.admin.disable(user)
+  await kit.admin.enable(user)
+  assert.equal((await kit.admin.setAdmin(user, true)).is_admin, true)
+  assert.equal((await kit.admin.passwordReset(user)).code, 'reset-once')
+  await kit.admin.remove(user)
+  await kit.admin.settings()
+  await kit.admin.updateSettings({ registration_mode: 'closed' })
+  assert.equal((await kit.registration()).mode, 'bootstrap')
+  assert.equal((await kit.inviteSettings()).can_create, false)
+  await kit.resetPassword({ code: 'reset-once', newPassword: 'a new password' })
+
+  assert.ok(requests.every(request => request.workspace === null))
+  assert.deepEqual(
+    sent(requests).filter(request => request.body).map(({ call, body }) => ({ call, body })),
+    [
+      { call: `PATCH ${path}`, body: { is_admin: true } },
+      { call: 'PATCH /api/admin/settings', body: { registration_mode: 'closed' } },
+      { call: 'POST /api/auth/password-reset', body: { code: 'reset-once', new_password: 'a new password' } },
+    ],
+  )
+})

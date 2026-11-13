@@ -188,6 +188,39 @@ When visibility or mutation permission is removed, the composites close the
 corresponding create/revoke state and discard a show-once token reveal. Backend
 authorization remains mandatory.
 
+## Admin: AdminUsersPanel, AdminInviteSettings, ResetPasswordPage (v2, 1.58)
+
+Over backend-kit ≥ 1.10 (`create_admin_router`, a `KitSettingMixin` model,
+`InviteCodeHintMixin` invites). Show the section to admins only (`me.is_admin`);
+every `/admin` route answers 403 to anyone else anyway.
+
+```vue
+<script setup lang="ts">
+const kit = createKitRoutes(api)   // api: the kit's ApiClient (it has patch())
+const settings = await kit.inviteSettings()   // can_create for InviteSettingsPanel
+</script>
+
+<AdminUsersPanel :routes="kit.admin" :current-user-id="me.id" :base-url="origin" reset-path="/reset-password" />
+<AdminInviteSettings :routes="kit.admin" />
+<InviteSettingsPanel :manager="invites" :can-generate="settings.can_create" code-prefix="THING" />
+
+<!-- routes -->
+<SignUpPage :register="register" :registration="kit.registration" logo-name="Thinginator" />
+<ResetPasswordPage :reset-password="kit.resetPassword" logo-name="Thinginator" />
+```
+
+- A password reset answers a one-time code; the panel shows it once, as
+  `<baseUrl><resetPath>?code=…` and bare. `ResetPasswordPage` takes the code
+  off the address bar as soon as it has read it.
+- `canDelete` only when the application wires `delete_user_fn`; without it the
+  server answers `user_deletion_unavailable`.
+- The sign-up page sends the setup code (`BOOTSTRAP_CODE`) in the same field
+  as an invite: `register` posts it as `invite_code`. With open registration
+  the details carry `invite: ''`; leave `invite_code` out then.
+- A hashed invite lists without its code (`code: ''`, `id`, `hint`) and shows
+  as `<codePrefix>-••••-••••-K7Q2` with no Copy; the code is in the reveal
+  after New invite, once.
+
 ## PasswordChangeButton
 
 The signed-in user changes their password through backend kit's

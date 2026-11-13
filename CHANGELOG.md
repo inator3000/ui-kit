@@ -2,10 +2,59 @@
 
 ## Unreleased
 
-1.56.0 is skipped: it was held for the admin panel (`feat/admin-panel`,
-invites and bootstrap, not released yet), and 1.57.0 came out first. The
-admin panel takes the next free number when it lands, so `latest` never
-moves back to an older one.
+## 1.58.0 — 2026-11-13
+
+A minor release: the frontend of backend-kit 1.10.0's admin panel, hashed
+invites and registration modes (invites `THING-XXXX-XXXX-XXXX`,
+hashed at rest; an admin panel in Settings; the first account the admin,
+by `BOOTSTRAP_CODE`). 1.56.0 is skipped: it was held for this release, and
+1.57.0 came out first, so `latest` never moves back to an older number.
+
+### Added
+
+- `createKitRoutes(api)` gains `admin` (`users`, `disable`, `enable`,
+  `setAdmin`, `passwordReset`, `remove`, `settings`, `updateSettings`: the
+  `/admin` routes), `inviteSettings` (`GET /invites/settings`),
+  `registration` (`GET /auth/registration`) and `resetPassword`
+  (`POST /auth/password-reset`), with their types (`KitAdminUser`,
+  `KitAdminSettings`, `KitInviteSettings`, `KitPasswordReset`,
+  `KitRegistration`). The admin routes need a client with `patch()`, which
+  the kit's `ApiClient` has.
+- v2 `AdminUsersPanel`: Settings → Admin → Users. A row per account
+  ("joined · last seen", admin and disabled chips) with a ⋮ to make or
+  remove an admin, reset a password (a one-time code shown once, as a link
+  to `resetPath` on `baseUrl`), disable, enable, and delete with
+  `canDelete`. Disabling, deleting and removing your own admin role ask
+  first; the caller's own row has no disable or delete; a refusal (the last
+  admin, an account that owns data) is a toast with the server's words.
+- v2 `AdminInviteSettings`: the registration mode (invite only, open,
+  closed), who may create invites (everyone, admins) and a new invite's
+  default lifetime, saved on change; the lifetimes stop at the server's
+  maximum.
+- v2 `ResetPasswordPage`: the page a reset link opens. The code from the
+  link leaves the address bar once read; a used or expired code and a weak
+  password each say so.
+- v2 `SignUpPage` `registration` (`createKitRoutes(api).registration`): open
+  registration drops the invite field, a closed instance shows `closedText`
+  instead of the form, an invite instance shows its own prefix in the
+  placeholder, and with no account yet the field is the setup code
+  (`BOOTSTRAP_CODE`) and the page says the account becomes the admin.
+  Without `registration`, or while it fails, the page asks for an invite as
+  before. `SignUpForm` gains `showInvite`, `inviteLabel` and
+  `badInviteMessage`; `registrationError` reads `bootstrap_code_invalid` as
+  a wrong code.
+
+### Changed
+
+- Invites of a table that keeps only hashes (backend-kit
+  `InviteCodeHintMixin`): `createKitRoutes(...).invites` lists them with
+  `code: ''`, `id` and `hint`, and revokes them by id
+  (`DELETE /invites/by-id/{id}`); the reveal after New invite still carries
+  the code, once. `InviteList` shows such a row as `<codePrefix>-••••-••••-K7Q2`
+  without Copy, and `RevokeInviteModal` names it by its last four
+  characters. `useInviteManager` keys invites by `id` when they have one.
+  Plaintext invites are unchanged. `InviteSettingsPanel` passes `codePrefix`
+  through.
 
 ## 1.57.0 — 2026-11-13
 

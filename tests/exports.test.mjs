@@ -75,3 +75,7 @@ test('the API client is exported from the root and from /api', () => {
 test('the Vite build plugin is exported from /vite', () => {
   assertExports(vite, ['inatorBundleBudget', 'inatorPushServiceWorker', 'inatorPushServiceWorkerSource'], '/vite')
 })
+
+test('the admin panel and the reset page are exported from /v2', () => {
+  assertExports(v2, ['AdminUsersPanel', 'AdminInviteSettings', 'ResetPasswordPage'], '/v2')
+})

@@ -71,6 +71,7 @@ export function registrationError(error: unknown, options: AuthFormErrorOptions 
     case 'username_or_email_taken':
       return 'username-taken'
     case 'invite_code_invalid':
+    case 'bootstrap_code_invalid':
       return 'bad-invite'
     case 'password_policy_violation':
       return 'weak-password'

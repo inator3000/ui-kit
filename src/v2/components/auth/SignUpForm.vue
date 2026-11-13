@@ -1,7 +1,7 @@
 <template>
   <FormStack as="form" class="ik-auth-form" novalidate @submit.prevent="onSubmit">
-    <div class="ik-auth-form__field">
-      <Field floating label="Invite code" :error="inviteError">
+    <div v-if="showInvite" class="ik-auth-form__field">
+      <Field floating :label="inviteLabel" :error="inviteError">
         <TextInput
           ref="first"
           v-model="invite"
@@ -93,10 +93,12 @@
 // `error` is what `registrationError` gives: `'bad-invite'`,
 // `'username-taken'`, `'invalid-email'`, `'weak-password'` put their words
 // under their field (in place of its help line); any other string is the
-// notice. Not ported: `showInvite`, `showEmail`, `requireEmail`,
-// `emailHint`, `minPasswordLength`, `submitLabel` (nobody passed them but
-// `show-email`, which was the default): an invite and an optional email
-// are every application's form.
+// notice. `showInvite: false` drops the invite (open registration, where
+// the details carry `invite: ''`); `inviteLabel` and `badInviteMessage`
+// rename it ("Setup code" for the first account). Not ported: `showEmail`,
+// `requireEmail`, `emailHint`, `minPasswordLength`, `submitLabel` (nobody
+// passed them but `show-email`, which was the default): an optional email
+// is every application's form.
 import { computed, onMounted, ref, useId, useTemplateRef } from 'vue'
 import { PASSWORD_MIN_LENGTH } from '../../composables/usePasswordStrength'
 import Button from '../Button.vue'
@@ -119,6 +121,12 @@ const props = withDefaults(defineProps<{
   inviteHint?: string
   /** Focus the invite when the form is shown. */
   autofocus?: boolean
+  /** `false`: no invite field (open registration); the details carry `invite: ''`. */
+  showInvite?: boolean
+  /** The invite field's name: "Setup code" for the first account. */
+  inviteLabel?: string
+  /** Under the invite field for a `'bad-invite'` error. */
+  badInviteMessage?: string
 }>(), {
   loading: false,
   error: null,
@@ -126,6 +134,9 @@ const props = withDefaults(defineProps<{
   invitePlaceholder: 'WI-XXXX-XXXX-XXXX',
   inviteHint: 'Ask whoever runs this for one — no public signups.',
   autofocus: true,
+  showInvite: true,
+  inviteLabel: 'Invite code',
+  badInviteMessage: 'That invite code doesn\'t exist or has been used already.',
 })
 
 const emit = defineEmits<{
@@ -159,7 +170,7 @@ const showPasswordHelp = computed(() => Boolean(password.value) && passwordShort
 
 const inviteError = computed(() => {
   if (inviteTooLong.value) return `Invite code must be at most ${INVITE_MAX} characters.`
-  if (props.error === 'bad-invite') return 'That invite code doesn\'t exist or has been used already.'
+  if (props.error === 'bad-invite') return props.badInviteMessage
   return undefined
 })
 const usernameError = computed(() => {
@@ -180,7 +191,7 @@ const passwordError = computed(() => {
 const genericError = computed(() => (props.error && !FIELD_ERRORS.includes(props.error) ? props.error : null))
 
 const canSubmit = computed(() =>
-  Boolean(invite.value && username.value)
+  Boolean((invite.value || !props.showInvite) && username.value)
   && !passwordShort.value
   && !inviteTooLong.value
   && !usernameTooLong.value
@@ -190,7 +201,7 @@ const canSubmit = computed(() =>
 
 function onSubmit() {
   if (!canSubmit.value || props.loading) return
-  emit('submit', { invite: invite.value, username: username.value, email: email.value, password: password.value })
+  emit('submit', { invite: props.showInvite ? invite.value : '', username: username.value, email: email.value, password: password.value })
 }
 </script>
 

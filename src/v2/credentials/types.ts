@@ -19,7 +19,16 @@ export interface TokenListItem {
 export type InviteStatus = 'unused' | 'redeemed' | 'expired' | 'revoked'
 
 export interface InviteListItem {
+  /**
+   * The code, or `''` when the server keeps only its hash (backend-kit
+   * `InviteCodeHintMixin`): then only the answer that created the invite
+   * carried it, and the row shows `hint`.
+   */
   code: string
+  /** The invite's id, which a hashed invite is revoked by. */
+  id?: string
+  /** The code's last four characters, for a hashed invite. */
+  hint?: string | null
   note: string
   status: InviteStatus
   created: string | null

@@ -11,9 +11,10 @@
     :action-visible="canGenerate"
     @action="emit('generate')"
   >
-    <Row v-for="invite in invites" :key="invite.code" :interactive="false" class="ik-invite-row" :data-invite-code="invite.code">
+    <Row v-for="invite in invites" :key="invite.id || invite.code" :interactive="false" class="ik-invite-row" :data-invite-code="invite.code || undefined" :data-invite-id="invite.id || undefined">
       <div class="ik-credential-row__main">
-        <InviteCodeChip :code="invite.code" />
+        <InviteCodeChip v-if="invite.code" :code="invite.code" />
+        <InviteCodeChip v-else :code="maskedCode(invite)" :selectable="false" :title="hiddenCodeTitle" />
         <span class="ik-credential-row__name" :class="{ 'ik-credential-row__name--muted': !invite.note }" :title="invite.note || 'unassigned'">
           {{ invite.note || 'unassigned' }}
         </span>
@@ -23,7 +24,7 @@
         created {{ relTime(invite.created) }} · expires {{ invite.status === 'redeemed' ? '—' : invite.expires ? relTime(invite.expires, true) : 'never' }}
       </div>
       <template #trailing><InviteStatusChip :status="invite.status" /></template>
-      <template #actions>
+      <template v-if="rowOptions(invite).length" #actions>
         <ActionMenu :options="rowOptions(invite)" variant="quiet" size="small" aria-label="Invite actions" @select="key => onRowAction(key, invite)" />
       </template>
     </Row>
@@ -41,6 +42,9 @@
 // copied" as a toast itself (the root left the word to the application),
 // then emits `copy-code` / `copy-link` for an application that wants to do
 // more. `generate` from the header's button and the empty row.
+// A hashed invite (backend-kit `InviteCodeHintMixin`: `code` is '' and
+// `hint` its last four characters) shows `<prefix>-••••-••••-K7Q2` and offers
+// no copy: its code was shown once, when it was made. Revoke goes by its id.
 import ActionMenu from './ActionMenu.vue'
 import type { ActionMenuOption } from './actionMenu'
 import CredentialListCard from '../credentials/CredentialListCard.vue'
@@ -65,6 +69,9 @@ const props = withDefaults(defineProps<{
   canRevoke?: boolean
   copiedCodeText?: string
   copiedLinkText?: string
+  /** The application's code prefix, for the masked code of a hashed invite. */
+  codePrefix?: string
+  hiddenCodeTitle?: string
 }>(), {
   baseUrl: '',
   title: 'Invites',
@@ -77,6 +84,8 @@ const props = withDefaults(defineProps<{
   canRevoke: true,
   copiedCodeText: 'Invite code copied',
   copiedLinkText: 'Invite link copied',
+  codePrefix: '',
+  hiddenCodeTitle: 'Only the last four characters are kept; the code was shown when it was made',
 })
 
 const emit = defineEmits<{
@@ -88,11 +97,20 @@ const emit = defineEmits<{
   'copy-link': [url: string]
 }>()
 
+function maskedCode(invite: InviteListItem): string {
+  const tail = invite.hint || '••••'
+  return [props.codePrefix, '••••', '••••', tail].filter(Boolean).join('-')
+}
+
 function rowOptions(invite: InviteListItem): ActionMenuOption[] {
-  const items: ActionMenuOption[] = [{ key: 'copy-code', label: 'Copy code' }]
-  if (props.baseUrl && invite.status === 'unused') items.push({ key: 'copy-link', label: 'Copy share link' })
+  const items: ActionMenuOption[] = []
+  if (invite.code) {
+    items.push({ key: 'copy-code', label: 'Copy code' })
+    if (props.baseUrl && invite.status === 'unused') items.push({ key: 'copy-link', label: 'Copy share link' })
+  }
   if (props.canRevoke && invite.status === 'unused') {
-    items.push({ type: 'divider', key: 'd1' }, { key: 'revoke', label: 'Revoke', tone: 'danger' })
+    if (items.length) items.push({ type: 'divider', key: 'd1' })
+    items.push({ key: 'revoke', label: 'Revoke', tone: 'danger' })
   }
   return items
 }

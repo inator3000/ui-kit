@@ -1,0 +1,220 @@
+// The admin pieces as an admin meets them: the users list with its chips and
+// per-account actions (the caller's own row cannot be disabled or deleted, a
+// reset code is shown once as a link), the invite and registration settings
+// that save on change within the server's maximum, an invite the server
+// keeps only as a hash (a masked code, no copy, revoked by id), and the
+// sign-up form without an invite for open registration.
+import assert from './support/assert.mjs'
+import test, { after, afterEach } from 'node:test'
+import { button, closeDom, loadModule, mount, settle, type } from './support/dom.mjs'
+
+const v2 = await loadModule('/dist/v2.js')
+const { AdminInviteSettings, AdminUsersPanel, InviteList, clearToasts, toasts } = v2
+const { default: SignUpForm } = await loadModule('/src/v2/components/auth/SignUpForm.vue')
+after(closeDom)
+
+let mounted
+afterEach(async () => {
+  mounted?.unmount()
+  mounted = undefined
+  clearToasts()
+  await settle()
+})
+
+const rows = () => [...document.querySelectorAll('[data-admin-user]')]
+const rowText = name => document.querySelector(`[data-admin-user="${name}"]`)?.textContent.replace(/\s+/g, ' ').trim()
+
+async function openRowMenu(selector) {
+  const row = document.querySelector(selector)
+  assert.ok(row, `no row ${selector}`)
+  const trigger = row.querySelector('.ik-action-menu__trigger')
+  if (!trigger) return []
+  trigger.click()
+  await settle()
+  return [...row.querySelectorAll('[role="menuitem"]')]
+}
+
+const labels = items => items.map(item => item.textContent.trim())
+
+async function choose(items, label) {
+  const item = items.find(candidate => candidate.textContent.trim() === label)
+  assert.ok(item, `no menu item ${label} in ${labels(items).join(', ')}`)
+  item.click()
+  await settle()
+}
+
+const flush = async () => {
+  for (let i = 0; i < 4; i += 1) await settle()
+}
+
+function adminRoutes(users) {
+  const calls = []
+  const list = users.map(user => ({ ...user }))
+  const update = (id, change) => {
+    const user = list.find(one => one.id === id)
+    Object.assign(user, change)
+    return { ...user }
+  }
+  return {
+    calls,
+    routes: {
+      users: async () => list.map(user => ({ ...user })),
+      setAdmin: async (user, isAdmin) => (calls.push(['setAdmin', user.id, isAdmin]), update(user.id, { is_admin: isAdmin })),
+      disable: async user => (calls.push(['disable', user.id]), update(user.id, { disabled: true })),
+      enable: async user => (calls.push(['enable', user.id]), update(user.id, { disabled: false })),
+      passwordReset: async user => (calls.push(['passwordReset', user.id]), { code: 'once-only-reset-code', expires: '2099-01-01T00:00:00Z' }),
+      remove: async user => calls.push(['remove', user.id]),
+    },
+  }
+}
+
+const MISAKA = { id: 'u1', username: 'misaka', created: '2026-11-01T00:00:00Z', last_seen: '2026-11-13T00:00:00Z', is_admin: true, disabled: false }
+const REI = { id: 'u2', username: 'rei', created: '2026-11-02T00:00:00Z', last_seen: null, is_admin: false, disabled: false }
+
+test('the users list shows who is admin and who is you; your own row offers no disable or delete', async () => {
+  const { routes } = adminRoutes([MISAKA, REI])
+  mounted = mount(AdminUsersPanel, { routes, currentUserId: 'u1', canDelete: true })
+  await flush()
+
+  assert.equal(rows().length, 2)
+  assert.match(rowText('misaka'), /you/)
+  assert.match(rowText('misaka'), /admin/)
+  assert.match(rowText('rei'), /last seen never/)
+  assert.deepEqual(labels(await openRowMenu('[data-admin-user="misaka"]')), ['Remove admin', 'Reset password'])
+  document.body.click()
+  await settle()
+  assert.deepEqual(labels(await openRowMenu('[data-admin-user="rei"]')), ['Make admin', 'Reset password', 'Disable', 'Delete'])
+})
+
+test('making an account admin and disabling it change its row; disabling asks first', async () => {
+  const { routes, calls } = adminRoutes([MISAKA, REI])
+  const asked = []
+  const confirm = window.confirm
+  window.confirm = message => (asked.push(message), true)
+  try {
+    mounted = mount(AdminUsersPanel, { routes, currentUserId: 'u1' })
+    await flush()
+    await choose(await openRowMenu('[data-admin-user="rei"]'), 'Make admin')
+    await flush()
+    await choose(await openRowMenu('[data-admin-user="rei"]'), 'Disable')
+    await flush()
+  } finally {
+    window.confirm = confirm
+  }
+
+  assert.deepEqual(calls, [['setAdmin', 'u2', true], ['disable', 'u2']])
+  assert.equal(asked.length, 1)
+  assert.match(asked[0], /Disable rei\?/)
+  assert.match(rowText('rei'), /admin/)
+  assert.match(rowText('rei'), /disabled/)
+  assert.deepEqual(labels(await openRowMenu('[data-admin-user="rei"]')), ['Remove admin', 'Enable'])
+})
+
+test('removing your own admin role asks first; declined, nothing changes', async () => {
+  const { routes, calls } = adminRoutes([MISAKA, { ...REI, is_admin: true }])
+  const asked = []
+  const confirm = window.confirm
+  window.confirm = message => (asked.push(message), false)
+  try {
+    mounted = mount(AdminUsersPanel, { routes, currentUserId: 'u1' })
+    await flush()
+    await choose(await openRowMenu('[data-admin-user="rei"]'), 'Remove admin')
+    await flush()
+    await choose(await openRowMenu('[data-admin-user="misaka"]'), 'Remove admin')
+    await flush()
+  } finally {
+    window.confirm = confirm
+  }
+
+  assert.equal(asked.length, 1, 'another admin\'s role goes without a question')
+  assert.match(asked[0], /your own admin role/)
+  assert.deepEqual(calls, [['setAdmin', 'u2', false]])
+  assert.match(rowText('misaka'), /admin/)
+})
+
+test('a reset code is shown once as a link to the reset page', async () => {
+  const { routes } = adminRoutes([MISAKA, REI])
+  mounted = mount(AdminUsersPanel, { routes, currentUserId: 'u1', baseUrl: 'https://thing.example' })
+  await flush()
+  await choose(await openRowMenu('[data-admin-user="rei"]'), 'Reset password')
+  await flush()
+
+  const link = document.querySelector('[data-reset-link]')?.textContent
+  assert.equal(link, 'https://thing.example/reset-password?code=once-only-reset-code')
+  assert.equal(document.querySelector('[data-reset-code]')?.textContent, 'once-only-reset-code')
+})
+
+test('a refused change is a toast with the server\'s words, and the row stays', async () => {
+  const { routes } = adminRoutes([MISAKA, REI])
+  const refusal = Object.assign(new Error('refused'), {
+    status: 409,
+    detail: { code: 'last_admin', message: 'This is the instance\'s last admin; make another account an admin first' },
+  })
+  routes.setAdmin = async () => { throw refusal }
+  mounted = mount(AdminUsersPanel, { routes, currentUserId: 'u2' })
+  await flush()
+  await choose(await openRowMenu('[data-admin-user="misaka"]'), 'Remove admin')
+  await flush()
+
+  assert.equal(toasts.length, 1)
+  assert.match(rowText('misaka'), /admin/)
+})
+
+test('the settings save on change, and the lifetimes stop at the server\'s maximum', async () => {
+  const sent = []
+  let stored = { registration_mode: 'invite', invite_creators: 'all', invite_default_expires_in: '7d', invite_max_expires_in: '30d' }
+  mounted = mount(AdminInviteSettings, {
+    routes: {
+      settings: async () => ({ ...stored }),
+      updateSettings: async changes => (sent.push(changes), (stored = { ...stored, ...changes }), { ...stored }),
+    },
+  })
+  await flush()
+
+  const [mode, creators, expiry] = [...document.querySelectorAll('select')]
+  const optionTexts = select => [...select.options].filter(option => !option.hidden).map(option => option.textContent.trim())
+  assert.deepEqual(optionTexts(mode), ['Invite only', 'Open', 'Closed'])
+  assert.deepEqual(optionTexts(expiry), ['1 day', '7 days', '30 days'])
+  const pick = async (select, label) => {
+    select.value = [...select.options].find(option => option.textContent.trim() === label).value
+    select.dispatchEvent(new window.Event('change'))
+    await flush()
+  }
+  await pick(mode, 'Closed')
+  await pick(creators, 'Admins only')
+
+  assert.deepEqual(sent, [{ registration_mode: 'closed' }, { invite_creators: 'admins' }])
+  assert.match(document.body.textContent, /Nobody can make an account/)
+})
+
+test('an invite kept only as a hash shows its last four characters, offers no copy and is revoked by id', async () => {
+  const revoked = []
+  mounted = mount(InviteList, {
+    invites: [{ id: 'i1', code: '', hint: 'M2QD', note: 'for rei', status: 'unused', created: null, expires: null }],
+    baseUrl: 'https://thing.example',
+    codePrefix: 'THING',
+    onRevoke: invite => revoked.push(invite.id),
+  })
+  await settle()
+
+  assert.equal(document.querySelector('.ik-invite-code')?.textContent, 'THING-••••-••••-M2QD')
+  const items = await openRowMenu('[data-invite-id="i1"]')
+  assert.deepEqual(labels(items), ['Revoke'])
+  await choose(items, 'Revoke')
+  assert.deepEqual(revoked, ['i1'])
+})
+
+test('open registration drops the invite field and submits without one', async () => {
+  const submitted = []
+  mounted = mount(SignUpForm, { showInvite: false, onSubmit: details => submitted.push(details) })
+  await settle()
+
+  assert.equal(document.querySelector('input[name="invite"]'), null)
+  type(document.querySelector('input[name="username"]'), 'rei')
+  type(document.querySelector('input[name="new-password"]'), 'a long enough password')
+  await settle()
+  button('Create account').click()
+  await settle()
+
+  assert.deepEqual(submitted.map(({ invite, username }) => ({ invite, username })), [{ invite: '', username: 'rei' }])
+})

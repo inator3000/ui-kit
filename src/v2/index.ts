@@ -152,6 +152,8 @@ export { default as AccountSettingsCard } from './components/AccountSettingsCard
 export { default as PasswordChangeButton } from './components/PasswordChangeButton.vue'
 export { default as TokenSettingsPanel } from './components/TokenSettingsPanel.vue'
 export { default as InviteSettingsPanel } from './components/InviteSettingsPanel.vue'
+export { default as AdminUsersPanel } from './components/AdminUsersPanel.vue'
+export { default as AdminInviteSettings } from './components/AdminInviteSettings.vue'
 export { default as TokenList } from './components/TokenList.vue'
 export { default as CreateTokenModal } from './components/CreateTokenModal.vue'
 export { default as TokenRevealModal } from './components/TokenRevealModal.vue'
@@ -214,6 +216,15 @@ export type {
   TokenScopeOption,
   TokenStatus,
 } from './credentials/types'
+export type {
+  AdminSettingsRoutes,
+  AdminUserRoutes,
+  KitAdminSettings,
+  KitAdminUser,
+  KitInviteSettings,
+  KitPasswordReset,
+  KitRegistration,
+} from './credentials/admin'
 export { formatCredentialTime, buildInviteShareUrl } from './credentials/format'
 
 // Auth: the public sign-in and create-account pages, their parts, and the
@@ -223,6 +234,7 @@ export { default as AuthBackdrop } from './components/auth/AuthBackdrop.vue'
 export type { AuthBackdropArt } from './components/auth/AuthBackdrop.vue'
 export { default as SignInPage } from './components/auth/SignInPage.vue'
 export { default as SignUpPage } from './components/auth/SignUpPage.vue'
+export { default as ResetPasswordPage } from './components/auth/ResetPasswordPage.vue'
 export { default as SignInForm } from './components/auth/SignInForm.vue'
 export { default as SignUpForm } from './components/auth/SignUpForm.vue'
 export { default as PasswordStrengthMeter } from './components/auth/PasswordStrengthMeter.vue'

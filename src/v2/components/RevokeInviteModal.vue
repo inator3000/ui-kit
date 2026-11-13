@@ -2,7 +2,7 @@
   <Modal :show="show" title="Revoke invite?" size="narrow" :busy="loading" @update:show="onShow">
     <FormStack>
       <p class="ik-credential-copy">
-        The code <code>{{ invite.code }}</code> will stop working immediately. If someone is mid-signup with it, they'll get an error.
+        <template v-if="invite.code">The code <code>{{ invite.code }}</code></template><template v-else>The code ending in <code>{{ invite.hint || '••••' }}</code></template> will stop working immediately. If someone is mid-signup with it, they'll get an error.
       </p>
       <div class="ik-credential-summary">
         <div class="ik-credential-summary__name">{{ invite.note || 'unassigned' }}</div>

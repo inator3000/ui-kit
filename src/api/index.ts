@@ -128,10 +128,16 @@ export {
 } from './auth-page'
 export {
   createKitRoutes,
+  type KitAdminRoutes,
+  type KitAdminSettings,
+  type KitAdminUser,
   type KitApiToken,
   type KitAuthUser,
   type KitInvite,
   type KitInviteRoutes,
+  type KitInviteSettings,
+  type KitPasswordReset,
+  type KitRegistration,
   type KitRouteContext,
   type KitRoutes,
   type KitTokenRoutes,

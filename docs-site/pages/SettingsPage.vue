@@ -11,6 +11,8 @@ import InviteSettingsSource from '../examples/InviteSettingsExample.vue?raw'
 import CredentialPartsExample from '../examples/CredentialPartsExample.vue'
 import CredentialPartsSource from '../examples/CredentialPartsExample.vue?raw'
 import DemoSource from '../examples/credentialDemo.ts?raw'
+import AdminPanelExample from '../examples/AdminPanelExample.vue'
+import AdminPanelSource from '../examples/AdminPanelExample.vue?raw'
 
 // The pretend server the token and invite examples share is shown under
 // each one's source, so the Code tab stands on its own.
@@ -100,6 +102,24 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
         <td>The small parts: a token's masked form and an invite's code in 24px framed monospace chips; the statuses as compact <code>ToneChip</code>s with their dot.</td>
       </tr>
       <tr>
+        <td><code>AdminUsersPanel</code></td>
+        <td><code>routes</code> (<code>createKitRoutes(api).admin</code>), <code>currentUserId</code>, <code>canDelete</code>, <code>baseUrl</code>, <code>resetPath</code></td>
+        <td><code>changed</code></td>
+        <td>Settings → Admin → Users over backend-kit ≥ 1.10 <code>/admin</code>: a row per account with “joined · last seen”, the admin and disabled chips, and a ⋮ to make or remove an admin, reset a password (a one-time code shown once, as a link to <code>resetPath</code>), disable, enable or delete. Disabling, deleting and removing your own admin role ask first; the caller's own row has no disable or delete. The server's refusals (the last admin) are toasts with its words.</td>
+      </tr>
+      <tr>
+        <td><code>AdminInviteSettings</code></td>
+        <td><code>routes</code> (<code>createKitRoutes(api).admin</code>), <code>presetExpiries</code></td>
+        <td><code>saved</code></td>
+        <td>Registration mode (invite only, open, closed), who may create invites, and a new invite's default lifetime, each saved on change; the lifetimes stop at the server's maximum.</td>
+      </tr>
+      <tr>
+        <td><code>ResetPasswordPage</code>, <code>SignUpPage</code> <code>registration</code></td>
+        <td><code>resetPassword</code> (<code>createKitRoutes(api).resetPassword</code>); <code>registration</code> (<code>createKitRoutes(api).registration</code>), <code>closedText</code></td>
+        <td>—</td>
+        <td>The page a reset link opens: the code leaves the address bar once read. The sign-up page follows <code>GET /auth/registration</code>: open drops the invite field, closed shows why, and with no account yet it asks for the setup code (<code>BOOTSTRAP_CODE</code>) and says the account becomes the admin. An invite kept only as a hash lists as <code>THING-••••-••••-K7Q2</code>, without Copy, and is revoked by id.</td>
+      </tr>
+      <tr>
         <td>the composables</td>
         <td colspan="3"><code>useTokenManager</code>, <code>useInviteManager</code>, <code>useCredentialManager</code>, <code>usePasswordChange</code> (its <code>api</code> a <code>PasswordTransport</code>: anything with <code>post(path, json, options)</code>, which the kit's <code>ApiClient</code> is), <code>requestFailureMessage</code> and the <code>is*Failure</code> helpers, <code>ApiError</code>: moved under <code>src/v2</code> unchanged, the root re-exporting them, so an application on either entry has one module. Not ported: <code>DateTimeFormatSettings</code> (no application renders it).</td>
       </tr>
@@ -118,6 +138,9 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   </Example>
   <Example title="InviteSettingsPanel" description="New invite reveals the code and its share link, each with a Copy that toasts; the row's ⋮ copies or revokes an unused invite." :code="withDemo(InviteSettingsSource)" width="full">
     <InviteSettingsExample />
+  </Example>
+  <Example title="AdminUsersPanel, AdminInviteSettings and a hashed invite" description="Settings → Admin on a pretend backend-kit: the ⋮ on each account (try removing misaka's admin role: you are asked, then refused as the last admin), the registration settings saving on change, and an invite whose code the server keeps only as a hash." :code="AdminPanelSource" width="full">
+    <AdminPanelExample />
   </Example>
   <Example title="The small parts" description="MaskedToken, InviteCodeChip, and the two status chips." :code="CredentialPartsSource" width="full">
     <CredentialPartsExample />
