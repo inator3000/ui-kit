@@ -12,6 +12,8 @@ export interface TokenListItem {
   created: string | null
   last_used: string | null
   status: TokenStatus
+  /** The workspace the token acts in (backend-kit sends it for a workspace-scoped token). */
+  workspace_id?: string | null
 }
 
 export type InviteStatus = 'unused' | 'redeemed' | 'expired' | 'revoked'

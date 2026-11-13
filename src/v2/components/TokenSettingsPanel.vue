@@ -23,7 +23,11 @@
         :can-revoke="canRevoke"
         @create="actions.openCreate"
         @revoke="actions.openRevoke"
-      />
+      >
+        <template v-if="$slots.extraColumn" #extraColumn="{ token }">
+          <slot name="extraColumn" :token="token" />
+        </template>
+      </TokenList>
       <slot v-if="loadError" name="notice" :error="loadError" :loading="loading" :retry="actions.reload">
         <InlineNotice :tone="noticeTone" :title="noticeTitle || undefined">
           {{ loadError }}
@@ -89,7 +93,7 @@ import {
   type TokenSettingsLoadResult,
   type TokenSettingsRevokeResult,
 } from '../credentials/settings'
-import type { CredentialExpiryPreset, TokenCreatePayload, TokenRevealMeta, TokenScopeOption } from '../credentials/types'
+import type { CredentialExpiryPreset, TokenCreatePayload, TokenListItem, TokenRevealMeta, TokenScopeOption } from '../credentials/types'
 import Button from './Button.vue'
 import Card from './Card.vue'
 import CreateTokenModal from './CreateTokenModal.vue'
@@ -167,6 +171,8 @@ defineSlots<{
   notice?(props: { error: string; loading: boolean; retry: () => Promise<TokenSettingsLoadResult | undefined> }): unknown
   quickStart?(props: { token: string; meta: TokenRevealMeta }): unknown
   after?(props: { manager: TokenManager }): unknown
+  /** One more line per token row, under its meta line (`TokenList`'s): the workspace it acts in. */
+  extraColumn?(props: { token: TokenListItem }): unknown
 }>()
 
 const tokens = computed(() => props.manager.tokens.value)

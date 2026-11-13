@@ -530,3 +530,32 @@ test('the dialog\'s default description names what happens to API tokens', async
   assert.equal(openDialog().querySelector('input[role="switch"]'), null, 'no switch when every change revokes them')
 })
 
+
+test('the token panel gives each row its #extraColumn line: the workspace the token acts in', async () => {
+  const { createApp } = await import('vue')
+  const manager = useTokenManager({
+    list: async () => [
+      { ...token(1, 'deploy bot', 'active'), workspace_id: 'home' },
+      { ...token(2, 'old script', 'expired'), workspace_id: 'office' },
+    ],
+    create: async () => { throw new Error('not used') },
+    revoke: async () => undefined,
+  })
+  await manager.load()
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(TokenSettingsPanel, { manager }, {
+      extraColumn: ({ token: item }) => h('span', { class: 'acts-in' }, `acts in ${item.workspace_id}`),
+    }),
+  })
+  app.mount(root)
+  await settle()
+  try {
+    assert.equal(text('[data-token-id="1"] .acts-in'), 'acts in home')
+    assert.equal(text('[data-token-id="2"] .acts-in'), 'acts in office')
+  } finally {
+    app.unmount()
+    root.remove()
+  }
+})

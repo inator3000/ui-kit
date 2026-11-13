@@ -31,13 +31,19 @@ screen is a URL, so a reload, a deep link and the browser's back work.
   "Manage workspaces…"). With them the group shows a single workspace too.
 - `navIcons.account`, `.workspaces`, `.tokens`, `.invites`, `.preferences`
   (and the lookup by those keys and labels).
+- `TokenSettingsPanel` (v2) passes `TokenList`'s `#extraColumn` through: a
+  line per token row, e.g. the workspace a token acts in. `TokenListItem`
+  carries backend-kit's optional `workspace_id`.
 
 ### Changed
 
 - The scroll restoration leaves the page where it was when a modal route
   opens over it (it scrolled the page under the dialog to the top).
 - `useDiscardGuard`'s route guard lets a modal route open over a page with
-  unsaved changes without asking: nothing is left.
+  unsaved changes without asking: nothing is left. A navigation from the
+  dialog to another page still asks (a router guard while the page is
+  mounted: the route is the dialog's then, so the page's own leave guard
+  does not run).
 
 ### Migrating
 
