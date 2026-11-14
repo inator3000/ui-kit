@@ -25,7 +25,7 @@ export type ActionMenuItem = {
   to?: RouteLocationRaw
   /**
    * A submenu: choosing the row shows these in the same panel, under a Back
-   * row, instead of choosing it ("Mark as…" → Wanted, Gone). The row itself
+   * row, instead of choosing it ("Mark as" → Wanted, Gone). The row itself
    * emits nothing; a child chosen emits `select` with its own key.
    */
   children?: ActionMenuOption[]

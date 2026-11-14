@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-// Settings → Admin → Invites and registration, over backend-kit's
+// Settings → Instance → Invites and registration, over backend-kit's
 // `/admin/settings` (`createKitRoutes(...).admin`): the registration mode
 // (invite-only, open, closed), who may create invites (everyone or admins)
 // and the default lifetime of a new invite, each a `Select` on a

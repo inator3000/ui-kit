@@ -5,7 +5,7 @@ import { ActionMenu, Card, CardHeader, CardRows, PageHeader, Row, type ActionMen
 
 // Three menus: a ⋮ in a page header (thinginator's Things: Import and
 // Export), a quiet small one at each row's end with icons, a submenu
-// (thinginator's "Mark as…": Wanted, Gone), a group, a divider, a link and
+// (thinginator's "Mark as": Wanted, Gone), a group, a divider, a link and
 // a danger row (a Thing's), and a labelled one. What was chosen is written
 // under them.
 const said = ref('')
@@ -14,17 +14,17 @@ function note(key: string | number) {
 }
 
 const pageMenu: ActionMenuOption[] = [
-  { key: 'import', label: 'Import…' },
-  { key: 'export', label: 'Export…' },
+  { key: 'import', label: 'Import' },
+  { key: 'export', label: 'Export' },
 ]
 
 const thingMenu = (name: string): ActionMenuOption[] => [
   { key: 'edit', label: 'Edit', icon: CreateOutline },
-  { key: 'move', label: 'Move to…' },
+  { key: 'move', label: 'Move to' },
   { key: 'duplicate', label: 'Duplicate', disabled: name === 'Rail kit' },
   {
     key: 'mark',
-    label: 'Mark as…',
+    label: 'Mark as',
     children: [
       { key: 'status:wanted', label: 'Wanted' },
       { key: 'status:gone', label: 'Gone' },

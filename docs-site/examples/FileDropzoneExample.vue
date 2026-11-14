@@ -17,7 +17,7 @@ const documents = ref<File[]>([])
         v-model="archive"
         accept=".zip,application/zip"
         title="Choose the export ZIP or drop it here"
-        hint="In another Thinginator: ⋮ → Export… · up to 1 GB"
+        hint="In another Thinginator: ⋮ → Export · up to 1 GB"
       />
     </Field>
     <Field label="Documents">

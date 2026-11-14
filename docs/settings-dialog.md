@@ -133,6 +133,65 @@ the control on the right; `layout="stacked"` for a wide one):
 - `SettingsDangerZone`: a `SettingsGroup` in the danger tone titled "Danger
   zone". Say in a disabled action's row why it is disabled.
 
+## Groups and the kit's pages
+
+A section's `group` puts it under a heading in the nav: `account`,
+`workspace`, `instance` (the kit's labels and order) or the application's
+own key (named and ordered by the dialog's `groups`). With no grouped
+section the nav is the flat list it always was. The Workspace heading carries
+a switcher when the dialog has `workspaces` (`activeWorkspace`,
+`workspaceActions`, `@select-workspace`). Leave the Instance sections out for
+anyone who is no admin: a group with no section is not drawn.
+
+`settingsSections` are the kit's pages as sections, each at one flat URL
+(`/settings/account`, `/tokens`, `/invites`, `/general`, `/members`,
+`/users`, `/registration`); their `aliases` replace the old URLs
+(`/settings/admin` → Users, `/settings/workspaces[/id]` → General, that
+workspace picked). List the ones the application uses with its own:
+
+```vue
+<script setup lang="ts">
+const sections = computed(() => [
+  settingsSections.account, settingsSections.tokens, settingsSections.invites,
+  settingsSections.general, settingsSections.members,
+  { key: 'devices', label: 'Devices', group: 'workspace' },          // the application's own page
+  ...(me.is_admin ? [settingsSections.users, settingsSections.registration] : []),
+])
+</script>
+
+<SettingsDialog :sections="sections" :workspaces="workspaces" :active-workspace="current.id" @select-workspace="switchTo">
+  <template #default="{ section }">
+    <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" />
+    <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
+    <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" />
+    <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove">
+      <template #rows>                                               <!-- after Name -->
+        <SettingsRow label="Default currency"><ComboBox v-model="currency" :options="currencies" /></SettingsRow>
+      </template>
+    </SettingsGeneralPage>
+    <SettingsMembersPage v-else-if="section === 'members'" :routes="memberRoutes" :workspace-name="current.name" />
+    <DevicesPage v-else-if="section === 'devices'" />                <!-- SettingsHeadParts for its description -->
+    <SettingsUsersPage v-else-if="section === 'users'" :routes="kit.admin" :current-user-id="me.id" can-delete />
+    <SettingsRegistrationPage v-else-if="section === 'registration'" :routes="kit.admin" />
+  </template>
+</SettingsDialog>
+```
+
+The pages take adapters, not fetches: `SettingsMemberRoutes` (`members`,
+`setRole`, `remove`, `invite?`), `AdminUserRoutes`, `AdminSettingsRoutes`,
+a `TokenManager`, an `InviteManager`, a `usePasswordChange()`. Their slots,
+kept few: Account `#rows` (in the profile) and `#danger`; General `#rows`
+(after Name, in the same group) and `#danger`. What a row may do is the
+server's: a member's `can_remove` / `can_change_role`, an account's
+`can_disable` / `can_delete` / `can_change_admin` / `can_reset_password`,
+with `reasons`; false switches the action off and says why under it and in
+its tooltip, and the row cannot be picked for a bulk action. The pages apply
+no role rules of their own. A page's action and its line of description go
+to the dialog's header (`SettingsHeadParts`, an application's page can use it
+too); the long lists (API tokens, Invites, Members, Users) take the pane
+whole: the box, counted filters, sortable heads, 15 rows then 25 more,
+Select and bulk actions.
+
 ## Useful pieces
 
 - `useModalRoute()`: `{ open, page, close(), push(to), back(to) }` for an

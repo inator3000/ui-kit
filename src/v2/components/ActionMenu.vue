@@ -125,7 +125,7 @@
 // (the arrows go on from there) but the row is not lit or ringed until a
 // key is pressed in the menu: the ring is the keyboard's.
 //
-// An item with `children` is a submenu ("Mark as…" → Wanted, Gone): its
+// An item with `children` is a submenu ("Mark as" → Wanted, Gone): its
 // row has `aria-haspopup="menu"` and a chevron at its end. By default
 // (`submenu="flyout"`) its children open beside the menu, which stays
 // shown: a second list panel, the same rows, 4px right of the menu's

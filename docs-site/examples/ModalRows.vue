@@ -9,7 +9,7 @@ const places = ['Flat', 'Garage', 'Box of cables', 'Shelf 3']
 </script>
 
 <template>
-  <Button @click="show = true">Move to…</Button>
+  <Button @click="show = true">Move to</Button>
   <Modal v-model:show="show" title="Move to" subtitle="Sony A7 III" size="compact" tall>
     <p style="margin: 0 0 10px; color: var(--color-text-muted); font-size: 13.5px">Where does it live now?</p>
     <CardRows>

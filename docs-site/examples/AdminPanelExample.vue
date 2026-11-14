@@ -2,7 +2,7 @@
 import { AdminInviteSettings, AdminUsersPanel, InviteList } from '@inator/ui-kit/v2'
 import type { KitAdminSettings, KitAdminUser } from '@inator/ui-kit/v2'
 
-// Settings → Admin over a pretend backend-kit `/admin`: in an application
+// Settings → Instance over a pretend backend-kit `/admin`: in an application
 // the routes are `createKitRoutes(api).admin`. The ⋮ makes or removes an
 // admin, resets a password (the code shown once, as a link), disables,
 // enables or deletes; the last admin is refused with the server's words.

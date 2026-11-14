@@ -2,6 +2,7 @@
 import { computed, ref, watchEffect } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '@inator/ui-kit'
+import { ConfirmHost } from '@inator/ui-kit/v2'
 import { brands } from './brands'
 import Overview from './pages/Overview.vue'
 import PagePage from './pages/PagePage.vue'
@@ -25,7 +26,9 @@ import ShellPage from './pages/ShellPage.vue'
 import StatusPage from './pages/StatusPage.vue'
 
 // The shell: a brand switch (every Inator's colours), the pages, and the
-// page from the hash so a link lands on a component.
+// page from the hash so a link lands on a component. One `ConfirmHost` at
+// the root, as `AppScaffold` has, so every example's `useConfirmAction`
+// question is the kit's dialog, not the browser's `confirm()`.
 const pages = [
   { id: 'overview', title: 'v2 overview', component: Overview, group: '' },
   { id: 'page', title: 'Page frame', component: PagePage, group: 'v2 components' },
@@ -112,6 +115,7 @@ const groups = computed(() => {
         </div>
       </main>
     </div>
+    <ConfirmHost />
   </n-config-provider>
 </template>
 

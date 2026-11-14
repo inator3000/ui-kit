@@ -35,7 +35,7 @@
 
 <script setup lang="ts">
 // The page a password-reset link opens (`/reset-password?code=…`, from an
-// admin's Settings → Admin → Users → Reset password): the new password with
+// admin's Settings → Instance → Users → Reset password): the new password with
 // its strength meter, and the code field only when the link carried none.
 // The code leaves the address bar as soon as the page has read it.
 // `resetPassword` is `createKitRoutes(...).resetPassword` (backend-kit's

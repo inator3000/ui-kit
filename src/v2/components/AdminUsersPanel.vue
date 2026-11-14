@@ -39,7 +39,7 @@
 </template>
 
 <script setup lang="ts">
-// Settings → Admin → Users, over backend-kit's `/admin` routes
+// Settings → Instance → Users, over backend-kit's `/admin` routes
 // (`createKitRoutes(...).admin`): a row per account with its name ("you"
 // beside the caller's), "joined · last seen" in the monospace, the admin
 // and disabled chips at the end, and a ⋮ `ActionMenu`: Make admin / Remove

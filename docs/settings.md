@@ -221,7 +221,7 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   is given: on the same screen as `AdminInviteSettings`, read the settings
   again on its `saved`.
 - `changed` carries an account after a change. When it is the caller's own
-  and no longer an admin, reload `me` and leave the Admin section: the
+  and no longer an admin, reload `me` and leave the Instance section: the
   panel stays mounted otherwise, and the server refuses every action.
 - An application that draws its own users list (a table with search, filters
   and paging) keeps the panel's row menu: `useAdminUserActions({ routes,

@@ -13,6 +13,8 @@ import CredentialPartsSource from '../examples/CredentialPartsExample.vue?raw'
 import DemoSource from '../examples/credentialDemo.ts?raw'
 import AdminPanelExample from '../examples/AdminPanelExample.vue'
 import AdminPanelSource from '../examples/AdminPanelExample.vue?raw'
+import SettingsDialogExample from '../examples/SettingsDialogExample.vue'
+import SettingsDialogSource from '../examples/SettingsDialogExample.vue?raw'
 
 // The pretend server the token and invite examples share is shown under
 // each one's source, so the Code tab stands on its own.
@@ -32,6 +34,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   <pre class="ex__code"><code>import {
   AccountSettingsCard, PasswordChangeButton, SettingsSection, SettingsRow,
   TokenSettingsPanel, InviteSettingsPanel,
+  SettingsDialog, SettingsGroup, SettingsGroupAction, SettingsDangerZone,
   TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal, MaskedToken, TokenStatusChip,
   InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal, InviteCodeChip, InviteStatusChip,
   useTokenManager, useInviteManager, usePasswordChange, requestFailureMessage,
@@ -52,6 +55,12 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
         <td><code>label</code>, <code>description</code>, <code>control-id</code>, <code>layout</code> inline · stacked</td>
         <td><code>#icon</code>, <code>#label</code>, <code>#description</code>, <code>#meta</code>, <code>#control</code> or the default slot</td>
         <td>One setting as a <code>Row</code> that only shows: the name (a <code>&lt;label for&gt;</code> with <code>control-id</code>), the description and a monospace meta line, a 34px icon tile before them, the control at the row's end or under the copy.</td>
+      </tr>
+      <tr>
+        <td><code>SettingsGroupAction</code></td>
+        <td><code>disabled</code>, <code>loading</code>, <code>to</code></td>
+        <td>the default slot (the label) · <code>click</code></td>
+        <td>The button in a <code>SettingsGroup</code>'s <code>#actions</code> ("New workspace", "Invite member"), small, in the one look every group's action has.</td>
       </tr>
       <tr>
         <td><code>AccountSettingsCard</code></td>
@@ -105,7 +114,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
         <td><code>AdminUsersPanel</code></td>
         <td><code>routes</code> (<code>createKitRoutes(api).admin</code>), <code>currentUserId</code>, <code>canDelete</code>, <code>baseUrl</code>, <code>resetPath</code></td>
         <td><code>changed</code></td>
-        <td>Settings → Admin → Users over backend-kit ≥ 1.10 <code>/admin</code>: a row per account with “joined · last seen”, the admin and disabled chips, and a ⋮ to make or remove an admin, reset a password (a one-time code shown once, as a link to <code>resetPath</code>), disable, enable or delete. Disabling, deleting and removing your own admin role ask first; the caller's own row has no disable or delete. The server's refusals (the last admin) are toasts with its words.</td>
+        <td>Settings → Instance → Users over backend-kit ≥ 1.10 <code>/admin</code>: a row per account with “joined · last seen”, the admin and disabled chips, and a ⋮ to make or remove an admin, reset a password (a one-time code shown once, as a link to <code>resetPath</code>), disable, enable or delete. Disabling, deleting and removing your own admin role ask first; the caller's own row has no disable or delete. The server's refusals (the last admin) are toasts with its words.</td>
       </tr>
       <tr>
         <td><code>AdminInviteSettings</code></td>
@@ -127,6 +136,9 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   </table>
 
   <h2>Examples</h2>
+  <Example title="SettingsDialog: the whole Settings" description="The nav in groups: Account (Account, API tokens, Invites), Workspace (its switcher, General with the application’s Default currency row, Members, the application’s own Devices page) and Instance (Users, Registration) for an admin. The kit’s pages over the pretend servers through their adapters; every button works; the old URLs open their pages. A dialog on a desktop, a sheet with the groups as an index on a phone." :code="withDemo(SettingsDialogSource)" width="full">
+    <SettingsDialogExample />
+  </Example>
   <Example title="AccountSettingsCard with PasswordChangeButton" description="Who is signed in, with Change password in the actions: the dialog asks for the current and the new password twice, offers the API-token switch, and refuses “wrong” as the current password to show the notice." :code="AccountSettingsSource" width="full">
     <AccountSettingsExample />
   </Example>
@@ -139,7 +151,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   <Example title="InviteSettingsPanel" description="New invite reveals the code and its share link, each with a Copy that toasts; the row's ⋮ copies or revokes an unused invite." :code="withDemo(InviteSettingsSource)" width="full">
     <InviteSettingsExample />
   </Example>
-  <Example title="AdminUsersPanel, AdminInviteSettings and a hashed invite" description="Settings → Admin on a pretend backend-kit: the ⋮ on each account (try removing misaka's admin role: you are asked, then refused as the last admin), the registration settings saving on change, and an invite whose code the server keeps only as a hash." :code="AdminPanelSource" width="full">
+  <Example title="AdminUsersPanel, AdminInviteSettings and a hashed invite" description="Settings → Instance on a pretend backend-kit: the ⋮ on each account (try removing misaka's admin role: you are asked, then refused as the last admin), the registration settings saving on change, and an invite whose code the server keeps only as a hash." :code="AdminPanelSource" width="full">
     <AdminPanelExample />
   </Example>
   <Example title="The small parts" description="MaskedToken, InviteCodeChip, and the two status chips." :code="CredentialPartsSource" width="full">

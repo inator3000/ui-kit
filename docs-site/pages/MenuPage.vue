@@ -66,7 +66,7 @@ import ActionMenuSource from '../examples/ActionMenuExample.vue?raw'
   </p>
 
   <h2>Examples</h2>
-  <Example title="ActionMenu" description="A ⋮ in a page header; a quiet small one at each row's end with icons, a submenu (Mark as…), a group, a divider, a link and a danger row (the second row's Duplicate is disabled); a labelled one. Narrow the window to a phone's width and each opens as a sheet." :code="ActionMenuSource" width="full">
+  <Example title="ActionMenu" description="A ⋮ in a page header; a quiet small one at each row's end with icons, a submenu (Mark as), a group, a divider, a link and a danger row (the second row's Duplicate is disabled); a labelled one. Narrow the window to a phone's width and each opens as a sheet." :code="ActionMenuSource" width="full">
     <ActionMenuExample />
   </Example>
 </template>
