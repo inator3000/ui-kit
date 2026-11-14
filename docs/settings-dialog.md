@@ -186,8 +186,12 @@ server's: a member's `can_remove` / `can_change_role`, an account's
 `can_disable` / `can_delete` / `can_change_admin` / `can_reset_password`,
 with `reasons`; false switches the action off and says why under it and in
 its tooltip, and the row cannot be picked for a bulk action. The pages apply
-no role rules of their own. A page's action and its line of description go
-to the dialog's header (`SettingsHeadParts`, an application's page can use it
+no role rules of their own. Members' roles are backend-kit's `WorkspaceRole`
+(`DEFAULT_SETTINGS_ROLES`: owner, editor, viewer; Owner and Editor chips in
+the brand colour, Viewer neutral), a filter each after All with its count;
+`roles` gives an application's own (`plural` names its filter). The
+instance's Admin (Users page) is another role, an account's `is_admin`.
+A page's action and its line of description go to the dialog's header (`SettingsHeadParts`, an application's page can use it
 too); the long lists (API tokens, Invites, Members, Users) take the pane
 whole: the box, counted filters, sortable heads, 15 rows then 25 more,
 Select and bulk actions.

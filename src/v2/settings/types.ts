@@ -8,15 +8,17 @@
 export interface SettingsRole {
   value: string
   label: string
-  /** Counted under the Members page's "Admins" filter (owners, admins). */
+  /** Its Members filter's label: "Owners" (the label and an "s" when not given). */
+  plural?: string
+  /** Its chip in the brand colour (owners, editors); else neutral. */
   elevated?: boolean
 }
 
-/** The roles of Thinginator and the kit's examples: Owner, Admin, Member. */
+/** backend-kit's workspace roles (`WorkspaceRole`), Thinginator's too: Owner, Editor, Viewer. */
 export const DEFAULT_SETTINGS_ROLES: readonly SettingsRole[] = [
-  { value: 'owner', label: 'Owner', elevated: true },
-  { value: 'admin', label: 'Admin', elevated: true },
-  { value: 'member', label: 'Member' },
+  { value: 'owner', label: 'Owner', plural: 'Owners', elevated: true },
+  { value: 'editor', label: 'Editor', plural: 'Editors', elevated: true },
+  { value: 'viewer', label: 'Viewer', plural: 'Viewers' },
 ]
 
 /** Why a row's action is off, by action. */

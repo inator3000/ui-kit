@@ -27,11 +27,11 @@ const at = (days: number) => new Date(Date.now() - days * day).toISOString()
 const workspaces = reactive<Workspace[]>([
   { id: 'home', name: 'Home', currency: 'EUR', members: [
     { id: 'm1', username: 'misaka', role: 'owner', joined: at(400), last_seen: at(0), you: true, can_remove: false, reasons: { remove: 'That’s you: leave from General' } },
-    { id: 'm2', username: 'rei', role: 'admin', joined: at(120), last_seen: at(3) },
-    { id: 'm3', username: 'shinji', role: 'member', joined: at(30), last_seen: null },
+    { id: 'm2', username: 'rei', role: 'editor', joined: at(120), last_seen: at(3) },
+    { id: 'm3', username: 'shinji', role: 'viewer', joined: at(30), last_seen: null },
   ] },
   { id: 'office', name: 'Office', currency: 'USD', members: [
-    { id: 'o1', username: 'misaka', role: 'admin', joined: at(90), last_seen: at(0), you: true, can_remove: false, can_change_role: false, reasons: { remove: 'That’s you: leave from General', change_role: 'Only an owner changes roles' } },
+    { id: 'o1', username: 'misaka', role: 'editor', joined: at(90), last_seen: at(0), you: true, can_remove: false, can_change_role: false, reasons: { remove: 'That’s you: leave from General', change_role: 'Only an owner changes roles' } },
     { id: 'o2', username: 'asuka', role: 'owner', joined: at(300), last_seen: at(1), can_remove: false, can_change_role: false, reasons: { remove: 'Only an owner removes an owner', change_role: 'Only an owner changes roles' } },
   ] },
 ])

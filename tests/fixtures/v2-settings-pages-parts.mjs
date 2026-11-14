@@ -13,7 +13,9 @@ const at = days => new Date(Date.now() - days * day).toISOString()
 const members = [
   { id: 'm1', username: 'misaka', role: 'owner', joined: at(400), last_seen: at(0), you: true, can_remove: false, reasons: { remove: 'That’s you: leave from General' } },
   { id: 'm2', username: 'rei', role: 'owner', joined: at(300), last_seen: at(2), can_remove: false, can_change_role: false, reasons: { remove: 'The last other owner stays', change_role: 'Only rei can step down' } },
-  { id: 'm3', username: 'shinji', role: 'member', joined: at(20), last_seen: null },
+  { id: 'm3', username: 'shinji', role: 'viewer', joined: at(20), last_seen: null },
+  { id: 'm4', username: 'asuka', role: 'editor', joined: at(60), last_seen: at(5) },
+  { id: 'm5', username: 'kaworu', role: 'viewer', joined: at(90), last_seen: at(40) },
 ]
 const memberRoutes = {
   members: async () => members.map(one => ({ ...one })),

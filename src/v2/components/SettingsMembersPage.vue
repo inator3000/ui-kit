@@ -91,7 +91,7 @@
         </tbody>
       </table>
       <Loading v-if="loading" class="ik-settings-list__empty" compact label="Loading members" />
-      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No members match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? 'members' : l.segment.value}`" />
+      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No members match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? 'members' : (l.segments.value.find(one => one.value === l.segment.value)?.label ?? '').toLowerCase()}`" />
       <AutoLoadMore class="ik-settings-list__more" :pager="l.pager" :ahead-px="120" :label="`Load ${l.nextBatch.value} more`" />
     </div>
     <span class="ik-settings-list__sr" role="status">{{ l.loaded.value }}</span>
@@ -126,7 +126,8 @@
 
 <script setup lang="ts">
 // Settings → Workspace → Members: a workspace's people in the settings
-// list (search; All / Admins / Members with counts that follow the search;
+// list (search; All and a filter per role — Owners / Editors / Viewers —
+// with counts that follow the search;
 // sortable Name, Role, Joined, Last seen; newest first; 15 rows then 25
 // more as it scrolls; Select → Remove N). Its data and actions come from
 // `routes` (`SettingsMemberRoutes`), read again when they change (another
@@ -204,6 +205,7 @@ watch(members, value => emit('changed', value))
 
 const roleLabel = (role: string) => props.roles.find(one => one.value === role)?.label ?? role
 const elevated = (role: string) => Boolean(props.roles.find(one => one.value === role)?.elevated)
+const plural = (role: SettingsRole) => role.plural ?? `${role.label}s`
 const reason = (item: SettingsMember, action: 'remove' | 'change_role') => item.reasons?.[action] ?? 'Not allowed'
 
 const l = useSettingsList({
@@ -211,8 +213,7 @@ const l = useSettingsList({
   text: item => [item.username],
   segments: [
     { value: 'all', label: 'All', test: () => true },
-    { value: 'admins', label: 'Admins', test: item => elevated(item.role) },
-    { value: 'members', label: 'Members', test: item => !elevated(item.role) },
+    ...props.roles.map(role => ({ value: role.value, label: plural(role), test: (item: SettingsMember) => item.role === role.value })),
   ],
   segment: 'all',
   sorts: {
@@ -285,7 +286,7 @@ async function removePicked() {
 
 const inviting = ref(false)
 const inviteName = ref('')
-const inviteRole = ref(props.roles.at(-1)?.value ?? 'member')
+const inviteRole = ref(props.roles.at(-1)?.value ?? 'viewer')
 async function invite() {
   const name = inviteName.value.trim()
   if (!name || !props.routes.invite) return
