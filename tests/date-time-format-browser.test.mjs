@@ -24,9 +24,23 @@ const tooltip = async () => {
   return text.trim()
 }
 
+// The page re-renders after a choice in its own time (a tooltip read too
+// soon still shows the old format): read again until `check` holds, up to
+// 3 s, and hand back the last reading for the assertion.
+async function eventually(read, check) {
+  const until = Date.now() + 3000
+  let value = await read()
+  while (!check(value) && Date.now() < until) {
+    await page.waitForTimeout(100)
+    value = await read()
+  }
+  return value
+}
+
 async function choose(group, label) {
-  await page.locator(`[role="radiogroup"][aria-label="${group}"] [role="radio"]`, { hasText: label }).first().click()
-  await page.waitForTimeout(50)
+  const radio = page.locator(`[role="radiogroup"][aria-label="${group}"] [role="radio"]`, { hasText: label }).first()
+  await radio.click()
+  await page.waitForFunction(element => element.getAttribute('aria-checked') === 'true', await radio.elementHandle())
 }
 
 test('a kit page switches from 3:05 PM to 15:05 when 24h is chosen', { skip }, async () => {
@@ -35,18 +49,19 @@ test('a kit page switches from 3:05 PM to 15:05 when 24h is chosen', { skip }, a
   assert.equal(await tooltip(), '10/24/2026, 3:05:07 PM')
 
   await choose('Time format', '24h')
-  const after = await history()
+  const after = await eventually(history, text => /Oct 24, 2026, 15:05/.test(text))
   assert.match(after, /Oct 24, 2026, 15:05/)
   assert.match(after, /Oct 22, 2026, 00:05/)
   assert.doesNotMatch(after, /\d:\d\d [AP]M/)
-  assert.equal(await tooltip(), '10/24/2026, 15:05:07')
+  assert.equal(await eventually(tooltip, text => text === '10/24/2026, 15:05:07'), '10/24/2026, 15:05:07')
 
   const axis = () => page.evaluate(() => [...document.querySelectorAll('.measurement-axis-label')].map(label => label.textContent.trim()))
   assert.ok((await axis()).includes('Oct 24'), (await axis()).join(' | '))
   await choose('Date format', '.')
-  assert.match(await history(), /24\.10\.2026, 15:05/)
-  assert.ok((await axis()).includes('24.10.'), (await axis()).join(' | '))
-  assert.equal(await tooltip(), '24.10.2026, 15:05:07')
+  assert.match(await eventually(history, text => /24\.10\.2026, 15:05/.test(text)), /24\.10\.2026, 15:05/)
+  const dotted = await eventually(axis, labels => labels.includes('24.10.'))
+  assert.ok(dotted.includes('24.10.'), dotted.join(' | '))
+  assert.equal(await eventually(tooltip, text => text === '24.10.2026, 15:05:07'), '24.10.2026, 15:05:07')
 })
 
 test('the Settings card fits a phone and a desktop', { skip }, async () => {
