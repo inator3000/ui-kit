@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, settled, until } from './support/browser.mjs'
 
 // A v2 Modal is a native dialog: the page behind it is inert, Escape and a
 // click outside ask to close, a dirty one asks "Discard changes?" first, a
@@ -14,7 +14,7 @@ before(async () => {
 })
 after(closeBrowser)
 
-const settle = () => page.waitForTimeout(300)
+const settle = () => settled(page, 300)
 const rect = selector => page.evaluate(s => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, selector)
 const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 1, `${message}: ${a} vs ${b}`)
 const isOpen = id => page.evaluate(id => document.querySelector(`#${id}`).open, id)
@@ -307,13 +307,27 @@ test('a dirty dialog asks "Discard changes?" first; Keep editing keeps it, Disca
   await set('dirty', true)
   await page.click('#open')
   await settle()
+  // Read on the page in the frame the question's transition starts (the one after `showModal()`), whenever the Escape arrives.
+  await page.evaluate(() => {
+    const question = document.querySelector('#form .ik-confirm')
+    window.asked = new Promise((resolve) => {
+      const watch = new MutationObserver(() => {
+        if (!question.open) return
+        watch.disconnect()
+        requestAnimationFrame(() => {
+          const transition = question.querySelector('.ik-confirm__panel').getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform')
+          resolve({ focused: document.activeElement.textContent.trim(), from: transition ? new DOMMatrix(transition.effect.getKeyframes()[0].transform).a : null })
+        })
+      })
+      watch.observe(question, { attributes: true, attributeFilter: ['open'] })
+    })
+  })
   await page.keyboard.press('Escape')
-  // The question grows from half its size too, the same fix as the Modal's.
-  await page.waitForTimeout(60)
+  const asked = await page.evaluate(() => window.asked)
   // Cancel holds focus while the question is still coming in, not the ×: with the keyboard the last thing used, the ×'s ring showed for 220ms.
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Keep editing', 'Cancel focused while the question is still coming in')
-  const confirmFrom = await entryScale('#form .ik-confirm__panel')
-  assert.ok(confirmFrom !== null && Math.abs(confirmFrom - .5) < .01, `the confirm's transform transition starts at half size: ${confirmFrom}`)
+  assert.equal(asked.focused, 'Keep editing', 'Cancel focused while the question is still coming in')
+  // The question grows from half its size too, the same fix as the Modal's.
+  assert.ok(asked.from !== null && Math.abs(asked.from - .5) < .01, `the confirm's transform transition starts at half size: ${asked.from}`)
   await settle()
   assert.equal(await isOpen('form'), true, 'still open')
   const confirm = await page.evaluate(() => {
@@ -441,23 +455,38 @@ test('Escape pressed again and again with no click between: a dirty dialog keeps
 // question stays. Cancel must hold the focus, as on any open (Rei, after
 // #155: the placement moved to `shown`, which the re-show does not call).
 test('the browser closing the question just asked again: it stays, Cancel focused, not the ×', { skip }, async () => {
-  // A fresh page: which Escape Chromium honours is its close-watcher
-  // accounting, from a known start (as in the held-Escape test above).
-  await page.close()
-  page = await openPage('../fixtures/v2-modal-page.mjs')
-  const focused = () => page.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.className)
-  await set('dirty', true)
-  await page.click('#open')
-  await settle()
-  await page.fill('#name', 'kept')
-  await page.keyboard.press('Escape') // asks
-  await page.waitForTimeout(50)
-  await page.keyboard.press('Escape') // Keep editing: the question leaves
-  await page.waitForTimeout(300)
-  assert.equal(await page.evaluate(() => document.querySelector('#form .ik-confirm').open), false, 'the question is gone')
-  await page.keyboard.press('Escape') // asks again
-  await page.waitForTimeout(50)
-  await page.keyboard.press('Escape') // inside the transition: not an answer; Chromium closes the element itself
+  // The second Escape must land inside the question's 220ms, or it is an
+  // answer and this is another scenario. The page records how far in the
+  // question's transition was when it landed; a loaded machine that
+  // delivered it late sets the whole thing up again, on a fresh page each
+  // time: which Escape Chromium honours is its close-watcher accounting,
+  // from a known start (as in the held-Escape test above).
+  const question = () => document.querySelector('#form .ik-confirm').open
+  let landedAt = null
+  for (let attempt = 0; attempt < 5 && !(landedAt !== null && landedAt < 150); attempt += 1) {
+    await page.close()
+    page = await openPage('../fixtures/v2-modal-page.mjs')
+    await set('dirty', true)
+    await page.click('#open')
+    await settle()
+    await page.fill('#name', 'kept')
+    await page.keyboard.press('Escape') // asks
+    await page.waitForTimeout(50)
+    await page.keyboard.press('Escape') // Keep editing: the question leaves
+    assert.equal(await until(page, question, false), false, 'the question is gone')
+    await page.keyboard.press('Escape') // asks again
+    await page.waitForTimeout(50)
+    await page.evaluate(() => {
+      window.landedAt = null
+      document.addEventListener('keydown', () => {
+        const transition = document.querySelector('#form .ik-confirm__panel').getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform')
+        window.landedAt = transition ? transition.currentTime : Infinity
+      }, { capture: true, once: true })
+    })
+    await page.keyboard.press('Escape') // inside the transition: not an answer; Chromium closes the element itself
+    landedAt = await page.evaluate(() => window.landedAt)
+  }
+  assert.ok(landedAt !== null && landedAt < 150, `an Escape landed inside the question's transition: at ${landedAt}ms`)
   await page.waitForTimeout(700)
   const state = await page.evaluate(() => ({
     form: document.querySelector('#form').open,
@@ -466,7 +495,7 @@ test('the browser closing the question just asked again: it stays, Cancel focuse
     show: window.fixture.open.value,
   }))
   assert.deepEqual(state, { form: true, confirm: true, name: 'kept', show: true }, 'the question is up over the form, with its edits')
-  assert.equal(await focused(), 'Keep editing', 'Cancel holds the focus, not the × showModal() put it on')
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim() || document.activeElement.className), 'Keep editing', 'Cancel holds the focus, not the × showModal() put it on')
   await page.click('#form .ik-confirm .ik-button:not(.ik-button--primary)')
   await settle()
   assert.equal(await isOpen('form'), true, 'Keep editing keeps it')

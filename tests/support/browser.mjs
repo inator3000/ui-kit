@@ -54,6 +54,16 @@ export async function until(page, read, expected, { arg, timeout = 10_000 } = {}
 }
 
 /**
+ * A pause of `ms` for the page's own timers, then until no transition or
+ * animation with an end is still running: a loaded machine runs a 150ms
+ * fade late, and what is measured mid-way is where it was going from.
+ */
+export async function settled(page, ms) {
+  await page.waitForTimeout(ms)
+  await until(page, () => document.getAnimations().some(a => a.playState === 'running' && a.effect?.getComputedTiming().endTime !== Infinity), false)
+}
+
+/**
  * Runs `fn` with the page's CSS transitions and animations at a hundredth
  * of their speed (the document timeline's playback rate, over CDP), for a
  * test that catches one on its way: at its own 150ms a round trip from here

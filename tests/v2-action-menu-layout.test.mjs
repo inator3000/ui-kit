@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, settled } from './support/browser.mjs'
 import { contrast, dividerOnSurface } from './support/contrast.mjs'
 
 // A v2 ActionMenu's popover is on the top layer, under its button's right
@@ -22,7 +22,7 @@ const PHONE = { width: 390, height: 800 }
 
 const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 1, `${message}: ${a} vs ${b}`)
 const rect = selector => page.evaluate(s => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, selector)
-const settle = () => page.waitForTimeout(250)
+const settle = () => settled(page, 250)
 const menuOf = id => `#${id} .ik-action-menu__menu`
 const sheetOf = id => `#${id} .ik-action-menu__sheet`
 const isPopoverOpen = id => page.evaluate(s => document.querySelector(s)?.matches(':popover-open') ?? false, menuOf(id))

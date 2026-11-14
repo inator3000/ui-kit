@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, settled, until } from './support/browser.mjs'
 
 // The v2 photo stack's geometry and its top-layer parts: the viewer is a
 // modal dialog with its glass bar 12px in and 52px tall, the controls on
@@ -34,7 +34,7 @@ beforeEach(async () => {
 
 const near = (a, b, message, slack = 1) => assert.ok(Math.abs(a - b) <= slack, `${message}: ${a} vs ${b}`)
 const rect = (selector, on = page) => on.evaluate(s => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, selector)
-const settle = (on = page, ms = 300) => on.waitForTimeout(ms)
+const settle = (on = page, ms = 300) => settled(on, ms)
 const active = (on = page) => on.evaluate(() => {
   const el = document.activeElement
   return el ? { tag: el.tagName, id: el.id, className: el.className, label: el.getAttribute('aria-label') } : null

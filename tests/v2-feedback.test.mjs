@@ -23,6 +23,12 @@ async function flush() {
 }
 const toastCount = () => document.querySelectorAll('.ik-toast').length
 
+/** Until `done()` holds, for up to 5s: for what the kit's own timers bring about; the assertions after it say what was wrong. */
+async function until(done, timeout = 5000) {
+  const deadline = Date.now() + timeout
+  while (!done() && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10))
+}
+
 let mounted
 afterEach(async () => {
   clearToasts()
@@ -295,7 +301,8 @@ test('while a Modal is open the column renders inside it (the one part of the pa
     await settle()
     calls.length = 1
     show.value = false
-    await new Promise(resolve => setTimeout(resolve, 300))
+    // Until the dialog's 220ms leave is over and the column has moved and been shown again: a loaded machine runs those timers late.
+    await until(() => !dialog.open && calls.length >= 3)
     await settle()
     assert.equal(dialog.open, false)
     const moved = document.querySelector('.ik-toaster')
