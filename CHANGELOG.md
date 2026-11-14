@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.62.1 — 2026-11-14
+
+A patch release: a field is as tall with "optional" or a hint after its
+name as without.
+
+### Fixed
+
+- v2 `Field` and the root `FormField`: the smaller "optional" or hint
+  after a caption sits on a line of 1. It took the caption's line-height,
+  and at a fractional pixel ratio (Windows at 125%, or 150% browser zoom
+  on it: 1.25 and 1.875) Chromium's font metrics, rounded to device
+  pixels, set its line 0.2px out of the caption's, so the field grew by
+  that much. thinginator's maintenance form swaps "Due on · optional" for
+  "Done on" when its State changes, and Cost, Currency, Cancel and Save
+  moved by a pixel each time. The dialog's width was never the
+  cause: a Modal's panel is its size's width whatever it holds. The
+  browser tests can now open a page on a Chromium started at a scale
+  (`openDistPage(html, { scale })`): Playwright's `deviceScaleFactor` only
+  emulates the ratio and lays out as at 1.
+
 ## 1.62.0 — 2026-11-14
 
 A minor release: a nav icon for storage places, rooms and boxes.

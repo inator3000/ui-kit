@@ -116,11 +116,16 @@ provide(FIELD, props.group ? null : {
   line-height: 1.4;
 }
 
+/* "optional" or a hint after the name, on a line of 1: with the caption's
+   1.4 its smaller line stood out of the caption's by a fraction where
+   Chromium rounds font metrics to device pixels (125%, 187.5%), so the field
+   grew by it and what came after moved when the word came or went. */
 .ik-field__meta {
   margin-left: 6px;
   color: var(--color-text-muted);
   font-size: 11px;
   font-weight: 400;
+  line-height: 1;
 }
 
 .ik-field__error {
@@ -172,11 +177,6 @@ provide(FIELD, props.group ? null : {
   clip-path: inset(50%);
   text-transform: none;
   white-space: nowrap;
-}
-
-/* "optional" or a hint beside the caption keeps it on its 18px line. */
-.ik-field--floating .ik-field__meta {
-  line-height: 1;
 }
 
 /* Clear of the eye or the × at the box's right end. */

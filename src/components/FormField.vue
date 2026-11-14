@@ -80,11 +80,15 @@ defineProps<{
   letter-spacing: -.1px;
 }
 
+/* On a line of 1, as v2's Field: a smaller hint on the caption's own line
+   stood out of it by a fraction at a fractional pixel ratio and grew the
+   field. */
 .inator-form-field__meta {
   margin-left: 6px;
   color: var(--color-text-muted);
   font-size: var(--inator-font-label);
   font-weight: 400;
+  line-height: 1;
 }
 
 .inator-form-field__error {

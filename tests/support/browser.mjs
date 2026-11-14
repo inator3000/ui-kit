@@ -16,14 +16,15 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH provides one. The full Chromium, not the
 // headless shell: the shell sets text about 4% wider than the browser users
 // have, so what wraps there is not what wraps for them.
+const launch = (args = []) => chromium.launch({
+  executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
+  channel: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? undefined : 'chromium',
+  args,
+})
+
 async function start() {
   try {
-    return {
-      browser: await chromium.launch({
-        executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
-        channel: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? undefined : 'chromium',
-      }),
-    }
+    return { browser: await launch() }
   } catch (error) {
     if (process.env.CI) throw error
     return { missing: `no Chromium: ${String(error.message).split('\n')[0]}` }
@@ -35,7 +36,22 @@ const { browser, missing = false } = await start()
 /** False, or why the browser tests cannot run here: pass it as `skip`. */
 export const browserUnavailable = missing
 
-export const closeBrowser = async () => { await browser?.close() }
+// A screen of a fractional scale (Windows at 125%, or a browser zoom) is a
+// Chromium started at it: Playwright's `deviceScaleFactor` emulates the
+// pixel ratio but lays out as at 1, so it never meets the rounding of font
+// metrics to device pixels that such a screen does.
+const scaled = new Map()
+async function browserAt(scale) {
+  if (!scaled.has(scale)) {
+    scaled.set(scale, launch([`--force-device-scale-factor=${scale}`, '--window-size=1280,720']))
+  }
+  return scaled.get(scale)
+}
+
+export const closeBrowser = async () => {
+  await browser?.close()
+  for (const started of scaled.values()) await (await started).close()
+}
 
 /**
  * What `read` returns on `page` (given `arg`) once it is `expected`, or its
@@ -142,11 +158,14 @@ const contentTypes = { css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
  * URLs, which an inline sheet on about:blank cannot. `options.entry` (a
  * path relative to this directory, as for `openPage`) is bundled and run on
  * the page once it has loaded, for a fixture that must measure in the
- * kit's faces.
+ * kit's faces. `options.scale` opens it on a screen of that device pixel
+ * ratio, 1280×720 CSS px of a real window rather than an emulated viewport.
  */
 export async function openDistPage(html, options = {}) {
-  const { entry, ...pageOptions } = options
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
+  const { entry, scale, ...pageOptions } = options
+  const page = scale
+    ? await (await browserAt(scale)).newPage({ viewport: null, ...pageOptions })
+    : await browser.newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
   const errors = []
   page.on('pageerror', error => errors.push(error))
   await page.route('https://kit.test/**', async (route) => {
