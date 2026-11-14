@@ -203,6 +203,8 @@ defineExpose({ raise })
   font-weight: 800;
   letter-spacing: -.3px;
   line-height: 1.25;
+  /* A name that is one long word (a URL) wraps, whole: a confirm names exactly what it removes, and never scrolls sideways. */
+  overflow-wrap: anywhere;
 }
 
 /* The × on the title's first line: the title's top padding plus half its
@@ -220,6 +222,7 @@ defineExpose({ raise })
   color: var(--color-text-muted);
   font-size: 14px;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
 .ik-confirm__actions {

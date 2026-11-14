@@ -50,6 +50,11 @@ name as without.
 
 ### Fixed
 
+- v2 `ConfirmDialog` (`useConfirmAction`): a title or text with one long
+  unbroken word ("Remove https://…/grafana-deploy from Office?") wraps it,
+  whole, instead of pushing the panel sideways into a horizontal scrollbar;
+  the × and the buttons stay in place.
+
 - v2 `Field` and the root `FormField`: the smaller "optional" or hint
   after a caption sits on a line of 1. It took the caption's line-height,
   and at a fractional pixel ratio (Windows at 125%, or 150% browser zoom
