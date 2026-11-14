@@ -9,8 +9,9 @@ page (saved searches and hand-picked lists of Things).
 
 ### Added
 
-- `navIcons.lists` (`ListOutline`): `menuItem('Lists', '/lists')` finds it
-  by its key or its label, as the other entries do.
+- `navIcons.lists` (`ListOutline`), from the root and from v2 alike:
+  `menuItem('Lists', '/lists')` finds it by its key or its label, as the
+  other entries do.
 
 ## 1.59.0 — 2026-11-14
 

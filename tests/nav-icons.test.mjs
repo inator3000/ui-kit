@@ -2,15 +2,27 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { closeDom, loadModule } from './support/dom.mjs'
 
-const { menuItem } = await loadModule('/src/components/menuHelper.ts')
 after(closeDom)
 
-const { navIcons } = await loadModule('/src/components/navIcons.ts')
+const root = {
+  ...(await loadModule('/src/components/menuHelper.ts')),
+  ...(await loadModule('/src/components/navIcons.ts')),
+}
+const v2 = {
+  ...(await loadModule('/src/v2/shell/nav.ts')),
+  ...(await loadModule('/src/v2/shell/navIcons.ts')),
+}
 
-test('a Lists entry finds its icon by its key or its label', () => {
-  assert.ok(navIcons.lists, 'navIcons.lists')
-  assert.equal(typeof menuItem('Lists', '/lists').icon, 'function')
-  assert.equal(typeof menuItem('Saved', '/lists').icon, 'function', 'by its key alone')
-  // An explicit null still means no icon.
-  assert.equal(menuItem('Lists', '/lists', null).icon, undefined)
-})
+for (const [entry, kit] of [
+  ['the root', root],
+  ['v2', v2],
+]) {
+  test(`${entry}: a Lists entry finds its icon by its key or by its label`, () => {
+    assert.ok(kit.navIcons.lists, 'navIcons.lists')
+    assert.ok(kit.menuItem('Lists', '/lists').icon, 'by key and label')
+    assert.ok(kit.menuItem('Saved', '/lists').icon, 'by its key alone')
+    assert.ok(kit.menuItem('Lists', '/saved').icon, 'by its label alone')
+    // An explicit null still means no icon.
+    assert.ok(!kit.menuItem('Lists', '/lists', null).icon)
+  })
+}
