@@ -152,4 +152,9 @@ defineExpose({ focus: () => select.value?.focus() })
   right: 0;
   pointer-events: none;
 }
+
+/* Disabled: no chevron, nothing opens (the control's look is control.css's). */
+.ik-control--disabled .ik-select__chevron {
+  display: none;
+}
 </style>

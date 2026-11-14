@@ -183,7 +183,9 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   color: var(--color-brand-fg, #1a1207);
 }
 
-.ik-button--primary:is(:disabled, [aria-disabled="true"]) {
+/* Disabled, red or not: grey, so "Revoke 0" does not look like it would revoke. */
+.ik-button--primary:is(:disabled, [aria-disabled="true"]),
+.ik-button--primary.ik-button--danger:is(:disabled, [aria-disabled="true"]) {
   border-color: color-mix(in srgb, var(--color-text-disabled, #66666d) 32%, transparent);
   background: color-mix(in srgb, var(--color-text-disabled, #66666d) 10%, transparent);
   color: var(--color-text-disabled, #66666d);

@@ -655,8 +655,16 @@ defineExpose({ focus: () => input.value?.focus() })
   cursor: pointer;
 }
 
+/* Disabled: the value, the input and the chips in the control's muted
+   colour (control.css), no chevron: nothing opens. */
+.ik-control--disabled .ik-combo__value,
+.ik-control--disabled .ik-combo__input,
+.ik-control--disabled .ik-combo__chip {
+  color: inherit;
+}
+
 .ik-control--disabled .ik-combo__chevron {
-  cursor: inherit;
+  display: none;
 }
 
 /* The glyph turns (its transition is popup.css's), not the affix: that has
