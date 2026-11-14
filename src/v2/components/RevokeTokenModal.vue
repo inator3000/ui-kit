@@ -27,10 +27,7 @@
 
     <template #footer="{ requestClose }">
       <ModalFooter>
-        <template #meta>
-          <template v-if="loading">{{ expired ? 'deleting…' : 'revoking…' }}</template>
-          <template v-else>esc to cancel</template>
-        </template>
+        <template v-if="loading" #meta>{{ expired ? 'deleting…' : 'revoking…' }}</template>
         <Button size="large" :disabled="loading" @click="requestClose">Cancel</Button>
         <Button size="large" variant="primary" tone="danger" type="submit" :form="formId" :disabled="!canSubmit" :loading="loading">
           {{ expired ? 'Delete token' : 'Revoke token' }}

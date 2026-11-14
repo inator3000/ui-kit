@@ -25,6 +25,7 @@
       :disabled="disabled || option.disabled"
       role="radio"
       :aria-checked="option.value === modelValue"
+      :aria-label="option.count !== undefined ? `${option.label}, ${option.count}` : undefined"
       :tabindex="tabIndex(option, index)"
       :data-segment-index="index"
       @click="select(option)"
@@ -34,7 +35,11 @@
         <component :is="option.icon" v-if="option.icon" />
         <span v-else class="ik-segments__dot" />
       </span>
-      <span class="ik-segments__label">{{ option.label }}</span>
+      <span v-if="option.count === undefined" class="ik-segments__label">{{ option.label }}</span>
+      <span v-else class="ik-segments__counted">
+        <span class="ik-segments__shown"><span class="ik-segments__label">{{ option.label }}</span><span class="ik-segments__count" aria-hidden="true">{{ option.count }}</span></span>
+        <span class="ik-segments__shown ik-segments__kept" aria-hidden="true"><span>{{ option.label }}</span><span>{{ kept }}</span></span>
+      </span>
     </button>
   </div>
 </template>
@@ -46,8 +51,12 @@
 // picker mounted hidden, in a closed Modal or a tab, gets its size). A
 // radiogroup for the keyboard (arrows move the choice). `fit`: `equal`
 // gives every segment the same width, `content` each its label's width;
-// `tone` colours a segment's indicator dot (a status).
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+// `tone` colours a segment's indicator dot (a status). A segment's `count`
+// follows its label 4px after it, in the label's face, muted; the segment
+// keeps the width of the label with `countDigits` zeros (3) after it, the
+// label and its count centred in it, so a count that changes moves nothing.
+// The radio is named "Active, 61".
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { SegmentOption } from './segmentedPicker'
 
 const props = withDefaults(defineProps<{
@@ -57,11 +66,14 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   size?: 'small' | 'medium'
   fit?: 'equal' | 'content'
+  /** The digits a segment's `count` has room for: one that changes within them moves nothing. */
+  countDigits?: number
 }>(), {
   disabled: false,
   ariaLabel: 'Choose an option',
   size: 'medium',
   fit: 'equal',
+  countDigits: 3,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 
@@ -100,6 +112,10 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 watch(() => [props.modelValue, props.options, props.fit, props.size], () => { void nextTick(placeThumb) }, { deep: true })
+
+// What a counted segment keeps room for: as many zeros (the kit's Inter has
+// no tabular figures; a zero is as wide as any) as `countDigits`.
+const kept = computed(() => '0'.repeat(Math.max(1, props.countDigits)))
 
 function select(option: SegmentOption<T>) {
   if (props.disabled || option.disabled) return
@@ -284,6 +300,44 @@ function onKeydown(event: KeyboardEvent, index: number) {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* A label with its count: the shown pair centred over a hidden one with
+   the kept zeros, which gives the segment its width. */
+.ik-segments__counted {
+  display: inline-grid;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ik-segments__shown {
+  display: flex;
+  grid-area: 1 / 1;
+  justify-self: center;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ik-segments__kept {
+  visibility: hidden;
+}
+
+/* The count: the label's face, a little smaller, muted. */
+.ik-segments__count,
+.ik-segments__kept > :last-child {
+  flex: none;
+  color: var(--color-text-dim);
+  font-size: .88em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.ik-segments__option--active .ik-segments__count {
+  color: var(--color-text-muted);
+}
+
 
 @media (max-width: 520px) {
   .ik-segments--crowded .ik-segments__option {

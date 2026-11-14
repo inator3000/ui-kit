@@ -14,10 +14,7 @@
 
     <template #footer="{ requestClose }">
       <ModalFooter>
-        <template #meta>
-          <template v-if="loading">revoking…</template>
-          <template v-else>esc to cancel</template>
-        </template>
+        <template v-if="loading" #meta>revoking…</template>
         <Button size="large" :disabled="loading" @click="requestClose">Cancel</Button>
         <Button size="large" variant="primary" tone="danger" :loading="loading" @click="emit('confirm')">Revoke invite</Button>
       </ModalFooter>
