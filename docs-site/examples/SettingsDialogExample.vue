@@ -46,7 +46,7 @@ const sections = computed<SettingsDialogSection[]>(() => [
   settingsSections.general,
   settingsSections.members,
   // The application's own page, in the group it names.
-  { key: 'devices', label: 'Devices', group: 'workspace', keywords: ['sensors', 'esphome'] },
+  { key: 'devices', label: 'Devices', group: 'workspace', icon: navIcons.servers, keywords: ['sensors', 'esphome'] },
   // The Instance pages only for an instance admin.
   ...(admin.value ? [settingsSections.users, settingsSections.registration] : []),
 ])

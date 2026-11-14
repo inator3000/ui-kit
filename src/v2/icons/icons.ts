@@ -66,7 +66,9 @@ import {
   Search,
   Server,
   Settings,
+  Settings2,
   ShelvingUnit,
+  ShieldUser,
   ShieldCheck,
   SlidersHorizontal,
   Table,
@@ -77,6 +79,7 @@ import {
   Trash,
   TriangleExclamationPoint,
   User,
+  UserPlus,
   Users,
   Wallet,
   Wrench,
@@ -121,6 +124,7 @@ const house = glyph('house', House)
 const plus = glyph('plus', Plus)
 const settings = glyph('settings', Settings)
 const user = glyph('user', User)
+const people = glyph('users', Users)
 const keyRound = glyph('key-round', KeyRound)
 const wallet = glyph('wallet', Wallet)
 const arrowRightLeft = glyph('arrow-right-left', ArrowRightLeft)
@@ -175,7 +179,7 @@ export const navIcons = {
   buckets: folder,
   projects: glyph('briefcase', Briefcase),
   year: calendar,
-  people: glyph('users', Users),
+  people,
 
   /* Movie (movieinator) */
   library: film,
@@ -205,6 +209,11 @@ export const navIcons = {
   tokens: keyRound,
   invites: glyph('ticket', Ticket),
   preferences: settings,
+  general: glyph('settings-2', Settings2),
+  members: people,
+  // The instance's accounts, an admin's to manage: not a workspace's members.
+  users: glyph('shield-user', ShieldUser),
+  registration: glyph('user-plus', UserPlus),
 } as const
 
 export type NavIconName = keyof typeof navIcons
@@ -223,6 +232,7 @@ export const navIconSynonyms: readonly (readonly NavIconName[])[] = [
   ['settings', 'preferences'],
   ['profile', 'account'],
   ['secrets', 'tokens'],
+  ['people', 'members'],
 ]
 
 /**

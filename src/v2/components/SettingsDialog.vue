@@ -43,7 +43,7 @@
                 size="small"
                 :aria-label="switchWorkspaceLabel"
               >
-                <template #icon><EntityAvatar :name="activeWorkspaceName" :size="20" shape="rounded" tone="brand" /></template>
+                <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" shape="rounded" tone="brand" /></template>
               </ActionMenu>
               <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
                 <li v-for="item in group.sections" :key="item.key">
@@ -55,7 +55,7 @@
                     :aria-current="item.key === current?.key ? 'page' : undefined"
                     @click="follow($event, item.key)"
                   >
-                    <span v-if="!grouped && iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
+                    <span v-if="grouped || iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" v-if="iconOf(item)" /></span>
                     <span class="ik-settings-dialog__label">{{ item.label }}</span>
                   </a>
                 </li>
@@ -140,12 +140,12 @@
                   size="small"
                   :aria-label="switchWorkspaceLabel"
                 >
-                  <template #icon><EntityAvatar :name="activeWorkspaceName" :size="20" shape="rounded" tone="brand" /></template>
+                  <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" shape="rounded" tone="brand" /></template>
                 </ActionMenu>
                 <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
                   <li v-for="item in group.sections" :key="item.key">
                     <a class="ik-settings-dialog__row ik-settings-dialog__row--index" :href="hrefOf(item.key)" :data-section="item.key" @click="follow($event, item.key)">
-                      <span v-if="!grouped && iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
+                      <span v-if="grouped || iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" v-if="iconOf(item)" /></span>
                       <span class="ik-settings-dialog__label">{{ item.label }}</span>
                       <svg class="ik-settings-dialog__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </a>
@@ -319,6 +319,7 @@ watch(location, (next) => { if (next) shown.value = next }, { immediate: true })
 const query = ref('')
 const matches = computed(() => filterSettingsSections(props.sections, query.value))
 const grouped = computed(() => props.sections.some(section => section.group))
+// In groups every row has its 18px icon place (an icon, or empty), so the labels line up.
 // The nav's groups as drawn (the search's matches in them); one unnamed group when flat.
 const navGroups = computed(() => groupSettingsSections(matches.value, props.groups) ?? [{ key: '', label: '', sections: matches.value }])
 const byKey = (key: string | null | undefined) => props.sections.find(item => item.key === key)
@@ -645,10 +646,11 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
 .ik-settings-dialog__switcher .ik-action-menu__trigger {
   flex: 1 1 auto;
   justify-content: flex-start;
-  gap: 8px;
+  /* The avatar in the rows' icon column: 12px in, 18px wide, 12px to the name. */
+  gap: 12px;
   min-width: 0;
   height: 36px;
-  padding: 0 10px 0 8px;
+  padding: 0 10px 0 12px;
   border-radius: 10px;
   color: var(--color-text-strong);
   font-size: 13.5px;

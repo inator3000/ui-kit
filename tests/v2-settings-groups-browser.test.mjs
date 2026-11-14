@@ -229,6 +229,28 @@ test('desktop: Invites over an InviteManager shows a hashed code in its whole sh
   assert.deepEqual(code, { text: 'THING-••••-••••-M2QD', cut: false })
 })
 
+for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+  test(`${name}: every row of the grouped nav has its 18px icon place in one column, the workspace avatar in it; the kit's pages have their icons`, { skip }, async () => {
+    const page = await open(viewport === PHONE ? '/settings' : '/settings/account', viewport)
+    const m = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('dialog[open] .ik-settings-dialog__row')].map(row => {
+        const icon = row.querySelector('.ik-settings-dialog__icon')
+        const box = icon?.getBoundingClientRect()
+        return { label: row.querySelector('.ik-settings-dialog__label').textContent.trim(), left: box && Math.round(box.left), width: box && Math.round(box.width), drawn: Boolean(icon?.querySelector('svg')), label_left: Math.round(row.querySelector('.ik-settings-dialog__label').getBoundingClientRect().left) }
+      })
+      const avatar = document.querySelector('dialog[open] .ik-settings-dialog__switcher .ik-avatar, dialog[open] .ik-settings-dialog__switcher .ik-button__icon > *')?.getBoundingClientRect()
+      return { rows, avatar: avatar && { left: Math.round(avatar.left), width: Math.round(avatar.width) } }
+    })
+    await page.close()
+    const lefts = new Set(m.rows.map(row => row.left))
+    assert.equal(lefts.size, 1, `one icon column: ${JSON.stringify(m.rows)}`)
+    assert.ok(m.rows.every(row => row.width === 18), 'each place 18px')
+    assert.equal(new Set(m.rows.map(row => row.label_left)).size, 1, 'the labels line up, Devices too')
+    assert.deepEqual(m.rows.filter(row => !row.drawn).map(row => row.label), ['Devices'], 'the kit\'s pages have their icons; an application\'s section without one keeps the empty place')
+    assert.deepEqual(m.avatar, { left: [...lefts][0], width: 18 }, 'the workspace avatar in the same column')
+  })
+}
+
 test('desktop: Invites: Active / Expired / Used / All with counts; a used one cannot be picked; a mix is Remove N', { skip }, async () => {
   const page = await open('/settings/invites')
   await page.waitForSelector('[data-row-id="i1"]')
