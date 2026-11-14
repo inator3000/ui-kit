@@ -71,7 +71,13 @@ the rest (a workspace's id), both given to the default slot with
 | `searchPlaceholder`, `noMatchesLabel`, `closeLabel` | | The words. |
 
 Slots: the default (the screen), `#heading` (after the heading's words: a
-"current" chip). It exposes `open` and `close`.
+"current" chip), `#actions` (what the screen adds, "+ Create token", at the
+end of the title's line) and `#description` (a line under the title); each
+gets the slot props, so one slot serves every screen. It exposes `open` and
+`close`. The header is `SettingsPageHead`: its title line is one standard
+Button (32px) tall, so a screen with an action and one without start their
+content at the same place. On a phone the description and the action open
+the screen's body.
 
 **A desktop**: a 900×680 card (less on a small screen) with the modal's
 surface, border, radius, shadow and scrim. On its left a 232px column on the
@@ -131,6 +137,9 @@ the control on the right; `layout="stacked"` for a wide one):
 
 - `useModalRoute()`: `{ open, page, close(), push(to), back(to) }` for an
   application's own modal route.
+- `SettingsPageHead` (`title`, `description`, `#leading`, `#actions`,
+  `#trailing`): the dialog's screen header for a screen that draws its own
+  (a list with its tools under the header), the same height.
 - `isModalRoute(route)`, `settingsPath(base, section?, sub?)`,
   `settingsLocation(path, base)`, `filterSettingsSections(sections, query)`.
 

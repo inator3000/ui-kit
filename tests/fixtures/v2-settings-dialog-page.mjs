@@ -5,7 +5,7 @@
 // Account, Workspaces (a list, a workspace's screen under it with a danger
 // zone) and API tokens; the account menu with two workspaces, "New
 // workspace" and "Manage workspaces"; `/edit` a page with unsaved
-// changes (`useDiscardGuard`). `window.state.selected` is the
+// changes (`useDiscardGuard`). API tokens has a header action (`#actions`). `window.state.selected` is the
 // action keys reported, `window.router` the router.
 import { computed, createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory, useRoute } from 'vue-router'
@@ -119,7 +119,11 @@ const app = createApp({
   }, {
     default: () => [
       h(PageRouterView),
-      h(SettingsDialog, { sections, searchable: true, subLabel: subLabel.value }, { default: screen }),
+      h(SettingsDialog, { sections, searchable: true, subLabel: subLabel.value }, {
+        default: screen,
+        // API tokens adds something: a standard Button at the end of the header's title line.
+        actions: ({ section }) => (section === 'tokens' ? h(Button, { id: 'head-action' }, () => '+ Create token') : null),
+      }),
     ],
   }),
 })

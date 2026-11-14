@@ -31,38 +31,60 @@
             @keydown.enter.prevent="openFirstMatch"
           />
           <nav class="ik-settings-dialog__nav" :aria-label="title">
-            <ul class="ik-settings-dialog__list">
-              <li v-for="item in matches" :key="item.key">
-                <a
-                  class="ik-settings-dialog__row"
-                  :class="{ 'ik-settings-dialog__row--current': item.key === current?.key }"
-                  :href="hrefOf(item.key)"
-                  :aria-current="item.key === current?.key ? 'page' : undefined"
-                  @click="follow($event, item.key)"
-                >
-                  <span v-if="iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
-                  <span class="ik-settings-dialog__label">{{ item.label }}</span>
-                </a>
-              </li>
-            </ul>
+            <!-- In groups (a heading over each, the Workspace one with its switcher), or one flat list. -->
+            <div v-for="group in navGroups" :key="group.key" class="ik-settings-dialog__group">
+              <h3 v-if="group.label" :id="`${titleId}-${group.key}`" class="ik-settings-dialog__group-label">{{ group.label }}</h3>
+              <ActionMenu
+                v-if="group.key === 'workspace' && workspaces.length"
+                class="ik-settings-dialog__switcher"
+                :options="workspaceOptions"
+                :label="activeWorkspaceName"
+                variant="quiet"
+                size="small"
+                :aria-label="switchWorkspaceLabel"
+              >
+                <template #icon><EntityAvatar :name="activeWorkspaceName" :size="20" shape="rounded" tone="brand" /></template>
+              </ActionMenu>
+              <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
+                <li v-for="item in group.sections" :key="item.key">
+                  <a
+                    class="ik-settings-dialog__row"
+                    :class="{ 'ik-settings-dialog__row--current': item.key === current?.key }"
+                    :href="hrefOf(item.key)"
+                    :data-section="item.key"
+                    :aria-current="item.key === current?.key ? 'page' : undefined"
+                    @click="follow($event, item.key)"
+                  >
+                    <span v-if="!grouped && iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
+                    <span class="ik-settings-dialog__label">{{ item.label }}</span>
+                  </a>
+                </li>
+              </ul>
+            </div>
             <p v-if="!matches.length" class="ik-settings-dialog__empty" role="status">{{ noMatchesLabel }}</p>
           </nav>
         </aside>
         <section class="ik-settings-dialog__pane" :aria-labelledby="headingId">
-          <header class="ik-settings-dialog__head">
-            <h3 :id="headingId" ref="heading" class="ik-settings-dialog__heading" tabindex="-1">
-              <template v-if="shown.sub && subLabel">
-                <a class="ik-settings-dialog__crumb" :href="hrefOf(current?.key)" @click="follow($event, current?.key)">{{ current?.label }}</a>
-                <svg class="ik-settings-dialog__crumb-sep" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                <span class="ik-settings-dialog__heading-text">{{ subLabel }}</span>
-              </template>
-              <span v-else class="ik-settings-dialog__heading-text">{{ current?.label }}</span>
-              <slot name="heading" v-bind="slotProps" />
-            </h3>
-            <button type="button" class="ik-settings-dialog__close" :aria-label="closeLabel" @click="close">
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-            </button>
-          </header>
+          <SettingsPageHead class="ik-settings-dialog__head">
+            <template #heading>
+              <h3 :id="headingId" ref="heading" class="ik-settings-page-head__title ik-settings-dialog__heading" tabindex="-1">
+                <template v-if="shown.sub && subLabel">
+                  <a class="ik-settings-dialog__crumb" :href="hrefOf(current?.key)" @click="follow($event, current?.key)">{{ current?.label }}</a>
+                  <svg class="ik-settings-dialog__crumb-sep" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  <span class="ik-settings-dialog__heading-text">{{ subLabel }}</span>
+                </template>
+                <span v-else class="ik-settings-dialog__heading-text">{{ current?.label }}</span>
+                <slot name="heading" v-bind="slotProps" />
+              </h3>
+            </template>
+            <template v-if="$slots.actions" #actions><slot name="actions" v-bind="slotProps" /></template>
+            <template #trailing>
+              <button type="button" class="ik-settings-dialog__close" :aria-label="closeLabel" @click="close">
+                <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+              </button>
+            </template>
+            <template v-if="$slots.description" #description><slot name="description" v-bind="slotProps" /></template>
+          </SettingsPageHead>
           <div ref="body" class="ik-settings-dialog__body">
             <slot v-if="current" v-bind="slotProps" />
           </div>
@@ -107,19 +129,40 @@
               @keydown.enter.prevent="openFirstMatch"
             />
             <nav class="ik-settings-dialog__index" :aria-label="title">
-              <ul class="ik-settings-dialog__list">
-                <li v-for="item in matches" :key="item.key">
-                  <a class="ik-settings-dialog__row ik-settings-dialog__row--index" :href="hrefOf(item.key)" @click="follow($event, item.key)">
-                    <span v-if="iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
-                    <span class="ik-settings-dialog__label">{{ item.label }}</span>
-                    <svg class="ik-settings-dialog__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                  </a>
-                </li>
-              </ul>
+              <div v-for="group in navGroups" :key="group.key" class="ik-settings-dialog__group">
+                <h3 v-if="group.label" :id="`${titleId}-${group.key}`" class="ik-settings-dialog__group-label">{{ group.label }}</h3>
+                <ActionMenu
+                  v-if="group.key === 'workspace' && workspaces.length"
+                  class="ik-settings-dialog__switcher"
+                  :options="workspaceOptions"
+                  :label="activeWorkspaceName"
+                  variant="quiet"
+                  size="small"
+                  :aria-label="switchWorkspaceLabel"
+                >
+                  <template #icon><EntityAvatar :name="activeWorkspaceName" :size="20" shape="rounded" tone="brand" /></template>
+                </ActionMenu>
+                <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
+                  <li v-for="item in group.sections" :key="item.key">
+                    <a class="ik-settings-dialog__row ik-settings-dialog__row--index" :href="hrefOf(item.key)" :data-section="item.key" @click="follow($event, item.key)">
+                      <span v-if="!grouped && iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" /></span>
+                      <span class="ik-settings-dialog__label">{{ item.label }}</span>
+                      <svg class="ik-settings-dialog__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    </a>
+                  </li>
+                </ul>
+              </div>
               <p v-if="!matches.length" class="ik-settings-dialog__empty" role="status">{{ noMatchesLabel }}</p>
             </nav>
           </template>
-          <slot v-else v-bind="slotProps" />
+          <template v-else>
+            <!-- A phone's bar has no room beside its title: the screen's description and action open its body. -->
+            <div v-if="$slots.actions || $slots.description" class="ik-settings-dialog__lead">
+              <p v-if="$slots.description" class="ik-settings-page-head__description"><slot name="description" v-bind="slotProps" /></p>
+              <div v-if="$slots.actions" class="ik-settings-page-head__actions"><slot name="actions" v-bind="slotProps" /></div>
+            </div>
+            <slot v-bind="slotProps" />
+          </template>
         </div>
       </template>
     </div>
@@ -159,7 +202,7 @@
 // `searchable`) on a desktop and on the screen's title on a phone, and
 // moves to the new screen's title when a phone screen changes. The
 // browser puts it back where it was on close.
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, h, markRaw, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDialog, firstControl } from '../composables/useDialog'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
@@ -168,12 +211,20 @@ import { useSwipeToClose } from '../composables/useSwipeToClose'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { isModalRoute, useModalRoute } from '../shell/modalRoute'
 import { resolveNavIcon } from '../shell/navIcons'
+import ActionMenu from './ActionMenu.vue'
+import type { ActionMenuOption } from './actionMenu'
+import EntityAvatar from './EntityAvatar.vue'
 import SearchInput from './SearchInput.vue'
+import SettingsPageHead from './SettingsPageHead.vue'
 import {
   filterSettingsSections,
+  groupSettingsSections,
   settingsLocation,
   settingsPath,
+  settingsSectionByAlias,
+  type SettingsDialogGroup,
   type SettingsDialogSection,
+  type SettingsWorkspace,
   type SettingsLocation,
   type SettingsSlotProps,
 } from './settingsDialog'
@@ -191,6 +242,15 @@ const props = withDefaults(defineProps<{
   searchPlaceholder?: string
   noMatchesLabel?: string
   closeLabel?: string
+  /** The application's own groups (a section's `group`), in order, and new labels for the kit's. */
+  groups?: readonly SettingsDialogGroup[]
+  /** The account's workspaces: the Workspace group's heading carries a switcher over them. */
+  workspaces?: readonly SettingsWorkspace[]
+  /** The workspace in use (its pages are about it): checked in the switcher. */
+  activeWorkspace?: string | number | null
+  /** More rows under the switcher's workspaces, after a line ("New workspace" with `navIcons.add`). */
+  workspaceActions?: readonly ActionMenuOption[]
+  switchWorkspaceLabel?: string
 }>(), {
   title: 'Settings',
   basePath: '/settings',
@@ -199,13 +259,27 @@ const props = withDefaults(defineProps<{
   searchPlaceholder: 'Search settings',
   noMatchesLabel: 'No settings match.',
   closeLabel: 'Close settings',
+  groups: () => [],
+  workspaces: () => [],
+  activeWorkspace: null,
+  workspaceActions: () => [],
+  switchWorkspaceLabel: 'Switch workspace',
 })
+
+const emit = defineEmits<{
+  /** A workspace picked in the switcher, or named by an old URL (`/settings/workspaces/<id>`). */
+  selectWorkspace: [id: string | number]
+}>()
 
 defineSlots<{
   /** The section's screen: `section` its key, `sub` the rest of the path (or null), `open(section, sub?)` to go to another screen, `close()`. */
   default?(props: SettingsSlotProps): unknown
   /** After the heading's words, inside it: a chip ("current"). */
   heading?(props: SettingsSlotProps): unknown
+  /** What the screen adds ("+ Create token"), at the end of the header's title line; a standard Button leaves the header its height. */
+  actions?(props: SettingsSlotProps): unknown
+  /** A line under the screen's title. */
+  description?(props: SettingsSlotProps): unknown
 }>()
 
 const route = useRoute()
@@ -237,7 +311,34 @@ watch(location, (next) => { if (next) shown.value = next }, { immediate: true })
 
 const query = ref('')
 const matches = computed(() => filterSettingsSections(props.sections, query.value))
+const grouped = computed(() => props.sections.some(section => section.group))
+// The nav's groups as drawn (the search's matches in them); one unnamed group when flat.
+const navGroups = computed(() => groupSettingsSections(matches.value, props.groups) ?? [{ key: '', label: '', sections: matches.value }])
 const byKey = (key: string | null | undefined) => props.sections.find(item => item.key === key)
+
+// The Workspace group's switcher: each workspace with its avatar, the one in use checked, then the application's rows.
+const avatarOf = (name: string) => markRaw({ render: () => h(EntityAvatar, { name, size: 18, shape: 'rounded', tone: 'brand' }) })
+const activeWorkspaceName = computed(() => props.workspaces.find(one => one.id === props.activeWorkspace)?.name ?? props.workspaces[0]?.name ?? '')
+const workspaceOptions = computed<ActionMenuOption[]>(() => [
+  ...props.workspaces.map(one => ({
+    key: `workspace-${one.id}`,
+    label: one.name,
+    icon: avatarOf(one.name),
+    checked: one.id === props.activeWorkspace,
+    onSelect: () => { if (one.id !== props.activeWorkspace) emit('selectWorkspace', one.id) },
+  })),
+  ...(props.workspaceActions.length ? [{ type: 'divider' as const, key: 'workspace-actions' }, ...props.workspaceActions] : []),
+])
+
+// An old URL (`/settings/admin`, `/settings/workspaces/home`): replaced by its section's own; a
+// workspace named after it is the one picked.
+watch(location, (next) => {
+  const target = settingsSectionByAlias(props.sections, next?.section ?? null)
+  if (!next || !target) return
+  const named = next.sub ? props.workspaces.find(one => String(one.id) === next.sub) : undefined
+  if (named && named.id !== props.activeWorkspace) emit('selectWorkspace', named.id)
+  void router.replace(settingsPath(props.basePath, target.key)).catch(() => undefined)
+}, { immediate: true })
 // A desktop with no section (or an unknown one) shows the first; a phone its index.
 const current = computed(() => byKey(shown.value.section) ?? (phone.value ? undefined : props.sections[0]))
 const screenTitle = computed(() => {
@@ -512,6 +613,66 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   text-overflow: ellipsis;
 }
 
+/* The nav in groups: a heading in small capitals over each (as a menu's group), 14px between groups. */
+.ik-settings-dialog__group + .ik-settings-dialog__group {
+  margin-top: 14px;
+}
+
+.ik-settings-dialog__group-label {
+  margin: 0;
+  padding: 6px 12px 2px;
+  color: var(--color-text-dim);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  line-height: 16px;
+  text-transform: uppercase;
+}
+
+/* The Workspace group's switcher: the workspace in use, its avatar, a chevron; its menu's glyphs 18px. */
+.ik-settings-dialog__switcher {
+  display: flex;
+  margin: 4px 0 2px;
+}
+
+.ik-settings-dialog__switcher .ik-action-menu__trigger {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  gap: 8px;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px 0 8px;
+  border-radius: 10px;
+  color: var(--color-text-strong);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.ik-settings-dialog__switcher .ik-button__label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ik-settings-dialog__switcher .ik-action-menu__trigger::after {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin: -3px 2px 0 0;
+  border: solid var(--color-text-muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
+}
+
+.ik-settings-dialog__switcher .ik-action-menu__icon {
+  width: 18px;
+  height: 18px;
+}
+
 .ik-settings-dialog__empty {
   margin: 10px 12px;
   color: var(--color-text-muted);
@@ -526,12 +687,27 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   min-height: 0;
 }
 
+/* The screen's header (`SettingsPageHead`): its title line one standard Button tall, the × on it, then the description. */
 .ik-settings-dialog__head {
-  display: flex;
   flex: none;
-  align-items: flex-start;
-  gap: 11px;
-  padding: 18px var(--ik-settings-dialog-inset) 8px;
+  padding: 14px var(--ik-settings-dialog-inset) 8px;
+}
+
+.ik-settings-dialog__head .ik-settings-dialog__close {
+  margin: 0 -7px 0 0;
+}
+
+/* A phone: the screen's description, its action at the end, before the screen. */
+.ik-settings-dialog__lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+}
+
+.ik-settings-dialog__lead .ik-settings-page-head__description {
+  flex: 1 1 200px;
 }
 
 .ik-settings-dialog__heading {

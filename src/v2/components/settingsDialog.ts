@@ -9,6 +9,90 @@ export interface SettingsDialogSection {
   icon?: Component | null
   /** More words the search finds it by ("password", "email" for Account). */
   keywords?: readonly string[]
+  /**
+   * The nav's group it is listed under: `account`, `workspace`, `instance`
+   * (labelled by the kit) or an application's own key (labelled through the
+   * dialog's `groups`). With no section in a group the nav is one flat list.
+   */
+  group?: string
+  /** Old URLs of this section (`admin` for Users): `/settings/<alias>[/<sub>]` is replaced by its own. */
+  aliases?: readonly string[]
+}
+
+/** A group of the nav: its key (a section's `group`) and its heading. */
+export interface SettingsDialogGroup {
+  key: string
+  label: string
+}
+
+/** The kit's groups, in their order: the account's own, the workspace in use, the instance (its admins'). */
+export const SETTINGS_DIALOG_GROUPS: readonly SettingsDialogGroup[] = [
+  { key: 'account', label: 'Account' },
+  { key: 'workspace', label: 'Workspace' },
+  { key: 'instance', label: 'Instance' },
+]
+
+/** One of the account's workspaces, for the Workspace group's switcher. */
+export interface SettingsWorkspace {
+  id: string | number
+  name: string
+}
+
+/**
+ * The kit's settings pages as sections, for an application's `sections`
+ * list: each with its URL key, label, group, search words and the old URLs
+ * it answers (`/settings/admin` → Users, `/settings/workspaces[/id]` →
+ * General). List the ones the application uses, in its order, with its own.
+ */
+export const settingsSections = {
+  account: { key: 'account', label: 'Account', group: 'account', keywords: ['profile', 'password', 'sign in'] },
+  tokens: { key: 'tokens', label: 'API tokens', group: 'account', keywords: ['token', 'cli', 'scripts'] },
+  invites: { key: 'invites', label: 'Invites', group: 'account', keywords: ['invite', 'code', 'sign up'] },
+  general: { key: 'general', label: 'General', group: 'workspace', aliases: ['workspaces'], keywords: ['workspace', 'name', 'leave', 'delete'] },
+  members: { key: 'members', label: 'Members', group: 'workspace', keywords: ['people', 'roles', 'invite member'] },
+  users: { key: 'users', label: 'Users', group: 'instance', aliases: ['admin'], keywords: ['admin', 'accounts', 'disable', 'password reset'] },
+  registration: { key: 'registration', label: 'Registration', group: 'instance', keywords: ['sign up', 'invite only', 'open'] },
+} as const satisfies Record<string, SettingsDialogSection>
+
+/** A group of the nav as drawn: its heading (empty for the ungrouped sections first) and its sections. */
+export interface SettingsNavGroup<T extends SettingsDialogSection = SettingsDialogSection> {
+  key: string
+  label: string
+  sections: T[]
+}
+
+/**
+ * The sections in their groups, in the kit's order then the application's
+ * (`groups` names and orders its own, and may relabel the kit's); a group
+ * with no section is not drawn. Null when no section has a group: the nav
+ * stays one flat list.
+ */
+export function groupSettingsSections<T extends SettingsDialogSection>(sections: readonly T[], groups: readonly SettingsDialogGroup[] = []): SettingsNavGroup<T>[] | null {
+  if (!sections.some(section => section.group)) return null
+  const order: SettingsDialogGroup[] = [...SETTINGS_DIALOG_GROUPS]
+  for (const group of groups) {
+    const at = order.findIndex(one => one.key === group.key)
+    if (at >= 0) order[at] = group
+    else order.push(group)
+  }
+  const drawn: SettingsNavGroup<T>[] = []
+  const loose = sections.filter(section => !section.group)
+  if (loose.length) drawn.push({ key: '', label: '', sections: loose })
+  for (const group of order) {
+    const own = sections.filter(section => section.group === group.key)
+    if (own.length) drawn.push({ key: group.key, label: group.label, sections: own })
+  }
+  // A section in a group nobody named: under its key.
+  for (const key of new Set(sections.map(section => section.group).filter((key): key is string => Boolean(key) && !order.some(group => group.key === key)))) {
+    drawn.push({ key, label: key, sections: sections.filter(section => section.group === key) })
+  }
+  return drawn
+}
+
+/** The section an old URL's first part names (`admin` → the Users section), or undefined. */
+export function settingsSectionByAlias<T extends SettingsDialogSection>(sections: readonly T[], key: string | null): T | undefined {
+  if (!key || sections.some(section => section.key === key)) return undefined
+  return sections.find(section => section.aliases?.includes(key))
 }
 
 /** The section and the screen under it that a settings path names. */

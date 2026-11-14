@@ -382,3 +382,33 @@ test('a page reused for another path is that path under the dialog: a link to it
   assert.equal(await page.locator('dialog[open]').count(), 2, 'the question is up over the settings')
   await page.close()
 })
+
+// A screen that adds something (API tokens' "+ Create token") has it in the
+// header, at the end of the title's line, and that header is as tall as one
+// without: the content starts at the same place on every screen.
+test('desktop: a header action, a standard Button, leaves the header as tall as one without', { skip }, async () => {
+  const page = await open('/settings/account')
+  await settle(page)
+  const measure = () => page.evaluate(() => {
+    const dialog = document.querySelector('dialog.ik-settings-dialog')
+    const head = dialog.querySelector('.ik-settings-dialog__head').getBoundingClientRect()
+    const body = dialog.querySelector('.ik-settings-dialog__body').getBoundingClientRect()
+    const button = document.getElementById('head-action')?.getBoundingClientRect()
+    return {
+      head: head.height,
+      body: body.top - head.top,
+      button: button && { height: button.height, inside: button.top >= head.top && button.bottom <= head.bottom && button.right <= head.right },
+    }
+  })
+  const without = await measure()
+  await page.evaluate(() => window.router.push('/settings/tokens'))
+  await settle(page)
+  const withAction = await measure()
+  await page.close()
+
+  assert.ok(withAction.button, 'the action is drawn')
+  assert.equal(withAction.button.height, 32, 'a standard Button, not shrunk')
+  assert.ok(withAction.button.inside, `in the header: ${JSON.stringify(withAction)}`)
+  assert.equal(withAction.head, without.head, 'the header is as tall with the action as without')
+  assert.equal(withAction.body, without.body, 'the content starts at the same place')
+})
