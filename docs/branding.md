@@ -498,6 +498,7 @@ Settings; the label stays concise.
 - movie: `library`, `movies`, `watchlist`, `reviews`
 - trading: `inventory`, `trades`, `pipeline`, `farm`
 - misc: `logs`, `tasks`, `servers`, `reports`
+- things: `lists`
 
 Add new entries to `src/components/navIcons.ts` rather than importing
 icons in app code.

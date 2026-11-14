@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 1.60.0 — 2026-11-14
+
+A minor release: an icon for a Lists menu entry, for thinginator's Lists
+page (saved searches and hand-picked lists of Things).
+
+### Added
+
+- `navIcons.lists` (`ListOutline`): `menuItem('Lists', '/lists')` finds it
+  by its key or its label, as the other entries do.
+
 ## 1.59.0 — 2026-11-14
 
 A minor release: a table and its column picker, for thinginator's Things
