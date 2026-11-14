@@ -41,3 +41,28 @@ for (const scale of [1, 1.25, 1.875]) {
     }
   })
 }
+
+// The root FormField sets its "optional" and hint the same way.
+const following = (page) => page.evaluate(() => ['#cost', '#after'].map((selector) => {
+  const { x, y, width, height } = document.querySelector(selector).getBoundingClientRect()
+  return { x, y, width, height }
+}))
+
+for (const scale of [1, 1.25, 1.875]) {
+  test(`at ${scale}x the root FormField's "optional" does not move what follows`, { skip }, async () => {
+    const page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', {
+      entry: '../fixtures/form-field-caption-page.mjs',
+      scale,
+    })
+    try {
+      assert.equal(await page.evaluate(() => devicePixelRatio), scale)
+      await page.evaluate(() => document.fonts.ready)
+      const planned = await following(page)
+      await page.evaluate(() => { window.fixture.done.value = true })
+      await settled(page, 50)
+      assert.deepEqual(await following(page), planned)
+    } finally {
+      await page.close()
+    }
+  })
+}
