@@ -223,6 +223,12 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
 - `changed` carries an account after a change. When it is the caller's own
   and no longer an admin, reload `me` and leave the Admin section: the
   panel stays mounted otherwise, and the server refuses every action.
+- An application that draws its own users list (a table with search, filters
+  and paging) keeps the panel's row menu: `useAdminUserActions({ routes,
+  currentUserId, canDelete, changed, removed })` gives `menu(user)` for a row's
+  `ActionMenu` and `act(key, user)` for its `select` (the same questions, toasts
+  and refusals); its `reset` goes to `<PasswordResetRevealModal :reset
+  :base-url @close="actions.reset.value = null" />`, the panel's own reveal.
 - `canDelete` only when the application wires `delete_user_fn`; without it the
   server answers `user_deletion_unavailable`.
 - The sign-up page sends the setup code (`BOOTSTRAP_CODE`) in the same field

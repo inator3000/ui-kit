@@ -21,40 +21,21 @@
             <ToneChip v-if="user.disabled" tone="danger" compact dot>disabled</ToneChip>
           </span>
         </template>
-        <template v-if="rowOptions(user).length" #actions>
+        <template v-if="menu(user).length" #actions>
           <ActionMenu
-            :options="rowOptions(user)"
+            :options="menu(user)"
             variant="quiet"
             size="small"
             :aria-label="`Actions for ${user.username}`"
             :disabled="busy === user.id"
-            @select="key => onRowAction(key, user)"
+            @select="key => act(key, user)"
           />
         </template>
       </Row>
     </CardRows>
   </Card>
 
-  <Modal v-if="reset" :show="true" size="compact" :mask-closable="false" :title="`Password reset for ${reset.username}`" @update:show="reset = null">
-    <FormStack>
-      <InlineNotice tone="warning" title="Copy this link now.">
-        It's the only time it's shown, and it works once, until {{ formatCredentialTime(reset.expires, 'future') }}. Hand it to {{ reset.username }} privately.
-      </InlineNotice>
-      <div v-if="resetLink" class="ik-credential-box">
-        <code class="ik-credential-box__value" data-reset-link>{{ resetLink }}</code>
-        <Button size="small" aria-label="Copy reset link" @click="copyWithToast(resetLink, 'Reset link copied')">Copy</Button>
-      </div>
-      <div class="ik-credential-box">
-        <code class="ik-credential-box__value" data-reset-code>{{ reset.code }}</code>
-        <Button size="small" aria-label="Copy reset code" @click="copyWithToast(reset.code, 'Reset code copied')">Copy</Button>
-      </div>
-    </FormStack>
-    <template #footer="{ requestClose }">
-      <ModalFooter>
-        <Button size="large" variant="primary" @click="requestClose">Done</Button>
-      </ModalFooter>
-    </template>
-  </Modal>
+  <PasswordResetRevealModal :reset="reset" :base-url="baseUrl" :reset-path="resetPath" @close="reset = null" />
 </template>
 
 <script setup lang="ts">
@@ -69,25 +50,19 @@
 // page's origin) and as the bare code, never kept. The server's refusals
 // (the last admin, an account that owns data) come back as a toast with
 // its message. `changed` carries the account after a change.
-import { computed, onMounted, ref } from 'vue'
-import type { AdminUserRoutes, KitAdminUser, KitPasswordReset } from '../credentials/admin'
+import { onMounted, ref } from 'vue'
+import type { AdminUserRoutes, KitAdminUser } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
-import { useConfirmAction } from '../confirm'
-import { copyWithToast } from '../credentials/clipboard'
+import { useAdminUserActions } from '../composables/useAdminUserActions'
 import { formatCredentialTime } from '../credentials/format'
-import { useToast } from '../toast'
 import ActionMenu from './ActionMenu.vue'
-import type { ActionMenuOption } from './actionMenu'
 import Button from './Button.vue'
 import Card from './Card.vue'
 import CardEmpty from './CardEmpty.vue'
 import CardHeader from './CardHeader.vue'
 import CardRows from './CardRows.vue'
-import FormStack from './FormStack.vue'
-import InlineNotice from './InlineNotice.vue'
 import Loading from './Loading.vue'
-import Modal from './Modal.vue'
-import ModalFooter from './ModalFooter.vue'
+import PasswordResetRevealModal from './PasswordResetRevealModal.vue'
 import Row from './Row.vue'
 import ToneChip from './ToneChip.vue'
 import '../styles/credential-form.css'
@@ -118,19 +93,19 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{ changed: [user: KitAdminUser] }>()
 
-const toast = useToast()
-const confirm = useConfirmAction()
 const users = ref<KitAdminUser[]>([])
 const loading = ref(false)
 const loadError = ref('')
-const busy = ref<string | null>(null)
-const reset = ref<(KitPasswordReset & { username: string }) | null>(null)
-
-const resetLink = computed(() => {
-  if (!reset.value || !props.baseUrl) return ''
-  const url = new URL(props.resetPath, props.baseUrl)
-  url.searchParams.set('code', reset.value.code)
-  return url.toString()
+// The row menu and what it runs, shared with an application's own users list.
+const { busy, reset, menu, act } = useAdminUserActions({
+  routes: () => props.routes,
+  currentUserId: () => props.currentUserId,
+  canDelete: () => props.canDelete,
+  changed: (updated) => {
+    users.value = users.value.map(user => user.id === updated.id ? updated : user)
+    emit('changed', updated)
+  },
+  removed: (gone) => { users.value = users.value.filter(one => one.id !== gone.id) },
 })
 
 async function reload() {
@@ -146,95 +121,6 @@ async function reload() {
 }
 
 onMounted(reload)
-
-function isSelf(user: KitAdminUser): boolean {
-  return props.currentUserId != null && user.id === String(props.currentUserId)
-}
-
-function rowOptions(user: KitAdminUser): ActionMenuOption[] {
-  const items: ActionMenuOption[] = [
-    user.is_admin
-      ? { key: 'revoke-admin', label: 'Remove admin' }
-      : { key: 'grant-admin', label: 'Make admin', disabled: user.disabled },
-  ]
-  if (!user.disabled) items.push({ key: 'reset', label: 'Reset password' })
-  if (!isSelf(user)) {
-    items.push({ type: 'divider', key: 'd1' })
-    items.push(user.disabled
-      ? { key: 'enable', label: 'Enable' }
-      : { key: 'disable', label: 'Disable', tone: 'danger' })
-    if (props.canDelete) items.push({ key: 'delete', label: 'Delete', tone: 'danger' })
-  }
-  return items
-}
-
-function replace(updated: KitAdminUser) {
-  users.value = users.value.map(user => user.id === updated.id ? updated : user)
-  emit('changed', updated)
-}
-
-async function run(user: KitAdminUser, failure: string, action: () => Promise<void>) {
-  busy.value = user.id
-  try {
-    await action()
-  } catch (error) {
-    toast.error(requestFailureMessage(error, failure))
-  } finally {
-    busy.value = null
-  }
-}
-
-async function onRowAction(key: string | number, user: KitAdminUser) {
-  if (key === 'grant-admin' || key === 'revoke-admin') {
-    if (key === 'revoke-admin' && isSelf(user)) {
-      const ok = await confirm({
-        title: 'Remove your own admin role?',
-        content: 'You can no longer manage accounts or registration; another admin has to give the role back.',
-        confirmLabel: 'Remove admin',
-        tone: 'danger',
-      })
-      if (!ok) return
-    }
-    await run(user, 'Couldn’t change the admin role', async () => {
-      replace(await props.routes.setAdmin(user, key === 'grant-admin'))
-      toast.success(key === 'grant-admin' ? `${user.username} is an admin` : `${user.username} is no longer an admin`)
-    })
-  } else if (key === 'reset') {
-    await run(user, 'Couldn’t create a reset code', async () => {
-      reset.value = { ...(await props.routes.passwordReset(user)), username: user.username }
-    })
-  } else if (key === 'disable') {
-    const ok = await confirm({
-      title: `Disable ${user.username}?`,
-      content: 'They are signed out everywhere, their API tokens stop working and are deleted, and they can’t sign in until you enable the account again.',
-      confirmLabel: 'Disable',
-      tone: 'danger',
-    })
-    if (!ok) return
-    await run(user, 'Couldn’t disable the account', async () => {
-      replace(await props.routes.disable(user))
-      toast.success(`${user.username} is disabled`)
-    })
-  } else if (key === 'enable') {
-    await run(user, 'Couldn’t enable the account', async () => {
-      replace(await props.routes.enable(user))
-      toast.success(`${user.username} can sign in again`)
-    })
-  } else if (key === 'delete') {
-    const ok = await confirm({
-      title: `Delete ${user.username}?`,
-      content: 'The account is deleted for good. The application refuses while it still owns data.',
-      confirmLabel: 'Delete',
-      tone: 'danger',
-    })
-    if (!ok) return
-    await run(user, 'Couldn’t delete the account', async () => {
-      await props.routes.remove(user)
-      users.value = users.value.filter(one => one.id !== user.id)
-      toast.success(`${user.username} is deleted`)
-    })
-  }
-}
 
 defineExpose({ reload })
 </script>

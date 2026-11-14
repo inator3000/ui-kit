@@ -160,6 +160,10 @@ export { default as TokenSettingsPanel } from './components/TokenSettingsPanel.v
 export { default as InviteSettingsPanel } from './components/InviteSettingsPanel.vue'
 export { default as AdminUsersPanel } from './components/AdminUsersPanel.vue'
 export { default as AdminInviteSettings } from './components/AdminInviteSettings.vue'
+// The users panel's row menu and reset reveal, for an application's own users list.
+export { default as PasswordResetRevealModal } from './components/PasswordResetRevealModal.vue'
+export { useAdminUserActions } from './composables/useAdminUserActions'
+export type { AdminPasswordReveal, AdminUserActions, AdminUserActionsOptions } from './composables/useAdminUserActions'
 export { default as TokenList } from './components/TokenList.vue'
 export { default as CreateTokenModal } from './components/CreateTokenModal.vue'
 export { default as TokenRevealModal } from './components/TokenRevealModal.vue'
