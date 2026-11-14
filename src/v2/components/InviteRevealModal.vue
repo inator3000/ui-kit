@@ -1,6 +1,10 @@
 <template>
   <Modal :show="show" title="Invite generated" :subtitle="subtitleLine" size="compact" @update:show="onShow">
     <FormStack>
+      <InlineNotice v-if="shownOnce" tone="warning" title="Copy this code now.">
+        It's the only time we'll show it. If you lose it, revoke the invite and make a new one.
+      </InlineNotice>
+
       <div>
         <p class="ik-credential-eyebrow">code</p>
         <div class="ik-credential-box">
@@ -36,6 +40,9 @@
 // beside Copy link when there is a base, and an info `InlineNotice`. A copy
 // writes the clipboard and says "Invite code copied" / "Invite link copied"
 // as a toast. Done, Escape, the × and a click outside emit `close`.
+// `shownOnce` (a server that keeps only the code's hash, backend-kit's
+// `code_hint`): a warning before the code, as the token's reveal has, that
+// this is the only time it is shown.
 import { computed, ref } from 'vue'
 import { copyWithToast } from '../credentials/clipboard'
 import { buildInviteShareUrl, humanExpiry } from '../credentials/format'
@@ -56,6 +63,8 @@ const props = withDefaults(defineProps<{
   copiedCodeText?: string
   copiedLinkText?: string
   doneLabel?: string
+  /** The server keeps no plaintext: warn that the code is not shown again. */
+  shownOnce?: boolean
 }>(), {
   baseUrl: '',
   copyLabel: 'Copy',
@@ -63,6 +72,7 @@ const props = withDefaults(defineProps<{
   copiedCodeText: 'Invite code copied',
   copiedLinkText: 'Invite link copied',
   doneLabel: 'Done',
+  shownOnce: false,
 })
 
 const emit = defineEmits<{ close: [] }>()

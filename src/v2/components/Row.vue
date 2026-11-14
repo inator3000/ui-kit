@@ -243,6 +243,31 @@ a.ik-row__main:focus-visible {
   }
 }
 
+/* The same quiet ⋮ for a list that is not made of Rows (a table): put
+   `ik-row-action` on the action (an ActionMenu takes the class). Muted at
+   rest; at full strength while the pointer is on its row (a `tr`, a
+   `role="row"` or an `ik-row-action-host`), while a keyboard is on or in
+   the row, while the row is expanded, and while the action holds focus or
+   its menu is open. With no pointer to hover with, stronger than at rest
+   (--ik-row-action-touch) so it is found, nothing to tap first. Only the
+   opacity changes: nothing moves. */
+.ik-row-action {
+  opacity: var(--ik-row-actions-rest, .45);
+  transition: opacity .15s ease;
+}
+
+:is(tr, [role="row"], .ik-row-action-host):is(:hover, :focus-visible, :has(:focus-visible), [aria-expanded="true"]) .ik-row-action,
+.ik-row-action:focus-within,
+.ik-row-action:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .ik-row-action {
+    opacity: var(--ik-row-action-touch, .7);
+  }
+}
+
 .ik-row--disabled {
   opacity: .55;
 }

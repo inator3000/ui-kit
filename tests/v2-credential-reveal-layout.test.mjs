@@ -75,3 +75,22 @@ test('on a desktop the token reveal is as before: the token and Copy on one line
   })
   assert.ok(Math.abs(top.value - top.button) <= 1, `the token and Copy share the box's centre line: ${top.value} vs ${top.button}`)
 })
+
+// A server that keeps only an invite code's hash (backend-kit's
+// `code_hint`) can never show it again: with `shownOnce` the reveal says so
+// as the token's does, before the code. Without it (a server that keeps the
+// code, whose list can copy it later) it does not claim that.
+test('an invite shown once says it will not be shown again; one the list can copy later does not', { skip }, async () => {
+  const notice = () => page.evaluate(() => {
+    const dialog = document.querySelector('dialog[open]')
+    const words = dialog.innerText.replace(/\s+/g, ' ')
+    const warn = /only time we'll show it/i.test(words)
+    const code = dialog.querySelector('[data-invite-code]')
+    const box = [...dialog.querySelectorAll('.ik-inline-notice, [class*="notice"]')].find(n => /only time/i.test(n.innerText))
+    return { warn, before: Boolean(box && code && (box.compareDocumentPosition(code) & Node.DOCUMENT_POSITION_FOLLOWING)) }
+  })
+  await show('invite-once', { width: 1280, height: 800 })
+  assert.deepEqual(await notice(), { warn: true, before: true })
+  await show('invite', { width: 1280, height: 800 })
+  assert.equal((await notice()).warn, false)
+})
