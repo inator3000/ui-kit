@@ -9,6 +9,7 @@
     :clearable="clearable"
     :disabled="disabled"
     :aria-label="ariaLabel"
+    :size="size"
     inputmode="search"
     autocomplete="off"
   >
@@ -22,6 +23,7 @@
 // A search field: a `TextInput` of type search with a magnifier before the
 // text and an × while there is text, named "Search" unless told otherwise.
 // What it filters, and when, is the application's (a debounce, a request).
+// `size: 'small'` is the toolbar's 30px, a small SegmentedPicker's height.
 import { useAttrs, useTemplateRef } from 'vue'
 import TextInput from './TextInput.vue'
 
@@ -32,11 +34,13 @@ withDefaults(defineProps<{
   ariaLabel?: string
   clearable?: boolean
   disabled?: boolean
+  size?: 'small' | 'medium'
 }>(), {
   placeholder: 'Search…',
   ariaLabel: 'Search',
   clearable: true,
   disabled: false,
+  size: 'medium',
 })
 const model = defineModel<string>({ default: '' })
 const attrs = useAttrs()

@@ -66,3 +66,8 @@ export interface SettingsSlotProps {
   /** Closes the dialog. */
   close: () => void
 }
+
+// The look of a `SettingsGroup`'s action (`SettingsGroupAction`), one for
+// every group of every section: what a group adds ("Create token", "New
+// invite") is what its screen is for, a primary button in the brand colour.
+export const settingsGroupActionVariant: 'primary' | 'soft' = 'primary'

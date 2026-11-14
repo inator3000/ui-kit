@@ -16,10 +16,11 @@ const root = fileURLToPath(new URL('../..', import.meta.url))
 // PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH provides one. The full Chromium, not the
 // headless shell: the shell sets text about 4% wider than the browser users
 // have, so what wraps there is not what wraps for them.
-const launch = (args = []) => chromium.launch({
+const launch = (args = [], options = {}) => chromium.launch({
   executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH || undefined,
   channel: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? undefined : 'chromium',
   args,
+  ...options,
 })
 
 async function start() {
@@ -48,9 +49,16 @@ async function browserAt(scale) {
   return scaled.get(scale)
 }
 
+// Headless Chromium hides scrollbars; Windows and most Linux desktops draw
+// them 15px wide, taking that much from what scrolls. Started without the
+// flag, it does so too.
+let classic
+const withScrollbars = () => (classic ??= launch([], { ignoreDefaultArgs: ['--hide-scrollbars'] }))
+
 export const closeBrowser = async () => {
   await browser?.close()
   for (const started of scaled.values()) await (await started).close()
+  if (classic) await (await classic).close()
 }
 
 /**
@@ -188,12 +196,14 @@ export async function openDistPage(html, options = {}) {
  * Open `entry` (as for `openPage`) at `https://kit.test<path>`, where every
  * path answers with the same page, as an application's server answers its
  * history-router URLs: back, forward and reload work as they do there.
+ * `options.scrollbars` draws classic scrollbars, which take width.
  */
 export async function openRoutedPage(entry, path = '/', options = {}) {
+  const { scrollbars, ...pageOptions } = options
   const script = await bundle(entry)
   const styles = readFileSync(new URL('../../dist/index.css', import.meta.url), 'utf8')
   const html = `<!doctype html><style>${styles}</style><body style="margin:0"><div id="app"></div><script>${script.replaceAll('</script', '<\\/script')}</script>`
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options })
+  const page = await (scrollbars ? await withScrollbars() : browser).newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
   const errors = []
   page.on('pageerror', error => errors.push(error))
   await page.route('https://kit.test/**', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: html }))

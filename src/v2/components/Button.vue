@@ -45,8 +45,11 @@ import '../styles/tokens.css'
 const props = withDefaults(defineProps<{
   variant?: 'primary' | 'soft' | 'quiet'
   tone?: 'neutral' | 'danger'
-  /** 28px, 32px or 36px tall; a modal's footer sets `large`, a phone sheet's 44px. */
-  size?: 'small' | 'medium' | 'large'
+  /**
+   * 28px, 32px or 36px tall; a modal's footer sets `large`, a phone sheet's 44px.
+   * `toolbar` is 30px on an 8px radius, beside a small SearchInput or SegmentedPicker.
+   */
+  size?: 'small' | 'toolbar' | 'medium' | 'large'
   disabled?: boolean
   loading?: boolean
   type?: 'button' | 'submit' | 'reset'
@@ -126,6 +129,15 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   --ik-button-height: 28px;
   --ik-button-padding: 8px;
   --ik-button-font: 13px;
+  gap: 5px;
+}
+
+/* A toolbar's row: as tall as a small SearchInput and SegmentedPicker, on their radius. */
+.ik-button--toolbar {
+  --ik-button-height: 30px;
+  --ik-button-padding: 9px;
+  --ik-button-font: 13px;
+  --ik-button-radius: 8px;
   gap: 5px;
 }
 

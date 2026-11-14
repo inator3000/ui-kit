@@ -15,8 +15,8 @@ const DESKTOP = { width: 1280, height: 800 }
 const PHONE = { width: 390, height: 844 }
 const FIXTURE = '../fixtures/v2-settings-dialog-page.mjs'
 
-async function open(path, viewport = DESKTOP) {
-  const page = await openRoutedPage(FIXTURE, path, { viewport })
+async function open(path, viewport = DESKTOP, options = {}) {
+  const page = await openRoutedPage(FIXTURE, path, { viewport, ...options })
   await page.evaluate(() => window.ready)
   return page
 }
@@ -208,6 +208,24 @@ test('the search sits in the column of the title and the rows under it, as far f
     assert.deepEqual(search, rows, `${viewport.width}: the search's edges against the rows'`)
     await page.close()
   }
+})
+
+test('desktop: a screen that grows past the height keeps its width when the scrollbar comes (classic scrollbars)', { skip }, async () => {
+  const page = await open('/things', DESKTOP, { scrollbars: true })
+  await page.evaluate(() => window.router.push('/settings/tokens'))
+  await settle(page)
+  const measure = () => page.evaluate(() => {
+    const body = document.querySelector('.ik-settings-dialog__body')
+    return { width: body.firstElementChild.getBoundingClientRect().width, scrolls: body.scrollHeight > body.clientHeight, bar: body.offsetWidth - body.clientWidth }
+  })
+  const fits = await measure()
+  assert.equal(fits.scrolls, false, 'the tokens screen fits at first')
+  // The list grows, as a long one does when its rows load.
+  await page.evaluate(() => document.querySelector('.ik-settings-dialog__body').append(Object.assign(document.createElement('div'), { style: 'height: 3000px' })))
+  const grown = await measure()
+  assert.ok(grown.scrolls && grown.bar > 0, `it scrolls now, beside a scrollbar that takes width (${grown.bar}px)`)
+  assert.equal(grown.width, fits.width, 'the content is as wide as before')
+  await page.close()
 })
 
 test('desktop: the account menu lists New workspace and Manage workspaces under the workspaces', { skip }, async () => {

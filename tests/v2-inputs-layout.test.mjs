@@ -38,6 +38,25 @@ test('every control is 36px tall, as wide as its field, on a 9px radius', { skip
   near(dot.width, 16, 'a radio is 16px')
 })
 
+test('a small SearchInput is as tall as a small SegmentedPicker beside it, its × inside the box', { skip }, async () => {
+  const search = await rect('#toolbar .ik-control')
+  const picker = await rect('#small-segments')
+  near(search.height, picker.height, 'a toolbar row is one height')
+  near(search.height, 30, 'small is 30px')
+  const clear = await rect('#toolbar .ik-control__button')
+  assert.ok(clear.top >= search.top && clear.bottom <= search.bottom, `the × stays inside the 30px box (${clear.top}–${clear.bottom} in ${search.top}–${search.bottom})`)
+  near((await rect('#f-text .ik-control')).height, 36, 'a TextInput without a size stays 36px')
+})
+
+test('a toolbar Button is as tall as a small SearchInput beside it, on its radius', { skip }, async () => {
+  const search = await rect('#toolbar .ik-control')
+  const button = await rect('#toolbar-button')
+  near(button.height, search.height, 'a toolbar row is one height')
+  near(button.top, search.top, 'and one line')
+  const radius = s => page.evaluate(s => getComputedStyle(document.querySelector(s)).borderTopLeftRadius, s)
+  assert.equal(await radius('#toolbar-button'), await radius('#toolbar .ik-control'))
+})
+
 test('the boundary shows on focus and on an error; a hover changes nothing', { skip }, async () => {
   const resting = await shadow('#f-text .ik-control')
   await page.hover('#text')

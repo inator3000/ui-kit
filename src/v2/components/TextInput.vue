@@ -1,5 +1,5 @@
 <template>
-  <span v-bind="rootAttrs" class="ik-control ik-input" :class="{ 'ik-control--disabled': disabled, 'ik-control--mono': mono }">
+  <span v-bind="rootAttrs" class="ik-control ik-input" :class="{ 'ik-control--disabled': disabled, 'ik-control--mono': mono, 'ik-control--small': size === 'small' }">
     <span v-if="slots.prefix" class="ik-control__affix ik-control__affix--prefix" aria-hidden="true"><slot name="prefix" /></span>
     <input
       ref="input"
@@ -46,7 +46,8 @@
 </template>
 
 <script setup lang="ts">
-// A line of text: a native `<input>` in the kit's control, 36px tall. A
+// A line of text: a native `<input>` in the kit's control, 36px tall
+// (`size: 'small'`, 30px: a toolbar's, as tall as a small SegmentedPicker). A
 // `prefix` or `suffix` slot (a unit, an icon) sits inside the boundary.
 // `clearable` adds an × while there is text. `revealable` on a password
 // adds an eye that shows the text while pressed on (a toggle button named
@@ -81,6 +82,8 @@ withDefaults(defineProps<{
   /** On a password: a toggle that shows the text. */
   revealable?: boolean
   revealLabel?: string
+  /** `small`: 30px, 13px type, beside a small SegmentedPicker in a toolbar. */
+  size?: 'small' | 'medium'
 }>(), {
   modelValue: '',
   type: 'text',
@@ -95,6 +98,7 @@ withDefaults(defineProps<{
   mono: false,
   revealable: false,
   revealLabel: 'Show password',
+  size: 'medium',
 })
 const emit = defineEmits<{
   'update:modelValue': [value: string]

@@ -635,6 +635,8 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* The scrollbar's room is kept while a screen fits, so a list that grows past the height does not narrow. */
+  scrollbar-gutter: stable;
   padding: 10px var(--ik-settings-dialog-inset) 24px;
 }
 

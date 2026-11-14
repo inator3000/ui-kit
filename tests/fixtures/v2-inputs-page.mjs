@@ -2,9 +2,10 @@
 // their height and their width in a field, the focus ring, what a hover does
 // (nothing), the invalid colour; a clearable Select reaching null by
 // keyboard; a TextArea with preset text and a SegmentedPicker inside a
-// Modal opened later.
+// Modal opened later; a small SearchInput beside a small SegmentedPicker
+// and a toolbar Button, a toolbar's row.
 import { createApp, h, ref } from 'vue'
-import { Button, Checkbox, DateInput, Field, FormGrid, FormStack, Modal, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '../../dist/v2.js'
+import { Button, Checkbox, DateInput, Field, FormGrid, FormStack, Modal, NumberInput, Radio, RadioGroup, SearchInput, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '../../dist/v2.js'
 
 createApp({
   setup() {
@@ -46,6 +47,12 @@ createApp({
           h(SegmentedPicker, { id: 'covered-segments', modelValue: 'wanted', options: [{ value: 'owned', label: 'Owned' }, { value: 'wanted', label: 'Wanted' }, { value: 'gone', label: 'Gone' }], ariaLabel: 'Covered' }),
           h('div', { id: 'cover', style: { position: 'absolute', inset: '0', background: 'rgba(0, 0, 0, .5)' } }),
         ]),
+      ]),
+      // Beside the column, so the page grows no taller.
+      h('div', { id: 'toolbar', style: { position: 'absolute', top: '16px', left: '420px', width: '420px', display: 'flex', alignItems: 'center', gap: '8px' } }, [
+        h(SearchInput, { id: 'small-search', modelValue: 'tok', size: 'small', style: { flex: '1 1 160px' } }),
+        h(SegmentedPicker, { id: 'small-segments', modelValue: 'owned', options: [{ value: 'owned', label: 'Owned' }, { value: 'gone', label: 'Gone' }], ariaLabel: 'Small', size: 'small', fit: 'content' }),
+        h(Button, { id: 'toolbar-button', size: 'toolbar' }, () => 'Done'),
       ]),
       h(Modal, { id: 'modal', show: open.value, 'onUpdate:show': v => { open.value = v }, title: 'Edit', size: 'compact' }, () => h(FormStack, null, () => [
         h(Field, { id: 'f-preset', label: 'Preset' }, () => h(TextArea, { id: 'preset', modelValue: 'a\nb\nc\nd\ne\nf', minRows: 2, maxRows: 4 })),

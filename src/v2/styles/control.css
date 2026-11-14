@@ -186,6 +186,36 @@
   outline-offset: -2px;
 }
 
+/* Small: a toolbar's control, 30px on an 8px radius with 13px type, as
+   tall as a small SegmentedPicker beside it; its icon 14px, its × 24px. */
+.ik-control--small {
+  --ik-control-height: 30px;
+  --ik-control-radius: 8px;
+  --ik-control-padding: 9px;
+  --ik-control-font: 13px;
+}
+
+.ik-control--small .ik-control__affix {
+  font-size: 12.5px;
+}
+
+.ik-control--small .ik-control__affix svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ik-control--small .ik-control__button {
+  width: 24px;
+  height: 24px;
+  margin-right: 3px;
+  border-radius: 6px;
+}
+
+.ik-control--small .ik-control__button svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* Monospace: an id, an asset number, a price. */
 .ik-control--mono .ik-control__input {
   font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, monospace);
