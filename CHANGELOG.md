@@ -19,14 +19,16 @@ away anyway, and the kit's timing tests stop failing on a busy CI runner
 
 ### Changed
 
-- Tests only: the browser tests that caught a transition or a timer with a
-  fixed wait from Node, which a round trip on a loaded runner outlasts, now
-  run the ActionMenu flyout's timers on the page's paused clock, slow the
+- Tests only: the tests that caught a transition or a timer with a fixed
+  wait from Node, which a round trip on a loaded runner outlasts, now run
+  the ActionMenu flyout's timers on the page's paused clock, slow the
   page's animations down while they catch the Select's fade and the
-  SegmentedPicker's slide (`slowMotion`), read a dialog's transitions on the
-  page in the frame they start, and wait for a state rather than a time
-  (`until`) where they need it reached; the toasts' durations run on
-  node:test's mock timers. Each still fails when what it guards breaks.
+  SegmentedPicker's slide (`slowMotion`), read a dialog's opening and its
+  transitions on the page in the frame they start, check that an Escape
+  meant to land inside a transition did, and wait for a state rather than a
+  time (`until`; `settled` waits until no transition runs) where they need
+  it reached; the toasts' durations run on node:test's mock timers. Each
+  still fails when what it guards breaks.
 
 ## 1.60.0 — 2026-11-14
 
