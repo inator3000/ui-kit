@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+## 1.63.0 — 2026-11-14
+
+Icons by meaning, drawn from Lucide: the first step of moving
+the applications off Ionicons.
+
+### Added
+
+- v2 `icons`: every icon an application draws, by what it means — the
+  menu entries (`navIcons`), actions (`edit`, `delete`, `move`, `drag`,
+  `options`, …), the parts of a record (`photo`, `document`,
+  `maintenance`, `warranty`, …) and states (`success`, `info`, `warning`,
+  `help`), with `IconName`. Lucide's drawings (ISC, `lucide` bundled into
+  the build, so v2 still needs nothing but Vue) at a 1.75 stroke: 1.31px
+  at the nav's 18px, the stem of Inter 14/500 beside it. A glyph has no
+  width or height of its own, as an Ionicons component had none, so it
+  fills the box its context sizes and `<AddOutline />` → `<icons.add />`
+  moves nothing (a browser test lays each beside an Ionicons-like `<svg>`
+  in a block, a 16px box, a nav-like row and a `Button`). Decorative
+  unless it has an `aria-label`.
+- v2 `Icon` takes `name` (one of `icons`); the slot still holds any
+  `<svg>`.
+- `navIcons.sources` (familyinator's Sources: an archive box).
+- `docs/v2.md` § Icons, with the lint rule an application turns on when
+  it moves: Biome `noRestrictedImports` on icon packages.
+
+### Changed
+
+- v2 `navIcons` draw Lucide's glyphs (the root's keep Ionicons until the
+  last application moves): `storage` is a shelving unit (thinginator's
+  Places), `inventory` a box, `places` a map pin, `lists` a list and
+  `tasks` a checklist (the two drew alike in Lucide's plain list), the rest
+  the nearest Lucide drawing of the same thing. The scaffold's ☰ and a nav
+  group's chevron are Lucide's too. No two entries draw alike unless they
+  are one concept; the test now compares the rendered shapes, not names.
+- The root's `navIcons.storage` comment no longer says thinginator's
+  Places draw it (they draw v2's).
+
 ## 1.62.1 — 2026-11-14
 
 A patch release: a field is as tall with "optional" or a hint after its

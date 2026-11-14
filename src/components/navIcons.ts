@@ -51,7 +51,8 @@ export const navIcons = {
   dashboard: HomeOutline,
   home: HomeOutline,
   places: LocationOutline,
-  // Storage: rooms and boxes where things are kept (thinginator's Places), not a spot on a map.
+  // Storage: the rooms and boxes things are kept in, not a spot on a map.
+  // thinginator draws its Places from v2, where this is Lucide's shelving unit.
   storage: ArchiveOutline,
   settings: SettingsOutline,
   stats: StatsChartOutline,

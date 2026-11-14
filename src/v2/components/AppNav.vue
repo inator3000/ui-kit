@@ -35,7 +35,7 @@
           <span class="ik-app-nav__label">{{ entry.label }}</span>
           <span v-if="badgeOf(entry)" class="ik-app-nav__badge">{{ badgeOf(entry) }}</span>
           <span v-if="entry.children" class="ik-app-nav__chevron" :class="{ 'ik-app-nav__chevron--open': isOpen(entry) }">
-            <ChevronDownOutline />
+            <component :is="icons.expand" />
           </span>
         </button>
         <AppNav
@@ -73,7 +73,7 @@
 // not shown (its header opens the sidebar first: the scaffold's doing).
 import { useRouter } from 'vue-router'
 import { navBadge as badgeOf, type NavEntry, type NavItem } from '../shell/nav'
-import { ChevronDownOutline } from '../shell/navGlyphs'
+import { icons } from '../icons/icons'
 
 const props = withDefaults(defineProps<{
   entries: readonly NavEntry[]

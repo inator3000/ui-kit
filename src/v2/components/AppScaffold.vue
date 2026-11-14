@@ -122,7 +122,7 @@
         :aria-expanded="drawerOpen"
         @click="drawerOpen = true"
       >
-        <MenuOutline />
+        <component :is="icons.menu" />
       </button>
       <a class="ik-app__home ik-app__home--bar" :href="homeHref" :aria-label="homeAriaLabel" @click="goHome">
         <slot name="brand" :collapsed="false"><InatorLogo :name="brandName" :size="20" /></slot>
@@ -271,7 +271,7 @@ import { useModalRoute } from '../shell/modalRoute'
 import type { AppAccount as Account, AppWorkspace } from '../shell/account'
 import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
-import { MenuOutline } from '../shell/navGlyphs'
+import { icons } from '../icons/icons'
 import { installInputModality } from '../modality'
 import { installSubmitShortcut } from '../submitShortcut'
 

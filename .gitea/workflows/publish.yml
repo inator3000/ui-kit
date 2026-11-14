@@ -112,6 +112,7 @@ jobs:
           grep -qx 'package/dist/api/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/runtime/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/vite/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/lint/biome.json' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           expected_version="$(cat "$RUNNER_TEMP/inator-ui-kit-version.txt")"
           archive_version="$(
             tar -xOzf "$RUNNER_TEMP/inator-ui-kit.tgz" package/package.json \

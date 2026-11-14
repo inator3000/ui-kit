@@ -5,16 +5,21 @@
     :role="label ? 'img' : undefined"
     :aria-label="label || undefined"
     :aria-hidden="label ? undefined : 'true'"
-  ><slot /></span>
+  ><component :is="icons[name]" v-if="name && icons[name]" /><slot v-else /></span>
 </template>
 
 <script setup lang="ts">
 // A glyph in the text: an inline box the size of the type (or `size` px)
-// around an `<svg>` in the default slot, drawn in the current colour and
-// sat on the baseline as a letter would be. Decorative unless it has a
-// `label`, which names it for a screen reader; beside its own words (a
-// chevron before a name) leave it unnamed.
+// around the kit's glyph for `name` (`<Icon name="edit" />`, from `icons`)
+// or an `<svg>` in the default slot, drawn in the current colour and sat on
+// the baseline as a letter would be. Decorative unless it has a `label`,
+// which names it for a screen reader; beside its own words (a chevron
+// before a name) leave it unnamed.
+import { icons, type IconName } from '../icons/icons'
+
 defineProps<{
+  /** What the glyph means: one of `icons`. Without it, the `<svg>` in the default slot. */
+  name?: IconName
   /** Width and height in px; without it the glyph is 1em of the surrounding text. */
   size?: number
   /** The glyph's name when it stands alone; a labelled icon is `role="img"`. */

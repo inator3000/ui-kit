@@ -21,7 +21,9 @@ async function files(dir) {
   return found
 }
 
-const ALLOWED_PACKAGES = new Set(['vue', 'vue-router'])
+// `lucide`: the drawings of `icons`, shapes as data (no framework of its
+// own), bundled into the build, so the published v2 still imports only Vue.
+const ALLOWED_PACKAGES = new Set(['vue', 'vue-router', 'lucide'])
 
 /** Every module specifier a source file imports: `import … from`, `import '…'`, `@import`. */
 function specifiers(source) {

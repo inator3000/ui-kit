@@ -1,6 +1,6 @@
 {
   "name": "@inator/ui-kit",
-  "version": "1.62.1",
+  "version": "1.63.0",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
   "private": false,
@@ -40,12 +40,14 @@
       "import": "./dist/v2.js",
       "types": "./dist/v2/index.d.ts"
     },
-    "./v2.css": "./dist/v2.css"
+    "./v2.css": "./dist/v2.css",
+    "./biome": "./lint/biome.json"
   },
   "files": [
     "dist",
     "src",
-    "docs"
+    "docs",
+    "lint"
   ],
   "scripts": {
     "build": "vite build && node scripts/build-css-sheets.mjs",
@@ -65,6 +67,7 @@
     "@vue/language-core": "^3.3.14",
     "@vue/tsconfig": "^0.9.0",
     "happy-dom": "^21.0.4",
+    "lucide": "^1.73.0",
     "naive-ui": "^2.45.3",
     "playwright-core": "1.65.0",
     "typescript": "~5.9.3",

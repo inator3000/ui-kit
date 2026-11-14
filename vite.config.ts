@@ -46,6 +46,10 @@ function stubComponents(stub: (id: string) => boolean): Plugin {
  * `Foo` would clash with `foo.ts` on a case-insensitive file system.
  */
 function moduleFileName(name: string): string {
+  // A bundled package's modules (lucide's glyph shapes) go under vendor/,
+  // not a node_modules/ inside the package.
+  const vendored = /^node_modules\/([^/]+)\/dist\/esm\/(.*)$/.exec(name)
+  if (vendored) return `vendor/${vendored[1]}/${vendored[2]}`
   const [path, query] = name.split('?', 2)
   if (!path.endsWith('.vue')) return path
   const base = path.slice(0, -'.vue'.length)
