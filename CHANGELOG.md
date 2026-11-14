@@ -25,8 +25,9 @@ the applications off Ionicons.
   `<svg>`.
 - `navIcons.sources` (familyinator's Sources: an archive box).
 - `lint/biome.json`: Biome's `noRestrictedImports` on icon packages and
-  nothing else (scripts only), for an application's `lint` script once it
-  has moved (`biome lint --config-path=node_modules/@inator/ui-kit/lint src tests`,
+  nothing else (scripts only), added to an application's `lint` script
+  once it has moved (`biome lint --config-path=node_modules/@inator/ui-kit/lint src tests`,
+  after anything the script runs already,
   with `node.run_lint` in its `.ci/app.json`); its `biome.json` stays the
   fleet's. `docs/v2.md` § Icons.
 
