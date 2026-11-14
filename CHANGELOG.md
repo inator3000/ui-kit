@@ -24,8 +24,11 @@ the applications off Ionicons.
 - v2 `Icon` takes `name` (one of `icons`); the slot still holds any
   `<svg>`.
 - `navIcons.sources` (familyinator's Sources: an archive box).
-- `docs/v2.md` § Icons, with the lint rule an application turns on when
-  it moves: Biome `noRestrictedImports` on icon packages.
+- `lint/biome.json`: Biome's `noRestrictedImports` on icon packages and
+  nothing else (scripts only), for an application's `lint` script once it
+  has moved (`biome lint --config-path=node_modules/@inator/ui-kit/lint src tests`,
+  with `node.run_lint` in its `.ci/app.json`); its `biome.json` stays the
+  fleet's. `docs/v2.md` § Icons.
 
 ### Changed
 

@@ -498,7 +498,8 @@ Settings; the label stays concise.
 - movie: `library`, `movies`, `watchlist`, `reviews`
 - trading: `inventory`, `trades`, `pipeline`, `farm`
 - misc: `logs`, `tasks`, `servers`, `reports`
-- things: `lists`, `storage` (the rooms and boxes things are kept in: thinginator's Places pass it explicitly, since `places` stays the map pin for real places)
+- things: `lists`, `storage` (the rooms, shelves and boxes things are kept in: thinginator's Places pass it explicitly, since `places` stays the map pin for real places)
+- records: `sources` (familyinator's Sources, v2 only)
 
 No two entries draw the same, so no two items of one menu look alike,
 except the names `navIconSynonyms` lists as one concept (`dashboard` and
@@ -506,9 +507,11 @@ except the names `navIconSynonyms` lists as one concept (`dashboard` and
 here joins its group there; a new concept gets a drawing of its own
 (`tests/nav-icons.test.mjs` holds both maps to it).
 
-Add new entries to `src/components/navIcons.ts` (and v2's
-`src/v2/shell/navIcons.ts`, its drawing in `navGlyphs.ts`) rather than
-importing icons in app code.
+v2's entries are the menu part of `icons` (`docs/v2.md` § Icons), Lucide's
+drawings; the root's stay Ionicons until the last application has moved.
+Add new entries to v2's `src/v2/icons/icons.ts` (and the root's
+`src/components/navIcons.ts` while a root application needs one) rather
+than importing icons in app code.
 
 ## Fonts — self-hosted
 

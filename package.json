@@ -40,8 +40,7 @@
       "import": "./dist/v2.js",
       "types": "./dist/v2/index.d.ts"
     },
-    "./v2.css": "./dist/v2.css",
-    "./biome": "./lint/biome.json"
+    "./v2.css": "./dist/v2.css"
   },
   "files": [
     "dist",
