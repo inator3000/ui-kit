@@ -2,7 +2,7 @@
 // heading with its rows and footer; a row's name labels its control; the
 // account card shows who is signed in; the token panel creates a token
 // (validating first), reveals it once, copies it with a toast, and revokes
-// it after asking; the empty list is one row; the unavailable state offers
+// it after asking (a missing name or password said on submit, under its field); the empty list is one row; the unavailable state offers
 // a retry; the invite panel generates, copies with a toast and revokes; the
 // password button validates and submits.
 import assert from './support/assert.mjs'
@@ -185,14 +185,16 @@ test('creating a token: the dialog validates, the token is revealed once and cop
   const dialog = openDialog()
   assert.ok(dialog, 'the create dialog opened')
   const submit = button('Create token', dialog)
-  assert.equal(submit.disabled, true, 'nothing typed yet')
+  assert.equal(submit.disabled, false, 'Create is never disabled for what is missing: it says so on submit')
 
   type(dialog.querySelector('input[name="token-name"]'), 'cli')
   await settle()
-  assert.equal(submit.disabled, true, 'the password is required too')
+  submit.click()
+  await settle()
+  assert.deepEqual(server.payloads, [], 'the password is required too')
+  assert.deepEqual(fieldErrors(dialog), ['Enter your current password'])
   type(dialog.querySelector('input[name="current-password"]'), 'correct horse')
   await settle()
-  assert.equal(submit.disabled, false)
   submit.click()
   await settle()
   assert.deepEqual(server.payloads, [{ name: 'cli', expiresIn: '90d', currentPassword: 'correct horse' }])
@@ -213,6 +215,69 @@ test('creating a token: the dialog validates, the token is revealed once and cop
   assert.equal(openDialog(), undefined)
   assert.equal(manager.reveal.value, null, 'the show-once token is cleared')
   assert.equal(document.querySelectorAll('.ik-token-row').length, 1, 'the new token is in the list')
+})
+
+// A field's error under it, as the kit's Field draws it (role=alert).
+const fieldErrors = scope => [...scope.querySelectorAll('.ik-field__error')].map(e => {
+  assert.equal(e.getAttribute('role'), 'alert')
+  return e.textContent.trim()
+})
+
+test('creating a token with no name: Create sends nothing, says "Enter a name" under Name and puts the focus there; typing clears it; a name sends it', async () => {
+  const { server } = await renderTokenPanel([])
+  button('Create token').click()
+  await settle()
+  const dialog = openDialog()
+  const name = dialog.querySelector('input[name="token-name"]')
+  const submit = button('Create token', dialog)
+  assert.equal(submit.disabled, false, 'not disabled for an empty name')
+
+  for (const typed of ['', '   ']) {
+    type(name, typed)
+    await settle()
+    document.activeElement?.blur?.()
+    submit.click()
+    await settle()
+    assert.deepEqual(server.payloads, [], `nothing created for ${JSON.stringify(typed)}`)
+    assert.ok(openDialog(), 'the dialog stays')
+    assert.deepEqual(fieldErrors(dialog), ['Enter a name'])
+    assert.equal(name.getAttribute('aria-invalid'), 'true')
+    assert.equal(document.activeElement, name, 'focus on the name')
+  }
+
+  type(name, 'c')
+  await settle()
+  assert.deepEqual(fieldErrors(dialog), [], 'typing clears the error')
+  assert.equal(name.getAttribute('aria-invalid'), null)
+
+  type(name, 'cli')
+  await settle()
+  submit.click()
+  await settle()
+  assert.deepEqual(server.payloads, [{ name: 'cli', expiresIn: '90d' }])
+})
+
+test('with the current password asked for, an empty form says both, in form order, and the focus goes to the first: the name; then the password alone', async () => {
+  const { server } = await renderTokenPanel([], { requireCurrentPassword: true })
+  button('Create token').click()
+  await settle()
+  const dialog = openDialog()
+  const name = dialog.querySelector('input[name="token-name"]')
+  const password = dialog.querySelector('input[name="current-password"]')
+  button('Create token', dialog).click()
+  await settle()
+  assert.deepEqual(server.payloads, [])
+  assert.deepEqual(fieldErrors(dialog), ['Enter a name', 'Enter your current password'])
+  assert.equal(document.activeElement, name)
+
+  type(name, 'cli')
+  await settle()
+  button('Create token', dialog).click()
+  await settle()
+  assert.deepEqual(fieldErrors(dialog), ['Enter your current password'])
+  assert.equal(password.getAttribute('aria-invalid'), 'true')
+  assert.equal(document.activeElement, password)
+  assert.deepEqual(server.payloads, [])
 })
 
 test('a refused clipboard says so as an error toast instead of a false "copied"', async () => {
