@@ -16,8 +16,8 @@ fields, sorted on the server, the name held while it scrolls sideways).
   empty cell shows "—" (`emptyMark`), the `cell` slot draws the others.
   Wider than its box it scrolls sideways inside it with the first column
   held at the left edge (`stickyFirst`), at a desktop's width and a
-  phone's alike.
-- v2 `ColumnPicker`: a "Columns" pill whose panel lists the shown columns
+  phone's alike; only then is its region a Tab stop.
+- v2 `ColumnPicker`: a "Columns" pill (`SelectChip`'s pill) whose panel lists the shown columns
   with Move up, Move down and Remove (a `locked` one stays), and the
   others under their `group`, found by a search; each change emits the
   whole new order.

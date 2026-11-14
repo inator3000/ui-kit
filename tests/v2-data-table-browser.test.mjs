@@ -58,3 +58,19 @@ test('on a phone the Columns panel stays inside the screen and reaches its far e
   await phone.waitForTimeout(200)
   assert.equal(await phone.locator('.ik-column-picker__panel').evaluate(el => el.matches(':popover-open')), false)
 })
+
+// Rei #236: a table that fits its box is no extra Tab stop in front of its
+// header buttons; one that scrolls is, so the keyboard reaches its hidden columns.
+test('the table region is a Tab stop only while it scrolls sideways', { skip }, async () => {
+  const card = desktop.locator('#card')
+  const region = desktop.locator('#table')
+  await card.evaluate(el => { el.style.width = '700px' })
+  await desktop.waitForTimeout(100)
+  assert.equal(await region.getAttribute('tabindex'), '0', 'a scrolling table can take focus')
+  await card.evaluate(el => { el.style.width = '4000px' })
+  await desktop.waitForTimeout(100)
+  const fits = await region.evaluate(el => el.scrollWidth <= el.clientWidth)
+  assert.ok(fits, 'the table fits a 4000px card')
+  assert.equal(await region.getAttribute('tabindex'), null, 'a table that fits is no Tab stop')
+  await card.evaluate(el => { el.style.width = '' })
+})

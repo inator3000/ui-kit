@@ -185,20 +185,28 @@ function add(option: ColumnPickerOption) {
   display: inline-flex;
 }
 
+/* The same pill as SelectChip's button, so the two sit side by side in a
+   toolbar without differing. */
 .ik-column-picker__button {
+  appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  box-sizing: border-box;
   height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--color-border);
+  margin: 0;
+  padding: 0 8px 0 11px;
+  border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 999px;
-  background: var(--color-surface-2);
+  background: rgba(255, 255, 255, .045);
   color: var(--color-text-strong);
-  font-family: var(--ik-font-mono);
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color .15s, border-color .15s;
 }
 
 .ik-column-picker__button svg {
@@ -206,13 +214,33 @@ function add(option: ColumnPickerOption) {
   height: 14px;
 }
 
-.ik-column-picker__button:hover,
+@media (hover: hover) and (pointer: fine) {
+  .ik-column-picker__button:hover {
+    border-color: rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .075);
+  }
+
+  .ik-column-picker__row:hover {
+    background: rgba(255, 255, 255, .05);
+  }
+
+  .ik-column-picker__tool:hover:not(:disabled) {
+    background: rgba(255, 255, 255, .08);
+    color: var(--color-text-strong);
+  }
+
+  .ik-column-picker__add:hover {
+    background: rgba(255, 255, 255, .07);
+  }
+}
+
 .ik-column-picker--open .ik-column-picker__button {
-  background: color-mix(in srgb, var(--color-surface-2), white 6%);
+  border-color: rgba(255, 255, 255, .18);
+  background: rgba(255, 255, 255, .075);
 }
 
 .ik-column-picker__button:focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
   outline-offset: 2px;
 }
 
@@ -233,10 +261,6 @@ function add(option: ColumnPickerOption) {
   min-height: 34px;
   padding: 0 4px 0 10px;
   border-radius: 7px;
-}
-
-.ik-column-picker__row:hover {
-  background: rgba(255, 255, 255, .05);
 }
 
 .ik-column-picker__name {
@@ -270,11 +294,6 @@ function add(option: ColumnPickerOption) {
 .ik-column-picker__tool svg {
   width: 14px;
   height: 14px;
-}
-
-.ik-column-picker__tool:hover:not(:disabled) {
-  background: rgba(255, 255, 255, .08);
-  color: var(--color-text-strong);
 }
 
 .ik-column-picker__tool:disabled {
@@ -325,7 +344,6 @@ function add(option: ColumnPickerOption) {
   color: var(--color-text-muted);
 }
 
-.ik-column-picker__add:hover,
 .ik-column-picker__add:focus-visible {
   background: rgba(255, 255, 255, .07);
   outline: none;

@@ -1,6 +1,6 @@
 <template>
-  <div class="ik-data-table" :class="{ 'ik-data-table--sticky': stickyFirst }" role="region" :aria-label="ariaLabel" tabindex="0">
-    <table class="ik-data-table__table">
+  <div class="ik-data-table" :class="{ 'ik-data-table--sticky': stickyFirst }" ref="region" role="region" :aria-label="ariaLabel" :tabindex="scrolls ? 0 : undefined">
+    <table ref="table" class="ik-data-table__table">
       <caption v-if="caption" class="ik-data-table__caption">{{ caption }}</caption>
       <thead>
         <tr>
@@ -55,7 +55,10 @@
 // is a button: a press sorts by it in its `firstDirection`, a second turns
 // it the other way (`update:sort`); the sorted header carries `aria-sort`
 // and an arrow. The table never sorts the rows itself: the owner asks its
-// server and hands the rows back.
+// server and hands the rows back. The region is a Tab stop only while it
+// scrolls sideways, so the keyboard can reach the hidden columns; a table
+// that fits adds no stop in front of its header buttons.
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort } from './dataTable'
 
 const props = withDefaults(defineProps<{
@@ -87,6 +90,26 @@ const emit = defineEmits<{ 'update:sort': [sort: DataTableSort] }>()
 defineSlots<{
   cell?: (scope: { row: T; column: DataTableColumn; value: unknown }) => unknown
 }>()
+
+const region = ref<HTMLElement | null>(null)
+const table = ref<HTMLElement | null>(null)
+const scrolls = ref(false)
+let observer: ResizeObserver | null = null
+
+function measure() {
+  const element = region.value
+  scrolls.value = !!element && element.scrollWidth > element.clientWidth + 1
+}
+
+onMounted(() => {
+  measure()
+  if (typeof ResizeObserver === 'undefined') return
+  observer = new ResizeObserver(measure)
+  if (region.value) observer.observe(region.value)
+  if (table.value) observer.observe(table.value)
+})
+
+onBeforeUnmount(() => observer?.disconnect())
 
 function keyOf(row: T, index: number): string | number {
   return props.rowKey ? props.rowKey(row) : index
@@ -175,8 +198,14 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   flex-direction: row-reverse;
 }
 
-.ik-data-table__sort:hover {
-  background: rgba(255, 255, 255, .06);
+@media (hover: hover) and (pointer: fine) {
+  .ik-data-table__sort:hover {
+    background: rgba(255, 255, 255, .06);
+  }
+
+  .ik-data-table__row:hover .ik-data-table__cell {
+    background: linear-gradient(var(--ik-data-table-hover), var(--ik-data-table-hover)), var(--ik-data-table-background);
+  }
 }
 
 .ik-data-table__sort:focus-visible {
@@ -211,10 +240,6 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 
 .ik-data-table__row:last-child .ik-data-table__cell {
   border-bottom: 0;
-}
-
-.ik-data-table__row:hover .ik-data-table__cell {
-  background: linear-gradient(var(--ik-data-table-hover), var(--ik-data-table-hover)), var(--ik-data-table-background);
 }
 
 .ik-data-table__empty {
