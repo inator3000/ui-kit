@@ -18,7 +18,7 @@ import {
 } from '../../dist/v2.js'
 import { pages } from './v2-settings-pages-parts.mjs'
 
-const state = reactive({ admin: true, workspace: 'home', selected: [] })
+const state = reactive({ admin: true, workspace: 'home', selected: [], canRename: true })
 window.state = state
 
 const router = createRouter({
@@ -35,6 +35,7 @@ const workspaces = [{ id: 'home', name: 'Home' }, { id: 'office', name: 'Office'
 const sections = computed(() => [
   settingsSections.account,
   settingsSections.tokens,
+  settingsSections.invites,
   settingsSections.general,
   settingsSections.members,
   { key: 'devices', label: 'Devices', group: 'workspace' },

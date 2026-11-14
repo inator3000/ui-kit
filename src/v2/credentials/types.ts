@@ -14,6 +14,8 @@ export interface TokenListItem {
   status: TokenStatus
   /** The workspace the token acts in (backend-kit sends it for a workspace-scoped token). */
   workspace_id?: string | null
+  /** When it stops working; null never (shown in its details and an expired one's tooltip). */
+  expires?: string | null
 }
 
 export type InviteStatus = 'unused' | 'redeemed' | 'expired' | 'revoked'
@@ -35,6 +37,8 @@ export interface InviteListItem {
   expires: string | null
   redeemed_at?: string | null
   redeemed_as?: string | null
+  /** Who made it (its details say so). */
+  created_by?: string | null
 }
 
 export type CredentialExpiryPreset = readonly [value: string, label: string]

@@ -11,6 +11,8 @@ export type ActionMenuItem = {
   /** `danger` colours the row red (a Delete). */
   tone?: 'neutral' | 'danger'
   disabled?: boolean
+  /** Why a disabled row is off ("Only an owner can remove an owner"): under its label and its tooltip. */
+  reason?: string
   /**
    * One of a choice of several (a workspace): the row is a `menuitemradio`,
    * `aria-checked` this, and the one checked has a check at its end in the

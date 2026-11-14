@@ -4,6 +4,7 @@ import type { AdminUserRoutes, KitAdminUser, KitPasswordReset } from '../credent
 import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
 import { useToast } from '../toast'
+import type { SettingsRowReasons, SettingsUserFlags } from '../settings/types'
 
 export interface AdminUserActionsOptions {
   routes: MaybeRefOrGetter<AdminUserRoutes>
@@ -25,7 +26,8 @@ export type AdminPasswordReveal = KitPasswordReset & { username: string }
  * `AdminUsersPanel` has it, for a list the application draws itself (a
  * table with search and paging): `menu(user)` is Make admin / Remove
  * admin, Reset password, Disable / Enable and Delete (with `canDelete`),
- * none of the last two on your own row; `act(key, user)` runs one, asking
+ * none of the last two on your own row, and any the row's flags switch off
+ * (`can_disable: false`, its reason under it); `act(key, user)` runs one, asking
  * first before disabling, deleting or removing your own admin role. A
  * refusal is a toast with the server's words. A reset's code lands in
  * `reset` for `PasswordResetRevealModal` to show once; `busy` is the id of
@@ -42,19 +44,23 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
     return id != null && user.id === String(id)
   }
 
-  function menu(user: KitAdminUser): ActionMenuOption[] {
+  // A row's flag from the server (`can_disable: false`): its action is off, with its reason.
+  const off = (user: KitAdminUser & SettingsUserFlags, flag: keyof SettingsUserFlags, why: keyof SettingsRowReasons) =>
+    (user[flag] === false ? { disabled: true, reason: user.reasons?.[why] ?? 'Not allowed' } : {})
+
+  function menu(user: KitAdminUser & SettingsUserFlags): ActionMenuOption[] {
     const items: ActionMenuOption[] = [
       user.is_admin
-        ? { key: 'revoke-admin', label: 'Remove admin' }
-        : { key: 'grant-admin', label: 'Make admin', disabled: user.disabled },
+        ? { key: 'revoke-admin', label: 'Remove admin', ...off(user, 'can_change_admin', 'change_admin') }
+        : { key: 'grant-admin', label: 'Make admin', disabled: user.disabled, ...off(user, 'can_change_admin', 'change_admin') },
     ]
-    if (!user.disabled) items.push({ key: 'reset', label: 'Reset password' })
+    if (!user.disabled) items.push({ key: 'reset', label: 'Reset password', ...off(user, 'can_reset_password', 'reset_password') })
     if (!isSelf(user)) {
       items.push({ type: 'divider', key: 'd1' })
       items.push(user.disabled
-        ? { key: 'enable', label: 'Enable' }
-        : { key: 'disable', label: 'Disable', tone: 'danger' })
-      if (toValue(options.canDelete)) items.push({ key: 'delete', label: 'Delete', tone: 'danger' })
+        ? { key: 'enable', label: 'Enable', ...off(user, 'can_disable', 'disable') }
+        : { key: 'disable', label: 'Disable', tone: 'danger', ...off(user, 'can_disable', 'disable') })
+      if (toValue(options.canDelete)) items.push({ key: 'delete', label: 'Delete', tone: 'danger', ...off(user, 'can_delete', 'delete') })
     }
     return items
   }

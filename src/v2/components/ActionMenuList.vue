@@ -52,11 +52,12 @@
         :aria-expanded="flyout && hasSubmenu(row.item) ? row.key === expanded : undefined"
         :aria-controls="flyout && row.key === expanded ? controls : undefined"
         :disabled="row.item.disabled"
+        :title="row.item.disabled ? row.item.reason : undefined"
         :data-row="row.key"
         @click="choose(row, $event)"
       >
         <span v-if="row.item.icon || glyphs" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" v-if="row.item.icon" /></span>
-        <span class="ik-action-menu__label">{{ row.item.label }}</span>
+        <span class="ik-action-menu__label">{{ row.item.label }}<span v-if="row.item.disabled && row.item.reason" class="ik-action-menu__reason">{{ row.item.reason }}</span></span>
         <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
         <span v-if="row.item.checked" class="ik-action-menu__check" aria-hidden="true">
           <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>

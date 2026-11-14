@@ -1,4 +1,4 @@
-import type { Component } from 'vue'
+import type { Component, InjectionKey } from 'vue'
 
 /** One section of a `SettingsDialog`: a row of its nav, a screen of its pane. */
 export interface SettingsDialogSection {
@@ -150,6 +150,13 @@ export interface SettingsSlotProps {
   /** Closes the dialog. */
   close: () => void
 }
+
+/**
+ * Where a page of the dialog sends its action and its description
+ * (`SettingsHeadParts`): selectors of the header's two places, the phone's
+ * in its body. Provided by a `SettingsDialog`, or by anything drawing one.
+ */
+export const IK_SETTINGS_PAGE_HEAD: InjectionKey<{ readonly actions: string; readonly description: string }> = Symbol('ik-settings-page-head')
 
 // The look of a `SettingsGroup`'s action (`SettingsGroupAction`), one for
 // every group of every section: what a group adds ("Create token", "New

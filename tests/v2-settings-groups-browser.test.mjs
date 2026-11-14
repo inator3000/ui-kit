@@ -35,7 +35,7 @@ for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     await page.close()
 
     assert.deepEqual(admin, [
-      { label: 'Account', switcher: null, rows: ['Account', 'API tokens'] },
+      { label: 'Account', switcher: null, rows: ['Account', 'API tokens', 'Invites'] },
       { label: 'Workspace', switcher: 'Home', rows: ['General', 'Members', 'Devices'] },
       { label: 'Instance', switcher: null, rows: ['Users', 'Registration'] },
     ])
@@ -74,4 +74,150 @@ test('the old URLs: /settings/admin opens Users, /settings/workspaces/office ope
   await other.close()
   assert.deepEqual(admin, { path: '/settings/users', current: 'Users' })
   assert.deepEqual(workspaces, { path: '/settings/general', current: 'General', selected: ['office'] })
+})
+
+test('desktop: General draws the application\'s rows from its slot after Name, in the same group', { skip }, async () => {
+  const page = await open('/settings/general')
+  const rows = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .ik-settings-dialog__body .ik-settings-group')].map(group => ({
+    title: group.querySelector('.ik-settings-group__title')?.textContent.trim(),
+    rows: [...group.querySelectorAll('.ik-settings-row')].map(row => row.querySelector('.ik-settings-row__label')?.textContent.trim()),
+  })))
+  const currency = await page.evaluate(() => document.getElementById('currency')?.textContent)
+  const description = await page.evaluate(() => document.querySelector('dialog[open] .ik-settings-dialog__head .ik-settings-page-head__description')?.textContent.trim())
+  await page.close()
+  assert.deepEqual(rows[0], { title: 'Home', rows: ['Name', 'Default currency'] })
+  assert.equal(currency, 'EUR')
+  assert.equal(description, 'How Home is set up, and leaving it.', 'the page\'s description in the dialog\'s header')
+})
+
+test('desktop: General\'s Name with canRename false is off and says the server\'s reason under its label', { skip }, async () => {
+  const page = await open('/settings/general')
+  const name = () => page.evaluate(() => {
+    const row = [...document.querySelectorAll('dialog[open] .ik-settings-row')].find(one => one.querySelector('.ik-settings-row__label')?.textContent.trim() === 'Name')
+    const input = row.querySelector('input')
+    return { disabled: input.disabled, title: input.title, description: row.querySelector('.ik-settings-row__description')?.textContent.trim() }
+  })
+  const on = await name()
+  await page.evaluate(() => { window.state.canRename = false })
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const off = await name()
+  await page.close()
+  assert.deepEqual(on, { disabled: false, title: '', description: 'Shown in the switcher, the account menu and to every member.' })
+  assert.deepEqual(off, { disabled: true, title: 'The workspace’s owners change it.', description: 'The workspace’s owners change it.' })
+})
+
+test('desktop: a member whose can_remove is false cannot be removed; the action is off and says why', { skip }, async () => {
+  const page = await open('/settings/members')
+  await page.waitForSelector('[data-row-id="m2"]')
+  await page.click('[data-row-id="m2"] .ik-action-menu__trigger')
+  await page.waitForSelector('[role="menuitem"]:visible')
+  const item = await page.evaluate(() => {
+    const row = [...document.querySelectorAll('[role="menuitem"]')].find(one => one.textContent.includes('Remove from workspace') && one.getClientRects().length)
+    return { disabled: row.disabled, title: row.title, text: row.textContent.trim() }
+  })
+  await page.click('[role="menuitem"]:visible:has-text("Remove from workspace")', { force: true })
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)))
+  const asked = await page.locator('.ik-confirm[open]').count()
+  if (await page.locator('[role="menuitem"]:visible').count()) await page.click('dialog[open] .ik-settings-dialog__heading')
+  // In selection mode its box is off too, with the same reason.
+  await page.click('.ik-settings-list__select')
+  const box = await page.evaluate(() => { const input = document.querySelector('[data-row-id="m2"] .ik-settings-list-table__check input'); return { disabled: input.disabled, title: input.closest('[title]')?.title } })
+  const calls = await page.evaluate(() => [...window.calls])
+  await page.close()
+  assert.deepEqual(item, { disabled: true, title: 'The last other owner stays', text: 'Remove from workspaceThe last other owner stays' })
+  assert.equal(asked, 0, 'no confirm opens')
+  assert.deepEqual(calls, [], 'nothing was asked of the routes')
+  assert.deepEqual(box, { disabled: true, title: 'The last other owner stays' })
+})
+
+const segments = page => page.$$eval('dialog[open] .ik-settings-list .ik-segments__option', options => options.map(option => option.getAttribute('aria-label')))
+const rowIds = page => page.$$eval('dialog[open] .ik-settings-list-table__row', rows => rows.map(row => row.dataset.rowId))
+
+test('desktop: API tokens over a TokenManager: Active by default, a row revoked from its ⋮ after one question leaves Active', { skip }, async () => {
+  const page = await open('/settings/tokens')
+  await page.waitForSelector('[data-row-id="t1"]')
+  const before = await rowIds(page)
+  await page.click('[data-row-id="t1"] .ik-action-menu__trigger')
+  await page.click('[role="menuitem"]:visible:has-text("Revoke")')
+  await page.waitForSelector('.ik-confirm[open]')
+  await page.click('.ik-confirm[open] .ik-button--danger')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 400)))
+  const after = await page.evaluate(() => ({ rows: [...document.querySelectorAll('dialog[open] .ik-settings-list-table__row')].map(row => row.dataset.rowId), calls: [...window.calls] }))
+  await page.close()
+  assert.deepEqual(before, ['t1', 't3'], 'the active ones, newest first')
+  assert.deepEqual(after, { rows: ['t3'], calls: [['revokeToken', 't1']] })
+})
+
+test('desktop: API tokens: the filters count what the search finds; Unused 90+ days; a sort by Name says so in the footer until Reset', { skip }, async () => {
+  const page = await open('/settings/tokens')
+  await page.waitForSelector('[data-row-id="t1"]')
+  const counts = await segments(page)
+  await page.fill('dialog[open] .ik-settings-list__search input', 'box')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const searched = await segments(page)
+  await page.fill('dialog[open] .ik-settings-list__search input', '')
+  await page.click('dialog[open] .ik-settings-list__idle')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const idle = { rows: await rowIds(page), count: await page.textContent('dialog[open] .ik-settings-list__idle-count') }
+  await page.click('dialog[open] .ik-settings-list__idle')
+  await page.click('dialog[open] .ik-segments__option:has-text("All")')
+  await page.click('dialog[open] .ik-settings-list-table__sort:has-text("Name")')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const sorted = { rows: await rowIds(page), foot: (await page.textContent('dialog[open] .ik-settings-list__order')).trim() }
+  await page.click('dialog[open] .ik-settings-list__reset')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const reset = { rows: await rowIds(page), foot: (await page.textContent('dialog[open] .ik-settings-list__order')).trim() }
+  await page.close()
+  assert.deepEqual(counts, ['Active, 2', 'Expired, 1', 'All, 4'], 'backend-kit\'s filters; a revoked one under All')
+  assert.deepEqual(searched, ['Active, 1', 'Expired, 0', 'All, 1'])
+  assert.deepEqual(idle, { rows: ['t3'], count: '1' })
+  assert.deepEqual(sorted, { rows: ['t3', 't1', 't4', 't2'], foot: 'Sorted by Name ↑ · Reset' })
+  assert.deepEqual(reset, { rows: ['t1', 't3', 't2', 't4'], foot: 'Newest first' })
+})
+
+test('desktop: API tokens: the bulk action says what the rows picked get — Revoke N, Delete N, Remove N for a mix', { skip }, async () => {
+  const page = await open('/settings/tokens')
+  await page.waitForSelector('[data-row-id="t1"]')
+  await page.click('dialog[open] .ik-segments__option:has-text("All")')
+  await page.click('dialog[open] .ik-settings-list__select')
+  const pick = id => page.click(`[data-row-id="${id}"] .ik-settings-list-table__check input`, { force: true })
+  const label = async () => (await page.textContent('dialog[open] .ik-settings-list__bulk .ik-button--danger')).trim()
+  await pick('t1'); const live = await label()
+  await pick('t1'); await pick('t4'); const dead = await label()
+  await pick('t1'); const mixed = await label()
+  await page.click('dialog[open] .ik-settings-list__bulk .ik-button--danger')
+  await page.waitForSelector('.ik-confirm[open]')
+  const question = await page.textContent('.ik-confirm[open] .ik-confirm__title')
+  await page.click('.ik-confirm[open] .ik-button--danger')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 500)))
+  const calls = await page.evaluate(() => [...window.calls])
+  await page.close()
+  assert.deepEqual([live, dead, mixed], ['Revoke 1', 'Delete 1', 'Remove 2'])
+  assert.equal(question, 'Remove 2 tokens?')
+  assert.deepEqual(calls, [['revokeToken', 't1'], ['removeToken', 't4']])
+})
+
+test('desktop: Invites over an InviteManager shows a hashed code in its whole shape with its last four', { skip }, async () => {
+  const page = await open('/settings/invites')
+  await page.waitForSelector('[data-row-id="i1"]')
+  const code = await page.$eval('[data-row-id="i1"] .ik-settings-list-table__id', cell => ({ text: cell.textContent.trim(), cut: cell.scrollWidth > cell.clientWidth + 1 }))
+  await page.close()
+  assert.deepEqual(code, { text: 'THING-••••-••••-M2QD', cut: false })
+})
+
+test('desktop: Invites: Active / Expired / Used / All with counts; a used one cannot be picked; a mix is Remove N', { skip }, async () => {
+  const page = await open('/settings/invites')
+  await page.waitForSelector('[data-row-id="i1"]')
+  const counts = await segments(page)
+  await page.click('dialog[open] .ik-segments__option:has-text("All")')
+  await page.click('dialog[open] .ik-settings-list__select')
+  const used = await page.$eval('[data-row-id="i3"] .ik-settings-list-table__check input', input => ({ disabled: input.disabled, title: input.closest('[title]')?.title }))
+  await page.click('dialog[open] th.ik-settings-list-table__check input', { force: true })
+  const picked = await page.$$eval('dialog[open] tbody .ik-settings-list-table__check input:checked', inputs => inputs.map(input => input.closest('tr').dataset.rowId))
+  const label = (await page.textContent('dialog[open] .ik-settings-list__bulk .ik-button--danger')).trim()
+  await page.close()
+  assert.deepEqual(counts, ['Active, 1', 'Expired, 1', 'Used, 1', 'All, 3'])
+  assert.deepEqual(used, { disabled: true, title: 'Used: nothing to revoke or delete' })
+  assert.deepEqual(picked, ['i1', 'i2'], 'select all picks the active and the expired, not the used')
+  assert.equal(label, 'Remove 2')
 })

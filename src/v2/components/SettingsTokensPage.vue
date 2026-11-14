@@ -1,0 +1,313 @@
+<template>
+  <section class="ik-settings-list ik-settings-tokens" :class="{ 'ik-settings-list--select': selecting, 'ik-settings-list--empty': !l.found.value.length }" :aria-label="title" @keydown.esc="onEscape">
+    <SettingsHeadParts :title="title">
+      <template v-if="canCreate" #actions><SettingsGroupAction @click="startCreate">+ Create token</SettingsGroupAction></template>
+      <template #description>Long-lived bearer tokens for CLI tools, scripts, and integrations.</template>
+    </SettingsHeadParts>
+
+    <div class="ik-settings-list__tools">
+      <div class="ik-settings-list__tools-row" role="toolbar" aria-label="Search, filter and select">
+        <SearchInput v-model="l.query.value" class="ik-settings-list__search" size="small" placeholder="Search name or ID" aria-label="Search name or ID" clearable />
+        <SettingsListTools ref="selectTools" :selecting="selecting" :count="l.sel.pickedItems.value.length" :empty="!l.sel.pickable.value.length" @toggle="toggleSelecting" @clear="l.sel.pickAll(false)">
+          <SegmentedPicker v-model="l.segment.value" class="ik-settings-list__status" :options="l.segments.value" :count-digits="l.digits.value" size="small" fit="content" aria-label="Status" />
+          <button v-if="idleDays" type="button" class="ik-settings-list__idle" :aria-pressed="unused" :title="`Not used for ${idleDays} days or more`" @click="unused = !unused">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.4" /><path d="M8 4.8V8l2.2 1.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
+            <span class="ik-settings-list__idle-long">Unused {{ idleDays }}+ days</span><span class="ik-settings-list__idle-short" aria-hidden="true">{{ idleDays }}+ d</span><span class="ik-settings-list__sr ik-settings-list__idle-sr">Unused {{ idleDays }}+ days</span><span class="ik-settings-list__idle-count">{{ idleCount }}</span>
+          </button>
+          <template #bulk>
+            <Button size="small" variant="primary" tone="danger" :disabled="!bulk.count" @click="removePicked"><span class="ik-settings-list__twin" data-label="Remove 888">{{ bulk.count ? bulk.label : 'Revoke 0' }}</span></Button>
+          </template>
+        </SettingsListTools>
+      </div>
+    </div>
+
+    <div class="ik-settings-list__scroll">
+      <table class="ik-settings-list-table">
+        <caption class="ik-settings-list__sr">API tokens, {{ l.sortKey.value ? `by ${columns.find(c => c.sort === l.sortKey.value)?.label.toLowerCase()}` : 'newest first' }}</caption>
+        <colgroup>
+          <col v-if="selecting" class="ik-settings-list-table__c-check">
+          <col>
+          <col v-if="!phone" class="ik-settings-list-table__c-id">
+          <col class="ik-settings-list-table__c-used">
+          <col v-if="!phone" :class="$slots.column ? 'ik-settings-list-table__c-access' : 'ik-settings-list-table__c-used'">
+          <col class="ik-settings-list-table__c-menu">
+        </colgroup>
+        <thead>
+          <tr>
+            <th v-if="selecting" scope="col" class="ik-settings-list-table__check">
+              <Checkbox :model-value="l.sel.allPicked.value" :indeterminate="l.sel.somePicked.value" :disabled="!l.sel.pickable.value.length" aria-label="Select all found" @update:model-value="l.sel.pickAll($event)" />
+            </th>
+            <th v-for="column in columns" :key="column.key" scope="col" :aria-sort="column.sort ? l.ariaSort(column.sort) : undefined">
+              <button v-if="column.sort" type="button" class="ik-settings-list-table__sort" @click="l.sortBy(column.sort)">{{ column.label }}<span class="ik-settings-list-table__arrow" aria-hidden="true">{{ l.arrow(column.sort) }}</span></button>
+              <span v-else :class="{ 'ik-settings-list__sr': column.key === 'menu' }">{{ column.label }}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody @focusin="l.onFocusRow">
+          <template v-for="item in l.shown.value" :key="item.id">
+            <tr
+              class="ik-settings-list-table__row"
+              :class="{ 'ik-settings-list-table__row--on': l.sel.picked.value.has(item.id), 'ik-settings-list-table__row--open': open === item.id }"
+              :data-row-id="item.id"
+              tabindex="0"
+              :aria-expanded="selecting ? undefined : open === item.id"
+              :aria-controls="open === item.id ? detailId(item) : undefined"
+              @mousedown="$event.shiftKey && $event.preventDefault()"
+              @click="onRow($event, item)"
+              @keydown.enter.space.self.prevent="onRowKey(item)"
+              @pointerdown="press(item)"
+              @pointerup="unpress"
+              @pointerleave="unpress"
+              @pointercancel="unpress"
+            >
+              <td v-if="selecting" class="ik-settings-list-table__check" @click.capture="shift = $event.shiftKey">
+                <Checkbox :model-value="l.sel.picked.value.has(item.id)" :disabled="!l.sel.canPick(item)" :aria-label="`Select ${item.name}`" @update:model-value="l.sel.pick(item, $event, shift)" />
+              </td>
+              <td class="ik-settings-list-table__name">
+                <span class="ik-settings-list-status" :class="`ik-settings-list-status--${item.status}`" role="img" :aria-label="statusLabel(item)" :title="statusLabel(item)">
+                  <svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="currentColor" /></svg>
+                </span><span class="ik-settings-list-table__label" :title="item.name">{{ item.name }}</span>
+                <span v-if="phone && $slots.column" class="ik-settings-list-table__sub"><slot name="column" :token="item" :phone="true" /></span>
+                <span v-else-if="phone" class="ik-settings-list-table__sub">{{ masked(item) }} · created {{ ago(item.created) }}</span>
+              </td>
+              <td v-if="!phone" class="ik-settings-list-table__id" :title="masked(item)">…{{ item.last4 }}</td>
+              <td class="ik-settings-list-table__date" :title="exact(item.last_used)">{{ ago(item.last_used) }}</td>
+              <td v-if="!phone && $slots.column" class="ik-settings-list-table__access"><slot name="column" :token="item" :phone="false" /></td>
+              <td v-else-if="!phone" class="ik-settings-list-table__date" :title="exact(item.created)">{{ ago(item.created) }}</td>
+              <td class="ik-settings-list-table__menu" @click.stop><ActionMenu class="ik-row-action" :options="menuOf(item)" variant="quiet" size="small" aria-label="Token actions" /></td>
+            </tr>
+            <tr v-if="open === item.id" :id="detailId(item)" class="ik-settings-list-detail">
+              <td :colspan="columns.length + (selecting ? 1 : 0)">
+                <div class="ik-settings-list-detail__info">
+                  <p class="ik-settings-list-detail__name">{{ item.name }}</p>
+                  <p class="ik-settings-list-detail__meta">
+                    <span>{{ masked(item) }}</span><span>{{ statusLabel(item) }}</span><span>created {{ fullDate(item.created) }}</span>
+                    <span :title="exact(item.last_used)">last used {{ item.last_used ? `${fullDate(item.last_used)} (${ago(item.last_used)})` : 'never' }}</span>
+                    <span v-if="item.status !== 'expired'">expires {{ item.expires ? fullDate(item.expires) : 'never' }}</span>
+                  </p>
+                  <slot name="details" :token="item" />
+                </div>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+      <Loading v-if="manager.loading.value && !manager.tokens.value.length" class="ik-settings-list__empty" compact label="Loading tokens" />
+      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No tokens match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? '' : `${l.segment.value} `}tokens`" />
+      <AutoLoadMore class="ik-settings-list__more" :pager="l.pager" :ahead-px="120" :label="`Load ${l.nextBatch.value} more`" />
+    </div>
+    <span class="ik-settings-list__sr" role="status">{{ l.loaded.value }}</span>
+    <footer class="ik-settings-list__foot">
+      <span class="ik-settings-list__order">
+        <template v-if="l.sortKey.value">Sorted by {{ columns.find(c => c.sort === l.sortKey.value)?.label }} {{ l.arrow(l.sortKey.value) }} · <button type="button" class="ik-settings-list__reset" @click="l.sortKey.value = null">Reset</button></template>
+        <template v-else>Newest first</template>
+      </span>
+      <Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" />
+    </footer>
+
+    <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
+    <TokenRevealModal v-if="manager.reveal.value" :token="manager.reveal.value.token" :meta="manager.reveal.value.meta" :base-url="baseUrl" @close="manager.closeReveal()" />
+  </section>
+</template>
+
+<script setup lang="ts">
+// Settings → Account → API tokens over a `TokenManager` (`useTokenManager`,
+// the application's routes). The settings list: search a name or the ID;
+// Active / Expired / All (`statuses`: Revoked too), each counting what the search finds; an
+// "Unused 90+ days" chip (`idleDays`, 0 for none); sortable Name and Last
+// used (newest created first otherwise, the footer saying the order with a
+// Reset); 10 rows, then 25 more as the list scrolls. A row is its status (a
+// dot), its name, the secret's last four and when it was last used, and the
+// application's own column (`#column`, Thinginator's Access; Created without
+// one); a click opens its details under it (and `#details`). The ⋮: the
+// application's own items (`menu`, "Edit access"), then Revoke on an active
+// token or Delete on a dead one (with `remove`). Select picks the rows a
+// bulk action applies to: Revoke N, Delete N, Remove N for a mix, after one
+// question. "+ Create token" opens the kit's dialog and shows the secret
+// once, or calls `onCreate` for the application's own dialog.
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import type { TokenManager } from '../composables/useCredentialManager'
+import { useConfirmAction } from '../confirm'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption } from '../credentials/types'
+import { useSelectionMode } from '../settings/useSelectionMode'
+import { useSettingsList } from '../settings/useSettingsList'
+import { ago, exact, fullDate, shortDay } from '../settings/when'
+import { useToast } from '../toast'
+import ActionMenu from './ActionMenu.vue'
+import type { ActionMenuOption } from './actionMenu'
+import AutoLoadMore from './AutoLoadMore.vue'
+import Button from './Button.vue'
+import Checkbox from './Checkbox.vue'
+import CreateTokenModal from './CreateTokenModal.vue'
+import EmptyState from './EmptyState.vue'
+import Loading from './Loading.vue'
+import SearchInput from './SearchInput.vue'
+import SegmentedPicker from './SegmentedPicker.vue'
+import SettingsGroupAction from './SettingsGroupAction.vue'
+import SettingsHeadParts from './SettingsHeadParts.vue'
+import SettingsListTools from './SettingsListTools.vue'
+import TokenRevealModal from './TokenRevealModal.vue'
+import '../styles/settings-list.css'
+
+const props = withDefaults(defineProps<{
+  manager: TokenManager
+  /** The origin a revealed token's examples call. */
+  baseUrl?: string
+  canCreate?: boolean
+  presetExpiries?: readonly CredentialExpiryPreset[]
+  defaultExpiry?: string
+  scopeOptions?: readonly TokenScopeOption[]
+  /** Deletes an expired or revoked token; without it a dead one has no action and cannot be picked. */
+  remove?: (token: TokenListItem) => Promise<unknown>
+  /** The application's own ⋮ items for a token, before Revoke / Delete ("Edit access"). */
+  menu?: (token: TokenListItem) => ActionMenuOption[]
+  /** "+ Create token" calls this instead of opening the kit's dialog (the application's own). */
+  onCreate?: () => void
+  /** The application's own column's heading (`#column`). */
+  columnLabel?: string
+  /** The "Unused N+ days" chip's days; 0 shows no chip. */
+  idleDays?: number
+  /** The status filters before All: backend-kit's are Active and Expired (revoking deletes); add `revoked` for a server that keeps them. */
+  statuses?: readonly ('active' | 'expired' | 'revoked')[]
+  /** Rows at first, before 25 more each time the list scrolls near its end. */
+  first?: number
+  title?: string
+}>(), {
+  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined,
+  remove: undefined, menu: undefined, onCreate: undefined, columnLabel: 'Access', idleDays: 90, statuses: () => ['active', 'expired'], first: 10, title: 'API tokens',
+})
+const slots = defineSlots<{
+  /** The application's own column (and a phone's second line): `token`, `phone`. */
+  column?(props: { token: TokenListItem; phone: boolean }): unknown
+  /** More of a row's details under its dates. */
+  details?(props: { token: TokenListItem }): unknown
+}>()
+
+const phone = useMediaQuery('(max-width: 767px)')
+const toast = useToast()
+const confirm = useConfirmAction()
+onMounted(() => { if (!props.manager.tokens.value.length) void props.manager.load() })
+
+const DAY = 86_400_000
+const word = (status: string) => status.charAt(0).toUpperCase() + status.slice(1)
+const statusLabel = (item: TokenListItem) => (item.status === 'expired' && item.expires ? `Expired ${shortDay(item.expires)}` : word(item.status))
+const masked = (item: TokenListItem) => `${item.prefix}••••${item.last4}`
+const live = (item: TokenListItem) => item.status === 'active'
+const idle = (item: TokenListItem) => Date.now() - Date.parse(item.last_used ?? item.created ?? '') >= props.idleDays * DAY
+
+const all = computed(() => [...props.manager.tokens.value])
+const unused = ref(false)
+const l = useSettingsList({
+  all,
+  text: item => [item.name, item.last4, item.prefix + item.last4],
+  segments: [
+    ...props.statuses.map(value => ({ value, label: word(value), test: (item: TokenListItem) => item.status === value })),
+    { value: 'all', label: 'All', test: () => true },
+  ],
+  segment: 'active',
+  sorts: {
+    name: { value: item => item.name.toLocaleLowerCase(), first: 1 },
+    lastUsed: { value: item => item.last_used ?? '', first: -1 },
+    created: { value: item => item.created ?? '', first: -1 },
+  },
+  created: item => item.created ?? '',
+  canPick: item => live(item) || Boolean(props.remove),
+  filter: () => (unused.value ? idle : null),
+  first: props.first,
+})
+// The chip counts the segment's idle tokens, whatever the box says.
+const idleCount = computed(() => {
+  const segment = l.segment.value
+  return all.value.filter(item => (segment === 'all' || item.status === segment) && idle(item)).length
+})
+
+// Revoke N (all live), Delete N (all dead), Remove N (a mix), the question saying both.
+const bulk = computed(() => {
+  const items = l.sel.pickedItems.value
+  const alive = items.filter(live).length, dead = items.length - alive
+  return { live: alive, dead, count: items.length, label: dead === 0 ? `Revoke ${alive}` : alive === 0 ? `Delete ${dead}` : `Remove ${items.length}` }
+})
+const n = (count: number, what = '') => `${count} ${what}${count === 1 ? 'token' : 'tokens'}`
+
+async function revokeOne(item: TokenListItem) {
+  if (!props.manager.openRevoke(item)) return false
+  const result = await props.manager.revoke()
+  if (result.status !== 'applied' && props.manager.revokeError.value) toast.error(props.manager.revokeError.value)
+  return result.status === 'applied'
+}
+async function revoke(item: TokenListItem) {
+  if (!await confirm({ title: 'Revoke this token?', content: 'Whatever uses it stops working at once.', confirmLabel: 'Revoke', tone: 'danger' })) return
+  if (await revokeOne(item)) toast.success('Token revoked')
+  if (open.value === item.id) open.value = null
+}
+async function drop(item: TokenListItem) {
+  if (!props.remove) return
+  if (!await confirm({ title: 'Delete this token?', content: 'It leaves the list for good.', confirmLabel: 'Delete', tone: 'danger' })) return
+  await props.remove(item)
+  await props.manager.load()
+  if (open.value === item.id) open.value = null
+  toast.success('Token deleted')
+}
+async function removePicked() {
+  const items = l.sel.pickedItems.value
+  const { live: alive, dead, label } = bulk.value
+  if (!items.length) return
+  const ok = await confirm({
+    title: dead === 0 ? `Revoke ${n(alive)}?` : alive === 0 ? `Delete ${n(dead, 'expired ')}?` : `Remove ${n(items.length)}?`,
+    content: dead === 0 ? `Whatever uses ${alive === 1 ? 'it' : 'them'} stops working at once.`
+      : alive === 0 ? `${dead === 1 ? 'It leaves' : 'They leave'} the list for good.`
+        : `This revokes ${n(alive, 'active ')} (whatever uses ${alive === 1 ? 'it' : 'them'} stops working at once) and deletes ${n(dead, 'expired ')}.`,
+    confirmLabel: label,
+    tone: 'danger',
+  })
+  if (!ok) return
+  for (const item of items) {
+    if (live(item)) await revokeOne(item)
+    else await props.remove?.(item)
+  }
+  if (dead) await props.manager.load()
+  l.sel.pickAll(false)
+  toast.success(dead === 0 ? `${n(alive)} revoked` : alive === 0 ? `${n(dead)} deleted` : `${n(items.length)} removed`)
+}
+
+function menuOf(item: TokenListItem): ActionMenuOption[] {
+  const own = props.menu?.(item) ?? []
+  if (live(item)) return [...own, { key: 'revoke', label: 'Revoke', tone: 'danger', onSelect: () => void revoke(item) }]
+  if (props.remove) return [...own, { key: 'delete', label: 'Delete', tone: 'danger', onSelect: () => void drop(item) }]
+  return own
+}
+function startCreate() {
+  if (props.onCreate) props.onCreate()
+  else props.manager.openCreate()
+}
+
+// One row's details at a time, under it; Esc closes them (focus on the row) or leaves selection mode.
+const open = ref<string | null>(null)
+const detailId = (item: TokenListItem) => `ik-settings-tokens-detail-${item.id}`
+watch([l.segment, l.query], () => { open.value = null })
+const { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress } = useSelectionMode(l.sel, phone, item => { open.value = open.value === item.id ? null : item.id })
+const selectTools = useTemplateRef<{ focus: () => void }>('selectTools')
+function onEscape(event: KeyboardEvent) {
+  if (event.defaultPrevented) return
+  if ((event.target as Element).closest('dialog, [role="dialog"], [role="menu"], .ik-action-menu')) return
+  if (selecting.value) {
+    event.preventDefault()
+    toggleSelecting()
+    selectTools.value?.focus()
+  } else if (open.value) {
+    event.preventDefault()
+    const id = open.value
+    open.value = null
+    document.querySelector<HTMLElement>(`.ik-settings-tokens .ik-settings-list-table__row[data-row-id="${CSS.escape(id)}"]`)?.focus()
+  }
+}
+
+const columns = computed(() => ([
+  { key: 'name', label: 'Name', sort: 'name' },
+  { key: 'id', label: 'ID', sort: null },
+  { key: 'used', label: 'Last used', sort: 'lastUsed' },
+  slots.column ? { key: 'access', label: props.columnLabel, sort: null } : { key: 'created', label: 'Created', sort: 'created' },
+  { key: 'menu', label: 'Actions', sort: null },
+] as { key: string; label: string; sort: string | null }[]).filter(column => !phone.value || (column.key !== 'id' && column.key !== 'access' && column.key !== 'created')))
+</script>

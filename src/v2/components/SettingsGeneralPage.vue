@@ -1,0 +1,96 @@
+<template>
+  <div class="ik-settings-general">
+    <SettingsHeadParts :title="title">
+      <template #description>How {{ workspace.name }} is set up, and leaving it.</template>
+    </SettingsHeadParts>
+    <SettingsGroup :title="workspace.name">
+      <SettingsRow label="Name" :description="canRename ? 'Shown in the switcher, the account menu and to every member.' : reasons.rename ?? 'You can’t rename it.'" :control-id="`${uid}-name`">
+        <form class="ik-settings-general__inline" @submit.prevent="saveName">
+          <TextInput :id="`${uid}-name`" v-model="draft" :maxlength="80" :disabled="!canRename" :title="canRename ? undefined : reasons.rename" />
+          <Button v-if="canRename && draft.trim() !== workspace.name" type="submit" size="small" variant="primary" :disabled="!draft.trim() || saving">Save</Button>
+        </form>
+      </SettingsRow>
+      <!-- The application's own rows (a default currency, the contents): after Name, in the same group. -->
+      <slot name="rows" :workspace="workspace" />
+    </SettingsGroup>
+    <SettingsDangerZone v-if="leave || remove || $slots.danger">
+      <SettingsRow v-if="leave" label="Leave workspace" :description="canLeave ? 'You lose access until an owner invites you again.' : reasons.leave ?? 'You can’t leave it.'">
+        <Button size="small" tone="danger" :disabled="!canLeave" :title="canLeave ? undefined : reasons.leave" @click="drop('leave')">Leave workspace</Button>
+      </SettingsRow>
+      <SettingsRow v-if="remove" label="Delete workspace" :description="canDelete ? 'Its contents are deleted for good.' : reasons.delete ?? 'You can’t delete it.'">
+        <Button size="small" tone="danger" :disabled="!canDelete" :title="canDelete ? undefined : reasons.delete" @click="drop('delete')">Delete workspace</Button>
+      </SettingsRow>
+      <slot name="danger" :workspace="workspace" />
+    </SettingsDangerZone>
+  </div>
+</template>
+
+<script setup lang="ts">
+// Settings → Workspace → General for the workspace in use: its name (Save
+// when it changed), then the application's own rows (`#rows`: a default
+// currency, the contents), then the danger zone: Leave and Delete when the
+// application passes `leave` / `remove`, each off with its reason by
+// `canLeave` / `canDelete`, and its own (`#danger`). The page asks before
+// leaving or deleting and says what happened; what is allowed is the
+// server's (`canRename`, `canLeave`, `canDelete`, `reasons`).
+import { ref, useId, watch } from 'vue'
+import { requestFailureMessage } from '../api/errors'
+import { useConfirmAction } from '../confirm'
+import type { SettingsWorkspace } from './settingsDialog'
+import { useToast } from '../toast'
+import Button from './Button.vue'
+import SettingsDangerZone from './SettingsDangerZone.vue'
+import SettingsGroup from './SettingsGroup.vue'
+import SettingsHeadParts from './SettingsHeadParts.vue'
+import SettingsRow from './SettingsRow.vue'
+import TextInput from './TextInput.vue'
+import '../styles/settings-list.css'
+
+const props = withDefaults(defineProps<{
+  workspace: SettingsWorkspace
+  rename: (name: string) => Promise<unknown>
+  leave?: () => Promise<unknown>
+  remove?: () => Promise<unknown>
+  canRename?: boolean
+  canLeave?: boolean
+  canDelete?: boolean
+  reasons?: Partial<Record<'rename' | 'leave' | 'delete', string>>
+  title?: string
+}>(), { leave: undefined, remove: undefined, canRename: true, canLeave: true, canDelete: true, reasons: () => ({}), title: 'General' })
+
+const uid = useId()
+const toast = useToast()
+const confirm = useConfirmAction()
+const draft = ref(props.workspace.name)
+const saving = ref(false)
+watch(() => [props.workspace.id, props.workspace.name], () => { draft.value = props.workspace.name })
+
+async function saveName() {
+  const name = draft.value.trim()
+  if (!name || name === props.workspace.name) return
+  saving.value = true
+  try {
+    await props.rename(name)
+    toast.success('Workspace renamed')
+  } catch (error) {
+    toast.error(requestFailureMessage(error, 'Couldn’t rename the workspace'))
+  } finally {
+    saving.value = false
+  }
+}
+
+async function drop(kind: 'leave' | 'delete') {
+  const name = props.workspace.name
+  const ok = await confirm(kind === 'delete'
+    ? { title: `Delete ${name}?`, content: 'Everything in it is deleted for good.', confirmLabel: 'Delete workspace', tone: 'danger' }
+    : { title: `Leave ${name}?`, content: 'You lose access until an owner invites you again.', confirmLabel: 'Leave', tone: 'danger' })
+  if (!ok) return
+  try {
+    await (kind === 'delete' ? props.remove : props.leave)?.()
+    toast.success(kind === 'delete' ? `${name} deleted` : `You left ${name}`)
+  } catch (error) {
+    toast.error(requestFailureMessage(error, kind === 'delete' ? 'Couldn’t delete the workspace' : 'Couldn’t leave the workspace'))
+  }
+}
+</script>
+

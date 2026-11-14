@@ -1,0 +1,179 @@
+/* The settings dialog's long lists (API tokens, Invites, Members, Users):
+   the box, the filters with their counts and Select in one 30px row; a
+   table with sortable heads, a row's ⋮ quiet until the row is under the
+   pointer or the keyboard, its details under it on a click; checkboxes only
+   while selecting, the filters' place then holding "N selected · Clear ·
+   the bulk action"; a footer with the order and "Loading…". Nothing in the
+   tools row moves as the filter, the count picked or the mode changes, and
+   no list scrolls sideways at the dialog's widths (the columns' sums in
+   --ik-settings-list-cols). The dialog's body lends a list the pane whole. */
+.ik-settings-list { --ik-settings-list-inset: var(--ik-settings-dialog-inset, 22px); }
+.ik-settings-list__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ik-settings-dialog .ik-settings-dialog__body:has(> .ik-settings-list) { display: flex; flex-direction: column; gap: 0; overflow: hidden; padding: 0; scrollbar-gutter: auto; }
+.ik-settings-dialog .ik-settings-dialog__body:has(> .ik-settings-list) > .ik-settings-dialog__lead { padding: 12px var(--ik-settings-dialog-inset) 0; }
+.ik-settings-list { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+/* The heading's line box on the nav title's: 16px down, its 26px line centred where "Settings" is (18px down, 22.5px); the ✕ follows it. */
+/* One 30px row: the small box (at least 160px), the small segments, the chip, the count. A pane under 680px (container query) shortens the chip to "90+ d"; narrower still, the filters take a second row. */
+.ik-settings-list__tools { container: ik-settings-list-tools / inline-size; flex: none; padding: 16px var(--ik-settings-list-inset) 12px; }
+.ik-settings-list__tools-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ik-settings-list__search { flex: 1 1 160px; min-width: 160px; }
+/* The filters and the bulk actions in one grid cell: it is as wide as the filters whichever shows. */
+.ik-settings-list__slot { display: grid; flex: none; min-width: 0; max-width: 100%; }
+.ik-settings-list__filters, .ik-settings-list__bulk { grid-area: 1 / 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ik-settings-list--select .ik-settings-list__filters, .ik-settings-list:not(.ik-settings-list--select) .ik-settings-list__bulk { visibility: hidden; }
+.ik-settings-list__bulk { justify-content: flex-end; gap: 8px; }
+.ik-settings-list__bulk .ik-button { flex: none; }
+.ik-settings-list__picked { color: var(--color-text-strong); font-size: 13px; font-weight: 600; white-space: nowrap; }
+/* A label as wide as its widest form (a hidden twin sets it): the pressed segment's bold, "88 selected", "Revoke 88". */
+.ik-settings-list__twin { display: inline-grid; justify-items: center; font-variant-numeric: tabular-nums; }
+.ik-settings-list__twin::after { content: attr(data-label); height: 0; overflow: hidden; visibility: hidden; }
+.ik-settings-list__picked.ik-settings-list__twin { justify-items: end; }
+/* Select as wide as Done: the mark and the word in one cell, one of them hidden. */
+/* The cell is as wide as the toolbar Button's "Done" (its 13px bold, 9px sides, 1px frame), so Select's square and Done end at one x. */
+.ik-settings-list__select-cell { display: inline-grid; flex: none; justify-items: end; }
+.ik-settings-list__select-cell > * { grid-area: 1 / 1; }
+/* V7's look: no frame or fill at rest, muted; a fill under the pointer and while selecting. */
+.ik-settings-list__select.ik-button { color: var(--color-text-muted); }
+.ik-settings-list__select.ik-button:hover, .ik-settings-list__select.ik-button[aria-pressed='true'] { background: rgba(255, 255, 255, .07); color: var(--color-text-strong); }
+.ik-settings-list__select-cell::after { content: 'Done'; grid-area: 1 / 1; height: 0; padding: 0 10px; overflow: hidden; font-size: 13px; font-weight: 700; visibility: hidden; }
+.ik-settings-list--select .ik-settings-list-table__row { cursor: pointer; user-select: none; }
+/* The count, quiet, under the list: part of the pane's frame, not of what scrolls. */
+/* A line above (the border, as the table head's: the divider is all but the pane's colour), the pane's colour under; the list ends 8px above the line. */
+.ik-settings-list__foot { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; height: 35px; padding: 0 var(--ik-settings-list-inset); border-top: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text-dim); font-size: 11.5px; line-height: 16px; }
+/* The footer: the order at the left (Reset back to newest first), "Loading…" at the right while a batch comes; never another height. */
+.ik-settings-list__order { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ik-settings-list__reset { padding: 0; border: 0; background: none; color: var(--color-text-muted); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.ik-settings-list__reset:hover { color: var(--color-text-strong); }
+.ik-settings-list__foot .ik-loading { min-height: 0; padding: 0; gap: 6px; font-size: 11.5px; }
+/* The footer says "Loading…": the auto-loader's own line at the list's end is not needed (its spoken status stays). */
+.ik-settings-list__more .ik-auto-load__loading { display: none; }
+.ik-settings-list__empty { box-sizing: border-box; width: auto; margin: 8px var(--ik-settings-list-inset); }
+/* Under the box's 160px + the filters' 380 + Select, the filters take a row of their own below and Select stays beside the box (as on a phone). */
+@container ik-settings-list-tools (max-width: 610px) { .ik-settings-list__slot { order: 1; flex-basis: 100%; } }
+.ik-settings-list__more { padding: 0 var(--ik-settings-list-inset); }
+/* The scrollbar's room is kept while the list fits, so nothing narrows when it appears (overlay scrollbars on a phone take none).
+   Sideways, the table scrolls with its head once Name would get under its minimum; the tools and the footer stay. */
+.ik-settings-list__scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-bottom: 8px; border-top: 1px solid var(--color-border); }
+.ik-settings-list { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 362px; --ik-settings-list-cols-select: 371px; --ik-settings-list-check: 46px; }
+.ik-settings-list-table { width: 100%; min-width: calc(var(--ik-settings-list-name-min) + var(--ik-settings-list-cols)); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13.5px; }
+.ik-settings-list--select .ik-settings-list-table { min-width: calc(var(--ik-settings-list-name-min) + var(--ik-settings-list-cols-select) + var(--ik-settings-list-check)); }
+/* No rows: nothing to keep a width for, so the empty list never scrolls sideways (the head fits the pane). */
+.ik-settings-list--empty .ik-settings-list-table, .ik-settings-list--empty.ik-settings-list--select .ik-settings-list-table { min-width: 0; }
+/* --ik-settings-list-cols is the sum of the fixed columns below with Access at its least (36% of the table, 34% while selecting: 170 and 179 at the
+   least table, 472 and 527), --ik-settings-list-check the first; Name has the rest, at least 110px (96 for the name after its status icon). At a
+   566px pane (the dialog's at 1280) the table is 556 in either mode, no sideways scroll. */
+.ik-settings-list-table__c-check { width: 46px; }
+.ik-settings-list-table__c-id { width: 54px; }
+.ik-settings-list-table__c-used { width: 92px; }
+/* An application's own column (Thinginator's Access), 36% (34% while selecting); --ik-settings-list-cols counts it at its least. */
+.ik-settings-list-table__c-access { width: 36%; }
+/* Selecting, the checkboxes' 46px come from Access, not Name: at a 566 pane a bold name keeps 9 characters or more, a workspace about 5 (all of them in its tooltip). */
+.ik-settings-list--select .ik-settings-list-table__c-access { width: 34%; }
+.ik-settings-list-table__c-menu { width: 46px; }
+.ik-settings-list-table th { position: sticky; top: 0; z-index: 2; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
+.ik-settings-list-table th:first-child, .ik-settings-list-table td:first-child { padding: 0 6px 0 var(--ik-settings-list-inset); }
+.ik-settings-list-table__sort { display: inline-flex; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; }
+.ik-settings-list-table__sort:hover, th[aria-sort='ascending'] .ik-settings-list-table__sort, th[aria-sort='descending'] .ik-settings-list-table__sort { color: var(--color-text-strong); font-weight: 600; }
+.ik-settings-list-table td { height: 38px; padding: 0 8px; border-bottom: 1px solid var(--color-border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: hover) { .ik-settings-list-table__row:hover td { background: rgba(255, 255, 255, .035); } }
+.ik-settings-list-table__row--on td { background: color-mix(in srgb, var(--color-brand) 7%, transparent); }
+.ik-settings-list-table__check .ik-check { vertical-align: middle; }
+.ik-settings-list-table__name { color: var(--color-text-strong); font-weight: 600; }
+/* The status icon before the name: 10px and 7px from it; its word the tooltip and the accessible name. */
+.ik-settings-list-status { display: inline-block; width: 10px; height: 10px; margin-right: 7px; vertical-align: -.5px; }
+.ik-settings-list-status svg { display: block; width: 100%; height: 100%; }
+.ik-settings-list-status--active { color: var(--color-success, var(--ik-tone-success-fallback, #4ade80)); }
+.ik-settings-list-status--expired { color: var(--color-warning, var(--ik-tone-warning-fallback, #fbbf24)); }
+.ik-settings-list-status--used { color: var(--color-text-dim); }
+/* V6's Invites: (the checkbox while selecting,) Note, Code, Status (when it runs out, who used it), ⋮; the sum of the fixed
+   ones is --ik-settings-list-cols, the same while selecting (the checkbox is --ik-settings-list-check). The Code column as wide as the whole masked
+   code (the prefix and 15: THING-••••-••••-M2QD is 20, ABCDEFGH-… 23) in the 12px monospace (0.6em a character), and
+   the cell's 8+8px and 2: never cut. Status 150 and ⋮ 46 beside it; in a list under 540px, Status 112. The Note gives
+   first: at least 72px (a note is optional; its whole text is in the row's details). */
+.ik-settings-invites { --ik-settings-list-name-min: 72px; --ik-settings-invites-code-w: calc(var(--ik-settings-invites-code-chars, 17) * 7.2px + 18px); --ik-settings-list-cols: calc(var(--ik-settings-invites-code-w) + 196px); --ik-settings-list-cols-select: var(--ik-settings-list-cols); }
+.ik-settings-invites .ik-settings-list__scroll { container: ik-settings-list-rows / inline-size; }
+.ik-settings-invites-table__c-code { width: var(--ik-settings-invites-code-w); }
+.ik-settings-invites-table__c-state { width: var(--ik-settings-invites-state-w, 150px); }
+@media (min-width: 768px) {
+  @container ik-settings-list-rows (max-width: 540px) {
+    .ik-settings-invites .ik-settings-list-table { --ik-settings-invites-state-w: 112px; --ik-settings-list-cols: calc(var(--ik-settings-invites-code-w) + 158px); --ik-settings-list-cols-select: var(--ik-settings-list-cols); }
+  }
+}
+.ik-settings-invites .ik-settings-list-table__sub { font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 11.5px; }
+.ik-settings-invites-table__name--quiet .ik-settings-list-table__label { color: var(--color-text-muted); font-weight: 500; }
+/* Access: the first workspace (cut first), "+2", then the tag when not Full. */
+/* The tag and the expiry are never cut, the workspace is; "∞" muted. */
+/* The 10px monospace draws ∞ as a smudge: the sans at 14px, on the chip's line. */
+.ik-settings-list-table__sub { display: block; overflow: hidden; padding-left: 17px; color: var(--color-text-muted); font-size: 12px; font-weight: 400; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+/* The token dialog's workspaces: a column of checkboxes. */
+/* A row is a button for its details: one open, under it, on the brand's faint tint; a click or Enter/Space, Esc closes. */
+.ik-settings-list-table__row { cursor: pointer; }
+.ik-settings-list-table__row:focus-visible { outline: none; }
+:root:not([data-inator-modality="pointer"]) .ik-settings-list-table__row:focus-visible td { box-shadow: inset 0 1px 0 var(--color-brand), inset 0 -1px 0 var(--color-brand); }
+:root:not([data-inator-modality="pointer"]) .ik-settings-list-table__row:focus-visible td:first-child { box-shadow: inset 2px 0 0 var(--color-brand), inset 0 1px 0 var(--color-brand), inset 0 -1px 0 var(--color-brand); }
+.ik-settings-list-table__row--open td { border-bottom-color: transparent; background: rgba(255, 255, 255, .035); }
+.ik-settings-list-table tr.ik-settings-list-detail td { height: auto; padding: 4px var(--ik-settings-list-inset) 14px calc(var(--ik-settings-list-inset) + 17px); border-bottom: 1px solid var(--color-border); background: rgba(255, 255, 255, .035); white-space: normal; overflow: visible; }
+.ik-settings-list-detail__info { min-width: 0; }
+.ik-settings-list-detail__name { margin: 0; color: var(--color-text-strong); font-size: 13.5px; font-weight: 700; line-height: 19px; overflow-wrap: anywhere; }
+.ik-settings-list-detail__meta { display: flex; flex-wrap: wrap; margin: 4px 0 0; color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 11.5px; line-height: 17px; }
+.ik-settings-list-detail__meta > span:not(:last-child)::after { content: '·'; margin: 0 6px; }
+/* Places in the soft accent (the kit's brand ToneChip), the permission neutral with its glyph. */
+.ik-settings-list-table__id { color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 12px; }
+.ik-settings-list-table__date { color: var(--color-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ik-settings-list-table td.ik-settings-list-table__menu { padding: 0 calc(var(--ik-settings-list-inset) - 6px) 0 0; overflow: visible; text-align: right; }
+@media (max-width: 767px) {
+  .ik-settings-list__tools { padding: 12px var(--ik-settings-list-inset); }
+  .ik-settings-list__search { flex-basis: 0; }
+  .ik-settings-list__slot { order: 1; flex-basis: 100%; }
+  .ik-settings-list__filters { gap: 4px; overflow-x: auto; scrollbar-width: none; }
+  .ik-settings-list { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 118px; --ik-settings-list-cols-select: 118px; --ik-settings-list-check: 40px; }
+  .ik-settings-list-table__c-used { width: 78px; }
+  .ik-settings-list-table__c-menu { width: 40px; }
+  .ik-settings-list-table__c-check { width: 40px; }
+  .ik-settings-list-table td { height: 50px; }
+  .ik-settings-invites { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 152px; --ik-settings-list-cols-select: 152px; --ik-settings-invites-state-w: 112px; }
+  .ik-settings-list-table__name { line-height: 18px; }
+  .ik-settings-list-table tr.ik-settings-list-detail td { padding: 4px 16px 14px calc(var(--ik-settings-list-inset) + 17px); }
+}
+
+/* ── V6's people: Members (a workspace's) and Users (the instance's), the tokens' table. ── */
+/* Name at least 110; Role 84 (or Status 130: admin + disabled), Joined 80, Last seen 84, ⋮ 46. Under a 540px list Joined goes
+   to the row's details (rendered without it), so with the checkbox a 480 pane's 470 table holds 46 + 110 + the rest. */
+.ik-settings-members { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 294px; --ik-settings-list-cols-select: 294px; }
+.ik-settings-members.ik-settings-people--narrow { --ik-settings-list-cols: 214px; --ik-settings-list-cols-select: 214px; }
+.ik-settings-users { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 340px; --ik-settings-list-cols-select: 340px; }
+.ik-settings-users.ik-settings-people--narrow { --ik-settings-list-cols: 260px; --ik-settings-list-cols-select: 260px; }
+.ik-settings-people-table__c-role { width: 84px; }
+.ik-settings-users-table__c-status { width: 130px; }
+.ik-settings-people-table__c-date { width: 80px; }
+.ik-settings-people-table__c-seen { width: 84px; }
+.ik-settings-people-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ik-settings-people-name .ik-settings-list-table__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* "you" beside your own name, as the kit's credential row's tag. */
+.ik-settings-people-you { flex: none; padding: 0 6px; border-radius: 5px; background: rgba(255, 255, 255, .07); color: var(--color-text-muted); font-size: 11px; font-weight: 500; line-height: 17px; }
+.ik-settings-users-status .ik-settings-people-chip + .ik-settings-people-chip { margin-left: 4px; }
+/* A disabled account struck through, as AdminUsersPanel's. */
+.ik-settings-users-row--disabled .ik-settings-list-table__label { color: var(--color-text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); }
+.ik-settings-people .ik-settings-list-table__sub { padding-left: 0; }
+.ik-settings-people .ik-settings-list-table tr.ik-settings-list-detail td { padding-left: var(--ik-settings-list-inset); }
+@media (max-width: 767px) {
+  .ik-settings-members, .ik-settings-users, .ik-settings-members.ik-settings-people--narrow, .ik-settings-users.ik-settings-people--narrow { --ik-settings-list-cols: 118px; --ik-settings-list-cols-select: 118px; }
+  .ik-settings-people-table__c-seen { width: 78px; }
+}
+/* General: the workspace's rows as the kit's dialog example draws them. */
+
+/* The settings pages that are forms (Account, General, Registration): their groups 22px apart. */
+.ik-settings-general { display: grid; gap: 22px; min-width: 0; }
+.ik-settings-general__inline { display: flex; align-items: center; gap: 8px; }
+.ik-settings-general__inline > * { flex: none; }
+
+/* A list's "Unused 90+ days" toggle beside its filters, on the segments' track; "90+ d" under a 680px toolbar. */
+.ik-settings-list__idle { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .065); color: var(--color-text-muted); font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+.ik-settings-list__idle svg { width: 13px; height: 13px; }
+.ik-settings-list__idle:hover { color: var(--color-text-strong); }
+.ik-settings-list__idle[aria-pressed='true'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 55%, transparent); background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-text-strong); }
+.ik-settings-list__idle-count { display: inline-block; min-width: 2ch; color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 10.5px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+.ik-settings-list__idle-short, .ik-settings-list__idle-sr { display: none; }
+@container ik-settings-list-tools (max-width: 680px) { .ik-settings-list__idle-long { display: none; } .ik-settings-list__idle-short, .ik-settings-list__idle-sr { display: inline; } }
+@media (max-width: 767px) { .ik-settings-list__tools .ik-settings-list__idle svg { display: none; } }
+.ik-settings-list-status--revoked { color: var(--color-text-dim); }

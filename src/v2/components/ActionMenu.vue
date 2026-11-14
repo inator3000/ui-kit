@@ -710,6 +710,17 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
   height: 100%;
 }
 
+/* A disabled row's reason: a quiet line under its label. */
+.ik-action-menu__reason {
+  display: block;
+  margin-top: 1px;
+  color: var(--color-text-dim);
+  font-size: 11.5px;
+  font-weight: 400;
+  line-height: 15px;
+  white-space: normal;
+}
+
 .ik-action-menu__label {
   flex: 1 1 auto;
   min-width: 0;

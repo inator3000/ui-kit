@@ -77,13 +77,13 @@
                 <slot name="heading" v-bind="slotProps" />
               </h3>
             </template>
-            <template v-if="$slots.actions" #actions><slot name="actions" v-bind="slotProps" /></template>
+            <template #actions><span v-if="$slots.actions" class="ik-settings-dialog__head-own"><slot name="actions" v-bind="slotProps" /></span><span :id="`${headingId}-actions`" class="ik-settings-dialog__head-slot" /></template>
             <template #trailing>
               <button type="button" class="ik-settings-dialog__close" :aria-label="closeLabel" @click="close">
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
               </button>
             </template>
-            <template v-if="$slots.description" #description><slot name="description" v-bind="slotProps" /></template>
+            <template #description><span v-if="$slots.description" class="ik-settings-dialog__head-own"><slot name="description" v-bind="slotProps" /></span><span :id="`${headingId}-description`" class="ik-settings-dialog__head-slot" /></template>
           </SettingsPageHead>
           <div ref="body" class="ik-settings-dialog__body">
             <slot v-if="current" v-bind="slotProps" />
@@ -157,9 +157,9 @@
           </template>
           <template v-else>
             <!-- A phone's bar has no room beside its title: the screen's description and action open its body. -->
-            <div v-if="$slots.actions || $slots.description" class="ik-settings-dialog__lead">
-              <p v-if="$slots.description" class="ik-settings-page-head__description"><slot name="description" v-bind="slotProps" /></p>
-              <div v-if="$slots.actions" class="ik-settings-page-head__actions"><slot name="actions" v-bind="slotProps" /></div>
+            <div class="ik-settings-dialog__lead">
+              <p class="ik-settings-page-head__description"><span v-if="$slots.description" class="ik-settings-dialog__head-own"><slot name="description" v-bind="slotProps" /></span><span :id="`${headingId}-phone-description`" class="ik-settings-dialog__head-slot" /></p>
+              <div class="ik-settings-page-head__actions"><span v-if="$slots.actions" class="ik-settings-dialog__head-own"><slot name="actions" v-bind="slotProps" /></span><span :id="`${headingId}-phone-actions`" class="ik-settings-dialog__head-slot" /></div>
             </div>
             <slot v-bind="slotProps" />
           </template>
@@ -202,7 +202,7 @@
 // `searchable`) on a desktop and on the screen's title on a phone, and
 // moves to the new screen's title when a phone screen changes. The
 // browser puts it back where it was on close.
-import { computed, h, markRaw, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, h, markRaw, nextTick, provide, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDialog, firstControl } from '../composables/useDialog'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
@@ -217,6 +217,7 @@ import EntityAvatar from './EntityAvatar.vue'
 import SearchInput from './SearchInput.vue'
 import SettingsPageHead from './SettingsPageHead.vue'
 import {
+  IK_SETTINGS_PAGE_HEAD,
   filterSettingsSections,
   groupSettingsSections,
   settingsLocation,
@@ -281,6 +282,12 @@ defineSlots<{
   /** A line under the screen's title. */
   description?(props: SettingsSlotProps): unknown
 }>()
+
+// A page's action and description go to the header (`SettingsHeadParts`), on a phone to the body's lead.
+provide(IK_SETTINGS_PAGE_HEAD, {
+  get actions() { return `#${CSS.escape(`${headingId}${phone.value ? '-phone' : ''}-actions`)}` },
+  get description() { return `#${CSS.escape(`${headingId}${phone.value ? '-phone' : ''}-description`)}` },
+})
 
 const route = useRoute()
 const router = useRouter()
@@ -695,6 +702,17 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
 
 .ik-settings-dialog__head .ik-settings-dialog__close {
   margin: 0 -7px 0 0;
+}
+
+/* The page's places in the header: a span each, nothing shown while empty. */
+.ik-settings-dialog__head-slot,
+.ik-settings-dialog__head-own {
+  display: contents;
+}
+
+:is(.ik-settings-dialog__head, .ik-settings-dialog__lead) :is(.ik-settings-page-head__actions, .ik-settings-page-head__description):not(:has(.ik-settings-dialog__head-own, .ik-settings-dialog__head-slot:not(:empty))),
+.ik-settings-dialog__lead:not(:has(.ik-settings-dialog__head-own, .ik-settings-dialog__head-slot:not(:empty))) {
+  display: none;
 }
 
 /* A phone: the screen's description, its action at the end, before the screen. */

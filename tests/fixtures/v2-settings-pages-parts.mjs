@@ -1,8 +1,65 @@
-// The screens of v2-settings-groups-page.mjs: the application's own Devices
-// page; the kit's pages join here as they come.
+// The screens of v2-settings-groups-page.mjs: the kit's pages over pretend
+// routes, and the application's own Devices page. General has the
+// application's "Default currency" row in its `#rows`; Members has rei,
+// whose `can_remove` is false with its reason; `window.calls` is what the
+// routes were asked.
 import { h } from 'vue'
+import { SettingsAccountPage, SettingsGeneralPage, SettingsInvitesPage, SettingsMembersPage, SettingsRow, SettingsTokensPage, SettingsUsersPage, useInviteManager, useTokenManager } from '../../dist/v2.js'
 
-export function pages(section) {
+const calls = []
+window.calls = calls
+const day = 86_400_000
+const at = days => new Date(Date.now() - days * day).toISOString()
+const members = [
+  { id: 'm1', username: 'misaka', role: 'owner', joined: at(400), last_seen: at(0), you: true, can_remove: false, reasons: { remove: 'That’s you: leave from General' } },
+  { id: 'm2', username: 'rei', role: 'owner', joined: at(300), last_seen: at(2), can_remove: false, can_change_role: false, reasons: { remove: 'The last other owner stays', change_role: 'Only rei can step down' } },
+  { id: 'm3', username: 'shinji', role: 'member', joined: at(20), last_seen: null },
+]
+const memberRoutes = {
+  members: async () => members.map(one => ({ ...one })),
+  setRole: async (member, role) => (calls.push(['setRole', member.id, role]), { ...member, role }),
+  remove: async member => calls.push(['remove', member.id]),
+}
+const userRoutes = {
+  users: async () => [{ id: 'u1', username: 'misaka', created: at(900), last_seen: at(0), is_admin: true, disabled: false }],
+  setAdmin: async user => user, disable: async user => user, enable: async user => user,
+  passwordReset: async () => ({ code: 'c', expires: at(-1) }), remove: async () => {},
+}
+
+const tokens = [
+  { id: 't1', name: 'backup server', prefix: 'tk_', last4: 'a1b2', created: at(30), last_used: at(1), status: 'active', expires: null },
+  { id: 't3', name: 'Archive box', prefix: 'tk_', last4: 'e5f6', created: at(200), last_used: at(120), status: 'active', expires: null },
+  { id: 't2', name: 'old laptop', prefix: 'tk_', last4: 'c3d4', created: at(300), last_used: at(150), status: 'revoked', expires: null },
+  { id: 't4', name: 'ci runner', prefix: 'tk_', last4: 'g7h8', created: at(400), last_used: at(380), status: 'expired', expires: at(10) },
+]
+const tokenManager = useTokenManager({
+  list: async () => tokens.map(one => ({ ...one })),
+  create: async () => ({ item: tokens[0], reveal: { token: 'x', meta: {} } }),
+  revoke: async token => { calls.push(['revokeToken', token.id]); tokens.find(one => one.id === token.id).status = 'revoked' },
+})
+const removeToken = async (token) => { calls.push(['removeToken', token.id]); tokens.splice(tokens.findIndex(one => one.id === token.id), 1) }
+const invites = [
+  { id: 'i1', code: '', hint: 'M2QD', note: 'for rei', status: 'unused', created: at(1), expires: at(-6) },
+  { id: 'i2', code: '', hint: 'K7Q2', note: 'for the garage', status: 'expired', created: at(20), expires: at(3) },
+  { id: 'i3', code: '', hint: 'HX9A', note: 'shinji', status: 'redeemed', created: at(40), expires: at(30), redeemed_as: 'shinji', redeemed_at: at(35) },
+]
+const inviteManager = useInviteManager({
+  list: async () => invites.map(one => ({ ...one })),
+  create: async () => ({ item: null, reveal: { code: 'x', meta: {} } }),
+  revoke: async invite => { calls.push(['revokeInvite', invite.id]); invites.splice(invites.findIndex(one => one.id === invite.id), 1) },
+})
+
+export function pages(section, state) {
+  if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, remove: removeToken })
+  if (section === 'invites') return h(SettingsInvitesPage, { manager: inviteManager, codePrefix: 'THING' })
   if (section === 'devices') return h('p', { id: 'devices' }, 'The workspace’s devices.')
+  if (section === 'account') return h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' } })
+  if (section === 'general') {
+    return h(SettingsGeneralPage, { workspace: { id: state.workspace, name: state.workspace === 'home' ? 'Home' : 'Office' }, rename: async name => calls.push(['rename', name]), canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
+      rows: () => h(SettingsRow, { label: 'Default currency', description: 'The application’s own row.' }, () => h('span', { id: 'currency' }, 'EUR')),
+    })
+  }
+  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutes, workspaceName: 'Home' })
+  if (section === 'users') return h(SettingsUsersPage, { routes: userRoutes, currentUserId: 'u1' })
   return h('p', { id: `screen-${section}` }, section)
 }
