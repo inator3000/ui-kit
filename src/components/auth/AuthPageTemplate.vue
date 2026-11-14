@@ -11,6 +11,7 @@ import AuthBackdrop, { type AuthBackdropVariant } from './AuthBackdrop.vue'
 import BrandFooter from '../BrandFooter.vue'
 import InatorLogo from '../InatorLogo.vue'
 import { installInputModality } from '../../v2/modality'
+import { installSubmitShortcut } from '../../v2/submitShortcut'
 
 const props = withDefaults(defineProps<{
   logoName: string
@@ -41,6 +42,7 @@ const effectiveHeadline = computed(() => props.headline ?? (props.mode === 'regi
 
 // The focus rings are the keyboard's, not a clicked element's (modality.ts).
 installInputModality()
+installSubmitShortcut()
 </script>
 
 <template>

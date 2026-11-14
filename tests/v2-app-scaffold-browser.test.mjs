@@ -156,7 +156,7 @@ test('desktop: the sidebar is 200px, its rows 40px and 4px apart on a pill 10px 
 test('desktop collapsed: the sidebar is 64px with the icons centred, the page beside it', { skip }, async () => {
   await show(DESKTOP)
   await page.click('button[aria-label="Collapse sidebar"]')
-  await page.waitForTimeout(100)
+  await page.waitForTimeout(300) // past the sidebar's .18s collapse
   const g = await geometry()
   assert.equal(g.sidebar.width, 64)
   assert.equal(g.page.left, 64 + 12)
@@ -166,7 +166,7 @@ test('desktop collapsed: the sidebar is 64px with the icons centred, the page be
   for (const row of g.rows) assert.equal(row.icon.width, 18)
   assert.equal(g.overflow, 0)
   await page.click('button[aria-label="Expand sidebar"]')
-  await page.waitForTimeout(100)
+  await page.waitForTimeout(300)
 })
 
 test('desktop: a group\'s entries keep their indent, 32px further in than the group\'s own row', { skip }, async () => {
@@ -231,7 +231,7 @@ test('desktop: the collapse toggle is a 28px button at the credits\' right end; 
   assert.ok(g.toggle.top >= g.lastNav.bottom, 'under the bottom nav')
   assert.ok(g.credits.bottom <= g.sidebar.bottom && g.credits.bottom >= g.sidebar.bottom - 24, `the credits last, at the foot (${g.sidebar.bottom - g.credits.bottom}px up)`)
   await page.click('button[aria-label="Collapse sidebar"]')
-  await page.waitForTimeout(100)
+  await page.waitForTimeout(300)
   g = await foot()
   assert.equal(g.name, 'Expand sidebar')
   assert.equal(g.sidebar.width, 64)

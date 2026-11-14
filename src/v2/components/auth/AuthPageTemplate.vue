@@ -56,6 +56,7 @@ import BrandFooter from '../BrandFooter.vue'
 import Card from '../Card.vue'
 import InatorLogo from '../InatorLogo.vue'
 import { installInputModality } from '../../modality'
+import { installSubmitShortcut } from '../../submitShortcut'
 
 const props = withDefaults(defineProps<{
   /** The application's prefix in the logo: "Thing". */
@@ -90,6 +91,7 @@ const titleText = computed(() => props.title ?? (props.mode === 'register' ? 'Cr
 
 // The focus rings are the keyboard's, not a clicked element's (modality.ts).
 installInputModality()
+installSubmitShortcut()
 </script>
 
 <style>

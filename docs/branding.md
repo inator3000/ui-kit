@@ -492,7 +492,7 @@ Settings; the label stays concise.
 
 `navIcons` already maps the common names across all sister projects:
 
-- generic: `dashboard`, `home`, `settings`, `stats`, `logout`, `search`, `add`, `profile`, `workspaces`, `newWorkspace`
+- generic: `dashboard`, `home`, `places`, `settings`, `stats`, `logout`, `search`, `add`, `profile`, `workspaces`, `newWorkspace`
 - mail: `accounts`, `providers`, `proxies`, `services`, `domains`, `mail`, `secrets`
 - money: `envelopes`, `wallets`, `transactions`, `categories`, `buckets`, `projects`, `year`, `people`
 - movie: `library`, `movies`, `watchlist`, `reviews`
@@ -500,8 +500,15 @@ Settings; the label stays concise.
 - misc: `logs`, `tasks`, `servers`, `reports`
 - things: `lists`
 
-Add new entries to `src/components/navIcons.ts` rather than importing
-icons in app code.
+No two entries draw the same, so no two items of one menu look alike,
+except the names `navIconSynonyms` lists as one concept (`dashboard` and
+`home`, `settings` and `preferences`, …). A new name for a concept already
+here joins its group there; a new concept gets a drawing of its own
+(`tests/nav-icons.test.mjs` holds both maps to it).
+
+Add new entries to `src/components/navIcons.ts` (and v2's
+`src/v2/shell/navIcons.ts`, its drawing in `navGlyphs.ts`) rather than
+importing icons in app code.
 
 ## Fonts — self-hosted
 

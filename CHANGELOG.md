@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+## 1.61.0 — 2026-11-14
+
+A minor release: Ctrl/⌘+Enter submits a form or a dialog, the desktop
+sidebar folds and unfolds with a short animation, no two `navIcons`
+entries look alike unless they name one concept, and two fixes: a filter
+sheet under a finger and the SettingsDialog's search.
+
+### Added
+
+- Ctrl+Enter (⌘+Enter on a Mac) anywhere in a form or a dialog does what
+  its main button does: the form's own submit button, else the dialog's
+  primary footer button (never a danger one), else the form; from a text
+  area too, where Shift+Enter stays a new line. A disabled or busy button
+  does nothing. AppScaffold, AppLayout and the auth pages install it;
+  a frame of an application's own calls `installSubmitShortcut()` from
+  `@inator/ui-kit/v2` (`submitShortcutAction(element)` says what it would
+  do).
+- `navIcons.places` (a map pin), for a Places entry that until now borrowed
+  `home`, the Dashboard's house.
+
+### Changed
+
+- The desktop sidebar (the nav and the account block) folds and unfolds
+  over 180ms instead of jumping; at once under `prefers-reduced-motion`.
+- `navIcons` entries that named different things and shared a drawing now
+  each have their own: `accounts` (a person in a circle; `people` keeps
+  the group), `invites` (a ticket; `mail` keeps the envelope), `farm` (a
+  leaf; `workspaces` keeps the layers), `lists` (stacked cards; `tasks`
+  keeps the list), `watchlist` (an eye), `reviews` (a star; `logs` keeps
+  the document). An application using one of these names gets the new
+  drawing on upgrade. Names for one concept share a drawing on purpose and
+  are listed in `navIconSynonyms`: `dashboard`/`home`, `add`/`newWorkspace`,
+  `envelopes`/`wallets`, `library`/`movies`, `trades`/`transactions`, and in
+  v2 `settings`/`preferences`, `profile`/`account`, `secrets`/`tokens`.
+
+### Fixed
+
+- A filter sheet opened by a finger (a coarse pointer) puts focus on the
+  sheet, not its first field, so no keyboard comes up over the filters; a
+  mouse, in a narrow window too, still starts in the first field.
+- The v2 SettingsDialog's search lines up with the title and the section
+  rows under it; it sat 2px to the right of them, on a desktop and on a
+  phone.
+
 ## 1.60.1 — 2026-11-14
 
 A patch release: a dialog asked for again just as its leave ended went

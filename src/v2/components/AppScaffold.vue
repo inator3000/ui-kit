@@ -273,6 +273,7 @@ import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
 import { MenuOutline } from '../shell/navGlyphs'
 import { installInputModality } from '../modality'
+import { installSubmitShortcut } from '../submitShortcut'
 
 /** The action key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'
@@ -602,6 +603,8 @@ watch(() => route?.fullPath, () => { void nextTick(() => { drawerOpen.value = fa
 
 // The focus rings are the keyboard's, not a clicked element's (modality.ts).
 installInputModality()
+// Ctrl/⌘+Enter submits the form or dialog it is pressed in (submitShortcut.ts).
+installSubmitShortcut()
 </script>
 
 <style>
@@ -625,6 +628,8 @@ installInputModality()
   display: grid;
   grid-template-columns: var(--ik-app-sidebar-width) minmax(0, 1fr);
   position: relative;
+  /* The sidebar folds and unfolds, quickly: the page beside it follows. */
+  transition: grid-template-columns .18s ease;
 }
 
 .ik-app--desktop.ik-app--collapsed {
@@ -957,6 +962,7 @@ installInputModality()
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ik-app--desktop,
   .ik-app__collapse,
   .ik-app__drawer::backdrop,
   .ik-app__drawer-panel {

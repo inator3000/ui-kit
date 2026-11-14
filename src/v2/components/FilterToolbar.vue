@@ -46,7 +46,9 @@
       </div>
       <Modal
         v-else
+        ref="modal"
         :show="showFilters"
+        :initial-focus="coarse ? 'dialog' : 'control'"
         :title="filterLabel"
         size="narrow"
         @update:show="showFilters = $event"
@@ -97,7 +99,9 @@
 // slid inside the viewport, closed when the button scrolls away). On a
 // phone the panel is a `Modal`, which is a bottom sheet there: the fields
 // in its body, Reset and "Done" (`doneLabel`) in its footer; the browser
-// keeps the page inert and gives focus back to the button on close.
+// keeps the page inert and gives focus back to the button on close. Opened
+// by a finger (a coarse pointer) the sheet itself takes focus, not its first
+// field, so no keyboard comes up over the filters.
 // `v-model:search` is the search text, `v-model:show-filters` whether the
 // panel is open; `#search` puts the application's own search control (a
 // query field with highlighting and suggestions) where the `SearchInput`
@@ -164,6 +168,10 @@ const popover = useTemplateRef<HTMLElement>('popover')
 const fields = useTemplateRef<HTMLElement>('fields')
 
 const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
+// A finger: the sheet opens with no field focused, so no keyboard comes up
+// over the filters; a mouse in a narrow window still starts in the first.
+const coarse = useMediaQuery('(pointer: coarse)')
+const modal = useTemplateRef<InstanceType<typeof Modal>>('modal')
 const sheet = computed(() => isPhone.value)
 const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
 
@@ -220,7 +228,8 @@ function reset() {
     if (!panel) return
     const active = document.activeElement as HTMLElement | null
     if (active && panel.contains(active) && !active.matches(':disabled')) return
-    ;(firstControl(panel) ?? panel).focus({ preventScroll: true })
+    if (sheet.value && coarse.value) modal.value?.placeFocus()
+    else (firstControl(panel) ?? panel).focus({ preventScroll: true })
   })
 }
 

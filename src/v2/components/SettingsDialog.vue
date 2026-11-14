@@ -422,7 +422,7 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
 
 .ik-settings-dialog__search {
   flex: none;
-  margin: 0 2px 6px;
+  margin: 0 0 6px;
 }
 
 .ik-settings-dialog__nav {

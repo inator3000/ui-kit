@@ -130,6 +130,13 @@ const props = withDefaults(defineProps<{
   warnOnUnload?: boolean
   /** One height (640px, less on a short screen) whatever the body holds: a list that filters as one types does not jump. */
   tall?: boolean
+  /**
+   * What takes focus as it opens: the body's first control (`control`), or
+   * the dialog itself (`dialog`), for a sheet a finger opened whose first
+   * control is a text field: no keyboard comes up over it. Tab still goes
+   * to the first control.
+   */
+  initialFocus?: 'control' | 'dialog'
 }>(), {
   title: '',
   subtitle: '',
@@ -143,6 +150,7 @@ const props = withDefaults(defineProps<{
   discardPrompt: undefined,
   warnOnUnload: true,
   tall: false,
+  initialFocus: 'control',
 })
 
 const emit = defineEmits<{
@@ -201,11 +209,11 @@ function requestClose(): Promise<boolean> {
     return true
   })
 }
-defineExpose({ requestClose })
+defineExpose({ requestClose, placeFocus })
 
 function placeFocus() {
   const root = body.value
-  const control = root ? firstControl(root, footer.value) : null
+  const control = root && props.initialFocus === 'control' ? firstControl(root, footer.value) : null
   if (control) control.focus({ preventScroll: true })
   else panel.value?.focus({ preventScroll: true })
 }
@@ -315,6 +323,7 @@ onMounted(() => {
   if (typeof MutationObserver === 'undefined' || !body.value) return
   contentWatch = new MutationObserver(() => {
     if (!props.show || !dialog.value?.open || document.activeElement !== panel.value) return
+    if (props.initialFocus === 'dialog') return
     const control = body.value ? firstControl(body.value, footer.value) : null
     control?.focus({ preventScroll: true })
   })

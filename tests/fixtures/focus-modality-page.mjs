@@ -37,7 +37,7 @@ const router = createRouter({
 const nav = [
   menuItem('Dashboard', '/', navIcons.dashboard),
   menuItem('Things', '/things', navIcons.inventory),
-  menuItem('Places', '/places', navIcons.home),
+  menuItem('Places', '/places', navIcons.places),
 ]
 
 createApp({

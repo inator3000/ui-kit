@@ -16,6 +16,7 @@ import AppMobileLayout from './AppMobileLayout.vue'
 import { menuValueKey } from '../components/menuHelper'
 import Toaster from '../v2/components/Toaster.vue'
 import { installInputModality } from '../v2/modality'
+import { installSubmitShortcut } from '../v2/submitShortcut'
 import './appLayout.css'
 
 const props = withDefaults(defineProps<{
@@ -174,6 +175,7 @@ const mergedThemeOverrides = computed<GlobalThemeOverrides>(() => {
 
 // The focus rings are the keyboard's, not a clicked element's (modality.ts).
 installInputModality()
+installSubmitShortcut()
 </script>
 
 <template>

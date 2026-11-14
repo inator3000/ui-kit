@@ -176,7 +176,8 @@ application's ring as an outline and it follows; one drawn with a box-shadow
 needs `:root[data-inator-modality="pointer"] .my-thing:focus-visible {
 box-shadow: none }`. Text fields keep their ring on a click. An application
 that renders its own frame calls `installInputModality()` from
-`@inator/ui-kit/v2` once.
+`@inator/ui-kit/v2` once, and `installSubmitShortcut()` for Ctrl/⌘+Enter
+(1.61.0).
 
 Pass `menu-expanded-keys` through `AppScaffold` when an application has menu
 groups that must stay expanded. Do not fall back to a local `AppLayout` wrapper

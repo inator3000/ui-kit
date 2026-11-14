@@ -33,7 +33,7 @@ const settle = (on = page) => on.waitForTimeout(300)
 const isPopoverOpen = (selector, on = page) => on.evaluate(s => document.querySelector(s)?.matches(':popover-open') ?? false, selector)
 const active = (on = page) => on.evaluate(() => {
   const el = document.activeElement
-  return el ? { tag: el.tagName, id: el.id, role: el.getAttribute('role'), text: el.textContent.trim(), label: el.getAttribute('aria-label') } : null
+  return el ? { tag: el.tagName, id: el.id, role: el.getAttribute('role'), text: el.textContent.trim(), label: el.getAttribute('aria-label'), panel: el.classList.contains('ik-modal__panel') } : null
 })
 
 async function reset(on = page, viewport = DESKTOP) {
@@ -190,7 +190,8 @@ test('a set filter counts on the button in a brand pill; a keyboard Reset emits,
   assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'a press outside closes it')
 })
 
-test('on a phone the Filters button opens a sheet with the fields, Reset and Done in its footer; a keyboard Reset keeps focus in the sheet and Escape closes it', { skip }, async () => {
+test('on a phone the Filters button opens a sheet with the fields, Reset and Done in its footer, focus on the sheet and no field (no keyboard); a keyboard Reset keeps focus in the sheet and Escape closes it', { skip }, async () => {
+  assert.equal(await touch.evaluate(() => matchMedia('(pointer: coarse)').matches), true, 'a finger')
   await reset(touch, PHONE)
   await touch.tap('#toolbar .ik-filter-toolbar__button')
   await touch.waitForTimeout(500)
@@ -207,9 +208,9 @@ test('on a phone the Filters button opens a sheet with the fields, Reset and Don
   assert.deepEqual(dialog.captions, ['Status', 'Place', 'Tag'])
   assert.deepEqual(dialog.buttons, ['Reset filters', 'Done'])
   assert.equal(await touch.$('#toolbar .ik-filter-toolbar__panel'), null, 'no popover on a phone')
-  assert.equal((await active(touch)).id, 'status', 'the Modal put focus on the first control')
+  assert.equal((await active(touch)).panel, true, 'the sheet itself has focus, not its first field')
   // A filter set, Reset enabled; Reset from the keyboard disables itself and
-  // focus goes to the first control again, so Escape still reaches the sheet.
+  // focus goes to the sheet again, so Escape still reaches it.
   await touch.evaluate(async () => { window.fixture.status = 'owned'; await window.settle() })
   const resetButton = '#toolbar .ik-modal__footer button:first-child'
   assert.equal(await touch.$eval(resetButton, el => el.disabled), false, 'Reset enabled')
@@ -220,7 +221,7 @@ test('on a phone the Filters button opens a sheet with the fields, Reset and Don
   assert.equal(await touch.evaluate(() => window.fixture.status), null, 'the application cleared it')
   assert.equal(await touch.$eval(resetButton, el => el.disabled), true, 'Reset disabled itself')
   assert.equal(await touch.evaluate(() => document.querySelector('#toolbar dialog.ik-modal').open), true, 'the sheet stays open')
-  assert.equal((await active(touch)).id, 'status', 'focus on the first control, not dropped to the page')
+  assert.equal((await active(touch)).panel, true, 'focus on the sheet, not dropped to the page')
   await touch.keyboard.press('Escape')
   await touch.waitForTimeout(500)
   assert.equal(await touch.evaluate(() => window.fixture.showFilters), false, 'Escape closes the sheet')
@@ -234,6 +235,18 @@ test('on a phone the Filters button opens a sheet with the fields, Reset and Don
   await touch.waitForTimeout(500)
   assert.equal(await touch.evaluate(() => window.fixture.showFilters), false, 'Done closes it')
   assert.equal(await touch.evaluate(() => document.querySelector('#toolbar dialog.ik-modal')?.open ?? false), false)
+})
+
+test('in a window as narrow as a phone, opened with a mouse, the sheet puts focus on its first field', { skip }, async () => {
+  await reset(page, PHONE)
+  assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), false, 'a mouse')
+  await page.click('#toolbar .ik-filter-toolbar__button')
+  await page.waitForTimeout(500)
+  assert.equal(await page.evaluate(() => document.querySelector('#toolbar dialog.ik-modal')?.open), true, 'the sheet')
+  assert.equal((await active()).id, 'status', 'the first field')
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  await reset(page, DESKTOP)
 })
 
 test('a SelectChip is a 28px pill; its list opens under its right end with the chosen row lit and focused; arrows skip a disabled row; Enter picks, closes and refocuses the pill', { skip }, async () => {
@@ -254,7 +267,7 @@ test('a SelectChip is a 28px pill; its list opens under its right end with the c
   assert.equal(rows[0].selected, 'true')
   assert.equal(rows[0].color, 'rgb(255, 122, 26)', 'the chosen row in the brand colour')
   assert.equal(rows[2].disabled, true)
-  assert.deepEqual(await active(), { tag: 'BUTTON', id: '', role: 'option', text: 'Name', label: null }, 'the chosen row has focus')
+  assert.deepEqual(await active(), { tag: 'BUTTON', id: '', role: 'option', text: 'Name', label: null, panel: false }, 'the chosen row has focus')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   assert.equal((await active()).text, 'Warranty ends', 'the disabled row is skipped')

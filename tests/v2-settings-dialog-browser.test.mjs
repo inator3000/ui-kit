@@ -190,6 +190,26 @@ test('desktop: Tab stays inside the dialog; the search filters by keywords and E
   await page.close()
 })
 
+test('the search sits in the column of the title and the rows under it, as far from either side', { skip }, async () => {
+  for (const [viewport, path, list] of [
+    [DESKTOP, '/settings/workspaces', '.ik-settings-dialog__nav .ik-settings-dialog__list'],
+    [PHONE, '/settings', '.ik-settings-dialog__index .ik-settings-dialog__list'],
+  ]) {
+    const page = await open('/things', viewport)
+    await page.evaluate(to => window.router.push(to), path)
+    await settle(page)
+    const [search, rows] = await page.evaluate(selector => [
+      document.querySelector('.ik-settings-dialog__search'),
+      document.querySelector(selector),
+    ].map(node => {
+      const { left, right } = node.getBoundingClientRect()
+      return [Math.round(left), Math.round(right)]
+    }), list)
+    assert.deepEqual(search, rows, `${viewport.width}: the search's edges against the rows'`)
+    await page.close()
+  }
+})
+
 test('desktop: the account menu lists New workspace and Manage workspaces under the workspaces', { skip }, async () => {
   const page = await open('/things')
   await openAccountMenu(page)
