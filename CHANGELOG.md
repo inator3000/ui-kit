@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 1.60.1 — 2026-11-14
+
+A patch release: a dialog asked for again just as its leave ended went
+away anyway, and the kit's timing tests stop failing on a busy CI runner
+(one or two reruns on almost every release).
+
+### Fixed
+
+- v2 `Modal` and `ConfirmDialog` (`useDialog`): a dialog opened again in
+  the task its 220ms leave closes it in stays open. The leave's own
+  `close()` queues a `close` event; arriving with the dialog up again, it
+  was taken for the browser closing it, and a clean dialog was dismissed.
+  An application that opens a dialog again as the last one finishes going
+  out saw it vanish; CI saw it as "the reopen held" failing under load.
+
+### Changed
+
+- Tests only: the browser tests that caught a transition or a timer with a
+  fixed wait from Node, which a round trip on a loaded runner outlasts, now
+  run the ActionMenu flyout's timers on the page's paused clock, slow the
+  page's animations down while they catch the Select's fade and the
+  SegmentedPicker's slide (`slowMotion`), read a dialog's transitions on the
+  page in the frame they start, and wait for a state rather than a time
+  (`until`) where they need it reached; the toasts' durations run on
+  node:test's mock timers. Each still fails when what it guards breaks.
+
 ## 1.60.0 — 2026-11-14
 
 A minor release: an icon for a Lists menu entry, for thinginator's Lists

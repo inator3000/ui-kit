@@ -500,34 +500,45 @@ test('a submenu flies out beside the menu: under the mouse after a moment, at on
 })
 
 test('the mouse on its way into the flyout may cross the rows below its row: the flyout waits for it', { skip }, async () => {
-  await page.click('#thing-menu .ik-action-menu__trigger')
-  await settle()
-  const row = await rect(parentRow('thing-menu'))
-  await page.mouse.move(row.left + 30, row.top + row.height / 2, { steps: 2 })
-  await settle()
-  assert.equal(await flyoutOpen('thing-menu'), true)
-  const menu = await rect(menuOf('thing-menu'))
-  const print = await rect(`${menuOf('thing-menu')} [data-row="print"]`)
-  // Diagonally down and right, across Print label, toward Gone; a pause on the way longer than the moment that opens or closes a flyout.
-  await page.mouse.move(menu.right - 12, print.top + 6, { steps: 6 })
-  await page.waitForTimeout(200)
-  assert.equal(await flyoutOpen('thing-menu'), true, 'heading for the flyout: it stays')
-  const gone = await rect(`${flyoutOf('thing-menu')} [data-row="mark>gone"]`)
-  await page.mouse.move(gone.left + 20, gone.top + gone.height / 2, { steps: 3 })
-  await page.waitForTimeout(400)
-  assert.equal(await flyoutOpen('thing-menu'), true, 'inside it, it stays')
-  await page.mouse.click(gone.left + 20, gone.top + gone.height / 2)
-  await settle()
-  assert.deepEqual(await page.evaluate(() => window.fixture.log.value), ['gone'])
-  // Resting on a row below, not heading anywhere: it gives way.
-  await page.click('#thing-menu .ik-action-menu__trigger')
-  await settle()
-  await page.mouse.move(row.left + 30, row.top + row.height / 2, { steps: 2 })
-  await settle()
-  const next = await rect(`${menuOf('thing-menu')} [data-row="print"]`)
-  await page.mouse.move(next.left + 30, next.top + next.height / 2, { steps: 2 })
-  await page.waitForTimeout(400)
-  assert.equal(await flyoutOpen('thing-menu'), false, 'down the menu, away from it: it closes')
+  // The waits here are the menu's own timers, on the page's clock held still
+  // between the moves: a round trip from here takes nothing from them, so a
+  // pause of 200ms is 200ms to the menu (150ms opens or closes a flyout, the
+  // mouse heading into it has 300ms) on a loaded machine too.
+  await page.clock.install()
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000)
+  const wait = ms => page.clock.runFor(ms)
+  try {
+    await page.click('#thing-menu .ik-action-menu__trigger')
+    await wait(250)
+    const row = await rect(parentRow('thing-menu'))
+    await page.mouse.move(row.left + 30, row.top + row.height / 2, { steps: 2 })
+    await wait(250)
+    assert.equal(await flyoutOpen('thing-menu'), true)
+    const menu = await rect(menuOf('thing-menu'))
+    const print = await rect(`${menuOf('thing-menu')} [data-row="print"]`)
+    // Diagonally down and right, across Print label, toward Gone; a pause on the way longer than the moment that opens or closes a flyout.
+    await page.mouse.move(menu.right - 12, print.top + 6, { steps: 6 })
+    await wait(200)
+    assert.equal(await flyoutOpen('thing-menu'), true, 'heading for the flyout: it stays')
+    const gone = await rect(`${flyoutOf('thing-menu')} [data-row="mark>gone"]`)
+    await page.mouse.move(gone.left + 20, gone.top + gone.height / 2, { steps: 3 })
+    await wait(400)
+    assert.equal(await flyoutOpen('thing-menu'), true, 'inside it, it stays')
+    await page.mouse.click(gone.left + 20, gone.top + gone.height / 2)
+    await wait(250)
+    assert.deepEqual(await page.evaluate(() => window.fixture.log.value), ['gone'])
+    // Resting on a row below, not heading anywhere: it gives way.
+    await page.click('#thing-menu .ik-action-menu__trigger')
+    await wait(250)
+    await page.mouse.move(row.left + 30, row.top + row.height / 2, { steps: 2 })
+    await wait(250)
+    const next = await rect(`${menuOf('thing-menu')} [data-row="print"]`)
+    await page.mouse.move(next.left + 30, next.top + next.height / 2, { steps: 2 })
+    await wait(400)
+    assert.equal(await flyoutOpen('thing-menu'), false, 'down the menu, away from it: it closes')
+  } finally {
+    await page.clock.resume()
+  }
 })
 
 test('a flyout from the keyboard: ArrowRight, Enter or Space open it on its first child; ArrowLeft and Escape close it onto its row; a second Escape closes the menu', { skip }, async () => {

@@ -8,8 +8,20 @@ import { accessibleName, closeDom, loadModule, mount, settle } from './support/d
 // while and goes, or goes when dismissed). The toast queue is the module's
 // own: `useToast()` anywhere, one `Toaster` showing them.
 const { Icon, Modal, Progress, Toaster, useToast, clearToasts, toasts, TOAST_DURATION } = await loadModule('/dist/v2.js')
-const { h, ref } = await import('vue')
+const { h, nextTick, ref } = await import('vue')
 after(closeDom)
+
+// A toast's duration on node:test's mock clock (`t.mock.timers`, setTimeout
+// only): a tick of 39ms is 39ms of it, however long a loaded machine takes
+// over the rest of the test. `settle()` waits on setTimeout, which the clock
+// holds; this lets Vue re-render without it.
+async function flush() {
+  for (let i = 0; i < 5; i += 1) {
+    await new Promise(resolve => setImmediate(resolve))
+    await nextTick()
+  }
+}
+const toastCount = () => document.querySelectorAll('.ik-toast').length
 
 let mounted
 afterEach(async () => {
@@ -83,19 +95,27 @@ test('a toast shows with its text and tone; a success is a status, an error an a
   assert.equal(accessibleName(shown[0].querySelector('.ik-toast__close')), 'Dismiss')
 })
 
-test('a toast goes on its own after its duration; the default duration is the tone\'s', async () => {
+test('a toast goes on its own after its duration; the default duration is the tone\'s', async (t) => {
   mounted = mount(Toaster)
   await settle()
-  const toast = useToast()
-  toast.info('Photos went to documents', { duration: 40 })
-  await settle()
-  assert.equal(document.querySelectorAll('.ik-toast').length, 1)
-  await new Promise(resolve => setTimeout(resolve, 80))
-  await settle()
-  assert.equal(document.querySelectorAll('.ik-toast').length, 0, 'gone after 40ms')
-  const kept = toast.warning('Still here')
-  assert.equal(toasts.find(t => t.id === kept.id).duration, TOAST_DURATION.warning)
-  assert.ok(TOAST_DURATION.error > TOAST_DURATION.success, 'an error stands longer than a success')
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    const toast = useToast()
+    toast.info('Photos went to documents', { duration: 40 })
+    await flush()
+    assert.equal(toastCount(), 1)
+    t.mock.timers.tick(39)
+    await flush()
+    assert.equal(toastCount(), 1, 'still there at 39ms')
+    t.mock.timers.tick(1)
+    await flush()
+    assert.equal(toastCount(), 0, 'gone after 40ms')
+    const kept = toast.warning('Still here')
+    assert.equal(toasts.find(t => t.id === kept.id).duration, TOAST_DURATION.warning)
+    assert.ok(TOAST_DURATION.error > TOAST_DURATION.success, 'an error stands longer than a success')
+  } finally {
+    t.mock.timers.reset()
+  }
 })
 
 test('a toast with duration 0 stands until dismissed: by its handle, or by its ×', async () => {
@@ -118,22 +138,30 @@ test('a toast with duration 0 stands until dismissed: by its handle, or by its �
   assert.equal(toasts.length, 0, 'dismissing twice is nothing')
 })
 
-test('a timed toast stands while focus is inside it, and runs its full duration again once focus leaves', async () => {
+test('a timed toast stands while focus is inside it, and runs its full duration again once focus leaves', async (t) => {
   mounted = mount(Toaster)
   await settle()
-  useToast().info('Copied', { duration: 40 })
-  await settle()
-  document.querySelector('.ik-toast__close').focus()
-  await new Promise(resolve => setTimeout(resolve, 90))
-  await settle()
-  assert.equal(document.querySelectorAll('.ik-toast').length, 1, 'held past its 40ms while its × has focus')
-  document.querySelector('.ik-toast__close').blur()
-  await new Promise(resolve => setTimeout(resolve, 20))
-  await settle()
-  assert.equal(document.querySelectorAll('.ik-toast').length, 1, 'the timer starts over, it does not fire at once')
-  await new Promise(resolve => setTimeout(resolve, 60))
-  await settle()
-  assert.equal(document.querySelectorAll('.ik-toast').length, 0, 'gone 40ms after focus left')
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  try {
+    useToast().info('Copied', { duration: 40 })
+    await flush()
+    t.mock.timers.tick(20)
+    document.querySelector('.ik-toast__close').focus()
+    await flush()
+    t.mock.timers.tick(90)
+    await flush()
+    assert.equal(toastCount(), 1, 'held past its 40ms while its × has focus')
+    document.querySelector('.ik-toast__close').blur()
+    await flush()
+    t.mock.timers.tick(39)
+    await flush()
+    assert.equal(toastCount(), 1, 'the timer starts over, it does not fire at once nor run on from where it was held')
+    t.mock.timers.tick(1)
+    await flush()
+    assert.equal(toastCount(), 0, 'gone 40ms after focus left')
+  } finally {
+    t.mock.timers.reset()
+  }
 })
 
 test('a toast taken by its handle while its × has focus hands the focus to the next toast\'s ×, not to the body', async () => {

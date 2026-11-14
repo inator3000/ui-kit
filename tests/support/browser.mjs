@@ -4,6 +4,7 @@
 // dist/index.js, and the page gets dist/index.css, as an application does.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import { build } from 'vite'
 import { chromium } from 'playwright-core'
 
@@ -35,6 +36,42 @@ const { browser, missing = false } = await start()
 export const browserUnavailable = missing
 
 export const closeBrowser = async () => { await browser?.close() }
+
+/**
+ * What `read` returns on `page` (given `arg`) once it is `expected`, or its
+ * last value after `timeout` ms. For a state the page reaches through its
+ * own timers and transitions: a fixed wait from here guesses how long a
+ * round trip on a loaded machine takes, this waits as long as it takes, and
+ * a state that never comes still returns the wrong value to assert on.
+ */
+export async function until(page, read, expected, { arg, timeout = 10_000 } = {}) {
+  const deadline = Date.now() + timeout
+  for (;;) {
+    const value = await page.evaluate(read, arg)
+    if (isDeepStrictEqual(value, expected) || Date.now() > deadline) return value
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
+}
+
+/**
+ * Runs `fn` with the page's CSS transitions and animations at a hundredth
+ * of their speed (the document timeline's playback rate, over CDP), for a
+ * test that catches one on its way: at its own 150ms a round trip from here
+ * can miss it on a loaded machine, slowed it lasts 15s. Timers in the
+ * page's scripts keep their speed. The rate is back to 1 after, and what is
+ * still running goes on from where it is.
+ */
+export async function slowMotion(page, fn) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Animation.enable')
+  await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.01 })
+  try {
+    return await fn()
+  } finally {
+    await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 })
+    await cdp.detach()
+  }
+}
 
 // One build per fixture entry for the process: a sweep opens the same fixture
 // on a page per width, and the bundle is the same each time.

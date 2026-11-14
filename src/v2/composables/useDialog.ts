@@ -204,6 +204,10 @@ export function useDialog(options: DialogOptions) {
       return
     }
     const element = options.dialog.value
+    // Up again by the time its `close` arrives: the leave closed it and the
+    // owner asked for it in that same task (`enter()` showed it again).
+    // Nothing closed it; taken for the browser's, a clean one was dismissed.
+    if (element?.open) return
     if (options.show() && element?.isConnected) {
       if (!element.open) element.showModal()
       noteShown(element)

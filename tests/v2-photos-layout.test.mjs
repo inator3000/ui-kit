@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
-import test, { after, before } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import test, { after, before, beforeEach } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
 
 // The v2 photo stack's geometry and its top-layer parts: the viewer is a
 // modal dialog with its glass bar 12px in and 52px tall, the controls on
@@ -25,6 +25,13 @@ before(async () => {
 })
 after(closeBrowser)
 
+// A test that failed with the viewer open leaves it over the page, and every click on the page under it times out.
+beforeEach(async () => {
+  if (skip) return
+  await page.evaluate(() => { window.state.index = null })
+  await until(page, () => document.querySelector('dialog[open]') !== null, false)
+})
+
 const near = (a, b, message, slack = 1) => assert.ok(Math.abs(a - b) <= slack, `${message}: ${a} vs ${b}`)
 const rect = (selector, on = page) => on.evaluate(s => document.querySelector(s)?.getBoundingClientRect().toJSON() ?? null, selector)
 const settle = (on = page, ms = 300) => on.waitForTimeout(ms)
@@ -34,6 +41,8 @@ const active = (on = page) => on.evaluate(() => {
 })
 const viewerOpen = (on = page) => on.evaluate(() => document.querySelector('.ik-photo-viewer')?.open ?? false)
 const show = (options = {}, on = page) => on.evaluate(options => window.show(options), options)
+// The question is in: open, its open look landed (a frame after it shows) and its panel done scaling in; its rect is its box only then.
+const questionIn = () => until(page, () => document.querySelector('.ik-confirm')?.matches('[open].ik-confirm--open') === true && document.querySelector('.ik-confirm').getAnimations({ subtree: true }).length === 0, true)
 const close = async (on = page) => {
   await on.evaluate(() => { window.state.index = null })
   await settle(on)
@@ -112,28 +121,25 @@ test('an Escape the viewer takes goes no further: the page under it (a drawer li
     await page.click('#opener')
     await show({ actionCount: 3 })
     await page.click('[data-action="delete"]')
-    await settle()
+    await questionIn()
     await page.keyboard.press('Escape')
-    await settle()
-    assert.equal(await page.evaluate(() => document.querySelector('.ik-confirm')?.open), false, 'the question closed')
+    assert.equal(await until(page, () => document.querySelector('.ik-confirm')?.open, false), false, 'the question closed')
     assert.equal(await viewerOpen(), true, 'the viewer stays')
     await page.keyboard.press('Escape')
-    await settle()
-    assert.equal(await viewerOpen(), false, 'the next Escape closes the viewer')
+    assert.equal(await until(page, () => document.querySelector('.ik-photo-viewer')?.open ?? false, false), false, 'the next Escape closes the viewer')
     assert.equal(await page.evaluate(() => window.escapesHeard), 0, 'the window heard neither Escape')
     // At 800px the actions that do not fit are in the ⋯ menu, a popover in the viewer.
     await page.setViewportSize({ width: 800, height: 700 })
     await page.click('#opener')
     await show({ actionCount: 14 })
     await page.click('.ik-photo-viewer__more .ik-button')
+    await until(page, () => document.querySelector('.ik-photo-viewer__more .ik-action-menu__menu').matches(':popover-open'), true)
     await settle()
     await page.keyboard.press('Escape')
-    await settle()
-    assert.equal(await page.evaluate(() => document.querySelector('.ik-photo-viewer__more .ik-action-menu__menu').matches(':popover-open')), false, 'the menu closed')
+    assert.equal(await until(page, () => document.querySelector('.ik-photo-viewer__more .ik-action-menu__menu').matches(':popover-open'), false), false, 'the menu closed')
     assert.equal(await viewerOpen(), true, 'the viewer stays')
     await page.keyboard.press('Escape')
-    await settle()
-    assert.equal(await viewerOpen(), false)
+    assert.equal(await until(page, () => document.querySelector('.ik-photo-viewer')?.open ?? false, false), false)
     assert.equal(await page.evaluate(() => window.escapesHeard), 0, 'the window heard none from the menu or the viewer')
     await page.keyboard.press('Escape')
     assert.equal(await page.evaluate(() => window.escapesHeard), 1, 'with the viewer closed, an Escape is the page\'s again')
@@ -147,25 +153,22 @@ test('an action that asks first opens a ConfirmDialog over the viewer with focus
   await page.click('#opener')
   await show({ actionCount: 3 })
   await page.click('[data-action="delete"]')
-  await settle()
-  assert.equal(await page.evaluate(() => document.querySelector('.ik-confirm')?.open), true, 'the question is open')
+  assert.equal(await questionIn(), true, 'the question is open')
   assert.equal(await page.evaluate(() => document.querySelector('.ik-confirm').matches(':modal')), true, 'a modal over the viewer')
   assert.equal((await active()).tag, 'BUTTON')
   assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Cancel', 'focus starts on Cancel')
   const panel = await rect('.ik-confirm__panel')
   near(panel.left + panel.width / 2, 640, 'centred', 2)
   await page.keyboard.press('Escape')
-  await settle()
-  assert.equal(await page.evaluate(() => document.querySelector('.ik-confirm')?.open), false, 'the question closed')
+  assert.equal(await until(page, () => document.querySelector('.ik-confirm')?.open, false), false, 'the question closed')
   assert.equal(await viewerOpen(), true, 'the viewer stays')
   assert.equal((await active()).label, 'Delete', 'focus is back on the action')
   assert.deepEqual(await page.evaluate(() => window.state.emitted), [], 'nothing emitted')
   await page.click('[data-action="delete"]')
-  await settle()
+  await questionIn()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Enter')
-  await settle()
-  assert.deepEqual(await page.evaluate(() => window.state.emitted), [['delete', 'p0']], '→ Enter confirms, for the photo on screen')
+  assert.deepEqual(await until(page, () => window.state.emitted, [['delete', 'p0']]), [['delete', 'p0']], '→ Enter confirms, for the photo on screen')
   assert.equal(await page.evaluate(() => window.state.index), 0, 'the arrow in the question did not page the viewer')
   await close()
 })

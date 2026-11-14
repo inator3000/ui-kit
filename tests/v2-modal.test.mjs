@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
 
 // A v2 Modal is a native dialog: the page behind it is inert, Escape and a
 // click outside ask to close, a dirty one asks "Discard changes?" first, a
@@ -33,9 +33,14 @@ beforeEach(async () => {
     for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'confirmInput', 'files', 'picker']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
-  await settle()
+  await until(page, () => [...document.querySelectorAll('dialog')].some(dialog => dialog.open), false)
   await page.evaluate(() => { window.fixture.log.value = [] })
 })
+
+// What happens inside a transition is driven and read on the page, in one
+// evaluate: a round trip from here can take longer than the 220ms on a
+// loaded machine, while the page's frames and timers keep their order (a
+// wait there of 400ms ends after a dialog's own 220ms timer, however late).
 
 test('opens as a modal dialog on the top layer, focuses the first control, and the page behind is inert', { skip }, async () => {
   await page.click('#open')
@@ -103,37 +108,67 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
 // that closed it).
 test('a body rendered with the open flag gets focus before the first frame; a reopen inside the leave places focus again', { skip }, async () => {
   const focusedId = () => page.evaluate(() => document.activeElement.id || document.activeElement.className)
-  await set('lazy', true)
-  await page.waitForTimeout(60)
-  assert.equal(await focusedId(), 'lazy-field', 'the field holds focus while the panel is coming in, not the panel')
-  await settle()
+  const firstFrame = await page.evaluate(async () => {
+    window.fixture.lazy.value = true
+    await new Promise(requestAnimationFrame)
+    return document.activeElement.id || document.activeElement.className
+  })
+  assert.equal(firstFrame, 'lazy-field', 'the field holds focus in the first frame, while the panel is coming in, not the panel')
+  await until(page, () => document.querySelector('#lazy .ik-modal__panel').getAnimations().length, 0)
   assert.equal(await focusedId(), 'lazy-field', 'and once it is in')
   await set('lazy', false)
-  await settle()
+  await until(page, () => document.querySelector('#lazy').open, false)
 
+  // The × pressed (it has focus), and 80ms into the leave the dialog asked for again.
+  const reopen = (dialog, flag) => page.evaluate(async ([dialog, flag]) => {
+    const close = document.querySelector(`#${dialog} .ik-modal__close`)
+    close.focus()
+    close.click()
+    await new Promise(resolve => setTimeout(resolve, 80))
+    const inside = document.querySelector(`#${dialog}`).open
+    window.fixture[flag].value = true
+    await new Promise(requestAnimationFrame)
+    const focused = document.activeElement.id || document.activeElement.textContent.trim()
+    await new Promise(resolve => setTimeout(resolve, 400))
+    return { inside, focused, held: document.querySelector(`#${dialog}`).open && window.fixture[flag].value }
+  }, [dialog, flag])
   await page.click('#open')
-  await settle()
-  await page.click('#form .ik-modal__close')
-  await page.waitForTimeout(80)
-  await set('open', true)
-  await page.waitForTimeout(60)
-  assert.equal(await focusedId(), 'name', 'reopened inside the leave: the first control again, not the × that closed it')
-  await settle()
-  assert.equal(await isOpen('form'), true, 'the reopen held')
+  await until(page, () => window.fixture.log.value.includes('entered'), true)
+  assert.deepEqual(await reopen('form', 'open'), { inside: true, focused: 'name', held: true }, 'reopened inside the leave: the first control again, not the × that closed it, and it stays open')
   assert.equal(await focusedId(), 'name')
   await set('open', false)
-  await settle()
+  await until(page, () => document.querySelector('#form').open, false)
 
   // The question's Cancel, the same way.
   await page.click('#open-confirm')
-  await settle()
-  await page.click('#confirm .ik-modal__close')
-  await page.waitForTimeout(80)
-  await set('confirm', true)
-  await page.waitForTimeout(60)
-  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), 'Cancel', 'the question reopened inside its leave: Cancel again, not the ×')
-  await settle()
-  assert.equal(await isOpen('confirm'), true)
+  await until(page, () => document.querySelector('#confirm').matches('[open].ik-confirm--open') && document.querySelector('#confirm').getAnimations({ subtree: true }).length === 0, true)
+  assert.deepEqual(await reopen('confirm', 'confirm'), { inside: true, focused: 'Cancel', held: true }, 'the question reopened inside its leave: Cancel again, not the ×')
+})
+
+// The leave's own `close()` queues a `close` event; an application that asks
+// for the dialog again in the task the leave ends in has it up again when
+// that event arrives, and the event is no browser closing it (which would be
+// dismissed: a clean dialog closes). Seen in CI as "the reopen held" failing
+// under load, when the page ran the leave's timer and the reopen back to back.
+test('a dialog asked for again in the task its leave closes it in stays open', { skip }, async () => {
+  await page.click('#open')
+  await until(page, () => window.fixture.log.value.includes('entered'), true)
+  const after = await page.evaluate(async () => {
+    const dialog = document.querySelector('#form')
+    dialog.close = function () {
+      HTMLDialogElement.prototype.close.call(this)
+      window.fixture.open.value = true
+    }
+    try {
+      window.fixture.open.value = false
+      await new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }))
+    } finally {
+      delete dialog.close
+    }
+    await new Promise(resolve => setTimeout(resolve, 400))
+    return { open: dialog.open, flag: window.fixture.open.value, log: window.fixture.log.value }
+  })
+  assert.deepEqual(after, { open: true, flag: true, log: ['entered', 'left', 'entered'] }, 'up again, and nothing asked to close it')
 })
 
 test('Escape, a click on the backdrop and Cancel close a clean dialog; focus goes back to the opener', { skip }, async () => {
@@ -193,59 +228,64 @@ test('a file picker dismissed inside the dialog leaves it open, dirty or not; Es
   assert.deepEqual(await log(), ['files:false'])
 })
 
-// The panel's running transitions: each property and the value it ends on, a transform as its scale.
-const transitionEnds = selector => page.evaluate(s => Object.fromEntries(document.querySelector(s).getAnimations()
-  .filter(a => a instanceof CSSTransition && a.playState === 'running')
-  .map(a => {
-    const end = a.effect.getKeyframes().at(-1)[a.transitionProperty]
-    return [a.transitionProperty, a.transitionProperty === 'transform' ? new DOMMatrix(end).a : Number(end)]
-  })), selector)
+// Sets the fixture's `flag` to `value` and reads the transitions it starts on
+// the panel at `selector`, in the frame they start, on the page: whether the
+// dialog is still open, each running property's first and last value (a
+// transform as its scale, null when its keyframes keep the sheet's `var()`),
+// and the transform's vertical offset at both ends, read with the transition
+// held there. A leave starts in the flags' own flush, before any timer can
+// close the dialog; an enter in the frame after `showModal()`.
+const flip = (on, flag, value, selector) => on.evaluate(async ([flag, value, selector]) => {
+  window.fixture[flag].value = value
+  const panel = document.querySelector(selector)
+  const running = () => panel.getAnimations().filter(a => a instanceof CSSTransition && a.playState === 'running')
+  for (let microtask = 0; microtask < 5; microtask += 1) await Promise.resolve()
+  for (let frame = 0; frame < 60 && !running().some(a => a.transitionProperty === 'transform'); frame += 1) await new Promise(requestAnimationFrame)
+  const read = (property, value) => {
+    if (property !== 'transform') return Number(value)
+    try { return new DOMMatrix(value).a } catch { return null }
+  }
+  const transitions = Object.fromEntries(running().map((a) => {
+    const frames = a.effect.getKeyframes()
+    return [a.transitionProperty, [read(a.transitionProperty, frames[0][a.transitionProperty]), read(a.transitionProperty, frames.at(-1)[a.transitionProperty])]]
+  }))
+  const transform = running().find(a => a.transitionProperty === 'transform')
+  let offset = null
+  if (transform) {
+    transform.pause()
+    const at = (time) => {
+      transform.currentTime = time
+      return new DOMMatrix(getComputedStyle(panel).transform).f
+    }
+    offset = [at(0), at(transform.effect.getTiming().duration - 1)]
+    transform.play()
+  }
+  return { open: panel.closest('dialog').open, transitions, offset }
+}, [flag, value, selector])
+const near1 = (value, to) => value !== null && value !== undefined && Math.abs(value - to) < .01
 
 test('a dialog opened inside another comes in and goes out on its own: the outer one being open does not hold its panel', { skip }, async () => {
   await set('files', true)
-  await settle()
-  await set('picker', true)
-  await page.waitForTimeout(30)
-  const from = await entryScale('#picker .ik-modal__panel')
-  assert.ok(from !== null && Math.abs(from - .5) < .01, `the inner panel grows in from half size: ${from}`)
-  await settle()
-  await set('picker', false)
-  await page.waitForTimeout(30)
+  await until(page, () => document.querySelector('#files').matches('[open].ik-modal--open') && document.querySelector('#files .ik-modal__panel').getAnimations().length === 0, true)
+  const entering = await flip(page, 'picker', true, '#picker .ik-modal__panel')
+  assert.ok(near1(entering.transitions.transform?.[0], .5), `the inner panel grows in from half size: ${JSON.stringify(entering)}`)
+  await until(page, () => document.querySelector('#picker .ik-modal__panel').getAnimations().length, 0)
   // Leaving, it fades and shrinks while its dialog is still open; it does not stay whole for 220ms and vanish.
-  assert.equal(await isOpen('picker'), true, 'the inner dialog is still open while its panel leaves')
-  const ends = await transitionEnds('#picker .ik-modal__panel')
-  assert.equal(ends.opacity, 0, `the opacity transition runs to 0: ${JSON.stringify(ends)}`)
-  assert.ok(Math.abs(ends.transform - .5) < .01, `the transform transition runs to half size: ${JSON.stringify(ends)}`)
-  await settle()
-  assert.equal(await isOpen('picker'), false)
+  const leaving = await flip(page, 'picker', false, '#picker .ik-modal__panel')
+  assert.equal(leaving.open, true, 'the inner dialog is still open while its panel leaves')
+  assert.equal(leaving.transitions.opacity?.[1], 0, `the opacity transition runs to 0: ${JSON.stringify(leaving)}`)
+  assert.ok(near1(leaving.transitions.transform?.[1], .5), `the transform transition runs to half size: ${JSON.stringify(leaving)}`)
+  assert.equal(await until(page, () => document.querySelector('#picker').open, false), false)
   assert.equal(await isOpen('files'), true, 'the outer dialog stays')
   // On a phone both are sheets: the inner one slides up, and down again.
   const phone = await openPage('../fixtures/v2-modal-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
   try {
     await phone.evaluate(() => { window.fixture.files.value = true })
-    await phone.waitForTimeout(400)
-    // The running transform transition's first and last vertical offset, read off the panel with the transition held at each end (its keyframes keep the sheet's `var()` unresolved).
-    const slide = () => phone.evaluate(() => {
-      const panel = document.querySelector('#picker .ik-modal__panel')
-      const transition = panel.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform' && a.playState === 'running')
-      if (!transition) return null
-      const at = (time) => {
-        transition.currentTime = time
-        return new DOMMatrix(getComputedStyle(panel).transform).f
-      }
-      transition.pause()
-      const ends = [at(0), at(transition.effect.getTiming().duration - 1)]
-      transition.play()
-      return ends
-    })
-    await phone.evaluate(() => { window.fixture.picker.value = true })
-    await phone.waitForTimeout(30)
-    const up = await slide()
+    await until(phone, () => document.querySelector('#files').matches('[open].ik-modal--open') && document.querySelector('#files .ik-modal__panel').getAnimations().length === 0, true)
+    const { offset: up } = await flip(phone, 'picker', true, '#picker .ik-modal__panel')
     assert.ok(up && up[0] > 0 && Math.abs(up.at(-1)) < 1, `the inner sheet slides up from below: ${up}`)
-    await phone.waitForTimeout(400)
-    await phone.evaluate(() => { window.fixture.picker.value = false })
-    await phone.waitForTimeout(30)
-    const down = await slide()
+    await until(phone, () => document.querySelector('#picker .ik-modal__panel').getAnimations().length, 0)
+    const { offset: down } = await flip(phone, 'picker', false, '#picker .ik-modal__panel')
     assert.ok(down && Math.abs(down[0]) < 1 && down.at(-1) > 0, `the inner sheet slides down: ${down}`)
   } finally {
     await phone.close()
