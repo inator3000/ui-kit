@@ -10,6 +10,14 @@
   </fieldset>
   <label v-else class="ik-field" :class="{ 'ik-field--invalid': error, 'ik-field--floating': floating }">
     <span :id="floating ? undefined : captionId" class="ik-field__label">
+      <span
+        v-if="counter && !floating"
+        :id="counter.id"
+        class="ik-field__counter ik-limit-counter"
+        :class="{ 'ik-limit-counter--limit': counter.atLimit, 'ik-limit-counter--notice': counter.notice, 'ik-limit-counter--pulse': counter.pulse === 'motion', 'ik-limit-counter--flash': counter.pulse === 'still' }"
+        :data-state="counter.atLimit ? 'limit' : 'near'"
+        aria-hidden="true"
+      >{{ counter.text }}<span class="ik-limit-counter__spoken">{{ counter.spoken }}</span></span>
       <template v-if="floating">
         <span :id="captionId" class="ik-field__spoken">{{ spokenCaption }}</span>
         <span aria-hidden="true">{{ label }}<span v-if="optional" class="ik-field__meta">optional</span><span v-if="hint" class="ik-field__meta">— {{ hint }}</span></span>
@@ -48,8 +56,8 @@
 // the input (a test's `getByLabel('Password', { exact: true })` finds it).
 // The error describes it. Not with `group`, nor around another control or
 // a `prefix`.
-import { computed, provide, useId } from 'vue'
-import { FIELD } from './field'
+import { computed, provide, ref, useId } from 'vue'
+import { FIELD, type FieldCounter } from './field'
 
 const props = defineProps<{
   label: string
@@ -67,10 +75,16 @@ const props = defineProps<{
 const spokenCaption = computed(() => [props.label, props.optional && 'optional', props.hint && `— ${props.hint}`].filter(Boolean).join(' '))
 const captionId = useId()
 const errorId = `${captionId}-error`
+// A TextInput's length counter, on the caption's line (floated to its end:
+// the line is the caption's, so the field is the same height with it or
+// without; aria-hidden in the caption, so it is not part of the input's
+// name, which the input's description gives instead).
+const counter = ref<FieldCounter | null>(null)
 provide(FIELD, props.group ? null : {
   captionId,
   errorId: computed(() => (props.error ? errorId : undefined)),
   floating: computed(() => props.floating),
+  counter,
 })
 </script>
 
@@ -126,6 +140,14 @@ provide(FIELD, props.group ? null : {
   font-size: 11px;
   font-weight: 400;
   line-height: 1;
+}
+
+.ik-field__counter {
+  float: right;
+  margin-left: 12px;
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .ik-field__error {
