@@ -7,13 +7,13 @@
     </template>
     <template v-else-if="settings">
       <SettingsRow label="Registration" :description="modeDescription" :control-id="`${uid}-mode`">
-        <Select :id="`${uid}-mode`" :model-value="settings.registration_mode" :options="modeOptions" :disabled="saving" style="width: 180px" @update:model-value="value => save({ registration_mode: value as KitAdminSettings['registration_mode'] })" />
+        <Select :id="`${uid}-mode`" :model-value="settings.registration_mode" :options="modeOptions" :disabled="saving" @update:model-value="value => save({ registration_mode: value as KitAdminSettings['registration_mode'] })" />
       </SettingsRow>
       <SettingsRow label="Who may create invites" description="Admins can always create them." :control-id="`${uid}-creators`">
-        <Select :id="`${uid}-creators`" :model-value="settings.invite_creators" :options="creatorOptions" :disabled="saving" style="width: 180px" @update:model-value="value => save({ invite_creators: value as KitAdminSettings['invite_creators'] })" />
+        <Select :id="`${uid}-creators`" :model-value="settings.invite_creators" :options="creatorOptions" :disabled="saving" @update:model-value="value => save({ invite_creators: value as KitAdminSettings['invite_creators'] })" />
       </SettingsRow>
       <SettingsRow label="Invites expire after" :description="expiryDescription" :control-id="`${uid}-expiry`">
-        <Select :id="`${uid}-expiry`" :model-value="settings.invite_default_expires_in" :options="expiryOptions" :disabled="saving" style="width: 180px" @update:model-value="value => save({ invite_default_expires_in: String(value) })" />
+        <Select :id="`${uid}-expiry`" :model-value="settings.invite_default_expires_in" :options="expiryOptions" :disabled="saving" @update:model-value="value => save({ invite_default_expires_in: String(value) })" />
       </SettingsRow>
     </template>
   </SettingsSection>

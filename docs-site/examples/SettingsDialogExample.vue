@@ -109,7 +109,7 @@ const currencies = [
         <!-- The application's own row, after Name. -->
         <template #rows>
           <SettingsRow label="Default currency" description="New things use it when no currency is given.">
-            <ComboBox v-model="workspace.currency" :options="currencies" aria-label="Default currency" class="settings-demo__currency" />
+            <ComboBox v-model="workspace.currency" :options="currencies" aria-label="Default currency" />
           </SettingsRow>
         </template>
       </SettingsGeneralPage>
@@ -130,5 +130,4 @@ const currencies = [
 
 <style>
 .settings-demo { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.settings-demo__currency { width: 240px; }
 </style>

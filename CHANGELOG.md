@@ -50,6 +50,13 @@ name as without.
 
 ### Fixed
 
+- v2 `SettingsRow`: a field (a text input, a Select, a ComboBox) is one
+  width in every row (`--ik-settings-control-width`, 280px), at the row's
+  end, so a page's fields line up and "UAH · ₴ · Ukrainian Hryvnia" reads
+  whole; a button keeps its own width. On a phone a row with a field puts it
+  under the label, as wide as the row. `AdminInviteSettings`' Selects lose
+  their own 180px.
+
 - v2 dialogs (`Modal`, `ConfirmDialog`, every `useDialog`): focus no longer
   falls to the page's body when the control that opened the dialog is gone
   after it closes (a row deleted from its ⋮, now or after its request): it

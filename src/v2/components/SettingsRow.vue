@@ -135,6 +135,48 @@ label.ik-settings-row__label {
   min-width: 0;
 }
 
+/* A field (a text input, a Select, a ComboBox) is one width in every row, at
+   the row's end, so a page's fields line up and the longest currency
+   ("UAH · ₴ · Ukrainian Hryvnia") reads whole; a button keeps its own. */
+.ik-settings-row {
+  --ik-settings-control-width: 280px;
+}
+
+.ik-settings-row__control .ik-control {
+  flex: 0 1 var(--ik-settings-control-width);
+  width: var(--ik-settings-control-width);
+  max-width: 100%;
+  min-width: 0;
+}
+
+/* A phone: a row with a field puts it under the label, as wide as the row. */
+@media (max-width: 767px) {
+  .ik-settings-row--inline:has(.ik-row__trailing .ik-control) .ik-row__main {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+
+  .ik-settings-row--inline:has(.ik-row__trailing .ik-control) .ik-row__trailing {
+    grid-column: 1 / -1;
+  }
+
+  .ik-settings-row--inline:has(.ik-row__trailing .ik-control) .ik-settings-row__control {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .ik-settings-row--inline.ik-row--has-leading:has(.ik-row__trailing .ik-control) .ik-row__main {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  /* The field, and a wrapper it is in with a Save beside it, take the row. */
+  .ik-settings-row__control .ik-control,
+  .ik-settings-row__control > :has(.ik-control) {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}
+
 /* Stacked: the control under the copy, as wide as the row, 10px below. */
 .ik-settings-row--stacked .ik-row__content {
   display: grid;
