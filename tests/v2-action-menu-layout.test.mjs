@@ -503,7 +503,11 @@ test('the mouse on its way into the flyout may cross the rows below its row: the
   // The waits here are the menu's own timers, on the page's clock held still
   // between the moves: a round trip from here takes nothing from them, so a
   // pause of 200ms is 200ms to the menu (150ms opens or closes a flyout, the
-  // mouse heading into it has 300ms) on a loaded machine too.
+  // mouse heading into it has 300ms) on a loaded machine too. On a page of
+  // its own (the helpers above read `page`): an installed clock stays for
+  // the page's life, and the tests after this one keep the browser's.
+  const shared = page
+  page = await openPage('../fixtures/v2-action-menu-page.mjs', { viewport: DESKTOP })
   await page.clock.install()
   await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000)
   const wait = ms => page.clock.runFor(ms)
@@ -537,7 +541,8 @@ test('the mouse on its way into the flyout may cross the rows below its row: the
     await wait(400)
     assert.equal(await flyoutOpen('thing-menu'), false, 'down the menu, away from it: it closes')
   } finally {
-    await page.clock.resume()
+    await page.close()
+    page = shared
   }
 })
 
