@@ -50,6 +50,14 @@ name as without.
 
 ### Fixed
 
+- v2 dialogs (`Modal`, `ConfirmDialog`, every `useDialog`): focus no longer
+  falls to the page's body when the control that opened the dialog is gone
+  after it closes (a row deleted from its ⋮, now or after its request): it
+  goes to the same control of the row that took its place, else the row
+  before, else the list's search box or the screen's heading; a control
+  that stays but is switched off (a bulk "Delete 2" now "Delete 0") hands it
+  to the next control (Done). Cancel and Escape still give it back to the ⋮.
+
 - v2 `ConfirmDialog` (`useConfirmAction`): a title or text with one long
   unbroken word ("Remove https://…/grafana-deploy from Office?") wraps it,
   whole, instead of pushing the panel sideways into a horizontal scrollbar;

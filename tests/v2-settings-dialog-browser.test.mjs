@@ -255,7 +255,7 @@ test('phone: a sheet with the sections\' index; one back button that agrees with
   await settle(page)
   let state = await look(page)
   assert.equal(state.open, true)
-  assert.deepEqual(state.index, ['Account', 'Workspaces', 'API tokens'])
+  assert.deepEqual(state.index, ['Account', 'Workspaces', 'API tokens', 'Things'])
   assert.equal(state.heading, 'Settings')
   assert.equal(state.back, null, 'no back on the index')
   const box = await page.$eval('.ik-settings-dialog__panel', panel => panel.getBoundingClientRect().toJSON())
@@ -411,4 +411,53 @@ test('desktop: a header action, a standard Button, leaves the header as tall as 
   assert.ok(withAction.button.inside, `in the header: ${JSON.stringify(withAction)}`)
   assert.equal(withAction.head, without.head, 'the header is as tall with the action as without')
   assert.equal(withAction.body, without.body, 'the content starts at the same place')
+})
+
+// A row deleted from its ⋮ with the keyboard (⋮, Delete, the confirm's
+// Delete) takes the ⋮ the confirm would give focus back to: focus goes to
+// the ⋮ of the row in its place, else the row before, else (no rows left)
+// somewhere in the dialog; never the page's body, which throws a keyboard
+// user out to the browser. Cancel gives it back to the ⋮ it came from.
+const deleteByKeyboard = async (page, id, answer = 'Delete') => {
+  await page.focus(`[data-row-id="${id}"] .ik-action-menu__trigger`)
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('[role="menuitem"]:visible')
+  await page.keyboard.press('Enter')
+  await page.waitForSelector('.ik-confirm[open]')
+  await settle(page)
+  if (answer === 'Delete') await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await settle(page)
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 150)))
+}
+const focused = page => page.evaluate(() => {
+  const active = document.activeElement
+  return {
+    body: active === document.body || !active,
+    inDialog: Boolean(active?.closest('dialog.ik-settings-dialog')),
+    row: active?.closest('[data-row-id]')?.dataset.rowId ?? null,
+    menu: Boolean(active?.matches('.ik-action-menu__trigger')),
+    tag: active?.tagName,
+  }
+})
+
+test('desktop: a row deleted by keyboard hands focus to the next row\'s ⋮, the one before it at the end, the dialog when none is left', { skip }, async () => {
+  const page = await open('/settings/things')
+  await settle(page)
+
+  await deleteByKeyboard(page, 't2', 'Cancel')
+  assert.deepEqual(await focused(page), { body: false, inDialog: true, row: 't2', menu: true, tag: 'BUTTON' }, 'Cancel: back on its own ⋮')
+
+  await deleteByKeyboard(page, 't2')
+  assert.deepEqual(await focused(page), { body: false, inDialog: true, row: 't3', menu: true, tag: 'BUTTON' }, 'a middle row: the next row\'s ⋮')
+
+  await deleteByKeyboard(page, 't3')
+  assert.deepEqual(await focused(page), { body: false, inDialog: true, row: 't1', menu: true, tag: 'BUTTON' }, 'the last row: the one before it')
+
+  await deleteByKeyboard(page, 't1')
+  const empty = await focused(page)
+  await page.close()
+  assert.equal(empty.body, false, `the only row: not the body ${JSON.stringify(empty)}`)
+  assert.equal(empty.inDialog, true, 'inside the settings dialog')
+  assert.equal(empty.tag, 'H3', 'the screen\'s heading (the screen has no search box)')
 })

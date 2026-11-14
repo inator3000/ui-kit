@@ -5,11 +5,12 @@
 // Account, Workspaces (a list, a workspace's screen under it with a danger
 // zone) and API tokens; the account menu with two workspaces, "New
 // workspace" and "Manage workspaces"; `/edit` a page with unsaved
-// changes (`useDiscardGuard`). API tokens has a header action (`#actions`). `window.state.selected` is the
+// changes (`useDiscardGuard`). API tokens has a header action (`#actions`); Things rows a ⋮ → Delete. `window.state.selected` is the
 // action keys reported, `window.router` the router.
 import { computed, createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory, useRoute } from 'vue-router'
 import {
+  ActionMenu,
   AppScaffold,
   Button,
   PageRouterView,
@@ -23,6 +24,7 @@ import {
   menuItem,
   modalRoute,
   navIcons,
+  useConfirmAction,
   useDiscardGuard,
 } from '../../dist/v2.js'
 
@@ -67,7 +69,19 @@ const sections = [
   { key: 'account', label: 'Account', icon: navIcons.profile, keywords: ['password', 'profile'] },
   { key: 'workspaces', label: 'Workspaces' },
   { key: 'tokens', label: 'API tokens' },
+  { key: 'things', label: 'Things' },
 ]
+// Things: rows with a ⋮ → Delete that asks first and takes the row away
+// (`window.things` holds them; `window.resetThings(n)` puts n back).
+const things = reactive([])
+window.things = things
+window.resetThings = (count) => { things.splice(0, things.length, ...Array.from({ length: count }, (_, i) => ({ id: `t${i + 1}`, name: `Thing ${i + 1}` }))) }
+window.resetThings(3)
+const confirmAction = useConfirmAction()
+async function deleteThing(thing) {
+  if (!await confirmAction({ title: `Delete ${thing.name}?`, confirmLabel: 'Delete', tone: 'danger' })) return
+  things.splice(things.indexOf(thing), 1)
+}
 const workspaces = [{ id: 'home', name: 'Home' }, { id: 'office', name: 'Office' }]
 
 function screen({ section, sub, open }) {
@@ -92,6 +106,12 @@ function screen({ section, sub, open }) {
       { label: one.name },
       () => h(Button, { size: 'small', id: `open-${one.id}`, onClick: () => open('workspaces', one.id) }, () => 'Open'),
     )))
+  }
+  if (section === 'things') {
+    return h('ul', { id: 'things', style: 'margin: 0; padding: 0; list-style: none' }, things.map(thing => h('li', { key: thing.id, 'data-row-id': thing.id, style: 'display: flex; gap: 8px; align-items: center' }, [
+      h('span', thing.name),
+      h(ActionMenu, { options: [{ key: 'delete', label: 'Delete', tone: 'danger', onSelect: () => void deleteThing(thing) }], ariaLabel: `Actions for ${thing.name}`, variant: 'quiet', size: 'small' }),
+    ])))
   }
   return h('p', { id: 'tokens' }, 'No tokens yet.')
 }
