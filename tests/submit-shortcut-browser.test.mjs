@@ -77,6 +77,21 @@ test('does nothing while Save is busy, nor for a dialog whose only action is Del
   await closeDialog()
 })
 
+test("a form's submit button in the footer through form= submits it; busy or a danger one, nothing", { skip }, async () => {
+  await openDialog('linked')
+  await page.locator('#dialog-notes').click()
+  await page.keyboard.press('Control+Enter')
+  assert.deepEqual(await done(), ['dialog-form-submit:dialog-linked'])
+  await closeDialog()
+  for (const kind of ['linked-busy', 'linked-danger']) {
+    await openDialog(kind)
+    await page.locator('#dialog-name').click()
+    await page.keyboard.press('Control+Enter')
+    assert.deepEqual(await done(), [], kind)
+    await closeDialog()
+  }
+})
+
 test('outside any form or dialog, and with Alt held, does nothing', { skip }, async () => {
   await page.locator('#page-note').click()
   await page.keyboard.press('Control+Alt+Enter')

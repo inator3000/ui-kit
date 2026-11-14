@@ -15,23 +15,30 @@ function enabled(button: HTMLElement): boolean {
   )
 }
 
+const danger = (button: Element) => button.classList.contains('ik-button--danger')
+
 /** The dialog's main action: the last primary button of its own footer (a
  * danger button, Delete, never answers a shortcut). */
 function dialogPrimary(dialog: Element): HTMLElement | null {
-  const buttons = [...dialog.querySelectorAll<HTMLElement>('.ik-modal-footer .ik-button--primary:not(.ik-button--danger)')]
-  return buttons.filter((button) => button.closest('dialog') === dialog).at(-1) ?? null
+  const buttons = [...dialog.querySelectorAll<HTMLElement>('.ik-modal-footer .ik-button--primary')]
+  return buttons.filter((button) => button.closest('dialog') === dialog && !danger(button)).at(-1) ?? null
 }
 
 /**
- * What Ctrl+Enter at `from` does, or null for nothing: a form's own submit
- * button submits it; a form without one, or no form, takes its dialog's
- * primary button; a form in no dialog with no submit button submits as
- * Enter in its only field would. A disabled or busy button does nothing.
+ * What Ctrl+Enter at `from` does, or null for nothing: a form's submit
+ * button submits it, inside the form or tied to it by `form=` (a dialog's
+ * footer); a form without one, or no form, takes its dialog's primary
+ * button; a form in no dialog with no submit button submits as Enter in its
+ * only field would. A disabled or busy button, or a form whose only submit
+ * buttons are danger ones, does nothing.
  */
 export function submitShortcutAction(from: Element): (() => void) | null {
   const form = from.closest('form')
-  const own = form ? [...form.querySelectorAll<HTMLElement>(SUBMIT)].find((b) => b.closest('form') === form) : undefined
-  if (form && own) return enabled(own) ? () => form.requestSubmit(own as HTMLButtonElement) : null
+  const submitters = form ? [...form.elements].filter((el): el is HTMLElement => el.matches(SUBMIT)) : []
+  if (form && submitters.length) {
+    const own = submitters.find((button) => !danger(button))
+    return own && enabled(own) ? () => form.requestSubmit(own) : null
+  }
   const dialog = from.closest('dialog')
   const primary = dialog ? dialogPrimary(dialog) : null
   if (primary) return enabled(primary) ? () => primary.click() : null

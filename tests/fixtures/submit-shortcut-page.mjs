@@ -1,7 +1,9 @@
 // The v2 AppScaffold with a page form (a text area, a Save submit button)
 // and a kit Modal opened by `window.open(kind)`: `form` (its fields in a
 // form, Save in the footer as a plain button), `plain` (no form), `busy`
-// (Save loading), `danger` (only a Delete). Each action counts itself in
+// (Save loading), `danger` (only a Delete), `linked` and `linked-busy` (the
+// form's submit button in the footer through `form=`, the second loading),
+// `linked-danger` (that button is a danger Revoke). Each action counts itself in
 // `window.done`. For submit-shortcut-browser.test.mjs; nothing here installs
 // the shortcut: the scaffold does.
 import { createApp, h, ref } from 'vue'
@@ -27,15 +29,24 @@ const Page = {
             h(Field, { label: 'Name' }, () => h(TextInput, { id: 'dialog-name', modelValue: name.value, 'onUpdate:modelValue': (v) => { name.value = v } })),
             h(Field, { label: 'Notes' }, () => h(TextArea, { id: 'dialog-notes', modelValue: note.value, 'onUpdate:modelValue': (v) => { note.value = v } })),
           ]
-          return kind.value === 'form'
-            ? h('form', { onSubmit: (event) => { event.preventDefault(); window.done.push('dialog-form-submit') } }, fields)
+          return kind.value === 'form' || kind.value.startsWith('linked')
+            ? h('form', { id: 'dialog-form', onSubmit: (event) => { event.preventDefault(); window.done.push(`dialog-form-submit:${event.submitter?.id ?? ''}`) } }, fields)
             : h('div', fields)
         },
         footer: () => h(ModalFooter, null, () => [
           h(Button, { id: 'dialog-cancel', onClick: () => window.done.push('cancel') }, () => 'Cancel'),
           kind.value === 'danger'
             ? h(Button, { id: 'dialog-delete', variant: 'primary', tone: 'danger', onClick: () => window.done.push('delete') }, () => 'Delete')
-            : h(Button, { id: 'dialog-save', variant: 'primary', loading: kind.value === 'busy', onClick: () => window.done.push(`save:${kind.value}`) }, () => 'Save'),
+            : kind.value.startsWith('linked')
+              ? h(Button, {
+                  id: 'dialog-linked',
+                  type: 'submit',
+                  form: 'dialog-form',
+                  variant: 'primary',
+                  tone: kind.value === 'linked-danger' ? 'danger' : undefined,
+                  loading: kind.value === 'linked-busy',
+                }, () => (kind.value === 'linked-danger' ? 'Revoke' : 'Save'))
+              : h(Button, { id: 'dialog-save', variant: 'primary', loading: kind.value === 'busy', onClick: () => window.done.push(`save:${kind.value}`) }, () => 'Save'),
         ]),
       }),
     ])

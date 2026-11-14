@@ -12,8 +12,9 @@ sheet under a finger and the SettingsDialog's search.
 ### Added
 
 - Ctrl+Enter (⌘+Enter on a Mac) anywhere in a form or a dialog does what
-  its main button does: the form's own submit button, else the dialog's
-  primary footer button (never a danger one), else the form; from a text
+  its main button does: the form's own submit button (inside it or tied
+  to it by `form=`; never a danger one), else the dialog's primary footer
+  button (never a danger one), else the form; from a text
   area too, where Shift+Enter stays a new line. A disabled or busy button
   does nothing. AppScaffold, AppLayout and the auth pages install it;
   a frame of an application's own calls `installSubmitShortcut()` from
