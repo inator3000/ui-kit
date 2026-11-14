@@ -9,7 +9,7 @@ const SUBMIT = 'button:not([type]), button[type="submit"], input[type="submit"]'
 
 function enabled(button: HTMLElement): boolean {
   return !(
-    (button as HTMLButtonElement).disabled ||
+    button.matches(':disabled') ||
     button.getAttribute('aria-disabled') === 'true' ||
     button.classList.contains('ik-button--loading')
   )

@@ -92,6 +92,13 @@ test("a form's submit button in the footer through form= submits it; busy or a d
   }
 })
 
+test('does nothing for a form whose Save a disabled fieldset disables, as Enter does not', { skip }, async () => {
+  await page.locator('#fieldset-name').click()
+  await page.keyboard.press('Control+Enter')
+  await page.keyboard.press('Enter')
+  assert.deepEqual(await done(), [])
+})
+
 test('outside any form or dialog, and with Alt held, does nothing', { skip }, async () => {
   await page.locator('#page-note').click()
   await page.keyboard.press('Control+Alt+Enter')

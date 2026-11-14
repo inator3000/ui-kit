@@ -1,4 +1,5 @@
-// The v2 AppScaffold with a page form (a text area, a Save submit button)
+// The v2 AppScaffold with a page form (a text area, a Save submit button),
+// a form whose Save sits in a disabled fieldset
 // and a kit Modal opened by `window.open(kind)`: `form` (its fields in a
 // form, Save in the footer as a plain button), `plain` (no form), `busy`
 // (Save loading), `danger` (only a Delete), `linked` and `linked-busy` (the
@@ -22,6 +23,11 @@ const Page = {
       h('form', { id: 'page-form', onSubmit: (event) => { event.preventDefault(); window.done.push('page-form') } }, [
         h(Field, { label: 'Note' }, () => h(TextArea, { id: 'page-note', modelValue: note.value, 'onUpdate:modelValue': (v) => { note.value = v } })),
         h(Button, { id: 'page-save', type: 'submit', variant: 'primary' }, () => 'Save'),
+      ]),
+      // Save disabled by the fieldset around it, not by its own attribute.
+      h('form', { id: 'fieldset-form', onSubmit: (event) => { event.preventDefault(); window.done.push('fieldset-form') } }, [
+        h('input', { id: 'fieldset-name', 'aria-label': 'Name' }),
+        h('fieldset', { disabled: true }, [h(Button, { id: 'fieldset-save', type: 'submit', variant: 'primary' }, () => 'Save')]),
       ]),
       h(Modal, { show: !!kind.value, title: 'Edit', 'onUpdate:show': (v) => { if (!v) kind.value = '' } }, {
         default: () => {
