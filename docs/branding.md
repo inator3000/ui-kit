@@ -498,7 +498,7 @@ Settings; the label stays concise.
 - movie: `library`, `movies`, `watchlist`, `reviews`
 - trading: `inventory`, `trades`, `pipeline`, `farm`
 - misc: `logs`, `tasks`, `servers`, `reports`
-- things: `lists`
+- things: `lists`, `storage` (the rooms and boxes things are kept in: thinginator's Places pass it explicitly, since `places` stays the map pin for real places)
 
 No two entries draw the same, so no two items of one menu look alike,
 except the names `navIconSynonyms` lists as one concept (`dashboard` and

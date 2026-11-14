@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.62.0 — 2026-11-14
+
+A minor release: a nav icon for storage places, rooms and boxes.
+
+### Added
+
+- `navIcons.storage`, from the root and from v2 alike: `ArchiveOutline`
+  (a box with its lid), for the rooms and boxes things are kept in.
+  thinginator's Places pass it (`menuItem('Places', '/places',
+  navIcons.storage)`); `navIcons.places` stays the map pin
+  (`LocationOutline`), right for familyinator's places on a map.
+  No other entry draws the box; Things keep `CubeOutline` (`inventory`).
+
 ## 1.61.0 — 2026-11-14
 
 A minor release: Ctrl/⌘+Enter submits a form or a dialog, the desktop

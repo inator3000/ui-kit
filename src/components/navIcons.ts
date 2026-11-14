@@ -12,6 +12,7 @@ import {
   AddOutline,
   AlbumsOutline,
   AppsOutline,
+  ArchiveOutline,
   BarChartOutline,
   BriefcaseOutline,
   CalendarOutline,
@@ -50,6 +51,8 @@ export const navIcons = {
   dashboard: HomeOutline,
   home: HomeOutline,
   places: LocationOutline,
+  // Storage: rooms and boxes where things are kept (thinginator's Places), not a spot on a map.
+  storage: ArchiveOutline,
   settings: SettingsOutline,
   stats: StatsChartOutline,
   logout: LogOutOutline,
