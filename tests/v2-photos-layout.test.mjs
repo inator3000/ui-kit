@@ -71,6 +71,8 @@ test('the viewer is a modal dialog: the bar 12px in and 52px tall with every con
   const closeGlyph = await rect('.ik-photo-viewer__close svg')
   near(bar.right - closeGlyph.right, 18, 'the × glyph as far in from the right')
   assert.equal(await page.$eval('.ik-photo-viewer__counter', el => el.textContent.trim()), '1 / 3')
+  // At rest: once the viewer's transitions are over (a button's colour among them).
+  await settle(page, 0)
   assert.equal(await page.$eval('[data-action="delete"]', el => getComputedStyle(el).color), 'rgb(255, 143, 161)', 'a danger action is red at rest')
   assert.equal(await page.$eval('[data-action="cover"]', el => el.getAttribute('title')), 'Cover', 'the label is the tooltip')
 })

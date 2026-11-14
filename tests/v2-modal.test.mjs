@@ -20,11 +20,31 @@ const near = (a, b, message) => assert.ok(Math.abs(a - b) <= 1, `${message}: ${a
 const isOpen = id => page.evaluate(id => document.querySelector(`#${id}`).open, id)
 const log = () => page.evaluate(() => window.fixture.log.value)
 const set = (name, value) => page.evaluate(([name, value]) => { window.fixture[name].value = value }, [name, value])
-// The first keyframe's scale of a panel's running transform transition, or null when none runs. Read from the transition's own keyframes, not the computed transform: under load the frame this runs in is anywhere in the 220ms.
-const entryScale = selector => page.evaluate(s => {
-  const transition = document.querySelector(s).getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform')
-  return transition ? new DOMMatrix(transition.effect.getKeyframes()[0].transform).a : null
-}, selector)
+
+// Records, on the page, the frame after `dialog` opens (its panel's
+// transition starts then): the focused element's id or text, whether a
+// transition runs on the panel, and the first scale of its transform one.
+// Read with `opening()` whenever the press that opens it arrives.
+const watchOpening = (dialog, panel) => page.evaluate(([dialog, panel]) => {
+  const element = document.querySelector(dialog)
+  window.opening = new Promise((resolve) => {
+    const watch = new MutationObserver(() => {
+      if (!element.open) return
+      watch.disconnect()
+      requestAnimationFrame(() => {
+        const transitions = document.querySelector(panel).getAnimations().filter(a => a instanceof CSSTransition)
+        const transform = transitions.find(a => a.transitionProperty === 'transform')
+        resolve({
+          focused: document.activeElement.id || document.activeElement.textContent.trim(),
+          running: transitions.some(a => a.playState === 'running'),
+          from: transform ? new DOMMatrix(transform.effect.getKeyframes()[0].transform).a : null,
+        })
+      })
+    })
+    watch.observe(element, { attributes: true, attributeFilter: ['open'] })
+  })
+}, [dialog, panel])
+const opening = () => page.evaluate(() => window.opening)
 
 // Whatever the last test left open closes (its leave logs after 220ms), then the log is cleared.
 beforeEach(async () => {
@@ -43,15 +63,15 @@ beforeEach(async () => {
 // wait there of 400ms ends after a dialog's own 220ms timer, however late).
 
 test('opens as a modal dialog on the top layer, focuses the first control, and the page behind is inert', { skip }, async () => {
+  await watchOpening('#form', '#form .ik-modal__panel')
   await page.click('#open')
+  const opened = await opening()
   // It comes in, not just appears: the panel's transition is running right after the open class lands. A smoke check: headless Chromium computes the closed look in the frame before the open class anyway, so it cannot catch a missing style flush in `useDialog` (a real browser on the docs-site showed the panel just appearing).
-  await page.waitForTimeout(60)
   // Focus is placed before the first frame, not after the transition: `showModal()` puts it on the × (the first control in the DOM), and that showed for 220ms.
-  assert.equal(await page.evaluate(() => document.activeElement.id), 'name', 'the body\'s first control holds focus while the panel is still coming in')
-  assert.ok(await page.evaluate(() => document.querySelector('#form .ik-modal__panel').getAnimations().some(a => a instanceof CSSTransition && a.playState === 'running')), 'the panel transitions in')
+  assert.equal(opened.focused, 'name', 'the body\'s first control holds focus while the panel is still coming in')
+  assert.ok(opened.running, 'the panel transitions in')
   // And grows from half its size, so the growth from the press can be seen (from 92% it could not).
-  const from = await entryScale('#form .ik-modal__panel')
-  assert.ok(from !== null && Math.abs(from - .5) < .01, `the transform transition starts at half size: ${from}`)
+  assert.ok(opened.from !== null && Math.abs(opened.from - .5) < .01, `the transform transition starts at half size: ${opened.from}`)
   await settle()
   // It grows from the button that opened it: the panel's transform origin is the press, in the panel's own coordinates, past the panel's edge when the button is outside it (naive's modals did this; a dialog opened with no recent press grows from its centre). Read once the panel is at rest, so its rect is its untransformed box.
   const originOf = () => page.evaluate(() => {
@@ -307,23 +327,9 @@ test('a dirty dialog asks "Discard changes?" first; Keep editing keeps it, Disca
   await set('dirty', true)
   await page.click('#open')
   await settle()
-  // Read on the page in the frame the question's transition starts (the one after `showModal()`), whenever the Escape arrives.
-  await page.evaluate(() => {
-    const question = document.querySelector('#form .ik-confirm')
-    window.asked = new Promise((resolve) => {
-      const watch = new MutationObserver(() => {
-        if (!question.open) return
-        watch.disconnect()
-        requestAnimationFrame(() => {
-          const transition = question.querySelector('.ik-confirm__panel').getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'transform')
-          resolve({ focused: document.activeElement.textContent.trim(), from: transition ? new DOMMatrix(transition.effect.getKeyframes()[0].transform).a : null })
-        })
-      })
-      watch.observe(question, { attributes: true, attributeFilter: ['open'] })
-    })
-  })
+  await watchOpening('#form .ik-confirm', '#form .ik-confirm__panel')
   await page.keyboard.press('Escape')
-  const asked = await page.evaluate(() => window.asked)
+  const asked = await opening()
   // Cancel holds focus while the question is still coming in, not the ×: with the keyboard the last thing used, the ×'s ring showed for 220ms.
   assert.equal(asked.focused, 'Keep editing', 'Cancel focused while the question is still coming in')
   // The question grows from half its size too, the same fix as the Modal's.
