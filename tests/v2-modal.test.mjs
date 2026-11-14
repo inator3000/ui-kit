@@ -568,7 +568,45 @@ test('the owner closing a dialog while "Discard changes?" is up takes the questi
   assert.equal(await page.evaluate(() => document.querySelector('#form .ik-confirm').open), true, 'and asks again')
 })
 
-test('geometry: the 22px inset, the title 18px from the top, the × on its line, the footer under a line', { skip }, async () => {
+test('the line over the footer shows only while the body scrolls: none when it all fits, there once it is taller, gone again when it fits; the footer does not move', { skip }, async () => {
+  const footerLine = () => page.evaluate(() => {
+    const footer = document.querySelector('#form .ik-modal__footer'), body = document.querySelector('#form .ik-modal__body')
+    const style = getComputedStyle(footer)
+    const seen = style.borderTopStyle !== 'none' && parseFloat(style.borderTopWidth) > 0 && !/^rgba\(.*,\s*0\)$|^transparent$/.test(style.borderTopColor)
+    return { seen, scrolls: body.scrollHeight > body.clientHeight + 1, height: footer.getBoundingClientRect().height }
+  })
+  await set('filler', 0)
+  await page.click('#open')
+  await settle()
+  const short = await footerLine()
+  assert.deepEqual([short.scrolls, short.seen], [false, false], 'everything fits: no line')
+  await set('filler', 1200)
+  await settle()
+  const tall = await footerLine()
+  assert.deepEqual([tall.scrolls, tall.seen], [true, true], 'the body scrolls: the line')
+  near(tall.height, short.height, 'the footer as tall either way')
+  await set('filler', 0)
+  await settle()
+  const back = await footerLine()
+  assert.deepEqual([back.scrolls, back.seen], [false, false], 'it fits again: no line')
+})
+
+test('a ConfirmDialog has no line over its actions; they stand apart from the text by space alone', { skip }, async () => {
+  await page.click('#open-confirm')
+  await settle()
+  const c = await page.evaluate(() => {
+    const actions = document.querySelector('#confirm .ik-confirm__actions'), content = document.querySelector('#confirm .ik-confirm__content')
+    const style = getComputedStyle(actions)
+    return {
+      line: style.borderTopStyle !== 'none' && parseFloat(style.borderTopWidth) > 0 && !/^rgba\(.*,\s*0\)$|^transparent$/.test(style.borderTopColor),
+      gap: actions.querySelector('button').getBoundingClientRect().top - content.getBoundingClientRect().bottom + parseFloat(getComputedStyle(content).paddingBottom),
+    }
+  })
+  assert.equal(c.line, false, 'no line over the actions')
+  assert.ok(c.gap >= 20, `the buttons ${c.gap}px under the text`)
+})
+
+test('geometry: the 22px inset, the title 18px from the top, the × on its line, the footer under its line\'s room', { skip }, async () => {
   await page.click('#open')
   await settle()
   const g = await page.evaluate(() => {
@@ -605,7 +643,7 @@ test('geometry: the 22px inset, the title 18px from the top, the × on its line,
   near(g.close.height, 32, 'the × is a 32px button')
   near(g.closeGlyph.height, 18, 'around an 18px glyph')
   near((g.close.top + g.close.bottom) / 2, (g.title.top + 1.25 * 18 / 2), 'the × centred on the title\'s first line')
-  assert.equal(g.footer.borderTop, '1px', 'a line over the footer')
+  assert.equal(g.footer.borderTop, '1px', 'the footer keeps the line\'s pixel, drawn or not')
   near(g.footer.bottom - g.save.bottom, 20, '20px under the actions')
   near(g.save.top - g.footer.top, 16 + 1, '16px over them (under the line)')
   near(g.save.height, 36, 'a footer button is 36px tall')

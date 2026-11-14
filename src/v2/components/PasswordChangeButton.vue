@@ -70,10 +70,7 @@
     </template>
     <template #footer="{ requestClose }">
       <ModalFooter>
-        <template #meta>
-          <template v-if="manager.submitting.value">changing…</template>
-          <template v-else>esc to close</template>
-        </template>
+        <template v-if="manager.submitting.value" #meta>changing…</template>
         <Button size="large" :disabled="manager.submitting.value" @click="requestClose">{{ cancelLabel }}</Button>
         <Button
           size="large"

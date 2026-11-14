@@ -9,8 +9,10 @@
 // A modal's actions, right-aligned: Cancel, then what the dialog is for
 // (`Button variant="primary"`). Each is 36px tall here; on a phone sheet
 // 44px, sharing a row while they fit and stacking, the primary on top
-// nearest the thumb, when they do not. A `meta` slot (a count, "esc to
-// close") sits at the left edge.
+// nearest the thumb, when they do not. A `meta` slot (a count, a status
+// such as "creating…") sits at the left edge; pass it only while it has
+// something to say (`<template v-if="busy" #meta>`): without it nothing is
+// drawn there and the actions keep their place.
 import { useSlots } from 'vue'
 
 const slots = useSlots()

@@ -1,5 +1,5 @@
 // A v2 Modal for v2-modal.test.mjs: a form dialog (title, a field, Cancel
-// and Save), opened from a button on the page; `dirty` and `busy` are
+// and Save, a filler whose height `filler` sets), opened from a button on the page; `dirty` and `busy` are
 // toggled by checkboxes so a test can ask the closing rules. A rows dialog
 // shows CardRows running edge to edge; a confirm dialog stands on its own,
 // and another has a text field in its content. A lazy dialog renders its
@@ -23,10 +23,12 @@ createApp({
     const files = ref(false)
     const picker = ref(false)
     const name = ref('')
+    // Height of a filler at the end of the form's body: 0 fits, 1200 makes the body scroll.
+    const filler = ref(0)
     const log = ref([])
     const note = (what) => { log.value = [...log.value, what] }
     const modal = ref(null)
-    window.fixture = { open, rows, confirm, dirty, busy, tall, lazy, confirmInput, files, picker, name, log, requestClose: () => modal.value.requestClose() }
+    window.fixture = { filler, open, rows, confirm, dirty, busy, tall, lazy, confirmInput, files, picker, name, log, requestClose: () => modal.value.requestClose() }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
@@ -55,6 +57,7 @@ createApp({
             h(Field, { label: 'Shop', hint: 'where it was bought' }, () => h('input', { id: 'shop', style: { width: '100%', height: '36px', boxSizing: 'border-box' } })),
           ]),
           h('p', { id: 'body-text', style: { margin: 0, lineHeight: '20px' } }, 'The body.'),
+          h('div', { id: 'filler', style: { height: `${filler.value}px` } }),
         ]),
         footer: ({ requestClose }) => h(ModalFooter, null, () => [
           h(Button, { id: 'cancel', onClick: requestClose }, () => 'Cancel'),

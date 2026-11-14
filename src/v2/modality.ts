@@ -31,6 +31,16 @@ export function isModifierOnly(event: KeyboardEvent): boolean {
   return MODIFIER_KEYS.has(event.key)
 }
 
+/**
+ * Escape: a dismissal, not navigation. A dialog, a sheet or a menu opened by
+ * a pointer and closed with Escape hands the focus back to its trigger (a
+ * row, a ⋮, a button) unringed, as the pointer left it; after the keyboard
+ * the ring stays, and Tab or an arrow after Escape rings as ever.
+ */
+export function isDismissOnly(event: KeyboardEvent): boolean {
+  return event.key === 'Escape'
+}
+
 /** What the user last moved focus with, on `<html>` as `data-inator-modality`. */
 export type InputModality = 'pointer' | 'keyboard'
 
@@ -48,7 +58,8 @@ function set(modality: InputModality) {
  * Follows the document's input modality on `<html>` (`data-inator-modality`):
  * `pointer` from a press of a mouse, a finger or a pen, `keyboard` from a
  * key that does something. A modifier alone (Shift on its way to Shift+Tab,
- * Caps Lock) and a shortcut (Control, Alt or Meta held) leave it as it was,
+ * Caps Lock), a shortcut (Control, Alt or Meta held) and Escape (a
+ * dismissal: focus back on a trigger, see `isDismissOnly`) leave it as it was,
  * although Chromium turns a clicked element's focus `:focus-visible` on any
  * key; under `pointer` the kit's focus rings stay off (`modality.css`), and
  * the first Tab or arrow brings them back. Installed once for the document
@@ -64,7 +75,7 @@ export function installInputModality(): void {
   document.addEventListener('mousedown', pointer, options)
   document.addEventListener('touchstart', pointer, options)
   document.addEventListener('keydown', (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || isModifierOnly(event)) return
+    if (event.altKey || event.ctrlKey || event.metaKey || isModifierOnly(event) || isDismissOnly(event)) return
     set('keyboard')
   }, options)
 }

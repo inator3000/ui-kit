@@ -227,8 +227,9 @@ defineExpose({ raise })
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
-  padding: 16px var(--ik-confirm-inset) 20px;
-  border-top: 1px solid var(--color-divider);
+  /* No line over the actions: in a card this small it cut it in two. The
+     space alone sets them apart, 26px under the text. */
+  padding: 8px var(--ik-confirm-inset) 20px;
 }
 
 /* The compact sheet (a phone). */
@@ -267,8 +268,7 @@ defineExpose({ raise })
 .ik-confirm--sheet .ik-confirm__actions {
   flex-direction: column-reverse;
   align-items: stretch;
-  padding: 14px 18px max(14px, env(safe-area-inset-bottom, 0px));
-  border-top-color: var(--color-border-strong, rgba(255, 255, 255, .16));
+  padding: 8px 18px max(14px, env(safe-area-inset-bottom, 0px));
 }
 
 .ik-confirm--sheet .ik-confirm__actions > .ik-button {

@@ -40,10 +40,7 @@
 
     <template #footer="{ requestClose }">
       <ModalFooter>
-        <template #meta>
-          <template v-if="loading">creating…</template>
-          <template v-else>esc to close</template>
-        </template>
+        <template v-if="loading" #meta>creating…</template>
         <Button size="large" :disabled="loading" @click="requestClose">Cancel</Button>
         <Button size="large" variant="primary" type="submit" :form="formId" :disabled="loading" :loading="loading">Create token</Button>
       </ModalFooter>

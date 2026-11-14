@@ -58,7 +58,7 @@
       <div ref="body" class="ik-modal__body">
         <slot :request-close="requestClose" />
       </div>
-      <footer v-if="slots.footer" ref="footer" class="ik-modal__footer">
+      <footer v-if="slots.footer" ref="footer" class="ik-modal__footer" :class="{ 'ik-modal__footer--divided': scrolls }">
         <slot name="footer" :request-close="requestClose" />
       </footer>
       <ConfirmDialog
@@ -82,7 +82,9 @@
 // page behind it inert and the focus kept inside; a centred card on a
 // desktop, a bottom sheet on a phone (swipe down to close, kept above the
 // keyboard). Its parts: a header (the title, a subtitle, the ×), a body
-// that scrolls, a footer that does not (`ModalFooter` with the actions).
+// that scrolls, a footer that does not (`ModalFooter` with the actions),
+// under a line only while the body scrolls (there is more above it); when
+// everything fits, no line cuts the card (its pixel is kept, so nothing moves).
 // 22px inset throughout (18 on the sheet, 16 under 640px); the title 18px
 // from the top. Escape, the ×, a click outside, a swipe and `requestClose`
 // (the Cancel button) all go the same way: never while `busy`, and with
@@ -318,6 +320,32 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 // flush, after `shown` found nothing, and this runs before the first frame)
 // or one still loading. On the element's own `open`, not the transition's:
 // that only starts a frame later.
+// Whether the body scrolls, for the footer's line: measured whenever the
+// body or anything in it changes size, and when its children change.
+const scrolls = ref(false)
+let sizeWatch: ResizeObserver | null = null
+let childWatch: MutationObserver | null = null
+function measureBody() {
+  const element = body.value
+  scrolls.value = Boolean(element) && element!.scrollHeight > element!.clientHeight + 1
+}
+function watchSizes() {
+  if (!sizeWatch || !body.value) return
+  sizeWatch.disconnect()
+  sizeWatch.observe(body.value)
+  for (const child of body.value.children) sizeWatch.observe(child)
+}
+onMounted(() => {
+  if (!body.value || typeof ResizeObserver === 'undefined') return
+  sizeWatch = new ResizeObserver(measureBody)
+  watchSizes()
+  if (typeof MutationObserver !== 'undefined') {
+    childWatch = new MutationObserver(() => { watchSizes(); measureBody() })
+    childWatch.observe(body.value, { childList: true, subtree: true })
+  }
+})
+onBeforeUnmount(() => { sizeWatch?.disconnect(); childWatch?.disconnect() })
+
 let contentWatch: MutationObserver | null = null
 onMounted(() => {
   if (typeof MutationObserver === 'undefined' || !body.value) return
@@ -529,7 +557,13 @@ onBeforeUnmount(() => contentWatch?.disconnect())
 .ik-modal__footer {
   flex: none;
   padding: 16px var(--ik-modal-inset) 20px;
-  border-top: 1px solid var(--color-divider);
+  /* A line only while the body scrolls (`--divided`); its pixel is always there. */
+  border-top: 1px solid transparent;
+}
+
+/* The border colour: the divider is all but the raised panel's own. */
+.ik-modal__footer--divided {
+  border-top-color: var(--color-border);
 }
 
 /* The bottom sheet (a phone): the panel leaves the centred flow and sits on
@@ -596,6 +630,9 @@ onBeforeUnmount(() => contentWatch?.disconnect())
 
 .ik-modal--sheet > :where(.ik-modal__panel) > .ik-modal__footer {
   padding: 12px var(--ik-modal-inset) max(12px, env(safe-area-inset-bottom, 0px));
+}
+
+.ik-modal--sheet > :where(.ik-modal__panel) > .ik-modal__footer--divided {
   border-top-color: var(--ik-modal-sheet-divider);
 }
 

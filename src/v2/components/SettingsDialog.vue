@@ -685,7 +685,8 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   gap: 8px;
   min-height: 56px;
   padding: 14px 12px 6px;
-  border-bottom: 1px solid var(--color-divider);
+  /* The border colour: the divider is all but the raised sheet's own. */
+  border-bottom: 1px solid var(--color-border);
   touch-action: none;
   user-select: none;
 }

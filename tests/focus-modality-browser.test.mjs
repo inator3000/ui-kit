@@ -101,6 +101,25 @@ test('a Button, a Toggle and a Checkbox clicked, then Shift alone: no ring; the 
   }
 })
 
+test('Escape dismisses, it does not navigate: after a click it leaves the modality pointer and lights no ring; after the keyboard it stays keyboard; Tab after it rings', { skip }, async () => {
+  const modality = () => v2.evaluate(() => document.documentElement.getAttribute('data-inator-modality'))
+  await home(v2)
+  const rest = { save: await ring(v2, '#save'), cancel: await ring(v2, '#cancel') }
+  await v2.click('#save')
+  await v2.mouse.move(1000, 700)
+  assert.equal(await modality(), 'pointer')
+  await v2.keyboard.press('Escape')
+  assert.equal(await modality(), 'pointer', 'a click, then Escape: still the pointer\'s')
+  assert.equal(await ringed(v2, '#save', rest.save), false, 'a click, then Escape: no ring')
+  await v2.keyboard.press('Tab')
+  assert.equal(await modality(), 'keyboard', 'Tab after Escape: the keyboard\'s')
+  assert.equal(await focusedId(v2), 'cancel')
+  assert.equal(await ringed(v2, '#cancel', rest.cancel), true, 'Tab after Escape: ringed')
+  await v2.keyboard.press('Escape')
+  assert.equal(await modality(), 'keyboard', 'the keyboard, then Escape: still the keyboard\'s')
+  assert.equal(await ringed(v2, '#cancel', rest.cancel), true, 'the keyboard, then Escape: the ring stays')
+})
+
 test('a text field clicked keeps its focus ring through Shift and typing: the kit\'s and one ringed by an outline', { skip }, async () => {
   for (const [target, ringOn] of [['#name', '.ik-control:has(#name)'], ['#note', '#note']]) {
     await home(v2)
