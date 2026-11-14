@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.59.0 — 2026-11-14
+
+A minor release: a table and its column picker, for thinginator's Things
+table (a Table view beside Rows and Cards, columns from class
+fields, sorted on the server, the name held while it scrolls sideways).
+
+### Added
+
+- v2 `DataTable`: rows under a header of named columns. A `sortable`
+  header is a button that emits `update:sort` (the column's
+  `firstDirection` first, then the other way) and carries `aria-sort`; an
+  empty cell shows "—" (`emptyMark`), the `cell` slot draws the others.
+  Wider than its box it scrolls sideways inside it with the first column
+  held at the left edge (`stickyFirst`), at a desktop's width and a
+  phone's alike.
+- v2 `ColumnPicker`: a "Columns" pill whose panel lists the shown columns
+  with Move up, Move down and Remove (a `locked` one stays), and the
+  others under their `group`, found by a search; each change emits the
+  whole new order.
+
 ## 1.58.0 — 2026-11-13
 
 A minor release: the frontend of backend-kit 1.10.0's admin panel, hashed

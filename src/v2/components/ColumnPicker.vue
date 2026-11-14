@@ -1,0 +1,348 @@
+<template>
+  <span ref="root" class="ik-column-picker" :class="{ 'ik-column-picker--open': shown }" @keydown.esc="onEscape">
+    <button
+      ref="trigger"
+      type="button"
+      class="ik-column-picker__button"
+      :aria-expanded="shown"
+      :aria-controls="panelId"
+      aria-haspopup="dialog"
+      @click="shown ? close(true) : open()"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v9h-11zM6.5 3.5v9M10 3.5v9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /></svg>
+      <span>{{ label }}</span>
+    </button>
+    <div :id="panelId" ref="popover" class="ik-popup ik-column-picker__panel" popover="manual" role="dialog" :aria-label="label">
+      <h3 class="ik-popup__group">{{ shownLabel }}</h3>
+      <ol class="ik-column-picker__shown">
+        <li v-for="(key, index) in modelValue" :key="key" class="ik-column-picker__row" :data-key="key">
+          <span class="ik-column-picker__name">
+            {{ optionOf(key)?.label ?? key }}
+            <span v-if="optionOf(key)?.group" class="ik-column-picker__group">{{ optionOf(key)?.group }}</span>
+          </span>
+          <button type="button" class="ik-column-picker__tool" data-tool="up" :disabled="index === 0" :aria-label="`Move ${nameOf(key)} up`" @click="move(index, -1, 'up')">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button type="button" class="ik-column-picker__tool" data-tool="down" :disabled="index === modelValue.length - 1" :aria-label="`Move ${nameOf(key)} down`" @click="move(index, 1, 'down')">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button v-if="!optionOf(key)?.locked" type="button" class="ik-column-picker__tool" data-tool="remove" :aria-label="`Remove ${nameOf(key)}`" @click="remove(index)">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+          </button>
+          <span v-else class="ik-column-picker__tool ik-column-picker__tool--spacer" aria-hidden="true" />
+        </li>
+      </ol>
+      <h3 class="ik-popup__group">{{ addLabel }}</h3>
+      <input
+        ref="search"
+        v-model="query"
+        type="search"
+        class="ik-column-picker__search"
+        :placeholder="searchPlaceholder"
+        :aria-label="searchPlaceholder"
+        autocomplete="off"
+        spellcheck="false"
+      >
+      <div class="ik-column-picker__addable">
+        <template v-for="group in groups" :key="group.name">
+          <h4 v-if="group.name" class="ik-popup__group ik-column-picker__heading">{{ group.name }}</h4>
+          <button
+            v-for="option in group.options"
+            :key="option.key"
+            type="button"
+            class="ik-popup__option ik-column-picker__add"
+            :aria-label="option.group ? `Add ${option.group} ${option.label}` : `Add ${option.label}`"
+            @click="add(option)"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+            <span>{{ option.label }}</span>
+          </button>
+        </template>
+        <p v-if="!groups.length" class="ik-column-picker__none">{{ query.trim() ? noMatchLabel : allShownLabel }}</p>
+      </div>
+    </div>
+  </span>
+</template>
+
+<script setup lang="ts">
+// Which columns a table shows, and in what order, from a button ("Columns")
+// that opens a panel under it on the top layer (the kit's list panel,
+// `useAnchoredPopover`: flipped above where the room below is short, slid
+// inside the viewport, closed by a press outside or the button scrolling
+// away). The panel lists the shown columns in order, each with Move up,
+// Move down and Remove (a `locked` one has no Remove), then a search over
+// the others and those others as rows grouped under their `group`
+// (a class's name), each adding its column at the end. Every change emits
+// `update:modelValue` with the whole new order; the picker keeps none of
+// it. Focus goes to the search on opening and stays on the moved column's
+// button as it moves; Escape closes and puts focus back on the button.
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
+import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { addableGroups, movedColumn, type ColumnPickerOption } from './columnPicker'
+import '../styles/popup.css'
+
+const props = withDefaults(defineProps<{
+  /** The keys of the shown columns, in order. */
+  modelValue: readonly string[]
+  options: readonly ColumnPickerOption[]
+  /** The button's words and the panel's name. */
+  label?: string
+  shownLabel?: string
+  addLabel?: string
+  searchPlaceholder?: string
+  noMatchLabel?: string
+  allShownLabel?: string
+}>(), {
+  label: 'Columns',
+  shownLabel: 'Shown',
+  addLabel: 'Add a column',
+  searchPlaceholder: 'Find a field',
+  noMatchLabel: 'No field matches',
+  allShownLabel: 'Every column is shown',
+})
+const emit = defineEmits<{ 'update:modelValue': [keys: string[]] }>()
+
+const panelId = useId()
+const root = useTemplateRef<HTMLElement>('root')
+const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const popover = useTemplateRef<HTMLElement>('popover')
+const search = useTemplateRef<HTMLInputElement>('search')
+const shown = ref(false)
+const query = ref('')
+
+const byKey = computed(() => new Map(props.options.map(option => [option.key, option])))
+const groups = computed(() => addableGroups(props.options, props.modelValue, query.value))
+const optionOf = (key: string) => byKey.value.get(key)
+function nameOf(key: string): string {
+  const option = optionOf(key)
+  if (!option) return key
+  return option.group ? `${option.group} ${option.label}` : option.label
+}
+
+const anchored = useAnchoredPopover({
+  anchor: () => trigger.value,
+  popover,
+  align: 'end',
+  minHeight: 160,
+  inside: () => [root.value],
+  onDismiss: () => close(),
+})
+
+function open() {
+  if (shown.value) return
+  shown.value = true
+  void nextTick(() => {
+    if (!shown.value) return
+    anchored.show()
+    search.value?.focus({ preventScroll: true })
+  })
+}
+
+function close(refocus = false) {
+  if (!shown.value) return
+  shown.value = false
+  query.value = ''
+  anchored.hide()
+  if (refocus) trigger.value?.focus({ preventScroll: true })
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (!shown.value) return
+  event.preventDefault()
+  close(true)
+}
+
+function update(keys: string[]) {
+  emit('update:modelValue', keys)
+  void nextTick(() => anchored.place())
+}
+
+function move(index: number, by: number, tool: 'up' | 'down') {
+  const key = props.modelValue[index]
+  update(movedColumn(props.modelValue, index, by))
+  // The same button of the moved row, or the other one where it reached an end.
+  void nextTick(() => {
+    const row = popover.value?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key ?? '')}"]`)
+    const same = row?.querySelector<HTMLButtonElement>(`[data-tool="${tool}"]`)
+    const other = row?.querySelector<HTMLButtonElement>(`[data-tool="${tool === 'up' ? 'down' : 'up'}"]`)
+    ;(same && !same.disabled ? same : other)?.focus({ preventScroll: true })
+  })
+}
+
+function remove(index: number) {
+  update(props.modelValue.filter((_key, at) => at !== index))
+  void nextTick(() => search.value?.focus({ preventScroll: true }))
+}
+
+function add(option: ColumnPickerOption) {
+  update([...props.modelValue, option.key])
+  void nextTick(() => search.value?.focus({ preventScroll: true }))
+}
+</script>
+
+<style>
+.ik-column-picker {
+  display: inline-flex;
+}
+
+.ik-column-picker__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+  font-family: var(--ik-font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ik-column-picker__button svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ik-column-picker__button:hover,
+.ik-column-picker--open .ik-column-picker__button {
+  background: color-mix(in srgb, var(--color-surface-2), white 6%);
+}
+
+.ik-column-picker__button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.ik-column-picker__panel {
+  width: min(340px, calc(100vw - 16px));
+}
+
+.ik-column-picker__shown {
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.ik-column-picker__row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 34px;
+  padding: 0 4px 0 10px;
+  border-radius: 7px;
+}
+
+.ik-column-picker__row:hover {
+  background: rgba(255, 255, 255, .05);
+}
+
+.ik-column-picker__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ik-column-picker__group {
+  margin-left: 6px;
+  color: var(--color-text-dim);
+  font-size: 12px;
+}
+
+.ik-column-picker__tool {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.ik-column-picker__tool svg {
+  width: 14px;
+  height: 14px;
+}
+
+.ik-column-picker__tool:hover:not(:disabled) {
+  background: rgba(255, 255, 255, .08);
+  color: var(--color-text-strong);
+}
+
+.ik-column-picker__tool:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.ik-column-picker__tool:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+}
+
+.ik-column-picker__tool--spacer {
+  cursor: default;
+}
+
+.ik-column-picker__search {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  margin: 2px 0 6px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  background: var(--color-surface-1);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 14px;
+}
+
+.ik-column-picker__search:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -1px;
+}
+
+.ik-column-picker__add {
+  width: 100%;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.ik-column-picker__add svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.ik-column-picker__add:hover,
+.ik-column-picker__add:focus-visible {
+  background: rgba(255, 255, 255, .07);
+  outline: none;
+}
+
+.ik-column-picker__heading {
+  margin: 0;
+}
+
+.ik-column-picker__none {
+  margin: 0;
+  padding: 8px 10px;
+  color: var(--color-text-dim);
+}
+
+.ik-column-picker .ik-popup__group,
+.ik-column-picker__panel h3 {
+  margin: 0;
+}
+</style>
