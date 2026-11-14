@@ -186,7 +186,8 @@ function add(option: ColumnPickerOption) {
 }
 
 /* The same pill as SelectChip's button, so the two sit side by side in a
-   toolbar without differing. */
+   toolbar without differing; its padding mirrored, the icon leading where
+   SelectChip's chevron trails. */
 .ik-column-picker__button {
   appearance: none;
   display: inline-flex;
@@ -195,7 +196,7 @@ function add(option: ColumnPickerOption) {
   box-sizing: border-box;
   height: 28px;
   margin: 0;
-  padding: 0 8px 0 11px;
+  padding: 0 11px 0 9px;
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 999px;
   background: rgba(255, 255, 255, .045);
