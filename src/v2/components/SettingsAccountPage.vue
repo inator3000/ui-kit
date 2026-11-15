@@ -12,7 +12,7 @@
     </SettingsGroup>
     <SettingsGroup v-if="password" title="Sign-in">
       <SettingsRow label="Password" description="Changing it signs out your other devices.">
-        <PasswordChangeButton :manager="password" :username="user.name" label="Change password" @changed="emit('passwordChanged')" />
+        <PasswordChangeButton :manager="password" :username="user.name" label="Change password" :offer-token-revocation="offerTokenRevocation" @changed="event => emit('passwordChanged', event)" />
       </SettingsRow>
     </SettingsGroup>
     <SettingsDangerZone v-if="$slots.danger"><slot name="danger" /></SettingsDangerZone>
@@ -23,7 +23,11 @@
 // Settings → Account → Account: who is signed in (the avatar, the name,
 // the e-mail), the application's own profile rows (`#rows`), the password
 // (with `password`, a `usePasswordChange()`), and the application's danger
-// zone when it has one (`#danger`: delete the account).
+// zone when it has one (`#danger`: delete the account). The password's
+// dialog offers "Also revoke all API tokens" (off until ticked; sent as
+// `revoke_api_tokens`, backend-kit 0.16.0+); an application without API
+// tokens turns it off with `offerTokenRevocation: false`. `passwordChanged`
+// says whether the tokens went (`revokedApiTokens`).
 import type { PasswordChange } from '../composables/usePasswordChange'
 import EntityAvatar from './EntityAvatar.vue'
 import PasswordChangeButton from './PasswordChangeButton.vue'
@@ -36,7 +40,9 @@ import '../styles/settings-list.css'
 withDefaults(defineProps<{
   user: { name: string; email?: string }
   password?: PasswordChange
+  /** The password dialog's "Also revoke all API tokens" switch; false for an application without API tokens. */
+  offerTokenRevocation?: boolean
   title?: string
-}>(), { password: undefined, title: 'Account' })
-const emit = defineEmits<{ passwordChanged: [] }>()
+}>(), { password: undefined, offerTokenRevocation: true, title: 'Account' })
+const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }] }>()
 </script>

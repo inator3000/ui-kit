@@ -48,6 +48,8 @@
 /* The footer says "Loading…": the auto-loader's own line at the list's end is not needed (its spoken status stays). */
 .ik-settings-list__more .ik-auto-load__loading { display: none; }
 .ik-settings-list__empty { box-sizing: border-box; width: auto; margin: 8px var(--ik-settings-list-inset); }
+/* A list that could not load says so above where its rows would be, with Try again. */
+.ik-settings-list__notice { margin: 12px var(--ik-settings-list-inset) 4px; }
 /* Under the box's 160px + the filters' 380 + Select, the filters take a row of their own below and Select stays beside the box (as on a phone). */
 @container ik-settings-list-tools (max-width: 610px) { .ik-settings-list__slot { order: 1; flex-basis: 100%; } }
 .ik-settings-list__more { padding: 0 var(--ik-settings-list-inset); }

@@ -35,6 +35,8 @@
           <SegmentedPicker v-model="expiry" :options="expiryOptions" aria-label="Token expiry" :disabled="loading" />
           <span class="ik-credential-form__help">shorter expiries are safer. you can always rotate later.</span>
         </Field>
+
+        <InlineNotice v-if="error" tone="error" :message="error" />
       </FormStack>
     </form>
 
@@ -61,12 +63,15 @@
 // its field is typed into.
 // Rendered while it is wanted (`v-if`), as the root's: Escape, the ×, a
 // click outside and Cancel emit `close`; `submit` carries the payload. The
-// dialog stays open while `loading` and cannot be dismissed then.
+// dialog stays open while `loading` and cannot be dismissed then. `error`
+// (the manager's `createError`: a wrong password, a refused name) is said in
+// the dialog under the fields, which keep what was typed.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { CredentialExpiryPreset, TokenCreatePayload, TokenScopeOption } from '../credentials/types'
 import Button from './Button.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
+import InlineNotice from './InlineNotice.vue'
 import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
 import SegmentedPicker from './SegmentedPicker.vue'
@@ -86,6 +91,8 @@ const props = withDefaults(defineProps<{
    * first is preselected. Empty: no picker and no `scopes` in the payload.
    */
   scopeOptions?: readonly TokenScopeOption[]
+  /** Why the last create failed, said in the dialog under the fields. */
+  error?: string
 }>(), {
   presetExpiries: () => [
     ['7d', '7 days'],
@@ -99,6 +106,7 @@ const props = withDefaults(defineProps<{
   requireCurrentPassword: false,
   currentPasswordLabel: 'Current password',
   scopeOptions: () => [],
+  error: '',
 })
 
 const emit = defineEmits<{

@@ -22,6 +22,9 @@
     </div>
 
     <div class="ik-settings-list__scroll">
+      <InlineNotice v-if="manager.loadError.value" class="ik-settings-list__notice" tone="error" :message="manager.loadError.value">
+        <template #actions><Button size="small" :loading="manager.loading.value" @click="manager.load()">Try again</Button></template>
+      </InlineNotice>
       <table class="ik-settings-list-table">
         <caption class="ik-settings-list__sr">API tokens, {{ l.sortKey.value ? `by ${columns.find(c => c.sort === l.sortKey.value)?.label.toLowerCase()}` : 'newest first' }}</caption>
         <colgroup>
@@ -93,7 +96,7 @@
         </tbody>
       </table>
       <Loading v-if="manager.loading.value && !manager.tokens.value.length" class="ik-settings-list__empty" compact label="Loading tokens" />
-      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No tokens match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? '' : `${l.segment.value} `}tokens`" />
+      <EmptyState v-else-if="!l.found.value.length && !manager.loadError.value" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No tokens match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? '' : `${l.segment.value} `}tokens`" />
       <AutoLoadMore class="ik-settings-list__more" :pager="l.pager" :ahead-px="120" :label="`Load ${l.nextBatch.value} more`" />
     </div>
     <span class="ik-settings-list__sr" role="status">{{ l.loaded.value }}</span>
@@ -105,7 +108,7 @@
       <Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" />
     </footer>
 
-    <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
+    <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" :require-current-password="requireCurrentPassword" :current-password-label="currentPasswordLabel" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
     <TokenRevealModal v-if="manager.reveal.value" :token="manager.reveal.value.token" :meta="manager.reveal.value.meta" :base-url="baseUrl" @close="manager.closeReveal()" />
   </section>
 </template>
@@ -124,7 +127,12 @@
 // token or Delete on a dead one (with `remove`). Select picks the rows a
 // bulk action applies to: Revoke N, Delete N, Remove N for a mix, after one
 // question. "+ Create token" opens the kit's dialog and shows the secret
-// once, or calls `onCreate` for the application's own dialog.
+// once, or calls `onCreate` for the application's own dialog; with
+// `requireCurrentPassword` the kit's dialog asks for the password and sends
+// it as `currentPassword`. What fails is said where it failed, from the
+// manager's errors: a list that could not load in a notice with Try again
+// (not an empty list), a create in the dialog, which stays open, a revoke in
+// a toast.
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { TokenManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
@@ -141,6 +149,7 @@ import Button from './Button.vue'
 import Checkbox from './Checkbox.vue'
 import CreateTokenModal from './CreateTokenModal.vue'
 import EmptyState from './EmptyState.vue'
+import InlineNotice from './InlineNotice.vue'
 import Loading from './Loading.vue'
 import SearchInput from './SearchInput.vue'
 import SegmentedPicker from './SegmentedPicker.vue'
@@ -158,6 +167,10 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   scopeOptions?: readonly TokenScopeOption[]
+  /** The kit's dialog asks for the current password and sends it as `currentPassword` (a backend that wants it for a new token). */
+  requireCurrentPassword?: boolean
+  /** That field's label. */
+  currentPasswordLabel?: string
   /** Deletes an expired or revoked token; without it a dead one has no action and cannot be picked. */
   remove?: (token: TokenListItem) => Promise<unknown>
   /** The application's own ⋮ items for a token, before Revoke / Delete ("Edit access"). */
@@ -174,7 +187,7 @@ const props = withDefaults(defineProps<{
   first?: number
   title?: string
 }>(), {
-  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined,
+  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: false, currentPasswordLabel: undefined,
   remove: undefined, menu: undefined, onCreate: undefined, columnLabel: 'Access', idleDays: 90, statuses: () => ['active', 'expired'], first: 10, title: 'API tokens',
 })
 const slots = defineSlots<{

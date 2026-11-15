@@ -1,0 +1,135 @@
+// The kit's settings pages in a SettingsDialog over pretend routes that can
+// fail, for v2-settings-failures-browser.test.mjs. `window.server` says
+// what fails: `failLoad.tokens` / `failLoad.invites` (a list that does not
+// load, with its message), `failCreate` (a create refused, its message),
+// `failRevoke` (a revoke refused). `window.calls` is what the routes were
+// asked, a token create with its payload, a password change with its body.
+// API tokens ask for the current password (`requireCurrentPassword`);
+// Account's password dialog offers the token switch unless
+// `window.state.offerTokens` is false; General's Leave says that the API
+// tokens acting in the workspace stop working (`leaveConsequences`).
+import { createApp, h, reactive } from 'vue'
+import { createRouter, createWebHistory } from 'vue-router'
+import {
+  AppScaffold,
+  PageRouterView,
+  SettingsAccountPage,
+  SettingsDialog,
+  SettingsGeneralPage,
+  SettingsInvitesPage,
+  SettingsTokensPage,
+  installModalRoutes,
+  menuItem,
+  modalRoute,
+  navIcons,
+  settingsSections,
+  useInviteManager,
+  usePasswordChange,
+  useTokenManager,
+} from '../../dist/v2.js'
+
+const state = reactive({ offerTokens: true, changed: [] })
+window.state = state
+const server = reactive({ failLoad: { tokens: '', invites: '' }, failCreate: '', failRevoke: '' })
+window.server = server
+const calls = []
+window.calls = calls
+
+const day = 86_400_000
+const at = days => new Date(Date.now() - days * day).toISOString()
+const tokens = [
+  { id: 't1', name: 'backup server', prefix: 'tk_', last4: 'a1b2', created: at(30), last_used: at(1), status: 'active', expires: null },
+  { id: 't2', name: 'ci runner', prefix: 'tk_', last4: 'c3d4', created: at(60), last_used: at(2), status: 'active', expires: null },
+]
+const invites = [
+  { id: 'i1', code: '', hint: 'M2QD', note: 'rei', status: 'unused', created: at(1), expires: at(-6) },
+]
+const refused = message => Object.assign(new Error(message), { status: 400 })
+
+const tokenManager = useTokenManager({
+  list: async () => {
+    calls.push(['listTokens'])
+    if (server.failLoad.tokens) throw refused(server.failLoad.tokens)
+    return tokens.map(one => ({ ...one }))
+  },
+  create: async (payload) => {
+    calls.push(['createToken', { ...payload }])
+    if (server.failCreate) throw refused(server.failCreate)
+    const item = { id: `t${tokens.length + 1}`, name: payload.name, prefix: 'tk_', last4: 'zz99', created: at(0), last_used: null, status: 'active', expires: null }
+    tokens.unshift(item)
+    return { item, reveal: { token: 'tk_secret', meta: { name: payload.name } } }
+  },
+  revoke: async (token) => {
+    calls.push(['revokeToken', token.id])
+    if (server.failRevoke) throw refused(server.failRevoke)
+    tokens.find(one => one.id === token.id).status = 'revoked'
+  },
+})
+const inviteManager = useInviteManager({
+  list: async () => {
+    calls.push(['listInvites'])
+    if (server.failLoad.invites) throw refused(server.failLoad.invites)
+    return invites.map(one => ({ ...one }))
+  },
+  create: async (payload) => {
+    calls.push(['createInvite', { ...payload }])
+    if (server.failCreate) throw refused(server.failCreate)
+    return { item: { id: 'i9', code: 'THING-AAAA-BBBB-CCCC', note: payload.note, status: 'unused', created: at(0), expires: at(-7) }, reveal: { code: 'THING-AAAA-BBBB-CCCC', meta: {} } }
+  },
+  revoke: async (invite) => {
+    calls.push(['revokeInvite', invite.id])
+    if (server.failRevoke) throw refused(server.failRevoke)
+    invites.splice(invites.findIndex(one => one.id === invite.id), 1)
+  },
+})
+const password = usePasswordChange({ api: { post: async (path, body) => { calls.push(['post', path, body]); return {} } } })
+
+function pages(section) {
+  if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, requireCurrentPassword: true })
+  if (section === 'invites') return h(SettingsInvitesPage, { manager: inviteManager, codePrefix: 'THING' })
+  if (section === 'account') {
+    return h(SettingsAccountPage, {
+      user: { name: 'misaka', email: 'misaka@example.test' },
+      password,
+      offerTokenRevocation: state.offerTokens,
+      onPasswordChanged: event => state.changed.push(event),
+    })
+  }
+  if (section === 'general') {
+    return h(SettingsGeneralPage, {
+      workspace: { id: 'home', name: 'Home' },
+      rename: async () => {},
+      leave: async () => { calls.push(['leave']) },
+      leaveConsequences: ['API tokens that act in Home stop working.'],
+    })
+  }
+  return h('p', section)
+}
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    { path: '/', component: { render: () => h('p', { id: 'page' }, 'page') } },
+    modalRoute('/settings/:rest(.*)*', { fallback: '/' }),
+  ],
+})
+installModalRoutes(router)
+window.router = router
+
+const sections = [settingsSections.account, settingsSections.tokens, settingsSections.invites, settingsSections.general]
+createApp({
+  render: () => h(AppScaffold, {
+    authenticated: true,
+    brandName: 'Testinator',
+    nav: [menuItem('Dashboard', '/', navIcons.dashboard)],
+    account: { name: 'misaka' },
+    persistSidebar: false,
+    pullToRefresh: false,
+  }, {
+    default: () => [
+      h(PageRouterView),
+      h(SettingsDialog, { sections, workspaces: [{ id: 'home', name: 'Home' }], activeWorkspace: 'home' }, { default: ({ section }) => pages(section) }),
+    ],
+  }),
+}).use(router).mount('#app')
+window.ready = router.isReady().then(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))

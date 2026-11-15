@@ -32,7 +32,9 @@
 // application passes `leave` / `remove`, each off with its reason by
 // `canLeave` / `canDelete`, and its own (`#danger`). The page asks before
 // leaving or deleting and says what happened; what is allowed is the
-// server's (`canRename`, `canLeave`, `canDelete`, `reasons`).
+// server's (`canRename`, `canLeave`, `canDelete`, `reasons`). The Leave
+// question says what else leaving ends after its own sentence
+// (`leaveConsequences`: the application's API tokens that act there).
 import { ref, useId, watch } from 'vue'
 import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
@@ -55,8 +57,10 @@ const props = withDefaults(defineProps<{
   canLeave?: boolean
   canDelete?: boolean
   reasons?: Partial<Record<'rename' | 'leave' | 'delete', string>>
+  /** What else leaving ends, each a sentence the Leave question says after its own ("API tokens that act in Home stop working."). */
+  leaveConsequences?: readonly string[]
   title?: string
-}>(), { leave: undefined, remove: undefined, canRename: true, canLeave: true, canDelete: true, reasons: () => ({}), title: 'General' })
+}>(), { leave: undefined, remove: undefined, canRename: true, canLeave: true, canDelete: true, reasons: () => ({}), leaveConsequences: () => [], title: 'General' })
 
 const uid = useId()
 const toast = useToast()
@@ -83,7 +87,7 @@ async function drop(kind: 'leave' | 'delete') {
   const name = props.workspace.name
   const ok = await confirm(kind === 'delete'
     ? { title: `Delete ${name}?`, content: 'Everything in it is deleted for good.', confirmLabel: 'Delete workspace', tone: 'danger' }
-    : { title: `Leave ${name}?`, content: 'You lose access until an owner invites you again.', confirmLabel: 'Leave', tone: 'danger' })
+    : { title: `Leave ${name}?`, content: ['You lose access until an owner invites you again.', ...props.leaveConsequences].join(' '), confirmLabel: 'Leave', tone: 'danger' })
   if (!ok) return
   try {
     await (kind === 'delete' ? props.remove : props.leave)?.()

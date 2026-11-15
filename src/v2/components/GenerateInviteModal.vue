@@ -11,6 +11,8 @@
           <SegmentedPicker v-model="expiry" :options="expiryOptions" aria-label="Invite expiry" :disabled="loading" />
           <span class="ik-credential-form__help">after this, the code stops working even if unused.</span>
         </Field>
+
+        <InlineNotice v-if="error" tone="error" :message="error" />
       </FormStack>
     </form>
 
@@ -29,12 +31,14 @@
 // a `TextInput` and a `SegmentedPicker` in `Field`s with their help lines.
 // The default presets stop at 30 days: backend kit 0.2.9 refuses longer
 // invite lifetimes, "never" included, unless the application lifts that.
-// Enter in the note submits. `close` and `submit` as the token dialog's.
+// Enter in the note submits. `close`, `submit` and `error` (why the last
+// generate failed, under the fields) as the token dialog's.
 import { computed, ref, useId } from 'vue'
 import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
 import Button from './Button.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
+import InlineNotice from './InlineNotice.vue'
 import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
 import SegmentedPicker from './SegmentedPicker.vue'
@@ -46,6 +50,8 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   loading?: boolean
+  /** Why the last generate failed, said in the dialog under the fields. */
+  error?: string
 }>(), {
   presetExpiries: () => [
     ['1d', '1 day'],
@@ -54,6 +60,7 @@ const props = withDefaults(defineProps<{
   ],
   defaultExpiry: '7d',
   loading: false,
+  error: '',
 })
 
 const emit = defineEmits<{

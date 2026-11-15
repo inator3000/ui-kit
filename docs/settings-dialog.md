@@ -165,9 +165,10 @@ const sections = computed(() => [
 <SettingsDialog :sections="sections" :workspaces="workspaces" :active-workspace="current.id" @select-workspace="switchTo">
   <template #default="{ section }">
     <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" />
-    <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
+    <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" require-current-password />
     <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" />
-    <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove">
+    <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove"
+      :leave-consequences="[`API tokens that act in ${current.name} stop working.`]">
       <template #rows>                                               <!-- after Name -->
         <SettingsRow label="Default currency"><ComboBox v-model="currency" :options="currencies" /></SettingsRow>
       </template>
@@ -194,6 +195,29 @@ no role rules of their own. Members' roles are backend-kit's `WorkspaceRole`
 the brand colour, Viewer neutral), a filter each after All with its count;
 `roles` gives an application's own (`plural` names its filter). The
 instance's Admin (Users page) is another role, an account's `is_admin`.
+What fails is said where it failed, from the manager's errors (1.65): API
+tokens and Invites that could not load say so in an error notice with Try
+again where the rows would be (not "No active tokens"); a refused create is
+said in its dialog, which stays open with what was typed; a refused revoke
+in a toast, the row kept. API tokens' `requireCurrentPassword` makes the
+kit's own Create dialog ask for the password and send it as
+`currentPassword` (backend-kit's `token_requires_password`), so no
+application dialog is needed (`onCreate` still opens one). Account's
+password dialog offers "Also revoke all API tokens", off until ticked
+(`offerTokenRevocation`, true by default; false for an application without
+tokens), and `passwordChanged` says `{ revokedApiTokens }`. General's
+`leaveConsequences` are sentences the Leave question says after its own
+("API tokens that act in Home stop working.").
+
+When a row goes from its ⋮ (a delete after the kit's question), focus goes
+to the same control of the row now in its place, else the row before. The
+kit's own rows need nothing for it (`Row`, a table's `tr`, the credential
+rows); an application's own row element marks itself with `data-row-id`.
+With no row left, focus goes to the list's search box, else the nearest
+heading still there of what held the list: its card's, or, when the card
+went with its last row (drawn only while it has rows), the section's over
+it. Never the page's body.
+
 A page's action and its line of description go to the dialog's header (`SettingsHeadParts`, an application's page can use it
 too); the long lists (API tokens, Invites, Members, Users) take the pane
 whole: the box, counted filters, sortable heads, 15 rows then 25 more,

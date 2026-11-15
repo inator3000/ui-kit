@@ -18,6 +18,9 @@
     </div>
 
     <div class="ik-settings-list__scroll">
+      <InlineNotice v-if="manager.loadError.value" class="ik-settings-list__notice" tone="error" :message="manager.loadError.value">
+        <template #actions><Button size="small" :loading="manager.loading.value" @click="manager.load()">Try again</Button></template>
+      </InlineNotice>
       <table class="ik-settings-list-table ik-settings-invites-table">
         <caption class="ik-settings-list__sr">Invites, newest first</caption>
         <colgroup>
@@ -96,12 +99,12 @@
         </tbody>
       </table>
       <Loading v-if="manager.loading.value && !manager.invites.value.length" class="ik-settings-list__empty" compact label="Loading invites" />
-      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No invites match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? '' : `${l.segment.value} `}invites`" />
+      <EmptyState v-else-if="!l.found.value.length && !manager.loadError.value" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No invites match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? '' : `${l.segment.value} `}invites`" />
       <AutoLoadMore class="ik-settings-list__more" :pager="l.pager" :ahead-px="120" label="Load more" />
     </div>
     <footer class="ik-settings-list__foot"><span class="ik-settings-list__order">Newest first</span><Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" /></footer>
 
-    <GenerateInviteModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
+    <GenerateInviteModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
     <InviteRevealModal v-if="manager.reveal.value" :code="manager.reveal.value.code" :meta="manager.reveal.value.meta" :base-url="baseUrl" :shown-once="Boolean(codePrefix)" @close="manager.closeReveal()" />
   </section>
 </template>
@@ -118,7 +121,10 @@
 // expired; a click opens its details. The ⋮: Revoke an active one, Delete an
 // expired one; a used one has none and cannot be picked. Select → Revoke N,
 // Delete N, Remove N for a mix, after one question. "+ New invite" opens the
-// kit's dialog and shows the code once.
+// kit's dialog and shows the code once. What fails is said where it failed,
+// from the manager's errors: a list that could not load in a notice with Try
+// again (not an empty list), a create in the dialog, which stays open, a
+// revoke in a toast.
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import type { InviteManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
@@ -135,6 +141,7 @@ import Button from './Button.vue'
 import Checkbox from './Checkbox.vue'
 import EmptyState from './EmptyState.vue'
 import GenerateInviteModal from './GenerateInviteModal.vue'
+import InlineNotice from './InlineNotice.vue'
 import InviteRevealModal from './InviteRevealModal.vue'
 import Loading from './Loading.vue'
 import SearchInput from './SearchInput.vue'

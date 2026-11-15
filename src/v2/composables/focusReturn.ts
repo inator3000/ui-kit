@@ -10,13 +10,19 @@
 // the dialog has closed and focus is lost, it goes to the row that took the
 // removed row's place, at the same control (the next row's ⋮); else to
 // the row before it; with no rows left, to the list's search box, else the
-// region's heading; a control that stays but can no longer be focused (a
+// nearest heading still there of what held it (its card's, else the
+// section's over that card: a card that goes with its last row takes its
+// own heading with it); a control that stays but can no longer be focused (a
 // bulk "Delete N" that went to "Delete 0") hands it to the next control
-// beside it. Never to the body.
+// beside it. Never to the body. A row is the kit's own (`Row`, a table's
+// `tr`, a credential row) or anything marked `data-row-id`.
 import { FOCUSABLE } from './useDialog'
 
-const ROW = '[data-row-id], tr, [role="row"], li, .ik-credential-row'
+const ROW = '[data-row-id], tr, [role="row"], li, .ik-row, .ik-credential-row'
 const REGION = 'dialog, [role="dialog"], [role="region"], section, main'
+/** What a heading is the heading of: the nearest of these around it. */
+const HOLDER = 'dialog, [role="dialog"], [role="region"], [role="group"], section, article, aside, main, fieldset, .ik-card, .ik-settings-group'
+const HEADING = 'h1, h2, h3, h4, h5, h6, [role="heading"]'
 const SEARCH = 'input[type="search"], [role="searchbox"], .ik-search input, input:not([type]), input[type="text"]'
 /** How long after a close a lost focus is still put back: a request may take a moment before the row goes. */
 const WATCH_MS = 8000
@@ -31,12 +37,29 @@ interface Place {
   kind: string
   fromEnd: number
   region: HTMLElement | null
+  /** The headings of what holds the opener, nearest first: its card's, the section's over it, the dialog's. */
+  headings: HTMLElement[]
 }
 
 function focusable(element: Element | null): element is HTMLElement {
   if (!(element instanceof HTMLElement) || !element.isConnected) return false
   if (element.matches(':disabled') || element.closest('[inert]')) return false
   return element.getClientRects().length > 0
+}
+
+/** Shown and able to take focus: a control, or an element with a tabindex (a row of a list). */
+const takesFocus = (element: Element | null): element is HTMLElement => focusable(element) && (element.matches(FOCUSABLE) || element.hasAttribute('tabindex'))
+
+/**
+ * The headings of the elements around `opener`, nearest first: a heading
+ * before it in the page whose holder (its card, section, dialog) holds the
+ * opener too. A heading of a card beside it is not one of them; the
+ * section's over its card is.
+ */
+function headingsAround(opener: HTMLElement): HTMLElement[] {
+  const before = [...document.querySelectorAll<HTMLElement>(HEADING)]
+    .filter(heading => heading.compareDocumentPosition(opener) & Node.DOCUMENT_POSITION_FOLLOWING)
+  return before.filter(heading => heading.parentElement?.closest(HOLDER)?.contains(opener) ?? false).reverse()
 }
 
 /** The controls in `root` the user can reach, not those of a menu or popover open (or closing) over it. */
@@ -63,7 +86,16 @@ export function rememberFocus(opener: Element | null): Place | null {
     kind: opener.className,
     fromEnd: own.length - 1 - own.indexOf(opener),
     region: opener.parentElement?.closest<HTMLElement>(REGION) ?? null,
+    headings: headingsAround(opener),
   }
+}
+
+/** The nearest heading of the opener's that is still shown (inside `within` when given), ready to take focus. */
+function nearestHeading(place: Place, within?: HTMLElement): HTMLElement | null {
+  const heading = place.headings.find(one => focusable(one) && (!within || within.contains(one)))
+  if (!heading) return null
+  if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
+  return heading
 }
 
 /** Focus lost: nothing has it, or what had it is gone or switched off. */
@@ -88,14 +120,16 @@ function fallback(place: Place): HTMLElement | null {
     const row = rows[place.index] ?? rows[place.index - 1]
     if (row) {
       const own = controls(row).filter(control => control !== row)
-      return own.find(control => control.className === place.kind) ?? own[own.length - 1 - place.fromEnd] ?? (focusable(row) ? row : own[0] ?? null)
+      return own.find(control => control.className === place.kind) ?? own[own.length - 1 - place.fromEnd] ?? (takesFocus(row) ? row : own[0] ?? null)
     }
   }
-  if (!region) return null
-  // No rows left: the list's search box, else the region's heading.
+  // The region went too (a card that is drawn only while it has rows): the
+  // nearest heading still there of what held it, the section's over the card.
+  if (!region) return nearestHeading(place)
+  // No rows left: the list's search box, else the nearest heading in the region.
   const search = [...region.querySelectorAll<HTMLElement>(SEARCH)].find(focusable)
   if (search) return search
-  const heading = region.querySelector<HTMLElement>('h1, h2, h3, h4')
+  const heading = nearestHeading(place, region) ?? region.querySelector<HTMLElement>('h1, h2, h3, h4')
   if (heading) {
     if (!heading.hasAttribute('tabindex')) heading.tabIndex = -1
     return heading
@@ -142,7 +176,7 @@ export function restoreFocus(place: Place | null): () => void {
     }
     if (!lost(place!)) return
     // The opener's row is still there, only its control is off: wait on the row.
-    if (place!.row?.isConnected && place!.opener.isConnected && focusable(place!.row)) {
+    if (place!.row?.isConnected && place!.opener.isConnected && takesFocus(place!.row)) {
       interim = place!.row
       focus(interim)
       return

@@ -2,6 +2,58 @@
 
 ## Unreleased
 
+## 1.65.0 — 2026-11-15
+
+A minor release: the settings pages say what failed where it failed, ask
+for what the server wants, and focus has somewhere to go when a row's card
+goes with it. Additive: every existing prop keeps its meaning; Account's
+token switch is the one thing an application sees without asking (see
+Upgrading).
+
+### Added
+
+- v2 `SettingsTokensPage` `requireCurrentPassword` (and
+  `currentPasswordLabel`): the kit's own Create dialog asks for the current
+  password and sends it as `currentPassword`, for a backend that wants it
+  for a new token (backend-kit `token_requires_password`). An application's
+  own dialog behind `onCreate` is no longer needed for that.
+- v2 `SettingsTokensPage`, `SettingsInvitesPage`: a list that could not load
+  says so in an error `InlineNotice` with Try again where the rows would be,
+  from the manager's `loadError`, instead of "No active tokens"; a refused
+  create is said in its dialog, which stays open with what was typed
+  (`createError`); a refused revoke stays a toast, the row kept.
+  `CreateTokenModal` and `GenerateInviteModal` take that `error`.
+- v2 `SettingsAccountPage`: the password dialog offers "Also revoke all API
+  tokens", off until ticked, sent as `revoke_api_tokens`
+  (`offerTokenRevocation`, true by default); `passwordChanged` carries
+  `{ revokedApiTokens }`.
+- v2 `SettingsGeneralPage` `leaveConsequences`: sentences the Leave question
+  says after its own ("API tokens that act in Home stop working.").
+
+### Fixed
+
+- v2 dialogs (`Modal`, `ConfirmDialog`, every `useDialog`): a row deleted
+  from its ⋮ whose card goes with it (a card drawn only while it has rows)
+  no longer drops focus to the page's body: it goes to the nearest heading
+  still there of what held the row, the section's over that card, not a
+  card's beside it.
+- The same fallback knows the kit's own rows: a `Row` (and so `TokenList`'s
+  and `InviteList`'s rows), with a table's `tr` and the credential rows,
+  hands focus to the row in its place without the application marking it
+  `data-row-id`. An application's own row element marked `data-row-id`
+  works as before.
+
+### Upgrading
+
+- An application on `SettingsAccountPage` with `password` shows the token
+  switch now; one without API tokens passes `:offer-token-revocation="false"`.
+  Thinginator is the only one on it today and wants the switch.
+- An application that drew its own load notice over `SettingsTokensPage` /
+  `SettingsInvitesPage`, toasted their `createError`, or opened its own
+  token dialog only to ask for the password drops it.
+- `data-row-id` on a kit `Row` can go; keep it on an application's own row
+  element.
+
 ## 1.64.1 — 2026-11-15
 
 A patch release: a long workspace name is cut, not scrolled sideways.
