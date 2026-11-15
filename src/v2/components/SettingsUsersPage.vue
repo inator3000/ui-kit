@@ -231,6 +231,7 @@ async function bulk(how: 'disable' | 'delete') {
     : { title: `Delete ${items.length} ${items.length === 1 ? 'account' : 'accounts'}?`, content: 'They are deleted for good. The application refuses one that still owns data.', confirmLabel: `Delete ${items.length}`, tone: 'danger' })
   if (!ok) return
   let done = 0
+  const refused = new Set<string>()
   for (const user of items) {
     try {
       if (how === 'disable') {
@@ -242,11 +243,15 @@ async function bulk(how: 'disable' | 'delete') {
       }
       done += 1
     } catch (error) {
+      refused.add(user.id)
       toast.error(`${user.username}: ${requestFailureMessage(error, 'refused')}`)
     }
   }
-  toast.success(how === 'disable' ? `${done} disabled` : `${done} deleted`)
-  l.sel.pickAll(false)
+  // A success only for what went ("2 of 3 disabled" when some were refused; each refusal is
+  // its own error above); the refused rows stay picked for another try.
+  const word = how === 'disable' ? 'disabled' : 'deleted'
+  if (done) toast.success(done === items.length ? `${done} ${word}` : `${done} of ${items.length} ${word}`)
+  l.sel.picked.value = refused
 }
 
 const open = ref<string | null>(null)

@@ -45,9 +45,20 @@ const memberRoutesFor = (workspace) => {
   }
   return routesByWorkspace.get(workspace)
 }
+// Users: the server refuses to disable rei (`409`, its message), shinji goes.
 const userRoutes = {
-  users: async () => [{ id: 'u1', username: 'misaka', created: at(900), last_seen: at(0), is_admin: true, disabled: false }],
-  setAdmin: async user => user, disable: async user => user, enable: async user => user,
+  users: async () => [
+    { id: 'u1', username: 'misaka', created: at(900), last_seen: at(0), is_admin: true, disabled: false },
+    { id: 'u2', username: 'rei', created: at(600), last_seen: at(1), is_admin: false, disabled: false },
+    { id: 'u3', username: 'shinji', created: at(300), last_seen: at(4), is_admin: false, disabled: false },
+  ],
+  setAdmin: async user => user,
+  disable: async (user) => {
+    calls.push(['disable', user.id])
+    if (user.id === 'u2') throw Object.assign(new Error('rei owns data here'), { status: 409 })
+    return { ...user, disabled: true }
+  },
+  enable: async user => user,
   passwordReset: async () => ({ code: 'c', expires: at(-1) }), remove: async () => {},
 }
 

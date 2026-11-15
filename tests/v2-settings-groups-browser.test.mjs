@@ -186,6 +186,35 @@ test('desktop: Members\' Invite sends once while its request is out, however oft
   assert.deepEqual(result, { calls: [['invite', 'toji', 'viewer']], rows: 1 })
 })
 
+// A bulk action that the server refuses for some rows says how many went,
+// keeps the refused ones picked for another try, and never reports a
+// refusal as a success ("0 disabled").
+test('desktop: Users\' Disable N reports what went: a refused row stays picked, no "0 disabled" success', { skip }, async () => {
+  const page = await open('/settings/users')
+  await page.waitForSelector('[data-row-id="u3"]')
+  const disable = async ids => {
+    if (!(await page.$('dialog[open] .ik-settings-list__bulk:not([inert])'))) await page.click('dialog[open] .ik-settings-list__select')
+    for (const id of ids) await page.click(`[data-row-id="${id}"] .ik-settings-list-table__check input`, { force: true })
+    await page.click('dialog[open] .ik-settings-list__bulk button:has-text("Disable")')
+    await page.waitForSelector('.ik-confirm[open]')
+    await page.click('.ik-confirm[open] .ik-button--danger')
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 400)))
+    const read = await page.evaluate(() => ({
+      success: [...document.querySelectorAll('.ik-toast--success .ik-toast__text')].map(one => one.textContent.trim()),
+      picked: [...document.querySelectorAll('dialog[open] tbody .ik-settings-list-table__check input:checked')].map(input => input.closest('tr').dataset.rowId),
+    }))
+    await page.evaluate(() => document.querySelectorAll('.ik-toast__close').forEach(button => button.click()))
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 400)))
+    return read
+  }
+  try {
+    assert.deepEqual(await disable(['u2', 'u3']), { success: ['1 of 2 disabled'], picked: ['u2'] }, 'shinji went; rei, refused, stays picked')
+    assert.deepEqual(await disable([]), { success: [], picked: ['u2'] }, 'every row refused: no success, rei still picked')
+  } finally {
+    await page.close()
+  }
+})
+
 test('desktop: Members: All / Owners / Editors / Viewers, backend-kit\'s workspace roles, each counting what the search finds; the chips and Change role say them', { skip }, async () => {
   const page = await open('/settings/members')
   await page.waitForSelector('[data-row-id="m4"]')
