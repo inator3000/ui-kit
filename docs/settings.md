@@ -158,19 +158,22 @@ Both receive `{ error, loading, retry }`. `after` receives the manager for a
 bounded product-specific extension. `TokenSettingsPanel.quickStart` receives
 `{ token, meta }`; never persist the show-once token in application state.
 
-### Creating a token with the current password
+### Creating a token asks for no password
 
-An access token lives minutes, an API token can live forever. A backend built
-with backend-kit `create_auth_bundle(..., token_requires_password=True)`
-requires the account's current password to mint one, so a stolen session or a
-browser left signed in cannot turn into a long-lived credential. Set
-`require-current-password` on `TokenSettingsPanel` in the same change: the
-create dialog then asks for the password (a `current-password` field) and the
-manager's `create` receives `{ name, expiresIn, currentPassword }`. Send that
-payload as it is; the backend reads `currentPassword`. A wrong password is a
-400 with `detail.code` `current_password_invalid`, as for the password
-change; the dialog stays open, and `manager.createError` carries the message.
-Without the prop nothing changes: no field, and no `currentPassword` key.
+The create dialog asks for a name, a lifetime and, with `scope-options`, an
+access scope; it does not ask for the current password (1.68.0). backend-kit
+1.12 mints a token for a signed-in session alone, because an account that
+signs in through OIDC has no password to give. The token itself is the
+control: shown once, listed with its last use, revocable, expiring after
+`90d` unless the user picks otherwise.
+
+`require-current-password` and `current-password-label` are still accepted
+and ignored, so an application passing them keeps building; drop them when
+you next touch the page (they go in 2.0). The manager's `create` receives
+`{ name, expiresIn }` (and `scopes`), never `currentPassword`. Against a
+backend-kit older than 1.12 with `token_requires_password` on, that is a 422:
+upgrade both kits together. The password change keeps asking for the current
+password.
 
 ### Limiting a token to a scope
 

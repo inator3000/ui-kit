@@ -14,18 +14,6 @@
           <span class="ik-credential-form__help">you'll see this in the list — pick something memorable.</span>
         </Field>
 
-        <Field v-if="requireCurrentPassword" :label="currentPasswordLabel" :error="passwordError">
-          <TextInput
-            ref="passwordInput"
-            v-model="currentPassword"
-            type="password"
-            autocomplete="current-password"
-            name="current-password"
-            :disabled="loading"
-          />
-          <span class="ik-credential-form__help">a token outlives this session, so it asks for your password.</span>
-        </Field>
-
         <Field v-if="scopeOptions.length" label="Access" group>
           <SegmentedPicker v-model="scope" :options="scopePickerOptions" aria-label="Token access" :disabled="loading" />
           <span v-if="scopeHelp" class="ik-credential-form__help">{{ scopeHelp }}</span>
@@ -56,15 +44,14 @@
 // with a `TextInput` and two `SegmentedPicker`s, each with its help line
 // under the control. Create is never disabled for what is missing: on
 // submit (the button or Enter in a field) an empty or blank name says
-// "Enter a name" under Name, a missing password (`requireCurrentPassword`)
-// "Enter your current password" (the label's words) under its field, as the
-// Field's error (role=alert, the input aria-invalid); nothing is emitted and
-// the focus goes to the first of them in the form's order. Each clears as
-// its field is typed into.
+// "Enter a name" under Name, as the Field's error (role=alert, the input
+// aria-invalid); nothing is emitted and the focus goes to Name. It clears as
+// Name is typed into. No password is asked: backend-kit 1.12 mints without
+// one (an OIDC account has none).
 // Rendered while it is wanted (`v-if`), as the root's: Escape, the ×, a
 // click outside and Cancel emit `close`; `submit` carries the payload. The
 // dialog stays open while `loading` and cannot be dismissed then. `error`
-// (the manager's `createError`: a wrong password, a refused name) is said in
+// (the manager's `createError`: a refused name or lifetime) is said in
 // the dialog under the fields, which keep what was typed.
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import type { CredentialExpiryPreset, TokenCreatePayload, TokenScopeOption } from '../credentials/types'
@@ -83,8 +70,9 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   loading?: boolean
-  /** Ask for the current password and send it as `currentPassword`. */
+  /** @deprecated Ignored since 1.68.0: no password is asked or sent. Removed in 2.0. */
   requireCurrentPassword?: boolean
+  /** @deprecated Ignored since 1.68.0. Removed in 2.0. */
   currentPasswordLabel?: string
   /**
    * Scopes to pick one from (backend-kit `token_scopes`, plus `all`); the
@@ -117,7 +105,6 @@ const emit = defineEmits<{
 const show = ref(true)
 const formId = `ik-create-token-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 const name = ref('')
-const currentPassword = ref('')
 const expiry = ref(props.defaultExpiry)
 const scope = ref(props.scopeOptions[0]?.[0] ?? '')
 const scopePickerOptions = computed<SegmentOption<string>[]>(() => props.scopeOptions.map(([value, label]) => ({ value, label })))
@@ -125,23 +112,17 @@ const scopeHelp = computed(() => props.scopeOptions.find(([value]) => value === 
 const expiryOptions = computed<SegmentOption<string>[]>(() => props.presetExpiries.map(([value, label]) => ({ value, label })))
 
 const nameError = ref('')
-const passwordError = ref('')
 const nameInput = ref<{ focus: () => void }>()
-const passwordInput = ref<{ focus: () => void }>()
 watch(name, () => { nameError.value = '' })
-watch(currentPassword, () => { passwordError.value = '' })
 
 function submit() {
   if (props.loading) return
   nameError.value = name.value.trim() ? '' : 'Enter a name'
-  passwordError.value = props.requireCurrentPassword && !currentPassword.value ? `Enter your ${props.currentPasswordLabel.toLowerCase()}` : ''
-  if (nameError.value || passwordError.value) {
-    void nextTick(() => (nameError.value ? nameInput : passwordInput).value?.focus())
+  if (nameError.value) {
+    void nextTick(() => nameInput.value?.focus())
     return
   }
   const payload: TokenCreatePayload = { name: name.value.trim(), expiresIn: expiry.value }
-  // Only when asked: a backend without the option has no such field.
-  if (props.requireCurrentPassword) payload.currentPassword = currentPassword.value
   if (props.scopeOptions.length) payload.scopes = [scope.value]
   emit('submit', payload)
 }

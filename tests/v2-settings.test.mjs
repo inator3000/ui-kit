@@ -178,7 +178,9 @@ test('an empty token list is one row that says so; the loaded list is a row per 
   assert.match(text('[data-token-id="1"] .ik-credential-row__meta'), /last used never · created never/)
 })
 
-test('creating a token: the dialog validates, the token is revealed once and copied with a toast, and the reveal is gone after Done', async () => {
+test('creating a token: no password is asked, the token is revealed once and copied with a toast, and the reveal is gone after Done', async () => {
+  // The old prop is still accepted and ignored: backend-kit 1.12 mints
+  // without a password (an OIDC account has none).
   const { server, manager } = await renderTokenPanel([], { requireCurrentPassword: true })
   button('Create token').click()
   await settle()
@@ -187,17 +189,13 @@ test('creating a token: the dialog validates, the token is revealed once and cop
   const submit = button('Create token', dialog)
   assert.equal(submit.disabled, false, 'Create is never disabled for what is missing: it says so on submit')
 
+  assert.equal(dialog.querySelector('input[type="password"]'), null, 'no password field')
+
   type(dialog.querySelector('input[name="token-name"]'), 'cli')
   await settle()
   submit.click()
   await settle()
-  assert.deepEqual(server.payloads, [], 'the password is required too')
-  assert.deepEqual(fieldErrors(dialog), ['Enter your current password'])
-  type(dialog.querySelector('input[name="current-password"]'), 'correct horse')
-  await settle()
-  submit.click()
-  await settle()
-  assert.deepEqual(server.payloads, [{ name: 'cli', expiresIn: '90d', currentPassword: 'correct horse' }])
+  assert.deepEqual(server.payloads, [{ name: 'cli', expiresIn: '90d' }])
 
   const reveal = openDialog()
   assert.ok(reveal, 'the reveal dialog opened')
@@ -215,6 +213,21 @@ test('creating a token: the dialog validates, the token is revealed once and cop
   assert.equal(openDialog(), undefined)
   assert.equal(manager.reveal.value, null, 'the show-once token is cleared')
   assert.equal(document.querySelectorAll('.ik-token-row').length, 1, 'the new token is in the list')
+})
+
+test('the create dialog an application mounts itself with the old requireCurrentPassword asks for no password and sends none', async () => {
+  const payloads = []
+  mounted = mount(v2.CreateTokenModal, { requireCurrentPassword: true, currentPasswordLabel: 'Password', onSubmit: payload => payloads.push(payload) })
+  await settle()
+  const dialog = openDialog()
+  assert.ok(dialog, 'the dialog opened')
+  assert.equal(dialog.querySelector('input[type="password"]'), null, 'no password field')
+
+  type(dialog.querySelector('input[name="token-name"]'), 'cli')
+  await settle()
+  button('Create token', dialog).click()
+  await settle()
+  assert.deepEqual(payloads, [{ name: 'cli', expiresIn: '90d' }])
 })
 
 // A field's error under it, as the kit's Field draws it (role=alert).
@@ -255,29 +268,6 @@ test('creating a token with no name: Create sends nothing, says "Enter a name" u
   submit.click()
   await settle()
   assert.deepEqual(server.payloads, [{ name: 'cli', expiresIn: '90d' }])
-})
-
-test('with the current password asked for, an empty form says both, in form order, and the focus goes to the first: the name; then the password alone', async () => {
-  const { server } = await renderTokenPanel([], { requireCurrentPassword: true })
-  button('Create token').click()
-  await settle()
-  const dialog = openDialog()
-  const name = dialog.querySelector('input[name="token-name"]')
-  const password = dialog.querySelector('input[name="current-password"]')
-  button('Create token', dialog).click()
-  await settle()
-  assert.deepEqual(server.payloads, [])
-  assert.deepEqual(fieldErrors(dialog), ['Enter a name', 'Enter your current password'])
-  assert.equal(document.activeElement, name)
-
-  type(name, 'cli')
-  await settle()
-  button('Create token', dialog).click()
-  await settle()
-  assert.deepEqual(fieldErrors(dialog), ['Enter your current password'])
-  assert.equal(password.getAttribute('aria-invalid'), 'true')
-  assert.equal(document.activeElement, password)
-  assert.deepEqual(server.payloads, [])
 })
 
 test('a refused clipboard says so as an error toast instead of a false "copied"', async () => {

@@ -62,6 +62,15 @@
 - v2 `AdminInviteSettings` (Settings → Registration): "Admins only" first and
   said to be the default (backend-kit 1.12); "Invites expire after" says what
   it is for.
+- Creating an API token asks for no password (an account that signs
+  in through OIDC has none). The v1 and v2 `CreateTokenModal`,
+  `TokenSettingsPanel` and v2 `SettingsTokensPage` have no current-password
+  field and send no `currentPassword`; `requireCurrentPassword` and
+  `currentPasswordLabel` are accepted and ignored (deprecated, removed in
+  2.0), and `TokenCreatePayload.currentPassword` is deprecated. Needs
+  backend-kit 1.12 where the application had `token_requires_password` on
+  (every inator did): an older backend answers the payload without the
+  password with 422. The password change still asks for the current password.
 
 ## 1.67.1 — 2026-11-15
 

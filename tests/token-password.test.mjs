@@ -5,6 +5,7 @@ import { button, closeDom, dialog, loadModule, mount, settle, type } from './sup
 const { default: TokenSettingsPanel } = await loadModule(
   '/src/components/settings/TokenSettingsPanel.vue',
 )
+const { default: CreateTokenModal } = await loadModule('/src/components/tokens/CreateTokenModal.vue')
 const { useTokenManager } = await loadModule('/src/composables/useCredentialManager.ts')
 after(closeDom)
 
@@ -43,36 +44,36 @@ function submitButton(modal) {
   return button('Create token', modal)
 }
 
-test('with requireCurrentPassword the token is created only with the password', async () => {
-  const { modal, payloads } = await renderPanel({ requireCurrentPassword: true })
-  const password = modal.querySelector('input[name="current-password"]')
-  assert.ok(password, 'no current-password field')
-  assert.equal(password.getAttribute('autocomplete'), 'current-password')
+// backend-kit 1.12 mints without a password (an OIDC account has none), so
+// the dialog asks for none, even for an application still passing the old
+// prop, and sends none.
+for (const props of [{}, { requireCurrentPassword: true }]) {
+  test(`the dialog asks for no password and sends none (${JSON.stringify(props)})`, async () => {
+    const { modal, payloads } = await renderPanel(props)
+    assert.equal(modal.querySelector('input[type="password"]'), null)
 
-  type(modal.querySelector('input:not([name])') ?? modal.querySelector('input'), 'cli')
+    type(modal.querySelector('input'), 'cli')
+    await settle()
+    submitButton(modal).click()
+    await settle()
+
+    assert.deepEqual(payloads, [{ name: 'cli', expiresIn: '90d' }])
+  })
+}
+
+test('the create dialog an application mounts itself with the old requireCurrentPassword asks for no password and sends none', async () => {
+  const payloads = []
+  mounted = mount(CreateTokenModal, { requireCurrentPassword: true, onSubmit: payload => payloads.push(payload) })
   await settle()
-  assert.equal(submitButton(modal).disabled, true, 'creatable without the password')
-
-  type(password, 'correct horse')
-  await settle()
-  submitButton(modal).click()
-  await settle()
-
-  assert.deepEqual(payloads, [
-    { name: 'cli', expiresIn: '90d', currentPassword: 'correct horse' },
-  ])
-})
-
-test('without the prop the dialog asks for no password and sends none', async () => {
-  // An application whose backend does not require it keeps today's payload.
-  const { modal, payloads } = await renderPanel()
-  assert.equal(modal.querySelector('input[name="current-password"]'), null)
+  const modal = dialog()
+  assert.ok(modal, 'the dialog opened')
+  assert.equal(modal.querySelector('input[type="password"]'), null, 'no password field')
 
   type(modal.querySelector('input'), 'cli')
   await settle()
+  assert.equal(submitButton(modal).disabled, false, 'a name is enough')
   submitButton(modal).click()
   await settle()
-
   assert.deepEqual(payloads, [{ name: 'cli', expiresIn: '90d' }])
 })
 

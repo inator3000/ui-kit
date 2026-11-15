@@ -6,8 +6,8 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from 
 // manager's errors: API tokens and Invites that could not load say so in a
 // notice with Try again (not "No active tokens"), a refused create is said
 // in its dialog, which stays open with what was typed, a refused revoke in
-// a toast. API tokens with `requireCurrentPassword` ask for the password in
-// the kit's own dialog and send it. Account's password dialog offers "Also
+// a toast. API tokens ask for no password, even with the old
+// `requireCurrentPassword`, and send none. Account's password dialog offers "Also
 // revoke all API tokens" (off with `offerTokenRevocation: false`). General's
 // Leave question says what else leaving ends (`leaveConsequences`).
 after(closeBrowser)
@@ -51,29 +51,12 @@ for (const [what, path, key, message, rows] of [
   })
 }
 
-test('API tokens by default (requireCurrentPassword): the kit\'s dialog asks for the password and sends it as currentPassword', { skip }, async () => {
-  const page = await open('/settings/tokens')
-  await page.click('dialog[open] .ik-settings-group__action, dialog[open] button:has-text("+ Create token")')
-  await page.waitForSelector('.ik-modal input[name="current-password"]')
-  const field = await page.evaluate(() => {
-    const input = document.querySelector('.ik-modal input[name="current-password"]')
-    return { type: input.type, autocomplete: input.autocomplete, label: input.closest('.ik-field')?.querySelector('label, .ik-field__label')?.textContent.trim() }
-  })
-  await page.fill('.ik-modal input[name="token-name"]', 'laptop')
-  await page.fill('.ik-modal input[name="current-password"]', 'hunter2')
-  await page.click('.ik-modal button[type="submit"]')
-  await until(page, () => window.calls.some(call => call[0] === 'createToken'), true)
-  const sent = await page.evaluate(() => window.calls.find(call => call[0] === 'createToken')[1])
-  await page.close()
-  assert.deepEqual(field, { type: 'password', autocomplete: 'current-password', label: 'Current password' })
-  assert.deepEqual(sent, { name: 'laptop', expiresIn: '90d', currentPassword: 'hunter2' })
-})
-
-test('API tokens with requireCurrentPassword false (a backend that opted out): no password field, none sent', { skip }, async () => {
-  const page = await open('/settings/tokens', () => { window.state.tokenPassword = false })
+test('API tokens: the kit\'s dialog asks for no password, even with the old requireCurrentPassword, and sends none', { skip }, async () => {
+  // backend-kit 1.12 mints without one: an OIDC account has none.
+  const page = await open('/settings/tokens', () => { window.state.tokenPassword = true })
   await page.click('dialog[open] button:has-text("+ Create token")')
   await page.waitForSelector('.ik-modal input[name="token-name"]')
-  const fields = await page.locator('.ik-modal input[name="current-password"]').count()
+  const fields = await page.locator('.ik-modal input[type="password"]').count()
   await page.fill('.ik-modal input[name="token-name"]', 'laptop')
   await page.click('.ik-modal button[type="submit"]')
   await until(page, () => window.calls.some(call => call[0] === 'createToken'), true)
@@ -84,16 +67,15 @@ test('API tokens with requireCurrentPassword false (a backend that opted out): n
 })
 
 test('API tokens: a refused create is said in the dialog, which stays open with what was typed', { skip }, async () => {
-  const page = await open('/settings/tokens', () => { window.server.failCreate = 'The current password is wrong' })
+  const page = await open('/settings/tokens', () => { window.server.failCreate = 'That name is taken' })
   await page.click('dialog[open] button:has-text("+ Create token")')
   await page.waitForSelector('.ik-modal input[name="token-name"]')
   await page.fill('.ik-modal input[name="token-name"]', 'laptop')
-  await page.fill('.ik-modal input[name="current-password"]', 'wrong')
   await page.click('.ik-modal button[type="submit"]')
-  const said = await until(page, () => document.querySelector('.ik-modal .ik-notice')?.textContent.trim() ?? null, 'The current password is wrong')
+  const said = await until(page, () => document.querySelector('.ik-modal .ik-notice')?.textContent.trim() ?? null, 'That name is taken')
   const left = await page.evaluate(() => ({ open: Boolean(document.querySelector('.ik-modal input[name="token-name"]')), name: document.querySelector('.ik-modal input[name="token-name"]')?.value, role: document.querySelector('.ik-modal .ik-notice')?.getAttribute('role') }))
   await page.close()
-  assert.equal(said, 'The current password is wrong')
+  assert.equal(said, 'That name is taken')
   assert.deepEqual(left, { open: true, name: 'laptop', role: 'alert' })
 })
 

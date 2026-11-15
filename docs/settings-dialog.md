@@ -200,11 +200,10 @@ What fails is said where it failed, from the manager's errors (1.65): API
 tokens and Invites that could not load say so in an error notice with Try
 again where the rows would be (not "No active tokens"); a refused create is
 said in its dialog, which stays open with what was typed; a refused revoke
-in a toast, the row kept. API tokens' own Create dialog asks for the
-current password and sends it as `currentPassword`
-(`requireCurrentPassword`, on by default as backend-kit's
-`token_requires_password` is; false for a backend that opted out), so no
-application dialog is needed (`onCreate` still opens one). Account's
+in a toast, the row kept. API tokens' own Create dialog asks for no
+password (1.68.0; backend-kit 1.12 mints without one, and the old
+`requireCurrentPassword` is ignored), so no application dialog is needed
+(`onCreate` still opens one). Account's
 password dialog offers "Also revoke all API tokens", off until ticked
 (`offerTokenRevocation`, true by default; false for an application without
 tokens; `revokesTokens` for a backend that revokes them on every change),

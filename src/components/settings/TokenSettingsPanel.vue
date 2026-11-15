@@ -64,8 +64,6 @@
       :preset-expiries="presetExpiries"
       :default-expiry="defaultExpiry"
       :loading="manager.creating.value"
-      :require-current-password="requireCurrentPassword"
-      :current-password-label="currentPasswordLabel"
       :scope-options="scopeOptions"
       @close="actions.closeCreate"
       @submit="actions.create"
@@ -145,11 +143,9 @@ const props = withDefaults(defineProps<{
   revokeConfirmWord?: string
   /** What the user types to delete an expired token. */
   deleteConfirmWord?: string
-  /**
-   * Ask for the current password when creating a token, for a backend built
-   * with backend-kit `create_auth_bundle(token_requires_password=True)`.
-   */
+  /** @deprecated Ignored since 1.68.0: creating a token asks for no password (backend-kit 1.12). Removed in 2.0. */
   requireCurrentPassword?: boolean
+  /** @deprecated Ignored since 1.68.0. Removed in 2.0. */
   currentPasswordLabel?: string
   /** Scopes the create dialog offers, for backend-kit `token_scopes`. */
   scopeOptions?: readonly TokenScopeOption[]

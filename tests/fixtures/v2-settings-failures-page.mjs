@@ -4,8 +4,8 @@
 // load, with its message), `failCreate` (a create refused, its message),
 // `failRevoke` (a revoke refused). `window.calls` is what the routes were
 // asked, a token create with its payload, a password change with its body.
-// API tokens ask for the current password by default (`requireCurrentPassword`
-// as `window.state.tokenPassword`, unset); Account's password dialog offers
+// API tokens get the old `requireCurrentPassword` from
+// `window.state.tokenPassword` (ignored since 1.68.0); Account's password dialog offers
 // the token switch unless `window.state.offerTokens` is false, and says every
 // change revokes them with `window.state.revokesTokens`; General's Leave says that the API
 // tokens acting in the workspace stop working (`leaveConsequences`).

@@ -55,8 +55,8 @@ export interface TokenCreatePayload {
   name: string
   expiresIn: string
   /**
-   * The account's current password, present only when the panel has
-   * `requireCurrentPassword` (backend-kit `token_requires_password`).
+   * @deprecated The kit's dialogs no longer send it (1.68.0); backend-kit
+   * 1.12 ignores it. Removed in 2.0.
    */
   currentPassword?: string
   /**

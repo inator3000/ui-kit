@@ -141,7 +141,7 @@ function hiddenCode(invite: KitInvite): KitInvite {
  * are sent without workspace context; `/tokens` follows the client's own
  * rule, so a token is created in the active workspace where there is one.
  * The panel's payload is the request body as it is: backend-kit reads
- * `expiresIn`, `currentPassword` and `scopes`.
+ * `expiresIn` and `scopes`.
  */
 export function createKitRoutes<
   User extends KitAuthUser = KitAuthUser,

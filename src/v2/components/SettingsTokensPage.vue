@@ -108,7 +108,7 @@
       <Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" />
     </footer>
 
-    <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" :require-current-password="requireCurrentPassword" :current-password-label="currentPasswordLabel" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
+    <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
     <TokenRevealModal v-if="manager.reveal.value" :token="manager.reveal.value.token" :meta="manager.reveal.value.meta" :base-url="baseUrl" @close="manager.closeReveal()" />
   </section>
 </template>
@@ -128,9 +128,8 @@
 // bulk action applies to: Revoke N, Delete N, Remove N for a mix, after one
 // question. "+ Create token" opens the kit's dialog and shows the secret
 // once, or calls `onCreate` for the application's own dialog. The kit's
-// dialog asks for the current password and sends it as `currentPassword`
-// (`requireCurrentPassword`, on by default as backend-kit's
-// `token_requires_password` is; false for a backend that opted out). What fails is said where it failed, from the
+// dialog asks for no password (backend-kit 1.12 mints without one; an OIDC
+// account has none). What fails is said where it failed, from the
 // manager's errors: a list that could not load in a notice with Try again
 // (not an empty list), a create in the dialog, which stays open, a revoke in
 // a toast.
@@ -168,9 +167,9 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   scopeOptions?: readonly TokenScopeOption[]
-  /** The kit's dialog asks for the current password and sends it as `currentPassword`, as backend-kit wants by default (`token_requires_password`); false for a backend that opted out. */
+  /** @deprecated Ignored since 1.68.0: creating a token asks for no password (backend-kit 1.12). Removed in 2.0. */
   requireCurrentPassword?: boolean
-  /** That field's label. */
+  /** @deprecated Ignored since 1.68.0. Removed in 2.0. */
   currentPasswordLabel?: string
   /** Deletes an expired or revoked token; without it a dead one has no action and cannot be picked. */
   remove?: (token: TokenListItem) => Promise<unknown>
@@ -188,7 +187,7 @@ const props = withDefaults(defineProps<{
   first?: number
   title?: string
 }>(), {
-  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: true, currentPasswordLabel: undefined,
+  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: false, currentPasswordLabel: undefined,
   remove: undefined, menu: undefined, onCreate: undefined, columnLabel: 'Access', idleDays: 90, statuses: () => ['active', 'expired'], first: 10, title: 'API tokens',
 })
 const slots = defineSlots<{

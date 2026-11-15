@@ -87,7 +87,7 @@ test('tokens are listed, created and revoked in the active workspace', async () 
   })
 
   assert.deepEqual(await kit.tokens.list(), [TOKEN])
-  const created = await kit.tokens.create({ name: ' deploy ', expiresIn: '90d', currentPassword: 'hunter2' })
+  const created = await kit.tokens.create({ name: ' deploy ', expiresIn: '90d' })
   await kit.tokens.revoke(TOKEN)
 
   assert.deepEqual(created, {
@@ -98,7 +98,7 @@ test('tokens are listed, created and revoked in the active workspace', async () 
   assert.deepEqual(sent(requests), [
     { call: 'GET /api/tokens', workspace: WORKSPACE },
     // The panel's payload is the body: backend-kit reads these names.
-    { call: 'POST /api/tokens', workspace: WORKSPACE, body: { name: ' deploy ', expiresIn: '90d', currentPassword: 'hunter2' } },
+    { call: 'POST /api/tokens', workspace: WORKSPACE, body: { name: ' deploy ', expiresIn: '90d' } },
     { call: `DELETE ${TOKEN_PATH}`, workspace: WORKSPACE },
   ])
 })
