@@ -371,9 +371,9 @@ test('the click a browser makes on the item as the hand lets go after a drag is 
   assert.deepEqual(result, { afterDrop: [], later: ['Item 1'] })
 })
 
-test('--ik-reorder-duration is how long the drop takes to settle, the move told after it', { skip }, async () => {
+test('--ik-reorder-duration, however it is written, is how long the drop takes to settle, the move told after it', { skip }, async () => {
   await reset()
-  await page.evaluate(() => document.getElementById('rows').style.setProperty('--ik-reorder-duration', '600ms'))
+  await page.evaluate(() => document.getElementById('rows').style.setProperty('--ik-reorder-duration', 'calc(300ms * 2)'))
   try {
     const third = await box('rows', 'Item 3')
     await pressAndGo(centre(await box('rows', 'Item 1')), { x: centre(third).x, y: centre(third).y + 4 })
@@ -385,6 +385,11 @@ test('--ik-reorder-duration is how long the drop takes to settle, the move told 
   } finally {
     await page.evaluate(() => document.getElementById('rows').style.removeProperty('--ik-reorder-duration'))
   }
+})
+
+test('an item a long press picks up is marked so iOS opens no callout on it; a list with a handle is not', { skip }, async () => {
+  const marks = await page.evaluate(() => ['rows', 'handled'].map(list => [...document.querySelectorAll(`#${list} [data-reorder-index]`)].every(item => item.hasAttribute('data-reorder-press'))))
+  assert.deepEqual(marks, [true, false])
 })
 
 // Last: it takes the page's lists away.

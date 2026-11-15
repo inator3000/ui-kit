@@ -181,11 +181,20 @@ function liftedCopy(element: HTMLElement, rect: Rect): HTMLElement {
   return copy
 }
 
-/** `--ik-reorder-duration` where the list is (what its CSS transitions take), in ms. */
-function durationOf(element: Element): number {
-  const value = getComputedStyle(element).getPropertyValue('--ik-reorder-duration').trim()
-  const match = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(value)
-  return match ? Number(match[1]) * (match[2] === 's' ? 1000 : 1) : REORDER_DURATION_MS
+/**
+ * How long the copy's settle takes, in ms, as CSS resolved it: the list's
+ * `--ik-reorder-duration` (any length CSS takes: `.5s`, a `calc()`, another
+ * token), none under reduced motion. The timer that runs `onMove` waits
+ * exactly as long as the slide.
+ */
+function settleDuration(ghost: HTMLElement, container: Element): number {
+  const token = getComputedStyle(container).getPropertyValue('--ik-reorder-duration').trim()
+  if (token) ghost.style.setProperty('--ik-reorder-duration', token)
+  ghost.classList.add('ik-reorder-settling')
+  const resolved = getComputedStyle(ghost).transitionDuration.split(',')[0].trim()
+  ghost.classList.remove('ik-reorder-settling')
+  const ms = resolved.endsWith('ms') ? parseFloat(resolved) : parseFloat(resolved) * 1000
+  return Number.isFinite(ms) ? ms : REORDER_DURATION_MS
 }
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -378,9 +387,8 @@ export function useReorder(options: ReorderOptions): Reorder {
     ;(container.closest('dialog[open]') ?? document.body).append(ghost)
     const restorePosition = getComputedStyle(container).position === 'static'
     if (restorePosition) container.style.position = 'relative'
-    const duration = reducedMotion() ? 0 : durationOf(container)
     // The copy in the body settles as long as the list's items slide.
-    ghost.style.setProperty('--ik-reorder-duration', `${duration}ms`)
+    const duration = reducedMotion() ? 0 : settleDuration(ghost, container)
     drag = {
       element: held.element,
       ghost,
