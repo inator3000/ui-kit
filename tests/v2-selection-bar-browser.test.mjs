@@ -64,6 +64,29 @@ test('on a phone it keeps 8px from the screen edges and the window bottom', { sk
   await page.close()
 })
 
+test('on a phone the floating PageAction steps aside while the bar stands, and comes back after', { skip }, async () => {
+  // Both are fixed to the bottom edge; the bar would cover the button and
+  // leave its lower edge tappable under it (Rei #253).
+  const page = await openPage('../fixtures/v2-selection-bar-shell-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
+  const fab = () => page.locator('.ik-page-action--floating').count()
+  await page.waitForSelector('.ik-page-action--floating')
+  await page.evaluate(() => { window.state.selecting = true })
+  await page.waitForSelector('.ik-selection-bar')
+  assert.equal(await fab(), 0, 'the floating button is gone while selecting')
+  await page.evaluate(() => { window.state.selecting = false })
+  await page.waitForSelector('.ik-page-action--floating')
+  assert.equal(await page.locator('.ik-selection-bar').count(), 0)
+  await page.close()
+})
+
+test('on a desktop the PageAction stays in its header while the bar stands', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-selection-bar-shell-page.mjs', { viewport: { width: 1280, height: 800 } })
+  await page.evaluate(() => { window.state.selecting = true })
+  await page.waitForSelector('.ik-selection-bar')
+  assert.equal(await page.locator('.ik-page-action:not(.ik-page-action--floating)').count(), 1)
+  await page.close()
+})
+
 test('it says the count and what all reaches, and its buttons answer', { skip }, async () => {
   const page = await openPage('../fixtures/v2-selection-bar-page.mjs')
   await page.evaluate(() => { Object.assign(window.state, { count: 8, loadedOf: '8 loaded of 214' }) })

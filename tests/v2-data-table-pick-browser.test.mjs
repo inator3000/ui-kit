@@ -60,3 +60,14 @@ test('the checks and the name stay at the left edge while the table scrolls', { 
   const hit = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('td')?.cellIndex, { x: nameAfter.x + nameAfter.width - 4, y: nameAfter.y + nameAfter.height / 2 })
   assert.equal(hit, 1, 'the name cell is on top of what scrolled under it')
 })
+
+test('a wider check column (--ik-data-table-check-width) keeps the name beside it while the table scrolls', { skip }, async () => {
+  await page.locator('#table').evaluate(el => { el.style.setProperty('--ik-data-table-check-width', '56px'); el.scrollLeft = 300 })
+  await page.waitForTimeout(50)
+  const row = page.locator('#table tbody tr').first()
+  const check = await row.locator('td').nth(0).boundingBox()
+  const name = await row.locator('td').nth(1).boundingBox()
+  await page.locator('#table').evaluate(el => { el.style.removeProperty('--ik-data-table-check-width'); el.scrollLeft = 0 })
+  assert.ok(Math.round(check.width) >= 55, `the check column took the width: ${check.width}`)
+  assert.ok(name.x >= check.x + check.width - 1, `the name beside the check, not under it: ${name.x} < ${check.x + check.width}`)
+})

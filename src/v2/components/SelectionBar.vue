@@ -43,11 +43,15 @@
 // tall as itself, so the last rows scroll out from under it.
 //
 // On a phone the count, Select all and Done share a line and the actions
-// fill the one under it in equal columns, each its icon over its word.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useSlots, useTemplateRef } from 'vue'
+// fill the one under it in equal columns, each its icon over its word. In a
+// PageShell, the phone's floating PageAction steps aside while it stands:
+// the bar takes its place at the bottom, and its actions are what can be
+// done while rows are picked.
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, onScopeDispose, ref, useSlots, useTemplateRef } from 'vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import Button from './Button.vue'
+import { PAGE_SHELL } from './pageShell'
 
 const props = withDefaults(defineProps<{
   /** How many rows are picked. */
@@ -138,6 +142,10 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', measure)
   observer?.disconnect()
 })
+
+// While it stands, a phone's floating PageAction in the same shell steps aside.
+const unregister = inject(PAGE_SHELL, null)?.registerSelectionBar?.()
+onScopeDispose(() => unregister?.())
 </script>
 
 <style>

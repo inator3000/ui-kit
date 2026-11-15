@@ -4,20 +4,21 @@
 
 ### Added
 
-- v2 `Button` and `ActionMenu` `shape="round"`: a full radius, so a ⋮ on a
-  round disc has a round hover, press and focus ring (thinginator's list
-  cards set an undocumented token for it).
+- v2 `Button` and `ActionMenu` `shape="round"`: a full radius at any size,
+  so a ⋮ on a round disc has a round hover, press and focus ring
+  (thinginator's list cards set an undocumented token for it).
 - v2 `SelectionBar`: the bar of a list while rows are picked, a raised
   surface of its own inset from its column and fixed to the window's bottom
   however short the list (the bar blended into the page and rode up
-  with a short list).
+  with a short list). In a `PageShell` the phone's floating `PageAction`
+  steps aside while it stands, instead of lying under it.
 - v2 `SortDirectionButton`: a sort's direction as one ↑/↓ arrow named
   "Sort ascending" / "Sort descending", instead of an Asc/Desc pair.
 - v2 `DataTable` `rowAttrs(row, index)` on each `<tr>` (`useReorder`'s
   `item(index)`: a Table view's move is told "position 3 of 12"), and
   `selection` (a `useRowSelection`): a checkbox column first, a Shift-click
   the run, the header's box all; held at the left edge with the first
-  column.
+  column (`--ik-data-table-check-width`, 36px, on the table).
 - v2 `useRowSelection(found, shown, canPick, { total })`: `partial` and
   `loadedOf` ("8 loaded of 214") while the server finds more than is loaded.
 - v2 `useSelectionMode(..., { checkSelector })`: an application's own check

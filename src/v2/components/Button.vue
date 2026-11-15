@@ -139,10 +139,6 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   transition: border-color .15s, background-color .15s, color .15s, opacity .15s, transform .08s ease-out;
 }
 
-.ik-button--round {
-  --ik-button-radius: 999px;
-}
-
 /* Pressed, any look: it sinks a little (the fills are each look's own, below). */
 .ik-button:active:not(:disabled, [aria-disabled="true"]) {
   transform: scale(.97);
@@ -174,6 +170,11 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   --ik-button-height: 36px;
   --ik-button-padding: 13px;
   --ik-button-radius: 8px;
+}
+
+/* After the sizes, which set their own radius: round is round at any size. */
+.ik-button--round {
+  --ik-button-radius: 999px;
 }
 
 .ik-button--icon-only {

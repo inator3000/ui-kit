@@ -186,6 +186,8 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 
 <style>
 .ik-data-table {
+  /* The check column's width, read by the first column held beside it. */
+  --ik-data-table-check-width: 36px;
   --ik-data-table-background: var(--ik-card-background, var(--color-surface-1));
   --ik-data-table-hover: rgba(255, 255, 255, .035);
   max-width: 100%;
@@ -305,7 +307,6 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 }
 
 .ik-data-table__check {
-  --ik-data-table-check-width: 36px;
   box-sizing: border-box;
   width: var(--ik-data-table-check-width);
   min-width: var(--ik-data-table-check-width);
@@ -339,7 +340,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 
 /* A check column first: the first column holds on beside it. */
 .ik-data-table--sticky .ik-data-table__check + .ik-data-table__lead {
-  left: 36px;
+  left: var(--ik-data-table-check-width);
 }
 
 @media (prefers-reduced-motion: reduce) {

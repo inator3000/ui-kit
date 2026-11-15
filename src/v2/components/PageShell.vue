@@ -1,5 +1,5 @@
 <template>
-  <main class="ik-page" :class="{ 'ik-page--floating-action': floatingActions > 0 }">
+  <main class="ik-page" :class="{ 'ik-page--floating-action': floatingActions > 0 && !selecting }">
     <div class="ik-page__content">
       <slot />
     </div>
@@ -18,15 +18,22 @@
 // that; while a `PageAction` floats over the page (a phone), 96px, so the
 // last row scrolls out from under the button. The root's `paddingBottom`, `maxWidth` and
 // `contentClass` are not ported: the shell's geometry is its own.
-import { provide, ref } from 'vue'
+import { computed, provide, ref } from 'vue'
 import { PAGE_SHELL } from './pageShell'
 
 const floatingActions = ref(0)
+const selectionBars = ref(0)
+const selecting = computed(() => selectionBars.value > 0)
 provide(PAGE_SHELL, {
   registerFloatingAction() {
     floatingActions.value += 1
     return () => { floatingActions.value -= 1 }
   },
+  registerSelectionBar() {
+    selectionBars.value += 1
+    return () => { selectionBars.value -= 1 }
+  },
+  selecting,
 })
 
 defineSlots<{

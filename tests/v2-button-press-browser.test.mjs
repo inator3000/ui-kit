@@ -49,10 +49,13 @@ test('with reduced motion a press changes the fill but does not move', { skip },
   await page.close()
 })
 
-test('shape="round" puts a Button and an ActionMenu ⋮ on a full radius', { skip }, async () => {
+test('shape="round" puts a Button of any size and an ActionMenu ⋮ on a full radius', { skip }, async () => {
   const page = await openPage('../fixtures/v2-button-press-page.mjs')
   const radius = sel => page.$eval(sel, el => getComputedStyle(el).borderTopLeftRadius)
   assert.equal(await radius('#round'), '999px')
+  // The sizes with a radius of their own (8px) are round too.
+  assert.equal(await radius('#round-large'), '999px')
+  assert.equal(await radius('#round-toolbar'), '999px')
   assert.equal(await radius('#menu .ik-action-menu__trigger'), '999px')
   assert.equal(await radius('#quiet-neutral'), '7px', 'the default shape stays')
   await page.close()

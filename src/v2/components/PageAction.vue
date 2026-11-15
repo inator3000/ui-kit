@@ -13,7 +13,7 @@
     <template v-if="$slots.icon" #icon><slot name="icon" /></template>
     {{ label }}
   </Button>
-  <Teleport v-else to="body">
+  <Teleport v-else-if="!shell?.selecting?.value" to="body">
     <Button
       class="ik-page-action ik-page-action--floating"
       :class="{ 'ik-page-action--folded': folded }"
@@ -42,7 +42,9 @@
 // its icon alone (a 42px square; its label is its name and its tooltip) and
 // opens again at the top; without an `#icon` it keeps its label. One or the
 // other is rendered, never both. A `PageShell` around it leaves 96px under
-// the last row, so the row scrolls out from under the button. A `Modal` is
+// the last row, so the row scrolls out from under the button. While a
+// `SelectionBar` stands in the same shell the phone's button is not shown:
+// the bar takes its place, and its actions are what can be done then. A `Modal` is
 // a `<dialog>` on the top layer, so the button is under its backdrop and
 // inert while one is open: the root's `floatingHidden` is not ported, nor
 // `floatingCompact` and `collapseAfter`.
