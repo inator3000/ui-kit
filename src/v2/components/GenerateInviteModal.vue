@@ -33,7 +33,7 @@
 // invite lifetimes, "never" included, unless the application lifts that.
 // Enter in the note submits. `close`, `submit` and `error` (why the last
 // generate failed, under the fields) as the token dialog's.
-import { computed, ref, useId } from 'vue'
+import { computed, ref, useId, watch } from 'vue'
 import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
 import Button from './Button.vue'
 import Field from './Field.vue'
@@ -72,6 +72,9 @@ const show = ref(true)
 const formId = `ik-generate-invite-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 const note = ref('')
 const expiry = ref(props.defaultExpiry)
+// The server's default can come after the dialog opened (read as it opens):
+// it is taken while the user has not picked another.
+watch(() => props.defaultExpiry, (next, before) => { if (expiry.value === before) expiry.value = next })
 const expiryOptions = computed<SegmentOption<string>[]>(() => props.presetExpiries.map(([value, label]) => ({ value, label })))
 
 function submit() {

@@ -1,7 +1,7 @@
 <template>
   <section class="ik-settings-list ik-settings-invites" :class="{ 'ik-settings-list--select': selecting, 'ik-settings-list--empty': !l.found.value.length }" :style="{ '--ik-settings-invites-code-chars': String(codeChars) }" :aria-label="title" @keydown.esc="onEscape">
     <SettingsHeadParts :title="title">
-      <template v-if="canCreate" #actions><SettingsGroupAction @click="manager.openCreate()">+ New invite</SettingsGroupAction></template>
+      <template v-if="mayCreate" #actions><SettingsGroupAction @click="manager.openCreate()">+ New invite</SettingsGroupAction></template>
       <template #description>One-time codes that let someone sign up.</template>
     </SettingsHeadParts>
 
@@ -90,6 +90,7 @@
                     <span class="ik-settings-invites-detail__code">{{ maskedOf(row.invite) }}</span><span>created {{ fullDate(row.invite.created) }}<template v-if="row.invite.created_by"> by {{ row.invite.created_by }}</template></span>
                     <span v-if="row.invite.status === 'unused'">expires {{ fullDate(row.invite.expires) }}</span>
                     <span v-else-if="row.invite.status === 'expired'">expired {{ fullDate(row.invite.expires) }}<template v-if="removedAfterDays">, removed {{ fullDate(removedOn(row.invite)) }}</template></span>
+                    <span v-else-if="row.invite.status === 'revoked'">revoked<template v-if="row.invite.revoked_at"> {{ fullDate(row.invite.revoked_at) }}</template></span>
                     <span v-if="row.invite.status === 'redeemed'">redeemed as {{ row.invite.redeemed_as || 'someone' }} {{ fullDate(row.invite.redeemed_at) }} ({{ ago(row.invite.redeemed_at) }})</span>
                   </p>
                 </div>
@@ -104,7 +105,7 @@
     </div>
     <footer class="ik-settings-list__foot"><span class="ik-settings-list__order">Newest first</span><Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" /></footer>
 
-    <GenerateInviteModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
+    <GenerateInviteModal v-if="mayCreate && manager.createOpen.value" :preset-expiries="offeredExpiries" :default-expiry="startExpiry" :loading="manager.creating.value" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
     <InviteRevealModal v-if="manager.reveal.value" :code="manager.reveal.value.code" :meta="manager.reveal.value.meta" :base-url="baseUrl" :shown-once="Boolean(codePrefix)" @close="manager.closeReveal()" />
   </section>
 </template>
@@ -125,7 +126,16 @@
 // from the manager's errors: a list that could not load in a notice with Try
 // again (not an empty list), a create in the dialog, which stays open, a
 // revoke in a toast.
+//
+// `settings` (backend-kit's `GET /invites/settings`, `createKitRoutes`'
+// `inviteSettings`) is read as the page opens and again each time "+ New
+// invite" opens the dialog: whether this account may create invites, the
+// lifetime the dialog starts on (what the admin set in "Invites expire
+// after") and the longest it offers. A revoked invite reads "revoked" (in
+// All); one deleted after it expired leaves the list (`revoked_at` from
+// backend-kit 1.12 tells the two apart), never "expired today".
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
 import type { InviteManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -165,7 +175,29 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   title?: string
-}>(), { baseUrl: '', codePrefix: '', maskCode: undefined, removedAfterDays: 30, canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, title: 'Invites' })
+  /** backend-kit's `GET /invites/settings`: may this account create, and the admin's default lifetime. */
+  settings?: () => Promise<KitInviteSettings>
+}>(), { baseUrl: '', codePrefix: '', maskCode: undefined, removedAfterDays: 30, canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, title: 'Invites', settings: undefined })
+
+// The admin's word, read as the page opens and as the dialog opens.
+const serverSettings = ref<KitInviteSettings | null>(null)
+async function readSettings() {
+  if (!props.settings) return
+  try {
+    serverSettings.value = await props.settings()
+  } catch {
+    // The page's own props stand; the server refuses what it does not allow.
+  }
+}
+onMounted(() => { void readSettings() })
+watch(() => props.manager.createOpen.value, (opened) => { if (opened) void readSettings() })
+const mayCreate = computed(() => props.canCreate && serverSettings.value?.can_create !== false)
+const DEFAULT_PRESETS: readonly CredentialExpiryPreset[] = [['1d', '1 day'], ['7d', '7 days'], ['30d', '30 days']]
+const offeredExpiries = computed(() => {
+  const own = props.presetExpiries ?? DEFAULT_PRESETS
+  return serverSettings.value ? invitePresetsWithin(own, serverSettings.value) : props.presetExpiries
+})
+const startExpiry = computed(() => serverSettings.value?.default_expires_in || props.defaultExpiry)
 
 const phone = useMediaQuery('(max-width: 767px)')
 const toast = useToast()
@@ -174,17 +206,20 @@ onMounted(() => { if (!props.manager.invites.value.length) void props.manager.lo
 
 const DAY = 86_400_000
 // A row: the invite under an id (its own, or its code).
-const rows = computed(() => props.manager.invites.value.map(invite => ({ id: invite.id ?? invite.code, invite })))
+// Deleted, not revoked: an expired invite whose Delete came after it expired. It leaves the list.
+const deleted = (invite: InviteListItem) => invite.status === 'revoked' && !!invite.revoked_at && !!invite.expires && Date.parse(invite.revoked_at) >= Date.parse(invite.expires)
+const rows = computed(() => props.manager.invites.value.filter(invite => !deleted(invite)).map(invite => ({ id: invite.id ?? invite.code, invite })))
 type Row = (typeof rows.value)[number]
 const noteOf = (invite: InviteListItem) => invite.note || 'No note'
 const maskedOf = (invite: InviteListItem) => props.maskCode?.(invite) ?? (invite.code || `${props.codePrefix || 'INVITE'}-••••-••••-${invite.hint ?? '????'}`)
 // The Code column as wide as the whole masked code (the prefix and 15), never cut.
 const codeChars = computed(() => Math.max((props.codePrefix || 'INVITE').length + 15, ...props.manager.invites.value.map(invite => (invite.code || '').length)))
-const look = (invite: InviteListItem) => (invite.status === 'unused' ? 'active' : invite.status === 'redeemed' ? 'used' : 'expired')
+const look = (invite: InviteListItem) => (invite.status === 'unused' ? 'active' : invite.status === 'redeemed' ? 'used' : invite.status === 'revoked' ? 'revoked' : 'expired')
 const removedOn = (invite: InviteListItem) => new Date(Date.parse(invite.expires ?? '') + props.removedAfterDays * DAY).toISOString()
 function statusTitle(invite: InviteListItem) {
   if (invite.status === 'unused') return `Active · expires ${shortDay(invite.expires)}`
   if (invite.status === 'redeemed') return `Used${invite.redeemed_as ? ` by ${invite.redeemed_as}` : ''} ${shortDay(invite.redeemed_at)}`
+  if (invite.status === 'revoked') return invite.revoked_at ? `Revoked ${shortDay(invite.revoked_at)}` : 'Revoked'
   return `Expired ${shortDay(invite.expires)}${props.removedAfterDays ? ` · removed automatically ${props.removedAfterDays} days after expiry` : ''}`
 }
 function state(invite: InviteListItem) {
@@ -193,6 +228,7 @@ function state(invite: InviteListItem) {
     return days <= 1 ? 'expires today' : `expires in ${days} d`
   }
   if (invite.status === 'redeemed') return `${invite.redeemed_as ? `by ${invite.redeemed_as} · ` : ''}${ago(invite.redeemed_at)}`
+  if (invite.status === 'revoked') return invite.revoked_at ? `revoked ${ago(invite.revoked_at)}` : 'revoked'
   return `expired ${ago(invite.expires)}`
 }
 

@@ -37,6 +37,8 @@ export interface InviteListItem {
   expires: string | null
   redeemed_at?: string | null
   redeemed_as?: string | null
+  /** When it was revoked (backend-kit ≥ 1.12): a revoked one reads so; one deleted once expired leaves the list. */
+  revoked_at?: string | null
   /** Who made it (its details say so). */
   created_by?: string | null
 }

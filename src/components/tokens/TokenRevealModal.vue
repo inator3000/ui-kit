@@ -81,9 +81,10 @@ const resolvedBaseUrl = computed(() => {
   }
   return ''
 })
-const quickStartUrl = computed(() => `${resolvedBaseUrl.value}/api/example`)
+// backend-kit's whoami (1.12): answered by the token alone, a request that works as shown.
+const quickStartUrl = computed(() => `${resolvedBaseUrl.value}/api/tokens/whoami`)
 const quickStartSnippet = computed(
-  () => `curl ${quickStartUrl.value} \\\n  -H "X-API-Token: ${props.token}"`,
+  () => `curl -H "X-API-Token: ${props.token}" \\\n  ${quickStartUrl.value}`,
 )
 
 function copyToken() {

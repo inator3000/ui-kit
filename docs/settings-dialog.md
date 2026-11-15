@@ -166,7 +166,8 @@ const sections = computed(() => [
   <template #default="{ section }">
     <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" />
     <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
-    <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" />
+    <!-- `settings`: may this account create, and the lifetime the Generate dialog starts on (1.68) -->
+    <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" :settings="kit.inviteSettings" />
     <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove"
       :leave-consequences="[`API tokens that act in ${current.name} stop working.`]">
       <template #rows>                                               <!-- after Name -->

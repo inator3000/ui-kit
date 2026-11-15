@@ -23,7 +23,11 @@
       <div class="ik-credential-snippet">
         <p class="ik-credential-eyebrow">quick start</p>
         <slot name="quickStart">
-          <pre class="ik-credential-code">{{ quickStartSnippet }}</pre>
+          <p class="ik-token-reveal__hint">Try it: this asks the server who the token is.</p>
+          <div class="ik-token-reveal__snippet">
+            <pre class="ik-credential-code" data-quick-start>{{ quickStartSnippet }}</pre>
+            <Button size="small" class="ik-token-reveal__copy" :aria-label="`${copyLabel} command`" @click="copySnippet">{{ copyLabel }}</Button>
+          </div>
         </slot>
       </div>
     </FormStack>
@@ -40,8 +44,10 @@
 // The one time a new token is shown, in a v2 `Modal` that a click outside
 // does not close (Escape and the × do): a warning `InlineNotice`, the token
 // in the monospace beside Copy (the clipboard, and "Token copied" as a
-// toast; a refused write says so), and a quick-start snippet (`#quickStart`
-// for the application's own). Done closes it; the owner clears the reveal
+// toast; a refused write says so), and a quick start (`#quickStart` for the
+// application's own): a curl command that works as it is, the new token in
+// its `X-API-Token` header and backend-kit's `GET /api/tokens/whoami` (it
+// answers who the token is; `whoamiPath` for another path), with Copy. Done closes it; the owner clears the reveal
 // on `close`, as the root's did.
 import { computed, ref } from 'vue'
 import { copyWithToast } from '../credentials/clipboard'
@@ -60,11 +66,17 @@ const props = withDefaults(defineProps<{
   meta: TokenRevealMeta
   /** The API's origin for the quick-start line; the page's own without it. */
   baseUrl?: string
+  /** The path the quick start asks: backend-kit's whoami, answered by the token alone. */
+  whoamiPath?: string
+  /** The copied-command toast. */
+  copiedCommandText?: string
   copyLabel?: string
   copiedText?: string
   doneLabel?: string
 }>(), {
   baseUrl: '',
+  whoamiPath: '/api/tokens/whoami',
+  copiedCommandText: 'Command copied',
   copyLabel: 'Copy',
   copiedText: 'Token copied',
   doneLabel: 'I’ve saved it — done',
@@ -84,7 +96,11 @@ const resolvedBaseUrl = computed(() => {
   if (typeof window !== 'undefined' && window.location.origin) return normalizeCredentialBaseUrl(window.location.origin)
   return ''
 })
-const quickStartSnippet = computed(() => `curl ${resolvedBaseUrl.value}/api/example \\\n  -H "X-API-Token: ${props.token}"`)
+const quickStartSnippet = computed(() => `curl -H "X-API-Token: ${props.token}" \\\n  ${resolvedBaseUrl.value}${props.whoamiPath}`)
+
+function copySnippet() {
+  void copyWithToast(quickStartSnippet.value.replace(' \\\n  ', ' '), props.copiedCommandText)
+}
 
 function copyToken() {
   void copyWithToast(props.token, props.copiedText)
@@ -98,6 +114,26 @@ function onShow(value: boolean) {
 </script>
 
 <style>
+.ik-token-reveal__hint {
+  margin: 0 0 6px;
+  color: var(--color-text-muted);
+  font-size: 12.5px;
+}
+
+.ik-token-reveal__snippet {
+  position: relative;
+}
+
+.ik-token-reveal__snippet .ik-credential-code {
+  padding-right: 72px;
+}
+
+.ik-token-reveal__copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
 .ik-token-reveal__title {
   display: inline-flex;
   align-items: center;

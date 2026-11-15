@@ -9,7 +9,7 @@
       <SettingsRow label="Registration" :description="modeDescription" :control-id="`${uid}-mode`">
         <Select :id="`${uid}-mode`" :model-value="settings.registration_mode" :options="modeOptions" :disabled="saving" @update:model-value="value => save({ registration_mode: value as KitAdminSettings['registration_mode'] })" />
       </SettingsRow>
-      <SettingsRow label="Who may create invites" description="Admins can always create them." :control-id="`${uid}-creators`">
+      <SettingsRow label="Who may create invites" :description="creatorsDescription" :control-id="`${uid}-creators`">
         <Select :id="`${uid}-creators`" :model-value="settings.invite_creators" :options="creatorOptions" :disabled="saving" @update:model-value="value => save({ invite_creators: value as KitAdminSettings['invite_creators'] })" />
       </SettingsRow>
       <SettingsRow label="Invites expire after" :description="expiryDescription" :control-id="`${uid}-expiry`">
@@ -22,13 +22,15 @@
 <script setup lang="ts">
 // Settings → Instance → Invites and registration, over backend-kit's
 // `/admin/settings` (`createKitRoutes(...).admin`): the registration mode
-// (invite-only, open, closed), who may create invites (everyone or admins)
-// and the default lifetime of a new invite, each a `Select` on a
+// (invite-only, open, closed), who may create invites (admins only, the
+// default, or everyone) and the lifetime a new invite starts with (what the
+// Invites page's Generate dialog preselects; an unused code stops working
+// after it), each a `Select` on a
 // `SettingsRow` that saves on change. The lifetimes offered stop at the
 // server's maximum. A refused save comes back as a toast and the row shows
 // the stored value again; `saved` carries the settings after a save.
 import { computed, onMounted, ref, useId } from 'vue'
-import { invitePresetsWithin, type AdminSettingsRoutes, type KitAdminSettings } from '../credentials/admin'
+import { invitePresetsWithin, lifetimeLabel, type AdminSettingsRoutes, type KitAdminSettings } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
 import { useToast } from '../toast'
 import Button from './Button.vue'
@@ -65,10 +67,14 @@ const modeOptions: SelectOption<string>[] = [
   { value: 'open', label: 'Open' },
   { value: 'closed', label: 'Closed' },
 ]
+// Admins only first: backend-kit's default since 1.12.
 const creatorOptions: SelectOption<string>[] = [
-  { value: 'all', label: 'Everyone' },
   { value: 'admins', label: 'Admins only' },
+  { value: 'all', label: 'Everyone' },
 ]
+const creatorsDescription = computed(() => (settings.value?.invite_creators === 'all'
+  ? 'Every account can make invite codes; admins always can.'
+  : 'Only admins make invite codes (the default).'))
 
 const modeDescription = computed(() => ({
   invite: 'New accounts need an invite code.',
@@ -86,7 +92,8 @@ const expiryOptions = computed<SelectOption<string>[]>(() => {
 
 const expiryDescription = computed(() => {
   const max = settings.value?.invite_max_expires_in
-  return max ? `For a new invite that names no lifetime; at most ${max}.` : 'For a new invite that names no lifetime.'
+  const lead = 'How long a new invite code works if it is not used: Generate invite starts on it. After it, the code stops signing anyone up.'
+  return max ? `${lead} At most ${lifetimeLabel(max).toLowerCase()}.` : lead
 })
 
 async function reload() {

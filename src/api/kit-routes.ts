@@ -61,6 +61,8 @@ export interface KitInvite {
   expires: string | null
   redeemed_at: string | null
   redeemed_as: string | null
+  /** When it was revoked (backend-kit ≥ 1.12). */
+  revoked_at?: string | null
 }
 
 /** A request can be given up: the credential managers pass their signal here. */

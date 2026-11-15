@@ -31,6 +31,14 @@
   into view and focused (docs/v2.md, "A failed save"); the kit's Create
   token, Generate invite and Change password dialogs reveal their errors.
 - v2 `FilterToolbar` `filterButton` (`icon` | `label`) and `activeCountText`.
+- v2 `SettingsInvitesPage` `settings` (backend-kit's `GET /invites/settings`,
+  `createKitRoutes(...).inviteSettings`): read as the page opens and each
+  time "+ New invite" opens, so the Generate dialog starts on the admin's
+  "Invites expire after" ("it doesn't seem to work": an application
+  that read it once kept the old value), offers nothing past the server's
+  maximum, and an account the server refuses gets no "+ New invite".
+- v2 `TokenRevealModal` `whoamiPath` and a Copy for the quick start's command.
+- `InviteListItem.revoked_at` / `KitInvite.revoked_at` (backend-kit 1.12).
 
 ### Changed
 
@@ -42,6 +50,18 @@
   than its hover (the soft and the red soft and quiet ones had none, and a
   primary's was hidden under its hover) and a sink to 97%, without the
   movement under reduced motion.
+- v2 `SettingsInvitesPage`: a revoked invite reads "revoked" (its status,
+  title and details), and an expired invite deleted afterwards leaves the
+  list; before, both showed in All as "expired today".
+- The token quick start (v2 `TokenRevealModal` and the root's) is a command
+  that works as shown: `curl -H "X-API-Token: <the new token>"
+  <origin>/api/tokens/whoami` (backend-kit 1.12) instead of `/api/example`,
+  which no backend had.
+- v2 `GenerateInviteModal` takes a `defaultExpiry` that arrives after it
+  opened, while the user has not picked another.
+- v2 `AdminInviteSettings` (Settings → Registration): "Admins only" first and
+  said to be the default (backend-kit 1.12); "Invites expire after" says what
+  it is for.
 
 ## 1.67.1 — 2026-11-15
 
