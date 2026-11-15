@@ -189,7 +189,10 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   /** Words on the button instead of the ⋮ alone; the `#icon` then stands before them. */
   label?: string
-  /** The button's look; `soft` as any other secondary action, `quiet` at a row's end. */
+  /**
+   * The button's look; `soft` as any other secondary action, `quiet` at a
+   * row's end. Unset, a ⋮ in a `PageHeader`'s actions is `quiet`, any other `soft`.
+   */
   variant?: 'primary' | 'soft' | 'quiet'
   size?: 'small' | 'medium' | 'large'
   disabled?: boolean
@@ -210,7 +213,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   ariaLabel: 'Actions',
   label: '',
-  variant: 'soft',
+  variant: undefined,
   size: 'medium',
   disabled: false,
   cancelLabel: 'Cancel',

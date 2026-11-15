@@ -38,7 +38,12 @@
 // title). `tone="danger"` colours a soft or quiet button red on hover and a
 // primary one red at rest (a Delete). `loading` shows a spinner in the
 // icon's place and makes the button inert; its width keeps the label's.
-import { computed, useSlots } from 'vue'
+// Without a `variant` a button is `soft`, and one shown as its icon alone
+// in a `PageHeader`'s actions `quiet`. A quiet button is filled a little
+// under the pointer and more while pressed, or while the menu it opens is
+// open (`aria-haspopup` with `aria-expanded="true"`).
+import { computed, inject, useSlots } from 'vue'
+import { PAGE_HEADER_ACTIONS } from './pageHeader'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import '../styles/tokens.css'
 
@@ -59,7 +64,7 @@ const props = withDefaults(defineProps<{
   /** A link to this route with the button's look; inert while `disabled` or `loading`. */
   to?: RouteLocationRaw
 }>(), {
-  variant: 'soft',
+  variant: undefined,
   tone: 'neutral',
   size: 'medium',
   disabled: false,
@@ -72,9 +77,11 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const slots = useSlots()
 
+const inHeaderActions = inject(PAGE_HEADER_ACTIONS, false)
+const variant = computed(() => props.variant ?? (inHeaderActions && props.iconOnly ? 'quiet' : 'soft'))
 const inert = computed(() => props.disabled || props.loading)
 const classes = computed(() => [
-  `ik-button--${props.variant}`,
+  `ik-button--${variant.value}`,
   `ik-button--${props.tone}`,
   `ik-button--${props.size}`,
   { 'ik-button--icon-only': props.iconOnly, 'ik-button--loading': props.loading },
@@ -243,6 +250,13 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
     background: color-mix(in srgb, var(--ik-button-danger) 13%, transparent);
     color: var(--ik-button-danger);
   }
+}
+
+/* quiet, pressed, or with its menu open: a firmer fill than under the
+   pointer (after the hover, which it outweighs while both hold). */
+.ik-button--quiet:active:not(:disabled, [aria-disabled="true"]),
+.ik-button--quiet[aria-haspopup][aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
+  background: rgba(255, 255, 255, .1);
 }
 
 /* A 16px box; what the slot holds sits in its middle. A bare <svg> fills

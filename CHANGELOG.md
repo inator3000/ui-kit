@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 1.66.0 — 2026-11-15
+
+A minor release: a page header's ⋮ and icon buttons are quiet, and the ⋮
+stands in the corner. No application change is needed; what an
+application sees without asking is the look and the ⋮'s place (see
+Upgrading).
+
+### Changed
+
+- v2 `PageHeader`: an icon-only `Button` and an `ActionMenu`'s ⋮ in
+  `#actions` are `quiet` by default: no frame or fill at rest, the same
+  32px box on the primary action's line, a faint fill under the pointer,
+  a firmer one pressed and while the menu is open, the focus ring as
+  before. A `variant` given on the button keeps it; a labelled menu stays
+  soft; a ⋮ outside a header is unchanged.
+- v2 `PageHeader`: a kit `ActionMenu` among the actions is rendered after
+  the others, so the ⋮ stands in the corner after the primary action
+  wherever it is declared, and Tab reaches it last. Only one at the
+  slot's top level: one inside an application's own component, a `v-for`
+  or a `<template v-if>` of several actions keeps its place.
+- v2 `Button` `quiet`: filled a little more than under the pointer while
+  pressed, and while the menu it opens is open (`aria-haspopup` with
+  `aria-expanded="true"`), a row's ⋮ included.
+
+### Upgrading
+
+- Nothing to change. A header ⋮ an application declared before its
+  primary action moves after it; one that wants the soft frame back in a
+  header passes `variant="soft"`.
+
 ## 1.65.0 — 2026-11-15
 
 A minor release: the settings pages say what failed where it failed, ask

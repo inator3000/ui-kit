@@ -5,8 +5,8 @@ import { closeDom, loadModule, mount, settle, tabStops } from './support/dom.mjs
 // A v2 PageHeader is the page's one heading and what the page can do: the
 // title an `<h1>`, the eyebrow, description and meta row there only when
 // given, the actions rendered once.
-const { PageHeader } = await loadModule('/dist/v2.js')
-const { h } = await import('vue')
+const { ActionMenu, Button, PageHeader } = await loadModule('/dist/v2.js')
+const { compile, h, nextTick, ref } = await import('vue')
 after(closeDom)
 
 let mounted
@@ -71,4 +71,32 @@ test('the actions render once, in the actions box, and are what Tab reaches', as
   assert.equal(document.querySelectorAll('#more').length, 1, 'one DOM for the actions')
   assert.deepEqual(tabStops(header()).map(stop => stop.id), ['more', 'add'])
   assert.ok(document.querySelector('#more').closest('.ik-page-header__actions'))
+})
+
+// An application's template, compiled as its build compiles it: the ⋮
+// declared first and shown only to some, the primary action after it.
+test('a ⋮ declared before the primary action renders after it, and comes and goes without remounting the rest', async () => {
+  const show = ref(true)
+  mounted = mount({
+    components: { ActionMenu, Button, PageHeader },
+    setup: () => ({ show, options: [{ key: 'rename', label: 'Rename' }] }),
+    render: compile(`
+      <PageHeader title="Wishlist">
+        <template #actions>
+          <ActionMenu v-if="show" :options="options" aria-label="List actions" />
+          <Button id="add" variant="primary">Add things</Button>
+        </template>
+      </PageHeader>`),
+  })
+  await settle()
+  const order = () => [...part('actions').children].map(element => element.id || element.querySelector('[aria-label]')?.getAttribute('aria-label'))
+  assert.deepEqual(order(), ['add', 'List actions'])
+  const add = document.querySelector('#add')
+  show.value = false
+  await nextTick()
+  assert.deepEqual(order(), ['add'])
+  show.value = true
+  await nextTick()
+  assert.deepEqual(order(), ['add', 'List actions'])
+  assert.equal(document.querySelector('#add'), add, 'the primary action is the same element throughout')
 })

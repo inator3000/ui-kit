@@ -1,20 +1,23 @@
 <script setup lang="ts">
-import { CreateOutline, EllipsisVerticalOutline, LocationOutline } from '@vicons/ionicons5'
-import { Button, Icon, PageHeader, ToneChip } from '@inator/ui-kit/v2'
+import { CreateOutline, LocationOutline, SwapHorizontalOutline } from '@vicons/ionicons5'
+import { ActionMenu, Button, Icon, PageHeader, ToneChip } from '@inator/ui-kit/v2'
 
 // Four headers: an eyebrow over an editor's name with its Save and ⋮; a
 // Thing's name with where it lives and its chips under it, icon actions on
 // its line; a login as a title, which wraps where it must; a bare one.
+// The ⋮ and the icon buttons are quiet in a header (no frame until the
+// pointer is on them), and the ⋮ is in the corner: the first header
+// declares it before Save, and it is shown after it.
+const classMenu = [{ key: 'duplicate', label: 'Duplicate' }, { key: 'delete', label: 'Delete class', tone: 'danger' as const }]
+const thingMenu = [{ key: 'print', label: 'Print label' }, { key: 'delete', label: 'Delete', tone: 'danger' as const }]
 </script>
 
 <template>
   <div class="ex-headers">
     <PageHeader eyebrow="Class" title="Camera" description="3 fields · 12 things">
       <template #actions>
+        <ActionMenu :options="classMenu" aria-label="Class actions" />
         <Button variant="primary">Save changes</Button>
-        <Button icon-only aria-label="More actions">
-          <template #icon><EllipsisVerticalOutline /></template>
-        </Button>
       </template>
     </PageHeader>
 
@@ -25,12 +28,13 @@ import { Button, Icon, PageHeader, ToneChip } from '@inator/ui-kit/v2'
         <ToneChip tone="brand" compact>Camera</ToneChip>
       </template>
       <template #actions>
+        <Button icon-only aria-label="Move to">
+          <template #icon><SwapHorizontalOutline /></template>
+        </Button>
         <Button icon-only aria-label="Edit">
           <template #icon><CreateOutline /></template>
         </Button>
-        <Button icon-only aria-label="More actions">
-          <template #icon><EllipsisVerticalOutline /></template>
-        </Button>
+        <ActionMenu :options="thingMenu" aria-label="Thing actions" />
       </template>
     </PageHeader>
 

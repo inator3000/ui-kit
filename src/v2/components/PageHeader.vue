@@ -16,7 +16,7 @@
       </div>
     </div>
     <div v-if="$slots.actions" class="ik-page-header__actions">
-      <slot name="actions" />
+      <PageHeaderActions :actions="$slots.actions" :menu="ActionMenu" />
     </div>
   </header>
 </template>
@@ -57,7 +57,21 @@
 // it is the only action, the box holds nothing on a phone (the anchor it
 // leaves behind is hidden) and folds away, so the title keeps the whole
 // width.
+//
+// An icon-only `Button` in `#actions` (a Move, an Edit) and an
+// `ActionMenu`'s ⋮ are `quiet` there by default: no frame or fill at rest,
+// the same 32px box on the primary action's line, a faint fill under the
+// pointer, a firmer one pressed and while the menu is open, the focus ring
+// as on any button. A `variant` given on the button keeps it; a labelled
+// menu ("Export") is soft as anywhere. A kit `ActionMenu` among the
+// actions is moved after the rest, so the ⋮ is in the corner after the
+// primary action wherever it is declared (and comes last to Tab as well).
+// Only one at the slot's top level: a menu in a component of the
+// application's own, a `v-for` or a `<template v-if>` of several actions
+// keeps its place, so declare it last there.
 import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
+import ActionMenu from './ActionMenu.vue'
+import { PageHeaderActions } from './pageHeader'
 
 withDefaults(defineProps<{
   title?: string
