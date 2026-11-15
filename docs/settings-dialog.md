@@ -130,6 +130,8 @@ the control on the right; `layout="stacked"` for a wide one):
   own (a border, a 12px radius, as `ListSection` frames a picker's rows),
   `description` under the heading, `#empty` for a frame with no rows,
   `tone="danger"` for the danger colour. A `<section>` named by its heading.
+  The title is a label: one line, cut with an ellipsis and whole in its
+  tooltip; the description is prose and wraps (a long word anywhere).
 - `SettingsDangerZone`: a `SettingsGroup` in the danger tone titled "Danger
   zone". Say in a disabled action's row why it is disabled.
 
