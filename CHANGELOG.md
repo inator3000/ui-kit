@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 1.66.2 — 2026-11-15
+
+A patch release: a card's last row keeps its half step from the card's
+edge when an `AutoLoadMore` follows it.
+
+### Fixed
+
+- v2 `CardRows`: an `AutoLoadMore` after the rows with nothing to show
+  (the last page is in; its sentinel takes no room) no longer counts as
+  content after them, so the rows keep their half step at the card's end
+  and the last row's hover underlay no longer touches the card's bottom
+  edge (thinginator's Inside card out of edit mode). One that shows
+  something (loading, an error, Load more) is kept the same half step
+  below the last row. The rule still weighs two classes.
+
 ## 1.66.1 — 2026-11-15
 
 A patch release: Change password's fields are one control tall again.

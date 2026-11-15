@@ -13,7 +13,9 @@
 // row's hover underlay sits half a step from the title, from the card's
 // sides and from its bottom — its corners inside the card's, not against
 // them — and the row's text stays on the card's inset, under the title.
-// A `DateGroupHeader` between lists counts as a card's end for both.
+// A `DateGroupHeader` between lists counts as a card's end for both. An
+// idle `AutoLoadMore` after the rows does not count as content: the rows
+// keep their half step at the card's end; a shown one keeps it above itself.
 </script>
 
 <style>
@@ -29,15 +31,24 @@
 
 /* At the card's ends, half a step outside the rows: first and last among
    the siblings that render. A modal declared inside the card renders its
-   <dialog> in place, and that, a <template>, a <script>, a <style> or a
-   `hidden` element is passed over; anything else, a part or the app's own
-   markup, is not. Each rule weighs two classes, as `:first-child` did, so an
-   app's override wins or loses as it did. */
-.ik-card__rows:not(:not(dialog, template, script, style, [hidden]) ~ *) {
+   <dialog> in place, and that, a <template>, a <script>, a <style>, a
+   `hidden` element or an `AutoLoadMore` with nothing to show (its sentinel,
+   no height) is passed over; anything else, a part or the app's own markup,
+   is not. Each rule weighs two classes, as `:first-child` did (the sentinel
+   is inside `:where()`, which weighs nothing), so an app's override wins or
+   loses as it did. */
+.ik-card__rows:not(:not(dialog, template, script, style, [hidden], :where(.ik-auto-load:not(.ik-auto-load--shown))) ~ *) {
   padding-top: calc(var(--ik-card-step) / 2);
 }
 
-.ik-card__rows:not(:has(~ :not(dialog, template, script, style, [hidden]))) {
+.ik-card__rows:not(:has(~ :not(dialog, template, script, style, [hidden], :where(.ik-auto-load:not(.ik-auto-load--shown))))) {
+  padding-bottom: calc(var(--ik-card-step) / 2);
+}
+
+/* An `AutoLoadMore` that shows something (the loading line, an error, Load
+   more) right under the rows: they keep their half step above it, as above
+   a content, so the last row's underlay never touches it. */
+.ik-card__rows:has(+ .ik-auto-load--shown) {
   padding-bottom: calc(var(--ik-card-step) / 2);
 }
 
