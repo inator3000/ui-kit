@@ -86,7 +86,7 @@ import {
   type InviteSettingsLoadResult,
   type InviteSettingsRevokeResult,
 } from '../credentials/settings'
-import { invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
+import { DEFAULT_INVITE_EXPIRY_PRESETS, invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
 import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
 import Button from './Button.vue'
 import Card from './Card.vue'
@@ -158,13 +158,11 @@ defineSlots<{
   after?(props: { manager: InviteManager }): unknown
 }>()
 
-// GenerateInviteModal's own presets, when the application names none.
-const DEFAULT_PRESETS: readonly CredentialExpiryPreset[] = [['1d', '1 day'], ['7d', '7 days'], ['30d', '30 days']]
 const mayGenerate = computed(() => props.canGenerate && (props.inviteSettings?.can_create ?? true))
 const expiry = computed(() => props.inviteSettings?.default_expires_in || props.defaultExpiry)
 const expiries = computed(() => (
   props.inviteSettings
-    ? invitePresetsWithin(props.presetExpiries ?? DEFAULT_PRESETS, props.inviteSettings)
+    ? invitePresetsWithin(props.presetExpiries ?? DEFAULT_INVITE_EXPIRY_PRESETS, props.inviteSettings)
     : props.presetExpiries
 ))
 
