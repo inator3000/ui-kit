@@ -4,9 +4,10 @@
 // load, with its message), `failCreate` (a create refused, its message),
 // `failRevoke` (a revoke refused). `window.calls` is what the routes were
 // asked, a token create with its payload, a password change with its body.
-// API tokens ask for the current password (`requireCurrentPassword`);
-// Account's password dialog offers the token switch unless
-// `window.state.offerTokens` is false; General's Leave says that the API
+// API tokens ask for the current password by default (`requireCurrentPassword`
+// as `window.state.tokenPassword`, unset); Account's password dialog offers
+// the token switch unless `window.state.offerTokens` is false, and says every
+// change revokes them with `window.state.revokesTokens`; General's Leave says that the API
 // tokens acting in the workspace stop working (`leaveConsequences`).
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -28,7 +29,7 @@ import {
   useTokenManager,
 } from '../../dist/v2.js'
 
-const state = reactive({ offerTokens: true, changed: [] })
+const state = reactive({ offerTokens: true, revokesTokens: false, tokenPassword: undefined, changed: [] })
 window.state = state
 const server = reactive({ failLoad: { tokens: '', invites: '' }, failCreate: '', failRevoke: '' })
 window.server = server
@@ -85,13 +86,14 @@ const inviteManager = useInviteManager({
 const password = usePasswordChange({ api: { post: async (path, body) => { calls.push(['post', path, body]); return {} } } })
 
 function pages(section) {
-  if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, requireCurrentPassword: true })
+  if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, requireCurrentPassword: state.tokenPassword })
   if (section === 'invites') return h(SettingsInvitesPage, { manager: inviteManager, codePrefix: 'THING' })
   if (section === 'account') {
     return h(SettingsAccountPage, {
       user: { name: 'misaka', email: 'misaka@example.test' },
       password,
       offerTokenRevocation: state.offerTokens,
+      revokesTokens: state.revokesTokens,
       onPasswordChanged: event => state.changed.push(event),
     })
   }

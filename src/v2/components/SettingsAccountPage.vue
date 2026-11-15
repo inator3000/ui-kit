@@ -12,7 +12,7 @@
     </SettingsGroup>
     <SettingsGroup v-if="password" title="Sign-in">
       <SettingsRow label="Password" description="Changing it signs out your other devices.">
-        <PasswordChangeButton :manager="password" :username="user.name" label="Change password" :offer-token-revocation="offerTokenRevocation" @changed="event => emit('passwordChanged', event)" />
+        <PasswordChangeButton :manager="password" :username="user.name" label="Change password" :offer-token-revocation="offerTokenRevocation" :revokes-tokens="revokesTokens" @changed="event => emit('passwordChanged', event)" />
       </SettingsRow>
     </SettingsGroup>
     <SettingsDangerZone v-if="$slots.danger"><slot name="danger" /></SettingsDangerZone>
@@ -26,8 +26,10 @@
 // zone when it has one (`#danger`: delete the account). The password's
 // dialog offers "Also revoke all API tokens" (off until ticked; sent as
 // `revoke_api_tokens`, backend-kit 0.16.0+); an application without API
-// tokens turns it off with `offerTokenRevocation: false`. `passwordChanged`
-// says whether the tokens went (`revokedApiTokens`).
+// tokens turns it off with `offerTokenRevocation: false`; one whose backend
+// revokes them on every change (`token_revoked_on_password_change`) passes
+// `revokesTokens`, and the dialog says so instead. `passwordChanged` says
+// whether the tokens went (`revokedApiTokens`).
 import type { PasswordChange } from '../composables/usePasswordChange'
 import EntityAvatar from './EntityAvatar.vue'
 import PasswordChangeButton from './PasswordChangeButton.vue'
@@ -42,7 +44,9 @@ withDefaults(defineProps<{
   password?: PasswordChange
   /** The password dialog's "Also revoke all API tokens" switch; false for an application without API tokens. */
   offerTokenRevocation?: boolean
+  /** The backend revokes every API token on a password change (backend-kit `token_revoked_on_password_change`): no switch, the dialog says so. */
+  revokesTokens?: boolean
   title?: string
-}>(), { password: undefined, offerTokenRevocation: true, title: 'Account' })
+}>(), { password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account' })
 const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }] }>()
 </script>

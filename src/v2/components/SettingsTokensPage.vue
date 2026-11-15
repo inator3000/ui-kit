@@ -127,9 +127,10 @@
 // token or Delete on a dead one (with `remove`). Select picks the rows a
 // bulk action applies to: Revoke N, Delete N, Remove N for a mix, after one
 // question. "+ Create token" opens the kit's dialog and shows the secret
-// once, or calls `onCreate` for the application's own dialog; with
-// `requireCurrentPassword` the kit's dialog asks for the password and sends
-// it as `currentPassword`. What fails is said where it failed, from the
+// once, or calls `onCreate` for the application's own dialog. The kit's
+// dialog asks for the current password and sends it as `currentPassword`
+// (`requireCurrentPassword`, on by default as backend-kit's
+// `token_requires_password` is; false for a backend that opted out). What fails is said where it failed, from the
 // manager's errors: a list that could not load in a notice with Try again
 // (not an empty list), a create in the dialog, which stays open, a revoke in
 // a toast.
@@ -167,7 +168,7 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   scopeOptions?: readonly TokenScopeOption[]
-  /** The kit's dialog asks for the current password and sends it as `currentPassword` (a backend that wants it for a new token). */
+  /** The kit's dialog asks for the current password and sends it as `currentPassword`, as backend-kit wants by default (`token_requires_password`); false for a backend that opted out. */
   requireCurrentPassword?: boolean
   /** That field's label. */
   currentPasswordLabel?: string
@@ -187,7 +188,7 @@ const props = withDefaults(defineProps<{
   first?: number
   title?: string
 }>(), {
-  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: false, currentPasswordLabel: undefined,
+  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: true, currentPasswordLabel: undefined,
   remove: undefined, menu: undefined, onCreate: undefined, columnLabel: 'Access', idleDays: 90, statuses: () => ['active', 'expired'], first: 10, title: 'API tokens',
 })
 const slots = defineSlots<{

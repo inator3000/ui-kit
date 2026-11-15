@@ -51,7 +51,7 @@ for (const [what, path, key, message, rows] of [
   })
 }
 
-test('API tokens with requireCurrentPassword: the kit\'s dialog asks for the password and sends it as currentPassword', { skip }, async () => {
+test('API tokens by default (requireCurrentPassword): the kit\'s dialog asks for the password and sends it as currentPassword', { skip }, async () => {
   const page = await open('/settings/tokens')
   await page.click('dialog[open] .ik-settings-group__action, dialog[open] button:has-text("+ Create token")')
   await page.waitForSelector('.ik-modal input[name="current-password"]')
@@ -67,6 +67,20 @@ test('API tokens with requireCurrentPassword: the kit\'s dialog asks for the pas
   await page.close()
   assert.deepEqual(field, { type: 'password', autocomplete: 'current-password', label: 'Current password' })
   assert.deepEqual(sent, { name: 'laptop', expiresIn: '90d', currentPassword: 'hunter2' })
+})
+
+test('API tokens with requireCurrentPassword false (a backend that opted out): no password field, none sent', { skip }, async () => {
+  const page = await open('/settings/tokens', () => { window.state.tokenPassword = false })
+  await page.click('dialog[open] button:has-text("+ Create token")')
+  await page.waitForSelector('.ik-modal input[name="token-name"]')
+  const fields = await page.locator('.ik-modal input[name="current-password"]').count()
+  await page.fill('.ik-modal input[name="token-name"]', 'laptop')
+  await page.click('.ik-modal button[type="submit"]')
+  await until(page, () => window.calls.some(call => call[0] === 'createToken'), true)
+  const sent = await page.evaluate(() => window.calls.find(call => call[0] === 'createToken')[1])
+  await page.close()
+  assert.equal(fields, 0)
+  assert.deepEqual(sent, { name: 'laptop', expiresIn: '90d' })
 })
 
 test('API tokens: a refused create is said in the dialog, which stays open with what was typed', { skip }, async () => {
@@ -144,6 +158,23 @@ test('Account with offerTokenRevocation false: the password dialog has no token 
   const switches = await page.locator('.ik-modal [role="switch"]').count()
   await page.close()
   assert.equal(switches, 0)
+})
+
+test('Account with revokesTokens: no switch; the dialog says every change revokes the tokens, and passwordChanged says they went', { skip }, async () => {
+  const page = await open('/settings/account', () => { window.state.revokesTokens = true })
+  await page.click('dialog[open] button:has-text("Change password")')
+  await page.waitForSelector('.ik-modal input[name="new-password"]')
+  const shown = await page.evaluate(() => ({ switches: document.querySelectorAll('.ik-modal [role="switch"]').length, text: document.querySelector('.ik-modal .ik-password-change__description')?.textContent.trim() }))
+  await page.fill('.ik-modal input[name="current-password"]', 'old-one')
+  await page.fill('.ik-modal input[name="new-password"]', 'a much better one')
+  await page.fill('.ik-modal input[name="confirm-password"]', 'a much better one')
+  await page.click('.ik-modal button[type="submit"]')
+  await until(page, () => window.state.changed.length, 1)
+  const changed = await page.evaluate(() => [...window.state.changed])
+  await page.close()
+  assert.equal(shown.switches, 0)
+  assert.equal(shown.text, 'Other devices will be signed out and every API token will be revoked.')
+  assert.deepEqual(changed, [{ revokedApiTokens: true }])
 })
 
 test('General: the Leave question says what else leaving ends after its own sentence', { skip }, async () => {

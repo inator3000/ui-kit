@@ -14,9 +14,10 @@ Upgrading).
 
 - v2 `SettingsTokensPage` `requireCurrentPassword` (and
   `currentPasswordLabel`): the kit's own Create dialog asks for the current
-  password and sends it as `currentPassword`, for a backend that wants it
-  for a new token (backend-kit `token_requires_password`). An application's
-  own dialog behind `onCreate` is no longer needed for that.
+  password and sends it as `currentPassword`. On by default, as
+  backend-kit's `token_requires_password` is (a backend that opted out
+  ignores the field; pass `false` there to hide it). An application's own
+  dialog behind `onCreate` is no longer needed for that.
 - v2 `SettingsTokensPage`, `SettingsInvitesPage`: a list that could not load
   says so in an error `InlineNotice` with Try again where the rows would be,
   from the manager's `loadError`, instead of "No active tokens"; a refused
@@ -26,7 +27,8 @@ Upgrading).
 - v2 `SettingsAccountPage`: the password dialog offers "Also revoke all API
   tokens", off until ticked, sent as `revoke_api_tokens`
   (`offerTokenRevocation`, true by default); `passwordChanged` carries
-  `{ revokedApiTokens }`.
+  `{ revokedApiTokens }`; `revokesTokens` (a backend that revokes them on
+  every change: no switch, the dialog says so) is passed through.
 - v2 `SettingsGeneralPage` `leaveConsequences`: sentences the Leave question
   says after its own ("API tokens that act in Home stop working.").
 
@@ -47,7 +49,10 @@ Upgrading).
 
 - An application on `SettingsAccountPage` with `password` shows the token
   switch now; one without API tokens passes `:offer-token-revocation="false"`.
-  Thinginator is the only one on it today and wants the switch.
+  An application on `SettingsTokensPage` gets the password field in the
+  kit's dialog; one whose backend set `token_requires_password=False`
+  passes `:require-current-password="false"`. Thinginator is the only one
+  on either page today and wants both.
 - An application that drew its own load notice over `SettingsTokensPage` /
   `SettingsInvitesPage`, toasted their `createError`, or opened its own
   token dialog only to ask for the password drops it.

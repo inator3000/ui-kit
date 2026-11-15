@@ -165,7 +165,7 @@ const sections = computed(() => [
 <SettingsDialog :sections="sections" :workspaces="workspaces" :active-workspace="current.id" @select-workspace="switchTo">
   <template #default="{ section }">
     <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" />
-    <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" require-current-password />
+    <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
     <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" />
     <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove"
       :leave-consequences="[`API tokens that act in ${current.name} stop working.`]">
@@ -199,13 +199,15 @@ What fails is said where it failed, from the manager's errors (1.65): API
 tokens and Invites that could not load say so in an error notice with Try
 again where the rows would be (not "No active tokens"); a refused create is
 said in its dialog, which stays open with what was typed; a refused revoke
-in a toast, the row kept. API tokens' `requireCurrentPassword` makes the
-kit's own Create dialog ask for the password and send it as
-`currentPassword` (backend-kit's `token_requires_password`), so no
+in a toast, the row kept. API tokens' own Create dialog asks for the
+current password and sends it as `currentPassword`
+(`requireCurrentPassword`, on by default as backend-kit's
+`token_requires_password` is; false for a backend that opted out), so no
 application dialog is needed (`onCreate` still opens one). Account's
 password dialog offers "Also revoke all API tokens", off until ticked
 (`offerTokenRevocation`, true by default; false for an application without
-tokens), and `passwordChanged` says `{ revokedApiTokens }`. General's
+tokens; `revokesTokens` for a backend that revokes them on every change),
+and `passwordChanged` says `{ revokedApiTokens }`. General's
 `leaveConsequences` are sentences the Leave question says after its own
 ("API tokens that act in Home stop working.").
 
