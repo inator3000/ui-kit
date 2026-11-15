@@ -403,7 +403,6 @@ test('an item a long press picks up is marked so iOS opens no callout on it; a l
   assert.ok(/\[data-reorder-press\]\s*\{[^}]*-webkit-touch-callout\s*:\s*none/.test(css), 'dist/v2.css shuts the callout on [data-reorder-press]')
 })
 
-// Last: it takes the page's lists away.
 /** The slot over the next `count` frames, as each is painted. */
 function slotFrames(list, count = 6) {
   return page.evaluate(([list, count]) => new Promise(resolve => {
@@ -452,6 +451,7 @@ test('the slot appears under the item as it is lifted, not sliding in from the l
   }
 })
 
+// Last: it takes the page's lists away.
 test('a list unmounted while a drop settles is not told of the move, and leaves nothing behind', { skip }, async () => {
   await reset()
   const third = await box('rows', 'Item 3')
@@ -465,4 +465,3 @@ test('a list unmounted while a drop settles is not told of the move, and leaves 
     reordering: document.documentElement.classList.contains('ik-reordering'),
   })), { moves: 0, copies: 0, reordering: false })
 })
-
