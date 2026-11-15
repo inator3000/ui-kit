@@ -22,7 +22,8 @@ A patch release: Change password's fields are one control tall again.
 - v2 `SettingsRow`: a field in a `Field` in the control slot is one control
   tall too. The `Field` is the row's field: 280px at the row's end, the
   row's width when stacked, its control across it (1.64.0 drew the control
-  280px tall). Each field of a stacked row's small form (`FormStack` of
+  280px tall). A `Field` of radios or of a switch is not a field and keeps
+  its own size at the row's end. Each field of a stacked row's small form (`FormStack` of
   `Field`s) is one control tall across the row again, as it was before
   1.64.0.
 

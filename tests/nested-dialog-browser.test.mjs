@@ -126,6 +126,31 @@ test('a settings row\'s field in a Field is one control tall: 280px at the row\'
   }
 })
 
+test('a Field of radios or of a switch in a settings row keeps its own size, at the row\'s end: only a Field of a field is the row\'s field', { skip }, async () => {
+  for (const [width, height] of [[1280, 800], [390, 844]]) {
+    const page = await openPage(fixture, { viewport: { width, height } })
+    const m = await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect()
+      const size = selector => [box(selector).width, box(selector).height].map(Math.round)
+      return {
+        end: Math.round(box('#row-field .ik-settings-row__control').right),
+        radios: size('#row-radios .ik-field'),
+        freeRadios: size('#free-radios .ik-field'),
+        radiosRight: Math.round(box('#row-radios .ik-field').right),
+        switch: size('#row-switch .ik-field'),
+        freeSwitch: size('#free-switch .ik-field'),
+        switchRight: Math.round(box('#row-switch .ik-field').right),
+      }
+    })
+    await page.close()
+    const at = `${width}px: ${JSON.stringify(m)}`
+    assert.deepEqual(m.radios, m.freeRadios, `the radios' Field as outside a row, ${at}`)
+    assert.deepEqual(m.switch, m.freeSwitch, `the switch's Field as outside a row, ${at}`)
+    assert.equal(m.radiosRight, m.end, `at the row's end, ${at}`)
+    assert.equal(m.switchRight, m.end, `at the row's end, ${at}`)
+  }
+})
+
 test('a ConfirmDialog opened from a settings row\'s button lays out as one opened outside any row', { skip }, async () => {
   for (const [width, height] of [[1280, 800], [390, 844]]) {
     const page = await openPage(fixture, { viewport: { width, height } })

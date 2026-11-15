@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openRoutedPage, settled, until } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from './support/browser.mjs'
 
 // The kit's settings pages say what failed where it failed, from their
 // manager's errors: API tokens and Invites that could not load say so in a
@@ -136,15 +136,12 @@ test('Account: the password dialog offers "Also revoke all API tokens", off unti
   const page = await open('/settings/account')
   await page.click('dialog[open] button:has-text("Change password")')
   await page.waitForSelector('.ik-modal input[name="new-password"]')
-  // In, as the user sees it before reaching for the switch: a forced click
-  // during the dialog's .22s grow lands where the switch was a moment ago.
-  await settled(page, 0)
   const toggle = page.getByRole('switch', { name: 'Also revoke all API tokens' })
   const before = await toggle.isChecked()
   await page.fill('.ik-modal input[name="current-password"]', 'old-one')
   await page.fill('.ik-modal input[name="new-password"]', 'a much better one')
   await page.fill('.ik-modal input[name="confirm-password"]', 'a much better one')
-  await toggle.check({ force: true })
+  await toggle.check()
   await page.click('.ik-modal button[type="submit"]')
   await until(page, () => window.state.changed.length, 1)
   const sent = await page.evaluate(() => ({ post: window.calls.find(call => call[0] === 'post'), changed: [...window.state.changed] }))

@@ -7,14 +7,15 @@
 // Also the real `PasswordChangeButton` in a settings row next to a row's
 // own field, a `ConfirmDialog` from a row's button, and a row's field in a
 // `Field` (#row-in-field, #stacked-in-field) or a stacked row's small form
-// (#stacked-form).
+// (#stacked-form), and a Field of radios (#row-radios) or of a switch
+// (#row-switch), which are not fields.
 // `window.openProbe(host)`, `window.openConfirm(host)` and
 // `window.openPassword(host)` open one; `window.closeAll()` closes them.
 import { createApp, h, reactive, ref } from 'vue'
 import {
   Button, Card, CardContent, CardHeader, CardRows, ComboBox, ConfirmDialog, Field, FilterToolbar, FormStack,
-  InlineNotice, ListSection, Modal, ModalFooter, PageHeader, PasswordChangeButton, Row, Select, SettingsDangerZone,
-  SettingsGroup, SettingsRow, SettingsSection, TextInput, ToggleField, usePasswordChange,
+  InlineNotice, ListSection, Modal, ModalFooter, PageHeader, PasswordChangeButton, Radio, RadioGroup, Row, Select, SettingsDangerZone,
+  SettingsGroup, SettingsRow, SettingsSection, TextInput, Toggle, ToggleField, usePasswordChange,
 } from '../../dist/v2.js'
 
 const state = reactive({ probe: null, confirm: null, password: null })
@@ -52,6 +53,13 @@ const confirm = host => h(ConfirmDialog, {
   'onUpdate:show': close('confirm'),
 })
 
+// A Field of radios and one of a switch: not fields. #free-radios and
+// #free-switch are the same outside any row, at their own size.
+const radios = () => h(Field, { label: 'Week starts', group: true }, () => h(RadioGroup, { modelValue: 'mon', direction: 'row' }, () => [
+  h(Radio, { value: 'mon' }, () => 'Monday'), h(Radio, { value: 'sat' }, () => 'Saturday'), h(Radio, { value: 'sun' }, () => 'Sunday'),
+]))
+const reminders = () => h(Field, { label: 'Reminders' }, () => h(Toggle, { modelValue: true, 'aria-label': 'Reminders' }))
+
 // What a host holds: the button that opens the dialogs, and the dialogs.
 const opener = host => [h(Button, { size: 'small' }, () => 'Edit'), probe(host), confirm(host)]
 
@@ -59,6 +67,8 @@ const hosts = {
   'settings-row': () => h(SettingsGroup, { title: 'Inline' }, () => [
     h(SettingsRow, { label: 'Name', id: 'row-field' }, () => h(TextInput, { modelValue: name.value })),
     h(SettingsRow, { label: 'Nickname', id: 'row-in-field' }, () => h(Field, { label: 'Nickname' }, () => h(TextInput, { modelValue: name.value }))),
+    h(SettingsRow, { label: 'Week starts', id: 'row-radios' }, radios),
+    h(SettingsRow, { label: 'Reminders', id: 'row-switch' }, reminders),
     h(SettingsRow, { label: 'Thing' }, () => opener('settings-row')),
   ]),
   'settings-row-stacked': () => h(SettingsGroup, { title: 'Stacked' }, () => [
@@ -92,6 +102,8 @@ createApp({
       h(SettingsRow, { label: 'Password', id: 'account-password' }, () => h(PasswordChangeButton, { manager, id: 'password-button' })),
     ]),
     h('div', { id: 'password-ref' }, h(PasswordChangeButton, { manager, id: 'password-ref-button' })),
+    h('div', { id: 'free-radios', style: 'display: flex' }, radios()),
+    h('div', { id: 'free-switch', style: 'display: flex' }, reminders()),
     ...Object.entries(hosts).map(([host, render]) => h('section', { id: `host-${host}` }, render())),
   ]),
 }).mount('#app')

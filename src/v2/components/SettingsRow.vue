@@ -139,16 +139,17 @@ label.ik-settings-row__label {
 /* A field (a text input, a Select, a ComboBox) is one width in every row, at
    the row's end, so a page's fields line up and the longest currency
    ("UAH · ₴ · Ukrainian Hryvnia") reads whole; a button keeps its own.
-   The row's own field only: the control slot's child (a `Field` around one
-   is the field: its control fills it), or its grandchild in a wrapper (a
-   form with a Save beside the field). A `Modal` or a `ConfirmDialog` that a
+   The row's own field only: the control slot's child (a `Field` whose
+   control is one is the field, the control filling it; a Field of radios or
+   a switch keeps its own size), or its grandchild in a wrapper (a form with
+   a Save beside the field). A `Modal` or a `ConfirmDialog` that a
    button in the row opens is a <dialog> in the row's DOM, and a field in it
    (Change password's) keeps the dialog's layout; so does one in a popover. */
 .ik-settings-row {
   --ik-settings-control-width: 280px;
 }
 
-.ik-settings-row__control > :is(.ik-control, .ik-field),
+.ik-settings-row__control > :is(.ik-control, .ik-field:where(:has(> .ik-control))),
 .ik-settings-row__control > :where(:not(dialog, [popover], .ik-field)) > .ik-control {
   flex: 0 1 var(--ik-settings-control-width);
   width: var(--ik-settings-control-width);
@@ -178,7 +179,7 @@ label.ik-settings-row__label {
   }
 
   /* The field, and a wrapper it is in with a Save beside it, take the row. */
-  .ik-settings-row__control > :is(.ik-control, .ik-field),
+  .ik-settings-row__control > :is(.ik-control, .ik-field:where(:has(> .ik-control))),
   .ik-settings-row__control > :where(:not(dialog, [popover], .ik-field)) > .ik-control,
   .ik-settings-row__control > :where(:not(dialog, [popover])):has(> .ik-control) {
     flex: 1 1 auto;
