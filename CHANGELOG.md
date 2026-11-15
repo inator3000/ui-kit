@@ -107,6 +107,11 @@ invites, members and users, with what a row may do decided by the server.
 
 ### Fixed
 
+- v2 `SettingsTokensPage` and `SettingsInvitesPage`: a single row's
+  Revoke or Delete question names the row, as Members' does: "Revoke
+  deploy-bot?", "Revoke invite for laptop?", an invite with no note by its
+  masked code ("Delete invite THING-••••-••••-K7Q2?"). Bulk questions keep
+  their counts ("Revoke 3 tokens?").
 - v2 dialogs (`Modal`, `ConfirmDialog`, every `useDialog`): focus no longer
   falls to the page's body when the control that opened the dialog is gone
   after it closes (a row deleted from its ⋮): it goes to the same control

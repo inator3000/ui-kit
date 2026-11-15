@@ -237,13 +237,13 @@ async function revokeOne(item: TokenListItem) {
   return result.status === 'applied'
 }
 async function revoke(item: TokenListItem) {
-  if (!await confirm({ title: 'Revoke this token?', content: 'Whatever uses it stops working at once.', confirmLabel: 'Revoke', tone: 'danger' })) return
+  if (!await confirm({ title: `Revoke ${item.name}?`, content: 'Whatever uses it stops working at once.', confirmLabel: 'Revoke', tone: 'danger' })) return
   if (await revokeOne(item)) toast.success('Token revoked')
   if (open.value === item.id) open.value = null
 }
 async function drop(item: TokenListItem) {
   if (!props.remove) return
-  if (!await confirm({ title: 'Delete this token?', content: 'It leaves the list for good.', confirmLabel: 'Delete', tone: 'danger' })) return
+  if (!await confirm({ title: `Delete ${item.name}?`, content: 'It leaves the list for good.', confirmLabel: 'Delete', tone: 'danger' })) return
   await props.remove(item)
   await props.manager.load()
   if (open.value === item.id) open.value = null

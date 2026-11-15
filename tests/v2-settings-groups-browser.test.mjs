@@ -267,3 +267,33 @@ test('desktop: Invites: Active / Expired / Used / All with counts; a used one ca
   assert.deepEqual(picked, ['i1', 'i2'], 'select all picks the active and the expired, not the used')
   assert.equal(label, 'Remove 2')
 })
+
+// A single row's question names the row, as Members' does ("Remove rei from
+// Office?"): a token by its name, an invite by its note, else by its masked
+// code. "Revoke this token?" over a list of a hundred did not say which.
+test('desktop: a single row\'s confirm names it — a token by its name, an invite by its note or else its masked code', { skip }, async () => {
+  const page = await open('/settings/tokens')
+  const ask = async (row, action) => {
+    await page.click(`[data-row-id="${row}"] .ik-action-menu__trigger`)
+    await page.click(`[role="menuitem"]:visible:has-text("${action}")`)
+    await page.waitForSelector('.ik-confirm[open]')
+    const title = (await page.textContent('.ik-confirm[open] .ik-confirm__title')).trim()
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('.ik-confirm[open]', { state: 'detached' })
+    return title
+  }
+  await page.waitForSelector('[data-row-id="t1"]')
+  const token = await ask('t1', 'Revoke')
+  await page.click('dialog[open] .ik-settings-dialog__row:has-text("Invites")')
+  await page.waitForSelector('[data-row-id="i1"]')
+  const noted = await ask('i1', 'Revoke')
+  await page.click('dialog[open] .ik-segments__option:has-text("All")')
+  await page.waitForSelector('[data-row-id="i2"]')
+  const bare = await ask('i2', 'Delete')
+  const calls = await page.evaluate(() => [...window.calls])
+  await page.close()
+  assert.equal(token, 'Revoke backup server?')
+  assert.equal(noted, 'Revoke invite for rei?')
+  assert.equal(bare, 'Delete invite THING-••••-••••-K7Q2?')
+  assert.deepEqual(calls, [], 'Escape sends nothing')
+})

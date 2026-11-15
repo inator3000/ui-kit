@@ -41,8 +41,8 @@ const tokenManager = useTokenManager({
 })
 const removeToken = async (token) => { calls.push(['removeToken', token.id]); tokens.splice(tokens.findIndex(one => one.id === token.id), 1) }
 const invites = [
-  { id: 'i1', code: '', hint: 'M2QD', note: 'for rei', status: 'unused', created: at(1), expires: at(-6) },
-  { id: 'i2', code: '', hint: 'K7Q2', note: 'for the garage', status: 'expired', created: at(20), expires: at(3) },
+  { id: 'i1', code: '', hint: 'M2QD', note: 'rei', status: 'unused', created: at(1), expires: at(-6) },
+  { id: 'i2', code: '', hint: 'K7Q2', note: '', status: 'expired', created: at(20), expires: at(3) },
   { id: 'i3', code: '', hint: 'HX9A', note: 'shinji', status: 'redeemed', created: at(40), expires: at(30), redeemed_as: 'shinji', redeemed_at: at(35) },
 ]
 const inviteManager = useInviteManager({
