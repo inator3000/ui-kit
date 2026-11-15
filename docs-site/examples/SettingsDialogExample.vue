@@ -14,9 +14,7 @@ import { adminServer, inviteServer, manyInvites, manyTokens, manyUsers, tokenSer
 // Invites), Workspace (the switcher, General, Members and the application's
 // own Devices page), Instance (Users, Registration) for an admin. The kit's
 // pages take the application's routes (adapters); General has the
-// application's Default currency row in its `#rows`. Old URLs still work:
-// `/settings/admin` opens Users, `/settings/workspaces/office` General on
-// Office.
+// application's Default currency row in its `#rows`.
 const toast = useToast()
 const modal = useModalRoute()
 
@@ -81,7 +79,6 @@ const currencies = [
 <template>
   <div class="settings-demo">
     <Button variant="primary" @click="modal.push('/settings')">Open settings</Button>
-    <Button @click="modal.push('/settings/workspaces/office')">Old URL: /settings/workspaces/office</Button>
     <Button @click="admin = !admin">{{ admin ? 'Signed in as an admin' : 'Signed in as a member' }}</Button>
   </div>
 

@@ -15,14 +15,12 @@ invites, members and users, with what a row may do decided by the server.
   draws the nav in groups, a small-capitals heading over each, on a desktop
   and in a phone's index; with no grouped section the nav is the flat list
   it was. The Workspace group carries a switcher (`workspaces`,
-  `activeWorkspace`, `workspaceActions`, `select-workspace`). A section's
-  `aliases` answer old URLs: `settingsSections` (the kit's pages: account,
-  tokens, invites, general, members, users, registration), each at one flat
-  URL, answer `/settings/admin` with Users and `/settings/workspaces[/id]`
-  with General, that workspace picked. Every row of the grouped nav has an
-  18px icon place in one column with the switcher's avatar; `navIcons`
-  `general`, `members` (one concept with `people`), `users` and
-  `registration`.
+  `activeWorkspace`, `workspaceActions`, `select-workspace`).
+  `settingsSections` are the kit's pages (account, tokens, invites,
+  general, members, users, registration), each at one flat URL. Every row
+  of the grouped nav has an 18px icon place in one column with the
+  switcher's avatar; `navIcons` `general`, `members` (one concept with
+  `people`), `users` and `registration`.
 - v2 `SettingsDialog` `#actions` and `#description`: what a screen adds
   ("+ Create token") at the end of its header's title line, and a line under
   the title, in the new `SettingsPageHead` (its title line one 32px Button

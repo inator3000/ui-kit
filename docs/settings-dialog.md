@@ -145,9 +145,7 @@ anyone who is no admin: a group with no section is not drawn.
 
 `settingsSections` are the kit's pages as sections, each at one flat URL
 (`/settings/account`, `/tokens`, `/invites`, `/general`, `/members`,
-`/users`, `/registration`); their `aliases` replace the old URLs
-(`/settings/admin` → Users, `/settings/workspaces[/id]` → General, that
-workspace picked). List the ones the application uses with its own:
+`/users`, `/registration`). List the ones the application uses with its own:
 
 ```vue
 <script setup lang="ts">

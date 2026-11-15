@@ -4,8 +4,8 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage } from './supp
 
 // The SettingsDialog's nav in groups (Account, Workspace with its switcher,
 // Instance only when the application lists its sections), an application's
-// own page in the group it names, the kit's pages behind one flat URL each
-// and the old URLs replaced by theirs.
+// own page in the group it names, and the kit's pages behind one flat URL
+// each.
 after(closeBrowser)
 
 const FIXTURE = '../fixtures/v2-settings-groups-page.mjs'
@@ -63,35 +63,6 @@ test('desktop: the switcher picks a workspace; the one in use is checked', { ski
   await page.close()
   assert.deepEqual(rows.map(([text, checked]) => [text.replace(/^[A-Z]{2}/, ''), checked]), [['Home', 'true'], ['Office', 'false'], ['New workspace', null]])
   assert.deepEqual(after, { selected: ['office'], label: 'Office' })
-})
-
-test('the old URLs: /settings/admin opens Users, /settings/workspaces/office opens General on Office', { skip }, async () => {
-  const page = await open('/settings/admin')
-  const admin = await page.evaluate(() => ({ path: location.pathname, current: document.querySelector('dialog[open] [aria-current="page"]')?.textContent.trim() }))
-  await page.close()
-  const other = await open('/settings/workspaces/office')
-  const workspaces = await other.evaluate(() => ({ path: location.pathname, current: document.querySelector('dialog[open] [aria-current="page"]')?.textContent.trim(), selected: [...window.state.selected] }))
-  await other.close()
-  assert.deepEqual(admin, { path: '/settings/users', current: 'Users' })
-  assert.deepEqual(workspaces, { path: '/settings/general', current: 'General', selected: ['office'] })
-})
-
-// An application's sections and workspaces often come after the dialog
-// opens (the Instance group from `me.is_admin`, the workspace list from a
-// request): an old URL waits for them instead of being given up on.
-test('the old URLs with sections and workspaces that arrive late: /settings/admin opens Users, /settings/workspaces/office General on Office', { skip }, async () => {
-  const read = page => page.evaluate(() => ({ path: location.pathname, current: document.querySelector('dialog[open] [aria-current="page"]')?.textContent.trim(), selected: [...window.state.selected] }))
-  const settle = page => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 600)))
-  const page = await open('/settings/admin?late=1')
-  await settle(page)
-  const admin = await read(page)
-  await page.close()
-  const other = await open('/settings/workspaces/office?late=1')
-  await settle(other)
-  const workspaces = await read(other)
-  await other.close()
-  assert.deepEqual(admin, { path: '/settings/users', current: 'Users', selected: [] })
-  assert.deepEqual(workspaces, { path: '/settings/general', current: 'General', selected: ['office'] })
 })
 
 test('desktop: General draws the application\'s rows from its slot after Name, in the same group', { skip }, async () => {

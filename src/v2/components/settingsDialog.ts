@@ -15,8 +15,6 @@ export interface SettingsDialogSection {
    * dialog's `groups`). With no section in a group the nav is one flat list.
    */
   group?: string
-  /** Old URLs of this section (`admin` for Users): `/settings/<alias>[/<sub>]` is replaced by its own. */
-  aliases?: readonly string[]
 }
 
 /** A group of the nav: its key (a section's `group`) and its heading. */
@@ -40,17 +38,16 @@ export interface SettingsWorkspace {
 
 /**
  * The kit's settings pages as sections, for an application's `sections`
- * list: each with its URL key, label, group, search words and the old URLs
- * it answers (`/settings/admin` → Users, `/settings/workspaces[/id]` →
- * General). List the ones the application uses, in its order, with its own.
+ * list: each with its URL key, label, group and search words. List the ones
+ * the application uses, in its order, with its own.
  */
 export const settingsSections = {
   account: { key: 'account', label: 'Account', group: 'account', keywords: ['profile', 'password', 'sign in'] },
   tokens: { key: 'tokens', label: 'API tokens', group: 'account', keywords: ['token', 'cli', 'scripts'] },
   invites: { key: 'invites', label: 'Invites', group: 'account', keywords: ['invite', 'code', 'sign up'] },
-  general: { key: 'general', label: 'General', group: 'workspace', aliases: ['workspaces'], keywords: ['workspace', 'name', 'leave', 'delete'] },
+  general: { key: 'general', label: 'General', group: 'workspace', keywords: ['workspace', 'name', 'leave', 'delete'] },
   members: { key: 'members', label: 'Members', group: 'workspace', keywords: ['people', 'roles', 'invite member'] },
-  users: { key: 'users', label: 'Users', group: 'instance', aliases: ['admin'], keywords: ['admin', 'accounts', 'disable', 'password reset'] },
+  users: { key: 'users', label: 'Users', group: 'instance', keywords: ['admin', 'accounts', 'disable', 'password reset'] },
   registration: { key: 'registration', label: 'Registration', group: 'instance', keywords: ['sign up', 'invite only', 'open'] },
 } as const satisfies Record<string, SettingsDialogSection>
 
@@ -87,12 +84,6 @@ export function groupSettingsSections<T extends SettingsDialogSection>(sections:
     drawn.push({ key, label: key, sections: sections.filter(section => section.group === key) })
   }
   return drawn
-}
-
-/** The section an old URL's first part names (`admin` → the Users section), or undefined. */
-export function settingsSectionByAlias<T extends SettingsDialogSection>(sections: readonly T[], key: string | null): T | undefined {
-  if (!key || sections.some(section => section.key === key)) return undefined
-  return sections.find(section => section.aliases?.includes(key))
 }
 
 /** The section and the screen under it that a settings path names. */

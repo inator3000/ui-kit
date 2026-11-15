@@ -222,7 +222,6 @@ import {
   groupSettingsSections,
   settingsLocation,
   settingsPath,
-  settingsSectionByAlias,
   type SettingsDialogGroup,
   type SettingsDialogSection,
   type SettingsWorkspace,
@@ -268,7 +267,7 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
-  /** A workspace picked in the switcher, or named by an old URL (`/settings/workspaces/<id>`). */
+  /** A workspace picked in the switcher. */
   selectWorkspace: [id: string | number]
 }>()
 
@@ -338,18 +337,6 @@ const workspaceOptions = computed<ActionMenuOption[]>(() => [
   ...(props.workspaceActions.length ? [{ type: 'divider' as const, key: 'workspace-actions' }, ...props.workspaceActions] : []),
 ])
 
-// An old URL (`/settings/admin`, `/settings/workspaces/home`): replaced by its section's own; a
-// workspace named after it is the one picked. Sections and workspaces that come after the
-// dialog opens (an Instance group from `me`, the workspace list from a request) are looked
-// at again: until its section is listed the URL stays, and a named workspace waits for the list.
-watch([location, () => props.sections, () => props.workspaces], ([next]) => {
-  const target = settingsSectionByAlias(props.sections, next?.section ?? null)
-  if (!next || !target) return
-  if (next.sub && !props.workspaces.length) return
-  const named = next.sub ? props.workspaces.find(one => String(one.id) === next.sub) : undefined
-  if (named && named.id !== props.activeWorkspace) emit('selectWorkspace', named.id)
-  void router.replace(settingsPath(props.basePath, target.key)).catch(() => undefined)
-}, { immediate: true })
 // A desktop with no section (or an unknown one) shows the first; a phone its index.
 const current = computed(() => byKey(shown.value.section) ?? (phone.value ? undefined : props.sections[0]))
 const screenTitle = computed(() => {
