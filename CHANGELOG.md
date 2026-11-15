@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 1.66.1 — 2026-11-15
+
+A patch release: Change password's fields are one control tall again.
+
+### Fixed
+
+- v2 `SettingsRow`: what it does to its own field (280px wide at the row's
+  end; on a phone, under the label as wide as the row) is no longer done to
+  a field in a dialog a button in the row opens. A `Modal` is a `<dialog>`
+  in its button's DOM, so since 1.64.0 Account's Change password
+  (`PasswordChangeButton` in a row) drew each password as a 280px-tall box
+  and the dialog scrolled; on a phone the row also put its button under the
+  label as if it held a field. The row's field is the control slot's child,
+  or its grandchild in a wrapper (a form with a Save beside it), never one
+  in a `<dialog>` or a popover. Every other kit host a dialog opens from (a
+  row's trailing, a card's actions, a page header, a toolbar, a list
+  section, another dialog) was checked and leaves it as it is.
+- v2 `SettingsRow`: a field in a `Field` in the control slot is one control
+  tall too. The `Field` is the row's field: 280px at the row's end, the
+  row's width when stacked, its control across it (1.64.0 drew the control
+  280px tall). Each field of a stacked row's small form (`FormStack` of
+  `Field`s) is one control tall across the row again, as it was before
+  1.64.0.
+
 ## 1.66.0 — 2026-11-15
 
 A minor release: a page header's ⋮ and icon buttons are quiet, and the ⋮
