@@ -151,6 +151,23 @@ test('desktop: a member whose can_remove is false cannot be removed; the action 
 const segments = page => page.$$eval('dialog[open] .ik-settings-list .ik-segments__option', options => options.map(option => option.getAttribute('aria-label')))
 const rowIds = page => page.$$eval('dialog[open] .ik-settings-list-table__row', rows => rows.map(row => row.dataset.rowId))
 
+// The switcher reloads Members for the workspace picked. A slow answer for
+// a workspace left behind must not land under the next one's name, where
+// its rows would go to that workspace's routes.
+test('desktop: Members after a fast switch shows the workspace in use, never an earlier one\'s late answer', { skip }, async () => {
+  const page = await open('/settings/members')
+  await page.waitForSelector('[data-row-id="m1"]')
+  await page.evaluate(() => { window.memberDelay.office = 400; window.state.workspace = 'office' })
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const during = await rowIds(page)
+  await page.evaluate(() => { window.state.workspace = 'home' })
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 700)))
+  const settled = await rowIds(page)
+  await page.close()
+  assert.deepEqual(during, [], 'Office loading: Home\'s people are not shown as Office\'s')
+  assert.deepEqual([...settled].sort(), ['m1', 'm2', 'm3', 'm4', 'm5'], 'Home\'s, not Office\'s late answer')
+})
+
 test('desktop: Members: All / Owners / Editors / Viewers, backend-kit\'s workspace roles, each counting what the search finds; the chips and Change role say them', { skip }, async () => {
   const page = await open('/settings/members')
   await page.waitForSelector('[data-row-id="m4"]')

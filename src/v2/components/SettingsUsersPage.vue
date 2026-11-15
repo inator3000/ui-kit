@@ -168,18 +168,22 @@ const confirm = useConfirmAction()
 
 const users = ref<Account[]>([])
 const loading = ref(true)
+// Only the latest request's answer is shown, as on Members.
+let request = 0
 async function load() {
+  const mine = ++request
   loading.value = true
   try {
-    users.value = await props.routes.users()
+    const list = await props.routes.users()
+    if (mine === request) users.value = list
   } catch (error) {
-    toast.error(requestFailureMessage(error, 'Couldn’t load users'))
+    if (mine === request) toast.error(requestFailureMessage(error, 'Couldn’t load users'))
   } finally {
-    loading.value = false
+    if (mine === request) loading.value = false
   }
 }
 onMounted(load)
-watch(() => props.routes, load)
+watch(() => props.routes, () => { users.value = []; void load() })
 const actions = useAdminUserActions({
   routes: () => props.routes,
   currentUserId: () => props.currentUserId,

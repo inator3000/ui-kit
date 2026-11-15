@@ -17,10 +17,27 @@ const members = [
   { id: 'm4', username: 'asuka', role: 'editor', joined: at(60), last_seen: at(5) },
   { id: 'm5', username: 'kaworu', role: 'viewer', joined: at(90), last_seen: at(40) },
 ]
-const memberRoutes = {
-  members: async () => members.map(one => ({ ...one })),
-  setRole: async (member, role) => (calls.push(['setRole', member.id, role]), { ...member, role }),
-  remove: async member => calls.push(['remove', member.id]),
+// Office's people are others; `window.memberDelay[workspace]` holds a
+// workspace's answer back that many ms (a slow request).
+const officeMembers = [
+  { id: 'o1', username: 'gendo', role: 'owner', joined: at(500), last_seen: at(1) },
+  { id: 'o2', username: 'fuyutsuki', role: 'editor', joined: at(450), last_seen: at(3) },
+]
+window.memberDelay = {}
+const routesByWorkspace = new Map()
+const memberRoutesFor = (workspace) => {
+  if (!routesByWorkspace.has(workspace)) {
+    const list = workspace === 'office' ? officeMembers : members
+    routesByWorkspace.set(workspace, {
+      members: async () => {
+        await new Promise(resolve => setTimeout(resolve, window.memberDelay[workspace] ?? 0))
+        return list.map(one => ({ ...one }))
+      },
+      setRole: async (member, role) => (calls.push(['setRole', member.id, role]), { ...member, role }),
+      remove: async member => calls.push(['remove', member.id]),
+    })
+  }
+  return routesByWorkspace.get(workspace)
 }
 const userRoutes = {
   users: async () => [{ id: 'u1', username: 'misaka', created: at(900), last_seen: at(0), is_admin: true, disabled: false }],
@@ -61,7 +78,7 @@ export function pages(section, state) {
       rows: () => h(SettingsRow, { label: 'Default currency', description: 'The application’s own row.' }, () => h('span', { id: 'currency' }, 'EUR')),
     })
   }
-  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutes, workspaceName: 'Home' })
+  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutesFor(state.workspace), workspaceName: state.workspace === 'home' ? 'Home' : 'Office' })
   if (section === 'users') return h(SettingsUsersPage, { routes: userRoutes, currentUserId: 'u1' })
   return h('p', { id: `screen-${section}` }, section)
 }

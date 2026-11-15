@@ -189,18 +189,24 @@ const confirm = useConfirmAction()
 const members = ref<SettingsMember[]>([])
 const loading = ref(true)
 const busy = ref<string | null>(null)
+// Only the latest request's answer is shown: after a switch A → B, A's late
+// answer would put A's people under B's name and send them to B's routes.
+let request = 0
 async function load() {
+  const mine = ++request
   loading.value = true
   try {
-    members.value = await props.routes.members()
+    const list = await props.routes.members()
+    if (mine === request) members.value = list
   } catch (error) {
-    toast.error(requestFailureMessage(error, 'Couldn’t load the members'))
+    if (mine === request) toast.error(requestFailureMessage(error, 'Couldn’t load the members'))
   } finally {
-    loading.value = false
+    if (mine === request) loading.value = false
   }
 }
 onMounted(load)
-watch(() => props.routes, () => { l.query.value = ''; l.sel.pickAll(false); open.value = null; void load() })
+// Another workspace: its list from empty, not the last one's rows while it loads.
+watch(() => props.routes, () => { members.value = []; l.query.value = ''; l.sel.pickAll(false); open.value = null; void load() })
 watch(members, value => emit('changed', value))
 
 const roleLabel = (role: string) => props.roles.find(one => one.value === role)?.label ?? role
