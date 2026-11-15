@@ -1001,8 +1001,7 @@ The default Quick start snippet is a command that works as shown: `curl` with
 the new token in `X-API-Token` against backend-kit's `GET /api/tokens/whoami`
 (1.12), which answers who the token is (v2: `whoamiPath` for another path, and
 a Copy for the command). It resolves its host from `window.location.origin`.
-Pass `base-url`
-only when the API is hosted on a different origin. The `quickStart` slot remains
+Pass `base-url` only when the API is hosted on a different origin. The `quickStart` slot remains
 available for an app-specific endpoint or a completely custom example.
 
 An application that knows more about a token than the kit does can show it in

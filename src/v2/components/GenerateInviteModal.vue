@@ -34,6 +34,7 @@
 // Enter in the note submits. `close`, `submit` and `error` (why the last
 // generate failed, under the fields) as the token dialog's.
 import { computed, ref, useId, watch } from 'vue'
+import { DEFAULT_INVITE_EXPIRY_PRESETS } from '../credentials/admin'
 import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
 import Button from './Button.vue'
 import Field from './Field.vue'
@@ -53,11 +54,7 @@ const props = withDefaults(defineProps<{
   /** Why the last generate failed, said in the dialog under the fields. */
   error?: string
 }>(), {
-  presetExpiries: () => [
-    ['1d', '1 day'],
-    ['7d', '7 days'],
-    ['30d', '30 days'],
-  ],
+  presetExpiries: () => DEFAULT_INVITE_EXPIRY_PRESETS,
   defaultExpiry: '7d',
   loading: false,
   error: '',

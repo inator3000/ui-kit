@@ -135,7 +135,7 @@
 // All); one deleted after it expired leaves the list (`revoked_at` from
 // backend-kit 1.12 tells the two apart), never "expired today".
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
+import { DEFAULT_INVITE_EXPIRY_PRESETS, invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
 import type { InviteManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -192,9 +192,8 @@ async function readSettings() {
 onMounted(() => { void readSettings() })
 watch(() => props.manager.createOpen.value, (opened) => { if (opened) void readSettings() })
 const mayCreate = computed(() => props.canCreate && serverSettings.value?.can_create !== false)
-const DEFAULT_PRESETS: readonly CredentialExpiryPreset[] = [['1d', '1 day'], ['7d', '7 days'], ['30d', '30 days']]
 const offeredExpiries = computed(() => {
-  const own = props.presetExpiries ?? DEFAULT_PRESETS
+  const own = props.presetExpiries ?? DEFAULT_INVITE_EXPIRY_PRESETS
   return serverSettings.value ? invitePresetsWithin(own, serverSettings.value) : props.presetExpiries
 })
 const startExpiry = computed(() => serverSettings.value?.default_expires_in || props.defaultExpiry)
@@ -255,7 +254,8 @@ const bulk = computed(() => {
 })
 const n = (count: number, what = '') => `${count} ${what}${count === 1 ? 'invite' : 'invites'}`
 
-// backend-kit revokes an invite by deleting it: an expired one's Delete is the same route.
+// backend-kit revokes an invite by setting `revoked_at` (the row stays, so a
+// deleted expired one can leave the list); an expired one's Delete is the same route.
 async function revokeOne(row: Row) {
   if (!props.manager.openRevoke(row.invite)) return false
   const result = await props.manager.revoke()

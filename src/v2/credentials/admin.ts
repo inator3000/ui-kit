@@ -71,6 +71,13 @@ export function lifetimeLabel(value: string): string {
   return `${count} ${match[2] === 'y' ? 'year' : 'day'}${count === 1 ? '' : 's'}`
 }
 
+/** The lifetimes the Generate dialog offers unless the application gives its own. */
+export const DEFAULT_INVITE_EXPIRY_PRESETS: readonly (readonly [string, string])[] = [
+  ['1d', '1 day'],
+  ['7d', '7 days'],
+  ['30d', '30 days'],
+]
+
 /**
  * `presets` within the server's maximum, with the server's default among
  * them: the lifetimes a new invite may be given here.
