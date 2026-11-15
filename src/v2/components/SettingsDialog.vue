@@ -339,10 +339,13 @@ const workspaceOptions = computed<ActionMenuOption[]>(() => [
 ])
 
 // An old URL (`/settings/admin`, `/settings/workspaces/home`): replaced by its section's own; a
-// workspace named after it is the one picked.
-watch(location, (next) => {
+// workspace named after it is the one picked. Sections and workspaces that come after the
+// dialog opens (an Instance group from `me`, the workspace list from a request) are looked
+// at again: until its section is listed the URL stays, and a named workspace waits for the list.
+watch([location, () => props.sections, () => props.workspaces], ([next]) => {
   const target = settingsSectionByAlias(props.sections, next?.section ?? null)
   if (!next || !target) return
+  if (next.sub && !props.workspaces.length) return
   const named = next.sub ? props.workspaces.find(one => String(one.id) === next.sub) : undefined
   if (named && named.id !== props.activeWorkspace) emit('selectWorkspace', named.id)
   void router.replace(settingsPath(props.basePath, target.key)).catch(() => undefined)

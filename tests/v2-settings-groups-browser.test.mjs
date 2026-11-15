@@ -76,6 +76,24 @@ test('the old URLs: /settings/admin opens Users, /settings/workspaces/office ope
   assert.deepEqual(workspaces, { path: '/settings/general', current: 'General', selected: ['office'] })
 })
 
+// An application's sections and workspaces often come after the dialog
+// opens (the Instance group from `me.is_admin`, the workspace list from a
+// request): an old URL waits for them instead of being given up on.
+test('the old URLs with sections and workspaces that arrive late: /settings/admin opens Users, /settings/workspaces/office General on Office', { skip }, async () => {
+  const read = page => page.evaluate(() => ({ path: location.pathname, current: document.querySelector('dialog[open] [aria-current="page"]')?.textContent.trim(), selected: [...window.state.selected] }))
+  const settle = page => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 600)))
+  const page = await open('/settings/admin?late=1')
+  await settle(page)
+  const admin = await read(page)
+  await page.close()
+  const other = await open('/settings/workspaces/office?late=1')
+  await settle(other)
+  const workspaces = await read(other)
+  await other.close()
+  assert.deepEqual(admin, { path: '/settings/users', current: 'Users', selected: [] })
+  assert.deepEqual(workspaces, { path: '/settings/general', current: 'General', selected: ['office'] })
+})
+
 test('desktop: General draws the application\'s rows from its slot after Name, in the same group', { skip }, async () => {
   const page = await open('/settings/general')
   const rows = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .ik-settings-dialog__body .ik-settings-group')].map(group => ({
