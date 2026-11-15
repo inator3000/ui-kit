@@ -1,7 +1,7 @@
 import assert from './support/assert.mjs'
 import { readFile } from 'node:fs/promises'
 import test, { after, before } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage, settled, until } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, settled, slowMotion, until } from './support/browser.mjs'
 
 // useReorder (thinginator3000, Misaka 2026-11-15): a list's cards were
 // dragged by the browser's own drag and drop, which carried the link's text
@@ -404,6 +404,54 @@ test('an item a long press picks up is marked so iOS opens no callout on it; a l
 })
 
 // Last: it takes the page's lists away.
+/** The slot over the next `count` frames, as each is painted. */
+function slotFrames(list, count = 6) {
+  return page.evaluate(([list, count]) => new Promise(resolve => {
+    const frames = []
+    const read = () => {
+      const container = document.getElementById(list)
+      const after = getComputedStyle(container, '::after')
+      const origin = container.getBoundingClientRect()
+      frames.push(container.classList.contains('ik-reorder-active')
+        ? {
+            left: origin.left + container.clientLeft + parseFloat(after.left),
+            top: origin.top + container.clientTop + parseFloat(after.top),
+            width: parseFloat(after.width),
+            height: parseFloat(after.height),
+          }
+        : null)
+      if (frames.length < count) requestAnimationFrame(read)
+      else resolve(frames)
+    }
+    read()
+  }), [list, count])
+}
+
+test('the slot appears under the item as it is lifted, not sliding in from the list\'s corner; from there it slides to where the item goes', { skip }, async () => {
+  await reset()
+  // The second drag of the rows comes after a drop: it starts the same way.
+  for (const [list, name, other] of [['rows', 'Item 3', 'Item 5'], ['rows', 'Item 2', 'Item 4'], ['tiles', 'Item 5', 'Item 2']]) {
+    const own = await box(list, name)
+    const there = await box(list, other)
+    // Slowed, a slide from the corner would still be on its way in every frame sampled.
+    const [lifted, sliding] = await slowMotion(page, async () => {
+      await page.mouse.move(centre(own).x, centre(own).y)
+      await page.mouse.down()
+      await page.mouse.move(centre(own).x + 8, centre(own).y + 8, { steps: 2 })
+      const lifted = await slotFrames(list)
+      await page.mouse.move(centre(there).x, centre(there).y + 4, { steps: 4 })
+      // A tenth of the slowed slide in: well on its way, far from there.
+      await page.waitForTimeout(1500)
+      return [lifted, await slot(list)]
+    })
+    for (const frame of lifted) assert.ok(frame && sameBox(frame, own), `${list} ${name}: the slot is the item's own place from the first frame: ${JSON.stringify({ frame, own })}`)
+    // Moving on, it slides: on its way, neither where it was nor yet there.
+    assert.ok(sliding && !sameBox(sliding, own) && !sameBox(sliding, there), `${list} ${name}: the slot slides on to ${other}: ${JSON.stringify({ sliding, own, there })}`)
+    await page.mouse.up()
+    await until(page, () => !!document.querySelector('.ik-reorder-active, .ik-reorder-lifted'), false)
+  }
+})
+
 test('a list unmounted while a drop settles is not told of the move, and leaves nothing behind', { skip }, async () => {
   await reset()
   const third = await box('rows', 'Item 3')
@@ -417,3 +465,4 @@ test('a list unmounted while a drop settles is not told of the move, and leaves 
     reordering: document.documentElement.classList.contains('ik-reordering'),
   })), { moves: 0, copies: 0, reordering: false })
 })
+

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.67.1 — 2026-11-15
+
+A patch release: the slot of a reorder appears under the lifted item.
+
+### Fixed
+
+- v2 `useReorder`: as a drag began, the dashed slot slid in from the
+  list's top left corner to the lifted item (thinginator's Cards and Rows):
+  it was shown before its place was set, and reading the list's
+  layout to set it drew it at the corner first. It is placed before it is
+  shown, so it appears at the item's own place from the first frame and
+  slides from there as the item goes elsewhere, as before; under reduced
+  motion nothing changes.
+
 ## 1.67.0 — 2026-11-15
 
 A minor release: one way to drag rows and tiles into another order,

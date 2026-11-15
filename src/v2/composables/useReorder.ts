@@ -419,11 +419,13 @@ export function useReorder(options: ReorderOptions): Reorder {
     held.element.classList.add('ik-reorder-source')
     // The slot is the container's ::after: an element of its own among
     // the items would be a sibling to their selectors (a list's last row
-    // would stop being the last and change its padding mid-drag).
+    // would stop being the last and change its padding mid-drag). Placed
+    // before it is shown: place() reads the container's layout, and a slot
+    // already shown there would slide in from the container's corner.
+    place(from)
     container.classList.add('ik-reorder-active')
     dragging.value = from
     target.value = from
-    place(from)
     update()
     drag.frame = requestAnimationFrame(scrollFrame)
   }
