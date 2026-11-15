@@ -1,9 +1,11 @@
 <template>
   <div
+    ref="root"
     class="ik-notice"
     :class="`ik-notice--${tone}`"
     :role="resolvedRole"
     aria-atomic="true"
+    :tabindex="reveal ? -1 : undefined"
   >
     <div class="ik-notice__main">
       <span v-if="$slots.icon" class="ik-notice__icon" aria-hidden="true"><slot name="icon" /></span>
@@ -44,7 +46,15 @@
 // `alert` (assertive) for a warning or an error, as a toast of the same
 // tone; `role` overrides it (an error that is the page's state, already
 // read as it loads, is better as a `status`).
-import { computed } from 'vue'
+//
+// `reveal`: the notice is what the user must see now (a save that failed
+// under a long form, in a dialog's body): as it appears, and again when its
+// words change, it is scrolled into view (the nearest edge, smoothly unless
+// motion is reduced) and takes the focus (it is focusable for that alone,
+// `tabindex="-1"`), so the alert is read and the keyboard is where the
+// problem is, not on the Save button the error landed far below.
+import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+import { revealElement } from '../reveal'
 import '../styles/tokens.css'
 
 const props = withDefaults(defineProps<{
@@ -55,12 +65,21 @@ const props = withDefaults(defineProps<{
   message?: string
   /** `status` or `alert`; by default `status` for info and success, `alert` for warning and error. */
   role?: 'status' | 'alert'
+  /** Scroll it into view and focus it as it appears and when its words change (a failed save). */
+  reveal?: boolean
 }>(), {
   tone: 'info',
   title: '',
   message: '',
   role: undefined,
+  reveal: false,
 })
+const root = useTemplateRef<HTMLElement>('root')
+function show() {
+  if (props.reveal && root.value) revealElement(root.value)
+}
+onMounted(() => { void nextTick(show) })
+watch(() => [props.message, props.title], () => { void nextTick(show) })
 
 defineSlots<{
   /** The words. */

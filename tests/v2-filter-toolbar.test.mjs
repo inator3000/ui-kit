@@ -86,7 +86,9 @@ test('without filter fields there is no Filters button; with them the button nam
   await settle()
   const button = filtersButton()
   assert.equal(button.tagName, 'BUTTON')
-  assert.equal(button.textContent.trim(), 'Filters', 'no count at zero')
+  assert.equal(button.getAttribute('aria-label'), 'Filters', 'a funnel named Filters, no count at zero')
+  assert.equal(button.querySelector('.ik-button__label'), null, 'the funnel alone: no word on it')
+  assert.ok(button.classList.contains('ik-button--quiet'), 'quiet: no frame at rest')
   assert.equal(button.getAttribute('aria-haspopup'), null, 'a disclosure, not a menu button: expanded and controls say it all')
   assert.equal(button.getAttribute('aria-expanded'), 'false')
   assert.equal(button.getAttribute('aria-controls'), panel().id, 'the button controls the panel')
@@ -95,6 +97,8 @@ test('without filter fields there is no Filters button; with them the button nam
   state.active = 2
   await settle()
   assert.equal(button.querySelector('.ik-filter-toolbar__count').textContent.trim(), '2', 'the count on the button')
+  assert.equal(button.getAttribute('aria-label'), 'Filters, 2 active', 'and in its name')
+  assert.equal(button.getAttribute('title'), 'Filters, 2 active')
   button.click()
   await settle()
   assert.equal(state.show, true, 'a click sets v-model:show-filters')
@@ -135,11 +139,21 @@ test('Reset is disabled at zero, enabled with a count, and emits reset', async (
   assert.equal(state.show, false, 'so Escape still closes the panel')
 })
 
+test('filterButton="label" keeps the framed button that says Filters and its count', async () => {
+  const state = reactive({ search: '', show: false, active: 3, resets: 0 })
+  mounted = await mountToolbar(state, { props: { filterButton: 'label' } })
+  await settle()
+  const button = filtersButton()
+  assert.equal(button.textContent.replace(/\s+/g, ' ').trim(), 'Filters 3')
+  assert.equal(button.getAttribute('aria-label'), null)
+  assert.ok(button.classList.contains('ik-button--soft'))
+})
+
 test('the labels come from the props', async () => {
   const state = reactive({ search: '', show: true, active: 1, resets: 0 })
-  mounted = await mountToolbar(state, { props: { filterLabel: 'Фільтри', resetLabel: 'Скинути', searchDisabled: true } })
+  mounted = await mountToolbar(state, { props: { filterLabel: 'Фільтри', resetLabel: 'Скинути', searchDisabled: true, activeCountText: n => `${n} активний` } })
   await settle()
-  assert.equal(filtersButton().textContent.replace(/\s+/g, ' ').trim(), 'Фільтри 1')
+  assert.equal(filtersButton().getAttribute('aria-label'), 'Фільтри, 1 активний')
   assert.equal(panel().getAttribute('aria-label'), 'Фільтри')
   assert.equal(document.querySelector('.ik-filter-toolbar__reset').textContent.trim(), 'Скинути')
   assert.equal(searchInput().disabled, true, 'searchDisabled disables the search')

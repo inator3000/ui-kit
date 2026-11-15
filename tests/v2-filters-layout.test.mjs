@@ -154,7 +154,7 @@ test('the Filters button opens a 320px panel under its right end, 6px below, wit
   await settle()
   assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'Escape closes it')
   assert.equal(await page.evaluate(() => window.fixture.showFilters), false, 'and the model')
-  assert.ok((await active()).text.startsWith('Filters'), 'focus is back on the button')
+  assert.ok(((await active()).label ?? (await active()).text).startsWith('Filters'), 'focus is back on the button')
 })
 
 test('a set filter counts on the button in a brand pill; a keyboard Reset emits, clears it and keeps focus in the panel; a press outside closes the panel', { skip }, async () => {
@@ -181,7 +181,7 @@ test('a set filter counts on the button in a brand pill; a keyboard Reset emits,
   await page.keyboard.press('Escape')
   await settle()
   assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'so Escape still closes the panel')
-  assert.ok((await active()).text.startsWith('Filters'), 'and focus is back on the button')
+  assert.ok(((await active()).label ?? (await active()).text).startsWith('Filters'), 'and focus is back on the button')
   await page.click('#toolbar .ik-filter-toolbar__button')
   await settle()
   assert.ok(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'))
@@ -226,7 +226,7 @@ test('on a phone the Filters button opens a sheet with the fields, Reset and Don
   await touch.waitForTimeout(500)
   assert.equal(await touch.evaluate(() => window.fixture.showFilters), false, 'Escape closes the sheet')
   assert.equal(await touch.evaluate(() => document.querySelector('#toolbar dialog.ik-modal')?.open ?? false), false)
-  assert.ok((await active(touch)).text.startsWith('Filters'), 'focus is back on the button')
+  assert.ok(((await active(touch)).label ?? (await active(touch)).text).startsWith('Filters'), 'focus is back on the button')
   // Done closes it too.
   await touch.tap('#toolbar .ik-filter-toolbar__button')
   await touch.waitForTimeout(500)

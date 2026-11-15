@@ -6,6 +6,7 @@
       class="ik-action-menu__trigger"
       :variant="variant"
       :size="size"
+      :shape="shape"
       :disabled="disabled"
       :icon-only="!label"
       :aria-label="label ? undefined : ariaLabel"
@@ -210,6 +211,8 @@ const props = withDefaults(defineProps<{
   submenu?: 'flyout' | 'drill'
   /** Which end of the button the popover hangs from: its right (`end`) or its left (`start`). */
   align?: 'start' | 'end'
+  /** `round`: the button on a full radius (a ⋮ on a disc), as `Button`'s `shape`. */
+  shape?: 'default' | 'round'
 }>(), {
   ariaLabel: 'Actions',
   label: '',
@@ -221,6 +224,7 @@ const props = withDefaults(defineProps<{
   backLabel: 'Back',
   submenu: 'flyout',
   align: 'end',
+  shape: 'default',
 })
 const emit = defineEmits<{
   /** An item was chosen: its key, and the item itself. */

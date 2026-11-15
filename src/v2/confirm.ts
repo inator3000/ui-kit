@@ -6,13 +6,20 @@
 // question needs no provider between it and the component that shows it,
 // as a toast does not. With no host mounted at all it is the browser's
 // `confirm()`, as the root's was without a dialog provider.
-import { readonly, shallowReactive } from 'vue'
+import { readonly, shallowReactive, type VNodeChild } from 'vue'
 
 export type ConfirmActionTone = 'warning' | 'danger'
 
 export type ConfirmActionOptions = {
   title: string
+  /** The question's words; without a host, the browser's `confirm()` shows them. */
   content: string
+  /**
+   * Rich words in `content`'s place in the dialog: a render function
+   * (`() => h('ul', …)`, names in bold, a list of what goes). `content`
+   * stays the plain text the browser's `confirm()` shows without a host.
+   */
+  body?: () => VNodeChild
   /** Default "Confirm". */
   confirmLabel?: string
   /** Default "Cancel". */

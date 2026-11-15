@@ -36,7 +36,7 @@
           <span class="ik-credential-form__help">shorter expiries are safer. you can always rotate later.</span>
         </Field>
 
-        <InlineNotice v-if="error" tone="error" :message="error" />
+        <InlineNotice v-if="error" tone="error" :message="error" reveal />
       </FormStack>
     </form>
 

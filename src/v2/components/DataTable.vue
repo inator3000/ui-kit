@@ -4,12 +4,21 @@
       <caption v-if="caption" class="ik-data-table__caption">{{ caption }}</caption>
       <thead>
         <tr>
+          <th v-if="selection" scope="col" class="ik-data-table__check">
+            <Checkbox
+              :model-value="selection.allPicked.value"
+              :indeterminate="selection.somePicked.value"
+              :disabled="!selection.pickable.value.length"
+              :aria-label="selectAllLabel"
+              @update:model-value="selection.pickAll($event)"
+            />
+          </th>
           <th
-            v-for="column in columns"
+            v-for="(column, at) in columns"
             :key="column.key"
             scope="col"
             class="ik-data-table__head"
-            :class="{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key }"
+            :class="{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__lead': at === 0 }"
             :style="column.minWidth ? { minWidth: column.minWidth } : undefined"
             :aria-sort="ariaSort(column)"
           >
@@ -27,12 +36,26 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(row, index) in rows" :key="keyOf(row, index)" class="ik-data-table__row">
+        <tr
+          v-for="(row, index) in rows"
+          :key="keyOf(row, index)"
+          class="ik-data-table__row"
+          :class="{ 'ik-data-table__row--picked': selection?.picked.value.has(idOf(row)) }"
+          v-bind="rowAttrs?.(row, index)"
+        >
+          <td v-if="selection" class="ik-data-table__check" @click.capture="shift = $event.shiftKey" @mousedown="$event.shiftKey && $event.preventDefault()">
+            <Checkbox
+              :model-value="selection.picked.value.has(idOf(row))"
+              :disabled="!selection.canPick(row)"
+              :aria-label="`${pickLabel} ${nameOf(row)}`"
+              @update:model-value="selection.pick(row, $event, shift)"
+            />
+          </td>
           <td
-            v-for="column in columns"
+            v-for="(column, at) in columns"
             :key="column.key"
             class="ik-data-table__cell"
-            :class="{ 'ik-data-table__cell--end': column.align === 'end' }"
+            :class="{ 'ik-data-table__cell--end': column.align === 'end', 'ik-data-table__lead': at === 0 }"
           >
             <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
             <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
@@ -58,7 +81,17 @@
 // server and hands the rows back. The region is a Tab stop only while it
 // scrolls sideways, so the keyboard can reach the hidden columns; a table
 // that fits adds no stop in front of its header buttons.
+//
+// `rowAttrs(row, index)` lands on each row's `<tr>`: `useReorder`'s
+// `item(index)`, so the rows are the list's items (a move says "position 3
+// of 12"), or a `data-row-id`. `selection` (a `useRowSelection`, rows with an
+// `id`) puts a checkbox column first: one per row named "Select <name>"
+// (`rowName`), a Shift-click picking the run since the last one, and one in
+// the header that picks or clears all (indeterminate while some are);
+// held at the left edge with the first column while the table scrolls.
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import type { RowSelection } from '../settings/useRowSelection'
+import Checkbox from './Checkbox.vue'
 import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort } from './dataTable'
 
 const props = withDefaults(defineProps<{
@@ -77,6 +110,17 @@ const props = withDefaults(defineProps<{
   ariaLabel?: string
   /** A visible caption above the header, if the page has no heading for the table. */
   caption?: string
+  /** Attributes for a row's `<tr>`: `useReorder`'s `item(index)`, a `data-row-id`. */
+  rowAttrs?: (row: T, index: number) => Record<string, unknown>
+  /** A `useRowSelection` over the rows (each with an `id`): a checkbox column first. */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  selection?: RowSelection<any> | null
+  /** A row's name in its checkbox's ("Select Lamp"); its `name`, else its key. */
+  rowName?: (row: T) => string
+  /** The first word of a row checkbox's name. */
+  pickLabel?: string
+  /** The header checkbox's name. */
+  selectAllLabel?: string
 }>(), {
   rowKey: undefined,
   value: undefined,
@@ -85,6 +129,11 @@ const props = withDefaults(defineProps<{
   emptyMark: '—',
   ariaLabel: 'Table',
   caption: '',
+  rowAttrs: undefined,
+  selection: null,
+  rowName: undefined,
+  pickLabel: 'Select',
+  selectAllLabel: 'Select all',
 })
 const emit = defineEmits<{ 'update:sort': [sort: DataTableSort] }>()
 defineSlots<{
@@ -110,6 +159,15 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => observer?.disconnect())
+
+// A checkbox's click: was Shift held (a range)?
+const shift = ref(false)
+const idOf = (row: T) => String((row as { id?: unknown } | null)?.id ?? '')
+function nameOf(row: T): string {
+  if (props.rowName) return props.rowName(row)
+  const name = (row as { name?: unknown } | null)?.name
+  return typeof name === 'string' && name ? name : idOf(row)
+}
 
 function keyOf(row: T, index: number): string | number {
   return props.rowKey ? props.rowKey(row) : index
@@ -203,7 +261,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
     background: rgba(255, 255, 255, .06);
   }
 
-  .ik-data-table__row:hover .ik-data-table__cell {
+  .ik-data-table__row:hover :is(.ik-data-table__cell, .ik-data-table__check) {
     background: linear-gradient(var(--ik-data-table-hover), var(--ik-data-table-hover)), var(--ik-data-table-background);
   }
 }
@@ -246,8 +304,30 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   color: var(--color-text-dim);
 }
 
-.ik-data-table--sticky .ik-data-table__head:first-child,
-.ik-data-table--sticky .ik-data-table__cell:first-child {
+.ik-data-table__check {
+  --ik-data-table-check-width: 36px;
+  box-sizing: border-box;
+  width: var(--ik-data-table-check-width);
+  min-width: var(--ik-data-table-check-width);
+  padding: 0 0 0 12px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--ik-data-table-background);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.ik-data-table__row:last-child .ik-data-table__check {
+  border-bottom: 0;
+}
+
+.ik-data-table--sticky .ik-data-table__check {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+
+.ik-data-table--sticky .ik-data-table__head.ik-data-table__lead,
+.ik-data-table--sticky .ik-data-table__cell.ik-data-table__lead {
   position: sticky;
   left: 0;
   z-index: 1;
@@ -255,6 +335,11 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   overflow: hidden;
   text-overflow: ellipsis;
   box-shadow: inset -1px 0 0 var(--color-border);
+}
+
+/* A check column first: the first column holds on beside it. */
+.ik-data-table--sticky .ik-data-table__check + .ik-data-table__lead {
+  left: 36px;
 }
 
 @media (prefers-reduced-motion: reduce) {

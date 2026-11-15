@@ -41,7 +41,11 @@
 // Without a `variant` a button is `soft`, and one shown as its icon alone
 // in a `PageHeader`'s actions `quiet`. A quiet button is filled a little
 // under the pointer and more while pressed, or while the menu it opens is
-// open (`aria-haspopup` with `aria-expanded="true"`).
+// open (`aria-haspopup` with `aria-expanded="true"`). Every look shows a
+// press: while held, a firmer fill and frame than under the pointer, and the
+// button sinks to 97% (not with reduced motion: then the fill alone).
+// `shape="round"` puts it on a full radius: a ⋮ or a glyph on a round disc
+// whose hover, press and focus ring are round too.
 import { computed, inject, useSlots } from 'vue'
 import { PAGE_HEADER_ACTIONS } from './pageHeader'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
@@ -63,6 +67,8 @@ const props = withDefaults(defineProps<{
   iconOnly?: boolean
   /** A link to this route with the button's look; inert while `disabled` or `loading`. */
   to?: RouteLocationRaw
+  /** `round`: a full radius (an icon-only button on a disc); the fill, press and focus ring follow it. */
+  shape?: 'default' | 'round'
 }>(), {
   variant: undefined,
   tone: 'neutral',
@@ -73,6 +79,7 @@ const props = withDefaults(defineProps<{
   ariaLabel: '',
   iconOnly: false,
   to: undefined,
+  shape: 'default',
 })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const slots = useSlots()
@@ -84,7 +91,7 @@ const classes = computed(() => [
   `ik-button--${variant.value}`,
   `ik-button--${props.tone}`,
   `ik-button--${props.size}`,
-  { 'ik-button--icon-only': props.iconOnly, 'ik-button--loading': props.loading },
+  { 'ik-button--icon-only': props.iconOnly, 'ik-button--loading': props.loading, 'ik-button--round': props.shape === 'round' },
 ])
 
 // RouterLink's navigate leaves modified and middle clicks to the browser
@@ -129,7 +136,22 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  transition: border-color .15s, background-color .15s, color .15s, opacity .15s;
+  transition: border-color .15s, background-color .15s, color .15s, opacity .15s, transform .08s ease-out;
+}
+
+.ik-button--round {
+  --ik-button-radius: 999px;
+}
+
+/* Pressed, any look: it sinks a little (the fills are each look's own, below). */
+.ik-button:active:not(:disabled, [aria-disabled="true"]) {
+  transform: scale(.97);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-button:active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+  }
 }
 
 .ik-button--small {
@@ -184,12 +206,6 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   color: var(--color-brand, var(--color-text-muted));
 }
 
-.ik-button--primary:active:not(:disabled, [aria-disabled="true"]) {
-  border-color: color-mix(in oklab, var(--color-brand, var(--color-text-muted)), black 10%);
-  background: color-mix(in oklab, var(--color-brand, var(--color-text-muted)), black 10%);
-  color: var(--color-brand-fg, #1a1207);
-}
-
 /* Disabled, red or not: grey, so "Revoke 0" does not look like it would revoke. */
 .ik-button--primary:is(:disabled, [aria-disabled="true"]),
 .ik-button--primary.ik-button--danger:is(:disabled, [aria-disabled="true"]) {
@@ -204,12 +220,6 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   --ik-button-focus: var(--ik-button-danger);
   border-color: color-mix(in srgb, var(--ik-button-danger) 42%, transparent);
   background: color-mix(in srgb, var(--ik-button-danger) 10%, transparent);
-  color: var(--ik-button-danger);
-}
-
-.ik-button--primary.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
-  border-color: color-mix(in srgb, var(--ik-button-danger) 70%, transparent);
-  background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
   color: var(--ik-button-danger);
 }
 
@@ -252,11 +262,45 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   }
 }
 
+/* primary, pressed: the brand a shade darker than its hover (after the
+   hover rules, which would otherwise win while the pointer is on it). */
+.ik-button--primary:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in oklab, var(--color-brand, var(--color-text-muted)), black 10%);
+  background: color-mix(in oklab, var(--color-brand, var(--color-text-muted)), black 10%);
+  color: var(--color-brand-fg, #1a1207);
+}
+
+/* A red primary pressed: firmer than its hover. */
+.ik-button--primary.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--ik-button-danger) 70%, transparent);
+  background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
+  color: var(--ik-button-danger);
+}
+
 /* quiet, pressed, or with its menu open: a firmer fill than under the
    pointer (after the hover, which it outweighs while both hold). */
 .ik-button--quiet:active:not(:disabled, [aria-disabled="true"]),
 .ik-button--quiet[aria-haspopup][aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
   background: rgba(255, 255, 255, .1);
+}
+
+/* soft, pressed or with its menu open: a firmer frame and fill than its hover. */
+.ik-button--soft:active:not(:disabled, [aria-disabled="true"]),
+.ik-button--soft[aria-haspopup][aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
+  border-color: rgba(255, 255, 255, .26);
+  background: rgba(255, 255, 255, .12);
+}
+
+/* A red soft or quiet one pressed: the red a step past its hover. */
+.ik-button--soft.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--ik-button-danger) 72%, transparent);
+  background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
+  color: var(--ik-button-danger);
+}
+
+.ik-button--quiet.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
+  background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
+  color: var(--ik-button-danger);
 }
 
 /* A 16px box; what the slot holds sits in its middle. A bare <svg> fills

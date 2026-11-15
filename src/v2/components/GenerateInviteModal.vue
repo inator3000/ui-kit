@@ -12,7 +12,7 @@
           <span class="ik-credential-form__help">after this, the code stops working even if unused.</span>
         </Field>
 
-        <InlineNotice v-if="error" tone="error" :message="error" />
+        <InlineNotice v-if="error" tone="error" :message="error" reveal />
       </FormStack>
     </form>
 

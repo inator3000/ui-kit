@@ -1,4 +1,15 @@
-import { computed, ref, watch, type Ref } from 'vue'
+import { computed, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+
+export type RowSelectionOptions = {
+  /**
+   * How many rows the search finds on the server, loaded or not (a paged
+   * list); null or unset while unknown. With more found than loaded, "all"
+   * reaches the loaded ones only, and `loadedOf` says so.
+   */
+  total?: MaybeRefOrGetter<number | null | undefined>
+  /** The words of `loadedOf`: "8 loaded of 214". */
+  loadedOfText?: (loaded: number, total: number) => string
+}
 
 // The rows picked for a settings list's bulk action (API tokens, Invites,
 // Members, Users; any row with an `id`). What is picked is ids over every row the filter and the
@@ -7,7 +18,10 @@ import { computed, ref, watch, type Ref } from 'vue'
 // rows still in it stay. A shift-pick picks the run of rows shown since the
 // last one picked. `canPick` leaves out rows no bulk action applies to (a
 // used invite): they are never picked, and "all" means all that can be.
-export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[]>>, shown: Readonly<Ref<T[]>>, canPick: (item: T) => boolean = () => true) {
+// A paged list whose server finds more than it loaded passes `total`:
+// `partial` is then true and `loadedOf` reads "8 loaded of 214", for the
+// count beside "Select all loaded" (empty while everything is loaded).
+export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[]>>, shown: Readonly<Ref<T[]>>, canPick: (item: T) => boolean = () => true, options: RowSelectionOptions = {}) {
   const picked = ref(new Set<string>())
   let anchor: string | null = null
 
@@ -35,7 +49,17 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
   }
   function pickAll(on: boolean) { picked.value = new Set(on ? pickable.value.map(item => item.id) : []) }
 
-  return { picked, pickable, pickedItems, allPicked, somePicked, pick, pickAll, canPick }
+  const partial = computed(() => {
+    const total = toValue(options.total)
+    return typeof total === 'number' && total > found.value.length
+  })
+  const loadedOf = computed(() => {
+    if (!partial.value) return ''
+    const total = toValue(options.total) as number
+    return (options.loadedOfText ?? ((loaded, all) => `${loaded} loaded of ${all}`))(found.value.length, total)
+  })
+
+  return { picked, pickable, pickedItems, allPicked, somePicked, pick, pickAll, canPick, partial, loadedOf }
 }
 
 export type RowSelection<T extends { id: string } = { id: string }> = ReturnType<typeof useRowSelection<T>>

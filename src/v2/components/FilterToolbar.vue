@@ -16,7 +16,12 @@
       <Button
         ref="trigger"
         class="ik-filter-toolbar__button"
+        :class="{ 'ik-filter-toolbar__button--icon': iconButton }"
         size="large"
+        :variant="iconButton ? 'quiet' : undefined"
+        :icon-only="iconButton"
+        :aria-label="iconButton ? iconName : undefined"
+        :title="iconButton ? iconName : undefined"
         :aria-haspopup="sheet ? 'dialog' : undefined"
         :aria-expanded="showFilters"
         :aria-controls="sheet ? undefined : panelId"
@@ -25,6 +30,7 @@
       >
         <template #icon>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3-1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
+          <span v-if="iconButton && activeCount > 0" class="ik-filter-toolbar__count ik-filter-toolbar__count--badge">{{ activeCount }}</span>
         </template>
         {{ filterLabel }}
         <span v-if="activeCount > 0" class="ik-filter-toolbar__count">{{ activeCount }}</span>
@@ -84,8 +90,11 @@
 // line cannot hold wrap onto another, 8px below, so nothing is cut off at
 // the card's edge. Attributes land on the row.
 //
-// The button is the kit's `Button` with a funnel, "Filters" (`filterLabel`)
-// and, while `activeCount` is above zero, the count in a brand pill. It
+// The button is the kit's `Button`: by default (`filterButton="icon"`) a
+// quiet 36px funnel alone, named "Filters" (`filterLabel`; "Filters, 2
+// active" while `activeCount` is above zero, its title the same), the count
+// in a brand badge on its top right corner; `filterButton="label"` is the
+// framed button with the funnel, the word and the count in a pill. It
 // opens the panel: on a desktop a popover on the top layer under the
 // button's right end, 6px below, 320px wide on a 14px radius with the
 // kit's second surface, the fields (`FilterField`s, 12px apart) and a
@@ -130,6 +139,10 @@ const props = withDefaults(defineProps<{
   resetLabel?: string
   /** The sheet's button that closes it (a phone). */
   doneLabel?: string
+  /** `icon`: a quiet funnel with the count in a badge; `label`: a framed button saying "Filters". */
+  filterButton?: 'icon' | 'label'
+  /** What the funnel's name adds while filters are set: "2 active". */
+  activeCountText?: (count: number) => string
 }>(), {
   activeCount: 0,
   searchPlaceholder: 'Search…',
@@ -138,7 +151,11 @@ const props = withDefaults(defineProps<{
   filterLabel: 'Filters',
   resetLabel: 'Reset filters',
   doneLabel: 'Done',
+  filterButton: 'icon',
+  activeCountText: (count: number) => `${count} active`,
 })
+const iconButton = computed(() => props.filterButton === 'icon')
+const iconName = computed(() => (props.activeCount > 0 ? `${props.filterLabel}, ${props.activeCountText(props.activeCount)}` : props.filterLabel))
 
 const search = defineModel<string>('search', { default: '' })
 const showFilters = defineModel<boolean>('showFilters', { default: false })
@@ -312,6 +329,19 @@ watch([showFilters, sheet], ([show, onSheet]) => {
 }
 
 /* The count: a brand pill after the words. */
+.ik-filter-toolbar__button--icon {
+  position: relative;
+}
+
+/* On the funnel alone: the count rides its top right corner. */
+.ik-filter-toolbar__button--icon .ik-filter-toolbar__count--badge {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  margin: 0;
+  box-shadow: 0 0 0 2px var(--ik-card-background, var(--color-surface-1, #161618));
+}
+
 .ik-filter-toolbar__count {
   display: inline-grid;
   box-sizing: border-box;

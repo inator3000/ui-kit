@@ -11,7 +11,9 @@
     :mobile-sheet="item.question.mobileSheet"
     @confirm="settle(item, true)"
     @cancel="settle(item, false)"
-  />
+  >
+    <component :is="item.question.body" v-if="item.question.body" />
+  </ConfirmDialog>
 </template>
 
 <script setup lang="ts">

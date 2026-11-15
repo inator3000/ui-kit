@@ -4,6 +4,7 @@
     class="ik-confirm"
     :class="[`ik-confirm--${tone}`, { 'ik-confirm--sheet': sheet, 'ik-confirm--open': open }]"
     :aria-labelledby="titleId"
+    :aria-describedby="contentId"
     @cancel="onCancel"
     @close="onClose"
     @pointerdown="onPointerdown"
@@ -15,7 +16,7 @@
       <button type="button" class="ik-modal__close" aria-label="Close" @click="answer(false)">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
       </button>
-      <p class="ik-confirm__content"><slot>{{ content }}</slot></p>
+      <div :id="contentId" class="ik-confirm__content"><slot>{{ content }}</slot></div>
       <div class="ik-confirm__actions">
         <Button ref="cancelButton" size="large" @click="answer(false)">{{ cancelLabel }}</Button>
         <Button ref="confirmButton" variant="primary" :tone="tone === 'danger' ? 'danger' : 'neutral'" size="large" @click="answer(true)">{{ confirmLabel }}</Button>
@@ -66,6 +67,7 @@ const emit = defineEmits<{
 }>()
 
 const titleId = useId()
+const contentId = useId()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
 const panel = useTemplateRef<HTMLElement>('panel')
 const cancelButton = useTemplateRef<InstanceType<typeof Button>>('cancelButton')
@@ -222,11 +224,30 @@ defineExpose({ raise })
 
 .ik-confirm__content {
   margin: 0;
+  display: block;
   padding: 10px var(--ik-confirm-inset) 18px;
   color: var(--color-text-muted);
   font-size: 14px;
   line-height: 1.55;
   overflow-wrap: anywhere;
+}
+
+/* Rich words (the default slot, `useConfirmAction`'s `body`): paragraphs and
+   a list 8px apart, a list indented as text is. */
+.ik-confirm__content > :is(p, ul, ol) {
+  margin: 0;
+}
+
+.ik-confirm__content > :is(p, ul, ol) + :is(p, ul, ol) {
+  margin-top: 8px;
+}
+
+.ik-confirm__content :is(ul, ol) {
+  padding-left: 20px;
+}
+
+.ik-confirm__content strong {
+  color: var(--color-text-strong);
 }
 
 .ik-confirm__actions {

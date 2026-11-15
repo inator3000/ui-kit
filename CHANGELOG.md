@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### Added
+
+- v2 `Button` and `ActionMenu` `shape="round"`: a full radius, so a ⋮ on a
+  round disc has a round hover, press and focus ring (thinginator's list
+  cards set an undocumented token for it).
+- v2 `SelectionBar`: the bar of a list while rows are picked, a raised
+  surface of its own inset from its column and fixed to the window's bottom
+  however short the list (the bar blended into the page and rode up
+  with a short list).
+- v2 `SortDirectionButton`: a sort's direction as one ↑/↓ arrow named
+  "Sort ascending" / "Sort descending", instead of an Asc/Desc pair.
+- v2 `DataTable` `rowAttrs(row, index)` on each `<tr>` (`useReorder`'s
+  `item(index)`: a Table view's move is told "position 3 of 12"), and
+  `selection` (a `useRowSelection`): a checkbox column first, a Shift-click
+  the run, the header's box all; held at the left edge with the first
+  column.
+- v2 `useRowSelection(found, shown, canPick, { total })`: `partial` and
+  `loadedOf` ("8 loaded of 214") while the server finds more than is loaded.
+- v2 `useSelectionMode(..., { checkSelector })`: an application's own check
+  cell; by default the settings lists', `DataTable`'s and any
+  `[data-selection-check]` (`SELECTION_CHECK_SELECTOR`).
+- v2 `useConfirmAction({ body })`: rich words (a list, bold names) in the
+  dialog in `content`'s place; `content` stays the plain text. The dialog is
+  described by its words (`aria-describedby`).
+- v2 `InlineNotice` `reveal` and `revealElement`: a failed save is scrolled
+  into view and focused (docs/v2.md, "A failed save"); the kit's Create
+  token, Generate invite and Change password dialogs reveal their errors.
+- v2 `FilterToolbar` `filterButton` (`icon` | `label`) and `activeCountText`.
+
+### Changed
+
+- v2 `FilterToolbar`: the Filters button is a quiet funnel alone by default,
+  named "Filters" ("Filters, 2 active" while set, its title the same), the
+  count in a badge on its corner; `filterButton="label"` keeps the framed
+  button with the word.
+- v2 `Button`: every look and tone shows a press: a firmer fill and frame
+  than its hover (the soft and the red soft and quiet ones had none, and a
+  primary's was hidden under its hover) and a sink to 97%, without the
+  movement under reduced motion.
+
 ## 1.67.1 — 2026-11-15
 
 A patch release: the slot of a reorder appears under the lifted item.

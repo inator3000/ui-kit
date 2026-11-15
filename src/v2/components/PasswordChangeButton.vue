@@ -52,7 +52,7 @@
             :description="revokeTokensDescription"
             :disabled="manager.submitting.value"
           />
-          <InlineNotice v-if="manager.error.value" tone="error">{{ manager.error.value }}</InlineNotice>
+          <InlineNotice v-if="manager.error.value" tone="error" reveal :message="manager.error.value">{{ manager.error.value }}</InlineNotice>
         </FormStack>
         <!-- Tells a password manager which saved account the change updates.
              Last in the form, so the dialog's focus lands on the first
