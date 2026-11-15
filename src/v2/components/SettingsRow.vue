@@ -110,6 +110,7 @@ label.ik-settings-row__label {
 .ik-settings-row__description {
   max-width: 62ch;
   margin: 3px 0 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.45;

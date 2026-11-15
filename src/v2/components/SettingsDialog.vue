@@ -38,6 +38,7 @@
                 v-if="group.key === 'workspace' && workspaces.length"
                 class="ik-settings-dialog__switcher"
                 :options="workspaceOptions"
+                align="start"
                 :label="activeWorkspaceName"
                 variant="quiet"
                 size="small"
@@ -135,6 +136,7 @@
                   v-if="group.key === 'workspace' && workspaces.length"
                   class="ik-settings-dialog__switcher"
                   :options="workspaceOptions"
+                  align="start"
                   :label="activeWorkspaceName"
                   variant="quiet"
                   size="small"
@@ -672,6 +674,15 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   height: 18px;
 }
 
+/* Its menu hangs from the switcher's left end, as wide as the switcher at
+   the least and 360px at the most, never wider than the screen; a long
+   name in it is cut (ActionMenu), not scrolled sideways. */
+.ik-settings-dialog__switcher .ik-action-menu__menu {
+  min-width: max(160px, var(--ik-action-menu-trigger-width, 0px));
+  max-width: min(360px, calc(100vw - 32px));
+  overflow-x: hidden;
+}
+
 .ik-settings-dialog__empty {
   margin: 10px 12px;
   color: var(--color-text-muted);
@@ -813,8 +824,12 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
 }
 
+/* One column no wider than the pane: a long unbroken name in it is cut or
+   wrapped, not a column wider than the screen (an auto column takes its
+   longest word). */
 .ik-settings-dialog__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1 1 auto;
   align-content: start;
   gap: 22px;

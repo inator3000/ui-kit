@@ -55,7 +55,7 @@ test('desktop: an application\'s own section is a page of its group, at its own 
 test('desktop: the switcher picks a workspace; the one in use is checked', { skip }, async () => {
   const page = await open('/settings/general')
   await page.click('.ik-settings-dialog__switcher .ik-action-menu__trigger')
-  await page.waitForSelector('[role="menuitemradio"]')
+  await page.waitForSelector('.ik-settings-dialog__switcher [role="menuitemradio"]')
   const rows = await page.$$eval('.ik-settings-dialog__switcher [role^="menuitem"]', items => items.map(item => [item.textContent.trim(), item.getAttribute('aria-checked')]))
   await page.click('.ik-settings-dialog__switcher [role="menuitemradio"]:has-text("Office")')
   await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 150)))
@@ -349,4 +349,101 @@ test('desktop: a single row\'s confirm names it — a token by its name, an invi
   assert.equal(noted, 'Revoke invite for rei?')
   assert.equal(bare, 'Delete invite THING-••••-••••-K7Q2?')
   assert.deepEqual(calls, [], 'Escape sends nothing')
+})
+
+// A workspace named with one long unbroken string (Name takes 80): the
+// switcher, its menu and the other one-line places cut it with an ellipsis
+// and say it whole in a tooltip; nothing scrolls sideways or leaves the
+// screen. Prose that says the name wraps.
+const LONG = 'asdiaspodiposaidpoaspdipas'.repeat(4).slice(0, 80)
+
+const cut = (page, selector) => page.evaluate((selector) => {
+  const element = [...document.querySelectorAll(selector)].find(one => one.getClientRects().length)
+  return element ? { cut: element.clientWidth < element.scrollWidth, text: element.textContent.trim(), ellipsis: getComputedStyle(element).textOverflow } : null
+}, selector)
+
+for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
+  test(`${name}: a long workspace name is cut with an ellipsis, its menu fits the screen and does not scroll sideways`, { skip }, async () => {
+    // A phone shows the switcher on the dialog's index.
+    const page = await open(viewport === PHONE ? '/settings' : '/settings/general', viewport)
+    await page.evaluate((name) => { window.state.names.home = name }, LONG)
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+    const trigger = '.ik-settings-dialog__switcher .ik-action-menu__trigger'
+    const triggerLabel = await cut(page, `${trigger} .ik-button__label`)
+    await page.hover(trigger)
+    const triggerTitle = await page.getAttribute(trigger, 'title')
+    const triggerNamed = await page.getByRole('button', { name: LONG, exact: true }).count()
+
+    await page.click(trigger)
+    await page.waitForSelector('.ik-settings-dialog__switcher [role="menuitemradio"]:visible')
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)))
+    const menu = await page.evaluate(() => {
+      const list = [...document.querySelectorAll('.ik-settings-dialog__switcher [role="menu"]')].find(one => one.getClientRects().length)
+      const panel = list.closest('.ik-action-menu__menu, .ik-action-menu__panel')
+      const box = panel.getBoundingClientRect()
+      const button = document.querySelector('.ik-settings-dialog__switcher .ik-action-menu__trigger').getBoundingClientRect()
+      return {
+        panelScrolls: panel.scrollWidth > panel.clientWidth,
+        listScrolls: list.scrollWidth > list.clientWidth,
+        inside: box.left >= 0 && box.right <= window.innerWidth,
+        // The phone's sheet spans the screen, whatever the button's width.
+        asWideAsTrigger: innerWidth <= 767 || box.width >= Math.floor(button.width),
+      }
+    })
+    const row = '.ik-settings-dialog__switcher [role="menuitemradio"][aria-checked="true"]'
+    const rowLabel = await cut(page, `${row} .ik-action-menu__label`)
+    const visibleRow = page.locator(`${row}:visible .ik-action-menu__label`)
+    await visibleRow.hover()
+    const rowTitle = await visibleRow.getAttribute('title')
+    const rowNamed = await page.getByRole('menuitemradio', { name: LONG, exact: true }).filter({ visible: true }).count()
+    await page.keyboard.press('Escape')
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)))
+    if (viewport === PHONE) {
+      await page.evaluate(() => window.router.push('/settings/general'))
+      await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)))
+    }
+
+    // General's group heading is a label (cut); its description is prose (wraps).
+    const heading = await cut(page, 'dialog[open] .ik-settings-dialog__body .ik-settings-group__title')
+    const prose = await page.evaluate(() => {
+      const description = document.querySelector('dialog[open] .ik-settings-page-head__description')
+      const dialog = document.querySelector('dialog[open] .ik-settings-dialog__pane') ?? description
+      return { wraps: description.scrollWidth <= description.clientWidth, sideways: dialog.scrollWidth > dialog.clientWidth }
+    })
+    await page.close()
+
+    assert.deepEqual(menu, { panelScrolls: false, listScrolls: false, inside: true, asWideAsTrigger: true }, 'the menu fits and does not scroll sideways')
+    assert.deepEqual(triggerLabel, { cut: true, text: LONG, ellipsis: 'ellipsis' }, 'the switcher cuts the name')
+    assert.equal(triggerTitle, LONG, 'the switcher says the whole name in its tooltip')
+    assert.equal(triggerNamed, 1, 'its accessible name is the whole name')
+    assert.deepEqual(rowLabel, { cut: true, text: LONG, ellipsis: 'ellipsis' }, 'the row cuts the name')
+    assert.equal(rowTitle, LONG, 'the row says the whole name in its tooltip')
+    assert.equal(rowNamed, 1, 'its accessible name is the whole name')
+    assert.deepEqual(heading, { cut: true, text: LONG, ellipsis: 'ellipsis' }, 'General\'s group heading cuts the name')
+    assert.deepEqual(prose, { wraps: true, sideways: false }, 'the description wraps the name')
+  })
+}
+
+test('desktop: the sidebar\'s account block cuts a long workspace name and its menu fits', { skip }, async () => {
+  const page = await open('/')
+  await page.evaluate((name) => { window.state.names.home = name }, LONG)
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const block = await cut(page, '.ik-app-account__block .ik-app-account__primary')
+  await page.hover('.ik-app-account__block')
+  const title = await page.getAttribute('.ik-app-account__block', 'title')
+  await page.click('.ik-app-account__block')
+  await page.waitForSelector('.ik-app-account__menu [role="menuitemradio"]:visible')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)))
+  const menu = await page.evaluate(() => {
+    const panel = document.querySelector('.ik-app-account__menu')
+    const list = panel.querySelector('[role="menu"]')
+    const box = panel.getBoundingClientRect()
+    return { panelScrolls: panel.scrollWidth > panel.clientWidth, listScrolls: list.scrollWidth > list.clientWidth, inside: box.left >= 0 && box.right <= window.innerWidth }
+  })
+  const row = await cut(page, '.ik-app-account__menu [role="menuitemradio"][aria-checked="true"] .ik-action-menu__label')
+  await page.close()
+  assert.deepEqual(menu, { panelScrolls: false, listScrolls: false, inside: true })
+  assert.deepEqual(block, { cut: true, text: LONG, ellipsis: 'ellipsis' })
+  assert.equal(title, `${LONG} · misaka`, 'the block says the whole name in its tooltip')
+  assert.deepEqual(row, { cut: true, text: LONG, ellipsis: 'ellipsis' })
 })

@@ -1,7 +1,7 @@
 <template>
   <section class="ik-settings-group" :class="`ik-settings-group--${tone}`" :aria-labelledby="title || $slots.title ? headingId : undefined">
     <header v-if="title || $slots.title || count !== undefined || $slots.actions" class="ik-settings-group__head">
-      <h4 :id="headingId" class="ik-settings-group__title"><slot name="title">{{ title }}</slot></h4>
+      <h4 :id="headingId" v-cut-title class="ik-settings-group__title"><slot name="title">{{ title }}</slot></h4>
       <span v-if="count !== undefined" class="ik-settings-group__count">{{ count }}</span>
       <div v-if="$slots.actions" class="ik-settings-group__actions"><slot name="actions" /></div>
     </header>
@@ -23,6 +23,7 @@
 // and the frame in the danger colour, for what cannot be undone
 // (`SettingsDangerZone`). A `<section>` named by its heading.
 import { useId } from 'vue'
+import { vCutTitle } from '../cutTitle'
 import CardRows from './CardRows.vue'
 
 withDefaults(defineProps<{
@@ -73,8 +74,13 @@ const headingId = useId()
   min-height: 28px;
 }
 
+/* A label (a workspace's name): one line, cut with an ellipsis, whole in its tooltip. */
 .ik-settings-group__title {
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--color-text-strong);
   font-size: 14.5px;
   font-weight: 600;
@@ -101,6 +107,7 @@ const headingId = useId()
 
 .ik-settings-group__description {
   margin: -4px 0 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 1.45;

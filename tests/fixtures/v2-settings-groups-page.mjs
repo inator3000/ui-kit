@@ -3,7 +3,9 @@
 // Devices page in the Workspace group; two workspaces in the switcher; the
 // Instance group only while `window.state.admin` (the application leaves
 // those sections out for anyone else). `window.state.selected` is the
-// workspaces picked; `window.screens` what the default slot drew.
+// workspaces picked; `window.screens` what the default slot drew;
+// `window.state.names` the workspaces' names (a test renames one), also on
+// the sidebar's account block.
 import { computed, createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import {
@@ -18,7 +20,7 @@ import {
 } from '../../dist/v2.js'
 import { pages } from './v2-settings-pages-parts.mjs'
 
-const state = reactive({ admin: true, workspace: 'home', selected: [], canRename: true })
+const state = reactive({ admin: true, workspace: 'home', selected: [], canRename: true, names: { home: 'Home', office: 'Office' } })
 window.state = state
 
 const router = createRouter({
@@ -31,7 +33,7 @@ const router = createRouter({
 installModalRoutes(router)
 window.router = router
 
-const workspaces = [{ id: 'home', name: 'Home' }, { id: 'office', name: 'Office' }]
+const workspaces = computed(() => ['home', 'office'].map(id => ({ id, name: state.names[id] })))
 const sections = computed(() => [
   settingsSections.account,
   settingsSections.tokens,
@@ -48,6 +50,8 @@ createApp({
     brandName: 'Testinator',
     nav: [menuItem('Dashboard', '/', navIcons.dashboard)],
     account: { name: 'misaka' },
+    workspaces: workspaces.value,
+    activeWorkspace: state.workspace,
     persistSidebar: false,
     pullToRefresh: false,
   }, {
@@ -55,7 +59,7 @@ createApp({
       h(PageRouterView),
       h(SettingsDialog, {
         sections: sections.value,
-        workspaces,
+        workspaces: workspaces.value,
         activeWorkspace: state.workspace,
         workspaceActions: [{ key: 'new', label: 'New workspace', icon: navIcons.add }],
         onSelectWorkspace: (id) => { state.selected.push(id); state.workspace = id },

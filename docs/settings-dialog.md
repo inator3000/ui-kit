@@ -140,7 +140,10 @@ A section's `group` puts it under a heading in the nav: `account`,
 own key (named and ordered by the dialog's `groups`). With no grouped
 section the nav is the flat list it always was. The Workspace heading carries
 a switcher when the dialog has `workspaces` (`activeWorkspace`,
-`workspaceActions`, `@select-workspace`). Leave the Instance sections out for
+`workspaceActions`, `@select-workspace`). A long name (one unbroken
+80-character word) is cut with an ellipsis on the switcher and in its menu,
+whole in a tooltip; the menu hangs from the switcher's left end, as wide as
+it at the least and 360px at the most, inside the screen. Leave the Instance sections out for
 anyone who is no admin: a group with no section is not drawn.
 
 `settingsSections` are the kit's pages as sections, each at one flat URL

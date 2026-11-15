@@ -70,8 +70,10 @@ withDefaults(defineProps<{
   gap: 8px;
 }
 
+/* Prose ("Who can see and change {name}."): a long name wraps anywhere. */
 .ik-settings-page-head__description {
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--color-text-muted);
   font-size: 13.5px;
   line-height: 19px;

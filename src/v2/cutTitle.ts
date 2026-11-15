@@ -1,0 +1,46 @@
+import type { ObjectDirective } from 'vue'
+
+// A one-line label cut short with an ellipsis (a workspace's long name)
+// says itself whole in a tooltip. As the pointer comes over it, `title` is
+// its text when it does not fit, and none when it does (a name that fits
+// needs no tooltip). `v-cut-title` on the cut element itself;
+// `v-cut-title="'.ik-button__label'"` on an ancestor measures that child and
+// puts the tooltip on the ancestor; `false` leaves the element's title alone
+// (a disabled menu row says its reason there). The element's text stays its
+// accessible name: the ellipsis is only drawn.
+
+/** Whether an element's content is wider than its box: drawn cut short. */
+export const isCut = (element: Element | null | undefined): boolean => !!element && element.scrollWidth > element.clientWidth
+
+type CutTitle = string | boolean | undefined
+
+const values = new WeakMap<HTMLElement, CutTitle>()
+
+function sync(element: HTMLElement) {
+  const value = values.get(element)
+  if (value === false) return
+  const measured = typeof value === 'string' ? element.querySelector(value) : element
+  const text = measured?.textContent?.trim() ?? ''
+  if (text && isCut(measured)) element.title = text
+  else element.removeAttribute('title')
+}
+
+function onEnter(event: Event) {
+  sync(event.currentTarget as HTMLElement)
+}
+
+export const vCutTitle: ObjectDirective<HTMLElement, CutTitle> = {
+  mounted(element, { value }) {
+    values.set(element, value)
+    element.addEventListener('pointerenter', onEnter)
+  },
+  updated(element, { value, oldValue }) {
+    values.set(element, value)
+    // Turned off: a tooltip it set is not left behind.
+    if (value === false && oldValue !== false) element.removeAttribute('title')
+  },
+  beforeUnmount(element) {
+    element.removeEventListener('pointerenter', onEnter)
+    values.delete(element)
+  },
+}

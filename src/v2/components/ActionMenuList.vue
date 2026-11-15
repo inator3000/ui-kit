@@ -36,7 +36,7 @@
           @click="choose(row, $event, navigate)"
         >
           <span v-if="row.item.icon || glyphs" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" v-if="row.item.icon" /></span>
-          <span class="ik-action-menu__label">{{ row.item.label }}</span>
+          <span v-cut-title class="ik-action-menu__label">{{ row.item.label }}</span>
           <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
         </a>
       </RouterLink>
@@ -57,7 +57,7 @@
         @click="choose(row, $event)"
       >
         <span v-if="row.item.icon || glyphs" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" v-if="row.item.icon" /></span>
-        <span class="ik-action-menu__label">{{ row.item.label }}<span v-if="row.item.disabled && row.item.reason" class="ik-action-menu__reason">{{ row.item.reason }}</span></span>
+        <span v-cut-title="!row.item.disabled" class="ik-action-menu__label">{{ row.item.label }}<span v-if="row.item.disabled && row.item.reason" class="ik-action-menu__reason">{{ row.item.reason }}</span></span>
         <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
         <span v-if="row.item.checked" class="ik-action-menu__check" aria-hidden="true">
           <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -98,8 +98,12 @@
 // script after a click on a button that was already focused from the
 // keyboard (an Escape had put focus back on it), so `:focus-visible` alone
 // does not tell the two apart.
+//
+// A label too long for the row (a workspace's 80-character name) is cut
+// with an ellipsis and says itself whole in a tooltip (`vCutTitle`).
 import { computed, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
+import { vCutTitle } from '../cutTitle'
 import { isModifierOnly } from '../modality'
 import { hasSubmenu, type ActionMenuItem, type ActionMenuRow } from './actionMenu'
 

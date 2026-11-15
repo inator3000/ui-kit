@@ -91,11 +91,11 @@ export function pages(section, state) {
   if (section === 'devices') return h('p', { id: 'devices' }, 'The workspace’s devices.')
   if (section === 'account') return h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' } })
   if (section === 'general') {
-    return h(SettingsGeneralPage, { workspace: { id: state.workspace, name: state.workspace === 'home' ? 'Home' : 'Office' }, rename: async name => calls.push(['rename', name]), canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
+    return h(SettingsGeneralPage, { workspace: { id: state.workspace, name: state.names?.[state.workspace] ?? (state.workspace === 'home' ? 'Home' : 'Office') }, rename: async name => calls.push(['rename', name]), canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
       rows: () => h(SettingsRow, { label: 'Default currency', description: 'The application’s own row.' }, () => h('span', { id: 'currency' }, 'EUR')),
     })
   }
-  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutesFor(state.workspace), workspaceName: state.workspace === 'home' ? 'Home' : 'Office' })
+  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutesFor(state.workspace), workspaceName: state.names?.[state.workspace] ?? (state.workspace === 'home' ? 'Home' : 'Office') })
   if (section === 'users') return h(SettingsUsersPage, { routes: userRoutes, currentUserId: 'u1' })
   return h('p', { id: `screen-${section}` }, section)
 }

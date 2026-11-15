@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 1.64.1 — 2026-11-15
+
+A patch release: a long workspace name is cut, not scrolled sideways.
+
+### Fixed
+
+- v2 `SettingsDialog`'s workspace switcher: a name of one long unbroken
+  word (Name takes 80 characters) no longer widens its menu past the panel
+  into a horizontal scrollbar that does not work. The name is cut with an
+  ellipsis on the switcher and on its row, the avatar and the check keep
+  their size, and the tooltip says it whole (the accessible name was and is
+  the whole name). The menu hangs from the switcher's left end, as wide as
+  the switcher at the least and `min(360px, 100vw - 32px)` at the most; on a
+  phone the sheet fits the screen. The phone's index no longer grows past
+  the screen with such a name either: the dialog's body is one column no
+  wider than its pane.
+- v2 `ActionMenu` (and the account menu, `AppAccount`): a label too long
+  for the menu is cut with an ellipsis instead of widening the menu's one
+  column past its panel, and says itself whole in a tooltip; so does a cut
+  `label` on the button. `align="start"` hangs the menu from the button's
+  left end. `--ik-action-menu-trigger-width` on the open menu is its
+  button's width.
+- v2 `AppAccount`: the sidebar's block with a name cut short says it whole
+  in its tooltip, as the collapsed block does.
+- v2 `SettingsGroup`: its title is a label, one line cut with an ellipsis
+  and whole in a tooltip (General's heading is the workspace's name). Its
+  description, a `SettingsRow`'s and `SettingsPageHead`'s ("Who can see and
+  change {name}.") are prose and wrap a long word anywhere.
+
 ## 1.64.0 — 2026-11-15
 
 Settings as one grouped dialog over the kit's own pages: Account,

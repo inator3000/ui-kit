@@ -12,7 +12,8 @@
       aria-haspopup="menu"
       :aria-expanded="shown"
       :aria-controls="menuId"
-      :title="collapsed ? summary : undefined"
+      :title="collapsed || cut ? summary : undefined"
+      @pointerenter="cut = isCut(primary)"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
@@ -23,7 +24,7 @@
         {{ initialOf(account.name) }}<span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span class="ik-app-account__text">
-        <span class="ik-app-account__primary">{{ workspace ? workspace.name : account.name }}</span>
+        <span ref="primary" class="ik-app-account__primary">{{ workspace ? workspace.name : account.name }}</span>
         <span v-if="secondary" class="ik-app-account__secondary">{{ secondary }}</span>
         <span v-if="flags" class="ik-app-account__flags">{{ flags }}</span>
       </span>
@@ -76,7 +77,8 @@
 // its entries, and their badges count.
 // `collapsed` (the 64px sidebar): the badge or avatar alone, centred in a
 // 36px button, the words out of sight (still the button's name) and its
-// title.
+// title. A name too long for the open block is cut with an ellipsis and
+// the same title says it whole.
 //
 // The block is a button that opens a menu, `ActionMenu`'s: a popover of the
 // kit's list panel (`popup.css`) on the top layer, placed by
@@ -101,6 +103,7 @@
 import { computed, markRaw, nextTick, h, ref, useId, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { isCut } from '../cutTitle'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuRows, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
 import { initialOf, type AppAccount, type AppWorkspace } from '../shell/account'
@@ -151,6 +154,9 @@ const SIGN_OUT_KEY = '__logout'
 const menuId = useId()
 const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
+const primary = useTemplateRef<HTMLElement>('primary')
+// The name on the block cut short (a long workspace name): the tooltip says it whole, as the collapsed block's does.
+const cut = ref(false)
 const popover = useTemplateRef<HTMLElement>('popover')
 const list = useTemplateRef<InstanceType<typeof ActionMenuList>>('list')
 

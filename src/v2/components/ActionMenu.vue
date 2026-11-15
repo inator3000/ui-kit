@@ -2,6 +2,7 @@
   <span ref="root" class="ik-action-menu" :class="{ 'ik-action-menu--open': shown }" @focusout="onFocusout">
     <Button
       ref="trigger"
+      v-cut-title="label ? '.ik-button__label' : false"
       class="ik-action-menu__trigger"
       :variant="variant"
       :size="size"
@@ -25,6 +26,7 @@
       v-if="!sheet"
       ref="popover"
       class="ik-popup ik-action-menu__menu"
+      :style="{ '--ik-action-menu-trigger-width': triggerWidth ? `${triggerWidth}px` : undefined }"
       popover="manual"
       @pointermove="onHover(0, $event)"
       @focusin="onFocusin(0, $event)"
@@ -111,7 +113,13 @@
 // screen below is short, slides left to stay inside the viewport, and
 // closes when its button scrolls out of sight (`useAnchoredPopover`, the
 // placing every anchored popover of the kit shares). On the top layer, so
-// it opens inside a `Modal` and nothing clips it.
+// it opens inside a `Modal` and nothing clips it. `align="start"` puts it
+// under the button's left end instead (a wide trigger at a nav's start).
+// A row's label too long for the menu is cut with an ellipsis, never
+// scrolled sideways, and says itself whole in a tooltip; so does a cut
+// `label` on the button. `--ik-action-menu-trigger-width` on the menu is
+// the button's width while it is open (`min-width` for a menu as wide as
+// its button at the least).
 //
 // A menu for the keyboard: Enter, Space or ArrowDown on the button opens
 // it with the first item focused (ArrowUp, the last); arrows move among the
@@ -168,6 +176,7 @@ import { naturalHeight, useAnchoredPopover } from '../composables/useAnchoredPop
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { vCutTitle } from '../cutTitle'
 import Button from './Button.vue'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuLevel, actionMenuSubmenus, flyoutPlacement, hasSubmenu, headingInto, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
@@ -196,6 +205,8 @@ const props = withDefaults(defineProps<{
    * always drills in.
    */
   submenu?: 'flyout' | 'drill'
+  /** Which end of the button the popover hangs from: its right (`end`) or its left (`start`). */
+  align?: 'start' | 'end'
 }>(), {
   ariaLabel: 'Actions',
   label: '',
@@ -206,6 +217,7 @@ const props = withDefaults(defineProps<{
   mobileSheet: true,
   backLabel: 'Back',
   submenu: 'flyout',
+  align: 'end',
 })
 const emit = defineEmits<{
   /** An item was chosen: its key, and the item itself. */
@@ -242,6 +254,8 @@ let focusLast = false
 const byPointer = ref(false)
 
 const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
+// The button's width as the menu opens: `--ik-action-menu-trigger-width`.
+const triggerWidth = ref(0)
 
 // The popover: on the top layer, under the button's right end (its right
 // edge on the button's), 4px below; above it where the screen below is
@@ -253,7 +267,7 @@ const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
 const anchored = useAnchoredPopover({
   anchor: triggerElement,
   popover,
-  align: 'end',
+  align: props.align,
   minHeight: 2 * 34 + 12,
   inside: () => [root.value],
   onDismiss: () => close(),
@@ -267,6 +281,7 @@ function open(last = false, pointer = false) {
   flyTrail.value = []
   shown.value = true
   if (sheet.value) return // the dialog takes it from here (useDialog's `shown`)
+  triggerWidth.value = triggerElement()?.offsetWidth ?? 0
   void nextTick(() => {
     if (!shown.value) return
     anchored.show()
@@ -583,13 +598,18 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
   }
 }
 
+/* One column no wider than the panel: a long label is cut with an
+   ellipsis instead of widening the column past the panel (an auto column
+   takes its longest word). */
 .ik-action-menu__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ik-action-menu__item {
   appearance: none;
   width: 100%;
+  min-width: 0;
   margin: 0;
   border: 0;
   color: var(--color-text-strong);
