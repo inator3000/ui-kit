@@ -353,6 +353,17 @@ export type {
 } from './composables/useCursorPager'
 export { usePolling } from './composables/usePolling'
 export type { Polling, PollingOptions } from './composables/usePolling'
+export {
+  REORDER_DEAD_ZONE_PX,
+  REORDER_DURATION_MS,
+  REORDER_LONG_PRESS_MS,
+  REORDER_SCROLL_EDGE_PX,
+  REORDER_SCROLL_STEP_PX,
+  reorderEdgeScroll,
+  setLiftedDragImage,
+  useReorder,
+} from './composables/useReorder'
+export type { Reorder, ReorderOptions } from './composables/useReorder'
 export { useStoredChoice } from './composables/useStoredChoice'
 export { readStoredChoice, writeStoredChoice } from './runtime/storedChoice'
 export type { StoredChoiceValue } from './runtime/storedChoice'

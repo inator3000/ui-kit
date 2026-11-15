@@ -1,0 +1,88 @@
+/* useReorder: an item lifted under the pointer, the slot it will land in,
+   the others sliding aside. The same look for a row and a tile; an
+   application sets the corner (`--ik-reorder-radius`) to its item's. */
+
+/* While an item may be dragged or is: no text is selected, no picture or
+   link is dragged on its own, the pointer is a closed hand. */
+:root.ik-reordering,
+:root.ik-reordering * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-user-drag: none;
+  cursor: grabbing !important;
+}
+
+/* The lifted copy that follows the pointer (fixed to the screen, so a card
+   that clips its content does not cut it; its look is written on it), and
+   the item it stands for, keeping its place unseen. */
+.ik-reorder-lifted {
+  transition: none;
+  will-change: transform;
+}
+
+.ik-reorder-source {
+  visibility: hidden;
+}
+
+.ik-reorder-shifting {
+  transition: transform var(--ik-reorder-duration, 180ms) cubic-bezier(.2, 0, 0, 1);
+}
+
+.ik-reorder-lifted.ik-reorder-settling {
+  transition: transform var(--ik-reorder-duration, 180ms) cubic-bezier(.2, 0, 0, 1);
+}
+
+.ik-reorder-still,
+.ik-reorder-still.ik-reorder-settling {
+  transition: none !important;
+}
+
+/* The slot: dashed in the brand, where the item will land. */
+.ik-reorder-active::after {
+  content: '';
+  position: absolute;
+  left: var(--ik-reorder-slot-left, 0);
+  top: var(--ik-reorder-slot-top, 0);
+  box-sizing: border-box;
+  width: var(--ik-reorder-slot-width, 0);
+  height: var(--ik-reorder-slot-height, 0);
+  border: 1.5px dashed color-mix(in srgb, var(--color-brand, #f5a524) 75%, transparent);
+  border-radius: var(--ik-reorder-radius, 10px);
+  background: color-mix(in srgb, var(--color-brand, #f5a524) 9%, transparent);
+  pointer-events: none;
+  transition: left var(--ik-reorder-duration, 180ms) cubic-bezier(.2, 0, 0, 1), top var(--ik-reorder-duration, 180ms) cubic-bezier(.2, 0, 0, 1);
+}
+
+/* The handle, when there is one: a finger on it drags rather than scrolls. */
+.ik-reorder-handle {
+  touch-action: none;
+  cursor: grab;
+}
+
+/* setLiftedDragImage's picture, drawn off the screen for the browser to take. */
+.ik-reorder-image {
+  position: fixed;
+  top: -10000px;
+  left: -10000px;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+/* What a screen reader is told after a move. */
+.ik-reorder-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-reorder-shifting,
+  .ik-reorder-lifted.ik-reorder-settling,
+  .ik-reorder-active::after {
+    transition: none;
+  }
+}

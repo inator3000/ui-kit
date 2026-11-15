@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+## 1.67.0 — 2026-11-15
+
+A minor release: one way to drag rows and tiles into another order,
+`useReorder`. Nothing changes for an application that does not call it.
+
+### Added
+
+- v2 `useReorder({ container, onMove, enabled?, handle?, label? })`: drag
+  the items of a list or a grid (each bound with `v-bind="reorder.item(index)"`)
+  into another order, on pointer events rather than the browser's drag and
+  drop, which carried a link's text or a stray image, showed no slot and
+  had no touch. The item is lifted under the pointer (raised, a shadow, the
+  same for a row and a tile: a copy fixed to the screen with the item's own
+  look, so a `Card`, which clips what overflows it, does not cut it; the item
+  keeps its place unseen), a dashed slot in the brand shows where it will
+  land, the others slide aside in 180ms (at once under
+  `prefers-reduced-motion`), and on the drop it settles into the slot and
+  the application gets `onMove(from, to)`, to put the order on the screen at
+  once and save it after. A mouse or a pen drags after 5px, so a click still
+  clicks and a link in the item still goes; the drop is not a click. A
+  finger picks the item up after a 350ms press (moving sooner scrolls), or
+  at once on a `handle` (`.ik-reorder-handle` keeps a finger on it from
+  scrolling). A press on a control inside the item (its ⋮, a field, a menu
+  it opens) is the control's. Escape or the browser taking the gesture puts
+  it back; held at the scroller's edge the page scrolls. While a press may
+  become a drag no text is selected and no picture or link is dragged on its
+  own. `move(from, to)` is the same move for Move up and Move down, the
+  keyboard's way; either kind of move is told to a screen reader in a polite
+  live region ("Lens moved to position 3 of 8"). `dragging` and `target`
+  say what is held and where it would land. Tokens:
+  `--ik-reorder-radius` (the item's corner), `--ik-reorder-lift-background`,
+  `--ik-reorder-duration`.
+- v2 `setLiftedDragImage(event, element)`: in a `dragstart` of the browser's
+  own drag and drop (a drag between two different places, such as a Thing
+  into a slot), the browser carries a copy of `element` lifted as
+  `useReorder` lifts an item, held where the pointer took it.
+
 ## 1.66.2 — 2026-11-15
 
 A patch release: a card's last row keeps its half step from the card's

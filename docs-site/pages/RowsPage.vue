@@ -6,6 +6,8 @@ import RowsLinks from '../examples/RowsLinks.vue'
 import RowsLinksSource from '../examples/RowsLinks.vue?raw'
 import RowsByDay from '../examples/RowsByDay.vue'
 import RowsByDaySource from '../examples/RowsByDay.vue?raw'
+import ReorderExample from '../examples/ReorderExample.vue'
+import ReorderSource from '../examples/ReorderExample.vue?raw'
 </script>
 
 <template>
@@ -50,5 +52,33 @@ import RowsByDaySource from '../examples/RowsByDay.vue?raw'
   </Example>
   <Example title="Grouped by day" description="A history: a DateGroupHeader per day with its count, the day's rows under it, a step from the band on either side." :code="RowsByDaySource">
     <RowsByDay />
+  </Example>
+
+  <h2>Own order: <code>useReorder</code></h2>
+  <p>
+    Drag to put rows or tiles in another order. The item is lifted under the pointer (raised with a
+    shadow, the same for a row and a tile), a dashed slot shows where it will land and the others slide
+    aside (180ms, at once under reduced motion); on the drop it settles into the slot and
+    <code>onMove(from, to)</code> is the application's to commit: at once, then saved, the old order put
+    back if saving fails. A mouse or a pen drags after 5px, so a click still clicks and a link still goes;
+    a finger after a long press, or at once on a <code>handle</code> (<code>.ik-reorder-handle</code>
+    makes it touch's). Escape puts it back; at a scroller's edge the page scrolls. A press on a control
+    in the item (its ⋮) is the control's. <code>move(from, to)</code> is the same move for the Move up and
+    Move down buttons, which stay the keyboard's way; either is told to a screen reader.
+    <code>setLiftedDragImage(event, element)</code> gives the browser's own drag and drop the same
+    lifted look, for a drag between two different places.
+  </p>
+  <pre class="ex__code"><code>const reorder = useReorder({ container, onMove, enabled, handle, label })
+// on each item: v-bind="reorder.item(index)"</code></pre>
+  <table>
+    <thead><tr><th>Token</th><th>Default</th><th></th></tr></thead>
+    <tbody>
+      <tr><td><code>--ik-reorder-radius</code></td><td>10px</td><td>The lifted item's and the slot's corner: set it to the item's.</td></tr>
+      <tr><td><code>--ik-reorder-lift-background</code></td><td><code>--color-surface-raised</code></td><td>Under the lifted item.</td></tr>
+      <tr><td><code>--ik-reorder-duration</code></td><td>180ms</td><td>The others sliding aside and the item settling.</td></tr>
+    </tbody>
+  </table>
+  <Example title="Rows by a handle, tiles whole" description="Drag a row by its handle, or use its arrows; drag a tile anywhere on it. Press Escape mid-drag to put it back." :code="ReorderSource">
+    <ReorderExample />
   </Example>
 </template>
