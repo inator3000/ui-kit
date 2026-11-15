@@ -370,3 +370,34 @@ test('the click a browser makes on the item as the hand lets go after a drag is 
   })
   assert.deepEqual(result, { afterDrop: [], later: ['Item 1'] })
 })
+
+test('--ik-reorder-duration is how long the drop takes to settle, the move told after it', { skip }, async () => {
+  await reset()
+  await page.evaluate(() => document.getElementById('rows').style.setProperty('--ik-reorder-duration', '600ms'))
+  try {
+    const third = await box('rows', 'Item 3')
+    await pressAndGo(centre(await box('rows', 'Item 1')), { x: centre(third).x, y: centre(third).y + 4 })
+    await page.mouse.up()
+    await page.waitForTimeout(300)
+    // Half way: still settling into the slot.
+    assert.deepEqual(await page.evaluate(() => ({ copy: !!document.querySelector('body > .ik-reorder-lifted'), moves: window.state.moves.length })), { copy: true, moves: 0 })
+    assert.equal(await until(page, () => window.state.moves.length, 1), 1)
+  } finally {
+    await page.evaluate(() => document.getElementById('rows').style.removeProperty('--ik-reorder-duration'))
+  }
+})
+
+// Last: it takes the page's lists away.
+test('a list unmounted while a drop settles is not told of the move, and leaves nothing behind', { skip }, async () => {
+  await reset()
+  const third = await box('rows', 'Item 3')
+  await pressAndGo(centre(await box('rows', 'Item 1')), { x: centre(third).x, y: centre(third).y + 4 })
+  await page.mouse.up()
+  await page.evaluate(() => window.app.unmount())
+  await page.waitForTimeout(400)
+  assert.deepEqual(await page.evaluate(() => ({
+    moves: window.state.moves.length,
+    copies: document.querySelectorAll('.ik-reorder-lifted').length,
+    reordering: document.documentElement.classList.contains('ik-reordering'),
+  })), { moves: 0, copies: 0, reordering: false })
+})

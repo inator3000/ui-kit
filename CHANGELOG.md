@@ -22,8 +22,9 @@ A minor release: one way to drag rows and tiles into another order,
   the application gets `onMove(from, to)`, to put the order on the screen at
   once and save it after. A mouse or a pen drags after 5px, so a click still
   clicks and a link in the item still goes; the drop is not a click. A
-  finger picks the item up after a 350ms press (moving sooner scrolls), or
-  at once on a `handle` (`.ik-reorder-handle` keeps a finger on it from
+  finger picks the item up after a 350ms press (moving sooner scrolls; such
+  an item has `-webkit-touch-callout: none`, so iOS opens no link callout),
+  or at once on a `handle` (`.ik-reorder-handle` keeps a finger on it from
   scrolling). A press on a control inside the item (its ⋮, a field, a menu
   it opens) is the control's. Escape or the browser taking the gesture puts
   it back; held at the scroller's edge the page scrolls. While a press may
@@ -33,7 +34,8 @@ A minor release: one way to drag rows and tiles into another order,
   live region ("Lens moved to position 3 of 8"). `dragging` and `target`
   say what is held and where it would land. Tokens:
   `--ik-reorder-radius` (the item's corner), `--ik-reorder-lift-background`,
-  `--ik-reorder-duration`.
+  `--ik-reorder-duration` (the slide, and how long the drop settles before
+  `onMove`). A list unmounted while a drop settles is not told of it.
 - v2 `setLiftedDragImage(event, element)`: in a `dragstart` of the browser's
   own drag and drop (a drag between two different places, such as a Thing
   into a slot), the browser carries a copy of `element` lifted as

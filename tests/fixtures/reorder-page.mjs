@@ -65,7 +65,7 @@ const List = defineComponent({
   },
 })
 
-createApp({
+const app = createApp({
   render: () => h('div', { style: 'display:flex;gap:24px;align-items:flex-start;padding:64px 16px 16px;background:#111' }, [
     // In a card that clips what overflows it, as the kit's Card does.
     h('div', { id: 'card', style: 'overflow:clip;border-radius:12px' }, h(List, { name: 'rows' })),
@@ -74,4 +74,6 @@ createApp({
     // A list longer than its scroller: the drag scrolls it at the edge.
     h('div', { id: 'scroller', style: 'height:200px;overflow:auto' }, h(List, { name: 'long' })),
   ]),
-}).mount('#app')
+})
+app.mount('#app')
+window.app = app

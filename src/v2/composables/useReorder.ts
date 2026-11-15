@@ -56,7 +56,7 @@ export type Reorder = {
   /** Where it would land if dropped now. */
   target: Readonly<Ref<number | null>>
   /** The attributes of the item at `index`: bind them on its element (`v-bind`), a child of the container or deeper. */
-  item: (index: number) => { 'data-reorder-index': number }
+  item: (index: number) => { 'data-reorder-index': number, 'data-reorder-press'?: '' }
   /**
    * Move without a drag (Move up, Move down, to the top, to the bottom: the
    * keyboard's way, and a touch screen's): `onMove`, then the move is told
@@ -100,6 +100,8 @@ type Drag = {
   startY: number
   duration: number
   frame: number | null
+  /** The settle's wait, cleared if the list goes first. */
+  timer: ReturnType<typeof setTimeout> | null
 }
 
 const rectOf = (element: Element): Rect => {
@@ -177,6 +179,13 @@ function liftedCopy(element: HTMLElement, rect: Rect): HTMLElement {
     set('border-radius', computed.getPropertyValue('--ik-reorder-radius').trim() || '10px')
   }
   return copy
+}
+
+/** `--ik-reorder-duration` where the list is (what its CSS transitions take), in ms. */
+function durationOf(element: Element): number {
+  const value = getComputedStyle(element).getPropertyValue('--ik-reorder-duration').trim()
+  const match = /^(\d+(?:\.\d+)?)(ms|s)$/.exec(value)
+  return match ? Number(match[1]) * (match[2] === 's' ? 1000 : 1) : REORDER_DURATION_MS
 }
 
 const reducedMotion = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -369,7 +378,9 @@ export function useReorder(options: ReorderOptions): Reorder {
     ;(container.closest('dialog[open]') ?? document.body).append(ghost)
     const restorePosition = getComputedStyle(container).position === 'static'
     if (restorePosition) container.style.position = 'relative'
-    const duration = reducedMotion() ? 0 : REORDER_DURATION_MS
+    const duration = reducedMotion() ? 0 : durationOf(container)
+    // The copy in the body settles as long as the list's items slide.
+    ghost.style.setProperty('--ik-reorder-duration', `${duration}ms`)
     drag = {
       element: held.element,
       ghost,
@@ -389,6 +400,7 @@ export function useReorder(options: ReorderOptions): Reorder {
       startY: held.startY,
       duration,
       frame: null,
+      timer: null,
     }
     window.getSelection?.()?.removeAllRanges()
     document.documentElement.classList.add('ik-reordering')
@@ -533,12 +545,15 @@ export function useReorder(options: ReorderOptions): Reorder {
     const ghost = current.ghost
     ghost.classList.add('ik-reorder-settling')
     ghost.style.transform = transform
-    if (current.duration) setTimeout(() => void then(), current.duration)
+    if (current.duration) current.timer = setTimeout(() => void then(), current.duration)
     else void then()
   }
 
   // Everything back as it was, the items now in the application's order.
   function finish(current: Drag) {
+    if (current.timer !== null) clearTimeout(current.timer)
+    current.timer = null
+    if (!current.ghost.isConnected && drag !== current) return
     for (const item of current.items) {
       item.classList.add('ik-reorder-still')
       item.style.transform = ''
@@ -562,6 +577,7 @@ export function useReorder(options: ReorderOptions): Reorder {
   function stopAll() {
     if (drag) {
       if (drag.frame !== null) cancelAnimationFrame(drag.frame)
+      // A drop still settling as the list goes: no move for a list that is gone.
       finish(drag)
     }
     release()
@@ -585,7 +601,10 @@ export function useReorder(options: ReorderOptions): Reorder {
   return {
     dragging: readonly(dragging),
     target: readonly(target),
-    item: (index: number) => ({ 'data-reorder-index': index }),
+    // Picked up by a long press (no handle, and on): iOS's link callout stays shut from the first touch.
+    item: (index: number) => (!options.handle && enabled()
+      ? { 'data-reorder-index': index, 'data-reorder-press': '' as const }
+      : { 'data-reorder-index': index }),
     move,
     cancel,
   }

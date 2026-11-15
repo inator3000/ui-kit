@@ -53,6 +53,13 @@
   transition: left var(--ik-reorder-duration, 180ms) cubic-bezier(.2, 0, 0, 1), top var(--ik-reorder-duration, 180ms) cubic-bezier(.2, 0, 0, 1);
 }
 
+/* An item a long press picks up: not iOS's callout of its link or picture
+   (Safari opens it without a contextmenu event; this has to be in place at
+   the touch's start). */
+[data-reorder-press] {
+  -webkit-touch-callout: none;
+}
+
 /* The handle, when there is one: a finger on it drags rather than scrolls. */
 .ik-reorder-handle {
   touch-action: none;
