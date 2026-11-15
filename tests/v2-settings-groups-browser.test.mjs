@@ -386,8 +386,8 @@ for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
         panelScrolls: panel.scrollWidth > panel.clientWidth,
         listScrolls: list.scrollWidth > list.clientWidth,
         inside: box.left >= 0 && box.right <= window.innerWidth,
-        // The phone's sheet spans the screen, whatever the button's width.
-        asWideAsTrigger: innerWidth <= 767 || box.width >= Math.floor(button.width),
+        fromLeftEnd: Math.abs(box.left - button.left) <= 1,
+        width: Math.round(box.width),
       }
     })
     const row = '.ik-settings-dialog__switcher [role="menuitemradio"][aria-checked="true"]'
@@ -403,16 +403,34 @@ for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
       await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)))
     }
 
-    // General's group heading is a label (cut); its description is prose (wraps).
+    // General's group heading is a label (cut); the prose that says the
+    // name (the page's description, a row's, a group's) wraps inside the
+    // dialog's body, which does not scroll sideways.
     const heading = await cut(page, 'dialog[open] .ik-settings-dialog__body .ik-settings-group__title')
-    const prose = await page.evaluate(() => {
-      const description = document.querySelector('dialog[open] .ik-settings-page-head__description')
-      const dialog = document.querySelector('dialog[open] .ik-settings-dialog__pane') ?? description
-      return { wraps: description.scrollWidth <= description.clientWidth, sideways: dialog.scrollWidth > dialog.clientWidth }
-    })
+    const inBody = selector => page.evaluate((selector) => {
+      const body = document.querySelector('dialog[open] .ik-settings-dialog__body')
+      const prose = [...document.querySelectorAll(`dialog[open] ${selector}`)].find(one => one.textContent.includes('asdias') && one.getClientRects().length)
+      if (!prose) return { found: false }
+      // Its box inside the body's, and its words inside its box.
+      const box = prose.getBoundingClientRect()
+      const bounds = body.getBoundingClientRect()
+      const inside = box.left >= bounds.left - 1 && box.right <= bounds.right + 1 && prose.scrollWidth <= prose.clientWidth
+      return { found: true, inside, sideways: body.scrollWidth > body.clientWidth }
+    }, selector)
+    const pageDescription = await inBody('.ik-settings-page-head__description')
+    const rowDescription = await inBody('.ik-settings-row__description')
+    await page.evaluate(() => window.router.push('/settings/devices'))
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)))
+    const groupDescription = await inBody('.ik-settings-group__description')
     await page.close()
 
-    assert.deepEqual(menu, { panelScrolls: false, listScrolls: false, inside: true, asWideAsTrigger: true }, 'the menu fits and does not scroll sideways')
+    const fits = { panelScrolls: false, listScrolls: false, inside: true }
+    assert.deepEqual({ panelScrolls: menu.panelScrolls, listScrolls: menu.listScrolls, inside: menu.inside }, fits, 'the menu fits and does not scroll sideways')
+    if (viewport === DESKTOP) {
+      // The phone's sheet spans the screen instead.
+      assert.ok(menu.fromLeftEnd, 'the menu hangs from the switcher\'s left end')
+      assert.equal(menu.width, 360, 'a long name widens the menu to 360px and no further')
+    }
     assert.deepEqual(triggerLabel, { cut: true, text: LONG, ellipsis: 'ellipsis' }, 'the switcher cuts the name')
     assert.equal(triggerTitle, LONG, 'the switcher says the whole name in its tooltip')
     assert.equal(triggerNamed, 1, 'its accessible name is the whole name')
@@ -420,9 +438,26 @@ for (const [name, viewport] of [['desktop', DESKTOP], ['phone', PHONE]]) {
     assert.equal(rowTitle, LONG, 'the row says the whole name in its tooltip')
     assert.equal(rowNamed, 1, 'its accessible name is the whole name')
     assert.deepEqual(heading, { cut: true, text: LONG, ellipsis: 'ellipsis' }, 'General\'s group heading cuts the name')
-    assert.deepEqual(prose, { wraps: true, sideways: false }, 'the description wraps the name')
+    const wraps = { found: true, inside: true, sideways: false }
+    assert.deepEqual(pageDescription, wraps, 'the page\'s description wraps the name')
+    assert.deepEqual(rowDescription, wraps, 'a row\'s description wraps the name')
+    assert.deepEqual(groupDescription, wraps, 'a group\'s description wraps the name')
   })
 }
+
+test('desktop: with a short name the switcher\'s menu is as wide as the switcher, from its left end', { skip }, async () => {
+  const page = await open('/settings/general')
+  await page.click('.ik-settings-dialog__switcher .ik-action-menu__trigger')
+  await page.waitForSelector('.ik-settings-dialog__switcher [role="menuitemradio"]:visible')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 350)))
+  const menu = await page.evaluate(() => {
+    const box = document.querySelector('.ik-settings-dialog__switcher .ik-action-menu__menu').getBoundingClientRect()
+    const button = document.querySelector('.ik-settings-dialog__switcher .ik-action-menu__trigger').getBoundingClientRect()
+    return { asWide: box.width >= button.width - 0.5, fromLeftEnd: Math.abs(box.left - button.left) <= 1 }
+  })
+  await page.close()
+  assert.deepEqual(menu, { asWide: true, fromLeftEnd: true })
+})
 
 test('desktop: the sidebar\'s account block cuts a long workspace name and its menu fits', { skip }, async () => {
   const page = await open('/')

@@ -4,7 +4,7 @@
 // whose `can_remove` is false with its reason; `window.calls` is what the
 // routes were asked.
 import { h } from 'vue'
-import { SettingsAccountPage, SettingsGeneralPage, SettingsInvitesPage, SettingsMembersPage, SettingsRow, SettingsTokensPage, SettingsUsersPage, useInviteManager, useTokenManager } from '../../dist/v2.js'
+import { SettingsAccountPage, SettingsGeneralPage, SettingsInvitesPage, SettingsGroup, SettingsMembersPage, SettingsRow, SettingsTokensPage, SettingsUsersPage, useInviteManager, useTokenManager } from '../../dist/v2.js'
 
 const calls = []
 window.calls = calls
@@ -86,16 +86,17 @@ const inviteManager = useInviteManager({
 })
 
 export function pages(section, state) {
+  const name = state.names?.[state.workspace] ?? (state.workspace === 'home' ? 'Home' : 'Office')
   if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, remove: removeToken })
   if (section === 'invites') return h(SettingsInvitesPage, { manager: inviteManager, codePrefix: 'THING' })
-  if (section === 'devices') return h('p', { id: 'devices' }, 'The workspace’s devices.')
+  if (section === 'devices') return [h(SettingsGroup, { title: 'Devices', description: `What is plugged in at ${name}.` }), h('p', { id: 'devices' }, 'The workspace’s devices.')]
   if (section === 'account') return h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' } })
   if (section === 'general') {
-    return h(SettingsGeneralPage, { workspace: { id: state.workspace, name: state.names?.[state.workspace] ?? (state.workspace === 'home' ? 'Home' : 'Office') }, rename: async name => calls.push(['rename', name]), canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
-      rows: () => h(SettingsRow, { label: 'Default currency', description: 'The application’s own row.' }, () => h('span', { id: 'currency' }, 'EUR')),
+    return h(SettingsGeneralPage, { workspace: { id: state.workspace, name }, rename: async name => calls.push(['rename', name]), canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
+      rows: () => h(SettingsRow, { label: 'Default currency', description: `The application’s own row for ${name}.` }, () => h('span', { id: 'currency' }, 'EUR')),
     })
   }
-  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutesFor(state.workspace), workspaceName: state.names?.[state.workspace] ?? (state.workspace === 'home' ? 'Home' : 'Office') })
+  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutesFor(state.workspace), workspaceName: name })
   if (section === 'users') return h(SettingsUsersPage, { routes: userRoutes, currentUserId: 'u1' })
   return h('p', { id: `screen-${section}` }, section)
 }
