@@ -2,6 +2,126 @@
 
 ## Unreleased
 
+## 1.64.0 — 2026-11-15
+
+Settings as one grouped dialog over the kit's own pages: Account,
+Workspace and Instance groups, flat URLs, and the settings lists for tokens,
+invites, members and users, with what a row may do decided by the server.
+
+### Added
+
+- v2 `SettingsDialog` groups: a section's `group` (`account`, `workspace`,
+  `instance`, or the application's own, named by the dialog's `groups`)
+  draws the nav in groups, a small-capitals heading over each, on a desktop
+  and in a phone's index; with no grouped section the nav is the flat list
+  it was. The Workspace group carries a switcher (`workspaces`,
+  `activeWorkspace`, `workspaceActions`, `select-workspace`). A section's
+  `aliases` answer old URLs: `settingsSections` (the kit's pages: account,
+  tokens, invites, general, members, users, registration), each at one flat
+  URL, answer `/settings/admin` with Users and `/settings/workspaces[/id]`
+  with General, that workspace picked. Every row of the grouped nav has an
+  18px icon place in one column with the switcher's avatar; `navIcons`
+  `general`, `members` (one concept with `people`), `users` and
+  `registration`.
+- v2 `SettingsDialog` `#actions` and `#description`: what a screen adds
+  ("+ Create token") at the end of its header's title line, and a line under
+  the title, in the new `SettingsPageHead` (its title line one 32px Button
+  tall, so content starts at one place with or without an action); on a
+  phone both open the screen's body. `SettingsHeadParts` sends a page's own
+  into them.
+- v2 settings pages, each over an adapter of the application's routes:
+  `SettingsAccountPage` (`#rows`, `#danger`), `SettingsGeneralPage` (Name;
+  the application's rows in `#rows` after it; leave and delete; `#danger`;
+  a Name the caller may not change says the server's reason under it),
+  `SettingsMembersPage` (`SettingsMemberRoutes`; backend-kit's workspace
+  roles Owner / Editor / Viewer, `DEFAULT_SETTINGS_ROLES`, a filter per
+  role with counts; an application's own through `roles`),
+  `SettingsUsersPage` (`AdminUserRoutes`), `SettingsRegistrationPage`,
+  `SettingsTokensPage` (a `TokenManager`: Active / Expired / All, `statuses`
+  adds Revoked; "Unused 90+ days"; sortable Name and Last used with the
+  order in the footer; a row's details; Revoke N / Delete N / Remove N; an
+  application's own column `#column`, details `#details`, ⋮ items `menu`,
+  create dialog `onCreate`, dead-token delete `remove`) and
+  `SettingsInvitesPage` (an `InviteManager`: Active / Expired / Used / All,
+  a used one never picked, a hashed code whole in its shape with
+  `codePrefix`, `maskCode` for an older shape). `TokenListItem.expires` and
+  `InviteListItem.created_by` are read when the server sends them.
+- The settings list behind them: search, filters with counts that follow
+  the search, sortable heads, 15 rows then 25 more, Select with bulk
+  actions (`useSettingsList`, `useRowSelection`, `useSelectionMode`,
+  `SettingsListTools`).
+- Per-row flags: a member's `can_remove` / `can_change_role`, an account's
+  `can_disable` / `can_delete` / `can_change_admin` / `can_reset_password`,
+  with `reasons`. `false` switches the action off, says why under it and in
+  its tooltip, and keeps the row out of a bulk action; the pages apply no
+  role rules of their own. `ActionMenu` items take a `reason`.
+- v2 `useAdminUserActions` and `PasswordResetRevealModal`:
+  `AdminUsersPanel`'s row menu and its once-shown reset link, for an
+  application that draws its own users list; the panel uses them, its
+  props, events and look unchanged.
+- v2 `SettingsGroupAction`: a group's or a page's one action, small and
+  primary.
+- v2 `TextInput` / `SearchInput` `size: 'small'` and `Button`
+  `size: 'toolbar'`: 30px on an 8px radius, a small `SegmentedPicker`'s
+  height, for a list's tools row.
+- v2 `SegmentedPicker` segments carry a `count` after the label, in a width
+  kept for `countDigits`, so a changing count moves nothing; the radio is
+  named "Active, 61".
+- v2 `TextInput` with `maxlength` shows its limit: "n / max" from 80% of it
+  (always with `counter`) at the right end of its Field's caption line,
+  amber at the limit; a refused key pulses it; "Cut to N characters" for 2s
+  after a cut paste; announced once at the limit. The form never changes
+  size.
+- v2 `InviteRevealModal` `shownOnce`: for a server that keeps only the
+  code's hash, the warning that this is the only time it is shown; off by
+  default.
+- v2 `ik-row-action`: a table row's ⋮ as quiet as a `Row`'s actions, muted
+  at rest, full under the pointer, with the keyboard in the row, while
+  expanded or its menu is open (`--ik-row-actions-rest`,
+  `--ik-row-action-touch`).
+
+### Changed
+
+- v2 `SettingsRow`: a text input, Select or ComboBox is one width in every
+  row (`--ik-settings-control-width`, 280px) at the row's end, a button its
+  own; on a phone under the label, as wide as the row.
+  `AdminInviteSettings`' Selects lose their own 180px.
+- v2 disabled field controls look disabled: a disabled `TextInput`,
+  `Select` or `ComboBox` is sunken (`--color-surface-inset`), its boundary
+  fainter, its value in `--color-text-dim`, no focus ring, a not-allowed
+  pointer, no chevron (`--ik-control-background-disabled`,
+  `--ik-control-boundary-disabled`, `--ik-control-text-disabled`).
+- v2 `Modal`: the line over the footer shows only while the body scrolls;
+  `ConfirmDialog` has none over its actions; the lines that stay (and the
+  `SettingsDialog` phone sheet's under its top bar) are in
+  `--color-border`.
+- v2 `CreateTokenModal`, `GenerateInviteModal`, `PasswordChangeButton`,
+  `RevokeTokenModal`, `RevokeInviteModal`: no "esc to close" / "esc to
+  cancel" in the footer; its place shows only the status while busy.
+- v2 `CreateTokenModal`: Create is no longer disabled until the form is
+  filled; a submit with a missing name or password says so as the field's
+  error and sends nothing.
+- v2 `SettingsDialog`'s body keeps the scrollbar's room
+  (`scrollbar-gutter: stable`), so a screen that grows past the height
+  does not narrow.
+
+### Fixed
+
+- v2 dialogs (`Modal`, `ConfirmDialog`, every `useDialog`): focus no longer
+  falls to the page's body when the control that opened the dialog is gone
+  after it closes (a row deleted from its ⋮): it goes to the same control
+  of the row that took its place, else the row before, else the list's
+  search box or the screen's heading.
+- v2 `ConfirmDialog`: a title or text with one long unbroken word (a URL)
+  wraps it instead of pushing the panel sideways.
+- v2 `installInputModality`: Escape leaves the input modality as it was,
+  so a menu or dialog opened by a pointer and closed with Escape gives the
+  focus back to its trigger without a ring.
+- v2 `Button`: a disabled danger primary is grey as any disabled primary
+  ("Revoke 0" looked live).
+- The date-format browser test waits for what it checks instead of a fixed
+  50 ms (1 run in 8 failed).
+
 ## 1.63.0 — 2026-11-14
 
 Icons by meaning, drawn from Lucide: the first step of moving
