@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.68.0 — 2026-11-15
+
+A minor release. The browser half of
+backend-kit 1.12.0. Lists and controls: a multiselect bar of its own
+(`SelectionBar`), a sort direction as one arrow, an icon-only Filters
+button, a press on every Button, round buttons, and `DataTable` rows a
+reorder can tell ("position N of M") and pick. Settings: the invites'
+lifetime and revoked state as the server has them, a token quick start
+that works as shown, and no password to create an API token. Look changes:
+the Filters button, the Button press, and a phone's floating `PageAction`
+stepping aside while a `SelectionBar` stands. Upgrade backend-kit to 1.12
+in the same change (token create without a password; `GET /tokens/whoami`).
+
 ### Added
 
 - v2 `Button` and `ActionMenu` `shape="round"`: a full radius at any size,
