@@ -3,16 +3,25 @@ import { defineComponent, provide, type Component, type InjectionKey, type PropT
 /**
  * Inside a `PageHeader`'s `#actions`: a `Button` shown as its icon alone
  * (an `ActionMenu`'s ⋮ among them) is `quiet` there unless it names its
- * own `variant`.
+ * own `variant`. A dialog the kit opens over the page (`Modal`,
+ * `ConfirmDialog`, `PhotoViewer`, `SettingsDialog`) is no part of the
+ * header's row, wherever an application declares it: it sets this back
+ * (`leavePageHeader`), so its buttons look as in any dialog.
  */
-export const PAGE_HEADER_ACTIONS: InjectionKey<true> = Symbol('ik-page-header-actions')
+export const PAGE_HEADER_ACTIONS: InjectionKey<boolean> = Symbol('ik-page-header-actions')
+
+/** In a dialog's setup: what it holds is not a page header's actions. */
+export function leavePageHeader(): void {
+  provide(PAGE_HEADER_ACTIONS, false)
+}
 
 /**
  * The actions in the order declared, the menus among them (`menu`, the
  * kit's `ActionMenu`) moved after the rest: the ⋮ stands in the header's
  * corner, after the primary action, wherever it was declared. Only what
  * the slot gives at its top level: a menu inside a `<template v-if>` of
- * several actions, a `v-for`, or a component of the application's own
+ * several actions, a `v-for`, a component of the application's own, or a
+ * slot an application forwards (`<template #actions><slot name="actions" /></template>`)
  * keeps its place.
  */
 export function menusLast(nodes: VNode[], menu: Component): VNode[] {

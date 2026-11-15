@@ -5,7 +5,7 @@ import { closeDom, loadModule, mount, settle, tabStops } from './support/dom.mjs
 // A v2 PageHeader is the page's one heading and what the page can do: the
 // title an `<h1>`, the eyebrow, description and meta row there only when
 // given, the actions rendered once.
-const { ActionMenu, Button, PageHeader } = await loadModule('/dist/v2.js')
+const { ActionMenu, Button, Modal, PageHeader } = await loadModule('/dist/v2.js')
 const { compile, h, nextTick, ref } = await import('vue')
 after(closeDom)
 
@@ -99,4 +99,28 @@ test('a ⋮ declared before the primary action renders after it, and comes and g
   await nextTick()
   assert.deepEqual(order(), ['add', 'List actions'])
   assert.equal(document.querySelector('#add'), add, 'the primary action is the same element throughout')
+})
+
+// An application's header action that brings its own dialog: the Edit is
+// in the header's row, the dialog over the page is not.
+test('an icon button in the header\'s actions is quiet; one in a Modal an action brings stays soft', async () => {
+  const EditThing = {
+    components: { Button, Modal },
+    setup: () => ({ open: true }),
+    render: compile(`
+      <span>
+        <Button icon-only aria-label="Edit" id="edit" />
+        <Modal :show="open" title="Edit thing">
+          <Button icon-only aria-label="Remove photo" id="remove" />
+        </Modal>
+      </span>`),
+  }
+  mounted = mount({
+    components: { EditThing, PageHeader },
+    render: compile('<PageHeader title="Desk PC"><template #actions><EditThing /></template></PageHeader>'),
+  })
+  await settle()
+  const look = id => [...document.getElementById(id).classList].find(name => /^ik-button--(soft|quiet|primary)$/.test(name))
+  assert.equal(look('edit'), 'ik-button--quiet', 'in the row')
+  assert.equal(look('remove'), 'ik-button--soft', 'in the dialog')
 })

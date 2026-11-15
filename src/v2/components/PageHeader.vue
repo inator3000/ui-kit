@@ -67,8 +67,10 @@
 // actions is moved after the rest, so the ⋮ is in the corner after the
 // primary action wherever it is declared (and comes last to Tab as well).
 // Only one at the slot's top level: a menu in a component of the
-// application's own, a `v-for` or a `<template v-if>` of several actions
-// keeps its place, so declare it last there.
+// application's own, a `v-for`, a `<template v-if>` of several actions or
+// a slot an application forwards keeps its place, so declare it last
+// there. A `Modal` (or another kit dialog) declared among the actions is
+// not part of the row: its buttons look as in any dialog.
 import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
 import ActionMenu from './ActionMenu.vue'
 import { PageHeaderActions } from './pageHeader'

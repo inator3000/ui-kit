@@ -211,6 +211,7 @@ import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { useSwipeToClose } from '../composables/useSwipeToClose'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { leavePageHeader } from './pageHeader'
 import { isModalRoute, useModalRoute } from '../shell/modalRoute'
 import { resolveNavIcon } from '../shell/navIcons'
 import ActionMenu from './ActionMenu.vue'
@@ -230,6 +231,9 @@ import {
   type SettingsLocation,
   type SettingsSlotProps,
 } from './settingsDialog'
+
+// Opened from a page header's ⋮ or button, still not the header's row.
+leavePageHeader()
 
 const props = withDefaults(defineProps<{
   sections: readonly SettingsDialogSection[]

@@ -263,6 +263,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import { useOwnedObjectUrl, type AuthedImages } from '../composables/useAuthedImage'
 import { useSwipeToClose } from '../composables/useSwipeToClose'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { leavePageHeader } from './pageHeader'
 import { decodePhoto } from '../photos/photoDecode'
 import { PHOTO_ZOOM_MAX, usePhotoZoom } from '../photos/photoZoom'
 import {
@@ -284,6 +285,9 @@ import Button from './Button.vue'
 import ConfirmDialog from './ConfirmDialog.vue'
 import InlineNotice from './InlineNotice.vue'
 import PhotoViewerThumb from './PhotoViewerThumb.vue'
+
+// Opened from a page header's ⋮ or button, still not the header's row.
+leavePageHeader()
 
 const index = defineModel<number | null>('index', { required: true })
 const props = withDefaults(

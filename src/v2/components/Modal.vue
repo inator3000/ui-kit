@@ -104,7 +104,11 @@ import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { useSwipeToClose } from '../composables/useSwipeToClose'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { leavePageHeader } from './pageHeader'
 import ConfirmDialog from './ConfirmDialog.vue'
+
+// Opened from a page header's ⋮ or button, still not the header's row.
+leavePageHeader()
 
 defineOptions({ inheritAttrs: false })
 

@@ -36,7 +36,11 @@ import { computed, useId, useTemplateRef } from 'vue'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { leavePageHeader } from './pageHeader'
 import Button from './Button.vue'
+
+// Opened from a page header's ⋮ or button, still not the header's row.
+leavePageHeader()
 
 const props = withDefaults(defineProps<{
   show: boolean

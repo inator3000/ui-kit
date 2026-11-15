@@ -16,12 +16,15 @@ Upgrading).
   32px box on the primary action's line, a faint fill under the pointer,
   a firmer one pressed and while the menu is open, the focus ring as
   before. A `variant` given on the button keeps it; a labelled menu stays
-  soft; a ⋮ outside a header is unchanged.
+  soft; a ⋮ outside a header is unchanged, and so is what a `Modal`,
+  `ConfirmDialog`, `PhotoViewer` or `SettingsDialog` declared among the
+  actions holds.
 - v2 `PageHeader`: a kit `ActionMenu` among the actions is rendered after
   the others, so the ⋮ stands in the corner after the primary action
   wherever it is declared, and Tab reaches it last. Only one at the
-  slot's top level: one inside an application's own component, a `v-for`
-  or a `<template v-if>` of several actions keeps its place.
+  slot's top level: one inside an application's own component, a `v-for`,
+  a `<template v-if>` of several actions or a forwarded slot keeps its
+  place.
 - v2 `Button` `quiet`: filled a little more than under the pointer while
   pressed, and while the menu it opens is open (`aria-haspopup` with
   `aria-expanded="true"`), a row's ⋮ included.
