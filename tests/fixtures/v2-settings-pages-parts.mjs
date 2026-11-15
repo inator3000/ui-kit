@@ -35,6 +35,12 @@ const memberRoutesFor = (workspace) => {
       },
       setRole: async (member, role) => (calls.push(['setRole', member.id, role]), { ...member, role }),
       remove: async member => calls.push(['remove', member.id]),
+      // A server that takes a moment to answer, as a real invite does.
+      invite: async (username, role) => {
+        calls.push(['invite', username, role])
+        await new Promise(resolve => setTimeout(resolve, 300))
+        return { id: `new-${calls.length}`, username, role, joined: new Date().toISOString(), last_seen: null }
+      },
     })
   }
   return routesByWorkspace.get(workspace)

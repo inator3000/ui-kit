@@ -168,6 +168,24 @@ test('desktop: Members after a fast switch shows the workspace in use, never an 
   assert.deepEqual([...settled].sort(), ['m1', 'm2', 'm3', 'm4', 'm5'], 'Home\'s, not Office\'s late answer')
 })
 
+// Invite is the form's default button: a second click or Enter while the
+// first request is out must not send the invite again.
+test('desktop: Members\' Invite sends once while its request is out, however often it is pressed', { skip }, async () => {
+  const page = await open('/settings/members')
+  await page.waitForSelector('[data-row-id="m1"]')
+  await page.click('dialog[open] button:has-text("Invite member")')
+  await page.waitForSelector('.ik-modal input')
+  await page.fill('.ik-modal input', 'toji')
+  const invite = page.locator('.ik-modal .ik-button--primary:has-text("Invite")')
+  await invite.click()
+  await invite.click({ force: true }).catch(() => undefined)
+  await page.keyboard.press('Enter')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 700)))
+  const result = await page.evaluate(() => ({ calls: window.calls.filter(call => call[0] === 'invite'), rows: [...document.querySelectorAll('dialog[open] .ik-settings-list-table__row')].filter(row => row.textContent.includes('toji')).length }))
+  await page.close()
+  assert.deepEqual(result, { calls: [['invite', 'toji', 'viewer']], rows: 1 })
+})
+
 test('desktop: Members: All / Owners / Editors / Viewers, backend-kit\'s workspace roles, each counting what the search finds; the chips and Change role say them', { skip }, async () => {
   const page = await open('/settings/members')
   await page.waitForSelector('[data-row-id="m4"]')

@@ -117,7 +117,7 @@
       <template #footer="{ requestClose }">
         <ModalFooter>
           <Button size="large" @click="requestClose">Cancel</Button>
-          <Button size="large" variant="primary" type="submit" :form="`${uid}-invite`" :disabled="!inviteName.trim()">Invite</Button>
+          <Button size="large" variant="primary" type="submit" :form="`${uid}-invite`" :disabled="!inviteName.trim()" :loading="sendingInvite">Invite</Button>
         </ModalFooter>
       </template>
     </Modal>
@@ -293,9 +293,12 @@ async function removePicked() {
 const inviting = ref(false)
 const inviteName = ref('')
 const inviteRole = ref(props.roles.at(-1)?.value ?? 'viewer')
+// While the request is out, Invite (the form's default button) sends nothing more.
+const sendingInvite = ref(false)
 async function invite() {
   const name = inviteName.value.trim()
-  if (!name || !props.routes.invite) return
+  if (!name || !props.routes.invite || sendingInvite.value) return
+  sendingInvite.value = true
   try {
     const added = await props.routes.invite(name, inviteRole.value)
     members.value = [added, ...members.value]
@@ -304,6 +307,8 @@ async function invite() {
     inviteName.value = ''
   } catch (error) {
     toast.error(requestFailureMessage(error, 'Couldn’t invite them'))
+  } finally {
+    sendingInvite.value = false
   }
 }
 
