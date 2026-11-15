@@ -69,13 +69,18 @@ test('on a phone the floating PageAction steps aside while the bar stands, and c
   // leave its lower edge tappable under it (Rei #253).
   const page = await openPage('../fixtures/v2-selection-bar-shell-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
   const fab = () => page.locator('.ik-page-action--floating').count()
+  // The shell's 96px of room for the button goes with it; the bar keeps its own.
+  const fabRoom = () => page.locator('main.ik-page.ik-page--floating-action').count()
   await page.waitForSelector('.ik-page-action--floating')
+  assert.equal(await fabRoom(), 1, 'the shell keeps room for the floating button')
   await page.evaluate(() => { window.state.selecting = true })
   await page.waitForSelector('.ik-selection-bar')
   assert.equal(await fab(), 0, 'the floating button is gone while selecting')
+  assert.equal(await fabRoom(), 0, 'no room is kept for a button that is gone')
   await page.evaluate(() => { window.state.selecting = false })
   await page.waitForSelector('.ik-page-action--floating')
   assert.equal(await page.locator('.ik-selection-bar').count(), 0)
+  assert.equal(await fabRoom(), 1, 'the room comes back with the button')
   await page.close()
 })
 
