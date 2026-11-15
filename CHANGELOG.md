@@ -67,7 +67,10 @@
   `TokenSettingsPanel` and v2 `SettingsTokensPage` have no current-password
   field and send no `currentPassword`; `requireCurrentPassword` and
   `currentPasswordLabel` are accepted and ignored (deprecated, removed in
-  2.0), and `TokenCreatePayload.currentPassword` is deprecated. Needs
+  2.0), and `TokenCreatePayload.currentPassword` is deprecated. v2
+  `SettingsTokensPage`'s `requireCurrentPassword` defaults to `false` (it
+  was `true`), like every other token component's, so an app that never
+  set it sends no password either (backend-kit #106). Needs
   backend-kit 1.12 where the application had `token_requires_password` on
   (every inator did): an older backend answers the payload without the
   password with 422. The password change still asks for the current password.
