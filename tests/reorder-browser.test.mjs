@@ -1,4 +1,5 @@
 import assert from './support/assert.mjs'
+import { readFile } from 'node:fs/promises'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, settled, until } from './support/browser.mjs'
 
@@ -388,8 +389,18 @@ test('--ik-reorder-duration, however it is written, is how long the drop takes t
 })
 
 test('an item a long press picks up is marked so iOS opens no callout on it; a list with a handle is not', { skip }, async () => {
-  const marks = await page.evaluate(() => ['rows', 'handled'].map(list => [...document.querySelectorAll(`#${list} [data-reorder-index]`)].every(item => item.hasAttribute('data-reorder-press'))))
-  assert.deepEqual(marks, [true, false])
+  const marks = await page.evaluate(() => {
+    const items = list => [...document.querySelectorAll(`#${list} [data-reorder-index]`)]
+    return {
+      pressed: items('rows').length > 0 && items('rows').every(item => item.hasAttribute('data-reorder-press')),
+      handled: items('handled').some(item => item.hasAttribute('data-reorder-press')),
+    }
+  })
+  assert.deepEqual(marks, { pressed: true, handled: false })
+  // Chromium has no -webkit-touch-callout to compute, so the rule is read
+  // from the stylesheet the package ships.
+  const css = await readFile(new URL('../dist/v2.css', import.meta.url), 'utf8')
+  assert.ok(/\[data-reorder-press\]\s*\{[^}]*-webkit-touch-callout\s*:\s*none/.test(css), 'dist/v2.css shuts the callout on [data-reorder-press]')
 })
 
 // Last: it takes the page's lists away.
