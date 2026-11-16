@@ -96,7 +96,7 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
 import Checkbox from './Checkbox.vue'
-import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort } from './dataTable'
+import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort, type DataTableSortDirection } from './dataTable'
 
 const props = withDefaults(defineProps<{
   columns: readonly DataTableColumn[]
@@ -131,6 +131,8 @@ const props = withDefaults(defineProps<{
   pickLabel?: string
   /** The header checkbox's name. */
   selectAllLabel?: string
+  /** What a later sort's header button tells a screen reader, by its direction. */
+  thenByLabel?: (direction: DataTableSortDirection) => string
 }>(), {
   rowKey: undefined,
   value: undefined,
@@ -145,6 +147,7 @@ const props = withDefaults(defineProps<{
   rowName: undefined,
   pickLabel: 'Select',
   selectAllLabel: 'Select all',
+  thenByLabel: (direction: DataTableSortDirection) => `then by, ${direction === 'asc' ? 'ascending' : 'descending'}`,
 })
 const emit = defineEmits<{ 'update:sort': [sort: DataTableSort] }>()
 defineSlots<{
@@ -200,8 +203,7 @@ function directionOf(column: DataTableColumn): DataTableSort['direction'] | unde
 
 function thenSays(column: DataTableColumn): string | undefined {
   const then = thenOf(column)
-  if (!then) return undefined
-  return `then by, ${then.direction === 'asc' ? 'ascending' : 'descending'}`
+  return then ? props.thenByLabel(then.direction) : undefined
 }
 
 function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefined {

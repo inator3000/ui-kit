@@ -13,7 +13,7 @@ A minor release for thinginator's Things table: with several
   first one first. Each of their headers shows its arrow, fainter than the
   first sort's (3.4:1 over the header, past WCAG's 3:1) and turned its own
   way, and its button tells a screen reader "then by, descending"
-  (`aria-description`); `aria-sort` stays on the first sort's header
+  (`aria-description`, `thenByLabel(direction)` for another language); `aria-sort` stays on the first sort's header
   alone. An entry for `sort`'s own column is ignored. A press on one asks
   for its `firstDirection` like any other header. Without `thenBy` a table
   looks as before.

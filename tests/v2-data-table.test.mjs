@@ -187,3 +187,14 @@ test('a later sort (thenBy) tells a screen reader its order and way, without ari
   assert.equal(header('Name').getAttribute('aria-sort'), 'ascending')
   assert.equal(button('Name').getAttribute('aria-description'), null, 'the first sort is not a later one too')
 })
+
+test('thenByLabel words a later sort\'s description in the application\'s language', async () => {
+  mount(() => h(DataTable, {
+    columns, rows,
+    sort: { key: 'name', direction: 'asc' },
+    thenBy: [{ key: 'ram', direction: 'desc' }],
+    thenByLabel: direction => (direction === 'asc' ? 'далі за зростанням' : 'далі за спаданням'),
+  }))
+  await settle()
+  assert.equal(header('RAM').querySelector('button').getAttribute('aria-description'), 'далі за спаданням')
+})
