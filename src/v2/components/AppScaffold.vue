@@ -274,6 +274,7 @@ import type { NavEntry, NavItem } from '../shell/nav'
 import { icons } from '../icons/icons'
 import { installInputModality } from '../modality'
 import { installSubmitShortcut } from '../submitShortcut'
+import { provideWorkspaceScope } from '../shell/workspaceScope'
 
 /** The action key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'
@@ -308,7 +309,12 @@ const props = withDefaults(defineProps<{
    * `SettingsDialog`'s `/settings/workspaces`).
    */
   workspaceNav?: readonly NavEntry[]
-  /** The id of the workspace in use: its badge and name on the account block. */
+  /**
+   * The id of the workspace in use: its badge and name on the account block.
+   * Changing it switches workspace in place: the page (`PageRouterView`) and
+   * a `SettingsDialog`'s screen mount again and load the new one's data
+   * (`WorkspaceScoped`; a store watches `useWorkspaceScope()`), no reload.
+   */
   activeWorkspace?: string | number
   /** The name of the account menu. */
   accountLabel?: string
@@ -542,6 +548,9 @@ const signOutFailed = ref(false)
 // would otherwise show the store's copy of it in its form.
 const signOutReported = ref(false)
 provide(signOutReportKey, readonly(signOutReported))
+// The workspace in use is the scope of the pages and Settings' screens: in
+// another one they mount again and load its data, the page is not reloaded.
+provideWorkspaceScope(() => props.activeWorkspace)
 
 async function runSignOut() {
   if (!props.signOut || signingOut.value) return

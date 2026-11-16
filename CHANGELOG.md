@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 1.69.0 — 2026-11-16
+
+A minor release: moving to
+another workspace happens in place, and a workspace invite opened signed
+in is a small dialog over the app. No backend-kit change.
+
+### Added
+
+- Workspace scope: `AppScaffold`'s `activeWorkspace` is the scope of the
+  pages. When it changes the `PageRouterView` page and a `SettingsDialog`'s
+  screen mount again and load the new workspace's data, while the shell, an
+  open dialog and its animation stay (creating or deleting a
+  workspace froze its animation, the app reloaded the page to switch).
+  `WorkspaceScoped` draws its slot anew the same way; a store watches
+  `useWorkspaceScope()`; `provideWorkspaceScope()` sets one outside a
+  scaffold. An application that reloaded the page to switch drops it: set
+  the active workspace, then route where it should be.
+- v2 `JoinWorkspaceDialog`: a workspace invite's link as a narrow dialog over
+  the page (make the link a `modalRoute`): "Join <workspace> as <role>?"
+  with who invited, Decline and Accept; `member` offers "Open <workspace>";
+  `unavailable` (expired, revoked or used) says so with a single Close;
+  `loading` while the invite is read. `busy` and `error` for the join.
+
 ## 1.68.0 — 2026-11-15
 
 A minor release. The browser half of

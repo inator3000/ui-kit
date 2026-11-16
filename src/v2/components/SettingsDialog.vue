@@ -87,7 +87,7 @@
             <template #description><span v-if="$slots.description" class="ik-settings-dialog__head-own"><slot name="description" v-bind="slotProps" /></span><span :id="`${headingId}-description`" class="ik-settings-dialog__head-slot" /></template>
           </SettingsPageHead>
           <div ref="body" class="ik-settings-dialog__body">
-            <slot v-if="current" v-bind="slotProps" />
+            <WorkspaceScoped v-if="current" :hold="!show"><slot v-bind="slotProps" /></WorkspaceScoped>
           </div>
         </section>
       </template>
@@ -163,7 +163,7 @@
               <p class="ik-settings-page-head__description"><span v-if="$slots.description" class="ik-settings-dialog__head-own"><slot name="description" v-bind="slotProps" /></span><span :id="`${headingId}-phone-description`" class="ik-settings-dialog__head-slot" /></p>
               <div class="ik-settings-page-head__actions"><span v-if="$slots.actions" class="ik-settings-dialog__head-own"><slot name="actions" v-bind="slotProps" /></span><span :id="`${headingId}-phone-actions`" class="ik-settings-dialog__head-slot" /></div>
             </div>
-            <slot v-bind="slotProps" />
+            <WorkspaceScoped :hold="!show"><slot v-bind="slotProps" /></WorkspaceScoped>
           </template>
         </div>
       </template>
@@ -219,6 +219,7 @@ import type { ActionMenuOption } from './actionMenu'
 import EntityAvatar from './EntityAvatar.vue'
 import SearchInput from './SearchInput.vue'
 import SettingsPageHead from './SettingsPageHead.vue'
+import { WorkspaceScoped } from '../shell/workspaceScope'
 import {
   IK_SETTINGS_PAGE_HEAD,
   filterSettingsSections,
@@ -317,7 +318,8 @@ const location = computed<SettingsLocation | null>(() => {
 const show = computed(() => location.value !== null)
 
 // The screen on show, kept through the leave transition: the dialog goes
-// out as it was, not as the page under it.
+// out as it was, not as the page under it (nor in the workspace switched to:
+// `WorkspaceScoped` holds it, it mounts again in the new one as it opens).
 const shown = ref<SettingsLocation>({ section: null, sub: null })
 watch(location, (next) => { if (next) shown.value = next }, { immediate: true })
 

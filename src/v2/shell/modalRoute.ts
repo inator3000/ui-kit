@@ -11,6 +11,7 @@ import {
   type RouteRecordRaw,
   type Router,
 } from 'vue-router'
+import { useWorkspaceScope } from './workspaceScope'
 
 // A modal route: a URL (`/settings/workspaces`) whose page is a dialog over
 // the page the user was on. The router goes there as to any route, so a
@@ -243,12 +244,14 @@ export function useModalRoute(): ModalRoute {
  * or with a modal route on screen the page under it, which stays mounted.
  * Inside it `useRoute()` is that page's route, not the modal's, so a page
  * reading its params (`/things/:id`) keeps them while a dialog is over it.
- * Its default slot is `RouterView`'s (`{ Component, route }`).
+ * Its default slot is `RouterView`'s (`{ Component, route }`). In an
+ * AppScaffold the page mounts again when its `activeWorkspace` changes.
  */
 export const PageRouterView = defineComponent({
   name: 'PageRouterView',
   setup(_props, { slots }) {
     const modal = useModalRoute()
+    const workspace = useWorkspaceScope()
     const shown = () => modal.page.value ?? (START_LOCATION as RouteLocationNormalizedLoaded)
     // As vue-router provides the current route: a getter per key.
     const pageRoute = {} as Record<string, unknown>
@@ -256,7 +259,8 @@ export const PageRouterView = defineComponent({
       Object.defineProperty(pageRoute, key, { get: () => shown()[key as keyof RouteLocationNormalizedLoaded], enumerable: true })
     }
     provide(routeLocationKey, shallowReactive(pageRoute) as unknown as RouteLocationNormalizedLoaded)
-    return () => (modal.page.value ? h(RouterView, { route: modal.page.value }, slots) : null)
+    // A page is drawn anew in another workspace (`WorkspaceScoped`).
+    return () => (modal.page.value ? h(RouterView, { route: modal.page.value, key: workspace.value }, slots) : null)
   },
 })
 
