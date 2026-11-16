@@ -19,7 +19,7 @@ thinginator. No backend-kit change.
   all the room of Clear (and `loadedOf` of four-digit numbers), so nothing
   moves between 1 and 1234 selected. On a phone the icon-over-word grid
   stays, with 6px between columns and a long word on two lines, the icons
-  on one line; ✕ beside the count. A focused button in the bar has its ring
+  on one line, so six actions on a 390px phone cut no word (#255); ✕ beside the count. A focused button in the bar has its ring
   at 70% of its colour (3:1 on the raised surface). No API change: apps
   keep passing small Buttons in `#actions`, marking Delete with
   `tone="danger"`.

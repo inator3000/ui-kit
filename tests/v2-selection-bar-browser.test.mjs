@@ -223,8 +223,10 @@ test('on a phone the actions keep the icon-over-word grid with room between the 
     const icons = [...document.querySelectorAll('.ik-selection-bar__actions .ik-button__icon')].map(r)
     const icon = icons[0]
     const label = r(document.querySelector('.ik-selection-bar__actions .ik-button__label'))
-    return { words, icon, label, iconTops: icons.map(i => i.y), done: r(document.querySelector('.ik-selection-bar__done')), count: r(document.querySelector('.ik-selection-bar__count')), actions: r(document.querySelector('.ik-selection-bar__actions')), bar: r(document.querySelector('.ik-selection-bar')) }
+    const cut = [...document.querySelectorAll('.ik-selection-bar__actions .ik-button__label')].filter(l => l.scrollWidth > l.clientWidth).map(l => l.textContent)
+    return { words, cut, icon, label, iconTops: icons.map(i => i.y), done: r(document.querySelector('.ik-selection-bar__done')), count: r(document.querySelector('.ik-selection-bar__count')), actions: r(document.querySelector('.ik-selection-bar__actions')), bar: r(document.querySelector('.ik-selection-bar')) }
   })
+  assert.deepEqual(seen.cut, [], 'no word cut (ui-kit#255)')
   for (let i = 1; i < seen.words.length; i++) assert.ok(seen.words[i].left - seen.words[i - 1].right >= 4, `words ${i - 1} and ${i} ${seen.words[i].left - seen.words[i - 1].right}px apart`)
   assert.ok(seen.icon.y + seen.icon.height <= seen.label.y + 1, 'the icon over its word')
   assert.ok(Math.max(...seen.iconTops) - Math.min(...seen.iconTops) <= 1, `the icons on one line, a word in two lines or not: ${seen.iconTops}`)
