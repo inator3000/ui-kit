@@ -20,7 +20,9 @@ export function provideWorkspaceScope(id: () => string | number | null | undefin
 
 /**
  * The id of the workspace in use, `''` outside an AppScaffold or without a
- * workspace: watch it to load a store's workspace data again.
+ * workspace. Call it in a component's setup under the scaffold: it is the
+ * scaffold's `provide`, not the app's, so a Pinia store (`runWithContext`)
+ * reads `''`; a component watching it hands the store the new workspace.
  */
 export function useWorkspaceScope(): ComputedRef<string> {
   return inject(workspaceScopeKey, null) ?? computed(() => '')

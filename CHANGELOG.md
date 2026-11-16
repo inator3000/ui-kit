@@ -15,13 +15,17 @@ in is a small dialog over the app. No backend-kit change.
   screen mount again and load the new workspace's data, while the shell, an
   open dialog and its animation stay (creating or deleting a
   workspace froze its animation, the app reloaded the page to switch).
-  `WorkspaceScoped` draws its slot anew the same way; a store watches
-  `useWorkspaceScope()`; `provideWorkspaceScope()` sets one outside a
-  scaffold. An application that reloaded the page to switch drops it: set
-  the active workspace, then route where it should be.
+  `WorkspaceScoped` draws its slot anew the same way; a component under the
+  scaffold reads `useWorkspaceScope()` (it is provided by the scaffold, not
+  app-wide: a Pinia store gets `''`, so a component hands it the value);
+  `provideWorkspaceScope()` sets one outside a scaffold. An application that
+  reloaded the page to switch drops it: route first (closing a dialog, e.g.
+  to `/`), then set the active workspace, so a closing `SettingsDialog`
+  goes out as it was.
 - v2 `JoinWorkspaceDialog`: a workspace invite's link as a narrow dialog over
   the page (make the link a `modalRoute`): "Join <workspace> as <role>?"
-  with who invited, Decline and Accept; `member` offers "Open <workspace>";
+  with who invited, Decline and Accept (`accept`); `member` offers
+  "Open <workspace>" (`open`: switch, nothing to join);
   `unavailable` (expired, revoked or used) says so with a single Close;
   `loading` while the invite is read. `busy` and `error` for the join.
 

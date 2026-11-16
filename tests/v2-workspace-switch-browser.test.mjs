@@ -5,7 +5,7 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from 
 // Misaka's items 21 and 23: moving to another workspace (the account menu,
 // a new one, an accepted invite, a deleted one) happens in place: no page
 // reload, the page and Settings' screen mount again and show the new
-// workspace's data, a store watching `useWorkspaceScope()` hears of it, and
+// workspace's data, a component watching `useWorkspaceScope()` hears of it, and
 // an open dialog stays the same dialog. A workspace invite's link
 // is a JoinWorkspaceDialog over the page: "Join Office as editor?" with
 // Decline and Accept, or for an invite that cannot be used the reason and
@@ -29,7 +29,7 @@ test('a workspace chosen in the account menu: the page mounts again in it, no re
   assert.equal(await until(page, () => document.querySelector('#page-workspace')?.textContent, 'Office'), 'Office')
   assert.equal(await page.evaluate(() => window.state.pageMounts), 2, 'the page mounted once more')
   assert.equal(await page.evaluate(() => window.loaded), 'once', 'the document was not reloaded')
-  assert.deepEqual(await page.evaluate(() => [...window.state.loads]), ['office'], 'a store watching the scope heard of it')
+  assert.deepEqual(await page.evaluate(() => [...window.state.loads]), ['office'], 'a component watching the scope heard of it')
   await page.close()
 })
 
@@ -102,6 +102,9 @@ test('an invite to a workspace the user is in already offers to open it', { skip
   await page.waitForSelector('dialog[open]')
   assert.equal(await text(page, 'dialog[open] h2, dialog[open] [id$="-title"]'), 'Already in Home')
   assert.deepEqual(await page.locator('dialog[open] .ik-modal-footer button').allTextContents().then(all => all.map(one => one.trim())), ['Close', 'Open Home'])
+  await page.locator('dialog[open] .ik-modal-footer button', { hasText: 'Open Home' }).click()
+  assert.equal(await until(page, () => window.state.opened, 1), 1, 'Open is `open`')
+  assert.equal(await page.evaluate(() => window.state.accepted), 0, 'not `accept`: there is nothing to join')
   await page.close()
 })
 

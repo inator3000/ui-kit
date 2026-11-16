@@ -2,8 +2,8 @@
 // place, for v2-workspace-switch-browser.test.mjs: the page at `/` shows
 // the workspace it loaded as it mounted and counts its mounts; Settings
 // (`/settings/...`, a SettingsDialog) a screen that does the same; a
-// store-like `window.loads` counts what a `useWorkspaceScope()` watcher
-// loaded; `/join/:code` a modal route drawing a JoinWorkspaceDialog over the
+// `window.state.loads` is what a component's `useWorkspaceScope()` watcher
+// heard; `/join/:code` a modal route drawing a JoinWorkspaceDialog over the
 // page (code `good`: open, `member`, `gone`: unavailable) whose Accept joins
 // "Office". `window.state.active` is the AppScaffold's `activeWorkspace`;
 // `window.loaded` is set once, so a page reload would clear it.
@@ -31,6 +31,7 @@ const state = reactive({
   screenMounts: 0,
   loads: [],
   accepted: 0,
+  opened: 0,
   declined: 0,
 })
 window.state = state
@@ -76,7 +77,7 @@ const Shell = {
     const route = useRoute()
     const modal = useModalRoute()
     const join = reactive({ busy: false })
-    // What a store does: load the workspace's data again when it changes.
+    // A component under the scaffold hears of the switch (and would hand it to its store).
     const scope = useWorkspaceScope()
     watch(scope, id => state.loads.push(id))
     async function accept() {
@@ -102,6 +103,7 @@ const Shell = {
           ...(invite ?? { status: 'loading' }),
           busy: join.busy,
           onAccept: accept,
+          onOpen: () => { state.opened += 1 },
           onDecline: () => { state.declined += 1; void modal.close() },
         }),
       ]

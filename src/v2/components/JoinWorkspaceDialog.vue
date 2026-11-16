@@ -22,7 +22,7 @@
         </template>
         <template v-else-if="status === 'member'">
           <Button size="large" @click="requestClose">Close</Button>
-          <Button size="large" variant="primary" @click="emit('accept')">Open {{ workspace }}</Button>
+          <Button size="large" variant="primary" @click="emit('open')">Open {{ workspace }}</Button>
         </template>
         <Button v-else size="large" @click="requestClose">Close</Button>
       </ModalFooter>
@@ -35,12 +35,13 @@
 // page the user is on (the link is a `modalRoute`). `status`:
 // - `loading` while the invite is read: "Workspace invite", a spinner, Close;
 // - `open`: "Join <workspace> as <role>?", who invited, Decline and Accept;
-// - `member`: the user is in it already: Close and "Open <workspace>";
+// - `member`: the user is in it already: Close and "Open <workspace>"
+//   (`open`: switch to it, there is nothing to join);
 // - `unavailable`: an invite expired, revoked or used (`message` instead of
 //   the default words), a single Close.
-// Accept (and "Open") emit `accept`: the application joins, then makes the
-// workspace the AppScaffold's `activeWorkspace` (in place, no reload) and
-// says so in a toast; `busy` holds the dialog while it does, `error` is a
+// Accept emits `accept`: the application joins, routes (closing this), then
+// makes the workspace the AppScaffold's `activeWorkspace` (in place, no
+// reload) and says so in a toast; `busy` holds the dialog while it does, `error` is a
 // refusal. Decline, Close, Escape, the × and a click outside emit `decline`
 // and `update:show` false.
 import { computed } from 'vue'
@@ -73,6 +74,7 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   'update:show': [value: boolean]
   accept: []
+  open: []
   decline: []
 }>()
 
