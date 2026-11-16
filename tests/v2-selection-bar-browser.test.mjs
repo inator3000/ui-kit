@@ -344,6 +344,7 @@ const phoneWords = (page, actions) => page.evaluate((actions) => {
   return new Promise(resolve => setTimeout(() => {
     const split = []
     const outside = []
+    const lines = {}
     for (const button of document.querySelectorAll('.ik-selection-bar__actions .ik-button')) {
       const label = button.querySelector('.ik-button__label')
       const text = [...label.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
@@ -354,11 +355,12 @@ const phoneWords = (page, actions) => page.evaluate((actions) => {
         range.setEnd(text, match.index + match[0].length)
         const rects = [...range.getClientRects()]
         if (rects.length > 1) split.push(match[0])
+        lines[match[0]] = new Set(rects.map(r => Math.round(r.top))).size
         for (const r of rects) if (r.left < box.left - 0.5 || r.right > box.right + 0.5) outside.push(match[0])
       }
     }
     const bar = document.querySelector('.ik-selection-bar')
-    resolve({ split, outside, overflow: bar.scrollWidth - bar.clientWidth })
+    resolve({ split, outside, lines, overflow: bar.scrollWidth - bar.clientWidth })
   }, 250))
 }, actions)
 
@@ -376,19 +378,22 @@ test('on a phone each word of an action stays whole and inside its own button, i
     ['До списку', 'Додати клас', 'Розархівувати', 'Статус', 'Експорт', '!Видалити'],
     ['До списку', 'Додати клас', 'Перемістити', 'Статус', 'Експорт', '!Видалити'],
   ]
-  for (const width of [390, 360]) {
+  for (const width of [390, 360, 320]) {
     const page = await openInKitFace({ viewport: { width, height: 844 }, hasTouch: true })
     for (const actions of sets) {
       const seen = await phoneWords(page, actions)
-      // On the narrowest phone the longest word may have to break; no other.
+      // At 360 the longest word may have to break; no other. At 320 five
+      // whole Ukrainian words leave too little: some break, none into crumbs.
       const longest = actions.flatMap(label => label.replace('!', '').split(' ')).sort((a, b) => b.length - a.length)[0]
-      assert.ok(seen.split.every(word => word === longest), `${width}, ${actions[2]}: only ${longest} may split: ${seen.split}`)
+      if (width > 320) assert.ok(seen.split.every(word => word === longest), `${width}, ${actions[2]}: only ${longest} may split: ${seen.split}`)
+      for (const [word, n] of Object.entries(seen.lines)) assert.ok(n <= 3, `${width}, ${word} in a readable column, not crumbs: ${n} lines`)
       if (width === 390) assert.deepEqual(seen.split, [], `390, ${actions[2]}: no word split over two lines`)
       assert.deepEqual(seen.outside, [], `${width}, ${actions[2]}: every word inked inside its own button`)
       assert.ok(seen.overflow <= 0, `${width}, ${actions[2]}: nothing past the bar: ${seen.overflow}`)
     }
     const one = await phoneWords(page, ['Перекласифікувати', 'До списку', 'Додати клас', 'Статус', 'Експорт', '!Видалити'])
-    assert.deepEqual(one.split, ['Перекласифікувати'], `${width}: the one word too long breaks, Видалити and the others stay whole`)
+    if (width > 320) assert.deepEqual(one.split, ['Перекласифікувати'], `${width}: the one word too long breaks, Видалити and the others stay whole`)
+    for (const [word, n] of Object.entries(one.lines)) assert.ok(n <= 3, `${width}, ${word} in a readable column, not crumbs: ${n} lines`)
     assert.deepEqual(one.outside, [])
     await page.close()
   }
@@ -398,6 +403,7 @@ test('on a phone words too long to fit at all whole break inside their own butto
   const page = await openInKitFace({ viewport: { width: 390, height: 844 }, hasTouch: true })
   const seen = await phoneWords(page, ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'])
   assert.ok(seen.split.length > 0, 'they do not fit whole, so some break')
+  for (const [word, n] of Object.entries(seen.lines)) assert.ok(n <= 3, `${word} in a readable column, not crumbs: ${n} lines`)
   assert.deepEqual(seen.outside, [], 'every word inked inside its own button')
   assert.ok(seen.overflow <= 0, `nothing past the bar: ${seen.overflow}`)
   await page.close()

@@ -148,7 +148,8 @@ const widest = computed(() => (column.value ? Math.max(0, column.value.width - 4
 const stacked = computed(() => phone.value || need.value > widest.value)
 // Stacked, each column is at least as wide as its longest word. When they
 // cannot all fit so, the widest label (then the next) may break its word
-// inside its button and takes what is left: the others stay whole. The
+// inside its button, in a column at least an equal share of the line wide:
+// the others stay whole. The
 // mark is an attribute the application's Button never renders, so its own
 // updates leave it alone.
 const BREAK = 'data-ik-selection-break'
@@ -187,6 +188,10 @@ function measure() {
     for (const button of buttons) button.removeAttribute(BREAK)
     const over = () => actions.scrollWidth > actions.clientWidth + 1
     if (stacked.value && own.classList.contains('ik-selection-bar--stacked') && over()) {
+      // A broken label keeps at least an equal share of the line, so its word breaks into a readable column.
+      const gap = parseFloat(getComputedStyle(actions).columnGap) || 0
+      const share = (actions.clientWidth - gap * (buttons.length - 1)) / buttons.length
+      actions.style.setProperty('--ik-selection-break-floor', `${Math.floor(share)}px`)
       const widest = buttons.map(button => [button, button.getBoundingClientRect().width] as const).sort((a, b) => b[1] - a[1])
       for (const [button] of widest) {
         button.setAttribute(BREAK, '')
@@ -431,7 +436,13 @@ onScopeDispose(() => unregister?.())
 }
 
 /* A label whose word cannot fit whole beside the others: it breaks inside
-   its button rather than run into the next. */
+   its button rather than run into the next, in a column at least an equal
+   share of the line wide (set by the bar). */
+.ik-selection-bar--stacked .ik-selection-bar__actions > [data-ik-selection-break],
+.ik-selection-bar--stacked .ik-selection-bar__actions > .ik-action-menu:has(> [data-ik-selection-break]) {
+  min-width: var(--ik-selection-break-floor, 0px);
+}
+
 .ik-selection-bar--stacked .ik-selection-bar__actions [data-ik-selection-break] .ik-button__label {
   min-width: 0;
   max-width: 100%;
