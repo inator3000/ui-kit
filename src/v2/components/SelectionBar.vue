@@ -69,7 +69,7 @@
 // word. In a PageShell, the phone's floating PageAction steps aside while
 // it stands: the bar takes its place at the bottom, and its actions are
 // what can be done while rows are picked.
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, onScopeDispose, ref, useSlots, useTemplateRef } from 'vue'
+import { computed, inject, nextTick, onBeforeUnmount, onMounted, onScopeDispose, onUpdated, ref, useSlots, useTemplateRef } from 'vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import Button from './Button.vue'
@@ -138,10 +138,11 @@ const height = ref(0)
 const GAP = 16
 const room = computed(() => (height.value ? height.value + 2 * GAP : 0))
 
-// The one row's width, read while it is one row. Wider than the column
+// The one row's width, read on every change of the bar or its column (for
+// that instant laid out as one row, then put back). Wider than the column
 // allows, the bar stacks as on a phone: the count, Select all and ✕ on a
 // line, the actions in equal columns under them (no rule left hanging at
-// the end of a wrapped line).
+// the end of a wrapped line). What it holds decides, not what it held.
 const need = ref(0)
 const widest = computed(() => (column.value ? Math.max(0, column.value.width - 48) : Number.POSITIVE_INFINITY))
 const stacked = computed(() => phone.value || need.value > widest.value)
@@ -161,26 +162,42 @@ function measure() {
   const where = anchor.value
   if (where) {
     const rect = where.getBoundingClientRect()
-    column.value = { left: rect.left, width: rect.width }
+    // A new value only for a new place: an update measures again (onUpdated).
+    if (column.value?.left !== rect.left || column.value?.width !== rect.width) column.value = { left: rect.left, width: rect.width }
   }
   const own = bar.value
+  if (own && !phone.value) {
+    const [css, classes] = [own.style.cssText, own.className]
+    own.classList.remove('ik-selection-bar--stacked')
+    own.style.width = 'max-content'
+    own.style.maxWidth = 'none'
+    need.value = own.offsetWidth
+    own.style.cssText = css
+    own.className = classes
+  }
   height.value = own?.offsetHeight ?? 0
-  // One row overflows its box rather than wrapping: its scrollWidth is what it needs.
-  if (own && !stacked.value) need.value = own.scrollWidth + own.offsetWidth - own.clientWidth
 }
 
 let observer: ResizeObserver | null = null
+let changes: MutationObserver | null = null
 onMounted(() => {
   void nextTick(measure)
   window.addEventListener('resize', measure)
+  // An action or a word changed (an application's slot, a paged search's "8 loaded of 214").
+  if (typeof MutationObserver !== 'undefined' && bar.value) {
+    changes = new MutationObserver(measure)
+    changes.observe(bar.value, { childList: true, subtree: true, characterData: true })
+  }
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(measure)
   if (anchor.value) observer.observe(anchor.value)
   if (bar.value) observer.observe(bar.value)
 })
+onUpdated(measure)
 onBeforeUnmount(() => {
   window.removeEventListener('resize', measure)
   observer?.disconnect()
+  changes?.disconnect()
 })
 
 // While it stands, a phone's floating PageAction in the same shell steps aside.
@@ -389,5 +406,12 @@ onScopeDispose(() => unregister?.())
   text-align: center;
   white-space: normal;
   text-wrap: balance;
+}
+
+/* A word longer than its column breaks inside it rather than run into the next. */
+.ik-selection-bar--stacked .ik-selection-bar__actions .ik-button__label {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 </style>

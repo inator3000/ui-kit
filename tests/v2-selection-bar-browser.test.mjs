@@ -320,3 +320,36 @@ test('a column too narrow for the one row stacks it as on a phone, no rule left 
   assert.equal(wide.rules, 2)
   await page.close()
 })
+
+test('what it holds decides whether it stacks, not what it held: a loaded-of line or fewer actions bring the one row back', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-selection-bar-page.mjs', { viewport: { width: 1280, height: 800 } })
+  await showSix(page)
+  const height = async () => { await page.waitForTimeout(150); return page.evaluate(() => document.querySelector('.ik-selection-bar').getBoundingClientRect().height) }
+  assert.ok(await height() < 50, 'six actions: one row at 1280')
+  await page.evaluate(() => { window.state.loadedOf = '8 loaded of 214' })
+  assert.ok(await height() > 60, 'with "8 loaded of 214" it no longer fits: stacked')
+  await page.evaluate(() => { window.state.loadedOf = '' })
+  assert.ok(await height() < 50, 'without it, one row again')
+  await page.setViewportSize({ width: 1000, height: 800 })
+  assert.ok(await height() > 60, 'six actions at 1000: stacked')
+  await page.evaluate(() => { window.state.actions = ['Move', '!Delete'] })
+  assert.ok(await height() < 50, 'two actions at 1000: one row')
+  await page.close()
+})
+
+test('on a phone a single word longer than its column stays inside its own button', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-selection-bar-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
+  await page.evaluate(() => {
+    document.querySelector('#sidebar').style.display = 'none'
+    window.state.actions = ['Add to list', 'Unarchive', 'Reclassify', 'Status', 'Export', '!Delete']
+  })
+  await page.waitForTimeout(200)
+  const outside = await page.evaluate(() => [...document.querySelectorAll('.ik-selection-bar__actions .ik-button')].flatMap(button => {
+    const box = button.getBoundingClientRect()
+    const range = document.createRange()
+    range.selectNodeContents(button.querySelector('.ik-button__label'))
+    return [...range.getClientRects()].filter(r => r.left < box.left - 0.5 || r.right > box.right + 0.5).map(r => `${button.textContent} ${r.left.toFixed(1)}–${r.right.toFixed(1)} in ${box.left.toFixed(1)}–${box.right.toFixed(1)}`)
+  }))
+  assert.deepEqual(outside, [], 'every word inked inside its own button')
+  await page.close()
+})

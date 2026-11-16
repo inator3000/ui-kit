@@ -25,6 +25,8 @@ thinginator. No backend-kit change.
   button in the bar has its ring at 70% of its colour (3:1 on the raised
   surface). No API change: apps keep passing small Buttons in `#actions`,
   marking Delete with `tone="danger"`.
+- v2 `SelectionBar`: ✕ has no words, only its name: a test that finds Done
+  by its text finds it by role and name now (`aria-label="Done"`).
 
 ## 1.70.0 — 2026-11-16
 
