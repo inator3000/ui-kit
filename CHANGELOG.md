@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.73.0 — 2026-11-16
+
+A minor release for thinginator's Things table: with several
+`sort:` terms every sorted column shows its arrow. No backend-kit change.
+
+### Added
+
+- v2 `DataTable` `thenBy`: the sorts after `sort` that order its ties,
+  first one first. Each of their headers shows its arrow, fainter than the
+  first sort's and turned its own way; `aria-sort` stays on the first
+  sort's header alone. A press on one asks for its `firstDirection` like
+  any other header. Without `thenBy` a table looks as before.
+
 ## 1.72.0 — 2026-11-16
 
 A minor release for thinginator's public list: its dialog's
