@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.71.0 — 2026-11-16
+
+A minor release for the selection bar's variant B, adopted by
+thinginator. No backend-kit change.
+
+### Changed
+
+- v2 `SelectionBar` (variant B): on a desktop one row as wide as
+  what it holds, centred in its column and at most the column less 24px a
+  side (it wraps past that), no longer a 760px slab: the count and Select
+  all, a rule, the `#actions` borderless with icon and word, a
+  `tone="danger"` action red at rest after a rule of its own, a rule, and ✕
+  in place of the Done word (still named `doneLabel`, "Done", and still the
+  `done` event). The count keeps the room of `countText(9999)` and Select
+  all the room of Clear (and `loadedOf` of four-digit numbers), so nothing
+  moves between 1 and 1234 selected. On a phone the icon-over-word grid
+  stays, with 6px between columns and a long word on two lines, the icons
+  on one line; ✕ beside the count. A focused button in the bar has its ring
+  at 70% of its colour (3:1 on the raised surface). No API change: apps
+  keep passing small Buttons in `#actions`, marking Delete with
+  `tone="danger"`.
+
 ## 1.70.0 — 2026-11-16
 
 A minor release for ui-kit#258 and ui-kit#252 (thinginator's

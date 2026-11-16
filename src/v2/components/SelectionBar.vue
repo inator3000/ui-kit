@@ -10,17 +10,41 @@
     >
       <div class="ik-selection-bar__lead">
         <span class="ik-selection-bar__count" aria-live="polite">
-          <strong>{{ countText(count) }}</strong>
-          <span v-if="loadedOf" class="ik-selection-bar__scope">{{ loadedOf }}</span>
+          <span class="ik-selection-bar__fit">
+            <strong>{{ countText(count) }}</strong>
+            <span class="ik-selection-bar__reserve" aria-hidden="true">{{ countText(9999) }}</span>
+          </span>
+          <span v-if="loadedOf" class="ik-selection-bar__fit">
+            <span class="ik-selection-bar__scope">{{ loadedOf }}</span>
+            <span class="ik-selection-bar__reserve" aria-hidden="true">{{ fourDigits(loadedOf) }}</span>
+          </span>
         </span>
         <Button v-if="pickAllShown" size="small" variant="quiet" :disabled="busy" @click="emit('pickAll', !allPicked)">
-          {{ allPicked ? clearLabel : loadedOf ? selectAllLoadedLabel : selectAllLabel }}
+          <span class="ik-selection-bar__fit">
+            <span>{{ pickAllText }}</span>
+            <span class="ik-selection-bar__reserve" aria-hidden="true">{{ pickAllOther }}</span>
+          </span>
         </Button>
-        <Button size="small" variant="quiet" class="ik-selection-bar__done" :disabled="busy" @click="emit('done')">{{ doneLabel }}</Button>
       </div>
+      <span v-if="slots.actions" class="ik-selection-bar__rule" aria-hidden="true" />
       <div v-if="slots.actions" class="ik-selection-bar__actions">
         <slot name="actions" />
       </div>
+      <span class="ik-selection-bar__rule" aria-hidden="true" />
+      <Button
+        size="small"
+        variant="quiet"
+        icon-only
+        class="ik-selection-bar__done"
+        :aria-label="doneLabel"
+        :title="doneLabel"
+        :disabled="busy"
+        @click="emit('done')"
+      >
+        <template #icon>
+          <svg viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </template>
+      </Button>
     </div>
   </Teleport>
 </template>
@@ -28,25 +52,30 @@
 <script setup lang="ts">
 // The bar of a list while rows are picked: how many ("3 selected", and
 // "8 loaded of 214" under a paged search, `loadedOf` from
-// `useRowSelection`), Select all / Clear, Done, and what can be done to
-// them all at once (`#actions`: small Buttons and ActionMenus).
+// `useRowSelection`), Select all / Clear, what can be done to them all at
+// once (`#actions`: small Buttons and ActionMenus), and a ✕ that leaves
+// selection (named `doneLabel`, "Done").
 //
 // A surface of its own over the page, never part of it: the kit's raised
-// surface with a frame, a 14px radius and a deep shadow, inset from the
-// page column's edges (24px, at most 760px wide and centred in the column
-// on a desktop; 8px from the screen's edges on a phone), so it is never as
-// wide as the card under it. Fixed to the bottom of the window, 16px above
-// it and the safe area, whatever the page's length: a short list does not
-// pull it up to its last row. It is rendered on the body (no transform of
-// the page moves it) and lines up with where it is placed in the page, the
-// column it stands in (a sidebar keeps its place); there it leaves room as
-// tall as itself, so the last rows scroll out from under it.
+// surface with a frame, a 14px radius and a deep shadow, fixed 16px above
+// the window's bottom and the safe area, whatever the page's length: a
+// short list does not pull it up to its last row. It is rendered on the
+// body (no transform of the page moves it) and lines up with where it is
+// placed in the page, the column it stands in (a sidebar keeps its place);
+// there it leaves room as tall as itself, so the last rows scroll out from
+// under it.
 //
-// On a phone the count, Select all and Done share a line and the actions
-// fill the one under it in equal columns, each its icon over its word. In a
-// PageShell, the phone's floating PageAction steps aside while it stands:
-// the bar takes its place at the bottom, and its actions are what can be
-// done while rows are picked.
+// On a desktop it is one row as wide as what it holds, centred in the
+// column and at most the column less 24px a side (past that it wraps):
+// the count and Select all, a rule, the actions borderless, icon and word,
+// a `tone="danger"` one red at rest after a rule of its own, a rule, ✕.
+// The count keeps the room of "9999 selected" (and Select all the room of
+// Clear), so nothing moves while rows are picked. On a phone, 8px from
+// the screen's edges, the count, Select all and ✕ share a line and the
+// actions fill the one under it in equal columns, each its icon over its
+// word. In a PageShell, the phone's floating PageAction steps aside while
+// it stands: the bar takes its place at the bottom, and its actions are
+// what can be done while rows are picked.
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onScopeDispose, ref, useSlots, useTemplateRef } from 'vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
@@ -98,6 +127,14 @@ defineSlots<{
 
 const slots = useSlots()
 const pickAllShown = computed(() => props.pickAll)
+const pickAllOn = computed(() => (props.loadedOf ? props.selectAllLoadedLabel : props.selectAllLabel))
+const pickAllText = computed(() => (props.allPicked ? props.clearLabel : pickAllOn.value))
+const pickAllOther = computed(() => (props.allPicked ? pickAllOn.value : props.clearLabel))
+
+// "8 loaded of 214" as wide as it will be with four-digit numbers.
+function fourDigits(text: string) {
+  return text.replace(/\d+/g, digits => '0'.repeat(Math.max(4, digits.length)))
+}
 const anchor = useTemplateRef<HTMLElement>('anchor')
 const bar = useTemplateRef<HTMLElement>('bar')
 const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
@@ -110,14 +147,12 @@ const room = computed(() => (height.value ? height.value + 2 * GAP : 0))
 
 const place = computed(() => {
   if (!column.value) return undefined
-  const inset = phone.value ? 8 : 24
-  const max = phone.value ? Number.POSITIVE_INFINITY : 760
   const view = typeof window === 'undefined' ? column.value.width : document.documentElement.clientWidth
-  // A phone's bar spans the screen less its margins; a desktop's the column.
-  const left = phone.value ? 0 : column.value.left
-  const span = phone.value ? view : column.value.width
-  const width = Math.max(0, Math.min(max, span - 2 * inset))
-  return { left: `${left + (span - width) / 2}px`, width: `${width}px` }
+  // A phone's bar spans the screen less 8px a side; a desktop's is as wide
+  // as what it holds, centred in the column and at most the column less 24px a side.
+  if (phone.value) return { left: '8px', width: `${Math.max(0, view - 16)}px` }
+  const max = Math.max(0, column.value.width - 48)
+  return { left: `${column.value.left + column.value.width / 2}px`, maxWidth: `${max}px`, translate: '-50% 0' }
 })
 
 function measure() {
@@ -162,10 +197,10 @@ onScopeDispose(() => unregister?.())
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
+  gap: 4px 6px;
   box-sizing: border-box;
-  padding: 8px 10px 8px 16px;
+  width: max-content;
+  padding: 6px 6px 6px 16px;
   border: 1px solid rgba(255, 255, 255, .12);
   border-radius: 14px;
   background: var(--color-surface-raised, #1d1d20);
@@ -188,7 +223,7 @@ onScopeDispose(() => unregister?.())
 .ik-selection-bar__actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -196,16 +231,90 @@ onScopeDispose(() => unregister?.())
   display: inline-flex;
   align-items: baseline;
   gap: 8px;
-  margin-right: 4px;
+  margin-right: 6px;
   color: var(--color-text-strong);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.ik-selection-bar__scope {
+/* A text and, invisibly in the same place, the widest it will be: "9999
+   selected", Clear for Select all. The room is kept, so nothing moves. */
+.ik-selection-bar__fit {
+  display: inline-grid;
+  justify-items: start;
+}
+
+.ik-selection-bar__fit > * {
+  grid-area: 1 / 1;
+}
+
+.ik-selection-bar__reserve {
+  visibility: hidden;
+  font-weight: inherit;
+}
+
+.ik-selection-bar__count .ik-selection-bar__fit:first-child > .ik-selection-bar__reserve {
+  font-weight: 700;
+}
+
+.ik-selection-bar__scope,
+.ik-selection-bar__scope + .ik-selection-bar__reserve {
   color: var(--color-text-dim);
   font-size: 12px;
+}
+
+.ik-selection-bar__rule {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 18px;
+  margin: 0 4px;
+  background: rgba(255, 255, 255, .12);
+}
+
+/* The actions quiet: borderless, icon and word, filled under the pointer. */
+.ik-selection-bar__actions .ik-button--soft {
+  border-color: transparent;
+  background: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-selection-bar__actions .ik-button--soft:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: transparent;
+    background: rgba(255, 255, 255, .075);
+  }
+
+  .ik-selection-bar__actions .ik-button--soft.ik-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--ik-button-danger) 13%, transparent);
+  }
+}
+
+/* A destructive action is red at rest, set off by a rule before it. */
+.ik-selection-bar__actions .ik-button--danger:not(:disabled, [aria-disabled="true"]) {
+  color: var(--ik-button-danger);
+}
+
+.ik-selection-bar__actions > .ik-button--danger:not(.ik-button--danger + .ik-button--danger) {
+  position: relative;
+  margin-left: 9px;
+}
+
+.ik-selection-bar__actions > .ik-button--danger:not(.ik-button--danger + .ik-button--danger)::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -6px;
+  width: 1px;
+  height: 18px;
+  translate: 0 -50%;
+  background: rgba(255, 255, 255, .12);
+}
+
+/* The focus ring in the bar at 70% of its colour (3:1 on the raised surface, not the page's 40%). */
+.ik-selection-bar .ik-button:focus-visible {
+  outline-color: color-mix(in srgb, var(--ik-button-focus) 70%, transparent);
 }
 
 @media (max-width: 767px) {
@@ -215,7 +324,7 @@ onScopeDispose(() => unregister?.())
   }
 
   .ik-selection-bar__lead {
-    flex: 1 1 100%;
+    flex: 1 1 0;
     padding-left: 8px;
   }
 
@@ -227,21 +336,25 @@ onScopeDispose(() => unregister?.())
     line-height: 1.25;
   }
 
-  .ik-selection-bar__scope {
+  .ik-selection-bar__scope,
+  .ik-selection-bar__scope + .ik-selection-bar__reserve {
     font-size: 11px;
   }
 
-  .ik-selection-bar__done {
-    margin-left: auto;
+  .ik-selection-bar__rule {
+    display: none;
   }
 
-  /* The actions in equal columns, each its icon over its word. */
+  /* The actions in equal columns under the count, each its icon over its word. */
   .ik-selection-bar__actions {
+    order: 1;
     flex: 1 1 100%;
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
-    gap: 2px;
+    align-items: stretch;
+    gap: 6px;
+    padding: 2px 2px 0;
   }
 
   .ik-selection-bar__actions > .ik-action-menu {
@@ -252,14 +365,25 @@ onScopeDispose(() => unregister?.())
   .ik-selection-bar__actions > .ik-button,
   .ik-selection-bar__actions > .ik-action-menu > .ik-button {
     flex-direction: column;
+    justify-content: flex-start;
     gap: 3px;
     width: 100%;
     min-width: 0;
     height: auto;
-    padding: 6px 2px;
+    margin-left: 0;
+    padding: 6px 1px;
     border-color: transparent;
     background: none;
-    font-size: 11.5px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    text-wrap: balance;
+  }
+
+  .ik-selection-bar__actions > .ik-button::before {
+    display: none;
   }
 }
 </style>

@@ -8,6 +8,8 @@ import RowsByDay from '../examples/RowsByDay.vue'
 import RowsByDaySource from '../examples/RowsByDay.vue?raw'
 import ReorderExample from '../examples/ReorderExample.vue'
 import ReorderSource from '../examples/ReorderExample.vue?raw'
+import SelectionBarExample from '../examples/SelectionBarExample.vue'
+import SelectionBarSource from '../examples/SelectionBarExample.vue?raw'
 </script>
 
 <template>
@@ -80,5 +82,15 @@ import ReorderSource from '../examples/ReorderExample.vue?raw'
   </table>
   <Example title="Rows by a handle, tiles whole" description="Drag a row by its handle, or use its arrows; drag a tile anywhere on it. Press Escape mid-drag to put it back." :code="ReorderSource">
     <ReorderExample />
+  </Example>
+  <h2>SelectionBar</h2>
+  <p>
+    The bar while rows are picked, at the window's bottom: on a desktop one row as wide as what it
+    holds (the count keeps the room of "9999 selected", so nothing moves), the actions borderless,
+    <code>tone="danger"</code> red at rest after a rule, ✕ to leave selection; on a phone the actions
+    in equal columns, icon over word.
+  </p>
+  <Example title="Selected things" description="Press Select, then pick one or 1234: the bar does not move." :code="SelectionBarSource">
+    <SelectionBarExample />
   </Example>
 </template>

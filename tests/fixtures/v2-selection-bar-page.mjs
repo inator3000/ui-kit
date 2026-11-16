@@ -1,9 +1,10 @@
 // A page column beside a sidebar with a short list and a SelectionBar, for
-// v2-selection-bar-browser.test.mjs; `window.state.rows` makes the list long.
+// v2-selection-bar-browser.test.mjs; `window.state.rows` makes the list long,
+// `window.state.actions` (words; `!` before one makes it `tone="danger"`) its actions.
 import { createApp, h, reactive } from 'vue'
 import { Button, SelectionBar } from '../../dist/v2.js'
 
-const state = reactive({ rows: 2, count: 2, all: false, loadedOf: '', picks: [], done: 0 })
+const state = reactive({ rows: 2, count: 2, all: false, loadedOf: '', picks: [], done: 0, actions: ['Move', '!Delete'] })
 window.state = state
 
 createApp({
@@ -20,10 +21,10 @@ createApp({
         onPickAll: on => state.picks.push(on),
         onDone: () => { state.done += 1 },
       }, {
-        actions: () => [
-          h(Button, { size: 'small' }, { icon: () => h('svg', { viewBox: '0 0 16 16' }), default: () => 'Move' }),
-          h(Button, { size: 'small', tone: 'danger' }, { icon: () => h('svg', { viewBox: '0 0 16 16' }), default: () => 'Delete' }),
-        ],
+        actions: () => state.actions.map(word => h(Button, { size: 'small', tone: word.startsWith('!') ? 'danger' : 'neutral' }, {
+          icon: () => h('svg', { viewBox: '0 0 16 16' }, h('path', { d: 'M3 8h10', stroke: 'currentColor' })),
+          default: () => word.replace('!', ''),
+        })),
       }),
     ]),
   ]),
