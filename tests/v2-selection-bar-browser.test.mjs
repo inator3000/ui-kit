@@ -423,7 +423,7 @@ test('on a phone words too long to fit at all whole break inside their own butto
   }
 })
 
-test('on a phone of any width from 320 to 430px no word takes more than three lines or runs past its button, and the widest break first', { skip }, async () => {
+test('on a phone of any width from 320 to 430px, with up to six actions, no word takes more than three lines or runs past its button, and the widest break first', { skip }, async () => {
   const page = await openInKitFace({ viewport: { width: 320, height: 844 }, hasTouch: true })
   for (const actions of [
     ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'],

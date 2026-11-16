@@ -26,7 +26,8 @@ thinginator. No backend-kit change.
   widest labels break their words inside their own buttons, widest first and
   only as many as it takes for each broken word to fit in at most three lines
   (on a narrow phone with long words, as in Ukrainian, that can include
-  ordinary ones); ✕ beside the count. A focused button in the bar has its ring
+  ordinary ones); the bound holds for up to six actions, a seventh can push a
+  long word past three lines below about 360px; ✕ beside the count. A focused button in the bar has its ring
   at 70% of its colour (3:1 on the raised surface). No API change: apps keep
   passing small Buttons in `#actions`, marking Delete with `tone="danger"`.
 - v2 `SelectionBar`: ✕ has no words, only its name: a test that finds Done
