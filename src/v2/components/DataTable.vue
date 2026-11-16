@@ -18,7 +18,7 @@
             :key="column.key"
             scope="col"
             class="ik-data-table__head"
-            :class="{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__lead': at === 0 }"
+            :class="{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__head--then': thenOf(column) !== undefined, 'ik-data-table__lead': at === 0 }"
             :style="column.minWidth ? { minWidth: column.minWidth } : undefined"
             :aria-sort="ariaSort(column)"
           >
@@ -29,7 +29,7 @@
               @click="emit('update:sort', nextSort(sort, column))"
             >
               <span>{{ column.label }}</span>
-              <svg class="ik-data-table__arrow" :class="{ 'ik-data-table__arrow--desc': sort?.key === column.key && sort.direction === 'desc' }" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <svg class="ik-data-table__arrow" :class="{ 'ik-data-table__arrow--desc': directionOf(column) === 'desc' }" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
             <span v-else class="ik-data-table__label">{{ column.label }}</span>
           </th>
@@ -77,7 +77,9 @@
 // em dash); the `cell` slot draws the others. A `sortable` column's header
 // is a button: a press sorts by it in its `firstDirection`, a second turns
 // it the other way (`update:sort`); the sorted header carries `aria-sort`
-// and an arrow. The table never sorts the rows itself: the owner asks its
+// and an arrow. `thenBy`, the sorts that order the ties after it (first one
+// first), give their headers a fainter arrow each, with no `aria-sort` (one
+// header has it); a press on one sorts by it as on any other. The table never sorts the rows itself: the owner asks its
 // server and hands the rows back. The region is a Tab stop only while it
 // scrolls sideways, so the keyboard can reach the hidden columns; a table
 // that fits adds no stop in front of its header buttons.
@@ -102,6 +104,8 @@ const props = withDefaults(defineProps<{
   /** A cell's value; the row's field of the column's `key` without one. */
   value?: (row: T, column: DataTableColumn) => unknown
   sort?: DataTableSort | null
+  /** The sorts after `sort` that order its ties: their headers show a fainter arrow. */
+  thenBy?: readonly DataTableSort[]
   /** The first column stays at the left edge while the table scrolls sideways. */
   stickyFirst?: boolean
   /** What an empty cell shows. */
@@ -125,6 +129,7 @@ const props = withDefaults(defineProps<{
   rowKey: undefined,
   value: undefined,
   sort: null,
+  thenBy: () => [],
   stickyFirst: true,
   emptyMark: '—',
   ariaLabel: 'Table',
@@ -176,6 +181,15 @@ function keyOf(row: T, index: number): string | number {
 function valueOf(row: T, column: DataTableColumn): unknown {
   if (props.value) return props.value(row, column)
   return (row as Record<string, unknown> | null)?.[column.key]
+}
+
+function thenOf(column: DataTableColumn): DataTableSort | undefined {
+  if (props.sort?.key === column.key) return undefined
+  return props.thenBy.find((one) => one.key === column.key)
+}
+
+function directionOf(column: DataTableColumn): DataTableSort['direction'] | undefined {
+  return props.sort?.key === column.key ? props.sort.direction : thenOf(column)?.direction
 }
 
 function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefined {
@@ -283,6 +297,10 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 
 .ik-data-table__head--sorted .ik-data-table__arrow {
   opacity: 1;
+}
+
+.ik-data-table__head--then .ik-data-table__arrow {
+  opacity: .45;
 }
 
 .ik-data-table__arrow--desc {

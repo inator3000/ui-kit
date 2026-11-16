@@ -45,6 +45,7 @@ createApp({
         rows,
         rowKey: row => row.id,
         sort: { key: 'name', direction: 'asc' },
+        thenBy: [{ key: 'status', direction: 'desc' }, { key: 'name', direction: 'desc' }],
       })),
     ]),
   ),

@@ -74,3 +74,20 @@ test('the table region is a Tab stop only while it scrolls sideways', { skip }, 
   assert.equal(await region.getAttribute('tabindex'), null, 'a table that fits is no Tab stop')
   await card.evaluate(el => { el.style.width = '' })
 })
+
+test('every sorted header shows its arrow: the first sort full, each later one fainter and turned its own way', { skip }, async () => {
+  // The fixture sorts by Name A to Z, then Status Z to A (and Name again, which stays the first's).
+  const arrow = key => desktop.locator('#table thead th', { hasText: key }).locator('.ik-data-table__arrow').evaluate(el => {
+    const style = getComputedStyle(el)
+    return { opacity: Number(style.opacity), turned: style.transform !== 'none', sort: el.closest('th').getAttribute('aria-sort') }
+  })
+  await desktop.waitForTimeout(200)
+  const name = await arrow('Name')
+  const status = await arrow('Status')
+  const place = await arrow('Place')
+  assert.deepEqual(name, { opacity: 1, turned: false, sort: 'ascending' }, 'the first sort: full, up, aria-sort')
+  assert.ok(status.opacity > 0.2 && status.opacity < 1, `a later sort shows a fainter arrow: ${status.opacity}`)
+  assert.equal(status.turned, true, 'turned down for Z to A')
+  assert.equal(status.sort, null, 'aria-sort stays on the first sort')
+  assert.equal(place.opacity, 0, 'an unsorted header shows none')
+})
