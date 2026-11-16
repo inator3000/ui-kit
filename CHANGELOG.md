@@ -24,11 +24,12 @@ thinginator. No backend-kit change.
   several words on two lines, the icons on one line), so six actions on a
   390px phone cut or split no word (#255); a word too long to fit whole beside
   the others breaks inside its own button, into at most three lines, and from
-  about 350px up only it; narrower, with such a word (13 letters and more, as
-  in Ukrainian), other labels break too, widest first, each into at most three
-  lines; ✕ beside the count. A focused button in the bar has its ring at 70%
-  of its colour (3:1 on the raised surface). No API change: apps keep passing
-  small Buttons in `#actions`, marking Delete with `tone="danger"`.
+  about 350px up only it (about 410px with several such words); narrower, with
+  such a word (13 letters and more, as in Ukrainian), other labels break too,
+  widest first, each into at most three lines; ✕ beside the count. A focused
+  button in the bar has its ring at 70% of its colour (3:1 on the raised
+  surface). No API change: apps keep passing small Buttons in `#actions`,
+  marking Delete with `tone="danger"`.
 - v2 `SelectionBar`: ✕ has no words, only its name: a test that finds Done
   by its text finds it by role and name now (`aria-label="Done"`).
 
