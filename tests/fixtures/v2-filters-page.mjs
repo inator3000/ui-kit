@@ -40,6 +40,8 @@ const fixture = reactive({
   wideTrailing: false,
   // The application's own search control in #search (thinginator's query field).
   ownSearch: false,
+  // A count the application states outright (two digits, say), over the three fields'.
+  activeCount: null,
 })
 window.fixture = fixture
 
@@ -64,7 +66,7 @@ const sortOptions = [
   { value: 'warranty', label: 'Warranty', menuLabel: 'Warranty ends' },
 ]
 
-const activeCount = () => [fixture.status, fixture.place, fixture.tag].filter(value => value !== null && value !== '').length
+const activeCount = () => fixture.activeCount ?? [fixture.status, fixture.place, fixture.tag].filter(value => value !== null && value !== '').length
 
 createApp({
   render: () => h('div', { id: 'frame', style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [

@@ -39,7 +39,7 @@ const active = (on = page) => on.evaluate(() => {
 async function reset(on = page, viewport = DESKTOP) {
   await on.setViewportSize(viewport)
   await on.evaluate(async () => {
-    Object.assign(window.fixture, { search: '', showFilters: false, status: null, place: null, tag: null, sort: 'name', resets: 0, count: 3, hasMore: true, loading: false, error: null, appends: 0, modal: false, modalClosed: 0, wideTrailing: false })
+    Object.assign(window.fixture, { search: '', showFilters: false, status: null, place: null, tag: null, sort: 'name', resets: 0, count: 3, hasMore: true, loading: false, error: null, appends: 0, modal: false, modalClosed: 0, wideTrailing: false, activeCount: null })
     await window.settle()
     window.scrollTo(0, 0)
   })
@@ -130,7 +130,7 @@ test('on a phone a trailing part wider than its line wraps onto another, 8px bel
   await reset()
 })
 
-test('the Filters button opens a 320px panel under its right end, 6px below, with focus on the first control; Escape closes it and focus is back on the button', { skip }, async () => {
+test('the Filters button opens a 320px panel under its right end, 6px below, with focus on the panel itself (no field focused, no ring); Tab reaches the first field; Escape closes it and focus is back on the button', { skip }, async () => {
   await page.click('#toolbar .ik-filter-toolbar__button')
   await settle()
   assert.ok(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), 'a popover, open')
@@ -147,9 +147,23 @@ test('the Filters button opens a 320px panel under its right end, 6px below, wit
   const first = await rect('#status')
   const caption = await rect('#toolbar .ik-filter-toolbar__panel .ik-filter-field__label')
   near(first.top - caption.bottom, 6, 'the control 6px under its caption')
-  assert.equal((await active()).id, 'status', 'focus on the first control')
+  const opened = await page.evaluate(() => {
+    const el = document.activeElement
+    return { panel: el.matches('.ik-filter-toolbar__panel'), label: el.getAttribute('aria-label'), field: !!el.closest('.ik-filter-toolbar__fields'), outline: getComputedStyle(el).outlineStyle }
+  })
+  assert.deepEqual(opened, { panel: true, label: 'Filters', field: false, outline: 'none' }, 'focus on the named panel, no field focused, no ring')
   const resetDisabled = await page.$eval('#toolbar .ik-filter-toolbar__reset', el => el.disabled)
   assert.equal(resetDisabled, true, 'Reset disabled while nothing is active')
+  await page.keyboard.press('Escape')
+  await settle()
+  assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'Escape on the panel closes it')
+  assert.ok(((await active()).label ?? (await active()).text).startsWith('Filters'), 'focus is back on the button')
+  await page.keyboard.press('Enter')
+  await settle()
+  assert.ok(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), 'Enter on the button opens it again')
+  assert.deepEqual(await page.evaluate(() => ({ panel: document.activeElement.matches('.ik-filter-toolbar__panel'), outline: getComputedStyle(document.activeElement).outlineStyle })), { panel: true, outline: 'none' }, 'the panel again, no ring from the keyboard either')
+  await page.keyboard.press('Tab')
+  assert.equal((await active()).id, 'status', 'Tab reaches the first field')
   await page.keyboard.press('Escape')
   await settle()
   assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'Escape closes it')
@@ -162,7 +176,7 @@ test('a set filter counts on the button in a brand pill; a keyboard Reset emits,
   const count = await page.$eval('#toolbar .ik-filter-toolbar__count', el => ({ text: el.textContent.trim(), bg: getComputedStyle(el).backgroundColor, height: el.getBoundingClientRect().height }))
   assert.equal(count.text, '1')
   assert.equal(count.bg, 'rgb(255, 122, 26)', 'the brand colour')
-  near(count.height, 16, 'a 16px pill')
+  near(count.height, 14, 'a 14px badge')
   await page.click('#toolbar .ik-filter-toolbar__button')
   await settle()
   assert.equal(await page.$eval('#toolbar .ik-filter-toolbar__reset', el => el.disabled), false, 'Reset enabled')
@@ -177,7 +191,7 @@ test('a set filter counts on the button in a brand pill; a keyboard Reset emits,
   assert.equal(await page.$('#toolbar .ik-filter-toolbar__count'), null, 'no count')
   assert.ok(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), 'the panel stays open after Reset')
   assert.equal(await page.$eval('#toolbar .ik-filter-toolbar__reset', el => el.disabled), true, 'Reset disabled itself')
-  assert.equal((await active()).id, 'status', 'focus is on the first control, not dropped to the page')
+  assert.equal(await page.evaluate(() => document.activeElement.matches('.ik-filter-toolbar__panel')), true, 'focus is on the panel, not dropped to the page')
   await page.keyboard.press('Escape')
   await settle()
   assert.equal(await isPopoverOpen('#toolbar .ik-filter-toolbar__panel'), false, 'so Escape still closes the panel')
@@ -237,13 +251,45 @@ test('on a phone the Filters button opens a sheet with the fields, Reset and Don
   assert.equal(await touch.evaluate(() => document.querySelector('#toolbar dialog.ik-modal')?.open ?? false), false)
 })
 
-test('in a window as narrow as a phone, opened with a mouse, the sheet puts focus on its first field', { skip }, async () => {
+test('the count on the funnel is a 14px badge on its top right corner, inside the button, leaving the 18px funnel\'s middle clear, with one digit and with two, on a desktop and a phone', { skip }, async () => {
+  for (const viewport of [DESKTOP, PHONE]) {
+    await reset(page, viewport)
+    for (const n of [1, 12]) {
+      await page.evaluate(async n => { window.fixture.activeCount = n; await window.settle() }, n)
+      const { button, icon, badge, text } = await page.evaluate(() => {
+        const box = s => document.querySelector(s).getBoundingClientRect().toJSON()
+        return {
+          button: box('#toolbar .ik-filter-toolbar__button'),
+          icon: box('#toolbar .ik-filter-toolbar__button svg'),
+          badge: box('#toolbar .ik-filter-toolbar__count--badge'),
+          text: document.querySelector('#toolbar .ik-filter-toolbar__count--badge').textContent.trim(),
+        }
+      })
+      const at = `${viewport.width}px, ${n}`
+      assert.equal(text, String(n), at)
+      near(icon.width, 18, `an 18px funnel (${at})`)
+      near(badge.height, 14, `a 14px badge (${at})`)
+      assert.ok(badge.left >= button.left && badge.right <= button.right && badge.top >= button.top && badge.bottom <= button.bottom, `the badge inside the button (${at})`)
+      const middle = { x: icon.left + icon.width / 2, y: icon.top + icon.height / 2 }
+      assert.ok(badge.bottom < middle.y || badge.left > middle.x, `the funnel's middle clear (${at}): badge ${badge.left},${badge.bottom}, middle ${middle.x},${middle.y}`)
+      assert.ok(badge.right > icon.right && badge.top < icon.top, `on the funnel's top right corner (${at})`)
+    }
+  }
+  await page.evaluate(async () => { window.fixture.activeCount = null; await window.settle() })
+  await reset(page, DESKTOP)
+})
+
+test('in a window as narrow as a phone, opened with a mouse, the sheet itself takes focus, not its first field; Tab reaches it', { skip }, async () => {
   await reset(page, PHONE)
   assert.equal(await page.evaluate(() => matchMedia('(pointer: coarse)').matches), false, 'a mouse')
   await page.click('#toolbar .ik-filter-toolbar__button')
   await page.waitForTimeout(500)
   assert.equal(await page.evaluate(() => document.querySelector('#toolbar dialog.ik-modal')?.open), true, 'the sheet')
-  assert.equal((await active()).id, 'status', 'the first field')
+  assert.equal((await active()).panel, true, 'the sheet itself, no field')
+  await page.keyboard.press('Tab')
+  assert.equal((await active()).label, 'Close', 'Tab reaches the sheet\'s close button')
+  await page.keyboard.press('Tab')
+  assert.equal((await active()).id, 'status', 'then the first field')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(400)
   await reset(page, DESKTOP)

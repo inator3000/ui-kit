@@ -27,11 +27,26 @@ thinginator. No backend-kit change.
   only as many as it takes for each broken word to fit in at most three lines
   (on a narrow phone with long words, as in Ukrainian, that can include
   ordinary ones); the bound holds for up to six actions, a seventh can push a
-  long word past three lines below about 360px; ✕ beside the count. A focused button in the bar has its ring
-  at 70% of its colour (3:1 on the raised surface). No API change: apps keep
-  passing small Buttons in `#actions`, marking Delete with `tone="danger"`.
+  long word past three lines below about 360px; ✕ beside the count. A
+  focused button in the bar has its ring at 70% of its colour (3:1 on the
+  raised surface). No API change: apps keep passing small Buttons in
+  `#actions`, marking Delete with `tone="danger"`.
 - v2 `SelectionBar`: ✕ has no words, only its name: a test that finds Done
   by its text finds it by role and name now (`aria-label="Done"`).
+- v2 `FilterToolbar`: the funnel alone is 18px (was 16) and its count a
+  14px badge (was 16) in tabular figures, on the funnel's top right corner,
+  1px inside the button's: it covers the funnel's corner only, not its
+  middle, and stays inside the button with two digits too.
+- v2 `FilterToolbar`: opening Filters puts focus on the panel itself (the
+  popover, named "Filters", or the phone's sheet), not on its first field,
+  and draws no ring. A clicked Filters lit the first field with the
+  keyboard's ring: a field one types into (a `ComboBox`, cookinator's and
+  thinginator's Class) is `:focus-visible` on a script's focus as well, so
+  the 1.61.0 fix, which covered only a sheet opened by a finger, never
+  reached the desktop popover. Tab goes to the first field, Escape closes
+  the panel and puts focus back on Filters; after Reset focus goes to the
+  panel too. An app's test that expected the first field focused on open
+  presses Tab first.
 
 ## 1.70.0 — 2026-11-16
 

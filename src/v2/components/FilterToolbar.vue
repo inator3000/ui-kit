@@ -42,6 +42,7 @@
         class="ik-filter-toolbar__panel"
         popover="manual"
         role="group"
+        tabindex="-1"
         :aria-label="filterLabel"
         @keydown="onPanelKeydown"
       >
@@ -54,7 +55,7 @@
         v-else
         ref="modal"
         :show="showFilters"
-        :initial-focus="coarse ? 'dialog' : 'control'"
+        :initial-focus="'dialog'"
         :title="filterLabel"
         size="narrow"
         @update:show="showFilters = $event"
@@ -99,18 +100,20 @@
 // button's right end, 6px below, 320px wide on a 14px radius with the
 // kit's second surface, the fields (`FilterField`s, 12px apart) and a
 // "Reset filters" button (`resetLabel`, disabled while nothing is active)
-// under them; focus goes to the first control, Escape closes it and puts
-// focus back on the button, a press or focus outside closes it; a Reset
-// pressed from the keyboard puts focus on the first control again, since
-// it disables itself once the count is zero and a disabled button drops
-// focus to the page (the panel open, no Escape to close it)
+// under them; focus goes to the panel itself (named by `filterLabel`, no
+// ring), not to a field, so no field is lit until the keyboard reaches it:
+// Tab goes to the first field, Escape closes it and puts focus back on the
+// button, a press or focus outside closes it; a Reset puts focus on the
+// panel again, since it disables itself once the count is zero and a
+// disabled button drops focus to the page (the panel open, no Escape to
+// close it)
 // (`useAnchoredPopover`: flipped above where the screen below is short,
 // slid inside the viewport, closed when the button scrolls away). On a
 // phone the panel is a `Modal`, which is a bottom sheet there: the fields
 // in its body, Reset and "Done" (`doneLabel`) in its footer; the browser
-// keeps the page inert and gives focus back to the button on close. Opened
-// by a finger (a coarse pointer) the sheet itself takes focus, not its first
-// field, so no keyboard comes up over the filters.
+// keeps the page inert and gives focus back to the button on close. The
+// sheet itself takes focus, not its first field, so no keyboard comes up
+// over the filters and no field is lit.
 // `v-model:search` is the search text, `v-model:show-filters` whether the
 // panel is open; `#search` puts the application's own search control (a
 // query field with highlighting and suggestions) where the `SearchInput`
@@ -121,7 +124,6 @@
 // application clears its filters.
 import { computed, nextTick, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
-import { firstControl } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import Button from './Button.vue'
@@ -185,9 +187,6 @@ const popover = useTemplateRef<HTMLElement>('popover')
 const fields = useTemplateRef<HTMLElement>('fields')
 
 const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
-// A finger: the sheet opens with no field focused, so no keyboard comes up
-// over the filters; a mouse in a narrow window still starts in the first.
-const coarse = useMediaQuery('(pointer: coarse)')
 const modal = useTemplateRef<InstanceType<typeof Modal>>('modal')
 const sheet = computed(() => isPhone.value)
 const triggerElement = () => trigger.value?.$el as HTMLElement | undefined
@@ -210,8 +209,7 @@ function openPopover() {
   void nextTick(() => {
     if (!showFilters.value || sheet.value) return
     anchored.show()
-    const panel = popover.value
-    if (panel) (firstControl(panel) ?? panel).focus({ preventScroll: true })
+    popover.value?.focus({ preventScroll: true })
   })
 }
 
@@ -235,8 +233,8 @@ function toggle() {
 
 // The application clears its filters on `reset`, so the count drops and the
 // Reset button disables itself: a disabled button loses focus to the page
-// (the panel still open, Escape no longer heard). Focus goes to the first
-// control instead, as on open, in the popover and in the sheet alike.
+// (the panel still open, Escape no longer heard). Focus goes to the panel
+// instead, as on open, in the popover and in the sheet alike.
 function reset() {
   emit('reset')
   void nextTick(() => {
@@ -245,8 +243,8 @@ function reset() {
     if (!panel) return
     const active = document.activeElement as HTMLElement | null
     if (active && panel.contains(active) && !active.matches(':disabled')) return
-    if (sheet.value && coarse.value) modal.value?.placeFocus()
-    else (firstControl(panel) ?? panel).focus({ preventScroll: true })
+    if (sheet.value) modal.value?.placeFocus()
+    else popover.value?.focus({ preventScroll: true })
   })
 }
 
@@ -333,12 +331,23 @@ watch([showFilters, sheet], ([show, onSheet]) => {
   position: relative;
 }
 
-/* On the funnel alone: the count rides its top right corner. */
+/* On the funnel alone: an 18px funnel in the 36px button, the count a 14px
+   badge on its top right corner, 1px inside the button's, so it covers the
+   funnel's corner only and never leaves the button (two digits grow it to
+   the left). */
+.ik-filter-toolbar__button--icon .ik-button__icon {
+  width: 18px;
+  height: 18px;
+}
+
 .ik-filter-toolbar__button--icon .ik-filter-toolbar__count--badge {
   position: absolute;
-  top: 2px;
+  top: 1px;
   right: 1px;
+  min-width: 14px;
+  height: 14px;
   margin: 0;
+  padding: 0 3px;
   box-shadow: 0 0 0 2px var(--ik-card-background, var(--color-surface-1, #161618));
 }
 
@@ -355,6 +364,7 @@ watch([showFilters, sheet], ([show, onSheet]) => {
   color: var(--color-brand-fg, #1a1207);
   font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
   font-size: 10px;
+  font-variant-numeric: tabular-nums;
   font-weight: 750;
   line-height: 1;
   vertical-align: text-bottom;
@@ -386,6 +396,11 @@ watch([showFilters, sheet], ([show, onSheet]) => {
     transform .15s ease,
     display .15s allow-discrete,
     overlay .15s allow-discrete;
+}
+
+/* It takes focus on open as a whole, not as a control: no ring. */
+.ik-filter-toolbar__panel:focus {
+  outline: none;
 }
 
 .ik-filter-toolbar__panel:not(:popover-open) {

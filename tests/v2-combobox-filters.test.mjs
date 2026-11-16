@@ -6,9 +6,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // then Status). Its list stays up and takes a pick when the toolbar stands
 // in a clipping card, since the panel (a popover on a desktop, a sheet on a
 // phone) is on the top layer and the card does not clip it (ui-kit#186);
-// and opening Filters puts focus on it without opening its list over the
-// filters beside it: the list waits for the user (a press, typing,
-// ArrowDown). Needs the top layer and a layout engine, so Chromium.
+// and reaching it from the opened panel (Filters focuses the panel, Tab
+// the first filter) does not open its list over the filters beside it: the
+// list waits for the user (a press, typing, ArrowDown). Needs the top layer and a layout engine, so Chromium.
 let desktop
 let phone
 before(async () => {
@@ -59,10 +59,12 @@ for (const [name, at] of [['on a desktop (the panel a popover under the card)', 
 }
 
 for (const inCard of [false, true]) {
-  test(`on a desktop, ${inCard ? 'in a clipping Card' : 'on the page'}: Filters puts focus on Tag with its list shut, so Status is not covered; ArrowDown opens it`, { skip }, async () => {
+  test(`on a desktop, ${inCard ? 'in a clipping Card' : 'on the page'}: Filters, then Tab, puts focus on Tag with its list shut, so Status is not covered; ArrowDown opens it`, { skip }, async () => {
     const page = desktop
     await reset(page, inCard)
     await page.click('.ik-filter-toolbar__button')
+    await page.evaluate(() => window.settle())
+    await page.keyboard.press('Tab')
     await page.evaluate(() => window.settle())
     let state = await listState(page)
     assert.equal(state.focused, true, 'focus on the first filter')
@@ -86,11 +88,13 @@ for (const inCard of [false, true]) {
   })
 }
 
-test('from the keyboard: Enter on Filters puts focus on Tag with its list shut; typing opens it filtered', { skip }, async () => {
+test('from the keyboard: Enter on Filters, then Tab, puts focus on Tag with its list shut; typing opens it filtered', { skip }, async () => {
   const page = desktop
   await reset(page, false)
   await page.focus('.ik-filter-toolbar__button')
   await page.keyboard.press('Enter')
+  await page.evaluate(() => window.settle())
+  await page.keyboard.press('Tab')
   await page.evaluate(() => window.settle())
   let state = await listState(page)
   assert.equal(state.focused, true)
