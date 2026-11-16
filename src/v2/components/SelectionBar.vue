@@ -4,7 +4,7 @@
     <div
       ref="bar"
       class="ik-selection-bar"
-      :class="{ 'ik-selection-bar--stacked': stacked, 'ik-selection-bar--tight': stacked && tight }"
+      :class="{ 'ik-selection-bar--stacked': stacked }"
       role="toolbar"
       :aria-label="label"
       :style="place"
@@ -146,10 +146,12 @@ const room = computed(() => (height.value ? height.value + 2 * GAP : 0))
 const need = ref(0)
 const widest = computed(() => (column.value ? Math.max(0, column.value.width - 48) : Number.POSITIVE_INFINITY))
 const stacked = computed(() => phone.value || need.value > widest.value)
-// Stacked, each column is at least as wide as its longest word. Only when
-// the words cannot all fit so do the columns share the line equally and a
-// word break inside its button (read the same way, the tight look off).
-const tight = ref(false)
+// Stacked, each column is at least as wide as its longest word. When they
+// cannot all fit so, the widest label (then the next) may break its word
+// inside its button and takes what is left: the others stay whole. The
+// mark is an attribute the application's Button never renders, so its own
+// updates leave it alone.
+const BREAK = 'data-ik-selection-break'
 
 const place = computed(() => {
   if (!column.value) return undefined
@@ -180,12 +182,17 @@ function measure() {
     own.className = classes
   }
   const actions = own?.querySelector<HTMLElement>('.ik-selection-bar__actions')
-  if (own && actions && stacked.value) {
-    const classes = own.className
-    own.classList.remove('ik-selection-bar--tight')
-    own.classList.add('ik-selection-bar--stacked')
-    tight.value = actions.scrollWidth > actions.clientWidth + 1
-    own.className = classes
+  if (own && actions) {
+    const buttons = [...actions.querySelectorAll<HTMLElement>(':scope > .ik-button, :scope > .ik-action-menu > .ik-button')]
+    for (const button of buttons) button.removeAttribute(BREAK)
+    const over = () => actions.scrollWidth > actions.clientWidth + 1
+    if (stacked.value && own.classList.contains('ik-selection-bar--stacked') && over()) {
+      const widest = buttons.map(button => [button, button.getBoundingClientRect().width] as const).sort((a, b) => b[1] - a[1])
+      for (const [button] of widest) {
+        button.setAttribute(BREAK, '')
+        if (!over()) break
+      }
+    }
   }
   height.value = own?.offsetHeight ?? 0
 }
@@ -423,13 +430,9 @@ onScopeDispose(() => unregister?.())
   text-wrap: balance;
 }
 
-/* Too many long words for the line: equal columns, and a word longer than
-   its column breaks inside it rather than run into the next. */
-.ik-selection-bar--tight .ik-selection-bar__actions {
-  grid-auto-columns: minmax(0, 1fr);
-}
-
-.ik-selection-bar--tight .ik-selection-bar__actions .ik-button__label {
+/* A label whose word cannot fit whole beside the others: it breaks inside
+   its button rather than run into the next. */
+.ik-selection-bar--stacked .ik-selection-bar__actions [data-ik-selection-break] .ik-button__label {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;

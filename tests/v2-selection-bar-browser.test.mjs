@@ -358,7 +358,7 @@ const phoneWords = (page, actions) => page.evaluate((actions) => {
       }
     }
     const bar = document.querySelector('.ik-selection-bar')
-    resolve({ split, outside, overflow: bar.scrollWidth - bar.clientWidth, tight: bar.classList.contains('ik-selection-bar--tight') })
+    resolve({ split, outside, overflow: bar.scrollWidth - bar.clientWidth })
   }, 250))
 }, actions)
 
@@ -369,27 +369,35 @@ const openInKitFace = async (options) => {
   return page
 }
 
-test('on a phone each word of an action stays whole and inside its own button, in Ukrainian too', { skip }, async () => {
-  const page = await openInKitFace({ viewport: { width: 390, height: 844 }, hasTouch: true })
-  for (const actions of [
+test('on a phone each word of an action stays whole and inside its own button, in Ukrainian too; one too long breaks alone', { skip }, async () => {
+  const sets = [
     ['Add to list', 'Unarchive', 'Reclassify', 'Status', 'Export', '!Delete'],
     // First in Cyrillic: the kit's Cyrillic face loads after the bar has measured.
     ['До списку', 'Додати клас', 'Розархівувати', 'Статус', 'Експорт', '!Видалити'],
     ['До списку', 'Додати клас', 'Перемістити', 'Статус', 'Експорт', '!Видалити'],
-  ]) {
-    const seen = await phoneWords(page, actions)
-    assert.deepEqual(seen.split, [], `${actions[1]}: no word split over two lines`)
-    assert.deepEqual(seen.outside, [], `${actions[1]}: every word inked inside its own button`)
-    assert.ok(seen.overflow <= 0, `${actions[1]}: nothing past the bar: ${seen.overflow}`)
+  ]
+  for (const width of [390, 360]) {
+    const page = await openInKitFace({ viewport: { width, height: 844 }, hasTouch: true })
+    for (const actions of sets) {
+      const seen = await phoneWords(page, actions)
+      // On the narrowest phone the longest word may have to break; no other.
+      const longest = actions.flatMap(label => label.replace('!', '').split(' ')).sort((a, b) => b.length - a.length)[0]
+      assert.ok(seen.split.every(word => word === longest), `${width}, ${actions[2]}: only ${longest} may split: ${seen.split}`)
+      if (width === 390) assert.deepEqual(seen.split, [], `390, ${actions[2]}: no word split over two lines`)
+      assert.deepEqual(seen.outside, [], `${width}, ${actions[2]}: every word inked inside its own button`)
+      assert.ok(seen.overflow <= 0, `${width}, ${actions[2]}: nothing past the bar: ${seen.overflow}`)
+    }
+    const one = await phoneWords(page, ['Перекласифікувати', 'До списку', 'Додати клас', 'Статус', 'Експорт', '!Видалити'])
+    assert.deepEqual(one.split, ['Перекласифікувати'], `${width}: the one word too long breaks, Видалити and the others stay whole`)
+    assert.deepEqual(one.outside, [])
+    await page.close()
   }
-  await page.close()
 })
 
 test('on a phone words too long to fit at all whole break inside their own buttons, never past them', { skip }, async () => {
   const page = await openInKitFace({ viewport: { width: 390, height: 844 }, hasTouch: true })
   const seen = await phoneWords(page, ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'])
-  assert.ok(seen.tight, 'they do not fit whole')
-  assert.ok(seen.split.length > 0, 'so some break')
+  assert.ok(seen.split.length > 0, 'they do not fit whole, so some break')
   assert.deepEqual(seen.outside, [], 'every word inked inside its own button')
   assert.ok(seen.overflow <= 0, `nothing past the bar: ${seen.overflow}`)
   await page.close()
