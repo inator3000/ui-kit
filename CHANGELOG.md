@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- v2 `Button` `href`: a link to an address outside the router in the
+  button's look (thinginator's "Buy at <site> ↗" on a public list), where
+  `to` only takes a route. `newTab` opens it in a new tab, always with
+  `rel="noopener noreferrer"`; `nofollow` adds `nofollow`. Disabled or
+  loading it has no address and no Tab stop. The kit does not judge the
+  address: an application passes only one it checked.
+
 ## 1.71.0 — 2026-11-16
 
 A minor release for the selection bar's variant B, adopted by

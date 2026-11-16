@@ -15,6 +15,23 @@
       <span v-if="!iconOnly" class="ik-button__label"><slot /></span>
     </a>
   </RouterLink>
+  <a
+    v-else-if="href !== undefined"
+    class="ik-button"
+    :class="classes"
+    :href="inert ? undefined : href"
+    :role="inert ? 'link' : undefined"
+    :target="newTab ? '_blank' : undefined"
+    :rel="rel"
+    :aria-disabled="inert || undefined"
+    :aria-label="ariaLabel || undefined"
+    :aria-busy="loading || undefined"
+    @click="followHref"
+  >
+    <span v-if="loading" class="ik-button__spinner" aria-hidden="true" />
+    <span v-else-if="slots.icon" class="ik-button__icon" aria-hidden="true"><slot name="icon" /></span>
+    <span v-if="!iconOnly" class="ik-button__label"><slot /></span>
+  </a>
   <button
     v-else
     class="ik-button"
@@ -32,7 +49,8 @@
 </template>
 
 <script setup lang="ts">
-// A button, or a link with `to` that looks like one. Three looks: `primary`
+// A button, or a link that looks like one: `to` a route, `href` an
+// address (`newTab`, `nofollow`). Three looks: `primary`
 // (the brand colour: one per surface, what the dialog is for), `soft` (a
 // faint frame, the others), `quiet` (no frame at rest: in a row, beside a
 // title). `tone="danger"` colours a soft or quiet button red on hover and a
@@ -67,6 +85,17 @@ const props = withDefaults(defineProps<{
   iconOnly?: boolean
   /** A link to this route with the button's look; inert while `disabled` or `loading`. */
   to?: RouteLocationRaw
+  /**
+   * A plain link to this address (another site, a file) with the button's
+   * look, when there is no `to`; inert while `disabled` or `loading`. The kit
+   * does not judge the address: an application lets through only what it
+   * means to open (an `http(s)` URL it checked).
+   */
+  href?: string
+  /** With `href`: opens in a new tab, always with `rel="noopener noreferrer"`. */
+  newTab?: boolean
+  /** With `href`: `rel` adds `nofollow` (a link the site does not vouch for). */
+  nofollow?: boolean
   /** `round`: a full radius (an icon-only button on a disc); the fill, press and focus ring follow it. */
   shape?: 'default' | 'round'
 }>(), {
@@ -79,6 +108,9 @@ const props = withDefaults(defineProps<{
   ariaLabel: '',
   iconOnly: false,
   to: undefined,
+  href: undefined,
+  newTab: false,
+  nofollow: false,
   shape: 'default',
 })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
@@ -93,6 +125,20 @@ const classes = computed(() => [
   `ik-button--${props.size}`,
   { 'ik-button--icon-only': props.iconOnly, 'ik-button--loading': props.loading, 'ik-button--round': props.shape === 'round' },
 ])
+
+// A new tab never gets `window.opener` nor this page's address.
+const rel = computed(() => {
+  const words = [...(props.newTab ? ['noopener', 'noreferrer'] : []), ...(props.nofollow ? ['nofollow'] : [])]
+  return words.length ? words.join(' ') : undefined
+})
+
+function followHref(event: MouseEvent) {
+  if (inert.value) {
+    event.preventDefault()
+    return
+  }
+  emit('click', event)
+}
 
 // RouterLink's navigate leaves modified and middle clicks to the browser
 // and skips a click a listener prevented.
