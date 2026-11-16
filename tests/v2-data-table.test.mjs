@@ -173,3 +173,17 @@ test('Escape closes the panel and gives the focus back to the button', async () 
   assert.equal(document.activeElement, button())
   assert.equal(state.emitted.length, 0)
 })
+
+test('a later sort (thenBy) tells a screen reader its order and way, without aria-sort; one for the first sort\'s column is ignored', async () => {
+  mount(() => h(DataTable, {
+    columns, rows,
+    sort: { key: 'name', direction: 'asc' },
+    thenBy: [{ key: 'ram', direction: 'desc' }, { key: 'name', direction: 'desc' }],
+  }))
+  await settle()
+  const button = label => header(label).querySelector('button')
+  assert.equal(button('RAM').getAttribute('aria-description'), 'then by, descending')
+  assert.equal(header('RAM').getAttribute('aria-sort'), null)
+  assert.equal(header('Name').getAttribute('aria-sort'), 'ascending')
+  assert.equal(button('Name').getAttribute('aria-description'), null, 'the first sort is not a later one too')
+})

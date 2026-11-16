@@ -26,6 +26,7 @@
               v-if="column.sortable"
               type="button"
               class="ik-data-table__sort"
+              :aria-description="thenSays(column)"
               @click="emit('update:sort', nextSort(sort, column))"
             >
               <span>{{ column.label }}</span>
@@ -78,8 +79,9 @@
 // is a button: a press sorts by it in its `firstDirection`, a second turns
 // it the other way (`update:sort`); the sorted header carries `aria-sort`
 // and an arrow. `thenBy`, the sorts that order the ties after it (first one
-// first), give their headers a fainter arrow each, with no `aria-sort` (one
-// header has it); a press on one sorts by it as on any other. The table never sorts the rows itself: the owner asks its
+// first), give their headers a fainter arrow each and an `aria-description`
+// ("then by, descending"), with no `aria-sort` (one header has it); an entry
+// for `sort`'s own column is ignored, and a press on one sorts by it as on any other. The table never sorts the rows itself: the owner asks its
 // server and hands the rows back. The region is a Tab stop only while it
 // scrolls sideways, so the keyboard can reach the hidden columns; a table
 // that fits adds no stop in front of its header buttons.
@@ -104,7 +106,11 @@ const props = withDefaults(defineProps<{
   /** A cell's value; the row's field of the column's `key` without one. */
   value?: (row: T, column: DataTableColumn) => unknown
   sort?: DataTableSort | null
-  /** The sorts after `sort` that order its ties: their headers show a fainter arrow. */
+  /**
+   * The sorts after `sort` that order its ties: their headers show a fainter
+   * arrow and tell a screen reader "then by, descending". An entry for
+   * `sort`'s own column is ignored.
+   */
   thenBy?: readonly DataTableSort[]
   /** The first column stays at the left edge while the table scrolls sideways. */
   stickyFirst?: boolean
@@ -190,6 +196,12 @@ function thenOf(column: DataTableColumn): DataTableSort | undefined {
 
 function directionOf(column: DataTableColumn): DataTableSort['direction'] | undefined {
   return props.sort?.key === column.key ? props.sort.direction : thenOf(column)?.direction
+}
+
+function thenSays(column: DataTableColumn): string | undefined {
+  const then = thenOf(column)
+  if (!then) return undefined
+  return `then by, ${then.direction === 'asc' ? 'ascending' : 'descending'}`
 }
 
 function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefined {
@@ -300,7 +312,8 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 }
 
 .ik-data-table__head--then .ik-data-table__arrow {
-  opacity: .45;
+  /* 3.4:1 over the header, past WCAG's 3:1 for a control's state; the first sort's stays full. */
+  opacity: .7;
 }
 
 .ik-data-table__arrow--desc {

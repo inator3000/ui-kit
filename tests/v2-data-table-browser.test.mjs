@@ -86,7 +86,8 @@ test('every sorted header shows its arrow: the first sort full, each later one f
   const status = await arrow('Status')
   const place = await arrow('Place')
   assert.deepEqual(name, { opacity: 1, turned: false, sort: 'ascending' }, 'the first sort: full, up, aria-sort')
-  assert.ok(status.opacity > 0.2 && status.opacity < 1, `a later sort shows a fainter arrow: ${status.opacity}`)
+  // At .65 or more the dim arrow keeps WCAG's 3:1 over the header.
+  assert.ok(status.opacity >= 0.65 && status.opacity < 1, `a later sort shows a fainter arrow, still 3:1: ${status.opacity}`)
   assert.equal(status.turned, true, 'turned down for Z to A')
   assert.equal(status.sort, null, 'aria-sort stays on the first sort')
   assert.equal(place.opacity, 0, 'an unsorted header shows none')
