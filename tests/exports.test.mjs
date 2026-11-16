@@ -63,7 +63,7 @@ const API = [
   'createAuthSessionController', 'isAuthFailure', 'createInatorApiContext', 'DEFAULT_SESSION_REQUEST_TIMEOUT_MS',
   'createRequestScope', 'requestEndpointPath', 'requestPathMatches', 'requestScope', 'apiErrorCode', 'errorMessage',
   'requestFailureMessage', 'isAuthenticationFailure', 'isAuthorizationFailure', 'isClientFailure', 'isServerFailure',
-  'isNotFoundFailure', 'isConflictFailure', 'isNetworkFailure', 'isTimeoutFailure', 'isAbortFailure', 'isWorkspaceReadOnlyFailure', 'signInError', 'registrationError',
+  'isNotFoundFailure', 'isConflictFailure', 'isNetworkFailure', 'isTimeoutFailure', 'isAbortFailure', 'isWorkspaceRoleRefusal', 'ROLE_REFUSAL_MESSAGE', 'signInError', 'registrationError',
   'retryAfterSeconds',
 ]
 

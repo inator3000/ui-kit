@@ -2,15 +2,17 @@
 // CardHeader's #title slot beside the title (#card-tip, the title one
 // line, cut with an ellipsis), and the same Card inside an open Modal
 // (#modal-tip) when `window.fixture.modal`; and a reference card of query
-// examples 400px wide (#ref-tip, `width`), long enough to be capped and
+// examples 400px wide (#ref-tip, `width`, `window.fixture.width`), long enough to be capped and
 // scroll on a phone. For v2-info-tip-layout.test.mjs.
 import { createApp, h, reactive } from 'vue'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import { Card, CardContent, CardHeader, InfoTip, Modal } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
-const fixture = reactive({ modal: false })
+const fixture = reactive({ modal: false, width: 400 })
 window.fixture = fixture
+// The reference card's tip (on the top layer, a child of its InfoTip).
+window.refTip = () => document.getElementById('ref-tip').closest('.ik-info-tip').querySelector('.ik-info-tip__tip')
 
 const TIP = 'Fields every thing of this class has, on top of the built-in ones: their names, their types and the order they are shown in on the thing\'s page.'
 
@@ -49,7 +51,7 @@ createApp({
   render: () => h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', background: 'var(--color-surface-0)', color: 'var(--color-text)', maxWidth: '640px' } }, [
     h('p', null, [
       'Search ',
-      h(InfoTip, { id: 'ref-tip', width: 400, 'aria-label': 'Search syntax' }, {
+      h(InfoTip, { id: 'ref-tip', width: fixture.width, 'aria-label': 'Search syntax' }, {
         trigger: () => h('span', null, '?'),
         default: reference,
       }),

@@ -17,11 +17,14 @@ export interface RequestFailureMessageOptions {
    */
   unreachablePrefix?: string
   /**
-   * Message used when the user's workspace role refuses a change (a 403 with
-   * backend-kit's code `workspace_read_only`, `isWorkspaceReadOnlyFailure`).
-   * Defaults to "You can view this workspace but not edit it."
+   * Message used when the user's workspace role refuses the request
+   * (`isWorkspaceRoleRefusal`). Defaults to "Your role in this workspace
+   * does not allow this." An application whose only such refusal is a
+   * viewer's change may say that ("You can view this workspace but not
+   * edit it."): backend-kit sends the same code to an editor at an
+   * owner-only route, and on a read.
    */
-  readOnly?: string
+  roleRefusal?: string
 }
 
 const DEFAULT_SERVICE_UNAVAILABLE_MESSAGE =
@@ -33,11 +36,17 @@ const DEFAULT_UNREACHABLE_PREFIX =
 const DEFAULT_UNREACHABLE_MESSAGE =
   `${DEFAULT_UNREACHABLE_PREFIX} Check the connection and try again.`
 
-const DEFAULT_READ_ONLY_MESSAGE =
-  'You can view this workspace but not edit it.'
+const DEFAULT_ROLE_REFUSAL_MESSAGE =
+  'Your role in this workspace does not allow this.'
 
-/** What a change the user's workspace role refuses reads as. */
-export const READ_ONLY_MESSAGE = DEFAULT_READ_ONLY_MESSAGE
+/** What a request the user's workspace role refuses reads as. */
+export const ROLE_REFUSAL_MESSAGE = DEFAULT_ROLE_REFUSAL_MESSAGE
+
+// backend-kit's codes for a member whose role the route does not allow:
+// `workspace_read_only` (any role outside the allowed ones, a viewer's
+// change or an editor at an owner-only route, on a read too) and
+// `workspace_role_invalid` (a role the server does not know).
+const ROLE_REFUSAL_CODES = new Set(['workspace_read_only', 'workspace_role_invalid'])
 
 /** What a request that never reached the server reads as. */
 export const UNREACHABLE_MESSAGE = DEFAULT_UNREACHABLE_MESSAGE
@@ -116,12 +125,13 @@ export function apiErrorCode(error: unknown): string | undefined {
 }
 
 /**
- * The server refused a change because the user's workspace role only lets
- * them view it: backend-kit's `get_workspace_operation` answers 403 with
- * `{"detail": {"code": "workspace_read_only"}}`.
+ * The server refused the request for the user's role in the workspace: a
+ * 403 with backend-kit's `workspace_read_only` or `workspace_role_invalid`.
+ * The code does not say which role was needed, so neither does the kit.
  */
-export function isWorkspaceReadOnlyFailure(error: unknown): error is ApiError {
-  return isAuthorizationFailure(error) && apiErrorCode(error) === 'workspace_read_only'
+export function isWorkspaceRoleRefusal(error: unknown): error is ApiError {
+  const code = apiErrorCode(error)
+  return isAuthorizationFailure(error) && code !== undefined && ROLE_REFUSAL_CODES.has(code)
 }
 
 /** Preserve a useful API/runtime message while retaining a caller-owned fallback. */
@@ -136,8 +146,8 @@ export function errorMessage(error: unknown, fallback: string): string {
  * Return safe presentation copy for an API request failure. Expected 4xx
  * details remain visible, while 5xx, timeouts, and transport failures receive
  * stable user-facing messages; the runtime's text for a request that never
- * reached the server ("Failed to fetch") is never shown. A change refused
- * for a view-only workspace role says so in plain words (`readOnly`).
+ * reached the server ("Failed to fetch") is never shown. A request the
+ * user's workspace role refuses says so in plain words (`roleRefusal`).
  */
 export function requestFailureMessage(
   error: unknown,
@@ -147,7 +157,7 @@ export function requestFailureMessage(
   if (isServerFailure(error)) {
     return options.serviceUnavailable ?? DEFAULT_SERVICE_UNAVAILABLE_MESSAGE
   }
-  if (isWorkspaceReadOnlyFailure(error)) return options.readOnly || DEFAULT_READ_ONLY_MESSAGE
+  if (isWorkspaceRoleRefusal(error)) return options.roleRefusal || DEFAULT_ROLE_REFUSAL_MESSAGE
   if (error instanceof ApiError) return error.detail || fallback
   if (isTimeoutFailure(error)) return options.timeout ?? DEFAULT_TIMEOUT_MESSAGE
   if (isAbortFailure(error)) return fallback

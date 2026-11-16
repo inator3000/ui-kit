@@ -373,9 +373,9 @@ checks in each API module:
   TypeError, matched by the words each runtime gives it ("Failed to fetch",
   "NetworkError when attempting to fetch resource.", "Load failed"), so a
   TypeError from application code does not count.
-- `isWorkspaceReadOnlyFailure`: a `403` with backend-kit's code
-  `workspace_read_only` (`get_workspace_operation`): the user's workspace
-  role lets them view, not change.
+- `isWorkspaceRoleRefusal`: a `403` with backend-kit's code
+  `workspace_read_only` or `workspace_role_invalid`: the user's role in the
+  workspace does not allow the request.
 
 `errorMessage(error, fallback)` preserves a useful API/runtime message.
 `requestFailureMessage(error, fallback)` is the normal UI helper: it preserves
@@ -398,10 +398,15 @@ the browser's own words. `unreachable` replaces that sentence; an
 stand before the browser's words), and still prefixes the message of any
 other runtime error.
 
-A change refused for a view-only workspace role (`isWorkspaceReadOnlyFailure`)
-reads "You can view this workspace but not edit it." (`READ_ONLY_MESSAGE`)
-instead of the server's "Workspace role does not permit this operation";
-`readOnly` replaces it. Any other `403` keeps the server's words. Shown in a
+A request the user's workspace role refuses (`isWorkspaceRoleRefusal`) reads
+"Your role in this workspace does not allow this." (`ROLE_REFUSAL_MESSAGE`)
+instead of the server's "Workspace role does not permit this operation". The
+code does not name the role that was needed: backend-kit sends
+`workspace_read_only` for a viewer's change, and for an editor at an
+owner-only route (`make_require_workspace_roles`), on a read too. An
+application whose only such refusal is a viewer's change passes
+`roleRefusal: 'You can view this workspace but not edit it.'`. Any other
+`403` keeps the server's words. Shown in a
 v2 `InlineNotice` with `reveal`, a failed save is then scrolled to, focused
 and read out in words the user can act on, with nothing app-local (1.70.0).
 

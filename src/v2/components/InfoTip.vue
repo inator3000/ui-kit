@@ -80,14 +80,19 @@ defineSlots<{
 }>()
 
 const props = defineProps<{
-  /** The most the tip is wide: pixels or a CSS length (280px by default; never past the screen less 16px). */
+  /** The most the tip is wide: pixels (a number, or a string of one) or a CSS length; 280px by default, never past the screen less 16px. */
   width?: number | string
 }>()
 
+// A bare number, or a string of one (`width="400"` in a template), is pixels.
+// A length the browser cannot read would void the screen cap with it
+// (`min()` invalid, so `max-width: none`): the default stays then.
 const widthStyle = computed(() => {
-  const { width } = props
-  if (width === undefined || width === '') return undefined
-  return { '--ik-info-tip-max-width': typeof width === 'number' ? `${width}px` : width }
+  const raw = String(props.width ?? '').trim()
+  if (!raw) return undefined
+  const width = /^\d+(\.\d+)?$/.test(raw) ? `${raw}px` : raw
+  if (typeof CSS !== 'undefined' && !CSS.supports('max-width', `min(${width}, 1px)`)) return undefined
+  return { '--ik-info-tip-max-width': width }
 })
 
 const { root: rootAttrs, input: buttonAttrs } = splitAttrs(useAttrs())

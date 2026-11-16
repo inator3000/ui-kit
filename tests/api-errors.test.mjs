@@ -15,7 +15,7 @@ import {
   isNotFoundFailure,
   isServerFailure,
   isTimeoutFailure,
-  isWorkspaceReadOnlyFailure,
+  isWorkspaceRoleRefusal,
   requestFailureMessage,
 } from '../dist/api.js'
 
@@ -175,31 +175,35 @@ test('apiErrorCode reads the code of the canonical error body and nothing else',
   assert.equal(apiErrorCode({ body: canonical }), undefined)
 })
 
-// backend-kit's `get_workspace_operation` refuses a viewer's change with this
-// body; its message is the server's words, not the user's.
-function refusal(status, code) {
+// backend-kit refuses a member whose role a route does not allow with this
+// body (`get_workspace_operation`, `make_require_workspace_roles`); its
+// message is the server's words, not the user's.
+function refusal(status, code, method = 'PATCH') {
   const detail = { code, message: 'Workspace role does not permit this operation', params: {} }
   return new ApiError(
     new Response(JSON.stringify({ detail }), { status, headers: { 'Content-Type': 'application/json' } }),
     detail.message,
     { detail },
-    'PATCH',
+    method,
   )
 }
 
-test('a change refused for a view-only workspace role reads in plain words', () => {
-  const readOnly = refusal(403, 'workspace_read_only')
-  assert.equal(isWorkspaceReadOnlyFailure(readOnly), true)
-  assert.equal(requestFailureMessage(readOnly, 'Save failed'), 'You can view this workspace but not edit it.')
+test('a request the workspace role refuses reads in plain words that do not name a role', () => {
+  // A viewer's change, an editor reading an owner-only route (the same
+  // code, a read), a role the server does not know.
+  for (const refused of [refusal(403, 'workspace_read_only'), refusal(403, 'workspace_read_only', 'GET'), refusal(403, 'workspace_role_invalid')]) {
+    assert.equal(isWorkspaceRoleRefusal(refused), true)
+    assert.equal(requestFailureMessage(refused, 'Save failed'), 'Your role in this workspace does not allow this.')
+  }
   assert.equal(
-    requestFailureMessage(readOnly, 'Save failed', { readOnly: 'Only an editor can change this.' }),
-    'Only an editor can change this.',
+    requestFailureMessage(refusal(403, 'workspace_read_only'), 'Save failed', { roleRefusal: 'You can view this workspace but not edit it.' }),
+    'You can view this workspace but not edit it.',
   )
 })
 
 test('another refusal keeps the server\'s words', () => {
-  for (const other of [refusal(403, 'workspace_owner_required'), refusal(404, 'workspace_read_only'), apiError(403, 'Forbidden')]) {
-    assert.equal(isWorkspaceReadOnlyFailure(other), false)
+  for (const other of [refusal(403, 'workspace_mismatch'), refusal(404, 'workspace_read_only'), apiError(403, 'Forbidden')]) {
+    assert.equal(isWorkspaceRoleRefusal(other), false)
     assert.equal(requestFailureMessage(other, 'Save failed'), other.detail)
   }
 })

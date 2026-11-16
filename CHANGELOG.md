@@ -17,11 +17,13 @@ search help and a viewer's refused save). No backend-kit change.
   edge fading into the surface (the bottom while there is more below, the
   top once scrolled), so the last visible line does not read as cut off
   (#258).
-- `isWorkspaceReadOnlyFailure` and `READ_ONLY_MESSAGE`: a change refused for
-  a view-only workspace role (403, `workspace_read_only`) reads "You can
-  view this workspace but not edit it." in `requestFailureMessage`
-  (`readOnly` overrides it), so every kit page and an application's revealed
-  save failure say it with no app-local wording (#252).
+- `isWorkspaceRoleRefusal` and `ROLE_REFUSAL_MESSAGE`: a request the user's
+  workspace role refuses (403, backend-kit's `workspace_read_only` or
+  `workspace_role_invalid`) reads "Your role in this workspace does not allow
+  this." in `requestFailureMessage`, on every kit page too; `roleRefusal`
+  replaces it (an application whose only such refusal is a viewer's change
+  may say so). The code does not name the needed role (an editor at an
+  owner-only route gets it as well), so the kit's words do not either (#252).
 
 ## 1.69.0 — 2026-11-16
 
