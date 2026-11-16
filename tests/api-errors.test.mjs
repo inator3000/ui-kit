@@ -15,6 +15,7 @@ import {
   isNotFoundFailure,
   isServerFailure,
   isTimeoutFailure,
+  isWorkspaceReadOnlyFailure,
   requestFailureMessage,
 } from '../dist/api.js'
 
@@ -172,4 +173,33 @@ test('apiErrorCode reads the code of the canonical error body and nothing else',
   // A failure that never reached the server has none either.
   assert.equal(apiErrorCode(new TypeError('Failed to fetch')), undefined)
   assert.equal(apiErrorCode({ body: canonical }), undefined)
+})
+
+// backend-kit's `get_workspace_operation` refuses a viewer's change with this
+// body; its message is the server's words, not the user's.
+function refusal(status, code) {
+  const detail = { code, message: 'Workspace role does not permit this operation', params: {} }
+  return new ApiError(
+    new Response(JSON.stringify({ detail }), { status, headers: { 'Content-Type': 'application/json' } }),
+    detail.message,
+    { detail },
+    'PATCH',
+  )
+}
+
+test('a change refused for a view-only workspace role reads in plain words', () => {
+  const readOnly = refusal(403, 'workspace_read_only')
+  assert.equal(isWorkspaceReadOnlyFailure(readOnly), true)
+  assert.equal(requestFailureMessage(readOnly, 'Save failed'), 'You can view this workspace but not edit it.')
+  assert.equal(
+    requestFailureMessage(readOnly, 'Save failed', { readOnly: 'Only an editor can change this.' }),
+    'Only an editor can change this.',
+  )
+})
+
+test('another refusal keeps the server\'s words', () => {
+  for (const other of [refusal(403, 'workspace_owner_required'), refusal(404, 'workspace_read_only'), apiError(403, 'Forbidden')]) {
+    assert.equal(isWorkspaceReadOnlyFailure(other), false)
+    assert.equal(requestFailureMessage(other, 'Save failed'), other.detail)
+  }
 })

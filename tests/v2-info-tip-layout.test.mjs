@@ -68,3 +68,60 @@ test('inside an open Modal it wraps the same', { skip }, async () => {
   await settle(page)
   assertWraps(await measure(page, 'modal-tip'), 280, 'in the Modal')
 })
+
+/** The reference tip's width, whether it scrolls, and which cut edges fade. */
+const scrolled = (on) => on.evaluate(() => {
+  const tip = document.getElementById('ref-tip').closest('.ik-info-tip').querySelector('.ik-info-tip__tip')
+  const fade = (pseudo) => getComputedStyle(tip, pseudo).content !== 'none'
+  return {
+    open: tip.matches(':popover-open'),
+    width: tip.getBoundingClientRect().width,
+    scrolls: tip.scrollHeight > tip.clientHeight + 1,
+    above: fade('::before'),
+    below: fade('::after'),
+  }
+})
+
+test('`width` lets a reference card be wider than 280px, never past the screen', { skip }, async () => {
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => { window.fixture.modal = false })
+  await settle(page)
+  await page.hover('#ref-tip')
+  await settle(page)
+  const wide = await scrolled(page)
+  assert.ok(wide.open, 'the tip is open')
+  assert.ok(wide.width > 280 && wide.width <= 400.5, `wider than 280, 400 at the most: ${wide.width}`)
+  assert.ok(!wide.scrolls && !wide.below && !wide.above, 'it fits a 720px window: no fade')
+  await page.mouse.move(0, 0)
+  await settle(page)
+})
+
+test('on a 360×640 phone a capped tip fades at the cut edge, and at the top once scrolled', { skip }, async () => {
+  const phone = await openPage('../fixtures/v2-info-tip-page.mjs', { hasTouch: true, viewport: { width: 360, height: 640 } })
+  await phone.evaluate(() => { document.querySelector('#app > div').style.paddingTop = '300px' })
+  await phone.tap('#ref-tip')
+  await settle(phone)
+  const top = await scrolled(phone)
+  assert.ok(top.open && top.scrolls, `capped and scrolling: ${JSON.stringify(top)}`)
+  assert.ok(top.width <= 360 - 16 + 0.5, `inside the screen: ${top.width}`)
+  assert.ok(top.below && !top.above, `more below: the bottom fades, not the top (${JSON.stringify(top)})`)
+  await phone.evaluate(() => {
+    const tip = document.getElementById('ref-tip').closest('.ik-info-tip').querySelector('.ik-info-tip__tip')
+    tip.scrollTop = tip.scrollHeight
+  })
+  await settle(phone)
+  const end = await scrolled(phone)
+  assert.ok(end.above && !end.below, `scrolled to the end: the top fades, not the bottom (${JSON.stringify(end)})`)
+})
+
+test('a tip that fits and is capped when the window shrinks starts to fade', { skip }, async () => {
+  const laptop = await openPage('../fixtures/v2-info-tip-page.mjs', { viewport: { width: 1280, height: 800 } })
+  await laptop.hover('#ref-tip')
+  await settle(laptop)
+  const fits = await scrolled(laptop)
+  assert.ok(fits.open && !fits.scrolls && !fits.below, `it fits at 800px: ${JSON.stringify(fits)}`)
+  await laptop.setViewportSize({ width: 1280, height: 320 })
+  await settle(laptop)
+  const capped = await scrolled(laptop)
+  assert.ok(capped.open && capped.scrolls && capped.below, `capped at 320px, the cut edge fades: ${JSON.stringify(capped)}`)
+})

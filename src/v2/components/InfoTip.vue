@@ -19,8 +19,11 @@
       :id="tipId"
       ref="popover"
       class="ik-info-tip__tip"
+      :class="{ 'ik-info-tip__tip--more-above': moreAbove, 'ik-info-tip__tip--more-below': moreBelow }"
+      :style="widthStyle"
       role="tooltip"
       popover="manual"
+      @scroll.passive="measureScroll"
       @mouseenter="onTipEnter"
       @mouseleave="onHoverLeave"
     >
@@ -34,7 +37,7 @@
 // screen can open too. The trigger is a button that looks like what it
 // holds (`#trigger`: no chrome of its own, the brand ring on keyboard
 // focus); the tip (the default slot) is a popover on the top layer under
-// the trigger's left end, 6px below, 280px wide at the most, the kit's
+// the trigger's left end, 6px below, 280px wide at the most (`width`), the kit's
 // second surface on a 10px radius with 8px by 10px of padding, 12.5px type
 // (`useAnchoredPopover`: flipped above where the screen below is short,
 // slid inside the viewport, closed when the trigger scrolls away or a tap
@@ -55,7 +58,14 @@
 // `aria-expanded` on the trigger, `aria-describedby` to the tip
 // (`role="tooltip"`) while it is open. `class` and `style` land on the
 // box, every other attribute (`id`) on the trigger.
-import { onBeforeUnmount, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
+//
+// `width` lets a long tip (a reference card of examples) be wider than
+// 280px: a number of pixels or a CSS length, never wider than the screen
+// less 16px. An application's CSS can set `--ik-info-tip-max-width` on the
+// InfoTip (or above it) instead. A tip taller than its room is capped and
+// scrolls; then its cut edge fades into the surface (28px, top and/or
+// bottom), so a last line that is not the last reads as more to come.
+import { computed, onBeforeUnmount, ref, useAttrs, useId, useTemplateRef, watch } from 'vue'
 import { splitAttrs } from '../attrs'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -69,6 +79,17 @@ defineSlots<{
   default(): unknown
 }>()
 
+const props = defineProps<{
+  /** The most the tip is wide: pixels or a CSS length (280px by default; never past the screen less 16px). */
+  width?: number | string
+}>()
+
+const widthStyle = computed(() => {
+  const { width } = props
+  if (width === undefined || width === '') return undefined
+  return { '--ik-info-tip-max-width': typeof width === 'number' ? `${width}px` : width }
+})
+
 const { root: rootAttrs, input: buttonAttrs } = splitAttrs(useAttrs())
 const hoverable = useMediaQuery('(hover: hover)')
 const open = ref(false)
@@ -76,6 +97,17 @@ const root = useTemplateRef<HTMLElement>('root')
 const button = useTemplateRef<HTMLButtonElement>('button')
 const popover = useTemplateRef<HTMLElement>('popover')
 const tipId = useId()
+// A capped tip that scrolls: which edges cut text off.
+const moreAbove = ref(false)
+const moreBelow = ref(false)
+let sized: ResizeObserver | undefined
+
+function measureScroll() {
+  const tip = popover.value
+  if (!tip) return
+  moreAbove.value = tip.scrollTop > 1
+  moreBelow.value = tip.scrollTop + tip.clientHeight < tip.scrollHeight - 1
+}
 
 const anchored = useAnchoredPopover({
   anchor: () => button.value,
@@ -139,15 +171,25 @@ watch(open, (shown) => {
   if (shown) {
     document.addEventListener('keydown', onEscape, true)
     anchored.show()
+    // Capped after it is placed, and again as the page moves under it.
+    if (popover.value && typeof ResizeObserver !== 'undefined') {
+      sized ??= new ResizeObserver(measureScroll)
+      sized.observe(popover.value)
+    }
+    measureScroll()
   } else {
     document.removeEventListener('keydown', onEscape, true)
     anchored.hide()
+    sized?.disconnect()
+    moreAbove.value = false
+    moreBelow.value = false
   }
 }, { flush: 'post' })
 
 onBeforeUnmount(() => {
   clearTimeout(closeTimer)
   document.removeEventListener('keydown', onEscape, true)
+  sized?.disconnect()
 })
 
 function onFocus(event: FocusEvent) {
@@ -209,7 +251,7 @@ function onClick(event: MouseEvent) {
   inset: auto;
   box-sizing: border-box;
   width: max-content;
-  max-width: min(280px, calc(100vw - 16px));
+  max-width: min(var(--ik-info-tip-max-width, 280px), calc(100vw - 16px));
   margin: 0;
   padding: 8px 10px;
   overflow-x: hidden;
@@ -259,6 +301,33 @@ function onClick(event: MouseEvent) {
   .ik-info-tip__tip[data-placement="top"]:popover-open {
     transform: translateY(4px);
   }
+}
+
+/* A capped tip's cut edge fades into the surface: held at the edge of the
+   scrolled box (sticky), over the text, taking no room (the negative margin)
+   and no pointer. Out to the border, past the 10px padding. */
+.ik-info-tip__tip--more-above::before,
+.ik-info-tip__tip--more-below::after {
+  content: '';
+  display: block;
+  position: sticky;
+  height: 28px;
+  margin-inline: -10px;
+  pointer-events: none;
+}
+
+.ik-info-tip__tip--more-above::before {
+  top: 0;
+  margin-top: -8px;
+  margin-bottom: -20px;
+  background: linear-gradient(to top, transparent, var(--color-surface-2) 85%);
+}
+
+.ik-info-tip__tip--more-below::after {
+  bottom: 0;
+  margin-top: -20px;
+  margin-bottom: -8px;
+  background: linear-gradient(to bottom, transparent, var(--color-surface-2) 85%);
 }
 
 .ik-info-tip__tip::backdrop {

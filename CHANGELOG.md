@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 1.70.0 — 2026-11-16
+
+A minor release for ui-kit#258 and ui-kit#252 (thinginator's
+search help and a viewer's refused save). No backend-kit change.
+
+### Added
+
+- v2 `InfoTip` `width`: the most the tip is wide (a number of pixels or a CSS
+  length; 280px by default, never past the screen less 16px), also settable
+  as `--ik-info-tip-max-width` from an application's CSS. A reference card of
+  examples no longer needs an override of the kit's private class (#258).
+- v2 `InfoTip`: a tip capped by its room scrolls with a sign of it, its cut
+  edge fading into the surface (the bottom while there is more below, the
+  top once scrolled), so the last visible line does not read as cut off
+  (#258).
+- `isWorkspaceReadOnlyFailure` and `READ_ONLY_MESSAGE`: a change refused for
+  a view-only workspace role (403, `workspace_read_only`) reads "You can
+  view this workspace but not edit it." in `requestFailureMessage`
+  (`readOnly` overrides it), so every kit page and an application's revealed
+  save failure say it with no app-local wording (#252).
+
 ## 1.69.0 — 2026-11-16
 
 A minor release: moving to

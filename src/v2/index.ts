@@ -381,6 +381,7 @@ export type { LocalDateKey, LocalDayRange } from './runtime/dates'
 // both layers (the root's `src/api` re-exports them).
 export { ApiError } from './api/error'
 export {
+  READ_ONLY_MESSAGE,
   UNREACHABLE_MESSAGE,
   apiErrorCode,
   errorMessage,
@@ -394,6 +395,7 @@ export {
   isNotFoundFailure,
   isServerFailure,
   isTimeoutFailure,
+  isWorkspaceReadOnlyFailure,
   requestFailureMessage,
 } from './api/errors'
 export type { RequestFailureMessageOptions } from './api/errors'

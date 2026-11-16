@@ -373,6 +373,9 @@ checks in each API module:
   TypeError, matched by the words each runtime gives it ("Failed to fetch",
   "NetworkError when attempting to fetch resource.", "Load failed"), so a
   TypeError from application code does not count.
+- `isWorkspaceReadOnlyFailure`: a `403` with backend-kit's code
+  `workspace_read_only` (`get_workspace_operation`): the user's workspace
+  role lets them view, not change.
 
 `errorMessage(error, fallback)` preserves a useful API/runtime message.
 `requestFailureMessage(error, fallback)` is the normal UI helper: it preserves
@@ -394,6 +397,13 @@ the browser's own words. `unreachable` replaces that sentence; an
 `unreachablePrefix` that is set and not empty replaces it too (it used to
 stand before the browser's words), and still prefixes the message of any
 other runtime error.
+
+A change refused for a view-only workspace role (`isWorkspaceReadOnlyFailure`)
+reads "You can view this workspace but not edit it." (`READ_ONLY_MESSAGE`)
+instead of the server's "Workspace role does not permit this operation";
+`readOnly` replaces it. Any other `403` keeps the server's words. Shown in a
+v2 `InlineNotice` with `reveal`, a failed save is then scrolled to, focused
+and read out in words the user can act on, with nothing app-local (1.70.0).
 
 `apiErrorCode(error)` returns the machine-readable code of a failed request:
 `detail.code` of backend-kit's canonical error body,

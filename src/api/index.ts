@@ -36,6 +36,7 @@ export {
   isNotFoundFailure,
   isServerFailure,
   isTimeoutFailure,
+  isWorkspaceReadOnlyFailure,
   requestFailureMessage,
   type RequestFailureMessageOptions,
 } from './errors'

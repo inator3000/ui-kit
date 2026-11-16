@@ -16,6 +16,12 @@ export interface RequestFailureMessageOptions {
    * own words for a failed request ("Failed to fetch") are never shown.
    */
   unreachablePrefix?: string
+  /**
+   * Message used when the user's workspace role refuses a change (a 403 with
+   * backend-kit's code `workspace_read_only`, `isWorkspaceReadOnlyFailure`).
+   * Defaults to "You can view this workspace but not edit it."
+   */
+  readOnly?: string
 }
 
 const DEFAULT_SERVICE_UNAVAILABLE_MESSAGE =
@@ -26,6 +32,12 @@ const DEFAULT_UNREACHABLE_PREFIX =
   'Couldn’t reach the service.'
 const DEFAULT_UNREACHABLE_MESSAGE =
   `${DEFAULT_UNREACHABLE_PREFIX} Check the connection and try again.`
+
+const DEFAULT_READ_ONLY_MESSAGE =
+  'You can view this workspace but not edit it.'
+
+/** What a change the user's workspace role refuses reads as. */
+export const READ_ONLY_MESSAGE = DEFAULT_READ_ONLY_MESSAGE
 
 /** What a request that never reached the server reads as. */
 export const UNREACHABLE_MESSAGE = DEFAULT_UNREACHABLE_MESSAGE
@@ -103,6 +115,15 @@ export function apiErrorCode(error: unknown): string | undefined {
   return isJsonObject(detail) && typeof detail.code === 'string' ? detail.code : undefined
 }
 
+/**
+ * The server refused a change because the user's workspace role only lets
+ * them view it: backend-kit's `get_workspace_operation` answers 403 with
+ * `{"detail": {"code": "workspace_read_only"}}`.
+ */
+export function isWorkspaceReadOnlyFailure(error: unknown): error is ApiError {
+  return isAuthorizationFailure(error) && apiErrorCode(error) === 'workspace_read_only'
+}
+
 /** Preserve a useful API/runtime message while retaining a caller-owned fallback. */
 export function errorMessage(error: unknown, fallback: string): string {
   if (error instanceof ApiError) return error.detail || fallback
@@ -115,7 +136,8 @@ export function errorMessage(error: unknown, fallback: string): string {
  * Return safe presentation copy for an API request failure. Expected 4xx
  * details remain visible, while 5xx, timeouts, and transport failures receive
  * stable user-facing messages; the runtime's text for a request that never
- * reached the server ("Failed to fetch") is never shown.
+ * reached the server ("Failed to fetch") is never shown. A change refused
+ * for a view-only workspace role says so in plain words (`readOnly`).
  */
 export function requestFailureMessage(
   error: unknown,
@@ -125,6 +147,7 @@ export function requestFailureMessage(
   if (isServerFailure(error)) {
     return options.serviceUnavailable ?? DEFAULT_SERVICE_UNAVAILABLE_MESSAGE
   }
+  if (isWorkspaceReadOnlyFailure(error)) return options.readOnly || DEFAULT_READ_ONLY_MESSAGE
   if (error instanceof ApiError) return error.detail || fallback
   if (isTimeoutFailure(error)) return options.timeout ?? DEFAULT_TIMEOUT_MESSAGE
   if (isAbortFailure(error)) return fallback
