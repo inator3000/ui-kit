@@ -193,6 +193,10 @@ test('nothing moves while rows are picked: 1 to 1234 selected, Select all to Cle
   await page.waitForTimeout(100)
   const many = await layout(page)
   assert.equal(await page.locator('.ik-selection-bar__count strong').textContent(), '1234 selected')
+  // The kept room is no text of the bar's: an application finds its parts by their words.
+  assert.equal(await page.locator('.ik-selection-bar__count').textContent(), '1234 selected')
+  assert.equal(await page.locator('.ik-selection-bar .ik-button').first().textContent(), 'Select all')
+  assert.ok(await page.getByRole('button', { name: 'Select all', exact: true }).isVisible(), 'named Select all, not Select allClear')
   same(one, many, '1 → 1234 selected')
   await page.evaluate(() => { window.state.all = true })
   await page.waitForTimeout(100)

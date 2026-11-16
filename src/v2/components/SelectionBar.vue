@@ -10,20 +10,11 @@
     >
       <div class="ik-selection-bar__lead">
         <span class="ik-selection-bar__count" aria-live="polite">
-          <span class="ik-selection-bar__fit">
-            <strong>{{ countText(count) }}</strong>
-            <span class="ik-selection-bar__reserve" aria-hidden="true">{{ countText(9999) }}</span>
-          </span>
-          <span v-if="loadedOf" class="ik-selection-bar__fit">
-            <span class="ik-selection-bar__scope">{{ loadedOf }}</span>
-            <span class="ik-selection-bar__reserve" aria-hidden="true">{{ fourDigits(loadedOf) }}</span>
-          </span>
+          <strong class="ik-selection-bar__fit" :data-reserve="countText(9999)">{{ countText(count) }}</strong>
+          <span v-if="loadedOf" class="ik-selection-bar__fit ik-selection-bar__scope" :data-reserve="fourDigits(loadedOf)">{{ loadedOf }}</span>
         </span>
         <Button v-if="pickAllShown" size="small" variant="quiet" :disabled="busy" @click="emit('pickAll', !allPicked)">
-          <span class="ik-selection-bar__fit">
-            <span>{{ pickAllText }}</span>
-            <span class="ik-selection-bar__reserve" aria-hidden="true">{{ pickAllOther }}</span>
-          </span>
+          <span class="ik-selection-bar__fit" :data-reserve="pickAllOther">{{ pickAllText }}</span>
         </Button>
       </div>
       <span v-if="slots.actions" class="ik-selection-bar__rule" aria-hidden="true" />
@@ -239,27 +230,24 @@ onScopeDispose(() => unregister?.())
 }
 
 /* A text and, invisibly in the same place, the widest it will be: "9999
-   selected", Clear for Select all. The room is kept, so nothing moves. */
+   selected", Clear for Select all. The room is kept, so nothing moves. The
+   room is generated content: not the element's text, nor its name. */
 .ik-selection-bar__fit {
-  display: inline-grid;
-  justify-items: start;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
-.ik-selection-bar__fit > * {
-  grid-area: 1 / 1;
-}
-
-.ik-selection-bar__reserve {
+.ik-selection-bar__fit::after {
+  content: attr(data-reserve);
+  content: attr(data-reserve) / "";
+  height: 0;
+  overflow: hidden;
   visibility: hidden;
-  font-weight: inherit;
+  white-space: nowrap;
 }
 
-.ik-selection-bar__count .ik-selection-bar__fit:first-child > .ik-selection-bar__reserve {
-  font-weight: 700;
-}
-
-.ik-selection-bar__scope,
-.ik-selection-bar__scope + .ik-selection-bar__reserve {
+.ik-selection-bar__scope {
   color: var(--color-text-dim);
   font-size: 12px;
 }
@@ -336,8 +324,7 @@ onScopeDispose(() => unregister?.())
     line-height: 1.25;
   }
 
-  .ik-selection-bar__scope,
-  .ik-selection-bar__scope + .ik-selection-bar__reserve {
+  .ik-selection-bar__scope {
     font-size: 11px;
   }
 
