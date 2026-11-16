@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openDistPage, openPage } from './support/browser.mjs'
 import { contrast } from './support/contrast.mjs'
 
 // The multiselect bar is a surface of its own, not part of the page
@@ -337,19 +337,60 @@ test('what it holds decides whether it stacks, not what it held: a loaded-of lin
   await page.close()
 })
 
-test('on a phone a single word longer than its column stays inside its own button', { skip }, async () => {
-  const page = await openPage('../fixtures/v2-selection-bar-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
-  await page.evaluate(() => {
-    document.querySelector('#sidebar').style.display = 'none'
-    window.state.actions = ['Add to list', 'Unarchive', 'Reclassify', 'Status', 'Export', '!Delete']
-  })
-  await page.waitForTimeout(200)
-  const outside = await page.evaluate(() => [...document.querySelectorAll('.ik-selection-bar__actions .ik-button')].flatMap(button => {
-    const box = button.getBoundingClientRect()
-    const range = document.createRange()
-    range.selectNodeContents(button.querySelector('.ik-button__label'))
-    return [...range.getClientRects()].filter(r => r.left < box.left - 0.5 || r.right > box.right + 0.5).map(r => `${button.textContent} ${r.left.toFixed(1)}–${r.right.toFixed(1)} in ${box.left.toFixed(1)}–${box.right.toFixed(1)}`)
-  }))
-  assert.deepEqual(outside, [], 'every word inked inside its own button')
+// Each label's words on a phone: a word split over two lines, and a line inked past its button.
+const phoneWords = (page, actions) => page.evaluate((actions) => {
+  document.querySelector('#sidebar').style.display = 'none'
+  window.state.actions = actions
+  return new Promise(resolve => setTimeout(() => {
+    const split = []
+    const outside = []
+    for (const button of document.querySelectorAll('.ik-selection-bar__actions .ik-button')) {
+      const label = button.querySelector('.ik-button__label')
+      const text = [...label.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+      const box = button.getBoundingClientRect()
+      for (const match of text.textContent.matchAll(/\S+/g)) {
+        const range = document.createRange()
+        range.setStart(text, match.index)
+        range.setEnd(text, match.index + match[0].length)
+        const rects = [...range.getClientRects()]
+        if (rects.length > 1) split.push(match[0])
+        for (const r of rects) if (r.left < box.left - 0.5 || r.right > box.right + 0.5) outside.push(match[0])
+      }
+    }
+    const bar = document.querySelector('.ik-selection-bar')
+    resolve({ split, outside, overflow: bar.scrollWidth - bar.clientWidth, tight: bar.classList.contains('ik-selection-bar--tight') })
+  }, 250))
+}, actions)
+
+// In the kit's own face (Inter), as an application shows it, not the test browser's fallback.
+const openInKitFace = async (options) => {
+  const page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-selection-bar-page.mjs', ...options })
+  await page.evaluate(() => document.fonts.ready)
+  return page
+}
+
+test('on a phone each word of an action stays whole and inside its own button, in Ukrainian too', { skip }, async () => {
+  const page = await openInKitFace({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  for (const actions of [
+    ['Add to list', 'Unarchive', 'Reclassify', 'Status', 'Export', '!Delete'],
+    // First in Cyrillic: the kit's Cyrillic face loads after the bar has measured.
+    ['До списку', 'Додати клас', 'Розархівувати', 'Статус', 'Експорт', '!Видалити'],
+    ['До списку', 'Додати клас', 'Перемістити', 'Статус', 'Експорт', '!Видалити'],
+  ]) {
+    const seen = await phoneWords(page, actions)
+    assert.deepEqual(seen.split, [], `${actions[1]}: no word split over two lines`)
+    assert.deepEqual(seen.outside, [], `${actions[1]}: every word inked inside its own button`)
+    assert.ok(seen.overflow <= 0, `${actions[1]}: nothing past the bar: ${seen.overflow}`)
+  }
+  await page.close()
+})
+
+test('on a phone words too long to fit at all whole break inside their own buttons, never past them', { skip }, async () => {
+  const page = await openInKitFace({ viewport: { width: 390, height: 844 }, hasTouch: true })
+  const seen = await phoneWords(page, ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'])
+  assert.ok(seen.tight, 'they do not fit whole')
+  assert.ok(seen.split.length > 0, 'so some break')
+  assert.deepEqual(seen.outside, [], 'every word inked inside its own button')
+  assert.ok(seen.overflow <= 0, `nothing past the bar: ${seen.overflow}`)
   await page.close()
 })

@@ -4,7 +4,7 @@
     <div
       ref="bar"
       class="ik-selection-bar"
-      :class="{ 'ik-selection-bar--stacked': stacked }"
+      :class="{ 'ik-selection-bar--stacked': stacked, 'ik-selection-bar--tight': stacked && tight }"
       role="toolbar"
       :aria-label="label"
       :style="place"
@@ -146,6 +146,10 @@ const room = computed(() => (height.value ? height.value + 2 * GAP : 0))
 const need = ref(0)
 const widest = computed(() => (column.value ? Math.max(0, column.value.width - 48) : Number.POSITIVE_INFINITY))
 const stacked = computed(() => phone.value || need.value > widest.value)
+// Stacked, each column is at least as wide as its longest word. Only when
+// the words cannot all fit so do the columns share the line equally and a
+// word break inside its button (read the same way, the tight look off).
+const tight = ref(false)
 
 const place = computed(() => {
   if (!column.value) return undefined
@@ -175,6 +179,14 @@ function measure() {
     own.style.cssText = css
     own.className = classes
   }
+  const actions = own?.querySelector<HTMLElement>('.ik-selection-bar__actions')
+  if (own && actions && stacked.value) {
+    const classes = own.className
+    own.classList.remove('ik-selection-bar--tight')
+    own.classList.add('ik-selection-bar--stacked')
+    tight.value = actions.scrollWidth > actions.clientWidth + 1
+    own.className = classes
+  }
   height.value = own?.offsetHeight ?? 0
 }
 
@@ -183,6 +195,8 @@ let changes: MutationObserver | null = null
 onMounted(() => {
   void nextTick(measure)
   window.addEventListener('resize', measure)
+  // The kit's face loaded after the first measure: the words are another width.
+  document.fonts?.addEventListener('loadingdone', measure)
   // An action or a word changed (an application's slot, a paged search's "8 loaded of 214").
   if (typeof MutationObserver !== 'undefined' && bar.value) {
     changes = new MutationObserver(measure)
@@ -196,6 +210,7 @@ onMounted(() => {
 onUpdated(measure)
 onBeforeUnmount(() => {
   window.removeEventListener('resize', measure)
+  document.fonts?.removeEventListener('loadingdone', measure)
   observer?.disconnect()
   changes?.disconnect()
 })
@@ -377,7 +392,7 @@ onScopeDispose(() => unregister?.())
   order: 1;
   flex: 1 1 100%;
   display: grid;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(min-content, 1fr);
   grid-auto-flow: column;
   align-items: stretch;
   gap: 6px;
@@ -408,8 +423,13 @@ onScopeDispose(() => unregister?.())
   text-wrap: balance;
 }
 
-/* A word longer than its column breaks inside it rather than run into the next. */
-.ik-selection-bar--stacked .ik-selection-bar__actions .ik-button__label {
+/* Too many long words for the line: equal columns, and a word longer than
+   its column breaks inside it rather than run into the next. */
+.ik-selection-bar--tight .ik-selection-bar__actions {
+  grid-auto-columns: minmax(0, 1fr);
+}
+
+.ik-selection-bar--tight .ik-selection-bar__actions .ik-button__label {
   min-width: 0;
   max-width: 100%;
   overflow-wrap: anywhere;

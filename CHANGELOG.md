@@ -19,12 +19,14 @@ thinginator. No backend-kit change.
   left hanging. The count keeps the room of `countText(9999)` and Select all
   the room of Clear (and `loadedOf` of four-digit numbers), so nothing moves
   between 1 and 1234 selected; the room is generated content, not the bar's
-  text or a button's name. On a phone the icon-over-word grid stays, with 6px
-  between columns and a long word on two lines, the icons on one line, so six
-  actions on a 390px phone cut no word (#255); ✕ beside the count. A focused
-  button in the bar has its ring at 70% of its colour (3:1 on the raised
-  surface). No API change: apps keep passing small Buttons in `#actions`,
-  marking Delete with `tone="danger"`.
+  text or a button's name. On a phone the icon-over-word grid stays, 6px
+  between columns, each at least as wide as its longest word (a label of
+  several words on two lines, the icons on one line), so six actions on a
+  390px phone cut or split no word (#255); only words too long to fit whole at
+  all share the line equally and break inside their buttons; ✕ beside the
+  count. A focused button in the bar has its ring at 70% of its colour (3:1 on
+  the raised surface). No API change: apps keep passing small Buttons in
+  `#actions`, marking Delete with `tone="danger"`.
 - v2 `SelectionBar`: ✕ has no words, only its name: a test that finds Done
   by its text finds it by role and name now (`aria-label="Done"`).
 
