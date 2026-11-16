@@ -345,10 +345,15 @@ const phoneWords = (page, actions) => page.evaluate((actions) => {
     const split = []
     const outside = []
     const lines = {}
+    const keys = []
+    const ink = document.createElement('canvas').getContext('2d')
     for (const button of document.querySelectorAll('.ik-selection-bar__actions .ik-button')) {
       const label = button.querySelector('.ik-button__label')
       const text = [...label.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
       const box = button.getBoundingClientRect()
+      ink.font = getComputedStyle(label).font
+      const words = text.textContent.trim().split(/\s+/).map(word => [word, ink.measureText(word).width])
+      keys.push(words.sort((a, b) => b[1] - a[1])[0])
       for (const match of text.textContent.matchAll(/\S+/g)) {
         const range = document.createRange()
         range.setStart(text, match.index)
@@ -360,7 +365,9 @@ const phoneWords = (page, actions) => page.evaluate((actions) => {
       }
     }
     const bar = document.querySelector('.ik-selection-bar')
-    resolve({ split, outside, lines, overflow: bar.scrollWidth - bar.clientWidth })
+    // A word breaks only if every wider one breaks too: the fewest, widest first.
+    const order = keys.filter(([word, width]) => split.includes(word) && keys.some(([other, w]) => w > width && !split.includes(other))).map(([word]) => word)
+    resolve({ split, outside, lines, order, overflow: bar.scrollWidth - bar.clientWidth })
   }, 250))
 }, actions)
 
@@ -383,7 +390,9 @@ test('on a phone each word of an action stays whole and inside its own button, i
     for (const actions of sets) {
       const seen = await phoneWords(page, actions)
       // At 360 the longest word may have to break; no other. At 320 five
-      // whole Ukrainian words leave too little: some break, none into crumbs.
+      // whole Ukrainian words leave too little: the next widest break too,
+      // each into three lines at most, never crumbs.
+      assert.deepEqual(seen.order, [], `${width}, ${actions[2]}: a word breaks only after every wider one: ${seen.split}`)
       const longest = actions.flatMap(label => label.replace('!', '').split(' ')).sort((a, b) => b.length - a.length)[0]
       if (width > 320) assert.ok(seen.split.every(word => word === longest), `${width}, ${actions[2]}: only ${longest} may split: ${seen.split}`)
       for (const [word, n] of Object.entries(seen.lines)) assert.ok(n <= 3, `${width}, ${word} in a readable column, not crumbs: ${n} lines`)
@@ -394,6 +403,7 @@ test('on a phone each word of an action stays whole and inside its own button, i
     const one = await phoneWords(page, ['Перекласифікувати', 'До списку', 'Додати клас', 'Статус', 'Експорт', '!Видалити'])
     if (width > 320) assert.deepEqual(one.split, ['Перекласифікувати'], `${width}: the one word too long breaks, Видалити and the others stay whole`)
     for (const [word, n] of Object.entries(one.lines)) assert.ok(n <= 3, `${width}, ${word} in a readable column, not crumbs: ${n} lines`)
+    assert.deepEqual(one.order, [], `${width}: the fewest, widest first: ${one.split}`)
     assert.deepEqual(one.outside, [])
     await page.close()
   }
@@ -403,6 +413,8 @@ test('on a phone words too long to fit at all whole break inside their own butto
   const page = await openInKitFace({ viewport: { width: 390, height: 844 }, hasTouch: true })
   const seen = await phoneWords(page, ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'])
   assert.ok(seen.split.length > 0, 'they do not fit whole, so some break')
+  assert.ok(!seen.split.includes('Видалити'), `Видалити fits whole beside the broken ones: ${seen.split}`)
+  assert.deepEqual(seen.order, [], `the fewest, widest first: ${seen.split}`)
   for (const [word, n] of Object.entries(seen.lines)) assert.ok(n <= 3, `${word} in a readable column, not crumbs: ${n} lines`)
   assert.deepEqual(seen.outside, [], 'every word inked inside its own button')
   assert.ok(seen.overflow <= 0, `nothing past the bar: ${seen.overflow}`)
