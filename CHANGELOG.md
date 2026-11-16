@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 1.72.0 — 2026-11-16
+
+A minor release for thinginator's public list: its dialog's
+"Buy at <site> ↗" is a kit button. No backend-kit change.
+
 ### Added
 
 - v2 `Button` `href`: a link to an address outside the router in the
