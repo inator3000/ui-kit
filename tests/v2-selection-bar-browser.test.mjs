@@ -227,10 +227,17 @@ test('on a phone the actions keep the icon-over-word grid with room between the 
     const icons = [...document.querySelectorAll('.ik-selection-bar__actions .ik-button__icon')].map(r)
     const icon = icons[0]
     const label = r(document.querySelector('.ik-selection-bar__actions .ik-button__label'))
+    const inside = (() => {
+      const box = document.querySelector('.ik-selection-bar__actions').getBoundingClientRect()
+      return [...document.querySelectorAll('.ik-selection-bar__actions > *')].filter(el => { const r = el.getBoundingClientRect(); return r.left < box.left - 0.5 || r.right > box.right + 0.5 }).map(el => el.textContent)
+    })()
+    const overflow = (bar => bar.scrollWidth - bar.clientWidth)(document.querySelector('.ik-selection-bar'))
     const cut = [...document.querySelectorAll('.ik-selection-bar__actions .ik-button__label')].filter(l => l.scrollWidth > l.clientWidth).map(l => l.textContent)
-    return { words, cut, icon, label, iconTops: icons.map(i => i.y), done: r(document.querySelector('.ik-selection-bar__done')), count: r(document.querySelector('.ik-selection-bar__count')), actions: r(document.querySelector('.ik-selection-bar__actions')), bar: r(document.querySelector('.ik-selection-bar')) }
+    return { words, inside, overflow, cut, icon, label, iconTops: icons.map(i => i.y), done: r(document.querySelector('.ik-selection-bar__done')), count: r(document.querySelector('.ik-selection-bar__count')), actions: r(document.querySelector('.ik-selection-bar__actions')), bar: r(document.querySelector('.ik-selection-bar')) }
   })
   assert.deepEqual(seen.cut, [], 'no word cut (ui-kit#255)')
+  assert.deepEqual(seen.inside, [], 'every action inside its columns (no desktop margin before Delete)')
+  assert.ok(seen.overflow <= 0, `nothing past the bar's edge: ${seen.overflow}px`)
   for (let i = 1; i < seen.words.length; i++) assert.ok(seen.words[i].left - seen.words[i - 1].right >= 4, `words ${i - 1} and ${i} ${seen.words[i].left - seen.words[i - 1].right}px apart`)
   assert.ok(seen.icon.y + seen.icon.height <= seen.label.y + 1, 'the icon over its word')
   assert.ok(Math.max(...seen.iconTops) - Math.min(...seen.iconTops) <= 1, `the icons on one line, a word in two lines or not: ${seen.iconTops}`)
@@ -280,5 +287,36 @@ test('a focused button in the bar has a ring at 3:1 on the bar, inside it', { sk
   assert.ok(ratio >= 3, `the ring ${seen.ring} on ${seen.under}: ${ratio.toFixed(2)}:1`)
   assert.ok(seen.inside, 'the ring within the bar')
   assert.deepEqual(seen.overflow, ['visible', 'visible'], 'nothing clips it')
+  await page.close()
+})
+
+test('a column too narrow for the one row stacks it as on a phone, no rule left hanging; wide again, one row', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-selection-bar-page.mjs', { viewport: { width: 1280, height: 800 } })
+  await showSix(page)
+  const shape = () => page.evaluate(() => {
+    const r = el => el.getBoundingClientRect().toJSON()
+    const bar = document.querySelector('.ik-selection-bar')
+    const actions = [...bar.querySelectorAll('.ik-selection-bar__actions > .ik-button')].map(r)
+    const rules = [...bar.querySelectorAll('.ik-selection-bar__rule')].filter(el => el.checkVisibility()).length
+    const before = getComputedStyle(bar.querySelector('.ik-button--danger'), '::before').content
+    return { bar: r(bar), card: r(document.querySelector('#card')), count: r(bar.querySelector('.ik-selection-bar__count')), done: r(bar.querySelector('.ik-selection-bar__done')), actions, rules, before, overflow: bar.scrollWidth - bar.clientWidth }
+  })
+  for (const width of [1000, 800]) {
+    await page.setViewportSize({ width, height: 800 })
+    await page.waitForTimeout(200)
+    const b = await shape()
+    assert.equal(b.rules, 0, `${width}: no rule between rows`)
+    assert.ok(b.before === 'none' || b.before === 'normal', `${width}: no rule before Delete in the columns`)
+    assert.ok(Math.abs((b.done.y + b.done.height / 2) - (b.count.y + b.count.height / 2)) <= 4, `${width}: ✕ on the count's line`)
+    assert.ok(b.actions.every(a => a.y >= b.done.y + b.done.height - 1), `${width}: the actions under it`)
+    assert.equal(new Set(b.actions.map(a => Math.round(a.y))).size, 1, `${width}: the actions on one line`)
+    assert.ok(b.overflow <= 0, `${width}: nothing past the bar`)
+    assert.ok(b.bar.x >= b.card.x + 24 - 1 && b.bar.x + b.bar.width <= b.card.x + b.card.width - 24 + 1, `${width}: 24px in from the column`)
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.waitForTimeout(200)
+  const wide = await shape()
+  assert.ok(wide.bar.height < 50, `one row again: ${wide.bar.height}`)
+  assert.equal(wide.rules, 2)
   await page.close()
 })

@@ -4,6 +4,7 @@
     <div
       ref="bar"
       class="ik-selection-bar"
+      :class="{ 'ik-selection-bar--stacked': stacked }"
       role="toolbar"
       :aria-label="label"
       :style="place"
@@ -57,7 +58,8 @@
 // under it.
 //
 // On a desktop it is one row as wide as what it holds, centred in the
-// column and at most the column less 24px a side (past that it wraps):
+// column and at most the column less 24px a side (past that it stacks as
+// on a phone):
 // the count and Select all, a rule, the actions borderless, icon and word,
 // a `tone="danger"` one red at rest after a rule of its own, a rule, ✕.
 // The count keeps the room of "9999 selected" (and Select all the room of
@@ -136,14 +138,23 @@ const height = ref(0)
 const GAP = 16
 const room = computed(() => (height.value ? height.value + 2 * GAP : 0))
 
+// The one row's width, read while it is one row. Wider than the column
+// allows, the bar stacks as on a phone: the count, Select all and ✕ on a
+// line, the actions in equal columns under them (no rule left hanging at
+// the end of a wrapped line).
+const need = ref(0)
+const widest = computed(() => (column.value ? Math.max(0, column.value.width - 48) : Number.POSITIVE_INFINITY))
+const stacked = computed(() => phone.value || need.value > widest.value)
+
 const place = computed(() => {
   if (!column.value) return undefined
   const view = typeof window === 'undefined' ? column.value.width : document.documentElement.clientWidth
   // A phone's bar spans the screen less 8px a side; a desktop's is as wide
-  // as what it holds, centred in the column and at most the column less 24px a side.
+  // as what it holds, centred in the column and at most the column less 24px
+  // a side, all of that once it stacks.
   if (phone.value) return { left: '8px', width: `${Math.max(0, view - 16)}px` }
-  const max = Math.max(0, column.value.width - 48)
-  return { left: `${column.value.left + column.value.width / 2}px`, maxWidth: `${max}px`, translate: '-50% 0' }
+  const span = stacked.value ? { width: `${widest.value}px` } : { maxWidth: `${widest.value}px` }
+  return { left: `${column.value.left + column.value.width / 2}px`, ...span, translate: '-50% 0' }
 })
 
 function measure() {
@@ -152,7 +163,10 @@ function measure() {
     const rect = where.getBoundingClientRect()
     column.value = { left: rect.left, width: rect.width }
   }
-  height.value = bar.value?.offsetHeight ?? 0
+  const own = bar.value
+  height.value = own?.offsetHeight ?? 0
+  // One row overflows its box rather than wrapping: its scrollWidth is what it needs.
+  if (own && !stacked.value) need.value = own.scrollWidth + own.offsetWidth - own.clientWidth
 }
 
 let observer: ResizeObserver | null = null
@@ -198,6 +212,14 @@ onScopeDispose(() => unregister?.())
   box-shadow: 0 12px 36px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .35);
   color: var(--color-text);
   animation: ik-selection-bar-in .18s ease-out;
+}
+
+.ik-selection-bar:not(.ik-selection-bar--stacked) {
+  flex-wrap: nowrap;
+}
+
+.ik-selection-bar:not(.ik-selection-bar--stacked) > * {
+  flex: none;
 }
 
 @keyframes ik-selection-bar-in {
@@ -284,12 +306,12 @@ onScopeDispose(() => unregister?.())
   color: var(--ik-button-danger);
 }
 
-.ik-selection-bar__actions > .ik-button--danger:not(.ik-button--danger + .ik-button--danger) {
+.ik-selection-bar:not(.ik-selection-bar--stacked) .ik-selection-bar__actions > .ik-button--danger:not(.ik-button--danger + .ik-button--danger) {
   position: relative;
   margin-left: 9px;
 }
 
-.ik-selection-bar__actions > .ik-button--danger:not(.ik-button--danger + .ik-button--danger)::before {
+.ik-selection-bar:not(.ik-selection-bar--stacked) .ik-selection-bar__actions > .ik-button--danger:not(.ik-button--danger + .ik-button--danger)::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -305,72 +327,67 @@ onScopeDispose(() => unregister?.())
   outline-color: color-mix(in srgb, var(--ik-button-focus) 70%, transparent);
 }
 
-@media (max-width: 767px) {
-  .ik-selection-bar {
-    gap: 2px;
-    padding: 6px 6px 4px;
-  }
+/* Stacked (a phone, or a column too narrow for the one row): the count,
+   Select all and ✕ on a line, the actions under them. */
+.ik-selection-bar--stacked {
+  gap: 2px;
+  padding: 6px 6px 4px;
+}
 
-  .ik-selection-bar__lead {
-    flex: 1 1 0;
-    padding-left: 8px;
-  }
+.ik-selection-bar--stacked .ik-selection-bar__lead {
+  flex: 1 1 0;
+  padding-left: 8px;
+}
 
-  .ik-selection-bar__count {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    min-width: 0;
-    line-height: 1.25;
-  }
+.ik-selection-bar--stacked .ik-selection-bar__count {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  line-height: 1.25;
+}
 
-  .ik-selection-bar__scope {
-    font-size: 11px;
-  }
+.ik-selection-bar--stacked .ik-selection-bar__scope {
+  font-size: 11px;
+}
 
-  .ik-selection-bar__rule {
-    display: none;
-  }
+.ik-selection-bar--stacked .ik-selection-bar__rule {
+  display: none;
+}
 
-  /* The actions in equal columns under the count, each its icon over its word. */
-  .ik-selection-bar__actions {
-    order: 1;
-    flex: 1 1 100%;
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    align-items: stretch;
-    gap: 6px;
-    padding: 2px 2px 0;
-  }
+/* The actions in equal columns under the count, each its icon over its word. */
+.ik-selection-bar--stacked .ik-selection-bar__actions {
+  order: 1;
+  flex: 1 1 100%;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 2px 2px 0;
+}
 
-  .ik-selection-bar__actions > .ik-action-menu {
-    display: flex;
-    min-width: 0;
-  }
+.ik-selection-bar--stacked .ik-selection-bar__actions > .ik-action-menu {
+  display: flex;
+  min-width: 0;
+}
 
-  .ik-selection-bar__actions > .ik-button,
-  .ik-selection-bar__actions > .ik-action-menu > .ik-button {
-    flex-direction: column;
-    justify-content: flex-start;
-    gap: 3px;
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    margin-left: 0;
-    padding: 6px 1px;
-    border-color: transparent;
-    background: none;
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.15;
-    text-align: center;
-    white-space: normal;
-    text-wrap: balance;
-  }
-
-  .ik-selection-bar__actions > .ik-button::before {
-    display: none;
-  }
+.ik-selection-bar--stacked .ik-selection-bar__actions > .ik-button,
+.ik-selection-bar--stacked .ik-selection-bar__actions > .ik-action-menu > .ik-button {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 3px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 6px 1px;
+  border-color: transparent;
+  background: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+  text-wrap: balance;
 }
 </style>
