@@ -22,12 +22,13 @@ thinginator. No backend-kit change.
   text or a button's name. On a phone the icon-over-word grid stays, 6px
   between columns, each at least as wide as its longest word (a label of
   several words on two lines, the icons on one line), so six actions on a
-  390px phone cut or split no word (#255); only the widest word that cannot
-  fit whole beside the others breaks, inside its own button, into at most
-  three lines (on the narrowest phones the next widest too), and the others
-  stay whole; ✕ beside the count. A focused button in the bar has its ring at
-  70% of its colour (3:1 on the raised surface). No API change: apps keep
-  passing small Buttons in `#actions`, marking Delete with `tone="danger"`.
+  390px phone cut or split no word (#255); a word too long to fit whole beside
+  the others breaks inside its own button, into at most three lines, and from
+  about 350px up only it; narrower, with such a word (13 letters and more, as
+  in Ukrainian), other labels break too, widest first, each into at most three
+  lines; ✕ beside the count. A focused button in the bar has its ring at 70%
+  of its colour (3:1 on the raised surface). No API change: apps keep passing
+  small Buttons in `#actions`, marking Delete with `tone="danger"`.
 - v2 `SelectionBar`: ✕ has no words, only its name: a test that finds Done
   by its text finds it by role and name now (`aria-label="Done"`).
 

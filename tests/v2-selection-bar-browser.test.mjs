@@ -423,16 +423,19 @@ test('on a phone words too long to fit at all whole break inside their own butto
   }
 })
 
-test('on a phone of any width from 320 to 430px no word takes more than three lines or runs past its button', { skip }, async () => {
+test('on a phone of any width from 320 to 430px no word takes more than three lines or runs past its button; from 351px only a long word breaks', { skip }, async () => {
   const page = await openInKitFace({ viewport: { width: 320, height: 844 }, hasTouch: true })
   for (const actions of [
     ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'],
     ['Перекласифікувати', 'До списку', 'Додати клас', 'Статус', 'Експорт', '!Видалити'],
+    ['До списку', 'Додати клас', 'Розархівувати', 'Статус', 'Експорт', '!Видалити'],
   ]) {
     await phoneWords(page, actions)
+    // One long word among ordinary ones: from 351px up only it breaks (below, the next widest may).
+    const alone = actions.filter(label => label.length >= 13).length === 1 && actions.find(label => label.length >= 13)
     for (let width = 320; width <= 430; width += 1) {
       await page.setViewportSize({ width, height: 844 })
-      const seen = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const seen = await page.evaluate((alone) => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
         const out = []
         for (const button of document.querySelectorAll('.ik-selection-bar__actions .ik-button')) {
           const box = button.getBoundingClientRect()
@@ -445,12 +448,13 @@ test('on a phone of any width from 320 to 430px no word takes more than three li
             const rects = [...range.getClientRects()]
             const lines = new Set(rects.map(r => Math.round(r.top))).size
             if (lines > 3 || rects.some(r => r.left < box.left - 0.5 || r.right > box.right + 0.5)) out.push(`${match[0]} ${lines} lines`)
+            if (rects.length > 1 && alone && window.innerWidth >= 351 && match[0] !== alone) out.push(`${match[0]} breaks beside ${alone}`)
           }
         }
         const bar = document.querySelector('.ik-selection-bar')
         if (bar.scrollWidth > bar.clientWidth) out.push(`bar overflows ${bar.scrollWidth - bar.clientWidth}px`)
         resolve(out)
-      }))))
+      }))), alone)
       assert.deepEqual(seen, [], `${width}px, ${actions[0]}…`)
     }
   }
