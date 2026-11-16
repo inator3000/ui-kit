@@ -410,13 +410,49 @@ test('on a phone each word of an action stays whole and inside its own button, i
 })
 
 test('on a phone words too long to fit at all whole break inside their own buttons, never past them', { skip }, async () => {
-  const page = await openInKitFace({ viewport: { width: 390, height: 844 }, hasTouch: true })
-  const seen = await phoneWords(page, ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'])
-  assert.ok(seen.split.length > 0, 'they do not fit whole, so some break')
-  assert.ok(!seen.split.includes('Видалити'), `Видалити fits whole beside the broken ones: ${seen.split}`)
-  assert.deepEqual(seen.order, [], `the fewest, widest first: ${seen.split}`)
-  for (const [word, n] of Object.entries(seen.lines)) assert.ok(n <= 3, `${word} in a readable column, not crumbs: ${n} lines`)
-  assert.deepEqual(seen.outside, [], 'every word inked inside its own button')
-  assert.ok(seen.overflow <= 0, `nothing past the bar: ${seen.overflow}`)
+  for (const width of [390, 320]) {
+    const page = await openInKitFace({ viewport: { width, height: 844 }, hasTouch: true })
+    const seen = await phoneWords(page, ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'])
+    assert.ok(seen.split.length > 0, 'they do not fit whole, so some break')
+    if (width === 390) assert.ok(!seen.split.includes('Видалити'), `Видалити fits whole beside the broken ones: ${seen.split}`)
+    assert.deepEqual(seen.order, [], `the fewest, widest first: ${seen.split}`)
+    for (const [word, n] of Object.entries(seen.lines)) assert.ok(n <= 3, `${width}, ${word} in a readable column, not crumbs: ${n} lines`)
+    assert.deepEqual(seen.outside, [], 'every word inked inside its own button')
+    assert.ok(seen.overflow <= 0, `nothing past the bar: ${seen.overflow}`)
+    await page.close()
+  }
+})
+
+test('on a phone of any width from 320 to 430px no word takes more than three lines or runs past its button', { skip }, async () => {
+  const page = await openInKitFace({ viewport: { width: 320, height: 844 }, hasTouch: true })
+  for (const actions of [
+    ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'],
+    ['Перекласифікувати', 'До списку', 'Додати клас', 'Статус', 'Експорт', '!Видалити'],
+  ]) {
+    await phoneWords(page, actions)
+    for (let width = 320; width <= 430; width += 1) {
+      await page.setViewportSize({ width, height: 844 })
+      const seen = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+        const out = []
+        for (const button of document.querySelectorAll('.ik-selection-bar__actions .ik-button')) {
+          const box = button.getBoundingClientRect()
+          const label = button.querySelector('.ik-button__label')
+          const text = [...label.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+          for (const match of text.textContent.matchAll(/\S+/g)) {
+            const range = document.createRange()
+            range.setStart(text, match.index)
+            range.setEnd(text, match.index + match[0].length)
+            const rects = [...range.getClientRects()]
+            const lines = new Set(rects.map(r => Math.round(r.top))).size
+            if (lines > 3 || rects.some(r => r.left < box.left - 0.5 || r.right > box.right + 0.5)) out.push(`${match[0]} ${lines} lines`)
+          }
+        }
+        const bar = document.querySelector('.ik-selection-bar')
+        if (bar.scrollWidth > bar.clientWidth) out.push(`bar overflows ${bar.scrollWidth - bar.clientWidth}px`)
+        resolve(out)
+      }))))
+      assert.deepEqual(seen, [], `${width}px, ${actions[0]}…`)
+    }
+  }
   await page.close()
 })

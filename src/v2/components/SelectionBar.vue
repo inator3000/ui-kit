@@ -197,11 +197,16 @@ function measure() {
       const widest = buttons.map(button => [button, button.getBoundingClientRect().width] as const).sort((a, b) => b[1] - a[1])
       // A broken label's own minimum falls to a letter: the grid's 1fr gives
       // the broken ones what the whole ones leave, shared equally.
+      // The word wraps in the label: the button less its own padding; it
+      // breaks between letters, so a line may end up to a letter short (1em).
+      const top = getComputedStyle(widest[0][0])
+      const pad = parseFloat(top.paddingLeft) + parseFloat(top.paddingRight)
+      const letter = parseFloat(top.fontSize)
       let whole = widest.reduce((sum, [, width]) => sum + width, 0)
       for (const [index, [button, width]] of widest.entries()) {
         button.setAttribute(BREAK, '')
         whole -= width
-        if ((room - whole) / (index + 1) >= widest[0][1] / 3 + 2) break
+        if ((room - whole) / (index + 1) >= (widest[0][1] - pad) / 3 + letter + pad) break
       }
     }
   }
