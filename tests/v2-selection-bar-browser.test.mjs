@@ -423,29 +423,29 @@ test('on a phone words too long to fit at all whole break inside their own butto
   }
 })
 
-test('on a phone of any width from 320 to 430px no word takes more than three lines or runs past its button; from 351px only a long word breaks', { skip }, async () => {
+test('on a phone of any width from 320 to 430px no word takes more than three lines or runs past its button, and the widest break first', { skip }, async () => {
   const page = await openInKitFace({ viewport: { width: 320, height: 844 }, hasTouch: true })
   for (const actions of [
     ['Перекласифікувати', 'Розархівувати', 'Перемістити', 'Експортувати', 'Позначити', '!Видалити'],
     ['Перекласифікувати', 'До списку', 'Додати клас', 'Статус', 'Експорт', '!Видалити'],
     ['До списку', 'Додати клас', 'Розархівувати', 'Статус', 'Експорт', '!Видалити'],
+    // One long word among 11- and 12-letter ones: they break too, widest first.
+    ['Перекласифікувати', 'Перемістити', 'Експортувати', 'Позначити', 'Статус', '!Видалити'],
   ]) {
     await phoneWords(page, actions)
-    // Long words (13 letters and more) among ordinary ones. One: from 351px
-    // up only it breaks (below, the next widest may too). Several (the
-    // kit's six-long set): from 411px up only words of 12 letters and more
-    // break (below, Перемістити, Позначити and Видалити too, measured to
-    // 408, 383 and 370px).
-    const longs = actions.filter(label => label.length >= 13).length
-    const rule = longs === 1 ? { from: 351, letters: 13 } : { from: 411, letters: 12 }
     for (let width = 320; width <= 430; width += 1) {
       await page.setViewportSize({ width, height: 844 })
-      const seen = await page.evaluate((rule) => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
+      const seen = await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => {
         const out = []
+        const ink = document.createElement('canvas').getContext('2d')
+        const labels = []
         for (const button of document.querySelectorAll('.ik-selection-bar__actions .ik-button')) {
           const box = button.getBoundingClientRect()
           const label = button.querySelector('.ik-button__label')
           const text = [...label.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim())
+          ink.font = getComputedStyle(label).font
+          const own = { name: text.textContent.trim(), key: Math.max(...text.textContent.trim().split(/\s+/).map(word => ink.measureText(word).width)), breaks: false }
+          labels.push(own)
           for (const match of text.textContent.matchAll(/\S+/g)) {
             const range = document.createRange()
             range.setStart(text, match.index)
@@ -453,13 +453,17 @@ test('on a phone of any width from 320 to 430px no word takes more than three li
             const rects = [...range.getClientRects()]
             const lines = new Set(rects.map(r => Math.round(r.top))).size
             if (lines > 3 || rects.some(r => r.left < box.left - 0.5 || r.right > box.right + 0.5)) out.push(`${match[0]} ${lines} lines`)
-            if (rects.length > 1 && window.innerWidth >= rule.from && match[0].length < rule.letters) out.push(`${match[0]} breaks at ${window.innerWidth}px`)
+            if (rects.length > 1) own.breaks = true
           }
+        }
+        // A label breaks only if every label with a wider word breaks too.
+        for (const one of labels.filter(l => l.breaks)) {
+          for (const wider of labels.filter(l => !l.breaks && l.key > one.key + 0.5)) out.push(`${one.name} breaks, ${wider.name} (wider) does not`)
         }
         const bar = document.querySelector('.ik-selection-bar')
         if (bar.scrollWidth > bar.clientWidth) out.push(`bar overflows ${bar.scrollWidth - bar.clientWidth}px`)
         resolve(out)
-      }))), rule)
+      }))))
       assert.deepEqual(seen, [], `${width}px, ${actions[0]}…`)
     }
   }
