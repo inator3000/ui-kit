@@ -125,7 +125,11 @@ type DragList = {
   rects: Rect[]
   /** Its items one above the other (a column), rather than a grid. */
   column: boolean
-  /** The space between two of its items (the first two; the dragged list's for an empty one). */
+  /**
+   * The space between two of its items: the first two; with fewer, the
+   * row gap it lays its items out with (a grid or a flex box), else the
+   * dragged list's.
+   */
   gap: number
   /** The container's box, and where its content starts, when the drag began. */
   start: Rect
@@ -161,6 +165,15 @@ type Drag = {
 const rectOf = (element: Element): Rect => {
   const { left, top, width, height } = element.getBoundingClientRect()
   return { left, top, width, height }
+}
+
+// The row gap a container lays its items out with (a grid or a flex box), or
+// -1: a list of one item or none says by it how far apart two would be.
+function laidGap(container: HTMLElement): number {
+  const style = getComputedStyle(container)
+  if (!/grid|flex/.test(style.display)) return -1
+  const gap = parseFloat(style.rowGap)
+  return gap > 0 ? gap : -1
 }
 
 // Where a container's items go: inside its border and padding.
@@ -515,7 +528,7 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
       items,
       rects,
       column: rects.every(rect => Math.abs(rect.left - rects[0].left) < 1),
-      gap: rects.length > 1 ? gapBetween(rects[0], rects[1]) : -1,
+      gap: rects.length > 1 ? gapBetween(rects[0], rects[1]) : laidGap(container),
       start,
       content: contentOf(container, start),
       restorePosition,
@@ -590,18 +603,19 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
 
   // The list the dragged item's middle (`x`, `y` on the screen) is over: one
   // whose box spans it across, the nearest such from above or below (a
-  // phone's columns are one under the other); else the nearest across.
+  // phone's columns are one under the other); else the nearest across. Each
+  // list's box as it is now: one the application lets close while another
+  // takes the item (its own, laid out one under the other) is no longer
+  // where the list below it has come up to.
   function listAt(current: Drag, x: number, y: number): number {
     let best = current.fromList
     let bestSpans = false
     let bestDistance = Infinity
     current.lists.forEach((list, index) => {
       if (!list) return
-      const moved = shift(list)
-      const left = list.start.left + moved.x
-      const top = list.start.top + moved.y
-      const across = x < left ? left - x : x > left + list.start.width ? x - left - list.start.width : 0
-      const down = y < top ? top - y : y > top + list.start.height ? y - top - list.start.height : 0
+      const { left, top, width, height } = rectOf(list.container)
+      const across = x < left ? left - x : x > left + width ? x - left - width : 0
+      const down = y < top ? top - y : y > top + height ? y - top - height : 0
       const spans = across === 0
       const distance = spans ? down : across
       if (spans && !bestSpans) {
