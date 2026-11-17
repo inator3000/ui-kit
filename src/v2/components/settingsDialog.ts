@@ -37,9 +37,10 @@ export interface SettingsWorkspace {
 }
 
 /**
- * The kit's settings pages as sections, for an application's `sections`
- * list: each with its URL key, label, group and search words. List the ones
- * the application uses, in its order, with its own.
+ * The kit's settings sections, for an application's `sections` list: its
+ * pages, and `notifications`, a page the application draws. Each with its
+ * URL key, label, group and search words. List the ones the application
+ * uses, in its order, with its own.
  */
 export const settingsSections = {
   account: { key: 'account', label: 'Account', group: 'account', keywords: ['profile', 'password', 'sign in'] },

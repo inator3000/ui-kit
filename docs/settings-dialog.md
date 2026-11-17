@@ -148,9 +148,10 @@ whole in a tooltip; the menu hangs from the switcher's left end, as wide as
 it at the least and 360px at the most, inside the screen. Leave the Instance sections out for
 anyone who is no admin: a group with no section is not drawn.
 
-`settingsSections` are the kit's pages as sections, each at one flat URL
+`settingsSections` are the kit's sections, each at one flat URL: its pages
 (`/settings/account`, `/tokens`, `/invites`, `/general`, `/members`,
-`/users`, `/registration`). List the ones the application uses with its own.
+`/users`, `/registration`), and `notifications`, a page the application
+draws. List the ones the application uses with its own.
 `settingsSections.notifications` (`/settings/notifications`, a bell, found
 by "push") names a page the application draws itself: a
 `SettingsHeadParts` and a `SettingsGroup` with `PushNotificationsRow` and the
