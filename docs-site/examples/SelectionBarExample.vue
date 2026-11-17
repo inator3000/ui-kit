@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AddOutline, DownloadOutline, FlagOutline, ListOutline, SwapHorizontalOutline, TrashOutline } from '@vicons/ionicons5'
+import { AddOutline, DownloadOutline, FlagOutline, ListOutline, TrashOutline } from '@vicons/ionicons5'
 import { ref } from 'vue'
 import { Button, Icon, SelectionBar } from '@inator/ui-kit/v2'
 
@@ -25,7 +25,7 @@ const total = 1234
       <template #actions>
         <Button size="small"><template #icon><Icon><ListOutline /></Icon></template>Add to list</Button>
         <Button size="small"><template #icon><Icon><AddOutline /></Icon></template>Add class</Button>
-        <Button size="small"><template #icon><Icon><SwapHorizontalOutline /></Icon></template>Move</Button>
+        <Button size="small"><template #icon><Icon name="move" /></template>Move</Button>
         <Button size="small"><template #icon><Icon><FlagOutline /></Icon></template>Status</Button>
         <Button size="small"><template #icon><Icon><DownloadOutline /></Icon></template>Export</Button>
         <Button size="small" tone="danger"><template #icon><Icon><TrashOutline /></Icon></template>Delete</Button>

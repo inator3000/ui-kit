@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CreateOutline, LocationOutline, SwapHorizontalOutline } from '@vicons/ionicons5'
+import { CreateOutline, LocationOutline } from '@vicons/ionicons5'
 import { ActionMenu, Button, Icon, PageHeader, ToneChip } from '@inator/ui-kit/v2'
 
 // Four headers: an eyebrow over an editor's name with its Save and ⋮; a
@@ -29,7 +29,7 @@ const thingMenu = [{ key: 'print', label: 'Print label' }, { key: 'delete', labe
       </template>
       <template #actions>
         <Button icon-only aria-label="Move to">
-          <template #icon><SwapHorizontalOutline /></template>
+          <template #icon><Icon name="move" /></template>
         </Button>
         <Button icon-only aria-label="Edit">
           <template #icon><CreateOutline /></template>
