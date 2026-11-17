@@ -26,7 +26,7 @@
             :tabindex="tab.id === focusable ? 0 : -1"
             :disabled="disabled"
             :data-tab-id="String(tab.id)"
-            :title="tab.label"
+            :title="clipped.has(String(tab.id)) ? tab.label : undefined"
             v-bind="reorder.item(index)"
             @click="select(tab)"
           >
@@ -49,12 +49,14 @@
 // and End move to a tab and open it; Tab leaves from the open one) that
 // scrolls sideways when it is longer than the row. While there is one tab
 // it is not drawn at all (the page reads as it would with no pages), unless
-// `showSingle`: an editing mode whose `tools` (Add page, Rename, Delete) sit
-// at the row's end. Tabs with a `group` stand together in the order of
+// `showSingle`: an editing mode whose `tools` (Add page, a page's ⋮) stand
+// right after the last tab, as a browser's new-tab button, and stay beside
+// the strip while it scrolls; on a touch screen each tool button is hit
+// 44px wide and tall. Tabs with a `group` stand together in the order of
 // `groups` (or of their first tab), a thin divider between two groups (the
 // workspace's pages, then a member's own, each with an `icon`).
 // A long name is cut with an ellipsis at `--ik-page-tabs-tab-max-width`
-// (its whole in the tab's title and accessible name). The strip scrolls by
+// (its whole in the accessible name, and the title of a tab it is cut in). The strip scrolls by
 // a swipe, a trackpad, Shift+wheel or a plain wheel over it; a side with
 // tabs out of view fades, and the open tab is brought into view as the
 // strip appears and whenever another one opens.
@@ -152,7 +154,12 @@ function select(tab: PageTab<T>) {
 }
 
 function focusTab(id: T) {
-  void nextTick(() => document.getElementById(tabId(id))?.focus())
+  // The strip scrolls to it, clear of the fade: the browser's own scroll on
+  // focus would stop that halfway (a tab partly in view stayed there).
+  void nextTick(() => {
+    document.getElementById(tabId(id))?.focus({ preventScroll: true })
+    reveal('smooth', id)
+  })
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -191,6 +198,8 @@ function onKeydown(event: KeyboardEvent) {
 // in view clear of a fade.
 const list = useTemplateRef<HTMLElement>('list')
 const hidden = reactive({ before: false, after: false })
+// The tabs whose names are cut (their title is the whole name).
+const clipped = ref(new Set<string>())
 const FADE = 24
 function measure() {
   const element = list.value
@@ -199,9 +208,18 @@ function measure() {
   hidden.before = element.scrollLeft > 1
   hidden.after = end - element.scrollLeft > 1
 }
-function reveal(behavior: ScrollBehavior) {
+function measureNames() {
   const element = list.value
-  const id = props.modelValue
+  if (!element) return
+  const cut = new Set<string>()
+  for (const tab of element.querySelectorAll<HTMLElement>('.ik-page-tabs__tab')) {
+    const label = tab.querySelector<HTMLElement>('.ik-page-tabs__label')
+    if (label && label.scrollWidth > label.clientWidth + 0.5) cut.add(tab.dataset.tabId ?? '')
+  }
+  if (cut.size !== clipped.value.size || [...cut].some(id => !clipped.value.has(id))) clipped.value = cut
+}
+function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
+  const element = list.value
   const tab = id === null ? null : document.getElementById(tabId(id))
   if (!element || !tab || !element.contains(tab)) return
   const box = element.getBoundingClientRect()
@@ -226,27 +244,63 @@ function onWheel(event: WheelEvent) {
   if (!element || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
   const end = element.scrollWidth - element.clientWidth
   if (end <= 1) return
-  const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+  const delta = event.deltaMode === 2
+    ? event.deltaY * element.clientWidth
+    : event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
   if ((delta < 0 && element.scrollLeft <= 0) || (delta > 0 && element.scrollLeft >= end - 1)) return
   event.preventDefault()
   element.scrollLeft += delta
 }
 
+// The strip's own box (narrower: the tools appearing, the window) keeps the
+// open tab in view; its groups' (a name, an icon, a slot's content) only
+// re-measure, so a drop leaves the strip where the drag took it. The fonts
+// arriving (font-display: swap) re-measure and bring the open tab back.
 let resized: ResizeObserver | undefined
-watch(list, (element) => {
+let width = 0
+function onResize() {
+  const element = list.value
+  if (!element) return
+  if (element.clientWidth !== width) {
+    width = element.clientWidth
+    reveal('instant')
+  }
+  measure()
+  measureNames()
+}
+function onFonts() {
+  measure()
+  measureNames()
+  reveal('instant')
+}
+watch([list, () => containers.value.slice(0, grouped.value.length)], ([element, groups]) => {
   resized?.disconnect()
   resized = undefined
   if (!element) return
+  width = element.clientWidth
   if (typeof ResizeObserver === 'function') {
-    resized = new ResizeObserver(() => measure())
+    resized = new ResizeObserver(onResize)
     resized.observe(element)
+    for (const group of groups) if (group) resized.observe(group)
   }
+}, { flush: 'post' })
+watch(list, (element) => {
+  if (!element) return
+  measureNames()
   reveal('instant')
 }, { flush: 'post' })
+const fonts = typeof document !== 'undefined' ? document.fonts : undefined
+fonts?.addEventListener?.('loadingdone', onFonts)
 watch(() => props.modelValue, () => reveal('smooth'), { flush: 'post' })
 // Tabs added, removed or renamed (not reordered: a drag scrolls on its own).
-watch(() => props.tabs.map(tab => `${String(tab.id)}\u0000${tab.label}`).sort().join('\u0001'), () => reveal('instant'), { flush: 'post' })
-onBeforeUnmount(() => resized?.disconnect())
+watch(() => props.tabs.map(tab => `${String(tab.id)}\u0000${tab.label}`).sort().join('\u0001'), () => {
+  measureNames()
+  reveal('instant')
+}, { flush: 'post' })
+onBeforeUnmount(() => {
+  resized?.disconnect()
+  fonts?.removeEventListener?.('loadingdone', onFonts)
+})
 
 defineExpose({ tabId })
 </script>
@@ -256,15 +310,22 @@ defineExpose({ tabId })
   display: flex;
   min-width: 0;
   align-items: stretch;
-  gap: 12px;
+  gap: 4px;
   border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, .08));
 }
+/* The strip is as wide as its tabs (the tools right after them) up to the
+   row. It clips what it scrolls, so it reaches a little past the row (its
+   padding, taken back by the margin) and over the row's line: a dragged
+   tab's slot, a focus ring and the open tab's underline are drawn whole at
+   either end. */
 .ik-page-tabs__list {
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   align-items: stretch;
   gap: 2px;
+  margin: -3px -3px -1px;
+  padding: 3px 3px 1px;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
@@ -358,5 +419,21 @@ defineExpose({ tabId })
   flex: none;
   align-items: center;
   gap: 4px;
+}
+/* A finger hits a tool at least 44px square: its button reaches past its
+   edges (6px for a 32px one; the inset is from inside its 1px border), the
+   reaches of two tools side by side meeting in the gap between them. */
+@media (pointer: coarse) {
+  .ik-page-tabs__tools {
+    gap: 12px;
+  }
+  .ik-page-tabs__tools .ik-button {
+    position: relative;
+  }
+  .ik-page-tabs__tools .ik-button::before {
+    position: absolute;
+    inset: min(-1px, calc((var(--ik-button-height, 32px) - 44px) / 2 - 1px));
+    content: '';
+  }
 }
 </style>

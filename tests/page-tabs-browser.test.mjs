@@ -92,6 +92,13 @@ const strip = () => page.evaluate(() => {
   return { left: box.left, right: box.right, y: box.top + box.height / 2, scrollLeft: list.scrollLeft, end: list.scrollWidth - list.clientWidth, inView, mask: getComputedStyle(list).maskImage }
 })
 
+const activeInView = () => until(page, () => {
+  const list = document.querySelector('.ik-page-tabs__list')
+  const box = list.getBoundingClientRect()
+  const at = document.querySelector('[aria-selected="true"]').getBoundingClientRect()
+  return at.left >= box.left - 0.5 && at.right <= box.right + 0.5
+}, true)
+
 test('a very long name is cut with an ellipsis, its whole kept in the title and the accessible name', { skip }, async () => {
   await page.evaluate(() => window.long('l1'))
   await settled(page, 0)
@@ -110,6 +117,34 @@ test('a very long name is cut with an ellipsis, its whole kept in the title and 
     assert.equal(tab.title, full)
     assert.equal(tab.name, full)
   }
+  // A name that is not cut has no tooltip repeating it.
+  await page.evaluate(() => window.reset())
+  await settled(page, 0)
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[role="tab"]')].map(tab => tab.hasAttribute('title'))), [false, false, false, false, false])
+})
+
+// A strip as wide as the row already, scrolled to its end: tabs growing
+// wider leave its box as it is and its scroll where it was, so only the
+// tabs' own size says the end now hides tabs.
+test('tabs growing wider in a strip of the same width (the fonts swapping in) fade the side that now hides tabs; the fonts loaded bring the open tab back into view', { skip }, async () => {
+  await page.evaluate(() => { window.crowd(); window.state.open = 'p12' })
+  await settled(page, 0)
+  assert.equal(await activeInView(), true)
+  const mask = () => getComputedStyle(document.querySelector('.ik-page-tabs__list')).maskImage
+  // At the end: only the start fades.
+  assert.doesNotMatch(await page.evaluate(mask), /calc/)
+  await page.evaluate(() => {
+    const style = document.createElement('style')
+    style.id = 'wide'
+    style.textContent = '.ik-page-tabs__tab { letter-spacing: 6px }'
+    document.head.append(style)
+  })
+  // Both sides fade.
+  assert.match(await until(page, () => getComputedStyle(document.querySelector('.ik-page-tabs__list')).maskImage, 'x', { timeout: 500 }), /calc/)
+  assert.equal((await strip()).inView[11], false)
+  await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')))
+  assert.equal(await activeInView(), true)
+  await page.evaluate(() => { document.getElementById('wide').remove(); window.reset() })
 })
 
 test('opened on its last tab, the strip shows it; Home and End bring the first and the last into view', { skip }, async () => {
@@ -129,11 +164,7 @@ test('opened on its last tab, the strip shows it; Home and End bring the first a
   assert.equal((await strip()).inView[0], true)
   await page.keyboard.press('End')
   assert.equal(await until(page, () => window.state.open, 'l6'), 'l6')
-  assert.equal(await until(page, () => {
-    const list = document.querySelector('.ik-page-tabs__list')
-    return list.scrollLeft >= list.scrollWidth - list.clientWidth - 1
-  }, true), true)
-  assert.equal((await strip()).inView[5], true)
+  assert.equal(await activeInView(), true)
   // The application opening a page out of view scrolls to it too.
   await page.keyboard.press('Home')
   assert.equal(await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft, 0), 0)
@@ -144,6 +175,47 @@ test('opened on its last tab, the strip shows it; Home and End bring the first a
     const at = document.querySelector('[aria-selected="true"]').getBoundingClientRect()
     return at.left >= box.left && at.right <= box.right
   }, true), true)
+})
+
+test('tabs growing narrower in a strip of the same width (their max width changed) drop the fade once nothing is hidden', { skip }, async () => {
+  await page.evaluate(() => window.long('l1'))
+  assert.equal(await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft, 0), 0)
+  await settled(page, 0)
+  assert.match((await strip()).mask, /gradient/)
+  await page.evaluate(() => document.querySelector('.ik-page-tabs').style.setProperty('--ik-page-tabs-tab-max-width', '4rem'))
+  assert.equal(await until(page, () => getComputedStyle(document.querySelector('.ik-page-tabs__list')).maskImage, 'none', { timeout: 1000 }), 'none')
+  const fits = await strip()
+  assert.equal(fits.end, 0)
+  await page.evaluate(() => document.querySelector('.ik-page-tabs').style.removeProperty('--ik-page-tabs-tab-max-width'))
+})
+
+test('→ to a tab partly in view scrolls it wholly into view', { skip }, async () => {
+  await page.evaluate(() => window.long('l4'))
+  await settled(page, 0)
+  // l5 half out of the strip's right edge.
+  const half = await page.evaluate(() => {
+    const list = document.querySelector('.ik-page-tabs__list')
+    const box = list.getBoundingClientRect()
+    const next = document.querySelector('[data-tab-id="l5"]').getBoundingClientRect()
+    list.scrollTo({ left: list.scrollLeft + next.left + next.width / 2 - box.right, behavior: 'instant' })
+    document.querySelector('[data-tab-id="l4"]').focus()
+    const at = document.querySelector('[data-tab-id="l5"]').getBoundingClientRect()
+    return at.left < box.right && at.right > box.right
+  })
+  assert.equal(half, true)
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await until(page, () => window.state.open, 'l5'), 'l5')
+  assert.equal(await activeInView(), true)
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.tabId), 'l5')
+})
+
+test('the strip growing narrower keeps the open tab in view', { skip }, async () => {
+  await page.evaluate(() => window.long('l6'))
+  assert.equal(await activeInView(), true)
+  await page.evaluate(() => { window.state.width = 600 })
+  await settled(page, 0)
+  assert.equal(await activeInView(), true)
+  await page.evaluate(() => window.reset())
 })
 
 test('a plain mouse wheel over the strip scrolls it along to the last tab; the side hiding tabs fades', { skip }, async () => {
@@ -162,13 +234,21 @@ test('a plain mouse wheel over the strip scrolls it along to the last tab; the s
   const end = await strip()
   assert.equal(end.inView[5], true)
   assert.match(end.mask, /gradient/)
+  // A mouse set to scroll a page at a time moves the strip by its width.
+  await page.evaluate(() => document.querySelector('.ik-page-tabs__list').scrollTo({ left: 0, behavior: 'instant' }))
+  const moved = await page.evaluate(() => {
+    const list = document.querySelector('.ik-page-tabs__list')
+    list.dispatchEvent(new WheelEvent('wheel', { deltaY: 1, deltaMode: WheelEvent.DOM_DELTA_PAGE, bubbles: true, cancelable: true }))
+    return { left: list.scrollLeft, width: list.clientWidth, end: list.scrollWidth - list.clientWidth }
+  })
+  assert.ok(Math.abs(moved.left - Math.min(moved.width, moved.end)) <= 1, JSON.stringify(moved))
   // Nothing hidden, nothing faded.
   await page.evaluate(() => window.reset())
   await settled(page, 0)
   assert.equal((await strip()).mask, 'none')
 })
 
-test('the tools at the row\'s end stay in view beside long tabs; the strip scrolls, not the page', { skip }, async () => {
+test('the tools after long tabs stay in view; the strip scrolls, not the page', { skip }, async () => {
   await page.evaluate(() => window.long('l6'))
   await settled(page, 0)
   const at = await page.evaluate(() => {
@@ -182,4 +262,85 @@ test('the tools at the row\'s end stay in view beside long tabs; the strip scrol
   assert.ok(at.tabs <= at.frame + 0.5, JSON.stringify(at))
   assert.ok(at.page <= at.view, JSON.stringify(at))
   await page.evaluate(() => window.reset())
+})
+
+test('the tools stand right after the last tab, as a browser\'s new-tab button', { skip }, async () => {
+  await page.evaluate(() => { window.reset(); window.state.tools = true })
+  await settled(page, 0)
+  const at = await page.evaluate(() => ({
+    last: [...document.querySelectorAll('[role="tab"]')].at(-1).getBoundingClientRect().right,
+    add: document.getElementById('add-page').getBoundingClientRect().left,
+    actions: document.getElementById('page-actions').getBoundingClientRect().left,
+  }))
+  assert.ok(at.add > at.last && at.add - at.last <= 8, JSON.stringify(at))
+  assert.ok(at.actions > at.add, JSON.stringify(at))
+  await page.evaluate(() => window.reset())
+})
+
+// Where the strip clips (it scrolls): the slot of a dragged tab, by the
+// group's ::after at --ik-reorder-slot-*, and the open tab's underline.
+const drawn = () => page.evaluate(() => {
+  const list = document.querySelector('.ik-page-tabs__list')
+  const box = list.getBoundingClientRect()
+  const view = { left: box.left + list.clientLeft, top: box.top + list.clientTop, right: box.left + list.clientLeft + list.clientWidth, bottom: box.top + list.clientTop + list.clientHeight }
+  const group = document.querySelector('.ik-reorder-active')
+  let slot = null
+  if (group) {
+    const at = group.getBoundingClientRect()
+    const after = getComputedStyle(group, '::after')
+    const left = at.left + parseFloat(after.left)
+    const top = at.top + parseFloat(after.top)
+    slot = { left, top, right: left + parseFloat(after.width), bottom: top + parseFloat(after.height) }
+  }
+  const open = document.querySelector('.ik-page-tabs__tab--active')
+  const underline = open.getBoundingClientRect().bottom - parseFloat(getComputedStyle(open, '::after').bottom)
+  return { view, slot, underline, rises: list.scrollHeight - list.clientHeight }
+})
+const inside = (box, view) => box.left >= view.left + 1 && box.top >= view.top + 1 && box.right <= view.right - 1 && box.bottom <= view.bottom - 1
+
+test('a dragged tab\'s slot at the first and at the last place, and the open tab\'s underline, are drawn whole inside the strip', { skip }, async () => {
+  await page.evaluate(() => window.crowd())
+  await settled(page, 0)
+  const rest = await drawn()
+  assert.ok(rest.underline <= rest.view.bottom, JSON.stringify(rest))
+  assert.equal(rest.rises, 0)
+  const hold = async (which, dx) => {
+    const tab = await page.evaluate((which) => {
+      const { left, top, width, height } = [...document.querySelectorAll('[role="tab"]')].at(which).getBoundingClientRect()
+      return { x: left + width / 2, y: top + height / 2 }
+    }, which)
+    await page.mouse.move(tab.x, tab.y)
+    await page.mouse.down()
+    await page.mouse.move(tab.x + dx, tab.y, { steps: 6 })
+    await settled(page, 0)
+    const at = await drawn()
+    await page.mouse.up()
+    await until(page, () => !!document.querySelector('.ik-reorder-active, .ik-reorder-lifted'), false)
+    return at
+  }
+  const first = await hold(0, 6)
+  assert.ok(first.slot && inside(first.slot, first.view), JSON.stringify(first))
+  await page.evaluate(() => { const list = document.querySelector('.ik-page-tabs__list'); list.scrollLeft = list.scrollWidth })
+  await settled(page, 0)
+  const last = await hold(-1, -6)
+  assert.ok(last.slot && inside(last.slot, last.view), JSON.stringify(last))
+  await page.evaluate(() => window.reset())
+})
+
+test('on a touch screen a finger hits each tool 44px square, each one only itself', { skip }, async () => {
+  const touch = await openPage('../fixtures/page-tabs-page.mjs', { hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } })
+  await touch.evaluate(() => { window.long('l6'); window.state.width = 342 })
+  await settled(touch, 0)
+  const hits = await touch.evaluate(() => ['add-page', 'page-actions'].map((id) => {
+    const button = document.getElementById(id)
+    const { left, top, width, height } = button.getBoundingClientRect()
+    const x = left + width / 2
+    const y = top + height / 2
+    const reach = [[-21, 0], [21, 0], [0, -21], [0, 21]]
+    return { id, size: [width, height], hit: reach.map(([dx, dy]) => button.contains(document.elementFromPoint(x + dx, y + dy))) }
+  }))
+  for (const { id, size, hit } of hits) assert.deepEqual(hit, [true, true, true, true], `${id} ${size}`)
+  const page = await touch.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  assert.ok(page <= 0, String(page))
+  await touch.close()
 })

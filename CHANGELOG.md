@@ -10,15 +10,32 @@ with long page names. No API change; no backend-kit change.
 ### Fixed
 
 - `PageTabs` with tabs longer than the row: the open tab is brought into
-  view as the strip appears and whenever another one opens (a click, ←, →,
-  Home, End or the application), clear of the edge. A plain mouse wheel
+  view as the strip appears, whenever another one opens (a click, ←, →,
+  Home, End or the application) and when the strip grows narrower (the
+  `#tools` appearing), clear of the edge; a tab reached by the keyboard
+  while partly in view scrolls wholly into view. A plain mouse wheel
   over the strip scrolls it sideways (a trackpad, Shift+wheel and a swipe
   already did), and a side with tabs out of view fades out. Before, a
   mouse could not reach the tabs past the row's end at all.
 - A tab's name is cut with an ellipsis at `--ik-page-tabs-tab-max-width`
   (15rem), so one long name no longer takes the whole strip; the whole
-  name stays the tab's accessible name and is its `title`. The `#tools`
-  (Add page, the page's ⋮) keep their place at the row's end.
+  name stays the tab's accessible name and is the `title` of a tab whose
+  name is cut. The strip re-measures when its tabs change width (the
+  fonts swapping in, an icon, the `#tab` slot) and brings the open tab
+  back once the fonts are loaded.
+- A dragged tab's slot (the dashed frame where it will land), a focus ring
+  and the open tab's underline are drawn whole at either end of the strip:
+  it clips what it scrolls, and drew them flush with its edge, a pixel cut
+  off, and the underline a pixel taller than the strip (which so scrolled
+  up and down by a pixel).
+
+### Changed
+
+- The `#tools` (Add page, the page's ⋮) stand right after the last tab, as
+  a browser's new-tab button, instead of at the row's end; with more tabs
+  than the row holds they stay beside the strip while it scrolls. On a
+  touch screen (`pointer: coarse`) a tool button is hit at least 44px
+  square (it reaches past its edges, 6px for a 32px one), 12px apart.
 
 ## 1.75.0 — 2026-11-17
 

@@ -2,7 +2,7 @@
 // page-tabs-browser.test.mjs. `window.state` holds the open tab, the tabs in
 // their order and the reorders the application was told of.
 import { createApp, h, reactive } from 'vue'
-import { PageTabs } from '../../dist/v2.js'
+import { Button, PageTabs } from '../../dist/v2.js'
 
 const state = reactive({ open: 'home', tabs: [], reorders: [], width: 900, tools: false })
 window.state = state
@@ -28,7 +28,7 @@ window.crowd = () => Object.assign(state, {
   tabs: Array.from({ length: 12 }, (_, at) => ({ id: `p${at + 1}`, label: `Page ${at + 1}`, group: 'shared' })),
 })
 
-// Six pages with very long names, the last one open, Add page at the row's end.
+// Six pages with very long names, the last one open, Add page and ⋮ after them.
 const LONG = 'superlongpagename'.repeat(4)
 window.long = (open = 'l6') => Object.assign(state, {
   open,
@@ -50,5 +50,10 @@ createApp({
       const moved = ids.map(id => state.tabs.find(tab => tab.id === id))
       state.tabs = group === 'shared' ? [...moved, ...others] : [...others, ...moved]
     },
-  }, state.tools ? { tools: () => h('button', { type: 'button', id: 'add-page' }, 'Add page') } : {})),
+  }, state.tools ? {
+    tools: () => [
+      h(Button, { id: 'add-page', variant: 'quiet', iconOnly: true, 'aria-label': 'Add page' }, { icon: () => '+' }),
+      h(Button, { id: 'page-actions', variant: 'quiet', iconOnly: true, 'aria-label': 'Page actions' }, { icon: () => '⋮' }),
+    ],
+  } : {})),
 }).mount('#app')
