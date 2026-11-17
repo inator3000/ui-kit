@@ -2,7 +2,7 @@
   <span ref="root" class="ik-action-menu" :class="{ 'ik-action-menu--open': shown }" @focusout="onFocusout">
     <Button
       ref="trigger"
-      v-cut-title="label ? '.ik-button__label' : false"
+      v-cut-title="label && !title ? '.ik-button__label' : false"
       class="ik-action-menu__trigger"
       :variant="variant"
       :size="size"
@@ -10,6 +10,7 @@
       :disabled="disabled"
       :icon-only="!label"
       :aria-label="label ? undefined : ariaLabel"
+      :title="title || undefined"
       aria-haspopup="menu"
       :aria-expanded="shown"
       :aria-controls="menuId"
@@ -191,6 +192,11 @@ const props = withDefaults(defineProps<{
   /** Words on the button instead of the ⋮ alone; the `#icon` then stands before them. */
   label?: string
   /**
+   * The button's tooltip ("Add page" on a + alone): on the button, not on
+   * the menu's rows. Without it a label cut short says itself whole there.
+   */
+  title?: string
+  /**
    * The button's look; `soft` as any other secondary action, `quiet` at a
    * row's end. Unset, a ⋮ in a `PageHeader`'s actions is `quiet`, any other `soft`.
    */
@@ -216,6 +222,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   ariaLabel: 'Actions',
   label: '',
+  title: '',
   variant: undefined,
   size: 'medium',
   disabled: false,

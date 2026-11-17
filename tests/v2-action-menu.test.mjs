@@ -76,6 +76,28 @@ test('the button names the menu, says it has one and whether it is open; the row
   assert.equal(button.getAttribute('aria-expanded'), 'false', 'a second click closes it')
 })
 
+test('a title is the button\'s tooltip and none of the menu\'s rows\' own', async () => {
+  mounted = mount(ActionMenu, { options, ariaLabel: 'Add page', title: 'Add page' })
+  await settle()
+  const button = trigger()
+  assert.equal(button.getAttribute('title'), 'Add page')
+  assert.equal(button.getAttribute('aria-label'), 'Add page')
+  button.click()
+  await settle()
+  // A row hovered says nothing of the button (a disabled row its reason only).
+  for (const item of items().filter(item => !item.disabled)) assert.equal(item.closest('[title]'), null, item.textContent)
+  // A pointer over the button keeps it.
+  button.dispatchEvent(new window.Event('pointerenter'))
+  assert.equal(button.getAttribute('title'), 'Add page')
+})
+
+test('with words on the button, a title stays its tooltip as the pointer comes over', async () => {
+  mounted = mount(ActionMenu, { options, label: 'Export', title: 'Export the list as CSV' })
+  await settle()
+  trigger().dispatchEvent(new window.Event('pointerenter'))
+  assert.equal(trigger().getAttribute('title'), 'Export the list as CSV')
+})
+
 test('a label makes the button one with words, the glyph before them', async () => {
   mounted = mount(ActionMenu, { options, label: 'Export' })
   await settle()

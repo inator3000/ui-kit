@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.76.0 — 2026-11-17
+
+A minor release for thinginator's dashboard pages: Add page
+is a + alone, "Add page" in its tooltip. Additive; no backend-kit change.
+
+### Added
+
+- v2 `ActionMenu` `title`: the trigger button's tooltip (a + or ⋮ alone
+  says nothing in words). Before, a `title` given to an `ActionMenu` fell
+  through to its wrapper, which also holds the menu, so every row of the
+  open menu showed that tooltip too. With words on the button, `title`
+  replaces the whole label a cut one shows there.
+
 ## 1.75.2 — 2026-11-17
 
 A patch release for thinginator's dashboard in Customize:
