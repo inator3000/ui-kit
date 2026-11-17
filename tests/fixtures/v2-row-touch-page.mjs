@@ -1,5 +1,6 @@
 // Pressable rows for v2-row-touch-browser.test.mjs: a card of Rows tall
-// enough to scroll (an "add" row with a dashed tile first), a CardEmpty "add"
+// enough to scroll (an "add" row with a dashed tile first, then one with
+// actions), a CardEmpty "add"
 // line and a table row ending in an `ik-row-action`.
 import { createApp, h } from 'vue'
 import { ActionMenu, Card, CardEmpty, CardRows, Row, RowTile } from '../../dist/v2.js'
@@ -17,6 +18,10 @@ createApp({
         h(Row, { id: 'add', onActivate: () => window.state.activations.push('add') }, {
           leading: () => h(RowTile, { dashed: true }, () => '+'),
           default: () => h('span', null, 'Add a thing'),
+        }),
+        h(Row, { id: 'acts', onActivate: () => window.state.activations.push('acts') }, {
+          default: () => h('span', null, 'A row with actions'),
+          actions: () => h('button', { id: 'acts-menu', type: 'button', 'aria-label': 'Actions' }, '⋮'),
         }),
         ...Array.from({ length: 12 }, (_, i) => h(Row, { id: `row-${i}`, onActivate: () => window.state.activations.push(`row-${i}`) }, {
           default: () => h('span', null, `Warranty ${i}`),

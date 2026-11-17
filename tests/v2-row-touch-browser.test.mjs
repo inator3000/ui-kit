@@ -90,6 +90,28 @@ test('a tapped row, add row, add line and table row are not left lit', { skip },
   assert.deepEqual(await touch.evaluate(() => window.state.activations), ['row-1', 'add'])
 })
 
+/** A row's actions and a table row's ⋮ as a device with no hover look shows them. */
+const reachable = page => page.evaluate(() => {
+  const actions = getComputedStyle(document.querySelector('#acts .ik-row__actions'))
+  return {
+    actions: [Number(actions.opacity), actions.pointerEvents],
+    action: Number(getComputedStyle(document.querySelector('#tr .ik-row-action')).opacity),
+  }
+})
+
+test('without a pointer that hovers finely the row actions are there to tap, and the table ⋮ stronger', { skip }, async () => {
+  assert.deepEqual(await reachable(touch), { actions: [1, 'auto'], action: 0.7 }, 'a touch screen')
+  // A pointer that hovers but is coarse (a stylus, a remote): no hover look,
+  // so the actions must not wait for one.
+  const coarse = await openPage('../fixtures/v2-row-touch-page.mjs', {
+    viewport: { width: 390, height: 800 },
+    launchArgs: ['--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=2,availablePointerTypes=2'],
+  })
+  assert.equal(await coarse.evaluate(() => matchMedia('(hover: hover) and (pointer: coarse)').matches), true)
+  assert.deepEqual(await reachable(coarse), { actions: [1, 'auto'], action: 0.7 }, 'hover with a coarse pointer')
+  await coarse.close()
+})
+
 test('with a mouse the row under the pointer is still lit', { skip }, async () => {
   await mouse.mouse.move(1200, 780)
   await mouse.waitForTimeout(250)
@@ -104,4 +126,7 @@ test('with a mouse the row under the pointer is still lit', { skip }, async () =
   await mouse.hover('#tr td')
   await mouse.waitForTimeout(250)
   assert.equal((await look(mouse)).action, 1, 'the table row\'s ⋮ at full strength')
+  await mouse.mouse.move(1200, 780)
+  await mouse.waitForTimeout(250)
+  assert.equal((await reachable(mouse)).actions[0], 0, 'a row\'s actions wait for the pointer')
 })

@@ -55,9 +55,20 @@ async function browserAt(scale) {
 let classic
 const withScrollbars = () => (classic ??= launch([], { ignoreDefaultArgs: ['--hide-scrollbars'] }))
 
+// A device a page's options cannot emulate (a pointer that hovers but is
+// coarse: a stylus, a TV remote) is a Chromium started with those input
+// types; `launchArgs` on `openPage`, one browser per set of them.
+const flagged = new Map()
+function browserWith(args) {
+  const key = args.join(' ')
+  if (!flagged.has(key)) flagged.set(key, launch(args))
+  return flagged.get(key)
+}
+
 export const closeBrowser = async () => {
   await browser?.close()
   for (const started of scaled.values()) await (await started).close()
+  for (const started of flagged.values()) await (await started).close()
   if (classic) await (await classic).close()
 }
 
@@ -147,7 +158,9 @@ async function buildBundle(entry) {
 export async function openPage(entry, options = {}) {
   const script = await bundle(entry)
   const styles = readFileSync(new URL('../../dist/index.css', import.meta.url), 'utf8')
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, ...options })
+  const { launchArgs, ...pageOptions } = options
+  const from = launchArgs ? await browserWith(launchArgs) : browser
+  const page = await from.newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
   const errors = []
   page.on('pageerror', error => errors.push(error))
   await page.setContent(`<!doctype html><style>${styles}</style><body style="margin:0"><div id="app"></div>`)

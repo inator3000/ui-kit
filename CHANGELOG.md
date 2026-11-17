@@ -18,8 +18,11 @@ backend-kit change.
   dashed `RowTile`, a `CardEmpty` add line, a table row's `ik-row-action`
   at full strength, an `AppNav` row, the `AppScaffold` account block, and
   the settings lists' Select, Reset and "Unused 90+ days". A keyboard's
-  focus lights them as before, and a mouse still does; a touch screen keeps
-  its own stronger ⋮ and always-shown actions.
+  focus lights them as before, and a mouse still does. Every device without
+  that pointer (a touch screen, and now also one whose pointer hovers but is
+  coarse: a stylus, a remote) gets the always-shown actions and the stronger
+  ⋮ that a touch screen had (`@media not ((hover: hover) and (pointer:
+  fine))`), so none is left with neither.
 
 ## 1.73.1 — 2026-11-17
 

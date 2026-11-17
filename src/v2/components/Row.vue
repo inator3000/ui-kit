@@ -248,8 +248,10 @@ a.ik-row__main:focus-visible {
   }
 }
 
-/* No pointer to hover with: the actions are simply there. */
-@media (hover: none) {
+/* No pointer to hover with (a finger, or one that hovers but is coarse: a
+   stylus, a remote): the actions are simply there. The exact complement of
+   the hover gate above, so every device has one of the two. */
+@media not ((hover: hover) and (pointer: fine)) {
   .ik-row__actions {
     opacity: 1;
     pointer-events: auto;
@@ -281,7 +283,7 @@ a.ik-row__main:focus-visible {
   }
 }
 
-@media (hover: none) {
+@media not ((hover: hover) and (pointer: fine)) {
   .ik-row-action {
     opacity: var(--ik-row-action-touch, .7);
   }
