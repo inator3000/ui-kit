@@ -43,7 +43,8 @@ export type ReorderOptions = {
   /**
    * A selector inside the item: only a press on it picks the item up (and a
    * finger picks it up at once, without the long press). Left out, the
-   * whole item is the handle.
+   * whole item is the handle. Read at each press and render: a getter
+   * follows the screen (a handle on a wide one only).
    */
   handle?: string
   /** The item's name, for what a screen reader is told after a move. */
@@ -327,7 +328,11 @@ export function useReorder(options: ReorderOptions): Reorder {
     containers: () => [toValue(options.container)],
     onMove: (from, to) => options.onMove(from.index, to.index),
     enabled: options.enabled,
-    handle: options.handle,
+    // Read through at each press and render, as before 1.74.0: an app may give a getter
+    // (a handle on a wide screen only, the whole item on a phone).
+    get handle() {
+      return options.handle
+    },
     label: options.label ? place => options.label!(place.index) : undefined,
   })
   return {

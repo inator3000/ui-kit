@@ -56,7 +56,7 @@ async function reset() {
   await until(page, () => !!document.querySelector('.ik-reorder-active, .ik-reorder-lifted'), false)
   await page.evaluate(() => {
     const names = n => Array.from({ length: n }, (_, i) => `Item ${i + 1}`)
-    Object.assign(window.state, { rows: names(5), tiles: names(6), handled: names(4), long: names(14), wide: names(4), moves: [], followed: [] })
+    Object.assign(window.state, { rows: names(5), tiles: names(6), handled: names(4), long: names(14), wide: names(4), handleOn: true, moves: [], followed: [] })
     document.getElementById('scroller').scrollTop = 0
     window.getSelection().removeAllRanges()
   })
@@ -209,6 +209,21 @@ test('with a handle, only a press on the handle picks the item up', { skip }, as
   })
   await pressAndGo(handle, { x: handle.x, y: centre(third).y + 4 })
   assert.equal(await page.evaluate(() => window.handledReorder.dragging.value), 0, 'by its handle')
+  await page.mouse.up()
+  await until(page, () => window.state.moves.length, 1)
+  assert.deepEqual(await moves(), [['handled', 0, 2]])
+})
+
+test('a handle given as a getter is read at each press: turned off, a press on the item picks it up', { skip }, async () => {
+  await reset()
+  await page.evaluate(() => { window.state.handleOn = false })
+  const third = await box('handled', 'Item 3')
+  const name = await page.evaluate(() => {
+    const { left, top, height } = document.querySelector('#handled [data-name="Item 1"] span:not(.ik-reorder-handle)').getBoundingClientRect()
+    return { x: left + 4, y: top + height / 2 }
+  })
+  await pressAndGo(name, { x: name.x, y: centre(third).y + 4 })
+  assert.equal(await page.evaluate(() => window.handledReorder.dragging.value), 0, 'by its name')
   await page.mouse.up()
   await until(page, () => window.state.moves.length, 1)
   assert.deepEqual(await moves(), [['handled', 0, 2]])

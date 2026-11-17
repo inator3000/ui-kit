@@ -12,6 +12,8 @@ const state = reactive({
   handled: names(4),
   long: names(14),
   wide: names(4),
+  // The handled list's handle on (an app turns it off on a narrow screen).
+  handleOn: true,
   moves: [],
   followed: [],
 })
@@ -29,7 +31,10 @@ const List = defineComponent({
     const container = ref(null)
     const reorder = useReorder({
       container,
-      handle: props.handle ? '.ik-reorder-handle' : undefined,
+      // A getter, read at each press: `state.handleOn` turns the handle off.
+      get handle() {
+        return props.handle && state.handleOn ? '.ik-reorder-handle' : undefined
+      },
       label: index => state[props.name][index],
       onMove(from, to) {
         state.moves.push([props.name, from, to])

@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.74.1 — 2026-11-17
+
+A patch release for 1.74.0, whose tag was never published (its run stopped
+at `npm audit` on GHSA-fc5q-39xc-vjpf, picomatch, a build tool's
+dependency). Take this one instead. No backend-kit change.
+
+### Fixed
+
+- `useReorder` reads its `handle` at each press and render again, as before
+  1.74.0: given as a getter (thinginator's list rows: a handle on a wide
+  screen, the whole row on a phone), it follows the screen. 1.74.0 read it
+  once, when the list was made, so a list opened on one width kept that
+  width's way of picking a row up after the screen turned.
+
 ### CI
 
 - The publish workflow's `npm audit --audit-level=high` runs through ci-kit's
