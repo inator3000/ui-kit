@@ -218,9 +218,10 @@ function measureNames() {
   }
   if (cut.size !== clipped.value.size || [...cut].some(id => !clipped.value.has(id))) clipped.value = cut
 }
-// Where the last reveal left the strip: one the user has moved since (a
-// wheel, a swipe, a drag) a face loading later leaves where it is.
-let revealedAt: number | null = null
+// Where the last reveal took the strip from and to: one the user has moved
+// elsewhere since (a wheel, a swipe, a drag) a face loading later leaves
+// where it is; one still on its way (a smooth scroll) is not moved.
+let revealed: { from: number, to: number } | null = null
 function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
   const element = list.value
   const tab = id === null ? null : document.getElementById(tabId(id))
@@ -234,7 +235,7 @@ function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
   if (left - FADE < to) to = left - FADE
   else if (right + FADE > to + view) to = Math.min(left - FADE, right + FADE - view)
   to = Math.max(0, Math.min(to, element.scrollWidth - view))
-  revealedAt = to
+  revealed = { from: element.scrollLeft, to }
   if (Math.abs(to - element.scrollLeft) >= 1) {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     element.scrollTo({ left: to, behavior: reduced ? 'instant' : behavior })
@@ -279,7 +280,8 @@ function onFonts() {
   measure()
   measureNames()
   const element = list.value
-  if (revealedAt === null || (element && Math.abs(element.scrollLeft - revealedAt) < 1)) reveal('instant')
+  const at = element?.scrollLeft ?? 0
+  if (!revealed || (at >= Math.min(revealed.from, revealed.to) - 1 && at <= Math.max(revealed.from, revealed.to) + 1)) reveal('instant')
 }
 watch([list, () => containers.value.slice(0, grouped.value.length)], ([element, groups]) => {
   resized?.disconnect()

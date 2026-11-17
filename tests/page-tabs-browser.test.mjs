@@ -165,6 +165,27 @@ test('tabs growing wider in a strip of the same width (the fonts swapping in) fa
   await page.evaluate(() => { document.getElementById('wide').remove(); window.reset() })
 })
 
+test('a face loading while the strip is still on its way to the open tab brings the tab into view all the same', { skip }, async () => {
+  await page.evaluate(() => window.crowd())
+  assert.equal(await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft, 0), 0)
+  await settled(page, 100)
+  // Another tab opened (a smooth scroll), the tabs widened and the face
+  // loaded two frames later, while the strip is still moving.
+  await page.evaluate(() => new Promise((done) => {
+    window.state.open = 'p12'
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const style = document.createElement('style')
+      style.id = 'wide'
+      style.textContent = '.ik-page-tabs__tab { letter-spacing: 6px }'
+      document.head.append(style)
+      document.fonts.dispatchEvent(new Event('loadingdone'))
+      done()
+    }))
+  }))
+  assert.equal(await activeInView(), true)
+  await page.evaluate(() => { document.getElementById('wide').remove(); window.reset() })
+})
+
 test('a face loading after the user has scrolled the strip leaves it where the user put it', { skip }, async () => {
   await page.evaluate(() => window.long('l1'))
   assert.equal(await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft, 0), 0)
