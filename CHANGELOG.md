@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.73.1 — 2026-11-17
+
+A patch release for thinginator's Move. No backend-kit change.
+
+### Fixed
+
+- v2 `icons.move` draws Lucide's `folder-input`, a folder with an arrow
+  going in: "put it into another place". The two arrows it drew before read
+  as a swap and were the drawing of `transactions` and `trades`. Only the
+  drawing changes; the name and its box are as before.
+
 ## 1.73.0 — 2026-11-16
 
 A minor release for thinginator's Things table: with several

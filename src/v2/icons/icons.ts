@@ -41,6 +41,7 @@ import {
   Film,
   Flag,
   Folder,
+  FolderInput,
   Funnel,
   Globe,
   GripVertical,
@@ -238,7 +239,7 @@ export const navIconSynonyms: readonly (readonly NavIconName[])[] = [
 /**
  * Everything else an application draws: actions on buttons and rows, the
  * state of a thing, the parts of a record. An action may share a drawing
- * with a menu entry (`move` and `trades`); it never stands in a menu.
+ * with a menu entry (`upload` and `proxies`); it never stands in a menu.
  */
 export const icons = {
   ...navIcons,
@@ -246,7 +247,9 @@ export const icons = {
   /* Actions */
   edit: glyph('pencil', Pencil),
   delete: glyph('trash', Trash),
-  move: arrowRightLeft,
+  /* Into another place: a folder with an arrow going in, not two arrows
+     that read as a swap. */
+  move: glyph('folder-input', FolderInput),
   duplicate: glyph('copy', Copy),
   filter: glyph('funnel', Funnel),
   options: glyph('sliders-horizontal', SlidersHorizontal),
