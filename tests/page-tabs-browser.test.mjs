@@ -128,8 +128,15 @@ test('a very long name is cut with an ellipsis, its whole kept in the title and 
 // tabs' own size says the end now hides tabs.
 test('tabs growing wider in a strip of the same width (the fonts swapping in) fade the side that now hides tabs; the fonts loaded bring the open tab back into view', { skip }, async () => {
   await page.evaluate(() => { window.crowd(); window.state.open = 'p12' })
-  await settled(page, 0)
+  // The open tab's smooth scroll has reached the end and stopped.
+  assert.equal(await until(page, () => {
+    const list = document.querySelector('.ik-page-tabs__list')
+    return list.scrollLeft >= list.scrollWidth - list.clientWidth - 1
+  }, true), true)
+  await settled(page, 100)
   assert.equal(await activeInView(), true)
+  const scrolled = () => page.evaluate(() => document.querySelector('.ik-page-tabs__list').scrollLeft)
+  const at = await scrolled()
   const mask = () => getComputedStyle(document.querySelector('.ik-page-tabs__list')).maskImage
   // At the end: only the start fades.
   assert.doesNotMatch(await page.evaluate(mask), /calc/)
@@ -141,10 +148,30 @@ test('tabs growing wider in a strip of the same width (the fonts swapping in) fa
   })
   // Both sides fade.
   assert.match(await until(page, () => getComputedStyle(document.querySelector('.ik-page-tabs__list')).maskImage, 'x', { timeout: 500 }), /calc/)
+  // Not scrolled: the tabs' own size made the end fade.
+  assert.equal(await scrolled(), at)
   assert.equal((await strip()).inView[11], false)
   await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')))
   assert.equal(await activeInView(), true)
   await page.evaluate(() => { document.getElementById('wide').remove(); window.reset() })
+})
+
+test('a face loading after the user has scrolled the strip leaves it where the user put it', { skip }, async () => {
+  await page.evaluate(() => window.long('l1'))
+  assert.equal(await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft, 0), 0)
+  await settled(page, 0)
+  const start = await strip()
+  await page.mouse.move(start.left + 100, start.y)
+  for (let turn = 0; turn < 20; turn++) await page.mouse.wheel(0, 200)
+  assert.equal(await until(page, () => {
+    const list = document.querySelector('.ik-page-tabs__list')
+    return list.scrollLeft >= list.scrollWidth - list.clientWidth - 1
+  }, true), true)
+  const end = (await strip()).scrollLeft
+  await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')))
+  await settled(page, 100)
+  assert.equal((await strip()).scrollLeft, end)
+  await page.evaluate(() => window.reset())
 })
 
 test('opened on its last tab, the strip shows it; Home and End bring the first and the last into view', { skip }, async () => {
@@ -340,6 +367,15 @@ test('on a touch screen a finger hits each tool 44px square, each one only itsel
     return { id, size: [width, height], hit: reach.map(([dx, dy]) => button.contains(document.elementFromPoint(x + dx, y + dy))) }
   }))
   for (const { id, size, hit } of hits) assert.deepEqual(hit, [true, true, true, true], `${id} ${size}`)
+  // Two tabs and the tools: the last tab keeps its own right edge.
+  await touch.evaluate(() => { window.reset(); window.state.width = 342; window.state.tools = true; window.state.tabs = window.state.tabs.slice(0, 2) })
+  await settled(touch, 0)
+  const edge = await touch.evaluate(() => {
+    const tab = [...document.querySelectorAll('[role="tab"]')].at(-1)
+    const { right, top, height } = tab.getBoundingClientRect()
+    return [1, 2, 3].map(dx => tab.contains(document.elementFromPoint(right - dx, top + height / 2)))
+  })
+  assert.deepEqual(edge, [true, true, true])
   const page = await touch.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   assert.ok(page <= 0, String(page))
   await touch.close()

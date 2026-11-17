@@ -22,7 +22,8 @@ with long page names. No API change; no backend-kit change.
   name stays the tab's accessible name and is the `title` of a tab whose
   name is cut. The strip re-measures when its tabs change width (the
   fonts swapping in, an icon, the `#tab` slot) and brings the open tab
-  back once the fonts are loaded.
+  back as a face finishes loading, unless the user has moved the strip
+  since (a wheel, a swipe, a drag), which a face loading later leaves.
 - A dragged tab's slot (the dashed frame where it will land), a focus ring
   and the open tab's underline are drawn whole at either end of the strip:
   it clips what it scrolls, and drew them flush with its edge, a pixel cut
@@ -35,7 +36,8 @@ with long page names. No API change; no backend-kit change.
   a browser's new-tab button, instead of at the row's end; with more tabs
   than the row holds they stay beside the strip while it scrolls. On a
   touch screen (`pointer: coarse`) a tool button is hit at least 44px
-  square (it reaches past its edges, 6px for a 32px one), 12px apart.
+  square (it reaches past its edges, 6px for a 32px one), 12px apart
+  and 6px after the last tab, so no reach takes a piece of another.
 
 ## 1.75.0 — 2026-11-17
 

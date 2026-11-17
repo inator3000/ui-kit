@@ -9,6 +9,8 @@
       @keydown="onKeydown"
       @scroll.passive="measure"
       @wheel="onWheel"
+      @pointerdown="onMove"
+      @touchstart.passive="onMove"
     >
       <template v-for="(group, at) in grouped" :key="group.key">
         <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
@@ -218,7 +220,14 @@ function measureNames() {
   }
   if (cut.size !== clipped.value.size || [...cut].some(id => !clipped.value.has(id))) clipped.value = cut
 }
+// Whether the user has moved the strip (a wheel, a swipe, a drag) since the
+// open tab was last brought into view; a face loading later then leaves it.
+let moved = false
+function onMove() {
+  moved = true
+}
 function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
+  moved = false
   const element = list.value
   const tab = id === null ? null : document.getElementById(tabId(id))
   if (!element || !tab || !element.contains(tab)) return
@@ -240,6 +249,7 @@ function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
 // A plain wheel turned over a strip that scrolls sideways scrolls it (a
 // mouse has no other way along); at the strip's end the page scrolls on.
 function onWheel(event: WheelEvent) {
+  onMove()
   const element = list.value
   if (!element || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
   const end = element.scrollWidth - element.clientWidth
@@ -268,10 +278,13 @@ function onResize() {
   measure()
   measureNames()
 }
+// A face loaded (Inter swapping in, or a Cyrillic or mono face a card drew
+// later): measured again; the open tab brought back unless the user has
+// moved the strip since.
 function onFonts() {
   measure()
   measureNames()
-  reveal('instant')
+  if (!moved) reveal('instant')
 }
 watch([list, () => containers.value.slice(0, grouped.value.length)], ([element, groups]) => {
   resized?.disconnect()
@@ -422,8 +435,12 @@ defineExpose({ tabId })
 }
 /* A finger hits a tool at least 44px square: its button reaches past its
    edges (6px for a 32px one; the inset is from inside its 1px border), the
-   reaches of two tools side by side meeting in the gap between them. */
+   reaches of two tools side by side meeting in the gap between them, and
+   the first one's meeting the last tab. */
 @media (pointer: coarse) {
+  .ik-page-tabs {
+    gap: 6px;
+  }
   .ik-page-tabs__tools {
     gap: 12px;
   }
