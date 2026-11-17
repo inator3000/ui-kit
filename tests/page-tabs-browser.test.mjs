@@ -136,7 +136,16 @@ test('tabs growing wider in a strip of the same width (the fonts swapping in) fa
   await settled(page, 100)
   assert.equal(await activeInView(), true)
   const scrolled = () => page.evaluate(() => document.querySelector('.ik-page-tabs__list').scrollLeft)
+  // A wheel the strip passes on (it is at its end) and a click on the open
+  // tab move nothing: the face loaded below still brings the tab back.
+  const box = await strip()
+  await page.mouse.move(box.left + 50, box.y)
+  await page.mouse.wheel(0, 200)
+  const open = await centre('Page 12')
+  await page.mouse.click(open.x, open.y)
+  await settled(page, 100)
   const at = await scrolled()
+  assert.ok(at >= box.end - 1, `${at} < ${box.end}`)
   const mask = () => getComputedStyle(document.querySelector('.ik-page-tabs__list')).maskImage
   // At the end: only the start fades.
   assert.doesNotMatch(await page.evaluate(mask), /calc/)

@@ -9,8 +9,6 @@
       @keydown="onKeydown"
       @scroll.passive="measure"
       @wheel="onWheel"
-      @pointerdown="onMove"
-      @touchstart.passive="onMove"
     >
       <template v-for="(group, at) in grouped" :key="group.key">
         <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
@@ -220,14 +218,10 @@ function measureNames() {
   }
   if (cut.size !== clipped.value.size || [...cut].some(id => !clipped.value.has(id))) clipped.value = cut
 }
-// Whether the user has moved the strip (a wheel, a swipe, a drag) since the
-// open tab was last brought into view; a face loading later then leaves it.
-let moved = false
-function onMove() {
-  moved = true
-}
+// Where the last reveal left the strip: one the user has moved since (a
+// wheel, a swipe, a drag) a face loading later leaves where it is.
+let revealedAt: number | null = null
 function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
-  moved = false
   const element = list.value
   const tab = id === null ? null : document.getElementById(tabId(id))
   if (!element || !tab || !element.contains(tab)) return
@@ -240,6 +234,7 @@ function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
   if (left - FADE < to) to = left - FADE
   else if (right + FADE > to + view) to = Math.min(left - FADE, right + FADE - view)
   to = Math.max(0, Math.min(to, element.scrollWidth - view))
+  revealedAt = to
   if (Math.abs(to - element.scrollLeft) >= 1) {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     element.scrollTo({ left: to, behavior: reduced ? 'instant' : behavior })
@@ -249,7 +244,6 @@ function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
 // A plain wheel turned over a strip that scrolls sideways scrolls it (a
 // mouse has no other way along); at the strip's end the page scrolls on.
 function onWheel(event: WheelEvent) {
-  onMove()
   const element = list.value
   if (!element || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
   const end = element.scrollWidth - element.clientWidth
@@ -284,7 +278,8 @@ function onResize() {
 function onFonts() {
   measure()
   measureNames()
-  if (!moved) reveal('instant')
+  const element = list.value
+  if (revealedAt === null || (element && Math.abs(element.scrollLeft - revealedAt) < 1)) reveal('instant')
 }
 watch([list, () => containers.value.slice(0, grouped.value.length)], ([element, groups]) => {
   resized?.disconnect()
