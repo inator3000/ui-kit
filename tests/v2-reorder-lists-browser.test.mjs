@@ -87,3 +87,34 @@ test('a list of one card takes a card a row gap above its own', { skip }, async 
   await page.mouse.up()
   await page.waitForFunction(() => !document.querySelector('.ik-reorder-lifted'))
 })
+
+// Taken over the list below, then held where it was: it goes back to its own
+// list, closed as that is, and a drop there moves nothing.
+test('a card taken over the list below and held where it was goes back, and moves nothing', { skip }, async () => {
+  await page.close()
+  page = await openPage('../fixtures/v2-reorder-lists-page.mjs')
+  const handle = await box('#card-Counts .handle')
+  const counts = await box('#card-Counts')
+  const paid = await box('#card-Paid')
+  const at = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }
+  const over = at.y + (paid.y + paid.height / 2) - (counts.y + counts.height / 2)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(at.x, at.y + 8, { steps: 2 })
+  await page.mouse.move(at.x, over, { steps: 10 })
+  await page.waitForTimeout(200)
+  assert.equal((await fixture()).target.list, 1)
+  await page.mouse.move(at.x, at.y, { steps: 10 })
+  const before = (await fixture()).targets.length
+  for (let frame = 0; frame < 12; frame += 1) {
+    await page.mouse.move(at.x, at.y + (frame % 2))
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())))
+  }
+  const held = await fixture()
+  assert.deepEqual(held.target, { list: 0, index: 0 })
+  assert.deepEqual(held.targets.slice(before), [], `it went on through lists ${held.targets.slice(before)}`)
+  const moves = held.moves.length
+  await page.mouse.up()
+  await page.waitForFunction(() => !document.querySelector('.ik-reorder-lifted'))
+  assert.equal((await fixture()).moves.length, moves)
+})

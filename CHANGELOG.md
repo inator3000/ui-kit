@@ -10,13 +10,15 @@ change; no backend-kit change.
 
 ### Fixed
 
-- `useReorderLists` finds the list under a dragged item by each list's box
-  as it is now, not as large as it was when the drag began, moved by the
-  page's scroll. A list whose application closes the dragged item's place
-  while another list takes it (the lists below it come up), or grows to
-  make room for the slot, is measured as it is drawn. The item held still
-  over the list below its own went back and forth between the two at
-  each frame.
+- `useReorderLists` finds the list under a dragged item by the other
+  lists' boxes as they are now, not as large as they were when the drag
+  began, moved by the page's scroll. An application that closes the
+  dragged item's place while another list takes it (the lists below come
+  up), or grows a list to make room for the slot, has its lists measured as
+  they are drawn. The item's own list is still measured as it was, moved by
+  the scroll, so held where it was, the item goes back. Before, the item
+  held still over the list below its own went back and forth between the
+  two at each frame.
 - A list of one item, or none, takes the gap between two of its items from
   its own row gap when it lays them out as a grid or a flex box, instead of
   the dragged item's list's (none for an item alone in its list): a card

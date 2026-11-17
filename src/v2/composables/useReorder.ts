@@ -603,17 +603,21 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
 
   // The list the dragged item's middle (`x`, `y` on the screen) is over: one
   // whose box spans it across, the nearest such from above or below (a
-  // phone's columns are one under the other); else the nearest across. Each
-  // list's box as it is now: one the application lets close while another
-  // takes the item (its own, laid out one under the other) is no longer
-  // where the list below it has come up to.
+  // phone's columns are one under the other); else the nearest across. The
+  // other lists' boxes as they are now: the application may close the
+  // item's place while another list takes it (the lists below come up) or
+  // grow one to make room for the slot. Its own list's box as it was, moved
+  // by the scroll: where it was is where it goes back to, closed or not.
   function listAt(current: Drag, x: number, y: number): number {
     let best = current.fromList
     let bestSpans = false
     let bestDistance = Infinity
     current.lists.forEach((list, index) => {
       if (!list) return
-      const { left, top, width, height } = rectOf(list.container)
+      const moved = shift(list)
+      const { left, top, width, height } = index === current.fromList
+        ? { ...list.start, left: list.start.left + moved.x, top: list.start.top + moved.y }
+        : rectOf(list.container)
       const across = x < left ? left - x : x > left + width ? x - left - width : 0
       const down = y < top ? top - y : y > top + height ? y - top - height : 0
       const spans = across === 0
