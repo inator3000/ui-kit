@@ -131,3 +131,12 @@ test('the tab slot draws a tab its own way', async () => {
   await show({ tabs: SHARED, modelValue: 'home' }, { tab: ({ tab, active }) => h('b', `${tab.label}${active ? ' (open)' : ''}`) })
   assert.deepEqual(names(), ['Home (open)', 'Garage'])
 })
+
+test('a tab carries its whole name as its title, however long (the strip cuts it with an ellipsis)', async () => {
+  const label = 'superlongpagename'.repeat(5)
+  await show({ tabs: [...SHARED, { id: 'long', label, group: 'shared' }], modelValue: 'long' })
+  const long = tabs().find(tab => tab.dataset.tabId === 'long')
+  assert.equal(long.title, label)
+  assert.equal(long.textContent.trim(), label)
+  assert.equal(tabs()[0].title, 'Home')
+})

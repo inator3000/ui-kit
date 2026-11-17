@@ -4,11 +4,12 @@
 import { createApp, h, reactive } from 'vue'
 import { PageTabs } from '../../dist/v2.js'
 
-const state = reactive({ open: 'home', tabs: [], reorders: [], width: 900 })
+const state = reactive({ open: 'home', tabs: [], reorders: [], width: 900, tools: false })
 window.state = state
 window.reset = () => Object.assign(state, {
   open: 'home',
   width: 900,
+  tools: false,
   reorders: [],
   tabs: [
     { id: 'home', label: 'Home', group: 'shared' },
@@ -27,8 +28,18 @@ window.crowd = () => Object.assign(state, {
   tabs: Array.from({ length: 12 }, (_, at) => ({ id: `p${at + 1}`, label: `Page ${at + 1}`, group: 'shared' })),
 })
 
+// Six pages with very long names, the last one open, Add page at the row's end.
+const LONG = 'superlongpagename'.repeat(4)
+window.long = (open = 'l6') => Object.assign(state, {
+  open,
+  reorders: [],
+  width: 900,
+  tools: true,
+  tabs: Array.from({ length: 6 }, (_, at) => ({ id: `l${at + 1}`, label: `${LONG} ${at + 1}`, group: at < 4 ? 'shared' : 'own' })),
+})
+
 createApp({
-  render: () => h('div', { style: `padding:24px;width:${state.width}px;background:#111;color:#eee` }, h(PageTabs, {
+  render: () => h('div', { id: 'frame', style: `padding:24px;width:${state.width}px;background:#111;color:#eee` }, h(PageTabs, {
     tabs: state.tabs,
     modelValue: state.open,
     reorderable: true,
@@ -39,5 +50,5 @@ createApp({
       const moved = ids.map(id => state.tabs.find(tab => tab.id === id))
       state.tabs = group === 'shared' ? [...moved, ...others] : [...others, ...moved]
     },
-  })),
+  }, state.tools ? { tools: () => h('button', { type: 'button', id: 'add-page' }, 'Add page') } : {})),
 }).mount('#app')

@@ -1,6 +1,15 @@
 <template>
   <div v-if="shown" class="ik-page-tabs" :class="{ 'ik-page-tabs--reorderable': canReorder }">
-    <div class="ik-page-tabs__list" role="tablist" :aria-label="ariaLabel" @keydown="onKeydown">
+    <div
+      ref="list"
+      class="ik-page-tabs__list"
+      :class="{ 'ik-page-tabs__list--before': hidden.before, 'ik-page-tabs__list--after': hidden.after }"
+      role="tablist"
+      :aria-label="ariaLabel"
+      @keydown="onKeydown"
+      @scroll.passive="measure"
+      @wheel="onWheel"
+    >
       <template v-for="(group, at) in grouped" :key="group.key">
         <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
         <div :ref="element => setContainer(at, element)" class="ik-page-tabs__group" role="presentation">
@@ -17,6 +26,7 @@
             :tabindex="tab.id === focusable ? 0 : -1"
             :disabled="disabled"
             :data-tab-id="String(tab.id)"
+            :title="tab.label"
             v-bind="reorder.item(index)"
             @click="select(tab)"
           >
@@ -43,11 +53,16 @@
 // at the row's end. Tabs with a `group` stand together in the order of
 // `groups` (or of their first tab), a thin divider between two groups (the
 // workspace's pages, then a member's own, each with an `icon`).
+// A long name is cut with an ellipsis at `--ik-page-tabs-tab-max-width`
+// (its whole in the tab's title and accessible name). The strip scrolls by
+// a swipe, a trackpad, Shift+wheel or a plain wheel over it; a side with
+// tabs out of view fades, and the open tab is brought into view as the
+// strip appears and whenever another one opens.
 // `reorderable`: a tab is dragged to another place within its group
 // (useReorderLists: a lifted copy, a slot, the others sliding aside), or
 // moved with Alt+← and Alt+→; `reorder` then hands the group's ids in their
 // new order. A tab never goes into another group.
-import { computed, nextTick, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, useTemplateRef, watch } from 'vue'
 import { useReorderLists } from '../composables/useReorder'
 import Icon from './Icon.vue'
 import type { PageTab } from './pageTabs'
@@ -172,6 +187,67 @@ function onKeydown(event: KeyboardEvent) {
   focusTab(tab.id)
 }
 
+// The strip, scrolled: which sides hide tabs (faded), and the open tab kept
+// in view clear of a fade.
+const list = useTemplateRef<HTMLElement>('list')
+const hidden = reactive({ before: false, after: false })
+const FADE = 24
+function measure() {
+  const element = list.value
+  if (!element) return
+  const end = element.scrollWidth - element.clientWidth
+  hidden.before = element.scrollLeft > 1
+  hidden.after = end - element.scrollLeft > 1
+}
+function reveal(behavior: ScrollBehavior) {
+  const element = list.value
+  const id = props.modelValue
+  const tab = id === null ? null : document.getElementById(tabId(id))
+  if (!element || !tab || !element.contains(tab)) return
+  const box = element.getBoundingClientRect()
+  const at = tab.getBoundingClientRect()
+  const left = at.left - box.left + element.scrollLeft
+  const right = left + at.width
+  const view = element.clientWidth
+  let to = element.scrollLeft
+  if (left - FADE < to) to = left - FADE
+  else if (right + FADE > to + view) to = Math.min(left - FADE, right + FADE - view)
+  to = Math.max(0, Math.min(to, element.scrollWidth - view))
+  if (Math.abs(to - element.scrollLeft) >= 1) {
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    element.scrollTo({ left: to, behavior: reduced ? 'instant' : behavior })
+  }
+  measure()
+}
+// A plain wheel turned over a strip that scrolls sideways scrolls it (a
+// mouse has no other way along); at the strip's end the page scrolls on.
+function onWheel(event: WheelEvent) {
+  const element = list.value
+  if (!element || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
+  const end = element.scrollWidth - element.clientWidth
+  if (end <= 1) return
+  const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
+  if ((delta < 0 && element.scrollLeft <= 0) || (delta > 0 && element.scrollLeft >= end - 1)) return
+  event.preventDefault()
+  element.scrollLeft += delta
+}
+
+let resized: ResizeObserver | undefined
+watch(list, (element) => {
+  resized?.disconnect()
+  resized = undefined
+  if (!element) return
+  if (typeof ResizeObserver === 'function') {
+    resized = new ResizeObserver(() => measure())
+    resized.observe(element)
+  }
+  reveal('instant')
+}, { flush: 'post' })
+watch(() => props.modelValue, () => reveal('smooth'), { flush: 'post' })
+// Tabs added, removed or renamed (not reordered: a drag scrolls on its own).
+watch(() => props.tabs.map(tab => `${String(tab.id)}\u0000${tab.label}`).sort().join('\u0001'), () => reveal('instant'), { flush: 'post' })
+onBeforeUnmount(() => resized?.disconnect())
+
 defineExpose({ tabId })
 </script>
 
@@ -190,7 +266,19 @@ defineExpose({ tabId })
   align-items: stretch;
   gap: 2px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
+  --ik-page-tabs-fade: 24px;
+}
+/* A side that hides tabs fades out. */
+.ik-page-tabs__list--before {
+  mask-image: linear-gradient(to right, transparent, #000 var(--ik-page-tabs-fade));
+}
+.ik-page-tabs__list--after {
+  mask-image: linear-gradient(to left, transparent, #000 var(--ik-page-tabs-fade));
+}
+.ik-page-tabs__list--before.ik-page-tabs__list--after {
+  mask-image: linear-gradient(to right, transparent, #000 var(--ik-page-tabs-fade), #000 calc(100% - var(--ik-page-tabs-fade)), transparent);
 }
 .ik-page-tabs__list::-webkit-scrollbar {
   display: none;
@@ -216,6 +304,7 @@ defineExpose({ tabId })
   flex: none;
   align-items: center;
   gap: 6px;
+  max-width: var(--ik-page-tabs-tab-max-width, 15rem);
   min-height: 40px;
   padding: 0 12px;
   border: 0;
@@ -258,6 +347,11 @@ defineExpose({ tabId })
 }
 .ik-page-tabs__icon {
   flex: none;
+}
+.ik-page-tabs__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ik-page-tabs__tools {
   display: flex;

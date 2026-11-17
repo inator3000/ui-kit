@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 1.75.1 — 2026-11-17
+
+A patch release for thinginator's dashboards: a page strip
+with long page names. No API change; no backend-kit change.
+
+### Fixed
+
+- `PageTabs` with tabs longer than the row: the open tab is brought into
+  view as the strip appears and whenever another one opens (a click, ←, →,
+  Home, End or the application), clear of the edge. A plain mouse wheel
+  over the strip scrolls it sideways (a trackpad, Shift+wheel and a swipe
+  already did), and a side with tabs out of view fades out. Before, a
+  mouse could not reach the tabs past the row's end at all.
+- A tab's name is cut with an ellipsis at `--ik-page-tabs-tab-max-width`
+  (15rem), so one long name no longer takes the whole strip; the whole
+  name stays the tab's accessible name and is its `title`. The `#tools`
+  (Add page, the page's ⋮) keep their place at the row's end.
+
 ## 1.75.0 — 2026-11-17
 
 A minor release for thinginator's Settings. Additive: no
