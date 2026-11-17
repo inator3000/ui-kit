@@ -70,7 +70,7 @@ jobs:
       # the kit's dated exceptions (config/npm-audit-exceptions.json there);
       # an expired exception fails too.
       - name: Audit dependencies
-        uses: https://gitea.misaka.ai/inator3000/ci-kit/actions/npm-audit@e1cabf5cda729126d22415b806f41f1898f04ad6
+        uses: https://gitea.misaka.ai/inator3000/ci-kit/actions/npm-audit@1a84ae5a36e354960c8740cdcdcb29233ebfba5c
         with:
           audit-level: high
 
