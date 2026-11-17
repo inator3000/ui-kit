@@ -56,7 +56,7 @@ async function reset() {
   await until(page, () => !!document.querySelector('.ik-reorder-active, .ik-reorder-lifted'), false)
   await page.evaluate(() => {
     const names = n => Array.from({ length: n }, (_, i) => `Item ${i + 1}`)
-    Object.assign(window.state, { rows: names(5), tiles: names(6), handled: names(4), long: names(14), moves: [], followed: [] })
+    Object.assign(window.state, { rows: names(5), tiles: names(6), handled: names(4), long: names(14), wide: names(4), moves: [], followed: [] })
     document.getElementById('scroller').scrollTop = 0
     window.getSelection().removeAllRanges()
   })
@@ -452,6 +452,28 @@ test('the slot appears under the item as it is lifted, not sliding in from the l
 })
 
 // Last: it takes the page's lists away.
+test('a column in a box that scrolls sideways is dragged along its column; the box never scrolls sideways', { skip }, async () => {
+  await reset()
+  const wrap = await page.evaluate(() => {
+    const box = document.getElementById('sideways')
+    box.scrollLeft = 0
+    const { right } = box.getBoundingClientRect()
+    return { right, overflows: box.scrollWidth > box.clientWidth }
+  })
+  assert.ok(wrap.overflows)
+  const first = await box('wide', 'Item 1')
+  const third = await box('wide', 'Item 3')
+  // Held inside the band where a row of tabs scrolls (50px of this box),
+  // clear of the last pixels where Chromium scrolls a box under a press itself.
+  const x = wrap.right - 35
+  await pressAndGo({ x, y: centre(first).y }, { x, y: centre(third).y + 4 })
+  await new Promise(resolve => setTimeout(resolve, 400))
+  assert.equal(await page.evaluate(() => document.getElementById('sideways').scrollLeft), 0)
+  await page.mouse.up()
+  assert.deepEqual(await until(page, () => window.state.moves.length, 1), 1)
+  assert.deepEqual(await moves(), [['wide', 0, 2]])
+})
+
 test('a list unmounted while a drop settles is not told of the move, and leaves nothing behind', { skip }, async () => {
   await reset()
   const third = await box('rows', 'Item 3')

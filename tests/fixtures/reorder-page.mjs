@@ -1,6 +1,7 @@
 // useReorder on a column of link rows, a grid of tiles and a column with a
 // handle, for reorder-browser.test.mjs. `window.state` holds each list's
-// order, the moves the application was told of and the links followed.
+// order, the moves the application was told of and the links followed; a
+// column in a box that scrolls sideways.
 import { createApp, defineComponent, h, reactive, ref } from 'vue'
 import { setLiftedDragImage, useReorder } from '../../dist/v2.js'
 
@@ -10,6 +11,7 @@ const state = reactive({
   tiles: names(6),
   handled: names(4),
   long: names(14),
+  wide: names(4),
   moves: [],
   followed: [],
 })
@@ -66,7 +68,7 @@ const List = defineComponent({
 })
 
 const app = createApp({
-  render: () => h('div', { style: 'display:flex;gap:24px;align-items:flex-start;padding:64px 16px 16px;background:#111' }, [
+  render: () => [h('div', { style: 'display:flex;gap:24px;align-items:flex-start;padding:64px 16px 16px;background:#111' }, [
     // In a card that clips what overflows it, as the kit's Card does.
     h('div', { id: 'card', style: 'overflow:clip;border-radius:12px' }, h(List, { name: 'rows' })),
     h(List, { name: 'tiles', grid: true }),
@@ -74,6 +76,8 @@ const app = createApp({
     // A list longer than its scroller: the drag scrolls it at the edge.
     h('div', { id: 'scroller', style: 'height:200px;overflow:auto' }, h(List, { name: 'long' })),
   ]),
+  // Below them, a column in a box that scrolls sideways, as a DataTable's rows: the drag never scrolls it.
+  h('div', { style: 'padding:0 16px 16px;background:#111' }, h('div', { id: 'sideways', style: 'width:200px;overflow-x:auto' }, h(List, { name: 'wide' })))],
 })
 app.mount('#app')
 window.app = app

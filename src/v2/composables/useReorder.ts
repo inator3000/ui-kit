@@ -145,7 +145,7 @@ type Drag = {
   /** In its own column, how far each item between moves: the dragged one's height and the gap after it. */
   step: number
   scroller: Element | null
-  /** The nearest container scrolling sideways (a row of tabs), else none: the page does not. */
+  /** For a list laid out in a row (tabs), the nearest container scrolling sideways; else none. */
   scrollerX: Element | null
   pointerX: number
   pointerY: number
@@ -545,7 +545,8 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
       to: from,
       step: rects[from].height + gap,
       scroller: scrollerOf(own),
-      scrollerX: sidewaysScrollerOf(own),
+      // A row of items (tabs) only: a column inside a table that scrolls sideways keeps its place.
+      scrollerX: source.column ? null : sidewaysScrollerOf(own),
       pointerX: x,
       pointerY: y,
       startX: held.startX,

@@ -27,7 +27,9 @@ existing export changes behaviour. No backend-kit change.
   divider and an icon (shared pages, then a member's own), sideways scroll,
   and `reorderable` tabs dragged or moved with Alt+arrows within their
   group (`reorder(group, ids)`); a tab held at the strip's left or right
-  edge scrolls it sideways, as a list's edge scrolls the page. The tablist
+  edge scrolls it sideways, as a list's edge scrolls the page (a list laid
+  out in a row only: a column of rows in a table that scrolls sideways
+  never scrolls sideways). The tablist
   carries the name (`ariaLabel`); the strip is no landmark. Extracted from
   dashinator3000's two app-local strips.
 
