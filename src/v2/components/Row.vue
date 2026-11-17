@@ -54,7 +54,8 @@
 <script setup lang="ts">
 // One row of a list: a leading tile or avatar, the content (a title and a
 // line of meta), a trailing figure, and the row's actions, which show on
-// hover with a mouse and always on a touch screen. The whole row is one
+// hover with a mouse and always without a fine pointer that hovers (a touch
+// screen, a stylus). The whole row is one
 // button, or one link with `to` (a new tab on a modified or middle click,
 // `activate` only on a plain one). No line under it: in a `CardRows` the
 // step separates rows; its hover underlay is where it can be seen. With

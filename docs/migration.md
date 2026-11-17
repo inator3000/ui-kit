@@ -1514,7 +1514,8 @@ identity rows: name/note plus the token suffix or invite code, followed by
 status and the shared action menu. The `/v2` lists are a card of `Row`s with no
 table at any width: the name and its chip on one line, "last used · created"
 (or "created · expires") under them, the status chip at the row's end and the
-⋮ menu, shown on hover and always on a touch screen; the token list's
+⋮ menu, shown on hover and always without a fine pointer that hovers (a touch
+screen, a stylus); the token list's
 `#extraColumn` is a line of the row. Do not add app-local overflow rules,
 column hiding, or action-button breakpoints around either.
 
