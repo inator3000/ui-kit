@@ -246,13 +246,15 @@ test('an iPhone tab is told to add the app to the Home Screen; another browser w
 })
 
 const control = () => document.querySelector('[role="switch"]')
-const noteText = () => document.querySelector('.ik-toggle-field__description')?.textContent.trim()
+// The note is the switch's description, as a screen reader reads it.
+const noteText = () => document.getElementById(control().getAttribute('aria-describedby'))?.textContent.trim()
 
 test('the row turns the device on from the switch and offers a test once it is on', async () => {
   const api = backend()
   const push = usePushNotifications({ api, immediate: false })
   mounted = mount(PushNotificationsRow, { push, test: true })
   await settle()
+  assert.equal(document.querySelector(`label[for="${control().id}"]`)?.textContent.trim(), 'Notifications on this device')
   assert.equal(noteText(), 'Turn on to get notifications on this device.')
   assert.equal(document.querySelector('.ik-push-row__test'), null)
 

@@ -69,4 +69,11 @@
 .ik-card__rows:has(+ .ik-date-group) {
   padding-bottom: calc(var(--ik-card-step) / 2);
 }
+
+/* An `InlineNotice` among the rows (a word about the rows under it): on
+   the rows' text inset, from the rows' text to their controls' end, not
+   from one side of the card to the other. */
+.ik-card__rows > .ik-notice {
+  margin-inline: var(--ik-card-inset);
+}
 </style>

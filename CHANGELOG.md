@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 1.73.3 — 2026-11-17
+
+A patch release for thinginator's Account settings. No
+backend-kit change.
+
+### Fixed
+
+- `PushNotificationsRow` is a `SettingsRow` with a switch, not a
+  `ToggleField`: in a `SettingsGroup` (Account → Profile) it had a faint
+  surface and a frame of its own that the rows around it do not. It is now
+  one of the rows, its name on their inset and its switch at their end. The
+  note still describes the switch; "Send a test" stands under the note.
+- An `InlineNotice` among a card's or a settings group's rows stood from
+  one side of the frame to the other; it is now on the rows' text inset, from
+  their text to their controls' end.
+
 ## 1.73.2 — 2026-11-17
 
 A patch release for thinginator's dashboard on a phone. No

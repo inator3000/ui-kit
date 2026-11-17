@@ -1,32 +1,38 @@
 <template>
-  <div class="ik-push-row">
-    <ToggleField
+  <SettingsRow class="ik-push-row" :label="text.label" :control-id="inputId">
+    <template #description>
+      <span :id="descriptionId">{{ note }}</span>
+      <span v-if="test && push.subscribed.value" class="ik-push-row__test">
+        <Button size="small" variant="quiet" :loading="testing" :disabled="push.busy.value" @click="sendTest">
+          {{ text.test }}
+        </Button>
+        <span v-if="tested" class="ik-push-row__tested" role="status">{{ tested }}</span>
+      </span>
+    </template>
+    <Toggle
+      :id="inputId"
       :model-value="push.subscribed.value"
-      :label="text.label"
-      :description="note"
       :disabled="locked"
+      :aria-describedby="descriptionId"
       @update:model-value="change"
     />
-    <div v-if="test && push.subscribed.value" class="ik-push-row__test">
-      <Button size="small" variant="quiet" :loading="testing" :disabled="push.busy.value" @click="sendTest">
-        {{ text.test }}
-      </Button>
-      <span v-if="tested" class="ik-push-row__tested" role="status">{{ tested }}</span>
-    </div>
-  </div>
+  </SettingsRow>
 </template>
 
 <script setup lang="ts">
 // The settings row that turns a device's notifications on and off: a
-// `ToggleField` driven by `usePushNotifications`. The note says why the switch
-// cannot move where it cannot (no Web Push here, an iPhone tab that must be
-// added to the Home Screen first, a permission the browser blocked) and shows
-// the last failure. `test` adds a button that asks the backend for a test
-// notification once the device is on. Texts are English unless `labels`
-// overrides them.
-import { computed, ref } from 'vue'
+// `SettingsRow` whose switch is driven by `usePushNotifications`, so in a
+// `SettingsGroup` it is one of the rows, on their inset, with no surface of
+// its own. The note says why the switch cannot move where it cannot (no Web
+// Push here, an iPhone tab that must be added to the Home Screen first, a
+// permission the browser blocked) and shows the last failure; it describes
+// the switch. `test` adds a button under the note that asks the backend for
+// a test notification once the device is on. Texts are English unless
+// `labels` overrides them.
+import { computed, ref, useId } from 'vue'
 import Button from './Button.vue'
-import ToggleField from './ToggleField.vue'
+import SettingsRow from './SettingsRow.vue'
+import Toggle from './Toggle.vue'
 import type { PushNotifications } from '../composables/usePushNotifications'
 
 export interface PushNotificationsRowLabels {
@@ -63,6 +69,8 @@ const props = withDefaults(defineProps<{
 })
 
 const text = computed(() => ({ ...DEFAULT_LABELS, ...props.labels }))
+const inputId = useId()
+const descriptionId = useId()
 const testing = ref(false)
 const tested = ref('')
 
@@ -98,17 +106,12 @@ async function sendTest() {
 </script>
 
 <style>
-.ik-push-row {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
 .ik-push-row__test {
   display: flex;
   align-items: center;
   gap: 10px;
   min-width: 0;
+  margin-top: 8px;
 }
 
 .ik-push-row__tested {

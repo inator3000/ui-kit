@@ -63,7 +63,8 @@ shows, replaces and withdraws notifications by tag.
 
 ## `PushNotificationsRow`
 
-A `ToggleField` named "Notifications on this device". Its note says what the
+A `SettingsRow` with a switch, named "Notifications on this device": in a
+`SettingsGroup` it is one of the rows, on their inset. Its note says what the
 switch does, or why it cannot move: no Web Push in this browser, an iPhone
 tab that must be added to the Home Screen first, a permission the browser
 blocked. A failed call shows its error there. `test` adds a "Send a test"
