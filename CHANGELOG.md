@@ -15,6 +15,8 @@ dependency). Take this one instead. No backend-kit change.
   screen, the whole row on a phone), it follows the screen. 1.74.0 read it
   once, when the list was made, so a list opened on one width kept that
   width's way of picking a row up after the screen turned.
+  `enabled` and `label` are read through at each press too, and a `label`
+  getter that returns `undefined` no longer throws on the drop.
 
 ### CI
 
