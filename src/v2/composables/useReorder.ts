@@ -327,13 +327,15 @@ export function useReorder(options: ReorderOptions): Reorder {
   const lists = useReorderLists({
     containers: () => [toValue(options.container)],
     onMove: (from, to) => options.onMove(from.index, to.index),
-    enabled: options.enabled,
-    // Read through at each press and render, as before 1.74.0: an app may give a getter
-    // (a handle on a wide screen only, the whole item on a phone).
+    // Each option read through at each press and render, as before 1.74.0: an app may
+    // give a getter (a handle on a wide screen only, the whole item on a phone).
+    get enabled() {
+      return options.enabled
+    },
     get handle() {
       return options.handle
     },
-    label: options.label ? place => options.label!(place.index) : undefined,
+    label: place => options.label?.(place.index) ?? '',
   })
   return {
     dragging: computed(() => lists.dragging.value?.index ?? null),

@@ -56,7 +56,7 @@ async function reset() {
   await until(page, () => !!document.querySelector('.ik-reorder-active, .ik-reorder-lifted'), false)
   await page.evaluate(() => {
     const names = n => Array.from({ length: n }, (_, i) => `Item ${i + 1}`)
-    Object.assign(window.state, { rows: names(5), tiles: names(6), handled: names(4), long: names(14), wide: names(4), handleOn: true, moves: [], followed: [] })
+    Object.assign(window.state, { rows: names(5), tiles: names(6), handled: names(4), long: names(14), wide: names(4), handleOn: true, enabledOn: true, moves: [], followed: [] })
     document.getElementById('scroller').scrollTop = 0
     window.getSelection().removeAllRanges()
   })
@@ -224,6 +224,25 @@ test('a handle given as a getter is read at each press: turned off, a press on t
   })
   await pressAndGo(name, { x: name.x, y: centre(third).y + 4 })
   assert.equal(await page.evaluate(() => window.handledReorder.dragging.value), 0, 'by its name')
+  await page.mouse.up()
+  await until(page, () => window.state.moves.length, 1)
+  assert.deepEqual(await moves(), [['handled', 0, 2]])
+})
+
+test('enabled given as a getter is read at each press: turned off, the handle picks nothing up', { skip }, async () => {
+  await reset()
+  await page.evaluate(() => { window.state.enabledOn = false })
+  const third = await box('handled', 'Item 3')
+  const handle = await page.evaluate(() => {
+    const { left, top, width, height } = document.querySelector('#handled [data-name="Item 1"] .ik-reorder-handle').getBoundingClientRect()
+    return { x: left + width / 2, y: top + height / 2 }
+  })
+  await pressAndGo(handle, { x: handle.x, y: centre(third).y + 4 })
+  assert.equal(await page.evaluate(() => window.handledReorder.dragging.value), null, 'not while it is off')
+  await page.mouse.up()
+  await page.evaluate(() => { window.state.enabledOn = true })
+  await pressAndGo(handle, { x: handle.x, y: centre(third).y + 4 })
+  assert.equal(await page.evaluate(() => window.handledReorder.dragging.value), 0, 'once it is on again')
   await page.mouse.up()
   await until(page, () => window.state.moves.length, 1)
   assert.deepEqual(await moves(), [['handled', 0, 2]])
