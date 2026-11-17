@@ -1,5 +1,5 @@
 import '../styles/reorder.css'
-import { getCurrentScope, nextTick, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
+import { computed, getCurrentScope, nextTick, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 
 // Putting the items of a list or a grid in another order by dragging one.
 // Pointer events, not the browser's drag and drop: native drag carries a
@@ -50,6 +50,42 @@ export type ReorderOptions = {
   label?: (index: number) => string
 }
 
+/** Where an item is in `useReorderLists`: its list (the container's index in `containers`) and its index there. */
+export type ReorderPlace = { list: number, index: number }
+
+export type ReorderListsOptions = {
+  /** The lists' containers in order (a ref, a getter); an item carries `item(index)`, numbered in its own list. */
+  containers: MaybeRefOrGetter<readonly (HTMLElement | null | undefined)[]>
+  /**
+   * The application's move: put the item at `from` at `to`, now, in another
+   * list too (`to.index` may then be that list's length: after its last).
+   */
+  onMove: (from: ReorderPlace, to: ReorderPlace) => void
+  /** Whether the item at `from` may go into another list (`list`); left out, any. Its own list always takes it. */
+  accepts?: (from: ReorderPlace, list: number) => boolean
+  /** Whether an item can be picked up now (read at each press). */
+  enabled?: MaybeRefOrGetter<boolean>
+  /** A selector inside the item: only a press on it picks the item up. */
+  handle?: string
+  /** The item's name, for what a screen reader is told after a move. */
+  label?: (place: ReorderPlace) => string
+  /** A list's name, told after a move into it: "Lamp moved to Side, position 2 of 3". */
+  listLabel?: (list: number) => string
+}
+
+export type ReorderLists = {
+  /** Where the item being dragged was, while one is. */
+  dragging: Readonly<Ref<ReorderPlace | null>>
+  /** Where it would land if dropped now. */
+  target: Readonly<Ref<ReorderPlace | null>>
+  /** The attributes of the item at `index` of its list: bind them on its element, inside that list's container. */
+  item: (index: number) => { 'data-reorder-index': number, 'data-reorder-press'?: '' }
+  /** Move without a drag (the keyboard's way, a phone's ← and →): `onMove`, then told to a screen reader. */
+  move: (from: ReorderPlace, to: ReorderPlace) => void
+  /** Put a dragged item back where it was, as Escape does. */
+  cancel: () => void
+}
+
 export type Reorder = {
   /** The index of the item being dragged, while one is. */
   dragging: Readonly<Ref<number | null>>
@@ -71,6 +107,8 @@ type Rect = { left: number, top: number, width: number, height: number }
 
 type Press = {
   element: HTMLElement
+  /** Its list's index in `containers`. */
+  list: number
   index: number
   pointerId: number
   touch: boolean
@@ -79,20 +117,33 @@ type Press = {
   timer: ReturnType<typeof setTimeout> | null
 }
 
+/** One list's state while an item is dragged: its items where they were when the drag began. */
+type DragList = {
+  container: HTMLElement
+  items: HTMLElement[]
+  rects: Rect[]
+  /** Its items one above the other (a column), rather than a grid. */
+  column: boolean
+  /** The space between two of its items (the first two; the dragged list's for an empty one). */
+  gap: number
+  /** The container's box, and where its content starts, when the drag began. */
+  start: Rect
+  content: Rect
+  restorePosition: boolean
+}
+
 type Drag = {
   element: HTMLElement
   /** What follows the pointer: a lifted copy of the item, fixed to the screen, so no card it is in clips it. */
   ghost: HTMLElement
+  /** The lists by their index in `containers`; one without a container now is `null`. */
+  lists: (DragList | null)[]
+  fromList: number
   from: number
+  toList: number
   to: number
-  items: HTMLElement[]
-  rects: Rect[]
-  column: boolean
-  /** In a column, how far each item between moves: the dragged one's height and the gap after it. */
+  /** In its own column, how far each item between moves: the dragged one's height and the gap after it. */
   step: number
-  container: HTMLElement
-  containerStart: Rect
-  restorePosition: boolean
   scroller: Element | null
   pointerX: number
   pointerY: number
@@ -107,6 +158,34 @@ type Drag = {
 const rectOf = (element: Element): Rect => {
   const { left, top, width, height } = element.getBoundingClientRect()
   return { left, top, width, height }
+}
+
+// Where a container's items go: inside its border and padding.
+function contentOf(container: HTMLElement, box: Rect): Rect {
+  const style = getComputedStyle(container)
+  const left = box.left + container.clientLeft + (parseFloat(style.paddingLeft) || 0)
+  const top = box.top + container.clientTop + (parseFloat(style.paddingTop) || 0)
+  const right = box.left + container.clientLeft + container.clientWidth - (parseFloat(style.paddingRight) || 0)
+  return { left, top, width: Math.max(0, right - left), height: 0 }
+}
+
+const gapBetween = (a: Rect, b: Rect) => Math.max(0, b.top > a.top
+  ? b.top - (a.top + a.height)
+  : a.top - (b.top + b.height))
+
+// The place after a list's last item, `size` big: below it in a column; in
+// a grid, beside it where the row has room, else at the start of the next row.
+function pastLast(list: { rects: Rect[], column: boolean, gap: number, content: Rect }, size: { width: number, height: number }): Rect {
+  const last = list.rects.at(-1)
+  if (!last) return { left: list.content.left, top: list.content.top, width: size.width, height: size.height }
+  const below = { left: list.column ? last.left : list.rects[0].left, top: last.top + last.height + list.gap, width: size.width, height: size.height }
+  if (list.column) return below
+  const before = list.rects.at(-2)
+  const across = before && Math.abs(before.top - last.top) < 1 ? last.left - before.left : last.width
+  const left = last.left + across
+  return left + size.width <= list.content.left + list.content.width + 1
+    ? { left, top: last.top, width: size.width, height: size.height }
+    : below
 }
 
 /** The scroll a pointer at `y` asks of a scroller spanning `top`..`bottom`: none in the middle, more the nearer the edge. */
@@ -229,37 +308,76 @@ function announce(text: string) {
  * the same move for the Move up and Move down buttons that stay the way of a
  * keyboard. The order on screen is the application's: `onMove(from, to)` on
  * a drop that moved the item, after which the kit lets go of it.
+ *
+ * For items that also go from one list to another (a dashboard's columns),
+ * `useReorderLists`.
  */
 export function useReorder(options: ReorderOptions): Reorder {
-  const dragging = ref<number | null>(null)
-  const target = ref<number | null>(null)
+  const lists = useReorderLists({
+    containers: () => [toValue(options.container)],
+    onMove: (from, to) => options.onMove(from.index, to.index),
+    enabled: options.enabled,
+    handle: options.handle,
+    label: options.label ? place => options.label!(place.index) : undefined,
+  })
+  return {
+    dragging: computed(() => lists.dragging.value?.index ?? null),
+    target: computed(() => lists.target.value?.index ?? null),
+    item: lists.item,
+    move: (from, to) => lists.move({ list: 0, index: from }, { list: 0, index: to }),
+    cancel: lists.cancel,
+  }
+}
+
+/**
+ * `useReorder` over several lists an item can also go between: a
+ * dashboard's main and side columns, the shared and own pages of a tab
+ * strip. Each list's items are numbered from 0 in its own container; a
+ * place is `{ list, index }`, `list` the container's index in
+ * `containers`. Dragged over another list (one whose box spans the pointer
+ * across, else the nearest), the item makes room there and its own list
+ * closes the gap; `accepts` keeps it out of a list. Into another list it
+ * can go after the last item (`index` = that list's length). The others
+ * slide aside in a column; in a grid only the slot shows where it lands.
+ */
+export function useReorderLists(options: ReorderListsOptions): ReorderLists {
+  const dragging = ref<ReorderPlace | null>(null)
+  const target = ref<ReorderPlace | null>(null)
   let press: Press | null = null
   let drag: Drag | null = null
   let settling = false
 
   const enabled = () => toValue(options.enabled ?? true) !== false
-  const count = (container: HTMLElement) => container.querySelectorAll(ITEM).length
+  const containers = () => [...(toValue(options.containers) ?? [])]
+  const count = (container: HTMLElement | null | undefined) => container ? container.querySelectorAll(ITEM).length : 0
+  const listOf = (element: Element) => containers().findIndex(container => !!container?.contains(element))
+  const accepts = (from: ReorderPlace, list: number) => list === from.list || (options.accepts?.(from, list) ?? true)
 
-  function tell(to: number, total: number, name: string) {
-    announce(`${name ? `${name} moved` : 'Moved'} to position ${to + 1}${total ? ` of ${total}` : ''}`)
+  function tell(to: ReorderPlace, total: number, name: string, across: boolean) {
+    const where = across && options.listLabel ? `${options.listLabel(to.list)}, position` : 'position'
+    announce(`${name ? `${name} moved` : 'Moved'} to ${where} ${to.index + 1}${total ? ` of ${total}` : ''}`)
   }
 
-  function move(from: number, to: number) {
-    const container = toValue(options.container)
-    const total = container ? count(container) : 0
-    if (from === to || to < 0 || (total && to >= total)) return
+  function move(from: ReorderPlace, to: ReorderPlace) {
+    const all = containers()
+    const across = from.list !== to.list
+    if (!all[from.list] || !all[to.list] || (across && !accepts(from, to.list))) return
+    // Into another list: one more there, the end included.
+    const total = count(all[to.list]) + (across ? 1 : 0)
+    if ((!across && from.index === to.index) || to.index < 0 || (total && to.index >= total)) return
     const name = options.label?.(from) ?? ''
     options.onMove(from, to)
-    tell(to, total, name)
+    tell(to, total, name, across)
   }
 
   // A press that may become a drag.
   function onPointerdown(event: PointerEvent) {
     if (press || drag || settling || !event.isPrimary || event.button !== 0 || !enabled()) return
-    const container = toValue(options.container)
     const from = event.target as Element | null
     const element = from?.closest?.(ITEM) as HTMLElement | null
-    if (!container || !element || !container.contains(element)) return
+    if (!element) return
+    const list = listOf(element)
+    if (list < 0) return
     if (options.handle) {
       if (!from?.closest(options.handle)) return
     } else {
@@ -269,7 +387,7 @@ export function useReorder(options: ReorderOptions): Reorder {
     const index = Number(element.dataset.reorderIndex)
     if (!Number.isInteger(index)) return
     const touch = event.pointerType === 'touch'
-    press = { element, index, pointerId: event.pointerId, touch, startX: event.clientX, startY: event.clientY, timer: null }
+    press = { element, list, index, pointerId: event.pointerId, touch, startX: event.clientX, startY: event.clientY, timer: null }
     if (touch && !options.handle) {
       const held = press
       held.timer = setTimeout(() => {
@@ -368,40 +486,55 @@ export function useReorder(options: ReorderOptions): Reorder {
     window.removeEventListener('touchmove', onTouchmove, true)
   }
 
-  function begin(held: Press, x: number, y: number) {
-    const container = toValue(options.container)
-    if (!container || !held.element.isConnected) return release()
+  function measure(container: HTMLElement): DragList {
     const items = [...container.querySelectorAll<HTMLElement>(ITEM)]
       .sort((a, b) => Number(a.dataset.reorderIndex) - Number(b.dataset.reorderIndex))
     const rects = items.map(rectOf)
+    const start = rectOf(container)
+    const restorePosition = getComputedStyle(container).position === 'static'
+    if (restorePosition) container.style.position = 'relative'
+    return {
+      container,
+      items,
+      rects,
+      column: rects.every(rect => Math.abs(rect.left - rects[0].left) < 1),
+      gap: rects.length > 1 ? gapBetween(rects[0], rects[1]) : -1,
+      start,
+      content: contentOf(container, start),
+      restorePosition,
+    }
+  }
+
+  function begin(held: Press, x: number, y: number) {
+    const all = containers()
+    const own = all[held.list]
+    if (!own || !held.element.isConnected) return release()
+    const lists = all.map((container, list) => container && (list === held.list || accepts({ list: held.list, index: held.index }, list)) ? measure(container) : null)
+    const source = lists[held.list]!
+    const { items, rects } = source
     const from = items.indexOf(held.element)
     if (from < 0) return release()
-    const column = rects.every(rect => Math.abs(rect.left - rects[0].left) < 1)
     const next = rects[from + 1] ?? rects[from - 1]
-    const gap = next ? Math.max(0, next.top > rects[from].top
-      ? next.top - (rects[from].top + rects[from].height)
-      : rects[from].top - (next.top + next.height)) : 0
+    const gap = next ? gapBetween(rects[from], next) : 0
+    for (const list of lists) {
+      if (list && list.gap < 0) list.gap = gap
+    }
     const ghost = liftedCopy(held.element, rects[from])
     ghost.classList.add('ik-reorder-ghost')
     // Over the page, or over the dialog the list is in (the top layer is above the page).
-    ;(container.closest('dialog[open]') ?? document.body).append(ghost)
-    const restorePosition = getComputedStyle(container).position === 'static'
-    if (restorePosition) container.style.position = 'relative'
+    ;(own.closest('dialog[open]') ?? document.body).append(ghost)
     // The copy in the body settles as long as the list's items slide.
-    const duration = reducedMotion() ? 0 : settleDuration(ghost, container)
+    const duration = reducedMotion() ? 0 : settleDuration(ghost, own)
     drag = {
       element: held.element,
       ghost,
+      lists,
+      fromList: held.list,
       from,
+      toList: held.list,
       to: from,
-      items,
-      rects,
-      column,
       step: rects[from].height + gap,
-      container,
-      containerStart: rectOf(container),
-      restorePosition,
-      scroller: scrollerOf(container),
+      scroller: scrollerOf(own),
       pointerX: x,
       pointerY: y,
       startX: held.startX,
@@ -412,8 +545,10 @@ export function useReorder(options: ReorderOptions): Reorder {
     }
     window.getSelection?.()?.removeAllRanges()
     document.documentElement.classList.add('ik-reordering')
-    for (const item of items) {
-      if (item !== held.element) item.classList.add('ik-reorder-shifting')
+    for (const list of lists) {
+      for (const item of list?.items ?? []) {
+        if (item !== held.element) item.classList.add('ik-reorder-shifting')
+      }
     }
     // The item keeps its place in the layout, unseen; the copy is what moves.
     held.element.classList.add('ik-reorder-source')
@@ -422,85 +557,149 @@ export function useReorder(options: ReorderOptions): Reorder {
     // would stop being the last and change its padding mid-drag). Placed
     // before it is shown: place() reads the container's layout, and a slot
     // already shown there would slide in from the container's corner.
-    place(from)
-    container.classList.add('ik-reorder-active')
-    dragging.value = from
-    target.value = from
+    place(held.list, from)
+    dragging.value = { list: held.list, index: from }
     update()
     drag.frame = requestAnimationFrame(scrollFrame)
   }
 
-  // Where the container has gone since the drag began (the page scrolled).
-  function shift(current: Drag) {
-    const now = rectOf(current.container)
-    return { x: now.left - current.containerStart.left, y: now.top - current.containerStart.top }
+  // Where a list's container has gone since the drag began (the page scrolled).
+  function shift(list: DragList) {
+    const now = rectOf(list.container)
+    return { x: now.left - list.start.left, y: now.top - list.start.top }
+  }
+
+  // The list the dragged item's middle (`x`, `y` on the screen) is over: one
+  // whose box spans it across, the nearest such from above or below (a
+  // phone's columns are one under the other); else the nearest across.
+  function listAt(current: Drag, x: number, y: number): number {
+    let best = current.fromList
+    let bestSpans = false
+    let bestDistance = Infinity
+    current.lists.forEach((list, index) => {
+      if (!list) return
+      const moved = shift(list)
+      const left = list.start.left + moved.x
+      const top = list.start.top + moved.y
+      const across = x < left ? left - x : x > left + list.start.width ? x - left - list.start.width : 0
+      const down = y < top ? top - y : y > top + list.start.height ? y - top - list.start.height : 0
+      const spans = across === 0
+      const distance = spans ? down : across
+      if (spans && !bestSpans) {
+        bestSpans = true
+        bestDistance = Infinity
+      }
+      if (spans !== bestSpans) return
+      if (distance < bestDistance || (distance === bestDistance && index === current.fromList)) {
+        best = index
+        bestDistance = distance
+      }
+    })
+    return best
   }
 
   function update() {
     const current = drag
     if (!current) return
-    const moved = shift(current)
     const dx = current.pointerX - current.startX
     const dy = current.pointerY - current.startY
     current.ghost.style.transform = `translate(${dx}px, ${dy}px) scale(1.02)`
-    const own = current.rects[current.from]
-    // The dragged item's middle, where the items were when it began.
-    const x = own.left + own.width / 2 + dx - moved.x
-    const y = own.top + own.height / 2 + dy - moved.y
+    const ownRect = current.lists[current.fromList]!.rects[current.from]
+    // The dragged item's middle on the screen.
+    const middleX = ownRect.left + ownRect.width / 2 + dx
+    const middleY = ownRect.top + ownRect.height / 2 + dy
+    const toList = listAt(current, middleX, middleY)
+    const list = current.lists[toList]!
+    const moved = shift(list)
+    // Where the items of that list were when it began.
+    const x = middleX - moved.x
+    const y = middleY - moved.y
+    const across = toList !== current.fromList
     let to = 0
-    if (current.column) {
-      current.rects.forEach((rect, index) => {
-        if (index !== current.from && rect.top + rect.height / 2 < y) to += 1
+    if (list.column) {
+      list.rects.forEach((rect, index) => {
+        if ((across || index !== current.from) && rect.top + rect.height / 2 < y) to += 1
       })
     } else {
       let best = Infinity
-      current.rects.forEach((rect, index) => {
+      list.rects.forEach((rect, index) => {
         const distance = (rect.left + rect.width / 2 - x) ** 2 + (rect.top + rect.height / 2 - y) ** 2
         if (distance < best) {
           best = distance
           to = index
         }
       })
+      const last = list.rects.at(-1)
+      // Past the last tile of another list: after it.
+      if (across && last && (y > last.top + last.height || (y > last.top && x > last.left + last.width / 2))) to = list.rects.length
     }
-    if (to !== current.to) place(to)
+    if (toList !== current.toList || to !== current.to) place(toList, to)
   }
 
-  // Make room at `to`: the others between slide over, the slot shows there.
-  function place(to: number) {
+  // Make room at `to` in `toList`: the others between slide over (its own
+  // list closes the gap if it goes to another), the slot shows there.
+  function place(toList: number, to: number) {
     const current = drag
     if (!current) return
+    current.toList = toList
     current.to = to
-    target.value = to
-    const { from, rects, items } = current
-    items.forEach((item, index) => {
-      if (index === from) return
-      let x = 0
-      let y = 0
-      const toward = from < to && index > from && index <= to ? -1 : to < from && index >= to && index < from ? 1 : 0
-      if (toward && current.column) y = toward * current.step
-      else if (toward) {
-        const slot = rects[index + toward]
-        x = slot.left - rects[index].left
-        y = slot.top - rects[index].top
-      }
-      item.style.transform = x || y ? `translate(${x}px, ${y}px)` : ''
+    target.value = { list: toList, index: to }
+    const { from, fromList } = current
+    const own = current.lists[fromList]!.rects[from]
+    current.lists.forEach((list, index) => {
+      if (!list) return
+      list.items.forEach((item, at) => {
+        if (index === fromList && at === from) return
+        let x = 0
+        let y = 0
+        let toward = 0
+        if (index === fromList && index === toList) {
+          toward = from < to && at > from && at <= to ? -1 : to < from && at >= to && at < from ? 1 : 0
+        } else if (index === fromList) {
+          toward = at > from ? -1 : 0
+        } else if (index === toList) {
+          toward = at >= to ? 1 : 0
+        }
+        if (toward && list.column) {
+          y = toward * (index === fromList ? current.step : own.height + list.gap)
+        } else if (toward) {
+          // Into another grid its last tile goes on past it.
+          const slot = list.rects[at + toward] ?? (toward > 0 ? pastLast(list, list.rects[at]) : undefined)
+          if (slot) {
+            x = slot.left - list.rects[at].left
+            y = slot.top - list.rects[at].top
+          }
+        }
+        item.style.transform = x || y ? `translate(${x}px, ${y}px)` : ''
+      })
     })
-    const slot = landing(current, to)
-    const origin = current.containerStart
-    const style = current.container.style
-    style.setProperty('--ik-reorder-slot-left', `${slot.left - origin.left - current.container.clientLeft}px`)
-    style.setProperty('--ik-reorder-slot-top', `${slot.top - origin.top - current.container.clientTop}px`)
+    const list = current.lists[toList]!
+    const slot = landing(current, toList, to)
+    const style = list.container.style
+    style.setProperty('--ik-reorder-slot-left', `${slot.left - list.start.left - list.container.clientLeft}px`)
+    style.setProperty('--ik-reorder-slot-top', `${slot.top - list.start.top - list.container.clientTop}px`)
     style.setProperty('--ik-reorder-slot-width', `${slot.width}px`)
     style.setProperty('--ik-reorder-slot-height', `${slot.height}px`)
+    for (const other of current.lists) {
+      other?.container.classList.toggle('ik-reorder-active', other === list)
+    }
   }
 
-  // Where the dragged item lands at `to`, in the coordinates the drag began in.
-  function landing(current: Drag, to: number): Rect {
-    const own = current.rects[current.from]
-    const at = current.rects[to]
-    if (!current.column) return { left: at.left, top: at.top, width: own.width, height: own.height }
-    const top = to > current.from ? at.top + at.height - own.height : at.top
-    return { left: own.left, top, width: own.width, height: own.height }
+  // Where the dragged item lands at `to` in `toList`, in the coordinates the drag began in.
+  function landing(current: Drag, toList: number, to: number): Rect {
+    const own = current.lists[current.fromList]!.rects[current.from]
+    const list = current.lists[toList]!
+    if (toList === current.fromList) {
+      const at = list.rects[to]
+      if (!list.column) return { left: at.left, top: at.top, width: own.width, height: own.height }
+      const top = to > current.from ? at.top + at.height - own.height : at.top
+      return { left: own.left, top, width: own.width, height: own.height }
+    }
+    const at = list.rects[to]
+    // Another column's items are as wide as it is; an empty one's, as its content.
+    const width = list.column ? (list.rects[0]?.width ?? list.content.width) : own.width
+    if (at) return { left: at.left, top: at.top, width, height: own.height }
+    return pastLast(list, { width, height: own.height })
   }
 
   function scrollFrame() {
@@ -524,26 +723,29 @@ export function useReorder(options: ReorderOptions): Reorder {
   function drop() {
     const current = drag
     if (!current) return
-    const { from, to } = current
-    const name = from !== to ? (options.label?.(from) ?? '') : ''
-    const total = current.items.length
+    const from = { list: current.fromList, index: current.from }
+    const to = { list: current.toList, index: current.to }
+    const across = from.list !== to.list
+    const moves = across || from.index !== to.index
+    const name = moves ? (options.label?.(from) ?? '') : ''
+    const total = current.lists[to.list]!.items.length + (across ? 1 : 0)
     // Into the slot: the item goes where the placeholder is, then the order is the application's.
-    const slot = landing(current, to)
-    const own = current.rects[from]
-    const moved = shift(current)
+    const slot = landing(current, to.list, to.index)
+    const own = current.lists[from.list]!.rects[from.index]
+    const moved = shift(current.lists[to.list]!)
     settle(current, `translate(${slot.left + moved.x - own.left}px, ${slot.top + moved.y - own.top}px)`, async () => {
-      if (from !== to) options.onMove(from, to)
+      if (moves) options.onMove(from, to)
       await nextTick()
       finish(current)
-      if (from !== to) tell(to, total, name)
+      if (moves) tell(to, total, name, across)
     })
   }
 
   function cancel() {
     const current = drag
     if (!current) return release()
-    place(current.from)
-    const moved = shift(current)
+    place(current.fromList, current.from)
+    const moved = shift(current.lists[current.fromList]!)
     settle(current, `translate(${moved.x}px, ${moved.y}px)`, () => finish(current))
   }
 
@@ -564,20 +766,26 @@ export function useReorder(options: ReorderOptions): Reorder {
     if (current.timer !== null) clearTimeout(current.timer)
     current.timer = null
     if (!current.ghost.isConnected && drag !== current) return
-    for (const item of current.items) {
-      item.classList.add('ik-reorder-still')
-      item.style.transform = ''
-      item.classList.remove('ik-reorder-shifting', 'ik-reorder-source')
+    const lists = current.lists.filter((list): list is DragList => !!list)
+    for (const list of lists) {
+      for (const item of list.items) {
+        item.classList.add('ik-reorder-still')
+        item.style.transform = ''
+        item.classList.remove('ik-reorder-shifting', 'ik-reorder-source')
+      }
     }
     current.ghost.remove()
-    const { container } = current
-    container.classList.remove('ik-reorder-active')
-    for (const name of ['left', 'top', 'width', 'height']) container.style.removeProperty(`--ik-reorder-slot-${name}`)
-    if (current.restorePosition) container.style.position = ''
+    for (const { container, restorePosition } of lists) {
+      container.classList.remove('ik-reorder-active')
+      for (const name of ['left', 'top', 'width', 'height']) container.style.removeProperty(`--ik-reorder-slot-${name}`)
+      if (restorePosition) container.style.position = ''
+    }
     document.documentElement.classList.remove('ik-reordering')
     // Laid out without a transition, so nothing slides back from where it was.
-    void current.container.offsetHeight
-    for (const item of current.items) item.classList.remove('ik-reorder-still')
+    for (const { container } of lists) void container.offsetHeight
+    for (const list of lists) {
+      for (const item of list.items) item.classList.remove('ik-reorder-still')
+    }
     if (drag === current) drag = null
     settling = false
     dragging.value = null
@@ -593,17 +801,17 @@ export function useReorder(options: ReorderOptions): Reorder {
     release()
   }
 
-  let bound: HTMLElement | null = null
-  watch(() => toValue(options.container), (container) => {
-    bound?.removeEventListener('pointerdown', onPointerdown)
-    bound = container ?? null
-    bound?.addEventListener('pointerdown', onPointerdown)
+  let bound: HTMLElement[] = []
+  watch(() => containers().filter((container): container is HTMLElement => !!container), (now) => {
+    for (const container of bound) container.removeEventListener('pointerdown', onPointerdown)
+    bound = now
+    for (const container of bound) container.addEventListener('pointerdown', onPointerdown)
   }, { immediate: true, flush: 'post' })
 
   if (getCurrentScope()) {
     onScopeDispose(() => {
-      bound?.removeEventListener('pointerdown', onPointerdown)
-      bound = null
+      for (const container of bound) container.removeEventListener('pointerdown', onPointerdown)
+      bound = []
       stopAll()
     })
   }

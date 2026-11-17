@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 1.74.0 — 2026-11-17
+
+A minor release for thinginator's Dashboard v2: cards dragged
+between the dashboard's columns, and its pages as tabs. Additive: no
+existing export changes behaviour. No backend-kit change.
+
+### Added
+
+- `useReorderLists` (with `ReorderLists`, `ReorderListsOptions`,
+  `ReorderPlace`): `useReorder` over several containers an item also goes
+  between. Held over another list, the item makes room there and its own
+  list closes the gap; the slot shows where it lands, as wide as that
+  list's items (an empty list: its content), after the last item too.
+  The list under the pointer is one spanning it across, the nearest from
+  above or below, so a phone's stacked columns work. `accepts` keeps an
+  item out of a list; `move(from, to)` and `listLabel` for the keyboard and
+  the screen reader ("Lamp moved to Side, position 2 of 3"). `useReorder`
+  is now the same engine with one list; its API and behaviour are
+  unchanged (its 18 browser tests pass as they were).
+- `PageTabs` (with `PageTab`): a dashboard's pages as a tablist under its
+  header (arrows, Home, End; wraps), not drawn for one tab unless
+  `showSingle`, with `#tools` for an editing mode, grouped tabs with a
+  divider and an icon (shared pages, then a member's own), sideways scroll,
+  and `reorderable` tabs dragged or moved with Alt+arrows within their
+  group (`reorder(group, ids)`). Extracted from dashinator3000's two
+  app-local strips.
+
 ## 1.73.3 — 2026-11-17
 
 A patch release for thinginator's Account settings. No

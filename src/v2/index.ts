@@ -42,6 +42,8 @@ export { default as SegmentedPicker } from './components/SegmentedPicker.vue'
 export { default as SortDirectionButton } from './components/SortDirectionButton.vue'
 export { default as SelectionBar } from './components/SelectionBar.vue'
 export type { SegmentOption } from './components/segmentedPicker'
+export { default as PageTabs } from './components/PageTabs.vue'
+export type { PageTab } from './components/pageTabs'
 export { parseNumber } from './number'
 export { default as FormSection } from './components/FormSection.vue'
 export { default as SearchInput } from './components/SearchInput.vue'
@@ -369,8 +371,9 @@ export {
   reorderEdgeScroll,
   setLiftedDragImage,
   useReorder,
+  useReorderLists,
 } from './composables/useReorder'
-export type { Reorder, ReorderOptions } from './composables/useReorder'
+export type { Reorder, ReorderLists, ReorderListsOptions, ReorderOptions, ReorderPlace } from './composables/useReorder'
 export { useStoredChoice } from './composables/useStoredChoice'
 export { readStoredChoice, writeStoredChoice } from './runtime/storedChoice'
 export type { StoredChoiceValue } from './runtime/storedChoice'

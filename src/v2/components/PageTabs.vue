@@ -1,0 +1,268 @@
+<template>
+  <nav v-if="shown" class="ik-page-tabs" :class="{ 'ik-page-tabs--reorderable': canReorder }" :aria-label="ariaLabel">
+    <div class="ik-page-tabs__list" role="tablist" :aria-label="ariaLabel" @keydown="onKeydown">
+      <template v-for="(group, at) in grouped" :key="group.key">
+        <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
+        <div :ref="element => setContainer(at, element)" class="ik-page-tabs__group" role="presentation">
+          <button
+            v-for="(tab, index) in group.tabs"
+            :id="tabId(tab.id)"
+            :key="String(tab.id)"
+            type="button"
+            class="ik-page-tabs__tab"
+            :class="{ 'ik-page-tabs__tab--active': tab.id === modelValue }"
+            role="tab"
+            :aria-selected="tab.id === modelValue"
+            :aria-controls="panelId"
+            :tabindex="tab.id === focusable ? 0 : -1"
+            :disabled="disabled"
+            :data-tab-id="String(tab.id)"
+            v-bind="reorder.item(index)"
+            @click="select(tab)"
+          >
+            <Icon v-if="tab.icon" class="ik-page-tabs__icon" :name="tab.icon" :size="14" />
+            <span class="ik-page-tabs__label">
+              <slot name="tab" :tab="tab" :active="tab.id === modelValue">{{ tab.label }}</slot>
+            </span>
+          </button>
+        </div>
+      </template>
+    </div>
+    <div v-if="$slots.tools" class="ik-page-tabs__tools">
+      <slot name="tools" />
+    </div>
+  </nav>
+</template>
+
+<script setup lang="ts" generic="T extends string | number">
+// The pages of a dashboard as tabs under its header: a tablist (←, →, Home
+// and End move to a tab and open it; Tab leaves from the open one) that
+// scrolls sideways when it is longer than the row. While there is one tab
+// it is not drawn at all (the page reads as it would with no pages), unless
+// `showSingle`: an editing mode whose `tools` (Add page, Rename, Delete) sit
+// at the row's end. Tabs with a `group` stand together in the order of
+// `groups` (or of their first tab), a thin divider between two groups (the
+// workspace's pages, then a member's own, each with an `icon`).
+// `reorderable`: a tab is dragged to another place within its group
+// (useReorderLists: a lifted copy, a slot, the others sliding aside), or
+// moved with Alt+← and Alt+→; `reorder` then hands the group's ids in their
+// new order. A tab never goes into another group.
+import { computed, nextTick, ref, useId } from 'vue'
+import { useReorderLists } from '../composables/useReorder'
+import Icon from './Icon.vue'
+import type { PageTab } from './pageTabs'
+
+const props = withDefaults(defineProps<{
+  /** The open tab's id. */
+  modelValue: T | null
+  tabs: PageTab<T>[]
+  /** The groups' order by their keys; left out, the order of their first tabs. */
+  groups?: string[]
+  /** The tablist's name for a screen reader. */
+  ariaLabel?: string
+  /** The id of the panel the tabs show (`aria-controls`). */
+  panelId?: string
+  /** Draw the strip for one tab too (an editing mode, with its `tools`). */
+  showSingle?: boolean
+  /** Tabs are dragged to another place within their group. */
+  reorderable?: boolean
+  disabled?: boolean
+  /** The tabs' element ids start with it (`<prefix>-<tab id>`); left out, one of the page's own. */
+  idPrefix?: string
+}>(), {
+  groups: undefined,
+  ariaLabel: 'Pages',
+  panelId: undefined,
+  showSingle: false,
+  reorderable: false,
+  disabled: false,
+  idPrefix: undefined,
+})
+
+const emit = defineEmits<{
+  'update:modelValue': [id: T]
+  /** A group's tabs in their new order (`group` is the tabs' `group`, or undefined). */
+  reorder: [group: string | undefined, ids: T[]]
+}>()
+
+defineSlots<{
+  tab?: (props: { tab: PageTab<T>, active: boolean }) => unknown
+  tools?: () => unknown
+}>()
+
+const ownPrefix = useId()
+const tabId = (id: T) => `${props.idPrefix ?? ownPrefix}-${String(id)}`
+
+const shown = computed(() => props.tabs.length > 1 || props.showSingle)
+
+const grouped = computed(() => {
+  const keys: (string | undefined)[] = [...(props.groups ?? [])]
+  for (const tab of props.tabs) {
+    if (!keys.includes(tab.group)) keys.push(tab.group)
+  }
+  return keys
+    .map(key => ({ key: key ?? '', group: key, tabs: props.tabs.filter(tab => tab.group === key) }))
+    .filter(group => group.tabs.length > 0)
+})
+const ordered = computed(() => grouped.value.flatMap(group => group.tabs))
+// The tab Tab reaches: the open one, else the first.
+const focusable = computed(() => ordered.value.some(tab => tab.id === props.modelValue)
+  ? props.modelValue
+  : ordered.value[0]?.id ?? null)
+
+const containers = ref<(HTMLElement | null)[]>([])
+function setContainer(at: number, element: unknown) {
+  containers.value[at] = element instanceof HTMLElement ? element : null
+}
+
+const canReorder = computed(() => props.reorderable && !props.disabled)
+const reorder = useReorderLists({
+  containers: () => containers.value.slice(0, grouped.value.length),
+  enabled: canReorder,
+  // Within its own group only.
+  accepts: () => false,
+  label: place => grouped.value[place.list]?.tabs[place.index]?.label ?? '',
+  onMove(from, to) {
+    const group = grouped.value[from.list]
+    if (!group || from.list !== to.list) return
+    const ids = group.tabs.map(tab => tab.id)
+    const [id] = ids.splice(from.index, 1)
+    ids.splice(to.index, 0, id)
+    emit('reorder', group.group, ids)
+  },
+})
+
+function select(tab: PageTab<T>) {
+  if (tab.id !== props.modelValue) emit('update:modelValue', tab.id)
+}
+
+function focusTab(id: T) {
+  void nextTick(() => document.getElementById(tabId(id))?.focus())
+}
+
+function onKeydown(event: KeyboardEvent) {
+  const tabs = ordered.value
+  const element = (event.target as Element | null)?.closest?.('[role="tab"]') as HTMLElement | null
+  const current = tabs.findIndex(tab => String(tab.id) === element?.dataset.tabId)
+  if (current < 0) return
+  if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
+    if (!canReorder.value) return
+    event.preventDefault()
+    const list = grouped.value.findIndex(group => group.tabs.includes(tabs[current]))
+    const index = grouped.value[list].tabs.indexOf(tabs[current])
+    reorder.move({ list, index }, { list, index: index + (event.key === 'ArrowRight' ? 1 : -1) })
+    focusTab(tabs[current].id)
+    return
+  }
+  if (event.altKey || event.ctrlKey || event.metaKey) return
+  const last = tabs.length - 1
+  const next = event.key === 'Home'
+    ? 0
+    : event.key === 'End'
+      ? last
+      : event.key === 'ArrowRight'
+        ? (current >= last ? 0 : current + 1)
+        : event.key === 'ArrowLeft'
+          ? (current <= 0 ? last : current - 1)
+          : -1
+  if (next < 0) return
+  event.preventDefault()
+  const tab = tabs[next]
+  select(tab)
+  focusTab(tab.id)
+}
+
+defineExpose({ tabId })
+</script>
+
+<style>
+.ik-page-tabs {
+  display: flex;
+  min-width: 0;
+  align-items: stretch;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-border, rgba(255, 255, 255, .08));
+}
+.ik-page-tabs__list {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ik-page-tabs__list::-webkit-scrollbar {
+  display: none;
+}
+.ik-page-tabs__group {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: stretch;
+  gap: 2px;
+}
+.ik-page-tabs__divider {
+  flex: none;
+  align-self: center;
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: var(--color-border, rgba(255, 255, 255, .12));
+}
+.ik-page-tabs__tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ik-page-tabs__tab::after {
+  position: absolute;
+  right: 12px;
+  bottom: -1px;
+  left: 12px;
+  height: 2px;
+  border-radius: 2px;
+  background: transparent;
+  content: '';
+}
+.ik-page-tabs__tab:hover:not(:disabled),
+.ik-page-tabs__tab--active {
+  color: var(--color-text-strong, var(--color-text));
+}
+.ik-page-tabs__tab--active::after {
+  background: var(--color-brand, #f5a524);
+}
+.ik-page-tabs__tab:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #f5a524) 62%, transparent);
+  outline-offset: -2px;
+}
+.ik-page-tabs__tab:disabled {
+  cursor: default;
+  opacity: .6;
+}
+.ik-page-tabs--reorderable .ik-page-tabs__tab {
+  cursor: grab;
+}
+.ik-page-tabs__icon {
+  flex: none;
+}
+.ik-page-tabs__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+</style>
