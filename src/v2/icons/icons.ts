@@ -17,6 +17,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   ArrowUp,
+  Bell,
   Blocks,
   Box,
   Briefcase,
@@ -206,6 +207,8 @@ export const navIcons = {
   lists: list,
   /* Settings sections (SettingsDialog) */
   account: user,
+  // What reaches the account on its devices: push, a daily digest.
+  notifications: glyph('bell', Bell),
   workspaces: glyph('layers', Layers),
   tokens: keyRound,
   invites: glyph('ticket', Ticket),

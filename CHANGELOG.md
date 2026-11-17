@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.75.0 — 2026-11-17
+
+A minor release for thinginator's Settings. Additive: no
+change for an application that does not use it. No backend-kit change.
+
+### Added
+
+- `navIcons.notifications` (and `icons.notifications`): a bell, so a nav
+  entry or a Settings section named "Notifications" gets a glyph of its own.
+- `settingsSections.notifications`: a Settings section in the Account
+  group at `/settings/notifications`, found by "push", "alerts" and
+  "devices". The page is the application's own (docs/settings-dialog.md).
+
 ## 1.74.1 — 2026-11-17
 
 A patch release for 1.74.0, whose tag was never published (its run stopped

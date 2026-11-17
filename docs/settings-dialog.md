@@ -150,7 +150,11 @@ anyone who is no admin: a group with no section is not drawn.
 
 `settingsSections` are the kit's pages as sections, each at one flat URL
 (`/settings/account`, `/tokens`, `/invites`, `/general`, `/members`,
-`/users`, `/registration`). List the ones the application uses with its own:
+`/users`, `/registration`). List the ones the application uses with its own.
+`settingsSections.notifications` (`/settings/notifications`, a bell, found
+by "push") names a page the application draws itself: a
+`SettingsHeadParts` and a `SettingsGroup` with `PushNotificationsRow` and the
+application's own notification rows.
 
 ```vue
 <script setup lang="ts">

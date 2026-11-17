@@ -82,3 +82,15 @@ test('v2: a nav entry is the glyph `icons` has under its name', async () => {
   for (const [key, icon] of Object.entries(v2.navIcons))
     assert.equal(await drawing(icons[key]), await drawing(icon), key)
 })
+
+// A Settings dialog's Notifications page (thinginator's push and digest) is
+// drawn without an icon of the application's own and found by what it is
+// about, as the kit's other pages are.
+test('v2: Settings → Notifications has a glyph of its own and is found by push', async () => {
+  const { settingsSections, filterSettingsSections } = await loadModule('/src/v2/components/settingsDialog.ts')
+  const section = settingsSections.notifications
+  assert.equal(section.group, 'account')
+  assert.ok(v2.resolveNavIcon(section.label, section.key), 'an icon by its name')
+  assert.notEqual(await drawing(v2.resolveNavIcon(section.label, section.key)), await drawing(v2.navIcons.account))
+  assert.deepEqual(filterSettingsSections(Object.values(settingsSections), 'push').map(one => one.key), ['notifications'])
+})

@@ -43,6 +43,7 @@ export interface SettingsWorkspace {
  */
 export const settingsSections = {
   account: { key: 'account', label: 'Account', group: 'account', keywords: ['profile', 'password', 'sign in'] },
+  notifications: { key: 'notifications', label: 'Notifications', group: 'account', keywords: ['push', 'alerts', 'devices'] },
   tokens: { key: 'tokens', label: 'API tokens', group: 'account', keywords: ['token', 'cli', 'scripts'] },
   invites: { key: 'invites', label: 'Invites', group: 'account', keywords: ['invite', 'code', 'sign up'] },
   general: { key: 'general', label: 'General', group: 'workspace', keywords: ['workspace', 'name', 'leave', 'delete'] },
