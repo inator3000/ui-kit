@@ -5,7 +5,7 @@
 ### CI
 
 - The publish workflow's `npm audit --audit-level=high` runs through ci-kit's
-  `actions/npm-audit` (payload `396173b9`), which applies the kit's dated
+  `actions/npm-audit` (payload `e1cabf5c`), which applies the kit's dated
   advisory exceptions. GHSA-fc5q-39xc-vjpf (picomatch ≤ 4.0.7, no patched
   release, reached only through Vite, vue-tsc, vue-router's macros and other
   build tools) is excepted there until 2026-12-17; every other advisory at
