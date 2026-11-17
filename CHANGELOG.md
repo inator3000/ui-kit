@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### CI
+
+- The publish workflow's `npm audit --audit-level=high` runs through ci-kit's
+  `actions/npm-audit` (payload `396173b9`), which applies the kit's dated
+  advisory exceptions. GHSA-fc5q-39xc-vjpf (picomatch ≤ 4.0.7, no patched
+  release, reached only through Vite, vue-tsc, vue-router's macros and other
+  build tools) is excepted there until 2026-12-17; every other advisory at
+  High or above still fails, and so does the exception once it expires. No
+  package change.
+
 ## 1.74.0 — 2026-11-17
 
 A minor release for thinginator's Dashboard v2: cards dragged

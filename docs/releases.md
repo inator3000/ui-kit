@@ -38,7 +38,9 @@ and commit lockfiles; floating registry tags are not deployment pins.
    such as `1.1.0-rc.1` / `v1.1.0-rc.1`. Never tag an RC with a stable package
    version. Development snapshots (`*-dev.*`) cannot be published by CI.
 4. Reproduce `.gitea/workflows/publish.yml` with Node 22.23.4 and npm 10:
-   `npm ci --ignore-scripts`, `npm audit --audit-level=high`,
+   `npm ci --ignore-scripts`, `npm audit --audit-level=high` through ci-kit's
+   gate (`node <ci-kit>/scripts/npm_audit_gate.mjs --audit-level=high`, which
+   applies the kit's dated advisory exceptions),
    `npm sbom --sbom-format=cyclonedx`, `npm run typecheck`,
    `npm run typecheck:contracts`, and `npm run build`. Pack with
    `npm pack --ignore-scripts` and verify its version, exported JS/types/CSS,
