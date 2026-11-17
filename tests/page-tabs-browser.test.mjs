@@ -56,3 +56,26 @@ test('a tab dragged over the other group stays in its own', { skip }, async () =
   await page.mouse.click(mine.x, mine.y)
   assert.equal(await until(page, () => window.state.open, 'mine'), 'mine')
 })
+
+test('a tab held at the edge of a strip that scrolls sideways scrolls it and goes past what was in view', { skip }, async () => {
+  await page.evaluate(() => window.crowd())
+  await settled(page, 0)
+  const strip = () => page.evaluate(() => {
+    const list = document.querySelector('.ik-page-tabs__list')
+    const { left, right, top, height } = list.getBoundingClientRect()
+    return { left, right, y: top + height / 2, scrollLeft: list.scrollLeft, overflows: list.scrollWidth > list.clientWidth }
+  })
+  const before = await strip()
+  assert.ok(before.overflows)
+  assert.equal(before.scrollLeft, 0)
+  // The last tab wholly in view before the drag.
+  const inView = await page.evaluate((right) => [...document.querySelectorAll('[role="tab"]')]
+    .filter(tab => tab.getBoundingClientRect().right <= right).length, before.right)
+  await drag('Page 1', { x: before.right - 4, y: before.y }, async () => {
+    await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft > 300, true)
+  })
+  assert.ok((await strip()).scrollLeft > 300)
+  const order = (await labels())
+  assert.ok(order.indexOf('Page 1') >= inView, `${order.indexOf('Page 1')} < ${inView}: ${order.join(', ')}`)
+  await page.evaluate(() => window.reset())
+})

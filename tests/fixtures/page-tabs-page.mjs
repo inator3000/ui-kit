@@ -4,10 +4,11 @@
 import { createApp, h, reactive } from 'vue'
 import { PageTabs } from '../../dist/v2.js'
 
-const state = reactive({ open: 'home', tabs: [], reorders: [] })
+const state = reactive({ open: 'home', tabs: [], reorders: [], width: 900 })
 window.state = state
 window.reset = () => Object.assign(state, {
   open: 'home',
+  width: 900,
   reorders: [],
   tabs: [
     { id: 'home', label: 'Home', group: 'shared' },
@@ -18,9 +19,16 @@ window.reset = () => Object.assign(state, {
   ],
 })
 window.reset()
+// Twelve shared tabs in a row narrower than they are: the strip scrolls sideways.
+window.crowd = () => Object.assign(state, {
+  open: 'p1',
+  reorders: [],
+  width: 360,
+  tabs: Array.from({ length: 12 }, (_, at) => ({ id: `p${at + 1}`, label: `Page ${at + 1}`, group: 'shared' })),
+})
 
 createApp({
-  render: () => h('div', { style: 'padding:24px;width:900px;background:#111;color:#eee' }, h(PageTabs, {
+  render: () => h('div', { style: `padding:24px;width:${state.width}px;background:#111;color:#eee` }, h(PageTabs, {
     tabs: state.tabs,
     modelValue: state.open,
     reorderable: true,

@@ -1,5 +1,5 @@
 <template>
-  <nav v-if="shown" class="ik-page-tabs" :class="{ 'ik-page-tabs--reorderable': canReorder }" :aria-label="ariaLabel">
+  <div v-if="shown" class="ik-page-tabs" :class="{ 'ik-page-tabs--reorderable': canReorder }">
     <div class="ik-page-tabs__list" role="tablist" :aria-label="ariaLabel" @keydown="onKeydown">
       <template v-for="(group, at) in grouped" :key="group.key">
         <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
@@ -31,7 +31,7 @@
     <div v-if="$slots.tools" class="ik-page-tabs__tools">
       <slot name="tools" />
     </div>
-  </nav>
+  </div>
 </template>
 
 <script setup lang="ts" generic="T extends string | number">

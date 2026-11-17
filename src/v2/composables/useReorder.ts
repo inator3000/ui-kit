@@ -145,6 +145,8 @@ type Drag = {
   /** In its own column, how far each item between moves: the dragged one's height and the gap after it. */
   step: number
   scroller: Element | null
+  /** The nearest container scrolling sideways (a row of tabs), else none: the page does not. */
+  scrollerX: Element | null
   pointerX: number
   pointerY: number
   startX: number
@@ -196,12 +198,20 @@ export function reorderEdgeScroll(y: number, top: number, bottom: number): numbe
   return 0
 }
 
+const scrolls = (overflow: string) => overflow === 'auto' || overflow === 'scroll'
+
 function scrollerOf(from: Element | null): Element | null {
   for (let element = from?.parentElement ?? null; element; element = element.parentElement) {
-    const overflow = getComputedStyle(element).overflowY
-    if ((overflow === 'auto' || overflow === 'scroll') && element.scrollHeight > element.clientHeight) return element
+    if (scrolls(getComputedStyle(element).overflowY) && element.scrollHeight > element.clientHeight) return element
   }
   return document.scrollingElement
+}
+
+function sidewaysScrollerOf(from: Element | null): Element | null {
+  for (let element = from?.parentElement ?? null; element; element = element.parentElement) {
+    if (scrolls(getComputedStyle(element).overflowX) && element.scrollWidth > element.clientWidth) return element
+  }
+  return null
 }
 
 const LIFT_SHADOW = '0 12px 32px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .3)'
@@ -338,7 +348,7 @@ export function useReorder(options: ReorderOptions): Reorder {
  * across, else the nearest), the item makes room there and its own list
  * closes the gap; `accepts` keeps it out of a list. Into another list it
  * can go after the last item (`index` = that list's length). The others
- * slide aside in a column; in a grid only the slot shows where it lands.
+ * slide aside, in a column and in a grid (a grid's tiles move on).
  */
 export function useReorderLists(options: ReorderListsOptions): ReorderLists {
   const dragging = ref<ReorderPlace | null>(null)
@@ -535,6 +545,7 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
       to: from,
       step: rects[from].height + gap,
       scroller: scrollerOf(own),
+      scrollerX: sidewaysScrollerOf(own),
       pointerX: x,
       pointerY: y,
       startX: held.startX,
@@ -715,6 +726,17 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
         const before = scroller.scrollTop
         scroller.scrollTop += delta
         if (scroller.scrollTop !== before) update()
+      }
+    }
+    // A row that scrolls sideways (a strip of tabs) scrolls at its left and right edges.
+    const sideways = current.scrollerX
+    if (sideways) {
+      const bounds = sideways.getBoundingClientRect()
+      const delta = reorderEdgeScroll(current.pointerX, bounds.left, bounds.right)
+      if (delta) {
+        const before = sideways.scrollLeft
+        sideways.scrollLeft += delta
+        if (sideways.scrollLeft !== before) update()
       }
     }
     current.frame = requestAnimationFrame(scrollFrame)

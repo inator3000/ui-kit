@@ -26,8 +26,10 @@ existing export changes behaviour. No backend-kit change.
   `showSingle`, with `#tools` for an editing mode, grouped tabs with a
   divider and an icon (shared pages, then a member's own), sideways scroll,
   and `reorderable` tabs dragged or moved with Alt+arrows within their
-  group (`reorder(group, ids)`). Extracted from dashinator3000's two
-  app-local strips.
+  group (`reorder(group, ids)`); a tab held at the strip's left or right
+  edge scrolls it sideways, as a list's edge scrolls the page. The tablist
+  carries the name (`ariaLabel`); the strip is no landmark. Extracted from
+  dashinator3000's two app-local strips.
 
 ## 1.73.3 — 2026-11-17
 
