@@ -34,7 +34,8 @@
 .ik-settings-list__select-cell > * { grid-area: 1 / 1; }
 /* V7's look: no frame or fill at rest, muted; a fill under the pointer and while selecting. */
 .ik-settings-list__select.ik-button { color: var(--color-text-muted); }
-.ik-settings-list__select.ik-button:hover, .ik-settings-list__select.ik-button[aria-pressed='true'] { background: rgba(255, 255, 255, .07); color: var(--color-text-strong); }
+@media (hover: hover) and (pointer: fine) { .ik-settings-list__select.ik-button:hover { background: rgba(255, 255, 255, .07); color: var(--color-text-strong); } }
+.ik-settings-list__select.ik-button[aria-pressed='true'] { background: rgba(255, 255, 255, .07); color: var(--color-text-strong); }
 .ik-settings-list__select-cell::after { content: 'Done'; grid-area: 1 / 1; height: 0; padding: 0 10px; overflow: hidden; font-size: 13px; font-weight: 700; visibility: hidden; }
 .ik-settings-list--select .ik-settings-list-table__row { cursor: pointer; user-select: none; }
 /* The count, quiet, under the list: part of the pane's frame, not of what scrolls. */
@@ -43,7 +44,7 @@
 /* The footer: the order at the left (Reset back to newest first), "Loading…" at the right while a batch comes; never another height. */
 .ik-settings-list__order { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ik-settings-list__reset { padding: 0; border: 0; background: none; color: var(--color-text-muted); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
-.ik-settings-list__reset:hover { color: var(--color-text-strong); }
+@media (hover: hover) and (pointer: fine) { .ik-settings-list__reset:hover { color: var(--color-text-strong); } }
 .ik-settings-list__foot .ik-loading { min-height: 0; padding: 0; gap: 6px; font-size: 11.5px; }
 /* The footer says "Loading…": the auto-loader's own line at the list's end is not needed (its spoken status stays). */
 .ik-settings-list__more .ik-auto-load__loading { display: none; }
@@ -172,7 +173,7 @@
 /* A list's "Unused 90+ days" toggle beside its filters, on the segments' track; "90+ d" under a 680px toolbar. */
 .ik-settings-list__idle { display: inline-flex; flex: none; align-items: center; gap: 4px; height: 30px; padding: 0 8px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .065); color: var(--color-text-muted); font: inherit; font-size: 12.5px; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .ik-settings-list__idle svg { width: 13px; height: 13px; }
-.ik-settings-list__idle:hover { color: var(--color-text-strong); }
+@media (hover: hover) and (pointer: fine) { .ik-settings-list__idle:hover { color: var(--color-text-strong); } }
 .ik-settings-list__idle[aria-pressed='true'] { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-brand) 55%, transparent); background: color-mix(in srgb, var(--color-brand) 14%, transparent); color: var(--color-text-strong); }
 .ik-settings-list__idle-count { display: inline-block; min-width: 2ch; color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 10.5px; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
 .ik-settings-list__idle-short, .ik-settings-list__idle-sr { display: none; }

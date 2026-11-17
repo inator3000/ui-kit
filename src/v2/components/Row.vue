@@ -138,8 +138,15 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 }
 
 /* Shown under the pointer, or while a keyboard is on the row — not after a
-   click, which leaves the row focused but the pointer gone. */
-.ik-row--interactive:not(.ik-row--disabled):hover::before,
+   click, which leaves the row focused but the pointer gone. Only a real
+   pointer hovers: a touch screen keeps `:hover` on the row a finger last
+   pressed, so a press that turned into a scroll left the row lit. */
+@media (hover: hover) and (pointer: fine) {
+  .ik-row--interactive:not(.ik-row--disabled):hover::before {
+    background: var(--ik-row-hover);
+  }
+}
+
 .ik-row--interactive:has(:focus-visible)::before {
   background: var(--ik-row-hover);
 }
@@ -228,11 +235,17 @@ a.ik-row__main:focus-visible {
 /* Shown under the pointer, while a keyboard is on the row, and while one of
    the actions holds focus: a menu opened from the ⋮ keeps its trigger in
    view after the pointer has moved into the menu. */
-.ik-row--has-actions:hover .ik-row__actions,
 .ik-row--has-actions:has(:focus-visible) .ik-row__actions,
 .ik-row--has-actions .ik-row__actions:focus-within {
   opacity: 1;
   pointer-events: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-row--has-actions:hover .ik-row__actions {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 /* No pointer to hover with: the actions are simply there. */
@@ -256,10 +269,16 @@ a.ik-row__main:focus-visible {
   transition: opacity .15s ease;
 }
 
-:is(tr, [role="row"], .ik-row-action-host):is(:hover, :focus-visible, :has(:focus-visible), [aria-expanded="true"]) .ik-row-action,
+:is(tr, [role="row"], .ik-row-action-host):is(:focus-visible, :has(:focus-visible), [aria-expanded="true"]) .ik-row-action,
 .ik-row-action:focus-within,
 .ik-row-action:has([aria-expanded="true"]) {
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(tr, [role="row"], .ik-row-action-host):hover .ik-row-action {
+    opacity: 1;
+  }
 }
 
 @media (hover: none) {

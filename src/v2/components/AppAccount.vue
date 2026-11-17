@@ -345,9 +345,14 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
   -webkit-tap-highlight-color: transparent;
 }
 
-.ik-app-account__block:hover,
 .ik-app-account--open .ik-app-account__block {
   background: var(--color-surface-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-app-account__block:hover {
+    background: var(--color-surface-2);
+  }
 }
 
 .ik-app-account__block:focus-visible {

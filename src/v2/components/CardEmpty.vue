@@ -59,8 +59,10 @@ const emit = defineEmits<{ click: [event: MouseEvent] }>()
 }
 
 /* The add row brightens under the pointer; the plain row, which does nothing, does not. */
-.ik-card__empty:hover:not(:disabled, .ik-card__empty--plain) {
-  color: var(--color-text);
+@media (hover: hover) and (pointer: fine) {
+  .ik-card__empty:hover:not(:disabled, .ik-card__empty--plain) {
+    color: var(--color-text);
+  }
 }
 
 .ik-card__empty:focus-visible {

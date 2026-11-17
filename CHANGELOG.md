@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.73.2 — 2026-11-17
+
+A patch release for thinginator's dashboard on a phone. No
+backend-kit change.
+
+### Fixed
+
+- A v2 `Row` pressed on a phone, held, then dragged into a scroll stayed
+  lit after the scroll (the dashboard's "Warranties ending"): a touch screen
+  keeps `:hover` on the element a finger last pressed, and the row's
+  underlay was drawn on bare `:hover`. The hover looks of pressable things
+  are now drawn only for a pointer that hovers (`(hover: hover) and
+  (pointer: fine)`): a `Row`'s underlay and its actions, the add row's
+  dashed `RowTile`, a `CardEmpty` add line, a table row's `ik-row-action`
+  at full strength, an `AppNav` row, the `AppScaffold` account block, and
+  the settings lists' Select, Reset and "Unused 90+ days". A keyboard's
+  focus lights them as before, and a mouse still does; a touch screen keeps
+  its own stronger ⋮ and always-shown actions.
+
 ## 1.73.1 — 2026-11-17
 
 A patch release for thinginator's Move. No backend-kit change.

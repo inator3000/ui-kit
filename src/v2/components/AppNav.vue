@@ -185,8 +185,10 @@ function onButton(entry: NavItem) {
   transition: background-color .15s ease;
 }
 
-.ik-app-nav__row:hover::before {
-  background: rgba(255, 255, 255, .06);
+@media (hover: hover) and (pointer: fine) {
+  .ik-app-nav__row:hover::before {
+    background: rgba(255, 255, 255, .06);
+  }
 }
 
 .ik-app-nav__row--current,

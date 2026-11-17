@@ -36,8 +36,10 @@ withDefaults(defineProps<{ dashed?: boolean }>(), { dashed: false })
   background: transparent;
 }
 
-.ik-row--interactive:hover .ik-row__tile--dashed {
-  border-color: var(--color-brand);
-  color: var(--color-brand);
+@media (hover: hover) and (pointer: fine) {
+  .ik-row--interactive:hover .ik-row__tile--dashed {
+    border-color: var(--color-brand);
+    color: var(--color-brand);
+  }
 }
 </style>
