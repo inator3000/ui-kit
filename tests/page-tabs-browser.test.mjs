@@ -186,6 +186,75 @@ test('a face loading while the strip is still on its way to the open tab brings 
   await page.evaluate(() => { document.getElementById('wide').remove(); window.reset() })
 })
 
+// The way a reveal came (p1 at 0 to p12 at the end) counts as not moved only
+// while the strip is still on it.
+test('a face loading after the user moved back over the way a reveal came leaves the strip there', { skip }, async () => {
+  const list = () => page.evaluate(() => {
+    const element = document.querySelector('.ik-page-tabs__list')
+    return { left: element.scrollLeft, end: element.scrollWidth - element.clientWidth }
+  })
+  const fromStart = async () => {
+    await page.evaluate(() => { window.state.open = 'p1' })
+    await page.evaluate(() => document.querySelector('.ik-page-tabs__list').scrollTo({ left: 0, behavior: 'instant' }))
+    assert.equal(await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft, 0), 0)
+    await settled(page, 100)
+  }
+  await page.evaluate(() => window.crowd())
+  await fromStart()
+  // Arrived, then swiped back (no wheel): stays.
+  await page.evaluate(() => { window.state.open = 'p12' })
+  assert.equal(await until(page, () => {
+    const element = document.querySelector('.ik-page-tabs__list')
+    return element.scrollLeft >= element.scrollWidth - element.clientWidth - 1
+  }, true), true)
+  await settled(page, 100)
+  const { end } = await list()
+  await page.evaluate((left) => document.querySelector('.ik-page-tabs__list').scrollTo({ left, behavior: 'instant' }), Math.round(end / 3))
+  await settled(page, 100)
+  const swiped = (await list()).left
+  await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')))
+  await settled(page, 100)
+  assert.equal((await list()).left, swiped)
+  // A wheel turned back while the reveal is still on its way: stays.
+  await fromStart()
+  const wheeled = await page.evaluate(() => new Promise((done) => {
+    const element = document.querySelector('.ik-page-tabs__list')
+    window.state.open = 'p12'
+    // Once it is a third of the way along.
+    const along = () => {
+      if (element.scrollLeft < (element.scrollWidth - element.clientWidth) / 3) return requestAnimationFrame(along)
+      element.dispatchEvent(new WheelEvent('wheel', { deltaY: -40, bubbles: true, cancelable: true }))
+      done(element.scrollLeft)
+    }
+    requestAnimationFrame(along)
+  }))
+  await settled(page, 100)
+  assert.ok(wheeled > 0 && wheeled < end - 1, `${wheeled} of ${end}`)
+  assert.equal((await list()).left, wheeled)
+  await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')))
+  await settled(page, 100)
+  assert.equal((await list()).left, wheeled)
+  // A finger put on the strip and swiped back while the reveal is on its way: stays.
+  await fromStart()
+  const touched = await page.evaluate(() => new Promise((done) => {
+    const element = document.querySelector('.ik-page-tabs__list')
+    window.state.open = 'p12'
+    const along = () => {
+      if (element.scrollLeft < (element.scrollWidth - element.clientWidth) / 3) return requestAnimationFrame(along)
+      element.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }))
+      element.scrollTo({ left: element.scrollLeft - 40, behavior: 'instant' })
+      done(element.scrollLeft)
+    }
+    requestAnimationFrame(along)
+  }))
+  await settled(page, 100)
+  assert.ok(touched > 0 && touched < end - 1, `${touched} of ${end}`)
+  await page.evaluate(() => document.fonts.dispatchEvent(new Event('loadingdone')))
+  await settled(page, 100)
+  assert.equal((await list()).left, touched)
+  await page.evaluate(() => window.reset())
+})
+
 test('a face loading after the user has scrolled the strip leaves it where the user put it', { skip }, async () => {
   await page.evaluate(() => window.long('l1'))
   assert.equal(await until(page, () => document.querySelector('.ik-page-tabs__list').scrollLeft, 0), 0)

@@ -7,8 +7,9 @@
       role="tablist"
       :aria-label="ariaLabel"
       @keydown="onKeydown"
-      @scroll.passive="measure"
+      @scroll.passive="onScroll"
       @wheel="onWheel"
+      @pointerdown="arrived"
     >
       <template v-for="(group, at) in grouped" :key="group.key">
         <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
@@ -220,8 +221,17 @@ function measureNames() {
 }
 // Where the last reveal took the strip from and to: one the user has moved
 // elsewhere since (a wheel, a swipe, a drag) a face loading later leaves
-// where it is; one still on its way (a smooth scroll) is not moved.
+// where it is; one still on its way (a smooth scroll) is not moved. Once
+// there, or once the user turns a wheel or touches the strip, only `to` is.
 let revealed: { from: number, to: number } | null = null
+function arrived() {
+  if (revealed) revealed.from = revealed.to
+}
+function onScroll() {
+  const element = list.value
+  if (element && revealed && Math.abs(element.scrollLeft - revealed.to) < 1) arrived()
+  measure()
+}
 function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
   const element = list.value
   const tab = id === null ? null : document.getElementById(tabId(id))
@@ -245,6 +255,7 @@ function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
 // A plain wheel turned over a strip that scrolls sideways scrolls it (a
 // mouse has no other way along); at the strip's end the page scrolls on.
 function onWheel(event: WheelEvent) {
+  arrived()
   const element = list.value
   if (!element || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
   const end = element.scrollWidth - element.clientWidth
