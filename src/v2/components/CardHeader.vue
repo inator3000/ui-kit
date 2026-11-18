@@ -53,6 +53,7 @@ withDefaults(defineProps<{
 
 <style>
 .ik-card__header {
+  --ik-card-title-line: 28px;
   display: flex;
   align-items: center;
   gap: 10px 14px;
@@ -121,7 +122,7 @@ withDefaults(defineProps<{
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -.3px;
-  line-height: 28px;
+  line-height: var(--ik-card-title-line);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -223,12 +224,17 @@ withDefaults(defineProps<{
   line-height: 18px;
 }
 
+/* As tall as the title's line, whatever it holds: a taller control (a 30px
+   toggle, a 32px button) is centred on the line and reaches over it into
+   the step, so the header is as tall with its actions as without them and
+   as every other card's (an edit mode that shows a pencil moves nothing). */
 .ik-card__actions {
   display: flex;
   flex: 0 0 auto;
   align-self: flex-start;
   align-items: center;
   gap: 8px;
+  height: var(--ik-card-title-line);
   margin-left: auto;
   margin-right: calc(-1 * var(--ik-card-action-overhang));
 }

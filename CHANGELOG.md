@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.77.4 — 2026-11-18
+
+A patch release for thinginator's Thing page. No API change;
+no backend-kit change.
+
+### Fixed
+
+- v2 `SectionHeader`: the heading is as tall with its actions as without
+  them. The actions' box is the title's line (its size on the kit's 1.5
+  leading, now set on the title rather than inherited), and an action
+  taller than the line (a 28px `CardAction` beside a 15px title) is centred
+  on it and reaches over it, so "Parts & slots" no longer grows 5.5px when
+  edit mode shows its "+".
+- v2 `CardHeader`: the same for a card's header: the actions' box is the
+  title's 28px line, so a 30px toggle or a 32px button no longer makes one
+  card's header taller than the next.
+- v2 `CardAction`: a 16px glyph, an icon-only `Button`'s, not 17px; a
+  card's pencil is the size of the app's other icon buttons. Its glyph
+  still sits on the card's inset (the overhang is now exactly 6px).
+
 ## 1.77.3 — 2026-11-18
 
 A patch release for thinginator's dashboard pages. No API

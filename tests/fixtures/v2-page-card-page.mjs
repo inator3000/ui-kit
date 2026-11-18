@@ -7,7 +7,6 @@ import { createApp, h, ref } from 'vue'
 import { PageCard, SectionHeader as RootSectionHeader } from '../../dist/index.js'
 import {
   Card,
-  CardAction,
   CardContent,
   Field,
   FilterToolbar,
@@ -19,7 +18,6 @@ import {
 
 const query = ref('')
 const name = ref('Server')
-const plus = () => h('svg', { viewBox: '0 0 24 24' }, h('path', { d: 'M12 5v14M5 12h14', stroke: 'currentColor' }))
 
 const search = () => h('form', { role: 'search' }, h(SearchInput, {
   modelValue: query.value, 'onUpdate:modelValue': (value) => { query.value = value }, placeholder: 'Find a thing…',
@@ -31,7 +29,10 @@ const form = () => h(FormStack, () => [
   h(Field, { label: 'Name' }, () => h(TextInput, { modelValue: name.value, 'onUpdate:modelValue': (value) => { name.value = value } })),
   h(Field, { label: 'Description', optional: true }, () => h(TextInput, { modelValue: '' })),
 ])
-const headerSlots = { actions: () => [h('span', { class: 'toggle' }, 'List'), h(CardAction, { label: 'Add class' }, plus)] }
+// The heading's own parts only: with an action taller than its line the
+// root's heading grew to the action and the v2 one does not
+// (v2-header-actions.test.mjs).
+const headerSlots = {}
 const header = { title: 'Parts & slots', hint: '3 installed', size: 'sm' }
 
 const pair = (key, root, v2) => h('div', { class: 'pair', 'data-pair': key }, [

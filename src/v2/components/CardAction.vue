@@ -27,8 +27,8 @@
 
 <script setup lang="ts">
 // A card's or a row's action as one icon: a 28px button with no chrome at
-// rest around a 17px glyph (the default slot), or with `to` a link to a
-// route with the same look (a new tab on a modified or middle click, a URL
+// rest around a 16px glyph (the default slot; an icon-only Button's size),
+// or with `to` a link to a route with the same look (a new tab on a modified or middle click, a URL
 // to copy). `label` is its name for a screen reader and its tooltip with a
 // mouse (the browser's own, which a tap does not leave standing). Beside a
 // title in a `CardHeader` the glyph, not the button, sits on the card's
@@ -58,7 +58,7 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 <style>
 .ik-action {
   --ik-action-size: 28px;
-  --ik-action-glyph: 17px;
+  --ik-action-glyph: 16px;
   appearance: none;
   display: inline-flex;
   flex: none;

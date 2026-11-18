@@ -1,5 +1,5 @@
 <template>
-  <header class="ik-section-header">
+  <header class="ik-section-header" :class="`ik-section-header--${size}`">
     <div class="ik-section-header__main">
       <h2 class="ik-section-header__title" :class="`ik-section-header__title--${size}`">
         <slot name="title">{{ title }}</slot>
@@ -18,7 +18,11 @@
 // cards). A card's own heading is a `CardHeader`. The title (15, 16 or 22px,
 // bold, on the line height it inherits) and beside it on its baseline a hint
 // (12px monospace, muted, cut with an ellipsis); the actions at the right
-// end, centred on the line, 8px apart. Nothing around it: no inset, no
+// end, centred on the title's line, 8px apart, and never taller than it: an
+// action (a 28px CardAction beside a 15px title on a 22.5px line) reaches
+// over the line's top and bottom equally rather than making the heading
+// taller, so the heading is as tall with its actions as without them (an
+// edit mode that shows a "+" moves nothing under it). Nothing around it: no inset, no
 // padding, no line, so it starts where the cards under it start. On a line
 // up to 420px wide the hint goes under the title, 3px below, and the actions
 // stay level with the title's line. The root's `SectionHeader` without
@@ -54,18 +58,26 @@ withDefaults(defineProps<{
   gap: 10px;
 }
 
+/* The title's line: its size on the kit's leading (1.5, the root's), set
+   here and not inherited so that the actions can be exactly as tall. */
+.ik-section-header {
+  --ik-section-header-size: 16px;
+  --ik-section-header-line: calc(var(--ik-section-header-size) * 1.5);
+}
+
+.ik-section-header--sm { --ik-section-header-size: 15px; }
+.ik-section-header--lg { --ik-section-header-size: 22px; }
+
 .ik-section-header__title {
   flex: 0 0 auto;
   margin: 0;
   color: var(--color-text-strong);
+  font-size: var(--ik-section-header-size);
   font-weight: 700;
   letter-spacing: -.3px;
+  line-height: var(--ik-section-header-line);
   white-space: nowrap;
 }
-
-.ik-section-header__title--sm { font-size: 15px; }
-.ik-section-header__title--md { font-size: 16px; }
-.ik-section-header__title--lg { font-size: 22px; }
 
 .ik-section-header__hint {
   min-width: 0;
@@ -77,11 +89,15 @@ withDefaults(defineProps<{
   white-space: nowrap;
 }
 
+/* As tall as the title's line, whatever it holds: a taller action is
+   centred on the line and reaches over it, so it never makes the line, nor
+   the heading, taller. */
 .ik-section-header__actions {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 8px;
+  height: var(--ik-section-header-line);
   margin-left: auto;
 }
 
