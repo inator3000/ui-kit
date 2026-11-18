@@ -86,21 +86,44 @@ test('a block folds from the gutter and opens again; the text stays whole', { sk
   await until(page, () => document.querySelector('.cm-content').textContent.includes('"top_n"'), true)
 })
 
+/**
+ * The field scrolled so the line of `key` is drawn 60px below its top, as
+ * far as the text lets it; lines out of view are not drawn, and their
+ * heights are guessed until they are.
+ */
+async function scrollTo(on, key) {
+  assert.equal(await until(on, (key) => {
+    const scroller = document.querySelector('.cm-scroller')
+    const line = [...document.querySelectorAll('.cm-line')].find(line => line.textContent.includes(`"${key}"`))
+    if (!line) {
+      const number = window.state.text.split('\n').findIndex(line => line.includes(`"${key}"`))
+      scroller.scrollTop = number * document.querySelector('.cm-line').offsetHeight - 60
+      return false
+    }
+    const off = line.getBoundingClientRect().top - scroller.getBoundingClientRect().top - 60
+    const end = off > 0 ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1 : scroller.scrollTop === 0
+    if (Math.abs(off) < 2 || end) return true
+    scroller.scrollTop += off
+    return false
+  }, true, { arg: key }), true, `the line of "${key}" in view`)
+}
+
 // A press on the "…" of a folded block, the field not focused yet, focuses
 // it, and CodeMirror draws the line pressed afresh; held a moment, as a
 // finger's tap is, it was let go over the new "…" and the block stayed shut.
 // Each round starts afresh: a field just loaded, not focused, one block
 // folded from the gutter.
-async function heldPressesOpen(on, rounds, press) {
-  const full = `${JSON.stringify(PAGE, null, 2)}\n`
+async function heldPressesOpen(on, rounds, press, { full = `${JSON.stringify(PAGE, null, 2)}\n`, key = 'cards' } = {}) {
   const shut = []
   for (let round = 0; round < rounds; round++) {
     const fresh = `${full}${' '.repeat(round % 2)}`
     await on.evaluate((text) => { document.activeElement?.blur(); Object.assign(window.state, { text, readonly: false }) }, fresh)
     await until(on, (text) => window.state.text === text && !document.querySelector('.cm-foldPlaceholder'), true, { arg: fresh })
-    const marker = await markerOf(on)
+    await scrollTo(on, key)
+    const marker = await markerOf(on, key)
     await on.mouse.click(marker.x, marker.y)
     await until(on, () => !!document.querySelector('.cm-foldPlaceholder'), true)
+    await scrollTo(on, key)
     assert.equal(await on.evaluate(() => document.activeElement === document.querySelector('.cm-content')), false)
     await press(await placeholderAt(on))
     await settled(on, 150)
@@ -149,6 +172,25 @@ test('on a touch screen at 390 a held tap on the "…" opens the block, the fiel
   })
   await cdp.detach()
   await phone.close()
+})
+
+// A press on the "…" of a block further down the text, the field scrolled
+// down to it, while the text moves under the pointer: in thinginator3000 at
+// 390 the field went back to its top during about one press in five, the
+// press was let go over another line, and the block stayed shut. (A touch
+// is let go on what it went down on, while that is still drawn.)
+test('a held press on the "…" opens its block though the text moves under the pointer, at 390', { skip }, async () => {
+  const narrow = await openPage('../fixtures/code-editor-page.mjs', { viewport: { width: 390, height: 844 } })
+  await narrow.evaluate(() => { window.state.width = 370 })
+  const long = Object.fromEntries(Array.from({ length: 14 }, (_, n) => [`page${n}`, { name: `Page ${n}`, place: `place:${n}`, cards: [n] }]))
+  await heldPressesOpen(narrow, 20, async ({ x, y }) => {
+    await narrow.mouse.move(x, y)
+    await narrow.mouse.down()
+    await narrow.evaluate(() => { document.querySelector('.cm-scroller').scrollTop = 0 })
+    await settled(narrow, 80)
+    await narrow.mouse.up()
+  }, { full: `${JSON.stringify(long, null, 2)}\n`, key: 'page9' })
+  await narrow.close()
 })
 
 test('Format lays the JSON out, keeps the caret in the value it was in, and is one step of Undo', { skip }, async () => {

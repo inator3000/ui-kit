@@ -8,9 +8,11 @@ import {
   foldAll,
   foldGutter,
   foldKeymap,
+  foldedRanges,
   indentOnInput,
   syntaxHighlighting,
   unfoldAll,
+  unfoldEffect,
 } from '@codemirror/language'
 import { Compartment, EditorSelection, EditorState } from '@codemirror/state'
 import {
@@ -84,13 +86,16 @@ function format(): boolean {
   return true
 }
 
+/** How far a press may stray, in CSS pixels, and still be a tap. */
+const TAP_SLOP = 10
+
 /**
- * The "…" of a folded block. It opens when a press that went down on it is
- * let go over the "…" of the same line, not only on its click: a press that
- * first focuses the field moves the active line there, CodeMirror draws
- * that line afresh, and a press held a moment (a finger's tap) is let go
- * over the new placeholder, so the click, aimed at the old one, opened
- * nothing.
+ * The "…" of a folded block. A press on it opens the block when it is let
+ * go where it went down, whatever is under it then: a press that first
+ * focuses the field has the line redrawn, and may have the text moved,
+ * under the pointer (the field went back to its top during about one press
+ * in five at 390), so a release judged by what it landed on opened nothing.
+ * A press that strays, or becomes a scroll, opens nothing.
  */
 function foldPlaceholder(view: EditorView, onclick: (event: Event) => void) {
   const element = document.createElement('span')
@@ -101,20 +106,20 @@ function foldPlaceholder(view: EditorView, onclick: (event: Event) => void) {
   element.onclick = onclick
   element.onpointerdown = (down) => {
     if (!down.isPrimary || down.button !== 0) return
-    // The block pressed, by its line: focusing the field moves no text, so
-    // the redrawn "…" is on the same line, and a release on another opens
-    // nothing.
-    const pressed = view.lineBlockAt(view.posAtDOM(element)).from
+    // The block pressed, by where it starts in the text.
+    const at = view.posAtDOM(element)
     const page = element.ownerDocument
     const release = (up: PointerEvent) => {
       if (up.pointerId !== down.pointerId) return
       page.removeEventListener('pointerup', release, true)
       page.removeEventListener('pointercancel', release, true)
-      const over = up.target
-      // A press that became a scroll is cancelled and opens nothing.
-      if (up.type !== 'pointerup' || !(over instanceof HTMLElement)) return
-      if (!over.classList.contains('cm-foldPlaceholder') || !view.contentDOM.contains(over)) return
-      if (view.lineBlockAt(view.posAtDOM(over)).from === pressed) onclick(up)
+      if (up.type !== 'pointerup') return
+      if (Math.hypot(up.clientX - down.clientX, up.clientY - down.clientY) > TAP_SLOP) return
+      const blocks: { from: number; to: number }[] = []
+      foldedRanges(view.state).between(at, at, (from, to) => {
+        if (from === at) blocks.push({ from, to })
+      })
+      if (blocks.length) view.dispatch({ effects: blocks.map((block) => unfoldEffect.of(block)) })
     }
     page.addEventListener('pointerup', release, true)
     page.addEventListener('pointercancel', release, true)

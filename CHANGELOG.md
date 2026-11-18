@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 1.79.4 — 2026-11-18
+
+A patch release for thinginator's dashboard JSON editor. No
+API change; no backend-kit change.
+
+### Fixed
+
+- `CodeEditor` (`@inator/ui-kit/code-editor`): a press on the "…" of a
+  folded block opens it when it is let go where it went down (within 10px),
+  whatever is under the pointer then. 1.79.3 opened it only when the release
+  landed on the "…" of the line pressed; while the field was not focused
+  the text could move under the pointer during the press (the field went
+  back to its top), and in thinginator at 390 about one press in five
+  (4 of 22) left the block folded. A press that strays further, or becomes
+  a scroll, still opens nothing.
+
 ## 1.79.3 — 2026-11-18
 
 A patch release for thinginator's dashboard JSON editor. No
