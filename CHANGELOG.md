@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.79.3 — 2026-11-18
+
+A patch release for thinginator's dashboard JSON editor. No
+API change; no backend-kit change.
+
+### Fixed
+
+- `CodeEditor` (`@inator/ui-kit/code-editor`): the "…" of a folded block
+  opens on the release of a press that went down on it, as well as on its
+  click. A press on it while the field was not focused focuses the field,
+  CodeMirror draws the pressed line afresh, and a press held a moment (a
+  finger's tap) was let go over the new "…": the click went nowhere and the
+  block stayed folded.
+
 ## 1.79.2 — 2026-11-18
 
 A patch release for thinginator's Thing page. No API change;

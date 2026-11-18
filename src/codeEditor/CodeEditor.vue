@@ -4,6 +4,7 @@ import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { json } from '@codemirror/lang-json'
 import {
   bracketMatching,
+  codeFolding,
   foldAll,
   foldGutter,
   foldKeymap,
@@ -83,12 +84,45 @@ function format(): boolean {
   return true
 }
 
+/**
+ * The "…" of a folded block. It opens on the release of a press that went
+ * down on it, not only on its click: a press that first focuses the field
+ * moves the active line there, CodeMirror draws that line afresh, and a
+ * press held a moment (a finger's tap) is let go over the new placeholder,
+ * so the click, aimed at the old one, opened nothing.
+ */
+function foldPlaceholder(view: EditorView, onclick: (event: Event) => void) {
+  const element = document.createElement('span')
+  element.textContent = '…'
+  element.className = 'cm-foldPlaceholder'
+  element.setAttribute('aria-label', view.state.phrase('folded code'))
+  element.title = view.state.phrase('unfold')
+  element.onclick = onclick
+  element.onpointerdown = (down) => {
+    if (!down.isPrimary || down.button !== 0) return
+    const page = element.ownerDocument
+    const release = (up: PointerEvent) => {
+      if (up.pointerId !== down.pointerId) return
+      page.removeEventListener('pointerup', release, true)
+      page.removeEventListener('pointercancel', release, true)
+      const over = up.target
+      // A press that became a scroll is cancelled and opens nothing.
+      if (up.type !== 'pointerup' || !(over instanceof HTMLElement)) return
+      if (over.classList.contains('cm-foldPlaceholder') && view.contentDOM.contains(over)) onclick(up)
+    }
+    page.addEventListener('pointerup', release, true)
+    page.addEventListener('pointercancel', release, true)
+  }
+  return element
+}
+
 /** A state of `doc` with the field's extensions as the props have them now. */
 function freshState(doc: string) {
   return EditorState.create({
     doc,
     extensions: [
       lineNumbers(),
+      codeFolding({ placeholderDOM: foldPlaceholder }),
       foldGutter({ openText: '⌄', closedText: '›' }),
       highlightActiveLineGutter(),
       highlightActiveLine(),

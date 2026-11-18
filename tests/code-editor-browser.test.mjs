@@ -19,6 +19,25 @@ async function load(text, width = 600) {
   await until(page, (text) => document.querySelector('.cm-content').textContent.replace(/\s/g, '') === text.replace(/\s/g, ''), true, { arg: text })
 }
 
+/** The middle of the gutter's fold marker on the line that opens "cards", once drawn. */
+const cardsMarker = (on) => on.waitForFunction(() => {
+  const lines = [...document.querySelectorAll('.cm-line')]
+  const at = lines.findIndex(line => line.textContent.includes('"cards"'))
+  if (at < 0) return null
+  const top = lines[at].getBoundingClientRect().top
+  const mark = [...document.querySelectorAll('.cm-foldGutter .cm-gutterElement')]
+    .find(element => Math.abs(element.getBoundingClientRect().top - top) < 2 && element.textContent.trim())
+  if (!mark) return null
+  const { left, top: y, width, height } = mark.getBoundingClientRect()
+  return { x: left + width / 2, y: y + height / 2 }
+}).then(handle => handle.jsonValue())
+
+/** The middle of the first folded block's "…". */
+const placeholderAt = async (on) => {
+  const box = await on.locator('.cm-foldPlaceholder').first().boundingBox()
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+}
+
 const text = () => page.evaluate(() => window.state.text)
 const caret = () => page.evaluate(() => {
   const selection = getSelection()
@@ -52,16 +71,7 @@ test('a block folds from the gutter and opens again; the text stays whole', { sk
   await load(full)
   const shown = () => page.evaluate(() => document.querySelector('.cm-content').textContent)
   assert.ok((await shown()).includes('"top_n"'))
-  // The marker on the line that opens "cards".
-  const marker = await page.evaluate(() => {
-    const lines = [...document.querySelectorAll('.cm-line')]
-    const at = lines.findIndex(line => line.textContent.includes('"cards"'))
-    const top = lines[at].getBoundingClientRect().top
-    const mark = [...document.querySelectorAll('.cm-foldGutter .cm-gutterElement')]
-      .find(element => Math.abs(element.getBoundingClientRect().top - top) < 2)
-    const { left, top: y, width, height } = mark.getBoundingClientRect()
-    return { x: left + width / 2, y: y + height / 2 }
-  })
+  const marker = await cardsMarker(page)
   await page.mouse.click(marker.x, marker.y)
   await until(page, () => !!document.querySelector('.cm-foldPlaceholder'), true)
   assert.ok(!(await shown()).includes('"top_n"'), 'the folded card still shows')
@@ -74,6 +84,52 @@ test('a block folds from the gutter and opens again; the text stays whole', { sk
   await until(page, () => !document.querySelector('.cm-content').textContent.includes('"top_n"'), true)
   await page.evaluate(() => window.editor().unfoldAll())
   await until(page, () => document.querySelector('.cm-content').textContent.includes('"top_n"'), true)
+})
+
+// A press on the "…" of a folded block, the field not focused yet, focuses
+// it, and CodeMirror draws the line pressed afresh; held a moment, as a
+// finger's tap is, it was let go over the new "…" and the block stayed shut.
+// Each round starts afresh: a field just loaded, not focused, one block
+// folded from the gutter.
+async function heldPressesOpen(on, rounds, press) {
+  const full = `${JSON.stringify(PAGE, null, 2)}\n`
+  const shut = []
+  for (let round = 0; round < rounds; round++) {
+    const fresh = `${full}${' '.repeat(round % 2)}`
+    await on.evaluate((text) => { document.activeElement?.blur(); Object.assign(window.state, { text, readonly: false }) }, fresh)
+    await until(on, (text) => window.state.text === text && !document.querySelector('.cm-foldPlaceholder'), true, { arg: fresh })
+    const marker = await cardsMarker(on)
+    await on.mouse.click(marker.x, marker.y)
+    await until(on, () => !!document.querySelector('.cm-foldPlaceholder'), true)
+    assert.equal(await on.evaluate(() => document.activeElement === document.querySelector('.cm-content')), false)
+    await press(await placeholderAt(on))
+    await settled(on, 150)
+    if (await on.evaluate(() => !!document.querySelector('.cm-foldPlaceholder'))) shut.push(round)
+    assert.equal(await on.evaluate(() => window.state.text), fresh, 'opening changes no text')
+  }
+  assert.deepEqual(shut, [], 'rounds whose block stayed folded')
+}
+
+test('a held press on a folded block\'s "…" opens it, the field not focused before', { skip }, async () => {
+  await heldPressesOpen(page, 10, async ({ x, y }) => {
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await settled(page, 80)
+    await page.mouse.up()
+  })
+})
+
+test('on a touch screen at 390 a held tap on the "…" opens the block, the field not focused before', { skip }, async () => {
+  const phone = await openPage('../fixtures/code-editor-page.mjs', { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } })
+  await phone.evaluate(() => { window.state.width = 370 })
+  const cdp = await phone.context().newCDPSession(phone)
+  await heldPressesOpen(phone, 10, async ({ x, y }) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+    await settled(phone, 80)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  })
+  await cdp.detach()
+  await phone.close()
 })
 
 test('Format lays the JSON out, keeps the caret in the value it was in, and is one step of Undo', { skip }, async () => {
