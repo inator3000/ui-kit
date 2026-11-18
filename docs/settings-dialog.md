@@ -178,6 +178,9 @@ const sections = computed(() => [
       <template #rows>                                               <!-- after Name -->
         <SettingsRow label="Default currency"><ComboBox v-model="currency" :options="currencies" /></SettingsRow>
       </template>
+      <template #groups>                                             <!-- own frames, before the danger zone (1.79) -->
+        <SettingsGroup title="Warranties"><SettingsRow label="Warranty ends soon">…</SettingsRow></SettingsGroup>
+      </template>
     </SettingsGeneralPage>
     <SettingsMembersPage v-else-if="section === 'members'" :routes="memberRoutes" :workspace-name="current.name" />
     <DevicesPage v-else-if="section === 'devices'" />                <!-- SettingsHeadParts for its description -->
@@ -191,7 +194,9 @@ The pages take adapters, not fetches: `SettingsMemberRoutes` (`members`,
 `setRole`, `remove`, `invite?`), `AdminUserRoutes`, `AdminSettingsRoutes`,
 a `TokenManager`, an `InviteManager`, a `usePasswordChange()`. Their slots,
 kept few: Account `#rows` (in the profile) and `#danger`; General `#rows`
-(after Name, in the same group) and `#danger`. What a row may do is the
+(after Name, in the same group), `#groups` (the application's own
+`SettingsGroup`s, each framed under its heading, between that group and
+the danger zone) and `#danger`. What a row may do is the
 server's: a member's `can_remove` / `can_change_role`, an account's
 `can_disable` / `can_delete` / `can_change_admin` / `can_reset_password`,
 with `reasons`; false switches the action off and says why under it and in

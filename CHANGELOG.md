@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.79.0 — 2026-11-18
+
+A minor release for thinginator's Settings → Workspace → General.
+No API removed; no backend-kit change.
+
+### Added
+
+- v2 `SettingsGeneralPage` `#groups`: the application's own
+  `SettingsGroup`s, each in its own frame under its heading, after the
+  workspace's group (Name and `#rows`) and before the danger zone. An
+  application whose settings outgrow one frame (thinginator: Warranties,
+  Search, Contents) splits them there instead of piling them into `#rows`.
+
 ## 1.78.0 — 2026-11-18
 
 A minor release for thinginator's dashboard JSON. No

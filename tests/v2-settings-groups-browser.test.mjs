@@ -79,6 +79,26 @@ test('desktop: General draws the application\'s rows from its slot after Name, i
   assert.equal(description, 'How Home is set up, and leaving it.', 'the page\'s description in the dialog\'s header')
 })
 
+test('desktop: General draws the application\'s own groups from `#groups`, each framed under its heading, after the workspace\'s group and before the danger zone', { skip }, async () => {
+  const page = await open('/settings/general')
+  await page.evaluate(() => { window.state.groups = true; window.state.removable = true })
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const groups = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .ik-settings-dialog__body .ik-settings-group')].map(group => ({
+    title: group.querySelector('.ik-settings-group__title')?.textContent.trim(),
+    framed: !!group.querySelector(':scope > .ik-settings-group__frame .ik-settings-row'),
+    danger: group.classList.contains('ik-settings-group--danger'),
+    rows: [...group.querySelectorAll('.ik-settings-row__label')].map(label => label.textContent.trim()),
+  })))
+  await page.close()
+  assert.deepEqual(groups.map(({ title, rows }) => ({ title, rows })), [
+    { title: 'Home', rows: ['Name', 'Default currency'] },
+    { title: 'Warranties', rows: ['Warranty ends soon'] },
+    { title: 'Contents', rows: ['Things'] },
+    { title: groups.at(-1)?.title, rows: ['Delete workspace'] },
+  ])
+  assert.deepEqual(groups.map(group => [group.framed, group.danger]), [[true, false], [true, false], [true, false], [true, true]])
+})
+
 test('desktop: General\'s Name with canRename false is off and says the server\'s reason under its label', { skip }, async () => {
   const page = await open('/settings/general')
   const name = () => page.evaluate(() => {

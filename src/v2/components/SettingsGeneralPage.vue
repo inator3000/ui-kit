@@ -13,6 +13,8 @@
       <!-- The application's own rows (a default currency, the contents): after Name, in the same group. -->
       <slot name="rows" :workspace="workspace" />
     </SettingsGroup>
+    <!-- The application's own groups (`SettingsGroup`s, each framed under its heading), before the danger zone. -->
+    <slot name="groups" :workspace="workspace" />
     <SettingsDangerZone v-if="leave || remove || $slots.danger">
       <SettingsRow v-if="leave" label="Leave workspace" :description="canLeave ? 'You lose access until an owner invites you again.' : reasons.leave ?? 'You can’t leave it.'">
         <Button size="small" tone="danger" :disabled="!canLeave" :title="canLeave ? undefined : reasons.leave" @click="drop('leave')">Leave workspace</Button>
@@ -28,7 +30,8 @@
 <script setup lang="ts">
 // Settings → Workspace → General for the workspace in use: its name (Save
 // when it changed), then the application's own rows (`#rows`: a default
-// currency, the contents), then the danger zone: Leave and Delete when the
+// currency), then its own groups (`#groups`: `SettingsGroup`s, each in a
+// frame under its heading), then the danger zone: Leave and Delete when the
 // application passes `leave` / `remove`, each off with its reason by
 // `canLeave` / `canDelete`, and its own (`#danger`). The page asks before
 // leaving or deleting and says what happened; what is allowed is the

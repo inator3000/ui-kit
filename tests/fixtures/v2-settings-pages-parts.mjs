@@ -92,8 +92,9 @@ export function pages(section, state) {
   if (section === 'devices') return [h(SettingsGroup, { title: 'Devices', description: `What is plugged in at ${name}.` }), h('p', { id: 'devices' }, 'The workspace’s devices.')]
   if (section === 'account') return h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' } })
   if (section === 'general') {
-    return h(SettingsGeneralPage, { workspace: { id: state.workspace, name }, rename: async name => calls.push(['rename', name]), canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
+    return h(SettingsGeneralPage, { workspace: { id: state.workspace, name }, rename: async name => calls.push(['rename', name]), remove: state.removable ? async () => calls.push(['remove']) : undefined, canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
       rows: () => h(SettingsRow, { label: 'Default currency', description: `The application’s own row for ${name}.` }, () => h('span', { id: 'currency' }, 'EUR')),
+      ...(state.groups ? { groups: () => [h(SettingsGroup, { title: 'Warranties' }, () => h(SettingsRow, { label: 'Warranty ends soon' })), h(SettingsGroup, { title: 'Contents' }, () => h(SettingsRow, { label: 'Things' }))] } : {}),
     })
   }
   if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutesFor(state.workspace), workspaceName: name })
