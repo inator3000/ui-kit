@@ -3,7 +3,9 @@
  * JSON or when laying it out would change more than its layout: a key
  * given twice (the last one would stay), a number past 2^53 or written
  * another way (`1.50`, `1e3`), an escape written another way (`\/`,
- * `\u00e9`). Keys keep their order.
+ * `\u00e9`), an object whose keys include whole numbers out of ascending
+ * order or after other keys (JSON.parse puts those first). Otherwise keys
+ * keep their order.
  */
 export function formatJson(text: string, indent = 2): string | null {
   if (!text.trim()) return null

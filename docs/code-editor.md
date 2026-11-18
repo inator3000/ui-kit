@@ -42,7 +42,9 @@ both ways: a long line never widens the page, so give the box a height
   as one step of Undo. The caret (and any selection) stays at the key or value
   it was at. It changes only the layout: text that is not JSON, or that laying
   out would change (a key given twice, a number past 2^53 or written another
-  way such as `1.50` or `1e3`, an escape written another way such as `\/`), is
+  way such as `1.50` or `1e3`, an escape written another way such as `\/`, an
+  object whose keys include whole numbers out of ascending order or after
+  other keys, as `{"b": 1, "1": 2}`, which `JSON.parse` would reorder), is
   left as it is and `false` comes back. Shift+Alt+F does the same from the
   keyboard.
 - `foldAll()`, `unfoldAll()` fold or open every object and array that spans
