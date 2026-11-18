@@ -438,6 +438,24 @@ defineExpose({ tabId })
   justify-content: flex-end;
   --ik-page-tabs-more-to: left;
 }
+/* The tablist reaches 3px past the strip (room for a focus ring): the
+   backdrop covers that too, so nothing of a tab shows outside the chevron.
+   Not a hit: that is a tool's beside the strip. */
+.ik-page-tabs__more::after {
+  position: absolute;
+  top: 0;
+  bottom: 2px;
+  width: 3px;
+  background: var(--ik-page-tabs-backdrop, var(--color-surface-0, #131316));
+  pointer-events: none;
+  content: '';
+}
+.ik-page-tabs__more--before::after {
+  right: 100%;
+}
+.ik-page-tabs__more--after::after {
+  left: 100%;
+}
 .ik-page-tabs__more-face {
   display: grid;
   place-items: center;

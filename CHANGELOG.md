@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.77.3 — 2026-11-18
+
+A patch release for thinginator's dashboard pages. No API
+change; no backend-kit change.
+
+### Fixed
+
+- v2 `PageTabs` chevrons: no sliver of a tab's name shows on the outer
+  side of a chevron at the strip's edge ("› r"). The tablist reaches 3px
+  past the strip (room for a focus ring); the chevron's backdrop now
+  covers those 3px too, without taking them as its hit (they stay a
+  neighbouring tool's touch reach).
+
 ## 1.77.2 — 2026-11-18
 
 A patch release for thinginator's dashboard pages. No API

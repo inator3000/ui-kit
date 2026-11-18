@@ -575,6 +575,53 @@ test('while a tab is dragged the chevrons step aside, and come back once it is d
   await page.evaluate(() => window.reset())
 })
 
+// The tablist reaches 3px past the strip at each end (room for a focus ring);
+// a chevron's backdrop covers that too, so no sliver of a tab's name shows
+// on the outer side of the chevron (Misaka, 2026-11-18: "› r" at the edge).
+test('nothing of the tabs shows past a chevron at the edge of the strip', { skip }, async () => {
+  await page.evaluate(() => window.reset())
+  await settled(page, 0)
+  await page.evaluate(() => { window.long('l1'); window.state.width = 600 })
+  await settled(page, 0)
+  const end = await page.evaluate(() => { const l = document.querySelector('.ik-page-tabs__list'); return l.scrollWidth - l.clientWidth })
+  for (const at of [0.2, 0.35, 0.5, 0.65, 0.8]) {
+    await page.evaluate((left) => { document.querySelector('.ik-page-tabs__list').scrollTo({ left, behavior: 'instant' }) }, Math.round(end * at))
+    await still()
+    assert.deepEqual(await chevrons(), { previous: true, more: true })
+    const png = (await page.screenshot()).toString('base64')
+    const ink = await page.evaluate(async (png) => {
+      const image = new Image()
+      image.src = `data:image/png;base64,${png}`
+      await image.decode()
+      const canvas = document.createElement('canvas')
+      canvas.width = image.width
+      canvas.height = image.height
+      const context = canvas.getContext('2d')
+      context.drawImage(image, 0, 0)
+      const scale = image.width / innerWidth
+      const { data, width } = context.getImageData(0, 0, image.width, image.height)
+      const pixel = (x, y) => [...data.subarray((y * width + x) * 4, (y * width + x) * 4 + 3)]
+      const list = document.querySelector('.ik-page-tabs__list').getBoundingClientRect()
+      return ['Previous pages', 'More pages'].map((label) => {
+        const button = document.querySelector(`[aria-label="${label}"]`).getBoundingClientRect()
+        const [from, to] = label === 'More pages' ? [button.right, list.right] : [list.left, button.left]
+        // The backdrop: the button's outermost device pixel column, where its fade is solid.
+        const edge = Math.floor((label === 'More pages' ? button.right : button.left) * scale) - (label === 'More pages' ? 1 : 0)
+        let most = 0
+        for (let y = Math.ceil(button.top * scale); y < Math.floor((button.bottom - 2) * scale); y++) {
+          const backdrop = pixel(edge, y)
+          for (let x = Math.floor(from * scale); x < Math.ceil(to * scale); x++) {
+            most = Math.max(most, ...pixel(x, y).map((c, i) => Math.abs(c - backdrop[i])))
+          }
+        }
+        return most
+      })
+    }, png)
+    assert.ok(ink.every(most => most <= 2), JSON.stringify({ at, ink }))
+  }
+  await page.evaluate(() => window.reset())
+})
+
 test('a mouse over a chevron lights it', { skip }, async () => {
   await page.evaluate(() => window.reset())
   await settled(page, 0)
