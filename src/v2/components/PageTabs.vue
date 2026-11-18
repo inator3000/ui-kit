@@ -49,7 +49,7 @@
         aria-label="Previous pages"
         @click="page(-1)"
       >
-        <span class="ik-page-tabs__more-face"><Icon name="back" :size="16" /></span>
+        <span class="ik-page-tabs__more-face"><Icon name="back" :size="18" /></span>
       </button>
       <button
         v-show="hidden.after && !held"
@@ -59,7 +59,7 @@
         aria-label="More pages"
         @click="page(1)"
       >
-        <span class="ik-page-tabs__more-face"><Icon name="forward" :size="16" /></span>
+        <span class="ik-page-tabs__more-face"><Icon name="forward" :size="18" /></span>
       </button>
     </div>
     <div v-if="$slots.tools" class="ik-page-tabs__tools">
@@ -226,8 +226,8 @@ const list = useTemplateRef<HTMLElement>('list')
 const hidden = reactive({ before: false, after: false })
 // The tabs whose names are cut (their title is the whole name).
 const clipped = ref(new Set<string>())
-// Clear of a side's chevron (its button, 40px; 44px on a touch screen).
-const FADE = 48
+// Clear of a side's chevron (its button reaches 49px into the strip).
+const FADE = 52
 function measure() {
   const element = list.value
   if (!element) return
@@ -409,9 +409,11 @@ defineExpose({ tabId })
 .ik-page-tabs__list::-webkit-scrollbar {
   display: none;
 }
-/* A side that hides tabs: a chevron on the canvas's colour fading into the
-   tabs, the strip's whole height but for the open tab's underline, so the
-   underline still shows under it. Hit 40px wide (44px on a touch screen). */
+/* A side that hides tabs: a plain chevron over the canvas's colour fading
+   into the tabs, the strip's whole height but for the open tab's underline,
+   so the underline still shows under it. No chrome round it; the button is
+   the hit, 49px wide (44px tall on a touch screen, below), within the strip
+   so it takes nothing of a tool's reach beside it. */
 .ik-page-tabs__more {
   position: absolute;
   top: 0;
@@ -419,10 +421,10 @@ defineExpose({ tabId })
   z-index: 1;
   display: flex;
   align-items: center;
-  width: 40px;
+  width: 49px;
   padding: 0 0 2px;
   border: 0;
-  background: linear-gradient(to var(--ik-page-tabs-more-to), var(--ik-page-tabs-backdrop, var(--color-surface-0, #131316)) 45%, transparent) top / 100% calc(100% - 2px) no-repeat;
+  background: linear-gradient(to var(--ik-page-tabs-more-to), var(--ik-page-tabs-backdrop, var(--color-surface-0, #131316)) 58%, transparent) top / 100% calc(100% - 2px) no-repeat;
   color: var(--color-text-strong, var(--color-text));
   cursor: pointer;
 }
@@ -439,17 +441,20 @@ defineExpose({ tabId })
 .ik-page-tabs__more-face {
   display: grid;
   place-items: center;
-  width: 28px;
+  width: 20px;
   height: 28px;
-  border: 1px solid color-mix(in srgb, var(--color-text-strong, #fff) 20%, transparent);
-  border-radius: 50%;
-  background: var(--color-surface-2, #212125);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+  border-radius: 6px;
+  /* The glyph 7px in from the strip's edge; the button is the hit. */
+  margin: 0 -3px;
+  pointer-events: none;
+}
+.ik-page-tabs__more-face svg {
+  stroke-width: 2.25;
 }
 /* A mouse's: a finger's tap would leave it lit. */
 @media (hover: hover) and (pointer: fine) {
-  .ik-page-tabs__more:hover .ik-page-tabs__more-face {
-    border-color: color-mix(in srgb, var(--color-brand, #f5a524) 50%, var(--color-border, #2a2a2e));
+  .ik-page-tabs__more:hover {
+    color: var(--color-brand, #f5a524);
   }
 }
 .ik-page-tabs__more:focus-visible {
@@ -541,9 +546,6 @@ defineExpose({ tabId })
 @media (pointer: coarse) {
   .ik-page-tabs {
     gap: 6px;
-  }
-  .ik-page-tabs__more {
-    width: 44px;
   }
   /* 44px tall too, past the strip's 40px by 2px up and down. */
   .ik-page-tabs__more::before {

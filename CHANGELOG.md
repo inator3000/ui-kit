@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 1.77.2 — 2026-11-18
+
+A patch release for thinginator's dashboard pages. No API
+change; no backend-kit change.
+
+### Changed
+
+- v2 `PageTabs` chevrons: a plain chevron over the edge fade, without the
+  bordered round face (chosen from the prototypes). The button stays
+  the hit, 49px wide inside the strip (44px tall on a touch screen) with
+  no visible chrome, so it takes nothing of a tool's touch reach; the fade
+  is solid a little further (58%). A mouse over it turns the chevron the
+  brand colour (a tap leaves it as it was); a focus-visible ring is drawn
+  round the glyph. The open tab is brought 52px clear of the edge (was 48).
+
 ## 1.77.1 — 2026-11-18
 
 A patch release for thinginator's dashboard pages. No API
