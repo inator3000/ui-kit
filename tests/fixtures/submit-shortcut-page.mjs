@@ -4,7 +4,9 @@
 // form, Save in the footer as a plain button), `plain` (no form), `busy`
 // (Save loading), `danger` (only a Delete), `linked` and `linked-busy` (the
 // form's submit button in the footer through `form=`, the second loading),
-// `linked-danger` (that button is a danger Revoke). Each action counts itself in
+// `linked-danger` (that button is a danger Revoke), `closes` (opened by the
+// page's `#opener` button; its Save closes it, unless `window.keepOpen`, as
+// a save refused). Each action counts itself in
 // `window.done`. For submit-shortcut-browser.test.mjs; nothing here installs
 // the shortcut: the scaffold does.
 import { createApp, h, ref } from 'vue'
@@ -20,6 +22,7 @@ const name = ref('')
 const Page = {
   setup() {
     return () => h('div', { style: 'padding: 16px; display: grid; gap: 16px' }, [
+      h(Button, { id: 'opener', onClick: () => { kind.value = 'closes' } }, () => 'Edit'),
       h('form', { id: 'page-form', onSubmit: (event) => { event.preventDefault(); window.done.push('page-form') } }, [
         h(Field, { label: 'Note' }, () => h(TextArea, { id: 'page-note', modelValue: note.value, 'onUpdate:modelValue': (v) => { note.value = v } })),
         h(Button, { id: 'page-save', type: 'submit', variant: 'primary' }, () => 'Save'),
@@ -52,7 +55,15 @@ const Page = {
                   tone: kind.value === 'linked-danger' ? 'danger' : undefined,
                   loading: kind.value === 'linked-busy',
                 }, () => (kind.value === 'linked-danger' ? 'Revoke' : 'Save'))
-              : h(Button, { id: 'dialog-save', variant: 'primary', loading: kind.value === 'busy', onClick: () => window.done.push(`save:${kind.value}`) }, () => 'Save'),
+              : h(Button, {
+                  id: 'dialog-save',
+                  variant: 'primary',
+                  loading: kind.value === 'busy',
+                  onClick: () => {
+                    window.done.push(`save:${kind.value}`)
+                    if (kind.value === 'closes' && !window.keepOpen) kind.value = ''
+                  },
+                }, () => 'Save'),
         ]),
       }),
     ])

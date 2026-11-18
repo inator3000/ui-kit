@@ -55,6 +55,21 @@ function set(modality: InputModality) {
 }
 
 /**
+ * Focuses `element` without lighting its ring, as a pointer would leave it:
+ * `focus({ focusVisible: false })`, the element blurred first so a focus it
+ * already had is placed again. Where the browser lights it all the same
+ * (no `focusVisible` option), the document is put back to `pointer`
+ * modality, whose rings stay off until the next Tab or arrow; only once
+ * `installInputModality` follows the keys, or nothing would ever bring
+ * them back. A field one types into keeps its ring either way.
+ */
+export function focusQuietly(element: HTMLElement, { preventScroll = true } = {}): void {
+  if (document.activeElement === element) element.blur()
+  element.focus({ preventScroll, focusVisible: false } as FocusOptions)
+  if (installed && element.matches(':focus-visible')) set('pointer')
+}
+
+/**
  * Follows the document's input modality on `<html>` (`data-inator-modality`):
  * `pointer` from a press of a mouse, a finger or a pen, `keyboard` from a
  * key that does something. A modifier alone (Shift on its way to Shift+Tab,

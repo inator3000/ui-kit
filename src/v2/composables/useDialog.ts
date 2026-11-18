@@ -1,5 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowReactive, shallowReadonly, watch, type Ref } from 'vue'
 import { rememberFocus, restoreFocus } from './focusReturn'
+import { focusQuietly } from '../modality'
+import { submittedByShortcut } from '../submitShortcut'
 
 /** How long the panel's enter and leave transitions run (Modal.vue, ConfirmDialog.vue). */
 export const DIALOG_TRANSITION_MS = 220
@@ -166,8 +168,14 @@ export function useDialog(options: DialogOptions) {
     clearTimeout(leaveTimer)
     leaveTimer = setTimeout(() => {
       if (options.show()) return
+      // Saved with Ctrl+Enter: the opener gets the focus back unringed, as
+      // after a pointer's Save (the browser lights it, the field typed in
+      // before having been `:focus-visible`); a Tab after it rings.
+      const quiet = submittedByShortcut(element)
       if (element.open) element.close()
       noteClosed(element)
+      const active = document.activeElement
+      if (quiet && active instanceof HTMLElement && active !== document.body) focusQuietly(active)
       // The browser gave focus back to the opener; if that is gone (the row deleted), or goes, near it instead.
       restoreFocus(opener)
       opener = null

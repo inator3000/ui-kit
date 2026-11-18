@@ -106,3 +106,97 @@ test('outside any form or dialog, and with Alt held, does nothing', { skip }, as
   await page.keyboard.press('Control+Enter')
   assert.deepEqual(await done(), [])
 })
+
+// A dialog saved with Ctrl+Enter closes and gives the focus back to what
+// opened it, as any close does, but unringed: a save is no navigation, and
+// the field typed in before had made the opener `:focus-visible` (a ring
+// that looked stuck on the opener). A Tab after it rings as ever; a Save
+// reached with Tab and pressed with Enter keeps its ring.
+const focusState = () => page.evaluate(() => {
+  const active = document.activeElement
+  const style = getComputedStyle(active)
+  return {
+    id: active.id,
+    visible: active.matches(':focus-visible'),
+    ring: style.outlineStyle !== 'none' && style.outlineWidth !== '0px',
+  }
+})
+
+async function openFromOpener(how) {
+  if (how === 'keyboard') {
+    await page.locator('#opener').focus()
+    await page.keyboard.press('Enter')
+  } else await page.locator('#opener').click()
+  await page.locator('dialog[open]').waitFor()
+  await page.locator('#dialog-name').click()
+  await page.keyboard.type('Disk')
+}
+
+const closed = () => page.waitForFunction(() => !document.querySelector('dialog[open]') && document.activeElement?.id === 'opener')
+
+test('a dialog saved with Ctrl+Enter gives the focus back to its opener with no ring; a Tab after it rings', { skip }, async () => {
+  for (const how of ['pointer', 'keyboard']) {
+    await openFromOpener(how)
+    await page.keyboard.press('Control+Enter')
+    await closed()
+    assert.deepEqual(await done(), ['save:closes'], how)
+    assert.deepEqual(await focusState(), { id: 'opener', visible: false, ring: false }, how)
+    await page.keyboard.press('Shift')
+    assert.equal((await focusState()).ring, false, `${how}: Shift alone brings no ring`)
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    assert.deepEqual(await focusState(), { id: 'opener', visible: true, ring: true }, `${how}: Tab and back`)
+  }
+})
+
+test('a Save reached with Tab and pressed with Enter keeps the ring; one clicked leaves none', { skip }, async () => {
+  await openFromOpener('pointer')
+  await page.locator('#dialog-cancel').focus()
+  await page.keyboard.press('Tab')
+  assert.equal((await focusState()).id, 'dialog-save')
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.deepEqual(await focusState(), { id: 'opener', visible: true, ring: true }, 'Tab, Enter')
+  await openFromOpener('pointer')
+  await page.locator('#dialog-save').click()
+  await closed()
+  assert.equal((await focusState()).ring, false, 'clicked')
+  assert.deepEqual(await done(), ['save:closes', 'save:closes'])
+})
+
+test('a Ctrl+Enter the dialog stayed open for, then a Save reached with Tab and Enter: the ring stays', { skip }, async () => {
+  await page.evaluate(() => { window.keepOpen = true })
+  await openFromOpener('pointer')
+  await page.keyboard.press('Control+Enter')
+  await page.evaluate(() => { window.keepOpen = false })
+  for (let i = 0; i < 6 && (await focusState()).id !== 'dialog-save'; i++) await page.keyboard.press('Tab')
+  assert.equal((await focusState()).id, 'dialog-save')
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.deepEqual(await focusState(), { id: 'opener', visible: true, ring: true })
+  assert.deepEqual(await done(), ['save:closes', 'save:closes'])
+})
+
+test('where focus() lights the ring all the same, the ring stays off until a Tab', { skip }, async () => {
+  // A browser with no `focusVisible` option: the option is dropped.
+  await page.evaluate(() => {
+    const focus = HTMLElement.prototype.focus
+    window.restoreFocusMethod = () => { HTMLElement.prototype.focus = focus }
+    HTMLElement.prototype.focus = function (options) {
+      const { focusVisible, ...rest } = options ?? {}
+      return focus.call(this, rest)
+    }
+  })
+  try {
+    await openFromOpener('pointer')
+    await page.keyboard.press('Control+Enter')
+    await closed()
+    assert.deepEqual(await focusState(), { id: 'opener', visible: true, ring: false })
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    assert.deepEqual(await focusState(), { id: 'opener', visible: true, ring: true })
+  } finally {
+    await page.evaluate(() => window.restoreFocusMethod())
+    await done()
+  }
+})

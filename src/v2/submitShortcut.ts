@@ -3,7 +3,22 @@
 // Shift+Enter stay a new line, and from a field whose Enter picks a
 // suggestion or opens a list.
 
+import { isModifierOnly } from './modality'
+
 let installed = false
+
+// The dialog the last shortcut acted in, until the user does anything else
+// (a key, a press): closed by that save, it hands focus back unringed.
+let submittedDialog: HTMLDialogElement | null = null
+
+/**
+ * Whether `dialog`'s last action was Ctrl+Enter, with no key or press since:
+ * the save closes it, and the focus it hands back to the opener is not
+ * ringed. A save is no navigation; a Tab or an arrow after it rings as ever.
+ */
+export function submittedByShortcut(dialog: Element | null): boolean {
+  return dialog !== null && dialog === submittedDialog
+}
 
 const SUBMIT = 'button:not([type]), button[type="submit"], input[type="submit"]'
 
@@ -56,12 +71,18 @@ export function submitShortcutAction(from: Element): (() => void) | null {
 export function installSubmitShortcut(): void {
   if (installed || typeof document === 'undefined') return
   installed = true
+  const forget = () => { submittedDialog = null }
+  document.addEventListener('pointerdown', forget, { capture: true, passive: true })
+  document.addEventListener('keydown', (event) => {
+    if (!isModifierOnly(event)) forget()
+  }, { capture: true, passive: true })
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
     if (event.shiftKey || event.altKey || event.repeat || event.isComposing || event.defaultPrevented) return
     const action = event.target instanceof Element ? submitShortcutAction(event.target) : null
     if (!action) return
     event.preventDefault()
+    submittedDialog = (event.target as Element).closest('dialog')
     action()
   })
 }

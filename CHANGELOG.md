@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.79.1 — 2026-11-18
+
+A patch release for thinginator's Thing form. No API change;
+no backend-kit change.
+
+### Fixed
+
+- v2 `Modal` (any dialog on `useDialog`) saved with Ctrl+Enter / ⌘+Enter:
+  the focus still goes back to the button that opened it, but unringed, as
+  after a Save clicked. The field typed in before had made the opener
+  `:focus-visible`, so its ring looked stuck. `focus({ focusVisible: false })`
+  where the browser has it; elsewhere the document goes back to `pointer`
+  modality, whose rings stay off until the next Tab or arrow. A Tab after
+  the save rings as ever; a Save reached with Tab and pressed with Enter, or
+  a key or press after a Ctrl+Enter the dialog stayed open for, keeps the
+  ring.
+
 ## 1.79.0 — 2026-11-18
 
 A minor release for thinginator's Settings → Workspace → General.
