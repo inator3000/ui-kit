@@ -160,11 +160,24 @@ type Drag = {
   frame: number | null
   /** The settle's wait, cleared if the list goes first. */
   timer: ReturnType<typeof setTimeout> | null
+  /** How far the dragged item's own list's ancestors had scrolled when it began (`scrolledAbove`). */
+  scrolled: { x: number; y: number }
 }
 
 const rectOf = (element: Element): Rect => {
   const { left, top, width, height } = element.getBoundingClientRect()
   return { left, top, width, height }
+}
+
+// How far the boxes around `element` (the page among them) have scrolled, together.
+function scrolledAbove(element: Element) {
+  let x = 0
+  let y = 0
+  for (let at = element.parentElement; at; at = at.parentElement) {
+    x += at.scrollLeft
+    y += at.scrollTop
+  }
+  return { x, y }
 }
 
 // The row gap a container lays its items out with (a grid or a flex box), or
@@ -574,6 +587,7 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
       duration,
       frame: null,
       timer: null,
+      scrolled: scrolledAbove(own),
     }
     window.getSelection?.()?.removeAllRanges()
     document.documentElement.classList.add('ik-reordering')
@@ -607,16 +621,21 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
   // other lists' boxes as they are now: the application may close the
   // item's place while another list takes it (the lists below come up) or
   // grow one to make room for the slot. Its own list's box as it was, moved
-  // by the scroll: where it was is where it goes back to, closed or not.
+  // by the scroll only: where it was is where it goes back to, closed or
+  // not, and wherever a list above that grew has pushed its container.
   function listAt(current: Drag, x: number, y: number): number {
     let best = current.fromList
     let bestSpans = false
     let bestDistance = Infinity
+    const scrolled = scrolledAbove(current.lists[current.fromList]!.container)
     current.lists.forEach((list, index) => {
       if (!list) return
-      const moved = shift(list)
       const { left, top, width, height } = index === current.fromList
-        ? { ...list.start, left: list.start.left + moved.x, top: list.start.top + moved.y }
+        ? {
+            ...list.start,
+            left: list.start.left - (scrolled.x - current.scrolled.x),
+            top: list.start.top - (scrolled.y - current.scrolled.y),
+          }
         : rectOf(list.container)
       const across = x < left ? left - x : x > left + width ? x - left - width : 0
       const down = y < top ? top - y : y > top + height ? y - top - height : 0

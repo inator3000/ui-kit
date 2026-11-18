@@ -24,7 +24,7 @@ document.head.append(style)
 const cards = ref([
   [{ name: 'Counts', height: 150 }],
   [{ name: 'Paid', height: 110 }],
-  [{ name: 'Places', height: 60 }],
+  [{ name: 'Places', height: 100 }],
 ])
 const containers = ref([])
 const targets = ref([])

@@ -65,10 +65,12 @@ test('a list of one card takes a card a row gap above its own', { skip }, async 
   await page.mouse.move(at.x, at.y)
   await page.mouse.down()
   await page.mouse.move(at.x, at.y + 8, { steps: 2 })
-  // The dragged card's middle a little below the top of Places, as it is once Counts closes.
+  // The dragged card's middle a little below the top of Places, as it is once
+  // Counts closes, and past where Counts was (held there, it goes back).
   for (let step = 0; step < 14; step += 1) {
     const now = await box('#list-2')
-    await page.mouse.move(at.x + (places.x + places.width / 2) - (counts.x + counts.width / 2), at.y + now.y + 4 - (counts.y + counts.height / 2))
+    const y = Math.max(now.y, counts.y + counts.height) + 4
+    await page.mouse.move(at.x + (places.x + places.width / 2) - (counts.x + counts.width / 2), at.y + y - (counts.y + counts.height / 2))
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())))
   }
   await page.waitForTimeout(400)
@@ -114,6 +116,72 @@ test('a card taken over the list below and held where it was goes back, and move
   assert.deepEqual(held.target, { list: 0, index: 0 })
   assert.deepEqual(held.targets.slice(before), [], `it went on through lists ${held.targets.slice(before)}`)
   const moves = held.moves.length
+  await page.mouse.up()
+  await page.waitForFunction(() => !document.querySelector('.ik-reorder-lifted'))
+  assert.equal((await fixture()).moves.length, moves)
+})
+
+// Taken up into the list above, which grows to make room for its slot and so
+// pushes the card's own (closed) list down, then held where it was: it goes
+// back to its own list, and a drop there moves nothing. Its own list is where
+// it was moved only by the scroll; it went on being looked for where the
+// growing list above had pushed its container, and stayed in that list.
+test('a card taken into the list above, which pushes its own down, and held where it was goes back', { skip }, async () => {
+  await page.close()
+  page = await openPage('../fixtures/v2-reorder-lists-page.mjs')
+  const handle = await box('#card-Paid .handle')
+  const counts = await box('#card-Counts')
+  const paid = await box('#card-Paid')
+  const at = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }
+  const over = at.y + (counts.y + counts.height / 2) - (paid.y + paid.height / 2)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(at.x, at.y + 8, { steps: 2 })
+  await page.mouse.move(at.x, over, { steps: 10 })
+  await page.waitForTimeout(200)
+  assert.equal((await fixture()).target.list, 0)
+  assert.ok((await box('#list-1')).y > paid.y + 50, 'Counts making room pushes the list Paid came from down')
+  await page.mouse.move(at.x, at.y, { steps: 10 })
+  const before = (await fixture()).targets.length
+  for (let frame = 0; frame < 12; frame += 1) {
+    await page.mouse.move(at.x, at.y + (frame % 2))
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())))
+  }
+  const held = await fixture()
+  assert.deepEqual(held.target, { list: 1, index: 0 })
+  assert.deepEqual(held.targets.slice(before), [], `it went on through lists ${held.targets.slice(before)}`)
+  const moves = held.moves.length
+  await page.mouse.up()
+  await page.waitForFunction(() => !document.querySelector('.ik-reorder-lifted'))
+  assert.equal((await fixture()).moves.length, moves)
+})
+
+// The same with the page scrolled while the card is held in the list above:
+// where it was has moved up with the page, and held there it goes back.
+test('a card taken into the list above goes back where it was, moved by the page\'s scroll', { skip }, async () => {
+  await page.close()
+  page = await openPage('../fixtures/v2-reorder-lists-page.mjs')
+  await page.evaluate(() => { document.body.style.minHeight = '3000px' })
+  const handle = await box('#card-Paid .handle')
+  const counts = await box('#card-Counts')
+  const paid = await box('#card-Paid')
+  const at = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }
+  const over = at.y + (counts.y + counts.height / 2) - (paid.y + paid.height / 2)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(at.x, at.y + 8, { steps: 2 })
+  await page.mouse.move(at.x, over, { steps: 10 })
+  await page.waitForTimeout(200)
+  assert.equal((await fixture()).target.list, 0)
+  await page.evaluate(() => window.scrollBy(0, 80))
+  assert.equal(await page.evaluate(() => window.scrollY), 80)
+  await page.mouse.move(at.x, at.y - 80, { steps: 10 })
+  for (let frame = 0; frame < 12; frame += 1) {
+    await page.mouse.move(at.x, at.y - 80 + (frame % 2))
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())))
+  }
+  assert.deepEqual((await fixture()).target, { list: 1, index: 0 })
+  const moves = (await fixture()).moves.length
   await page.mouse.up()
   await page.waitForFunction(() => !document.querySelector('.ik-reorder-lifted'))
   assert.equal((await fixture()).moves.length, moves)
