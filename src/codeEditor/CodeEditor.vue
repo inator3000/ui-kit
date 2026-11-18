@@ -85,11 +85,12 @@ function format(): boolean {
 }
 
 /**
- * The "…" of a folded block. It opens on the release of a press that went
- * down on it, over it, not only on its click: a press that first focuses the field
- * moves the active line there, CodeMirror draws that line afresh, and a
- * press held a moment (a finger's tap) is let go over the new placeholder,
- * so the click, aimed at the old one, opened nothing.
+ * The "…" of a folded block. It opens when a press that went down on it is
+ * let go over the "…" of the same line, not only on its click: a press that
+ * first focuses the field moves the active line there, CodeMirror draws
+ * that line afresh, and a press held a moment (a finger's tap) is let go
+ * over the new placeholder, so the click, aimed at the old one, opened
+ * nothing.
  */
 function foldPlaceholder(view: EditorView, onclick: (event: Event) => void) {
   const element = document.createElement('span')
