@@ -19,10 +19,10 @@ async function load(text, width = 600) {
   await until(page, (text) => document.querySelector('.cm-content').textContent.replace(/\s/g, '') === text.replace(/\s/g, ''), true, { arg: text })
 }
 
-/** The middle of the gutter's fold marker on the line that opens "cards", once drawn. */
-const cardsMarker = (on) => on.waitForFunction(() => {
+/** The middle of the gutter's fold marker on the line that opens `key`, once drawn. */
+const markerOf = (on, key = 'cards') => on.waitForFunction((key) => {
   const lines = [...document.querySelectorAll('.cm-line')]
-  const at = lines.findIndex(line => line.textContent.includes('"cards"'))
+  const at = lines.findIndex(line => line.textContent.includes(`"${key}"`))
   if (at < 0) return null
   const top = lines[at].getBoundingClientRect().top
   const mark = [...document.querySelectorAll('.cm-foldGutter .cm-gutterElement')]
@@ -30,11 +30,11 @@ const cardsMarker = (on) => on.waitForFunction(() => {
   if (!mark) return null
   const { left, top: y, width, height } = mark.getBoundingClientRect()
   return { x: left + width / 2, y: y + height / 2 }
-}).then(handle => handle.jsonValue())
+}, key).then(handle => handle.jsonValue())
 
-/** The middle of the first folded block's "…". */
-const placeholderAt = async (on) => {
-  const box = await on.locator('.cm-foldPlaceholder').first().boundingBox()
+/** The middle of the `nth` folded block's "…". */
+const placeholderAt = async (on, nth = 0) => {
+  const box = await on.locator('.cm-foldPlaceholder').nth(nth).boundingBox()
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
 }
 
@@ -71,7 +71,7 @@ test('a block folds from the gutter and opens again; the text stays whole', { sk
   await load(full)
   const shown = () => page.evaluate(() => document.querySelector('.cm-content').textContent)
   assert.ok((await shown()).includes('"top_n"'))
-  const marker = await cardsMarker(page)
+  const marker = await markerOf(page)
   await page.mouse.click(marker.x, marker.y)
   await until(page, () => !!document.querySelector('.cm-foldPlaceholder'), true)
   assert.ok(!(await shown()).includes('"top_n"'), 'the folded card still shows')
@@ -98,7 +98,7 @@ async function heldPressesOpen(on, rounds, press) {
     const fresh = `${full}${' '.repeat(round % 2)}`
     await on.evaluate((text) => { document.activeElement?.blur(); Object.assign(window.state, { text, readonly: false }) }, fresh)
     await until(on, (text) => window.state.text === text && !document.querySelector('.cm-foldPlaceholder'), true, { arg: fresh })
-    const marker = await cardsMarker(on)
+    const marker = await markerOf(on)
     await on.mouse.click(marker.x, marker.y)
     await until(on, () => !!document.querySelector('.cm-foldPlaceholder'), true)
     assert.equal(await on.evaluate(() => document.activeElement === document.querySelector('.cm-content')), false)
@@ -117,6 +117,25 @@ test('a held press on a folded block\'s "…" opens it, the field not focused be
     await settled(page, 80)
     await page.mouse.up()
   })
+})
+
+test('a press on one folded block\'s "…" let go on another\'s opens neither', { skip }, async () => {
+  const two = `${JSON.stringify({ a: { x: 1 }, b: { y: 2 } }, null, 2)}\n`
+  await page.evaluate((text) => { document.activeElement?.blur(); Object.assign(window.state, { text, readonly: false }) }, two)
+  await until(page, (text) => window.state.text === text && !document.querySelector('.cm-foldPlaceholder'), true, { arg: two })
+  for (const key of ['a', 'b']) {
+    const marker = await markerOf(page, key)
+    await page.mouse.click(marker.x, marker.y)
+  }
+  await until(page, () => document.querySelectorAll('.cm-foldPlaceholder').length, 2)
+  const [from, to] = [await placeholderAt(page, 0), await placeholderAt(page, 1)]
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await settled(page, 80)
+  await page.mouse.move(to.x, to.y)
+  await page.mouse.up()
+  await settled(page, 150)
+  assert.equal(await page.evaluate(() => document.querySelectorAll('.cm-foldPlaceholder').length), 2)
 })
 
 test('on a touch screen at 390 a held tap on the "…" opens the block, the field not focused before', { skip }, async () => {

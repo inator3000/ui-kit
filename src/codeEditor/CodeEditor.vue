@@ -86,7 +86,7 @@ function format(): boolean {
 
 /**
  * The "…" of a folded block. It opens on the release of a press that went
- * down on it, not only on its click: a press that first focuses the field
+ * down on it, over it, not only on its click: a press that first focuses the field
  * moves the active line there, CodeMirror draws that line afresh, and a
  * press held a moment (a finger's tap) is let go over the new placeholder,
  * so the click, aimed at the old one, opened nothing.
@@ -100,6 +100,10 @@ function foldPlaceholder(view: EditorView, onclick: (event: Event) => void) {
   element.onclick = onclick
   element.onpointerdown = (down) => {
     if (!down.isPrimary || down.button !== 0) return
+    // The block pressed, by its line: focusing the field moves no text, so
+    // the redrawn "…" is on the same line, and a release on another opens
+    // nothing.
+    const pressed = view.lineBlockAt(view.posAtDOM(element)).from
     const page = element.ownerDocument
     const release = (up: PointerEvent) => {
       if (up.pointerId !== down.pointerId) return
@@ -108,7 +112,8 @@ function foldPlaceholder(view: EditorView, onclick: (event: Event) => void) {
       const over = up.target
       // A press that became a scroll is cancelled and opens nothing.
       if (up.type !== 'pointerup' || !(over instanceof HTMLElement)) return
-      if (over.classList.contains('cm-foldPlaceholder') && view.contentDOM.contains(over)) onclick(up)
+      if (!over.classList.contains('cm-foldPlaceholder') || !view.contentDOM.contains(over)) return
+      if (view.lineBlockAt(view.posAtDOM(over)).from === pressed) onclick(up)
     }
     page.addEventListener('pointerup', release, true)
     page.addEventListener('pointercancel', release, true)
