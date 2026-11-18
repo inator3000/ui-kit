@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 1.77.0 — 2026-11-18
+
+A minor release for thinginator's dashboard pages: a page
+strip with more pages than it shows says so with a chevron. Additive; no
+backend-kit change.
+
+### Added
+
+- v2 `PageTabs`: a side of the strip that hides tabs shows a chevron
+  button, "Previous pages" or "More pages", over a gradient of the canvas's
+  colour (`--ik-page-tabs-backdrop`, default `--color-surface-0`). A click
+  or a tap moves the strip by about its width, so the tab cut at that side
+  stays in view (at once under `prefers-reduced-motion`). Hit 40px wide, 44px
+  square on a touch screen, without the strip growing; out of the Tab order
+  (the tablist's arrow keys move along it). The chevrons update on scroll,
+  resize and a change of tabs, leave the open tab's underline and the
+  `tools` uncovered, and step aside while a tab is dragged. The open tab is
+  brought into view clear of a chevron. Before, only a 24px fade said there
+  were more pages, hard to see on a phone.
+
 ## 1.76.1 — 2026-11-18
 
 A patch release for thinginator's dashboard in Customize: a

@@ -479,3 +479,134 @@ test('on a touch screen a finger hits each tool 44px square, each one only itsel
   assert.ok(page <= 0, String(page))
   await touch.close()
 })
+
+// A side with pages out of view shows a chevron (Misaka, 2026-11-18: on a
+// phone the cut last tab and the faint fade did not say there were more).
+const chevrons = (target = page) => target.evaluate(() => Object.fromEntries(['Previous pages', 'More pages'].map((label) => {
+  const button = document.querySelector(`[aria-label="${label}"]`)
+  return [label === 'More pages' ? 'more' : 'previous', !!button?.checkVisibility()]
+})))
+const scrollLeft = () => page.evaluate(() => document.querySelector('.ik-page-tabs__list').scrollLeft)
+// The strip's scrollLeft once it has stayed put for ten frames.
+const still = () => page.evaluate(() => new Promise((done) => {
+  const list = document.querySelector('.ik-page-tabs__list')
+  let last = -1
+  let same = 0
+  const look = () => {
+    same = list.scrollLeft === last ? same + 1 : 0
+    last = list.scrollLeft
+    if (same >= 10) done(last)
+    else requestAnimationFrame(look)
+  }
+  look()
+}))
+
+test('a chevron shows on each side that hides tabs and only there; it moves the strip a width along, and goes at the end', { skip }, async () => {
+  await page.evaluate(() => window.reset())
+  await settled(page, 0)
+  assert.deepEqual(await chevrons(), { previous: false, more: false })
+  await page.evaluate(() => { window.long('l1'); window.state.width = 600 })
+  await settled(page, 0)
+  await still()
+  assert.equal(await scrollLeft(), 0)
+  assert.deepEqual(await chevrons(), { previous: false, more: true })
+  const { end, width } = await page.evaluate(() => {
+    const list = document.querySelector('.ik-page-tabs__list')
+    return { end: list.scrollWidth - list.clientWidth, width: list.clientWidth }
+  })
+  // About a strip's width along: less than one, so the tab cut at that side stays in view.
+  await page.getByRole('button', { name: 'More pages' }).click()
+  const step = await still()
+  assert.ok(step > width / 2 && step < width, JSON.stringify({ step, width }))
+  assert.deepEqual(await chevrons(), { previous: true, more: true })
+  assert.equal(await page.evaluate(() => window.state.open), 'l1')
+  for (let i = 0; i < 12 && (await chevrons()).more; i++) {
+    await page.getByRole('button', { name: 'More pages' }).click()
+    await still()
+  }
+  assert.ok(await scrollLeft() >= end - 1)
+  assert.deepEqual(await chevrons(), { previous: true, more: false })
+  await page.getByRole('button', { name: 'Previous pages' }).click()
+  const back = end - await still()
+  assert.ok(back > width / 2 && back < width, JSON.stringify({ back, width }))
+  assert.deepEqual(await chevrons(), { previous: true, more: true })
+  // The row growing wide enough for every tab takes them away.
+  await page.evaluate(() => { window.state.width = 9000 })
+  await settled(page, 300)
+  assert.deepEqual(await chevrons(), { previous: false, more: false })
+  await page.evaluate(() => window.reset())
+})
+
+test('the chevrons are out of the Tab order and cover neither the open tab nor the tools', { skip }, async () => {
+  await page.evaluate(() => window.reset())
+  await settled(page, 0)
+  await page.evaluate(() => { window.long('l3'); window.state.width = 600 })
+  await settled(page, 0)
+  await still()
+  assert.deepEqual(await chevrons(), { previous: true, more: true })
+  const hits = await page.evaluate(() => {
+    const at = (element, dx) => { const r = element.getBoundingClientRect(); return document.elementFromPoint(dx < 0 ? r.right + dx : r.left + dx, r.top + r.height / 2) }
+    const tab = document.querySelector('[aria-selected="true"]')
+    const add = document.getElementById('add-page')
+    return {
+      tab: [at(tab, 2), at(tab, -2)].map(hit => tab.contains(hit)),
+      add: add.contains(at(add, 2)),
+    }
+  })
+  assert.deepEqual(hits, { tab: [true, true], add: true })
+  await page.evaluate(() => document.querySelector('[aria-selected="true"]').focus())
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'add-page')
+  await page.evaluate(() => window.reset())
+})
+
+test('while a tab is dragged the chevrons step aside, and come back once it is dropped', { skip }, async () => {
+  await page.evaluate(() => window.reset())
+  await settled(page, 0)
+  await page.evaluate(() => { window.long('l1'); window.state.width = 600 })
+  await settled(page, 0)
+  assert.deepEqual(await chevrons(), { previous: false, more: true })
+  const label = await page.evaluate(() => document.querySelector('[aria-selected="true"]').textContent.trim())
+  const from = await centre(label)
+  let during
+  await drag(label, { x: from.x + 10, y: from.y }, async () => { during = await chevrons() })
+  assert.deepEqual(during, { previous: false, more: false })
+  assert.deepEqual(await chevrons(), { previous: false, more: true })
+  await page.evaluate(() => window.reset())
+})
+
+test('with reduced motion a chevron moves the strip at once', { skip }, async () => {
+  await page.evaluate(() => window.reset())
+  await settled(page, 0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.evaluate(() => window.long('l1'))
+  await settled(page, 0)
+  const moved = await page.evaluate(() => {
+    document.querySelector('[aria-label="More pages"]').click()
+    return document.querySelector('.ik-page-tabs__list').scrollLeft
+  })
+  assert.ok(moved > 0, String(moved))
+  await page.emulateMedia({ reducedMotion: null })
+  await page.evaluate(() => window.reset())
+})
+
+test('on a touch screen a finger hits a chevron 44px square, and the page does not grow sideways', { skip }, async () => {
+  const touch = await openPage('../fixtures/page-tabs-page.mjs', { hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } })
+  await touch.evaluate(() => { window.long('l1'); window.state.width = 342 })
+  await settled(touch, 0)
+  assert.deepEqual(await chevrons(touch), { previous: false, more: true })
+  const hit = await touch.evaluate(() => {
+    const button = document.querySelector('[aria-label="More pages"]')
+    const { left, top, width, height } = button.getBoundingClientRect()
+    const x = left + width / 2
+    const y = top + height / 2
+    return { size: [width, height], reach: [[-21, 0], [21, 0], [0, -21], [0, 21]].map(([dx, dy]) => button.contains(document.elementFromPoint(x + dx, y + dy))) }
+  })
+  assert.deepEqual(hit.reach, [true, true, true, true], JSON.stringify(hit))
+  await touch.tap('[aria-label="More pages"]')
+  assert.ok(await until(touch, () => document.querySelector('.ik-page-tabs__list').scrollLeft > 0, true), true)
+  assert.equal((await chevrons(touch)).previous, true)
+  const page = await touch.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  assert.ok(page <= 0, String(page))
+  await touch.close()
+})

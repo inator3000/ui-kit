@@ -1,43 +1,66 @@
 <template>
   <div v-if="shown" class="ik-page-tabs" :class="{ 'ik-page-tabs--reorderable': canReorder }">
-    <div
-      ref="list"
-      class="ik-page-tabs__list"
-      :class="{ 'ik-page-tabs__list--before': hidden.before, 'ik-page-tabs__list--after': hidden.after }"
-      role="tablist"
-      :aria-label="ariaLabel"
-      @keydown="onKeydown"
-      @scroll.passive="onScroll"
-      @wheel="onWheel"
-      @pointerdown="arrived"
-    >
-      <template v-for="(group, at) in grouped" :key="group.key">
-        <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
-        <div :ref="element => setContainer(at, element)" class="ik-page-tabs__group" role="presentation">
-          <button
-            v-for="(tab, index) in group.tabs"
-            :id="tabId(tab.id)"
-            :key="String(tab.id)"
-            type="button"
-            class="ik-page-tabs__tab"
-            :class="{ 'ik-page-tabs__tab--active': tab.id === modelValue }"
-            role="tab"
-            :aria-selected="tab.id === modelValue"
-            :aria-controls="panelId"
-            :tabindex="tab.id === focusable ? 0 : -1"
-            :disabled="disabled"
-            :data-tab-id="String(tab.id)"
-            :title="clipped.has(String(tab.id)) ? tab.label : undefined"
-            v-bind="reorder.item(index)"
-            @click="select(tab)"
-          >
-            <Icon v-if="tab.icon" class="ik-page-tabs__icon" :name="tab.icon" :size="14" />
-            <span class="ik-page-tabs__label">
-              <slot name="tab" :tab="tab" :active="tab.id === modelValue">{{ tab.label }}</slot>
-            </span>
-          </button>
-        </div>
-      </template>
+    <div class="ik-page-tabs__strip">
+      <div
+        ref="list"
+        class="ik-page-tabs__list"
+        :class="{ 'ik-page-tabs__list--before': hidden.before, 'ik-page-tabs__list--after': hidden.after }"
+        role="tablist"
+        :aria-label="ariaLabel"
+        @keydown="onKeydown"
+        @scroll.passive="onScroll"
+        @wheel="onWheel"
+        @pointerdown="arrived"
+      >
+        <template v-for="(group, at) in grouped" :key="group.key">
+          <span v-if="at > 0" class="ik-page-tabs__divider" aria-hidden="true" />
+          <div :ref="element => setContainer(at, element)" class="ik-page-tabs__group" role="presentation">
+            <button
+              v-for="(tab, index) in group.tabs"
+              :id="tabId(tab.id)"
+              :key="String(tab.id)"
+              type="button"
+              class="ik-page-tabs__tab"
+              :class="{ 'ik-page-tabs__tab--active': tab.id === modelValue }"
+              role="tab"
+              :aria-selected="tab.id === modelValue"
+              :aria-controls="panelId"
+              :tabindex="tab.id === focusable ? 0 : -1"
+              :disabled="disabled"
+              :data-tab-id="String(tab.id)"
+              :title="clipped.has(String(tab.id)) ? tab.label : undefined"
+              v-bind="reorder.item(index)"
+              @click="select(tab)"
+            >
+              <Icon v-if="tab.icon" class="ik-page-tabs__icon" :name="tab.icon" :size="14" />
+              <span class="ik-page-tabs__label">
+                <slot name="tab" :tab="tab" :active="tab.id === modelValue">{{ tab.label }}</slot>
+              </span>
+            </button>
+          </div>
+        </template>
+      </div>
+      <!-- The tablist's own keys move along it; these are a finger's and a mouse's. -->
+      <button
+        v-show="hidden.before && !held"
+        type="button"
+        tabindex="-1"
+        class="ik-page-tabs__more ik-page-tabs__more--before"
+        aria-label="Previous pages"
+        @click="page(-1)"
+      >
+        <span class="ik-page-tabs__more-face"><Icon name="back" :size="16" /></span>
+      </button>
+      <button
+        v-show="hidden.after && !held"
+        type="button"
+        tabindex="-1"
+        class="ik-page-tabs__more ik-page-tabs__more--after"
+        aria-label="More pages"
+        @click="page(1)"
+      >
+        <span class="ik-page-tabs__more-face"><Icon name="forward" :size="16" /></span>
+      </button>
     </div>
     <div v-if="$slots.tools" class="ik-page-tabs__tools">
       <slot name="tools" />
@@ -59,8 +82,10 @@
 // A long name is cut with an ellipsis at `--ik-page-tabs-tab-max-width`
 // (its whole in the accessible name, and the title of a tab it is cut in). The strip scrolls by
 // a swipe, a trackpad, Shift+wheel or a plain wheel over it; a side with
-// tabs out of view fades, and the open tab is brought into view as the
-// strip appears and whenever another one opens.
+// tabs out of view fades under a chevron button (Previous pages, More
+// pages: a strip's width along, out of the Tab order as the tablist's own
+// keys move along it), and the open tab is brought into view clear of it
+// as the strip appears and whenever another one opens.
 // `reorderable`: a tab is dragged to another place within its group
 // (useReorderLists: a lifted copy, a slot, the others sliding aside), or
 // moved with Alt+← and Alt+→; `reorder` then hands the group's ids in their
@@ -201,7 +226,8 @@ const list = useTemplateRef<HTMLElement>('list')
 const hidden = reactive({ before: false, after: false })
 // The tabs whose names are cut (their title is the whole name).
 const clipped = ref(new Set<string>())
-const FADE = 24
+// Clear of a side's chevron (its button, 40px; 44px on a touch screen).
+const FADE = 48
 function measure() {
   const element = list.value
   if (!element) return
@@ -252,6 +278,18 @@ function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
   }
   measure()
 }
+// A chevron: the strip moves on by its width less a tab's worth, so the
+// tab cut at that side is still in view.
+function page(direction: 1 | -1) {
+  const element = list.value
+  if (!element) return
+  arrived()
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  element.scrollBy({ left: direction * Math.max(element.clientWidth - 2 * FADE, FADE), behavior: reduced ? 'instant' : 'smooth' })
+}
+// While a tab is dragged the chevrons step aside (its slot is drawn whole
+// at either end; holding it at an edge scrolls the strip).
+const held = computed(() => reorder.dragging.value !== null)
 // A plain wheel turned over a strip that scrolls sideways scrolls it (a
 // mouse has no other way along); at the strip's end the page scrolls on.
 function onWheel(event: WheelEvent) {
@@ -339,6 +377,12 @@ defineExpose({ tabId })
    padding, taken back by the margin) and over the row's line: a dragged
    tab's slot, a focus ring and the open tab's underline are drawn whole at
    either end. */
+.ik-page-tabs__strip {
+  position: relative;
+  display: flex;
+  flex: 0 1 auto;
+  min-width: 0;
+}
 .ik-page-tabs__list {
   display: flex;
   flex: 0 1 auto;
@@ -364,6 +408,52 @@ defineExpose({ tabId })
 }
 .ik-page-tabs__list::-webkit-scrollbar {
   display: none;
+}
+/* A side that hides tabs: a chevron on the canvas's colour fading into the
+   tabs, the strip's whole height but for the open tab's underline, so the
+   underline still shows under it. Hit 40px wide (44px on a touch screen). */
+.ik-page-tabs__more {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  width: 40px;
+  padding: 0 0 2px;
+  border: 0;
+  background: linear-gradient(to var(--ik-page-tabs-more-to), var(--ik-page-tabs-backdrop, var(--color-surface-0, #131316)) 45%, transparent) top / 100% calc(100% - 2px) no-repeat;
+  color: var(--color-text-strong, var(--color-text));
+  cursor: pointer;
+}
+.ik-page-tabs__more--before {
+  left: 0;
+  justify-content: flex-start;
+  --ik-page-tabs-more-to: right;
+}
+.ik-page-tabs__more--after {
+  right: 0;
+  justify-content: flex-end;
+  --ik-page-tabs-more-to: left;
+}
+.ik-page-tabs__more-face {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in srgb, var(--color-text-strong, #fff) 20%, transparent);
+  border-radius: 50%;
+  background: var(--color-surface-2, #212125);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
+}
+.ik-page-tabs__more:hover .ik-page-tabs__more-face {
+  border-color: color-mix(in srgb, var(--color-brand, #f5a524) 50%, var(--color-border, #2a2a2e));
+}
+.ik-page-tabs__more:focus-visible {
+  outline: none;
+}
+.ik-page-tabs__more:focus-visible .ik-page-tabs__more-face {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #f5a524) 62%, transparent);
 }
 .ik-page-tabs__group {
   position: relative;
@@ -448,6 +538,15 @@ defineExpose({ tabId })
 @media (pointer: coarse) {
   .ik-page-tabs {
     gap: 6px;
+  }
+  .ik-page-tabs__more {
+    width: 44px;
+  }
+  /* 44px tall too, past the strip's 40px by 2px up and down. */
+  .ik-page-tabs__more::before {
+    position: absolute;
+    inset: -2px 0;
+    content: '';
   }
   .ik-page-tabs__tools {
     gap: 12px;
