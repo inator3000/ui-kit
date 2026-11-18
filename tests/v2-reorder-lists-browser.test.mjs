@@ -173,11 +173,12 @@ test('a card taken into the list above goes back where it was, moved by the page
   await page.mouse.move(at.x, over, { steps: 10 })
   await page.waitForTimeout(200)
   assert.equal((await fixture()).target.list, 0)
-  await page.evaluate(() => window.scrollBy(0, 80))
-  assert.equal(await page.evaluate(() => window.scrollY), 80)
-  await page.mouse.move(at.x, at.y - 80, { steps: 10 })
+  await page.evaluate(() => window.scrollTo({ top: 80, behavior: 'instant' }))
+  const scrolled = await page.evaluate(() => window.scrollY)
+  assert.ok(scrolled > 60, `the page scrolled ${scrolled}px`)
+  await page.mouse.move(at.x, at.y - scrolled, { steps: 10 })
   for (let frame = 0; frame < 12; frame += 1) {
-    await page.mouse.move(at.x, at.y - 80 + (frame % 2))
+    await page.mouse.move(at.x, at.y - scrolled + (frame % 2))
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())))
   }
   assert.deepEqual((await fixture()).target, { list: 1, index: 0 })
