@@ -15,7 +15,7 @@ change; no backend-kit change.
   no visible chrome, so it takes nothing of a tool's touch reach; the fade
   is solid a little further (58%). A mouse over it turns the chevron the
   brand colour (a tap leaves it as it was); a focus-visible ring is drawn
-  round the glyph. The open tab is brought 52px clear of the edge (was 48).
+  round the glyph, within the strip. The open tab is brought 52px clear of the edge (was 48).
 
 ## 1.77.1 — 2026-11-18
 

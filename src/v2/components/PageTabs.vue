@@ -441,12 +441,15 @@ defineExpose({ tabId })
 .ik-page-tabs__more-face {
   display: grid;
   place-items: center;
-  width: 20px;
+  width: 14px;
   height: 28px;
   border-radius: 6px;
-  /* The glyph 7px in from the strip's edge; the button is the hit. */
-  margin: 0 -3px;
   pointer-events: none;
+}
+/* The glyph's centre 7px in from the strip's edge, its focus ring (drawn
+   inside the face) within the strip; the button is the hit. */
+.ik-page-tabs__more-face .ik-icon {
+  margin: 0 -2px;
 }
 .ik-page-tabs__more-face svg {
   stroke-width: 2.25;
@@ -462,6 +465,7 @@ defineExpose({ tabId })
 }
 .ik-page-tabs__more:focus-visible .ik-page-tabs__more-face {
   outline: 2px solid color-mix(in srgb, var(--color-brand, #f5a524) 62%, transparent);
+  outline-offset: -2px;
 }
 .ik-page-tabs__group {
   position: relative;
