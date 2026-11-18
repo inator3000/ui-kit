@@ -104,10 +104,20 @@ test('Format lays the JSON out, keeps the caret in the value it was in, and is o
   assert.equal(await until(page, () => window.state.text, compact), compact)
 })
 
-test('Format leaves text that is not JSON as it is', { skip }, async () => {
-  await load('{ "name": "Garage", }')
-  assert.equal(await page.evaluate(() => window.editor().format()), false)
-  assert.equal(await text(), '{ "name": "Garage", }')
+test('Format leaves text that is not JSON, or that laying out would change, as it is', { skip }, async () => {
+  for (const given of [
+    '{ "name": "Garage", }',
+    // A key twice: the last one would stay.
+    '{"a": 1, "a": 2}',
+    // Past 2^53: 12345678901234567000.
+    '{"id": 12345678901234567890}',
+    '{"n": 1.50}',
+    '{"s": "A\\/"}',
+  ]) {
+    await load(given)
+    assert.equal(await page.evaluate(() => window.editor().format()), false, given)
+    assert.equal(await text(), given)
+  }
 })
 
 test('typing goes to v-model; a new text from outside replaces what is there', { skip }, async () => {
@@ -119,6 +129,19 @@ test('typing goes to v-model; a new text from outside replaces what is there', {
   assert.equal(await until(page, () => window.state.text, '{"a": 1}'), '{"a": 1}')
   await page.evaluate(() => { window.state.text = '[2]' })
   await until(page, () => document.querySelector('.cm-content').textContent, '[2]')
+  // Undo goes no further back than the new text: not to what it replaced,
+  // nor to the typing before.
+  await page.evaluate(() => window.editor().focus())
+  await page.keyboard.press('Control+z')
+  await settled(page, 50)
+  assert.equal(await text(), '[2]')
+})
+
+test('a new label names the field', { skip }, async () => {
+  await load('[]')
+  await page.evaluate(() => { window.state.label = 'All pages as JSON' })
+  assert.equal(await until(page, () => document.querySelector('.cm-content').getAttribute('aria-label'), 'All pages as JSON'), 'All pages as JSON')
+  await page.evaluate(() => { window.state.label = 'Page as JSON' })
 })
 
 test('read-only takes no typing', { skip }, async () => {

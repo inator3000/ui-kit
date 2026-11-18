@@ -1,14 +1,26 @@
 /**
  * The text as JSON laid out with `indent` spaces, or null when it is not
- * JSON. Keys keep their order and strings their content.
+ * JSON or when laying it out would change more than its layout: a key
+ * given twice (the last one would stay), a number past 2^53 or written
+ * another way (`1.50`, `1e3`), an escape written another way (`\/`,
+ * `\u00e9`). Keys keep their order.
  */
 export function formatJson(text: string, indent = 2): string | null {
   if (!text.trim()) return null
+  let after: string
   try {
-    return `${JSON.stringify(JSON.parse(text), null, indent)}\n`
+    after = `${JSON.stringify(JSON.parse(text), null, indent)}\n`
   } catch {
     return null
   }
+  return content(after) === content(text) ? after : null
+}
+
+/** The text without its layout: each character that is not whitespace outside a string. */
+function content(text: string): string {
+  let out = ''
+  for (const end of significant(text)) out += text[end - 1]
+  return out
 }
 
 /**
@@ -34,7 +46,8 @@ function* significant(text: string): Generator<number> {
 }
 
 /**
- * Where `offset` in `before` lands in `after`, the same JSON laid out anew:
+ * Where `offset` in `before` lands in `after`, the same JSON laid out anew
+ * (as `formatJson` gives it, the same characters but for the layout):
  * after as many characters that are not layout, so a caret stays at the
  * key or value it was at, however the lines moved.
  */

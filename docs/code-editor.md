@@ -30,7 +30,7 @@ both ways: a long line never widens the page, so give the box a height
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
-| `modelValue` | `string` | | The text, as `v-model`. A new text from outside (a file read, a reload) replaces what is there. |
+| `modelValue` | `string` | | The text, as `v-model`. A new text from outside (a file read, a reload) starts the field afresh: Undo goes no further back. |
 | `label` | `string` | | The field's accessible name. |
 | `language` | `'json'` | `'json'` | |
 | `readonly` | `boolean` | `false` | Shown, selectable and foldable, but takes no typing. |
@@ -40,8 +40,11 @@ both ways: a long line never widens the page, so give the box a height
 
 - `format(): boolean` lays the JSON out with two spaces, keys in their order,
   as one step of Undo. The caret (and any selection) stays at the key or value
-  it was at. Text that is not JSON is left as it is and `false` comes back.
-  Shift+Alt+F does the same from the keyboard.
+  it was at. It changes only the layout: text that is not JSON, or that laying
+  out would change (a key given twice, a number past 2^53 or written another
+  way such as `1.50` or `1e3`, an escape written another way such as `\/`), is
+  left as it is and `false` comes back. Shift+Alt+F does the same from the
+  keyboard.
 - `foldAll()`, `unfoldAll()` fold or open every object and array that spans
   lines. Ctrl+Shift+[ and Ctrl+Shift+] (⌘⌥[ and ⌘⌥] on a Mac) fold the one at
   the caret.
@@ -50,7 +53,7 @@ both ways: a long line never widens the page, so give the box a height
 ## Helpers
 
 - `formatJson(text, indent = 2): string | null` is `format()` on a string,
-  with a final newline; `null` when the text is not JSON.
+  with a final newline; `null` when it would not lay the text out.
 - `relayoutOffset(before, after, offset): number` is where `offset` in
   `before` lands in `after`, the same JSON laid out anew.
 
@@ -61,5 +64,12 @@ Keys take `--color-info`, strings `--color-success`, numbers
 back to the kit's tone (`--ik-tone-*-fallback`) where an application sets
 none. Punctuation is `--color-text-muted`, the field `--color-surface-inset`.
 
-CodeMirror is a dependency of the kit and stays external to its build: the
-application's bundler keeps one copy of it.
+## CodeMirror
+
+`@codemirror/state`, `view`, `language`, `commands`, `lang-json` and
+`@lezer/highlight` are peer dependencies of the kit (6.x, 1.x), external to
+its build: npm installs them with the kit, one copy in the application,
+and a range of the application's own that does not meet the kit's is a
+conflict at install, not a second copy that breaks at runtime. An
+application bundler that splits vendor code should give them a lazy chunk
+of their own, so they stay out of the first load.

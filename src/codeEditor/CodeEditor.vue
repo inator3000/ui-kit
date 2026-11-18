@@ -46,6 +46,11 @@ const host = ref<HTMLElement | null>(null)
 let view: EditorView | null = null
 const editable = new Compartment()
 const hint = new Compartment()
+const name = new Compartment()
+
+function labelled(label: string) {
+  return EditorView.contentAttributes.of({ 'aria-label': label })
+}
 
 function readonlyExtensions(readonly: boolean) {
   return [EditorState.readOnly.of(readonly), EditorView.editable.of(!readonly)]
@@ -54,7 +59,8 @@ function readonlyExtensions(readonly: boolean) {
 /**
  * Lay the text out as JSON (two spaces), as one step Undo takes back; the
  * caret stays at the key or value it was at. False, and nothing changes,
- * when the text is not JSON.
+ * when the text is not JSON or laying it out would change a value
+ * (`formatJson`).
  */
 function format(): boolean {
   if (!view) return false
@@ -77,55 +83,62 @@ function format(): boolean {
   return true
 }
 
-onMounted(() => {
-  view = new EditorView({
-    parent: host.value as HTMLElement,
-    state: EditorState.create({
-      doc: props.modelValue,
-      extensions: [
-        lineNumbers(),
-        foldGutter({ openText: '⌄', closedText: '›' }),
-        highlightActiveLineGutter(),
-        highlightActiveLine(),
-        drawSelection(),
-        history(),
-        indentOnInput(),
-        bracketMatching(),
-        json(),
-        syntaxHighlighting(codeHighlight),
-        codeTheme,
-        EditorState.tabSize.of(2),
-        keymap.of([
-          { key: 'Shift-Alt-f', run: () => format(), preventDefault: true },
-          ...defaultKeymap,
-          ...historyKeymap,
-          ...foldKeymap,
-        ]),
-        EditorView.contentAttributes.of({
-          'aria-label': props.label,
-          'aria-multiline': 'true',
-          spellcheck: 'false',
-          autocapitalize: 'off',
-          autocorrect: 'off',
-        }),
-        editable.of(readonlyExtensions(props.readonly)),
-        hint.of(props.placeholder ? placeholderText(props.placeholder) : []),
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged) emit('update:modelValue', update.state.doc.toString())
-        }),
-      ],
-    }),
+/** A state of `doc` with the field's extensions as the props have them now. */
+function freshState(doc: string) {
+  return EditorState.create({
+    doc,
+    extensions: [
+      lineNumbers(),
+      foldGutter({ openText: '⌄', closedText: '›' }),
+      highlightActiveLineGutter(),
+      highlightActiveLine(),
+      drawSelection(),
+      history(),
+      indentOnInput(),
+      bracketMatching(),
+      json(),
+      syntaxHighlighting(codeHighlight),
+      codeTheme,
+      EditorState.tabSize.of(2),
+      keymap.of([
+        { key: 'Shift-Alt-f', run: () => format(), preventDefault: true },
+        ...defaultKeymap,
+        ...historyKeymap,
+        ...foldKeymap,
+      ]),
+      name.of(labelled(props.label)),
+      EditorView.contentAttributes.of({
+        'aria-multiline': 'true',
+        spellcheck: 'false',
+        autocapitalize: 'off',
+        autocorrect: 'off',
+      }),
+      editable.of(readonlyExtensions(props.readonly)),
+      hint.of(props.placeholder ? placeholderText(props.placeholder) : []),
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) emit('update:modelValue', update.state.doc.toString())
+      }),
+    ],
   })
+}
+
+onMounted(() => {
+  view = new EditorView({ parent: host.value as HTMLElement, state: freshState(props.modelValue) })
 })
 
-// A new text from outside (a file read, a page reloaded) replaces what is
-// there; the text the editor itself just sent back changes nothing.
+// A new text from outside (a file read, a page reloaded) starts the field
+// afresh: Undo never brings back what it replaced, nor an edit made before.
+// The text the editor itself just sent back changes nothing.
 watch(
   () => props.modelValue,
   (text) => {
     if (!view || text === view.state.doc.toString()) return
-    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text } })
+    view.setState(freshState(text))
   },
+)
+watch(
+  () => props.label,
+  (label) => view?.dispatch({ effects: name.reconfigure(labelled(label)) }),
 )
 watch(
   () => props.readonly,

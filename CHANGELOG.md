@@ -13,11 +13,14 @@ backend-kit change.
   for JSON: line numbers, objects and arrays folded from the gutter,
   matching brackets, the syntax in the kit's tones, `format()` (two spaces,
   the caret kept at its key or value, one step of Undo; Shift+Alt+F),
-  `foldAll()`/`unfoldAll()`, read-only. It fills its box and scrolls inside
-  it, so a long line never widens the page. Its own entry, best loaded
-  lazily: CodeMirror (`@codemirror/*`, `@lezer/highlight`, now dependencies
-  of the kit, external to its build) reaches only the pages that show one.
-  Helpers `formatJson` and `relayoutOffset`. See `docs/code-editor.md`.
+  `foldAll()`/`unfoldAll()`, read-only. Format changes only the layout: it
+  refuses JSON that laying out would change (a key twice, a number past
+  2^53 or written another way, an escape written another way). It fills its
+  box and scrolls inside it, so a long line never widens the page. Its own
+  entry, best loaded lazily: CodeMirror (`@codemirror/*`,
+  `@lezer/highlight`, new peer dependencies, external to the kit's build)
+  reaches only the pages that show one. Helpers `formatJson` and
+  `relayoutOffset`. See `docs/code-editor.md`.
 
 ## 1.77.4 — 2026-11-18
 

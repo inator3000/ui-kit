@@ -13,19 +13,22 @@ const mono =
 
 export const codeTheme = EditorView.theme(
   {
+    // The boundary, radius and focus ring of the kit's controls
+    // (control.css), on the sunken inset surface: opaque, as the gutter
+    // stays put over the lines while they scroll sideways.
     '&': {
       height: '100%',
       minWidth: '0',
       color: 'var(--color-text, #cccccc)',
       backgroundColor: 'var(--color-surface-inset, #141418)',
-      border: '1px solid var(--color-border, #2a2a2e)',
-      borderRadius: 'var(--ik-control-radius, 8px)',
+      border: '1px solid rgba(255, 255, 255, .08)',
+      borderRadius: '9px',
       fontSize: '13px',
+      transition: 'border-color .15s ease, box-shadow .15s ease',
     },
-    // The kit's focus boundary on the frame, as a TextArea's control has it.
     '&.cm-focused': {
       outline: 'none',
-      borderColor: `var(--color-brand, var(--color-border, #2a2a2e))`,
+      borderColor: `color-mix(in srgb, ${brand} 60%, transparent)`,
       boxShadow: `0 0 0 2px color-mix(in srgb, ${brand} 16%, transparent)`,
     },
     '.cm-scroller': { fontFamily: mono, lineHeight: '20px', overflow: 'auto' },
@@ -39,7 +42,7 @@ export const codeTheme = EditorView.theme(
       color: 'var(--color-text-dim, #90909a)',
       backgroundColor: 'var(--color-surface-inset, #141418)',
       borderRight: '1px solid var(--color-border, #2a2a2e)',
-      borderRadius: 'var(--ik-control-radius, 8px) 0 0 var(--ik-control-radius, 8px)',
+      borderRadius: '9px 0 0 9px',
     },
     '.cm-gutter.cm-lineNumbers .cm-gutterElement': { padding: '0 4px 0 10px', minWidth: '3ch' },
     '.cm-activeLineGutter': {

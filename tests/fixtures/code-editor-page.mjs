@@ -4,7 +4,7 @@
 import { createApp, h, reactive, ref } from 'vue'
 import { CodeEditor } from '../../dist/code-editor.js'
 
-const state = reactive({ text: '', width: 600, readonly: false })
+const state = reactive({ text: '', width: 600, readonly: false, label: 'Page as JSON' })
 window.state = state
 const editor = ref(null)
 
@@ -15,7 +15,7 @@ createApp({
         ref: editor,
         modelValue: state.text,
         'onUpdate:modelValue': (text) => { state.text = text },
-        label: 'Page as JSON',
+        label: state.label,
         readonly: state.readonly,
         placeholder: '{ "name": … }',
       }),
