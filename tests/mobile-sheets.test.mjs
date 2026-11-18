@@ -342,6 +342,72 @@ test('a contenteditable field the keyboard covers is scrolled into view', async 
   assert.ok(top >= 200 && bottom <= bodyBottom(), `the editor is visible (${top}–${bottom} in 200–${bodyBottom()})`)
 })
 
+/**
+ * A code field in the sheet body at 260–560: a box 300 px high scrolling its
+ * own text, 1800 px of it, scrolled to 769 (thinginator's JSON field).
+ */
+function codeFieldIn(body, field) {
+  const box = document.createElement('div')
+  box.style.overflowY = 'auto'
+  const text = document.createElement('div')
+  text.setAttribute('contenteditable', 'true')
+  box.append(text)
+  if (field) field.after(box)
+  else body.append(box)
+  Object.defineProperty(box, 'scrollHeight', { configurable: true, value: 1800 })
+  Object.defineProperty(box, 'clientHeight', { configurable: true, value: 300 })
+  box.getBoundingClientRect = () => {
+    const top = 260 - body.scrollTop
+    return { top, bottom: top + 300, left: 16, right: 374, height: 300, width: 358 }
+  }
+  text.getBoundingClientRect = () => {
+    const top = box.getBoundingClientRect().top - box.scrollTop
+    return { top, bottom: top + 1800, left: 16, right: 374, height: 1800, width: 358 }
+  }
+  box.scrollTop = 769
+  return { box, text }
+}
+
+// thinginator's JSON field at 390 (CodeMirror): the focused text is the
+// content of the field's own scroller and taller than it, and revealing the
+// text's top jumped the field back to its first line on every tap.
+test('a code field scrolled inside its own box keeps its scroll; the box is revealed when the keyboard covers it', async () => {
+  const viewport = mockVisualViewport()
+  await openModal()
+  const { field, body, bodyBottom } = layOutSheet(viewport)
+  const { box, text } = codeFieldIn(body, field)
+
+  text.focus()
+  await settle()
+  await wait(350)
+  assert.equal(box.scrollTop, 769, 'the text stays where it was scrolled')
+  assert.equal(body.scrollTop, 0, 'the box is visible: the sheet stays')
+
+  viewport.open(508)
+  await settle()
+  assert.equal(box.scrollTop, 769, 'the text stays where it was scrolled')
+  const { top } = box.getBoundingClientRect()
+  assert.ok(body.scrollTop > 0 && top >= 200 && top < bodyBottom(), `the box's top is in view (${top} in 200–${bodyBottom()})`)
+})
+
+test('the v2 sheet reveals a code field\'s box, not the top of its text', async () => {
+  const { revealInSheet } = await loadModule('/src/v2/composables/useKeyboardInset.ts')
+  const sheet = document.createElement('div')
+  const body = document.createElement('div')
+  body.style.overflowY = 'auto'
+  sheet.append(body)
+  document.body.append(sheet)
+  Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 900 })
+  Object.defineProperty(body, 'clientHeight', { configurable: true, value: 208 })
+  body.getBoundingClientRect = () => ({ top: 200, bottom: 408, left: 0, right: 390, height: 208, width: 390 })
+  const { box, text } = codeFieldIn(body)
+
+  revealInSheet(text, sheet)
+  assert.equal(box.scrollTop, 769, 'the text stays where it was scrolled')
+  assert.equal(body.scrollTop, 48, 'the sheet brings the box\'s top in view')
+  sheet.remove()
+})
+
 // A checkbox opens no keyboard, so the kit leaves it to the browser; a select
 // is still a field the user fills in, and is revealed like a text input.
 test('a checkbox the keyboard covers is left alone, a select is scrolled into view', async () => {

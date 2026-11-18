@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.79.5 — 2026-11-18
+
+A patch release for thinginator's dashboard JSON editor. No
+API change; no backend-kit change.
+
+### Fixed
+
+- `useKeyboardInset` (ModalCard, v2 Modal and SettingsDialog sheets): a
+  focused field taller than its own scroll container (CodeEditor's text,
+  scrolled inside the field's box) is no longer "revealed" by scrolling that
+  container to the text's top. The box around it is revealed in the sheet
+  instead, and the text stays where the user scrolled it. At 390 every tap
+  in thinginator's "Edit all pages as JSON" field jumped it back to line 1,
+  on focus and again when the keyboard settled; a tap on a folded block's
+  "…" opened it out of view and left a selection from where the finger
+  landed after the jump.
+
 ## 1.79.4 — 2026-11-18
 
 A patch release for thinginator's dashboard JSON editor. No

@@ -26,11 +26,22 @@ function scrollParent(element: HTMLElement, boundary: HTMLElement): HTMLElement 
   return null
 }
 
-/** Scroll `element`'s scroll container (inside `boundary`) so it is fully visible. */
+/**
+ * Scroll `element`'s scroll container (inside `boundary`) so it is fully
+ * visible. A field taller than its scroll container is that container's own
+ * text, scrolled inside its box (a code editor's content): the box is
+ * revealed instead, in the container around it, and the text stays where the
+ * user scrolled it; revealing the text's top jumped it back to its first line.
+ */
 export function revealInSheet(element: HTMLElement, boundary: HTMLElement): void {
-  const scroller = scrollParent(element, boundary)
+  let shown = element
+  let scroller = scrollParent(shown, boundary)
+  if (scroller && shown.getBoundingClientRect().height > scroller.clientHeight) {
+    shown = scroller
+    scroller = scrollParent(shown, boundary)
+  }
   if (!scroller) return
-  const field = element.getBoundingClientRect()
+  const field = shown.getBoundingClientRect()
   const view = scroller.getBoundingClientRect()
   if (field.bottom > view.bottom - REVEAL_MARGIN_PX) {
     scroller.scrollTop += Math.min(field.bottom - view.bottom + REVEAL_MARGIN_PX, field.top - view.top - REVEAL_MARGIN_PX)
