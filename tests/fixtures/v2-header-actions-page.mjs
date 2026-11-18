@@ -24,11 +24,15 @@ for (const description of ['', 'What the card is for']) {
       ])))
   }
 }
-for (const size of ['sm', 'md', 'lg']) {
-  for (const hint of ['', '3 installed']) {
-    for (const [kind, action] of Object.entries(actions)) {
-      headers.push(h('div', { class: 'case', 'data-size': size, 'data-hint': hint ? 'yes' : 'no', 'data-action': kind },
-        h(SectionHeader, { title: 'Parts & slots', hint, size }, action ? { actions: action } : {})))
+// And on a page whose own leading is not the kit's 1.5: the title keeps
+// its line, so the actions' box still matches it.
+for (const leading of ['', '1.2']) {
+  for (const size of ['sm', 'md', 'lg']) {
+    for (const hint of ['', '3 installed']) {
+      for (const [kind, action] of Object.entries(actions)) {
+        headers.push(h('div', { class: 'case', style: leading ? `line-height: ${leading}` : undefined, 'data-size': `${size}${leading && ` leading ${leading}`}`, 'data-hint': hint ? 'yes' : 'no', 'data-action': kind },
+          h(SectionHeader, { title: 'Parts & slots', hint, size }, action ? { actions: action } : {})))
+      }
     }
   }
 }

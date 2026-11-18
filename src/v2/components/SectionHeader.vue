@@ -1,7 +1,7 @@
 <template>
   <header class="ik-section-header" :class="`ik-section-header--${size}`">
     <div class="ik-section-header__main">
-      <h2 class="ik-section-header__title" :class="`ik-section-header__title--${size}`">
+      <h2 class="ik-section-header__title">
         <slot name="title">{{ title }}</slot>
       </h2>
       <span v-if="hint" class="ik-section-header__hint">{{ hint }}</span>
@@ -16,17 +16,19 @@
 // A heading between cards, on the page and not in one: the title of a group
 // of cards that follow it (thinginator's "Parts & slots" over its class
 // cards). A card's own heading is a `CardHeader`. The title (15, 16 or 22px,
-// bold, on the line height it inherits) and beside it on its baseline a hint
-// (12px monospace, muted, cut with an ellipsis); the actions at the right
-// end, centred on the title's line, 8px apart, and never taller than it: an
-// action (a 28px CardAction beside a 15px title on a 22.5px line) reaches
-// over the line's top and bottom equally rather than making the heading
-// taller, so the heading is as tall with its actions as without them (an
-// edit mode that shows a "+" moves nothing under it). Nothing around it: no inset, no
-// padding, no line, so it starts where the cards under it start. On a line
-// up to 420px wide the hint goes under the title, 3px below, and the actions
-// stay level with the title's line. The root's `SectionHeader` without
-// `flush`, to the pixel. Not ported: `flush` false (the band inside a card,
+// bold, on a 1.5 line whatever the page's leading) and beside it on its
+// baseline a hint (12px monospace, muted, cut with an ellipsis); the actions
+// at the right end, centred on the title's line, 8px apart, and never
+// taller than it: an action (a 28px CardAction beside a 15px title on a
+// 22.5px line) reaches over the line's top and bottom equally rather than
+// making the heading taller, so the heading is as tall with its actions as
+// without them (an edit mode that shows a "+" moves nothing under it).
+// Nothing around it: no inset, no padding, no line, so it starts where the
+// cards under it start. On a line up to 420px wide the hint goes under the
+// title, 3px below, and the actions stay level with the title's line. The
+// root's `SectionHeader` without `flush`, to the pixel without actions or
+// with actions no taller than the line; a taller action does not grow it,
+// unlike the root's. Not ported: `flush` false (the band inside a card,
 // which is a `CardHeader`), the `#right` slot (`#actions`).
 withDefaults(defineProps<{
   title?: string
