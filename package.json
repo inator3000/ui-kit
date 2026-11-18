@@ -1,6 +1,6 @@
 {
   "name": "@inator/ui-kit",
-  "version": "1.77.4",
+  "version": "1.78.0",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
   "private": false,
@@ -40,7 +40,11 @@
       "import": "./dist/v2.js",
       "types": "./dist/v2/index.d.ts"
     },
-    "./v2.css": "./dist/v2.css"
+    "./v2.css": "./dist/v2.css",
+    "./code-editor": {
+      "import": "./dist/code-editor.js",
+      "types": "./dist/codeEditor/index.d.ts"
+    }
   },
   "files": [
     "dist",
@@ -59,7 +63,13 @@
     "typecheck:contracts": "vue-tsc -p tsconfig.type-tests.json"
   },
   "devDependencies": {
+    "@codemirror/commands": "^6.11.1",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.43.15",
     "@css-render/vue3-ssr": "^0.15.14",
+    "@lezer/highlight": "^1.2.5",
     "@types/node": "^26.6.6",
     "@vicons/ionicons5": "^0.13.0",
     "@vitejs/plugin-vue": "^6.0.10",
@@ -77,6 +87,12 @@
     "vue-tsc": "^3.3.14"
   },
   "peerDependencies": {
+    "@codemirror/commands": ">=6.11.1 <7",
+    "@codemirror/lang-json": ">=6.0.2 <7",
+    "@codemirror/language": ">=6.13.1 <7",
+    "@codemirror/state": ">=6.7.6 <7",
+    "@codemirror/view": ">=6.43.15 <7",
+    "@lezer/highlight": ">=1.2.5 <2",
     "@vicons/ionicons5": ">=0.13 <1",
     "naive-ui": ">=2.44 <3",
     "vue": ">=3.5 <4",

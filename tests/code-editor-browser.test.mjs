@@ -1,0 +1,148 @@
+import assert from './support/assert.mjs'
+import test, { after, before } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage, settled, until } from './support/browser.mjs'
+
+// CodeEditor (thinginator3000's dashboard JSON, 2026-11-18): a JSON field
+// with its syntax in colour, objects and arrays folded from the gutter,
+// Format that keeps the caret where it was, in Chromium.
+let page
+before(async () => {
+  if (skip) return
+  page = await openPage('../fixtures/code-editor-page.mjs')
+})
+after(closeBrowser)
+
+const PAGE = { version: 1, name: 'Garage', cards: [{ kind: 'query', top_n: 8, hidden: true, field: null }] }
+
+async function load(text, width = 600) {
+  await page.evaluate(([text, width]) => Object.assign(window.state, { text, width, readonly: false }), [text, width])
+  await until(page, (text) => document.querySelector('.cm-content').textContent.replace(/\s/g, '') === text.replace(/\s/g, ''), true, { arg: text })
+}
+
+const text = () => page.evaluate(() => window.state.text)
+const caret = () => page.evaluate(() => {
+  const selection = getSelection()
+  // The caret as an offset in the document: the text of the lines before it.
+  const range = document.createRange()
+  range.setStart(document.querySelector('.cm-content'), 0)
+  range.setEnd(selection.focusNode, selection.focusOffset)
+  return [...range.cloneContents().querySelectorAll('.cm-line')].map(line => line.textContent).join('\n').length
+})
+
+/** The colour the text `token` is drawn in, the first place it shows. */
+const colour = (token) => page.evaluate((token) => {
+  const walker = document.createTreeWalker(document.querySelector('.cm-content'), NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.textContent.includes(token)) return getComputedStyle(node.parentElement).color
+  }
+  return null
+}, token)
+
+test('a key, a string, a number and a literal are each drawn in a colour of their own', { skip }, async () => {
+  await load(`${JSON.stringify(PAGE, null, 2)}\n`)
+  const colours = await Promise.all(['"name"', '"Garage"', '8', 'true'].map(colour))
+  assert.ok(colours.every(Boolean), JSON.stringify(colours))
+  assert.equal(new Set(colours).size, 4, JSON.stringify(colours))
+  const plain = await page.evaluate(() => getComputedStyle(document.querySelector('.cm-content')).color)
+  assert.ok(!colours.includes(plain), `${plain} in ${JSON.stringify(colours)}`)
+})
+
+test('a block folds from the gutter and opens again; the text stays whole', { skip }, async () => {
+  const full = `${JSON.stringify(PAGE, null, 2)}\n`
+  await load(full)
+  const shown = () => page.evaluate(() => document.querySelector('.cm-content').textContent)
+  assert.ok((await shown()).includes('"top_n"'))
+  // The marker on the line that opens "cards".
+  const marker = await page.evaluate(() => {
+    const lines = [...document.querySelectorAll('.cm-line')]
+    const at = lines.findIndex(line => line.textContent.includes('"cards"'))
+    const top = lines[at].getBoundingClientRect().top
+    const mark = [...document.querySelectorAll('.cm-foldGutter .cm-gutterElement')]
+      .find(element => Math.abs(element.getBoundingClientRect().top - top) < 2)
+    const { left, top: y, width, height } = mark.getBoundingClientRect()
+    return { x: left + width / 2, y: y + height / 2 }
+  })
+  await page.mouse.click(marker.x, marker.y)
+  await until(page, () => !!document.querySelector('.cm-foldPlaceholder'), true)
+  assert.ok(!(await shown()).includes('"top_n"'), 'the folded card still shows')
+  assert.ok((await shown()).includes('"name"'), 'what is outside the block shows')
+  assert.equal(await text(), full)
+  await page.click('.cm-foldPlaceholder')
+  await until(page, () => document.querySelector('.cm-content').textContent.includes('"top_n"'), true)
+  // Fold all, from the application, then open all.
+  await page.evaluate(() => window.editor().foldAll())
+  await until(page, () => !document.querySelector('.cm-content').textContent.includes('"top_n"'), true)
+  await page.evaluate(() => window.editor().unfoldAll())
+  await until(page, () => document.querySelector('.cm-content').textContent.includes('"top_n"'), true)
+})
+
+test('Format lays the JSON out, keeps the caret in the value it was in, and is one step of Undo', { skip }, async () => {
+  const compact = JSON.stringify(PAGE)
+  await load(compact)
+  // The caret after "Gar" of "Garage".
+  const at = compact.indexOf('Garage') + 3
+  await page.evaluate((at) => {
+    const node = document.querySelector('.cm-line').firstChild
+    window.editor().focus()
+    // One line, one text run per token: find the run and the offset in it.
+    const walker = document.createTreeWalker(document.querySelector('.cm-line'), NodeFilter.SHOW_TEXT)
+    let left = at
+    for (let run = walker.nextNode(); run; run = walker.nextNode()) {
+      if (left <= run.textContent.length) { getSelection().collapse(run, left); return }
+      left -= run.textContent.length
+    }
+    getSelection().collapse(node, 0)
+  }, at)
+  await settled(page, 50)
+  assert.equal(await caret(), at)
+  assert.equal(await page.evaluate(() => window.editor().format()), true)
+  const formatted = `${JSON.stringify(PAGE, null, 2)}\n`
+  assert.equal(await until(page, () => window.state.text, formatted), formatted)
+  await settled(page, 50)
+  assert.equal(await caret(), formatted.indexOf('Garage') + 3)
+  await page.keyboard.press('Control+z')
+  assert.equal(await until(page, () => window.state.text, compact), compact)
+})
+
+test('Format leaves text that is not JSON as it is', { skip }, async () => {
+  await load('{ "name": "Garage", }')
+  assert.equal(await page.evaluate(() => window.editor().format()), false)
+  assert.equal(await text(), '{ "name": "Garage", }')
+})
+
+test('typing goes to v-model; a new text from outside replaces what is there', { skip }, async () => {
+  await load('{}')
+  await page.evaluate(() => window.editor().focus())
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type('"a": 1')
+  assert.equal(await until(page, () => window.state.text, '{"a": 1}'), '{"a": 1}')
+  await page.evaluate(() => { window.state.text = '[2]' })
+  await until(page, () => document.querySelector('.cm-content').textContent, '[2]')
+})
+
+test('read-only takes no typing', { skip }, async () => {
+  await load('[1]')
+  await page.evaluate(() => { window.state.readonly = true })
+  await settled(page, 0)
+  await page.click('.cm-content')
+  await page.keyboard.type('xyz')
+  await settled(page, 50)
+  assert.equal(await text(), '[1]')
+})
+
+test('a long line in a narrow box scrolls inside the field, not the page', { skip }, async () => {
+  await load(JSON.stringify({ query: 'list:"Tools" '.repeat(40) }), 300)
+  const widths = await page.evaluate(() => {
+    const scroller = document.querySelector('.cm-scroller')
+    return {
+      page: document.documentElement.scrollWidth,
+      window: innerWidth,
+      editor: document.querySelector('.cm-editor').getBoundingClientRect().width,
+      inside: scroller.scrollWidth > scroller.clientWidth,
+    }
+  })
+  assert.ok(widths.page <= widths.window, JSON.stringify(widths))
+  assert.ok(widths.editor <= 300, JSON.stringify(widths))
+  assert.ok(widths.inside, JSON.stringify(widths))
+})

@@ -1,0 +1,65 @@
+# CodeEditor
+
+`@inator/ui-kit/code-editor` is a code field on CodeMirror 6: line numbers,
+each object and array folded from the gutter, matching brackets, and the
+syntax in the kit's dark tokens. JSON is its one language for now.
+
+It is an entry of its own, so CodeMirror reaches only the pages that show
+one. Load it lazily:
+
+```ts
+import { defineAsyncComponent } from 'vue'
+
+const CodeEditor = defineAsyncComponent(() =>
+  import('@inator/ui-kit/code-editor').then((module) => module.CodeEditor),
+)
+```
+
+```vue
+<div class="page-json">
+  <CodeEditor ref="editor" v-model="text" label="Page as JSON" />
+</div>
+<Button @click="editor?.format()">Format</Button>
+```
+
+The field fills the box it is given (`height: 100%`) and scrolls inside it,
+both ways: a long line never widens the page, so give the box a height
+(`height: min(56vh, 520px)`). It draws its own frame and focus boundary.
+
+## Props
+
+| Prop | Type | Default | |
+| --- | --- | --- | --- |
+| `modelValue` | `string` | | The text, as `v-model`. A new text from outside (a file read, a reload) replaces what is there. |
+| `label` | `string` | | The field's accessible name. |
+| `language` | `'json'` | `'json'` | |
+| `readonly` | `boolean` | `false` | Shown, selectable and foldable, but takes no typing. |
+| `placeholder` | `string` | `''` | Shown while the text is empty. |
+
+## Exposed
+
+- `format(): boolean` lays the JSON out with two spaces, keys in their order,
+  as one step of Undo. The caret (and any selection) stays at the key or value
+  it was at. Text that is not JSON is left as it is and `false` comes back.
+  Shift+Alt+F does the same from the keyboard.
+- `foldAll()`, `unfoldAll()` fold or open every object and array that spans
+  lines. Ctrl+Shift+[ and Ctrl+Shift+] (⌘⌥[ and ⌘⌥] on a Mac) fold the one at
+  the caret.
+- `focus()`.
+
+## Helpers
+
+- `formatJson(text, indent = 2): string | null` is `format()` on a string,
+  with a final newline; `null` when the text is not JSON.
+- `relayoutOffset(before, after, offset): number` is where `offset` in
+  `before` lands in `after`, the same JSON laid out anew.
+
+## Colours
+
+Keys take `--color-info`, strings `--color-success`, numbers
+`--color-warning`, `true`, `false` and `null` `--color-danger`, each falling
+back to the kit's tone (`--ik-tone-*-fallback`) where an application sets
+none. Punctuation is `--color-text-muted`, the field `--color-surface-inset`.
+
+CodeMirror is a dependency of the kit and stays external to its build: the
+application's bundler keeps one copy of it.
