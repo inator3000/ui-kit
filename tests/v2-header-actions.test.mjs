@@ -9,7 +9,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // Whatever the action (a 28px CardAction, an icon-only Button, a 32px Button
 // with a word), at each size, with the hint beside the title or (on a phone)
 // under it, a card's description under its title; the action centred on the
-// title's line. And a CardAction's glyph is an icon-only Button's.
+// title's line. And a card's pencil looks like a page header's: a
+// CardAction's glyph is as big as a quiet round icon-only Button's 14px
+// pencil (thinginator's dashboard Customize), and like it a disc.
 let page
 before(async () => {
   if (skip) return
@@ -45,10 +47,11 @@ for (const width of [1280, 390]) {
   })
 }
 
-test('a CardAction\'s glyph is as big as an icon-only Button\'s', { skip }, async () => {
-  const [card, button] = await page.evaluate(() => [...document.querySelectorAll('#glyphs svg')].map((svg) => {
-    const box = svg.getBoundingClientRect()
-    return `${box.width}×${box.height}`
+test('a CardAction\'s glyph is as big as a page header\'s pencil, and like that button a disc', { skip }, async () => {
+  const [card, header] = await page.evaluate(() => [...document.querySelectorAll('#glyphs > *')].map((button) => {
+    const glyph = button.querySelector('svg').getBoundingClientRect()
+    const box = button.getBoundingClientRect()
+    return { glyph: `${glyph.width}×${glyph.height}`, round: parseFloat(getComputedStyle(button).borderTopLeftRadius) >= box.height / 2 }
   }))
-  assert.equal(card, button)
+  assert.deepEqual(card, header)
 })

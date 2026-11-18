@@ -157,7 +157,7 @@ watch(() => props.removed, async (removed, before) => {
   flex: none;
   align-items: center;
   gap: 8px;
-  margin-right: calc(-1 * var(--ik-card-action-overhang, 6px));
+  margin-right: calc(-1 * var(--ik-card-action-overhang, 7px));
 }
 
 .ik-form-section__body {

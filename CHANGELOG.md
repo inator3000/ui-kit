@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.79.2 — 2026-11-18
+
+A patch release for thinginator's Thing page. No API change;
+no backend-kit change. It changes how every application's `CardAction`
+looks.
+
+### Fixed
+
+- v2 `CardAction`: a 14px glyph (16px since 1.77.4) in a round 28px box,
+  so a card's pencil looks like a page header's: a quiet round icon-only
+  `Button` holding a 14px pencil (thinginator's dashboard Customize, its
+  Thing page Edit). Under the pointer, pressed and focused it is a disc,
+  not a rounded square. Every glyph in a `CardAction` shrinks with it (the
+  "+" of Photos, Parts & slots and Documents, a row's chevron, a timeline
+  entry's delete, familyinator's and moneyinator's adds), so a card's
+  actions stay one size. The glyph still sits on the card's inset: the
+  actions reach 7px past it (`--ik-card-action-overhang`, 6px before), and
+  a header is as tall with its actions as without them.
+
 ## 1.79.1 — 2026-11-18
 
 A patch release for thinginator's Thing form. No API change;

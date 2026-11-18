@@ -39,8 +39,8 @@ withDefaults(defineProps<{
   --ik-card-background: var(--color-surface-1);
   /* An icon button's chrome beyond its glyph: a header action's glyph sits
      on the inset, its button reaches into it by this much. The kit's 28px
-     icon button around a 16px glyph: 6. */
-  --ik-card-action-overhang: 6px;
+     icon button around a 14px glyph: 7. */
+  --ik-card-action-overhang: 7px;
   --ik-font-mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
 }
 

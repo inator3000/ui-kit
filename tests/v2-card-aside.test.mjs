@@ -86,7 +86,7 @@ test('with actions the aside stands before them and the glyph keeps its place on
   near(g.aside.baseline, g.title.baseline, 'on the title\'s baseline')
   assert.ok(g.aside.right <= g.button.left, `the aside before the action button: ${g.aside.right} vs ${g.button.left}`)
   near(g.inner.right - g.glyph.right, 20, 'the glyph on the inset, the button in its overhang')
-  near(g.glyph.left - g.button.left, 5.5, 'the button reaches into the inset')
+  near(g.glyph.left - g.button.left, 7, 'the button reaches into the inset: its chrome around the 14px glyph')
 })
 
 test('the slot wins over the prop and may colour a part', { skip }, async () => {

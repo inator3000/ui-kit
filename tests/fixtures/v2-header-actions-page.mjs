@@ -1,10 +1,12 @@
 // SectionHeaders of each size and CardHeaders, with and without a hint (a
 // description), each drawn bare and with an action (a CardAction, an
 // icon-only Button, a Button with a word), for
-// v2-header-actions.test.mjs; and a CardAction beside an icon-only Button,
-// to compare their glyphs.
+// v2-header-actions.test.mjs; and a CardAction beside a page header's
+// pencil (a quiet round icon-only Button holding a 14px Icon, as
+// thinginator's dashboard Customize and Thing page Edit draw it), to
+// compare their glyphs and shapes.
 import { createApp, h } from 'vue'
-import { Button, Card, CardAction, CardContent, CardHeader, SectionHeader } from '../../dist/v2.js'
+import { Button, Card, CardAction, CardContent, CardHeader, Icon, icons, SectionHeader } from '../../dist/v2.js'
 
 const plus = () => h('svg', { viewBox: '0 0 24 24' }, h('path', { d: 'M12 5v14M5 12h14', stroke: 'currentColor' }))
 const actions = {
@@ -41,8 +43,8 @@ createApp({
   render: () => h('div', { style: 'padding: 16px' }, [
     ...headers,
     h('div', { id: 'glyphs', style: 'display: flex; gap: 8px' }, [
-      h(CardAction, { label: 'Edit' }, plus),
-      h(Button, { iconOnly: true, size: 'small', variant: 'quiet', 'aria-label': 'Edit' }, { icon: plus }),
+      h(CardAction, { label: 'Edit' }, () => h(icons.edit)),
+      h(Button, { iconOnly: true, variant: 'quiet', shape: 'round', 'aria-label': 'Customize dashboard' }, { icon: () => h(Icon, { name: 'edit', size: 14 }) }),
     ]),
   ]),
 }).mount('#app')

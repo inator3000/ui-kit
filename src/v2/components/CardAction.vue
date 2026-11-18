@@ -26,9 +26,11 @@
 </template>
 
 <script setup lang="ts">
-// A card's or a row's action as one icon: a 28px button with no chrome at
-// rest around a 16px glyph (the default slot; an icon-only Button's size),
-// or with `to` a link to a route with the same look (a new tab on a modified or middle click, a URL
+// A card's or a row's action as one icon: a round 28px button with no
+// chrome at rest around a 14px glyph (the default slot), the look of a
+// quiet round icon-only Button holding a 14px pencil (thinginator's
+// dashboard Customize, its Thing page Edit), so a card's pencil is the
+// header's; or with `to` a link to a route with the same look (a new tab on a modified or middle click, a URL
 // to copy). `label` is its name for a screen reader and its tooltip with a
 // mouse (the browser's own, which a tap does not leave standing). Beside a
 // title in a `CardHeader` the glyph, not the button, sits on the card's
@@ -58,7 +60,7 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 <style>
 .ik-action {
   --ik-action-size: 28px;
-  --ik-action-glyph: 16px;
+  --ik-action-glyph: 14px;
   appearance: none;
   display: inline-flex;
   flex: none;
@@ -69,7 +71,8 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   height: var(--ik-action-size);
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  /* Round: the fill under the pointer, pressed, and the focus ring a disc. */
+  border-radius: 999px;
   background: transparent;
   color: var(--color-text-strong);
   text-decoration: none;

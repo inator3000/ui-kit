@@ -54,7 +54,10 @@ test('the title, the content and the action glyph share the inset; the step abov
   const kv = await geometry('kv')
   near(kv.title.left - kv.inner.left, 20, 'the title on the 20px inset')
   near(kv.text.left, kv.title.left, 'the content starts where the title does')
-  near(kv.inner.right - kv.glyph.right, kv.title.left - kv.inner.left, 'the glyph as far from the right edge as the title from the left')
+  // To the half pixel: the actions' overhang is the button's chrome around
+  // the glyph, and a pixel off is a glyph off the title's inset.
+  const glyphInset = kv.inner.right - kv.glyph.right
+  assert.ok(Math.abs(glyphInset - (kv.title.left - kv.inner.left)) <= 0.5, `the glyph as far from the right edge as the title from the left: ${glyphInset} vs ${kv.title.left - kv.inner.left}`)
   near(kv.header.top, kv.inner.top, 'the header starts at the edge')
   near(kv.title.top - kv.inner.top, STEP, 'the step above the title line')
   assert.equal(kv.header.borderBottom, '0px', 'no line under the header')
