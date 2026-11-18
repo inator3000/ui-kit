@@ -169,13 +169,16 @@ const rectOf = (element: Element): Rect => {
   return { left, top, width, height }
 }
 
-// How far the boxes around `element` (the page among them) have scrolled, together.
+// How far the boxes around `element` (the page among them) have scrolled,
+// together: up to a fixed one (a modal dialog, a sheet), which the scroll of
+// the boxes around it does not move.
 function scrolledAbove(element: Element) {
   let x = 0
   let y = 0
   for (let at = element.parentElement; at; at = at.parentElement) {
     x += at.scrollLeft
     y += at.scrollTop
+    if (getComputedStyle(at).position === 'fixed') break
   }
   return { x, y }
 }

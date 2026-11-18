@@ -12,11 +12,12 @@ API change; no backend-kit change.
 
 - `useReorderLists` looks for the dragged item's own list where it was when
   the drag began, moved only by the scroll of the page and of the boxes
-  around it. It was moved by wherever its container had gone, so a list
-  above that grew to make room for the slot, pushing the own list down, or
-  an application moving the emptied list aside, took the item's place with
-  it. Held back where it was, the item stayed in the other list and a drop
-  there moved it.
+  around it (up to a fixed one, a modal dialog or a sheet, which the
+  page's scroll does not move). It was moved by wherever its container had
+  gone, so a list above that grew to make room for the slot, pushing the
+  own list down, or an application moving the emptied list aside, took the
+  item's place with it. Held back where it was, the item stayed in the
+  other list and a drop there moved it.
 
 ## 1.76.0 — 2026-11-18
 

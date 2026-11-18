@@ -187,3 +187,38 @@ test('a card taken into the list above goes back where it was, moved by the page
   await page.waitForFunction(() => !document.querySelector('.ik-reorder-lifted'))
   assert.equal((await fixture()).moves.length, moves)
 })
+
+// In a fixed box (a modal dialog, a sheet) the page's scroll does not move the
+// lists: where the card was is still where it was, and held there it goes back.
+test('in a fixed box, a card taken into the list above goes back where it was, the page scrolled behind it', { skip }, async () => {
+  await page.close()
+  page = await openPage('../fixtures/v2-reorder-lists-page.mjs')
+  await page.evaluate(() => {
+    document.body.style.minHeight = '3000px'
+    Object.assign(document.getElementById('board').style, { position: 'fixed', inset: '0', overflow: 'auto', alignContent: 'start' })
+  })
+  const handle = await box('#card-Paid .handle')
+  const counts = await box('#card-Counts')
+  const paid = await box('#card-Paid')
+  const at = { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }
+  const over = at.y + (counts.y + counts.height / 2) - (paid.y + paid.height / 2)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(at.x, at.y + 8, { steps: 2 })
+  await page.mouse.move(at.x, over, { steps: 10 })
+  await page.waitForTimeout(200)
+  assert.equal((await fixture()).target.list, 0)
+  await page.evaluate(() => window.scrollTo({ top: 80, behavior: 'instant' }))
+  assert.ok((await page.evaluate(() => window.scrollY)) > 60)
+  // Straight back: on the way, a list it passes through could take it first.
+  await page.mouse.move(at.x, at.y)
+  for (let frame = 0; frame < 12; frame += 1) {
+    await page.mouse.move(at.x, at.y + (frame % 2))
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => resolve())))
+  }
+  assert.deepEqual((await fixture()).target, { list: 1, index: 0 })
+  const moves = (await fixture()).moves.length
+  await page.mouse.up()
+  await page.waitForFunction(() => !document.querySelector('.ik-reorder-lifted'))
+  assert.equal((await fixture()).moves.length, moves)
+})
