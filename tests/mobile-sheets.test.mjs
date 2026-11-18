@@ -408,6 +408,32 @@ test('the v2 sheet reveals a code field\'s box, not the top of its text', async 
   sheet.remove()
 })
 
+// A tall field in a sheet body the keyboard has made shorter than it is not
+// the body's own text: the body scrolls it into view (v1 and v2 sheets).
+test('a field taller than the sheet body above the keyboard is still scrolled into view', async () => {
+  for (const path of ['/src/composables/useKeyboardInset.ts', '/src/v2/composables/useKeyboardInset.ts']) {
+    const { revealInSheet } = await loadModule(path)
+    const sheet = document.createElement('div')
+    const body = document.createElement('div')
+    body.style.overflowY = 'auto'
+    const area = document.createElement('textarea')
+    body.append(area)
+    sheet.append(body)
+    document.body.append(sheet)
+    Object.defineProperty(body, 'scrollHeight', { configurable: true, value: 900 })
+    Object.defineProperty(body, 'clientHeight', { configurable: true, value: 208 })
+    body.getBoundingClientRect = () => ({ top: 200, bottom: 408, left: 0, right: 390, height: 208, width: 390 })
+    area.getBoundingClientRect = () => {
+      const top = 460 - body.scrollTop
+      return { top, bottom: top + 240, left: 16, right: 374, height: 240, width: 358 }
+    }
+
+    revealInSheet(area, sheet)
+    assert.equal(body.scrollTop, 248, `${path}: the field's top in view`)
+    sheet.remove()
+  }
+})
+
 // A checkbox opens no keyboard, so the kit leaves it to the browser; a select
 // is still a field the user fills in, and is revealed like a text input.
 test('a checkbox the keyboard covers is left alone, a select is scrolled into view', async () => {
