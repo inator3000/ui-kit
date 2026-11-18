@@ -74,7 +74,8 @@ export function installSubmitShortcut(): void {
   const forget = () => { submittedDialog = null }
   document.addEventListener('pointerdown', forget, { capture: true, passive: true })
   document.addEventListener('keydown', (event) => {
-    if (!isModifierOnly(event)) forget()
+    // A key held down repeats: its repeats are no new key (Ctrl+Enter held).
+    if (!isModifierOnly(event) && !event.repeat) forget()
   }, { capture: true, passive: true })
   document.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return

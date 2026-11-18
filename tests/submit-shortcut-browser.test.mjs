@@ -149,6 +149,19 @@ test('a dialog saved with Ctrl+Enter gives the focus back to its opener with no 
   }
 })
 
+test('a Ctrl+Enter held until the keys repeat still gives the focus back unringed', { skip }, async () => {
+  await openFromOpener('pointer')
+  await page.keyboard.down('Control')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.down('Enter')
+  await page.keyboard.up('Enter')
+  await page.keyboard.up('Control')
+  await closed()
+  assert.deepEqual(await done(), ['save:closes'])
+  assert.deepEqual(await focusState(), { id: 'opener', visible: false, ring: false })
+})
+
 test('a Save reached with Tab and pressed with Enter keeps the ring; one clicked leaves none', { skip }, async () => {
   await openFromOpener('pointer')
   await page.locator('#dialog-cancel').focus()
