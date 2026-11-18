@@ -603,9 +603,13 @@ test('on a touch screen a finger hits a chevron 44px square, and the page does n
     return { size: [width, height], reach: [[-21, 0], [21, 0], [0, -21], [0, 21]].map(([dx, dy]) => button.contains(document.elementFromPoint(x + dx, y + dy))) }
   })
   assert.deepEqual(hit.reach, [true, true, true, true], JSON.stringify(hit))
+  const ring = () => touch.evaluate(() => getComputedStyle(document.querySelector('[aria-label="More pages"] .ik-page-tabs__more-face')).borderTopColor)
+  const atRest = await ring()
   await touch.tap('[aria-label="More pages"]')
   assert.ok(await until(touch, () => document.querySelector('.ik-page-tabs__list').scrollLeft > 0, true), true)
   assert.equal((await chevrons(touch)).previous, true)
+  // The tap leaves the chevron as it was, not lit as under a mouse.
+  assert.equal(await ring(), atRest)
   const page = await touch.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   assert.ok(page <= 0, String(page))
   await touch.close()

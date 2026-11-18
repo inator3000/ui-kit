@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.77.1 — 2026-11-18
+
+A patch release for thinginator's dashboard pages. No API
+change; no backend-kit change.
+
+### Fixed
+
+- v2 `PageTabs` chevrons: on a touch screen a tapped chevron no longer
+  stays lit with the brand-coloured ring a mouse's hover draws (the hover
+  is a mouse's only, `(hover: hover) and (pointer: fine)`, as `Button`'s).
+
 ## 1.77.0 — 2026-11-18
 
 A minor release for thinginator's dashboard pages: a page

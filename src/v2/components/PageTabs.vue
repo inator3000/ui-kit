@@ -446,8 +446,11 @@ defineExpose({ tabId })
   background: var(--color-surface-2, #212125);
   box-shadow: 0 1px 4px rgba(0, 0, 0, .35);
 }
-.ik-page-tabs__more:hover .ik-page-tabs__more-face {
-  border-color: color-mix(in srgb, var(--color-brand, #f5a524) 50%, var(--color-border, #2a2a2e));
+/* A mouse's: a finger's tap would leave it lit. */
+@media (hover: hover) and (pointer: fine) {
+  .ik-page-tabs__more:hover .ik-page-tabs__more-face {
+    border-color: color-mix(in srgb, var(--color-brand, #f5a524) 50%, var(--color-border, #2a2a2e));
+  }
 }
 .ik-page-tabs__more:focus-visible {
   outline: none;
