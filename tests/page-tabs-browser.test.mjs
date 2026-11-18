@@ -575,6 +575,20 @@ test('while a tab is dragged the chevrons step aside, and come back once it is d
   await page.evaluate(() => window.reset())
 })
 
+test('a mouse over a chevron lights its ring', { skip }, async () => {
+  await page.evaluate(() => window.reset())
+  await settled(page, 0)
+  await page.evaluate(() => { window.long('l1'); window.state.width = 600 })
+  await settled(page, 0)
+  const ring = () => page.evaluate(() => getComputedStyle(document.querySelector('[aria-label="More pages"] .ik-page-tabs__more-face')).borderTopColor)
+  await page.mouse.move(0, 0)
+  const atRest = await ring()
+  await page.hover('[aria-label="More pages"]')
+  assert.notEqual(await ring(), atRest)
+  await page.mouse.move(0, 0)
+  await page.evaluate(() => window.reset())
+})
+
 test('with reduced motion a chevron moves the strip at once', { skip }, async () => {
   await page.evaluate(() => window.reset())
   await settled(page, 0)
