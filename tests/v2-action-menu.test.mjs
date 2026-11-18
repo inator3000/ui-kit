@@ -11,7 +11,7 @@ import { closeDom, loadModule, mount, settle, tabStops } from './support/dom.mjs
 // layout, so where the menu lands is the browser test; here it is open by
 // ARIA and class.
 const { ActionMenu } = await loadModule('/dist/v2.js')
-const { h } = await import('vue')
+const { h, reactive } = await import('vue')
 const { createMemoryHistory, createRouter } = await import('vue-router')
 after(closeDom)
 
@@ -96,6 +96,18 @@ test('with words on the button, a title stays its tooltip as the pointer comes o
   await settle()
   trigger().dispatchEvent(new window.Event('pointerenter'))
   assert.equal(trigger().getAttribute('title'), 'Export the list as CSV')
+})
+
+test('with words on the button, a title given after mount is its tooltip', async () => {
+  // A title that comes late (loaded words, `busy ? 'Exporting…' : ''`).
+  const props = reactive({ options, label: 'Export', title: '' })
+  mounted = mount(ActionMenu, props)
+  await settle()
+  props.title = 'Export as CSV'
+  await settle()
+  assert.equal(trigger().getAttribute('title'), 'Export as CSV')
+  trigger().dispatchEvent(new window.Event('pointerenter'))
+  assert.equal(trigger().getAttribute('title'), 'Export as CSV')
 })
 
 test('a label makes the button one with words, the glyph before them', async () => {

@@ -15,14 +15,22 @@ export const isCut = (element: Element | null | undefined): boolean => !!element
 type CutTitle = string | boolean | undefined
 
 const values = new WeakMap<HTMLElement, CutTitle>()
+// The tooltip it last set: turned off, it takes away only that one, not a
+// title the element has been given since (an `ActionMenu`'s own `title`).
+const set = new WeakMap<HTMLElement, string>()
 
 function sync(element: HTMLElement) {
   const value = values.get(element)
   if (value === false) return
   const measured = typeof value === 'string' ? element.querySelector(value) : element
   const text = measured?.textContent?.trim() ?? ''
-  if (text && isCut(measured)) element.title = text
-  else element.removeAttribute('title')
+  if (text && isCut(measured)) {
+    element.title = text
+    set.set(element, text)
+  } else {
+    element.removeAttribute('title')
+    set.delete(element)
+  }
 }
 
 function onEnter(event: Event) {
@@ -37,10 +45,14 @@ export const vCutTitle: ObjectDirective<HTMLElement, CutTitle> = {
   updated(element, { value, oldValue }) {
     values.set(element, value)
     // Turned off: a tooltip it set is not left behind.
-    if (value === false && oldValue !== false) element.removeAttribute('title')
+    if (value === false && oldValue !== false) {
+      if (set.has(element) && element.title === set.get(element)) element.removeAttribute('title')
+      set.delete(element)
+    }
   },
   beforeUnmount(element) {
     element.removeEventListener('pointerenter', onEnter)
     values.delete(element)
+    set.delete(element)
   },
 }
