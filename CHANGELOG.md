@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.80.0 — 2026-11-19
+
+A minor release for thinginator's Things toolbar on a phone.
+Backward compatible; no backend-kit change.
+
+### Added
+
+- v2 `SegmentedPicker` `iconOnly` (`boolean | 'phone'`, default `false`): a
+  segment that has an `icon` is drawn as the icon alone on a 36px square,
+  its label kept for screen readers, the radio named (`aria-label`) and
+  titled by the label (`"Tokens, 4"` with a count). The picker loses its
+  inset and is a control's 36px tall; the thumb is the chosen square. A
+  segment without an icon keeps its words. `'phone'` does this only up to
+  767px (`IK_MOBILE_BREAKPOINT`) and a desktop keeps the words, untitled.
+  A Rows / Cards / Table switch at 390 so fits one line beside a sort and a
+  Select, where the words pushed the toolbar to a third line.
+
 ## 1.79.5 — 2026-11-18
 
 A patch release for thinginator's dashboard JSON editor. No

@@ -8,6 +8,8 @@
       'ik-segments--crowded': options.length >= 4,
       'ik-segments--fit-content': fit === 'content',
       'ik-segments--disabled': disabled,
+      'ik-segments--icon-only': iconOnly === true,
+      'ik-segments--icon-only-phone': iconOnly === 'phone',
     }"
     :style="{ '--ik-segment-count': String(Math.max(options.length, 1)) }"
     role="radiogroup"
@@ -20,12 +22,13 @@
       :key="String(option.value)"
       type="button"
       class="ik-segments__option"
-      :class="{ 'ik-segments__option--active': option.value === modelValue }"
+      :class="{ 'ik-segments__option--active': option.value === modelValue, 'ik-segments__option--icon': !!option.icon }"
       :style="option.tone ? { '--ik-segment-tone': option.tone } : undefined"
       :disabled="disabled || option.disabled"
       role="radio"
       :aria-checked="option.value === modelValue"
-      :aria-label="option.count !== undefined ? `${option.label}, ${option.count}` : undefined"
+      :aria-label="option.count !== undefined ? `${option.label}, ${option.count}` : iconsAlone && option.icon ? option.label : undefined"
+      :title="iconsAlone && option.icon ? option.label : undefined"
       :tabindex="tabIndex(option, index)"
       :data-segment-index="index"
       @click="select(option)"
@@ -55,8 +58,13 @@
 // follows its label 4px after it, in the label's face, muted; the segment
 // keeps the width of the label with `countDigits` zeros (3) after it, the
 // label and its count centred in it, so a count that changes moves nothing.
-// The radio is named "Active, 61".
+// The radio is named "Active, 61". `iconOnly` shows a segment that has an
+// icon as that icon alone, on a 36px square (the label kept for screen
+// readers, and the segment named and titled by it); `'phone'` does so only
+// at a phone's width, a desktop keeps the words.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { IK_MOBILE_BREAKPOINT } from '../constants'
+import { useMediaQuery } from '../composables/useMediaQuery'
 import type { SegmentOption } from './segmentedPicker'
 
 const props = withDefaults(defineProps<{
@@ -68,16 +76,26 @@ const props = withDefaults(defineProps<{
   fit?: 'equal' | 'content'
   /** The digits a segment's `count` has room for: one that changes within them moves nothing. */
   countDigits?: number
+  /**
+   * Segments with an `icon` shown as the icon alone, each a 36px square
+   * named and titled by its label: always (`true`) or at a phone's width
+   * (`'phone'`, up to 767px).
+   */
+  iconOnly?: boolean | 'phone'
 }>(), {
   disabled: false,
   ariaLabel: 'Choose an option',
   size: 'medium',
   fit: 'equal',
   countDigits: 3,
+  iconOnly: false,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 
 const root = useTemplateRef<HTMLDivElement>('root')
+const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
+// Whether the icons stand alone now: what names and titles the segments.
+const iconsAlone = computed(() => props.iconOnly === true || (props.iconOnly === 'phone' && phone.value))
 const thumb = ref<{ left: string; width: string } | null>(null)
 // On while the thumb moves with a transition: only after it was placed
 // from a layout with a size. A picker measured at 0 (hidden) places the
@@ -111,7 +129,7 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => observer?.disconnect())
-watch(() => [props.modelValue, props.options, props.fit, props.size], () => { void nextTick(placeThumb) }, { deep: true })
+watch(() => [props.modelValue, props.options, props.fit, props.size, iconsAlone.value], () => { void nextTick(placeThumb) }, { deep: true })
 
 // What a counted segment keeps room for: as many zeros (the kit's Inter has
 // no tabular figures; a zero is as wide as any) as `countDigits`.
@@ -338,6 +356,86 @@ function onKeydown(event: KeyboardEvent, index: number) {
   color: var(--color-text-muted);
 }
 
+/* Icons alone: each such segment a 36px square, the picker as tall as a
+   control beside it (no inset; the thumb is the chosen segment), the label
+   and any count kept for screen readers only. */
+.ik-segments--icon-only {
+  grid-template-columns: repeat(var(--ik-segment-count), auto);
+  gap: 0;
+  width: auto;
+  padding: 0;
+}
+
+.ik-segments--icon-only .ik-segments__option {
+  min-height: 36px;
+  border-radius: 9px;
+}
+
+.ik-segments--icon-only .ik-segments__option--icon {
+  width: 36px;
+  padding: 0;
+}
+
+.ik-segments--icon-only .ik-segments__option--icon .ik-segments__indicator {
+  width: 16px;
+  height: 16px;
+}
+
+.ik-segments--icon-only .ik-segments__option--icon .ik-segments__label,
+.ik-segments--icon-only .ik-segments__option--icon .ik-segments__counted {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.ik-segments--icon-only .ik-segments__thumb {
+  top: 0;
+  bottom: 0;
+  border-radius: 9px;
+}
+
+@media (max-width: 767px) {
+  .ik-segments--icon-only-phone {
+    grid-template-columns: repeat(var(--ik-segment-count), auto);
+    gap: 0;
+    width: auto;
+    padding: 0;
+  }
+
+  .ik-segments--icon-only-phone .ik-segments__option {
+    min-height: 36px;
+    border-radius: 9px;
+  }
+
+  .ik-segments--icon-only-phone .ik-segments__option--icon {
+    width: 36px;
+    padding: 0;
+  }
+
+  .ik-segments--icon-only-phone .ik-segments__option--icon .ik-segments__indicator {
+    width: 16px;
+    height: 16px;
+  }
+
+  .ik-segments--icon-only-phone .ik-segments__option--icon .ik-segments__label,
+  .ik-segments--icon-only-phone .ik-segments__option--icon .ik-segments__counted {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ik-segments--icon-only-phone .ik-segments__thumb {
+    top: 0;
+    bottom: 0;
+    border-radius: 9px;
+  }
+}
 
 @media (max-width: 520px) {
   .ik-segments--crowded .ik-segments__option {
