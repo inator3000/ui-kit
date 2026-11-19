@@ -8,8 +8,7 @@
       'ik-segments--crowded': options.length >= 4,
       'ik-segments--fit-content': fit === 'content',
       'ik-segments--disabled': disabled,
-      'ik-segments--icon-only': iconOnly === true,
-      'ik-segments--icon-only-phone': iconOnly === 'phone',
+      'ik-segments--icon-only': iconsAlone,
     }"
     :style="{ '--ik-segment-count': String(Math.max(options.length, 1)) }"
     role="radiogroup"
@@ -27,8 +26,8 @@
       :disabled="disabled || option.disabled"
       role="radio"
       :aria-checked="option.value === modelValue"
-      :aria-label="option.count !== undefined ? `${option.label}, ${option.count}` : iconsAlone && option.icon ? option.label : undefined"
-      :title="iconsAlone && option.icon ? option.label : undefined"
+      :aria-label="option.count !== undefined ? named(option) : iconsAlone && option.icon ? option.label : undefined"
+      :title="iconsAlone && option.icon ? named(option) : undefined"
       :tabindex="tabIndex(option, index)"
       :data-segment-index="index"
       @click="select(option)"
@@ -94,8 +93,11 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>()
 
 const root = useTemplateRef<HTMLDivElement>('root')
 const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
-// Whether the icons stand alone now: what names and titles the segments.
+// Whether the icons stand alone now: the one condition for the layout and
+// for the segments' names and titles.
 const iconsAlone = computed(() => props.iconOnly === true || (props.iconOnly === 'phone' && phone.value))
+/** A segment's name: its label, and its count after a comma ("Active, 61"). */
+const named = (option: SegmentOption<T>) => option.count === undefined ? option.label : `${option.label}, ${option.count}`
 const thumb = ref<{ left: string; width: string } | null>(null)
 // On while the thumb moves with a transition: only after it was placed
 // from a layout with a size. A picker measured at 0 (hidden) places the
@@ -356,9 +358,10 @@ function onKeydown(event: KeyboardEvent, index: number) {
   color: var(--color-text-muted);
 }
 
-/* Icons alone: each such segment a 36px square, the picker as tall as a
-   control beside it (no inset; the thumb is the chosen segment), the label
-   and any count kept for screen readers only. */
+/* Icons alone (always, or on a phone: `iconsAlone`): each such segment a
+   36px square, the picker as tall as a control beside it (no inset; the
+   thumb is the chosen segment), the label and any count kept for screen
+   readers only, and in the segment's title. */
 .ik-segments--icon-only {
   grid-template-columns: repeat(var(--ik-segment-count), auto);
   gap: 0;
@@ -395,46 +398,6 @@ function onKeydown(event: KeyboardEvent, index: number) {
   top: 0;
   bottom: 0;
   border-radius: 9px;
-}
-
-@media (max-width: 767px) {
-  .ik-segments--icon-only-phone {
-    grid-template-columns: repeat(var(--ik-segment-count), auto);
-    gap: 0;
-    width: auto;
-    padding: 0;
-  }
-
-  .ik-segments--icon-only-phone .ik-segments__option {
-    min-height: 36px;
-    border-radius: 9px;
-  }
-
-  .ik-segments--icon-only-phone .ik-segments__option--icon {
-    width: 36px;
-    padding: 0;
-  }
-
-  .ik-segments--icon-only-phone .ik-segments__option--icon .ik-segments__indicator {
-    width: 16px;
-    height: 16px;
-  }
-
-  .ik-segments--icon-only-phone .ik-segments__option--icon .ik-segments__label,
-  .ik-segments--icon-only-phone .ik-segments__option--icon .ik-segments__counted {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .ik-segments--icon-only-phone .ik-segments__thumb {
-    top: 0;
-    bottom: 0;
-    border-radius: 9px;
-  }
 }
 
 @media (max-width: 520px) {

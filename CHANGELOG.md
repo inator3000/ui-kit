@@ -11,8 +11,9 @@ Backward compatible; no backend-kit change.
 
 - v2 `SegmentedPicker` `iconOnly` (`boolean | 'phone'`, default `false`): a
   segment that has an `icon` is drawn as the icon alone on a 36px square,
-  its label kept for screen readers, the radio named (`aria-label`) and
-  titled by the label (`"Tokens, 4"` with a count). The picker loses its
+  its label (and any count) kept for screen readers, the radio named
+  (`aria-label`) and titled by the label, a count after it in both
+  (`"Tokens, 4"`). The picker loses its
   inset and is a control's 36px tall; the thumb is the chosen square. A
   segment without an icon keeps its words. `'phone'` does this only up to
   767px (`IK_MOBILE_BREAKPOINT`) and a desktop keeps the words, untitled.

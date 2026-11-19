@@ -92,7 +92,7 @@ test('iconOnly: a press and the arrows still choose; the thumb follows to the ch
   assertIconsAlone(one, 'phone after choosing Cards')
 })
 
-test('iconOnly: a small picker\'s icons are 36px too; a segment without an icon keeps its label, a count stays in the name', { skip }, async () => {
+test('iconOnly: a small picker\'s icons are 36px too; a segment without an icon keeps its label, a count stays in the name and the title', { skip }, async () => {
   await at(390)
   const one = await seen('mixed')
   const [icon, word] = one.radios
@@ -100,5 +100,6 @@ test('iconOnly: a small picker\'s icons are 36px too; a segment without an icon 
   assert.ok(word.rect[3] >= 36, `the word segment as tall: ${word.rect}`)
   assert.ok(word.labelWidth > 20 && word.title === null, 'the segment without an icon shows its word, untitled')
   assert.equal(await page.locator('#mixed').getByRole('radio', { name: 'Tokens, 4', exact: true }).count(), 1)
+  assert.equal(icon.title, 'Tokens, 4', 'a count hidden with the label is in the title too')
   assert.equal(await page.locator('#mixed').getByRole('radio', { name: 'Invites', exact: true }).count(), 1)
 })
