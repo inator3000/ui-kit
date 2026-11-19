@@ -55,3 +55,24 @@ test('a press on the arrow turns the way; a manual order has no arrow', { skip }
   assert.equal(manual.arrow, null)
   assert.ok(manual.pill.right - manual.chip.right <= 1.5, 'the field ends the pill')
 })
+
+// A disabled control dims as a whole, its frame with it, as a disabled
+// SelectChip does: the pill drawn at .48 once, not its text alone.
+test('a disabled pill dims as a whole, once', { skip }, async () => {
+  const seen = await page.evaluate(() => {
+    // What the eye gets: the product of opacities from the element up.
+    const shown = (el) => { let o = 1; for (let e = el; e; e = e.parentElement) o *= parseFloat(getComputedStyle(e).opacity); return o }
+    const root = document.getElementById('off')
+    return {
+      pill: shown(root),
+      glyph: shown(root.querySelector('.ik-sort-chip__glyph')),
+      chip: shown(root.querySelector('.ik-select-chip__button')),
+      arrow: shown(root.querySelector('.ik-sort-direction')),
+      lone: shown(document.getElementById('sorted').querySelector('.ik-select-chip__button')),
+    }
+  })
+  for (const [part, o] of Object.entries({ pill: seen.pill, glyph: seen.glyph, chip: seen.chip, arrow: seen.arrow })) {
+    assert.ok(Math.abs(o - 0.48) < 0.01, `${part} at .48, ${o}`)
+  }
+  assert.equal(seen.lone, 1, 'an enabled pill is not dimmed')
+})

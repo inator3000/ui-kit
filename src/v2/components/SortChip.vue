@@ -1,5 +1,5 @@
 <template>
-  <span class="ik-sort-chip" role="group" :aria-label="label">
+  <span class="ik-sort-chip" :class="{ 'ik-sort-chip--disabled': disabled }" role="group" :aria-label="label">
     <component :is="icons.sort" class="ik-sort-chip__glyph" aria-hidden="true" />
     <SelectChip
       class="ik-sort-chip__field"
@@ -38,6 +38,8 @@
 // own name ("Sort by: Added") and the arrow its ("Sort descending").
 // `v-model:field` and `v-model:direction`; without a `direction` (a manual
 // order) the pill is the glyph and the field only, no hairline, no arrow.
+// `disabled` dims the pill as a whole, like any disabled kit control, not
+// its chip and arrow alone inside a full-strength frame.
 // `class`, `style` and other attributes (a `title`) land on the pill.
 import { icons } from '../icons/icons'
 import type { SelectChipOption } from './selectChip'
@@ -52,7 +54,7 @@ withDefaults(defineProps<{
   direction?: 'asc' | 'desc'
   /** The pill's name as a group. */
   label?: string
-  /** The field chip's name and its sheet's title ("Sort by: Added"). */
+  /** The field chip's name ("Sort by: Added" with the chosen field) and its sheet's title ("Sort by"). */
   fieldLabel?: string
   placeholder?: string
   ascendingLabel?: string
@@ -90,6 +92,14 @@ const emit = defineEmits<{
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 999px;
   background: rgba(255, 255, 255, .045);
+}
+.ik-sort-chip--disabled {
+  cursor: not-allowed;
+  opacity: .48;
+}
+.ik-sort-chip--disabled .ik-sort-chip__field .ik-select-chip__button:disabled,
+.ik-sort-chip--disabled .ik-sort-chip__direction:disabled {
+  opacity: 1;
 }
 .ik-sort-chip__glyph {
   flex: none;
