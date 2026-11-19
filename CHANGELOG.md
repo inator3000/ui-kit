@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.81.0 — 2026-11-19
+
+A minor release for thinginator's sort controls (thinginator #292).
+Backward compatible; no backend-kit change.
+
+### Added
+
+- v2 `SortChip`: a list's sort as one pill, a sort glyph, the field's chip
+  and, past a hairline, the direction's arrow (`[⇅ Added ▾ │ ↓]`), where a
+  "Sort" caption, a `SelectChip` and a `SortDirectionButton` stood apart.
+  `v-model:field` (`options` as a SelectChip's) and `v-model:direction`
+  (`'asc'` / `'desc'`; without it, a manual order, the pill is the field
+  alone). A `group` named by `label` ("Sort"); the chip keeps `fieldLabel`
+  ("Sort by: Added") and the arrow its own names. One 1px frame, 28px tall;
+  the chip and the arrow have none of their own. The field's list is a sheet
+  on a phone, as a SelectChip's. `class`, `style` and a `title` land on the
+  pill.
+- `icons.sort` (Lucide `arrow-up-down`): a sort as such, SortChip's glyph.
+
 ## 1.80.0 — 2026-11-19
 
 A minor release for thinginator's Things toolbar on a phone.

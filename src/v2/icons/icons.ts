@@ -17,6 +17,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   ArrowUp,
+  ArrowUpDown,
   Bell,
   Blocks,
   Box,
@@ -266,6 +267,8 @@ export const icons = {
   // down, go up to the parent place.
   up: glyph('arrow-up', ArrowUp),
   down: glyph('arrow-down', ArrowDown),
+  // A sort as such, before its field (SortChip).
+  sort: glyph('arrow-up-down', ArrowUpDown),
   // Go on to more of it ("All things →").
   next: glyph('arrow-right', ArrowRight),
   // A row's way in, a crumb's separator, the next photo; `back` the previous.
