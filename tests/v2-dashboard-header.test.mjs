@@ -38,11 +38,14 @@ test('the ISO week: Monday first, week 1 holds January 4th, the days before it b
 })
 
 test('the date label: the weekday, the long date as the locale orders it, and the week', () => {
-  assert.equal(dashboardDateLabel(new Date(2026, 9, 24), 'en-US'), 'Sat, October 24, 2026 · week 43')
+  assert.equal(dashboardDateLabel(new Date(2026, 9, 24), 'en-US'), 'Sat, October 24, 2026\u00a0·\u00a0week\u00a043')
+  // A narrow header wraps inside the date: the year, the dot, "week" and its
+  // number are one unbreakable piece, so "43" is never left alone on a line.
+  assert.equal(dashboardDateLabel(new Date(2026, 9, 24), 'en-US').split(' ').at(-1), '2026\u00a0·\u00a0week\u00a043')
   // en-GB puts the day before the month; the exact punctuation is the browser's ICU.
   const british = dashboardDateLabel(new Date(2026, 9, 24), 'en-GB')
-  assert.match(british, /^Sat,? 24 October 2026 · week 43$/, british)
-  assert.equal(dashboardDateLabel(new Date(2026, 9, 24).getTime()), 'Sat, October 24, 2026 · week 43', 'en-US by default')
+  assert.match(british, /^Sat,? 24 October 2026\u00a0·\u00a0week\u00a043$/, british)
+  assert.equal(dashboardDateLabel(new Date(2026, 9, 24).getTime()), 'Sat, October 24, 2026\u00a0·\u00a0week\u00a043', 'en-US by default')
 })
 
 const title = () => document.querySelector('.ik-page-header__title')

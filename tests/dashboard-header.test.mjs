@@ -27,7 +27,7 @@ test('dashboard date includes the canonical local date and ISO week', async () =
 
   assert.equal(
     model.dashboardDateLabel(new Date(2026, 6, 25, 13), 'en-US'),
-    'Sat, July 25, 2026 · week 30',
+    'Sat, July 25, 2026\u00a0·\u00a0week\u00a030',
   )
   assert.equal(model.dashboardIsoWeek(new Date(2024, 11, 30, 13)), 1)
   assert.equal(model.dashboardIsoWeek(new Date(2025, 0, 1, 13)), 1)
@@ -40,9 +40,9 @@ test('the dashboard date follows the page date format', async () => {
   const { date } = useDateTimeFormat()
   try {
     date.value = 'dotted'
-    assert.equal(model.dashboardDateLabel(new Date(2026, 6, 25, 13), 'en-US'), 'Sat, 25.07.2026 · week 30')
+    assert.equal(model.dashboardDateLabel(new Date(2026, 6, 25, 13), 'en-US'), 'Sat, 25.07.2026\u00a0·\u00a0week\u00a030')
     date.value = 'named'
-    assert.equal(model.dashboardDateLabel(new Date(2026, 6, 25, 13), 'en-US'), 'Sat, 25 Jul 2026 · week 30')
+    assert.equal(model.dashboardDateLabel(new Date(2026, 6, 25, 13), 'en-US'), 'Sat, 25 Jul 2026\u00a0·\u00a0week\u00a030')
   } finally {
     date.value = 'auto'
   }

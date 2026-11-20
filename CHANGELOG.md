@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.82.3 — 2026-11-20
+
+A patch release for thinginator's dashboard on a phone. No API
+change; no backend-kit change.
+
+### Fixed
+
+- `DashboardHeader`: the date line could wrap between "week" and its number,
+  leaving "47" alone on a line at 390px when Customize puts Done beside the
+  greeting. `dashboardDateLabel` (v1 and v2) now joins the date's last word,
+  the dot, "week" and the number with no-break spaces, so a narrow header
+  wraps inside the date ("Fri, November 20," / "2026 · week 47"). The text
+  is unchanged but for those spaces, which are U+00A0 now.
+
 ## 1.82.2 — 2026-11-20
 
 A patch release for thinginator's sort pill at 320px. No API

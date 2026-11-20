@@ -26,5 +26,7 @@ export function dashboardIsoWeek(input: Date | number = Date.now()): number {
 export function dashboardDateLabel(input: Date | number = Date.now(), locale = 'en-US'): string {
   const date = input instanceof Date ? input : new Date(input)
   const calendarDate = new Intl.DateTimeFormat(locale, { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' }).format(date)
-  return `${calendarDate} · week ${dashboardIsoWeek(date)}`
+  // The date's last word, the dot, "week" and its number break as one: a
+  // narrow header wraps inside the date, never leaving "47" alone on a line.
+  return `${calendarDate}\u00a0·\u00a0week\u00a0${dashboardIsoWeek(date)}`
 }

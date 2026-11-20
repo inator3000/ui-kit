@@ -26,5 +26,7 @@ export function dashboardDateLabel(
   const date = input instanceof Date ? input : new Date(input)
   // "Sat, October 24, 2026" in Auto, else the page's date format.
   const calendarDate = formatDate(date, { locale, weekday: true, autoStyle: 'long' })
-  return `${calendarDate} · week ${dashboardIsoWeek(date)}`
+  // The date's last word, the dot, "week" and its number break as one: a
+  // narrow header wraps inside the date, never leaving "47" alone on a line.
+  return `${calendarDate}\u00a0·\u00a0week\u00a0${dashboardIsoWeek(date)}`
 }
