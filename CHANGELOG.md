@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 1.82.1 — 2026-11-20
+
+A patch release for thinginator's Things page on a phone. No
+backend-kit change. `useSelectionMode`'s `press` takes the pointerdown
+event as an optional second argument; a call without it works as before.
+
+### Fixed
+
+- `useSelectionMode` on a phone: after a long press picked a row, the next
+  row wanted two taps. The long press kept one flag to drop the click its
+  lift would send, but a phone sends none as a long press lifts, so the flag
+  dropped the next row's first click instead. The click dropped is now only
+  the pressed row's, and only within a second of its lift.
+- `useSelectionMode` with two fingers: tapping two rows at once, one finger
+  down before the other was up, picked one of them or neither, and a row
+  held a moment later could be picked by a long press nobody made. All
+  presses shared one timer, so one finger's lift stopped the other's and
+  left its own running; and a browser sends no click for a tap made with
+  another finger down. With the pointerdown event (`press(item, event)`)
+  each pointer is its own press: a second finger down, on a row or not,
+  makes no long press of either; in selection mode each finger's tap picks
+  its row (or lets it go) as it lifts, once; a finger that moves more than
+  10px picks nothing. A finger alone still picks through the row's click.
+- The settings lists (Members, Users, API tokens, Invites) pass the event.
+
 ## 1.82.0 — 2026-11-20
 
 A minor release for thinginator's sort pill. No backend-kit
