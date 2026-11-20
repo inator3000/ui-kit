@@ -217,9 +217,14 @@ function requestClose(): Promise<boolean> {
 }
 defineExpose({ requestClose, placeFocus })
 
+// The control the kit put the focus on (as it opened, or as the body's first
+// control arrived), until the user moves on: a re-render that takes it away
+// hands the focus to the control that comes (the watch below).
+let placed: HTMLElement | null = null
 function placeFocus() {
   const root = body.value
   const control = root && props.initialFocus === 'control' ? firstControl(root, footer.value) : null
+  placed = control
   if (control) control.focus({ preventScroll: true })
   else panel.value?.focus({ preventScroll: true })
 }
@@ -300,6 +305,7 @@ watch(() => props.show, (visible) => {
   if (visible) {
     swipe.reset()
     lastFocused = null
+    placed = null
   } else if (asking.value) {
     asking.value = false
     answer(false)
@@ -323,10 +329,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 // v-if="record">` set together with `show`: the slot re-renders in the same
 // flush, after `shown` found nothing, and this runs before the first frame)
 // or one still loading. On the element's own `open`, not the transition's:
-// that only starts a frame later. The same when the focus is on nothing: a
-// body re-rendered as it opens (the form left from the last time swapped for
-// a Loading, a field for another) took away the control that had it, and the
-// browser dropped the focus to the page's body behind the dialog.
+// that only starts a frame later. The same when the control the kit placed
+// the focus on was taken away before the user moved on, and the focus is on
+// nothing: a body re-rendered as it opens (the form left from the last time
+// swapped for a Loading, a field for another) took it away, and the browser
+// dropped the focus to the page's body behind the dialog. A control the user
+// moved to and that goes leaves the focus where the browser puts it, as
+// before.
 // Whether the body scrolls, for the footer's line: measured whenever the
 // body or anything in it changes size, and when its children change.
 const scrolls = ref(false)
@@ -358,11 +367,14 @@ onMounted(() => {
   if (typeof MutationObserver === 'undefined' || !body.value) return
   contentWatch = new MutationObserver(() => {
     const active = document.activeElement
-    const lost = !active || active === document.body || active === document.documentElement
-    if (!props.show || !dialog.value?.open || (active !== panel.value && !lost)) return
+    const nowhere = !active || active === document.body || active === document.documentElement
+    const takenAway = nowhere && placed !== null && !placed.isConnected && lastFocused === placed
+    if (!props.show || !dialog.value?.open || (active !== panel.value && !takenAway)) return
     if (props.initialFocus === 'dialog') return
     const control = body.value ? firstControl(body.value, footer.value) : null
-    control?.focus({ preventScroll: true })
+    if (!control) return
+    placed = control
+    control.focus({ preventScroll: true })
   })
   contentWatch.observe(body.value, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled', 'tabindex'] })
 })

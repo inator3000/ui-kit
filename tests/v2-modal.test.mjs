@@ -186,6 +186,24 @@ test('a body re-rendered as it opens, its focused field taken away, gives the fo
   await until(page, () => document.querySelector('#reload').open, false)
 })
 
+// Only the control the kit placed the focus on: one the user moved to and
+// that then goes (a row's ×) does not send the focus to the body's first
+// field, out of sight at the top of a tall form.
+test('a control the user moved to and that goes leaves the focus off the first field', { skip }, async () => {
+  await page.click('#open')
+  await until(page, () => window.fixture.log.value.includes('entered'), true)
+  const after = await page.evaluate(async () => {
+    const shop = document.querySelector('#shop')
+    shop.focus()
+    shop.remove()
+    await new Promise(resolve => setTimeout(resolve, 60))
+    return document.activeElement.id || document.activeElement.tagName
+  })
+  assert.notEqual(after, 'name', 'not moved to the first field')
+  await set('open', false)
+  await until(page, () => document.querySelector('#form').open, false)
+})
+
 // The leave's own `close()` queues a `close` event; an application that asks
 // for the dialog again in the task the leave ends in has it up again when
 // that event arrives, and the event is no browser closing it (which would be

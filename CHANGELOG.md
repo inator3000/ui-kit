@@ -15,8 +15,11 @@ change; no backend-kit change.
   had just focused, and the browser dropped the focus to the page's `<body>`
   behind the dialog, where it stayed: Tab and a screen reader started
   outside it. The control that comes now takes the focus, as for a body
-  still loading. Seen in thinginator's Add card, Edit card, group, chart,
-  Edit JSON and Mark done dialogs.
+  still loading. Only the control the kit placed the focus on counts, and
+  only until the user moves on: a control the user moved to and that goes
+  leaves the focus where the browser puts it, as before. Seen in
+  thinginator's Add card, Edit card, group, chart, Edit JSON and Mark done
+  dialogs.
 
 ## 1.81.1 — 2026-11-20
 
