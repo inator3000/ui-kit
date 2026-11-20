@@ -119,6 +119,13 @@ const emit = defineEmits<{
   .ik-sort-chip {
     --ik-sort-chip-height: 36px;
   }
+  /* Before the hairline the chip keeps its insides tight: the arrow's own
+     room is the space on the hairline's other side. */
+  .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__button {
+    gap: 3px;
+    padding-right: 4px;
+    padding-left: 5px;
+  }
 }
 .ik-sort-chip--disabled {
   cursor: not-allowed;
@@ -144,12 +151,7 @@ const emit = defineEmits<{
   border: 0;
   background: transparent;
 }
-/* Before the hairline the chip keeps its insides tight: the arrow's own
-   room is the space on the hairline's other side. */
 .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__button {
-  gap: 3px;
-  padding-right: 4px;
-  padding-left: 5px;
   border-radius: 0;
 }
 @media (hover: hover) and (pointer: fine) {
