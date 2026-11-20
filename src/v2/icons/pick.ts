@@ -35,6 +35,8 @@ function graphemes(text: string): number {
 /**
  * One grapheme that draws as an emoji (🔧, 🇺🇦, 👨‍👩‍👧, 1️⃣, ©️), not a letter, a
  * word, two emoji, a pictograph drawn as text (`©`, `™`) or half a flag.
+ * It checks one grapheme cluster, not the RGI list: a cluster no font has
+ * as one emoji (`🔧‍🔧`) passes and draws as two.
  */
 export function isEmoji(text: string): boolean {
   const value = text.trim()
