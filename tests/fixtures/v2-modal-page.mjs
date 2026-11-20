@@ -30,12 +30,14 @@ createApp({
     const name = ref('')
     // A button at the footer's left edge, in ModalFooter's #meta (thinginator's "Import from a file").
     const aside = ref(false)
+    // The form as a centred card on a phone too (`mobileSheet: false`).
+    const card = ref(false)
     // Height of a filler at the end of the form's body: 0 fits, 1200 makes the body scroll.
     const filler = ref(0)
     const log = ref([])
     const note = (what) => { log.value = [...log.value, what] }
     const modal = ref(null)
-    window.fixture = { filler, open, rows, confirm, dirty, busy, tall, lazy, reload, reloadLoading, confirmInput, files, picker, name, aside, log, requestClose: () => modal.value.requestClose() }
+    window.fixture = { filler, open, rows, confirm, dirty, busy, tall, lazy, reload, reloadLoading, confirmInput, files, picker, name, aside, card, log, requestClose: () => modal.value.requestClose() }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
@@ -53,6 +55,7 @@ createApp({
         title: 'Edit thing',
         subtitle: 'INV-0042',
         size: 'compact',
+        mobileSheet: !card.value,
         dirty: dirty.value,
         busy: busy.value,
         tall: tall.value,

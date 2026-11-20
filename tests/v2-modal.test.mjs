@@ -50,7 +50,7 @@ const opening = () => page.evaluate(() => window.opening)
 beforeEach(async () => {
   if (skip) return
   await page.evaluate(() => {
-    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'reload', 'reloadLoading', 'confirmInput', 'files', 'picker', 'aside']) window.fixture[key].value = false
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'reload', 'reloadLoading', 'confirmInput', 'files', 'picker', 'aside', 'card']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
   await until(page, () => [...document.querySelectorAll('dialog')].some(dialog => dialog.open), false)
@@ -916,5 +916,24 @@ test('on a phone a button in the footer\'s #meta takes a 44px row of its own ove
     assert.deepEqual(g.asideFont, g.cancelFont, 'in the actions\' type')
   } finally {
     await phone.close()
+  }
+})
+
+test('a card at 520px and below gives a button in the footer\'s #meta a row of its own too, inset to inset over Cancel', { skip }, async () => {
+  const narrow = await openPage('../fixtures/v2-modal-page.mjs', { viewport: { width: 480, height: 844 } })
+  try {
+    await narrow.evaluate(() => { window.fixture.aside.value = true; window.fixture.card.value = true })
+    await narrow.click('#open')
+    await narrow.waitForTimeout(400)
+    const g = await footerButtons(narrow)
+    const sheet = await narrow.evaluate(() => document.querySelector('#form').classList.contains('ik-modal--sheet'))
+    assert.equal(sheet, false, 'a card, not a sheet')
+    near(g.aside.left - g.panel.left, g.cancel.left - g.panel.left, 'from the inset the actions start on')
+    near(g.panel.right - g.aside.right, g.panel.right - g.save.right, 'to the inset they end on')
+    assert.ok(g.aside.bottom <= g.cancel.top, 'over Cancel')
+    near(g.aside.height, 36, 'a card\'s button height')
+    assert.deepEqual(g.asideFont, g.cancelFont, 'in the actions\' type')
+  } finally {
+    await narrow.close()
   }
 })
