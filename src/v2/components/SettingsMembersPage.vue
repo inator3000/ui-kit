@@ -51,7 +51,7 @@
               @mousedown="$event.shiftKey && $event.preventDefault()"
               @click="onRow($event, item)"
               @keydown.enter.space.self.prevent="onRowKey(item)"
-              @pointerdown="press(item)"
+              @pointerdown="press(item, $event)"
               @pointerup="unpress"
               @pointerleave="unpress"
               @pointercancel="unpress"

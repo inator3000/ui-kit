@@ -1,4 +1,4 @@
-import { ref, watch, type Ref } from 'vue'
+import { getCurrentScope, onScopeDispose, ref, watch, type Ref } from 'vue'
 import type { RowSelection } from './useRowSelection'
 
 /** The kit's own checkbox cells: a click in one is the checkbox's, not the row's. */
@@ -15,7 +15,9 @@ export type SelectionModeOptions = {
 
 // How long a pointer held still on a row picks it (a long press).
 const HOLD_MS = 500
-// How long after a long press ends the browser's click for it may still come.
+// How far a finger may move and still be pressing the row; further, it scrolls.
+const SLOP = 10
+// How long after a press is done the browser's click for it may still come.
 const CLICK_LAG = 1000
 
 // A settings list's selection mode, the same in every list: Select (or
@@ -25,6 +27,15 @@ const CLICK_LAG = 1000
 // row enters it; leaving it (Done, Esc) drops what was picked. A row that
 // cannot be picked does nothing in selection mode. A click inside a
 // checkbox cell (`checkSelector`) is left to the checkbox.
+//
+// On a phone each pointer is its own press (`press(item, event)`). A second
+// finger down is no long press, for either; a finger that moves past a few
+// pixels scrolls and picks nothing. A finger's tap is the browser's click,
+// except while another finger is down: then the browser sends no click, and
+// in selection mode the tap picks its row (or lets it go) as it lifts. A
+// click the browser sends for a press already answered (a long press, such a
+// tap) is not a second pick, and one it does not send leaves nothing behind
+// for the next row's.
 export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>, phone: Readonly<Ref<boolean>>, openRow: (item: T) => void, options: SelectionModeOptions = {}) {
   const checks = options.checkSelector ?? SELECTION_CHECK_SELECTOR
   const selecting = ref(false)
@@ -36,10 +47,9 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
   }
   watch(() => sel.picked.value.size, size => { if (size) selecting.value = true })
 
-  // The rows a long press picked, by id: when it ended (Infinity while the
-  // pointer is still down). The browser's click on one of them shortly after
-  // is that press's, not a new one; a phone sends none as a long press lifts,
-  // and the next row's click is then its own.
+  // The rows whose press is answered, by id: when it was done (Infinity
+  // while the pointer is still down). The browser's click on one of them
+  // shortly after is that press's, not a new one.
   const answered = new Map<string, number>()
   function answeredClick(item: T) {
     const at = answered.get(item.id)
@@ -47,9 +57,10 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
     answered.delete(item.id)
     return performance.now() - at < CLICK_LAG
   }
+  function done(item: T) {
+    if (answered.has(item.id)) answered.set(item.id, performance.now())
+  }
 
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let held: T | undefined
   function onRow(event: MouseEvent, item: T) {
     if (answeredClick(item)) return
     if (!event.shiftKey && !selecting.value) { openRow(item); return }
@@ -65,22 +76,96 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
     if (selecting.value) sel.pick(item, !sel.picked.value.has(item.id))
     else openRow(item)
   }
-  // A long press (half a second) on a phone picks the row.
-  function press(item: T) {
-    if (!phone.value || !sel.canPick(item)) return
-    unpress()
-    timer = setTimeout(() => {
-      held = item
-      answered.set(item.id, Infinity)
+
+  type Press = { item: T; x: number; y: number; touch: boolean; check: boolean; timer?: ReturnType<typeof setTimeout>; held: boolean; multi: boolean }
+  const presses = new Map<number, Press>()
+  function hold(press: Press) {
+    return setTimeout(() => {
+      press.timer = undefined
+      press.held = true
+      answered.set(press.item.id, Infinity)
       selecting.value = true
-      sel.pick(item, true)
+      sel.pick(press.item, true)
     }, HOLD_MS)
   }
-  function unpress() {
-    clearTimeout(timer)
-    if (held) answered.set(held.id, performance.now())
-    held = undefined
+  // Another finger is down: no press is a long one, and none gets a click.
+  function together() {
+    for (const press of presses.values()) { clearTimeout(press.timer); press.timer = undefined; press.multi = true }
   }
+  const handlers = { pointerdown: onDown, pointermove: onMove, pointerup: onUp, pointercancel: onCancel } as const
+  function listen(on: boolean) {
+    for (const [type, handler] of Object.entries(handlers) as [keyof typeof handlers, (event: PointerEvent) => void][]) {
+      if (on) window.addEventListener(type, handler, true)
+      else window.removeEventListener(type, handler, true)
+    }
+  }
+  function drop(id: number) {
+    const press = presses.get(id)
+    if (!press) return undefined
+    clearTimeout(press.timer)
+    presses.delete(id)
+    if (!presses.size) listen(false)
+    if (press.held) done(press.item)
+    return press
+  }
+  // Another pointer down anywhere, off the rows too, is a second finger.
+  function onDown(event: PointerEvent) {
+    if (!presses.has(event.pointerId)) together()
+  }
+  function onMove(event: PointerEvent) {
+    const press = presses.get(event.pointerId)
+    if (press && !press.held && Math.hypot(event.clientX - press.x, event.clientY - press.y) > SLOP) drop(event.pointerId)
+  }
+  // A finger's tap made with another down picks its row (or lets it go) as it lifts.
+  function onUp(event: PointerEvent) {
+    const press = drop(event.pointerId)
+    if (!press || press.held || !press.multi || !press.touch || press.check || !selecting.value || !sel.canPick(press.item)) return
+    sel.pick(press.item, !sel.picked.value.has(press.item.id))
+    answered.set(press.item.id, performance.now())
+  }
+  function onCancel(event: PointerEvent) { drop(event.pointerId) }
+
+  // The legacy press, without its pointer: one at a time, until `unpress`.
+  let legacy: Press | undefined
+  // A long press (half a second) on a phone picks the row. With its
+  // pointerdown event, the press is that pointer's alone and ends with it.
+  function press(item: T, event?: PointerEvent) {
+    if (!phone.value || !sel.canPick(item)) return
+    if (!event) {
+      unpress()
+      legacy = { item, x: 0, y: 0, touch: false, check: false, held: false, multi: false }
+      legacy.timer = hold(legacy)
+      return
+    }
+    // A primary pointer is the only one down: a press still kept is one
+    // whose end never reached the window (its row was drawn anew under it).
+    for (const id of [...presses.keys()]) if (id === event.pointerId || event.isPrimary) drop(id)
+    const one: Press = {
+      item,
+      x: event.clientX,
+      y: event.clientY,
+      touch: event.pointerType === 'touch',
+      check: !!(event.target as Element | null)?.closest?.(checks),
+      held: false,
+      multi: false,
+    }
+    if (!presses.size) listen(true)
+    presses.set(event.pointerId, one)
+    if (presses.size === 1) one.timer = hold(one)
+    else together()
+  }
+  // The end of a press without its pointer; a pointer's own press ends with it.
+  function unpress(event?: Event) {
+    if (event && 'pointerId' in event && presses.has(event.pointerId as number)) return
+    if (!legacy) return
+    clearTimeout(legacy.timer)
+    if (legacy.held) done(legacy.item)
+    legacy = undefined
+  }
+  if (getCurrentScope()) onScopeDispose(() => {
+    unpress()
+    for (const id of [...presses.keys()]) drop(id)
+  })
 
   return { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress }
 }
