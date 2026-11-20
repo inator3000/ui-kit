@@ -25,6 +25,12 @@ optional `ColumnPickerOption` fields; no backend-kit change.
 - `useReorder`: a list inside an open popover lifted its dragged copy into
   the body, under the popover's top layer, so it vanished while held. The
   copy goes into the popover, as it already did into an open dialog.
+- `useReorder` / `useReorderLists`: a list counted, measured and picked up
+  every `[data-reorder-index]` inside its container, another list's too:
+  with a ColumnPicker (now itself a reorderable list) in a table's bar, a
+  row's move was told "position 3 of 9" for four rows. Each list's
+  `item(index)` now also carries `data-reorder-list`, its own mark, and the
+  list sees only its own items. Bind `item(index)` whole, as before.
 
 ## 1.82.5 — 2026-11-20
 

@@ -27,7 +27,10 @@ const TOUCH_SLOP_PX = 8
 // (an item's ⋮, a field, its menu or a dialog it opens). The item itself
 // may be a link or a button: that one does drag.
 const OWN_CONTROLS = 'button, input, textarea, select, label, summary, [contenteditable=""], [contenteditable="true"], [role="button"], [role="menuitem"], [role="option"], [role="checkbox"], [role="switch"], dialog, [popover], [data-reorder-ignore]'
-const ITEM = '[data-reorder-index]'
+// Each list's items carry its own mark beside their index: a list whose
+// container also holds another (a ColumnPicker in a table's bar) counts,
+// measures and picks up its own items only.
+let lastList = 0
 
 export type ReorderOptions = {
   /** The element around the items (a ref, a getter); each item carries `item(index)`. */
@@ -80,7 +83,7 @@ export type ReorderLists = {
   /** Where it would land if dropped now. */
   target: Readonly<Ref<ReorderPlace | null>>
   /** The attributes of the item at `index` of its list: bind them on its element, inside that list's container. */
-  item: (index: number) => { 'data-reorder-index': number, 'data-reorder-press'?: '' }
+  item: (index: number) => { 'data-reorder-index': number, 'data-reorder-list': string, 'data-reorder-press'?: '' }
   /** Move without a drag (the keyboard's way, a phone's ← and →): `onMove`, then told to a screen reader. */
   move: (from: ReorderPlace, to: ReorderPlace) => void
   /** Put a dragged item back where it was, as Escape does. */
@@ -93,7 +96,7 @@ export type Reorder = {
   /** Where it would land if dropped now. */
   target: Readonly<Ref<number | null>>
   /** The attributes of the item at `index`: bind them on its element (`v-bind`), a child of the container or deeper. */
-  item: (index: number) => { 'data-reorder-index': number, 'data-reorder-press'?: '' }
+  item: (index: number) => { 'data-reorder-index': number, 'data-reorder-list': string, 'data-reorder-press'?: '' }
   /**
    * Move without a drag (Move up, Move down, to the top, to the bottom: the
    * keyboard's way, and a touch screen's): `onMove`, then the move is told
@@ -264,6 +267,7 @@ function liftedCopy(element: HTMLElement, rect: Rect): HTMLElement {
     copy.style.setProperty(name, computed.getPropertyValue(name))
   }
   copy.removeAttribute('data-reorder-index')
+  copy.removeAttribute('data-reorder-list')
   copy.removeAttribute('id')
   for (const named of copy.querySelectorAll('[id]')) named.removeAttribute('id')
   copy.setAttribute('aria-hidden', 'true')
@@ -392,6 +396,8 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
   let press: Press | null = null
   let drag: Drag | null = null
   let settling = false
+  const own = String(++lastList)
+  const ITEM = `[data-reorder-list="${own}"]`
 
   const enabled = () => toValue(options.enabled ?? true) !== false
   const containers = () => [...(toValue(options.containers) ?? [])]
@@ -891,8 +897,8 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
     target: readonly(target),
     // Picked up by a long press (no handle, and on): iOS's link callout stays shut from the first touch.
     item: (index: number) => (!options.handle && enabled()
-      ? { 'data-reorder-index': index, 'data-reorder-press': '' as const }
-      : { 'data-reorder-index': index }),
+      ? { 'data-reorder-index': index, 'data-reorder-list': own, 'data-reorder-press': '' as const }
+      : { 'data-reorder-index': index, 'data-reorder-list': own }),
     move,
     cancel,
   }
