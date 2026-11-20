@@ -94,3 +94,17 @@ test('v2: Settings → Notifications has a glyph of its own and is found by push
   assert.notEqual(await drawing(v2.resolveNavIcon(section.label, section.key)), await drawing(v2.navIcons.account))
   assert.deepEqual(filterSettingsSections(Object.values(settingsSections), 'push').map(one => one.key), ['notifications'])
 })
+
+// thinginator's header puts an Edit-mode switch beside its ⋮, whose menu holds
+// Edit: the switch's glyph is not Edit's pencil, nor the options sliders or
+// the maintenance wrench a page draws elsewhere.
+test('v2: edit mode has a glyph of its own, unlike edit, options and maintenance', async () => {
+  const { icons } = await loadModule('/src/v2/icons/icons.ts')
+  assert.ok(icons.editMode, 'icons.editMode')
+  const own = await drawing(icons.editMode)
+  for (const other of ['edit', 'options', 'maintenance'])
+    assert.notEqual(own, await drawing(icons[other]), other)
+  // A switch, as Edit is an action: not a thing's own icon in a picker.
+  const { pickerIcons } = await loadModule('/src/v2/icons/pick.ts')
+  assert.ok(!pickerIcons().includes('editMode'), 'a picker leaves editMode out')
+})

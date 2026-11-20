@@ -88,6 +88,7 @@ import {
   Star,
   Tag,
   Tags,
+  TextCursorInput,
   Ticket,
   Trash,
   TriangleExclamationPoint,
@@ -261,6 +262,9 @@ export const icons = {
 
   /* Actions */
   edit: glyph('pencil', Pencil),
+  /* A page's fields open for typing in place: an Edit-mode switch's glyph,
+     drawn unlike the pencil of the Edit action beside it. */
+  editMode: glyph('text-cursor-input', TextCursorInput),
   delete: glyph('trash', Trash),
   /* Into another place: a folder with an arrow going in, not two arrows
      that read as a swap. */

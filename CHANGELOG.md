@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.86.0 — 2026-11-21
+
+A minor release for thinginator's Thing header on a phone.
+Additive: no change for an application that does not use it. No
+backend-kit change.
+
+### Added
+
+- `icons.editMode` (Lucide `text-cursor-input`): a page's fields open for
+  typing in place, the glyph of an Edit-mode switch. It draws unlike `edit`
+  (the pencil), so a header that has both the switch and an Edit action
+  (thinginator's Thing page, where Edit is in the ⋮ menu on a phone) no
+  longer shows two pencils, and unlike `options` and `maintenance`, which
+  the same app draws elsewhere. Lucide's ISC licence, as for every glyph
+  (`src/v2/icons/LICENSE-lucide.txt`); the icon is not one of the
+  Feather-derived ones, so that file's list is unchanged. A control, as
+  `edit` is: `IconPicker` (`iconControls`) does not offer it as a thing's
+  own icon.
+
 ## 1.85.0 — 2026-11-20
 
 A minor release for thinginator's dashboard cards: a card's
