@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 1.85.0 — 2026-11-20
+
+A minor release for thinginator's dashboard cards: a card's
+own icon. No backend-kit change.
+
+### Added
+
+- v2 `IconPicker`: the icon of a thing of the user's own, a name from
+  `icons`, one emoji, or null for the thing's `defaultIcon`. A button with
+  the icon drawn now and its name ("Icon: Camera") opens a panel under it:
+  a search by name and by drawing (`wrench` finds Maintenance), the
+  registry's subjects in a grid (each drawing once, controls such as close
+  and drag left out, `suggested` first), an "Or an emoji" field that
+  applies once it holds exactly one, and Default. A pick closes and puts
+  focus back on the button; Escape closes the panel and not the `Modal`
+  around it; the grid is one Tab stop the arrows move round by cell and by
+  row. Moneyinator's categories, familyinator's places and todoinator's
+  lists can take the same field.
+- v2 `IconGlyph`: a picked value drawn where a glyph goes. A name fills its
+  context's box as a glyph does; an emoji fills the same box at 0.82 of it,
+  14px in a 17px card header, as big to the eye as the glyphs beside it; a
+  name the registry no longer has draws `fallback`.
+- `resolveIcon`, `isEmoji`, `isIconName`, `iconLabel`, `pickerIcons`,
+  `searchIcons`, `iconControls`, `ICON_VALUE_MAX` (32): the rules the
+  picker keeps, for an application checking a value before it sends it.
+- v2 `icons`: the kinds of things a user files, Lucide's drawings as the
+  rest (ISC, `LICENSE-lucide.txt`): `car`, `bike`, `tools` (a hammer),
+  `power` (a plug), `laptop`, `monitor`, `book`, `clothes` (a shirt),
+  `gift`, `kitchen` (a cooking pot), `shipping` (a truck).
+
 ## 1.84.0 — 2026-11-20
 
 A minor release for thinginator's Maintenance card. No change to
