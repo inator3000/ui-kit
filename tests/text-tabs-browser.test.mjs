@@ -125,9 +125,16 @@ test('Tab reaches the open tab; arrows, Home and End open and focus the next one
   })
   await settled(page, 0)
   assert.equal(back, false, 'Alt+ArrowLeft is not taken')
-  for (const key of ['Alt+ArrowLeft', 'Control+Home', 'Meta+Home']) await page.keyboard.press(key)
+  await kind('Gamma').focus()
+  for (const key of ['Alt+ArrowLeft', 'Control+Home', 'Meta+Home', 'Alt+End']) {
+    await page.keyboard.press(key)
+    await settled(page, 0)
+    assert.equal(await focused(), 'Gamma', `${key} is pressed on the open tab`)
+    assert.equal((await state()).kind, 'c', `${key} opens nothing`)
+  }
+  await page.keyboard.press('Home')
   await settled(page, 0)
-  assert.equal((await state()).kind, 'c', 'a modified arrow, Home or End opens nothing')
+  assert.equal((await state()).kind, 'a', 'Home alone, on the same tab, opens the first')
 })
 
 test('on a 390px phone the tabs fit their card and a tab takes a press 4px above and below its line', { skip }, async () => {
