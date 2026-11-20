@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.82.2 — 2026-11-20
+
+A patch release for thinginator's sort pill at 320px. No API
+change; no backend-kit change.
+
+### Fixed
+
+- v2 `SortChip` on a phone: 1.82.0 made the pill 36px tall there and also
+  gave it the medium size's 16px glyph and 11px inset, so a small pill grew
+  from 123 to 135px across. On a 320px phone thinginator's Things toolbar
+  line (242px) no longer held the pill sorted by Added and the view's three
+  icons, and the icons went to a line of their own. On a phone the pill now
+  keeps its size's glyph and inset, and before the hairline the chip's
+  insides are tight (5px and 4px, 3px to the chevron; the arrow's room is on
+  the hairline's other side): 124.5px, and the line holds both again. The
+  height and the 36px targets are unchanged.
+
 ## 1.82.1 — 2026-11-20
 
 A patch release for thinginator's Things page on a phone. No

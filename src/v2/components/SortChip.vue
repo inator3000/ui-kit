@@ -36,9 +36,12 @@
 // arrow have no frames of their own and light up alone under a pointer.
 // `size` is a SegmentedPicker's, so the pill stands as tall as the view
 // picker beside it, its text that picker's size: `medium` (the default, as
-// the picker's) 36px at 13px, `small` 30px at 12.5px. On a phone (up to 767px) it is 36px at either size,
-// as tall as a picker's icons alone (`iconOnly`), its chip and arrow each a
-// 36px target for a finger. A `group` named by `label` ("Sort"); the chip keeps its
+// the picker's) 36px at 13px, `small` 30px at 12.5px. On a phone (up to
+// 767px) it is 36px at either size, as tall as a picker's icons alone
+// (`iconOnly`), its chip and arrow each a 36px target for a finger, and no
+// wider than its size makes it: a small pill with its arrow beside three
+// icons still fits a 320px phone's toolbar line.
+// A `group` named by `label` ("Sort"); the chip keeps its
 // own name ("Sort by: Added") and the arrow its ("Sort descending").
 // `v-model:field` and `v-model:direction`; without a `direction` (a manual
 // order) the pill is the glyph and the field only, no hairline, no arrow.
@@ -110,12 +113,11 @@ const emit = defineEmits<{
   --ik-sort-chip-glyph: 14px;
   padding-left: 9px;
 }
-/* A phone: as tall as a picker's 36px icon squares, a finger's target. */
+/* A phone: as tall as a picker's 36px icon squares, a finger's target; as
+   wide as the size makes it, so a toolbar's line holds what it held. */
 @media (max-width: 767px) {
   .ik-sort-chip {
     --ik-sort-chip-height: 36px;
-    --ik-sort-chip-glyph: 16px;
-    padding-left: 11px;
   }
 }
 .ik-sort-chip--disabled {
@@ -142,7 +144,12 @@ const emit = defineEmits<{
   border: 0;
   background: transparent;
 }
+/* Before the hairline the chip keeps its insides tight: the arrow's own
+   room is the space on the hairline's other side. */
 .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__button {
+  gap: 3px;
+  padding-right: 4px;
+  padding-left: 5px;
   border-radius: 0;
 }
 @media (hover: hover) and (pointer: fine) {

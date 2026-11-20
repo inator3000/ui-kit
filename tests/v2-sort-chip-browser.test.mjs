@@ -81,6 +81,28 @@ test('as tall as the view picker beside it, its text that picker\'s size; on a p
   }
 })
 
+// The phone's 36px pill takes no more room across than its size's: a small
+// pill sorted by Added with its arrow and a picker's three icons share the
+// 242px a 320px phone's toolbar line has (thinginator's Things), as the 28px
+// pill did. With the medium's glyph and insides the picker went under it.
+test('on a phone a small pill and three icons share a 320px phone\'s toolbar line', { skip }, async () => {
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 600 })
+    await page.waitForTimeout(150)
+    const seen = await page.evaluate(async () => {
+      await document.fonts.load('700 12.5px "JetBrains Mono"')
+      const root = document.getElementById('pair-narrow')
+      const box = el => el.getBoundingClientRect()
+      const pill = box(root.querySelector('.ik-sort-chip'))
+      const picker = box(root.querySelector('.ik-segments'))
+      return { pill: [pill.top, pill.right, pill.height], picker: [picker.top, picker.left, picker.height] }
+    })
+    assert.ok(Math.abs(seen.pill[0] - seen.picker[0]) <= 0.5, `${width}: one line, the pill at ${seen.pill[0]}, the picker at ${seen.picker[0]}`)
+    assert.ok(seen.picker[1] >= seen.pill[1], `${width}: the picker after the pill`)
+    assert.ok(Math.abs(seen.pill[2] - 36) <= 0.5 && Math.abs(seen.picker[2] - 36) <= 0.5, `${width}: both 36px`)
+  }
+})
+
 test('a press on the arrow turns the way; a manual order has no arrow', { skip }, async () => {
   const before = await page.getAttribute('#sorted .ik-sort-direction', 'aria-label')
   await page.click('#sorted .ik-sort-direction')
