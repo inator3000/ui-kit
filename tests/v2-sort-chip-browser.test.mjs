@@ -2,9 +2,11 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openDistPage } from './support/browser.mjs'
 
-// SortChip draws one pill: one 1px frame, 28px tall like a SelectChip, the
-// field's chip and the arrow inside it with no frames of their own, the arrow
-// at its right end past a hairline. A manual order is the glyph and the field.
+// SortChip draws one pill: one 1px frame, the field's chip and the arrow
+// inside it with no frames of their own, the arrow at its right end past a
+// hairline. A manual order is the glyph and the field. The pill is as tall as
+// the view picker it stands beside, its text that picker's size: a pill a
+// head shorter than its neighbour read as a smaller, lesser control.
 let page
 before(async () => {
   if (skip) return
@@ -34,7 +36,6 @@ test('one framed pill: the chip and the arrow inside it, frameless, the arrow at
     await page.waitForTimeout(100)
     const one = await seen('sorted')
     assert.equal(one.border, '1px')
-    assert.ok(Math.abs(one.pill.height - 28) <= 0.5, `28px tall, ${one.pill.height}`)
     assert.equal(one.chipBorder, 'none', 'the chip has no frame of its own')
     assert.equal(one.arrowBorder, 'none', 'the arrow has no frame of its own')
     for (const inner of [one.chip, one.arrow]) {
@@ -43,6 +44,40 @@ test('one framed pill: the chip and the arrow inside it, frameless, the arrow at
     }
     assert.ok(one.arrow.left >= one.chip.right, 'the arrow after the field')
     assert.ok(one.pill.right - one.arrow.right <= 1.5, 'the arrow at the right end')
+  }
+})
+
+// Beside a SegmentedPicker of its size: the same height and the same text
+// size on a desktop; on a phone, beside the picker's 36px icon squares, a
+// pill as tall, its chip and arrow each a 36px target for a finger.
+test('as tall as the view picker beside it, its text that picker\'s size; on a phone, 36px targets', { skip }, async () => {
+  for (const width of [1280, 390, 360]) {
+    await page.setViewportSize({ width, height: 600 })
+    await page.waitForTimeout(150)
+    for (const size of ['small', 'medium']) {
+      const pair = await page.evaluate((id) => {
+        const root = document.getElementById(id)
+        const h = el => el.getBoundingClientRect().height
+        const pill = root.querySelector('.ik-sort-chip')
+        const picker = root.querySelector('.ik-segments')
+        const chip = pill.querySelector('.ik-select-chip__button')
+        const arrow = pill.querySelector('.ik-sort-direction')
+        return {
+          pill: h(pill), picker: h(picker),
+          pillFont: getComputedStyle(pill.querySelector('.ik-select-chip__label')).fontSize,
+          pickerFont: getComputedStyle(picker.querySelector('.ik-segments__label')).fontSize,
+          chip: h(chip), arrow: h(arrow), arrowWidth: arrow.getBoundingClientRect().width,
+        }
+      }, `pair-${size}`)
+      const at = `${size} at ${width}`
+      assert.ok(Math.abs(pair.pill - pair.picker) <= 0.5, `${at}: the pill ${pair.pill}px, the picker ${pair.picker}px`)
+      assert.equal(pair.pillFont, pair.pickerFont, `${at}: the text's size`)
+      if (width < 768) {
+        for (const [part, value] of Object.entries({ chip: pair.chip, arrow: pair.arrow, 'arrow width': pair.arrowWidth })) {
+          assert.ok(value >= 36 - 0.5, `${at}: the ${part} a 36px target, ${value}`)
+        }
+      }
+    }
   }
 })
 

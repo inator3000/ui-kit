@@ -1,5 +1,5 @@
 <template>
-  <span class="ik-sort-chip" :class="{ 'ik-sort-chip--disabled': disabled }" role="group" :aria-label="label">
+  <span class="ik-sort-chip" :class="{ 'ik-sort-chip--medium': size === 'medium', 'ik-sort-chip--disabled': disabled }" role="group" :aria-label="label">
     <component :is="icons.sort" class="ik-sort-chip__glyph" aria-hidden="true" />
     <SelectChip
       class="ik-sort-chip__field"
@@ -32,9 +32,13 @@
 // past a hairline, the direction's arrow (↑ / ↓), where a caption "Sort", a
 // SelectChip and a SortDirectionButton stood apart. The field opens the
 // chip's list (a sheet on a phone); the arrow turns the way in one press.
-// The pill is a SelectChip's 28px, one 1px frame on a faint fill; inside it
-// the chip and the arrow have no frames of their own and light up alone
-// under a pointer. A `group` named by `label` ("Sort"); the chip keeps its
+// The pill is one 1px frame on a faint fill; inside it the chip and the
+// arrow have no frames of their own and light up alone under a pointer.
+// `size` is a SegmentedPicker's, so the pill stands as tall as the view
+// picker beside it, its text that picker's size: `small` 30px at 12.5px,
+// `medium` 36px at 13px. On a phone (up to 767px) it is 36px at either size,
+// as tall as a picker's icons alone (`iconOnly`), its chip and arrow each a
+// 36px target for a finger. A `group` named by `label` ("Sort"); the chip keeps its
 // own name ("Sort by: Added") and the arrow its ("Sort descending").
 // `v-model:field` and `v-model:direction`; without a `direction` (a manual
 // order) the pill is the glyph and the field only, no hairline, no arrow.
@@ -63,6 +67,8 @@ withDefaults(defineProps<{
   cancelLabel?: string
   /** On a phone the field's list is an action sheet; `false` keeps the popover. */
   mobileSheet?: boolean
+  /** A SegmentedPicker's size, to stand beside one: `small` 30px, `medium` 36px; 36px on a phone. */
+  size?: 'small' | 'medium'
 }>(), {
   direction: undefined,
   label: 'Sort',
@@ -73,6 +79,7 @@ withDefaults(defineProps<{
   disabled: false,
   cancelLabel: 'Cancel',
   mobileSheet: true,
+  size: 'small',
 })
 
 const emit = defineEmits<{
@@ -83,15 +90,33 @@ const emit = defineEmits<{
 
 <style>
 .ik-sort-chip {
+  /* The pill's height and its text's size, a SegmentedPicker's of the same size. */
+  --ik-sort-chip-height: 30px;
+  --ik-sort-chip-font: 12.5px;
+  --ik-sort-chip-glyph: 14px;
   display: inline-flex;
   flex: none;
   align-items: center;
   box-sizing: border-box;
-  height: 28px;
+  height: var(--ik-sort-chip-height);
   padding-left: 9px;
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 999px;
   background: rgba(255, 255, 255, .045);
+}
+.ik-sort-chip--medium {
+  --ik-sort-chip-height: 36px;
+  --ik-sort-chip-font: 13px;
+  --ik-sort-chip-glyph: 16px;
+  padding-left: 11px;
+}
+/* A phone: as tall as a picker's 36px icon squares, a finger's target. */
+@media (max-width: 767px) {
+  .ik-sort-chip {
+    --ik-sort-chip-height: 36px;
+    --ik-sort-chip-glyph: 16px;
+    padding-left: 11px;
+  }
 }
 .ik-sort-chip--disabled {
   cursor: not-allowed;
@@ -103,13 +128,17 @@ const emit = defineEmits<{
 }
 .ik-sort-chip__glyph {
   flex: none;
-  width: 14px;
-  height: 14px;
+  width: var(--ik-sort-chip-glyph);
+  height: var(--ik-sort-chip-glyph);
   color: var(--color-text-muted);
 }
+/* The chip and the arrow fill the pill over its frame, the whole height a
+   target; the frame shows through their faint fills. */
 .ik-sort-chip .ik-sort-chip__field .ik-select-chip__button {
-  height: 26px;
+  height: var(--ik-sort-chip-height);
+  margin-block: -1px;
   padding-left: 6px;
+  font-size: var(--ik-sort-chip-font);
   border: 0;
   background: transparent;
 }
@@ -131,9 +160,10 @@ const emit = defineEmits<{
   background: rgba(255, 255, 255, .12);
 }
 .ik-sort-chip .ik-sort-chip__direction {
-  width: 30px;
+  width: var(--ik-sort-chip-height);
   min-width: 0;
-  height: 26px;
+  height: var(--ik-sort-chip-height);
+  margin-block: -1px;
   border-radius: 0 999px 999px 0;
 }
 </style>
