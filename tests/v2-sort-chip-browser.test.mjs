@@ -103,6 +103,41 @@ test('on a phone a small pill and three icons share a 320px phone\'s toolbar lin
   }
 })
 
+// The pill reads as two ends around the field: the glyph's end before it and
+// the arrow's end past the hairline are the same width, each icon at its
+// end's centre. A glyph pressed against the field while the arrow sat in a
+// wider end looked lopsided, the arrow crowded off on its own.
+test('the glyph\'s end and the arrow\'s end are as wide, each icon at its centre', { skip }, async () => {
+  for (const width of [1280, 390, 320]) {
+    await page.setViewportSize({ width, height: 600 })
+    await page.waitForTimeout(150)
+    for (const id of ['sorted', 'pair-small', 'pair-medium', 'pair-default', 'pair-narrow']) {
+      const ends = await page.evaluate(async (id) => {
+        await document.fonts.load('700 12.5px "JetBrains Mono"')
+        const root = document.getElementById(id)
+        const pill = root.matches('.ik-sort-chip') ? root : root.querySelector('.ik-sort-chip')
+        const box = el => el.getBoundingClientRect()
+        const centre = el => { const r = box(el); return r.left + r.width / 2 }
+        const p = box(pill)
+        const field = box(pill.querySelector('.ik-select-chip__button'))
+        const hairline = box(pill.querySelector('.ik-sort-chip__divider'))
+        return {
+          glyphEnd: field.left - p.left,
+          arrowEnd: p.right - field.right,
+          glyphAt: centre(pill.querySelector('.ik-sort-chip__glyph')) - p.left,
+          arrowAt: p.right - centre(pill.querySelector('.ik-sort-direction svg')),
+          hairline: hairline.left - field.right,
+        }
+      }, id)
+      const at = `${id} at ${width}`
+      assert.ok(Math.abs(ends.glyphEnd - ends.arrowEnd) <= 0.5, `${at}: the glyph's end ${ends.glyphEnd}px, the arrow's ${ends.arrowEnd}px`)
+      assert.ok(Math.abs(ends.glyphAt - ends.glyphEnd / 2) <= 0.75, `${at}: the glyph at ${ends.glyphAt}px of its ${ends.glyphEnd}px end`)
+      assert.ok(Math.abs(ends.arrowAt - ends.arrowEnd / 2) <= 0.75, `${at}: the arrow at ${ends.arrowAt}px of its ${ends.arrowEnd}px end`)
+      assert.ok(Math.abs(ends.hairline) <= 0.5, `${at}: the hairline where the field ends, ${ends.hairline}px past it`)
+    }
+  }
+})
+
 test('a press on the arrow turns the way; a manual order has no arrow', { skip }, async () => {
   const before = await page.getAttribute('#sorted .ik-sort-direction', 'aria-label')
   await page.click('#sorted .ik-sort-direction')

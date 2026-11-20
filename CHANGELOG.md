@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 1.82.4 — 2026-11-20
+
+A patch release for thinginator's sort pill. No API change; no
+backend-kit change.
+
+### Fixed
+
+- v2 `SortChip`: the pill's two ends were not alike. The glyph sat pressed
+  against the field, its end 24px (28px at medium), while the arrow past
+  the hairline had a 32px end on a desktop and 38px on a phone, so the pill
+  read lopsided, the arrow off on its own. Both ends are now one square as
+  tall as the pill (30px small, 36px medium, 36px on a phone), each icon
+  at its end's centre; the hairline stays where the field stops, only
+  before the arrow. On a phone the chip between the ends keeps its insides
+  tight (no inset before its text, the chevron counted by its drawn 7px),
+  so the small pill stays 124.5px across and a 320px phone's toolbar line
+  still holds it and three icons; a medium pill on a phone is 126px (was
+  130px). On a desktop the small pill is 125.5px (was 124.5px) and the
+  medium 139px (was 136px). Heights, text sizes and the phone's 36px
+  targets are unchanged.
+
 ## 1.82.3 — 2026-11-20
 
 A patch release for thinginator's dashboard on a phone. No API

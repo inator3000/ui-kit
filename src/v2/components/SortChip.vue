@@ -34,6 +34,9 @@
 // chip's list (a sheet on a phone); the arrow turns the way in one press.
 // The pill is one 1px frame on a faint fill; inside it the chip and the
 // arrow have no frames of their own and light up alone under a pointer.
+// Its two ends are alike: the glyph's before the field and the arrow's past
+// the hairline, each a square as tall as the pill with its icon at the
+// centre, the field between them.
 // `size` is a SegmentedPicker's, so the pill stands as tall as the view
 // picker beside it, its text that picker's size: `medium` (the default, as
 // the picker's) 36px at 13px, `small` 30px at 12.5px. On a phone (up to
@@ -97,12 +100,14 @@ const emit = defineEmits<{
   --ik-sort-chip-height: 36px;
   --ik-sort-chip-font: 13px;
   --ik-sort-chip-glyph: 16px;
+  /* Each end of the pill, the glyph's before the field and the arrow's past
+     the hairline: one square as tall as the pill, its icon at the centre. */
+  --ik-sort-chip-end: var(--ik-sort-chip-height);
   display: inline-flex;
   flex: none;
   align-items: center;
   box-sizing: border-box;
   height: var(--ik-sort-chip-height);
-  padding-left: 11px;
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 999px;
   background: rgba(255, 255, 255, .045);
@@ -111,7 +116,6 @@ const emit = defineEmits<{
   --ik-sort-chip-height: 30px;
   --ik-sort-chip-font: 12.5px;
   --ik-sort-chip-glyph: 14px;
-  padding-left: 9px;
 }
 /* A phone: as tall as a picker's 36px icon squares, a finger's target; as
    wide as the size makes it, so a toolbar's line holds what it held. */
@@ -119,12 +123,16 @@ const emit = defineEmits<{
   .ik-sort-chip {
     --ik-sort-chip-height: 36px;
   }
-  /* Before the hairline the chip keeps its insides tight: the arrow's own
-     room is the space on the hairline's other side. */
+  /* Between the two 36px ends the chip keeps its insides tight: the glyph's
+     end is the room before its text, and the chevron counts its drawn 7px,
+     not its 13px box. */
   .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__button {
-    gap: 3px;
+    gap: 4px;
     padding-right: 4px;
-    padding-left: 5px;
+    padding-left: 0;
+  }
+  .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__chevron {
+    margin-inline: -3px;
   }
 }
 .ik-sort-chip--disabled {
@@ -139,6 +147,9 @@ const emit = defineEmits<{
   flex: none;
   width: var(--ik-sort-chip-glyph);
   height: var(--ik-sort-chip-glyph);
+  /* At its end's centre; the frame's 1px is part of the end. */
+  margin-right: calc((var(--ik-sort-chip-end) - var(--ik-sort-chip-glyph)) / 2);
+  margin-left: calc((var(--ik-sort-chip-end) - var(--ik-sort-chip-glyph)) / 2 - 1px);
   color: var(--color-text-muted);
 }
 /* The chip and the arrow fill the pill over its frame, the whole height a
@@ -146,7 +157,7 @@ const emit = defineEmits<{
 .ik-sort-chip .ik-sort-chip__field .ik-select-chip__button {
   height: var(--ik-sort-chip-height);
   margin-block: -1px;
-  padding-left: 6px;
+  padding-left: 3px;
   font-size: var(--ik-sort-chip-font);
   border: 0;
   background: transparent;
@@ -163,16 +174,22 @@ const emit = defineEmits<{
   background: rgba(255, 255, 255, .06);
 }
 .ik-sort-chip__divider {
+  /* The hairline is the arrow's end's first pixel, drawn over it: the end
+     starts where the field stops, as wide as the glyph's. */
+  position: relative;
+  z-index: 1;
   flex: none;
   width: 1px;
+  margin-right: -1px;
   height: 16px;
   background: rgba(255, 255, 255, .12);
 }
 .ik-sort-chip .ik-sort-chip__direction {
-  width: var(--ik-sort-chip-height);
+  width: var(--ik-sort-chip-end);
   min-width: 0;
   height: var(--ik-sort-chip-height);
   margin-block: -1px;
+  margin-right: -1px;
   border-radius: 0 999px 999px 0;
 }
 </style>
