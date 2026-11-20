@@ -13,6 +13,11 @@ export type SelectionModeOptions = {
   checkSelector?: string
 }
 
+// How long a pointer held still on a row picks it (a long press).
+const HOLD_MS = 500
+// How long after a long press ends the browser's click for it may still come.
+const CLICK_LAG = 1000
+
 // A settings list's selection mode, the same in every list: Select (or
 // a shift-click on a row, or a long press on a phone) enters it; in it a
 // click or Enter/Space on a row picks it, a shift-click the run since the
@@ -31,10 +36,22 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
   }
   watch(() => sel.picked.value.size, size => { if (size) selecting.value = true })
 
+  // The rows a long press picked, by id: when it ended (Infinity while the
+  // pointer is still down). The browser's click on one of them shortly after
+  // is that press's, not a new one; a phone sends none as a long press lifts,
+  // and the next row's click is then its own.
+  const answered = new Map<string, number>()
+  function answeredClick(item: T) {
+    const at = answered.get(item.id)
+    if (at === undefined) return false
+    answered.delete(item.id)
+    return performance.now() - at < CLICK_LAG
+  }
+
   let timer: ReturnType<typeof setTimeout> | undefined
-  let pressed = false
+  let held: T | undefined
   function onRow(event: MouseEvent, item: T) {
-    if (pressed) { pressed = false; return }
+    if (answeredClick(item)) return
     if (!event.shiftKey && !selecting.value) { openRow(item); return }
     if ((event.target as HTMLElement).closest(checks)) return
     if (!sel.canPick(item)) return
@@ -51,9 +68,19 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
   // A long press (half a second) on a phone picks the row.
   function press(item: T) {
     if (!phone.value || !sel.canPick(item)) return
-    timer = setTimeout(() => { pressed = true; selecting.value = true; sel.pick(item, true) }, 500)
+    unpress()
+    timer = setTimeout(() => {
+      held = item
+      answered.set(item.id, Infinity)
+      selecting.value = true
+      sel.pick(item, true)
+    }, HOLD_MS)
   }
-  function unpress() { clearTimeout(timer) }
+  function unpress() {
+    clearTimeout(timer)
+    if (held) answered.set(held.id, performance.now())
+    held = undefined
+  }
 
   return { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress }
 }
