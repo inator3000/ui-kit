@@ -60,6 +60,11 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
   function done(item: T) {
     if (answered.has(item.id)) answered.set(item.id, performance.now())
   }
+  // A new press: a click for a press already ended has come by now, or never
+  // will (a phone sends none as a long press lifts). A row's next tap is its own.
+  function settled() {
+    for (const [id, at] of answered) if (at !== Infinity) answered.delete(id)
+  }
 
   function onRow(event: MouseEvent, item: T) {
     if (answeredClick(item)) return
@@ -133,6 +138,7 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
     if (!phone.value || !sel.canPick(item)) return
     if (!event) {
       unpress()
+      settled()
       legacy = { item, x: 0, y: 0, touch: false, check: false, held: false, multi: false }
       legacy.timer = hold(legacy)
       return
@@ -140,6 +146,7 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
     // A primary pointer is the only one down: a press still kept is one
     // whose end never reached the window (its row was drawn anew under it).
     for (const id of [...presses.keys()]) if (id === event.pointerId || event.isPrimary) drop(id)
+    settled()
     const one: Press = {
       item,
       x: event.clientX,

@@ -14,7 +14,8 @@ event as an optional second argument; a call without it works as before.
   row wanted two taps. The long press kept one flag to drop the click its
   lift would send, but a phone sends none as a long press lifts, so the flag
   dropped the next row's first click instead. The click dropped is now only
-  the pressed row's, and only within a second of its lift.
+  the pressed row's, only within a second of its lift, and only until the
+  next press: a tap on the long-pressed row right after lets it go at once.
 - `useSelectionMode` with two fingers: tapping two rows at once, one finger
   down before the other was up, picked one of them or neither, and a row
   held a moment later could be picked by a long press nobody made. All

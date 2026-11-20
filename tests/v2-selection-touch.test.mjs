@@ -181,3 +181,36 @@ test('a click well after a long press on the same row is a new one: it lets the 
   mode.onRow({ target: document.body, shiftKey: false }, found.value[0])
   assert.deepEqual([...sel.picked.value], [])
 })
+
+test('a pointer\'s long press: a click a second after its lift lets the row go', async () => {
+  const { pointer, click, picked } = list()
+  pointer('pointerdown', 'a', 1)
+  await sleep(HELD)
+  pointer('pointerup', 'a', 1)
+  await sleep(1100)
+  click('a')
+  assert.deepEqual(picked(), [])
+})
+
+test('a tap on the long-pressed row right after its lift is a new one: it lets the row go', async () => {
+  const { pointer, click, picked } = list()
+  pointer('pointerdown', 'a', 1)
+  await sleep(HELD)
+  pointer('pointerup', 'a', 1)
+  pointer('pointerdown', 'a', 2)
+  pointer('pointerup', 'a', 2)
+  click('a')
+  assert.deepEqual(picked(), [], 'one tap, not two')
+})
+
+test('two fingers\' taps picked on lift: a click a browser still sends for one is not a second pick', () => {
+  const { mode, pointer, click, picked, second } = list()
+  mode.selecting.value = true
+  pointer('pointerdown', 'a', 1)
+  pointer('pointerdown', 'b', 2, second)
+  pointer('pointerup', 'a', 1)
+  pointer('pointerup', 'b', 2, second)
+  click('a')
+  click('b')
+  assert.deepEqual(picked(), ['a', 'b'])
+})
