@@ -16,10 +16,10 @@ backend-kit change.
   tall as the pill (30px small, 36px medium, 36px on a phone), each icon
   at its end's centre; the hairline stays where the field stops, only
   before the arrow. On a phone the chip between the ends keeps its insides
-  tight (no inset before its text, the chevron counted by its drawn 7px),
-  so the small pill stays 124.5px across and a 320px phone's toolbar line
-  still holds it and three icons; a medium pill on a phone is 126px (was
-  130px). On a desktop the small pill is 125.5px (was 124.5px) and the
+  tight (no inset before its text, 3px to the chevron and 5px after it,
+  the chevron counted by its drawn 7px), so the small pill stays 124.5px
+  across and a 320px phone's toolbar line still holds it and three icons;
+  a medium pill on a phone is 126px (was 130px). On a desktop the small pill is 125.5px (was 124.5px) and the
   medium 139px (was 136px). Heights, text sizes and the phone's 36px
   targets are unchanged.
 

@@ -127,8 +127,8 @@ const emit = defineEmits<{
      end is the room before its text, and the chevron counts its drawn 7px,
      not its 13px box. */
   .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__button {
-    gap: 4px;
-    padding-right: 4px;
+    gap: 3px;
+    padding-right: 5px;
     padding-left: 0;
   }
   .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__chevron {
