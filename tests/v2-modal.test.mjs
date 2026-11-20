@@ -50,7 +50,7 @@ const opening = () => page.evaluate(() => window.opening)
 beforeEach(async () => {
   if (skip) return
   await page.evaluate(() => {
-    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'confirmInput', 'files', 'picker']) window.fixture[key].value = false
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'reload', 'reloadLoading', 'confirmInput', 'files', 'picker']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
   await until(page, () => [...document.querySelectorAll('dialog')].some(dialog => dialog.open), false)
@@ -163,6 +163,27 @@ test('a body rendered with the open flag gets focus before the first frame; a re
   await page.click('#open-confirm')
   await until(page, () => document.querySelector('#confirm').matches('[open].ik-confirm--open') && document.querySelector('#confirm').getAnimations({ subtree: true }).length === 0, true)
   assert.deepEqual(await reopen('confirm', 'confirm'), { inside: true, focused: 'Cancel', held: true }, 'the question reopened inside its leave: Cancel again, not the ×')
+})
+
+// A body re-rendered as it opens: the field left from the last time is what
+// `shown` focuses, then the slot swaps it for a Loading and the browser drops
+// the focus to the page's body, behind the dialog. When the field comes back
+// it takes the focus, as for a body still loading (thinginator's card and
+// Mark done dialogs opened with the focus on <body>).
+test('a body re-rendered as it opens, its focused field taken away, gives the focus to the field that comes', { skip }, async () => {
+  const focused = await page.evaluate(async () => {
+    const name = () => document.activeElement === document.body ? 'body' : (document.activeElement.id || document.activeElement.className)
+    window.fixture.reload.value = true
+    window.fixture.reloadLoading.value = true
+    await new Promise(resolve => setTimeout(resolve, 60))
+    const loading = name()
+    window.fixture.reloadLoading.value = false
+    await new Promise(resolve => setTimeout(resolve, 60))
+    return { loading, loaded: name() }
+  })
+  assert.equal(focused.loaded, 'reload-field', `the field that came takes the focus (while loading: ${focused.loading})`)
+  await set('reload', false)
+  await until(page, () => document.querySelector('#reload').open, false)
 })
 
 // The leave's own `close()` queues a `close` event; an application that asks

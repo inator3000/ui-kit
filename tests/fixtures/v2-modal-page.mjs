@@ -4,7 +4,10 @@
 // shows CardRows running edge to edge; a confirm dialog stands on its own,
 // and another has a text field in its content. A lazy dialog renders its
 // body with its own open flag, as a `<template v-if="record">` set together
-// with `show` does. A files dialog holds a file input, whose picker
+// with `show` does. A reloading dialog keeps the field it last showed while
+// closed and swaps it for a Loading as it opens (`reloadLoading` set with
+// `reload`), as a form that reads its record again on each open does. A
+// files dialog holds a file input, whose picker
 // dismissed fires a bubbling `cancel` at it, and a dialog of its own inside
 // it ("Where it lives"), opened over it.
 import { createApp, h, ref } from 'vue'
@@ -19,6 +22,8 @@ createApp({
     const busy = ref(false)
     const tall = ref(false)
     const lazy = ref(false)
+    const reload = ref(false)
+    const reloadLoading = ref(false)
     const confirmInput = ref(false)
     const files = ref(false)
     const picker = ref(false)
@@ -28,7 +33,7 @@ createApp({
     const log = ref([])
     const note = (what) => { log.value = [...log.value, what] }
     const modal = ref(null)
-    window.fixture = { filler, open, rows, confirm, dirty, busy, tall, lazy, confirmInput, files, picker, name, log, requestClose: () => modal.value.requestClose() }
+    window.fixture = { filler, open, rows, confirm, dirty, busy, tall, lazy, reload, reloadLoading, confirmInput, files, picker, name, log, requestClose: () => modal.value.requestClose() }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
@@ -84,6 +89,17 @@ createApp({
         size: 'compact',
       }, {
         default: () => (lazy.value ? h('input', { id: 'lazy-field', style: { width: '100%', height: '36px', boxSizing: 'border-box' } }) : null),
+      }),
+      h(Modal, {
+        id: 'reload',
+        show: reload.value,
+        'onUpdate:show': v => { reload.value = v },
+        title: 'Edit card',
+        size: 'compact',
+      }, {
+        default: () => (reloadLoading.value
+          ? h('p', { id: 'reload-loading', style: { margin: 0 } }, 'Loading…')
+          : h('input', { id: 'reload-field', style: { width: '100%', height: '36px', boxSizing: 'border-box' } })),
       }),
       h(Modal, {
         id: 'files',

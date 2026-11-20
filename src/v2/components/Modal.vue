@@ -323,7 +323,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', onBeforeUnload)
 // v-if="record">` set together with `show`: the slot re-renders in the same
 // flush, after `shown` found nothing, and this runs before the first frame)
 // or one still loading. On the element's own `open`, not the transition's:
-// that only starts a frame later.
+// that only starts a frame later. The same when the focus is on nothing: a
+// body re-rendered as it opens (the form left from the last time swapped for
+// a Loading, a field for another) took away the control that had it, and the
+// browser dropped the focus to the page's body behind the dialog.
 // Whether the body scrolls, for the footer's line: measured whenever the
 // body or anything in it changes size, and when its children change.
 const scrolls = ref(false)
@@ -354,7 +357,9 @@ let contentWatch: MutationObserver | null = null
 onMounted(() => {
   if (typeof MutationObserver === 'undefined' || !body.value) return
   contentWatch = new MutationObserver(() => {
-    if (!props.show || !dialog.value?.open || document.activeElement !== panel.value) return
+    const active = document.activeElement
+    const lost = !active || active === document.body || active === document.documentElement
+    if (!props.show || !dialog.value?.open || (active !== panel.value && !lost)) return
     if (props.initialFocus === 'dialog') return
     const control = body.value ? firstControl(body.value, footer.value) : null
     control?.focus({ preventScroll: true })

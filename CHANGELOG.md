@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 1.81.2 — 2026-11-20
+
+A patch release for thinginator's dashboard dialogs. No API
+change; no backend-kit change.
+
+### Fixed
+
+- v2 `Modal`: a body re-rendered as the dialog opens (the form left from the
+  last time swapped for a `Loading` while its record is read again, a field
+  swapped for another as the draft is set) took away the control the dialog
+  had just focused, and the browser dropped the focus to the page's `<body>`
+  behind the dialog, where it stayed: Tab and a screen reader started
+  outside it. The control that comes now takes the focus, as for a body
+  still loading. Seen in thinginator's Add card, Edit card, group, chart,
+  Edit JSON and Mark done dialogs.
+
 ## 1.81.1 — 2026-11-20
 
 A patch release for thinginator's dashboard JSON editor. No
