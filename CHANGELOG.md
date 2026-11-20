@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 1.83.0 — 2026-11-20
+
+A minor release for thinginator's Things table. Additive: new
+optional `ColumnPickerOption` fields; no backend-kit change.
+
+### Added
+
+- v2 `ColumnPicker`: each shown column has a grip (⋮⋮) at its start and is
+  dragged by it to its place, a mouse or a pen after 5px, a finger at once
+  (no long press, no scroll from the grip), the slot and the others sliding
+  aside as `useReorder` does elsewhere. Move up and Move down stay, the
+  keyboard's and a screen reader's way; the grip is hidden from it. Across
+  eight columns a move was seven presses.
+- `ColumnPickerOption.badge`: a short mark beside the name ("auto": the
+  application put the column there), in the shown list and among those to
+  add. `ColumnPickerOption.note`: a line under the name ("Hidden: all
+  Owned"), there too; Add's accessible name reads it after the name.
+
+### Fixed
+
+- `useReorder`: a list inside an open popover lifted its dragged copy into
+  the body, under the popover's top layer, so it vanished while held. The
+  copy goes into the popover, as it already did into an open dialog.
+
 ## 1.82.5 — 2026-11-20
 
 A patch release for thinginator's Add thing dialog. No API

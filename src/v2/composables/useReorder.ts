@@ -567,8 +567,8 @@ export function useReorderLists(options: ReorderListsOptions): ReorderLists {
     }
     const ghost = liftedCopy(held.element, rects[from])
     ghost.classList.add('ik-reorder-ghost')
-    // Over the page, or over the dialog the list is in (the top layer is above the page).
-    ;(own.closest('dialog[open]') ?? document.body).append(ghost)
+    // Over the page, or over the dialog or the popover the list is in (the top layer is above the page).
+    ;(own.closest('dialog[open], [popover]') ?? document.body).append(ghost)
     // The copy in the body settles as long as the list's items slide.
     const duration = reducedMotion() ? 0 : settleDuration(ghost, own)
     drag = {

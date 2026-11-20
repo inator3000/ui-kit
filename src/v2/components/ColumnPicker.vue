@@ -14,11 +14,18 @@
     </button>
     <div :id="panelId" ref="popover" class="ik-popup ik-column-picker__panel" popover="manual" role="dialog" :aria-label="label">
       <h3 class="ik-popup__group">{{ shownLabel }}</h3>
-      <ol class="ik-column-picker__shown">
-        <li v-for="(key, index) in modelValue" :key="key" class="ik-column-picker__row" :data-key="key">
+      <ol ref="list" class="ik-column-picker__shown">
+        <li v-for="(key, index) in modelValue" :key="key" class="ik-column-picker__row" :data-key="key" v-bind="reorder.item(index)">
+          <span class="ik-column-picker__grip" aria-hidden="true" :title="dragLabel">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5h.01M10 3.5h.01M6 8h.01M10 8h.01M6 12.5h.01M10 12.5h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" /></svg>
+          </span>
           <span class="ik-column-picker__name">
-            {{ optionOf(key)?.label ?? key }}
-            <span v-if="optionOf(key)?.group" class="ik-column-picker__group">{{ optionOf(key)?.group }}</span>
+            <span class="ik-column-picker__label">
+              {{ optionOf(key)?.label ?? key }}
+              <span v-if="optionOf(key)?.group" class="ik-column-picker__group">{{ optionOf(key)?.group }}</span>
+              <span v-if="optionOf(key)?.badge" class="ik-column-picker__badge">{{ optionOf(key)?.badge }}</span>
+            </span>
+            <span v-if="optionOf(key)?.note" class="ik-column-picker__note">{{ optionOf(key)?.note }}</span>
           </span>
           <button type="button" class="ik-column-picker__tool" data-tool="up" :disabled="index === 0" :aria-label="`Move ${nameOf(key)} up`" @click="move(index, -1, 'up')">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 10l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -51,11 +58,17 @@
             :key="option.key"
             type="button"
             class="ik-popup__option ik-column-picker__add"
-            :aria-label="option.group ? `Add ${option.group} ${option.label}` : `Add ${option.label}`"
+            :aria-label="addName(option)"
             @click="add(option)"
           >
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
-            <span>{{ option.label }}</span>
+            <span class="ik-column-picker__name">
+              <span class="ik-column-picker__label">
+                {{ option.label }}
+                <span v-if="option.badge" class="ik-column-picker__badge">{{ option.badge }}</span>
+              </span>
+              <span v-if="option.note" class="ik-column-picker__note">{{ option.note }}</span>
+            </span>
           </button>
         </template>
         <p v-if="!groups.length" class="ik-column-picker__none">{{ query.trim() ? noMatchLabel : allShownLabel }}</p>
@@ -72,12 +85,17 @@
 // away). The panel lists the shown columns in order, each with Move up,
 // Move down and Remove (a `locked` one has no Remove), then a search over
 // the others and those others as rows grouped under their `group`
-// (a class's name), each adding its column at the end. Every change emits
+// (a class's name), each adding its column at the end. A shown column is
+// also dragged to its place by its grip (⋮⋮; a mouse, a pen or a finger at
+// once, `useReorder`), Move up and Move down staying the keyboard's way.
+// An option's `badge` ("auto") stands beside its name and its `note`
+// ("Hidden: all Owned") under it, read with it too. Every change emits
 // `update:modelValue` with the whole new order; the picker keeps none of
 // it. Focus goes to the search on opening and stays on the moved column's
 // button as it moves; Escape closes and puts focus back on the button.
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { useReorder } from '../composables/useReorder'
 import { addableGroups, movedColumn, type ColumnPickerOption } from './columnPicker'
 import '../styles/popup.css'
 
@@ -92,6 +110,8 @@ const props = withDefaults(defineProps<{
   searchPlaceholder?: string
   noMatchLabel?: string
   allShownLabel?: string
+  /** A shown column's grip, as its tooltip says. */
+  dragLabel?: string
 }>(), {
   label: 'Columns',
   shownLabel: 'Shown',
@@ -99,6 +119,7 @@ const props = withDefaults(defineProps<{
   searchPlaceholder: 'Find a field',
   noMatchLabel: 'No field matches',
   allShownLabel: 'Every column is shown',
+  dragLabel: 'Drag to move',
 })
 const emit = defineEmits<{ 'update:modelValue': [keys: string[]] }>()
 
@@ -107,6 +128,7 @@ const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const popover = useTemplateRef<HTMLElement>('popover')
 const search = useTemplateRef<HTMLInputElement>('search')
+const list = useTemplateRef<HTMLElement>('list')
 const shown = ref(false)
 const query = ref('')
 
@@ -117,6 +139,10 @@ function nameOf(key: string): string {
   const option = optionOf(key)
   if (!option) return key
   return option.group ? `${option.group} ${option.label}` : option.label
+}
+function addName(option: ColumnPickerOption): string {
+  const name = option.group ? `Add ${option.group} ${option.label}` : `Add ${option.label}`
+  return option.note ? `${name}, ${option.note}` : name
 }
 
 const anchored = useAnchoredPopover({
@@ -156,6 +182,14 @@ function update(keys: string[]) {
   emit('update:modelValue', keys)
   void nextTick(() => anchored.place())
 }
+
+// The panel is on the top layer: the lifted row goes in it, above the page.
+const reorder = useReorder({
+  container: list,
+  handle: '.ik-column-picker__grip',
+  onMove: (from, to) => update(movedColumn(props.modelValue, from, to - from)),
+  label: index => nameOf(props.modelValue[index] ?? ''),
+})
 
 function move(index: number, by: number, tool: 'up' | 'down') {
   const key = props.modelValue[index]
@@ -256,20 +290,61 @@ function add(option: ColumnPickerOption) {
 }
 
 .ik-column-picker__row {
+  --ik-reorder-radius: 7px;
   display: flex;
   align-items: center;
   gap: 2px;
   min-height: 34px;
-  padding: 0 4px 0 10px;
+  padding: 0 4px 0 0;
   border-radius: 7px;
 }
 
+/* The row's handle: a press here drags it, a finger's at once (no scroll). */
+.ik-column-picker__grip {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 28px;
+  flex: none;
+  color: var(--color-text-dim);
+  cursor: grab;
+  touch-action: none;
+}
+
+.ik-column-picker__grip svg {
+  width: 14px;
+  height: 14px;
+}
+
 .ik-column-picker__name {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+}
+
+.ik-column-picker__label,
+.ik-column-picker__note {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ik-column-picker__badge {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 16%, transparent);
+  color: var(--color-brand, var(--color-text-muted));
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+.ik-column-picker__note {
+  color: var(--color-text-dim);
+  font-size: 12px;
+  line-height: 1.3;
 }
 
 .ik-column-picker__group {

@@ -6,6 +6,10 @@ export interface ColumnPickerOption {
   group?: string
   /** Always shown: it can move but not be removed (a list's Name). */
   locked?: boolean
+  /** A short mark beside its name, as shown and to add ("auto": the application put it there). */
+  badge?: string
+  /** A line under its name, as shown and to add ("Hidden: all Owned"), also read with it. */
+  note?: string
 }
 
 /** A group of the columns still to add, in the order the options name them. */

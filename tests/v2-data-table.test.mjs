@@ -161,6 +161,43 @@ test('add, move and remove each emit the whole new order; a moved column keeps t
   assert.equal(state.emitted.length, 4)
 })
 
+// thinginator3000: a column the application put there ("auto") or keeps out
+// for now ("Hidden: all Owned") says so in the panel, to a screen reader too.
+test('an option\'s badge stands beside its name and its note under it, shown or to add; the note is read with Add', async () => {
+  const state = reactive({ keys: ['name', 'server.ram'], emitted: [] })
+  mount(() => h(ColumnPicker, {
+    modelValue: state.keys,
+    options: options.map(option => option.key === 'server.ram'
+      ? { ...option, badge: 'auto', note: 'From the class filter' }
+      : option.key === 'status' ? { ...option, note: 'Hidden: all Owned' } : option),
+    'onUpdate:modelValue': (keys) => { state.keys = keys; state.emitted.push(keys) },
+  }))
+  await settle()
+  button().click()
+  await settle()
+  const ram = document.querySelector('.ik-column-picker__row[data-key="server.ram"]')
+  assert.equal(ram.querySelector('.ik-column-picker__badge')?.textContent.trim(), 'auto')
+  assert.equal(ram.querySelector('.ik-column-picker__note')?.textContent.trim(), 'From the class filter')
+  assert.equal(document.querySelector('.ik-column-picker__row[data-key="name"] .ik-column-picker__badge'), null, 'none without one')
+  const status = document.querySelector('[aria-label="Add Status, Hidden: all Owned"]')
+  assert.ok(status, 'the note is part of the button\'s name')
+  assert.equal(status.querySelector('.ik-column-picker__note')?.textContent.trim(), 'Hidden: all Owned')
+  status.click()
+  await settle()
+  assert.deepEqual(state.keys, ['name', 'server.ram', 'status'])
+})
+
+test('each shown column has a grip to drag it by, out of the screen reader\'s way (the arrows are its way)', async () => {
+  const state = reactive({ keys: ['name', 'status', 'maker'], emitted: [] })
+  mountPicker(state)
+  await settle()
+  button().click()
+  await settle()
+  const grips = [...document.querySelectorAll('.ik-column-picker__row .ik-column-picker__grip')]
+  assert.equal(grips.length, 3)
+  assert.ok(grips.every(grip => grip.getAttribute('aria-hidden') === 'true' && grip.title === 'Drag to move'))
+})
+
 test('Escape closes the panel and gives the focus back to the button', async () => {
   const state = reactive({ keys: ['name'], emitted: [] })
   mountPicker(state)
