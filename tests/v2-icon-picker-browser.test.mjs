@@ -208,7 +208,16 @@ test('opened by a finger, focus goes to the chosen icon and not the search, so n
     await settled(phone, 50)
     assert.equal(await phone.evaluate(() => document.activeElement?.tagName), 'BUTTON')
     assert.equal(await phone.evaluate(() => document.activeElement?.classList.contains('ik-icon-picker__cell')), true)
-    assert.equal(await phone.evaluate(() => document.activeElement?.dataset.name), await phone.evaluate(() => document.querySelector('.ik-icon-picker__cell').dataset.name), 'with no icon chosen, the first')
+    assert.equal(await phone.evaluate(() => document.activeElement?.dataset.name), await phone.evaluate(() => document.querySelector('.ik-icon-picker__cell').dataset.name), 'with an emoji chosen, the first icon')
+    await phone.keyboard.press('Escape')
+    await until(phone, () => !!document.querySelector('.ik-icon-picker__panel'), false)
+    // A name chosen, not first in the grid: focus is on it.
+    await phone.evaluate(() => window.setPlain('camera'))
+    await phone.locator('#plain .ik-icon-picker__button').tap()
+    await until(phone, () => !!document.querySelector('.ik-icon-picker__panel:popover-open'), true)
+    await settled(phone, 50)
+    assert.notEqual(await phone.evaluate(() => document.querySelector('.ik-icon-picker__cell').dataset.name), 'camera')
+    assert.equal(await phone.evaluate(() => document.activeElement?.dataset.name), 'camera')
   } finally {
     await phone.close()
   }

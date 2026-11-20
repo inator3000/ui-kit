@@ -44,3 +44,4 @@ createApp({
 window.reopenModal = () => { modalOpen.value = true }
 window.closeModal = () => { modalOpen.value = false }
 window.resetPlain = () => { value.value = null }
+window.setPlain = (v) => { value.value = v }

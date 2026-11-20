@@ -18,7 +18,7 @@ test('a name the registry has resolves to it; one emoji of any build resolves to
 
 test('nothing, a lost name, words, letters and two emoji resolve to null: the thing\'s default', () => {
   // A pictograph a font draws as text, and half a flag, are no emoji.
-  for (const value of [null, undefined, '', '   ', 'notAnIcon', 'toString', 'constructor', 'a', 'ab', '🔧🔧', '🔧 x', '1', '#', '©', '™', '↔', '🇺', '🇺🇦🇺'])
+  for (const value of [null, undefined, '', '   ', 'notAnIcon', 'toString', 'constructor', 'a', 'ab', '🔧🔧', '🔧 x', '1', '#', '©', '™', '↔', '©\u200d', '©\u200d™', '🇺', '🇺🇦🇺', 'a\u20e3'])
     assert.equal(resolveIcon(value), null, JSON.stringify(value))
   assert.equal(isIconName('hasOwnProperty'), false, 'an object\'s own method is no icon')
   assert.equal(isEmoji('🔧' + '‍'.repeat(ICON_VALUE_MAX)), false, 'longer than the stored limit')
