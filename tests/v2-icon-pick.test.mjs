@@ -12,12 +12,13 @@ after(closeDom)
 test('a name the registry has resolves to it; one emoji of any build resolves to the emoji', () => {
   assert.deepEqual(resolveIcon('camera'), { kind: 'icon', name: 'camera' })
   assert.deepEqual(resolveIcon('  laptop '), { kind: 'icon', name: 'laptop' })
-  for (const emoji of ['🔧', '🇺🇦', '👨‍👩‍👧', '1️⃣', '❤️', '👍🏽', '🏴󠁧󠁢󠁳󠁣󠁴󠁿'])
+  for (const emoji of ['🔧', '🇺🇦', '👨‍👩‍👧', '1️⃣', '❤️', '©️', '👍🏽', '🏴󠁧󠁢󠁳󠁣󠁴󠁿', '🏳️‍🌈'])
     assert.deepEqual(resolveIcon(emoji), { kind: 'emoji', text: emoji }, emoji)
 })
 
 test('nothing, a lost name, words, letters and two emoji resolve to null: the thing\'s default', () => {
-  for (const value of [null, undefined, '', '   ', 'notAnIcon', 'toString', 'constructor', 'a', 'ab', '🔧🔧', '🔧 x', '1', '#'])
+  // A pictograph a font draws as text, and half a flag, are no emoji.
+  for (const value of [null, undefined, '', '   ', 'notAnIcon', 'toString', 'constructor', 'a', 'ab', '🔧🔧', '🔧 x', '1', '#', '©', '™', '↔', '🇺', '🇺🇦🇺'])
     assert.equal(resolveIcon(value), null, JSON.stringify(value))
   assert.equal(isIconName('hasOwnProperty'), false, 'an object\'s own method is no icon')
   assert.equal(isEmoji('🔧' + '‍'.repeat(ICON_VALUE_MAX)), false, 'longer than the stored limit')

@@ -16,7 +16,12 @@ export const ICON_VALUE_MAX = 32
 /** What a stored value draws. */
 export type ResolvedIcon = { kind: 'icon'; name: IconName } | { kind: 'emoji'; text: string }
 
-const PICTOGRAPHIC = /\p{Extended_Pictographic}|\p{Regional_Indicator}|⃣/u
+const PICTOGRAPHIC = /\p{Extended_Pictographic}|\u20E3/u
+// Drawn as an emoji and not as text: a character emoji by default, or one
+// asked to be (U+FE0F), a keycap, a ZWJ sequence. `©`, `™` and `↔` are
+// pictographs a font draws as text.
+const PRESENTED = /\p{Emoji_Presentation}|[\uFE0F\u20E3\u200D]/u
+const INDICATORS = /^\p{Regional_Indicator}+$/u
 let segmenter: Intl.Segmenter | undefined
 
 function graphemes(text: string): number {
@@ -26,11 +31,16 @@ function graphemes(text: string): number {
   return count
 }
 
-/** One grapheme that draws as an emoji (🔧, 🇺🇦, 👨‍👩‍👧, 1️⃣), not a letter, a word or two emoji. */
+/**
+ * One grapheme that draws as an emoji (🔧, 🇺🇦, 👨‍👩‍👧, 1️⃣, ©️), not a letter, a
+ * word, two emoji, a pictograph drawn as text (`©`, `™`) or half a flag.
+ */
 export function isEmoji(text: string): boolean {
   const value = text.trim()
   if (!value || value.length > ICON_VALUE_MAX) return false
-  return PICTOGRAPHIC.test(value) && graphemes(value) === 1
+  // A flag is two regional indicators; one alone draws as a boxed letter.
+  if (INDICATORS.test(value)) return [...value].length === 2
+  return PICTOGRAPHIC.test(value) && PRESENTED.test(value) && graphemes(value) === 1
 }
 
 /** A name `icons` has (its own keys only: not `toString`). */

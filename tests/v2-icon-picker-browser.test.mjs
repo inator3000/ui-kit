@@ -193,3 +193,23 @@ test('IconGlyph in a card header: a name fills the 17px box, an emoji is 14px in
   const drawing = selector => page.locator(selector).evaluate(el => el.innerHTML)
   assert.equal(await drawing('#head-unknown .ik-card__icon svg'), await drawing('#plain .ik-icon-picker__current svg'), 'the fallback (the magnifier), not nothing')
 })
+
+test('opened by a finger, focus goes to the chosen icon and not the search, so no keyboard covers the grid', { skip }, async () => {
+  const phone = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', {
+    entry: '../fixtures/v2-icon-picker-page.mjs',
+    hasTouch: true,
+    isMobile: true,
+    viewport: { width: 390, height: 844 },
+  })
+  try {
+    assert.equal(await phone.evaluate(() => matchMedia('(pointer: coarse)').matches), true)
+    await phone.locator('#low .ik-icon-picker__button').tap()
+    await until(phone, () => !!document.querySelector('.ik-icon-picker__panel:popover-open'), true)
+    await settled(phone, 50)
+    assert.equal(await phone.evaluate(() => document.activeElement?.tagName), 'BUTTON')
+    assert.equal(await phone.evaluate(() => document.activeElement?.classList.contains('ik-icon-picker__cell')), true)
+    assert.equal(await phone.evaluate(() => document.activeElement?.dataset.name), await phone.evaluate(() => document.querySelector('.ik-icon-picker__cell').dataset.name), 'with no icon chosen, the first')
+  } finally {
+    await phone.close()
+  }
+})

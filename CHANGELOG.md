@@ -18,7 +18,9 @@ own icon. No backend-kit change.
   applies once it holds exactly one, and Default. A pick closes and puts
   focus back on the button; Escape closes the panel and not the `Modal`
   around it; the grid is one Tab stop the arrows move round by cell and by
-  row. Moneyinator's categories, familyinator's places and todoinator's
+  row. Opened by a finger (a coarse pointer), focus goes to the chosen
+  icon rather than the search, so the phone's keyboard does not cover the
+  grid. Moneyinator's categories, familyinator's places and todoinator's
   lists can take the same field.
 - v2 `IconGlyph`: a picked value drawn where a glyph goes. A name fills its
   context's box as a glyph does; an emoji fills the same box at 0.82 of it,
@@ -27,6 +29,9 @@ own icon. No backend-kit change.
 - `resolveIcon`, `isEmoji`, `isIconName`, `iconLabel`, `pickerIcons`,
   `searchIcons`, `iconControls`, `ICON_VALUE_MAX` (32): the rules the
   picker keeps, for an application checking a value before it sends it.
+  `isEmoji` takes one emoji drawn as one (an emoji by default, one asked to
+  be with U+FE0F, a keycap, a ZWJ sequence, a flag of two indicators), not
+  a pictograph a font draws as text (`©`, `™`) or half a flag.
 - v2 `icons`: the kinds of things a user files, Lucide's drawings as the
   rest (ISC, `LICENSE-lucide.txt`): `car`, `bike`, `tools` (a hammer),
   `power` (a plug), `laptop`, `monitor`, `book`, `clothes` (a shirt),

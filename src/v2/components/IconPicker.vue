@@ -95,7 +95,9 @@
 // out, `suggested` first), an emoji of one's own, and Default to go back
 // to `defaultIcon`. The value is a name from `icons`, one emoji, or null.
 //
-// A pick closes the panel and gives focus back to the button; an emoji
+// It opens with focus in the search, or, for a coarse pointer (a finger),
+// on the chosen icon, so no on-screen keyboard covers the grid. A pick
+// closes the panel and gives focus back to the button; an emoji
 // applies as soon as the field holds exactly one, and Enter there closes.
 // Escape closes the panel alone (it never reaches a dialog the picker sits
 // in) and refocuses the button; a press outside or focus leaving closes it.
@@ -211,7 +213,9 @@ function open() {
   void nextTick(() => {
     if (!shown.value) return
     anchored.show()
-    search.value?.focus()
+    // A finger came for the grid: the search's keyboard would rise over it.
+    if (window.matchMedia?.('(pointer: coarse)').matches) focusCell(activeIndex.value)
+    else search.value?.focus()
   })
 }
 
