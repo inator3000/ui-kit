@@ -28,12 +28,14 @@ createApp({
     const files = ref(false)
     const picker = ref(false)
     const name = ref('')
+    // A button at the footer's left edge, in ModalFooter's #meta (thinginator's "Import from a file").
+    const aside = ref(false)
     // Height of a filler at the end of the form's body: 0 fits, 1200 makes the body scroll.
     const filler = ref(0)
     const log = ref([])
     const note = (what) => { log.value = [...log.value, what] }
     const modal = ref(null)
-    window.fixture = { filler, open, rows, confirm, dirty, busy, tall, lazy, reload, reloadLoading, confirmInput, files, picker, name, log, requestClose: () => modal.value.requestClose() }
+    window.fixture = { filler, open, rows, confirm, dirty, busy, tall, lazy, reload, reloadLoading, confirmInput, files, picker, name, aside, log, requestClose: () => modal.value.requestClose() }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h('button', { id: 'open-rows', type: 'button', onClick: () => { rows.value = true } }, 'Open rows'),
@@ -64,10 +66,13 @@ createApp({
           h('p', { id: 'body-text', style: { margin: 0, lineHeight: '20px' } }, 'The body.'),
           h('div', { id: 'filler', style: { height: `${filler.value}px` } }),
         ]),
-        footer: ({ requestClose }) => h(ModalFooter, null, () => [
-          h(Button, { id: 'cancel', onClick: requestClose }, () => 'Cancel'),
-          h(Button, { id: 'save', variant: 'primary', loading: busy.value, onClick: () => { busy.value = true; setTimeout(() => { busy.value = false; open.value = false }, 50) } }, () => 'Save'),
-        ]),
+        footer: ({ requestClose }) => h(ModalFooter, null, {
+          ...(aside.value ? { meta: () => h(Button, { id: 'aside', variant: 'quiet' }, () => 'Import from a file') } : {}),
+          default: () => [
+            h(Button, { id: 'cancel', onClick: requestClose }, () => 'Cancel'),
+            h(Button, { id: 'save', variant: 'primary', loading: busy.value, onClick: () => { busy.value = true; setTimeout(() => { busy.value = false; open.value = false }, 50) } }, () => 'Save'),
+          ],
+        }),
       }),
       h(Modal, {
         id: 'rows',

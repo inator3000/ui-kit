@@ -50,7 +50,7 @@ const opening = () => page.evaluate(() => window.opening)
 beforeEach(async () => {
   if (skip) return
   await page.evaluate(() => {
-    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'reload', 'reloadLoading', 'confirmInput', 'files', 'picker']) window.fixture[key].value = false
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'reload', 'reloadLoading', 'confirmInput', 'files', 'picker', 'aside']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
   await until(page, () => [...document.querySelectorAll('dialog')].some(dialog => dialog.open), false)
@@ -871,6 +871,49 @@ test('on a phone it is a bottom sheet with a handle, the inset 16px and the foot
     assert.ok(g.save.left > g.cancel.right, 'Cancel left, the primary right')
     near(g.save.left - g.cancel.right, 8, '8px apart')
     near(g.viewport.w - g.save.right, 16, 'the actions end on the inset')
+  } finally {
+    await phone.close()
+  }
+})
+
+// A button in ModalFooter's #meta (an "Import from a file" beside a form's
+// Cancel and Save) is one of the dialog's actions: at the footer's left edge
+// on the card, a row of its own over the others on a phone, in the dialog's
+// type and the actions' height, not the monospace of a count.
+const footerButtons = target => target.evaluate(() => {
+  const r = el => el.getBoundingClientRect().toJSON()
+  const font = el => { const s = getComputedStyle(el); return { family: s.fontFamily, size: s.fontSize } }
+  const aside = document.querySelector('#aside'), cancel = document.querySelector('#cancel')
+  return { panel: r(document.querySelector('#form .ik-modal__panel')), aside: r(aside), cancel: r(cancel), save: r(document.querySelector('#save')), asideFont: font(aside), cancelFont: font(cancel) }
+})
+
+test('a button in the footer\'s #meta sits at its left edge, on the actions\' line, as tall as they are and in their type', { skip }, async () => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await set('aside', true)
+  await page.click('#open')
+  await settle()
+  const g = await footerButtons(page)
+  near(g.aside.left - g.panel.left, 22, 'on the inset at the left')
+  near(g.panel.right - g.save.right, 22, 'Save still ends on the inset at the right')
+  assert.ok(g.cancel.left - g.aside.right > 100, 'Cancel and Save stay at the right, apart from it')
+  near(g.aside.top, g.cancel.top, 'on the actions\' line')
+  near(g.aside.height, 36, 'as tall as a footer action')
+  assert.deepEqual(g.asideFont, g.cancelFont, 'in the actions\' type')
+})
+
+test('on a phone a button in the footer\'s #meta takes a 44px row of its own over Cancel and the primary', { skip }, async () => {
+  const phone = await openPage('../fixtures/v2-modal-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
+  try {
+    await phone.evaluate(() => { window.fixture.aside.value = true })
+    await phone.click('#open')
+    await phone.waitForTimeout(400)
+    const g = await footerButtons(phone)
+    near(g.aside.height, 44, 'a sheet\'s button height')
+    near(g.aside.left - g.panel.left, 16, 'from the inset')
+    near(g.panel.right - g.aside.right, 16, 'to the inset')
+    near(g.cancel.top - g.aside.bottom, 8, 'over the actions, 8px apart')
+    near(g.cancel.top, g.save.top, 'Cancel and the primary still share their row')
+    assert.deepEqual(g.asideFont, g.cancelFont, 'in the actions\' type')
   } finally {
     await phone.close()
   }

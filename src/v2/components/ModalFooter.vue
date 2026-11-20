@@ -12,7 +12,9 @@
 // nearest the thumb, when they do not. A `meta` slot (a count, a status
 // such as "creating…") sits at the left edge; pass it only while it has
 // something to say (`<template v-if="busy" #meta>`): without it nothing is
-// drawn there and the actions keep their place.
+// drawn there and the actions keep their place. A `Button` there (another
+// way out, such as "Import from a file") is one of the actions: their type
+// and height at the left edge, a row of its own over them on a phone.
 import { useSlots } from 'vue'
 
 const slots = useSlots()
@@ -46,7 +48,15 @@ const slots = useSlots()
   min-width: 0;
 }
 
-.ik-modal-footer__actions > .ik-button {
+/* A button in the meta slot is an action, not a count: the dialog's type. */
+.ik-modal-footer__meta:has(> .ik-button) {
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.ik-modal-footer__actions > .ik-button,
+.ik-modal-footer__meta > .ik-button {
   --ik-button-height: 36px;
   --ik-button-padding: 13px;
   --ik-button-radius: 8px;
@@ -74,8 +84,14 @@ const slots = useSlots()
   min-width: 0;
 }
 
-.ik-modal--sheet .ik-modal-footer__actions > .ik-button {
+.ik-modal--sheet .ik-modal-footer__actions > .ik-button,
+.ik-modal--sheet .ik-modal-footer__meta > .ik-button {
   --ik-button-height: 44px;
+}
+
+/* Stacked over the actions, a meta button spans the row as they do. */
+.ik-modal--sheet .ik-modal-footer__meta > .ik-button {
+  width: 100%;
 }
 
 @media (max-width: 520px) {
@@ -86,6 +102,10 @@ const slots = useSlots()
 
   .ik-modal:not(.ik-modal--sheet) .ik-modal-footer__actions > * {
     flex: 1 1 auto;
+  }
+
+  .ik-modal:not(.ik-modal--sheet) .ik-modal-footer__meta > .ik-button {
+    width: 100%;
   }
 }
 </style>

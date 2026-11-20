@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 1.82.5 — 2026-11-20
+
+A patch release for thinginator's Add thing dialog. No API
+change; no backend-kit change.
+
+### Fixed
+
+- v2 `ModalFooter`: a `Button` in the `#meta` slot took the slot's count
+  styling, the 10.5px monospace in the muted colour, and the default 32px
+  height beside 36px actions (44px on a phone), so an "Import from a file"
+  at the footer's left edge read as a status, and on a phone sat centred and
+  short over full-width actions. A button there now has the dialog's type and
+  the actions' height, and on a sheet (or a card at 520px and below) spans the
+  footer on its own row over the actions. Text in `#meta` is unchanged.
+
 ## 1.82.4 — 2026-11-20
 
 A patch release for thinginator's sort pill. No API change; no
