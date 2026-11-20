@@ -191,15 +191,42 @@ test('a body re-rendered as it opens, its focused field taken away, gives the fo
 // field, out of sight at the top of a tall form.
 test('a control the user moved to and that goes leaves the focus off the first field', { skip }, async () => {
   await page.click('#open')
-  await until(page, () => window.fixture.log.value.includes('entered'), true)
+  await until(page, () => document.activeElement?.id, 'name')
   const after = await page.evaluate(async () => {
     const shop = document.querySelector('#shop')
+    const [parent, next] = [shop.parentNode, shop.nextSibling]
     shop.focus()
     shop.remove()
     await new Promise(resolve => setTimeout(resolve, 60))
-    return document.activeElement.id || document.activeElement.tagName
+    const at = document.activeElement.id || document.activeElement.tagName
+    // Put back, for the cases after this one.
+    parent.insertBefore(shop, next)
+    return at
   })
   assert.notEqual(after, 'name', 'not moved to the first field')
+  await set('open', false)
+  await until(page, () => document.querySelector('#form').open, false)
+})
+
+// The same when the control the kit focused goes with it: the user had
+// moved on from it, so neither counts.
+test('the user moved on, the kit\'s control and theirs taken away together, leaves the focus off the first field', { skip }, async () => {
+  await page.click('#open')
+  await until(page, () => document.activeElement?.id, 'name')
+  const after = await page.evaluate(async () => {
+    const shop = document.querySelector('#shop')
+    const name = document.querySelector('#name')
+    const places = [name, shop].map(el => [el, el.parentNode, el.nextSibling])
+    shop.focus()
+    name.remove()
+    shop.remove()
+    await new Promise(resolve => setTimeout(resolve, 60))
+    const at = document.activeElement.id || document.activeElement.tagName
+    // Put back, for the cases after this one.
+    for (const [el, parent, next] of places) parent.insertBefore(el, next)
+    return at
+  })
+  assert.notEqual(after, 'price', 'not moved to the first field left')
   await set('open', false)
   await until(page, () => document.querySelector('#form').open, false)
 })
