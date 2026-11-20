@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 1.84.0 — 2026-11-20
+
+A minor release for thinginator's Maintenance card. No change to
+existing components; no backend-kit change.
+
+### Added
+
+- v2 `TextTabs` (+ type `TextTab`): a card's few views as light text tabs,
+  "Scheduled  History 2". No box: each tab is its label (14px, 600) in the
+  muted text colour, the open one in the strong colour on a 2px brand
+  underline as wide as it. A tab's optional `count` follows its label 5px
+  after it, smaller (12.5px) and dimmer, in tabular figures, and is part of
+  the tab's name ("History, 2"); `hideZero` leaves a 0 undrawn, so an empty
+  tab shows only its word. A `tablist` of `tab`s: ←, →, Home and End open the
+  previous, next, first and last tab (wrapping, past disabled tabs) and move
+  the focus there, Tab reaches the open tab and shows the brand focus ring,
+  `aria-selected` marks the open one and `aria-controls` is `panelId`. A tab
+  is 32px tall and takes a press 4px above and below it (a 40px target) and
+  across half the gap, without moving the layout; tabs that do not fit their
+  row wrap rather than overflow a phone. Until now a card's tabs were a
+  full-width `SegmentedPicker`, a boxed radiogroup, or the 40px `PageTabs`
+  strip with string-only labels.
+
 ## 1.83.0 — 2026-11-20
 
 A minor release for thinginator's Things table. Additive: new
