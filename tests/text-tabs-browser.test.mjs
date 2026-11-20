@@ -116,6 +116,18 @@ test('Tab reaches the open tab; arrows, Home and End open and focus the next one
   await kind('Beta').click({ force: true })
   await settled(page, 0)
   assert.equal((await state()).kind, 'c', 'a disabled tab does not open')
+  // Alt+← is the browser's Back: the tabs leave it alone.
+  const back = await page.evaluate(() => {
+    const tab = document.querySelector('#kinds [role="tab"][aria-selected="true"]')
+    const event = new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true })
+    tab.dispatchEvent(event)
+    return event.defaultPrevented
+  })
+  await settled(page, 0)
+  assert.equal(back, false, 'Alt+ArrowLeft is not taken')
+  for (const key of ['Alt+ArrowLeft', 'Control+Home', 'Meta+Home']) await page.keyboard.press(key)
+  await settled(page, 0)
+  assert.equal((await state()).kind, 'c', 'a modified arrow, Home or End opens nothing')
 })
 
 test('on a 390px phone the tabs fit their card and a tab takes a press 4px above and below its line', { skip }, async () => {
@@ -130,4 +142,20 @@ test('on a 390px phone the tabs fit their card and a tab takes a press 4px above
   })
   assert.deepEqual(hit, { above: true, below: true, overflow: 0 })
   await page.setViewportSize({ width: 1280, height: 720 })
+})
+
+test('tabs too wide for their row wrap, and a press anywhere on a tab of the first row opens that tab', { skip }, async () => {
+  await reset()
+  await page.evaluate(() => { document.querySelector('#card').style.width = '90px' })
+  await settled(page, 0)
+  const seen = await page.evaluate(() => {
+    const [first, second] = document.querySelectorAll('#card [role="tab"]')
+    const a = first.getBoundingClientRect(), b = second.getBoundingClientRect(), x = a.left + Math.min(a.width, b.width) / 2
+    const hits = [a.top + 1, a.bottom - 1, a.bottom + 3].map(y => document.elementFromPoint(x, y)?.closest('[role="tab"]') === first)
+    return { wrapped: b.top >= a.bottom, gap: b.top - a.bottom, hits }
+  })
+  await page.evaluate(() => { document.querySelector('#card').style.width = '' })
+  assert.ok(seen.wrapped, 'History goes under Scheduled')
+  assert.ok(seen.gap >= 8, `the rows stand apart: ${seen.gap}px`)
+  assert.deepEqual(seen.hits, [true, true, true], 'the first row\'s tab takes its own press, to 3px under its line')
 })

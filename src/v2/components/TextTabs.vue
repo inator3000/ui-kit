@@ -30,7 +30,9 @@
 // next, first and last tab (wrapping, past disabled ones) and move the focus
 // there; Tab reaches the open one; `aria-controls` is `panelId`. A tab is
 // 32px tall, its target 40px (4px above and below the line, without moving
-// the layout). For a dashboard's pages use `PageTabs`; for a choice that
+// the layout); wrapped rows stand 8px apart so the targets do not overlap,
+// and what follows the tablist wants that 4px free too (a card's rows start
+// half a step below). For a dashboard's pages use `PageTabs`; for a choice that
 // filters a list, `SegmentedPicker`.
 import { nextTick } from 'vue'
 import type { TextTab } from './textTabs'
@@ -65,6 +67,8 @@ function tabIndex(tab: TextTab<T>, index: number) {
 }
 
 function onKeydown(event: KeyboardEvent, index: number) {
+  // Alt+← / Alt+→ are the browser's Back and Forward, Ctrl/Cmd+Home and End the page's.
+  if (event.altKey || event.ctrlKey || event.metaKey) return
   let direction = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
   let from = index
   if (event.key === 'Home') { from = -1; direction = 1 }
@@ -88,7 +92,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
 .ik-text-tabs {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 18px;
+  /* Wrapped rows twice the 4px the targets reach past a tab: no overlap. */
+  gap: 8px 18px;
   min-width: 0;
 }
 
