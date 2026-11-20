@@ -47,14 +47,14 @@ test('one framed pill: the chip and the arrow inside it, frameless, the arrow at
   }
 })
 
-// Beside a SegmentedPicker of its size: the same height and the same text
-// size on a desktop; on a phone, beside the picker's 36px icon squares, a
+// Beside a SegmentedPicker of its size, or with neither given one: the same
+// height and the same text size on a desktop; on a phone, beside the picker's 36px icon squares, a
 // pill as tall, its chip and arrow each a 36px target for a finger.
 test('as tall as the view picker beside it, its text that picker\'s size; on a phone, 36px targets', { skip }, async () => {
   for (const width of [1280, 390, 360]) {
     await page.setViewportSize({ width, height: 600 })
     await page.waitForTimeout(150)
-    for (const size of ['small', 'medium']) {
+    for (const size of ['small', 'medium', 'default']) {
       const pair = await page.evaluate((id) => {
         const root = document.getElementById(id)
         const h = el => el.getBoundingClientRect().height

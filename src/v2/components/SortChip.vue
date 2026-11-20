@@ -1,5 +1,5 @@
 <template>
-  <span class="ik-sort-chip" :class="{ 'ik-sort-chip--medium': size === 'medium', 'ik-sort-chip--disabled': disabled }" role="group" :aria-label="label">
+  <span class="ik-sort-chip" :class="{ 'ik-sort-chip--small': size === 'small', 'ik-sort-chip--disabled': disabled }" role="group" :aria-label="label">
     <component :is="icons.sort" class="ik-sort-chip__glyph" aria-hidden="true" />
     <SelectChip
       class="ik-sort-chip__field"
@@ -35,8 +35,8 @@
 // The pill is one 1px frame on a faint fill; inside it the chip and the
 // arrow have no frames of their own and light up alone under a pointer.
 // `size` is a SegmentedPicker's, so the pill stands as tall as the view
-// picker beside it, its text that picker's size: `small` 30px at 12.5px,
-// `medium` 36px at 13px. On a phone (up to 767px) it is 36px at either size,
+// picker beside it, its text that picker's size: `medium` (the default, as
+// the picker's) 36px at 13px, `small` 30px at 12.5px. On a phone (up to 767px) it is 36px at either size,
 // as tall as a picker's icons alone (`iconOnly`), its chip and arrow each a
 // 36px target for a finger. A `group` named by `label` ("Sort"); the chip keeps its
 // own name ("Sort by: Added") and the arrow its ("Sort descending").
@@ -67,7 +67,7 @@ withDefaults(defineProps<{
   cancelLabel?: string
   /** On a phone the field's list is an action sheet; `false` keeps the popover. */
   mobileSheet?: boolean
-  /** A SegmentedPicker's size, to stand beside one: `small` 30px, `medium` 36px; 36px on a phone. */
+  /** A SegmentedPicker's size, and its default, to stand beside one: `medium` 36px, `small` 30px; 36px on a phone. */
   size?: 'small' | 'medium'
 }>(), {
   direction: undefined,
@@ -79,7 +79,7 @@ withDefaults(defineProps<{
   disabled: false,
   cancelLabel: 'Cancel',
   mobileSheet: true,
-  size: 'small',
+  size: 'medium',
 })
 
 const emit = defineEmits<{
@@ -91,24 +91,24 @@ const emit = defineEmits<{
 <style>
 .ik-sort-chip {
   /* The pill's height and its text's size, a SegmentedPicker's of the same size. */
-  --ik-sort-chip-height: 30px;
-  --ik-sort-chip-font: 12.5px;
-  --ik-sort-chip-glyph: 14px;
+  --ik-sort-chip-height: 36px;
+  --ik-sort-chip-font: 13px;
+  --ik-sort-chip-glyph: 16px;
   display: inline-flex;
   flex: none;
   align-items: center;
   box-sizing: border-box;
   height: var(--ik-sort-chip-height);
-  padding-left: 9px;
+  padding-left: 11px;
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 999px;
   background: rgba(255, 255, 255, .045);
 }
-.ik-sort-chip--medium {
-  --ik-sort-chip-height: 36px;
-  --ik-sort-chip-font: 13px;
-  --ik-sort-chip-glyph: 16px;
-  padding-left: 11px;
+.ik-sort-chip--small {
+  --ik-sort-chip-height: 30px;
+  --ik-sort-chip-font: 12.5px;
+  --ik-sort-chip-glyph: 14px;
+  padding-left: 9px;
 }
 /* A phone: as tall as a picker's 36px icon squares, a finger's target. */
 @media (max-width: 767px) {

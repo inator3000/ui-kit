@@ -14,8 +14,9 @@ change.
   beside a toolbar's 30px `SegmentedPicker` at 12.5px, and on a phone beside
   the picker's 36px icon squares (`iconOnly`), where it read as a smaller,
   lesser control and its chip and arrow were 26px targets. A new `size`, a
-  `SegmentedPicker`'s: `small` (the default) 30px at 12.5px, `medium` 36px at
-  13px. On a phone (up to 767px) the pill is 36px at either size, the chip
+  `SegmentedPicker`'s, with its default: `medium` (the default) 36px at 13px,
+  `small` 30px at 12.5px, so a pill and a picker given no size match too; a
+  toolbar's small picker wants `size="small"` on its pill. On a phone (up to 767px) the pill is 36px at either size, the chip
   and the arrow each filling its height, a 36px target for a finger.
 
 ## 1.81.2 — 2026-11-20

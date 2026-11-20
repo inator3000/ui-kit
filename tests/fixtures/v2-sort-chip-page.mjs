@@ -1,7 +1,8 @@
 // v2 SortChips for v2-sort-chip-browser.test.mjs: a field with its direction
 // (#sorted), a manual order without one (#manual), a disabled one (#off);
 // beside a view picker, as a toolbar has them, at each size (#pair-small,
-// #pair-medium), the picker's icons alone on a phone.
+// #pair-medium) and with neither given one (#pair-default), the picker's
+// icons alone on a phone.
 import { createApp, h, ref } from 'vue'
 import { icons, SegmentedPicker, SortChip } from '../../dist/v2.js'
 
@@ -28,15 +29,15 @@ const views = [
   { value: 'cards', label: 'Cards', icon: icons.cardsView },
   { value: 'table', label: 'Table', icon: icons.tableView },
 ]
-for (const size of ['small', 'medium']) {
+for (const size of ['small', 'medium', 'default']) {
   const pair = document.createElement('div')
   pair.id = `pair-${size}`
   pair.style.cssText = 'display: flex; align-items: center; gap: 8px; padding: 0 24px 24px'
   document.body.append(pair)
   createApp({
     render: () => [
-      h(SortChip, { options, field: 'added', direction: 'desc', ...(size === 'medium' ? { size } : {}) }),
-      h(SegmentedPicker, { modelValue: 'cards', options: views, size, fit: 'content', iconOnly: 'phone', ariaLabel: 'View', style: 'width: auto' }),
+      h(SortChip, { options, field: 'added', direction: 'desc', ...(size === 'default' ? {} : { size }) }),
+      h(SegmentedPicker, { modelValue: 'cards', options: views, ...(size === 'default' ? {} : { size }), fit: 'content', iconOnly: 'phone', ariaLabel: 'View', style: 'width: auto' }),
     ],
   }).mount(pair)
 }
