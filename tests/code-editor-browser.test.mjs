@@ -193,6 +193,41 @@ test('a held press on the "…" opens its block though the text moves under the 
   await narrow.close()
 })
 
+// A field shown in a dialog that grows in (the Modal from half its size):
+// CodeMirror reads its scale when it measures, and a transform that changes
+// tells it nothing. Drawn half-way through the growth, the field went on
+// placing presses as at that scale once the dialog stood still, and a press
+// on a block's fold arrow folded another line, or none (thinginator3000's
+// Edit all pages as JSON, about one opening in three on a busy machine).
+test('in a box that grows in after the field is drawn, a press on a fold arrow folds its own block', { skip }, async () => {
+  const grown = await openPage('../fixtures/code-editor-page.mjs')
+  const long = Object.fromEntries(Array.from({ length: 4 }, (_, n) => [`page${n}`, { name: `Page ${n}` }]))
+  const full = `${JSON.stringify(long, null, 2)}\n`
+  await grown.evaluate(() => { window.state.zoom = 'scale(.5)' })
+  await grown.evaluate((text) => { window.state.text = text }, full)
+  await until(grown, () => !!document.querySelector('.cm-foldGutter .cm-gutterElement'), true)
+  await settled(grown, 100)
+  await grown.evaluate(() => Object.assign(window.state, { zoomIn: 'transform 120ms ease', zoom: 'none' }))
+  await until(grown, () => getComputedStyle(document.querySelector('#app > div')).transform, 'none')
+  await until(grown, () => document.getAnimations().length, 0)
+  await settled(grown, 100)
+  const shown = () => grown.evaluate(() => document.querySelector('.cm-content').textContent)
+  assert.ok((await shown()).includes('"Page 2"'))
+  // Where the arrow beside the line that opens page2 is drawn: on that line.
+  const arrow = await grown.evaluate(() => {
+    const line = [...document.querySelectorAll('.cm-line')].find(one => one.textContent.includes('"page2"'))
+    const gutter = document.querySelector('.cm-foldGutter').getBoundingClientRect()
+    const { top, height } = line.getBoundingClientRect()
+    return { x: gutter.left + gutter.width / 2, y: top + height / 2 }
+  })
+  await grown.mouse.click(arrow.x, arrow.y)
+  await settled(grown, 100)
+  const after = await shown()
+  assert.ok(!after.includes('"Page 2"'), 'the block of page2 still shows')
+  assert.ok(after.includes('"Page 1"') && after.includes('"Page 3"'), 'another block folded')
+  await grown.close()
+})
+
 test('Format lays the JSON out, keeps the caret in the value it was in, and is one step of Undo', { skip }, async () => {
   const compact = JSON.stringify(PAGE)
   await load(compact)

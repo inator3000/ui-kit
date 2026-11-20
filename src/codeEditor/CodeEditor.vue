@@ -167,8 +167,21 @@ function freshState(doc: string) {
   })
 }
 
+/**
+ * A box around the field that grows in by a transition (the Modal, from half
+ * its size): CodeMirror reads its scale when it measures, and a transform
+ * tells it nothing when it changes. Drawn half-way through, the field placed
+ * each press as at that scale once the dialog stood still, so a press on a
+ * fold arrow folded another line or none. When a transition of a box around
+ * it ends, it measures again; one elsewhere on the page changes nothing.
+ */
+function remeasure(event: Event) {
+  if (view && event.target instanceof Node && event.target.contains(view.dom)) view.requestMeasure()
+}
+
 onMounted(() => {
   view = new EditorView({ parent: host.value as HTMLElement, state: freshState(props.modelValue) })
+  document.addEventListener('transitionend', remeasure, true)
 })
 
 // A new text from outside (a file read, a page reloaded) starts the field
@@ -196,6 +209,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  document.removeEventListener('transitionend', remeasure, true)
   view?.destroy()
   view = null
 })

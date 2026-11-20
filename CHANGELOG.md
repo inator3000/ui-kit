@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.81.1 — 2026-11-20
+
+A patch release for thinginator's dashboard JSON editor. No
+API change; no backend-kit change.
+
+### Fixed
+
+- `CodeEditor` (`@inator/ui-kit/code-editor`): a field drawn while a dialog
+  around it grows in (the Modal, from half its size) measures again when that
+  transition ends. CodeMirror reads its scale when it measures, and a
+  transform tells it nothing when it changes: drawn half-way through, the
+  field went on placing presses as at that smaller scale once the dialog
+  stood still, and a press on a block's fold arrow folded another line or
+  none (thinginator's Edit all pages as JSON, CI's "folds a page from the
+  gutter" in 7 of 224 runs). A transition elsewhere on the page changes
+  nothing.
+
 ## 1.81.0 — 2026-11-19
 
 A minor release for thinginator's sort controls (thinginator #292).
