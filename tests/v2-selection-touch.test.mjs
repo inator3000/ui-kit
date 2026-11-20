@@ -214,3 +214,16 @@ test('two fingers\' taps picked on lift: a click a browser still sends for one i
   click('b')
   assert.deepEqual(picked(), ['a', 'b'])
 })
+
+test('a press without its pointer: a tap on the long-pressed row right after is a new one: it lets the row go', async () => {
+  const found = ref([{ id: 'a' }])
+  const sel = useRowSelection(found, found)
+  const mode = useSelectionMode(sel, ref(true), () => {})
+  mode.press(found.value[0])
+  await sleep(HELD)
+  mode.unpress()
+  mode.press(found.value[0])
+  mode.unpress()
+  mode.onRow({ target: document.body, shiftKey: false }, found.value[0])
+  assert.deepEqual([...sel.picked.value], [], 'one tap, not two')
+})
