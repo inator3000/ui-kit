@@ -16,7 +16,10 @@ change.
   lesser control and its chip and arrow were 26px targets. A new `size`, a
   `SegmentedPicker`'s, with its default: `medium` (the default) 36px at 13px,
   `small` 30px at 12.5px, so a pill and a picker given no size match too; a
-  toolbar's small picker wants `size="small"` on its pill. On a phone (up to 767px) the pill is 36px at either size, the chip
+  toolbar's small picker wants `size="small"` on its pill. Upgrading from
+  1.81.x, a SortChip given no `size` grows from 28 to 36px: beside a small
+  picker (30px) give it `size="small"`, as thinginator's repin does at both
+  of its call sites. On a phone (up to 767px) the pill is 36px at either size, the chip
   and the arrow each filling its height, a 36px target for a finger.
 
 ## 1.81.2 — 2026-11-20
