@@ -3,9 +3,12 @@
 // open kit Modal (#in-modal, the modal's open state in #modal-open); one at
 // the foot of the screen, which has no room under it (#low); and card
 // headers drawing a picked value in their 17px icon box: a name (#head-name),
-// an emoji (#head-emoji), a name the registry lacks (#head-unknown).
+// an emoji (#head-emoji), a name the registry lacks (#head-unknown); and a
+// form line of an Icon field beside a Title field, as a card's edit dialog
+// lays them out (`auto | 1fr`, bottoms aligned), at the medium size
+// (#beside) and the small one (#beside-small).
 import { createApp, h, ref } from 'vue'
-import { Card, CardHeader, IconGlyph, IconPicker, Modal } from '../../dist/v2.js'
+import { Card, CardHeader, Field, IconGlyph, IconPicker, Modal, TextInput } from '../../dist/v2.js'
 
 const value = ref(null)
 const modalValue = ref('camera')
@@ -16,6 +19,14 @@ const suggested = ['search', 'inventory', 'storage', 'maintenance', 'car']
 const header = (id, picked, fallback) => h(Card, { id }, {
   default: () => h(CardHeader, { title: 'Bikes' }, { icon: () => h(IconGlyph, { value: picked, fallback }) }),
 })
+
+const beside = (id, size) => h('div', {
+  id,
+  style: 'display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: end; width: min(480px, 100%); margin-top: 16px',
+}, [
+  h(Field, { label: 'Icon' }, { default: () => h(IconPicker, { modelValue: 'price', size }) }),
+  h(Field, { label: 'Title' }, { default: () => h(TextInput, { modelValue: 'What it cost', size, 'aria-label': 'Title' }) }),
+])
 
 const root = document.getElementById('app')
 root.style.cssText = 'padding: 24px; min-height: 100vh; box-sizing: border-box; position: relative'
@@ -31,6 +42,8 @@ createApp({
       header('head-emoji', '🔧', 'search'),
       header('head-unknown', 'notAnIcon', 'search'),
     ]),
+    beside('beside', undefined),
+    beside('beside-small', 'small'),
     h('div', { id: 'low', style: 'position: absolute; left: 24px; bottom: 8px' }, [
       h(IconPicker, { modelValue: lowValue.value, defaultIcon: null, 'onUpdate:modelValue': (v) => { lowValue.value = v } }),
     ]),

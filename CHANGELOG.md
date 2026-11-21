@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 1.86.2 — 2026-11-21
+
+A patch release for thinginator's Edit card. No API change; no
+backend-kit change.
+
+### Fixed
+
+- v2 `IconPicker`'s button is a form control's height: 36px on the fields'
+  9px radius (`size: 'small'`, 30px on 8px), as a `TextInput` of its size.
+  It was a medium button, 32px (small, 28px), so beside a Title field in a
+  bottom-aligned row it stood 4px short and its "Icon" caption sat 4px lower
+  than "Title". Nothing else about the button or its panel changes.
+
 ## 1.86.1 — 2026-11-21
 
 A patch release for thinginator's shared list. No API change;

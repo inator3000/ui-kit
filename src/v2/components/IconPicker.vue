@@ -125,6 +125,7 @@ const props = withDefaults(defineProps<{
   /** The "Or an emoji" field. */
   allowEmoji?: boolean
   disabled?: boolean
+  /** As a TextInput's: medium 36px, small 30px, so it lines up with the fields beside it. */
   size?: 'small' | 'medium'
   /** The control's name: the panel's, and the button's before the icon's ("Icon: Camera"). */
   label?: string
@@ -314,6 +315,19 @@ defineExpose({ open, close })
 <style>
 .ik-icon-picker {
   display: inline-flex;
+}
+
+/* A form control: as tall as the text field beside it, on its radius
+   (control.css: 36px on 9px; small, 30px on 8px), not a button's 32 and 28
+   that sat 4px short of a Title field. */
+.ik-icon-picker__button.ik-button--medium {
+  --ik-button-height: 36px;
+  --ik-button-radius: 9px;
+}
+
+.ik-icon-picker__button.ik-button--small {
+  --ik-button-height: 30px;
+  --ik-button-radius: 8px;
 }
 
 .ik-icon-picker__current {

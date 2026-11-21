@@ -222,3 +222,20 @@ test('opened by a finger, focus goes to the chosen icon and not the search, so n
     await phone.close()
   }
 })
+
+test('beside a text field of its size, the button is the input\'s height and both fields\' captions and controls line up, on a laptop and a phone', { skip }, async () => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 720 })
+    await settled(page, 50)
+    for (const [row, height] of [['#beside', 36], ['#beside-small', 30]]) {
+      const [icon, title] = await page.locator(`${row} > .ik-field`).all()
+      const button = await box(icon.locator('.ik-icon-picker__button'))
+      const input = await box(title.locator('.ik-control'))
+      const where = `${row} at ${width}`
+      assert.equal(input.height, height, `${where}: the input`)
+      assert.deepEqual([button.top, button.height], [input.top, input.height], `${where}: the button against the input`)
+      const captions = await Promise.all([icon, title].map(field => box(field.locator('.ik-field__label'))))
+      assert.deepEqual([captions[0].top, captions[0].height], [captions[1].top, captions[1].height], `${where}: the captions`)
+    }
+  }
+})
