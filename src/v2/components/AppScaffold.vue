@@ -960,7 +960,19 @@ installSubmitShortcut()
   min-height: 0;
 }
 
-/* The public branch and the notice of an unconfirmed sign-out over it. */
+/* The public branch and the notice of an unconfirmed sign-out over it. The
+   branch is the pane its page scrolls in, as the frame's `ik-app__scroll` is:
+   the kit's body neither scrolls nor grows past the window (base.css), so a
+   shared page or a sign-in form taller than the window scrolls here, by a
+   finger and by the wheel, and never sideways. */
+.ik-app-public {
+  box-sizing: border-box;
+  height: var(--ik-app-height, 100dvh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+}
+
 .ik-app-public__notice {
   position: fixed;
   top: max(12px, env(safe-area-inset-top, 0px));

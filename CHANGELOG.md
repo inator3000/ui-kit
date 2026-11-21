@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 1.86.1 — 2026-11-21
+
+A patch release for thinginator's shared list. No API change;
+no backend-kit change.
+
+### Fixed
+
+- v2 `AppScaffold`'s public branch (`publicPage`, or signed out) is the pane
+  its page scrolls in, as the frame's `ik-app__scroll` is. The kit's body
+  neither scrolls nor grows past the window (`base.css`), and the branch had
+  no styles of its own, so a public page taller than the window (a shared
+  list on a phone, a sign-in form on a short screen) could not be scrolled at
+  all, by a finger or by the wheel. The branch is now the window's height
+  (`--ik-app-height`, else `100dvh`), scrolls up and down, keeps an
+  overscroll inside it, and never scrolls sideways. A page that fits the
+  window looks as before.
+
 ## 1.86.0 — 2026-11-21
 
 A minor release for thinginator's Thing header on a phone.

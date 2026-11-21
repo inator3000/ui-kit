@@ -4,7 +4,8 @@
 // mounts it afresh with those props; `window.state.route` is the route,
 // `state.selected` the action keys reported, `state.workspaces` the
 // workspaces chosen, `state.signOuts` the sign-outs (`signOut: true` passes
-// one that resolves).
+// one that resolves). The same page fills the public branch (`publicPage: true`
+// or `authenticated: false`).
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { AppScaffold, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
@@ -53,7 +54,7 @@ window.show = async (props = {}) => {
       onSelect: (key) => { state.selected.push(key) },
       onSelectWorkspace: (id) => { state.workspaces.push(id) },
       ...rest,
-    }, { default: () => h(Page) }),
+    }, { default: () => h(Page), public: () => h(Page) }),
   })
   app.use(router)
   app.mount('#app')
