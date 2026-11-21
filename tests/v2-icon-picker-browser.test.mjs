@@ -223,7 +223,7 @@ test('opened by a finger, focus goes to the chosen icon and not the search, so n
   }
 })
 
-test('beside a text field of its size, the button is the input\'s height and both fields\' captions and controls line up, on a laptop and a phone', { skip }, async () => {
+test('beside a text field of its size, the button is the input\'s height and radius and both fields\' captions and controls line up, on a laptop and a phone', { skip }, async () => {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 720 })
     await settled(page, 50)
@@ -234,6 +234,8 @@ test('beside a text field of its size, the button is the input\'s height and bot
       const where = `${row} at ${width}`
       assert.equal(input.height, height, `${where}: the input`)
       assert.deepEqual([button.top, button.height], [input.top, input.height], `${where}: the button against the input`)
+      const radius = locator => locator.evaluate(el => getComputedStyle(el).borderTopLeftRadius)
+      assert.equal(await radius(icon.locator('.ik-icon-picker__button')), await radius(title.locator('.ik-control')), `${where}: the radius`)
       const captions = await Promise.all([icon, title].map(field => box(field.locator('.ik-field__label'))))
       assert.deepEqual([captions[0].top, captions[0].height], [captions[1].top, captions[1].height], `${where}: the captions`)
     }
