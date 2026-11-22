@@ -2,6 +2,7 @@
 // payloads, and what the login and account pages say for each outcome the
 // callback sends back (`?sso_error=` on the login page, `?sso_link=` on the
 // account page).
+import { requestFailureMessage } from '../api/errors'
 
 /** What the routes need of an `ApiClient` (the root `createApiClient` one fits). */
 interface SsoApi {
@@ -91,11 +92,23 @@ export interface SsoRoutes {
 // catch-all, a test's generic mock) is refused like a failed request, so the
 // pages fall back to what they do on an error: the login page keeps its
 // password form, the account page says it could not load.
+// The refusal is its own class so the pages show their own words ("Couldn’t
+// load …", "That did not work") rather than "Couldn’t reach the service": the
+// service did answer.
+export class SsoPayloadError extends Error {
+  readonly name = 'SsoPayloadError'
+}
+
 function shaped<T>(path: string, ok: (value: Record<string, unknown>) => boolean) {
   return (value: unknown): T => {
     if (typeof value === 'object' && value !== null && ok(value as Record<string, unknown>)) return value as T
-    throw new TypeError(`${path} answered something that is not its single sign-on payload`)
+    throw new SsoPayloadError(`${path} answered something that is not its single sign-on payload`)
   }
+}
+
+/** `requestFailureMessage`, with an answer of the wrong shape shown as `fallback`. */
+export function ssoFailureMessage(error: unknown, fallback: string): string {
+  return error instanceof SsoPayloadError ? fallback : requestFailureMessage(error, fallback)
 }
 
 const signInOptions = shaped<SsoSignInOptions>('/auth/sign-in-options', v => typeof v.password_login === 'boolean' && Array.isArray(v.providers))

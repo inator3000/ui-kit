@@ -241,6 +241,41 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   as `<codePrefix>-••••-••••-K7Q2` with no Copy; the code is in the reveal
   after New invite, once.
 
+## Single sign-on: SsoSignIn, AccountSignInMethods, AdminSsoSettings (v2)
+
+These run over backend-kit's `inator_backend_kit.oidc`, which is configured
+only in the server's environment (`OIDC_ISSUER`, `OIDC_CLIENT_ID`,
+`OIDC_CLIENT_SECRET`, `OIDC_BUTTON_LABEL`, the on/off switches). Build the
+routes once and pass them as `sso`:
+
+```ts
+import { createSsoRoutes } from '@inator/ui-kit/v2'
+export const sso = createSsoRoutes(transport)   // instance-wide, no workspace
+```
+
+```vue
+<SignInPage … :sso="sso" />
+<SettingsAccountPage … :sso="sso" />
+<SettingsRegistrationPage :routes="kit.admin" :sso="sso" />
+```
+
+- `SignInPage` shows "Sign in with <label>" above the form. It keeps
+  `?next=`, explains `?sso_error=`, and hides the form while password
+  sign-in is off on the instance.
+- `SettingsAccountPage` adds a Single sign-on group: linked identities with
+  Unlink, providers with Link, and a Password row with Remove. Each action
+  asks for the current password first. Unlink and Remove are greyed out,
+  with the reason, while they would leave no way in. The group stays hidden
+  while no provider is enabled and nothing is linked.
+- `SettingsRegistrationPage` adds a read-only Single sign-on section. It
+  shows what the environment configured and the redirect URI to paste into
+  the provider. **Test** checks discovery, the JWKS and the signing
+  algorithms; HS256 means "pick a signing key in Authentik". Nothing there is
+  editable: change the environment and restart.
+- Any answer that is not the payload (a backend without the routes, or a
+  generic mock) counts as a failed load or action. The login page then keeps
+  its password form.
+
 ## PasswordChangeButton
 
 The signed-in user changes their password through backend kit's

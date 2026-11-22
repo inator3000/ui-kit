@@ -1,5 +1,5 @@
 <template>
-  <SettingsGroup title="Single sign-on">
+  <SettingsGroup v-if="shown" title="Single sign-on">
     <InlineNotice v-if="linkNotice" :tone="linkNotice.tone" reveal :message="linkNotice.text" class="ik-sso-methods__notice" />
     <template v-if="loadError && !methods">
       <SettingsRow label="Couldn’t load your sign-in methods" :description="loadError">
@@ -14,8 +14,9 @@
         :description="identityDescription(identity)"
       >
         <Button
+          v-if="methods.has_password"
           size="small"
-          :disabled="!identity.can_unlink || !methods.has_password"
+          :disabled="!identity.can_unlink"
           :title="identity.can_unlink ? undefined : 'Your only way to sign in'"
           @click="ask({ kind: 'unlink', identity })"
         >
@@ -28,7 +29,7 @@
         :label="provider.label"
         description="Not linked. Link it to sign in here with your account there."
       >
-        <Button size="small" :disabled="!methods.has_password" @click="ask({ kind: 'link', provider })">Link</Button>
+        <Button v-if="methods.has_password" size="small" @click="ask({ kind: 'link', provider })">Link</Button>
       </SettingsRow>
       <SettingsRow label="Password" :description="passwordDescription">
         <Button
@@ -77,11 +78,12 @@
 // The lockout guard is the server's: Unlink and Remove are greyed out
 // while they would leave the account without a way in, and the row says why.
 // An account without a password (made by single sign-on) cannot confirm, so
-// it sees the rows without the buttons.
+// it sees the rows without the buttons. While no provider is enabled and
+// nothing is linked (backend-kit mounts the route either way) the group is
+// not shown at all.
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRoute } from 'vue-router'
-import { requestFailureMessage } from '../api/errors'
-import { ssoLinkMessage, type SsoIdentity, type SsoProvider, type SsoRoutes, type SsoSignInMethods } from '../credentials/sso'
+import { ssoFailureMessage, ssoLinkMessage, type SsoIdentity, type SsoProvider, type SsoRoutes, type SsoSignInMethods } from '../credentials/sso'
 import Button from './Button.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
@@ -110,6 +112,12 @@ const password = ref('')
 const submitting = ref(false)
 const actionError = ref('')
 
+// The group waits for its answer; then it shows a load error, the
+// notice of a link that just came back, or something to link or unlink.
+const shown = computed(() => Boolean(
+  (loadError.value && !methods.value) || linkNotice.value
+  || methods.value?.identities.length || methods.value?.linkable.length,
+))
 const providerName = computed(() => methods.value?.identities[0]?.label ?? methods.value?.linkable[0]?.label)
 const linkNotice = computed(() => {
   const code = route.query.sso_link
@@ -190,7 +198,7 @@ async function confirm() {
     submitting.value = false
     close()
   } catch (error) {
-    actionError.value = requestFailureMessage(error, 'That did not work')
+    actionError.value = ssoFailureMessage(error, 'That did not work')
   } finally {
     submitting.value = false
   }
@@ -201,7 +209,7 @@ async function reload() {
   try {
     methods.value = await props.routes.methods()
   } catch (error) {
-    loadError.value = requestFailureMessage(error, 'Couldn’t load your sign-in methods')
+    loadError.value = ssoFailureMessage(error, 'Couldn’t load your sign-in methods')
   }
 }
 

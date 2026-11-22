@@ -60,9 +60,8 @@
 // document and keys and says what is wrong, e.g. that Authentik needs a
 // signing key because HS256 ID tokens are refused.
 import { computed, onMounted, ref } from 'vue'
-import { requestFailureMessage } from '../api/errors'
 import { copyWithToast } from '../credentials/clipboard'
-import type { SsoAdminSettings, SsoAdminTest, SsoRoutes } from '../credentials/sso'
+import { ssoFailureMessage, type SsoAdminSettings, type SsoAdminTest, type SsoRoutes } from '../credentials/sso'
 import Button from './Button.vue'
 import InlineNotice from './InlineNotice.vue'
 import SettingsRow from './SettingsRow.vue'
@@ -100,19 +99,24 @@ const secretDescription = computed(() => (settings.value?.client_secret_set
 const registrationDescription = computed(() => (settings.value?.registration
   ? 'OIDC_AUTO_REGISTER: someone the provider lets in gets a new account here. Existing accounts are never joined by e-mail.'
   : 'OIDC_AUTO_REGISTER is off: only accounts linked in Settings → Account sign in this way.'))
-const unlinked = computed(() => {
-  const n = settings.value?.accounts_without_sso ?? 0
-  return n === 1 ? '1 account has not linked single sign-on' : `${n} accounts have not linked single sign-on`
+// Counted only while a provider is enabled: otherwise the backend counts
+// every account, linked or not. Break-glass still lets unlinked admins in.
+const shutOut = computed(() => {
+  const s = settings.value
+  const n = s?.enabled ? s.accounts_without_sso : 0
+  if (!n) return ''
+  const who = n === 1 ? '1 account has not linked single sign-on' : `${n} accounts have not linked single sign-on`
+  return s?.break_glass ? `${who} and cannot sign in, except admins while break-glass is set.` : `${who} and cannot sign in.`
 })
 const passwordDescription = computed(() => {
   const s = settings.value
   if (!s) return ''
   if (s.password_login) return 'PASSWORD_LOGIN is on.'
   if (s.password_login_lockout) {
-    const later = s.accounts_without_sso ? ` Once it takes effect, ${unlinked.value} and cannot sign in.` : ''
+    const later = shutOut.value ? ` Once it takes effect, ${shutOut.value}` : ''
     return `PASSWORD_LOGIN is off, but stays on until it is safe: ${s.password_login_lockout}.${later}`
   }
-  if (s.accounts_without_sso) return `PASSWORD_LOGIN is off: only single sign-on signs anyone in. ${unlinked.value} and cannot sign in.`
+  if (shutOut.value) return `PASSWORD_LOGIN is off: only single sign-on signs anyone in. ${shutOut.value}`
   return 'PASSWORD_LOGIN is off: only single sign-on signs anyone in.'
 })
 const testMessage = computed(() => {
@@ -127,7 +131,7 @@ async function reload() {
   try {
     settings.value = await props.routes.admin.settings()
   } catch (error) {
-    loadError.value = requestFailureMessage(error, 'Couldn’t load the settings')
+    loadError.value = ssoFailureMessage(error, 'Couldn’t load the settings')
   } finally {
     loading.value = false
   }
@@ -139,7 +143,7 @@ async function test() {
   try {
     testResult.value = await props.routes.admin.test()
   } catch (error) {
-    testResult.value = { ok: false, issuer: settings.value?.issuer ?? '', algorithms: [], error: requestFailureMessage(error, 'no answer') }
+    testResult.value = { ok: false, issuer: settings.value?.issuer ?? '', algorithms: [], error: ssoFailureMessage(error, 'no answer') }
   } finally {
     testing.value = false
   }

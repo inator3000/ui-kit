@@ -169,7 +169,8 @@ const sections = computed(() => [
 
 <SettingsDialog :sections="sections" :workspaces="workspaces" :active-workspace="current.id" @select-workspace="switchTo">
   <template #default="{ section }">
-    <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" />
+    <!-- `sso`: createSsoRoutes(transport), backend-kit's single sign-on (optional) -->
+    <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" :sso="sso" />
     <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
     <!-- `settings`: may this account create, and the lifetime the Generate dialog starts on (1.68) -->
     <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" :settings="kit.inviteSettings" />
@@ -185,7 +186,7 @@ const sections = computed(() => [
     <SettingsMembersPage v-else-if="section === 'members'" :routes="memberRoutes" :workspace-name="current.name" />
     <DevicesPage v-else-if="section === 'devices'" />                <!-- SettingsHeadParts for its description -->
     <SettingsUsersPage v-else-if="section === 'users'" :routes="kit.admin" :current-user-id="me.id" can-delete />
-    <SettingsRegistrationPage v-else-if="section === 'registration'" :routes="kit.admin" />
+    <SettingsRegistrationPage v-else-if="section === 'registration'" :routes="kit.admin" :sso="sso" />
   </template>
 </SettingsDialog>
 ```

@@ -158,12 +158,34 @@ test('a wrong password keeps the dialog open with the refusal', async () => {
 
 test('the last way in cannot be unlinked', async () => {
   const routes = accountRoutes(methods({
-    has_password: false, identities: [{ ...linked, can_unlink: false }], linkable: [],
+    password_login_instance: false, identities: [{ ...linked, can_unlink: false }], linkable: [],
   }))
   await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
   assert.equal(button('Unlink').disabled, true)
   assert.match(text(), /your only way in/)
+})
+
+// Without a password the dialog could never be confirmed, so there is no
+// button that opens it.
+test('an account without a password sees its methods without the buttons', async () => {
+  const other = { slug: 'other', label: 'Other', start_url: '/api/auth/oidc/other/start' }
+  const routes = accountRoutes(methods({
+    has_password: false, identities: [{ ...linked, can_unlink: true }], linkable: [other],
+  }))
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
   assert.match(text(), /No password: you sign in with Authentik/)
+  assert.match(text(), /Other/)
+  assert.equal(button('Unlink'), undefined)
+  assert.equal(button('Link'), undefined)
+  assert.equal(button('Remove'), undefined)
+})
+
+// backend-kit answers `/auth/sign-in-methods` with no provider configured or
+// enabled, too: the account page then has nothing to say about it.
+test('with no provider and nothing linked the account page has no single sign-on group', async () => {
+  const routes = accountRoutes(methods({ identities: [], linkable: [] }))
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+  assert.doesNotMatch(text(), /Single sign-on/)
   assert.equal(button('Remove'), undefined)
 })
 
@@ -224,6 +246,10 @@ test('a link or test answer that is not its payload is a refusal, not a navigati
     assert.deepEqual(visited, [])
     assert.ok(dialog(), 'the dialog stays with the refusal')
     assert.ok(dialog().querySelector('.ik-notice--error'), text(dialog()))
+    // The service did answer: the dialog says the action failed, not that
+    // the service is unreachable, and names no internal path.
+    assert.match(text(dialog()), /That did not work/)
+    assert.doesNotMatch(text(dialog()), /reach the service|<slug>/)
   } finally {
     globalThis.location = location
   }
@@ -231,8 +257,8 @@ test('a link or test answer that is not its payload is a refusal, not a navigati
   await mountAt(AdminSsoSettings, '/settings/registration', { routes: createSsoRoutes(api) })
   button('Test').click()
   for (let i = 0; i < 3; i += 1) await settle()
-  assert.match(text(), /Test failed: /)
-  assert.doesNotMatch(text(), /undefined/)
+  assert.match(text(), /Test failed: no answer/)
+  assert.doesNotMatch(text(), /undefined|reach the service/)
 })
 
 const chips = () => [...document.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim())
@@ -285,6 +311,7 @@ test('PASSWORD_LOGIN=off held back by the lockout guard says why; break-glass is
     settings: async () => adminSettings({
       password_login: false, password_login_effective: true,
       password_login_lockout: 'no admin has linked their own account yet (Settings → Account)', break_glass: true,
+      accounts_without_sso: 1,
     }),
     test: async () => assert.fail('no test'),
   } }
@@ -292,6 +319,7 @@ test('PASSWORD_LOGIN=off held back by the lockout guard says why; break-glass is
   assert.equal(chips().at(-1), 'On')
   assert.match(text(), /PASSWORD_LOGIN is off, but stays on until it is safe: no admin has linked/)
   assert.match(text(), /PASSWORD_LOGIN_BREAK_GLASS is set/)
+  assert.match(text(), /Once it takes effect, 1 account has not linked single sign-on and cannot sign in, except admins while break-glass is set/)
 })
 
 test('with password sign-in off the admin sees how many accounts are shut out', async () => {
@@ -301,5 +329,18 @@ test('with password sign-in off the admin sees how many accounts are shut out', 
   } }
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
   assert.equal(chips().at(-1), 'Off')
-  assert.match(text(), /2 accounts have not linked single sign-on and cannot sign in/)
+  assert.match(text(), /2 accounts have not linked single sign-on and cannot sign in\./)
+})
+
+// With no provider enabled the backend counts every account, linked or not,
+// so the number would be wrong: the page does not show it.
+test('with no provider enabled the admin page shows no count of unlinked accounts', async () => {
+  const routes = { admin: {
+    settings: async () => adminSettings({ enabled: false, password_login: false, password_login_effective: true,
+      password_login_lockout: 'single sign-on is not enabled', accounts_without_sso: 5 }),
+    test: async () => assert.fail('no test'),
+  } }
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+  assert.match(text(), /stays on until it is safe: single sign-on is not enabled/)
+  assert.doesNotMatch(text(), /5 accounts/)
 })
