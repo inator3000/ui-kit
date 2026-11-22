@@ -6,7 +6,7 @@
     <div v-if="retrySession && savedSessionRetryAvailable" class="ik-auth__retry">
       <Button :loading="loading" @click="retry">Retry saved session</Button>
     </div>
-    <template v-if="slots.footer || registerPath" #footer>
+    <template v-if="slots.footer || (registerPath && passwordLogin)" #footer>
       <slot name="footer">no account? <RouterLink :to="registerPath!">use an invite</RouterLink></slot>
     </template>
   </AuthPageTemplate>
@@ -27,7 +27,8 @@
 //
 // With `sso` (`createSsoRoutes`, backend-kit's single sign-on) the form
 // has the provider's "Sign in with …" button above it (`SsoSignIn`), and the
-// form goes while an admin has switched password sign-in off.
+// form goes while an admin has switched password sign-in off, and with it
+// the "use an invite" line (registering takes a password).
 //
 // Not ported: `submitLabel`, `errorOptions`, `#brand` (nobody passed them).
 import { inject, ref, useSlots } from 'vue'

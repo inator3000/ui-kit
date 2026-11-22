@@ -65,11 +65,12 @@ test('the login page offers the provider and keeps the next path', async () => {
 
 test('with password sign-in off only the provider is offered', async () => {
   await mountAt(SignInPage, '/login', {
-    ...signIn, sso: { options: async () => ({ password_login: false, providers: [authentik] }) },
+    ...signIn, registerPath: '/register', sso: { options: async () => ({ password_login: false, providers: [authentik] }) },
   })
   assert.ok(link('Sign in with Authentik'))
   assert.equal(document.querySelector('input[name="password"]'), null)
   assert.match(text(), /Password sign-in is switched off/)
+  assert.doesNotMatch(text(), /use an invite/)
 })
 
 test('a refused callback says why on the login page', async () => {
