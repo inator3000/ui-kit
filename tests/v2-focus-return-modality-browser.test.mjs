@@ -136,10 +136,42 @@ test('an IconPicker opened with a click, its search typed into, Escape: its butt
   assert.deepEqual([ringed.onButton, ringed.ring], [true, true], 'Enter opened it: ringed')
 })
 
-test('a dialog opened by a shortcut after a click, typed into, Escape: the ring stays on what had the focus', { skip }, async () => {
+/** The page of pickers, a SelectChip and a Control+K dialog. */
+async function openPickers() {
   const page = await openPage('../fixtures/v2-focus-return-page.mjs')
   await page.evaluate(() => window.ready)
   await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important }' })
+  await page.evaluate(() => window.addEventListener('keydown', (event) => { window.lastKeyPrevented = event.defaultPrevented }))
+  return page
+}
+
+test('a ColumnPicker opened with a click, its search typed into, Escape: its button gets the focus back unringed; opened with Enter, ringed', { skip }, async () => {
+  const page = await openPickers()
+  const panelOpen = () => page.evaluate(() => Boolean(document.querySelector('.ik-column-picker__panel:popover-open')))
+  const onButton = () => page.evaluate(() => document.activeElement?.matches('.ik-column-picker__button') ?? false)
+  await page.click('.ik-column-picker__button')
+  await settle(page)
+  assert.equal(await panelOpen(), true)
+  await page.mouse.move(1000, 700)
+  await page.keyboard.type('pri')
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.equal(await panelOpen(), false)
+  assert.deepEqual([await onButton(), (await focus(page)).ring], [true, false], 'a click opened it: unringed')
+
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Enter')
+  await settle(page)
+  assert.equal(await panelOpen(), true)
+  await page.keyboard.type('pri')
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.deepEqual([await onButton(), (await focus(page)).ring], [true, true], 'Enter opened it: ringed')
+})
+
+test('a dialog opened by a shortcut after a click, typed into, Escape: the ring stays on what had the focus', { skip }, async () => {
+  const page = await openPickers()
   await page.click('#before')
   await page.mouse.move(1000, 700)
   await page.keyboard.press('Control+k')
@@ -201,4 +233,27 @@ test('a ⋮ with the focus a click on its menu left: ArrowDown does not open it;
   await page.keyboard.press('ArrowDown')
   await settle(page)
   assert.equal(await menuOpen(), true, 'reached with Tab: ArrowDown opens it')
+})
+
+test('a SelectChip with the focus a click on it left: ArrowDown is the page\'s; reached with Tab, ArrowDown opens its list', { skip }, async () => {
+  const page = await openPickers()
+  const listOpen = () => page.evaluate(() => Boolean(document.querySelector('.ik-select-chip [popover]:popover-open')))
+  const pill = '.ik-select-chip__button'
+  await page.click(pill)
+  await settle(page)
+  assert.equal(await listOpen(), true)
+  await page.click(pill)
+  await settle(page)
+  assert.equal(await listOpen(), false, 'the second click shuts it')
+  assert.equal(await page.evaluate(() => document.activeElement?.matches('.ik-select-chip__button') ?? false), true)
+  await page.keyboard.press('ArrowDown')
+  await settle(page)
+  assert.equal(await listOpen(), false, 'ArrowDown after the click: shut')
+  assert.equal(await page.evaluate(() => window.lastKeyPrevented), false, 'and left to the page')
+
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('ArrowDown')
+  await settle(page)
+  assert.equal(await listOpen(), true, 'reached with Tab: ArrowDown opens it')
 })

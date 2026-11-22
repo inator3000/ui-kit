@@ -90,7 +90,8 @@
 // viewport, closed when the pill scrolls away or a press lands outside). A
 // `listbox` of `option`s for the keyboard: Enter, Space, ArrowDown or
 // ArrowUp on the pill open it with the chosen option focused (the first
-// without one); arrows move, wrapping and skipping a disabled option, Home
+// without one; the arrows only with the focus from the keyboard, see
+// `focusedByKeyboard`); arrows move, wrapping and skipping a disabled option, Home
 // and End; Enter or Space chooses; Escape closes and puts focus back on
 // the pill; Tab closes and moves on. Choosing closes the list first, so
 // focus is back on the pill before `update:modelValue` is emitted (and

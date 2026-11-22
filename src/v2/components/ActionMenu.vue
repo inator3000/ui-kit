@@ -124,7 +124,8 @@
 // its button at the least).
 //
 // A menu for the keyboard: Enter, Space or ArrowDown on the button opens
-// it with the first item focused (ArrowUp, the last); arrows move among the
+// it with the first item focused (ArrowUp, the last; the arrows only with
+// the focus from the keyboard, see `focusedByKeyboard`); arrows move among the
 // items, wrapping, Home and End to the ends; Enter or Space chooses;
 // Escape closes it and puts focus back on the button; Tab closes it and
 // moves on. A click outside closes it. Choosing closes the menu first, so

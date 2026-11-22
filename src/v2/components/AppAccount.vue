@@ -93,7 +93,8 @@
 // action a button, its badge at the row's end; a group's entries under its
 // heading; Sign out, `__logout`, under a line of its own). The keyboard is
 // `ActionMenu`'s: Enter, Space or ArrowDown on the block open it with the
-// first item focused (ArrowUp the last), arrows wrap, Escape closes it and
+// first item focused (ArrowUp the last; the arrows only with the focus from
+// the keyboard, see `focusedByKeyboard`), arrows wrap, Escape closes it and
 // puts focus back on the block, Tab closes it and moves on; a press outside
 // closes it. Choosing closes it first (focus back on the block), follows a
 // link inside the click, and then reports: `selectWorkspace` with the id,
