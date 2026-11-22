@@ -1,0 +1,136 @@
+import assert from './support/assert.mjs'
+import test, { after } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from './support/browser.mjs'
+
+// The phone tab bar's More sheet (AppScaffold `phoneTabs`): Sign out there
+// asks first, the page you are on is marked, a workspace picked there is
+// selected and closes the sheet, a group there opens to its pages, and with
+// many workspaces and pages Sign out is still in view without scrolling the
+// sheet, floating or docked.
+after(closeBrowser)
+
+const entry = '../fixtures/v2-phone-more-page.mjs'
+const phone = { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' }
+const sheet = 'dialog.ik-app-sheet'
+
+async function openMore(page) {
+  await page.click('.ik-app-tabs button[aria-haspopup="dialog"]')
+  await until(page, s => document.querySelector(s)?.matches('[open].ik-app-sheet--open') ?? false, true, { arg: sheet })
+}
+
+const inSheet = (page, role, name) => page.locator(`${sheet}[open]`).getByRole(role, { name, exact: true })
+
+test('Sign out in More asks first: Cancel signs nothing out, the answer Sign out does', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/', phone)
+  await openMore(page)
+  await inSheet(page, 'button', 'Sign out').click()
+  const confirm = page.locator('dialog.ik-confirm[open]')
+  await confirm.waitFor()
+  assert.match(await confirm.textContent(), /Sign out\?/)
+  assert.match(await confirm.textContent(), /You will need to sign in again to use this app\./)
+  assert.equal(await until(page, s => document.querySelector(s).open, false, { arg: sheet }), false, 'More closed under the question')
+  await confirm.getByRole('button', { name: 'Cancel', exact: true }).click()
+  await until(page, () => document.querySelector('dialog.ik-confirm[open]') === null, true)
+  assert.deepEqual(await page.evaluate(() => [...window.state.selected]), [], 'nothing was emitted')
+
+  await openMore(page)
+  await inSheet(page, 'button', 'Sign out').click()
+  await confirm.getByRole('button', { name: 'Sign out', exact: true }).click()
+  assert.deepEqual(await until(page, () => [...window.state.selected], ['__logout']), ['__logout'])
+  await page.close()
+})
+
+test('the sign-out question speaks the words the app gives it', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?words=uk', phone)
+  await openMore(page)
+  await inSheet(page, 'button', 'Sign out').click()
+  const confirm = page.locator('dialog.ik-confirm[open]')
+  await confirm.waitFor()
+  assert.match(await confirm.textContent(), /Вийти\?/)
+  assert.match(await confirm.textContent(), /Щоб працювати далі, треба буде увійти знову\./)
+  await confirm.getByRole('button', { name: 'Вийти', exact: true }).click()
+  assert.deepEqual(await until(page, () => [...window.state.selected], ['__logout']), ['__logout'])
+  await page.close()
+})
+
+test('a page chosen in More is gone to, and More marks it as the current page', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/', phone)
+  await openMore(page)
+  const current = () => page.evaluate(s => [...document.querySelectorAll(`${s} [aria-current="page"]`)]
+    .map(row => row.textContent.trim()), sheet)
+  assert.deepEqual(await current(), [], 'the Dashboard is a tab, not in More')
+  await inSheet(page, 'button', 'Classes').click()
+  assert.equal(await until(page, () => document.querySelector('#page-path')?.textContent, '/classes'), '/classes')
+  assert.equal(await until(page, s => document.querySelector(s).open, false, { arg: sheet }), false, 'More closed')
+  await openMore(page)
+  assert.deepEqual(await current(), ['Classes'])
+  await page.close()
+})
+
+test('a workspace picked in More is selected, and More closes', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/', phone)
+  await openMore(page)
+  await inSheet(page, 'button', 'misaka Home').click()
+  await inSheet(page, 'radio', 'Office').click()
+  assert.deepEqual(await until(page, () => [...window.state.picked], [2]), [2])
+  assert.equal(await until(page, s => document.querySelector(s).open, false, { arg: sheet }), false, 'More closed')
+  await openMore(page)
+  assert.equal(await inSheet(page, 'radio', 'Office').getAttribute('aria-checked'), 'true')
+  await page.close()
+})
+
+test('a group in More opens to its pages; one chosen is gone to, marked, and its group open when More opens again', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?groups=1', phone)
+  await openMore(page)
+  const group = inSheet(page, 'button', 'CS2 Farm')
+  assert.equal(await group.getAttribute('aria-expanded'), 'false')
+  const reachable = () => inSheet(page, 'button', 'Servers').evaluate(row => row.closest('[inert]') === null && row.getBoundingClientRect().height > 0)
+  assert.equal(await reachable(), false, 'its pages are out of reach while it is closed')
+  await group.click()
+  assert.equal(await group.getAttribute('aria-expanded'), 'true')
+  assert.equal(await reachable(), true)
+  await inSheet(page, 'button', 'Servers').click()
+  assert.equal(await until(page, () => document.querySelector('#page-path')?.textContent, '/farm/servers'), '/farm/servers')
+  assert.equal(await until(page, s => document.querySelector(s).open, false, { arg: sheet }), false, 'More closed')
+
+  // Closed by hand, it is open again the next time More opens on one of its pages.
+  await openMore(page)
+  await group.click()
+  assert.equal(await group.getAttribute('aria-expanded'), 'false')
+  await page.keyboard.press('Escape')
+  await until(page, s => document.querySelector(s).open, false, { arg: sheet })
+  await openMore(page)
+  assert.equal(await group.getAttribute('aria-expanded'), 'true')
+  assert.equal(await inSheet(page, 'button', 'Servers').getAttribute('aria-current'), 'page')
+  assert.equal(await group.getAttribute('aria-current'), null, 'the group is not a page')
+  await page.close()
+})
+
+for (const style of ['floating', 'docked']) {
+  for (const [width, height] of [[390, 844], [360, 740]]) {
+    test(`20 workspaces, 12 more pages and a group (${style}, ${width}×${height}): Sign out in view without scrolling the sheet`, { skip }, async () => {
+      const page = await openRoutedPage(entry, `/?ws=20&pages=12&groups=1&style=${style}`, { ...phone, viewport: { width, height } })
+      await openMore(page)
+      const signOutInView = () => page.evaluate(s => {
+        const panel = document.querySelector(`${s} .ik-app-sheet__panel`)
+        const row = [...panel.querySelectorAll('button')].find(button => button.textContent.trim() === 'Sign out')
+        const box = row.getBoundingClientRect()
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
+        return {
+          scrolls: panel.scrollHeight > panel.clientHeight + 1,
+          shown: box.top >= panel.getBoundingClientRect().top && box.bottom <= Math.min(panel.getBoundingClientRect().bottom, innerHeight),
+          hit: row.contains(hit),
+        }
+      }, sheet)
+      const inView = { scrolls: false, shown: true, hit: true }
+      assert.deepEqual(await signOutInView(), inView, 'the workspaces folded')
+      const profile = inSheet(page, 'button', 'misaka Home')
+      await profile.click()
+      assert.equal(await profile.getAttribute('aria-expanded'), 'true')
+      assert.deepEqual(await signOutInView(), inView, 'the workspaces open')
+      await inSheet(page, 'button', 'CS2 Farm').click()
+      assert.deepEqual(await signOutInView(), inView, 'the workspaces and the group open')
+      await page.close()
+    })
+  }
+}

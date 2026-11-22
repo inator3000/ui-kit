@@ -1,0 +1,76 @@
+// A v2 AppScaffold with the phone tab bar under a web-history router, for
+// v2-phone-more-browser.test.mjs: four tabs, then Classes and `?pages=N`
+// more pages in More, `?groups=1` a group (CS2 Farm, its key the route of
+// its first page, as steaminator's), `?ws=N` workspaces (Home, Office, …), Manage
+// workspaces, Settings and Sign out. `?style=docked` docks the bar (it
+// floats otherwise); `?words=uk` gives the sign-out question the app's own
+// words. No `signOut`: Sign out is emitted as `select`, recorded with the
+// workspaces picked in `window.state`.
+import { createApp, h, reactive } from 'vue'
+import { createRouter, createWebHistory, useRoute } from 'vue-router'
+import { AppScaffold, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
+
+const query = new URLSearchParams(location.search)
+const count = (key, fallback) => Number(query.get(key) ?? fallback)
+const NAMES = ['Home', 'Office', "Parents' house"]
+
+const state = reactive({
+  active: 1,
+  picked: [],
+  selected: [],
+})
+window.state = state
+
+const tab = { phoneTab: true }
+const nav = [
+  menuItem('Dashboard', '/', navIcons.dashboard, tab),
+  menuItem('Things', '/things', navIcons.inventory, tab),
+  menuItem('Lists', '/lists', navIcons.lists, tab),
+  menuItem('Tasks', '/tasks', navIcons.tasks, tab),
+  menuItem('Classes', '/classes', navIcons.categories),
+  ...(query.get('groups') ? [menuGroup('CS2 Farm', '/farm', navIcons.farm, [
+    menuItem('Farm Stats', '/farm'),
+    menuItem('Servers', '/farm/servers'),
+    menuItem('Pools', '/farm/pools'),
+  ])] : []),
+  ...Array.from({ length: count('pages', 0) }, (_, i) => menuItem(`Page ${i + 1}`, `/page-${i + 1}`, navIcons.categories)),
+]
+const workspaces = Array.from({ length: count('ws', 3) }, (_, i) => ({ id: i + 1, name: NAMES[i] ?? `Workspace ${i + 1}` }))
+const words = query.get('words') === 'uk'
+  ? { signOutConfirmTitle: 'Вийти?', signOutConfirmText: 'Щоб працювати далі, треба буде увійти знову.', signOutConfirmLabel: 'Вийти' }
+  : {}
+
+const Page = {
+  setup() {
+    const route = useRoute()
+    return () => h('p', { id: 'page-path' }, route.path)
+  },
+}
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [{ path: '/:rest(.*)*', component: Page }],
+})
+
+createApp({
+  render: () => h(AppScaffold, {
+    authenticated: true,
+    brandName: 'Kit',
+    nav,
+    bottomNav: [
+      menuItem('Settings', '/settings', navIcons.settings),
+      menuItem('Sign out', '__logout', navIcons.logout),
+    ],
+    workspaceNav: [menuItem('Manage workspaces', '/settings/workspaces', navIcons.workspaces)],
+    account: { name: 'misaka' },
+    workspaces,
+    activeWorkspace: state.active,
+    persistSidebar: false,
+    phoneTabs: true,
+    phoneTabsMore: 'always',
+    phoneTabsStyle: query.get('style') === 'docked' ? 'docked' : 'floating',
+    ...words,
+    onSelect: key => state.selected.push(key),
+    onSelectWorkspace: id => { state.picked.push(id); state.active = id },
+  }, { default: () => h(Page) }),
+}).use(router).mount('#app')
