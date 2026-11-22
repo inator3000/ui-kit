@@ -12,6 +12,7 @@ const MEASUREMENT_COMPONENTS = /[\\/]Measurement(Explorer|EventModal)\.vue$/
 const MEASUREMENT_ENTRY = 'virtual:inator-measurement-styles'
 const MEASUREMENT_STYLES = '\0inator-measurement-styles'
 const STUB = '\0inator-stub-component'
+const CODES_COMPONENTS = /[\\/]src[\\/]codes[\\/][^\\/]+\.vue$/
 
 /** Replace components that must not contribute CSS to this pass with an empty one. */
 function stubComponents(stub: (id: string) => boolean): Plugin {
@@ -67,6 +68,9 @@ const cssSheets: Record<string, { entry: string, stub: (id: string) => boolean }
   // core.css as well, after the legacy rules, so a legacy composite that
   // takes a v2 primitive is styled in an application that loads only those.
   'css-v2': { entry: resolve(__dirname, 'src/v2/index.ts'), stub: () => false },
+  // @inator/ui-kit/codes' own sheet, codes.css: its components only (the
+  // kit's Button and Select it shows are in index.css and v2.css already).
+  'css-codes': { entry: resolve(__dirname, 'src/codes/index.ts'), stub: id => !CODES_COMPONENTS.test(id) },
 }
 
 export default defineConfig(({ mode }) => {
@@ -81,7 +85,7 @@ export default defineConfig(({ mode }) => {
         outDir: `node_modules/.tmp/${mode}`,
         emptyOutDir: true,
         lib: { entry: { [mode]: sheet.entry }, formats: ['es'], fileName: mode, cssFileName: mode },
-        rollupOptions: { external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5'] },
+        rollupOptions: { external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5', 'lean-qr', /^lean-qr\//, 'jsqr'] },
       },
     }
   }
@@ -106,6 +110,7 @@ export default defineConfig(({ mode }) => {
           runtime: resolve(__dirname, 'src/runtime/index.ts'),
           vite: resolve(__dirname, 'src/vite/index.ts'),
           'code-editor': resolve(__dirname, 'src/codeEditor/index.ts'),
+          codes: resolve(__dirname, 'src/codes/index.ts'),
         },
         formats: ['es'],
         fileName: (_format, entryName) => `${entryName}.js`,
@@ -114,7 +119,7 @@ export default defineConfig(({ mode }) => {
       rollupOptions: {
         // CodeMirror stays the application's to bundle, one copy however
         // many modules import it (its state breaks when loaded twice).
-        external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5', /^@codemirror\//, /^@lezer\//],
+        external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5', /^@codemirror\//, /^@lezer\//, 'lean-qr', /^lean-qr\//, 'jsqr'],
         // One module per source file, so an application bundles only the
         // components it imports (with "sideEffects" in package.json) and
         // splits them by route, as it did from the raw sources before.

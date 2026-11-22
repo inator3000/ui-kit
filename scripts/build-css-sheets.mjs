@@ -8,7 +8,7 @@
 import { copyFile, readFile, writeFile } from 'node:fs/promises'
 import { build } from 'vite'
 
-for (const [mode, file] of [['css-index', 'index.css'], ['css-core', 'core.css'], ['css-measurements', 'measurements.css'], ['css-v2', 'v2.css']]) {
+for (const [mode, file] of [['css-index', 'index.css'], ['css-core', 'core.css'], ['css-measurements', 'measurements.css'], ['css-v2', 'v2.css'], ['css-codes', 'codes.css']]) {
   await build({ configFile: 'vite.config.ts', mode, logLevel: 'warn' })
   await copyFile(`node_modules/.tmp/${mode}/${mode}.css`, `dist/${file}`)
 }

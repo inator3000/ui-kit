@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.88.0 — 2026-11-22
+
+A minor release for thinginator's QR codes, labels and Scan.
+Additive: a new entry and sheet, two new optional peer dependencies; no
+backend-kit change, nothing else moves.
+
+### Added
+
+- `@inator/ui-kit/codes` and `@inator/ui-kit/codes.css` (docs/codes.md):
+  `QrCode`, an SVG QR code black on white with its quiet zone, and
+  `qrSvg`/`qrPng` for downloads, made in the browser by lean-qr; and
+  `CodeScanner`, a camera's picture that reports the codes in it, through the
+  browser's `BarcodeDetector` where it reads QR codes and jsQR elsewhere
+  (Safari). It opens the back camera, keeps the one chosen in the browser,
+  lets go of the camera when inactive, hidden or unmounted, says why there is
+  no picture (not HTTPS, refused, none, in use) and places an `overlay` slot's
+  cards by each code's box. `lean-qr` and `jsqr` are optional peers, needed
+  only by an application that imports the entry.
+
 ## 1.87.1 — 2026-11-22
 
 A patch release for thinginator's account block. No API is
