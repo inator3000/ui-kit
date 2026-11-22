@@ -159,6 +159,13 @@ export type { InputModality } from './modality'
 export { default as PushNotificationsRow } from './components/PushNotificationsRow.vue'
 export type { PushNotificationsRowLabels } from './components/PushNotificationsRow.vue'
 export { usePushNotifications, registerPushServiceWorker, pushSupport } from './composables/usePushNotifications'
+export { default as NotificationBell } from './notifications/NotificationBell.vue'
+export { default as NotificationList } from './notifications/NotificationList.vue'
+export type { NotificationListLabels } from './notifications/NotificationList.vue'
+export { default as NotificationPreferences } from './notifications/NotificationPreferences.vue'
+export type { NotificationPreferencesApi, NotificationPrefs } from './notifications/NotificationPreferences.vue'
+export { useNotificationInbox, notificationAge, unreadBadge } from './notifications/inbox'
+export type { InboxNotification, NotificationInbox, NotificationInboxApi, UseNotificationInboxOptions } from './notifications/inbox'
 export type {
   PushNotifications,
   PushNotificationsApi,

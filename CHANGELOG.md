@@ -4,6 +4,17 @@
 
 ### Added
 
+- v2 notifications (docs/notifications.md), the browser half of backend-kit's
+  `notifications`: `useNotificationInbox` (polled unread count, pages, read
+  and unread with rollback, read-all up to the newest row shown),
+  `NotificationBell` (badge `9+`, popover on desktop, sheet on phones),
+  `NotificationList`, `NotificationPreferences` (event × channel checkboxes
+  for the channels the server delivers, quiet hours), `notificationAge`,
+  `unreadBadge`.
+- v2 `AppScaffold` `#actions` slot: shell-wide icon buttons beside the brand
+  (sidebar top right, under the favicon when collapsed, the phone bar's end).
+  Additive: nothing renders without it.
+
 - Account avatars (v2, `docs/avatars.md`; backend-kit `avatars`):
   `useAvatarUpload({ api })` (`PUT`/`DELETE /auth/avatar`, a file of another
   type or over 10 MB refused before it is sent), `AvatarCropDialog` (a square

@@ -70,6 +70,9 @@
         <component :is="icons.search" />
         <template v-if="!collapsed"><span class="ik-app__search-label">{{ searchLabel }}</span><kbd>/</kbd></template>
       </button>
+      <div v-if="$slots.actions" class="ik-app__actions">
+        <slot name="actions" :collapsed="collapsed" :phone="false" />
+      </div>
       <nav class="ik-app__nav" :aria-label="navLabel">
         <AppNav
           :entries="nav"
@@ -169,6 +172,9 @@
           <component :is="icons.search" />
         </button>
       </template>
+      <div v-if="$slots.actions" class="ik-app__actions ik-app__actions--bar">
+        <slot name="actions" :collapsed="false" :phone="true" />
+      </div>
       <!-- Every entry a tab: no More, so the account's sheet opens here. -->
       <button
         v-if="tabsOn && !tabSplit.more && account"
@@ -551,6 +557,12 @@ defineSlots<{
   brand?(props: { collapsed: boolean }): unknown
   /** Under the nav; the credits by default. */
   footer?(): unknown
+  /**
+   * Shell-wide buttons (the notification bell): at the sidebar's top right
+   * beside the brand, under the favicon when it is collapsed, and at the
+   * phone bar's end. Icon-sized controls only; nothing renders without it.
+   */
+  actions?(props: { collapsed: boolean, phone: boolean }): unknown
 }>()
 
 // Optional: a scaffold outside an application's router still renders.
@@ -884,6 +896,39 @@ installSubmitShortcut()
 .ik-app__home:focus-visible {
   outline: 2px solid var(--color-brand, var(--color-text-muted));
   outline-offset: -2px;
+}
+
+/* The shell's own buttons. Beside the brand they sit out of its flow, so
+   the wordmark stays centred; in the collapsed sidebar, under the favicon. */
+.ik-app__sidebar:has(> .ik-app__actions) {
+  --ik-app-actions-size: 32px;
+}
+
+.ik-app__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.ik-app--desktop:not(.ik-app--collapsed) .ik-app__actions {
+  position: absolute;
+  top: 13px;
+  right: 8px;
+}
+
+.ik-app--desktop:not(.ik-app--collapsed) .ik-app__sidebar:has(> .ik-app__actions) > .ik-app__home {
+  padding-right: calc(16px + var(--ik-app-actions-size));
+  padding-left: calc(16px + var(--ik-app-actions-size));
+}
+
+.ik-app--collapsed .ik-app__actions {
+  margin: -8px 0 8px;
+}
+
+.ik-app__actions--bar {
+  margin-left: auto;
 }
 
 .ik-app__favicon {

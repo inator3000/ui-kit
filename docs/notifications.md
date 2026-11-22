@@ -1,0 +1,46 @@
+# Notifications: the bell and its settings
+
+The browser half of backend-kit's `inator_backend_kit.notifications`
+(`/notifications` routes). Web Push for a device stays `usePushNotifications`
+and `PushNotificationsRow` (docs/push.md).
+
+## The bell
+
+```vue
+<AppScaffold ...>
+  <template #actions><AppBell /></template>
+</AppScaffold>
+```
+
+```vue
+<!-- AppBell.vue: rendered only signed in (the shell's private branch) -->
+<script setup lang="ts">
+import { NotificationBell, useNotificationInbox } from '@inator/ui-kit/v2'
+const inbox = useNotificationInbox({ api: transport, navigate: path => router.push(path) })
+</script>
+<template><NotificationBell :inbox="inbox" :workspaces="names" :current-workspace="activeId" /></template>
+```
+
+- `AppScaffold`'s `#actions` slot: at the sidebar's top right beside the
+  brand (the wordmark stays centred), under the favicon when collapsed, at the
+  phone bar's end. Nothing renders without it.
+- The badge: the unread count, `9+` past nine; the button's name says it
+  ("Notifications, 3 unread").
+- `useNotificationInbox` polls `GET /notifications/unread-count` every 60 s
+  while the tab is visible and at once when it comes back (`pollMs`).
+- Opening the bell loads the newest page (desktop: a popover under it; phone:
+  the kit's bottom sheet). Pressing a row marks it read, closes the panel and
+  goes to its link. The dot at a row's end flips read/unread. "Mark all as
+  read" sends the newest row shown (`up_to`), so one arriving meanwhile stays
+  unread. A change the server refuses is put back.
+
+## Settings → Notifications
+
+```vue
+<NotificationPreferences :api="transport" @saved="..." />
+```
+
+One row per event type the server declares, with a checkbox per channel it
+delivers (`available`; Push only with VAPID keys), and quiet hours on the
+browser's zone (push waits; the in-app list is never held). Each change saves
+at once with only that change; `saved` fires with the server's answer.

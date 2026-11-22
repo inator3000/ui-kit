@@ -1,0 +1,202 @@
+import { computed, readonly, ref, shallowRef, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { usePolling } from '../composables/usePolling'
+
+/** The calls the inbox makes; the application's API client (`context.transport`) has them. */
+export interface NotificationInboxApi {
+  get<T>(path: string): Promise<T>
+  post<T>(path: string, json?: unknown): Promise<T>
+}
+
+/** One notification as backend-kit's `/notifications` routes give it. */
+export interface InboxNotification {
+  id: string
+  event: string
+  title: string
+  body: string
+  url: string | null
+  workspace_id: string | null
+  created_at: string
+  read_at: string | null
+}
+
+interface InboxPage {
+  items: InboxNotification[]
+  next_cursor: string | null
+}
+
+export interface UseNotificationInboxOptions {
+  api: NotificationInboxApi
+  /** Where backend-kit's notifications router is mounted, relative to the API client. Default `/notifications`. */
+  basePath?: string
+  /** How often the unread count is asked for while the tab is visible. Default 60 s. */
+  pollMs?: MaybeRefOrGetter<number>
+  /** Rows per page. Default 20. */
+  pageSize?: number
+  /** Go to a notification's path, e.g. `path => router.push(path)`. Default: a full navigation. */
+  navigate?: (path: string) => void
+}
+
+export interface NotificationInbox {
+  /** Unread notifications; 0 until the first answer. */
+  readonly unread: Readonly<Ref<number>>
+  /** The rows loaded so far, newest first. */
+  readonly items: Readonly<Ref<readonly InboxNotification[]>>
+  readonly loading: Readonly<Ref<boolean>>
+  /** More rows than are loaded. */
+  readonly hasMore: Readonly<Ref<boolean>>
+  /** Why the last load failed; null after a success. */
+  readonly error: Readonly<Ref<string | null>>
+  /** The first page again (the panel opened). */
+  load(): Promise<void>
+  loadMore(): Promise<void>
+  refreshCount(): Promise<void>
+  setRead(item: InboxNotification, read: boolean): Promise<void>
+  /** Everything up to the newest row loaded; one arriving meanwhile stays unread. */
+  markAllRead(): Promise<void>
+  /** Mark it read and go to its link. */
+  open(item: InboxNotification): Promise<void>
+}
+
+/**
+ * The signed-in user's notifications: the unread count the bell shows
+ * (polled, and asked again when the tab comes back), the list behind it,
+ * and read state. Changes show at once and are undone when the server says no.
+ */
+export function useNotificationInbox(options: UseNotificationInboxOptions): NotificationInbox {
+  const base = options.basePath ?? '/notifications'
+  const size = options.pageSize ?? 20
+  const unread = ref(0)
+  const items = shallowRef<InboxNotification[]>([])
+  const cursor = ref<string | null>(null)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  let generation = 0
+
+  async function refreshCount() {
+    try {
+      unread.value = (await options.api.get<{ unread: number }>(`${base}/unread-count`)).unread
+    } catch {
+      // The bell keeps its last count; the next poll asks again.
+    }
+  }
+
+  usePolling(refreshCount, { intervalMs: () => toValue(options.pollMs ?? 60_000) })
+
+  async function fetchPage(after: string | null): Promise<InboxPage> {
+    const query = new URLSearchParams({ limit: String(size) })
+    if (after) query.set('cursor', after)
+    return options.api.get<InboxPage>(`${base}?${query}`)
+  }
+
+  async function load() {
+    const mine = ++generation
+    loading.value = true
+    error.value = null
+    try {
+      const page = await fetchPage(null)
+      if (mine !== generation) return
+      items.value = page.items
+      cursor.value = page.next_cursor
+    } catch {
+      if (mine === generation) error.value = 'The notifications could not be loaded'
+    } finally {
+      if (mine === generation) loading.value = false
+    }
+    void refreshCount()
+  }
+
+  async function loadMore() {
+    if (!cursor.value || loading.value) return
+    const mine = generation
+    loading.value = true
+    try {
+      const page = await fetchPage(cursor.value)
+      if (mine !== generation) return
+      const seen = new Set(items.value.map(item => item.id))
+      items.value = [...items.value, ...page.items.filter(item => !seen.has(item.id))]
+      cursor.value = page.next_cursor
+    } catch {
+      if (mine === generation) error.value = 'More notifications could not be loaded'
+    } finally {
+      if (mine === generation) loading.value = false
+    }
+  }
+
+  function replace(id: string, readAt: string | null) {
+    items.value = items.value.map(item => item.id === id ? { ...item, read_at: readAt } : item)
+  }
+
+  async function setRead(item: InboxNotification, read: boolean) {
+    const was = item.read_at
+    if (read === (was !== null)) return
+    replace(item.id, read ? new Date().toISOString() : null)
+    unread.value = Math.max(0, unread.value + (read ? -1 : 1))
+    try {
+      await options.api.post(`${base}/${encodeURIComponent(item.id)}/${read ? 'read' : 'unread'}`)
+    } catch {
+      replace(item.id, was)
+      unread.value = Math.max(0, unread.value + (read ? 1 : -1))
+    }
+  }
+
+  async function markAllRead() {
+    const newest = items.value[0]
+    if (!newest) return
+    const before = items.value
+    const now = new Date().toISOString()
+    items.value = items.value.map(item => item.read_at ? item : { ...item, read_at: now })
+    try {
+      await options.api.post(`${base}/read-all`, { up_to: newest.id })
+    } catch {
+      items.value = before
+    }
+    await refreshCount()
+  }
+
+  async function open(item: InboxNotification) {
+    void setRead(item, true)
+    if (!item.url) return
+    if (options.navigate) options.navigate(item.url)
+    else if (typeof window !== 'undefined') window.location.assign(item.url)
+  }
+
+  return {
+    unread: readonly(unread),
+    items: computed(() => items.value),
+    loading: readonly(loading),
+    hasMore: computed(() => cursor.value !== null),
+    error: readonly(error),
+    load,
+    loadMore,
+    refreshCount,
+    setRead,
+    markAllRead,
+    open,
+  }
+}
+
+const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 365 * 86_400],
+  ['month', 30 * 86_400],
+  ['week', 7 * 86_400],
+  ['day', 86_400],
+  ['hour', 3600],
+  ['minute', 60],
+]
+
+/** "5 minutes ago", "yesterday", "just now": when a notification came, in the page's language. */
+export function notificationAge(iso: string, now: Date = new Date(), locale?: string): string {
+  const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000)
+  if (!Number.isFinite(seconds) || Math.abs(seconds) < 60) return 'just now'
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  for (const [unit, length] of UNITS) {
+    if (Math.abs(seconds) >= length) return format.format(Math.round(seconds / length), unit)
+  }
+  return 'just now'
+}
+
+/** What the bell's badge says: nothing at 0, `9+` past nine. */
+export function unreadBadge(count: number): string {
+  if (!Number.isFinite(count) || count <= 0) return ''
+  return count > 9 ? '9+' : String(Math.floor(count))
+}
