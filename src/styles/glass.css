@@ -28,6 +28,22 @@
   backdrop-filter: var(--inator-glass-filter);
 }
 
+/* Solid where nothing would blur what shows through (no backdrop filter), or
+   where the reader asks for less transparency: the mix itself goes to 100%,
+   so a page's own mix and the hover's step both land on the opaque surface. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .inator-glass {
+    --inator-glass-mix: 100%;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .inator-glass {
+    --inator-glass-mix: 100%;
+    --inator-glass-filter: none;
+  }
+}
+
 /* Hover only with a mouse, as the kit's buttons: on a touch screen a tap
    would leave the hover fill on. */
 @media (hover: hover) and (pointer: fine) {

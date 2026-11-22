@@ -40,6 +40,7 @@ import {
   CookingPot,
   Copy,
   Download,
+  Ellipsis,
   EllipsisVertical,
   Eye,
   EyeOff,
@@ -273,6 +274,8 @@ export const icons = {
   filter: glyph('funnel', Funnel),
   options: glyph('sliders-horizontal', SlidersHorizontal),
   more: glyph('ellipsis-vertical', EllipsisVertical),
+  // The phone tab bar's More: the row's ⋮ lies on its side.
+  moreTabs: glyph('ellipsis', Ellipsis),
   close: glyph('x', X),
   done: glyph('check', Check),
   upload: cloudUpload,

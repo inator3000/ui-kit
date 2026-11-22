@@ -132,12 +132,13 @@
   <div
     v-else
     class="ik-app ik-app--phone"
-    :class="{ 'ik-app--surface': surface }"
+    :class="{ 'ik-app--surface': surface, 'ik-app--tabs-floating': tabsOn && phoneTabsStyle === 'floating' }"
     :style="frameStyle"
     v-bind="$attrs"
   >
-    <header class="ik-app__bar">
+    <header class="ik-app__bar" :class="{ 'ik-app__bar--tabs': tabsOn }">
       <button
+        v-if="!tabsOn"
         ref="opener"
         type="button"
         class="ik-app__burger"
@@ -168,6 +169,17 @@
           <component :is="icons.search" />
         </button>
       </template>
+      <!-- Every entry a tab: no More, so the account's sheet opens here. -->
+      <button
+        v-if="tabsOn && !tabSplit.more && account"
+        type="button"
+        class="ik-app__burger ik-app__account-button"
+        :aria-label="accountLabel"
+        aria-haspopup="dialog"
+        @click="tabBar?.openSheet()"
+      >
+        <span class="ik-app-account__avatar" aria-hidden="true">{{ initialOf(account.name) }}<span v-if="accountFlag" class="ik-app-account__dot" /></span>
+      </button>
     </header>
     <div ref="phoneScroll" class="ik-app__scroll">
       <div v-if="surface" class="ik-app__frame">
@@ -185,7 +197,32 @@
         </div>
       </AppPullToRefresh>
     </div>
+    <AppTabBar
+      v-if="tabsOn"
+      ref="tabBar"
+      :tabs="tabSplit.tabs"
+      :overflow="tabSplit.overflow"
+      :more="tabSplit.more"
+      :floating="phoneTabsStyle === 'floating'"
+      :action="phoneAction"
+      :current="currentKey"
+      :expanded="openGroups"
+      :account="account"
+      :workspaces="workspaces"
+      :active-workspace="activeWorkspace"
+      :workspace-nav="workspaceNav"
+      :bottom-nav="bottomNav"
+      :nav-label="navLabel"
+      :more-label="moreLabel"
+      :account-label="accountLabel"
+      :workspaces-label="workspacesLabel"
+      @navigate="navigate"
+      @action="act"
+      @toggle="toggle"
+      @select-workspace="selectWorkspace"
+    />
     <dialog
+      v-if="!tabsOn"
       ref="drawer"
       class="ik-app__drawer"
       :class="{ 'ik-app__drawer--open': drawerIn }"
@@ -297,6 +334,7 @@ import { useRoute, useRouter } from 'vue-router'
 import AppAccount from './AppAccount.vue'
 import AppNav from './AppNav.vue'
 import AppPullToRefresh from './AppPullToRefresh.vue'
+import AppTabBar from './AppTabBar.vue'
 import BrandFooter from './BrandFooter.vue'
 import Button from './Button.vue'
 import GlobalSearch from './GlobalSearch.vue'
@@ -310,7 +348,9 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { activeMenuKey } from '../shell/activeMenuKey'
 import { useModalRoute } from '../shell/modalRoute'
-import type { AppAccount as Account, AppWorkspace } from '../shell/account'
+import { initialOf, type AppAccount as Account, type AppWorkspace } from '../shell/account'
+import { navBadge } from '../shell/nav'
+import { phoneTabs as splitPhoneTabs } from '../shell/phoneTabs'
 import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
 import { icons } from '../icons/icons'
@@ -420,6 +460,24 @@ const props = withDefaults(defineProps<{
   searchNamespace?: string
   searchLabel?: string
   searchPlaceholder?: string
+  /**
+   * A tab bar at a phone's foot instead of the ☰ and its drawer (AppTabBar):
+   * at most five slots (`phoneTabs`); entries marked `phoneTab` when they
+   * do not all fit, the rest in More's bottom sheet with the account, the
+   * workspaces and `bottomNav`.
+   */
+  phoneTabs?: boolean
+  /** `always`: More closes the bar even when every entry would fit. */
+  phoneTabsMore?: 'auto' | 'always'
+  /**
+   * `floating`: the bar is a glass pill inset from the edges and the foot,
+   * the page scrolling on under it (its pane padded by the bar's reach).
+   */
+  phoneTabsStyle?: 'docked' | 'floating'
+  /** A centre "+" in the bar (a route or an action key), in place of the page's floating button. */
+  phoneAction?: NavItem
+  /** The name of the bar's More tab and its sheet. */
+  moreLabel?: string
 }>(), {
   publicPage: false,
   bottomNav: () => [],
@@ -457,6 +515,11 @@ const props = withDefaults(defineProps<{
   searchNamespace: undefined,
   searchLabel: 'Search',
   searchPlaceholder: 'Search…',
+  phoneTabs: false,
+  phoneTabsMore: 'auto',
+  phoneTabsStyle: 'docked',
+  phoneAction: undefined,
+  moreLabel: 'More',
 })
 
 const emit = defineEmits<{
@@ -568,6 +631,12 @@ const drawerDialog = useDialog({
   },
 })
 const drawerIn = drawerDialog.open
+
+// The phone's tab bar, when the application turns it on.
+const tabsOn = computed(() => props.phoneTabs)
+const tabBar = useTemplateRef<InstanceType<typeof AppTabBar>>('tabBar')
+const tabSplit = computed(() => splitPhoneTabs(props.nav, { action: !!props.phoneAction, more: props.phoneTabsMore }))
+const accountFlag = computed(() => props.bottomNav.some(entry => entry.type !== 'divider' && navBadge(entry) !== ''))
 
 // Global search: shown signed in, off the public pages and focus mode.
 const searchOpen = ref(false)
@@ -1032,6 +1101,17 @@ installSubmitShortcut()
 
 .ik-app--phone.ik-app--surface .ik-app__scroll {
   padding: 0;
+}
+
+/* The floating tab bar stands over the pane: the pane runs on to the frame's
+   foot, and its last row clears the bar (`--ik-app-tabs-height` is how far
+   the bar reaches up from the foot). A surface page's canvas runs under it. */
+.ik-app--tabs-floating {
+  position: relative;
+}
+
+.ik-app--tabs-floating:not(.ik-app--surface) .ik-app__scroll {
+  padding-bottom: calc(16px + var(--ik-app-tabs-height, 0px));
 }
 
 /* The drawer: a modal dialog on the top layer, its panel 280px from the left. */

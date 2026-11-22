@@ -10,6 +10,12 @@ export type MenuBadge = MaybeRefOrGetter<string | null | undefined>
 export interface MenuItemOptions {
   /** Short text after the label; see `MenuBadge`. */
   badge?: MenuBadge
+  /**
+   * One of the phone tab bar's tabs when the nav has more entries than it
+   * holds (`AppScaffold`'s `phoneTabs`; at most four count). Ignored while
+   * every entry fits.
+   */
+  phoneTab?: boolean
 }
 
 /**
@@ -25,6 +31,8 @@ export interface NavItem {
   /** The icon component; `null` for none. */
   icon: Component | null
   badge?: MenuBadge
+  /** See `MenuItemOptions.phoneTab`. */
+  phoneTab?: boolean
   children?: NavEntry[]
 }
 
@@ -72,6 +80,7 @@ function entryIcon(label: string, key: string, icon?: Component | null): Compone
 export function menuItem(label: string, key: string, icon?: Component | null, options: MenuItemOptions = {}): NavItem {
   const item: NavItem = { label, key, icon: entryIcon(label, key, icon) }
   if (options.badge !== undefined) item.badge = options.badge
+  if (options.phoneTab) item.phoneTab = true
   return item
 }
 
