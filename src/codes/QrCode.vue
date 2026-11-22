@@ -1,5 +1,6 @@
 <template>
   <svg
+    v-if="code"
     class="ik-qr"
     role="img"
     :aria-label="label"
@@ -27,9 +28,9 @@ const props = withDefaults(defineProps<{
   quiet?: number
 }>(), { label: 'QR code', quiet: 4 })
 
-const code = computed(() => qrMatrix(props.value))
-const side = computed(() => code.value.size + props.quiet * 2)
-const path = computed(() => qrPath(code.value, props.quiet))
+const code = computed(() => (props.value ? qrMatrix(props.value) : null))
+const side = computed(() => (code.value?.size ?? 0) + props.quiet * 2)
+const path = computed(() => (code.value ? qrPath(code.value, props.quiet) : ''))
 </script>
 
 <style scoped>

@@ -255,7 +255,7 @@ defineExpose({ start, stop })
   flex: 1 1 auto;
   min-height: 240px;
   overflow: hidden;
-  border-radius: var(--inator-radius-card, 12px);
+  border-radius: 12px;
   background: #111;
   color: #fff;
 }

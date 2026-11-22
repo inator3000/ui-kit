@@ -20,7 +20,10 @@ import { CodeScanner, QrCode, qrPng, qrSvg } from '@inator/ui-kit/codes'
 ```
 
 jsQR is loaded on the first look at a picture, and only where the browser
-has no detector of its own. Neither needs a CSP exception (no WebAssembly,
+has no detector of its own. Its last release, 1.4.0, is from April 2021: it is
+small and has no dependencies, but a decoding bug or advisory there has no
+upstream fix to wait for. Swapping it means changing `fallbackDetector` in
+`src/codes/detector.ts` only. Neither needs a CSP exception (no WebAssembly,
 no `eval`). The camera does: the page must be served over HTTPS (or from
 `localhost`), and a `Permissions-Policy` that denies `camera` (the backend
 kit's default `camera=()`) must allow it for the app's own origin,
@@ -34,7 +37,7 @@ print.
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
-| `value` | `string` | | The text the code holds. |
+| `value` | `string` | | The text the code holds. Empty draws nothing; past a version-40 code's capacity (about 2,300 characters at level M) it throws, as `qrSvg` and `qrPng` do. |
 | `label` | `string` | `'QR code'` | Its accessible name (`role="img"`). |
 | `quiet` | `number` | `4` | The light margin, in modules; 0 when the box has its own. |
 

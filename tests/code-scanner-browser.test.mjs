@@ -143,6 +143,50 @@ test('inactive, it lets go of the camera; active again, it takes it again', { sk
   await page.close()
 })
 
+const ended = (page, at) => page.evaluate(at => window.streams[at].getTracks().map(track => track.readyState), at)
+
+test('unmounted, it lets go of the camera and looks no more', { skip }, async () => {
+  const page = await scanner()
+  await reach(page, () => document.querySelector('.ik-scanner')?.dataset.state, 'live')
+  await page.evaluate(() => window.unmount())
+  assert.deepEqual(await ended(page, 0), ['ended'])
+  // No look after it is gone: a code shown now is reported to no one.
+  await page.evaluate(link => window.show(link), LINK)
+  await page.waitForTimeout(400)
+  assert.deepEqual(await codes(page), [])
+  await page.close()
+})
+
+test('a remount lets go of the old camera before taking it again', { skip }, async () => {
+  const page = await scanner()
+  await reach(page, () => document.querySelector('.ik-scanner')?.dataset.state, 'live')
+  await page.evaluate(() => window.remount())
+  await reach(page, () => window.streams.length, 2)
+  assert.deepEqual(await ended(page, 0), ['ended'])
+  assert.deepEqual(await ended(page, 1), ['live'])
+  await page.close()
+})
+
+test('in a background tab it lets go of the camera, and takes it again in front', { skip }, async () => {
+  const page = await scanner()
+  await reach(page, () => document.querySelector('.ik-scanner')?.dataset.state, 'live')
+  await page.evaluate(() => window.hide(true))
+  await reach(page, () => document.querySelector('.ik-scanner').dataset.state, 'idle')
+  assert.deepEqual(await ended(page, 0), ['ended'])
+  await page.evaluate(() => window.hide(false))
+  await reach(page, () => document.querySelector('.ik-scanner')?.dataset.state, 'live')
+  assert.equal((await page.evaluate(() => window.asked)).length, 2)
+  assert.deepEqual(await ended(page, 1), ['live'])
+  await page.close()
+})
+
+test('QrCode with no value draws nothing', { skip }, async () => {
+  const page = await scanner()
+  assert.equal(await page.evaluate(() => window.drawsQr('')), 0)
+  assert.equal(await page.evaluate(() => window.drawsQr('000-042')), 1)
+  await page.close()
+})
+
 test('QrCode and qrPng draw a code that a decoder reads back as its value', { skip }, async () => {
   const page = await scanner()
   assert.deepEqual(await page.evaluate(link => window.readBack(link), LINK), { svg: [LINK], png: [LINK] })

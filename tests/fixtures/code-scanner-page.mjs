@@ -12,12 +12,14 @@
 // camera's 640×480 picture (`window.show(null)` an empty one).
 // `window.asked` holds every getUserMedia call's video constraints,
 // `window.events` the scanner's `code` and `problem` events in order,
-// `window.boxes` the overlay slot's last boxes; `window.remount()` mounts the
+// `window.streams` every stream it gave, `window.boxes` the overlay slot's last boxes; `window.remount()` mounts the
 // scanner anew, as the next visit to its page.
 import { createApp, h, reactive } from 'vue'
 import { CodeScanner, QrCode, createCodeDetector, qrMatrix, qrPixels, qrPng } from '../../dist/codes.js'
 
 window.asked = []
+// Every stream getUserMedia gave, to see whether its camera was let go.
+window.streams = []
 window.events = []
 window.boxes = []
 const state = reactive({ active: true })
@@ -65,6 +67,18 @@ window.readBack = async (value) => {
   return { svg: await read(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`), png: await read(png) }
 }
 
+// How many QR codes `QrCode` draws for `value`.
+window.drawsQr = (value) => {
+  const box = document.createElement('div')
+  document.body.append(box)
+  const qr = createApp({ setup: () => () => h(QrCode, { value }) })
+  qr.mount(box)
+  const count = box.querySelectorAll('svg.ik-qr').length
+  qr.unmount()
+  box.remove()
+  return count
+}
+
 window.setup = (options = {}) => {
   const cameras = options.cameras ?? [{ id: 'cam-back', label: 'Back camera' }]
   if (options.insecure) Object.defineProperty(window, 'isSecureContext', { value: false })
@@ -81,6 +95,7 @@ window.setup = (options = {}) => {
         const track = stream.getVideoTracks()[0]
         const settings = track.getSettings.bind(track)
         track.getSettings = () => ({ ...settings(), deviceId: camera.id })
+        window.streams.push(stream)
         return stream
       },
       async enumerateDevices() {
@@ -105,6 +120,12 @@ let app = null
 window.remount = () => {
   app.unmount()
   mount()
+}
+window.unmount = () => app.unmount()
+// The tab to the background (`hidden` true) or back, as the browser says it.
+window.hide = (hidden) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  document.dispatchEvent(new Event('visibilitychange'))
 }
 function mount() {
   app = createApp({
