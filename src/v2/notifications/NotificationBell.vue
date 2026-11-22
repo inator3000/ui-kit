@@ -50,8 +50,10 @@
 // on it (`9+` past nine), and the notifications behind it. On a desktop a
 // popover under the bell, on a phone the kit's bottom sheet. Opening it
 // loads the newest page; pressing a row marks it read, closes the panel and
-// goes to the row's link. Escape and a press outside close it.
-import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
+// goes to the row's link. Escape and a press outside close it. The panel is
+// placed again when its rows arrive, so it is never left at the loading
+// state's height.
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
@@ -96,6 +98,17 @@ const anchored = useAnchoredPopover({
   inside: () => [root.value],
   onDismiss: () => close(false),
 })
+
+// The rows came (or more of them): the panel grows, so it is placed again
+// with the room it now needs.
+watch(
+  () => [props.inbox.items.value.length, props.inbox.loading.value, props.inbox.error.value] as const,
+  async () => {
+    if (!shown.value || phone.value) return
+    await nextTick()
+    anchored.place()
+  },
+)
 
 async function open() {
   shown.value = true

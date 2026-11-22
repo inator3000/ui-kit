@@ -11,9 +11,9 @@
   `NotificationList`, `NotificationPreferences` (event × channel checkboxes
   for the channels the server delivers, quiet hours), `notificationAge`,
   `unreadBadge`.
-- v2 `AppScaffold` `#actions` slot: shell-wide icon buttons beside the brand
-  (sidebar top right, under the favicon when collapsed, the phone bar's end).
-  Additive: nothing renders without it.
+- v2 `AppScaffold` `#actions` slot: shell-wide icon buttons beside the
+  account block at the sidebar's foot (above the avatar when collapsed) and at
+  the phone bar's end. Additive: nothing renders without it.
 
 - Account avatars (v2, `docs/avatars.md`; backend-kit `avatars`):
   `useAvatarUpload({ api })` (`PUT`/`DELETE /auth/avatar`, a file of another

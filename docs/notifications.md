@@ -21,9 +21,10 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
 <template><NotificationBell :inbox="inbox" :workspaces="names" :current-workspace="activeId" /></template>
 ```
 
-- `AppScaffold`'s `#actions` slot: at the sidebar's top right beside the
-  brand (the wordmark stays centred), under the favicon when collapsed, at the
-  phone bar's end. Nothing renders without it.
+- `AppScaffold`'s `#actions` slot: beside the account block at the
+  sidebar's foot (a 20px wordmark fills the 200px sidebar's top), above the
+  avatar when collapsed, at the phone bar's end. Nothing renders without it,
+  and the account block's layout is unchanged then.
 - The badge: the unread count, `9+` past nine; the button's name says it
   ("Notifications, 3 unread").
 - `useNotificationInbox` polls `GET /notifications/unread-count` every 60 s

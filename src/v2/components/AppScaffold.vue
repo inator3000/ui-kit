@@ -70,9 +70,6 @@
         <component :is="icons.search" />
         <template v-if="!collapsed"><span class="ik-app__search-label">{{ searchLabel }}</span><kbd>/</kbd></template>
       </button>
-      <div v-if="$slots.actions" class="ik-app__actions">
-        <slot name="actions" :collapsed="collapsed" :phone="false" />
-      </div>
       <nav class="ik-app__nav" :aria-label="navLabel">
         <AppNav
           :entries="nav"
@@ -95,20 +92,26 @@
           @toggle="toggle"
         />
       </nav>
-      <AppAccount
-        v-if="account"
-        :account="account"
-        :workspaces="workspaces"
-        :active-workspace="activeWorkspace"
-        :entries="bottomNav"
-        :workspace-entries="workspaceNav"
-        :collapsed="collapsed"
-        :menu-label="accountLabel"
-        :workspaces-label="workspacesLabel"
-        @select-workspace="selectWorkspace"
-        @action="act"
-        @navigated="drawerOpen = false"
-      />
+      <!-- No layout of its own without actions (display: contents). -->
+      <div class="ik-app__account-row" :class="{ 'ik-app__account-row--actions': $slots.actions }">
+        <AppAccount
+          v-if="account"
+          :account="account"
+          :workspaces="workspaces"
+          :active-workspace="activeWorkspace"
+          :entries="bottomNav"
+          :workspace-entries="workspaceNav"
+          :collapsed="collapsed"
+          :menu-label="accountLabel"
+          :workspaces-label="workspacesLabel"
+          @select-workspace="selectWorkspace"
+          @action="act"
+          @navigated="drawerOpen = false"
+        />
+        <div v-if="$slots.actions" class="ik-app__actions">
+          <slot name="actions" :collapsed="collapsed" :phone="false" />
+        </div>
+      </div>
       <div class="ik-app__footer">
         <div v-if="!collapsed" class="ik-app__credits">
           <slot name="footer"><BrandFooter /></slot>
@@ -558,9 +561,9 @@ defineSlots<{
   /** Under the nav; the credits by default. */
   footer?(): unknown
   /**
-   * Shell-wide buttons (the notification bell): at the sidebar's top right
-   * beside the brand, under the favicon when it is collapsed, and at the
-   * phone bar's end. Icon-sized controls only; nothing renders without it.
+   * Shell-wide buttons (the notification bell): beside the account block at
+   * the sidebar's foot, above its avatar when collapsed, and at the phone
+   * bar's end. Icon-sized controls only; nothing renders without it.
    */
   actions?(props: { collapsed: boolean, phone: boolean }): unknown
 }>()
@@ -898,10 +901,23 @@ installSubmitShortcut()
   outline-offset: -2px;
 }
 
-/* The shell's own buttons. Beside the brand they sit out of its flow, so
-   the wordmark stays centred; in the collapsed sidebar, under the favicon. */
-.ik-app__sidebar:has(> .ik-app__actions) {
-  --ik-app-actions-size: 32px;
+/* The shell's own buttons. On a desktop beside the account block at the
+   sidebar's foot (the wordmark leaves no room beside it at the top), above
+   the avatar when collapsed; at the phone bar's end. */
+.ik-app__account-row {
+  display: contents;
+}
+
+.ik-app__account-row--actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+}
+
+.ik-app__account-row--actions > .ik-app-account {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-right: 0;
 }
 
 .ik-app__actions {
@@ -912,19 +928,20 @@ installSubmitShortcut()
   gap: 4px;
 }
 
-.ik-app--desktop:not(.ik-app--collapsed) .ik-app__actions {
-  position: absolute;
-  top: 13px;
-  right: 8px;
+.ik-app__account-row--actions > .ik-app__actions {
+  padding: 0 8px 0 6px;
 }
 
-.ik-app--desktop:not(.ik-app--collapsed) .ik-app__sidebar:has(> .ik-app__actions) > .ik-app__home {
-  padding-right: calc(16px + var(--ik-app-actions-size));
-  padding-left: calc(16px + var(--ik-app-actions-size));
+.ik-app--collapsed .ik-app__account-row--actions {
+  flex-direction: column-reverse;
 }
 
-.ik-app--collapsed .ik-app__actions {
-  margin: -8px 0 8px;
+.ik-app--collapsed .ik-app__account-row--actions > .ik-app-account {
+  padding-right: 10px;
+}
+
+.ik-app--collapsed .ik-app__account-row--actions > .ik-app__actions {
+  padding: 4px 0 0;
 }
 
 .ik-app__actions--bar {

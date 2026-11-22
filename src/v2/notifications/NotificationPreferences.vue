@@ -34,6 +34,7 @@
       <SettingsRow v-if="quietOn" :label="labels.between">
         <span class="ik-notification-prefs__window">
           <Select
+            class="ik-notification-prefs__time"
             :model-value="clock(prefs.quiet_hours.from)"
             :options="times"
             :disabled="saving"
@@ -42,6 +43,7 @@
           />
           <span aria-hidden="true">–</span>
           <Select
+            class="ik-notification-prefs__time"
             :model-value="clock(prefs.quiet_hours.to)"
             :options="times"
             :disabled="saving"
@@ -96,7 +98,7 @@ const DEFAULT_LABELS = {
   quietHours: 'Quiet hours',
   quietOff: 'Notifications reach your devices at any time.',
   quietOn: 'Push waits until they end; the in-app list is never held.',
-  between: 'From – to',
+  between: 'Between',
   from: 'Quiet from',
   to: 'Quiet until',
   loading: 'Loading the notification settings',
@@ -194,5 +196,11 @@ function setQuiet(change: { from?: string, to?: string }) {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+}
+
+/* A time is five characters: the two fields stay side by side on a phone. */
+.ik-notification-prefs__time {
+  width: 104px;
+  flex: none;
 }
 </style>
