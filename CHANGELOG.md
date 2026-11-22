@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+
+- Account avatars (v2, `docs/avatars.md`; backend-kit `avatars`):
+  `useAvatarUpload({ api })` (`PUT`/`DELETE /auth/avatar`, a file of another
+  type or over 10 MB refused before it is sent), `AvatarCropDialog` (a square
+  over the chosen file, dragged, resized by a corner or with the keyboard,
+  previews at 72/44/28), `AvatarField` (Upload picture / Change / Remove),
+  `AccountAvatar` (a picture through `provideAccountAvatars(images)`, else
+  `EntityAvatar`'s initials) and the crop helpers.
+- `SettingsAccountPage` `avatar` / `avatarUrl` / `avatarChanged`: the
+  profile row uploads, changes and removes the picture. Without `avatar`
+  nothing changes.
+- `AppAccount.avatar` (`AppScaffold`'s `account`): the picture instead of the
+  initial in the block and the menu's header.
+- `SettingsMembersPage` `avatars` and `SettingsMember.avatar`: a 24px avatar
+  before each name. Off by default.
+
 ## 2.0.0 — 2026-11-23
 
 A major release: the invite lifetime is no longer the client's to pick or

@@ -38,6 +38,8 @@ export interface SettingsMember {
   /** False: Change role is off. */
   can_change_role?: boolean
   reasons?: SettingsRowReasons
+  /** Their picture: the API's avatar URL (backend-kit `avatars`); the initials without one. */
+  avatar?: string | null
 }
 
 /** What the Members page calls: the application's own workspace routes. */

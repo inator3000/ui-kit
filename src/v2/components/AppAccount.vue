@@ -21,7 +21,8 @@
         {{ initialOf(workspace.name) }}<span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span v-else class="ik-app-account__avatar" aria-hidden="true">
-        {{ initialOf(account.name) }}<span v-if="flags" class="ik-app-account__dot" />
+        <AccountAvatar v-if="account.avatar" class="ik-app-account__picture" :name="account.name" :url="account.avatar" :size="28" />
+        <template v-else>{{ initialOf(account.name) }}</template><span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span class="ik-app-account__text">
         <span ref="primary" class="ik-app-account__primary">{{ workspace ? workspace.name : account.name }}</span>
@@ -38,7 +39,10 @@
       popover="manual"
     >
       <div class="ik-app-account__who">
-        <span class="ik-app-account__avatar" aria-hidden="true">{{ initialOf(account.name) }}</span>
+        <span class="ik-app-account__avatar" aria-hidden="true">
+          <AccountAvatar v-if="account.avatar" class="ik-app-account__picture" :name="account.name" :url="account.avatar" :size="28" />
+          <template v-else>{{ initialOf(account.name) }}</template>
+        </span>
         <span class="ik-app-account__text">
           <span class="ik-app-account__primary">{{ account.name }}</span>
           <span v-if="account.subtitle" class="ik-app-account__secondary">{{ account.subtitle }}</span>
@@ -70,7 +74,8 @@
 // radius, its initial in the brand colour on the brand's tint) and two
 // lines, the workspace's name (strong) over the user's (muted), a ↕ at the
 // end. With no workspace the user's avatar instead (a 28px circle, the
-// initial on the tint) and the name, over `subtitle` when given. An entry
+// initial on the tint, or the picture: `account.avatar`, loaded through
+// `provideAccountAvatars`) and the name, over `subtitle` when given. An entry
 // with a badge (an unread count on Settings) puts a dot on the badge or
 // avatar, as on a collapsed nav row's icon, and its label and count into
 // the button's name (out of sight); the count is on its row in the menu. A
@@ -111,6 +116,7 @@ import { useRouter } from 'vue-router'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { focusedByKeyboard, lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { isCut } from '../cutTitle'
+import AccountAvatar from '../avatars/AccountAvatar.vue'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuRows, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
 import { initialOf, type AppAccount, type AppWorkspace } from '../shell/account'
@@ -411,6 +417,12 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
 
 .ik-app-account__avatar {
   border-radius: 50%;
+}
+
+/* The user's picture (`account.avatar`) over the initial's circle. */
+.ik-app-account__picture {
+  position: absolute;
+  inset: 0;
 }
 
 .ik-app-account__badge,

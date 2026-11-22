@@ -151,6 +151,8 @@
 .ik-settings-people-table__c-date { width: 80px; }
 .ik-settings-people-table__c-seen { width: 84px; }
 .ik-settings-people-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+/* A member's avatar before the name: 24px, 8px to it. */
+.ik-settings-people-name .ik-settings-people-avatar { margin-right: 2px; }
 .ik-settings-people-name .ik-settings-list-table__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* "you" beside your own name, as the kit's credential row's tag. */
 .ik-settings-people-you { flex: none; padding: 0 6px; border-radius: 5px; background: rgba(255, 255, 255, .07); color: var(--color-text-muted); font-size: 11px; font-weight: 500; line-height: 17px; }

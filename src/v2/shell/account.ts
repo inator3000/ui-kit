@@ -7,6 +7,8 @@
 export interface AppAccount {
   name: string
   subtitle?: string
+  /** The user's picture: the API's avatar URL (backend-kit `avatars`); the initial without one. */
+  avatar?: string | null
 }
 
 /** One of the user's workspaces (`workspaces`): its id and its name. */

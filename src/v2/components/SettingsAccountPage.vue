@@ -5,7 +5,8 @@
     </SettingsHeadParts>
     <SettingsGroup title="Profile">
       <SettingsRow :label="user.name" :description="user.email">
-        <template #icon><EntityAvatar :name="user.name" :size="34" shape="rounded" tone="brand" /></template>
+        <template #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" shape="rounded" tone="brand" /></template>
+        <AvatarField v-if="avatar" :upload="avatar" :url="avatarUrl" @changed="url => emit('avatarChanged', url)" />
       </SettingsRow>
       <!-- The application's own rows (a display name, a language): in the profile. -->
       <slot name="rows" />
@@ -33,11 +34,16 @@
 // whether the tokens went (`revokedApiTokens`). With `sso`
 // (`createSsoRoutes`) the page has the Single sign-on group under it:
 // linked identities, Link / Unlink and Remove password
-// (`AccountSignInMethods`).
+// (`AccountSignInMethods`). With `avatar` (a `useAvatarUpload()`), the
+// profile row offers to upload, change and remove the picture (`avatarUrl`,
+// backend-kit `avatars`); `avatarChanged` says the new URL or `null`.
+// Without a picture the initials stand in.
 import type { PasswordChange } from '../composables/usePasswordChange'
 import type { SsoRoutes } from '../credentials/sso'
+import AccountAvatar from '../avatars/AccountAvatar.vue'
+import AvatarField from '../avatars/AvatarField.vue'
+import type { AvatarUpload } from '../avatars/avatars'
 import AccountSignInMethods from './AccountSignInMethods.vue'
-import EntityAvatar from './EntityAvatar.vue'
 import PasswordChangeButton from './PasswordChangeButton.vue'
 import SettingsDangerZone from './SettingsDangerZone.vue'
 import SettingsGroup from './SettingsGroup.vue'
@@ -55,6 +61,10 @@ withDefaults(defineProps<{
   title?: string
   /** backend-kit's single sign-on (`createSsoRoutes`): the Single sign-on group. */
   sso?: SsoRoutes
-}>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account' })
-const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }] }>()
+  /** Upload and remove the picture (`useAvatarUpload()`); without it the row only shows it. */
+  avatar?: AvatarUpload
+  /** The current picture's URL (`/auth/me`'s `avatar`). */
+  avatarUrl?: string | null
+}>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account', avatar: undefined, avatarUrl: null })
+const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }]; avatarChanged: [url: string | null] }>()
 </script>

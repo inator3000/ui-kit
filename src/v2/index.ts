@@ -89,6 +89,24 @@ export { default as PhotoThumb } from './components/PhotoThumb.vue'
 export { default as PhotoBackdrop } from './components/PhotoBackdrop.vue'
 export { default as FileDropzone } from './components/FileDropzone.vue'
 export { default as EntityAvatar } from './components/EntityAvatar.vue'
+export { default as AccountAvatar } from './avatars/AccountAvatar.vue'
+export { default as AvatarCropDialog } from './avatars/AvatarCropDialog.vue'
+export { default as AvatarField } from './avatars/AvatarField.vue'
+export {
+  AVATAR_ACCEPT,
+  AVATAR_MAX_BYTES,
+  AVATAR_MIN_SIDE,
+  AVATAR_PATH,
+  avatarFileProblem,
+  fitSquare as fitAvatarSquare,
+  initialSquare as initialAvatarSquare,
+  provideAccountAvatars,
+  resizeSquare as resizeAvatarSquare,
+  squareToCrop as avatarSquareToCrop,
+  useAccountAvatarImages,
+  useAvatarUpload,
+} from './avatars/avatars'
+export type { AvatarCrop, AvatarSquare, AvatarTransport, AvatarUpload, AvatarUploadOptions } from './avatars/avatars'
 export type {
   PhotoGalleryPhoto,
   PhotoGalleryUpload,

@@ -1,0 +1,97 @@
+<template>
+  <div class="ik-avatar-field">
+    <Button size="small" :disabled="upload.busy.value" @click="choose">{{ url ? changeLabel : uploadLabel }}</Button>
+    <Button v-if="url" size="small" variant="quiet" tone="danger" :loading="removing" :disabled="upload.busy.value" @click="remove">{{ removeLabel }}</Button>
+    <input
+      ref="input"
+      class="ik-avatar-field__input"
+      type="file"
+      :accept="AVATAR_ACCEPT"
+      tabindex="-1"
+      aria-hidden="true"
+      @change="picked"
+    >
+    <p v-if="problem" class="ik-avatar-field__problem" role="alert">{{ problem }}</p>
+    <AvatarCropDialog v-model:show="cropping" :file="file" :upload="upload" @saved="url => emit('changed', url)" />
+  </div>
+</template>
+
+<script setup lang="ts">
+// The picture's controls on Settings → Account: "Upload picture" (or
+// "Change" once there is one) opens the file picker for the photo types the
+// backend decodes; a file of another type or over 10 MB is refused here,
+// under the buttons, and anything else opens `AvatarCropDialog`. "Remove"
+// (with a picture) removes it at once: a new one is an upload away. The
+// `AvatarUpload` (`useAvatarUpload`) sends both; `changed` says the new URL
+// or `null`.
+import { ref, shallowRef } from 'vue'
+import Button from '../components/Button.vue'
+import AvatarCropDialog from './AvatarCropDialog.vue'
+import { AVATAR_ACCEPT, avatarFileProblem, type AvatarUpload } from './avatars'
+
+const props = withDefaults(defineProps<{
+  upload: AvatarUpload
+  /** The current picture's URL; `null` without one. */
+  url?: string | null
+  uploadLabel?: string
+  changeLabel?: string
+  removeLabel?: string
+}>(), { url: null, uploadLabel: 'Upload picture', changeLabel: 'Change', removeLabel: 'Remove' })
+const emit = defineEmits<{ changed: [url: string | null] }>()
+
+const input = ref<HTMLInputElement | null>(null)
+const file = shallowRef<File | null>(null)
+const cropping = ref(false)
+const removing = ref(false)
+const problem = ref('')
+
+function choose() {
+  problem.value = ''
+  input.value?.click()
+}
+
+function picked(event: Event) {
+  const target = event.target as HTMLInputElement
+  const chosen = target.files?.[0] ?? null
+  // The same file chosen again must still fire `change`.
+  target.value = ''
+  if (!chosen) return
+  const refusal = avatarFileProblem(chosen)
+  if (refusal) {
+    problem.value = refusal
+    return
+  }
+  file.value = chosen
+  cropping.value = true
+}
+
+async function remove() {
+  problem.value = ''
+  removing.value = true
+  try {
+    if (await props.upload.remove()) emit('changed', null)
+    else problem.value = props.upload.error.value ?? ''
+  } finally {
+    removing.value = false
+  }
+}
+
+</script>
+
+<style>
+.ik-avatar-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+.ik-avatar-field__input { display: none; }
+.ik-avatar-field__problem {
+  flex: 1 0 100%;
+  margin: 0;
+  font-size: 12.5px;
+  text-align: right;
+  color: var(--color-danger, #e5484d);
+}
+</style>

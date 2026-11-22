@@ -1,0 +1,188 @@
+import { inject, provide, readonly, shallowRef, type InjectionKey, type Ref } from 'vue'
+import { requestFailureMessage } from '../api/errors'
+import type { AuthedImages } from '../composables/useAuthedImage'
+import { PHOTO_ACCEPT } from '../photos/files'
+
+/** The backend kit's avatar route (`inator_backend_kit.avatars`), relative to the API base URL. */
+export const AVATAR_PATH = '/auth/avatar'
+/** What the picker offers: the photo types the backend decodes. */
+export const AVATAR_ACCEPT = PHOTO_ACCEPT
+/** The largest file the backend takes (10 MiB); a larger one is refused before it is sent. */
+export const AVATAR_MAX_BYTES = 10 * 1024 * 1024
+/** The smallest crop side the backend takes, in pixels of the upright picture. */
+export const AVATAR_MIN_SIDE = 32
+
+// -- where the pictures come from -------------------------------------------------
+
+const avatarImagesKey: InjectionKey<AuthedImages | null> = Symbol('ik-account-avatars')
+
+/**
+ * Where every `AccountAvatar` under this component loads its picture from:
+ * the application's `createAuthedImages(transport)` (the avatars are served
+ * only with the API's credentials, which an `<img>` cannot send). Call it once
+ * in the root component's setup. Without it, a URL is used as it is.
+ */
+export function provideAccountAvatars(images: AuthedImages | null) {
+  provide(avatarImagesKey, images)
+}
+
+/** The images `provideAccountAvatars` gave, or `null`. */
+export function useAccountAvatarImages(): AuthedImages | null {
+  return inject(avatarImagesKey, null)
+}
+
+// -- the crop square ---------------------------------------------------------------
+
+/** A square on the upright picture, in its pixels. */
+export interface AvatarSquare {
+  x: number
+  y: number
+  side: number
+}
+
+/** What the backend takes: the crop in fractions of the upright picture's width and height. */
+export interface AvatarCrop {
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+const clamp = (value: number, low: number, high: number) => Math.min(Math.max(value, low), high)
+
+/** The largest centred square, a little inset: where the crop starts. */
+export function initialSquare(width: number, height: number): AvatarSquare {
+  const side = Math.round(Math.min(width, height) * 0.8)
+  return { x: Math.round((width - side) / 2), y: Math.round((height - side) / 2), side }
+}
+
+/** A square kept inside the picture and at least `minSide` pixels (the picture's short side at most). */
+export function fitSquare(square: AvatarSquare, width: number, height: number, minSide = AVATAR_MIN_SIDE): AvatarSquare {
+  const side = clamp(Math.round(square.side), Math.min(minSide, width, height), Math.min(width, height))
+  return {
+    side,
+    x: clamp(Math.round(square.x), 0, width - side),
+    y: clamp(Math.round(square.y), 0, height - side),
+  }
+}
+
+/** Grown (or shrunk, `delta` < 0) around its centre, kept inside. */
+export function resizeSquare(square: AvatarSquare, delta: number, width: number, height: number): AvatarSquare {
+  const centreX = square.x + square.side / 2
+  const centreY = square.y + square.side / 2
+  const side = square.side + delta
+  return fitSquare({ x: centreX - side / 2, y: centreY - side / 2, side }, width, height)
+}
+
+/** The square as the backend takes it. */
+export function squareToCrop(square: AvatarSquare, width: number, height: number): AvatarCrop {
+  return {
+    x: square.x / width,
+    y: square.y / height,
+    w: Math.min(square.side / width, 1 - square.x / width),
+    h: Math.min(square.side / height, 1 - square.y / height),
+  }
+}
+
+/** Why `file` cannot be a picture before it is sent (its type, its size), or `null`. */
+export function avatarFileProblem(file: Pick<File, 'type' | 'size'>): string | null {
+  if (!AVATAR_ACCEPT.split(',').includes(file.type.toLowerCase())) {
+    return 'Choose a JPEG, PNG, WebP or AVIF picture.'
+  }
+  if (file.size > AVATAR_MAX_BYTES) return 'The picture is larger than 10 MB.'
+  return null
+}
+
+// -- upload and remove -------------------------------------------------------------
+
+/**
+ * What the avatar is sent through: the kit's `ApiClient`
+ * (`createInatorApiContext(...).transport`) fits as it is. Structural, as
+ * `ImageTransport` is.
+ */
+export interface AvatarTransport {
+  request<T>(path: string, options: { method: string; body?: FormData; workspace?: boolean }): Promise<T>
+}
+
+export interface AvatarUploadOptions {
+  api: AvatarTransport
+  /** Route relative to the client's base URL. Defaults to `/auth/avatar`. */
+  path?: string
+  /** Turns a failed request into copy. Defaults to `requestFailureMessage`. */
+  errorMessage?: (error: unknown, fallback: string) => string
+  /** After a change: the new URL, or `null` once removed (update the signed-in user with it). */
+  onChange?: (avatar: string | null) => void
+}
+
+export interface AvatarUpload {
+  busy: Readonly<Ref<boolean>>
+  /** The last refusal as copy; cleared by the next request. */
+  error: Readonly<Ref<string | null>>
+  /** Send `file` cut to `crop`; the new URL, or `null` when it was refused (see `error`). */
+  upload: (file: Blob, crop: AvatarCrop) => Promise<string | null>
+  /** Remove the picture; whether it went. */
+  remove: () => Promise<boolean>
+  clearError: () => void
+}
+
+/**
+ * Upload and remove the signed-in account's picture (backend-kit
+ * `create_avatar_router`). The backend crops, re-encodes and strips the
+ * file; the URL it answers changes with every picture.
+ */
+export function useAvatarUpload(options: AvatarUploadOptions): AvatarUpload {
+  const path = options.path ?? AVATAR_PATH
+  const message = options.errorMessage ?? requestFailureMessage
+  const busy = shallowRef(false)
+  const error = shallowRef<string | null>(null)
+
+  async function run<T>(work: () => Promise<T>, fallback: string): Promise<T | null> {
+    if (busy.value) return null
+    busy.value = true
+    error.value = null
+    try {
+      return await work()
+    } catch (failure) {
+      error.value = message(failure, fallback)
+      return null
+    } finally {
+      busy.value = false
+    }
+  }
+
+  return {
+    busy: readonly(busy),
+    error: readonly(error),
+    async upload(file, crop) {
+      const problem = 'size' in file ? avatarFileProblem({ type: file.type, size: file.size }) : null
+      if (problem) {
+        error.value = problem
+        return null
+      }
+      const answer = await run(async () => {
+        const body = new FormData()
+        body.append('file', file)
+        body.append('crop_x', String(crop.x))
+        body.append('crop_y', String(crop.y))
+        body.append('crop_w', String(crop.w))
+        body.append('crop_h', String(crop.h))
+        return options.api.request<{ avatar: string }>(path, { method: 'PUT', body, workspace: false })
+      }, 'The picture could not be saved.')
+      if (!answer) return null
+      options.onChange?.(answer.avatar)
+      return answer.avatar
+    },
+    async remove() {
+      const done = await run(async () => {
+        await options.api.request<unknown>(path, { method: 'DELETE', workspace: false })
+        return true
+      }, 'The picture could not be removed.')
+      if (!done) return false
+      options.onChange?.(null)
+      return true
+    },
+    clearError() {
+      error.value = null
+    },
+  }
+}

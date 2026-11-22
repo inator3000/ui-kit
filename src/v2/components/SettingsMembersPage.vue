@@ -66,7 +66,7 @@
                 />
               </td>
               <td class="ik-settings-list-table__name ik-settings-people-table__name">
-                <span class="ik-settings-people-name"><span class="ik-settings-list-table__label" :title="item.username">{{ item.username }}</span><span v-if="item.you" class="ik-settings-people-you">{{ youLabel }}</span></span>
+                <span class="ik-settings-people-name"><AccountAvatar v-if="avatars" class="ik-settings-people-avatar" :name="item.username" :url="item.avatar" :size="24" /><span class="ik-settings-list-table__label" :title="item.username">{{ item.username }}</span><span v-if="item.you" class="ik-settings-people-you">{{ youLabel }}</span></span>
                 <span v-if="phone" class="ik-settings-list-table__sub">{{ roleLabel(item.role) }} · joined {{ ago(item.joined) }}</span>
               </td>
               <td v-if="!phone"><ToneChip class="ik-settings-people-chip ik-settings-people-role" :tone="elevated(item.role) ? 'brand' : 'neutral'" compact>{{ roleLabel(item.role) }}</ToneChip></td>
@@ -139,6 +139,7 @@
 import { computed, onMounted, ref, useId, useTemplateRef, watch } from 'vue'
 import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
+import AccountAvatar from '../avatars/AccountAvatar.vue'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { DEFAULT_SETTINGS_ROLES, type SettingsMember, type SettingsMemberRoutes, type SettingsRole } from '../settings/types'
 import { ago, exact, fullDate } from '../settings/when'
@@ -172,10 +173,13 @@ const props = withDefaults(defineProps<{
   roles?: readonly SettingsRole[]
   title?: string
   youLabel?: string
+  /** A 24px avatar before each name: the member's picture (`avatar`), else their initials. */
+  avatars?: boolean
 }>(), {
   roles: () => DEFAULT_SETTINGS_ROLES,
   title: 'Members',
   youLabel: 'you',
+  avatars: false,
 })
 const emit = defineEmits<{ changed: [members: SettingsMember[]] }>()
 
