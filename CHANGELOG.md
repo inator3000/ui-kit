@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+## 1.89.0 — 2026-11-22
+
+A minor release: the single sign-on parts for backend-kit 1.17.0's
+`inator_backend_kit.oidc` routes. The pages change only for an app that
+passes `sso`. No API is removed or renamed.
+
 ### Added
 
-- Single sign-on for backend-kit's `oidc` routes (needs the backend-kit
-  release that ships `inator_backend_kit.oidc`): `createSsoRoutes(api)`,
+- Single sign-on for backend-kit's `oidc` routes (backend-kit 1.17.0,
+  `inator_backend_kit.oidc`): `createSsoRoutes(api)`,
   `ssoSignInErrorMessage`, `ssoLinkMessage`, and three parts the existing pages
   show when given `sso`: `SignInPage` gets "Sign in with <provider>" above the
   form (`SsoSignIn`; the form goes while password sign-in is off on the
