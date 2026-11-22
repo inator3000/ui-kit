@@ -41,7 +41,8 @@ const search = [
   current text's answer is on its way, the last text's rows stay on screen, dimmed and inert: no
   arrow, click or `Enter` reaches them and they make no top hit. No row shows as chosen then
   until you move to one: `Enter` waits for the answer and opens its first row, and a row you
-  arrowed or pointed to opens at once.
+  arrowed or pointed to opens at once and stays chosen when the answer lands. A move after
+  `Enter` cancels the wait. With nothing marked, `↓` goes to the first row and `↑` to the last.
 - A scope another source owns (`pages: …`) sends no request. The field takes at most 200
   characters, as much as the backend reads.
 - With no text, the dialog shows the last picks of this application and workspace (in

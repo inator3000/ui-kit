@@ -193,11 +193,11 @@ const input = ref<HTMLInputElement | null>(null)
 const text = ref('')
 const scope = ref<string | null>(null)
 const active = ref(0)
-// The user moved to a row (arrows, pointer) since the text last changed.
-// Until then, while the text's answer loads, no row shows as chosen: Enter
-// waits for the answer and opens its first row, so nothing marked earlier
-// may stand for it.
-const chosen = ref(false)
+// The row the user moved to (arrows, pointer) since the text last changed,
+// by id: an answer coming in renumbers the rows, the choice stays on its
+// row. Until a move, while the text's answer loads, no row shows as chosen:
+// Enter waits for the answer and opens its first row.
+const chosenId = ref<string | null>(null)
 const busy = ref(false)
 const limited = ref<number | null | false>(false)
 const offline = ref(false)
@@ -263,12 +263,14 @@ const shown = computed<ShownGroup[]>(() => {
 const rows = computed(() => shown.value.flatMap(group => group.rows).filter(row => row.index >= 0))
 const activeRow = computed(() => rows.value[active.value])
 const activeId = computed(() => activeRow.value?.id)
-const showsActive = computed(() => !busy.value || chosen.value)
+const showsActive = computed(() => !busy.value || chosenId.value !== null)
 const shownActiveId = computed(() => (showsActive.value ? activeId.value : undefined))
 const marked = (row: Row) => showsActive.value && row.index === active.value
 function choose(index: number) {
   active.value = index
-  chosen.value = true
+  chosenId.value = rows.value[index]?.id ?? null
+  // A move after Enter means the user is still choosing: no deferred pick.
+  enterPending = null
 }
 const activeHit = computed(() => (activeRow.value?.kind === 'hit' ? activeRow.value.hit : null))
 
@@ -293,7 +295,7 @@ function run() {
   const key = answerKey(query.value)
   const mine = ++generation
   enterPending = null
-  chosen.value = false
+  chosenId.value = null
   clearTimeout(timer)
   controller?.abort()
   controller = new AbortController()
@@ -355,7 +357,14 @@ function run() {
 }
 
 watch(query, run, { deep: true })
-watch(rows, () => { if (active.value >= rows.value.length) active.value = 0 })
+watch(rows, now => {
+  const at = chosenId.value === null ? -1 : now.findIndex(row => row.id === chosenId.value)
+  if (at >= 0) active.value = at
+  else {
+    chosenId.value = null
+    if (active.value >= now.length) active.value = 0
+  }
+})
 watch(show, value => {
   if (value) {
     recent.value = recents.read()
@@ -376,7 +385,13 @@ watch(() => props.workspace, () => { cache.clear(); recent.value = recents.read(
 function move(by: number) {
   const count = rows.value.length
   if (!count) return
-  choose((active.value + by + count) % count)
+  // With nothing marked, Down goes to the first row and Up to the last.
+  if (!showsActive.value) choose(by > 0 ? 0 : count - 1)
+  else choose((active.value + by + count) % count)
+  scrollToActive()
+}
+
+function scrollToActive() {
   void nextTick(() => document.getElementById(activeId.value ?? '')?.scrollIntoView({ block: 'nearest' }))
 }
 
@@ -384,7 +399,7 @@ function jumpGroup(by: 1 | -1) {
   const groups = shown.value.filter(group => !group.stale)
   const at = groups.findIndex(group => group.rows.some(row => row.index === active.value))
   const next = groups[(at + by + groups.length) % groups.length]
-  if (next?.rows[0]) { active.value = next.rows[0].index; move(0) }
+  if (next?.rows[0]) { choose(next.rows[0].index); scrollToActive() }
 }
 
 function onKeydown(event: KeyboardEvent) {
@@ -395,7 +410,7 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'PageUp') { event.preventDefault(); jumpGroup(-1) }
   else if (event.key === 'Enter') {
     event.preventDefault()
-    if (busy.value && !chosen.value) {
+    if (busy.value && chosenId.value === null) {
       // No row is chosen yet and this text's answer is on its way: wait for it.
       enterPending = { ctrlKey: event.ctrlKey, metaKey: event.metaKey }
       return

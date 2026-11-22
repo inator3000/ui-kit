@@ -148,6 +148,49 @@ test('while the answer loads no row shows as chosen: Enter opens the answer\'s f
   assert.equal(await page.evaluate(() => window.route()), '/classes', 'the row moved to, without waiting')
 })
 
+test('a row moved to while the answer loads stays chosen when it lands, and a move cancels a waiting Enter', { skip }, async () => {
+  const marked = () => page.locator('.ik-gsearch__row--active .ik-gsearch__title').textContent()
+  await page.evaluate(() => { window.delays = { ss: 400 } })
+  await openWithSlash()
+  await page.keyboard.type('s')
+  await settled('s')
+  await page.keyboard.type('s')
+  await page.keyboard.press('ArrowDown')
+  await settled('ss')
+  assert.equal(await marked(), 'Classes', 'the answer pushed it down; the mark followed')
+  // Closed and opened again: nothing answered is kept, "ss" is asked again.
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await closed()
+
+  await openWithSlash()
+  await page.keyboard.type('s')
+  await settled('s')
+  await page.keyboard.type('s')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ArrowDown')
+  await settled('ss')
+  await page.waitForTimeout(200)
+  assert.equal(await dialog().count(), 1, 'the move cancelled the waiting Enter')
+  assert.equal(await marked(), 'Classes')
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.equal(await page.evaluate(() => window.route()), '/classes')
+})
+
+test('with nothing marked, the first Down marks the first row and Up the last', { skip }, async () => {
+  await page.evaluate(() => { window.delays = { s: 600 } })
+  await openWithSlash()
+  await page.keyboard.type('s')
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.locator('.ik-gsearch__row--active .ik-gsearch__title').textContent(), 'Dashboard')
+  await field().fill('')
+  await page.evaluate(() => { window.delays = { s: 600 } })
+  await page.keyboard.type('s')
+  await page.keyboard.press('ArrowUp')
+  assert.equal(await page.locator('.ik-gsearch__row--active .ik-gsearch__title').textContent(), 'Classes')
+})
+
 test('a hit or a recent that a browser would read as another origin is never opened', { skip }, async () => {
   await page.evaluate(() => {
     window.opened.length = 0
