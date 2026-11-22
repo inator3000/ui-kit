@@ -103,7 +103,7 @@
 import { computed, markRaw, nextTick, h, ref, useId, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
-import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
+import { focusedByKeyboard, lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { isCut } from '../cutTitle'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuRows, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
@@ -292,6 +292,9 @@ function toggle(event: MouseEvent) {
 function onTriggerKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    // The focus a pointer left on the block (a click, a dialog it opened
+    // closed): the arrow is the page's. Enter and Space still open it.
+    if (!shown.value && trigger.value && !focusedByKeyboard(trigger.value)) return
     event.preventDefault()
     byPointer.value = false
     if (!shown.value) open(event.key === 'ArrowUp')

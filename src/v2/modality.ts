@@ -93,6 +93,19 @@ export function returnFocus(element: HTMLElement, quiet: boolean, { preventScrol
 }
 
 /**
+ * Whether `element` has the focus from the keyboard (a Tab, an arrow, Enter
+ * on a menu's row), not from a pointer's press or a focus given back
+ * unringed after a pointer (`returnFocus`, `focusQuietly`). A menu's button
+ * opens on ArrowDown or ArrowUp only then: with the focus a pointer left on
+ * it, an arrow is the page's (it scrolls), Enter and Space still open it.
+ * True without `installInputModality`, which is what follows it.
+ */
+export function focusedByKeyboard(element: Element): boolean {
+  if (!installed) return true
+  return focusOrigin.get(element) !== 'pointer'
+}
+
+/**
  * Focuses `element` without lighting its ring, as a pointer would leave it:
  * `focus({ focusVisible: false })`, the element blurred first so a focus it
  * already had is placed again. Where the browser lights it all the same

@@ -20,6 +20,13 @@ removed or renamed; no backend-kit change.
   after it rings. Opened by the keyboard (Enter, Space, a shortcut), or with a
   control inside reached by Tab or an arrow, the ring stays as before, and so
   does 1.79.1's unringed return after Ctrl+Enter.
+- A menu's or a select's button (`ActionMenu`, the account block,
+  `SelectChip`) opens on ArrowDown or ArrowUp only while its focus came from
+  the keyboard. With the focus a pointer left on it (a click, a menu or a
+  dialog it opened closed after a pointer opened it), the arrows were taken
+  to open the menu again and again where the user meant to scroll; they are
+  the page's now. Enter and Space open it always; reached with Tab, the
+  arrows open it as before.
 
 ## 1.87.0 — 2026-11-22
 

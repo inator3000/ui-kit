@@ -111,7 +111,7 @@ import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
-import { isModifierOnly, lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
+import { focusedByKeyboard, isModifierOnly, lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import type { SelectChipOption } from './selectChip'
 import '../styles/popup.css'
 import '../styles/sheet.css'
@@ -244,6 +244,8 @@ function choose(option: SelectChipOption<T>) {
 function onTriggerKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    // The focus a pointer left on the pill: the arrow is the page's.
+    if (!shown.value && trigger.value && !focusedByKeyboard(trigger.value)) return
     event.preventDefault()
     byPointer.value = false
     if (shown.value) {

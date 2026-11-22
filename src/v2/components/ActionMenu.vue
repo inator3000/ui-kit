@@ -177,7 +177,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch 
 import { naturalHeight, useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
-import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
+import { focusedByKeyboard, lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { vCutTitle } from '../cutTitle'
 import Button from './Button.vue'
@@ -334,6 +334,9 @@ function toggle(event?: MouseEvent) {
 function onTriggerKeydown(event: KeyboardEvent) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
   if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+    // The focus a pointer left on the button: the arrow is the page's.
+    const button = triggerElement()
+    if (!shown.value && button && !focusedByKeyboard(button)) return
     event.preventDefault()
     byPointer.value = false
     if (shown.value) {

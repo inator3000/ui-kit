@@ -149,7 +149,12 @@ test('a workspace chosen is reported with its id and closes the menu; the one in
   assert.equal((await menu()).open, false)
   assert.equal(await focused(), 'account')
 
-  // By the keyboard: ArrowDown opens with the first item focused, Enter chooses.
+  // By the keyboard: the block reached with Tab (the focus the click left is
+  // the pointer's, whose arrows are the page's), ArrowDown opens with the
+  // first item focused, Enter chooses.
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  assert.equal(await focused(), 'account')
   await page.keyboard.press('ArrowDown')
   await settle()
   await page.keyboard.press('ArrowDown')

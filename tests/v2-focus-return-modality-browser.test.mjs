@@ -8,7 +8,10 @@ import { browserUnavailable as skip, closeBrowser, openPage, openRoutedPage } fr
 // account block with the mouse, a search typed, Escape to clear it and
 // Escape to close, put the ring on the block. Opened by the keyboard, the
 // ring stays, as it does when the keyboard moved the focus inside (a Tab to
-// a control, an arrow down a menu); a Tab after a pointer's close rings.
+// a control, an arrow down a menu); a Tab after a pointer's close rings. And a menu's button with
+// the focus a pointer left on it lets the arrows be the page's: ArrowDown
+// opened the account menu again and again where the user meant to scroll;
+// reached with Tab, ArrowDown opens it.
 after(closeBrowser)
 
 const FIXTURE = '../fixtures/v2-settings-dialog-page.mjs'
@@ -19,6 +22,8 @@ async function open(path = '/things') {
   await page.evaluate(() => window.ready)
   // A ring that eases in would read as half there.
   await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important }' })
+  // Whether the page's last keydown reached it unprevented (the browser's own: a scroll).
+  await page.evaluate(() => window.addEventListener('keydown', (event) => { window.lastKeyPrevented = event.defaultPrevented }))
   return page
 }
 
@@ -37,6 +42,7 @@ const focus = page => page.evaluate(() => {
 })
 
 const dialogOpen = page => page.evaluate(() => Boolean(document.querySelector('dialog.ik-settings-dialog')?.open))
+const accountMenuOpen = page => page.evaluate(() => Boolean(document.querySelector('.ik-app-account__menu:popover-open')))
 
 /** The account menu opened with a click, Settings clicked in it. */
 async function settingsByPointer(page) {
@@ -144,4 +150,55 @@ test('a dialog opened by a shortcut after a click, typed into, Escape: the ring 
   await page.waitForFunction(() => !document.querySelector('dialog[open]'))
   await settle(page)
   assert.deepEqual(await focus(page), { on: 'before', ring: true })
+})
+
+test('the account block with the focus Settings gave back after the mouse: ArrowDown is the page\'s; reached with Tab, ArrowDown opens the menu', { skip }, async () => {
+  const page = await open()
+  await settingsByPointer(page)
+  await searchThenEscapeTwice(page)
+  assert.equal((await focus(page)).on, 'account')
+  for (const key of ['ArrowDown', 'ArrowUp', 'ArrowDown']) {
+    await page.keyboard.press(key)
+    await settle(page)
+    assert.equal(await accountMenuOpen(page), false, `${key}: the menu stays shut`)
+    assert.equal(await page.evaluate(() => window.lastKeyPrevented), false, `${key}: left to the page`)
+    assert.equal((await focus(page)).on, 'account')
+  }
+  // Enter still opens it.
+  await page.keyboard.press('Enter')
+  await settle(page)
+  assert.equal(await accountMenuOpen(page), true, 'Enter opens it')
+  await page.keyboard.press('Escape')
+  await settle(page)
+
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  assert.equal((await focus(page)).on, 'account')
+  await page.keyboard.press('ArrowDown')
+  await settle(page)
+  assert.equal(await accountMenuOpen(page), true, 'reached with Tab: ArrowDown opens the menu')
+  assert.equal(await page.evaluate(() => window.lastKeyPrevented), true)
+})
+
+test('a ⋮ with the focus a click on its menu left: ArrowDown does not open it; reached with Tab it does', { skip }, async () => {
+  const page = await open('/settings/things')
+  await settle(page)
+  const button = 'dialog.ik-settings-dialog button[aria-label="Actions for Thing 2"]'
+  const menuOpen = () => page.evaluate(() => Boolean(document.querySelector('.ik-action-menu__menu:popover-open')))
+  await page.click(button)
+  await page.waitForSelector('.ik-action-menu__menu:popover-open')
+  await page.click(button)
+  await settle(page)
+  assert.equal(await menuOpen(), false, 'the second click shuts it')
+  assert.equal((await focus(page)).on, 'Actions for Thing 2')
+  await page.keyboard.press('ArrowDown')
+  await settle(page)
+  assert.equal(await menuOpen(), false, 'ArrowDown after the click: shut')
+
+  await page.keyboard.press('Shift+Tab')
+  await page.keyboard.press('Tab')
+  assert.equal((await focus(page)).on, 'Actions for Thing 2')
+  await page.keyboard.press('ArrowDown')
+  await settle(page)
+  assert.equal(await menuOpen(), true, 'reached with Tab: ArrowDown opens it')
 })
