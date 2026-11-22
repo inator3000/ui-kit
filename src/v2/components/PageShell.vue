@@ -43,6 +43,19 @@ defineSlots<{
 </script>
 
 <style>
+/* A page arrives with a short fade (a crossfade where the old one leaves at
+   once): enough to read as a change, too short to wait on. */
+@keyframes ik-page-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+.ik-page__content {
+  animation: ik-page-in .16s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-page__content { animation: none; }
+}
 /* The page's tokens live on the root, as the Card's do, so a `PageAction`
    floating on the body keeps the page's gutter. */
 :root {
