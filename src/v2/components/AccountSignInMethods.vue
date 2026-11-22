@@ -209,7 +209,7 @@ async function reload() {
   try {
     methods.value = await props.routes.methods()
   } catch (error) {
-    loadError.value = ssoFailureMessage(error, 'Couldn’t load your sign-in methods')
+    loadError.value = ssoFailureMessage(error, 'Couldn’t load your sign-in methods', 'The server answered, but not with your sign-in methods.')
   }
 }
 

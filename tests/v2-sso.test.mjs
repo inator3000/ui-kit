@@ -232,9 +232,11 @@ test('an answer that is not the single sign-on payload counts as a failed load',
   mounted.unmount()
   await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: createSsoRoutes(api) })
   assert.match(text(), /Couldn’t load your sign-in methods/)
+  assert.match(text(), /The server answered, but not with your sign-in methods\./)
   mounted.unmount()
   await mountAt(AdminSsoSettings, '/settings/registration', { routes: createSsoRoutes(api) })
   assert.match(text(), /Couldn’t load the single sign-on settings/)
+  assert.match(text(), /The server answered, but not with the single sign-on settings\./)
 })
 
 // A link or Test answered with something else must not navigate to

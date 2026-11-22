@@ -132,7 +132,7 @@ async function reload() {
   try {
     settings.value = await props.routes.admin.settings()
   } catch (error) {
-    loadError.value = ssoFailureMessage(error, 'Couldn’t load the settings')
+    loadError.value = ssoFailureMessage(error, 'Couldn’t load the settings', 'The server answered, but not with the single sign-on settings.')
   } finally {
     loading.value = false
   }
