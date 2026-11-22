@@ -24,6 +24,8 @@ import SettingsPage from './pages/SettingsPage.vue'
 import AuthPage from './pages/AuthPage.vue'
 import ShellPage from './pages/ShellPage.vue'
 import StatusPage from './pages/StatusPage.vue'
+import PhoneTabsPage from './pages/PhoneTabsPage.vue'
+import PhoneTabsExample from './examples/PhoneTabsExample.vue'
 
 // The shell: a brand switch (every Inator's colours), the pages, and the
 // page from the hash so a link lands on a component. One `ConfirmHost` at
@@ -49,6 +51,7 @@ const pages = [
   { id: 'settings', title: 'Settings', component: SettingsPage, group: 'v2 components' },
   { id: 'auth', title: 'Auth', component: AuthPage, group: 'v2 components' },
   { id: 'shell', title: 'AppScaffold, NotFoundPage', component: ShellPage, group: 'v2 components' },
+  { id: 'phone-tabs', title: 'Phone tab bar', component: PhoneTabsPage, group: 'v2 components' },
   { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
 ]
 const current = ref(location.hash.slice(1) || 'overview')
@@ -56,6 +59,9 @@ const current = ref(location.hash.slice(1) || 'overview')
 const menuOpen = ref(false)
 window.addEventListener('hashchange', () => { current.value = location.hash.slice(1) || 'overview'; menuOpen.value = false })
 const page = computed(() => pages.find(p => p.id === current.value) ?? pages[0])
+// `#phone-tabs/full`: the phone tab bar's scaffold on the whole screen, without
+// the docs' frame, so a phone sees it as an application would.
+const fullScreen = computed(() => current.value.split('?')[0] === 'phone-tabs/full')
 
 const brandId = ref(localStorage.getItem('inator-docs-brand') ?? 'thinginator')
 const brand = computed(() => brands.find(b => b.id === brandId.value) ?? brands[0])
@@ -73,7 +79,8 @@ const groups = computed(() => {
 
 <template>
   <n-config-provider :theme="darkTheme" :theme-overrides="theme">
-    <div class="docs" :class="{ 'docs--menu-open': menuOpen }">
+    <PhoneTabsExample v-if="fullScreen" />
+    <div v-else class="docs" :class="{ 'docs--menu-open': menuOpen }">
       <aside class="docs__nav">
         <div class="docs__brand">
           <span class="docs__logo">Inator</span><span class="docs__logo-sup">ui-kit</span>

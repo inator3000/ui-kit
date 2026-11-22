@@ -1,0 +1,78 @@
+# Phone tab bar
+
+`AppScaffold`'s `phoneTabs` prop replaces the phone's ☰ and drawer with a tab bar at the foot of the
+screen (767px and narrower). It is opt-in: without it the phone keeps the ☰, and the desktop is
+the same either way (sidebar, account menu).
+
+```vue
+<AppScaffold
+  phone-tabs
+  phone-tabs-more="always"
+  phone-tabs-style="floating"
+  :nav="nav"
+  :bottom-nav="bottomNav"
+  …
+/>
+```
+
+```ts
+import { menuItem, navIcons } from '@inator/ui-kit/v2'
+
+const tab = { phoneTab: true }
+const nav = [
+  menuItem('Dashboard', '/', navIcons.dashboard, tab),
+  menuItem('Things', '/things', navIcons.inventory, tab),
+  menuItem('Lists', '/lists', navIcons.lists, tab),
+  menuItem('Maintenance', '/maintenance', navIcons.tasks, { badge: overdue, ...tab }),
+  menuItem('Classes', '/classes', navIcons.categories), // in More
+]
+```
+
+## Which entries are tabs
+
+The bar has five slots at most (`PHONE_TAB_SLOTS`). `phoneTabs(nav, options)` is the split the
+scaffold uses, exported for tests and for apps that want to know it:
+
+- Routes are candidates. Groups (`menuGroup`) and actions (a key without `/`) never take a slot:
+  they live in More.
+- With `phoneTabsMore="auto"` (the default), when every entry is a route and they all fit, they are
+  all tabs and there is no More. The account then opens from a button in the top bar.
+- Otherwise four slots go to the entries marked `menuItem(…, { phoneTab: true })` (the first four
+  routes when none is marked) and the fifth is More. `phoneTabsMore="always"` keeps More even when
+  everything would fit, so Settings and the account always sit in the same place.
+- `phoneAction` (a `NavItem`) puts a centre "+" in the bar and takes one slot.
+- `bottomNav` (Settings, Sign out) is never counted: it is in More.
+
+A tab's badge rides its icon. More shows a dot while an entry inside it has a badge.
+
+## More
+
+More opens a bottom sheet (`AppMoreSheet`, a native modal `<dialog>`):
+
+1. The account on top. Its row folds the workspaces and `workspaceNav` (Manage workspaces) out
+   under it. A long workspace list scrolls on its own and opens with the current one in view.
+2. The pages that have no tab, in a card that scrolls inside itself when there are many. A nav
+   group is one row that folds its pages out, and it opens with the sheet when it holds the
+   current page.
+3. Settings and Sign out in the last card, always in view however long the lists are.
+
+The scrolling lists are a whole number of rows plus half a row high (n+½), so the cut row shows
+there is more. Their heights come from the screen's height and do not change while the sheet is
+open.
+
+Sign out in More asks first (the kit's confirm sheet). The words are props: `signOutConfirmTitle`,
+`signOutConfirmText`, `signOutConfirmLabel`. `moreLabel` names the More tab and its sheet.
+
+## Styles
+
+- `phoneTabsStyle="docked"` (the default): a strip along the foot, over the safe area.
+- `phoneTabsStyle="floating"`: a fully rounded glass pill (48px tabs, at most 420px wide) inset from
+  the edges and the foot, with a sliding pill behind the current tab. The page scrolls on under it; the pane is padded by
+  `--ik-app-tabs-height`, so the last row and a `PageAction` clear the bar. Without
+  `backdrop-filter`, or with `prefers-reduced-transparency`, the glass is solid.
+
+The bar hides while the on-screen keyboard is up. Labels shrink together to fit their slots, so
+"Maintenance" stays whole at 360px. Page changes fade in (`PageShell`), except with reduced motion.
+
+The docs site's `#phone-tabs/full` opens the example on the whole screen. Add `?ws=20`,
+`?pages=12` or `?groups=1` to see long lists.
