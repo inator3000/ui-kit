@@ -158,6 +158,19 @@ test('unmounted, it lets go of the camera and looks no more', { skip }, async ()
   await page.close()
 })
 
+test('a look still waiting for the detector when it is unmounted is its last', { skip }, async () => {
+  const page = await scanner({ native: [] })
+  await reach(page, () => document.querySelector('.ik-scanner')?.dataset.state, 'live')
+  await page.evaluate(() => window.hold())
+  await reach(page, () => window.waiting > 0, true)
+  await page.evaluate(() => window.unmount())
+  const looks = await page.evaluate(() => window.looks)
+  await page.evaluate(() => window.release())
+  await page.waitForTimeout(400)
+  assert.equal(await page.evaluate(() => window.looks), looks)
+  await page.close()
+})
+
 test('a remount lets go of the old camera before taking it again', { skip }, async () => {
   const page = await scanner()
   await reach(page, () => document.querySelector('.ik-scanner')?.dataset.state, 'live')
