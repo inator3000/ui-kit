@@ -6,7 +6,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // signed-out visitor) has no frame, but the kit's body still neither scrolls
 // nor grows past the window (base.css). A public page taller than the window
 // scrolls by a finger on a phone and by the wheel on a desktop, down to its
-// last row, and nothing on it is wider than the window. Measured in Chromium.
+// last row, and nothing on it is wider than the window. A row that is wider
+// (a long link, a wide table) is clipped by the pane, which a sideways swipe
+// or wheel does not move. Measured in Chromium.
 const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
 const NARROW = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
 const DESKTOP = { viewport: { width: 1280, height: 800 } }
@@ -81,5 +83,28 @@ for (const name of ['phone', 'narrow', 'desktop']) {
     const shift = await page.evaluate(() => visualViewport.offsetLeft + scrollX)
     assert.equal(shift, 0)
     assert.ok(left >= 0, `the page's left edge at ${left}px`)
+  })
+
+  test(`${name}: a row wider than the window is clipped, and a sideways ${name === 'desktop' ? 'wheel' : 'swipe'} moves nothing`, { skip }, async () => {
+    const page = pages[name]
+    await page.evaluate(() => window.show({ publicPage: true, rows: 60, wide: true }))
+    const width = page.viewportSize().width
+    const row = await page.evaluate(() => Math.round(document.querySelector('#page p').getBoundingClientRect().width))
+    assert.ok(row >= 2 * width - 1, `the first row is ${row}px in a ${width}px window`)
+    const place = () => page.evaluate(() => ({
+      left: Math.round(document.querySelector('#page').getBoundingClientRect().left),
+      pane: document.querySelector('.ik-app-public').scrollLeft,
+      window: visualViewport.offsetLeft + scrollX,
+    }))
+    const before = await place()
+    assert.equal(before.pane, 0)
+    if (name === 'desktop') {
+      await page.mouse.move(640, 400)
+      await page.mouse.wheel(400, 0)
+    } else {
+      await drag(page, 300, 400, -200, 0)
+    }
+    await page.waitForTimeout(300)
+    assert.deepEqual(await place(), { left: before.left, pane: 0, window: 0 })
   })
 }

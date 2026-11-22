@@ -5,17 +5,18 @@
 // `state.selected` the action keys reported, `state.workspaces` the
 // workspaces chosen, `state.signOuts` the sign-outs (`signOut: true` passes
 // one that resolves). The same page fills the public branch (`publicPage: true`
-// or `authenticated: false`).
+// or `authenticated: false`); `wide: true` makes its first row twice as wide as
+// the window.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { AppScaffold, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
 
-const state = reactive({ route: '/', rows: 3, selected: [], workspaces: [], signOuts: 0 })
+const state = reactive({ route: '/', rows: 3, wide: false, selected: [], workspaces: [], signOuts: 0 })
 window.state = state
 
 const Page = {
   render: () => h('div', { id: 'page' }, Array.from({ length: state.rows }, (_, index) => h('p', {
-    style: 'margin: 0 0 12px; padding: 16px; border-radius: 12px; background: var(--color-surface-1)',
+    style: `margin: 0 0 12px; padding: 16px; border-radius: 12px; background: var(--color-surface-1)${state.wide && index === 0 ? '; width: 200vw' : ''}`,
   }, `${state.route} · row ${index + 1}`))),
 }
 const router = createRouter({
@@ -37,10 +38,11 @@ let app
 window.show = async (props = {}) => {
   app?.unmount()
   state.rows = props.rows ?? 3
+  state.wide = props.wide ?? false
   state.selected = []
   state.workspaces = []
   state.signOuts = 0
-  const { signOut, ...rest } = props
+  const { signOut, wide, ...rest } = props
   app = createApp({
     render: () => h(AppScaffold, {
       authenticated: true,
