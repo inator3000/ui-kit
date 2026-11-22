@@ -111,7 +111,7 @@ import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
-import { isModifierOnly } from '../modality'
+import { isModifierOnly, lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import type { SelectChipOption } from './selectChip'
 import '../styles/popup.css'
 import '../styles/sheet.css'
@@ -154,6 +154,8 @@ const selected = computed(() => props.options.find(option => option.value === pr
 const shown = ref(false)
 // Where focus goes once the list is up: the chosen option, or the last for ArrowUp.
 let focusLast = false
+// What opened the list, a pointer or the keyboard: the focus goes back to the pill as it came.
+let openedBy: InputModality | null = null
 // Opened with a click or a tap and no key pressed in it since: no ring on the focused option.
 const byPointer = ref(false)
 
@@ -193,6 +195,7 @@ function open(last = false, pointer = false) {
   if (shown.value || props.disabled) return
   focusLast = last
   byPointer.value = pointer
+  openedBy = lastInputModality()
   shown.value = true
   if (sheet.value) return // the dialog takes it from here (useDialog's `shown`)
   void nextTick(() => {
@@ -205,10 +208,12 @@ function open(last = false, pointer = false) {
 /** Closes the list; `refocus` puts focus back on the pill (a keyboard close, a choice). */
 function close(refocus = false) {
   if (!shown.value) return
+  // Before anything hides: what has the focus in it says how it goes back.
+  const quiet = returnsQuietly(openedBy, document.activeElement)
   shown.value = false
   if (!sheet.value) {
     anchored.hide()
-    if (refocus) trigger.value?.focus({ preventScroll: true })
+    if (refocus && trigger.value) returnFocus(trigger.value, quiet)
   }
   // On the sheet the browser returns focus to the pill as the dialog closes.
 }

@@ -48,10 +48,48 @@ export type InputModality = 'pointer' | 'keyboard'
 export const MODALITY_ATTRIBUTE = 'data-inator-modality'
 
 let installed = false
+// The last press or key that did something, a shortcut included (it opens
+// a dialog as Enter on a button does): what a dialog or a menu was opened with.
+let lastInput: InputModality | null = null
+// How each element last took the focus: `pointer` under a pointer's
+// modality or placed by `focusQuietly`, `keyboard` otherwise.
+const focusOrigin = new WeakMap<Element, InputModality>()
+let quieting: Element | null = null
 
 function set(modality: InputModality) {
   const root = document.documentElement
   if (root.getAttribute(MODALITY_ATTRIBUTE) !== modality) root.setAttribute(MODALITY_ATTRIBUTE, modality)
+}
+
+/**
+ * What the user last opened something with: `pointer` after a press of a
+ * mouse, a finger or a pen, `keyboard` after a key that does something, a
+ * shortcut (Control+K) included; a modifier alone and Escape change
+ * nothing. Null before any, or without `installInputModality`. A dialog or
+ * a menu reads it as it opens, to give the focus back the same way.
+ */
+export function lastInputModality(): InputModality | null {
+  return lastInput
+}
+
+/**
+ * Whether a dialog, a sheet or a popover opened with `openedBy`
+ * (`lastInputModality` as it opened) gives the focus back to its trigger
+ * unringed, `from` what has the focus in it as it closes: when a pointer
+ * opened it and the keyboard has not moved the focus in it since. A search
+ * typed into and Escape twice move nothing: the trigger gets the focus back
+ * as the pointer left it. A Tab to its Save, an arrow down its rows did:
+ * the ring stays, as after the keyboard opened it.
+ */
+export function returnsQuietly(openedBy: InputModality | null, from: Element | null): boolean {
+  if (openedBy !== 'pointer') return false
+  return !(from && focusOrigin.get(from) === 'keyboard')
+}
+
+/** Gives the focus back to a trigger (a menu's button), unringed when `quiet` (`returnsQuietly`). A Tab after it rings. */
+export function returnFocus(element: HTMLElement, quiet: boolean, { preventScroll = true } = {}): void {
+  if (quiet) focusQuietly(element, { preventScroll })
+  else element.focus({ preventScroll })
 }
 
 /**
@@ -65,7 +103,12 @@ function set(modality: InputModality) {
  */
 export function focusQuietly(element: HTMLElement, { preventScroll = true } = {}): void {
   if (document.activeElement === element) element.blur()
-  element.focus({ preventScroll, focusVisible: false } as FocusOptions)
+  quieting = element
+  try {
+    element.focus({ preventScroll, focusVisible: false } as FocusOptions)
+  } finally {
+    quieting = null
+  }
   if (installed && element.matches(':focus-visible')) set('pointer')
 }
 
@@ -84,13 +127,23 @@ export function focusQuietly(element: HTMLElement, { preventScroll = true } = {}
 export function installInputModality(): void {
   if (installed || typeof document === 'undefined') return
   installed = true
-  const pointer = () => set('pointer')
+  const pointer = () => {
+    lastInput = 'pointer'
+    set('pointer')
+  }
   const options = { capture: true, passive: true }
   document.addEventListener('pointerdown', pointer, options)
   document.addEventListener('mousedown', pointer, options)
   document.addEventListener('touchstart', pointer, options)
   document.addEventListener('keydown', (event) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || isModifierOnly(event) || isDismissOnly(event)) return
+    if (isModifierOnly(event) || isDismissOnly(event)) return
+    lastInput = 'keyboard'
+    if (event.altKey || event.ctrlKey || event.metaKey) return
     set('keyboard')
+  }, options)
+  document.addEventListener('focusin', (event) => {
+    if (!(event.target instanceof Element)) return
+    const byPointer = quieting === event.target || document.documentElement.getAttribute(MODALITY_ATTRIBUTE) === 'pointer'
+    focusOrigin.set(event.target, byPointer ? 'pointer' : 'keyboard')
   }, options)
 }

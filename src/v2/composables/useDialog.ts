@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, shallowReactive, shallowReadonly, watch, type Ref } from 'vue'
 import { rememberFocus, restoreFocus } from './focusReturn'
-import { focusQuietly } from '../modality'
+import { focusQuietly, lastInputModality, returnsQuietly, type InputModality } from '../modality'
 import { submittedByShortcut } from '../submitShortcut'
 
 /** How long the panel's enter and leave transitions run (Modal.vue, ConfirmDialog.vue). */
@@ -134,6 +134,8 @@ export function useDialog(options: DialogOptions) {
 
   // Where focus was as it opened (the row's ⋮), to come back to or near (`focusReturn`).
   let opener: ReturnType<typeof rememberFocus> = null
+  // What opened it, a pointer or the keyboard: the focus goes back as it came.
+  let openedBy: InputModality | null = null
 
   function enter() {
     const element = options.dialog.value
@@ -141,6 +143,7 @@ export function useDialog(options: DialogOptions) {
     clearTimeout(leaveTimer)
     if (!element.open) {
       opener = rememberFocus(document.activeElement)
+      openedBy = lastInputModality()
       element.showModal()
     }
     noteShown(element)
@@ -168,17 +171,22 @@ export function useDialog(options: DialogOptions) {
     clearTimeout(leaveTimer)
     leaveTimer = setTimeout(() => {
       if (options.show()) return
-      // Saved with Ctrl+Enter: the opener gets the focus back unringed, as
+      // Opened by a pointer and no focus moved in it by the keyboard since
+      // (a search typed into, Escape to clear it and Escape to close), or
+      // saved with Ctrl+Enter: the opener gets the focus back unringed, as
       // after a pointer's Save (the browser lights it, the field typed in
-      // before having been `:focus-visible`); a Tab after it rings.
-      const quiet = submittedByShortcut(element)
+      // before having been `:focus-visible`); a Tab after it rings. Opened
+      // by the keyboard, or a Save reached with Tab, the ring stays.
+      const inside = element.contains(document.activeElement) ? document.activeElement : null
+      const quiet = returnsQuietly(openedBy, inside) || submittedByShortcut(element)
       if (element.open) element.close()
       noteClosed(element)
       const active = document.activeElement
       if (quiet && active instanceof HTMLElement && active !== document.body) focusQuietly(active)
       // The browser gave focus back to the opener; if that is gone (the row deleted), or goes, near it instead.
-      restoreFocus(opener)
+      restoreFocus(opener, { quiet })
       opener = null
+      openedBy = null
       options.closed?.()
     }, duration())
   }

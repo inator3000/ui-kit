@@ -177,6 +177,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch 
 import { naturalHeight, useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
+import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { vCutTitle } from '../cutTitle'
 import Button from './Button.vue'
@@ -264,6 +265,8 @@ const sheet = computed(() => props.mobileSheet && isPhone.value)
 const shown = ref(false)
 // Where focus goes once the menu is up: the first item, or the last for ArrowUp.
 let focusLast = false
+// What opened the menu, a pointer or the keyboard: the focus goes back to the button as it came.
+let openedBy: InputModality | null = null
 // Opened with a click or a tap and no key pressed in it since: no ring on the focused row.
 const byPointer = ref(false)
 
@@ -291,6 +294,7 @@ function open(last = false, pointer = false) {
   if (shown.value || props.disabled) return
   focusLast = last
   byPointer.value = pointer
+  openedBy = lastInputModality()
   trail.value = []
   flyTrail.value = []
   shown.value = true
@@ -307,12 +311,15 @@ function open(last = false, pointer = false) {
 /** Closes the menu; `refocus` puts focus back on the button (a keyboard close, a choice). */
 function close(refocus = false) {
   if (!shown.value) return
+  // Before anything hides: what has the focus in it says how it goes back.
+  const quiet = returnsQuietly(openedBy, document.activeElement)
   shown.value = false
   flyTrail.value = []
   clearTimeout(hoverTimer)
   if (!sheet.value) {
     anchored.hide()
-    if (refocus) triggerElement()?.focus({ preventScroll: true })
+    const button = triggerElement()
+    if (refocus && button) returnFocus(button, quiet)
   }
   // On the sheet the browser returns focus to the button as the dialog closes.
 }

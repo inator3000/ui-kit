@@ -17,6 +17,7 @@
 // beside it. Never to the body. A row is the kit's own (`Row`, a table's
 // `tr`, a credential row) or anything marked `data-row-id`.
 import { FOCUSABLE } from './useDialog'
+import { focusQuietly } from '../modality'
 
 const ROW = '[data-row-id], tr, [role="row"], li, .ik-row, .ik-credential-row'
 const REGION = 'dialog, [role="dialog"], [role="region"], section, main'
@@ -144,9 +145,10 @@ function fallback(place: Place): HTMLElement | null {
  * there and only its control is switched off (busy with the request), focus
  * waits on the row and the watch goes on: the row then goes (the fallback
  * from its place) or the control comes back (focus back on it). Focus the
- * user moves on their own ends the watch.
+ * user moves on their own ends the watch. `quiet` (a dialog a pointer
+ * opened): placed unringed, as the browser's own return is then.
  */
-export function restoreFocus(place: Place | null): () => void {
+export function restoreFocus(place: Place | null, { quiet = false } = {}): () => void {
   if (!place || typeof MutationObserver === 'undefined') return () => {}
   let observer: MutationObserver | undefined
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -164,7 +166,8 @@ export function restoreFocus(place: Place | null): () => void {
   }
   function focus(target: HTMLElement) {
     moving = true
-    target.focus({ preventScroll: false })
+    if (quiet) focusQuietly(target, { preventScroll: false })
+    else target.focus({ preventScroll: false })
     moving = false
   }
   function check() {

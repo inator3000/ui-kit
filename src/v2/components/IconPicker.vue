@@ -107,6 +107,7 @@
 // the page only while open, so a closed picker adds no second dialog.
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { icons, type IconName } from '../icons/icons'
 import { ICON_VALUE_MAX, iconLabel, isEmoji, pickerIcons, resolveIcon, searchIcons } from '../icons/pick'
 import Button from './Button.vue'
@@ -206,8 +207,12 @@ const anchored = useAnchoredPopover({
   onDismiss: () => close(),
 })
 
+// What opened the panel, a pointer or the keyboard: the focus goes back to the button as it came.
+let openedBy: InputModality | null = null
+
 function open() {
   if (shown.value || props.disabled) return
+  openedBy = lastInputModality()
   shown.value = true
   active.value = null
   emoji.value = chosen.value?.kind === 'emoji' ? chosen.value.text : ''
@@ -223,10 +228,13 @@ function open() {
 /** Closes the panel; `refocus` puts focus back on the button (a pick, Escape, Enter). */
 function close(refocus = false) {
   if (!shown.value) return
+  // Before anything hides: what has the focus in it says how it goes back.
+  const quiet = returnsQuietly(openedBy, document.activeElement)
   anchored.hide()
   shown.value = false
   query.value = ''
-  if (refocus) button()?.focus({ preventScroll: true })
+  const trigger = button()
+  if (refocus && trigger) returnFocus(trigger, quiet)
 }
 
 function pick(value: IconName | null) {

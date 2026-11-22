@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 1.87.1 — 2026-11-22
+
+A patch release for thinginator's account block. No API is
+removed or renamed; no backend-kit change.
+
+### Fixed
+
+- v2 dialogs, sheets and popovers give the focus back as they were opened.
+  Settings opened from the account block with the mouse, a search typed in
+  it, Escape to clear it and Escape to close put the focus ring on the block:
+  the typing had made the keyboard the last input. Opened by a pointer, and
+  with no focus moved inside by the keyboard since, the opener gets the focus
+  back unringed (`Modal`, `ConfirmDialog`, `SettingsDialog`, `PhotoViewer`,
+  the sheets and the drawer through `useDialog`; `ActionMenu`, the account
+  menu, `SelectChip`, `FilterToolbar`, `IconPicker` and `ColumnPicker`); a Tab
+  after it rings. Opened by the keyboard (Enter, Space, a shortcut), or with a
+  control inside reached by Tab or an arrow, the ring stays as before, and so
+  does 1.79.1's unringed return after Ctrl+Enter.
+
 ## 1.87.0 — 2026-11-22
 
 A minor release for thinginator's Maintenance page. Additive;

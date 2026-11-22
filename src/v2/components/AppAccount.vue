@@ -103,6 +103,7 @@
 import { computed, markRaw, nextTick, h, ref, useId, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
+import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { isCut } from '../cutTitle'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuRows, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
@@ -246,6 +247,8 @@ const rows = computed(() => actionMenuRows(options.value))
 const shown = ref(false)
 // Opened with a click and no key pressed in it since: no ring on the focused row.
 const byPointer = ref(false)
+// What opened the menu, a pointer or the keyboard: the focus goes back to the block as it came.
+let openedBy: InputModality | null = null
 
 const anchored = useAnchoredPopover({
   anchor: () => (props.collapsed ? root.value : trigger.value),
@@ -260,6 +263,7 @@ const anchored = useAnchoredPopover({
 function open(last = false, pointer = false) {
   if (shown.value) return
   byPointer.value = pointer
+  openedBy = lastInputModality()
   shown.value = true
   void nextTick(() => {
     if (!shown.value) return
@@ -272,9 +276,11 @@ function open(last = false, pointer = false) {
 /** Closes the menu; `refocus` puts focus back on the block (a keyboard close, a choice). */
 function close(refocus = false) {
   if (!shown.value) return
+  // Before anything hides: what has the focus in it says how it goes back.
+  const quiet = returnsQuietly(openedBy, document.activeElement)
   shown.value = false
   anchored.hide()
-  if (refocus) trigger.value?.focus({ preventScroll: true })
+  if (refocus && trigger.value) returnFocus(trigger.value, quiet)
 }
 
 // A click from a pointer has a count (`detail`); one the keyboard makes has none.

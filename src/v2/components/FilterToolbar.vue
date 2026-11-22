@@ -125,6 +125,7 @@
 import { computed, nextTick, ref, useId, useSlots, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useMediaQuery } from '../composables/useMediaQuery'
+import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import Button from './Button.vue'
 import Modal from './Modal.vue'
@@ -202,9 +203,12 @@ const anchored = useAnchoredPopover({
 
 // Whether the popover is up now (the sheet is the Modal's own).
 const popoverShown = ref(false)
+// What opened it, a pointer or the keyboard: the focus goes back to the button as it came.
+let openedBy: InputModality | null = null
 
 function openPopover() {
   if (popoverShown.value) return
+  openedBy = lastInputModality()
   popoverShown.value = true
   void nextTick(() => {
     if (!showFilters.value || sheet.value) return
@@ -215,9 +219,12 @@ function openPopover() {
 
 function closePopover(refocus = false) {
   if (!popoverShown.value) return
+  // Before anything hides: what has the focus in it says how it goes back.
+  const quiet = returnsQuietly(openedBy, document.activeElement)
   popoverShown.value = false
   anchored.hide()
-  if (refocus) triggerElement()?.focus({ preventScroll: true })
+  const button = triggerElement()
+  if (refocus && button) returnFocus(button, quiet)
 }
 
 /** The application's model follows; the popover follows the model. */

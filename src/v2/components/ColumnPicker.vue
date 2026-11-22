@@ -96,6 +96,7 @@
 import { computed, nextTick, ref, useId, useTemplateRef } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useReorder } from '../composables/useReorder'
+import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { addableGroups, movedColumn, type ColumnPickerOption } from './columnPicker'
 import '../styles/popup.css'
 
@@ -154,8 +155,12 @@ const anchored = useAnchoredPopover({
   onDismiss: () => close(),
 })
 
+// What opened the panel, a pointer or the keyboard: the focus goes back to the button as it came.
+let openedBy: InputModality | null = null
+
 function open() {
   if (shown.value) return
+  openedBy = lastInputModality()
   shown.value = true
   void nextTick(() => {
     if (!shown.value) return
@@ -166,10 +171,12 @@ function open() {
 
 function close(refocus = false) {
   if (!shown.value) return
+  // Before anything hides: what has the focus in it says how it goes back.
+  const quiet = returnsQuietly(openedBy, document.activeElement)
   shown.value = false
   query.value = ''
   anchored.hide()
-  if (refocus) trigger.value?.focus({ preventScroll: true })
+  if (refocus && trigger.value) returnFocus(trigger.value, quiet)
 }
 
 function onEscape(event: KeyboardEvent) {
