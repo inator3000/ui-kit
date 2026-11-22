@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 1.87.0 — 2026-11-22
+
+A minor release for thinginator's Maintenance page. Additive;
+no backend-kit change. Heights, text sizes and the phone's 36px targets are
+unchanged on every page that does not set the new prop.
+
+### Added
+
+- v2 `PageHeader` `reserveDescription` (off by default): the description's
+  line stays, one line tall, while `description` is empty. It holds a
+  no-break space hidden from a screen reader, so the header is as tall with
+  no words as with one line of them and what stands under it does not move
+  when they come and go (a count before it is loaded, a spend shown on one
+  tab only). Thinginator's Maintenance moved its toolbar 28.69px between
+  Upcoming and History and kept an app-local blank line to stop it; this is
+  that line in the kit. Without the prop an empty `description` leaves no
+  line under the title, as before.
+
+### Tests
+
+- The public pane's sideways test has a row twice as wide as the window, so
+  it fails when the pane's `overflow-x: hidden` (1.86.1) is removed: the pane
+  then scrolls 252px under a phone's sideways swipe and 400px under a
+  sideways wheel. Before, nothing on the page was wider than the window and
+  the rule was never exercised.
+
 ## 1.86.2 — 2026-11-21
 
 A patch release for thinginator's Edit card. No API change; no

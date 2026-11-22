@@ -8,8 +8,11 @@
     <div ref="copy" class="ik-page-header__copy">
       <p v-if="eyebrow" class="ik-page-header__eyebrow">{{ eyebrow }}</p>
       <h1 class="ik-page-header__title"><slot name="title">{{ title }}</slot></h1>
-      <p v-if="description || $slots.description" class="ik-page-header__description">
-        <slot name="description">{{ description }}</slot>
+      <p v-if="description || $slots.description || reserveDescription" class="ik-page-header__description">
+        <slot name="description">
+          <template v-if="description">{{ description }}</template>
+          <span v-else aria-hidden="true">&nbsp;</span>
+        </slot>
       </p>
       <div v-if="$slots.meta" class="ik-page-header__meta">
         <slot name="meta" />
@@ -58,6 +61,13 @@
 // leaves behind is hidden) and folds away, so the title keeps the whole
 // width.
 //
+// A page whose description comes and goes (a count not loaded yet, a spend
+// on one tab only) sets `reserveDescription`: the line is there with no
+// words as well, as tall as one line of them, so the header keeps its
+// height and what stands under it does not move. The blank is a no-break
+// space hidden from a screen reader, which reads nothing there. Off by
+// default: a page without a description has no line under its title.
+//
 // An icon-only `Button` in `#actions` (a Move, an Edit) and an
 // `ActionMenu`'s ⋮ are `quiet` there by default: no frame or fill at rest,
 // the same 32px box on the primary action's line, a faint fill under the
@@ -81,10 +91,16 @@ withDefaults(defineProps<{
   eyebrow?: string
   /** One or two lines under the title, muted: what the page is for, a count. */
   description?: string
+  /**
+   * Keep the description's line, one line tall, while `description` is
+   * empty, so the header does not change height when it comes and goes.
+   */
+  reserveDescription?: boolean
 }>(), {
   title: '',
   eyebrow: '',
   description: '',
+  reserveDescription: false,
 })
 
 defineSlots<{
