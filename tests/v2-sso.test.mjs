@@ -214,6 +214,15 @@ test('a link that came back refused says why on the account page', async () => {
   assert.match(text(), /That Authentik account is already linked to another account here/)
 })
 
+// A link refused at a provider that was switched off meanwhile: nothing is
+// linked or linkable, but the returning user still reads why.
+test('a refused link is told even with nothing left to link', async () => {
+  await mountAt(SettingsAccountPage, '/settings/account?sso_link=identity_in_use', {
+    user: { name: 'misaka' }, sso: accountRoutes(methods({ identities: [], linkable: [] })),
+  })
+  assert.match(text(), /already linked to another account here/)
+})
+
 // An app whose backend (or test mock) answers every GET with some other JSON
 // must still get a usable login page and an account page that says so.
 test('an answer that is not the single sign-on payload counts as a failed load', async () => {
@@ -257,7 +266,7 @@ test('a link or test answer that is not its payload is a refusal, not a navigati
   await mountAt(AdminSsoSettings, '/settings/registration', { routes: createSsoRoutes(api) })
   button('Test').click()
   for (let i = 0; i < 3; i += 1) await settle()
-  assert.match(text(), /Test failed: no answer/)
+  assert.match(text(), /Test failed: the server’s answer was not a test result/)
   assert.doesNotMatch(text(), /undefined|reach the service/)
 })
 
@@ -319,7 +328,7 @@ test('PASSWORD_LOGIN=off held back by the lockout guard says why; break-glass is
   assert.equal(chips().at(-1), 'On')
   assert.match(text(), /PASSWORD_LOGIN is off, but stays on until it is safe: no admin has linked/)
   assert.match(text(), /PASSWORD_LOGIN_BREAK_GLASS is set/)
-  assert.match(text(), /Once it takes effect, 1 account has not linked single sign-on and cannot sign in, except admins while break-glass is set/)
+  assert.match(text(), /Once it takes effect, 1 account has not linked single sign-on and will not be able to sign in, except admins while break-glass is set/)
 })
 
 test('with password sign-in off the admin sees how many accounts are shut out', async () => {

@@ -101,22 +101,23 @@ const registrationDescription = computed(() => (settings.value?.registration
   : 'OIDC_AUTO_REGISTER is off: only accounts linked in Settings → Account sign in this way.'))
 // Counted only while a provider is enabled: otherwise the backend counts
 // every account, linked or not. Break-glass still lets unlinked admins in.
-const shutOut = computed(() => {
+function shutOut(later: boolean): string {
   const s = settings.value
   const n = s?.enabled ? s.accounts_without_sso : 0
   if (!n) return ''
   const who = n === 1 ? '1 account has not linked single sign-on' : `${n} accounts have not linked single sign-on`
-  return s?.break_glass ? `${who} and cannot sign in, except admins while break-glass is set.` : `${who} and cannot sign in.`
-})
+  const cannot = later ? 'will not be able to sign in' : 'cannot sign in'
+  return s?.break_glass ? `${who} and ${cannot}, except admins while break-glass is set.` : `${who} and ${cannot}.`
+}
 const passwordDescription = computed(() => {
   const s = settings.value
   if (!s) return ''
   if (s.password_login) return 'PASSWORD_LOGIN is on.'
   if (s.password_login_lockout) {
-    const later = shutOut.value ? ` Once it takes effect, ${shutOut.value}` : ''
+    const later = shutOut(true) ? ` Once it takes effect, ${shutOut(true)}` : ''
     return `PASSWORD_LOGIN is off, but stays on until it is safe: ${s.password_login_lockout}.${later}`
   }
-  if (shutOut.value) return `PASSWORD_LOGIN is off: only single sign-on signs anyone in. ${shutOut.value}`
+  if (shutOut(false)) return `PASSWORD_LOGIN is off: only single sign-on signs anyone in. ${shutOut(false)}`
   return 'PASSWORD_LOGIN is off: only single sign-on signs anyone in.'
 })
 const testMessage = computed(() => {
@@ -143,7 +144,7 @@ async function test() {
   try {
     testResult.value = await props.routes.admin.test()
   } catch (error) {
-    testResult.value = { ok: false, issuer: settings.value?.issuer ?? '', algorithms: [], error: ssoFailureMessage(error, 'no answer') }
+    testResult.value = { ok: false, issuer: settings.value?.issuer ?? '', algorithms: [], error: ssoFailureMessage(error, 'no answer', 'the server’s answer was not a test result') }
   } finally {
     testing.value = false
   }

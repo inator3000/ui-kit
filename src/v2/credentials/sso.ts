@@ -106,9 +106,9 @@ function shaped<T>(path: string, ok: (value: Record<string, unknown>) => boolean
   }
 }
 
-/** `requestFailureMessage`, with an answer of the wrong shape shown as `fallback`. */
-export function ssoFailureMessage(error: unknown, fallback: string): string {
-  return error instanceof SsoPayloadError ? fallback : requestFailureMessage(error, fallback)
+/** `requestFailureMessage`, with an answer of the wrong shape shown as `wrongShape` (default `fallback`). */
+export function ssoFailureMessage(error: unknown, fallback: string, wrongShape = fallback): string {
+  return error instanceof SsoPayloadError ? wrongShape : requestFailureMessage(error, fallback)
 }
 
 const signInOptions = shaped<SsoSignInOptions>('/auth/sign-in-options', v => typeof v.password_login === 'boolean' && Array.isArray(v.providers))
