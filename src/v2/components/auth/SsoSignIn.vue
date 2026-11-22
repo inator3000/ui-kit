@@ -21,8 +21,8 @@
 // `/auth/sign-in-options`: one "Sign in with <provider>" button per enabled
 // provider (a full-page link to its `start_url` with the page's `?next=`),
 // an "or" divider above the password form, and the notice for a callback
-// that came back with `?sso_error=` (`ssoSignInErrorMessage`). While an
-// admin has switched password sign-in off the button is the primary one and
+// that came back with `?sso_error=` (`ssoSignInErrorMessage`). While password
+// sign-in is off on the instance (PASSWORD_LOGIN=off) the button is the primary one and
 // a line says so; `passwordLogin` tells the page to hide its form. Nothing
 // shows while no provider is enabled, or when the options fail to load (the
 // password form stays the way in).
