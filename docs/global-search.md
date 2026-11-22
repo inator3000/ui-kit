@@ -39,8 +39,9 @@ const search = [
 - Local sources answer at once. Remote ones are asked 120 ms after the typing stops, and the
   request in flight is aborted. Each text's answer is kept while the dialog is open. While the
   current text's answer is on its way, the last text's rows stay on screen, dimmed and inert: no
-  arrow, click or `Enter` reaches them and they make no top hit. `Enter` pressed then opens the
-  active row of the current answer once it is in.
+  arrow, click or `Enter` reaches them and they make no top hit. No row shows as chosen then
+  until you move to one: `Enter` waits for the answer and opens its first row, and a row you
+  arrowed or pointed to opens at once.
 - A scope another source owns (`pages: …`) sends no request. The field takes at most 200
   characters, as much as the backend reads.
 - With no text, the dialog shows the last picks of this application and workspace (in

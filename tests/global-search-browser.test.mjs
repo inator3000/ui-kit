@@ -124,6 +124,30 @@ test('Enter before the answer for the text has come opens a row of that answer, 
   assert.deepEqual(await page.evaluate(() => window.calls.map(call => call.text)), ['rack', 'rack 2'])
 })
 
+test('while the answer loads no row shows as chosen: Enter opens the answer\'s first row, an arrowed-to row at once', { skip }, async () => {
+  await openWithSlash()
+  await page.keyboard.type('s')
+  await settled('s')
+  await page.evaluate(() => { window.delays = { ss: 400 } })
+  await page.keyboard.type('s')
+  // Only the pages answer "ss" yet (Classes); the rest is the answer for "s".
+  assert.equal(await page.locator('.ik-gsearch__row--active').count(), 0)
+  assert.equal(await field().getAttribute('aria-activedescendant'), null)
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.equal(await page.evaluate(() => window.route()), '/things/t1', 'SSD 1TB, the first row of the answer for "ss"')
+
+  await openWithSlash()
+  await page.keyboard.type('s')
+  await settled('s')
+  await page.keyboard.type('s')
+  await page.keyboard.press('ArrowDown')
+  assert.equal(await page.locator('.ik-gsearch__row--active .ik-gsearch__title').textContent(), 'Classes')
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.equal(await page.evaluate(() => window.route()), '/classes', 'the row moved to, without waiting')
+})
+
 test('a hit or a recent that a browser would read as another origin is never opened', { skip }, async () => {
   await page.evaluate(() => {
     window.opened.length = 0

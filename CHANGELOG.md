@@ -17,7 +17,8 @@
   `recentSearches` and `isAppPath` (the backend kit's `app_path_problem`:
   hits and recents a browser would read as another origin are never
   opened). While the current text's answer loads, the last one's rows stay
-  dimmed and inert, and Enter opens the current answer's row once it is in.
+  dimmed and inert, and no row shows as chosen until the user moves to one:
+  Enter then waits and opens the answer's first row.
   Without `search` nothing changes.
 
 ## 1.89.0 — 2026-11-22

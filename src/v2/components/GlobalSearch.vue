@@ -24,7 +24,7 @@
           aria-autocomplete="list"
           aria-expanded="true"
           :aria-controls="listId"
-          :aria-activedescendant="activeId"
+          :aria-activedescendant="shownActiveId"
           :aria-label="label"
           :placeholder="placeholder"
           maxlength="200"
@@ -66,11 +66,11 @@
               :id="row.id"
               :key="row.id"
               class="ik-gsearch__row"
-              :class="{ 'ik-gsearch__row--active': row.index === active, 'ik-gsearch__row--more': row.kind === 'more', 'ik-gsearch__row--stale': group.stale }"
+              :class="{ 'ik-gsearch__row--active': marked(row), 'ik-gsearch__row--more': row.kind === 'more', 'ik-gsearch__row--stale': group.stale }"
               role="option"
-              :aria-selected="row.index === active"
+              :aria-selected="marked(row)"
               :aria-disabled="group.stale || undefined"
-              @pointermove="group.stale || (active = row.index)"
+              @pointermove="group.stale || choose(row.index)"
               @click="group.stale || pick(row, $event)"
             >
               <template v-if="row.kind === 'hit'">
@@ -79,7 +79,7 @@
                   <span class="ik-gsearch__title"><template v-for="(part, at) in highlightParts(row.hit.title, query.text)" :key="at"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
                   <span v-if="row.hit.subtitle" class="ik-gsearch__subtitle">{{ row.hit.subtitle }}</span>
                 </span>
-                <span v-if="row.index === active && !phone" class="ik-gsearch__enter" aria-hidden="true">↵</span>
+                <span v-if="marked(row) && !phone" class="ik-gsearch__enter" aria-hidden="true">↵</span>
               </template>
               <template v-else>
                 <span class="ik-gsearch__icon" aria-hidden="true" />
@@ -193,6 +193,11 @@ const input = ref<HTMLInputElement | null>(null)
 const text = ref('')
 const scope = ref<string | null>(null)
 const active = ref(0)
+// The user moved to a row (arrows, pointer) since the text last changed.
+// Until then, while the text's answer loads, no row shows as chosen: Enter
+// waits for the answer and opens its first row, so nothing marked earlier
+// may stand for it.
+const chosen = ref(false)
 const busy = ref(false)
 const limited = ref<number | null | false>(false)
 const offline = ref(false)
@@ -258,6 +263,13 @@ const shown = computed<ShownGroup[]>(() => {
 const rows = computed(() => shown.value.flatMap(group => group.rows).filter(row => row.index >= 0))
 const activeRow = computed(() => rows.value[active.value])
 const activeId = computed(() => activeRow.value?.id)
+const showsActive = computed(() => !busy.value || chosen.value)
+const shownActiveId = computed(() => (showsActive.value ? activeId.value : undefined))
+const marked = (row: Row) => showsActive.value && row.index === active.value
+function choose(index: number) {
+  active.value = index
+  chosen.value = true
+}
 const activeHit = computed(() => (activeRow.value?.kind === 'hit' ? activeRow.value.hit : null))
 
 function iconOf(hit: GlobalSearchHit): Component | null {
@@ -281,6 +293,7 @@ function run() {
   const key = answerKey(query.value)
   const mine = ++generation
   enterPending = null
+  chosen.value = false
   clearTimeout(timer)
   controller?.abort()
   controller = new AbortController()
@@ -363,7 +376,7 @@ watch(() => props.workspace, () => { cache.clear(); recent.value = recents.read(
 function move(by: number) {
   const count = rows.value.length
   if (!count) return
-  active.value = (active.value + by + count) % count
+  choose((active.value + by + count) % count)
   void nextTick(() => document.getElementById(activeId.value ?? '')?.scrollIntoView({ block: 'nearest' }))
 }
 
@@ -382,8 +395,8 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'PageUp') { event.preventDefault(); jumpGroup(-1) }
   else if (event.key === 'Enter') {
     event.preventDefault()
-    if (busy.value) {
-      // The rows on screen may answer an earlier text: wait for this one's.
+    if (busy.value && !chosen.value) {
+      // No row is chosen yet and this text's answer is on its way: wait for it.
       enterPending = { ctrlKey: event.ctrlKey, metaKey: event.metaKey }
       return
     }
