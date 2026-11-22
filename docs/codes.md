@@ -37,7 +37,7 @@ print.
 
 | Prop | Type | Default | |
 | --- | --- | --- | --- |
-| `value` | `string` | | The text the code holds. Empty draws nothing; past a version-40 code's capacity (about 2,300 characters at level M) it throws, as `qrSvg` and `qrPng` do. |
+| `value` | `string` | | The text the code holds. Empty draws nothing; past a version-40 code's capacity (at level M about 2,300 characters of a link, fewer of other text: about 1,400 Cyrillic, under 600 emoji) it throws, as `qrSvg` and `qrPng` do. |
 | `label` | `string` | `'QR code'` | Its accessible name (`role="img"`). |
 | `quiet` | `number` | `4` | The light margin, in modules; 0 when the box has its own. |
 

@@ -12,12 +12,13 @@
 // camera's 640×480 picture (`window.show(null)` an empty one).
 // `window.asked` holds every getUserMedia call's video constraints,
 // `window.events` the scanner's `code` and `problem` events in order,
-// `window.streams` every stream it gave, `window.boxes` the overlay slot's last boxes; `window.remount()` mounts the
+// `window.streams` every stream it gave, `window.looks` how often the stand-in BarcodeDetector was asked, `window.boxes` the overlay slot's last boxes; `window.remount()` mounts the
 // scanner anew, as the next visit to its page.
 import { createApp, h, reactive } from 'vue'
 import { CodeScanner, QrCode, createCodeDetector, qrMatrix, qrPixels, qrPng } from '../../dist/codes.js'
 
 window.asked = []
+window.looks = 0
 // Every stream getUserMedia gave, to see whether its camera was let go.
 window.streams = []
 window.events = []
@@ -109,6 +110,7 @@ window.setup = (options = {}) => {
         return options.native === 'none' ? [] : ['qr_code', 'ean_13']
       }
       async detect() {
+        window.looks += 1
         return options.native.map(code => ({ rawValue: code.value, format: code.format, cornerPoints: code.corners }))
       }
     }

@@ -146,14 +146,15 @@ test('inactive, it lets go of the camera; active again, it takes it again', { sk
 const ended = (page, at) => page.evaluate(at => window.streams[at].getTracks().map(track => track.readyState), at)
 
 test('unmounted, it lets go of the camera and looks no more', { skip }, async () => {
-  const page = await scanner()
+  // A detector that sees nothing but counts how often it is asked: once unmounted, nothing asks it.
+  const page = await scanner({ native: [] })
   await reach(page, () => document.querySelector('.ik-scanner')?.dataset.state, 'live')
+  await reach(page, () => window.looks > 0, true)
   await page.evaluate(() => window.unmount())
   assert.deepEqual(await ended(page, 0), ['ended'])
-  // No look after it is gone: a code shown now is reported to no one.
-  await page.evaluate(link => window.show(link), LINK)
+  const looks = await page.evaluate(() => window.looks)
   await page.waitForTimeout(400)
-  assert.deepEqual(await codes(page), [])
+  assert.equal(await page.evaluate(() => window.looks), looks)
   await page.close()
 })
 
