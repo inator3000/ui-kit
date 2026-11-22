@@ -4,18 +4,23 @@
       <template #description>How people get an account on this instance.</template>
     </SettingsHeadParts>
     <AdminInviteSettings :routes="routes" @saved="settings => emit('saved', settings)" />
+    <AdminSsoSettings v-if="sso" :routes="sso" />
   </div>
 </template>
 
 <script setup lang="ts">
 // Settings → Instance → Registration: AdminInviteSettings as a page of the
 // dialog (registration mode, who may create invites, their default
-// lifetime; each saved on change) over the `/admin/settings` routes.
+// lifetime; each saved on change) over the `/admin/settings` routes, and
+// with `sso` (`createSsoRoutes`) the Single sign-on section under it
+// (`AdminSsoSettings`: provider, auto-registration, password sign-in).
 import type { AdminSettingsRoutes, KitAdminSettings } from '../credentials/admin'
+import type { SsoRoutes } from '../credentials/sso'
 import AdminInviteSettings from './AdminInviteSettings.vue'
+import AdminSsoSettings from './AdminSsoSettings.vue'
 import SettingsHeadParts from './SettingsHeadParts.vue'
 import '../styles/settings-list.css'
 
-withDefaults(defineProps<{ routes: AdminSettingsRoutes; title?: string }>(), { title: 'Registration' })
+withDefaults(defineProps<{ routes: AdminSettingsRoutes; title?: string; sso?: Pick<SsoRoutes, 'admin'> }>(), { title: 'Registration', sso: undefined })
 const emit = defineEmits<{ saved: [settings: KitAdminSettings] }>()
 </script>

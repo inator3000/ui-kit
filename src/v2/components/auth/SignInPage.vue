@@ -1,7 +1,8 @@
 <template>
   <AuthPageTemplate v-bind="$attrs" :logo-name="logoName" mode="login">
     <template v-if="slots.background" #background><slot name="background" /></template>
-    <SignInForm :loading="loading" :error="error" :autofocus="autofocus" @submit="submit" />
+    <SsoSignIn v-if="sso" :routes="sso" @password-login="enabled => passwordLogin = enabled" />
+    <SignInForm v-if="passwordLogin" :loading="loading" :error="error" :autofocus="autofocus" @submit="submit" />
     <div v-if="retrySession && savedSessionRetryAvailable" class="ik-auth__retry">
       <Button :loading="loading" @click="retry">Retry saved session</Button>
     </div>
@@ -24,8 +25,12 @@
 // `AppScaffold` sign-out, which reports it itself. Attributes
 // (`description`, `eyebrow`, `title`) go to the template.
 //
+// With `sso` (`createSsoRoutes`, backend-kit's single sign-on) the form
+// has the provider's "Sign in with …" button above it (`SsoSignIn`), and the
+// form goes while an admin has switched password sign-in off.
+//
 // Not ported: `submitLabel`, `errorOptions`, `#brand` (nobody passed them).
-import { inject, useSlots } from 'vue'
+import { inject, ref, useSlots } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { signInError } from '../../api/auth-errors'
 import { useAuthPageController, type AuthPageSessionRequest } from '../../api/auth-page'
@@ -34,6 +39,8 @@ import Button from '../Button.vue'
 import AuthPageTemplate from './AuthPageTemplate.vue'
 import type { SignInCredentials } from './authPages'
 import SignInForm from './SignInForm.vue'
+import SsoSignIn from './SsoSignIn.vue'
+import type { SsoRoutes } from '../../credentials/sso'
 import { signOutReportKey } from './signOutReport'
 
 defineOptions({ inheritAttrs: false })
@@ -55,6 +62,8 @@ const props = withDefaults(defineProps<{
   registerPath?: string
   /** Focus the username when the page is shown. */
   autofocus?: boolean
+  /** backend-kit's single sign-on (`createSsoRoutes`): its button above the form. */
+  sso?: Pick<SsoRoutes, 'options'>
 }>(), {
   retrySession: undefined,
   sessionError: null,
@@ -62,6 +71,7 @@ const props = withDefaults(defineProps<{
   homePath: '/',
   registerPath: undefined,
   autofocus: true,
+  sso: undefined,
 })
 
 defineSlots<{
@@ -72,6 +82,7 @@ defineSlots<{
 }>()
 
 const slots = useSlots()
+const passwordLogin = ref(true)
 const route = useRoute()
 const router = useRouter()
 const signOutReported = inject(signOutReportKey, null)

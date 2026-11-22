@@ -1,0 +1,135 @@
+// Single sign-on (backend-kit `inator_backend_kit.oidc`): the routes, their
+// payloads, and what the login and account pages say for each outcome the
+// callback sends back (`?sso_error=` on the login page, `?sso_link=` on the
+// account page).
+
+/** What the routes need of an `ApiClient` (the root `createApiClient` one fits). */
+interface SsoApi {
+  get<T>(path: string, options?: { signal?: AbortSignal, workspace?: false }): Promise<T>
+  post<T>(path: string, json?: unknown, options?: { workspace?: false }): Promise<T>
+  put<T>(path: string, json?: unknown, options?: { workspace?: false }): Promise<T>
+  patch<T>(path: string, json?: unknown, options?: { workspace?: false }): Promise<T>
+}
+
+export interface SsoProvider {
+  slug: string
+  label: string
+  /** `GET` here starts the sign-in (a full-page navigation, not a fetch). */
+  start_url: string
+}
+
+export interface SsoSignInOptions {
+  /** False while an admin has switched password sign-in off. */
+  password_login: boolean
+  providers: SsoProvider[]
+}
+
+export interface SsoIdentity {
+  id: string
+  provider: string
+  label: string
+  email: string | null
+  created_at: string | null
+  last_login_at: string | null
+  /** False while it is the account's only way in. */
+  can_unlink: boolean
+}
+
+export interface SsoSignInMethods {
+  has_password: boolean
+  /** The account's own password sign-in switch. */
+  password_login: boolean
+  /** The instance's (an admin's) switch. */
+  password_login_instance: boolean
+  can_disable_password: boolean
+  identities: SsoIdentity[]
+  linkable: SsoProvider[]
+}
+
+export interface SsoAdminProvider {
+  slug: string
+  label: string
+  issuer: string
+  client_id: string
+  enabled: boolean
+}
+
+export interface SsoAdminSettings {
+  provider: SsoAdminProvider | null
+  client_secret_set: boolean
+  redirect_uri: string
+  registration: boolean
+  password_login: boolean
+  /** Why password sign-in cannot be switched off now; null when it can. */
+  password_login_lockout: string | null
+}
+
+export interface SsoAdminTest {
+  ok: boolean
+  issuer: string
+  algorithms: string[]
+  error: string | null
+}
+
+export interface SsoRoutes {
+  options: (context?: { signal?: AbortSignal }) => Promise<SsoSignInOptions>
+  methods: (context?: { signal?: AbortSignal }) => Promise<SsoSignInMethods>
+  /** The provider's authorization URL; the caller navigates to it. */
+  link: (slug: string, currentPassword: string) => Promise<{ authorize_url: string }>
+  unlink: (identity: Pick<SsoIdentity, 'id'>, currentPassword: string) => Promise<SsoSignInMethods>
+  setPasswordLogin: (enabled: boolean, currentPassword: string) => Promise<SsoSignInMethods>
+  admin: {
+    settings: (context?: { signal?: AbortSignal }) => Promise<SsoAdminSettings>
+    update: (changes: Partial<{ provider: SsoAdminProvider, registration: boolean, password_login: boolean }>) => Promise<SsoAdminSettings>
+    test: (issuer: string) => Promise<SsoAdminTest>
+  }
+}
+
+/** backend-kit's single sign-on routes over an `ApiClient` (instance-wide, no workspace). */
+export function createSsoRoutes(api: SsoApi): SsoRoutes {
+  const instance = { workspace: false } as const
+  return {
+    options: ({ signal } = {}) => api.get<SsoSignInOptions>('/auth/sign-in-options', { signal, ...instance }),
+    methods: ({ signal } = {}) => api.get<SsoSignInMethods>('/auth/sign-in-methods', { signal, ...instance }),
+    link: (slug, currentPassword) => api.post<{ authorize_url: string }>(
+      `/auth/oidc/${encodeURIComponent(slug)}/link`, { current_password: currentPassword }, instance,
+    ),
+    unlink: ({ id }, currentPassword) => api.post<SsoSignInMethods>(
+      `/auth/identities/${encodeURIComponent(id)}/unlink`, { current_password: currentPassword }, instance,
+    ),
+    setPasswordLogin: (enabled, currentPassword) => api.put<SsoSignInMethods>(
+      '/auth/password-login', { enabled, current_password: currentPassword }, instance,
+    ),
+    admin: {
+      settings: ({ signal } = {}) => api.get<SsoAdminSettings>('/admin/sso', { signal, ...instance }),
+      update: changes => api.patch<SsoAdminSettings>('/admin/sso', changes, instance),
+      test: issuer => api.post<SsoAdminTest>('/admin/sso/test', { issuer }, instance),
+    },
+  }
+}
+
+/** The login page's words for `?sso_error=<code>`; `provider` is the button's label. */
+export function ssoSignInErrorMessage(code: string, provider = 'the sign-in provider'): string {
+  switch (code) {
+    case 'state_invalid': return 'The sign-in took too long or was started in another browser. Try again.'
+    case 'cancelled': return `Sign-in was cancelled at ${provider}.`
+    case 'provider_error': return `${provider} could not be reached or refused the sign-in. Try again later.`
+    case 'token_invalid': return `${provider}’s answer could not be verified. Ask an admin to check the single sign-on settings.`
+    case 'not_linked': return `This ${provider} account is not linked to an account here. Sign in with your password and link it in Settings → Account, or ask an admin.`
+    case 'account_disabled': return 'This account is disabled; ask an admin.'
+    case 'registration_unavailable': return `No account could be made for this ${provider} account. Ask an admin.`
+    case 'not_configured': return 'Single sign-on is not set up on this instance.'
+    case 'rate_limited': return 'Too many sign-in attempts. Wait a minute and try again.'
+    default: return 'Single sign-on did not work. Try again.'
+  }
+}
+
+/** The account page's words for `?sso_link=<code>`, and whether it went well. */
+export function ssoLinkMessage(code: string, provider = 'the sign-in provider'): { tone: 'success' | 'error', text: string } {
+  switch (code) {
+    case 'linked': return { tone: 'success', text: `Linked: you can now sign in with ${provider}.` }
+    case 'identity_in_use': return { tone: 'error', text: `That ${provider} account is already linked to another account here.` }
+    case 'already_linked': return { tone: 'error', text: `Your account is already linked to a ${provider} account. Unlink it first.` }
+    default: return { tone: 'error', text: ssoSignInErrorMessage(code, provider) }
+  }
+}

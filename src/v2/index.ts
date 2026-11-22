@@ -267,6 +267,22 @@ export type {
   KitRegistration,
 } from './credentials/admin'
 export { formatCredentialTime, buildInviteShareUrl } from './credentials/format'
+// Single sign-on (backend-kit `inator_backend_kit.oidc`): routes, words, and
+// the parts the login, account and registration pages show with `sso`.
+export { createSsoRoutes, ssoLinkMessage, ssoSignInErrorMessage } from './credentials/sso'
+export type {
+  SsoAdminProvider,
+  SsoAdminSettings,
+  SsoAdminTest,
+  SsoIdentity,
+  SsoProvider,
+  SsoRoutes,
+  SsoSignInMethods,
+  SsoSignInOptions,
+} from './credentials/sso'
+export { default as SsoSignIn } from './components/auth/SsoSignIn.vue'
+export { default as AccountSignInMethods } from './components/AccountSignInMethods.vue'
+export { default as AdminSsoSettings } from './components/AdminSsoSettings.vue'
 
 // Auth: the public sign-in and create-account pages, their parts, and the
 // controller and error words under them (the root re-exports the modules).

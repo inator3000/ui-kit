@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- Single sign-on for backend-kit's `oidc` routes (draft, needs the backend-kit
+  release that ships `inator_backend_kit.oidc`): `createSsoRoutes(api)`,
+  `ssoSignInErrorMessage`, `ssoLinkMessage`, and three parts the existing pages
+  show when given `sso`: `SignInPage` gets "Sign in with <provider>" above the
+  form (`SsoSignIn`; the form goes while an admin switched password sign-in
+  off), `SettingsAccountPage` gets the Single sign-on group (linked identities,
+  Link / Unlink and the password switch behind the current password:
+  `AccountSignInMethods`), and `SettingsRegistrationPage` gets the provider
+  settings (`AdminSsoSettings`). Without `sso` nothing changes.
+
 ## 1.88.0 — 2026-11-22
 
 A minor release for thinginator's QR codes, labels and Scan.

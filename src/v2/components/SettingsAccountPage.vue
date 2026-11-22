@@ -15,6 +15,7 @@
         <PasswordChangeButton :manager="password" :username="user.name" label="Change password" :offer-token-revocation="offerTokenRevocation" :revokes-tokens="revokesTokens" @changed="event => emit('passwordChanged', event)" />
       </SettingsRow>
     </SettingsGroup>
+    <AccountSignInMethods v-if="sso" :routes="sso" />
     <SettingsDangerZone v-if="$slots.danger"><slot name="danger" /></SettingsDangerZone>
   </div>
 </template>
@@ -29,8 +30,13 @@
 // tokens turns it off with `offerTokenRevocation: false`; one whose backend
 // revokes them on every change (`token_revoked_on_password_change`) passes
 // `revokesTokens`, and the dialog says so instead. `passwordChanged` says
-// whether the tokens went (`revokedApiTokens`).
+// whether the tokens went (`revokedApiTokens`). With `sso`
+// (`createSsoRoutes`) the page has the Single sign-on group under it:
+// linked identities, Link / Unlink and the password sign-in switch
+// (`AccountSignInMethods`).
 import type { PasswordChange } from '../composables/usePasswordChange'
+import type { SsoRoutes } from '../credentials/sso'
+import AccountSignInMethods from './AccountSignInMethods.vue'
 import EntityAvatar from './EntityAvatar.vue'
 import PasswordChangeButton from './PasswordChangeButton.vue'
 import SettingsDangerZone from './SettingsDangerZone.vue'
@@ -47,6 +53,8 @@ withDefaults(defineProps<{
   /** The backend revokes every API token on a password change (backend-kit `token_revoked_on_password_change`): no switch, the dialog says so. */
   revokesTokens?: boolean
   title?: string
-}>(), { password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account' })
+  /** backend-kit's single sign-on (`createSsoRoutes`): the Single sign-on group. */
+  sso?: SsoRoutes
+}>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account' })
 const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }] }>()
 </script>
