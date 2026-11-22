@@ -217,7 +217,7 @@
       :account-label="accountLabel"
       :workspaces-label="workspacesLabel"
       @navigate="navigate"
-      @action="act"
+      @action="actFromTabs"
       @toggle="toggle"
       @select-workspace="selectWorkspace"
     />
@@ -343,6 +343,7 @@ import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import Toaster from './Toaster.vue'
 import { signOutReportKey } from './auth/signOutReport'
+import { confirmAction } from '../confirm'
 import { firstControl, openDialogs, useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
@@ -478,6 +479,12 @@ const props = withDefaults(defineProps<{
   phoneAction?: NavItem
   /** The name of the bar's More tab and its sheet. */
   moreLabel?: string
+  /** The title of the question Sign out in More asks first. */
+  signOutConfirmTitle?: string
+  /** Its text, under the title. */
+  signOutConfirmText?: string
+  /** Its button that signs out (beside Cancel). */
+  signOutConfirmLabel?: string
 }>(), {
   publicPage: false,
   bottomNav: () => [],
@@ -520,6 +527,9 @@ const props = withDefaults(defineProps<{
   phoneTabsStyle: 'docked',
   phoneAction: undefined,
   moreLabel: 'More',
+  signOutConfirmTitle: 'Sign out?',
+  signOutConfirmText: 'You will need to sign in again to use this app.',
+  signOutConfirmLabel: 'Sign out',
 })
 
 const emit = defineEmits<{
@@ -692,6 +702,22 @@ function act(item: NavItem) {
   drawerOpen.value = false
   if (item.key === SIGN_OUT_KEY && props.signOut) void runSignOut()
   else emit('select', item.key)
+}
+
+// On a phone, Sign out sits a thumb away from Settings in More: it asks
+// first, in a sheet of its own, so a slip of the finger does not end the
+// session.
+async function actFromTabs(item: NavItem) {
+  if (item.key === SIGN_OUT_KEY) {
+    const sure = await confirmAction({
+      title: props.signOutConfirmTitle,
+      content: props.signOutConfirmText,
+      confirmLabel: props.signOutConfirmLabel,
+      tone: 'danger',
+    })
+    if (!sure) return
+  }
+  act(item)
 }
 
 function selectWorkspace(id: string | number) {
