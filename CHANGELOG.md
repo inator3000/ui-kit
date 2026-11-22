@@ -12,7 +12,9 @@
   off), `SettingsAccountPage` gets the Single sign-on group (linked identities,
   Link / Unlink and the password switch behind the current password:
   `AccountSignInMethods`), and `SettingsRegistrationPage` gets the provider
-  settings (`AdminSsoSettings`). Without `sso` nothing changes.
+  settings (`AdminSsoSettings`). Without `sso` nothing changes. An answer
+  that is not the single sign-on payload counts as a failed load: the login
+  page keeps its password form and the account page says it could not load.
 
 ## 1.88.0 — 2026-11-22
 

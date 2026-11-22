@@ -85,24 +85,42 @@ export interface SsoRoutes {
   }
 }
 
+// An answer of the wrong shape (a backend without the oidc routes behind a
+// catch-all, a test's generic mock) is refused like a failed request, so the
+// pages fall back to what they do on an error: the login page keeps its
+// password form, the account page says it could not load.
+function shaped<T>(path: string, ok: (value: Record<string, unknown>) => boolean) {
+  return (value: unknown): T => {
+    if (typeof value === 'object' && value !== null && ok(value as Record<string, unknown>)) return value as T
+    throw new TypeError(`${path} answered something that is not its single sign-on payload`)
+  }
+}
+
+const signInOptions = shaped<SsoSignInOptions>('/auth/sign-in-options', v => typeof v.password_login === 'boolean' && Array.isArray(v.providers))
+const signInMethods = shaped<SsoSignInMethods>('/auth/sign-in-methods', v => (
+  typeof v.has_password === 'boolean' && typeof v.password_login === 'boolean'
+  && typeof v.password_login_instance === 'boolean' && Array.isArray(v.identities) && Array.isArray(v.linkable)
+))
+const adminSettings = shaped<SsoAdminSettings>('/admin/sso', v => typeof v.password_login === 'boolean' && typeof v.redirect_uri === 'string')
+
 /** backend-kit's single sign-on routes over an `ApiClient` (instance-wide, no workspace). */
 export function createSsoRoutes(api: SsoApi): SsoRoutes {
   const instance = { workspace: false } as const
   return {
-    options: ({ signal } = {}) => api.get<SsoSignInOptions>('/auth/sign-in-options', { signal, ...instance }),
-    methods: ({ signal } = {}) => api.get<SsoSignInMethods>('/auth/sign-in-methods', { signal, ...instance }),
+    options: ({ signal } = {}) => api.get<unknown>('/auth/sign-in-options', { signal, ...instance }).then(signInOptions),
+    methods: ({ signal } = {}) => api.get<unknown>('/auth/sign-in-methods', { signal, ...instance }).then(signInMethods),
     link: (slug, currentPassword) => api.post<{ authorize_url: string }>(
       `/auth/oidc/${encodeURIComponent(slug)}/link`, { current_password: currentPassword }, instance,
     ),
-    unlink: ({ id }, currentPassword) => api.post<SsoSignInMethods>(
+    unlink: ({ id }, currentPassword) => api.post<unknown>(
       `/auth/identities/${encodeURIComponent(id)}/unlink`, { current_password: currentPassword }, instance,
-    ),
-    setPasswordLogin: (enabled, currentPassword) => api.put<SsoSignInMethods>(
+    ).then(signInMethods),
+    setPasswordLogin: (enabled, currentPassword) => api.put<unknown>(
       '/auth/password-login', { enabled, current_password: currentPassword }, instance,
-    ),
+    ).then(signInMethods),
     admin: {
-      settings: ({ signal } = {}) => api.get<SsoAdminSettings>('/admin/sso', { signal, ...instance }),
-      update: changes => api.patch<SsoAdminSettings>('/admin/sso', changes, instance),
+      settings: ({ signal } = {}) => api.get<unknown>('/admin/sso', { signal, ...instance }).then(adminSettings),
+      update: changes => api.patch<unknown>('/admin/sso', changes, instance).then(adminSettings),
       test: issuer => api.post<SsoAdminTest>('/admin/sso/test', { issuer }, instance),
     },
   }

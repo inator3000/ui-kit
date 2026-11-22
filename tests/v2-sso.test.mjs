@@ -16,6 +16,7 @@ const { default: AdminSsoSettings } = await loadModule('/src/v2/components/Admin
 const { default: Toaster } = await loadModule('/src/v2/components/Toaster.vue')
 const { clearToasts } = await loadModule('/src/v2/toast.ts')
 const { ApiError } = await loadModule('/src/api/transport.ts')
+const { createSsoRoutes } = await loadModule('/src/v2/credentials/sso.ts')
 after(closeDom)
 
 let mounted
@@ -174,6 +175,17 @@ test('a link that came back refused says why on the account page', async () => {
     user: { name: 'misaka' }, sso: accountRoutes(methods()),
   })
   assert.match(text(), /That Authentik account is already linked to another account here/)
+})
+
+// An app whose backend (or test mock) answers every GET with some other JSON
+// must still get a usable login page and an account page that says so.
+test('an answer that is not the single sign-on payload counts as a failed load', async () => {
+  const api = { get: async () => ({}), post: async () => ({}), put: async () => ({}), patch: async () => ({}) }
+  await mountAt(SignInPage, '/login', { ...signIn, sso: createSsoRoutes(api) })
+  assert.ok(document.querySelector('input[name="password"]'), 'the password form stays')
+  mounted.unmount()
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: createSsoRoutes(api) })
+  assert.match(text(), /Couldn’t load your sign-in methods/)
 })
 
 function adminSettings(overrides = {}) {
