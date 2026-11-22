@@ -206,6 +206,35 @@ test('an answer that is not the single sign-on payload counts as a failed load',
   assert.match(text(), /Couldn’t load the single sign-on settings/)
 })
 
+// A link or Test answered with something else must not navigate to
+// `undefined` or print "Test failed: undefined".
+test('a link or test answer that is not its payload is a refusal, not a navigation', async () => {
+  const api = {
+    get: async path => (path === '/auth/sign-in-methods' ? methods() : adminSettings()),
+    post: async () => ({}),
+  }
+  const visited = []
+  const location = globalThis.location
+  globalThis.location = { ...location, assign: url => visited.push(url) }
+  try {
+    await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: createSsoRoutes(api) })
+    button('Link').click()
+    await settle()
+    await confirmWith('right')
+    assert.deepEqual(visited, [])
+    assert.ok(dialog(), 'the dialog stays with the refusal')
+    assert.ok(dialog().querySelector('.ik-notice--error'), text(dialog()))
+  } finally {
+    globalThis.location = location
+  }
+  mounted.unmount()
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes: createSsoRoutes(api) })
+  button('Test').click()
+  for (let i = 0; i < 3; i += 1) await settle()
+  assert.match(text(), /Test failed: /)
+  assert.doesNotMatch(text(), /undefined/)
+})
+
 const chips = () => [...document.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim())
 
 function adminSettings(overrides = {}) {

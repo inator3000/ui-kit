@@ -32,7 +32,7 @@
 // `revokesTokens`, and the dialog says so instead. `passwordChanged` says
 // whether the tokens went (`revokedApiTokens`). With `sso`
 // (`createSsoRoutes`) the page has the Single sign-on group under it:
-// linked identities, Link / Unlink and the password sign-in switch
+// linked identities, Link / Unlink and Remove password
 // (`AccountSignInMethods`).
 import type { PasswordChange } from '../composables/usePasswordChange'
 import type { SsoRoutes } from '../credentials/sso'

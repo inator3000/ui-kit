@@ -101,6 +101,8 @@ const signInMethods = shaped<SsoSignInMethods>('/auth/sign-in-methods', v => (
   typeof v.has_password === 'boolean' && typeof v.can_remove_password === 'boolean'
   && typeof v.password_login_instance === 'boolean' && Array.isArray(v.identities) && Array.isArray(v.linkable)
 ))
+const authorizeUrl = shaped<{ authorize_url: string }>('/auth/oidc/<slug>/link', v => typeof v.authorize_url === 'string' && v.authorize_url !== '')
+const adminTest = shaped<SsoAdminTest>('/admin/sso/test', v => typeof v.ok === 'boolean' && Array.isArray(v.algorithms))
 const adminSettings = shaped<SsoAdminSettings>('/admin/sso', v => (
   typeof v.configured === 'boolean' && typeof v.password_login_effective === 'boolean' && typeof v.redirect_uri === 'string'
 ))
@@ -111,9 +113,9 @@ export function createSsoRoutes(api: SsoApi): SsoRoutes {
   return {
     options: ({ signal } = {}) => api.get<unknown>('/auth/sign-in-options', { signal, ...instance }).then(signInOptions),
     methods: ({ signal } = {}) => api.get<unknown>('/auth/sign-in-methods', { signal, ...instance }).then(signInMethods),
-    link: (slug, currentPassword) => api.post<{ authorize_url: string }>(
+    link: (slug, currentPassword) => api.post<unknown>(
       `/auth/oidc/${encodeURIComponent(slug)}/link`, { current_password: currentPassword }, instance,
-    ),
+    ).then(authorizeUrl),
     unlink: ({ id }, currentPassword) => api.post<unknown>(
       `/auth/identities/${encodeURIComponent(id)}/unlink`, { current_password: currentPassword }, instance,
     ).then(signInMethods),
@@ -122,7 +124,7 @@ export function createSsoRoutes(api: SsoApi): SsoRoutes {
     ).then(signInMethods),
     admin: {
       settings: ({ signal } = {}) => api.get<unknown>('/admin/sso', { signal, ...instance }).then(adminSettings),
-      test: () => api.post<SsoAdminTest>('/admin/sso/test', undefined, instance),
+      test: () => api.post<unknown>('/admin/sso/test', undefined, instance).then(adminTest),
     },
   }
 }

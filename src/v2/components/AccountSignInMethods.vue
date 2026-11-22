@@ -104,7 +104,6 @@ const uid = useId()
 const formId = `${uid}-confirm`
 const route = useRoute()
 const methods = ref<SsoSignInMethods | null>(null)
-const loading = ref(false)
 const loadError = ref('')
 const pending = ref<Pending | null>(null)
 const password = ref('')
@@ -198,14 +197,11 @@ async function confirm() {
 }
 
 async function reload() {
-  loading.value = true
   loadError.value = ''
   try {
     methods.value = await props.routes.methods()
   } catch (error) {
     loadError.value = requestFailureMessage(error, 'Couldn’t load your sign-in methods')
-  } finally {
-    loading.value = false
   }
 }
 
