@@ -178,6 +178,22 @@ test('a row moved to while the answer loads stays chosen when it lands, and a mo
   assert.equal(await page.evaluate(() => window.route()), '/classes')
 })
 
+test('a top hit moved to while the answer loads stays chosen when the answer demotes it', { skip }, async () => {
+  await page.evaluate(() => { window.delays = { classes: 400 } })
+  await openWithSlash()
+  await page.keyboard.type('classe')
+  await settled('classe')
+  await page.keyboard.type('s')
+  await page.keyboard.press('ArrowDown')
+  // The pages answer "classes" at once: the page leads as the lone exact title.
+  assert.equal((await headings())[0], 'Top hit')
+  await settled('classes')
+  assert.ok(!(await headings()).includes('Top hit'), 'the Thing named Classes makes two exact titles')
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.equal(await page.evaluate(() => window.route()), '/classes', 'the page chosen, not the Thing')
+})
+
 test('with nothing marked, the first Down marks the first row and Up the last', { skip }, async () => {
   await page.evaluate(() => { window.delays = { s: 600 } })
   await openWithSlash()

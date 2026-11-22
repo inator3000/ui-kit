@@ -193,11 +193,11 @@ const input = ref<HTMLInputElement | null>(null)
 const text = ref('')
 const scope = ref<string | null>(null)
 const active = ref(0)
-// The row the user moved to (arrows, pointer) since the text last changed,
-// by id: an answer coming in renumbers the rows, the choice stays on its
-// row. Until a move, while the text's answer loads, no row shows as chosen:
+// What the user moved to (arrows, pointer) since the text last changed, by
+// the row's `choice`: an answer coming in renumbers the rows and may demote
+// a top hit into its group, the choice stays on what it opens. Until a move, while the text's answer loads, no row shows as chosen:
 // Enter waits for the answer and opens its first row.
-const chosenId = ref<string | null>(null)
+const chosen = ref<string | null>(null)
 const busy = ref(false)
 const limited = ref<number | null | false>(false)
 const offline = ref(false)
@@ -227,9 +227,12 @@ const query = computed(() => {
 })
 const answerKey = (one: { scope: string | null; text: string }) => `${one.scope ?? ''}\u0000${one.text}`
 
+// `choice` names what a row opens, whichever group shows it: a hit by its
+// URL (the top hit and the same hit back in its group are one choice), a
+// group's "See all" by the group.
 type Row =
-  | { kind: 'hit'; id: string; index: number; hit: GlobalSearchHit }
-  | { kind: 'more'; id: string; index: number; url: string }
+  | { kind: 'hit'; id: string; choice: string; index: number; hit: GlobalSearchHit }
+  | { kind: 'more'; id: string; choice: string; index: number; url: string }
 type ShownGroup = GlobalSearchGroup & { rows: Row[]; stale: boolean }
 
 const shown = computed<ShownGroup[]>(() => {
@@ -252,9 +255,9 @@ const shown = computed<ShownGroup[]>(() => {
     .map(group => {
       const hits = group.key === 'top' || !top ? group.hits : group.hits.filter(hit => hit !== top)
       // A stale row has no index: the arrows, Enter and the pointer skip it.
-      const rows: Row[] = hits.map(hit => ({ kind: 'hit' as const, id: `${listId}-${group.key}-${hit.id}`, index: group.stale ? -1 : index++, hit }))
+      const rows: Row[] = hits.map(hit => ({ kind: 'hit' as const, id: `${listId}-${group.key}-${hit.id}`, choice: `hit:${hit.url}`, index: group.stale ? -1 : index++, hit }))
       if (!group.stale && group.moreUrl && group.total != null && group.total > group.hits.length) {
-        rows.push({ kind: 'more', id: `${listId}-${group.key}-more`, index: index++, url: group.moreUrl })
+        rows.push({ kind: 'more', id: `${listId}-${group.key}-more`, choice: `more:${group.key}`, index: index++, url: group.moreUrl })
       }
       return { ...group, hits, rows }
     })
@@ -263,12 +266,12 @@ const shown = computed<ShownGroup[]>(() => {
 const rows = computed(() => shown.value.flatMap(group => group.rows).filter(row => row.index >= 0))
 const activeRow = computed(() => rows.value[active.value])
 const activeId = computed(() => activeRow.value?.id)
-const showsActive = computed(() => !busy.value || chosenId.value !== null)
+const showsActive = computed(() => !busy.value || chosen.value !== null)
 const shownActiveId = computed(() => (showsActive.value ? activeId.value : undefined))
 const marked = (row: Row) => showsActive.value && row.index === active.value
 function choose(index: number) {
   active.value = index
-  chosenId.value = rows.value[index]?.id ?? null
+  chosen.value = rows.value[index]?.choice ?? null
   // A move after Enter means the user is still choosing: no deferred pick.
   enterPending = null
 }
@@ -295,7 +298,7 @@ function run() {
   const key = answerKey(query.value)
   const mine = ++generation
   enterPending = null
-  chosenId.value = null
+  chosen.value = null
   clearTimeout(timer)
   controller?.abort()
   controller = new AbortController()
@@ -358,10 +361,10 @@ function run() {
 
 watch(query, run, { deep: true })
 watch(rows, now => {
-  const at = chosenId.value === null ? -1 : now.findIndex(row => row.id === chosenId.value)
+  const at = chosen.value === null ? -1 : now.findIndex(row => row.choice === chosen.value)
   if (at >= 0) active.value = at
   else {
-    chosenId.value = null
+    chosen.value = null
     if (active.value >= now.length) active.value = 0
   }
 })
@@ -410,7 +413,7 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'PageUp') { event.preventDefault(); jumpGroup(-1) }
   else if (event.key === 'Enter') {
     event.preventDefault()
-    if (busy.value && chosenId.value === null) {
+    if (busy.value && chosen.value === null) {
       // No row is chosen yet and this text's answer is on its way: wait for it.
       enterPending = { ctrlKey: event.ctrlKey, metaKey: event.metaKey }
       return

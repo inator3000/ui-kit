@@ -24,6 +24,8 @@ const things = [
   { id: 't2', title: 'Spare SSD', subtitle: 'Closet', url: '/things/t2', icon: 'inventory' },
   { id: 't3', title: 'Rack', subtitle: 'Basement', url: '/things/t3', icon: 'storage' },
   { id: 't4', title: 'Rack 2', subtitle: 'Basement', url: '/things/t4', icon: 'storage' },
+  // A Thing named as a page is: two exact titles for "classes", no top hit.
+  { id: 't5', title: 'Classes', subtitle: 'Shelf', url: '/things/t5', icon: 'inventory' },
   // Hits leading off the application, as a browser reads them.
   { id: 'e1', title: 'Evil backslash', subtitle: null, url: '/\\evil.example/x', icon: null },
   { id: 'e2', title: 'Evil tab', subtitle: null, url: '/\t/evil.example/y', icon: null },
