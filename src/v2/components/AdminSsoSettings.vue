@@ -100,11 +100,19 @@ const secretDescription = computed(() => (settings.value?.client_secret_set
 const registrationDescription = computed(() => (settings.value?.registration
   ? 'OIDC_AUTO_REGISTER: someone the provider lets in gets a new account here. Existing accounts are never joined by e-mail.'
   : 'OIDC_AUTO_REGISTER is off: only accounts linked in Settings → Account sign in this way.'))
+const unlinked = computed(() => {
+  const n = settings.value?.accounts_without_sso ?? 0
+  return n === 1 ? '1 account has not linked single sign-on' : `${n} accounts have not linked single sign-on`
+})
 const passwordDescription = computed(() => {
   const s = settings.value
   if (!s) return ''
   if (s.password_login) return 'PASSWORD_LOGIN is on.'
-  if (s.password_login_lockout) return `PASSWORD_LOGIN is off, but stays on until it is safe: ${s.password_login_lockout}.`
+  if (s.password_login_lockout) {
+    const later = s.accounts_without_sso ? ` Once it takes effect, ${unlinked.value} and cannot sign in.` : ''
+    return `PASSWORD_LOGIN is off, but stays on until it is safe: ${s.password_login_lockout}.${later}`
+  }
+  if (s.accounts_without_sso) return `PASSWORD_LOGIN is off: only single sign-on signs anyone in. ${unlinked.value} and cannot sign in.`
   return 'PASSWORD_LOGIN is off: only single sign-on signs anyone in.'
 })
 const testMessage = computed(() => {

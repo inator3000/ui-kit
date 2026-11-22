@@ -242,7 +242,7 @@ function adminSettings(overrides = {}) {
     configured: true, enabled: true, label: 'Authentik', issuer: 'https://auth.example.org/application/o/thing/',
     client_id: 'thing-client', client_secret_set: true, redirect_uri: 'https://app.test/api/auth/oidc/sso/callback',
     registration: false, password_login: true, password_login_effective: true, password_login_lockout: null,
-    break_glass: false, ...overrides,
+    accounts_without_sso: 0, break_glass: false, ...overrides,
   }
 }
 
@@ -292,4 +292,14 @@ test('PASSWORD_LOGIN=off held back by the lockout guard says why; break-glass is
   assert.equal(chips().at(-1), 'On')
   assert.match(text(), /PASSWORD_LOGIN is off, but stays on until it is safe: no admin has linked/)
   assert.match(text(), /PASSWORD_LOGIN_BREAK_GLASS is set/)
+})
+
+test('with password sign-in off the admin sees how many accounts are shut out', async () => {
+  const routes = { admin: {
+    settings: async () => adminSettings({ password_login: false, password_login_effective: false, accounts_without_sso: 2 }),
+    test: async () => assert.fail('no test'),
+  } }
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+  assert.equal(chips().at(-1), 'Off')
+  assert.match(text(), /2 accounts have not linked single sign-on and cannot sign in/)
 })

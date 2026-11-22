@@ -59,6 +59,8 @@ export interface SsoAdminSettings {
   password_login_effective: boolean
   /** Why `PASSWORD_LOGIN=off` is not in effect yet; null when it is (or is on). */
   password_login_lockout: string | null
+  /** Enabled accounts with no identity at the enabled provider: no way in while password sign-in is off. */
+  accounts_without_sso: number
   /** `PASSWORD_LOGIN_BREAK_GLASS` is set (emergency only). */
   break_glass: boolean
 }
