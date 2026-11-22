@@ -271,7 +271,6 @@ export { formatCredentialTime, buildInviteShareUrl } from './credentials/format'
 // the parts the login, account and registration pages show with `sso`.
 export { createSsoRoutes, ssoLinkMessage, ssoSignInErrorMessage } from './credentials/sso'
 export type {
-  SsoAdminProvider,
   SsoAdminSettings,
   SsoAdminTest,
   SsoIdentity,

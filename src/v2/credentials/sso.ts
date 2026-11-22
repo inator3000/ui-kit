@@ -7,8 +7,6 @@
 interface SsoApi {
   get<T>(path: string, options?: { signal?: AbortSignal, workspace?: false }): Promise<T>
   post<T>(path: string, json?: unknown, options?: { workspace?: false }): Promise<T>
-  put<T>(path: string, json?: unknown, options?: { workspace?: false }): Promise<T>
-  patch<T>(path: string, json?: unknown, options?: { workspace?: false }): Promise<T>
 }
 
 export interface SsoProvider {
@@ -19,7 +17,7 @@ export interface SsoProvider {
 }
 
 export interface SsoSignInOptions {
-  /** False while an admin has switched password sign-in off. */
+  /** False while `PASSWORD_LOGIN=off` is in effect on the instance. */
   password_login: boolean
   providers: SsoProvider[]
 }
@@ -37,31 +35,32 @@ export interface SsoIdentity {
 
 export interface SsoSignInMethods {
   has_password: boolean
-  /** The account's own password sign-in switch. */
-  password_login: boolean
-  /** The instance's (an admin's) switch. */
+  /** Password sign-in on the instance (`PASSWORD_LOGIN`, lockout guard applied). */
   password_login_instance: boolean
-  can_disable_password: boolean
+  /** The password may go: a linked identity at the enabled provider remains. */
+  can_remove_password: boolean
   identities: SsoIdentity[]
   linkable: SsoProvider[]
 }
 
-export interface SsoAdminProvider {
-  slug: string
-  label: string
-  issuer: string
-  client_id: string
-  enabled: boolean
-}
-
+/** What the server's environment configured; nothing here is editable. */
 export interface SsoAdminSettings {
-  provider: SsoAdminProvider | null
+  configured: boolean
+  enabled: boolean
+  label: string | null
+  issuer: string | null
+  client_id: string | null
   client_secret_set: boolean
   redirect_uri: string
+  /** `OIDC_AUTO_REGISTER`. */
   registration: boolean
+  /** `PASSWORD_LOGIN` as set, and whether password sign-in is on in effect. */
   password_login: boolean
-  /** Why password sign-in cannot be switched off now; null when it can. */
+  password_login_effective: boolean
+  /** Why `PASSWORD_LOGIN=off` is not in effect yet; null when it is (or is on). */
   password_login_lockout: string | null
+  /** `PASSWORD_LOGIN_BREAK_GLASS` is set (emergency only). */
+  break_glass: boolean
 }
 
 export interface SsoAdminTest {
@@ -77,11 +76,12 @@ export interface SsoRoutes {
   /** The provider's authorization URL; the caller navigates to it. */
   link: (slug: string, currentPassword: string) => Promise<{ authorize_url: string }>
   unlink: (identity: Pick<SsoIdentity, 'id'>, currentPassword: string) => Promise<SsoSignInMethods>
-  setPasswordLogin: (enabled: boolean, currentPassword: string) => Promise<SsoSignInMethods>
+  /** Remove the caller's password (needs a linked identity); an admin's reset code gives one back. */
+  removePassword: (currentPassword: string) => Promise<SsoSignInMethods>
   admin: {
     settings: (context?: { signal?: AbortSignal }) => Promise<SsoAdminSettings>
-    update: (changes: Partial<{ provider: SsoAdminProvider, registration: boolean, password_login: boolean }>) => Promise<SsoAdminSettings>
-    test: (issuer: string) => Promise<SsoAdminTest>
+    /** Discovery, JWKS and the signing algorithms of the configured provider. */
+    test: () => Promise<SsoAdminTest>
   }
 }
 
@@ -98,10 +98,12 @@ function shaped<T>(path: string, ok: (value: Record<string, unknown>) => boolean
 
 const signInOptions = shaped<SsoSignInOptions>('/auth/sign-in-options', v => typeof v.password_login === 'boolean' && Array.isArray(v.providers))
 const signInMethods = shaped<SsoSignInMethods>('/auth/sign-in-methods', v => (
-  typeof v.has_password === 'boolean' && typeof v.password_login === 'boolean'
+  typeof v.has_password === 'boolean' && typeof v.can_remove_password === 'boolean'
   && typeof v.password_login_instance === 'boolean' && Array.isArray(v.identities) && Array.isArray(v.linkable)
 ))
-const adminSettings = shaped<SsoAdminSettings>('/admin/sso', v => typeof v.password_login === 'boolean' && typeof v.redirect_uri === 'string')
+const adminSettings = shaped<SsoAdminSettings>('/admin/sso', v => (
+  typeof v.configured === 'boolean' && typeof v.password_login_effective === 'boolean' && typeof v.redirect_uri === 'string'
+))
 
 /** backend-kit's single sign-on routes over an `ApiClient` (instance-wide, no workspace). */
 export function createSsoRoutes(api: SsoApi): SsoRoutes {
@@ -115,13 +117,12 @@ export function createSsoRoutes(api: SsoApi): SsoRoutes {
     unlink: ({ id }, currentPassword) => api.post<unknown>(
       `/auth/identities/${encodeURIComponent(id)}/unlink`, { current_password: currentPassword }, instance,
     ).then(signInMethods),
-    setPasswordLogin: (enabled, currentPassword) => api.put<unknown>(
-      '/auth/password-login', { enabled, current_password: currentPassword }, instance,
+    removePassword: currentPassword => api.post<unknown>(
+      '/auth/password/remove', { current_password: currentPassword }, instance,
     ).then(signInMethods),
     admin: {
       settings: ({ signal } = {}) => api.get<unknown>('/admin/sso', { signal, ...instance }).then(adminSettings),
-      update: changes => api.patch<unknown>('/admin/sso', changes, instance).then(adminSettings),
-      test: issuer => api.post<SsoAdminTest>('/admin/sso/test', { issuer }, instance),
+      test: () => api.post<SsoAdminTest>('/admin/sso/test', undefined, instance),
     },
   }
 }

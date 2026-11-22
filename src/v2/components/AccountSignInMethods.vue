@@ -16,7 +16,7 @@
         <Button
           size="small"
           :disabled="!identity.can_unlink || !methods.has_password"
-          :title="identity.can_unlink ? undefined : 'Your only way to sign in: switch password sign-in on first'"
+          :title="identity.can_unlink ? undefined : 'Your only way to sign in'"
           @click="ask({ kind: 'unlink', identity })"
         >
           Unlink
@@ -30,13 +30,16 @@
       >
         <Button size="small" :disabled="!methods.has_password" @click="ask({ kind: 'link', provider })">Link</Button>
       </SettingsRow>
-      <SettingsRow label="Password sign-in" :description="passwordDescription" :control-id="`${uid}-password`">
-        <Toggle
-          :id="`${uid}-password`"
-          :model-value="methods.has_password && methods.password_login"
-          :disabled="!passwordSwitchable"
-          @update:model-value="enabled => ask({ kind: 'password', enabled })"
-        />
+      <SettingsRow label="Password" :description="passwordDescription">
+        <Button
+          v-if="methods.has_password"
+          size="small"
+          tone="danger"
+          :disabled="!methods.can_remove_password"
+          @click="ask({ kind: 'remove-password' })"
+        >
+          Remove
+        </Button>
       </SettingsRow>
     </template>
   </SettingsGroup>
@@ -54,7 +57,7 @@
     <template #footer="{ requestClose }">
       <ModalFooter>
         <Button size="large" :disabled="submitting" @click="requestClose">Cancel</Button>
-        <Button size="large" variant="primary" type="submit" :form="formId" :disabled="!password" :loading="submitting" :tone="pending?.kind === 'unlink' ? 'danger' : 'neutral'">
+        <Button size="large" variant="primary" type="submit" :form="formId" :disabled="!password" :loading="submitting" :tone="pending?.kind === 'link' ? 'neutral' : 'danger'">
           {{ confirmLabel }}
         </Button>
       </ModalFooter>
@@ -66,11 +69,12 @@
 // Settings → Account → Single sign-on, over backend-kit's
 // `/auth/sign-in-methods` (`createSsoRoutes`): a row per linked identity
 // ("Authentik — linked as m@example.org · last used 21 Nov") with Unlink, a
-// row per provider one may link with Link, and the account's own "Password
-// sign-in" switch. Each asks for the current password in a dialog first; the
+// row per provider one may link with Link, and the Password row whose Remove
+// leaves single sign-on as the account's way in (an admin's reset code gives
+// it a password again). Each asks for the current password in a dialog first; the
 // server's refusal stays in the dialog. Link leaves for the provider and
 // comes back to this page with `?sso_link=` (`ssoLinkMessage`), shown on top.
-// The lockout guard is the server's: Unlink and the switch are greyed out
+// The lockout guard is the server's: Unlink and Remove are greyed out
 // while they would leave the account without a way in, and the row says why.
 // An account without a password (made by single sign-on) cannot confirm, so
 // it sees the rows without the buttons.
@@ -87,12 +91,11 @@ import ModalFooter from './ModalFooter.vue'
 import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import TextInput from './TextInput.vue'
-import Toggle from './Toggle.vue'
 
 type Pending =
   | { kind: 'link', provider: SsoProvider }
   | { kind: 'unlink', identity: SsoIdentity }
-  | { kind: 'password', enabled: boolean }
+  | { kind: 'remove-password' }
 
 const props = defineProps<{ routes: SsoRoutes }>()
 const emit = defineEmits<{ changed: [methods: SsoSignInMethods] }>()
@@ -114,20 +117,14 @@ const linkNotice = computed(() => {
   return typeof code === 'string' && code ? ssoLinkMessage(code, providerName.value) : null
 })
 
-const passwordSwitchable = computed(() => {
-  const m = methods.value
-  if (!m || !m.has_password || !m.password_login_instance) return false
-  return m.password_login ? m.can_disable_password : true
-})
-
 const passwordDescription = computed(() => {
   const m = methods.value
   if (!m) return ''
-  if (!m.has_password) return `No password: you sign in with ${providerName.value ?? 'single sign-on'}.`
-  if (!m.password_login_instance) return 'An admin switched password sign-in off for everyone here.'
-  if (!m.password_login) return 'Off: only single sign-on signs you in.'
-  if (!m.can_disable_password) return 'Link single sign-on first to switch your password off.'
-  return 'On: your username and password sign you in too.'
+  const sso = providerName.value ?? 'single sign-on'
+  if (!m.has_password) return `No password: you sign in with ${sso}. An admin’s reset code gives you one.`
+  if (!m.password_login_instance) return 'Password sign-in is off for everyone here.'
+  if (!m.can_remove_password) return 'Your username and password sign you in. Link single sign-on to be able to remove the password.'
+  return `Your username and password sign you in, as does ${sso}.`
 })
 
 function dateLabel(value: string | null): string {
@@ -145,7 +142,7 @@ const dialogTitle = computed(() => {
   if (!p) return ''
   if (p.kind === 'link') return `Link ${p.provider.label}`
   if (p.kind === 'unlink') return `Unlink ${p.identity.label}`
-  return p.enabled ? 'Switch password sign-in on' : 'Switch password sign-in off'
+  return 'Remove your password'
 })
 
 const dialogLead = computed(() => {
@@ -153,7 +150,7 @@ const dialogLead = computed(() => {
   if (!p) return ''
   if (p.kind === 'link') return `You will go to ${p.provider.label} to sign in, then come back here.`
   if (p.kind === 'unlink') return `${p.identity.label} will no longer sign you in here.`
-  return p.enabled ? 'Your username and password will sign you in again.' : 'Only single sign-on will sign you in. Your password stays, for when you switch it back on.'
+  return `Only ${providerName.value ?? 'single sign-on'} will sign you in. To have a password again, ask an admin for a reset code.`
 })
 
 const confirmLabel = computed(() => {
@@ -161,7 +158,7 @@ const confirmLabel = computed(() => {
   if (!p) return ''
   if (p.kind === 'link') return `Continue to ${p.provider.label}`
   if (p.kind === 'unlink') return 'Unlink'
-  return p.enabled ? 'Switch on' : 'Switch off'
+  return 'Remove password'
 })
 
 function ask(next: Pending) {
@@ -189,7 +186,7 @@ async function confirm() {
     }
     methods.value = p.kind === 'unlink'
       ? await props.routes.unlink(p.identity, password.value)
-      : await props.routes.setPasswordLogin(p.enabled, password.value)
+      : await props.routes.removePassword(password.value)
     emit('changed', methods.value)
     submitting.value = false
     close()

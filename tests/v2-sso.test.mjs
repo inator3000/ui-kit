@@ -1,9 +1,10 @@
 // Single sign-on as a user and an admin meet it: the login page's provider
 // button (with the page's next path) and the notice for a callback that came
-// back refused, the password form gone while an admin switched it off; the
-// account's linked identities with Link / Unlink behind the current password,
-// the lockout guard's greyed-out actions; and the admin's provider settings,
-// whose client secret is never on the page.
+// back refused, the password form gone while password sign-in is off; the
+// account's linked identities with Link / Unlink / Remove password behind the
+// current password, the lockout guard's greyed-out actions; and the admin's
+// read-only view of the environment's settings, with Test, whose client
+// secret is never on the page.
 import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, loadModule, settle, type } from './support/dom.mjs'
@@ -91,7 +92,7 @@ test('without reachable options the password form is the way in', async () => {
 
 function methods(overrides = {}) {
   return {
-    has_password: true, password_login: true, password_login_instance: true, can_disable_password: false,
+    has_password: true, password_login_instance: true, can_remove_password: false,
     identities: [], linkable: [authentik], ...overrides,
   }
 }
@@ -111,7 +112,10 @@ function accountRoutes(state, calls = []) {
       if (password !== 'right') throw refusal(400, 'current_password_invalid', 'The current password is incorrect')
       return methods()
     },
-    setPasswordLogin: async (enabled, password) => { calls.push(['password', enabled, password]); return methods({ password_login: enabled }) },
+    removePassword: async password => {
+      calls.push(['remove-password', password])
+      return methods({ has_password: false, identities: [{ ...linked, can_unlink: false }], linkable: [] })
+    },
   }
 }
 
@@ -152,22 +156,33 @@ test('a wrong password keeps the dialog open with the refusal', async () => {
   assert.match(text(dialog()), /The current password is incorrect/)
 })
 
-test('the last way in cannot be unlinked or switched off', async () => {
+test('the last way in cannot be unlinked', async () => {
   const routes = accountRoutes(methods({
-    password_login: false, identities: [{ ...linked, can_unlink: false }], linkable: [], can_disable_password: true,
+    has_password: false, identities: [{ ...linked, can_unlink: false }], linkable: [],
   }))
   await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
   assert.equal(button('Unlink').disabled, true)
   assert.match(text(), /your only way in/)
+  assert.match(text(), /No password: you sign in with Authentik/)
+  assert.equal(button('Remove'), undefined)
 })
 
-test('switching the password off is refused until something else is linked', async () => {
+test('the password cannot be removed until single sign-on is linked', async () => {
   const routes = accountRoutes(methods())
   await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
-  const toggle = document.querySelector('[role="switch"], input[type="checkbox"]')
-  assert.ok(toggle)
-  assert.equal(toggle.disabled || toggle.getAttribute('aria-disabled') === 'true', true)
-  assert.match(text(), /Link single sign-on first/)
+  assert.equal(button('Remove').disabled, true)
+  assert.match(text(), /Link single sign-on to be able to remove the password/)
+})
+
+test('removing the password asks for it and leaves single sign-on as the way in', async () => {
+  const routes = accountRoutes(methods({ identities: [linked], linkable: [], can_remove_password: true }))
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+  button('Remove').click()
+  await settle()
+  assert.match(text(dialog()), /ask an admin for a reset code/)
+  await confirmWith('right')
+  assert.deepEqual(routes.calls, [['remove-password', 'right']])
+  assert.match(text(), /No password: you sign in with Authentik/)
 })
 
 test('a link that came back refused says why on the account page', async () => {
@@ -180,65 +195,72 @@ test('a link that came back refused says why on the account page', async () => {
 // An app whose backend (or test mock) answers every GET with some other JSON
 // must still get a usable login page and an account page that says so.
 test('an answer that is not the single sign-on payload counts as a failed load', async () => {
-  const api = { get: async () => ({}), post: async () => ({}), put: async () => ({}), patch: async () => ({}) }
+  const api = { get: async () => ({}), post: async () => ({}) }
   await mountAt(SignInPage, '/login', { ...signIn, sso: createSsoRoutes(api) })
   assert.ok(document.querySelector('input[name="password"]'), 'the password form stays')
   mounted.unmount()
   await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: createSsoRoutes(api) })
   assert.match(text(), /Couldn’t load your sign-in methods/)
+  mounted.unmount()
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes: createSsoRoutes(api) })
+  assert.match(text(), /Couldn’t load the single sign-on settings/)
 })
+
+const chips = () => [...document.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim())
 
 function adminSettings(overrides = {}) {
   return {
-    provider: null, client_secret_set: true, redirect_uri: 'https://app.test/api/auth/oidc/authentik/callback',
-    registration: false, password_login: true, password_login_lockout: 'Enable single sign-on first', ...overrides,
+    configured: true, enabled: true, label: 'Authentik', issuer: 'https://auth.example.org/application/o/thing/',
+    client_id: 'thing-client', client_secret_set: true, redirect_uri: 'https://app.test/api/auth/oidc/sso/callback',
+    registration: false, password_login: true, password_login_effective: true, password_login_lockout: null,
+    break_glass: false, ...overrides,
   }
 }
 
-test('the admin saves a provider; the secret is a state, never a field', async () => {
-  const updates = []
-  const routes = {
-    admin: {
-      settings: async () => adminSettings(),
-      update: async changes => { updates.push(changes); return adminSettings({ provider: changes.provider }) },
-      test: async () => ({ ok: false, issuer: '', algorithms: [], error: 'GET …: HTTP 404' }),
+test('the admin sees the environment’s settings read-only; the secret is a state, never a value', async () => {
+  const tests = []
+  const routes = createSsoRoutes({
+    get: async () => adminSettings(),
+    post: async (path, body) => {
+      tests.push([path, body])
+      return { ok: false, issuer: 'https://auth.example.org/application/o/thing/', algorithms: [], error: 'the provider signs ID tokens with no asymmetric algorithm (in Authentik: pick a signing key in the provider)' }
     },
-  }
+  })
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.match(text(), /https:\/\/app\.test\/api\/auth\/oidc\/authentik\/callback/)
-  assert.equal(document.querySelectorAll('input[type="password"]').length, 0)
-  const [label, issuer, client] = document.querySelectorAll('input')
-  assert.equal(label.value, 'Authentik')
-  type(issuer, 'https://auth.example.org/application/o/thing/')
-  type(client, 'thing-client')
-  await settle()
+  assert.equal(document.querySelectorAll('input, textarea, select').length, 0, 'nothing to edit')
+  assert.match(text(), /https:\/\/auth\.example\.org\/application\/o\/thing\//)
+  assert.match(text(), /thing-client/)
+  assert.match(text(), /https:\/\/app\.test\/api\/auth\/oidc\/sso\/callback/)
+  // Status, secret, auto-registration, password sign-in.
+  assert.deepEqual(chips(), ['On', 'Set', 'Off', 'On'])
+  assert.match(text(), /change them there and restart/)
   button('Test').click()
   for (let i = 0; i < 3; i += 1) await settle()
-  assert.match(text(), /Test failed: GET …: HTTP 404/)
-  document.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }))
-  for (let i = 0; i < 3; i += 1) await settle()
-  assert.deepEqual(updates, [{
-    provider: {
-      slug: 'authentik', label: 'Authentik', issuer: 'https://auth.example.org/application/o/thing/',
-      client_id: 'thing-client', enabled: false,
-    },
-  }])
+  assert.deepEqual(tests, [['/admin/sso/test', undefined]])
+  assert.match(text(), /Test failed: .*pick a signing key in the provider/)
 })
 
-test('instance password sign-in stays on while switching it off would lock people out', async () => {
-  const routes = {
-    admin: {
-      settings: async () => adminSettings({
-        provider: { slug: 'authentik', label: 'Authentik', issuer: 'https://idp.test/', client_id: 'c', enabled: true },
-        password_login_lockout: 'Link your own account to Authentik first (Settings → Account)',
-      }),
-      update: async () => assert.fail('no save'),
-      test: async () => assert.fail('no test'),
-    },
-  }
+test('nothing configured says which variables to set, and Test waits for them', async () => {
+  const routes = { admin: {
+    settings: async () => adminSettings({ configured: false, enabled: false, label: null, issuer: null, client_id: null, client_secret_set: false }),
+    test: async () => assert.fail('no test'),
+  } }
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.match(text(), /Link your own account to Authentik first/)
-  const switches = [...document.querySelectorAll('[role="switch"], input[type="checkbox"]')]
-  const password = switches.at(-1)
-  assert.equal(password.disabled || password.getAttribute('aria-disabled') === 'true', true)
+  assert.match(text(), /Not set up/)
+  assert.match(text(), /Set OIDC_ISSUER and OIDC_CLIENT_ID on the server and restart/)
+  assert.equal(button('Test').disabled, true)
+})
+
+test('PASSWORD_LOGIN=off held back by the lockout guard says why; break-glass is flagged', async () => {
+  const routes = { admin: {
+    settings: async () => adminSettings({
+      password_login: false, password_login_effective: true,
+      password_login_lockout: 'no admin has linked their own account yet (Settings → Account)', break_glass: true,
+    }),
+    test: async () => assert.fail('no test'),
+  } }
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+  assert.equal(chips().at(-1), 'On')
+  assert.match(text(), /PASSWORD_LOGIN is off, but stays on until it is safe: no admin has linked/)
+  assert.match(text(), /PASSWORD_LOGIN_BREAK_GLASS is set/)
 })

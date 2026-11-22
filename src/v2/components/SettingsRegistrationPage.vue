@@ -13,7 +13,7 @@
 // dialog (registration mode, who may create invites, their default
 // lifetime; each saved on change) over the `/admin/settings` routes, and
 // with `sso` (`createSsoRoutes`) the Single sign-on section under it
-// (`AdminSsoSettings`: provider, auto-registration, password sign-in).
+// (`AdminSsoSettings`: the server's single sign-on environment, read only, with Test).
 import type { AdminSettingsRoutes, KitAdminSettings } from '../credentials/admin'
 import type { SsoRoutes } from '../credentials/sso'
 import AdminInviteSettings from './AdminInviteSettings.vue'

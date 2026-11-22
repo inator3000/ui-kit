@@ -4,17 +4,18 @@
 
 ### Added
 
-- Single sign-on for backend-kit's `oidc` routes (draft, needs the backend-kit
+- Single sign-on for backend-kit's `oidc` routes (needs the backend-kit
   release that ships `inator_backend_kit.oidc`): `createSsoRoutes(api)`,
   `ssoSignInErrorMessage`, `ssoLinkMessage`, and three parts the existing pages
   show when given `sso`: `SignInPage` gets "Sign in with <provider>" above the
-  form (`SsoSignIn`; the form goes while an admin switched password sign-in
-  off), `SettingsAccountPage` gets the Single sign-on group (linked identities,
-  Link / Unlink and the password switch behind the current password:
-  `AccountSignInMethods`), and `SettingsRegistrationPage` gets the provider
-  settings (`AdminSsoSettings`). Without `sso` nothing changes. An answer
-  that is not the single sign-on payload counts as a failed load: the login
-  page keeps its password form and the account page says it could not load.
+  form (`SsoSignIn`; the form goes while password sign-in is off on the
+  instance), `SettingsAccountPage` gets the Single sign-on group (linked
+  identities, Link / Unlink and Remove password behind the current password:
+  `AccountSignInMethods`), and `SettingsRegistrationPage` gets a read-only view
+  of the server's single sign-on environment with the redirect URI and Test
+  (`AdminSsoSettings`). Without `sso` nothing changes. An answer that is not
+  the single sign-on payload counts as a failed load: the login page keeps its
+  password form and the account and admin pages say they could not load.
 
 ## 1.88.0 — 2026-11-22
 
