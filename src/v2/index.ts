@@ -55,6 +55,7 @@ export {
   GlobalSearchRateLimited,
   createApiSearchSource,
   highlightParts,
+  isAppPath,
   navSearchSource,
   parseScope,
   recentSearches,

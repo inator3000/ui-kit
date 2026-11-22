@@ -5,6 +5,7 @@
 - On a desktop, the sidebar shows "Search /" under the brand; collapsed, it shows only the magnifier.
 - On a phone, a magnifier sits in the top bar. The tap focuses a hidden field inside the gesture, so
   iOS raises the keyboard. Focus then moves on to the dialog's field, and the keyboard stays up.
+  Closed, the dialog gives the focus back to the magnifier.
 - `/` opens the search. It doesn't while you're in a field, a menu or another dialog, with Ctrl,
   Alt or Meta held, or while an IME is composing.
 - `Ctrl K` / `⌘ K` opens it from anywhere, fields included, and a second press closes it. Neither
@@ -36,8 +37,12 @@ const search = [
   - Typing `things: ssd` scopes the search the same way. A key that isn't a scope stays text, so
     `class:server` reaches the provider.
 - Local sources answer at once. Remote ones are asked 120 ms after the typing stops, and the
-  request in flight is aborted. Each text's answer is kept while the dialog is open, and only the
-  latest text's answer is shown.
+  request in flight is aborted. Each text's answer is kept while the dialog is open. While the
+  current text's answer is on its way, the last text's rows stay on screen, dimmed and inert: no
+  arrow, click or `Enter` reaches them and they make no top hit. `Enter` pressed then opens the
+  active row of the current answer once it is in.
+- A scope another source owns (`pages: …`) sends no request. The field takes at most 200
+  characters, as much as the backend reads.
 - With no text, the dialog shows the last picks of this application and workspace (in
   `localStorage`, at most 8, forgotten on sign-out), then the pages.
 - A lone exact title (score 1) across the groups leads as "Top hit".
@@ -49,4 +54,7 @@ const search = [
     for an app's own); on a phone, a bottom sheet with its field at the thumb.
   - `inline`: a panel beside the sidebar; on a phone, the top bar turns into the field.
 
-The hit URLs must be app paths (`/…`). The dialog refuses any other, as the backend kit does.
+The hit URLs must be app paths (`isAppPath`): they start with `/`, with no second `/` at the start,
+no `\` and no control character, which a browser can read as another origin (`/\host`,
+`/<TAB>/host`). The dialog opens no other hit or recent, as the backend kit's `app_path_problem`
+refuses them.

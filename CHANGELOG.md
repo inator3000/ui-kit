@@ -13,8 +13,12 @@
   closes, `key:` or chips to scope, recents per app and workspace, a top
   hit, 429 and offline notes. Sources: `createApiSearchSource` (the backend
   kit's `GET /search`) and `navSearchSource` (the menu's pages), plus
-  `titleScore`, `highlightParts`, `parseScope`, `searchShortcut` and
-  `recentSearches`. Without `search` nothing changes.
+  `titleScore`, `highlightParts`, `parseScope`, `searchShortcut`,
+  `recentSearches` and `isAppPath` (the backend kit's `app_path_problem`:
+  hits and recents a browser would read as another origin are never
+  opened). While the current text's answer loads, the last one's rows stay
+  dimmed and inert, and Enter opens the current answer's row once it is in.
+  Without `search` nothing changes.
 
 ## 1.89.0 — 2026-11-22
 

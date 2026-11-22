@@ -84,6 +84,8 @@ export function createApiSearchSource(options: ApiSearchSourceOptions): GlobalSe
   return {
     scopes: options.scopes,
     async search(text, { signal, scope }) {
+      // Another source's scope (`pages:`): nothing of ours to ask for.
+      if (scope && !options.scopes.some(one => one.key === scope)) return []
       const query: Record<string, string> = { q: text, limit: String(options.limit ?? 5) }
       if (scope) query.providers = scope
       try {
@@ -105,11 +107,30 @@ export function createApiSearchSource(options: ApiSearchSourceOptions): GlobalSe
   }
 }
 
+// Close to the backend's `casefold()` and the same in every browser locale
+// (`toLocaleLowerCase` reads a Turkish `I` its own way): lower case, `ß` as
+// `ss`, accents dropped.
 function folded(text: string): string {
-  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLocaleLowerCase()
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/ß/g, 'ss')
 }
 
-/** Same steps as the backend kit's `title_score`, for the sources in the browser. */
+/**
+ * Whether `url` is a path of this application, as the backend kit's
+ * `app_path_problem` reads it: it starts with `/`, and has no second `/` at
+ * the start, no `\` and no control character, any of which a browser can
+ * read as another origin (`/\host`, `/<TAB>/host`).
+ */
+export function isAppPath(url: unknown): url is string {
+  if (typeof url !== 'string' || !url.startsWith('/') || url.startsWith('//') || url.includes('\\')) return false
+  for (let at = 0; at < url.length; at += 1) {
+    const code = url.charCodeAt(at)
+    // Unicode's Cc: C0 controls, DEL and C1 controls.
+    if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) return false
+  }
+  return true
+}
+
+/** The steps of the backend kit's `title_score`, for the sources in the browser. */
 export function titleScore(text: string, title: string): number {
   const needle = folded(text).trim()
   const hay = folded(title).trim()
@@ -218,7 +239,7 @@ export function recentSearches(namespace: string, workspace: () => string | numb
   function read(): GlobalSearchHit[] {
     try {
       const raw = JSON.parse(localStorage.getItem(key()) ?? '[]')
-      return Array.isArray(raw) ? raw.filter(item => item && typeof item.url === 'string' && item.url.startsWith('/') && !item.url.startsWith('//')).slice(0, RECENT_MAX) : []
+      return Array.isArray(raw) ? raw.filter(item => item && isAppPath(item.url)).slice(0, RECENT_MAX) : []
     } catch {
       return []
     }

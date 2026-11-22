@@ -109,6 +109,85 @@ test('the arrows move without leaving the field, wrap, and Enter opens the row',
   assert.equal(await page.evaluate(() => window.route()), '/lists/l1')
 })
 
+test('Enter before the answer for the text has come opens a row of that answer, not the last one', { skip }, async () => {
+  await openWithSlash()
+  await page.keyboard.type('rack')
+  await settled('rack')
+  await page.evaluate(() => { window.delays = { 'rack 2': 300 } })
+  await page.keyboard.type(' 2')
+  // The rows of "rack" are still on screen, but none of them can be picked.
+  assert.ok(await page.locator('.ik-gsearch__row[aria-disabled="true"]').count() > 0)
+  assert.equal(await page.locator('.ik-gsearch__row--active').count(), 0, 'no top hit or active row from the old answer')
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.equal(await page.evaluate(() => window.route()), '/things/t4', 'Rack 2, the top hit for "rack 2"')
+  assert.deepEqual(await page.evaluate(() => window.calls.map(call => call.text)), ['rack', 'rack 2'])
+})
+
+test('a hit or a recent that a browser would read as another origin is never opened', { skip }, async () => {
+  await page.evaluate(() => {
+    window.opened.length = 0
+    localStorage.setItem('inator:search:recent:fixture:w1', JSON.stringify([
+      { id: 'e1', title: 'Evil recent', url: '/\\\\evil.example/r' },
+      { id: 't2', title: 'Spare SSD', url: '/things/t2' },
+    ]))
+  })
+  const before = await page.evaluate(() => window.route())
+  await openWithSlash()
+  assert.deepEqual((await titles()).slice(0, 1), ['Spare SSD'], 'the off-app recent is dropped')
+  await page.keyboard.type('evil')
+  await settled('evil')
+  assert.deepEqual((await titles()).slice(0, 2), ['Evil backslash', 'Evil tab'])
+  await page.keyboard.press('Control+Enter')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Control+Enter')
+  await page.keyboard.press('Enter')
+  assert.deepEqual(await page.evaluate(() => window.opened), [])
+  assert.equal(await dialog().count(), 1, 'Enter on them does nothing')
+  assert.equal(await page.evaluate(() => window.route()), before)
+})
+
+test('a scope of another source asks the server nothing', { skip }, async () => {
+  await openWithSlash()
+  await page.keyboard.type('pages: thi')
+  await settled('pages: thi')
+  assert.deepEqual(await headings(), ['Pages'])
+  assert.deepEqual(await page.evaluate(() => window.calls), [])
+})
+
+test('the field takes at most what the server reads (200 characters)', { skip }, async () => {
+  await openWithSlash()
+  await page.keyboard.insertText('x'.repeat(250))
+  assert.equal((await field().inputValue()).length, 200)
+  await settled('x'.repeat(200))
+  assert.equal(await page.locator('.ik-gsearch__note--warn').count(), 0)
+})
+
+test('titles are matched the same in every locale, ß as ss', { skip }, async () => {
+  assert.equal(await page.evaluate(() => window.titleScore('strasse', 'Straße')), 1)
+  assert.equal(await page.evaluate(() => window.titleScore('i', 'I')), 1)
+})
+
+test('on a phone, closing the search gives the focus back to the magnifier', { skip }, async () => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  try {
+    await page.locator('.ik-app__search-button').click()
+    await dialog().waitFor()
+    await page.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
+    await page.locator('.ik-gsearch__cancel').click()
+    await closed()
+    await page.waitForFunction(() => document.activeElement?.classList.contains('ik-app__search-button'))
+    await page.keyboard.press('/')
+    await dialog().waitFor()
+  } finally {
+    if (await dialog().count()) {
+      await page.keyboard.press('Escape')
+      await closed()
+    }
+    await page.setViewportSize({ width: 1280, height: 720 })
+  }
+})
+
 test('PageDown jumps to the next group', { skip }, async () => {
   await openWithSlash()
   await page.keyboard.type('ssd')

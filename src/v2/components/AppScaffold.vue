@@ -155,8 +155,9 @@
         <!-- Focused in the tap itself: iOS raises the keyboard only for a
              focus inside the gesture, and keeps it as focus moves on to the
              dialog's field. -->
-        <input ref="searchProxy" class="ik-app__search-proxy" type="text" tabindex="-1" aria-hidden="true">
+        <input ref="searchProxy" class="ik-app__search-proxy" type="text" tabindex="-1" aria-hidden="true" @focus="onSearchProxyFocus">
         <button
+          ref="searchButton"
           type="button"
           class="ik-app__burger ik-app__search-button"
           :aria-label="searchLabel"
@@ -313,7 +314,7 @@ import type { AppAccount as Account, AppWorkspace } from '../shell/account'
 import type { AppBrandColors } from '../shell/brand'
 import type { NavEntry, NavItem } from '../shell/nav'
 import { icons } from '../icons/icons'
-import { installInputModality } from '../modality'
+import { focusQuietly, installInputModality } from '../modality'
 import { installSubmitShortcut } from '../submitShortcut'
 import { recentSearches, searchShortcut, type GlobalSearchSource } from '../globalSearch'
 import { provideWorkspaceScope } from '../shell/workspaceScope'
@@ -571,10 +572,23 @@ const drawerIn = drawerDialog.open
 // Global search: shown signed in, off the public pages and focus mode.
 const searchOpen = ref(false)
 const searchProxy = ref<HTMLInputElement | null>(null)
+const searchButton = ref<HTMLButtonElement | null>(null)
 const searching = computed(() => props.search.length > 0 && props.authenticated && !props.publicPage && !immersive.value)
+let proxyFocusing = false
 function openSearchFromTap() {
-  searchProxy.value?.focus({ preventScroll: true })
+  proxyFocusing = true
+  try {
+    searchProxy.value?.focus({ preventScroll: true })
+  } finally {
+    proxyFocusing = false
+  }
   searchOpen.value = true
+}
+// The proxy only carries the tap's focus into the dialog, so the dialog
+// takes it for its opener. Focus given back to it (hidden, aria-hidden, an
+// editable field that "/" ignores) goes on to the magnifier, quietly.
+function onSearchProxyFocus() {
+  if (!proxyFocusing && !searchOpen.value && searchButton.value) focusQuietly(searchButton.value)
 }
 function onSearchKey(event: KeyboardEvent) {
   if (!searching.value) return

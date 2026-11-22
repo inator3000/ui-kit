@@ -27,6 +27,7 @@
           :aria-activedescendant="activeId"
           :aria-label="label"
           :placeholder="placeholder"
+          maxlength="200"
           enterkeyhint="go"
           autocomplete="off"
           autocapitalize="off"
@@ -65,11 +66,12 @@
               :id="row.id"
               :key="row.id"
               class="ik-gsearch__row"
-              :class="{ 'ik-gsearch__row--active': row.index === active, 'ik-gsearch__row--more': row.kind === 'more' }"
+              :class="{ 'ik-gsearch__row--active': row.index === active, 'ik-gsearch__row--more': row.kind === 'more', 'ik-gsearch__row--stale': group.stale }"
               role="option"
               :aria-selected="row.index === active"
-              @pointermove="active = row.index"
-              @click="pick(row, $event)"
+              :aria-disabled="group.stale || undefined"
+              @pointermove="group.stale || (active = row.index)"
+              @click="group.stale || pick(row, $event)"
             >
               <template v-if="row.kind === 'hit'">
                 <span class="ik-gsearch__icon" aria-hidden="true"><component :is="iconOf(row.hit)" /></span>
@@ -143,6 +145,7 @@ import { IK_MOBILE_BREAKPOINT } from '../constants'
 import {
   GlobalSearchRateLimited,
   highlightParts,
+  isAppPath,
   parseScope,
   recentSearches,
   type GlobalSearchGroup,
@@ -193,7 +196,11 @@ const active = ref(0)
 const busy = ref(false)
 const limited = ref<number | null | false>(false)
 const offline = ref(false)
-const answers = shallowRef<(readonly GlobalSearchGroup[] | undefined)[]>([])
+// Each source's latest answer and the text (and scope) it answered. One for
+// an earlier text stays on screen while the current one loads, but inert: no
+// row of it can be moved to or picked, and it makes no top hit.
+type Answer = { key: string; groups: readonly GlobalSearchGroup[] }
+const answers = shallowRef<(Answer | undefined)[]>([])
 const recents = recentSearches(props.namespace, () => props.workspace)
 const recent = shallowRef<GlobalSearchHit[]>([])
 
@@ -213,37 +220,42 @@ const query = computed(() => {
   const typed = parseScope(text.value, scopes.value.map(one => one.key))
   return { scope: typed.scope ?? scope.value, text: typed.text }
 })
+const answerKey = (one: { scope: string | null; text: string }) => `${one.scope ?? ''}\u0000${one.text}`
 
 type Row =
   | { kind: 'hit'; id: string; index: number; hit: GlobalSearchHit }
   | { kind: 'more'; id: string; index: number; url: string }
-type ShownGroup = GlobalSearchGroup & { rows: Row[] }
+type ShownGroup = GlobalSearchGroup & { rows: Row[]; stale: boolean }
 
 const shown = computed<ShownGroup[]>(() => {
-  const groups: GlobalSearchGroup[] = []
+  const groups: (GlobalSearchGroup & { stale: boolean })[] = []
   if (!query.value.text && recent.value.length && !query.value.scope) {
-    groups.push({ key: 'recent', label: 'Recent', hits: recent.value.slice(0, 5) })
+    groups.push({ key: 'recent', label: 'Recent', hits: recent.value.slice(0, 5), stale: false })
   }
-  for (const answer of answers.value) groups.push(...(answer ?? []))
-  const exact = groups.flatMap(group => group.hits.filter(hit => hit.score === 1).map(hit => ({ group, hit })))
+  const current = answerKey(query.value)
+  for (const answer of answers.value) {
+    for (const group of answer?.groups ?? []) groups.push({ ...group, stale: answer!.key !== current })
+  }
+  const exact = groups.flatMap(group => (group.stale ? [] : group.hits.filter(hit => hit.score === 1)))
   let top: GlobalSearchHit | null = null
   if (query.value.text && exact.length === 1) {
-    top = exact[0]!.hit
-    groups.unshift({ key: 'top', label: 'Top hit', hits: [top] })
+    top = exact[0]!
+    groups.unshift({ key: 'top', label: 'Top hit', hits: [top], stale: false })
   }
   let index = 0
   return groups
     .map(group => {
       const hits = group.key === 'top' || !top ? group.hits : group.hits.filter(hit => hit !== top)
-      const rows: Row[] = hits.map(hit => ({ kind: 'hit' as const, id: `${listId}-${group.key}-${hit.id}`, index: index++, hit }))
-      if (group.moreUrl && group.total != null && group.total > group.hits.length) {
+      // A stale row has no index: the arrows, Enter and the pointer skip it.
+      const rows: Row[] = hits.map(hit => ({ kind: 'hit' as const, id: `${listId}-${group.key}-${hit.id}`, index: group.stale ? -1 : index++, hit }))
+      if (!group.stale && group.moreUrl && group.total != null && group.total > group.hits.length) {
         rows.push({ kind: 'more', id: `${listId}-${group.key}-more`, index: index++, url: group.moreUrl })
       }
       return { ...group, hits, rows }
     })
     .filter(group => group.rows.length || group.notice || group.error)
 })
-const rows = computed(() => shown.value.flatMap(group => group.rows))
+const rows = computed(() => shown.value.flatMap(group => group.rows).filter(row => row.index >= 0))
 const activeRow = computed(() => rows.value[active.value])
 const activeId = computed(() => activeRow.value?.id)
 const activeHit = computed(() => (activeRow.value?.kind === 'hit' ? activeRow.value.hit : null))
@@ -256,15 +268,19 @@ function iconOf(hit: GlobalSearchHit): Component | null {
 
 // Searching ---------------------------------------------------------------
 
-const cache = new Map<string, (readonly GlobalSearchGroup[])[]>()
+const cache = new Map<string, Answer[]>()
 let controller: AbortController | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let generation = 0
+// Enter pressed while the current text's answer was still on its way: it
+// opens the active row once that answer is in, never a row of the last one.
+let enterPending: { ctrlKey: boolean; metaKey: boolean } | null = null
 
 function run() {
   const { text: typed, scope: within } = query.value
-  const key = `${within ?? ''}\u0000${typed}`
+  const key = answerKey(query.value)
   const mine = ++generation
+  enterPending = null
   clearTimeout(timer)
   controller?.abort()
   controller = new AbortController()
@@ -278,10 +294,10 @@ function run() {
     active.value = 0
     return
   }
-  const next: (readonly GlobalSearchGroup[] | undefined)[] = props.sources.map(() => undefined)
+  const next: (Answer | undefined)[] = props.sources.map(() => undefined)
   const settle = (at: number, groups: readonly GlobalSearchGroup[]) => {
     if (mine !== generation) return
-    next[at] = groups
+    next[at] = { key, groups }
     answers.value = [...next]
   }
   // The local sources answer first; the remote ones keep the previous
@@ -292,7 +308,7 @@ function run() {
     void source.search(typed, { signal, scope: within }).then(groups => settle(at, groups), () => settle(at, []))
   })
   if (!typed || !remote.length) {
-    remote.forEach(({ at }) => { next[at] = [] })
+    remote.forEach(({ at }) => { next[at] = { key, groups: [] } })
     answers.value = [...next]
     busy.value = false
     active.value = 0
@@ -311,7 +327,15 @@ function run() {
     ))).then(() => {
       if (mine !== generation) return
       busy.value = false
-      if (!limited.value && !offline.value) cache.set(key, [...next] as (readonly GlobalSearchGroup[])[])
+      if (!limited.value && !offline.value) cache.set(key, [...next] as Answer[])
+      const opener = enterPending
+      enterPending = null
+      if (opener && !limited.value && !offline.value) {
+        void nextTick(() => {
+          const row = activeRow.value
+          if (row && show.value && mine === generation) pick(row, opener)
+        })
+      }
     })
   }, props.debounceMs)
   active.value = 0
@@ -326,6 +350,7 @@ watch(show, value => {
   } else {
     controller?.abort()
     clearTimeout(timer)
+    enterPending = null
     cache.clear()
     text.value = ''
     scope.value = null
@@ -343,7 +368,7 @@ function move(by: number) {
 }
 
 function jumpGroup(by: 1 | -1) {
-  const groups = shown.value
+  const groups = shown.value.filter(group => !group.stale)
   const at = groups.findIndex(group => group.rows.some(row => row.index === active.value))
   const next = groups[(at + by + groups.length) % groups.length]
   if (next?.rows[0]) { active.value = next.rows[0].index; move(0) }
@@ -357,6 +382,11 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'PageUp') { event.preventDefault(); jumpGroup(-1) }
   else if (event.key === 'Enter') {
     event.preventDefault()
+    if (busy.value) {
+      // The rows on screen may answer an earlier text: wait for this one's.
+      enterPending = { ctrlKey: event.ctrlKey, metaKey: event.metaKey }
+      return
+    }
     const row = activeRow.value
     if (row) pick(row, event)
   } else if (event.key === 'Escape' && text.value) {
@@ -382,9 +412,10 @@ function onScopeKeydown(event: KeyboardEvent) {
   void nextTick(() => (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
 }
 
-function pick(row: Row, event: KeyboardEvent | MouseEvent) {
+function pick(row: Row, event: { ctrlKey: boolean; metaKey: boolean }) {
   const url = row.kind === 'hit' ? row.hit.url : row.url
-  if (!url.startsWith('/') || url.startsWith('//')) return
+  // Only this application's paths, as the backend kit allows them.
+  if (!isAppPath(url)) return
   if (row.kind === 'hit') {
     recents.add(row.hit)
     emit('pick', row.hit)
@@ -571,6 +602,8 @@ defineExpose({ focus: () => input.value?.focus() })
 .ik-gsearch__icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--color-surface-inset, rgba(255, 255, 255, .05)); color: var(--color-text-muted); }
 .ik-gsearch__icon svg { width: 16px; height: 16px; }
 .ik-gsearch__row--more .ik-gsearch__icon { background: none; }
+/* An earlier text's answer while this one loads: shown, not pickable. */
+.ik-gsearch__row--stale { opacity: .5; cursor: default; }
 .ik-gsearch__row--more .ik-gsearch__title { color: var(--color-brand); font-size: 13.5px; }
 .ik-gsearch__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .ik-gsearch__title, .ik-gsearch__subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

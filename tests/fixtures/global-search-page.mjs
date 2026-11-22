@@ -8,10 +8,14 @@
 // `window.signOut()` signs out. For global-search-browser.test.mjs.
 import { createApp, h, ref } from 'vue'
 import { RouterView, createRouter, createWebHashHistory } from 'vue-router'
-import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource } from '../../dist/v2.js'
+import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource, titleScore } from '../../dist/v2.js'
 import { ApiError } from '../../dist/api.js'
 
 window.calls = []
+window.titleScore = titleScore
+// What window.open was asked to open (Ctrl/⌘ Enter).
+window.opened = []
+window.open = (url) => { window.opened.push(url); return null }
 window.delays = {}
 window.refuse = false
 
@@ -20,6 +24,9 @@ const things = [
   { id: 't2', title: 'Spare SSD', subtitle: 'Closet', url: '/things/t2', icon: 'inventory' },
   { id: 't3', title: 'Rack', subtitle: 'Basement', url: '/things/t3', icon: 'storage' },
   { id: 't4', title: 'Rack 2', subtitle: 'Basement', url: '/things/t4', icon: 'storage' },
+  // Hits leading off the application, as a browser reads them.
+  { id: 'e1', title: 'Evil backslash', subtitle: null, url: '/\\evil.example/x', icon: null },
+  { id: 'e2', title: 'Evil tab', subtitle: null, url: '/\t/evil.example/y', icon: null },
 ]
 const lists = [{ id: 'l1', title: 'SSD upgrades', subtitle: '3 things', url: '/lists/l1', icon: 'lists' }]
 
