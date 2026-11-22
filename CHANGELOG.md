@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.90.0 — 2026-11-22
+
+A minor release: global search for backend-kit 1.18.0's `GET /search`. The
+shell changes only for an app that passes `search`. No API is removed or
+renamed.
+
 ### Added
 
 - Global search (docs/global-search.md): `AppScaffold`'s new `search` prop
