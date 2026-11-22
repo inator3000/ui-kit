@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Added
+
+- Global search (docs/global-search.md): `AppScaffold`'s new `search` prop
+  (with `searchLayout`, `searchNamespace`, `searchLabel`,
+  `searchPlaceholder`) shows "Search /" in the sidebar and a magnifier in
+  the phone bar, and opens `GlobalSearch` on `/` (outside fields, menus and
+  dialogs) or `Ctrl K` / `⌘ K`. A combobox over grouped results: arrows,
+  PageUp/PageDown, Enter (Ctrl/⌘ Enter in a new tab), Esc clears then
+  closes, `key:` or chips to scope, recents per app and workspace, a top
+  hit, 429 and offline notes. Sources: `createApiSearchSource` (the backend
+  kit's `GET /search`) and `navSearchSource` (the menu's pages), plus
+  `titleScore`, `highlightParts`, `parseScope`, `searchShortcut` and
+  `recentSearches`. Without `search` nothing changes.
+
 ## 1.89.0 — 2026-11-22
 
 A minor release: the single sign-on parts for backend-kit 1.17.0's

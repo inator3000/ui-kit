@@ -50,6 +50,23 @@ export type { TextTab } from './components/textTabs'
 export { parseNumber } from './number'
 export { default as FormSection } from './components/FormSection.vue'
 export { default as SearchInput } from './components/SearchInput.vue'
+export { default as GlobalSearch } from './components/GlobalSearch.vue'
+export {
+  GlobalSearchRateLimited,
+  createApiSearchSource,
+  highlightParts,
+  navSearchSource,
+  parseScope,
+  recentSearches,
+  searchShortcut,
+  titleScore,
+  type ApiSearchSourceOptions,
+  type GlobalSearchContext,
+  type GlobalSearchGroup,
+  type GlobalSearchHit,
+  type GlobalSearchScope,
+  type GlobalSearchSource,
+} from './globalSearch'
 export { default as FilterToolbar } from './components/FilterToolbar.vue'
 export { default as FilterField } from './components/FilterField.vue'
 export { default as SelectChip } from './components/SelectChip.vue'

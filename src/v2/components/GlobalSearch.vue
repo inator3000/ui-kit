@@ -1,0 +1,647 @@
+<template>
+  <dialog
+    ref="dialog"
+    class="ik-gsearch"
+    :class="[`ik-gsearch--${layout}`, { 'ik-gsearch--open': open, 'ik-gsearch--phone': phone }]"
+    :aria-label="label"
+    @cancel="control.onCancel"
+    @close="control.onClose"
+    @pointerdown="control.onPointerdown"
+    @click="control.onClick"
+  >
+    <div ref="panel" class="ik-gsearch__panel">
+      <div class="ik-gsearch__bar">
+        <button v-if="phone && layout === 'inline'" type="button" class="ik-gsearch__back" :aria-label="closeLabel" @click="close">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <svg v-else class="ik-gsearch__glass" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10.5 10.5L14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+        <input
+          ref="input"
+          v-model="text"
+          class="ik-gsearch__input"
+          type="search"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded="true"
+          :aria-controls="listId"
+          :aria-activedescendant="activeId"
+          :aria-label="label"
+          :placeholder="placeholder"
+          enterkeyhint="go"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          @keydown="onKeydown"
+        >
+        <span v-if="busy" class="ik-gsearch__spinner" aria-hidden="true" />
+        <button v-if="phone && layout !== 'inline'" type="button" class="ik-gsearch__cancel" @click="close">{{ cancelLabel }}</button>
+        <kbd v-else-if="!phone" class="ik-gsearch__esc">Esc</kbd>
+      </div>
+      <div v-if="scopes.length > 1" class="ik-gsearch__scopes" role="radiogroup" :aria-label="scopeLabel" @keydown="onScopeKeydown">
+        <button
+          v-for="one in scopeChoices"
+          :key="one.key ?? ''"
+          type="button"
+          role="radio"
+          class="ik-gsearch__scope"
+          :aria-checked="scope === one.key"
+          :tabindex="scope === one.key ? 0 : -1"
+          @click="setScope(one.key)"
+        >{{ one.label }}</button>
+      </div>
+      <div class="ik-gsearch__body">
+        <div :id="listId" class="ik-gsearch__results" role="listbox" :aria-label="resultsLabel" :aria-busy="busy">
+          <p v-if="limited !== false" class="ik-gsearch__note ik-gsearch__note--warn" role="status">
+            {{ limited === null ? 'Searching too fast. Try again in a moment.' : `Searching too fast. Try again in ${limited} s.` }}
+          </p>
+          <p v-if="offline" class="ik-gsearch__note ik-gsearch__note--warn" role="status">Couldn’t search right now. Showing what this page knows.</p>
+          <div v-for="group in shown" :key="group.key" class="ik-gsearch__group" role="group" :aria-labelledby="`${listId}-${group.key}`">
+            <div :id="`${listId}-${group.key}`" class="ik-gsearch__heading">
+              <span>{{ group.label }}</span>
+              <span v-if="group.total != null && group.total > group.hits.length" class="ik-gsearch__count">{{ group.total }}</span>
+            </div>
+            <div
+              v-for="row in group.rows"
+              :id="row.id"
+              :key="row.id"
+              class="ik-gsearch__row"
+              :class="{ 'ik-gsearch__row--active': row.index === active, 'ik-gsearch__row--more': row.kind === 'more' }"
+              role="option"
+              :aria-selected="row.index === active"
+              @pointermove="active = row.index"
+              @click="pick(row, $event)"
+            >
+              <template v-if="row.kind === 'hit'">
+                <span class="ik-gsearch__icon" aria-hidden="true"><component :is="iconOf(row.hit)" /></span>
+                <span class="ik-gsearch__text">
+                  <span class="ik-gsearch__title"><template v-for="(part, at) in highlightParts(row.hit.title, query.text)" :key="at"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
+                  <span v-if="row.hit.subtitle" class="ik-gsearch__subtitle">{{ row.hit.subtitle }}</span>
+                </span>
+                <span v-if="row.index === active && !phone" class="ik-gsearch__enter" aria-hidden="true">↵</span>
+              </template>
+              <template v-else>
+                <span class="ik-gsearch__icon" aria-hidden="true" />
+                <span class="ik-gsearch__text"><span class="ik-gsearch__title">See all {{ group.total ?? '' }} {{ group.label.toLowerCase() }} →</span></span>
+              </template>
+            </div>
+            <p v-if="group.notice" class="ik-gsearch__note">{{ group.notice }}</p>
+            <p v-if="group.error" class="ik-gsearch__note ik-gsearch__note--warn">{{ group.error === 'timeout' ? `${group.label} took too long.` : `Couldn’t search ${group.label.toLowerCase()}.` }}</p>
+          </div>
+          <p v-if="!shown.length && !busy" class="ik-gsearch__empty">{{ query.text ? `Nothing found for “${query.text}”.` : emptyLabel }}</p>
+        </div>
+        <aside v-if="layout === 'preview' && !phone" class="ik-gsearch__preview" aria-live="polite">
+          <slot name="preview" :hit="activeHit">
+            <template v-if="activeHit">
+              <div class="ik-gsearch__preview-icon" aria-hidden="true"><component :is="iconOf(activeHit)" /></div>
+              <h3 class="ik-gsearch__preview-title">{{ activeHit.title }}</h3>
+              <p v-if="activeHit.subtitle" class="ik-gsearch__preview-sub">{{ activeHit.subtitle }}</p>
+              <dl v-if="activeHit.meta" class="ik-gsearch__meta">
+                <template v-for="(value, key) in activeHit.meta" :key="key">
+                  <template v-if="value !== null && value !== ''"><dt>{{ key }}</dt><dd>{{ value }}</dd></template>
+                </template>
+              </dl>
+            </template>
+            <p v-else class="ik-gsearch__preview-empty">Move through the results to see one here.</p>
+          </slot>
+        </aside>
+      </div>
+      <footer v-if="!phone" class="ik-gsearch__keys" aria-hidden="true">
+        <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+        <span><kbd>↵</kbd> open</span>
+        <span><kbd>{{ mac ? '⌘' : 'Ctrl' }}</kbd><kbd>↵</kbd> new tab</span>
+        <span><kbd>Tab</kbd> scope</span>
+        <span class="ik-gsearch__keys-end"><kbd>Esc</kbd> close</span>
+      </footer>
+    </div>
+  </dialog>
+</template>
+
+<script setup lang="ts">
+// The shell's search dialog (AppScaffold `search`), opened by "/", Ctrl K or
+// ⌘ K, or the shell's search button. One field, focus never leaves it
+// (combobox + listbox, `aria-activedescendant`): the arrows move through the
+// rows of every group, PageDown/PageUp jump a group, Enter opens, Ctrl or ⌘
+// Enter opens in a new tab, Escape clears the text, then closes. A leading
+// `key:` naming a scope narrows to it, as the chips do.
+//
+// Sources answer in their order; local ones (the menu's pages) at once, the
+// others 120ms after the typing stops, the previous request aborted, each
+// text's answer kept while the dialog is open. Only the latest text's answer
+// is ever shown. With no text: the recent picks of this workspace and the
+// pages. A lone exact title (score 1) across the groups leads as "Top hit".
+//
+// `layout`: 'palette' (a dialog under the top), 'preview' (wider, the active
+// row's details beside the list; a bottom sheet on a phone, its field at the
+// thumb), 'inline' (by the sidebar on a desktop, the top bar turned field on
+// a phone). On a phone the panel fills the visual viewport, above the keyboard.
+import { computed, nextTick, ref, shallowRef, useId, watch, type Component } from 'vue'
+import { useRouter } from 'vue-router'
+import { useDialog } from '../composables/useDialog'
+import { useKeyboardInset } from '../composables/useKeyboardInset'
+import { useMediaQuery } from '../composables/useMediaQuery'
+import { IK_MOBILE_BREAKPOINT } from '../constants'
+import {
+  GlobalSearchRateLimited,
+  highlightParts,
+  parseScope,
+  recentSearches,
+  type GlobalSearchGroup,
+  type GlobalSearchHit,
+  type GlobalSearchSource,
+} from '../globalSearch'
+import { navIcons } from '../icons/icons'
+
+const props = withDefaults(defineProps<{
+  sources: readonly GlobalSearchSource[]
+  layout?: 'palette' | 'preview' | 'inline'
+  /** Recents are kept per `namespace` (the application) and `workspace`. */
+  namespace: string
+  workspace?: string | number | null
+  label?: string
+  placeholder?: string
+  resultsLabel?: string
+  scopeLabel?: string
+  cancelLabel?: string
+  closeLabel?: string
+  emptyLabel?: string
+  debounceMs?: number
+}>(), {
+  layout: 'palette',
+  workspace: null,
+  label: 'Search',
+  placeholder: 'Search…',
+  resultsLabel: 'Results',
+  scopeLabel: 'Search in',
+  cancelLabel: 'Cancel',
+  closeLabel: 'Close search',
+  emptyLabel: 'Type to search.',
+  debounceMs: 120,
+})
+const show = defineModel<boolean>('show', { default: false })
+const emit = defineEmits<{ pick: [hit: GlobalSearchHit] }>()
+
+const router = (() => { try { return useRouter() } catch { return undefined } })()
+const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
+const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+const listId = `ik-gsearch-${useId()}`
+const dialog = ref<HTMLDialogElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
+const input = ref<HTMLInputElement | null>(null)
+const text = ref('')
+const scope = ref<string | null>(null)
+const active = ref(0)
+const busy = ref(false)
+const limited = ref<number | null | false>(false)
+const offline = ref(false)
+const answers = shallowRef<(readonly GlobalSearchGroup[] | undefined)[]>([])
+const recents = recentSearches(props.namespace, () => props.workspace)
+const recent = shallowRef<GlobalSearchHit[]>([])
+
+const control = useDialog({
+  dialog,
+  panel,
+  show: () => show.value,
+  dismiss: () => { show.value = false },
+  shown: () => { input.value?.focus({ preventScroll: true }); input.value?.select() },
+})
+const open = control.open
+useKeyboardInset(panel, computed(() => show.value && phone.value))
+
+const scopes = computed(() => props.sources.flatMap(source => source.scopes))
+const scopeChoices = computed(() => [{ key: null as string | null, label: 'All' }, ...scopes.value])
+const query = computed(() => {
+  const typed = parseScope(text.value, scopes.value.map(one => one.key))
+  return { scope: typed.scope ?? scope.value, text: typed.text }
+})
+
+type Row =
+  | { kind: 'hit'; id: string; index: number; hit: GlobalSearchHit }
+  | { kind: 'more'; id: string; index: number; url: string }
+type ShownGroup = GlobalSearchGroup & { rows: Row[] }
+
+const shown = computed<ShownGroup[]>(() => {
+  const groups: GlobalSearchGroup[] = []
+  if (!query.value.text && recent.value.length && !query.value.scope) {
+    groups.push({ key: 'recent', label: 'Recent', hits: recent.value.slice(0, 5) })
+  }
+  for (const answer of answers.value) groups.push(...(answer ?? []))
+  const exact = groups.flatMap(group => group.hits.filter(hit => hit.score === 1).map(hit => ({ group, hit })))
+  let top: GlobalSearchHit | null = null
+  if (query.value.text && exact.length === 1) {
+    top = exact[0]!.hit
+    groups.unshift({ key: 'top', label: 'Top hit', hits: [top] })
+  }
+  let index = 0
+  return groups
+    .map(group => {
+      const hits = group.key === 'top' || !top ? group.hits : group.hits.filter(hit => hit !== top)
+      const rows: Row[] = hits.map(hit => ({ kind: 'hit' as const, id: `${listId}-${group.key}-${hit.id}`, index: index++, hit }))
+      if (group.moreUrl && group.total != null && group.total > group.hits.length) {
+        rows.push({ kind: 'more', id: `${listId}-${group.key}-more`, index: index++, url: group.moreUrl })
+      }
+      return { ...group, hits, rows }
+    })
+    .filter(group => group.rows.length || group.notice || group.error)
+})
+const rows = computed(() => shown.value.flatMap(group => group.rows))
+const activeRow = computed(() => rows.value[active.value])
+const activeId = computed(() => activeRow.value?.id)
+const activeHit = computed(() => (activeRow.value?.kind === 'hit' ? activeRow.value.hit : null))
+
+function iconOf(hit: GlobalSearchHit): Component | null {
+  const icon = hit.icon
+  if (icon && typeof icon !== 'string') return icon
+  return (icon && (navIcons as Record<string, Component>)[icon]) || navIcons.search || null
+}
+
+// Searching ---------------------------------------------------------------
+
+const cache = new Map<string, (readonly GlobalSearchGroup[])[]>()
+let controller: AbortController | null = null
+let timer: ReturnType<typeof setTimeout> | undefined
+let generation = 0
+
+function run() {
+  const { text: typed, scope: within } = query.value
+  const key = `${within ?? ''}\u0000${typed}`
+  const mine = ++generation
+  clearTimeout(timer)
+  controller?.abort()
+  controller = new AbortController()
+  const signal = controller.signal
+  limited.value = false
+  offline.value = false
+  const hit = cache.get(key)
+  if (hit) {
+    answers.value = hit
+    busy.value = false
+    active.value = 0
+    return
+  }
+  const next: (readonly GlobalSearchGroup[] | undefined)[] = props.sources.map(() => undefined)
+  const settle = (at: number, groups: readonly GlobalSearchGroup[]) => {
+    if (mine !== generation) return
+    next[at] = groups
+    answers.value = [...next]
+  }
+  // The local sources answer first; the remote ones keep the previous
+  // answer on screen until theirs arrives (no flash of nothing).
+  const remote = props.sources.map((source, at) => ({ source, at })).filter(({ source }) => !source.local)
+  props.sources.forEach((source, at) => {
+    if (!source.local) { next[at] = answers.value[at]; return }
+    void source.search(typed, { signal, scope: within }).then(groups => settle(at, groups), () => settle(at, []))
+  })
+  if (!typed || !remote.length) {
+    remote.forEach(({ at }) => { next[at] = [] })
+    answers.value = [...next]
+    busy.value = false
+    active.value = 0
+    return
+  }
+  busy.value = true
+  timer = setTimeout(() => {
+    void Promise.all(remote.map(({ source, at }) => source.search(typed, { signal, scope: within }).then(
+      groups => { settle(at, groups) },
+      error => {
+        if (signal.aborted || mine !== generation) return
+        if (error instanceof GlobalSearchRateLimited) limited.value = error.retryAfter
+        else offline.value = true
+        settle(at, [])
+      },
+    ))).then(() => {
+      if (mine !== generation) return
+      busy.value = false
+      if (!limited.value && !offline.value) cache.set(key, [...next] as (readonly GlobalSearchGroup[])[])
+    })
+  }, props.debounceMs)
+  active.value = 0
+}
+
+watch(query, run, { deep: true })
+watch(rows, () => { if (active.value >= rows.value.length) active.value = 0 })
+watch(show, value => {
+  if (value) {
+    recent.value = recents.read()
+    run()
+  } else {
+    controller?.abort()
+    clearTimeout(timer)
+    cache.clear()
+    text.value = ''
+    scope.value = null
+  }
+}, { immediate: true })
+watch(() => props.workspace, () => { cache.clear(); recent.value = recents.read() })
+
+// Keys --------------------------------------------------------------------
+
+function move(by: number) {
+  const count = rows.value.length
+  if (!count) return
+  active.value = (active.value + by + count) % count
+  void nextTick(() => document.getElementById(activeId.value ?? '')?.scrollIntoView({ block: 'nearest' }))
+}
+
+function jumpGroup(by: 1 | -1) {
+  const groups = shown.value
+  const at = groups.findIndex(group => group.rows.some(row => row.index === active.value))
+  const next = groups[(at + by + groups.length) % groups.length]
+  if (next?.rows[0]) { active.value = next.rows[0].index; move(0) }
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.isComposing) return
+  if (event.key === 'ArrowDown') { event.preventDefault(); move(1) }
+  else if (event.key === 'ArrowUp') { event.preventDefault(); move(-1) }
+  else if (event.key === 'PageDown') { event.preventDefault(); jumpGroup(1) }
+  else if (event.key === 'PageUp') { event.preventDefault(); jumpGroup(-1) }
+  else if (event.key === 'Enter') {
+    event.preventDefault()
+    const row = activeRow.value
+    if (row) pick(row, event)
+  } else if (event.key === 'Escape' && text.value) {
+    // The first Escape clears; the dialog's own cancel then closes.
+    event.preventDefault()
+    event.stopPropagation()
+    text.value = ''
+  }
+}
+
+function setScope(key: string | null) {
+  scope.value = key
+  input.value?.focus({ preventScroll: true })
+}
+
+function onScopeKeydown(event: KeyboardEvent) {
+  if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
+  event.preventDefault()
+  const choices = scopeChoices.value
+  const at = choices.findIndex(one => one.key === scope.value)
+  const next = choices[(at + (event.key === 'ArrowRight' ? 1 : -1) + choices.length) % choices.length]!
+  scope.value = next.key
+  void nextTick(() => (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
+}
+
+function pick(row: Row, event: KeyboardEvent | MouseEvent) {
+  const url = row.kind === 'hit' ? row.hit.url : row.url
+  if (!url.startsWith('/') || url.startsWith('//')) return
+  if (row.kind === 'hit') {
+    recents.add(row.hit)
+    emit('pick', row.hit)
+  }
+  if (event.ctrlKey || event.metaKey) {
+    window.open(url, '_blank', 'noopener')
+    return
+  }
+  show.value = false
+  if (router) void router.push(url).catch(() => undefined)
+  else window.location.assign(url)
+}
+
+function close() {
+  show.value = false
+}
+
+defineExpose({ focus: () => input.value?.focus() })
+</script>
+
+<style>
+.ik-gsearch {
+  --ik-gsearch-width: 640px;
+  --ik-gsearch-radius: 14px;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-strong);
+  overflow: visible;
+}
+.ik-gsearch[open] { display: block; }
+.ik-gsearch::backdrop { background: rgba(0, 0, 0, .5); opacity: 0; transition: opacity .18s ease; }
+.ik-gsearch--open::backdrop { opacity: 1; }
+.ik-gsearch--inline:not(.ik-gsearch--phone)::backdrop { background: rgba(0, 0, 0, .18); }
+
+.ik-gsearch__panel {
+  position: absolute;
+  top: 12vh;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--ik-gsearch-width), calc(100vw - 28px));
+  max-height: min(560px, 76vh);
+  border: 1px solid var(--color-border);
+  border-radius: var(--ik-gsearch-radius);
+  background: var(--color-surface-raised);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .5), 0 8px 24px rgba(0, 0, 0, .35);
+  opacity: 0;
+  transform: translateX(-50%) translateY(-8px) scale(.98);
+  transition: opacity .18s ease, transform .18s cubic-bezier(.32, .72, 0, 1);
+}
+.ik-gsearch--open > .ik-gsearch__panel { opacity: 1; transform: translateX(-50%); }
+.ik-gsearch--preview { --ik-gsearch-width: 880px; }
+.ik-gsearch--preview .ik-gsearch__panel { height: min(520px, 76vh); }
+
+/* In the shell: beside the sidebar, at its search pill's height. */
+.ik-gsearch--inline:not(.ik-gsearch--phone) .ik-gsearch__panel {
+  top: 10px;
+  left: calc(var(--ik-app-sidebar-width, 200px) + 8px);
+  width: min(560px, calc(100vw - var(--ik-app-sidebar-width, 200px) - 24px));
+  max-height: calc(100vh - 20px);
+  transform: translateX(-6px);
+}
+.ik-gsearch--inline.ik-gsearch--open:not(.ik-gsearch--phone) > .ik-gsearch__panel { transform: none; }
+
+.ik-gsearch__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 54px;
+  border-bottom: 1px solid var(--color-border);
+}
+.ik-gsearch__glass { flex: none; width: 18px; height: 18px; color: var(--color-text-muted); }
+.ik-gsearch__input {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 17px;
+}
+.ik-gsearch__input::placeholder { color: var(--color-text-dim, var(--color-text-muted)); }
+.ik-gsearch__input::-webkit-search-decoration,
+.ik-gsearch__input::-webkit-search-cancel-button { appearance: none; }
+.ik-gsearch kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  color: var(--color-text-muted);
+  font: 11px/1 var(--ik-font-mono, ui-monospace, monospace);
+}
+.ik-gsearch__spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--color-border);
+  border-top-color: var(--color-brand);
+  border-radius: 50%;
+  animation: ik-gsearch-spin .7s linear infinite;
+}
+@keyframes ik-gsearch-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ik-gsearch__spinner { animation: none; } }
+.ik-gsearch__cancel,
+.ik-gsearch__back {
+  flex: none;
+  border: 0;
+  background: none;
+  color: var(--color-brand);
+  font: inherit;
+  font-size: 16px;
+  padding: 8px 2px;
+  cursor: pointer;
+}
+.ik-gsearch__back { display: grid; place-items: center; width: 36px; height: 36px; margin-left: -8px; color: var(--color-text); }
+.ik-gsearch__back svg { width: 20px; height: 20px; }
+
+.ik-gsearch__scopes {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--color-border);
+}
+.ik-gsearch__scope {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.ik-gsearch__scope[aria-checked='true'] {
+  border-color: color-mix(in srgb, var(--color-brand) 55%, transparent);
+  background: color-mix(in srgb, var(--color-brand) 16%, transparent);
+  color: var(--color-text-strong);
+}
+.ik-gsearch__scope:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+
+.ik-gsearch__body { display: flex; flex: 1; min-height: 0; }
+.ik-gsearch__results { flex: 1; min-width: 0; overflow-y: auto; padding: 6px 6px 10px; overscroll-behavior: contain; }
+.ik-gsearch__group + .ik-gsearch__group { margin-top: 4px; }
+.ik-gsearch__heading {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 10px 4px;
+  color: var(--color-text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.ik-gsearch__count { font-family: var(--ik-font-mono, ui-monospace, monospace); font-weight: 500; letter-spacing: 0; }
+.ik-gsearch__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.ik-gsearch__row--active { background: color-mix(in srgb, var(--color-brand) 14%, transparent); }
+.ik-gsearch__row--active .ik-gsearch__icon { color: var(--color-brand); }
+.ik-gsearch__icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--color-surface-inset, rgba(255, 255, 255, .05)); color: var(--color-text-muted); }
+.ik-gsearch__icon svg { width: 16px; height: 16px; }
+.ik-gsearch__row--more .ik-gsearch__icon { background: none; }
+.ik-gsearch__row--more .ik-gsearch__title { color: var(--color-brand); font-size: 13.5px; }
+.ik-gsearch__text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.ik-gsearch__title, .ik-gsearch__subtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ik-gsearch__title { color: var(--color-text-strong); font-size: 14.5px; }
+.ik-gsearch__title mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-brand) 70%, transparent); text-underline-offset: 3px; }
+.ik-gsearch__subtitle { color: var(--color-text-muted); font-size: 12.5px; }
+.ik-gsearch__enter { color: var(--color-text-muted); font-size: 13px; }
+.ik-gsearch__note { margin: 2px 10px 6px; color: var(--color-text-muted); font-size: 12.5px; }
+.ik-gsearch__note--warn { color: var(--color-warning, #e8b64c); }
+.ik-gsearch__empty { margin: 28px 16px; color: var(--color-text-muted); text-align: center; }
+
+.ik-gsearch__preview {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  width: 300px;
+  padding: 20px;
+  border-left: 1px solid var(--color-border);
+  overflow-y: auto;
+}
+.ik-gsearch__preview-icon { display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; border-radius: 10px; background: var(--color-surface-inset, rgba(255, 255, 255, .04)); color: var(--color-text-muted); }
+.ik-gsearch__preview-icon svg { width: 40px; height: 40px; }
+.ik-gsearch__preview-title { margin: 14px 0 2px; font-size: 17px; font-weight: 600; }
+.ik-gsearch__preview-sub { margin: 0 0 12px; color: var(--color-text-muted); font-size: 13px; }
+.ik-gsearch__preview-empty { margin: auto 0; color: var(--color-text-muted); font-size: 13px; text-align: center; }
+.ik-gsearch__meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+.ik-gsearch__meta dt { color: var(--color-text-muted); }
+.ik-gsearch__meta dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ik-gsearch__keys {
+  display: flex;
+  gap: 16px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+.ik-gsearch__keys span { display: inline-flex; align-items: center; gap: 4px; }
+.ik-gsearch__keys-end { margin-left: auto; }
+
+/* A phone: the whole visual viewport, above the keyboard. */
+.ik-gsearch--phone .ik-gsearch__panel {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--ik-visual-viewport-height, 100dvh);
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  transform: translateY(12px);
+  padding-top: env(safe-area-inset-top);
+}
+.ik-gsearch--phone.ik-gsearch--open > .ik-gsearch__panel { transform: none; }
+.ik-gsearch--phone .ik-gsearch__bar { min-height: 57px; padding: 0 12px 0 16px; }
+.ik-gsearch--phone .ik-gsearch__input { font-size: 16px; } /* 16px: iOS does not zoom in */
+.ik-gsearch--phone .ik-gsearch__row { min-height: 52px; }
+/* The phone sheet of 'preview': the field at the thumb, results above it. */
+.ik-gsearch--phone.ik-gsearch--preview .ik-gsearch__panel {
+  top: auto;
+  bottom: var(--ik-keyboard-inset, 0px);
+  height: min(78dvh, calc(var(--ik-visual-viewport-height, 100dvh) - 24px));
+  flex-direction: column-reverse;
+  border-top: 1px solid var(--color-border);
+  border-radius: 16px 16px 0 0;
+  padding: 0 0 env(safe-area-inset-bottom);
+}
+.ik-gsearch--phone.ik-gsearch--preview .ik-gsearch__bar { border-top: 1px solid var(--color-border); border-bottom: 0; }
+.ik-gsearch--phone.ik-gsearch--preview .ik-gsearch__scopes { border-top: 1px solid var(--color-border); border-bottom: 0; }
+.ik-gsearch--phone.ik-gsearch--preview .ik-gsearch__results { display: flex; flex-direction: column-reverse; }
+.ik-gsearch--phone.ik-gsearch--preview .ik-gsearch__results > * { flex: none; }
+/* 'inline' on a phone: the top bar turned field, in the bar's colours. */
+.ik-gsearch--phone.ik-gsearch--inline .ik-gsearch__bar { background: var(--ik-app-chrome, var(--color-surface-0)); }
+</style>

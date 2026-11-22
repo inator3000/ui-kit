@@ -8,6 +8,16 @@
   <!-- Where `useDiscardGuard` and `useConfirmAction` ask, on both branches
        too: the kit's ConfirmDialog with no naive dialog provider. -->
   <ConfirmHost />
+  <GlobalSearch
+    v-if="searching"
+    v-model:show="searchOpen"
+    :sources="search"
+    :layout="searchLayout"
+    :namespace="searchNamespace ?? brandName"
+    :workspace="activeWorkspace ?? null"
+    :label="searchLabel"
+    :placeholder="searchPlaceholder"
+  />
 
   <div v-if="publicPage || !authenticated" class="ik-app-public" v-bind="$attrs">
     <div v-if="signOutFailed && !authenticated" class="ik-app-public__notice">
@@ -46,6 +56,20 @@
         >
         <slot v-else name="brand" :collapsed="false"><InatorLogo :name="brandName" :size="20" /></slot>
       </a>
+      <button
+        v-if="searching"
+        type="button"
+        class="ik-app__search"
+        :aria-label="collapsed ? searchLabel : undefined"
+        :title="collapsed ? `${searchLabel} (/)` : undefined"
+        aria-haspopup="dialog"
+        :aria-expanded="searchOpen"
+        aria-keyshortcuts="/ Control+K Meta+K"
+        @click="searchOpen = true"
+      >
+        <component :is="icons.search" />
+        <template v-if="!collapsed"><span class="ik-app__search-label">{{ searchLabel }}</span><kbd>/</kbd></template>
+      </button>
       <nav class="ik-app__nav" :aria-label="navLabel">
         <AppNav
           :entries="nav"
@@ -127,6 +151,22 @@
       <a class="ik-app__home ik-app__home--bar" :href="homeHref" :aria-label="homeAriaLabel" @click="goHome">
         <slot name="brand" :collapsed="false"><InatorLogo :name="brandName" :size="20" /></slot>
       </a>
+      <template v-if="searching">
+        <!-- Focused in the tap itself: iOS raises the keyboard only for a
+             focus inside the gesture, and keeps it as focus moves on to the
+             dialog's field. -->
+        <input ref="searchProxy" class="ik-app__search-proxy" type="text" tabindex="-1" aria-hidden="true">
+        <button
+          type="button"
+          class="ik-app__burger ik-app__search-button"
+          :aria-label="searchLabel"
+          aria-haspopup="dialog"
+          :aria-expanded="searchOpen"
+          @click="openSearchFromTap"
+        >
+          <component :is="icons.search" />
+        </button>
+      </template>
     </header>
     <div ref="phoneScroll" class="ik-app__scroll">
       <div v-if="surface" class="ik-app__frame">
@@ -258,12 +298,13 @@ import AppNav from './AppNav.vue'
 import AppPullToRefresh from './AppPullToRefresh.vue'
 import BrandFooter from './BrandFooter.vue'
 import Button from './Button.vue'
+import GlobalSearch from './GlobalSearch.vue'
 import ConfirmHost from './ConfirmHost.vue'
 import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import Toaster from './Toaster.vue'
 import { signOutReportKey } from './auth/signOutReport'
-import { firstControl, useDialog } from '../composables/useDialog'
+import { firstControl, openDialogs, useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { activeMenuKey } from '../shell/activeMenuKey'
@@ -274,6 +315,7 @@ import type { NavEntry, NavItem } from '../shell/nav'
 import { icons } from '../icons/icons'
 import { installInputModality } from '../modality'
 import { installSubmitShortcut } from '../submitShortcut'
+import { recentSearches, searchShortcut, type GlobalSearchSource } from '../globalSearch'
 import { provideWorkspaceScope } from '../shell/workspaceScope'
 
 /** The action key AppScaffold signs out on when it is given `signOut`. */
@@ -366,6 +408,17 @@ const props = withDefaults(defineProps<{
   sidebarStorageKey?: string
   /** A phone's pull down at the top of the page reloads it. */
   pullToRefresh?: boolean
+  /**
+   * The global search's sources (`createApiSearchSource`, `navSearchSource`):
+   * with any, the sidebar's "Search /" and the phone bar's magnifier, and
+   * "/" or Ctrl K / ⌘ K on every signed-in page open it (GlobalSearch).
+   */
+  search?: readonly GlobalSearchSource[]
+  searchLayout?: 'palette' | 'preview' | 'inline'
+  /** Where recents are kept apart (one application's); `brandName` if left out. */
+  searchNamespace?: string
+  searchLabel?: string
+  searchPlaceholder?: string
 }>(), {
   publicPage: false,
   bottomNav: () => [],
@@ -398,6 +451,11 @@ const props = withDefaults(defineProps<{
   persistSidebar: true,
   sidebarStorageKey: 'inator:app-layout:sidebar-collapsed',
   pullToRefresh: true,
+  search: () => [],
+  searchLayout: 'palette',
+  searchNamespace: undefined,
+  searchLabel: 'Search',
+  searchPlaceholder: 'Search…',
 })
 
 const emit = defineEmits<{
@@ -509,6 +567,36 @@ const drawerDialog = useDialog({
   },
 })
 const drawerIn = drawerDialog.open
+
+// Global search: shown signed in, off the public pages and focus mode.
+const searchOpen = ref(false)
+const searchProxy = ref<HTMLInputElement | null>(null)
+const searching = computed(() => props.search.length > 0 && props.authenticated && !props.publicPage && !immersive.value)
+function openSearchFromTap() {
+  searchProxy.value?.focus({ preventScroll: true })
+  searchOpen.value = true
+}
+function onSearchKey(event: KeyboardEvent) {
+  if (!searching.value) return
+  const own = openDialogs.length > 0 && openDialogs[openDialogs.length - 1]?.classList.contains('ik-gsearch')
+  const kind = searchShortcut(event, openDialogs.length > 0 && !own)
+  if (!kind || (kind === 'slash' && own)) return
+  // Ctrl K over another dialog would open on top of it: the shortcut is the page's.
+  if (kind === 'mod-k' && openDialogs.length > 0 && !own) return
+  event.preventDefault()
+  searchOpen.value = kind === 'mod-k' ? !searchOpen.value : true
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', onSearchKey)
+  onBeforeUnmount(() => document.removeEventListener('keydown', onSearchKey))
+}
+// Signed out: this browser forgets what was opened, in every workspace.
+watch(() => props.authenticated, (now, before) => {
+  if (before && !now) {
+    searchOpen.value = false
+    recentSearches(props.searchNamespace ?? props.brandName, () => null).clearAll()
+  }
+})
 watch(immersive, focus => { if (focus) drawerOpen.value = false })
 watch(phone, isPhone => { if (!isPhone) drawerOpen.value = false })
 
@@ -684,6 +772,52 @@ installSubmitShortcut()
   display: block;
   margin: 0 auto;
   object-fit: contain;
+}
+
+.ik-app__search {
+  appearance: none;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin: -6px 12px 10px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface-0, transparent);
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.ik-app__search:hover { border-color: var(--color-border-strong, var(--color-border)); color: var(--color-text); }
+.ik-app__search:active { background: var(--color-surface-2, var(--color-surface-raised)); }
+.ik-app__search:focus-visible { outline: 2px solid var(--color-brand, var(--color-text-muted)); outline-offset: 1px; }
+.ik-app__search > svg { flex: none; width: 16px; height: 16px; }
+.ik-app__search-label { flex: 1; text-align: left; }
+.ik-app__search kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  border: 1px solid var(--color-border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font: 11px/1 var(--ik-font-mono, ui-monospace, monospace);
+}
+.ik-app--collapsed .ik-app__search { justify-content: center; width: 40px; margin: -6px auto 10px; padding: 0; }
+.ik-app__search-proxy {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  pointer-events: none;
 }
 
 .ik-app__nav {

@@ -1,0 +1,52 @@
+# Global search ("/")
+
+`AppScaffold`'s `search` prop turns on the shell's search on every signed-in page:
+
+- On a desktop, the sidebar shows "Search /" under the brand; collapsed, it shows only the magnifier.
+- On a phone, a magnifier sits in the top bar. The tap focuses a hidden field inside the gesture, so
+  iOS raises the keyboard. Focus then moves on to the dialog's field, and the keyboard stays up.
+- `/` opens the search. It doesn't while you're in a field, a menu or another dialog, with Ctrl,
+  Alt or Meta held, or while an IME is composing.
+- `Ctrl K` / `⌘ K` opens it from anywhere, fields included, and a second press closes it. Neither
+  key opens it over another dialog.
+
+```ts
+import { createApiSearchSource, navSearchSource } from '@inator/ui-kit/v2'
+
+const search = [
+  // GET /api/search of the backend kit (inator_backend_kit.search), one group per provider
+  createApiSearchSource({ request: searchRequest, scopes: [{ key: 'things', label: 'Things' }, …] }),
+  // the menu's route entries, matched in the browser, no request
+  navSearchSource([...nav, settingsEntry]),
+]
+```
+
+```vue
+<AppScaffold :search="search" search-namespace="thinginator" search-placeholder="Search things…" … />
+```
+
+## The dialog (`GlobalSearch`)
+
+- The field is a combobox and the results are a listbox, with one `group` per provider. Focus
+  never leaves the field.
+  - `↑`/`↓` move through the rows and wrap. `PageDown`/`PageUp` jump a group.
+  - `Enter` opens the active row, and `Ctrl`/`⌘ Enter` opens it in a new tab.
+  - `Esc` clears the text, then closes.
+  - `Tab` moves to the scope chips (All, then one per provider; the arrows move between them).
+  - Typing `things: ssd` scopes the search the same way. A key that isn't a scope stays text, so
+    `class:server` reaches the provider.
+- Local sources answer at once. Remote ones are asked 120 ms after the typing stops, and the
+  request in flight is aborted. Each text's answer is kept while the dialog is open, and only the
+  latest text's answer is shown.
+- With no text, the dialog shows the last picks of this application and workspace (in
+  `localStorage`, at most 8, forgotten on sign-out), then the pages.
+- A lone exact title (score 1) across the groups leads as "Top hit".
+- On a 429 it says when to try again, and it says so when the server can't be reached. The pages
+  still answer either way.
+- `searchLayout`:
+  - `palette` (default): a 640 px dialog under the top; full screen on a phone.
+  - `preview`: an 880 px dialog with the active row's `meta` beside the list (a `#preview` slot
+    for an app's own); on a phone, a bottom sheet with its field at the thumb.
+  - `inline`: a panel beside the sidebar; on a phone, the top bar turns into the field.
+
+The hit URLs must be app paths (`/…`). The dialog refuses any other, as the backend kit does.
