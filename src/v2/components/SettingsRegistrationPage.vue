@@ -3,8 +3,8 @@
     <SettingsHeadParts :title="title">
       <template #description>How people get an account on this instance.</template>
     </SettingsHeadParts>
-    <AdminInviteSettings :routes="routes" variant="group" @saved="settings => emit('saved', settings)" />
-    <AdminSsoSettings v-if="sso" :routes="sso" variant="group" />
+    <AdminInviteSettings :routes="routes" variant="group" description="" @saved="settings => emit('saved', settings)" />
+    <AdminSsoSettings v-if="sso" :routes="sso" variant="group" description="" />
   </div>
 </template>
 
@@ -14,7 +14,8 @@
 // lifetime; each saved on change) over the `/admin/settings` routes, and
 // with `sso` (`createSsoRoutes`) the Single sign-on section under it
 // (`AdminSsoSettings`: the server's single sign-on environment, read only, with Test).
-// Both as `SettingsGroup`s, the frames of General and Account, not cards.
+// Both as `SettingsGroup`s, the frames of General and Account, not cards,
+// each under its heading alone (no line under it).
 import type { AdminSettingsRoutes, KitAdminSettings } from '../credentials/admin'
 import type { SsoRoutes } from '../credentials/sso'
 import AdminInviteSettings from './AdminInviteSettings.vue'

@@ -5,14 +5,18 @@
 ### Changed
 
 - `AdminSsoSettings` is compact: one status row (the provider; Not
-  configured, Off, Not tested, Connected ✓ or Error) with Test, the redirect
-  URI with Copy, warnings only for what is wrong, and the issuer, client ID,
-  button label, secret, auto-registration and password sign-in under a
-  closed Details. A provider that signs only with HS256 or `none` is an
-  error, and a missing client secret is warned about. Props are unchanged;
-  `test()` is exposed beside `reload()`.
+  configured, Off, Not tested, Connected ✓ or Error) with Test, warnings
+  only for what is wrong, and the issuer, client ID, button label, secret,
+  auto-registration and password sign-in under a closed Details. The
+  redirect URI row is gone: `docs/settings.md` gives its path. A provider
+  that signs only with HS256 or `none` is an error, and a missing client
+  secret is warned about. Props are unchanged; `test()` is exposed beside
+  `reload()`.
 - `SettingsRegistrationPage` looks like General: its two sections are
-  headed `SettingsGroup`s, not cards.
+  headed `SettingsGroup`s, not cards, with no line under the heading.
+- `AdminInviteSettings`: the lifetime row says only "How long a new invite
+  code works if it is not used."; the offered lifetimes still stop at the
+  server's maximum.
 
 ### Added
 

@@ -296,7 +296,6 @@ test('the admin sees the environment’s settings read-only; the secret is a sta
   assert.equal(document.querySelectorAll('input, textarea, select').length, 0, 'nothing to edit')
   assert.match(text(), /https:\/\/auth\.example\.org\/application\/o\/thing\//)
   assert.match(text(), /thing-client/)
-  assert.match(text(), /https:\/\/app\.test\/api\/auth\/oidc\/sso\/callback/)
   // Status, then under Details: secret, auto-registration, password sign-in.
   assert.deepEqual(chips(), ['Not tested', 'Set', 'Off', 'On'])
   assert.match(text(), /change them there and restart/)
@@ -357,7 +356,6 @@ test('nothing configured says which variables to set, and Test waits for them', 
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
   assert.match(text(), /Not configured/)
   assert.match(text(), /Set OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET on the server and restart/)
-  assert.match(text(), /https:\/\/app\.test\/api\/auth\/oidc\/sso\/callback/, 'the redirect URI, for setting the provider up')
   assert.equal(button('Test'), undefined)
   assert.equal(document.querySelectorAll('.ik-notice').length, 0, 'no secret warning before anything is configured')
 })

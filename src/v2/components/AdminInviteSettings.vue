@@ -37,7 +37,7 @@
 // `variant="group"` frames the rows as a dialog page's `SettingsGroup`
 // (`SettingsRegistrationPage`) instead of a card.
 import { computed, onMounted, ref, useId } from 'vue'
-import { invitePresetsWithin, lifetimeLabel, type AdminSettingsRoutes, type KitAdminSettings } from '../credentials/admin'
+import { invitePresetsWithin, type AdminSettingsRoutes, type KitAdminSettings } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
 import { useToast } from '../toast'
 import Button from './Button.vue'
@@ -101,11 +101,8 @@ const expiryOptions = computed<SelectOption<string>[]>(() => {
   }).map(([value, label]) => ({ value, label }))
 })
 
-const expiryDescription = computed(() => {
-  const max = settings.value?.invite_max_expires_in
-  const lead = 'How long a new invite code works if it is not used: Generate invite starts on it. After it, the code stops signing anyone up.'
-  return max ? `${lead} At most ${lifetimeLabel(max).toLowerCase()}.` : lead
-})
+// The server's maximum shows as the options offered, which stop at it.
+const expiryDescription = 'How long a new invite code works if it is not used.'
 
 async function reload() {
   loading.value = true

@@ -188,8 +188,8 @@ test('the settings save on change, and the lifetimes stop at the server\'s maxim
 })
 
 // The Registration page is a page of the Settings dialog like General: its
-// sections are headed groups of rows, not cards of their own. Mounted alone,
-// the two sections keep their card.
+// sections are headed groups of rows, not cards of their own, each heading
+// alone with no line under it. Mounted alone, the two sections keep their card.
 test('the Registration page shows its sections as the dialog’s groups; alone they stay cards', async () => {
   const routes = {
     settings: async () => ({ registration_mode: 'invite', invite_creators: 'admins', invite_default_expires_in: '7d', invite_max_expires_in: null }),
@@ -210,7 +210,8 @@ test('the Registration page shows its sections as the dialog’s groups; alone t
   assert.deepEqual(headings('.ik-settings-group__title'), ['Invites and registration', 'Single sign-on'])
   assert.equal(document.querySelectorAll('.ik-card.ik-settings-section').length, 0)
   assert.ok(document.querySelector('select'), 'the registration rows are there')
-  assert.match(document.body.textContent, /https:\/\/app\.test\/api\/auth\/oidc\/sso\/callback/)
+  assert.equal(document.querySelectorAll('.ik-settings-group__description').length, 0, 'no line under a heading')
+  assert.match(document.body.textContent, /Authentik/)
   mounted.unmount()
 
   mounted = mount(AdminInviteSettings, { routes })

@@ -17,12 +17,6 @@
           <Button v-if="settings.configured" size="small" :loading="testing" @click="test">Test</Button>
         </div>
       </SettingsRow>
-      <SettingsRow label="Redirect URI" description="Paste it into the provider’s allowed redirect URIs." layout="stacked">
-        <div class="ik-admin-sso__uri">
-          <code class="ik-admin-sso__code">{{ settings.redirect_uri }}</code>
-          <Button size="small" @click="copyWithToast(settings.redirect_uri, 'Redirect URI copied')">Copy</Button>
-        </div>
-      </SettingsRow>
       <div v-if="testFailure || warnings.length" class="ik-admin-sso__notices">
         <InlineNotice v-if="testFailure" tone="error" :message="testFailure" />
         <InlineNotice v-for="warning in warnings" :key="warning" tone="warning" :message="warning" />
@@ -65,14 +59,13 @@
 // OIDC_CLIENT_SECRET, OIDC_BUTTON_LABEL, OIDC_ENABLED, OIDC_AUTO_REGISTER,
 // PASSWORD_LOGIN). The section says one thing up front: the provider and
 // whether it works (not configured, off, not tested, connected, failed),
-// with Test beside it; then the redirect URI to paste into the provider, and
-// a warning only for what is wrong: no client secret, a provider that signs
+// with Test beside it; then a warning only for what is wrong: no client secret, a provider that signs
 // with a shared secret or none, password sign-in off while accounts have no
 // way in, no admin linked yet, break-glass. The values themselves are under
-// Details, closed. `variant="group"` frames it as a dialog page's
+// Details, closed. The redirect URI to paste into the provider is in the
+// docs (`<origin>/api/auth/oidc/sso/callback`), not here. `variant="group"` frames it as a dialog page's
 // `SettingsGroup` (`SettingsRegistrationPage`) instead of a card.
 import { computed, onMounted, ref } from 'vue'
-import { copyWithToast } from '../credentials/clipboard'
 import { ssoFailureMessage, type SsoAdminSettings, type SsoAdminTest, type SsoRoutes } from '../credentials/sso'
 import Button from './Button.vue'
 import Icon from './Icon.vue'
@@ -227,18 +220,6 @@ defineExpose({ reload, test })
   justify-content: flex-end;
   align-items: center;
   gap: 8px;
-}
-
-.ik-admin-sso__uri {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-/* The URI wraps; Copy keeps its word. */
-.ik-admin-sso__uri > .ik-button {
-  flex: none;
 }
 
 .ik-admin-sso__code {

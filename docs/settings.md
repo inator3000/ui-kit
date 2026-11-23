@@ -269,8 +269,7 @@ export const sso = createSsoRoutes(transport)   // instance-wide, no workspace
   while no provider is enabled and nothing is linked.
 - `SettingsRegistrationPage` adds a read-only Single sign-on section. Its
   first row is the provider and its state (Not configured, Off, Not tested,
-  Connected ✓, Error) with **Test** beside it; then the redirect URI to
-  paste into the provider. **Test** checks discovery, the JWKS and the
+  Connected ✓, Error) with **Test** beside it. **Test** checks discovery, the JWKS and the
   signing algorithms; a provider that signs only with HS256 or `none` is an
   error ("pick a signing key in Authentik"). A warning shows only for what
   is wrong: no client secret, that signing, PASSWORD_LOGIN off while
@@ -278,6 +277,12 @@ export const sso = createSsoRoutes(transport)   // instance-wide, no workspace
   (`admin_linked: false`, optional, or the lockout guard's reason), and
   break-glass. The environment's values sit under a closed **Details**.
   Nothing there is editable: change the environment and restart.
+- The redirect URI to paste into the provider's allowed redirect URIs is
+  not on the page. It is the application's public origin followed by
+  `/api/auth/oidc/sso/callback` (backend-kit's `<api prefix><auth
+  prefix>/oidc/<slug>/callback`, slug `sso`), e.g.
+  `https://things.example.test/api/auth/oidc/sso/callback`. The admin
+  payload still carries it as `redirect_uri`.
 - Any answer that is not the payload (a backend without the routes, or a
   generic mock) counts as a failed load or action. The login page then keeps
   its password form.
