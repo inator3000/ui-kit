@@ -9,9 +9,10 @@
   and unread with rollback, read-all up to the newest row shown),
   `NotificationBell` (badge `9+`, popover on desktop, sheet on phones),
   `NotificationList`, `NotificationPreferences` (event × channel checkboxes
-  for the channels the server delivers, quiet hours, and with ntfy on the
-  server the caller's topic with Copy, Open and Send test), `notificationAge`,
-  `unreadBadge`.
+  for the channels the server delivers, quiet hours, and where the
+  application has ntfy the user's own topic URL with Generate topic, a
+  write-only access token shown as Set, Save, Open and Send test),
+  `generateNtfyTopicUrl`, `notificationAge`, `unreadBadge`.
 - v2 `AppScaffold` `#actions` slot: shell-wide icon buttons beside the
   account block at the sidebar's foot (above the avatar when collapsed) and at
   the phone bar's end. Additive: nothing renders without it.

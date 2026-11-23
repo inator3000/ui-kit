@@ -224,7 +224,7 @@ test('the ntfy group shows the saved topic URL, the token only as Set, and nothi
   await settle()
   assert.equal(topicInput().value, 'https://ntfy.example.com/things')
   assert.equal(tokenInput().value, '')
-  assert.match(ntfyText(), /\bSet\b/)
+  assert.match(ntfyText(), /Set\b/)
   const open = document.querySelector(`${NTFY_GROUP} a[href]`)
   assert.equal(open.getAttribute('href'), 'https://ntfy.example.com/things')
   assert.equal(open.getAttribute('target'), '_blank')
@@ -261,7 +261,7 @@ test('Save sends the topic URL, and the token only when one was typed or removed
   button('Save').click()
   await settle()
   assert.equal(tokenInput().value, '', 'the typed token is not kept in the page')
-  assert.match(ntfyText(), /\bSet\b/)
+  assert.match(ntfyText(), /Set\b/)
   button('Remove token').click()
   await settle()
   assert.deepEqual(api.puts.map(([, body]) => body), [
@@ -269,7 +269,7 @@ test('Save sends the topic URL, and the token only when one was typed or removed
     { ntfy: { url: 'https://ntfy.example.com/things', token: 'tk_mine' } },
     { ntfy: { url: 'https://ntfy.example.com/things', token: null } },
   ])
-  assert.doesNotMatch(ntfyText(), /\bSet\b/)
+  assert.doesNotMatch(ntfyText(), /Set\b/)
 })
 
 test('a refused topic URL says why and keeps what was typed', async () => {

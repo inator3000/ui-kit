@@ -53,10 +53,23 @@ browser's zone (push waits; the in-app list is never held). Each change saves
 at once with only that change; `saved` fires with the server's answer. A
 refused save draws the boxes again from the saved state and says so.
 
-When the server has ntfy (backend-kit `NTFY_URL`), the preferences carry the
-caller's own `ntfy: {server, topic, subscribe_url}` and the page adds an
-**ntfy app** group: the topic (it wraps anywhere on a phone) and its server,
-**Copy topic**, **Open** (the topic's page on the server, a new tab) and
-**Send test** (`POST {basePath}/ntfy/test`), which says under it whether ntfy
-took the message. Without ntfy the group is not there and no ntfy column is
-offered.
+Where the application has ntfy, the preferences carry the caller's
+`ntfy: {url, token_set}` and the page adds an **ntfy app** group, all of it the
+user's own:
+
+- **ntfy topic URL**: `https://ntfy.sh/my-random-topic` or their own server
+  (`https://ntfy.example.com/things`). **Generate topic** fills
+  `https://ntfy.sh/` and 24 random letters and digits
+  (`generateNtfyTopicUrl()`), for a user without a server. Empty: no ntfy for
+  them, and the ntfy boxes above are off.
+- **Access token**, optional, for a server with access control. It is
+  write-only: the server answers only `token_set`, the field stays empty and
+  says "Set"; **Remove token** sends `token: null`.
+- **Save** sends `{ntfy: {url}}`, with `token` only when one was typed.
+  backend-kit refuses anything but a public `https://…/<topic>` (400, its
+  sentence shown under the group, the typed URL kept). **Open** links the
+  saved topic in a new tab. **Send test** (`POST {basePath}/ntfy/test`) saves
+  a changed URL first, then says whether ntfy took the message and, if not,
+  ntfy's reason (`ntfy refused it (401)`).
+
+Without ntfy the group is not there and no ntfy column is offered.

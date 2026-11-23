@@ -166,6 +166,7 @@ export { default as NotificationPreferences } from './notifications/Notification
 export type { NotificationPreferencesApi, NotificationPrefs } from './notifications/NotificationPreferences.vue'
 export { useNotificationInbox, notificationAge, unreadBadge } from './notifications/inbox'
 export type { InboxNotification, NotificationInbox, NotificationInboxApi, NotificationInboxError, UseNotificationInboxOptions } from './notifications/inbox'
+export { NTFY_TOKEN_MAX_LENGTH, NTFY_URL_MAX_LENGTH, generateNtfyTopicUrl } from './notifications/ntfy'
 export type {
   PushNotifications,
   PushNotificationsApi,

@@ -19,7 +19,7 @@
             v-for="channel in channels"
             :key="channel.key"
             :model-value="event.channels[channel.key] ?? false"
-            :disabled="saving"
+            :disabled="saving || (channel.key === 'ntfy' && !ntfyUrl)"
             @update:model-value="(on: boolean) => setChannel(event.key, channel.key, on)"
           >
             {{ channel.label }}
@@ -54,17 +54,44 @@
       </SettingsRow>
     </SettingsGroup>
     <SettingsGroup v-if="prefs.ntfy" :title="labels.ntfy" class="ik-notification-prefs__ntfy">
-      <SettingsRow :label="labels.ntfyTopic" :description="labels.ntfyHow">
+      <SettingsRow :label="labels.ntfyTopic" :description="labels.ntfyHow" :control-id="topicId" layout="stacked">
         <span class="ik-notification-prefs__topic">
-          <code class="ik-notification-prefs__topic-name">{{ prefs.ntfy.topic }}</code>
-          <span class="ik-notification-prefs__server">{{ serverHost }}</span>
+          <TextInput
+            :id="topicId"
+            v-model="topicDraft"
+            class="ik-notification-prefs__topic-input"
+            type="url"
+            inputmode="url"
+            autocomplete="off"
+            mono
+            :maxlength="NTFY_URL_MAX_LENGTH"
+            :placeholder="labels.ntfyPlaceholder"
+            :disabled="ntfyBusy"
+          />
+          <Button size="small" :disabled="ntfyBusy" @click="generateTopic">{{ labels.generate }}</Button>
+        </span>
+      </SettingsRow>
+      <SettingsRow :label="labels.ntfyToken" :description="tokenNote" :control-id="tokenId" layout="stacked">
+        <span class="ik-notification-prefs__topic">
+          <TextInput
+            :id="tokenId"
+            v-model="tokenDraft"
+            class="ik-notification-prefs__topic-input"
+            type="password"
+            autocomplete="off"
+            mono
+            :maxlength="NTFY_TOKEN_MAX_LENGTH"
+            :placeholder="prefs.ntfy.token_set ? labels.tokenSet : labels.tokenOptional"
+            :disabled="ntfyBusy || !topicDraft.trim()"
+          />
+          <Button v-if="prefs.ntfy.token_set" size="small" :disabled="ntfyBusy" @click="removeToken">{{ labels.removeToken }}</Button>
         </span>
       </SettingsRow>
       <SettingsRow :label="labels.ntfyCheck" :description="ntfyNote" aria-live="polite">
         <span class="ik-notification-prefs__ntfy-actions">
-          <Button size="small" :loading="copying" @click="copyTopic">{{ copied ? labels.copied : labels.copy }}</Button>
-          <Button size="small" :href="prefs.ntfy.subscribe_url" new-tab>{{ labels.open }}</Button>
-          <Button size="small" :loading="testing" @click="sendTest">{{ labels.sendTest }}</Button>
+          <Button size="small" variant="primary" :loading="ntfySaving" :disabled="!ntfyDirty || testing" @click="saveNtfy">{{ labels.save }}</Button>
+          <Button v-if="ntfyUrl && !ntfyDirty" size="small" :href="ntfyUrl" new-tab>{{ labels.open }}</Button>
+          <Button size="small" :loading="testing" :disabled="!topicDraft.trim() || ntfySaving" @click="sendTest">{{ labels.sendTest }}</Button>
         </span>
       </SettingsRow>
     </SettingsGroup>
@@ -76,11 +103,14 @@
 // per channel this server delivers (In app, Push; a channel it lacks is not
 // offered), and quiet hours on the browser's zone, in which only the in-app
 // list is told anything. Every change saves at once, as the kit's other
-// switches; a refused save puts the old value back and says so. When the
-// server has ntfy (backend-kit `NTFY_URL`), the ntfy group shows the
-// caller's own topic to subscribe to in the ntfy app, a link to it and
-// Send test (`POST {basePath}/ntfy/test`), which says whether it went.
-import { computed, onMounted, ref, useId } from 'vue'
+// switches; a refused save puts the old value back and says so. Where the
+// application has ntfy, the ntfy group takes the user's own topic URL
+// (`https://ntfy.sh/…` or their server; Generate fills a random ntfy.sh
+// topic) and an optional access token, which the server never answers: it
+// shows only that one is set. Those two fields save with Save; Send test
+// (`POST {basePath}/ntfy/test`) saves them first and says whether it went.
+// Without a topic URL the ntfy boxes above are off.
+import { computed, onMounted, ref, useId, watch } from 'vue'
 import Button from '../components/Button.vue'
 import Checkbox from '../components/Checkbox.vue'
 import InlineNotice from '../components/InlineNotice.vue'
@@ -88,9 +118,11 @@ import Loading from '../components/Loading.vue'
 import Select from '../components/Select.vue'
 import SettingsGroup from '../components/SettingsGroup.vue'
 import SettingsRow from '../components/SettingsRow.vue'
+import TextInput from '../components/TextInput.vue'
 import Toggle from '../components/Toggle.vue'
 import { useToast } from '../toast'
 import type { NotificationInboxApi } from './inbox'
+import { NTFY_TOKEN_MAX_LENGTH, NTFY_URL_MAX_LENGTH, generateNtfyTopicUrl } from './ntfy'
 
 export interface NotificationPreferencesApi extends NotificationInboxApi {
   put<T>(path: string, json?: unknown): Promise<T>
@@ -100,8 +132,12 @@ export interface NotificationPrefs {
   events: { key: string, label: string, description: string, channels: Record<string, boolean> }[]
   channels: { key: string, label: string, available: boolean }[]
   quiet_hours: { from: string | null, to: string | null, time_zone: string }
-  /** The caller's own ntfy topic; `null` (or absent) when the server has no ntfy. */
-  ntfy?: { server: string, topic: string, subscribe_url: string } | null
+  /**
+   * The caller's ntfy topic URL (`null`: none, so no ntfy for them) and
+   * whether an access token is set; the token itself never comes back.
+   * `null` (or absent) when the application has no ntfy.
+   */
+  ntfy?: { url: string | null, token_set: boolean } | null
 }
 
 const props = withDefaults(defineProps<{
@@ -126,15 +162,24 @@ const DEFAULT_LABELS = {
   saveFailed: 'The notification settings could not be saved',
   retry: 'Try again',
   ntfy: 'ntfy app',
-  ntfyTopic: 'Your topic',
-  ntfyHow: 'In the ntfy app, subscribe to this topic on this server. Then tick ntfy above for what it should get.',
+  ntfyTopic: 'ntfy topic URL',
+  ntfyHow: 'Subscribe to this topic in the ntfy app, then tick ntfy above for what it should get. No server of your own? Generate a topic on ntfy.sh.',
+  ntfyPlaceholder: 'https://ntfy.sh/your-topic',
+  generate: 'Generate topic',
+  ntfyToken: 'Access token',
+  tokenOptional: 'Optional',
+  tokenSet: 'Set',
+  tokenNoteEmpty: 'Only for a server with access control.',
+  tokenNoteSet: 'Set. Type a new one to replace it.',
+  removeToken: 'Remove token',
   ntfyCheck: 'Check it',
   ntfyIdle: 'Send a test to see it arrive.',
+  ntfyUnsaved: 'Save to use this topic.',
+  ntfySaved: 'Saved.',
+  ntfySaveFailed: 'The ntfy settings could not be saved.',
   ntfySent: 'Sent. It should show in the ntfy app now.',
-  ntfyFailed: 'ntfy did not take it. Check the subscription, or try again later.',
-  copy: 'Copy topic',
-  copyFailed: 'The topic could not be copied',
-  copied: 'Copied',
+  ntfyFailed: 'ntfy did not take it. Check the topic and the token, or try again later.',
+  save: 'Save',
   open: 'Open',
   sendTest: 'Send test',
 }
@@ -152,8 +197,14 @@ const quietId = useId()
 const revision = ref(0)
 const testing = ref(false)
 const tested = ref<'sent' | 'failed' | null>(null)
-const copying = ref(false)
-const copied = ref(false)
+const testError = ref<string | null>(null)
+const topicId = useId()
+const tokenId = useId()
+const topicDraft = ref('')
+const tokenDraft = ref('')
+const ntfySaving = ref(false)
+const ntfyStatus = ref<'saved' | 'refused' | null>(null)
+const ntfyRefusal = ref('')
 
 const channels = computed(() => prefs.value?.channels.filter(channel => channel.available) ?? [])
 const quietOn = computed(() => prefs.value?.quiet_hours.from != null)
@@ -163,44 +214,80 @@ const times = Array.from({ length: 48 }, (_, index) => {
   return { value, label: value }
 })
 
-const serverHost = computed(() => {
-  const server = prefs.value?.ntfy?.server ?? ''
-  try {
-    return new URL(server).host
-  } catch {
-    return server
-  }
-})
+const ntfyUrl = computed(() => prefs.value?.ntfy?.url ?? null)
+const ntfyDirty = computed(() => topicDraft.value.trim() !== (ntfyUrl.value ?? '') || tokenDraft.value !== '')
+const ntfyBusy = computed(() => ntfySaving.value || testing.value)
+const tokenNote = computed(() => prefs.value?.ntfy?.token_set ? labels.value.tokenNoteSet : labels.value.tokenNoteEmpty)
 const ntfyNote = computed(() => {
+  if (ntfyStatus.value === 'refused') return ntfyRefusal.value
   if (tested.value === 'sent') return labels.value.ntfySent
-  if (tested.value === 'failed') return labels.value.ntfyFailed
+  if (tested.value === 'failed') {
+    return testError.value ? `${labels.value.ntfyFailed} (${testError.value})` : labels.value.ntfyFailed
+  }
+  if (ntfyDirty.value) return labels.value.ntfyUnsaved
+  if (ntfyStatus.value === 'saved') return labels.value.ntfySaved
   return labels.value.ntfyIdle
 })
 
-async function sendTest() {
-  testing.value = true
+watch(ntfyUrl, url => { topicDraft.value = url ?? '' }, { immediate: true })
+watch([topicDraft, tokenDraft], () => {
+  if (ntfyStatus.value === 'refused') ntfyStatus.value = null
+  tested.value = null
+})
+
+function generateTopic() {
+  topicDraft.value = generateNtfyTopicUrl()
+}
+
+// The server's sentence for a refused URL or token (a 400 names the rule,
+// never the value), else the kit's own.
+function refusal(error: unknown): string {
+  const failure = error as { status?: number, detail?: unknown } | null
+  return failure?.status === 400 && typeof failure.detail === 'string' && failure.detail
+    ? failure.detail
+    : labels.value.ntfySaveFailed
+}
+
+async function writeNtfy(change: { url: string | null, token?: string | null }): Promise<boolean> {
+  ntfySaving.value = true
   try {
-    const answer = await props.api.post<{ sent: boolean }>(`${props.basePath}/ntfy/test`)
+    prefs.value = await props.api.put<NotificationPrefs>(`${props.basePath}/preferences`, { ntfy: change })
+    tokenDraft.value = ''
+    ntfyStatus.value = 'saved'
+    emit('saved', prefs.value)
+    return true
+  } catch (error) {
+    ntfyRefusal.value = refusal(error)
+    ntfyStatus.value = 'refused'
+    return false
+  } finally {
+    ntfySaving.value = false
+  }
+}
+
+function saveNtfy(): Promise<boolean> {
+  const url = topicDraft.value.trim() || null
+  const change: { url: string | null, token?: string } = { url }
+  if (url && tokenDraft.value) change.token = tokenDraft.value
+  return writeNtfy(change)
+}
+
+function removeToken() {
+  void writeNtfy({ url: ntfyUrl.value, token: null })
+}
+
+async function sendTest() {
+  if (ntfyDirty.value && !(await saveNtfy())) return
+  testing.value = true
+  testError.value = null
+  try {
+    const answer = await props.api.post<{ sent: boolean, error?: string | null }>(`${props.basePath}/ntfy/test`)
     tested.value = answer?.sent ? 'sent' : 'failed'
+    testError.value = answer?.sent ? null : answer?.error ?? null
   } catch {
     tested.value = 'failed'
   } finally {
     testing.value = false
-  }
-}
-
-async function copyTopic() {
-  const topic = prefs.value?.ntfy?.topic
-  if (!topic) return
-  copying.value = true
-  try {
-    await navigator.clipboard.writeText(topic)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 2000)
-  } catch {
-    toast.error(labels.value.copyFailed)
-  } finally {
-    copying.value = false
   }
 }
 
@@ -280,25 +367,20 @@ function setQuiet(change: { from?: string, to?: string }) {
 }
 
 .ik-notification-prefs__topic {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  max-width: 100%;
 }
 
-/* The topic is one long word: it breaks anywhere rather than overflow a phone. */
-.ik-notification-prefs__topic-name {
-  font-family: var(--ik-font-mono);
-  font-size: 13px;
-  overflow-wrap: anywhere;
-  text-align: end;
+/* A topic URL is one long word: the field takes the row, the button keeps its words. */
+.ik-notification-prefs__topic-input {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
-.ik-notification-prefs__server {
-  color: var(--color-text-muted);
-  font-size: 12px;
+.ik-notification-prefs__topic > :deep(.ik-button) {
+  flex: none;
 }
 
 .ik-notification-prefs__ntfy-actions {
