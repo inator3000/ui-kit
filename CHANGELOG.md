@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.92.3 — 2026-11-23
+
+A patch release for the More sheet's cards.
+
 ### Fixed
 
 - The phone More sheet's cards are a form's switch box's colour:
