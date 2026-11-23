@@ -307,6 +307,9 @@
 //   scrolls or not, at most `contentMaxWidth` (1200px) wide and centred.
 // - a phone (767px and narrower): a 57px bar with the ☰ and the brand, the
 //   page under it in its pane, 16px in, pulled down to reload
+//   (the bar keeps the page's edges: the wordmark or the ☰'s glyph starts
+//   where the PageShell's cards do, the last button's glyph ends where they
+//   end, its hit area running on into the bar's padding)
 //   (`pullToRefresh`), and the nav in a drawer: a native `<dialog>` 280px wide
 //   sliding in from the left over a scrim, so the browser keeps the page
 //   inert and focus inside, and gives it back to the ☰ on close. Escape, a
@@ -1082,13 +1085,18 @@ installSubmitShortcut()
   min-height: 0;
 }
 
-/* The phone. */
+/* The phone. Its pane is `--ik-app-phone-inset` in, the PageShell's gutter
+   inside that: the bar's content keeps the same edges. */
+.ik-app--phone {
+  --ik-app-phone-inset: 16px;
+}
+
 .ik-app__bar {
   display: flex;
   flex: none;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 10px calc(var(--ik-app-phone-inset, 16px) + var(--ik-page-gutter, 12px));
   border-bottom: 1px solid var(--color-border);
   background: var(--ik-app-chrome);
 }
@@ -1115,6 +1123,25 @@ installSubmitShortcut()
   height: 22px;
 }
 
+/* A button at the bar's end: its glyph on the page's edge, the rest of its
+   36px hit area out in the padding (7px round the 22px icon, 4px round the
+   28px avatar). */
+.ik-app__bar > .ik-app__burger {
+  --ik-app-bar-bleed: 7px;
+}
+
+.ik-app__bar > .ik-app__account-button {
+  --ik-app-bar-bleed: 4px;
+}
+
+.ik-app__bar > .ik-app__burger:first-child {
+  margin-inline-start: calc(-1 * var(--ik-app-bar-bleed));
+}
+
+.ik-app__bar > .ik-app__burger:last-child {
+  margin-inline-end: calc(-1 * var(--ik-app-bar-bleed));
+}
+
 .ik-app__burger:focus-visible {
   outline: 2px solid var(--color-brand, var(--color-text-muted));
   outline-offset: -2px;
@@ -1128,7 +1155,7 @@ installSubmitShortcut()
 
 .ik-app--phone .ik-app__scroll {
   flex: 1 1 auto;
-  padding: 16px;
+  padding: var(--ik-app-phone-inset);
 }
 
 .ik-app--phone.ik-app--surface .ik-app__scroll {
