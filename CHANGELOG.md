@@ -4,14 +4,15 @@
 
 ### Changed
 
-- `AdminSsoSettings` is compact: one status row (the provider; Not
-  configured, Off, Not tested, Connected ✓ or Error) with Test, warnings
-  only for what is wrong, and the issuer, client ID, button label, secret,
-  auto-registration and password sign-in under a closed Details. The
-  redirect URI row is gone: `docs/settings.md` gives its path. A provider
-  that signs only with HS256 or `none` is an error, and a missing client
-  secret is warned about. Props are unchanged; `test()` is exposed beside
-  `reload()`.
+- `AdminSsoSettings` is one row: the provider, one line on its state, the
+  chip (Off, Not tested, Connected ✓ or Error) and Test, with one line under
+  it only when Test failed or the provider signs only with HS256 or `none`
+  (now an error). With nothing configured it is one quiet "Not set up" row
+  without Test. The issuer, client ID, button label, secret,
+  auto-registration, password sign-in, the redirect URI and the other
+  warnings (break-glass, password sign-in off with unlinked accounts) are
+  no longer shown: `docs/settings.md` lists the OIDC_* variables and the
+  redirect URI. Props are unchanged; `test()` is exposed beside `reload()`.
 - `SettingsRegistrationPage` looks like General: its two sections are
   headed `SettingsGroup`s, not cards, with no line under the heading.
 - No invite lifetime to pick anywhere: it is the server's `INVITE_TTL_DAYS`
@@ -36,9 +37,7 @@
 - `AdminInviteSettings` and `AdminSsoSettings` take `variant`: `section`
   (a card, the default, as before) or `group` (a `SettingsGroup`).
 - `InviteRevealMeta.expires`: when the code stops working; the reveal says
-  it ("expires in 7 days") before `expiresIn`.
-- `SsoAdminSettings.admin_linked` (optional): `false` warns that no admin
-  has linked their own account yet.
+  it ("expires in 7 days").
 
 ## 1.92.4 — 2026-11-23
 

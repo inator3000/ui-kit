@@ -1,17 +1,15 @@
 import type { SsoAdminSettings, SsoAdminTest, SsoRoutes } from '@inator/ui-kit/v2'
 
 // A pretend backend-kit `/admin/sso` in one of the states an admin meets:
-// nothing configured, configured but not tested, a provider that answers
-// with RS256 or only with HS256, and PASSWORD_LOGIN off while three
-// accounts have no linked identity.
-export type SsoDemoState = 'unconfigured' | 'untested' | 'connected' | 'hs256' | 'password-off'
+// nothing configured, configured but not tested, and a provider that answers
+// with RS256 or only with HS256.
+export type SsoDemoState = 'unconfigured' | 'untested' | 'connected' | 'hs256'
 
 export const ssoDemoStates: { value: SsoDemoState, label: string }[] = [
   { value: 'unconfigured', label: 'Not configured' },
   { value: 'untested', label: 'Configured, not tested' },
   { value: 'connected', label: 'Connected' },
   { value: 'hs256', label: 'Signs with HS256' },
-  { value: 'password-off', label: 'PASSWORD_LOGIN=off, 3 unlinked' },
 ]
 
 const configured: SsoAdminSettings = {
@@ -28,18 +26,16 @@ const configured: SsoAdminSettings = {
   password_login_lockout: null,
   accounts_without_sso: 0,
   break_glass: false,
-  admin_linked: true,
 }
 
 const settings: Record<SsoDemoState, SsoAdminSettings> = {
   unconfigured: {
     ...configured, configured: false, enabled: false, label: null, issuer: null, client_id: null,
-    client_secret_set: false, admin_linked: undefined,
+    client_secret_set: false,
   },
   untested: configured,
   connected: configured,
   hs256: configured,
-  'password-off': { ...configured, password_login: false, password_login_effective: false, accounts_without_sso: 3 },
 }
 
 export function ssoServer(state: SsoDemoState): Pick<SsoRoutes, 'admin'> {

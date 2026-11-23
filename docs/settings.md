@@ -250,9 +250,24 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
 ## Single sign-on: SsoSignIn, AccountSignInMethods, AdminSsoSettings (v2)
 
 These run over backend-kit's `inator_backend_kit.oidc`, which is configured
-only in the server's environment (`OIDC_ISSUER`, `OIDC_CLIENT_ID`,
-`OIDC_CLIENT_SECRET`, `OIDC_BUTTON_LABEL`, the on/off switches). Build the
-routes once and pass them as `sso`:
+only in the server's environment; nothing on these pages changes it. Change
+a variable and restart:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `OIDC_ISSUER` | unset | The provider's issuer URL, exactly as its discovery document names it (Authentik: the provider's "OpenID Configuration Issuer", trailing slash included). |
+| `OIDC_CLIENT_ID` | unset | The application's client id at the provider. With `OIDC_ISSUER`, single sign-on is configured; an issuer without a client id stops the server at startup. |
+| `OIDC_CLIENT_SECRET` | unset | The confidential client's secret. Unset makes a public client that proves itself by PKCE alone. No route returns it. |
+| `OIDC_BUTTON_LABEL` | `SSO` | The provider's name: "Sign in with <label>" on the login page, and the row's name in Settings → Registration. At most 64 characters. |
+| `OIDC_ENABLED` | on | Single sign-on is on once the issuer and client id are set; `off` switches it off without removing them. |
+| `OIDC_AUTO_REGISTER` | off | `on` creates an account on the first sign-in of an identity nobody linked yet. Existing accounts are never joined by e-mail. |
+| `PASSWORD_LOGIN` | on | `off` switches password sign-in off for the instance. The lockout guard keeps it on until single sign-on is enabled and an admin has linked their own account (Settings → Account). |
+| `PASSWORD_LOGIN_BREAK_GLASS` | off | Emergencies only (the provider is down while password sign-in is off): admins may sign in with a password whatever `PASSWORD_LOGIN` says. Set it, restart, sign in, then remove it and restart. Logged at startup and on each use. |
+
+Switches take `on`/`off` (also `1`/`0`, `true`/`false`, `yes`/`no`); a value
+that cannot be read stops the server at startup with the variable's name.
+The provider's allowed redirect URI is below. Build the routes once and pass
+them as `sso`:
 
 ```ts
 import { createSsoRoutes } from '@inator/ui-kit/v2'
@@ -273,16 +288,15 @@ export const sso = createSsoRoutes(transport)   // instance-wide, no workspace
   asks for the current password first. Unlink and Remove are greyed out,
   with the reason, while they would leave no way in. The group stays hidden
   while no provider is enabled and nothing is linked.
-- `SettingsRegistrationPage` adds a read-only Single sign-on section. Its
-  first row is the provider and its state (Not configured, Off, Not tested,
-  Connected ✓, Error) with **Test** beside it. **Test** checks discovery, the JWKS and the
-  signing algorithms; a provider that signs only with HS256 or `none` is an
-  error ("pick a signing key in Authentik"). A warning shows only for what
-  is wrong: no client secret, that signing, PASSWORD_LOGIN off while
-  accounts have no linked identity (with the count), no admin linked yet
-  (`admin_linked: false`, optional, or the lockout guard's reason), and
-  break-glass. The environment's values sit under a closed **Details**.
-  Nothing there is editable: change the environment and restart.
+- `SettingsRegistrationPage` adds a read-only Single sign-on group of one
+  row: the provider (`OIDC_BUTTON_LABEL`), one line on its state, the chip
+  (Off, Not tested, Connected ✓, Error) and **Test**. **Test** checks
+  discovery, the JWKS and the signing algorithms; when it fails, or the
+  provider signs only with HS256 or `none` ("pick a signing key in
+  Authentik"), one line under the row says so. Nothing else is shown: the
+  values are the environment's (the table above). With `OIDC_ISSUER` or
+  `OIDC_CLIENT_ID` unset the group is one quiet row, "Not set up", with no
+  Test.
 - The redirect URI to paste into the provider's allowed redirect URIs is
   not on the page. It is the application's public origin followed by
   `/api/auth/oidc/sso/callback` (backend-kit's `<api prefix><auth

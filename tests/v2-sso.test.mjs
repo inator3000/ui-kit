@@ -3,8 +3,7 @@
 // back refused, the password form gone while password sign-in is off; the
 // account's linked identities with Link / Unlink / Remove password behind the
 // current password, the lockout guard's greyed-out actions; and the admin's
-// read-only view of the environment's settings, with Test, whose client
-// secret is never on the page.
+// read-only row for the provider, with Test.
 import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { button, closeDom, loadModule, settle, type } from './support/dom.mjs'
@@ -283,7 +282,12 @@ function adminSettings(overrides = {}) {
   }
 }
 
-test('the admin sees the environment’s settings read-only; the secret is a state, never a value', async () => {
+const rows = () => document.querySelectorAll('.ik-row').length
+const notices = () => [...document.querySelectorAll('.ik-notice')].map(notice => notice.textContent.trim())
+
+// The admin's section is one row: the provider, a line on its state, the
+// chip and Test. Only an error adds a line under it.
+test('the admin sees one row for the provider, and Test’s failure as one line under it', async () => {
   const tests = []
   const routes = createSsoRoutes({
     get: async () => adminSettings(),
@@ -293,19 +297,17 @@ test('the admin sees the environment’s settings read-only; the secret is a sta
     },
   })
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.equal(document.querySelectorAll('input, textarea, select').length, 0, 'nothing to edit')
-  assert.match(text(), /https:\/\/auth\.example\.org\/application\/o\/thing\//)
-  assert.match(text(), /thing-client/)
-  // Status, then under Details: secret, auto-registration, password sign-in.
-  assert.deepEqual(chips(), ['Not tested', 'Set', 'Off', 'On'])
-  assert.match(text(), /change them there and restart/)
-  assert.equal(document.querySelector('details')?.open, false, 'the values wait under a closed Details')
-  assert.equal(document.querySelectorAll('.ik-notice').length, 0, 'nothing is wrong, so nothing warns')
+  assert.equal(document.querySelectorAll('input, textarea, select, details').length, 0, 'nothing to edit or open')
+  assert.equal(rows(), 1)
+  assert.match(text(), /Authentik/)
+  assert.deepEqual(chips(), ['Not tested'])
+  assert.deepEqual(notices(), [])
   button('Test').click()
   for (let i = 0; i < 3; i += 1) await settle()
   assert.deepEqual(tests, [['/admin/sso/test', undefined]])
-  assert.equal(chips()[0], 'Error')
-  assert.match(text(), /Test failed: .*pick a signing key in the provider/)
+  assert.deepEqual(chips(), ['Error'])
+  assert.equal(notices().length, 1)
+  assert.match(notices()[0], /Test failed: .*pick a signing key in the provider/)
 })
 
 test('a passing Test marks the provider connected with its algorithms', async () => {
@@ -316,10 +318,9 @@ test('a passing Test marks the provider connected with its algorithms', async ()
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
   button('Test').click()
   for (let i = 0; i < 3; i += 1) await settle()
-  assert.equal(chips()[0], 'Connected ✓')
-  assert.match(text(), /Authentik/)
+  assert.deepEqual(chips(), ['Connected ✓'])
   assert.match(text(), /signs with RS256/)
-  assert.equal(document.querySelectorAll('.ik-notice').length, 0)
+  assert.deepEqual(notices(), [])
 })
 
 // A provider whose discovery offers only a shared-secret or no signature
@@ -332,69 +333,43 @@ test('a provider that signs only with HS256 is an error, not connected', async (
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
   button('Test').click()
   for (let i = 0; i < 3; i += 1) await settle()
-  assert.equal(chips()[0], 'Error')
-  assert.match(text(), /signs ID tokens with HS256, which is refused/)
+  assert.deepEqual(chips(), ['Error'])
+  assert.equal(notices().length, 1)
+  assert.match(notices()[0], /signs ID tokens with HS256, which is refused/)
 })
 
-test('a missing client secret and an unlinked admin are warned about', async () => {
+test('with OIDC_ENABLED off the row says so', async () => {
+  const routes = { admin: { settings: async () => adminSettings({ enabled: false }), test: async () => assert.fail('no test') } }
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+  assert.deepEqual(chips(), ['Off'])
+  assert.match(text(), /OIDC_ENABLED is off/)
+})
+
+// Not an error: the environment's other states (a public client, password
+// sign-in off, accounts without a linked identity, break-glass) add no line.
+test('only an error adds a line under the row', async () => {
   const routes = { admin: {
-    settings: async () => adminSettings({ client_secret_set: false, admin_linked: false }),
+    settings: async () => adminSettings({
+      client_secret_set: false, password_login: false, password_login_effective: false,
+      accounts_without_sso: 3, break_glass: true,
+    }),
     test: async () => assert.fail('no test'),
   } }
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  const warnings = [...document.querySelectorAll('.ik-notice--warning')].map(notice => notice.textContent)
-  assert.equal(warnings.length, 2, warnings.join(' | '))
-  assert.match(warnings[0], /OIDC_CLIENT_SECRET is not set/)
-  assert.match(warnings[1], /No admin has linked their own account yet/)
+  assert.equal(rows(), 1)
+  assert.deepEqual(notices(), [])
 })
 
-test('nothing configured says which variables to set, and Test waits for them', async () => {
+test('nothing configured is one quiet row with nothing to test', async () => {
   const routes = { admin: {
     settings: async () => adminSettings({ configured: false, enabled: false, label: null, issuer: null, client_id: null, client_secret_set: false }),
     test: async () => assert.fail('no test'),
   } }
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.match(text(), /Not configured/)
-  assert.match(text(), /Set OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET on the server and restart/)
+  assert.equal(rows(), 1)
+  assert.match(text(), /Not set up/)
+  assert.match(text(), /Set OIDC_\* in the server’s environment/)
   assert.equal(button('Test'), undefined)
-  assert.equal(document.querySelectorAll('.ik-notice').length, 0, 'no secret warning before anything is configured')
-})
-
-test('PASSWORD_LOGIN=off held back by the lockout guard says why; break-glass is flagged', async () => {
-  const routes = { admin: {
-    settings: async () => adminSettings({
-      password_login: false, password_login_effective: true,
-      password_login_lockout: 'no admin has linked their own account yet (Settings → Account)', break_glass: true,
-      accounts_without_sso: 1,
-    }),
-    test: async () => assert.fail('no test'),
-  } }
-  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.equal(chips().at(-1), 'On')
-  assert.match(text(), /PASSWORD_LOGIN is off, but stays on until it is safe: no admin has linked/)
-  assert.match(text(), /PASSWORD_LOGIN_BREAK_GLASS is set/)
-  assert.match(text(), /Once it takes effect, 1 account has not linked single sign-on and will not be able to sign in, except admins while break-glass is set/)
-})
-
-test('with password sign-in off the admin sees how many accounts are shut out', async () => {
-  const routes = { admin: {
-    settings: async () => adminSettings({ password_login: false, password_login_effective: false, accounts_without_sso: 2 }),
-    test: async () => assert.fail('no test'),
-  } }
-  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.equal(chips().at(-1), 'Off')
-  assert.match(text(), /2 accounts have not linked single sign-on and cannot sign in\./)
-})
-
-// With no provider enabled the backend counts every account, linked or not,
-// so the number would be wrong: the page does not show it.
-test('with no provider enabled the admin page shows no count of unlinked accounts', async () => {
-  const routes = { admin: {
-    settings: async () => adminSettings({ enabled: false, password_login: false, password_login_effective: true,
-      password_login_lockout: 'single sign-on is not enabled', accounts_without_sso: 5 }),
-    test: async () => assert.fail('no test'),
-  } }
-  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.match(text(), /stays on until it is safe: single sign-on is not enabled/)
-  assert.doesNotMatch(text(), /5 accounts/)
+  assert.deepEqual(chips(), [])
+  assert.deepEqual(notices(), [])
 })
