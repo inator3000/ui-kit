@@ -350,6 +350,48 @@ test('without a suggesting source: no chips, no suggestions, Tab leaves for the 
 })
 
 
+test('while a search loads the results area keeps its height: never 0, the empty field\'s pages or "Nothing found"', { skip }, async () => {
+  const height = () => page.locator('.ik-gsearch__results').evaluate(el => el.getBoundingClientRect().height)
+  const loading = () => page.waitForFunction(() => document.querySelector('.ik-gsearch__results')?.getAttribute('aria-busy') === 'true')
+  await openWithSlash()
+  await page.waitForFunction(() => document.querySelector('.ik-gsearch__heading'))
+  const pages = await height()
+  // The pages answer "zq" at once with nothing; the server takes its time.
+  await page.evaluate(() => { window.delays = { z: 600, zq: 600 } })
+  await page.keyboard.type('zq')
+  await loading()
+  const whileLoading = await height()
+  assert.ok(whileLoading >= pages - 1, `loading ${whileLoading}px, the pages were ${pages}px`)
+  await settled('zq')
+  const nothing = await height()
+  assert.ok(nothing > 40, `"Nothing found" is ${nothing}px`)
+
+  await page.evaluate(() => { window.delays = { zqx: 600 } })
+  await page.keyboard.type('x')
+  await loading()
+  assert.ok((await height()) >= nothing - 1, 'loading after "Nothing found" keeps its height')
+  await settled('zqx')
+})
+
+test('a 200-character text without spaces scrolls nothing sideways; "Nothing found" wraps to at most 2 lines', { skip }, async () => {
+  await openWithSlash()
+  const long = 'q'.repeat(200)
+  await field().fill(long)
+  await settled(long)
+  const sizes = await page.evaluate(() => {
+    const wide = [...document.querySelectorAll('dialog.ik-gsearch[open] *')]
+      .filter(el => el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && /auto|scroll/.test(getComputedStyle(el).overflowX))
+      .map(el => el.className)
+    const empty = document.querySelector('.ik-gsearch__empty')
+    const line = parseFloat(getComputedStyle(empty).lineHeight) || parseFloat(getComputedStyle(empty).fontSize) * 1.2
+    return { wide, lines: empty.getBoundingClientRect().height / line, panel: document.querySelector('.ik-gsearch__panel').scrollWidth - document.querySelector('.ik-gsearch__panel').clientWidth }
+  })
+  assert.deepEqual(sizes.wide, [], 'no element of the dialog scrolls sideways')
+  assert.ok(sizes.panel <= 1, `the panel is ${sizes.panel}px too wide`)
+  assert.ok(sizes.lines <= 2.05, `"Nothing found" takes ${sizes.lines.toFixed(2)} lines`)
+  assert.match(await page.locator('.ik-gsearch__empty').textContent(), /^Nothing found for “q+”\.$/)
+})
+
 test('a pick is a recent of its workspace only, and signing out forgets it', { skip }, async () => {
   await openWithSlash()
   await page.keyboard.type('spare')

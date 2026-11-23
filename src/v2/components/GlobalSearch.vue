@@ -65,7 +65,15 @@
         >{{ chip.label }}</button>
       </div>
       <div class="ik-gsearch__body">
-        <div :id="listId" class="ik-gsearch__results" role="listbox" :aria-label="resultsLabel" :aria-busy="busy">
+        <div
+          :id="listId"
+          ref="results"
+          class="ik-gsearch__results"
+          role="listbox"
+          :aria-label="resultsLabel"
+          :aria-busy="busy"
+          :style="held ? { minHeight: `${held}px` } : undefined"
+        >
           <p v-if="limited !== false" class="ik-gsearch__note ik-gsearch__note--warn" role="status">
             {{ limited === null ? 'Searching too fast. Try again in a moment.' : `Searching too fast. Try again in ${limited} s.` }}
           </p>
@@ -112,7 +120,8 @@
             <p v-if="group.notice" class="ik-gsearch__note">{{ group.notice }}</p>
             <p v-if="group.error" class="ik-gsearch__note ik-gsearch__note--warn">{{ group.error === 'timeout' ? `${group.label} took too long.` : `Couldn’t search ${group.label.toLowerCase()}.` }}</p>
           </div>
-          <p v-if="!shown.length && !busy" class="ik-gsearch__empty">{{ query.text ? `Nothing found for “${query.text}”.` : emptyLabel }}</p>
+          <!-- While loading with nothing to show it holds its place, unseen: the area never collapses. -->
+          <p v-if="!shown.length" class="ik-gsearch__empty" :class="{ 'ik-gsearch__empty--held': busy }" :aria-hidden="busy || undefined">{{ query.text ? `Nothing found for “${query.text}”.` : emptyLabel }}</p>
         </div>
         <aside v-if="layout === 'preview' && !phone" class="ik-gsearch__preview" aria-live="polite">
           <slot name="preview" :hit="activeHit">
@@ -228,6 +237,10 @@ const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator
 const listId = `ik-gsearch-${useId()}`
 const dialog = ref<HTMLDialogElement | null>(null)
 const panel = ref<HTMLElement | null>(null)
+const results = ref<HTMLElement | null>(null)
+// The results area's height when a search started loading: kept as its
+// least height until the answer is in, so the dialog does not jump.
+const held = ref(0)
 const input = ref<HTMLInputElement | null>(null)
 const text = ref('')
 const scope = ref<string | null>(null)
@@ -353,6 +366,8 @@ let enterPending: { ctrlKey: boolean; metaKey: boolean } | null = null
 
 function run() {
   const { text: typed, scope: within } = query.value
+  // Measured before this text's answer changes the rows (the DOM is still the last text's).
+  const before = results.value?.offsetHeight ?? 0
   const key = answerKey(query.value)
   const mine = ++generation
   enterPending = null
@@ -397,6 +412,7 @@ function run() {
     return
   }
   busy.value = true
+  held.value = Math.max(held.value, before)
   timer = setTimeout(() => {
     void Promise.all(remote.map(({ source, at }) => source.search(typed, { signal, scope: within }).then(
       groups => { settle(at, groups) },
@@ -424,6 +440,7 @@ function run() {
 }
 
 watch(query, run, { deep: true })
+watch(busy, loading => { if (!loading) held.value = 0 })
 watch(rows, now => {
   const at = chosen.value === null ? -1 : now.findIndex(row => row.choice === chosen.value)
   if (at >= 0) active.value = at
@@ -739,7 +756,7 @@ defineExpose({ focus: () => input.value?.focus() })
 .ik-gsearch__row--hint .ik-gsearch__title { font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 13.5px; }
 
 .ik-gsearch__body { display: flex; flex: 1; min-height: 0; }
-.ik-gsearch__results { flex: 1; min-width: 0; overflow-y: auto; padding: 6px 6px 10px; overscroll-behavior: contain; }
+.ik-gsearch__results { flex: 1; min-width: 0; overflow-x: hidden; overflow-y: auto; padding: 6px 6px 10px; overscroll-behavior: contain; }
 .ik-gsearch__group + .ik-gsearch__group { margin-top: 4px; }
 .ik-gsearch__heading {
   display: flex;
@@ -775,9 +792,21 @@ defineExpose({ focus: () => input.value?.focus() })
 .ik-gsearch__title mark { background: none; color: inherit; font-weight: 700; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--color-brand) 70%, transparent); text-underline-offset: 3px; }
 .ik-gsearch__subtitle { color: var(--color-text-muted); font-size: 12.5px; }
 .ik-gsearch__enter { color: var(--color-text-muted); font-size: 13px; }
-.ik-gsearch__note { margin: 2px 10px 6px; color: var(--color-text-muted); font-size: 12.5px; }
+.ik-gsearch__note { margin: 2px 10px 6px; overflow-wrap: anywhere; color: var(--color-text-muted); font-size: 12.5px; }
 .ik-gsearch__note--warn { color: var(--color-warning, #e8b64c); }
-.ik-gsearch__empty { margin: 28px 16px; color: var(--color-text-muted); text-align: center; }
+/* A long text without spaces wraps anywhere, at most 2 lines: nothing in the dialog scrolls sideways. */
+.ik-gsearch__empty {
+  display: -webkit-box;
+  margin: 28px 16px;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.ik-gsearch__empty--held { visibility: hidden; }
 
 .ik-gsearch__preview {
   display: flex;

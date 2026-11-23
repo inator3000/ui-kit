@@ -13,6 +13,12 @@
 
   A dialog whose sources use none of these is unchanged.
 
+### Fixed
+
+- Global search: while an answer loads, the results area keeps its height instead of collapsing to
+  nothing, so the dialog no longer jumps. A long text without spaces no longer stretches "Nothing
+  found for …" sideways: it wraps, stops at 2 lines, and the results never scroll horizontally.
+
 ## 1.91.1 — 2026-11-23
 
 A patch release for 1.91.0's phone tab bar.

@@ -43,6 +43,9 @@ const search = [
   until you move to one: `Enter` waits for the answer and opens its first row, and a row you
   arrowed or pointed to opens at once and stays chosen when the answer lands. A move after
   `Enter` cancels the wait. With nothing marked, `↓` goes to the first row and `↑` to the last.
+- While an answer loads, the results area keeps the height it had (at least that of "Nothing
+  found"), so the dialog doesn't jump; the spinner is in the field. "Nothing found for …" wraps
+  anywhere and stops at 2 lines with an ellipsis: nothing in the results scrolls sideways.
 - A scope another source owns (`pages: …`) sends no request. The field takes at most 200
   characters, as much as the backend reads.
 - With no text, the dialog shows the last picks of this application and workspace (in
