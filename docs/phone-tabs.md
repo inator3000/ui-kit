@@ -36,9 +36,11 @@ scaffold uses, exported for tests and for apps that want to know it:
 - Routes are candidates. Groups (`menuGroup`) and actions (a key without `/`) never take a slot:
   they live in More.
 - With `phoneTabsMore="auto"` (the default), when every entry is a route and they all fit, they are
-  all tabs and there is no More. The account then opens from a button in the top bar. Without an
-  `account` there is no such button, so More stays whenever `bottomNav` has entries: Settings and
-  Sign out are always reachable.
+  all tabs and there is no More. The account then opens from a button in the top bar.
+- Without an `account` there is no such button, so the scaffold calls the split with
+  `more: 'always'` whenever `bottomNav` has entries: Settings and Sign out are always reachable.
+  `phoneTabs()` itself has no account input; call it with `more: 'always'` to get the scaffold's
+  split in that case.
 - Otherwise four slots go to the entries marked `menuItem(…, { phoneTab: true })` (the first four
   routes when none is marked) and the fifth is More. `phoneTabsMore="always"` keeps More even when
   everything would fit, so Settings and the account always sit in the same place.
