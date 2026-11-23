@@ -44,13 +44,15 @@ defineSlots<{
 
 <style>
 /* A page arrives with a short fade (a crossfade where the old one leaves at
-   once): enough to read as a change, too short to wait on. */
+   once): enough to read as a change, too short to wait on. Only `backwards`:
+   a transform kept after the fade would make the content the containing
+   block of every fixed bar inside it (a phone's Save bar). */
 @keyframes ik-page-in {
   from { opacity: 0; transform: translateY(6px); }
 }
 
 .ik-page__content {
-  animation: ik-page-in .16s cubic-bezier(.2, .7, .2, 1) both;
+  animation: ik-page-in .16s cubic-bezier(.2, .7, .2, 1) backwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
