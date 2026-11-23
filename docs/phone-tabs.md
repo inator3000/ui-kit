@@ -72,10 +72,11 @@ Sign out in More asks first (the kit's confirm sheet). The words are props: `sig
 ## Styles
 
 - `phoneTabsStyle="docked"` (the default): a strip along the foot, over the safe area.
-- `phoneTabsStyle="floating"`: a fully rounded glass pill (48px tabs, at most 420px wide) inset from
+- `phoneTabsStyle="floating"`: a fully rounded pill (48px tabs, at most 420px wide) inset from
   the edges and the foot, with a sliding pill behind the current tab. The page scrolls on under it; the pane is padded by
-  `--ik-app-tabs-height`, so the last row and a `PageAction` clear the bar. Without
-  `backdrop-filter`, or with `prefers-reduced-transparency`, the glass is solid.
+  `--ik-app-tabs-height`, so the last row and a `PageAction` clear the bar. The bar and its More
+  panel are solid (1.92.1; glass until then): the raised surface, a subtle 1px edge, no backdrop
+  filter, and one soft low shadow on both (`--ik-app-float-shadow`).
 
 The bar hides while the on-screen keyboard is up. Labels shrink together to fit their slots, so
 "Maintenance" stays whole at 360px. Page changes fade in (`PageShell`), except with reduced motion.

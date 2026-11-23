@@ -3,7 +3,7 @@
     v-show="!keyboardOpen"
     ref="bar"
     class="ik-app-tabs"
-    :class="{ 'ik-app-tabs--action': !!action, 'ik-app-tabs--floating inator-glass': floating }"
+    :class="{ 'ik-app-tabs--action': !!action, 'ik-app-tabs--floating': floating }"
     :aria-label="navLabel"
   >
     <span
@@ -70,7 +70,6 @@
       class="ik-app-sheet__panel"
       tabindex="-1"
       autofocus
-      :class="{ 'inator-glass': floatingSheet }"
     >
       <span class="ik-app-sheet__grip" aria-hidden="true" />
       <AppMoreSheet
@@ -120,7 +119,7 @@ const props = withDefaults(defineProps<{
   tabs: readonly NavItem[]
   overflow: readonly NavEntry[]
   more: boolean
-  /** A glass pill over the page, inset from the edges and the foot, instead of a docked strip. */
+  /** A solid pill over the page, inset from the edges and the foot, instead of a docked strip. */
   floating?: boolean
   /** The centre "+", in the middle slot. */
   action?: NavItem
@@ -211,9 +210,6 @@ const sheetDialog = useDialog({
   dismiss: () => { sheetOpen.value = false },
 })
 const sheetIn = sheetDialog.open
-
-// The floating bar's sheet is glass too, and packed tighter (see the style).
-const floatingSheet = computed(() => props.floating)
 
 function choose(kind: 'navigate' | 'action', item: NavItem) {
   sheetOpen.value = false
@@ -352,7 +348,7 @@ defineExpose({ openSheet: () => { sheetOpen.value = true } })
     var(--ik-app-safe-bottom, env(safe-area-inset-bottom, 0px)) max(2px, env(safe-area-inset-left, 0px));
 }
 
-/* Docked; floating, the glass draws the border and the background. */
+/* Docked; floating, see below. */
 .ik-app-tabs:not(.ik-app-tabs--floating) {
   border-top: 1px solid var(--color-border);
   background: var(--ik-app-chrome);
@@ -484,30 +480,32 @@ html[data-ik-tab-action] .ik-button.ik-page-action--floating {
   display: none;
 }
 
-/* Floating (`floating`): a fully rounded glass pill inset from the edges and
-   over the foot's safe area, the page scrolling on under it, as Telegram's.
-   The glass is the kit's, see-through as the map's chrome (55%, a 20px blur);
-   glass.css turns it solid where there is no backdrop filter or the reader
-   asks for less transparency. Set through :where() so that fallback wins. */
-:where(.ik-app-tabs--floating) {
-  --inator-glass-mix: 55%;
-  --inator-glass-filter: blur(20px) saturate(160%);
-  --inator-glass-shadow: 0 10px 30px rgba(0, 0, 0, .38);
+/* Floating (`floating`): a fully rounded pill inset from the edges and over
+   the foot's safe area, the page scrolling on under it, as Telegram's. A
+   solid surface, not glass: a busy list under see-through chrome made the
+   tabs hard to read. A subtle edge and one soft, low shadow, the More
+   panel's too. */
+html[data-ik-tabs-floating] {
+  --ik-app-float-surface: var(--color-surface-raised);
+  --ik-app-float-shadow: 0 4px 12px -2px rgba(0, 0, 0, .35);
 }
 
 .ik-app-tabs.ik-app-tabs--floating {
   --ik-app-tabs-inset: 20px;
   position: absolute;
-  right: calc(var(--ik-app-tabs-inset) + env(safe-area-inset-right, 0px));
+  right: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-right, 0px));
   bottom: max(10px, calc(var(--ik-app-safe-bottom, env(safe-area-inset-bottom, 0px)) - 6px));
-  left: calc(var(--ik-app-tabs-inset) + env(safe-area-inset-left, 0px));
+  left: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-left, 0px));
   z-index: 15;
   box-sizing: border-box;
   max-width: 420px;
   margin: 0 auto;
   /* Room at the rounded ends, so the first and last labels stay inside the curve. */
   padding: 3px 8px;
+  border: 1px solid var(--inator-glass-border, var(--color-border));
   border-radius: 999px;
+  background: var(--ik-app-float-surface, var(--color-surface-raised));
+  box-shadow: var(--ik-app-float-shadow);
 }
 
 @media (max-width: 374px) {
@@ -578,7 +576,7 @@ html[data-ik-tab-action] .ik-button.ik-page-action--floating {
   letter-spacing: -.01em;
 }
 
-/* Over glass a solid ring reads as a black frame: the badge stands on its own. */
+/* On the floating pill the badge stands on its own, without a ring. */
 .ik-app-tabs--floating :is(.ik-app-tabs__badge, .ik-app-tabs__dot) {
   border-color: transparent;
   background-clip: padding-box;
@@ -669,19 +667,34 @@ html[data-ik-tabs-floating] .ik-button.ik-page-action--floating {
   touch-action: none;
 }
 
-/* With the floating bar the sheet floats too: a glass card above the bar,
-   growing out of More's corner instead of a strip rising from the edge. */
+/* With the floating bar the sheet floats too: a card above the bar,
+   growing out of More's corner instead of a strip rising from the edge;
+   solid as the bar, with its shadow. */
 html[data-ik-tabs-floating] .ik-app-sheet__panel {
   --ik-app-sheet-max-height: min(70dvh, calc(100dvh - var(--ik-app-tabs-height, 72px) - 32px));
   --ik-app-sheet-grip: 0px;
+  --ik-app-sheet-pad-bottom: 6px;
+  --ik-app-sheet-border: 1px;
   right: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-right, 0px));
   bottom: calc(var(--ik-app-tabs-height, 72px) + 8px);
   left: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-left, 0px));
+  padding: var(--ik-app-sheet-pad-top) 6px var(--ik-app-sheet-pad-bottom);
+  /* Neutral: the bar below wears the brand-tinted edge, and two of them 8px apart read as one doubled frame. */
+  border: var(--ik-app-sheet-border) solid rgba(255, 255, 255, .08);
   border-radius: 24px;
+  background: var(--ik-app-float-surface, var(--color-surface-raised));
+  box-shadow: var(--ik-app-float-shadow);
   transform: translateY(12px) scale(.92);
   transform-origin: 92% 100%;
   opacity: 0;
   transition: transform .26s cubic-bezier(.3, 1.25, .4, 1), opacity .16s ease;
+}
+
+@media (max-width: 374px) {
+  html[data-ik-tabs-floating] .ik-app-sheet__panel {
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    left: calc(8px + env(safe-area-inset-left, 0px));
+  }
 }
 
 html[data-ik-tabs-floating] .ik-app-sheet--open > .ik-app-sheet__panel {
@@ -691,44 +704,6 @@ html[data-ik-tabs-floating] .ik-app-sheet--open > .ik-app-sheet__panel {
 
 html[data-ik-tabs-floating] .ik-app-sheet__grip {
   display: none;
-}
-
-/* The same glass as the bar. */
-html[data-ik-tabs-floating] .ik-app-sheet__panel.inator-glass {
-  /* A neutral edge and a deeper shadow: the bar below already wears the
-     brand-tinted edge, and two of them 8px apart read as one doubled frame. */
-  --inator-glass-border: rgba(255, 255, 255, .08);
-  --inator-glass-shadow: 0 14px 40px -8px rgba(0, 0, 0, .6);
-  --inator-glass-mix: 72%;
-  --inator-glass-filter: blur(24px) saturate(160%);
-  --ik-app-sheet-pad-bottom: 6px;
-  --ik-app-sheet-border: 1px;
-  padding: var(--ik-app-sheet-pad-top) 6px var(--ik-app-sheet-pad-bottom);
-  border: var(--ik-app-sheet-border) solid var(--inator-glass-border, rgba(255, 255, 255, .08));
-  background: color-mix(in srgb, var(--color-surface-1) var(--inator-glass-mix), transparent);
-  -webkit-backdrop-filter: var(--inator-glass-filter);
-  backdrop-filter: var(--inator-glass-filter);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  html[data-ik-tabs-floating] .ik-app-sheet__panel.inator-glass {
-    background: var(--color-surface-raised);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  html[data-ik-tabs-floating] .ik-app-sheet__panel.inator-glass {
-    background: var(--color-surface-raised);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-@media (max-width: 374px) {
-  html[data-ik-tabs-floating] .ik-app-sheet__panel {
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    left: calc(8px + env(safe-area-inset-left, 0px));
-  }
 }
 
 .ik-app-tabs--floating .ik-app-tabs__tab--pressed {

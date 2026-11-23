@@ -471,7 +471,7 @@ const props = withDefaults(defineProps<{
   /** `always`: More closes the bar even when every entry would fit. */
   phoneTabsMore?: 'auto' | 'always'
   /**
-   * `floating`: the bar is a glass pill inset from the edges and the foot,
+   * `floating`: the bar is a solid pill inset from the edges and the foot,
    * the page scrolling on under it (its pane padded by the bar's reach).
    */
   phoneTabsStyle?: 'docked' | 'floating'
