@@ -411,6 +411,86 @@ test('phone, an iOS home screen app: a swipe right from the left edge of a secti
   await page.close()
 })
 
+// Android's back (Chrome's button and gesture) with a modal dialog open is
+// no history back: it is a close request to the dialog, as Escape is on a
+// desktop, but with no key pressed (`requestClose()` here). After one that
+// was prevented, with no gesture since, Chromium does not ask again: it
+// closes the dialog itself (`close()` here).
+test('phone, Android Chrome: its back is a close request; on a section it shows the index, on the index it closes, one level each', { skip }, async () => {
+  const page = await open('/things', PHONE, { hasTouch: true })
+  const start = await look(page)
+  await page.evaluate(() => {
+    window.kitBacks = 0
+    for (const name of ['go', 'back']) {
+      const own = history[name].bind(history)
+      history[name] = (...args) => { window.kitBacks += 1; return own(...args) }
+    }
+  })
+  const androidBack = async (how = 'requestClose') => {
+    const before = await page.evaluate(() => window.kitBacks)
+    await page.evaluate(how => document.querySelector('dialog.ik-settings-dialog')[how](), how)
+    await settle(page)
+    return (await page.evaluate(() => window.kitBacks)) - before
+  }
+  const toSection = async () => {
+    await page.evaluate(() => window.router.push('/settings'))
+    await settle(page)
+    await page.tap('.ik-settings-dialog__index a:has-text("Workspaces")')
+    await settle(page)
+    assert.equal((await look(page)).position, start.position + 2, 'the index and the section are an entry each')
+  }
+
+  await toSection()
+  assert.equal(await androidBack(), 1, 'one back, one step')
+  let state = await look(page)
+  assert.deepEqual([state.path, state.open, state.heading, state.position], ['/settings', true, 'Settings', start.position + 1], 'back: the index, the sheet still open')
+  assert.equal(await androidBack(), 1)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position], 'back again: closed')
+
+  // A screen under a section: its section, the index, closed.
+  await toSection()
+  await page.tap('#open-home')
+  await settle(page)
+  for (const [path, open] of [['/settings/workspaces', true], ['/settings', true], ['/things', false]]) {
+    assert.equal(await androidBack(), 1)
+    state = await look(page)
+    assert.deepEqual([state.path, state.open], [path, open])
+  }
+  assert.equal(state.position, start.position)
+
+  // Closed by the browser itself (no gesture since the last back): still one level.
+  await toSection()
+  assert.equal(await androidBack('close'), 1)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.heading], ['/settings', true, 'Settings'], 'the sheet is up again, on the index')
+  assert.equal(await androidBack('close'), 1)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position])
+
+  // Escape is still the close, past the section and the index.
+  await toSection()
+  await page.keyboard.press('Escape')
+  await settle(page)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position], 'Escape closed it')
+  await page.close()
+})
+
+test('desktop: a close request without a key (a tablet\'s back) closes the dialog to the page', { skip }, async () => {
+  const page = await open('/things')
+  const start = await look(page)
+  await page.evaluate(() => window.router.push('/settings/account'))
+  await settle(page)
+  await page.click('.ik-settings-dialog__nav a:has-text("Workspaces")')
+  await settle(page)
+  await page.evaluate(() => document.querySelector('dialog.ik-settings-dialog').requestClose())
+  await settle(page)
+  const state = await look(page)
+  assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position])
+  await page.close()
+})
+
 test('phone: the bar is one height on the index and on a section: the title, the × and the line under it stay put', { skip }, async () => {
   for (const width of [390, 360]) {
     const page = await open('/things', { width, height: 800 })
