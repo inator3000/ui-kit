@@ -281,19 +281,22 @@ const onMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(n
  * Whether a keydown opens the search: `/` outside every field, menu and
  * dialog, with no modifier and no IME composing; `Ctrl K` / `⌘ K` anywhere.
  *
- * Both are also read by the key's place (`event.code`), so another layout
- * opens it too: on a Ukrainian or Russian layout that key types `.` and K
- * types `л`. On a Mac, `Ctrl K` in a text field is the system's "delete to
- * the end of the line" and stays so; `⌘ K` opens it there.
+ * Both are also read by the key's place (`event.code`), for the layouts
+ * where they type something else: on a Ukrainian or Russian layout that key
+ * types `.` and K types `л`. Only there: K's place counts when it types no
+ * Latin letter (on Bépo it is S, and Ctrl S stays the page's), and the
+ * slash's place when it types `.` (German `-`, AZERTY `!` stay text).
+ * On a Mac, `Ctrl K` in a text field is the system's "delete to the end of
+ * the line" and stays so; `⌘ K` opens it there.
  */
 export function searchShortcut(event: KeyboardEvent, overlayOpen: boolean, mac = onMac()): 'slash' | 'mod-k' | null {
   if (event.isComposing || event.defaultPrevented) return null
-  const k = event.key.toLowerCase() === 'k' || event.code === 'KeyK'
+  const k = event.key.toLowerCase() === 'k' || (event.code === 'KeyK' && !/^[a-z]$/i.test(event.key))
   if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && k) {
     if (mac && event.ctrlKey && !event.metaKey && editable(event.target)) return null
     return 'mod-k'
   }
-  const slash = event.key === '/' || (event.code === 'Slash' && !event.shiftKey)
+  const slash = event.key === '/' || (event.code === 'Slash' && event.key === '.' && !event.shiftKey)
   if (!slash || event.ctrlKey || event.metaKey || event.altKey) return null
   if (overlayOpen || editable(event.target)) return null
   if (event.target instanceof Element && event.target.closest('[role="menu"],[role="listbox"],[role="dialog"],dialog[open]')) return null

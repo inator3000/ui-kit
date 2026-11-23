@@ -283,14 +283,35 @@ for (const width of [1280, 390]) test(`the painted copy covers the input's own g
     }
     let best = compare(0, 0)
     const here = best
+    let nearest = Infinity
     for (let dy = -3; dy <= 3; dy += 1) for (let dx = -3; dx <= 3; dx += 1) {
       const one = compare(dx, dy)
       if (one.off < best.off) best = one
+      if ((dx || dy) && Math.abs(dx) <= 1 && Math.abs(dy) <= 1) nearest = Math.min(nearest, one.off)
     }
+    here.nearest = nearest
     const rows = data => { let top = -1; let bottom = -1; for (let row = 0; row < h; row += 1) for (let col = 0; col < w; col += 1) if (data[(row * w + col) * 4] > 128) { if (top < 0) top = row; bottom = row } return `${top}..${bottom}` }
-    return { ...here, best: `${best.dx},${best.dy} (${best.off} differ); lit rows: input ${rows(x)}, copy ${rows(y)} of ${h}` }
+    return { ...here, nearest, best: `${best.dx},${best.dy} (${best.off} differ); lit rows: input ${rows(x)}, copy ${rows(y)} of ${h}` }
   }, [input, paint])
   assert.ok(differing.lit > 200, `the text lights ${differing.lit} pixels`)
-  assert.ok(differing.off <= differing.lit * 0.02, `${differing.off} of ${differing.lit} lit pixels differ; the best match is the copy moved ${differing.best}`)
+  // Aligned: no shift matches better, a pixel's shift is far worse; what still differs is antialiasing
+  // (an input and a span may smooth the same glyphs a little differently).
+  assert.ok(differing.best.startsWith('0,0 ') && differing.off * 2 < differing.nearest && differing.off <= differing.lit * 0.25, `${differing.off} of ${differing.lit} lit pixels differ; the best match is the copy moved ${differing.best}`)
   await page.setViewportSize(before)
+})
+
+test('a held key that repeats keeps the painted copy on the input\'s scroll, with no keyup', { skip }, async () => {
+  await open()
+  await page.keyboard.type('class:')
+  for (let round = 0; round < 3; round += 1) {
+    for (let i = 0; i < 60; i += 1) await page.keyboard.down('a')
+    await page.waitForTimeout(150)
+    const [scroll, shift] = await page.evaluate(() => [
+      document.querySelector('.ik-gsearch__input').scrollLeft,
+      new DOMMatrix(getComputedStyle(document.querySelector('.ik-gsearch__paint-line')).transform).m41,
+    ])
+    assert.ok(scroll > 0, 'the field scrolled')
+    assert.ok(Math.abs(shift + scroll) <= 0.5, `round ${round}: copy at ${shift}px for an input scrolled ${scroll}px, the key still down`)
+  }
+  await page.keyboard.up('a')
 })

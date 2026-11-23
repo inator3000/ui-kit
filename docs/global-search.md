@@ -11,9 +11,11 @@
 - `Ctrl K` / `⌘ K` opens it from anywhere, fields included, and a second press closes it. Neither
   key opens it over another dialog, or when a page component already handled the key. On a Mac,
   `Ctrl K` in a text field stays the system's "delete to the end of the line"; `⌘ K` opens it there.
-- Both are read by the key's place too (`event.code` `Slash`, `KeyK`), so they work on any layout,
-  with no setting: on a Ukrainian or Russian layout the `/` key types `.` and K types `л`. The
-  `Slash` key shifted (a comma there) does not open it. The trigger's hint stays "/".
+- Both are read by the key's place too (`event.code` `Slash`, `KeyK`), with no setting, for the
+  layouts where they type something else: on a Ukrainian or Russian layout the `/` key types `.`
+  and K types `л`. Only there: K's place counts when it types no Latin letter (Bépo's S, Colemak's
+  E stay theirs), the slash's place when it types `.` (German `-`, AZERTY `!` stay text), and not
+  shifted. The trigger's hint stays "/".
 
 ```ts
 import { createApiSearchSource, navSearchSource } from '@inator/ui-kit/v2'

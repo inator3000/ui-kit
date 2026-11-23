@@ -66,8 +66,8 @@
       </div>
       <div v-if="hintChips.length" class="ik-gsearch__hints" role="group" :aria-label="hintsLabel">
         <button
-          v-for="chip in hintChips"
-          :key="chip.text"
+          v-for="(chip, at) in hintChips"
+          :key="at"
           type="button"
           class="ik-gsearch__hint"
           :title="chip.detail ?? undefined"
@@ -189,7 +189,7 @@
 // row's details beside the list; a bottom sheet on a phone, its field at the
 // thumb), 'inline' (by the sidebar on a desktop, the top bar turned field on
 // a phone). On a phone the panel fills the visual viewport, above the keyboard.
-import { computed, nextTick, ref, shallowRef, useId, watch, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useId, watch, type Component } from 'vue'
 import { useRouter } from 'vue-router'
 import { useDialog } from '../composables/useDialog'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
@@ -535,7 +535,36 @@ watch(text, value => {
 function onInput() {
   live.value = input.value?.value ?? text.value
   syncCaret()
+  syncSoon()
 }
+
+// The browser scrolls the field to the caret after the input or keydown
+// event, without always firing `scroll` (a held key repeats with no keyup):
+// read it again a frame later, and on every selection change in the field.
+function syncSoon() {
+  // Two frames: the scroll a resize clamps settles after the frame it lands in.
+  if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(() => { syncCaret(); requestAnimationFrame(() => syncCaret()) })
+}
+function onSelection() {
+  if (input.value && document.activeElement === input.value) syncCaret()
+}
+watch(show, open => {
+  if (typeof document === 'undefined') return
+  if (open) document.addEventListener('selectionchange', onSelection)
+  else document.removeEventListener('selectionchange', onSelection)
+}, { immediate: true })
+// The field narrows and widens (the spinner comes and goes): the browser then
+// clamps its scroll without a `scroll` event.
+const resized = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { syncCaret(); syncSoon() }) : null
+watch(busy, () => { void nextTick(() => { syncCaret(); syncSoon() }) })
+watch(input, (now, before) => {
+  if (before) resized?.unobserve(before)
+  if (now) resized?.observe(now)
+}, { immediate: true })
+onBeforeUnmount(() => {
+  resized?.disconnect()
+  if (typeof document !== 'undefined') document.removeEventListener('selectionchange', onSelection)
+})
 
 const paint = computed(() => {
   const value = live.value
@@ -605,6 +634,7 @@ function jumpGroup(by: 1 | -1) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+  syncSoon()
   if (event.isComposing) return
   if (event.key === 'ArrowDown') { event.preventDefault(); move(1) }
   else if (event.key === 'ArrowUp') { event.preventDefault(); move(-1) }
