@@ -346,12 +346,12 @@ test('with OIDC_ENABLED off the row says so', async () => {
 })
 
 // Not an error: the environment's other states (a public client, password
-// sign-in off, accounts without a linked identity, break-glass) add no line.
-test('only an error adds a line under the row', async () => {
+// sign-in off, accounts without a linked identity) add no line.
+test('only an error or break-glass adds a line under the row', async () => {
   const routes = { admin: {
     settings: async () => adminSettings({
       client_secret_set: false, password_login: false, password_login_effective: false,
-      accounts_without_sso: 3, break_glass: true,
+      accounts_without_sso: 3,
     }),
     test: async () => assert.fail('no test'),
   } }
@@ -359,6 +359,27 @@ test('only an error adds a line under the row', async () => {
   assert.equal(rows(), 1)
   assert.deepEqual(notices(), [])
 })
+
+// PASSWORD_LOGIN_BREAK_GLASS is for an emergency: while it is on the
+// section says, in one warning line, to turn it off, whether or not the
+// provider is set up yet; read politely, as the page's state.
+for (const [state, overrides] of [
+  ['a configured provider', {}],
+  ['nothing configured', { configured: false, enabled: false, label: null, issuer: null, client_id: null, client_secret_set: false }],
+]) {
+  test(`break-glass on adds one warning line under ${state}`, async () => {
+    const routes = { admin: {
+      settings: async () => adminSettings({ password_login: false, break_glass: true, ...overrides }),
+      test: async () => assert.fail('no test'),
+    } }
+    await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+    assert.equal(rows(), 1)
+    assert.deepEqual(notices(), ['Break-glass password sign-in is on. Turn it off once SSO works.'])
+    const notice = document.querySelector('.ik-notice')
+    assert.ok(notice.classList.contains('ik-notice--warning'))
+    assert.equal(notice.getAttribute('role'), 'status')
+  })
+}
 
 test('nothing configured is one quiet row with nothing to test', async () => {
   const routes = { admin: {

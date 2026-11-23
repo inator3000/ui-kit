@@ -10,8 +10,11 @@
   (now an error). With nothing configured it is one quiet "Not set up" row
   without Test. The issuer, client ID, button label, secret,
   auto-registration, password sign-in, the redirect URI and the other
-  warnings (break-glass, password sign-in off with unlinked accounts) are
-  no longer shown: `docs/settings.md` lists the OIDC_* variables and the
+  warnings (password sign-in off with unlinked accounts) are no longer
+  shown, except break-glass: while `PASSWORD_LOGIN_BREAK_GLASS` is on, one
+  warning line in the error line's style says "Break-glass password
+  sign-in is on. Turn it off once SSO works." (in the "Not set up" state
+  too): `docs/settings.md` lists the OIDC_* variables and the
   redirect URI. Props are unchanged; `test()` is exposed beside `reload()`.
 - `SettingsRegistrationPage` looks like General: its two sections are
   headed `SettingsGroup`s, not cards, with no line under the heading.

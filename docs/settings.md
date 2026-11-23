@@ -292,10 +292,13 @@ export const sso = createSsoRoutes(transport)   // instance-wide, no workspace
   (Off, Not tested, Connected ✓, Error) and **Test**. **Test** checks
   discovery, the JWKS and the signing algorithms; when it fails, or the
   provider signs only with HS256 or `none` ("pick a signing key in
-  Authentik"), one line under the row says so. Nothing else is shown: the
-  values are the environment's (the table above). With `OIDC_ISSUER` or
-  `OIDC_CLIENT_ID` unset the group is one quiet row, "Not set up", with no
-  Test.
+  Authentik"), one line under the row says so. While
+  `PASSWORD_LOGIN_BREAK_GLASS` is on, one warning line in the same style
+  says "Break-glass password sign-in is on. Turn it off once SSO works."
+  Nothing else is shown: the values are the environment's (the table
+  above). With `OIDC_ISSUER` or `OIDC_CLIENT_ID` unset the group is one
+  quiet row, "Not set up", with no Test (and the break-glass line, if it
+  is on).
 - The redirect URI to paste into the provider's allowed redirect URIs is
   not on the page. It is the application's public origin followed by
   `/api/auth/oidc/sso/callback` (backend-kit's `<api prefix><auth

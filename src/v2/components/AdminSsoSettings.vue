@@ -10,9 +10,9 @@
         <Button size="small" @click="reload">Try again</Button>
       </SettingsRow>
     </template>
-    <SettingsRow v-else-if="settings && !settings.configured" label="Not set up" description="Set OIDC_* in the server’s environment and restart." />
     <template v-else-if="settings">
-      <SettingsRow :label="settings.label || 'Single sign-on'" :description="status.says">
+      <SettingsRow v-if="!settings.configured" label="Not set up" description="Set OIDC_* in the server’s environment and restart." />
+      <SettingsRow v-else :label="settings.label || 'Single sign-on'" :description="status.says">
         <div class="ik-admin-sso__controls">
           <ToneChip :tone="status.tone">{{ status.chip }}</ToneChip>
           <Button size="small" :loading="testing" @click="test">Test</Button>
@@ -20,6 +20,9 @@
       </SettingsRow>
       <div v-if="problem" class="ik-admin-sso__notice">
         <InlineNotice tone="error" :message="problem" />
+      </div>
+      <div v-if="settings.break_glass" class="ik-admin-sso__notice">
+        <InlineNotice tone="warning" role="status" message="Break-glass password sign-in is on. Turn it off once SSO works." />
       </div>
     </template>
   </component>
@@ -33,7 +36,10 @@
 // whether it works (off, not tested, connected, failed), its chip and Test;
 // and, only when Test failed or the provider signs with a shared secret or
 // none, one line saying what is wrong. With nothing configured it is one
-// quiet row naming where to set it up, with nothing to test. `variant="group"`
+// quiet row naming where to set it up, with nothing to test. While
+// `PASSWORD_LOGIN_BREAK_GLASS` is on, one more line, a warning in the error
+// line's style, says to turn it off (polite: it is the page's state, read as
+// it loads, not news). `variant="group"`
 // frames it as a dialog page's `SettingsGroup` (`SettingsRegistrationPage`)
 // instead of a card.
 import { computed, onMounted, ref } from 'vue'
