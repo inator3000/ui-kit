@@ -4,7 +4,7 @@
 // that only the channels the server delivers are offered.
 import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
-import { button, closeDom, loadModule, mount, settle } from './support/dom.mjs'
+import { button, closeDom, loadModule, mount, settle, type } from './support/dom.mjs'
 
 const {
   NotificationBell,
@@ -137,7 +137,7 @@ test('the empty panel says so', async () => {
   assert.equal(button('Mark all as read'), undefined)
 })
 
-function prefsApi({ pushAvailable, ntfy = null, ntfyAnswer = { sent: true } }) {
+function prefsApi({ pushAvailable, ntfy = null, ntfyAnswer = { sent: true, error: null }, refuseNtfy = null }) {
   const puts = []
   const posts = []
   let state = {
@@ -147,6 +147,7 @@ function prefsApi({ pushAvailable, ntfy = null, ntfyAnswer = { sent: true } }) {
     channels: [
       { key: 'inbox', label: 'In app', available: true },
       { key: 'push', label: 'Push', available: pushAvailable },
+      ...(ntfy ? [{ key: 'ntfy', label: 'ntfy', available: true }] : []),
     ],
     quiet_hours: { from: null, to: null, time_zone: 'Europe/Kyiv' },
     ntfy,
@@ -167,6 +168,14 @@ function prefsApi({ pushAvailable, ntfy = null, ntfyAnswer = { sent: true } }) {
         Object.assign(state.events.find(event => event.key === key).channels, channels)
       }
       if (body.quiet_hours) state.quiet_hours = body.quiet_hours
+      if (body.ntfy) {
+        if (refuseNtfy) throw refuseNtfy
+        const url = body.ntfy.url || null
+        const tokenSet = url == null
+          ? false
+          : 'token' in body.ntfy ? Boolean(body.ntfy.token) : state.ntfy.token_set
+        state.ntfy = { url, token_set: tokenSet }
+      }
       return state
     },
   }
@@ -203,43 +212,121 @@ test('the shell shows its actions beside the account block only when given some'
   assert.ok(document.querySelector('.ik-app__actions .bell'))
 })
 
-const TOPIC = {
-  server: 'https://ntfy.example',
-  topic: 'thinginator-0123456789abcdef01234567',
-  subscribe_url: 'https://ntfy.example/thinginator-0123456789abcdef01234567',
-}
+const NTFY_GROUP = '.ik-notification-prefs__ntfy'
+const topicInput = () => document.querySelector(`${NTFY_GROUP} input[type="url"]`)
+const tokenInput = () => document.querySelector(`${NTFY_GROUP} input[type="password"]`)
+const ntfyText = () => document.querySelector(NTFY_GROUP).textContent
 
-test('settings show the caller their own ntfy topic to subscribe to, and nothing when ntfy is off', async () => {
-  mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: TOPIC }) })
+test('the ntfy group shows the saved topic URL, the token only as Set, and nothing without ntfy', async () => {
+  mounted = mount(NotificationPreferences, {
+    api: prefsApi({ pushAvailable: false, ntfy: { url: 'https://ntfy.example.com/things', token_set: true } }),
+  })
   await settle()
-  const group = document.querySelector('.ik-notification-prefs__ntfy')
-  assert.ok(group, 'the ntfy group is shown')
-  assert.match(group.textContent, /thinginator-0123456789abcdef01234567/)
-  assert.match(group.textContent, /ntfy\.example/)
-  const open = group.querySelector('a[href]')
-  assert.equal(open.getAttribute('href'), TOPIC.subscribe_url)
+  assert.equal(topicInput().value, 'https://ntfy.example.com/things')
+  assert.equal(tokenInput().value, '')
+  assert.match(ntfyText(), /\bSet\b/)
+  const open = document.querySelector(`${NTFY_GROUP} a[href]`)
+  assert.equal(open.getAttribute('href'), 'https://ntfy.example.com/things')
   assert.equal(open.getAttribute('target'), '_blank')
-  assert.match(open.getAttribute('rel'), /noopener/)
   mounted.unmount()
   mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false }) })
   await settle()
-  assert.equal(document.querySelector('.ik-notification-prefs__ntfy'), null)
+  assert.equal(document.querySelector(NTFY_GROUP), null)
 })
 
-test('Send test asks the server to publish to the topic and says whether it went', async () => {
-  const api = prefsApi({ pushAvailable: false, ntfy: TOPIC })
+test('Generate fills a random 24-character topic on ntfy.sh and saves nothing by itself', async () => {
+  const api = prefsApi({ pushAvailable: false, ntfy: { url: null, token_set: false } })
   mounted = mount(NotificationPreferences, { api })
   await settle()
+  button('Generate topic').click()
+  await settle()
+  const first = topicInput().value
+  assert.match(first, /^https:\/\/ntfy\.sh\/[A-Za-z0-9]{24}$/)
+  button('Generate topic').click()
+  await settle()
+  assert.notEqual(topicInput().value, first)
+  assert.deepEqual(api.puts, [])
+})
+
+test('Save sends the topic URL, and the token only when one was typed or removed', async () => {
+  const api = prefsApi({ pushAvailable: false, ntfy: { url: null, token_set: false } })
+  mounted = mount(NotificationPreferences, { api })
+  await settle()
+  type(topicInput(), 'https://ntfy.example.com/things')
+  await settle()
+  button('Save').click()
+  await settle()
+  type(tokenInput(), 'tk_mine')
+  await settle()
+  button('Save').click()
+  await settle()
+  assert.equal(tokenInput().value, '', 'the typed token is not kept in the page')
+  assert.match(ntfyText(), /\bSet\b/)
+  button('Remove token').click()
+  await settle()
+  assert.deepEqual(api.puts.map(([, body]) => body), [
+    { ntfy: { url: 'https://ntfy.example.com/things' } },
+    { ntfy: { url: 'https://ntfy.example.com/things', token: 'tk_mine' } },
+    { ntfy: { url: 'https://ntfy.example.com/things', token: null } },
+  ])
+  assert.doesNotMatch(ntfyText(), /\bSet\b/)
+})
+
+test('a refused topic URL says why and keeps what was typed', async () => {
+  const refusal = Object.assign(new Error('The topic URL must use https'), {
+    status: 400,
+    detail: 'The topic URL must use https',
+  })
+  const api = prefsApi({ pushAvailable: false, ntfy: { url: null, token_set: false }, refuseNtfy: refusal })
+  mounted = mount(NotificationPreferences, { api })
+  await settle()
+  type(topicInput(), 'http://ntfy.sh/mine')
+  await settle()
+  button('Save').click()
+  await settle()
+  assert.match(ntfyText(), /must use https/)
+  assert.equal(topicInput().value, 'http://ntfy.sh/mine')
+})
+
+test('Send test saves a changed topic first, then publishes and says whether it went', async () => {
+  const api = prefsApi({ pushAvailable: false, ntfy: { url: null, token_set: false } })
+  mounted = mount(NotificationPreferences, { api })
+  await settle()
+  assert.equal(button('Send test').disabled, true, 'nothing to test without a topic')
+  type(topicInput(), 'https://ntfy.sh/my-random-topic')
+  await settle()
   button('Send test').click()
   await settle()
+  assert.deepEqual(api.puts.map(([, body]) => body), [{ ntfy: { url: 'https://ntfy.sh/my-random-topic' } }])
   assert.deepEqual(api.posts, [['/notifications/ntfy/test', undefined]])
-  assert.match(document.querySelector('.ik-notification-prefs__ntfy').textContent, /Sent/)
+  assert.match(ntfyText(), /Sent/)
   mounted.unmount()
-  mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: TOPIC, ntfyAnswer: { sent: false } }) })
+  mounted = mount(NotificationPreferences, {
+    api: prefsApi({
+      pushAvailable: false,
+      ntfy: { url: 'https://ntfy.example.com/things', token_set: false },
+      ntfyAnswer: { sent: false, error: 'ntfy refused it (401)' },
+    }),
+  })
   await settle()
   button('Send test').click()
   await settle()
-  assert.match(document.querySelector('.ik-notification-prefs__ntfy').textContent, /did not take it/)
+  assert.match(ntfyText(), /did not take it/)
+  assert.match(ntfyText(), /401/)
+})
+
+test('the ntfy boxes wait for a topic URL', async () => {
+  const ntfyBox = () => [...document.querySelectorAll('.ik-notification-prefs__channels label')]
+    .find(label => label.textContent.trim() === 'ntfy').querySelector('input')
+  mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: { url: null, token_set: false } }) })
+  await settle()
+  assert.equal(ntfyBox().disabled, true)
+  mounted.unmount()
+  mounted = mount(NotificationPreferences, {
+    api: prefsApi({ pushAvailable: false, ntfy: { url: 'https://ntfy.sh/mine', token_set: false } }),
+  })
+  await settle()
+  assert.equal(ntfyBox().disabled, false)
 })
 
 test('a refused save puts the box back the way it was saved', async () => {
