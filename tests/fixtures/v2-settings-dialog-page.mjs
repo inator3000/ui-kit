@@ -122,12 +122,16 @@ const subLabel = computed(() => {
   return match ? workspaces.find(one => one.id === match[1])?.name ?? match[1] : ''
 })
 
+// `?tabs` (read once): the phone tab bar, Settings in its More opening the index.
+const tabs = new URLSearchParams(location.search).has('tabs')
+
 const app = createApp({
   render: () => h(AppScaffold, {
     authenticated: true,
     brandName: 'Testinator',
-    nav: [menuItem('Dashboard', '/', navIcons.dashboard), menuItem('Things', '/things', navIcons.inventory)],
-    bottomNav: [menuItem('Settings', '/settings/account', navIcons.settings), menuItem('Sign out', '__logout', navIcons.logout)],
+    nav: [menuItem('Dashboard', '/', navIcons.dashboard, { phoneTab: true }), menuItem('Things', '/things', navIcons.inventory, { phoneTab: true })],
+    bottomNav: [menuItem('Settings', tabs ? '/settings' : '/settings/account', navIcons.settings), menuItem('Sign out', '__logout', navIcons.logout)],
+    ...(tabs ? { phoneTabs: true, phoneTabsMore: 'always', phoneTabsStyle: 'floating' } : {}),
     workspaceNav: [menuItem('New workspace', 'new-workspace', null), menuItem('Manage workspaces', '/settings/workspaces', null)],
     account: { name: 'misaka' },
     workspaces,

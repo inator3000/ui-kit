@@ -18,6 +18,10 @@
       class="ik-settings-dialog__panel"
       tabindex="-1"
       :style="swipe.offset.value > 0 ? { '--ik-sheet-drag': `${swipe.offset.value}px` } : undefined"
+      @touchstart.passive="edge.onTouchstart"
+      @touchmove="edge.onTouchmove"
+      @touchend="edge.onTouchend"
+      @touchcancel="edge.onTouchcancel"
     >
       <template v-if="rendered && !phone">
         <aside class="ik-settings-dialog__aside">
@@ -197,7 +201,11 @@
 // section its screen with "‹ Settings" back to the index, on a screen under
 // it "‹ Section"; the bar's title is the screen's. Back is the browser's
 // back when the previous entry is that screen, otherwise a replace, so one
-// back affordance and the browser's back agree.
+// back affordance and the browser's back agree: a section opened from the
+// index is an entry of its own, the browser's back (Safari's edge swipe)
+// shows the index again with the sheet still open, and a second closes it.
+// An installed app has no edge swipe of its own: there a swipe right from
+// the left edge of a screen is the back button (`useEdgeSwipeBack`).
 //
 // Focus stays inside (a native `<dialog>` on the top layer, the page
 // inert); it starts on the current section's row (the search with
@@ -207,6 +215,7 @@
 import { computed, h, markRaw, nextTick, provide, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDialog, firstControl } from '../composables/useDialog'
+import { useEdgeSwipeBack } from '../composables/useEdgeSwipeBack'
 import { useKeyboardInset } from '../composables/useKeyboardInset'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { useSwipeToClose } from '../composables/useSwipeToClose'
@@ -392,6 +401,9 @@ function goBack(event: MouseEvent) {
   event.preventDefault()
   void modal.back(backPath.value)
 }
+
+// An installed app's edge swipe on a phone's screen: its back button.
+const edge = useEdgeSwipeBack(() => phone.value && show.value && Boolean(current.value), () => void modal.back(backPath.value))
 
 // The dialog's content is there while it is shown and through its leave.
 const rendered = ref(false)

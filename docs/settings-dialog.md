@@ -92,7 +92,12 @@ bottom edge, its bar the drag handle (a swipe down closes it). `/settings` is
 the index (the sections as 48px rows with a chevron); a section's screen has
 "‹ Settings" back to the index, a screen under it "‹ Section". Back is the
 browser's back when the entry before is that screen (so the button and the
-browser's back agree), a replace otherwise (a deep link).
+browser's back agree), a replace otherwise (a deep link). A section opened
+from the index is an entry of its own: the browser's back (Safari's edge
+swipe) shows the index with the sheet still open, a second back closes it.
+An installed app (a home screen web app, `display-mode: standalone`) has no
+edge swipe of its own; there a swipe right from the screen's left edge
+(starting within 24px, 64px or more) is the back button.
 
 **Closing**: the ×, Escape, a click on the scrim, the swipe. It goes back
 through the history to the page the dialog was opened over (past every screen

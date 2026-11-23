@@ -299,6 +299,98 @@ test('phone: a sheet with the sections\' index; one back button that agrees with
   await page.close()
 })
 
+test('phone, from More: a section is an entry of its own; back shows the index, back again closes; × and Escape leave no entries; a reload keeps the section', { skip }, async () => {
+  const page = await open('/things?tabs', { ...PHONE, hasTouch: true })
+  const start = await look(page)
+  const fromMore = async () => {
+    await page.click('.ik-app-tabs button[aria-haspopup="dialog"]')
+    await page.waitForSelector('dialog.ik-app-sheet.ik-app-sheet--open')
+    await page.locator('dialog.ik-app-sheet[open]').getByRole('button', { name: 'Settings', exact: true }).click()
+    await settle(page)
+    await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
+    await settle(page)
+    const state = await look(page)
+    assert.equal(state.path, '/settings/workspaces')
+    assert.equal(state.position, start.position + 2, 'the index and the section are an entry each')
+  }
+  await fromMore()
+  await page.goBack()
+  await settle(page)
+  let state = await look(page)
+  assert.deepEqual([state.path, state.open, state.heading], ['/settings', true, 'Settings'], 'back: the index, the sheet still open')
+  await page.goBack()
+  await settle(page)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position], 'back again: closed')
+
+  for (const how of ['×', 'Escape']) {
+    await fromMore()
+    if (how === '×') await page.click('.ik-settings-dialog__bar .ik-settings-dialog__close')
+    else await page.keyboard.press('Escape')
+    await settle(page)
+    state = await look(page)
+    assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position], `${how} went back past the section and the index`)
+  }
+
+  await fromMore()
+  await page.reload()
+  await page.evaluate(() => window.ready)
+  await settle(page)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.heading, state.back], ['/settings/workspaces', true, 'Workspaces', 'Settings'], 'a reload keeps the section')
+  await page.goBack()
+  await settle(page)
+  assert.deepEqual([(await look(page)).path, (await look(page)).open], ['/settings', true])
+  await page.goBack()
+  await settle(page)
+  assert.deepEqual([(await look(page)).path, (await look(page)).open], ['/things', false])
+  await page.close()
+})
+
+test('phone, an installed app: a swipe right from the left edge of a section is its back; in a browser tab the browser\'s goes back once', { skip }, async () => {
+  const page = await open('/things', { ...PHONE, hasTouch: true })
+  const cdp = await page.context().newCDPSession(page)
+  const swipe = async (fromX, toX, y = 420) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fromX, y }] })
+    for (let step = 1; step <= 8; step++) {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: fromX + ((toX - fromX) * step) / 8, y: y + step }] })
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await settle(page)
+  }
+  await page.evaluate(() => window.router.push('/settings'))
+  await settle(page)
+  await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
+  await settle(page)
+  // A browser tab: the browser's own edge swipe (Chromium's, as Safari's) goes back, once.
+  await swipe(4, 220)
+  assert.deepEqual([(await look(page)).path, (await look(page)).open], ['/settings', true], 'the browser went back, and only once')
+  await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
+  await settle(page)
+
+  // An installed app: no swipe of the browser's (here turned off), the sheet's own.
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
+    document.addEventListener('touchmove', event => event.preventDefault(), { passive: false })
+  })
+  await swipe(4, 220)
+  let state = await look(page)
+  assert.deepEqual([state.path, state.open, state.heading], ['/settings', true, 'Settings'], 'the edge swipe went back to the index')
+  await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
+  await settle(page)
+  await swipe(120, 340)
+  assert.equal((await look(page)).path, '/settings/workspaces', 'not from the edge: nothing')
+  await swipe(4, 40)
+  assert.equal((await look(page)).path, '/settings/workspaces', 'too short: nothing')
+  await swipe(4, 220)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.heading], ['/settings', true, 'Settings'], 'the edge swipe went back to the index')
+  await swipe(4, 220)
+  state = await look(page)
+  assert.deepEqual([state.path, state.open], ['/settings', true], 'the index has no back: the sheet stays')
+  await page.close()
+})
+
 test('phone: a deep link to a screen goes back to its section with a replace, then to the index', { skip }, async () => {
   const page = await open('/settings/workspaces/home', PHONE)
   await settle(page)
