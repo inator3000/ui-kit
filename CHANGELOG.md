@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 1.92.1 — 2026-11-23
+
+A patch release for 1.91.0's phone tab bar.
+
+### Fixed
+
+- More's profile fold (`AppScaffold` `phoneTabs`) lists a single
+  workspace, checked as the one in use, over Manage workspaces, as the
+  desktop account menu does; it showed Manage workspaces alone. With one
+  workspace and no `workspaceNav` entries the fold lists none, as before.
+  Tapping the workspace in use reports nothing (no `selectWorkspace`), as
+  the desktop menu does, and More stays open; it emitted
+  `selectWorkspace` with the active id and closed the sheet.
+
 ## 1.92.0 — 2026-11-23
 
 A minor release for the global search: completions, saved searches and a
