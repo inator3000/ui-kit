@@ -64,6 +64,12 @@ export interface SsoAdminSettings {
   accounts_without_sso: number
   /** `PASSWORD_LOGIN_BREAK_GLASS` is set (emergency only). */
   break_glass: boolean
+  /**
+   * Whether an enabled admin has linked their own account at the enabled
+   * provider. Optional: a backend that leaves it out gets the warning only
+   * through `password_login_lockout`, while PASSWORD_LOGIN is off.
+   */
+  admin_linked?: boolean
 }
 
 export interface SsoAdminTest {

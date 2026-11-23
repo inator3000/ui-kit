@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Changed
+
+- `AdminSsoSettings` is compact: one status row (the provider; Not
+  configured, Off, Not tested, Connected ✓ or Error) with Test, the redirect
+  URI with Copy, warnings only for what is wrong, and the issuer, client ID,
+  button label, secret, auto-registration and password sign-in under a
+  closed Details. A provider that signs only with HS256 or `none` is an
+  error, and a missing client secret is warned about. Props are unchanged;
+  `test()` is exposed beside `reload()`.
+
+### Added
+
+- `SsoAdminSettings.admin_linked` (optional): `false` warns that no admin
+  has linked their own account yet.
+
 ## 1.92.4 — 2026-11-23
 
 A patch release for Android's back in the phone's Settings sheet.

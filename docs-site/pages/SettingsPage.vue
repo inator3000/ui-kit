@@ -15,6 +15,8 @@ import AdminPanelExample from '../examples/AdminPanelExample.vue'
 import AdminPanelSource from '../examples/AdminPanelExample.vue?raw'
 import SettingsDialogExample from '../examples/SettingsDialogExample.vue'
 import SettingsDialogSource from '../examples/SettingsDialogExample.vue?raw'
+import AdminSsoExample from '../examples/AdminSsoExample.vue'
+import AdminSsoSource from '../examples/AdminSsoExample.vue?raw'
 
 // The pretend server the token and invite examples share is shown under
 // each one's source, so the Code tab stands on its own.
@@ -153,6 +155,27 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   </Example>
   <Example title="AdminUsersPanel, AdminInviteSettings and a hashed invite" description="Settings → Instance on a pretend backend-kit: the ⋮ on each account (try removing misaka's admin role: you are asked, then refused as the last admin), the registration settings saving on change, and an invite whose code the server keeps only as a hash." :code="AdminPanelSource" width="full">
     <AdminPanelExample />
+  </Example>
+  <h2>AdminSsoSettings</h2>
+  <p>
+    The single sign-on section of Settings → Registration, read only. One status row (the provider, whether it
+    works, Test), the redirect URI with Copy, a warning only for what is wrong, and the environment's values
+    under a closed Details.
+  </p>
+  <Example id="sso-unconfigured" title="Not configured" description="No OIDC_ISSUER or OIDC_CLIENT_ID: the variables to set, and the redirect URI for the provider." :code="AdminSsoSource" width="full">
+    <AdminSsoExample state="unconfigured" />
+  </Example>
+  <Example id="sso-untested" title="Configured, not tested" description="Everything is set; Test asks the provider." :code="AdminSsoSource" width="full">
+    <AdminSsoExample state="untested" />
+  </Example>
+  <Example id="sso-connected" title="Connected" description="Test passed: the provider answers and signs with RS256." :code="AdminSsoSource" width="full">
+    <AdminSsoExample state="connected" />
+  </Example>
+  <Example id="sso-hs256" title="Signs with HS256" description="Test answered, but the provider signs only with a shared secret: every ID token would be refused." :code="AdminSsoSource" width="full">
+    <AdminSsoExample state="hs256" />
+  </Example>
+  <Example id="sso-password-off" title="PASSWORD_LOGIN=off, 3 accounts unlinked" description="Only single sign-on signs anyone in, and three accounts have no linked identity." :code="AdminSsoSource" width="full">
+    <AdminSsoExample state="password-off" />
   </Example>
   <Example title="The small parts" description="MaskedToken, InviteCodeChip, and the two status chips." :code="CredentialPartsSource" width="full">
     <CredentialPartsExample />

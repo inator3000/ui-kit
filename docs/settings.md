@@ -267,11 +267,17 @@ export const sso = createSsoRoutes(transport)   // instance-wide, no workspace
   asks for the current password first. Unlink and Remove are greyed out,
   with the reason, while they would leave no way in. The group stays hidden
   while no provider is enabled and nothing is linked.
-- `SettingsRegistrationPage` adds a read-only Single sign-on section. It
-  shows what the environment configured and the redirect URI to paste into
-  the provider. **Test** checks discovery, the JWKS and the signing
-  algorithms; HS256 means "pick a signing key in Authentik". Nothing there is
-  editable: change the environment and restart.
+- `SettingsRegistrationPage` adds a read-only Single sign-on section. Its
+  first row is the provider and its state (Not configured, Off, Not tested,
+  Connected ✓, Error) with **Test** beside it; then the redirect URI to
+  paste into the provider. **Test** checks discovery, the JWKS and the
+  signing algorithms; a provider that signs only with HS256 or `none` is an
+  error ("pick a signing key in Authentik"). A warning shows only for what
+  is wrong: no client secret, that signing, PASSWORD_LOGIN off while
+  accounts have no linked identity (with the count), no admin linked yet
+  (`admin_linked: false`, optional, or the lockout guard's reason), and
+  break-glass. The environment's values sit under a closed **Details**.
+  Nothing there is editable: change the environment and restart.
 - Any answer that is not the payload (a backend without the routes, or a
   generic mock) counts as a failed load or action. The login page then keeps
   its password form.

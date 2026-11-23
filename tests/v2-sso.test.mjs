@@ -297,13 +297,56 @@ test('the admin sees the environment’s settings read-only; the secret is a sta
   assert.match(text(), /https:\/\/auth\.example\.org\/application\/o\/thing\//)
   assert.match(text(), /thing-client/)
   assert.match(text(), /https:\/\/app\.test\/api\/auth\/oidc\/sso\/callback/)
-  // Status, secret, auto-registration, password sign-in.
-  assert.deepEqual(chips(), ['On', 'Set', 'Off', 'On'])
+  // Status, then under Details: secret, auto-registration, password sign-in.
+  assert.deepEqual(chips(), ['Not tested', 'Set', 'Off', 'On'])
   assert.match(text(), /change them there and restart/)
+  assert.equal(document.querySelector('details')?.open, false, 'the values wait under a closed Details')
+  assert.equal(document.querySelectorAll('.ik-notice').length, 0, 'nothing is wrong, so nothing warns')
   button('Test').click()
   for (let i = 0; i < 3; i += 1) await settle()
   assert.deepEqual(tests, [['/admin/sso/test', undefined]])
+  assert.equal(chips()[0], 'Error')
   assert.match(text(), /Test failed: .*pick a signing key in the provider/)
+})
+
+test('a passing Test marks the provider connected with its algorithms', async () => {
+  const routes = { admin: {
+    settings: async () => adminSettings(),
+    test: async () => ({ ok: true, issuer: 'https://auth.example.org/application/o/thing/', algorithms: ['RS256'], error: null }),
+  } }
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+  button('Test').click()
+  for (let i = 0; i < 3; i += 1) await settle()
+  assert.equal(chips()[0], 'Connected ✓')
+  assert.match(text(), /Authentik/)
+  assert.match(text(), /signs with RS256/)
+  assert.equal(document.querySelectorAll('.ik-notice').length, 0)
+})
+
+// A provider whose discovery offers only a shared-secret or no signature
+// answers Test, yet the backend refuses every ID token it signs.
+test('a provider that signs only with HS256 is an error, not connected', async () => {
+  const routes = { admin: {
+    settings: async () => adminSettings(),
+    test: async () => ({ ok: true, issuer: 'https://auth.example.org/application/o/thing/', algorithms: ['HS256'], error: null }),
+  } }
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+  button('Test').click()
+  for (let i = 0; i < 3; i += 1) await settle()
+  assert.equal(chips()[0], 'Error')
+  assert.match(text(), /signs ID tokens with HS256, which is refused/)
+})
+
+test('a missing client secret and an unlinked admin are warned about', async () => {
+  const routes = { admin: {
+    settings: async () => adminSettings({ client_secret_set: false, admin_linked: false }),
+    test: async () => assert.fail('no test'),
+  } }
+  await mountAt(AdminSsoSettings, '/settings/registration', { routes })
+  const warnings = [...document.querySelectorAll('.ik-notice--warning')].map(notice => notice.textContent)
+  assert.equal(warnings.length, 2, warnings.join(' | '))
+  assert.match(warnings[0], /OIDC_CLIENT_SECRET is not set/)
+  assert.match(warnings[1], /No admin has linked their own account yet/)
 })
 
 test('nothing configured says which variables to set, and Test waits for them', async () => {
@@ -312,9 +355,11 @@ test('nothing configured says which variables to set, and Test waits for them', 
     test: async () => assert.fail('no test'),
   } }
   await mountAt(AdminSsoSettings, '/settings/registration', { routes })
-  assert.match(text(), /Not set up/)
-  assert.match(text(), /Set OIDC_ISSUER and OIDC_CLIENT_ID on the server and restart/)
-  assert.equal(button('Test').disabled, true)
+  assert.match(text(), /Not configured/)
+  assert.match(text(), /Set OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET on the server and restart/)
+  assert.match(text(), /https:\/\/app\.test\/api\/auth\/oidc\/sso\/callback/, 'the redirect URI, for setting the provider up')
+  assert.equal(button('Test'), undefined)
+  assert.equal(document.querySelectorAll('.ik-notice').length, 0, 'no secret warning before anything is configured')
 })
 
 test('PASSWORD_LOGIN=off held back by the lockout guard says why; break-glass is flagged', async () => {
