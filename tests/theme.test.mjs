@@ -32,6 +32,7 @@ test('secondary text tokens stay readable across shared surfaces', async () => {
     cssHexToken(css, 'color-surface-inset'),
     cssHexToken(css, 'color-surface-raised'),
     cssHexToken(css, 'color-surface-2'),
+    cssHexToken(css, 'color-surface-raised-card'),
   ]
 
   for (const surface of surfaces) {

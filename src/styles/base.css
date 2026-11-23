@@ -5,16 +5,20 @@
      canvas (surface-0) < surface (surface-1: cards) < raised (surface-raised:
      modals, sheets) < surface-2 (popovers, menus, toasts, tiles, chips), one
      small step above raised so a tile or a list inside a modal still reads
-     as its own layer next to its border. The shell chrome is its own,
-     darkest colour (--inator-app-chrome-background). */
+     as its own layer next to its border. One step lighter still,
+     surface-raised-card is a box's colour rather than a layer: a
+     ToggleField's box and the More sheet's cards, wherever they sit. The
+     shell chrome is its own, darkest colour (--inator-app-chrome-background). */
   --color-surface-0: #131316;
   --color-surface-1: #18181c;
   --color-surface-inset: #141418;
   --color-surface-raised: #1d1d20;
   --color-surface-2: #212125;
-  /* A card on a raised surface: a ToggleField's box, the More sheet's
-     cards. Solid, so the same box is the same colour on a modal, a sheet or
-     a card (white at 3% over raised, #1d1d20, as the form's box was). */
+  /* A ToggleField's box and the More sheet's cards, wherever they sit: on a
+     modal, a sheet, a card or the canvas. Named for where its value comes
+     from (white at 3% over raised, #1d1d20, what a form's box painted in a
+     modal), solid so it does not move with what is under it. The lightest
+     content colour, above surface-2. */
   --color-surface-raised-card: #242427;
   /* The canvas; the sidebar's colour before the elevation scale. */
   --color-bg-2: var(--color-surface-0);

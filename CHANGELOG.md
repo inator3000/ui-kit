@@ -11,8 +11,9 @@ A patch release for the More sheet's cards.
 - The phone More sheet's cards are a form's switch box's colour:
   `#242427`, the "It is a place" row in a modal, where they were white at
   6% over the panel (`#2a2a2d`). A new solid token,
-  `--color-surface-raised-card` (`#242427`, a card on a raised surface),
-  paints both, so they are one colour wherever they sit. The press pill,
+  `--color-surface-raised-card` (`#242427`, one step above surface-2: a
+  box's colour, not a layer), paints both, so they are one colour wherever
+  they sit. The press pill,
   the current page's pill, the keyboard ring, the hairlines and red Sign
   out are unchanged, and so is the tab bar.
 - `ToggleField` (v2 and root) paints its box `--color-surface-raised-card`,

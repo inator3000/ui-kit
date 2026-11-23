@@ -134,7 +134,7 @@ shell around it:
 | `--color-surface-1` | `#18181c` | cards (`Card`, `PageCard`) |
 | `--color-surface-raised` | `#1d1d20` | modals, confirm dialogs, sheets, drawers |
 | `--color-surface-2` | `#212125` | popovers, menus, toasts, a row's tile, a select's list: one step above raised, so a tile in a modal is still its own layer |
-| `--color-surface-raised-card` | `#242427` | a card on a raised surface: a `ToggleField`'s box, the phone More sheet's cards. Solid, so the box is one colour on a modal, a sheet or a card |
+| `--color-surface-raised-card` | `#242427` | a `ToggleField`'s box and the phone More sheet's cards, wherever they sit (a modal, a sheet, a card, the canvas). A box's colour, not a layer: one step above surface-2, the lightest of the content colours. Its value is what white at 3% painted over raised, the form's box in a modal; solid, so it does not move with what is under it |
 | `--color-surface-inset` | `#141418` | wells sunk into a card |
 | `--inator-app-chrome-background` | `#0f1012` | the desktop sidebar and the phone top bar, darker than the canvas |
 | `--color-border` | `#2a2a2e` | frames |
