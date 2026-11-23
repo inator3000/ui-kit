@@ -335,6 +335,21 @@ test('the pages answer without a request, also when the server refuses', { skip 
   assert.deepEqual(await titles(), ['Things'])
 })
 
+test('without a suggesting source: no chips, no suggestions, Tab leaves for the scopes, the empty field lists the pages', { skip }, async () => {
+  await openWithSlash()
+  await page.waitForFunction(() => document.querySelector('.ik-gsearch__heading'))
+  assert.deepEqual(await headings(), ['Pages'])
+  assert.equal(await page.locator('.ik-gsearch__hints').count(), 0)
+  await page.keyboard.type('cla')
+  await settled('cla')
+  assert.ok(!(await headings()).includes('Suggestions'))
+  assert.equal(await page.locator('.ik-gsearch__row--hint').count(), 0)
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'radio', 'Tab goes on to the scope chips')
+  assert.equal(await field().inputValue(), 'cla')
+})
+
+
 test('a pick is a recent of its workspace only, and signing out forgets it', { skip }, async () => {
   await openWithSlash()
   await page.keyboard.type('spare')

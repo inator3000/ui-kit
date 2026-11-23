@@ -33,6 +33,9 @@
           autocapitalize="off"
           spellcheck="false"
           @keydown="onKeydown"
+          @input="syncCaret"
+          @keyup="syncCaret"
+          @click="syncCaret"
         >
         <span v-if="busy" class="ik-gsearch__spinner" aria-hidden="true" />
         <button v-if="phone && layout !== 'inline'" type="button" class="ik-gsearch__cancel" @click="close">{{ cancelLabel }}</button>
@@ -50,6 +53,17 @@
           @click="setScope(one.key)"
         >{{ one.label }}</button>
       </div>
+      <div v-if="hintChips.length" class="ik-gsearch__hints" role="group" :aria-label="hintsLabel">
+        <button
+          v-for="chip in hintChips"
+          :key="chip.text"
+          type="button"
+          class="ik-gsearch__hint"
+          :title="chip.detail ?? undefined"
+          @pointerdown.prevent
+          @click="take(chip)"
+        >{{ chip.label }}</button>
+      </div>
       <div class="ik-gsearch__body">
         <div :id="listId" class="ik-gsearch__results" role="listbox" :aria-label="resultsLabel" :aria-busy="busy">
           <p v-if="limited !== false" class="ik-gsearch__note ik-gsearch__note--warn" role="status">
@@ -66,14 +80,23 @@
               :id="row.id"
               :key="row.id"
               class="ik-gsearch__row"
-              :class="{ 'ik-gsearch__row--active': marked(row), 'ik-gsearch__row--more': row.kind === 'more', 'ik-gsearch__row--stale': group.stale }"
+              :class="{ 'ik-gsearch__row--active': marked(row), 'ik-gsearch__row--more': row.kind === 'more', 'ik-gsearch__row--hint': row.kind === 'suggest', 'ik-gsearch__row--stale': group.stale }"
               role="option"
               :aria-selected="marked(row)"
               :aria-disabled="group.stale || undefined"
+              @pointerdown="row.kind === 'suggest' && $event.preventDefault()"
               @pointermove="group.stale || choose(row.index)"
               @click="group.stale || pick(row, $event)"
             >
-              <template v-if="row.kind === 'hit'">
+              <template v-if="row.kind === 'suggest'">
+                <span class="ik-gsearch__icon" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3 8h9M9 5l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+                <span class="ik-gsearch__text">
+                  <span class="ik-gsearch__title">{{ row.suggestion.label }}</span>
+                  <span v-if="row.suggestion.detail" class="ik-gsearch__subtitle">{{ row.suggestion.detail }}</span>
+                </span>
+                <kbd v-if="marked(row) && !phone" class="ik-gsearch__enter" aria-hidden="true">Tab</kbd>
+              </template>
+              <template v-else-if="row.kind === 'hit'">
                 <span class="ik-gsearch__icon" aria-hidden="true"><component :is="iconOf(row.hit)" /></span>
                 <span class="ik-gsearch__text">
                   <span class="ik-gsearch__title"><template v-for="(part, at) in highlightParts(row.hit.title, query.text)" :key="at"><mark v-if="part.match">{{ part.text }}</mark><template v-else>{{ part.text }}</template></template></span>
@@ -111,7 +134,8 @@
         <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
         <span><kbd>↵</kbd> open</span>
         <span><kbd>{{ mac ? '⌘' : 'Ctrl' }}</kbd><kbd>↵</kbd> new tab</span>
-        <span><kbd>Tab</kbd> scope</span>
+        <span v-if="completions.length"><kbd>Tab</kbd> complete</span>
+        <span v-else><kbd>Tab</kbd> scope</span>
         <span class="ik-gsearch__keys-end"><kbd>Esc</kbd> close</span>
       </footer>
     </div>
@@ -129,8 +153,17 @@
 // Sources answer in their order; local ones (the menu's pages) at once, the
 // others 120ms after the typing stops, the previous request aborted, each
 // text's answer kept while the dialog is open. Only the latest text's answer
-// is ever shown. With no text: the recent picks of this workspace and the
-// pages. A lone exact title (score 1) across the groups leads as "Top hit".
+// is ever shown. With no text: the recent picks of this workspace, what the
+// `empty` sources answer and the pages (unless `navSearchSource` keeps them
+// to their scope). A lone exact title (score 1) across the groups leads as
+// "Top hit".
+//
+// A source with `suggest` completes the field as typed (an application's
+// query language): chips under the field, and "Suggestions" first in the
+// results. The arrows reach them; Enter or a click on one, or Tab, takes it
+// into the field and keeps the focus there. While nothing is chosen, Enter
+// still opens the first result, so a suggestion never takes a typed word
+// away. Without a `suggest` source the dialog is as it was.
 //
 // `layout`: 'palette' (a dialog under the top), 'preview' (wider, the active
 // row's details beside the list; a bottom sheet on a phone, its field at the
@@ -149,8 +182,10 @@ import {
   parseScope,
   recentSearches,
   type GlobalSearchGroup,
+  type GlobalSearchHints,
   type GlobalSearchHit,
   type GlobalSearchSource,
+  type GlobalSearchSuggestion,
 } from '../globalSearch'
 import { navIcons } from '../icons/icons'
 
@@ -167,6 +202,8 @@ const props = withDefaults(defineProps<{
   cancelLabel?: string
   closeLabel?: string
   emptyLabel?: string
+  suggestionsLabel?: string
+  hintsLabel?: string
   debounceMs?: number
 }>(), {
   layout: 'palette',
@@ -178,6 +215,8 @@ const props = withDefaults(defineProps<{
   cancelLabel: 'Cancel',
   closeLabel: 'Close search',
   emptyLabel: 'Type to search.',
+  suggestionsLabel: 'Suggestions',
+  hintsLabel: 'Search by',
   debounceMs: 120,
 })
 const show = defineModel<boolean>('show', { default: false })
@@ -233,7 +272,16 @@ const answerKey = (one: { scope: string | null; text: string }) => `${one.scope 
 type Row =
   | { kind: 'hit'; id: string; choice: string; index: number; hit: GlobalSearchHit }
   | { kind: 'more'; id: string; choice: string; index: number; url: string }
+  | { kind: 'suggest'; id: string; choice: string; index: number; suggestion: GlobalSearchSuggestion }
 type ShownGroup = GlobalSearchGroup & { rows: Row[]; stale: boolean }
+
+// The `suggest` sources' hints for the field's text as it is now: an answer
+// for an earlier text is never shown.
+const caret = ref(0)
+const hints = shallowRef<{ text: string; chips: GlobalSearchSuggestion[]; completions: GlobalSearchSuggestion[] }>({ text: '', chips: [], completions: [] })
+const hintChips = computed(() => (hints.value.text === text.value ? hints.value.chips : []))
+const completions = computed(() => (hints.value.text === text.value ? hints.value.completions : []))
+const SUGGEST = 'ik-suggest'
 
 const shown = computed<ShownGroup[]>(() => {
   const groups: (GlobalSearchGroup & { stale: boolean })[] = []
@@ -250,9 +298,14 @@ const shown = computed<ShownGroup[]>(() => {
     top = exact[0]!
     groups.unshift({ key: 'top', label: 'Top hit', hits: [top], stale: false })
   }
+  if (completions.value.length) groups.unshift({ key: SUGGEST, label: props.suggestionsLabel, hits: [], stale: false })
   let index = 0
   return groups
     .map(group => {
+      if (group.key === SUGGEST) {
+        const rows: Row[] = completions.value.map((suggestion, at) => ({ kind: 'suggest' as const, id: `${listId}-${SUGGEST}-${at}`, choice: `suggest:${suggestion.text}`, index: index++, suggestion }))
+        return { ...group, rows }
+      }
       const hits = group.key === 'top' || !top ? group.hits : group.hits.filter(hit => hit !== top)
       // A stale row has no index: the arrows, Enter and the pointer skip it.
       const rows: Row[] = hits.map(hit => ({ kind: 'hit' as const, id: `${listId}-${group.key}-${hit.id}`, choice: `hit:${hit.url}`, index: group.stale ? -1 : index++, hit }))
@@ -264,6 +317,9 @@ const shown = computed<ShownGroup[]>(() => {
     .filter(group => group.rows.length || group.notice || group.error)
 })
 const rows = computed(() => shown.value.flatMap(group => group.rows).filter(row => row.index >= 0))
+// The row marked while nothing is chosen: the first result, a suggestion
+// only when there is nothing else.
+const firstPick = (list: readonly Row[]) => Math.max(0, list.findIndex(row => row.kind !== 'suggest'))
 const activeRow = computed(() => rows.value[active.value])
 const activeId = computed(() => activeRow.value?.id)
 const showsActive = computed(() => !busy.value || chosen.value !== null)
@@ -309,7 +365,7 @@ function run() {
   if (hit) {
     answers.value = hit
     busy.value = false
-    active.value = 0
+    active.value = firstPick(rows.value)
     return
   }
   const next: (Answer | undefined)[] = props.sources.map(() => undefined)
@@ -329,7 +385,13 @@ function run() {
     remote.forEach(({ at }) => { next[at] = { key, groups: [] } })
     answers.value = [...next]
     busy.value = false
-    active.value = 0
+    active.value = firstPick(rows.value)
+    // The sources that answer the empty text too (saved searches), at once.
+    if (!typed) {
+      remote.filter(({ source }) => source.empty).forEach(({ source, at }) => {
+        void source.search('', { signal, scope: within }).then(groups => settle(at, groups), () => settle(at, []))
+      })
+    }
     return
   }
   busy.value = true
@@ -356,7 +418,7 @@ function run() {
       }
     })
   }, props.debounceMs)
-  active.value = 0
+  active.value = firstPick(rows.value)
 }
 
 watch(query, run, { deep: true })
@@ -365,9 +427,49 @@ watch(rows, now => {
   if (at >= 0) active.value = at
   else {
     chosen.value = null
-    if (active.value >= now.length) active.value = 0
+    active.value = firstPick(now)
   }
 })
+
+// Hints -------------------------------------------------------------------
+
+let hintController: AbortController | null = null
+let hintGeneration = 0
+
+function suggest() {
+  hintController?.abort()
+  const suggesters = props.sources.filter(source => source.suggest)
+  const typed = text.value
+  if (!show.value || !suggesters.length) {
+    hints.value = { text: typed, chips: [], completions: [] }
+    return
+  }
+  const mine = ++hintGeneration
+  hintController = new AbortController()
+  const context = { caret: Math.min(caret.value, typed.length), scope: query.value.scope, signal: hintController.signal }
+  void Promise.all(suggesters.map(source => Promise.resolve().then(() => source.suggest!(typed, context)).catch((): GlobalSearchHints => ({}))))
+    .then(all => {
+      if (mine !== hintGeneration) return
+      hints.value = { text: typed, chips: all.flatMap(one => one.chips ?? []), completions: all.flatMap(one => one.completions ?? []) }
+    })
+}
+
+watch([text, caret, () => query.value.scope, show], suggest)
+
+function syncCaret() {
+  caret.value = input.value?.selectionStart ?? text.value.length
+}
+
+/** A suggestion into the field, the caret after it; nothing opens. */
+function take(suggestion: GlobalSearchSuggestion) {
+  text.value = suggestion.text
+  caret.value = suggestion.caret
+  chosen.value = null
+  void nextTick(() => {
+    input.value?.focus({ preventScroll: true })
+    input.value?.setSelectionRange(suggestion.caret, suggestion.caret)
+  })
+}
 watch(show, value => {
   if (value) {
     recent.value = recents.read()
@@ -378,6 +480,7 @@ watch(show, value => {
     enterPending = null
     cache.clear()
     text.value = ''
+    caret.value = 0
     scope.value = null
   }
 }, { immediate: true })
@@ -411,7 +514,12 @@ function onKeydown(event: KeyboardEvent) {
   else if (event.key === 'ArrowUp') { event.preventDefault(); move(-1) }
   else if (event.key === 'PageDown') { event.preventDefault(); jumpGroup(1) }
   else if (event.key === 'PageUp') { event.preventDefault(); jumpGroup(-1) }
-  else if (event.key === 'Enter') {
+  else if (event.key === 'Tab' && !event.shiftKey && completions.value.length) {
+    // Tab completes: the suggestion moved to, else the first.
+    event.preventDefault()
+    const row = activeRow.value
+    take(row?.kind === 'suggest' && chosen.value !== null ? row.suggestion : completions.value[0]!)
+  } else if (event.key === 'Enter') {
     event.preventDefault()
     if (busy.value && chosen.value === null) {
       // No row is chosen yet and this text's answer is on its way: wait for it.
@@ -444,6 +552,10 @@ function onScopeKeydown(event: KeyboardEvent) {
 }
 
 function pick(row: Row, event: { ctrlKey: boolean; metaKey: boolean }) {
+  if (row.kind === 'suggest') {
+    take(row.suggestion)
+    return
+  }
   const url = row.kind === 'hit' ? row.hit.url : row.url
   // Only this application's paths, as the backend kit allows them.
   if (!isAppPath(url)) return
@@ -604,6 +716,25 @@ defineExpose({ focus: () => input.value?.focus() })
   color: var(--color-text-strong);
 }
 .ik-gsearch__scope:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+
+/* A suggest source's chips: quiet, they add to the field. */
+.ik-gsearch__hints { display: flex; gap: 6px; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--color-border); }
+.ik-gsearch__hint {
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px dashed var(--color-border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  font: 12px/1 var(--ik-font-mono, ui-monospace, monospace);
+  cursor: pointer;
+}
+.ik-gsearch__hint:hover { color: var(--color-text-strong); border-style: solid; }
+.ik-gsearch__hint:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.ik-gsearch__row--hint { min-height: 36px; }
+.ik-gsearch__row--hint .ik-gsearch__icon { background: none; }
+.ik-gsearch__row--hint .ik-gsearch__title { font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 13.5px; }
 
 .ik-gsearch__body { display: flex; flex: 1; min-height: 0; }
 .ik-gsearch__results { flex: 1; min-width: 0; overflow-y: auto; padding: 6px 6px 10px; overscroll-behavior: contain; }

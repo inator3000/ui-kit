@@ -64,9 +64,13 @@ export {
   type ApiSearchSourceOptions,
   type GlobalSearchContext,
   type GlobalSearchGroup,
+  type GlobalSearchHintContext,
+  type GlobalSearchHints,
   type GlobalSearchHit,
   type GlobalSearchScope,
   type GlobalSearchSource,
+  type GlobalSearchSuggestion,
+  type NavSearchSourceOptions,
 } from './globalSearch'
 export { default as FilterToolbar } from './components/FilterToolbar.vue'
 export { default as FilterField } from './components/FilterField.vue'

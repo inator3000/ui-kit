@@ -42,12 +42,44 @@ export type GlobalSearchContext = {
   scope: string | null
 }
 
+/**
+ * A completion for the text at the caret (an application's query language:
+ * `cla` → `class:`, `class:` → a class name). Taken, it becomes the field's
+ * text with the caret at `caret`; nothing is opened and the field keeps the
+ * focus.
+ */
+export type GlobalSearchSuggestion = {
+  label: string
+  detail?: string | null
+  /** The field's whole text once it is taken, and where the caret goes. */
+  text: string
+  caret: number
+}
+
+export type GlobalSearchHints = {
+  /** A quiet row of chips under the field (the empty field's operators). */
+  chips?: readonly GlobalSearchSuggestion[]
+  /** Rows first in the results, "Suggestions": the arrows reach them, Enter or Tab takes one. */
+  completions?: readonly GlobalSearchSuggestion[]
+}
+
+export type GlobalSearchHintContext = {
+  /** Where the caret is in `text` (the field's text, a scope prefix included). */
+  caret: number
+  scope: string | null
+  signal: AbortSignal
+}
+
 export type GlobalSearchSource = {
   /** The scopes it can narrow to (the chips): its groups' keys. */
   scopes: readonly GlobalSearchScope[]
   /** Answers in the browser, without a request: shown while the others load. */
   local?: boolean
+  /** Asked with the empty text too, at once (saved searches); otherwise only a text is searched. */
+  empty?: boolean
   search: (text: string, context: GlobalSearchContext) => Promise<readonly GlobalSearchGroup[]>
+  /** Completions for the field as typed. A source without it adds none. */
+  suggest?: (text: string, context: GlobalSearchHintContext) => GlobalSearchHints | Promise<GlobalSearchHints>
 }
 
 /** The server refused for now (429); the dialog says when to try again. */
@@ -146,19 +178,35 @@ function navItems(entries: readonly NavEntry[]): NavItem[] {
   return entries.flatMap(entry => (entry.type === 'divider' ? [] : entry.children ? navItems(entry.children) : [entry]))
 }
 
+export type NavSearchSourceOptions = {
+  key?: string
+  label?: string
+  /**
+   * The empty text: 'all' lists every page (in All and in its own scope),
+   * 'scope' only in its own scope, so All opens on recents and the like.
+   */
+  empty?: 'all' | 'scope'
+  /**
+   * The part of the text a page name is matched by: an application with a
+   * query language passes its free words (`class:server nas` → `nas`).
+   */
+  words?: (text: string) => string
+}
+
 /** The shell's own pages (its menu's route entries), matched by name. */
-export function navSearchSource(
-  entries: readonly NavEntry[],
-  options: { key?: string; label?: string } = {},
-): GlobalSearchSource {
+export function navSearchSource(entries: readonly NavEntry[], options: NavSearchSourceOptions = {}): GlobalSearchSource {
   const key = options.key ?? 'pages'
   const label = options.label ?? 'Pages'
   const pages = () => navItems(entries).filter(item => item.key.startsWith('/'))
   return {
     scopes: [{ key, label }],
     local: true,
-    async search(text, { scope }) {
+    async search(typed, { scope }) {
       if (scope && scope !== key) return []
+      if (!typed && !scope && options.empty === 'scope') return []
+      const text = typed && options.words ? options.words(typed).trim() : typed
+      // A text with no words for a page name (only `class:server`): no page.
+      if (typed && !text) return []
       const hits = pages()
         .map(item => ({
           id: item.key,

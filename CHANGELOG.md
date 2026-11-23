@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Added
+
+- Global search hints, all opt-in (docs/global-search.md «Hints, saved searches and pages»):
+  - A source's `suggest` adds chips under the field and "Suggestions" rows that complete the
+    field. `Enter`, `Tab` or a click puts one in the field and opens nothing.
+  - A source's `empty: true` is asked with the empty text (saved searches).
+  - `navSearchSource`'s `empty: 'scope'` keeps the pages off the empty field in All, and `words`
+    matches page names by an app's free words.
+
+  A dialog whose sources use none of these is unchanged.
+
 ## 1.91.1 — 2026-11-23
 
 A patch release for 1.91.0's phone tab bar.

@@ -60,3 +60,27 @@ The hit URLs must be app paths (`isAppPath`): they start with `/`, with no secon
 no `\` and no control character, which a browser can read as another origin (`/\host`,
 `/<TAB>/host`). The dialog opens no other hit or recent, as the backend kit's `app_path_problem`
 refuses them.
+
+## Hints, saved searches and pages (all optional)
+
+A source can do three more things. A source that does none of them leaves the dialog as described
+above.
+
+- `suggest(text, { caret, scope, signal })` returns `{ chips?, completions? }`, each a list of
+  `{ label, detail?, text, caret }`: the field's whole text once taken, and where the caret goes.
+  - `chips` are a quiet row under the field, usually the empty field's operators (`class:`,
+    `tag:`…). A click puts one in the field.
+  - `completions` come first in the results as "Suggestions" (`cla` → `class:`, `class:` → the
+    workspace's classes). The arrows reach them. `Enter` or a click on one, or `Tab` (the one
+    moved to, else the first), puts it in the field. Nothing opens, and the focus and caret stay in
+    the field. While nothing is chosen, `Enter` still opens the first result, so a word that begins
+    like a key (`st…`) is never taken away. With completions, the key strip says `Tab complete`.
+  - It is asked on every change of the text, the caret or the scope. An answer for an earlier text
+    is never shown. A source can wrap the API one: `{ ...createApiSearchSource(…), suggest }`.
+- `empty: true`: the source is also asked with the empty text, at once (saved searches). The
+  others are only asked once there is text.
+- `navSearchSource(nav, { empty: 'scope', words })`:
+  - `empty: 'scope'` keeps the page list off the empty field in All. It still lists them in its
+    own scope, and a typed name still finds one. The default `'all'` lists them as before.
+  - `words(text)` is the part a page name is matched by. An app with a query language passes its
+    free words, so `class:server set` still finds Settings and `class:server` alone finds no page.
