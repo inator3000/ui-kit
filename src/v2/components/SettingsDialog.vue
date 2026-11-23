@@ -896,15 +896,20 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   transition: none;
 }
 
-/* The bar: the drag handle, back on the left, the title in the middle, the × on the right. */
+/* The bar: the drag handle, back on the left, the title in the middle, the
+   × on the right. One height on the index and on a screen: the back slot is
+   as wide when it is empty, and "‹ Settings" fills its row rather than
+   growing it, so the title, the × and the line under them stay put. */
 .ik-settings-dialog__bar {
   position: relative;
+  box-sizing: border-box;
   display: grid;
   flex: none;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   gap: 8px;
-  min-height: 56px;
+  height: 56px;
   padding: 14px 12px 6px;
   /* The border colour: the divider is all but the raised sheet's own. */
   border-bottom: 1px solid var(--color-border);
@@ -930,7 +935,7 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   justify-self: start;
   gap: 2px;
   max-width: 100%;
-  min-height: 40px;
+  align-self: stretch;
   padding: 0 6px 0 2px;
   border-radius: 8px;
   color: var(--color-brand, var(--color-text-strong));

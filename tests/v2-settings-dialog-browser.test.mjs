@@ -391,6 +391,34 @@ test('phone, an installed app: a swipe right from the left edge of a section is 
   await page.close()
 })
 
+test('phone: the bar is one height on the index and on a section: the title, the × and the line under it stay put', { skip }, async () => {
+  for (const width of [390, 360]) {
+    const page = await open('/things', { width, height: 800 })
+    await page.evaluate(() => window.router.push('/settings'))
+    await settle(page)
+    const measure = () => page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect().toJSON()
+      const bar = box('.ik-settings-dialog__bar')
+      const title = box('.ik-settings-dialog__bar-title')
+      return {
+        bar: [bar.top, bar.height, bar.bottom].map(Math.round),
+        close: Object.values(box('.ik-settings-dialog__bar .ik-settings-dialog__close')).map(Math.round),
+        titleMiddle: [Math.round(title.top + title.height / 2), Math.round(title.left + title.width / 2)],
+        // The back slot as wide as the ×'s, empty or not.
+        sides: (([back, , close]) => Math.round(parseFloat(back)) === Math.round(parseFloat(close)))(getComputedStyle(document.querySelector('.ik-settings-dialog__bar')).gridTemplateColumns.split(' ')),
+      }
+    })
+    const index = await measure()
+    await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
+    await settle(page)
+    const section = await measure()
+    assert.deepEqual(section, index, `${width}: the bar on a section is the index's`)
+    assert.equal(index.sides, true, `${width}: the back slot and the ×'s as wide`)
+    assert.equal(index.titleMiddle[1], Math.round(width / 2), `${width}: the title in the middle`)
+    await page.close()
+  }
+})
+
 test('phone: a deep link to a screen goes back to its section with a replace, then to the index', { skip }, async () => {
   const page = await open('/settings/workspaces/home', PHONE)
   await settle(page)

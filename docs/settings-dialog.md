@@ -88,7 +88,9 @@ and the screen, which scrolls; a new screen starts at its top. With no
 section in the URL the first one is shown.
 
 **A phone** (767px and narrower): a sheet over the whole height from the
-bottom edge, its bar the drag handle (a swipe down closes it). `/settings` is
+bottom edge, its bar the drag handle (a swipe down closes it): back, the
+title in the middle and the ×, 56px on every screen, so nothing in it moves
+when "‹ Settings" comes. `/settings` is
 the index (the sections as 48px rows with a chevron); a section's screen has
 "‹ Settings" back to the index, a screen under it "‹ Section". Back is the
 browser's back when the entry before is that screen (so the button and the
