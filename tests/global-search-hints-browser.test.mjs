@@ -142,3 +142,16 @@ test('a query with operators in All still asks every source; the pages match its
   await settled('class:server')
   assert.ok(!(await headings()).includes('Pages'), 'no free words: no page')
 })
+
+test("while suggestions show, a group with nothing but a notice is left out; without them its notice shows", { skip }, async () => {
+  await open()
+  await page.keyboard.type('class:')
+  await settled('class:')
+  assert.deepEqual(await headings(), ['Suggestions'])
+  assert.equal(await page.locator('.ik-gsearch__note').count(), 0)
+  await page.keyboard.press('Escape')
+  await page.keyboard.type('zz:')
+  await settled('zz:')
+  assert.deepEqual(await headings(), ['Things'])
+  assert.equal(await page.locator('.ik-gsearch__note').first().textContent(), 'Read as plain text')
+})

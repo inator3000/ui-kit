@@ -314,7 +314,9 @@ const shown = computed<ShownGroup[]>(() => {
       }
       return { ...group, hits, rows }
     })
-    .filter(group => group.rows.length || group.notice || group.error)
+    // While the field is being completed (`class:`), a group with nothing
+    // but a notice ("Read as plain text") is noise; an error still shows.
+    .filter(group => group.rows.length || group.error || (group.notice && !completions.value.length))
 })
 const rows = computed(() => shown.value.flatMap(group => group.rows).filter(row => row.index >= 0))
 // The row marked while nothing is chosen: the first result, a suggestion

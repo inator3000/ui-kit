@@ -23,7 +23,9 @@ const words = (text) => text.split(/\s+/).filter(word => word && !word.includes(
 function answer(text) {
   const free = words(text).toLowerCase()
   const hits = things.filter(one => free && one.title.toLowerCase().startsWith(free)).map(one => ({ ...one, score: 0.8 }))
-  return { query: text, groups: [{ key: 'things', label: 'Things', hits, total: hits.length, more_url: null, notice: null, error: null }] }
+  // A term the toy language can't read yet (`class:`, `zz:`): searched as plain text, as the backend says.
+  const notice = /:$/.test(text) ? 'Read as plain text' : null
+  return { query: text, groups: [{ key: 'things', label: 'Things', hits, total: hits.length, more_url: null, notice, error: null }] }
 }
 
 const request = (path, { query }) => {

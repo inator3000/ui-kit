@@ -76,7 +76,9 @@ above.
     the field. While nothing is chosen, `Enter` still opens the first result, so a word that begins
     like a key (`st…`) is never taken away. With completions, the key strip says `Tab complete`.
   - It is asked on every change of the text, the caret or the scope. An answer for an earlier text
-    is never shown. A source can wrap the API one: `{ ...createApiSearchSource(…), suggest }`.
+    is never shown.
+  - While completions show, a group with no hits and only a notice ("Read as plain text" for a
+    half-typed `class:`) is left out. A group's error still shows. A source can wrap the API one: `{ ...createApiSearchSource(…), suggest }`.
 - `empty: true`: the source is also asked with the empty text, at once (saved searches). The
   others are only asked once there is text.
 - `navSearchSource(nav, { empty: 'scope', words })`:
