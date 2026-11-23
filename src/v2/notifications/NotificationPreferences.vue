@@ -78,7 +78,7 @@
             v-model="tokenDraft"
             class="ik-notification-prefs__topic-input"
             type="password"
-            autocomplete="off"
+            autocomplete="new-password"
             mono
             :maxlength="NTFY_TOKEN_MAX_LENGTH"
             :placeholder="prefs.ntfy.token_set ? labels.tokenSet : labels.tokenOptional"
@@ -251,7 +251,7 @@ function refusal(error: unknown): string {
 async function writeNtfy(change: { url: string | null, token?: string | null }): Promise<boolean> {
   ntfySaving.value = true
   try {
-    prefs.value = await props.api.put<NotificationPrefs>(`${props.basePath}/preferences`, { ntfy: change })
+    prefs.value = await putPreferences({ ntfy: change })
     tokenDraft.value = ''
     ntfyStatus.value = 'saved'
     emit('saved', prefs.value)
@@ -313,10 +313,20 @@ async function load() {
 }
 onMounted(load)
 
+// Every save of the page goes out after the one before it has answered:
+// each answer replaces the whole of `prefs`, so an older one arriving last
+// would put back what a later save changed (the ntfy URL above all).
+let queue: Promise<unknown> = Promise.resolve()
+function putPreferences(body: Record<string, unknown>): Promise<NotificationPrefs> {
+  const next = queue.then(() => props.api.put<NotificationPrefs>(`${props.basePath}/preferences`, body))
+  queue = next.catch(() => undefined)
+  return next
+}
+
 async function save(body: Record<string, unknown>) {
   saving.value = true
   try {
-    prefs.value = await props.api.put<NotificationPrefs>(`${props.basePath}/preferences`, body)
+    prefs.value = await putPreferences(body)
     emit('saved', prefs.value)
   } catch {
     revision.value += 1

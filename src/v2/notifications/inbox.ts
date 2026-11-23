@@ -113,6 +113,7 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
     if (!cursor.value || loading.value) return
     const mine = generation
     loading.value = true
+    error.value = null
     try {
       const page = await fetchPage(cursor.value)
       if (mine !== generation) return

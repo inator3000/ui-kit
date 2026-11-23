@@ -11,10 +11,10 @@
         {{ labels.markAllRead }}
       </Button>
     </div>
-    <InlineNotice v-if="inbox.error.value" tone="error">
-      {{ inbox.error.value === 'more' ? labels.moreFailed : labels.loadFailed }}
+    <InlineNotice v-if="inbox.error.value === 'load'" tone="error">
+      {{ labels.loadFailed }}
       <template #actions>
-        <Button size="small" @click="inbox.error.value === 'more' ? inbox.loadMore() : inbox.load()">{{ labels.retry }}</Button>
+        <Button size="small" @click="inbox.load()">{{ labels.retry }}</Button>
       </template>
     </InlineNotice>
     <Loading v-else-if="inbox.loading.value && !inbox.items.value.length" :label="labels.loading" />
@@ -45,7 +45,14 @@
         </button>
       </li>
     </ul>
-    <div v-if="inbox.hasMore.value && inbox.items.value.length" class="ik-notification-list__more">
+    <!-- An older page that failed: the rows shown stay, the notice and its retry follow them. -->
+    <InlineNotice v-if="inbox.error.value === 'more'" tone="error">
+      {{ labels.moreFailed }}
+      <template #actions>
+        <Button size="small" @click="inbox.loadMore()">{{ labels.retry }}</Button>
+      </template>
+    </InlineNotice>
+    <div v-else-if="inbox.hasMore.value && inbox.items.value.length" class="ik-notification-list__more">
       <Button size="small" variant="soft" :loading="inbox.loading.value" @click="inbox.loadMore()">
         {{ labels.more }}
       </Button>
