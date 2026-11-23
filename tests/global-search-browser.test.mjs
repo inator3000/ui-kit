@@ -69,6 +69,53 @@ test('Ctrl K opens it from inside a page field, and a second Ctrl K closes it', 
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'page-field', 'focus is back where it was')
 })
 
+// A keydown as a layout other than the US one sends it: the key's place in `code`, what it types in `key`.
+const press = (selector, init) => page.evaluate(([where, options]) => {
+  const target = where ? document.querySelector(where) : document.body
+  target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...options }))
+}, [selector, init])
+
+test('on a Ukrainian or Russian layout the "/" key (typing ".") opens it; in a page field it does not', { skip }, async () => {
+  await page.locator('#page-field').click()
+  await press('#page-field', { key: '.', code: 'Slash' })
+  await page.waitForTimeout(150)
+  assert.equal(await dialog().count(), 0, 'in a field it is that field\'s')
+  await page.locator('body').click({ position: { x: 900, y: 600 } })
+  await press(null, { key: '.', code: 'Slash' })
+  await dialog().waitFor()
+  await page.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
+})
+
+test('Ctrl K opens it on a Cyrillic layout too (K types "л")', { skip }, async () => {
+  await page.locator('body').click({ position: { x: 900, y: 600 } })
+  await press(null, { key: 'л', code: 'KeyK', ctrlKey: true })
+  await dialog().waitFor()
+})
+
+test('the shortcut by key and place, as the shell reads a keydown', { skip }, async () => {
+  const read = (init, where, mac = false) => page.evaluate(([options, selector, onMac]) => {
+    const target = selector ? document.querySelector(selector) : document.body
+    let kind
+    target.addEventListener('keydown', event => { kind = window.searchShortcut(event, false, onMac) }, { once: true })
+    target.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...options }))
+    return kind
+  }, [init, where, mac])
+  assert.equal(await read({ key: '/', code: 'Slash' }), 'slash')
+  assert.equal(await read({ key: '.', code: 'Slash' }), 'slash', 'Ukrainian, Russian')
+  assert.equal(await read({ key: ',', code: 'Slash', shiftKey: true }), null, 'that key shifted is a comma, not the search')
+  assert.equal(await read({ key: '.', code: 'Slash' }, '#page-field'), null, 'in a field')
+  assert.equal(await read({ key: '.', code: 'Slash', isComposing: true }), null, 'while an IME composes')
+  assert.equal(await read({ key: '.', code: 'Slash', altKey: true }), null)
+  assert.equal(await read({ key: '.', code: 'Period' }), null, 'a full stop is no slash')
+  assert.equal(await read({ key: 'k', code: 'KeyK', ctrlKey: true }), 'mod-k')
+  assert.equal(await read({ key: 'л', code: 'KeyK', ctrlKey: true }), 'mod-k', 'Cyrillic K')
+  assert.equal(await read({ key: 'k', code: 'KeyK', ctrlKey: true, shiftKey: true }), null)
+  assert.equal(await read({ key: 'k', code: 'KeyK', ctrlKey: true }, '#page-field'), 'mod-k', 'Ctrl K opens it from a field')
+  assert.equal(await read({ key: 'k', code: 'KeyK', ctrlKey: true }, '#page-field', true), null, 'on a Mac Ctrl K in a field deletes to the line end')
+  assert.equal(await read({ key: 'k', code: 'KeyK', metaKey: true }, '#page-field', true), 'mod-k', 'on a Mac ⌘ K opens it from a field')
+  assert.equal(await read({ key: 'k', code: 'KeyK', ctrlKey: true }, null, true), 'mod-k', 'on a Mac Ctrl K outside a field still opens it')
+})
+
 test('"/" and Ctrl K do nothing while another dialog is open', { skip }, async () => {
   await page.locator('#open-modal').click()
   await page.locator('dialog.ik-modal[open]').waitFor()

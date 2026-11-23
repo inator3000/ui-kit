@@ -15,6 +15,9 @@
 
 ### Fixed
 
+- Global search on other keyboard layouts: the `/` key opens it by its place (`event.code`), so on
+  a Ukrainian or Russian layout, where it types `.`, it opens too; `Ctrl K` / `⌘ K` likewise (K types
+  `л` there). On a Mac, `Ctrl K` in a text field is left to the system (delete to the line end).
 - Global search: while an answer loads, the results area keeps its height instead of collapsing to
   nothing, so the dialog no longer jumps. A long text without spaces no longer stretches "Nothing
   found for …" sideways: it wraps, stops at 2 lines, and the results never scroll horizontally.

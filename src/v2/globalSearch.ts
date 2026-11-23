@@ -266,14 +266,26 @@ function editable(target: EventTarget | null): boolean {
   return false
 }
 
+const onMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+
 /**
  * Whether a keydown opens the search: `/` outside every field, menu and
  * dialog, with no modifier and no IME composing; `Ctrl K` / `⌘ K` anywhere.
+ *
+ * Both are also read by the key's place (`event.code`), so another layout
+ * opens it too: on a Ukrainian or Russian layout that key types `.` and K
+ * types `л`. On a Mac, `Ctrl K` in a text field is the system's "delete to
+ * the end of the line" and stays so; `⌘ K` opens it there.
  */
-export function searchShortcut(event: KeyboardEvent, overlayOpen: boolean): 'slash' | 'mod-k' | null {
+export function searchShortcut(event: KeyboardEvent, overlayOpen: boolean, mac = onMac()): 'slash' | 'mod-k' | null {
   if (event.isComposing || event.defaultPrevented) return null
-  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') return 'mod-k'
-  if (event.key !== '/' || event.ctrlKey || event.metaKey || event.altKey) return null
+  const k = event.key.toLowerCase() === 'k' || event.code === 'KeyK'
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && k) {
+    if (mac && event.ctrlKey && !event.metaKey && editable(event.target)) return null
+    return 'mod-k'
+  }
+  const slash = event.key === '/' || (event.code === 'Slash' && !event.shiftKey)
+  if (!slash || event.ctrlKey || event.metaKey || event.altKey) return null
   if (overlayOpen || editable(event.target)) return null
   if (event.target instanceof Element && event.target.closest('[role="menu"],[role="listbox"],[role="dialog"],dialog[open]')) return null
   return 'slash'

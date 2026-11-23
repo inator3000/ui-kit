@@ -9,7 +9,11 @@
 - `/` opens the search. It doesn't while you're in a field, a menu or another dialog, with Ctrl,
   Alt or Meta held, or while an IME is composing.
 - `Ctrl K` / `⌘ K` opens it from anywhere, fields included, and a second press closes it. Neither
-  key opens it over another dialog.
+  key opens it over another dialog, or when a page component already handled the key. On a Mac,
+  `Ctrl K` in a text field stays the system's "delete to the end of the line"; `⌘ K` opens it there.
+- Both are read by the key's place too (`event.code` `Slash`, `KeyK`), so they work on any layout,
+  with no setting: on a Ukrainian or Russian layout the `/` key types `.` and K types `л`. The
+  `Slash` key shifted (a comma there) does not open it. The trigger's hint stays "/".
 
 ```ts
 import { createApiSearchSource, navSearchSource } from '@inator/ui-kit/v2'

@@ -8,11 +8,12 @@
 // `window.signOut()` signs out. For global-search-browser.test.mjs.
 import { createApp, h, ref } from 'vue'
 import { RouterView, createRouter, createWebHashHistory } from 'vue-router'
-import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource, titleScore } from '../../dist/v2.js'
+import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource, searchShortcut, titleScore } from '../../dist/v2.js'
 import { ApiError } from '../../dist/api.js'
 
 window.calls = []
 window.titleScore = titleScore
+window.searchShortcut = searchShortcut
 // What window.open was asked to open (Ctrl/⌘ Enter).
 window.opened = []
 window.open = (url) => { window.opened.push(url); return null }
