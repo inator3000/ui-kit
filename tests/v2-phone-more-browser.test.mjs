@@ -5,9 +5,10 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from 
 // The phone tab bar's More sheet (AppScaffold `phoneTabs`): Sign out there
 // asks first, the page you are on is marked, a workspace picked there is
 // selected and closes the sheet, a single workspace is listed when Manage
-// workspaces is there too (as the desktop menu lists it), a group there
-// opens to its pages, and with many workspaces and pages Sign out is still
-// in view without scrolling the sheet, floating or docked.
+// workspaces is there too (as the desktop menu lists it) and tapping the
+// one in use reports nothing, a group there opens to its pages, and with
+// many workspaces and pages Sign out is still in view without scrolling
+// the sheet, floating or docked.
 after(closeBrowser)
 
 const entry = '../fixtures/v2-phone-more-page.mjs'
@@ -91,6 +92,10 @@ test('one workspace and Manage workspaces: the fold lists that workspace, checke
   assert.equal(await home.isVisible(), true)
   assert.equal(await home.getAttribute('aria-checked'), 'true', 'and marked as the one in use')
   assert.equal(await inSheet(page, 'button', 'Manage workspaces').isVisible(), true)
+  await home.click()
+  await page.waitForTimeout(100)
+  assert.deepEqual(await page.evaluate(() => [...window.state.picked]), [], 'the one in use is no choice: nothing reported')
+  assert.equal(await page.evaluate(s => document.querySelector(s).open, sheet), true, 'More stays open')
   await page.close()
 })
 

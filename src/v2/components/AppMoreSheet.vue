@@ -27,7 +27,7 @@
               role="radio"
               class="ik-more__row ik-more__row--ws"
               :aria-checked="isActive(one)"
-              @click="emit('pick', one.id)"
+              @click="pick(one)"
             >
               <span class="ik-app-account__badge ik-more__badge" aria-hidden="true">{{ initialOf(one.name) }}</span>
               <span class="ik-more__label">{{ one.name }}</span>
@@ -221,6 +221,11 @@ const activeName = computed(() => props.workspaces
 
 function isActive(one: AppWorkspace) {
   return String(one.id) === String(props.activeWorkspace)
+}
+
+// The one in use is no choice: nothing to report, as in the desktop menu.
+function pick(one: AppWorkspace) {
+  if (!isActive(one)) emit('pick', one.id)
 }
 
 function go(item: NavItem) {
