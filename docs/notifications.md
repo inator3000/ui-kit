@@ -45,3 +45,11 @@ One row per event type the server declares, with a checkbox per channel it
 delivers (`available`; Push only with VAPID keys), and quiet hours on the
 browser's zone (push waits; the in-app list is never held). Each change saves
 at once with only that change; `saved` fires with the server's answer.
+
+When the server has ntfy (backend-kit `NTFY_URL`), the preferences carry the
+caller's own `ntfy: {server, topic, subscribe_url}` and the page adds an
+**ntfy app** group: the topic (it wraps anywhere on a phone) and its server,
+**Copy topic**, **Open** (the topic's page on the server, a new tab) and
+**Send test** (`POST {basePath}/ntfy/test`), which says under it whether ntfy
+took the message. Without ntfy the group is not there and no ntfy column is
+offered.

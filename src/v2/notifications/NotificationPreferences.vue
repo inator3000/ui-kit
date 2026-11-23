@@ -53,6 +53,21 @@
         </span>
       </SettingsRow>
     </SettingsGroup>
+    <SettingsGroup v-if="prefs.ntfy" :title="labels.ntfy" class="ik-notification-prefs__ntfy">
+      <SettingsRow :label="labels.ntfyTopic" :description="labels.ntfyHow">
+        <span class="ik-notification-prefs__topic">
+          <code class="ik-notification-prefs__topic-name">{{ prefs.ntfy.topic }}</code>
+          <span class="ik-notification-prefs__server">{{ serverHost }}</span>
+        </span>
+      </SettingsRow>
+      <SettingsRow :label="labels.ntfyCheck" :description="ntfyNote" aria-live="polite">
+        <span class="ik-notification-prefs__ntfy-actions">
+          <Button size="small" :loading="copying" @click="copyTopic">{{ copied ? labels.copied : labels.copy }}</Button>
+          <Button size="small" :href="prefs.ntfy.subscribe_url" new-tab>{{ labels.open }}</Button>
+          <Button size="small" :loading="testing" @click="sendTest">{{ labels.sendTest }}</Button>
+        </span>
+      </SettingsRow>
+    </SettingsGroup>
   </template>
 </template>
 
@@ -61,7 +76,10 @@
 // per channel this server delivers (In app, Push; a channel it lacks is not
 // offered), and quiet hours on the browser's zone, in which only the in-app
 // list is told anything. Every change saves at once, as the kit's other
-// switches; a refused save puts the old value back and says so.
+// switches; a refused save puts the old value back and says so. When the
+// server has ntfy (backend-kit `NTFY_URL`), the ntfy group shows the
+// caller's own topic to subscribe to in the ntfy app, a link to it and
+// Send test (`POST {basePath}/ntfy/test`), which says whether it went.
 import { computed, onMounted, ref, useId } from 'vue'
 import Button from '../components/Button.vue'
 import Checkbox from '../components/Checkbox.vue'
@@ -82,6 +100,8 @@ export interface NotificationPrefs {
   events: { key: string, label: string, description: string, channels: Record<string, boolean> }[]
   channels: { key: string, label: string, available: boolean }[]
   quiet_hours: { from: string | null, to: string | null, time_zone: string }
+  /** The caller's own ntfy topic; `null` (or absent) when the server has no ntfy. */
+  ntfy?: { server: string, topic: string, subscribe_url: string } | null
 }
 
 const props = withDefaults(defineProps<{
@@ -105,6 +125,17 @@ const DEFAULT_LABELS = {
   loadFailed: 'The notification settings could not be loaded.',
   saveFailed: 'The notification settings could not be saved',
   retry: 'Try again',
+  ntfy: 'ntfy app',
+  ntfyTopic: 'Your topic',
+  ntfyHow: 'In the ntfy app, subscribe to this topic on this server. Then tick ntfy above for what it should get.',
+  ntfyCheck: 'Check it',
+  ntfyIdle: 'Send a test to see it arrive.',
+  ntfySent: 'Sent. It should show in the ntfy app now.',
+  ntfyFailed: 'ntfy did not take it. Check the subscription, or try again later.',
+  copy: 'Copy topic',
+  copied: 'Copied',
+  open: 'Open',
+  sendTest: 'Send test',
 }
 
 const emit = defineEmits<{ saved: [prefs: NotificationPrefs] }>()
@@ -115,6 +146,10 @@ const prefs = ref<NotificationPrefs | null>(null)
 const failed = ref(false)
 const saving = ref(false)
 const quietId = useId()
+const testing = ref(false)
+const tested = ref<'sent' | 'failed' | null>(null)
+const copying = ref(false)
+const copied = ref(false)
 
 const channels = computed(() => prefs.value?.channels.filter(channel => channel.available) ?? [])
 const quietOn = computed(() => prefs.value?.quiet_hours.from != null)
@@ -123,6 +158,47 @@ const times = Array.from({ length: 48 }, (_, index) => {
   const value = `${String(Math.floor(index / 2)).padStart(2, '0')}:${index % 2 ? '30' : '00'}`
   return { value, label: value }
 })
+
+const serverHost = computed(() => {
+  const server = prefs.value?.ntfy?.server ?? ''
+  try {
+    return new URL(server).host
+  } catch {
+    return server
+  }
+})
+const ntfyNote = computed(() => {
+  if (tested.value === 'sent') return labels.value.ntfySent
+  if (tested.value === 'failed') return labels.value.ntfyFailed
+  return labels.value.ntfyIdle
+})
+
+async function sendTest() {
+  testing.value = true
+  try {
+    const answer = await props.api.post<{ sent: boolean }>(`${props.basePath}/ntfy/test`)
+    tested.value = answer?.sent ? 'sent' : 'failed'
+  } catch {
+    tested.value = 'failed'
+  } finally {
+    testing.value = false
+  }
+}
+
+async function copyTopic() {
+  const topic = prefs.value?.ntfy?.topic
+  if (!topic) return
+  copying.value = true
+  try {
+    await navigator.clipboard.writeText(topic)
+    copied.value = true
+    setTimeout(() => { copied.value = false }, 2000)
+  } catch {
+    toast.error(labels.value.ntfyTopic)
+  } finally {
+    copying.value = false
+  }
+}
 
 function clock(value: string | null): string | null {
   return value ? value.slice(0, 5) : null
@@ -195,6 +271,35 @@ function setQuiet(change: { from?: string, to?: string }) {
 .ik-notification-prefs__window {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+}
+
+.ik-notification-prefs__topic {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The topic is one long word: it breaks anywhere rather than overflow a phone. */
+.ik-notification-prefs__topic-name {
+  font-family: var(--ik-font-mono);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.ik-notification-prefs__server {
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.ik-notification-prefs__ntfy-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 8px;
 }
 

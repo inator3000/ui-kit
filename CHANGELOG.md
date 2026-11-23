@@ -9,7 +9,8 @@
   and unread with rollback, read-all up to the newest row shown),
   `NotificationBell` (badge `9+`, popover on desktop, sheet on phones),
   `NotificationList`, `NotificationPreferences` (event × channel checkboxes
-  for the channels the server delivers, quiet hours), `notificationAge`,
+  for the channels the server delivers, quiet hours, and with ntfy on the
+  server the caller's topic with Copy, Open and Send test), `notificationAge`,
   `unreadBadge`.
 - v2 `AppScaffold` `#actions` slot: shell-wide icon buttons beside the
   account block at the sidebar's foot (above the avatar when collapsed) and at
