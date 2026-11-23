@@ -48,7 +48,8 @@ lifecycle also returns back/forward to the page's scroll offset). See
 `usePushNotifications`, `PushNotificationsRow`) and what each platform allows. See
 [docs/equipment.md](docs/equipment.md) for the Equipment page
 (`EquipmentPage`, `createEquipmentClient`) over the backend kit's equipment
-routes.
+routes. See [docs/avatars.md](docs/avatars.md) for account avatars (`AvatarField`,
+`AccountAvatar`, `provideAccountAvatars`) over the backend kit's `avatars` module.
 
 Use [docs/migration.md](docs/migration.md) as the canonical checklist when
 moving another Inator frontend onto the shared shell, page surfaces, modals,

@@ -68,6 +68,7 @@ import InlineNotice from '../components/InlineNotice.vue'
 import Modal from '../components/Modal.vue'
 import ModalFooter from '../components/ModalFooter.vue'
 import {
+  dragCorner,
   fitSquare,
   initialSquare,
   resizeSquare,
@@ -162,18 +163,7 @@ function onPointerMove(event: PointerEvent) {
     square.value = fitSquare({ ...from, x: from.x + dx, y: from.y + dy }, width.value, height.value)
     return
   }
-  const west = drag.grip.endsWith('w')
-  const north = drag.grip.startsWith('n')
-  const anchorX = west ? from.x + from.side : from.x
-  const anchorY = north ? from.y + from.side : from.y
-  const pull = Math.max(west ? -dx : dx, north ? -dy : dy)
-  const room = Math.min(west ? anchorX : width.value - anchorX, north ? anchorY : height.value - anchorY)
-  const side = Math.min(Math.max(from.side + pull, 1), room)
-  square.value = fitSquare(
-    { x: west ? anchorX - side : anchorX, y: north ? anchorY - side : anchorY, side },
-    width.value,
-    height.value,
-  )
+  square.value = dragCorner(from, drag.grip, dx, dy, width.value, height.value)
 }
 
 function onPointerUp() {

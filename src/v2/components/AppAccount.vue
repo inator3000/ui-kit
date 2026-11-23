@@ -21,7 +21,7 @@
         {{ initialOf(workspace.name) }}<span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span v-else class="ik-app-account__avatar" aria-hidden="true">
-        <AccountAvatar v-if="account.avatar" class="ik-app-account__picture" :name="account.name" :url="account.avatar" :size="28" />
+        <AccountAvatar v-if="account.avatar" class="ik-app-account__picture" :name="initialOf(account.name)" tone="brand" :url="account.avatar" :size="28" />
         <template v-else>{{ initialOf(account.name) }}</template><span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span class="ik-app-account__text">
@@ -40,7 +40,7 @@
     >
       <div class="ik-app-account__who">
         <span class="ik-app-account__avatar" aria-hidden="true">
-          <AccountAvatar v-if="account.avatar" class="ik-app-account__picture" :name="account.name" :url="account.avatar" :size="28" />
+          <AccountAvatar v-if="account.avatar" class="ik-app-account__picture" :name="initialOf(account.name)" tone="brand" :url="account.avatar" :size="28" />
           <template v-else>{{ initialOf(account.name) }}</template>
         </span>
         <span class="ik-app-account__text">

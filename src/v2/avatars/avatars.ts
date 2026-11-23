@@ -9,6 +9,9 @@ export const AVATAR_PATH = '/auth/avatar'
 export const AVATAR_ACCEPT = PHOTO_ACCEPT
 /** The largest file the backend takes (10 MiB); a larger one is refused before it is sent. */
 export const AVATAR_MAX_BYTES = 10 * 1024 * 1024
+// The backend caps the whole request (the form's framing and the crop fields
+// too), so the file itself keeps some room under it.
+const AVATAR_MAX_FILE_BYTES = AVATAR_MAX_BYTES - 64 * 1024
 /** The smallest crop side the backend takes, in pixels of the upright picture. */
 export const AVATAR_MIN_SIDE = 32
 
@@ -74,6 +77,29 @@ export function resizeSquare(square: AvatarSquare, delta: number, width: number,
   return fitSquare({ x: centreX - side / 2, y: centreY - side / 2, side }, width, height)
 }
 
+/**
+ * The square after its `grip` corner was dragged by `dx`, `dy` picture pixels:
+ * the opposite corner stays where it was, the side between the smallest one
+ * and the room the picture leaves from that corner.
+ */
+export function dragCorner(
+  from: AvatarSquare,
+  grip: 'nw' | 'ne' | 'sw' | 'se',
+  dx: number,
+  dy: number,
+  width: number,
+  height: number,
+): AvatarSquare {
+  const west = grip.endsWith('w')
+  const north = grip.startsWith('n')
+  const anchorX = west ? from.x + from.side : from.x
+  const anchorY = north ? from.y + from.side : from.y
+  const pull = Math.max(west ? -dx : dx, north ? -dy : dy)
+  const room = Math.min(west ? anchorX : width - anchorX, north ? anchorY : height - anchorY)
+  const side = Math.round(Math.min(Math.max(from.side + pull, Math.min(AVATAR_MIN_SIDE, room)), room))
+  return fitSquare({ x: west ? anchorX - side : anchorX, y: north ? anchorY - side : anchorY, side }, width, height)
+}
+
 /** The square as the backend takes it. */
 export function squareToCrop(square: AvatarSquare, width: number, height: number): AvatarCrop {
   return {
@@ -89,7 +115,7 @@ export function avatarFileProblem(file: Pick<File, 'type' | 'size'>): string | n
   if (!AVATAR_ACCEPT.split(',').includes(file.type.toLowerCase())) {
     return 'Choose a JPEG, PNG, WebP or AVIF picture.'
   }
-  if (file.size > AVATAR_MAX_BYTES) return 'The picture is larger than 10 MB.'
+  if (file.size > AVATAR_MAX_FILE_BYTES) return 'The picture is larger than about 10 MB.'
   return null
 }
 

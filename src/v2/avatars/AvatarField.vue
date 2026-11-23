@@ -102,6 +102,6 @@ async function remove() {
   margin: 0;
   font-size: 12.5px;
   text-align: right;
-  color: var(--color-danger, #e5484d);
+  color: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback)));
 }
 </style>

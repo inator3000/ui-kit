@@ -3,6 +3,9 @@
 The browser half of backend-kit's `avatars` module: one square picture per account, uploaded with a crop in
 Settings → Account and shown wherever a person is.
 
+The server half ships in backend-kit 2.1.0 (backend-kit #116); both are provisional until
+Thinginator3000 runs on them (thinginator3000 #337), and these components with them.
+
 ## Wiring
 
 ```ts
