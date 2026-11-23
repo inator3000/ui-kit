@@ -29,7 +29,7 @@ const userRoutes = {
   remove: async ({ id }: { id: string }) => { users.splice(users.indexOf(find(id)), 1) },
 }
 
-let settings: KitAdminSettings = { registration_mode: 'invite', invite_creators: 'admins', invite_default_expires_in: '7d', invite_max_expires_in: '7d' }
+let settings: KitAdminSettings = { registration_mode: 'invite', invite_creators: 'admins' }
 const settingsRoutes = {
   settings: async () => ({ ...settings }),
   updateSettings: async (changes: Partial<KitAdminSettings>) => ({ ...(settings = { ...settings, ...changes }) }),

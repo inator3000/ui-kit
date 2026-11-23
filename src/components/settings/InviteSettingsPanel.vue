@@ -94,7 +94,6 @@ import InviteList from '../invites/InviteList.vue'
 import InviteRevealModal from '../invites/InviteRevealModal.vue'
 import RevokeInviteModal from '../invites/RevokeInviteModal.vue'
 import type {
-  CredentialExpiryPreset,
   InviteCreatePayload,
   InviteRevealMeta,
 } from '../credentialTypes'
@@ -127,10 +126,6 @@ const props = withDefaults(defineProps<{
   noticeTitle?: string
   noticeRetryLabel?: string
   noticeTone?: CredentialSettingsNoticeTone
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  presetExpiries?: readonly CredentialExpiryPreset[]
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  defaultExpiry?: string
 }>(), {
   visible: true,
   canGenerate: true,
@@ -147,7 +142,6 @@ const props = withDefaults(defineProps<{
   noticeTitle: '',
   noticeRetryLabel: 'Retry',
   noticeTone: 'warning',
-  defaultExpiry: '7d',
 })
 
 const emit = defineEmits<{

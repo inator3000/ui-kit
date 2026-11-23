@@ -161,16 +161,15 @@ test('a refused change is a toast with the server\'s words, and the row stays', 
 })
 
 // The invite lifetime is the server's INVITE_TTL_DAYS: the page has no row
-// for it, and an application's old presetExpiries change nothing.
+// for it.
 test('the settings save on change, and there is no invite lifetime to set', async () => {
   const sent = []
-  let stored = { registration_mode: 'invite', invite_creators: 'all', invite_default_expires_in: '7d', invite_max_expires_in: '30d' }
+  let stored = { registration_mode: 'invite', invite_creators: 'all' }
   mounted = mount(AdminInviteSettings, {
     routes: {
       settings: async () => ({ ...stored }),
       updateSettings: async changes => (sent.push(changes), (stored = { ...stored, ...changes }), { ...stored }),
     },
-    presetExpiries: [['1d', '1 day'], ['30d', '30 days']],
   })
   await flush()
 
@@ -197,7 +196,7 @@ test('the settings save on change, and there is no invite lifetime to set', asyn
 // alone with no line under it. Mounted alone, the two sections keep their card.
 test('the Registration page shows its sections as the dialog’s groups; alone they stay cards', async () => {
   const routes = {
-    settings: async () => ({ registration_mode: 'invite', invite_creators: 'admins', invite_default_expires_in: '7d', invite_max_expires_in: null }),
+    settings: async () => ({ registration_mode: 'invite', invite_creators: 'admins' }),
     updateSettings: async () => assert.fail('no save'),
   }
   const sso = { admin: {

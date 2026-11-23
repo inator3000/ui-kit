@@ -41,10 +41,10 @@ export function inviteServer(seed?: InviteListItem[]) {
   ]
   return {
     list: async () => { await wait(300); return invites },
-    create: async (payload: { note: string; expiresIn: string }) => {
+    create: async (payload: { note: string }) => {
       await wait(600)
-      // The server's INVITE_TTL_DAYS: 7 days; a shorter asked lifetime is kept.
-      const days = Math.min(Number.parseInt(payload.expiresIn, 10) || 7, 7)
+      // The server's INVITE_TTL_DAYS: 7 days.
+      const days = 7
       const item: InviteListItem = { code: `WI-${Math.random().toString(36).slice(2, 6).toUpperCase()}-${Math.random().toString(36).slice(2, 4).toUpperCase()}`, note: payload.note, status: 'unused', created: new Date().toISOString(), expires: daysAhead(days) }
       invites = [item, ...invites]
       return { item, reveal: { code: item.code, meta: { note: payload.note, expires: item.expires } } }
@@ -67,7 +67,7 @@ export function adminServer(seed?: KitAdminUser[]) {
   const find = (id: string) => users.find(user => user.id === id)!
   const change = (id: string, patch: Partial<KitAdminUser>) => ({ ...Object.assign(find(id), patch) })
   const lastAdmin = () => Object.assign(new Error('This is the instance’s last admin; make another account an admin first'), { status: 409 })
-  let settings: KitAdminSettings = { registration_mode: 'invite', invite_creators: 'admins', invite_default_expires_in: '7d', invite_max_expires_in: '7d' }
+  let settings: KitAdminSettings = { registration_mode: 'invite', invite_creators: 'admins' }
   return {
     users: async () => { await wait(300); return users.map(user => ({ ...user })) },
     setAdmin: async ({ id }: { id: string }, isAdmin: boolean) => {

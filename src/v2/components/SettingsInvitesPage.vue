@@ -139,7 +139,7 @@ import type { KitInviteSettings } from '../credentials/admin'
 import type { InviteManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
-import type { CredentialExpiryPreset, InviteListItem, InviteRevealMeta } from '../credentials/types'
+import type { InviteListItem, InviteRevealMeta } from '../credentials/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
 import { useSettingsList } from '../settings/useSettingsList'
 import { ago, fullDate, shortDay } from '../settings/when'
@@ -172,14 +172,10 @@ const props = withDefaults(defineProps<{
   /** Days an expired invite stays before it goes by itself (its details say when); 0 for none. */
   removedAfterDays?: number
   canCreate?: boolean
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  presetExpiries?: readonly CredentialExpiryPreset[]
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  defaultExpiry?: string
   title?: string
   /** backend-kit's `GET /invites/settings`: may this account create invites. */
   settings?: () => Promise<KitInviteSettings>
-}>(), { baseUrl: '', codePrefix: '', maskCode: undefined, removedAfterDays: 30, canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, title: 'Invites', settings: undefined })
+}>(), { baseUrl: '', codePrefix: '', maskCode: undefined, removedAfterDays: 30, canCreate: true, title: 'Invites', settings: undefined })
 
 // The admin's word, read as the page opens and as the dialog opens.
 const serverSettings = ref<KitInviteSettings | null>(null)

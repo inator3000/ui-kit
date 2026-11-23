@@ -6,7 +6,7 @@ import { SettingsInvitesPage, TokenRevealModal, Toaster, useInviteManager } from
 
 const day = 86_400_000
 const at = days => new Date(Date.now() - days * day).toISOString()
-const state = reactive({ settings: { can_create: true, default_expires_in: '30d', max_expires_in: '30d' }, asked: 0, reveal: false, copied: '' })
+const state = reactive({ settings: { can_create: true }, asked: 0, reveal: false, copied: '' })
 window.state = state
 Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { state.copied = text } } })
 

@@ -51,7 +51,7 @@ test('an account the server refuses is offered no New invite', { skip }, async (
   const fresh = await openPage('../fixtures/v2-invites-round-page.mjs')
   await fresh.waitForTimeout(200)
   assert.equal(await fresh.getByRole('button', { name: '+ New invite' }).count(), 1, 'offered while the server allows it')
-  await fresh.evaluate(() => { window.state.settings = { can_create: false, default_expires_in: '7d', max_expires_in: '30d' } })
+  await fresh.evaluate(() => { window.state.settings = { can_create: false } })
   await fresh.evaluate(() => window.manager.openCreate())
   await fresh.waitForTimeout(300)
   assert.equal(await fresh.getByRole('button', { name: '+ New invite' }).count(), 0)

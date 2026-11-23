@@ -99,7 +99,7 @@ export interface KitAdminRoutes {
   passwordReset: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<KitPasswordReset>
   remove: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<unknown>
   settings: (context?: KitRouteContext) => Promise<KitAdminSettings>
-  updateSettings: (changes: Partial<Omit<KitAdminSettings, 'invite_max_expires_in'>>, context?: KitRouteContext) => Promise<KitAdminSettings>
+  updateSettings: (changes: Partial<KitAdminSettings>, context?: KitRouteContext) => Promise<KitAdminSettings>
 }
 
 export interface KitRoutes<
@@ -140,8 +140,9 @@ function hiddenCode(invite: KitInvite): KitInvite {
  * `/auth/me` and `/invites` belong to the instance, not to a workspace, and
  * are sent without workspace context; `/tokens` follows the client's own
  * rule, so a token is created in the active workspace where there is one.
- * The panel's payload is the request body as it is: backend-kit reads
- * `expiresIn` and `scopes`.
+ * The panel's payload is the request body as it is: backend-kit reads a
+ * token's `expiresIn` and `scopes`, an invite's `note` (its lifetime is the
+ * server's INVITE_TTL_DAYS).
  */
 export function createKitRoutes<
   User extends KitAuthUser = KitAuthUser,
@@ -176,7 +177,7 @@ export function createKitRoutes<
         return {
           // A hashed invite's code is shown once and kept nowhere, as a token's.
           item: hiddenCode(invite),
-          reveal: { code: invite.code, meta: { note: invite.note, expiresIn: payload.expiresIn } },
+          reveal: { code: invite.code, meta: { note: invite.note, expires: invite.expires } },
         }
       },
       revoke: ({ code, id }, { signal } = {}) => (

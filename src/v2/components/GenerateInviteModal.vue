@@ -24,12 +24,11 @@
 <script setup lang="ts">
 // An optional note for a single-use invite, in a v2 `Modal`: a `TextInput`
 // in a `Field` with its help line. Nobody picks a lifetime: the server's
-// INVITE_TTL_DAYS (backend-kit) decides, so `submit` sends `expiresIn: ''`,
-// which every backend-kit reads as its default; `presetExpiries` and
-// `defaultExpiry` are accepted and ignored. Enter in the note submits. `close`, `submit` and `error` (why the last
+// INVITE_TTL_DAYS (backend-kit) decides, so `submit` sends only the note.
+// Enter in the note submits. `close`, `submit` and `error` (why the last
 // generate failed, under the fields) as the token dialog's.
 import { ref, useId } from 'vue'
-import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
+import type { InviteCreatePayload } from '../credentials/types'
 import Button from './Button.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
@@ -40,16 +39,10 @@ import TextInput from './TextInput.vue'
 import '../styles/credential-form.css'
 
 const props = withDefaults(defineProps<{
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  presetExpiries?: readonly CredentialExpiryPreset[]
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  defaultExpiry?: string
   loading?: boolean
   /** Why the last generate failed, said in the dialog under the fields. */
   error?: string
 }>(), {
-  presetExpiries: undefined,
-  defaultExpiry: undefined,
   loading: false,
   error: '',
 })
@@ -65,7 +58,7 @@ const note = ref('')
 
 function submit() {
   if (props.loading) return
-  emit('submit', { note: note.value.trim(), expiresIn: '' })
+  emit('submit', { note: note.value.trim() })
 }
 
 function onShow(value: boolean) {

@@ -17,12 +17,19 @@
 - No invite lifetime to pick anywhere: it is the server's `INVITE_TTL_DAYS`
   (backend-kit, 1 to 30 days, 7 by default). `AdminInviteSettings` (so the
   Registration page) drops "Invites expire after"; `GenerateInviteModal`
-  (v2 and the root's) drops "Expires in" and sends `expiresIn: ''`, which
-  every backend-kit reads as its default. `presetExpiries` / `defaultExpiry`
-  on the dialogs, `InviteSettingsPanel`, `SettingsInvitesPage` and
-  `AdminInviteSettings` are accepted, ignored and deprecated (removed in
-  2.0). The reveal still says when the new code expires: from the created
-  invite's `expires` when the adapter's meta has none.
+  (v2 and the root's) drops "Expires in" and submits `{ note }`. The reveal
+  still says when the new code expires, from the created invite's
+  `expires`.
+
+### Removed (breaking; needs backend-kit with `INVITE_TTL_DAYS`)
+
+- `InviteCreatePayload.expiresIn`, `InviteRevealMeta.expiresIn`;
+  `KitInviteSettings.default_expires_in` / `max_expires_in`;
+  `KitAdminSettings.invite_default_expires_in` / `invite_max_expires_in`.
+- `presetExpiries` / `defaultExpiry` on `GenerateInviteModal` (v2 and the
+  root's), `InviteSettingsPanel` (v2 and the root's) and
+  `SettingsInvitesPage`; `presetExpiries` on `AdminInviteSettings`. The
+  token dialog and panel keep theirs.
 
 ### Added
 

@@ -255,12 +255,12 @@ test('invite manager applies canonical invite keys and revoked status', async ()
 
   await manager.load()
   manager.openCreate()
-  const created = await manager.create({ note: 'Friend', expiresIn: '7d' })
+  const created = await manager.create({ note: 'Friend' })
   assert.equal(created.status, 'applied')
   assert.equal(manager.invites.value[0].code, 'JOIN-2')
   assert.deepEqual(manager.reveal.value, {
     code: 'JOIN-2',
-    meta: { note: 'Friend', expiresIn: '7d' },
+    meta: { note: 'Friend' },
   })
 
   manager.openRevoke(manager.invites.value[0])

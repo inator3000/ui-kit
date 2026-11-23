@@ -27,7 +27,7 @@
 // (invite-only, open, closed) and who may create invites (admins only, the
 // default, or everyone), each a `Select` on a `SettingsRow` that saves on
 // change. How long an invite lasts is not here: the server's INVITE_TTL_DAYS
-// (backend-kit), so `presetExpiries` is accepted and ignored. A refused save comes back as a toast and the row shows
+// (backend-kit). A refused save comes back as a toast and the row shows
 // the stored value again; `saved` carries the settings after a save.
 // `variant="group"` frames the rows as a dialog page's `SettingsGroup`
 // (`SettingsRegistrationPage`) instead of a card.
@@ -47,8 +47,6 @@ const props = withDefaults(defineProps<{
   title?: string
   description?: string
   retryLabel?: string
-  /** @deprecated Ignored: an invite's lifetime is the server's INVITE_TTL_DAYS. Removed in 2.0. */
-  presetExpiries?: readonly (readonly [string, string])[]
   /** `section`: a card of its own (`SettingsSection`); `group`: a `SettingsGroup`, as on a Settings dialog page. */
   variant?: 'section' | 'group'
 }>(), {
@@ -56,7 +54,6 @@ const props = withDefaults(defineProps<{
   title: 'Invites and registration',
   description: 'Who can make an account here, and how.',
   retryLabel: 'Try again',
-  presetExpiries: () => [['1d', '1 day'], ['7d', '7 days'], ['30d', '30 days'], ['1y', '1 year'], ['never', 'Never']],
 })
 
 const emit = defineEmits<{ saved: [settings: KitAdminSettings] }>()
@@ -100,7 +97,7 @@ async function reload() {
   }
 }
 
-async function save(changes: Partial<Omit<KitAdminSettings, 'invite_max_expires_in'>>) {
+async function save(changes: Partial<KitAdminSettings>) {
   if (!settings.value) return
   const before = settings.value
   settings.value = { ...before, ...changes }

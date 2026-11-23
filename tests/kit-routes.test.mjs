@@ -120,17 +120,18 @@ test('invites are listed, created and revoked outside any workspace, with the co
   })
 
   assert.deepEqual(await kit.invites.list(), [INVITE])
-  const created = await kit.invites.create({ note: ' for rei ', expiresIn: '7d' })
+  const created = await kit.invites.create({ note: ' for rei ' })
   await kit.invites.revoke(INVITE)
 
   assert.deepEqual(created, {
     item: INVITE,
-    // The note as the backend stored it (trimmed), not as it was typed.
-    reveal: { code: INVITE.code, meta: { note: 'for rei', expiresIn: '7d' } },
+    // The note as the backend stored it (trimmed), not as it was typed, and
+    // when the code stops working as the server set it (INVITE_TTL_DAYS).
+    reveal: { code: INVITE.code, meta: { note: 'for rei', expires: '2026-10-13T12:00:00Z' } },
   })
   assert.deepEqual(sent(requests), [
     { call: 'GET /api/invites', workspace: null },
-    { call: 'POST /api/invites', workspace: null, body: { note: ' for rei ', expiresIn: '7d' } },
+    { call: 'POST /api/invites', workspace: null, body: { note: ' for rei ' } },
     { call: `DELETE ${path}`, workspace: null },
   ])
 })
@@ -153,7 +154,7 @@ test('every request is given up with the caller’s signal', async () => {
   await kit.tokens.create({ name: 'deploy', expiresIn: '90d' }, context)
   await kit.tokens.revoke(TOKEN, context)
   await kit.invites.list(context)
-  await kit.invites.create({ note: 'for rei', expiresIn: '7d' }, context)
+  await kit.invites.create({ note: 'for rei' }, context)
   await kit.invites.revoke(INVITE, context)
   controller.abort()
 
@@ -208,7 +209,7 @@ test('a hashed invite is listed without a code, revealed once and revoked by its
   })
 
   const [listed] = await kit.invites.list()
-  const created = await kit.invites.create({ note: 'for rei', expiresIn: '7d' })
+  const created = await kit.invites.create({ note: 'for rei' })
   await kit.invites.revoke(listed)
 
   assert.equal(listed.code, '')
@@ -225,7 +226,7 @@ test('a hashed invite is listed without a code, revealed once and revoked by its
 test('the admin routes reach /admin outside any workspace with the bodies backend-kit reads', async () => {
   const user = { id: 'u/1', username: 'rei', created: null, last_seen: null, is_admin: false, disabled: false }
   const path = `/api/admin/users/${encodeURIComponent(user.id)}`
-  const settings = { registration_mode: 'invite', invite_creators: 'all', invite_default_expires_in: '7d', invite_max_expires_in: '30d' }
+  const settings = { registration_mode: 'invite', invite_creators: 'all' }
   const { kit, requests } = application({
     'GET /api/admin/users': [user],
     [`POST ${path}/disable`]: { ...user, disabled: true },
@@ -236,7 +237,7 @@ test('the admin routes reach /admin outside any workspace with the bodies backen
     'GET /api/admin/settings': settings,
     'PATCH /api/admin/settings': { ...settings, registration_mode: 'closed' },
     'GET /api/auth/registration': { mode: 'bootstrap', invite_code_prefix: 'THING' },
-    'GET /api/invites/settings': { can_create: false, default_expires_in: '7d', max_expires_in: '30d' },
+    'GET /api/invites/settings': { can_create: false },
     'POST /api/auth/password-reset': null,
   })
 

@@ -76,10 +76,6 @@ const subtitleLine = computed(() => {
     const at = props.meta.expires ? Date.parse(props.meta.expires) : Number.NaN
     if (!props.meta.expires) bits.push('never expires')
     else if (Number.isFinite(at)) bits.push(`expires in ${expiryHuman(`${Math.max(1, Math.round((at - Date.now()) / 86_400_000))}d`)}`)
-  } else if (props.meta.expiresIn) {
-    bits.push(props.meta.expiresIn === 'never'
-      ? 'never expires'
-      : `expires in ${expiryHuman(props.meta.expiresIn)}`)
   }
   return bits.join(' · ')
 })

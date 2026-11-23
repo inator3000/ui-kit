@@ -220,11 +220,13 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
 - `inviteSettings` on `InviteSettingsPanel` is the instance's: New invite only
   with `can_create`. Nobody picks an invite's lifetime: it is the server's
   `INVITE_TTL_DAYS` (backend-kit, 1 to 30 days, 7 by default). The Generate
-  dialog asks only for the note and sends `expiresIn: ''` (every backend-kit
-  reads it as its default); its `presetExpiries` / `defaultExpiry`, the
-  panels' and `AdminInviteSettings`' are accepted and ignored. The reveal
-  says when the new code expires, from the created invite's `expires` when
-  the adapter's `meta` has none (`InviteRevealMeta.expires`). The panel
+  dialog asks only for the note and submits `{ note }`
+  (`InviteCreatePayload`); backend-kit refuses a lifetime in the request.
+  `KitInviteSettings` is `{ can_create }`, `KitAdminSettings` has no
+  lifetime. The reveal says when the new code expires
+  (`InviteRevealMeta.expires`: `createKitRoutes` passes the created invite's
+  `expires`; the pages take it from the created invite when an adapter's
+  `meta` has none). The panel
   shows what it is given: on the same screen as `AdminInviteSettings`, read
   the settings again on its `saved`.
 - `changed` carries an account after a change. When it is the caller's own

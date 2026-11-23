@@ -42,19 +42,13 @@ import FormField from '../FormField.vue'
 import ModalCard from '../ModalCard.vue'
 import ModalFooter from '../ModalFooter.vue'
 import SoftButton from '../SoftButton.vue'
-import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentialTypes'
+import type { InviteCreatePayload } from '../credentialTypes'
 
 // Nobody picks a lifetime: the server's INVITE_TTL_DAYS (backend-kit) is it,
-// so `submit` sends `expiresIn: ''`, every backend-kit's default.
+// so `submit` sends only the note.
 const props = withDefaults(defineProps<{
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  presetExpiries?: readonly CredentialExpiryPreset[]
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  defaultExpiry?: string
   loading?: boolean
 }>(), {
-  presetExpiries: undefined,
-  defaultExpiry: undefined,
   loading: false,
 })
 
@@ -67,7 +61,7 @@ const note = ref('')
 
 function submit() {
   if (props.loading) return
-  emit('submit', { note: note.value.trim(), expiresIn: '' })
+  emit('submit', { note: note.value.trim() })
 }
 
 function onShow(show: boolean) {

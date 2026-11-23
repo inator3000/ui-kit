@@ -58,18 +58,14 @@ function inviteManager() {
 }
 
 // An invite's lifetime is the server's INVITE_TTL_DAYS (backend-kit): the
-// dialog and the panel offer none, even to an application that still passes
-// its own presets.
+// dialog and the panel offer none.
 test('the generate-invite modal and the invite panel ask for no lifetime', async () => {
-  const presets = { presetExpiries: [['1d', '1 day'], ['90d', '90 days'], ['never', 'never']], defaultExpiry: '90d' }
   const manager = inviteManager()
   assert.equal(manager.openCreate(), true)
 
   for (const html of [
     await render(GenerateInviteModal, {}),
-    await render(GenerateInviteModal, presets),
     await render(InviteSettingsPanel, { manager }),
-    await render(InviteSettingsPanel, { manager, ...presets }),
   ]) {
     assert.match(html, /Generate invite/)
     assert.deepEqual(expiryChoices(html), [])
@@ -109,7 +105,7 @@ for (const [status, detail] of [
         const invite = await api.post('/invites', payload, { auth: false, signal })
         return {
           item: invite,
-          reveal: { code: invite.code, meta: { note: invite.note, expiresIn: payload.expiresIn } },
+          reveal: { code: invite.code, meta: { note: invite.note, expires: invite.expires } },
         }
       },
       revoke: async () => {},
@@ -126,7 +122,7 @@ for (const [status, detail] of [
     })
     assert.equal(actions.openCreate(), true)
 
-    const result = await actions.create({ note: '', expiresIn: '7d' })
+    const result = await actions.create({ note: '' })
 
     assert.equal(result.status, 'failed')
     assert.deepEqual(created, [result])

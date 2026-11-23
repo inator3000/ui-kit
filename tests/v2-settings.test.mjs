@@ -391,7 +391,7 @@ async function renderInvitePanel(stored, props = {}) {
       // The server's lifetime (backend-kit INVITE_TTL_DAYS, 7 days); the adapter's meta names none.
       const item = invite(`INV-${server.payloads.length}`, payload.note, 'unused', { expires: new Date(Date.now() + 7 * 86_400_000).toISOString() })
       server.invites = [item, ...server.invites]
-      return { item, reveal: { code: item.code, meta: { note: payload.note, expiresIn: payload.expiresIn } } }
+      return { item, reveal: { code: item.code, meta: { note: payload.note } } }
     },
     revoke: async (target) => {
       server.revoked.push(target.code)
@@ -408,17 +408,16 @@ async function renderInvitePanel(stored, props = {}) {
 }
 
 // An invite's lifetime is the server's INVITE_TTL_DAYS: the dialog offers
-// none, whatever the settings or the application's presets say.
+// none and sends only the note.
 test('with the instance\'s invite settings, New invite follows can_create; the dialog asks for no lifetime', async () => {
-  await renderInvitePanel([], { inviteSettings: { can_create: false, default_expires_in: '7d', max_expires_in: '30d' } })
+  await renderInvitePanel([], { inviteSettings: { can_create: false } })
   assert.equal([...document.querySelectorAll('button')].some(one => one.textContent.trim() === 'New invite'), false)
   mounted.unmount()
   mounted = undefined
   await settle()
 
   const { server } = await renderInvitePanel([], {
-    inviteSettings: { can_create: true, default_expires_in: '14d', max_expires_in: '30d' },
-    presetExpiries: [['1d', '1 day'], ['7d', '7 days'], ['30d', '30 days'], ['1y', '1 year']],
+    inviteSettings: { can_create: true },
   })
   button('New invite').click()
   await settle()
@@ -427,7 +426,7 @@ test('with the instance\'s invite settings, New invite follows can_create; the d
   assert.doesNotMatch(dialog.textContent, /Expires in/)
   button('Generate invite', dialog).click()
   await settle()
-  assert.deepEqual(server.payloads, [{ note: '', expiresIn: '' }])
+  assert.deepEqual(server.payloads, [{ note: '' }])
 })
 
 test('an invite is generated and revealed with its share link; copying the code and the link writes the clipboard, toasts and emits', async () => {
@@ -440,7 +439,7 @@ test('an invite is generated and revealed with its share link; copying the code 
   await settle()
   button('Generate invite', dialog).click()
   await settle()
-  assert.deepEqual(server.payloads, [{ note: 'rei', expiresIn: '' }])
+  assert.deepEqual(server.payloads, [{ note: 'rei' }])
 
   const reveal = openDialog()
   assert.equal(reveal.querySelector('[data-invite-code]').textContent, 'INV-1')

@@ -85,7 +85,7 @@ import {
   type InviteSettingsRevokeResult,
 } from '../credentials/settings'
 import type { KitInviteSettings } from '../credentials/admin'
-import type { CredentialExpiryPreset, InviteCreatePayload, InviteRevealMeta } from '../credentials/types'
+import type { InviteCreatePayload, InviteRevealMeta } from '../credentials/types'
 import Button from './Button.vue'
 import Card from './Card.vue'
 import EmptyState from './EmptyState.vue'
@@ -113,10 +113,6 @@ const props = withDefaults(defineProps<{
   noticeTitle?: string
   noticeRetryLabel?: string
   noticeTone?: CredentialSettingsNoticeTone
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  presetExpiries?: readonly CredentialExpiryPreset[]
-  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
-  defaultExpiry?: string
   /** The code prefix (`THING`) for the masked code of a hashed invite. */
   codePrefix?: string
   /** `GET /invites/settings`: may this account create invites. */
@@ -138,8 +134,6 @@ const props = withDefaults(defineProps<{
   noticeTitle: '',
   noticeRetryLabel: 'Retry',
   noticeTone: 'warning',
-  presetExpiries: undefined,
-  defaultExpiry: '7d',
   codePrefix: '',
   inviteSettings: null,
 })
