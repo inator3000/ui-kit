@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 1.91.1 — 2026-11-23
+
+A patch release for 1.91.0's phone tab bar.
+
+### Fixed
+
+- `SelectionBar` stands over a phone's tab bar (`AppScaffold` `phoneTabs`)
+  instead of covering it: while a selection was up no tab and not More
+  could be pressed. It sits 16px over `--ik-app-tabs-height`, as the
+  page's floating button does; without a tab bar nothing changes.
+
 ## 1.91.0 — 2026-11-23
 
 A minor release: an opt-in tab bar for phones, and a desktop account menu
