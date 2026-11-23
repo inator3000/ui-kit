@@ -8,6 +8,7 @@ import { button, closeDom, loadModule, mount, settle, type } from './support/dom
 
 const {
   NotificationBell,
+  NotificationList,
   NotificationPreferences,
   useNotificationInbox,
   unreadBadge,
@@ -378,4 +379,31 @@ test('Escape still closes the panel after Mark all as read took the focus with i
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   await settle()
   assert.equal(document.querySelector('.ik-notification-list'), null, 'the panel closed')
+})
+
+test('Try again after an older page failed fetches that page and keeps the rows shown', async () => {
+  let olderFails = true
+  const gets = []
+  const api = {
+    async get(path) {
+      gets.push(path)
+      if (path.endsWith('/unread-count')) return { unread: 3 }
+      if (!path.includes('cursor=')) return { items: [row('a', 1), row('b', 2)], next_cursor: 'older' }
+      if (olderFails) {
+        olderFails = false
+        throw new Error('down')
+      }
+      return { items: [row('c', 3)], next_cursor: null }
+    },
+    async post() { return undefined },
+  }
+  const inbox = inboxFor(api)
+  await inbox.load()
+  await inbox.loadMore()
+  mounted = mount(NotificationList, { inbox })
+  await settle()
+  button('Try again').click()
+  await settle()
+  assert.deepEqual(inbox.items.value.map(item => item.id), ['a', 'b', 'c'])
+  assert.equal(gets.filter(path => !path.endsWith('/unread-count') && !path.includes('cursor=')).length, 1)
 })
