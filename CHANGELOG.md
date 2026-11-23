@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 2.1.0 — 2026-11-23
+
+A minor release, all additive: account avatars (`src/v2/avatars`:
+`AvatarField`, `AccountAvatar`, the picture in the account menu and on
+Members) and notifications (`src/v2/notifications`: the bell, its list and
+Settings → Notifications with each user's own ntfy topic URL and a
+write-only token), and `AppScaffold`'s `#actions` slot. The browser half of
+backend-kit 2.1.0's `avatars` and `notifications`; both provisional until
+Thinginator3000 runs them.
+
 ### Added
 
 - v2 notifications (docs/notifications.md), the browser half of backend-kit's
