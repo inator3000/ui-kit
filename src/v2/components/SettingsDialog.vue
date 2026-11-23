@@ -104,7 +104,7 @@
           @pointerup="swipe.handlers.onPointerup"
           @pointercancel="swipe.handlers.onPointercancel"
           @touchstart.passive="swipe.handlers.onTouchstart"
-          @touchmove.passive="swipe.handlers.onTouchmove"
+          @touchmove="swipe.handlers.onTouchmove"
           @touchend="swipe.handlers.onTouchend"
           @touchcancel="swipe.handlers.onTouchcancel"
         >

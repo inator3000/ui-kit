@@ -122,8 +122,10 @@ const subLabel = computed(() => {
   return match ? workspaces.find(one => one.id === match[1])?.name ?? match[1] : ''
 })
 
-// `?tabs` (read once): the phone tab bar, Settings in its More opening the index.
+// `?tabs` (read once): the phone tab bar, Settings in its More opening the
+// index; `?ptr` the phone pane's pull to refresh.
 const tabs = new URLSearchParams(location.search).has('tabs')
+const ptr = new URLSearchParams(location.search).has('ptr')
 
 const app = createApp({
   render: () => h(AppScaffold, {
@@ -137,7 +139,7 @@ const app = createApp({
     workspaces,
     activeWorkspace: 'home',
     persistSidebar: false,
-    pullToRefresh: false,
+    pullToRefresh: ptr,
     brandColors: { primary: '#ff7a1a' },
     onSelect: (key) => { state.selected.push(key) },
   }, {

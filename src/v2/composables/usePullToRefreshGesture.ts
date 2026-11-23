@@ -6,6 +6,7 @@ import {
   type ComputedRef,
   type Ref,
 } from 'vue'
+import { openDialogs } from './useDialog'
 
 export interface PullToRefreshGestureOptions {
   root: Readonly<Ref<HTMLElement | null>>
@@ -158,6 +159,9 @@ export function usePullToRefreshGesture(
 
   function isInsidePullArea(target: EventTarget | null): boolean {
     if (!(target instanceof Node)) return false
+    // A sheet (any open dialog) is over the page, even one the app renders
+    // inside the pane (its Settings): a pull in it is not the page's.
+    if (openDialogs.length) return false
     return Boolean(options.root.value?.contains(target) || options.scrollTarget()?.contains(target))
   }
 

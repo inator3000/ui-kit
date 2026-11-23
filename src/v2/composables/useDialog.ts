@@ -26,11 +26,33 @@ function noteShown(element: HTMLDialogElement) {
   if (at >= 0) shownDialogs.splice(at, 1)
   shownDialogs.push(element)
   shows.value += 1
+  holdPageOverscroll()
 }
 function noteClosed(element: HTMLDialogElement | null | undefined) {
   if (!element) return
   const at = shownDialogs.indexOf(element)
   if (at >= 0) shownDialogs.splice(at, 1)
+  holdPageOverscroll()
+}
+
+// While a dialog is open (a phone's sheets are all dialogs: More, Settings,
+// a modal, an action sheet) the page does not overscroll: a pull down that
+// runs out of a sheet's scroller, or starts on its handle, reaches no
+// browser pull to refresh and no rubber band behind it. The page's own
+// inline values come back when the last one closes.
+let heldOverscroll: { html: string, body: string } | null = null
+function holdPageOverscroll() {
+  if (typeof document === 'undefined') return
+  const { documentElement: html, body } = document
+  if (shownDialogs.length && !heldOverscroll) {
+    heldOverscroll = { html: html.style.overscrollBehaviorY, body: body?.style.overscrollBehaviorY ?? '' }
+    html.style.overscrollBehaviorY = 'none'
+    if (body) body.style.overscrollBehaviorY = 'none'
+  } else if (!shownDialogs.length && heldOverscroll) {
+    html.style.overscrollBehaviorY = heldOverscroll.html
+    if (body) body.style.overscrollBehaviorY = heldOverscroll.body
+    heldOverscroll = null
+  }
 }
 
 export type DialogOptions = {

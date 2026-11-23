@@ -106,6 +106,9 @@ export function useSwipeToClose(enabled: () => boolean, close: () => void): Swip
         if (touch) start(touch.clientX, touch.clientY)
       },
       onTouchmove(event) {
+        // While the sheet follows the finger the page under it does not
+        // scroll, overscroll or pull to refresh (bind it without `.passive`).
+        if (dragging.value && event.cancelable) event.preventDefault()
         if (activePointerId !== null) return
         const touch = event.touches[0]
         if (touch) move(touch.clientX, touch.clientY)

@@ -666,6 +666,7 @@ html[data-ik-tabs-floating] .ik-button.ik-page-action--floating {
   margin: 2px auto 8px;
   border-radius: 2px;
   background: var(--color-border-strong, var(--color-border));
+  touch-action: none;
 }
 
 /* With the floating bar the sheet floats too: a glass card above the bar,
