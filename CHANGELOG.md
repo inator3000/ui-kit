@@ -4,7 +4,8 @@
 
 ## 1.92.1 — 2026-11-23
 
-A patch release for 1.91.0's phone tab bar.
+A patch release for the phone's bottom sheets and tab bar, from use on an
+iPhone.
 
 ### Fixed
 
@@ -15,6 +16,41 @@ A patch release for 1.91.0's phone tab bar.
   Tapping the workspace in use reports nothing (no `selectWorkspace`), as
   the desktop menu does, and More stays open; it emitted
   `selectWorkspace` with the active id and closed the sheet.
+- A pull in a kit sheet never refreshes the page under it. An app's
+  `SettingsDialog` is drawn inside the phone pane, and the pane's pull to
+  refresh took a pull down in its sheet for the page's and reloaded: the
+  gesture now takes no touch while a kit dialog is open. While one is open
+  (More, Settings, a `Modal`, an action sheet) `html` and `body` get
+  `overscroll-behavior-y: none` (from `useDialog`, the page's own values
+  back when the last closes), so the browser's pull to refresh has nothing
+  to start from either. A drag on a sheet's bar cancels its `touchmove`s
+  (`SettingsDialog`, `Modal`), and More's grip takes the touch whole.
+- `SettingsDialog` on a phone: in an installed app (`display-mode:
+  standalone`, which has no edge swipe of its own) a swipe right from the
+  left edge of a screen is its back button. In a browser tab Safari's edge
+  swipe is the browser's back, which already showed the index with the sheet
+  open and closed it on a second back; that, the ×, Escape and a reload on a
+  section are now covered from More too.
+- `SettingsDialog`'s phone bar is 56px on the index and on a screen; it grew
+  5px when "‹ Settings" came, moving the title, the × and the line under
+  them. The back slot is as wide as the ×'s when it is empty.
+- `SortChip`: hovered, pressed, open or focused, the field's highlight is the
+  whole left part, the ⇅ glyph with it, one inset 2px in from the pill's
+  edge that follows its left curve up to the hairline; a pointer on the
+  glyph is on the field. Keyboard focus is a ring inside that inset. The
+  arrow keeps its own highlight.
+
+### Changed
+
+- The floating tab bar (`phoneTabsStyle="floating"`) and its More panel are
+  solid, not glass: the raised surface, no backdrop filter, each with its
+  subtle edge, and one soft low shadow on both (`--ik-app-float-shadow`, `0
+  4px 12px -2px` at .35) in place of the bar's 30px and the panel's 40px.
+- The More panel stands on the bar's edges at every width (it ran to the
+  screen's edges past the bar's 420px), and the corners inside them are
+  concentric: More's cards 15px (16px), their pills 12px (13px), the tabs
+  3px in from every side of the bar (3px 8px). The docked sheet is
+  unchanged.
 
 ## 1.92.0 — 2026-11-23
 
