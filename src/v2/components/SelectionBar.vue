@@ -50,8 +50,9 @@
 //
 // A surface of its own over the page, never part of it: the kit's raised
 // surface with a frame, a 14px radius and a deep shadow, fixed 16px above
-// the window's bottom and the safe area, whatever the page's length: a
-// short list does not pull it up to its last row. It is rendered on the
+// the window's bottom and the safe area (over a phone's tab bar while one
+// is up, `--ik-app-tabs-height`), whatever the page's length: a short list
+// does not pull it up to its last row. It is rendered on the
 // body (no transform of the page moves it) and lines up with where it is
 // placed in the page, the column it stands in (a sidebar keeps its place);
 // there it leaves room as tall as itself, so the last rows scroll out from
