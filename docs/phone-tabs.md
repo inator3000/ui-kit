@@ -76,7 +76,11 @@ Sign out in More asks first (the kit's confirm sheet). The words are props: `sig
   the edges and the foot, with a sliding pill behind the current tab. The page scrolls on under it; the pane is padded by
   `--ik-app-tabs-height`, so the last row and a `PageAction` clear the bar. The bar and its More
   panel are solid (1.92.1; glass until then): the raised surface, a subtle 1px edge, no backdrop
-  filter, and one soft low shadow on both (`--ik-app-float-shadow`).
+  filter, and one soft low shadow on both (`--ik-app-float-shadow`). The panel stands on the
+  bar's left and right edges at every width, and the corners inside them are concentric: the
+  tabs sit 3px in from every side of the bar, More's cards 9px in from the panel's on a radius
+  9px less than its 24px, and their press, current-page and focus pills 3px further in on one
+  3px less.
 
 The bar hides while the on-screen keyboard is up. Labels shrink together to fit their slots, so
 "Maintenance" stays whole at 360px. Page changes fade in (`PageShell`), except with reduced motion.

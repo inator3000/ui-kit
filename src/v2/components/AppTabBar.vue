@@ -484,35 +484,37 @@ html[data-ik-tab-action] .ik-button.ik-page-action--floating {
    the foot's safe area, the page scrolling on under it, as Telegram's. A
    solid surface, not glass: a busy list under see-through chrome made the
    tabs hard to read. A subtle edge and one soft, low shadow, the More
-   panel's too. */
+   panel's too, which stands on the same edges (`--ik-app-tabs-inset`, at
+   most `--ik-app-tabs-max`). The tabs sit `--ik-app-tabs-pad` in from every
+   side, so their pills are the bar's curve that much in (concentric). */
 html[data-ik-tabs-floating] {
   --ik-app-float-surface: var(--color-surface-raised);
   --ik-app-float-shadow: 0 4px 12px -2px rgba(0, 0, 0, .35);
+  --ik-app-tabs-inset: 20px;
+  --ik-app-tabs-max: 420px;
+  --ik-app-tabs-pad: 3px;
+}
+
+@media (max-width: 374px) {
+  html[data-ik-tabs-floating] {
+    --ik-app-tabs-inset: 8px;
+  }
 }
 
 .ik-app-tabs.ik-app-tabs--floating {
-  --ik-app-tabs-inset: 20px;
   position: absolute;
   right: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-right, 0px));
   bottom: max(10px, calc(var(--ik-app-safe-bottom, env(safe-area-inset-bottom, 0px)) - 6px));
   left: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-left, 0px));
   z-index: 15;
   box-sizing: border-box;
-  max-width: 420px;
+  max-width: var(--ik-app-tabs-max, 420px);
   margin: 0 auto;
-  /* Room at the rounded ends, so the first and last labels stay inside the curve. */
-  padding: 3px 8px;
+  padding: var(--ik-app-tabs-pad, 3px);
   border: 1px solid var(--inator-glass-border, var(--color-border));
   border-radius: 999px;
   background: var(--ik-app-float-surface, var(--color-surface-raised));
   box-shadow: var(--ik-app-float-shadow);
-}
-
-@media (max-width: 374px) {
-  .ik-app-tabs.ik-app-tabs--floating {
-    --ik-app-tabs-inset: 8px;
-    padding: 3px 6px;
-  }
 }
 
 .ik-app-tabs--floating .ik-app-tabs__tab {
@@ -667,34 +669,33 @@ html[data-ik-tabs-floating] .ik-button.ik-page-action--floating {
   touch-action: none;
 }
 
-/* With the floating bar the sheet floats too: a card above the bar,
-   growing out of More's corner instead of a strip rising from the edge;
-   solid as the bar, with its shadow. */
+/* With the floating bar the sheet floats too: a card above the bar on its
+   edges, growing out of More's corner instead of a strip rising from the
+   edge; solid as the bar, with its shadow. Its cards sit 9px in (the 1px
+   edge, 6px of panel, 2px of list) on a radius 9px less than its 24px, and
+   their pills (AppMoreSheet) 3px further in on one 3px less. */
 html[data-ik-tabs-floating] .ik-app-sheet__panel {
   --ik-app-sheet-max-height: min(70dvh, calc(100dvh - var(--ik-app-tabs-height, 72px) - 32px));
   --ik-app-sheet-grip: 0px;
   --ik-app-sheet-pad-bottom: 6px;
   --ik-app-sheet-border: 1px;
+  --ik-app-sheet-radius: 24px;
+  --ik-app-sheet-pad-x: 6px;
   right: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-right, 0px));
   bottom: calc(var(--ik-app-tabs-height, 72px) + 8px);
   left: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-left, 0px));
-  padding: var(--ik-app-sheet-pad-top) 6px var(--ik-app-sheet-pad-bottom);
+  max-width: var(--ik-app-tabs-max, 420px);
+  margin-inline: auto;
+  padding: var(--ik-app-sheet-pad-top) var(--ik-app-sheet-pad-x) var(--ik-app-sheet-pad-bottom);
   /* Neutral: the bar below wears the brand-tinted edge, and two of them 8px apart read as one doubled frame. */
   border: var(--ik-app-sheet-border) solid rgba(255, 255, 255, .08);
-  border-radius: 24px;
+  border-radius: var(--ik-app-sheet-radius);
   background: var(--ik-app-float-surface, var(--color-surface-raised));
   box-shadow: var(--ik-app-float-shadow);
   transform: translateY(12px) scale(.92);
   transform-origin: 92% 100%;
   opacity: 0;
   transition: transform .26s cubic-bezier(.3, 1.25, .4, 1), opacity .16s ease;
-}
-
-@media (max-width: 374px) {
-  html[data-ik-tabs-floating] .ik-app-sheet__panel {
-    right: calc(8px + env(safe-area-inset-right, 0px));
-    left: calc(8px + env(safe-area-inset-left, 0px));
-  }
 }
 
 html[data-ik-tabs-floating] .ik-app-sheet--open > .ik-app-sheet__panel {

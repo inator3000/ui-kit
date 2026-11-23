@@ -247,6 +247,12 @@ function go(item: NavItem) {
   --ik-more-badge: 24px;
   /* The workspaces' rows beside a long list of pages. */
   --ik-more-ws-rows: 3.5;
+  /* Concentric corners: a card's radius, and its pills' (the press wash, the
+     current page, the keyboard ring) that much in on that much less. The
+     floating panel works the card's out from its own (AppTabBar). */
+  --ik-more-card-radius: 16px;
+  --ik-more-pill-inset: 3px;
+  --ik-more-pill-radius: calc(var(--ik-more-card-radius) - var(--ik-more-pill-inset));
   /* Its colours: a card, the line between rows, the wash under a finger,
      and the current page's pill (the tab bar's: the brand over the wash). */
   --ik-more-card-fill: rgba(255, 255, 255, .06);
@@ -259,6 +265,11 @@ function go(item: NavItem) {
   padding: var(--ik-more-padding);
   color: var(--color-text);
   font-size: 15px;
+}
+
+/* In the floating panel: its radius less the edge, its padding and the list's. */
+html[data-ik-tabs-floating] .ik-more {
+  --ik-more-card-radius: calc(var(--ik-app-sheet-radius, 24px) - var(--ik-app-sheet-border, 1px) - var(--ik-app-sheet-pad-x, 6px) - var(--ik-more-padding));
 }
 
 .ik-more button {
@@ -280,9 +291,9 @@ function go(item: NavItem) {
 
 .ik-more button:focus-visible::after {
   position: absolute;
-  inset: 3px;
+  inset: var(--ik-more-pill-inset);
   border: 2px solid var(--color-brand, var(--color-text-muted));
-  border-radius: 13px;
+  border-radius: var(--ik-more-pill-radius);
   content: '';
   pointer-events: none;
 }
@@ -298,9 +309,9 @@ function go(item: NavItem) {
    focus ring's shape, not the row's square edge-to-edge band. */
 .ik-more__row::before {
   position: absolute;
-  inset: 3px;
+  inset: var(--ik-more-pill-inset);
   z-index: -1;
-  border-radius: 13px;
+  border-radius: var(--ik-more-pill-radius);
   background: transparent;
   content: '';
   pointer-events: none;
@@ -323,7 +334,7 @@ function go(item: NavItem) {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: var(--ik-more-card-radius);
   background: var(--ik-more-card-fill);
 }
 

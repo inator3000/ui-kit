@@ -5,7 +5,10 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from 
 // The floating tab bar and its More panel are solid: no backdrop filter, an
 // opaque surface, so a busy list under them does not show through; a subtle
 // edge, and one soft low shadow, the same on both (glass with a 40px shadow
-// rising off the panel read as a smear over the page).
+// rising off the panel read as a smear over the page). The panel stands on
+// the bar's edges, and the corners inside them are concentric: a card's
+// radius is the panel's less its inset, its pills' the card's less theirs,
+// the tabs' the bar's less theirs.
 after(closeBrowser)
 
 const entry = '../fixtures/v2-phone-more-page.mjs'
@@ -57,6 +60,52 @@ test('the floating bar and the More panel are solid, with a subtle edge and the 
       assert.ok(y >= 0 && y <= 6 && blur <= 16 && opacity <= 0.4, `${at}: soft and low (${seen.shadow})`)
     }
     assert.equal(panel.shadow, bar.shadow, `${width}: the same shadow`)
+    await page.close()
+  }
+})
+
+test('the More panel stands on the bar\'s edges, at a phone\'s widths and past the bar\'s widest', { skip }, async () => {
+  for (const width of [390, 360, 600]) {
+    const page = await openMore(width)
+    const { bar, panel } = await surfaces(page)
+    assert.deepEqual([panel.left, panel.right].map(Math.round), [bar.left, bar.right].map(Math.round), `${width}: the same left and right`)
+    await page.close()
+  }
+})
+
+test('concentric corners: the cards, their pills and the tabs, each its frame\'s radius less its inset', { skip }, async () => {
+  for (const width of [390, 360]) {
+    const page = await openMore(width)
+    await page.keyboard.press('Tab')
+    const seen = await page.evaluate(() => {
+      const box = element => element.getBoundingClientRect()
+      const radius = (element, pseudo) => parseFloat(getComputedStyle(element, pseudo).borderTopLeftRadius)
+      // A stadium's radius is half its height whatever it asks for.
+      const stadium = element => Math.min(radius(element), box(element).height / 2)
+      const panel = document.querySelector('.ik-app-sheet__panel')
+      const card = document.querySelector('.ik-more__card')
+      const row = document.querySelector('.ik-more__card .ik-more__row')
+      const pill = getComputedStyle(row, '::before')
+      const ring = getComputedStyle(document.activeElement, '::after')
+      const bar = document.querySelector('.ik-app-tabs')
+      const tab = document.querySelector('.ik-app-tabs__tab')
+      const indicator = document.querySelector('.ik-app-tabs__indicator')
+      return {
+        panel: radius(panel), cardInset: box(card).left - box(panel).left, cardTop: box(card).top - box(panel).top, card: radius(card),
+        pillInset: parseFloat(pill.top), pill: radius(row, '::before'),
+        ringInset: parseFloat(ring.top), ring: parseFloat(ring.borderTopLeftRadius), ringOn: document.activeElement.closest('.ik-more__card') !== null,
+        bar: stadium(bar), tabInset: [box(tab).left - box(bar).left, box(tab).top - box(bar).top], tab: stadium(tab), indicator: radius(indicator),
+      }
+    })
+    const at = String(width)
+    assert.equal(seen.cardInset, seen.cardTop, `${at}: the cards as far in from the side as from the top`)
+    assert.equal(seen.card, seen.panel - seen.cardInset, `${at}: a card's radius (${seen.card}) the panel's ${seen.panel} less ${seen.cardInset}`)
+    assert.equal(seen.pill, seen.card - seen.pillInset, `${at}: a row's pill (${seen.pill}) the card's less ${seen.pillInset}`)
+    assert.equal(seen.ringOn, true, `${at}: Tab is on a row of a card`)
+    assert.equal(seen.ring, seen.card - seen.ringInset, `${at}: the keyboard ring (${seen.ring}) the card's less ${seen.ringInset}`)
+    assert.equal(seen.tabInset[0], seen.tabInset[1], `${at}: the first tab as far in from the end as from the top (${seen.tabInset})`)
+    assert.equal(seen.tab, seen.bar - seen.tabInset[1], `${at}: a tab's radius (${seen.tab}) the bar's ${seen.bar} less ${seen.tabInset[1]}`)
+    assert.equal(seen.indicator, seen.tab, `${at}: the current tab's pill the tab's`)
     await page.close()
   }
 })
