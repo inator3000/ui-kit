@@ -382,7 +382,7 @@ test('the pages answer without a request, also when the server refuses', { skip 
   assert.deepEqual(await titles(), ['Things'])
 })
 
-test('without a suggesting source: no chips, no suggestions, Tab leaves for the scopes, the empty field lists the pages', { skip }, async () => {
+test('without a suggesting or painting source: a plain input, no chips, no suggestions, Tab leaves for the scopes, the empty field lists the pages', { skip }, async () => {
   await openWithSlash()
   await page.waitForFunction(() => document.querySelector('.ik-gsearch__heading'))
   assert.deepEqual(await headings(), ['Pages'])
@@ -391,6 +391,8 @@ test('without a suggesting source: no chips, no suggestions, Tab leaves for the 
   await settled('cla')
   assert.ok(!(await headings()).includes('Suggestions'))
   assert.equal(await page.locator('.ik-gsearch__row--hint').count(), 0)
+  assert.equal(await page.locator('[data-testid="gsearch-paint"]').count(), 0, 'no painted copy')
+  assert.notEqual(await field().evaluate(el => getComputedStyle(el).color), 'rgba(0, 0, 0, 0)', 'the input shows its own text')
   await page.keyboard.press('Tab')
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'radio', 'Tab goes on to the scope chips')
   assert.equal(await field().inputValue(), 'cla')

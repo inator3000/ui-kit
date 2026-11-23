@@ -70,6 +70,7 @@ export {
   type GlobalSearchScope,
   type GlobalSearchSource,
   type GlobalSearchSuggestion,
+  type GlobalSearchToken,
   type NavSearchSourceOptions,
 } from './globalSearch'
 export { default as FilterToolbar } from './components/FilterToolbar.vue'

@@ -26,7 +26,8 @@ const caret = () => page.evaluate(() => document.querySelector('.ik-gsearch__inp
 const focusedInField = () => page.evaluate(() => document.activeElement?.classList.contains('ik-gsearch__input'))
 
 async function open() {
-  await page.locator('body').click({ position: { x: 900, y: 600 } })
+  // An empty spot of the page, whatever the width.
+  await page.locator('body').click({ position: { x: Math.min(900, page.viewportSize().width - 40), y: 600 } })
   await page.keyboard.press('/')
   await dialog().waitFor()
   await page.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
@@ -154,4 +155,142 @@ test("while suggestions show, a group with nothing but a notice is left out; wit
   await settled('zz:')
   assert.deepEqual(await headings(), ['Things'])
   assert.equal(await page.locator('.ik-gsearch__note').first().textContent(), 'Read as plain text')
+})
+
+// The painted field: what the overlay shows, piece by piece, with each piece's class and colour.
+const painted = () => page.locator('[data-testid="gsearch-paint"] .ik-gsearch__paint-line > span').evaluateAll(spans =>
+  spans.map(span => ({ text: span.textContent, className: span.className, color: getComputedStyle(span).color })))
+
+test('a source\'s highlight colours the field: class:server as key, colon and value; plain words stay plain', { skip }, async () => {
+  await open()
+  await page.keyboard.type('class:server')
+  await settled('class:server')
+  const pieces = await painted()
+  assert.deepEqual(pieces.map(one => [one.text, one.className]), [['class', 'tok-key'], [':', 'tok-op'], ['server', 'tok-value']])
+  assert.equal(new Set(pieces.map(one => one.color)).size, 3, 'key, colon and value in their own colours')
+  assert.equal(await field().evaluate(el => getComputedStyle(el).color), 'rgba(0, 0, 0, 0)', 'the input\'s own text is transparent')
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.type('hulk stand')
+  await settled('hulk stand')
+  assert.deepEqual(await painted(), [{ text: 'hulk stand', className: '', color: (await painted())[0].color }], 'plain text: one uncoloured piece')
+})
+
+test('the painted text sits where the input draws it: typing in the middle, the caret and the glyphs agree', { skip }, async () => {
+  await open()
+  await page.keyboard.type('class:server')
+  for (let i = 0; i < 'server'.length; i += 1) await page.keyboard.press('ArrowLeft')
+  await page.keyboard.type('x')
+  await settled('class:xserver')
+  const geometry = await page.evaluate(() => {
+    const input = document.querySelector('.ik-gsearch__input')
+    const line = document.querySelector('.ik-gsearch__paint-line')
+    // The overlay's width of the text before the caret, and the input's, measured with its own font.
+    const range = document.createRange()
+    let left = 0
+    let count = input.selectionStart
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+    range.setStart(line, 0)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (count <= node.length) { range.setEnd(node, count); break }
+      count -= node.length
+    }
+    left = range.getBoundingClientRect().right - line.getBoundingClientRect().left
+    const canvas = document.createElement('canvas').getContext('2d')
+    const style = getComputedStyle(input)
+    canvas.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+    return {
+      value: input.value,
+      caret: input.selectionStart,
+      paint: line.textContent,
+      overlay: left,
+      input: canvas.measureText(input.value.slice(0, input.selectionStart)).width,
+      start: line.getBoundingClientRect().left - input.getBoundingClientRect().left,
+    }
+  })
+  assert.equal(geometry.value, 'class:xserver')
+  assert.equal(geometry.caret, 7)
+  assert.equal(geometry.paint, geometry.value)
+  assert.ok(Math.abs(geometry.start) <= 0.5, `the painted line starts ${geometry.start}px off the input`)
+  assert.ok(Math.abs(geometry.overlay - geometry.input) <= 1, `before the caret: painted ${geometry.overlay}px, input ${geometry.input}px`)
+})
+
+test('a long text scrolls the painted copy with the input', { skip }, async () => {
+  await open()
+  await field().fill(`class:${'a'.repeat(150)}`)
+  await page.keyboard.press('End')
+  await page.waitForTimeout(100)
+  const [scroll, shift] = await page.evaluate(() => [
+    document.querySelector('.ik-gsearch__input').scrollLeft,
+    new DOMMatrix(getComputedStyle(document.querySelector('.ik-gsearch__paint-line')).transform).m41,
+  ])
+  assert.ok(scroll > 100, `the input scrolled ${scroll}px`)
+  assert.ok(Math.abs(shift + scroll) <= 0.5, `painted line moved ${shift}px for an input scrolled ${scroll}px`)
+  await page.keyboard.press('Home')
+  await page.waitForTimeout(100)
+  assert.equal(await page.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.ik-gsearch__paint-line')).transform).m41), 0)
+})
+
+test('what an IME is composing is painted as it is composed', { skip }, async () => {
+  await open()
+  await page.keyboard.type('class:')
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.imeSetComposition', { text: 'サ', selectionStart: 1, selectionEnd: 1 })
+  await page.waitForFunction(() => document.querySelector('.ik-gsearch__paint-line')?.textContent === 'class:サ')
+  await cdp.send('Input.insertText', { text: 'サーバ' })
+  await page.waitForFunction(() => document.querySelector('.ik-gsearch__paint-line')?.textContent === 'class:サーバ')
+  assert.equal(await field().inputValue(), 'class:サーバ')
+})
+
+for (const width of [1280, 390]) test(`the painted copy covers the input's own glyphs pixel for pixel at ${width}px`, { skip }, async () => {
+  const before = page.viewportSize()
+  await page.setViewportSize({ width, height: 844 })
+  await open()
+  await page.keyboard.type('class:server nas')
+  await settled('class:server nas')
+  const box = await page.locator('.ik-gsearch__field').boundingBox()
+  const shot = async (css) => {
+    const tag = await page.addStyleTag({ content: `.ik-gsearch__input { caret-color: transparent !important } ${css}` })
+    await page.waitForTimeout(50)
+    const png = await page.screenshot({ clip: box })
+    await tag.evaluate(el => el.remove())
+    return png.toString('base64')
+  }
+  // The input alone, its text white; then the painted copy alone, all white.
+  const input = await shot('.ik-gsearch__paint { visibility: hidden } .ik-gsearch__input--painted { color: #fff !important }')
+  const paint = await shot('.ik-gsearch__paint, .ik-gsearch__paint * { color: #fff !important }')
+  const differing = await page.evaluate(async ([a, b]) => {
+    const load = src => new Promise(resolve => { const img = new Image(); img.onload = () => resolve(img); img.src = `data:image/png;base64,${src}` })
+    const [one, two] = await Promise.all([load(a), load(b)])
+    const pixels = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(0, 0, c.width, c.height).data }
+    const x = pixels(one)
+    const y = pixels(two)
+    const w = one.width
+    const h = one.height
+    // Differing lit pixels with the painted copy moved by (dx, dy): the best move says how far off it is.
+    const compare = (dx, dy) => {
+      let lit = 0
+      let off = 0
+      for (let row = 4; row < h - 4; row += 1) {
+        for (let col = 4; col < w - 4; col += 1) {
+          const a = x[(row * w + col) * 4]
+          const b = y[((row + dy) * w + col + dx) * 4]
+          if (Math.max(a, b) > 128) lit += 1
+          if (Math.abs(a - b) > 64) off += 1
+        }
+      }
+      return { lit, off, dx, dy }
+    }
+    let best = compare(0, 0)
+    const here = best
+    for (let dy = -3; dy <= 3; dy += 1) for (let dx = -3; dx <= 3; dx += 1) {
+      const one = compare(dx, dy)
+      if (one.off < best.off) best = one
+    }
+    const rows = data => { let top = -1; let bottom = -1; for (let row = 0; row < h; row += 1) for (let col = 0; col < w; col += 1) if (data[(row * w + col) * 4] > 128) { if (top < 0) top = row; bottom = row } return `${top}..${bottom}` }
+    return { ...here, best: `${best.dx},${best.dy} (${best.off} differ); lit rows: input ${rows(x)}, copy ${rows(y)} of ${h}` }
+  }, [input, paint])
+  assert.ok(differing.lit > 200, `the text lights ${differing.lit} pixels`)
+  assert.ok(differing.off <= differing.lit * 0.02, `${differing.off} of ${differing.lit} lit pixels differ; the best match is the copy moved ${differing.best}`)
+  await page.setViewportSize(before)
 })

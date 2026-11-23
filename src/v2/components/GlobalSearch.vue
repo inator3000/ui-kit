@@ -15,11 +15,13 @@
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         </button>
         <svg v-else class="ik-gsearch__glass" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M10.5 10.5L14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg>
+        <span ref="field" class="ik-gsearch__field" :style="lineStyle">
         <input
           ref="input"
           v-model="text"
           class="ik-gsearch__input"
-          type="search"
+          :class="{ 'ik-gsearch__input--painted': !!painter }"
+          :type="painter ? 'text' : 'search'"
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"
@@ -33,10 +35,19 @@
           autocapitalize="off"
           spellcheck="false"
           @keydown="onKeydown"
-          @input="syncCaret"
+          @input="onInput"
           @keyup="syncCaret"
           @click="syncCaret"
+          @select="syncCaret"
+          @scroll="syncCaret"
         >
+        <!-- A source's colours for the query, behind the input's own transparent text: the caret,
+             the selection and an IME's composing stay the input's; this copy scrolls with it. -->
+        <span v-if="painter" class="ik-gsearch__paint" aria-hidden="true" data-testid="gsearch-paint"
+          ><span class="ik-gsearch__paint-line" :style="{ transform: `translateX(${-scrollX}px)` }"
+            ><span v-for="(piece, at) in paint" :key="at" :class="piece.className || undefined">{{ piece.text }}</span></span
+          ></span>
+        </span>
         <span v-if="busy" class="ik-gsearch__spinner" aria-hidden="true" />
         <button v-if="phone && layout !== 'inline'" type="button" class="ik-gsearch__cancel" @click="close">{{ cancelLabel }}</button>
         <kbd v-else-if="!phone" class="ik-gsearch__esc">Esc</kbd>
@@ -477,7 +488,73 @@ watch([text, caret, () => query.value.scope, show], suggest)
 
 function syncCaret() {
   caret.value = input.value?.selectionStart ?? text.value.length
+  scrollX.value = input.value?.scrollLeft ?? 0
 }
+
+// Painting ----------------------------------------------------------------
+
+// The first source with `highlight` colours the field. `live` is the field's
+// text as shown, an IME's composing included (v-model waits for it to end).
+const painter = computed(() => props.sources.find(source => source.highlight)?.highlight ?? null)
+
+// Where the painted line goes, in whole pixels, input and copy alike. Its
+// height is the font's own (ascent and descent, as the browser rounds them)
+// plus 4: 2px of leading above and below. A half pixel anywhere (an odd
+// leading, a centred box) the input and the copy round apart, a pixel off.
+const field = ref<HTMLElement | null>(null)
+const lineBox = ref<{ line: number; top: number; bottom: number } | null>(null)
+const lineStyle = computed(() => (lineBox.value
+  ? { '--ik-gsearch-line': `${lineBox.value.line}px`, '--ik-gsearch-line-top': `${lineBox.value.top}px`, '--ik-gsearch-line-bottom': `${lineBox.value.bottom}px` }
+  : undefined))
+
+function measureLine() {
+  const box = input.value
+  if (!painter.value || !box || !field.value) { lineBox.value = null; return }
+  const probe = document.createElement('span')
+  probe.textContent = 'Xg'
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:pre'
+  probe.style.font = getComputedStyle(box).font
+  probe.style.lineHeight = 'normal'
+  field.value.append(probe)
+  const natural = Math.round(probe.getBoundingClientRect().height)
+  probe.remove()
+  const height = Math.round(parseFloat(getComputedStyle(box).height))
+  const line = natural + 4
+  const top = Math.max(0, Math.floor((height - line) / 2))
+  lineBox.value = { line, top, bottom: Math.max(0, height - line - top) }
+}
+watch([show, phone, painter], () => { if (show.value) void nextTick(measureLine) })
+if (typeof document !== 'undefined' && document.fonts) void document.fonts.ready.then(() => { if (show.value) measureLine() })
+const live = ref('')
+const scrollX = ref(0)
+watch(text, value => {
+  live.value = value
+  void nextTick(syncCaret)
+})
+
+function onInput() {
+  live.value = input.value?.value ?? text.value
+  syncCaret()
+}
+
+const paint = computed(() => {
+  const value = live.value
+  if (!painter.value || !value) return []
+  const spans = [...painter.value(value)]
+    .map(span => ({ start: Math.max(0, span.start), end: Math.min(value.length, span.end), className: span.className }))
+    .filter(span => span.end > span.start)
+    .sort((a, b) => a.start - b.start)
+  const pieces: { text: string; className: string }[] = []
+  let at = 0
+  for (const span of spans) {
+    if (span.start < at) continue // overlapping: the first wins
+    if (span.start > at) pieces.push({ text: value.slice(at, span.start), className: '' })
+    pieces.push({ text: value.slice(span.start, span.end), className: span.className })
+    at = span.end
+  }
+  if (at < value.length) pieces.push({ text: value.slice(at), className: '' })
+  return pieces
+})
 
 /** A suggestion into the field, the caret after it; nothing opens. */
 function take(suggestion: GlobalSearchSuggestion) {
@@ -671,6 +748,36 @@ defineExpose({ focus: () => input.value?.focus() })
   font-size: 17px;
 }
 .ik-gsearch__input::placeholder { color: var(--color-text-dim, var(--color-text-muted)); }
+.ik-gsearch__field { position: relative; display: flex; flex: 1; align-items: center; min-width: 0; }
+/* Painted: the input keeps its caret and selection, the copy behind it shows the text. Same face,
+   size and no padding on both, so every glyph sits where the input puts its caret. */
+.ik-gsearch__input--painted {
+  box-sizing: border-box;
+  height: 52px;
+  padding: var(--ik-gsearch-line-top, 14px) 0 var(--ik-gsearch-line-bottom, 14px);
+  line-height: var(--ik-gsearch-line, 24px);
+  color: transparent;
+  caret-color: var(--color-text-strong);
+}
+.ik-gsearch__input--painted::selection { color: transparent; background: color-mix(in srgb, var(--color-brand) 35%, transparent); }
+/* Input and copy: one line at the same whole-pixel top, no centring (measureLine sets both). A search
+   input centres its text in a box of its own and snaps it, a pixel off any copy; painted, the field
+   is a text input, whose text keeps to its line height. */
+.ik-gsearch__paint {
+  position: absolute;
+  top: var(--ik-gsearch-line-top, 14px);
+  left: 0;
+  right: 0;
+  height: var(--ik-gsearch-line, 24px);
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: 17px;
+  line-height: var(--ik-gsearch-line, 24px);
+  white-space: pre;
+}
+.ik-gsearch__paint-line { display: inline-block; }
 .ik-gsearch__input::-webkit-search-decoration,
 .ik-gsearch__input::-webkit-search-cancel-button { appearance: none; }
 .ik-gsearch kbd {
@@ -852,7 +959,10 @@ defineExpose({ focus: () => input.value?.focus() })
 }
 .ik-gsearch--phone.ik-gsearch--open > .ik-gsearch__panel { transform: none; }
 .ik-gsearch--phone .ik-gsearch__bar { min-height: 57px; padding: 0 12px 0 16px; }
-.ik-gsearch--phone .ik-gsearch__input { font-size: 16px; } /* 16px: iOS does not zoom in */
+.ik-gsearch--phone .ik-gsearch__input,
+.ik-gsearch--phone .ik-gsearch__paint { font-size: 16px; } /* 16px: iOS does not zoom in */
+/* Painted in the 57px phone bar: the field fills it (a 52px one would sit 2.5px down). */
+.ik-gsearch--phone .ik-gsearch__input--painted { height: 57px; }
 .ik-gsearch--phone .ik-gsearch__row { min-height: 52px; }
 /* The phone sheet of 'preview': the field at the thumb, results above it. */
 .ik-gsearch--phone.ik-gsearch--preview .ik-gsearch__panel {

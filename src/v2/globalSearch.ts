@@ -70,6 +70,9 @@ export type GlobalSearchHintContext = {
   signal: AbortSignal
 }
 
+/** A coloured stretch of the field's text (`class:` as a key, `server` as its value). */
+export type GlobalSearchToken = { start: number; end: number; className: string }
+
 export type GlobalSearchSource = {
   /** The scopes it can narrow to (the chips): its groups' keys. */
   scopes: readonly GlobalSearchScope[]
@@ -78,6 +81,12 @@ export type GlobalSearchSource = {
   /** Asked with the empty text too, at once (saved searches); otherwise only a text is searched. */
   empty?: boolean
   search: (text: string, context: GlobalSearchContext) => Promise<readonly GlobalSearchGroup[]>
+  /**
+   * The field's text in coloured stretches (an application's query
+   * language), as the classes the application styles. The first source with
+   * it paints the field; without one the field is a plain input.
+   */
+  highlight?: (text: string) => readonly GlobalSearchToken[]
   /** Completions for the field as typed. A source without it adds none. */
   suggest?: (text: string, context: GlobalSearchHintContext) => GlobalSearchHints | Promise<GlobalSearchHints>
 }

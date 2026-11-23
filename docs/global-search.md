@@ -86,6 +86,11 @@ above.
     is never shown.
   - While completions show, a group with no hits and only a notice ("Read as plain text" for a
     half-typed `class:`) is left out. A group's error still shows. A source can wrap the API one: `{ ...createApiSearchSource(…), suggest }`.
+- `highlight(text)` returns `{ start, end, className }[]`: coloured stretches of the field's text
+  (`class:` as a key, `server` as its value), as classes the application styles. The first source
+  with it paints the field. A copy of the text sits behind the input, which keeps its own text
+  transparent, its caret, its selection and an IME's composing. The copy shows what is being
+  composed and scrolls with a long text. Without a `highlight` source the field is a plain input.
 - `empty: true`: the source is also asked with the empty text, at once (saved searches). The
   others are only asked once there is text.
 - `navSearchSource(nav, { empty: 'scope', words })`:

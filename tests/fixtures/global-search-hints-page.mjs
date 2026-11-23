@@ -55,6 +55,21 @@ function suggest(text, { caret, scope }) {
   return { completions: KEYS.filter(({ key }) => key.startsWith(word)).map(({ key, detail }) => swap(`${key}:`, `${key}:`, detail)) }
 }
 
+// The toy language's colours: `key` `:` `value` for each `key:value` word.
+function highlight(text) {
+  const spans = []
+  for (const match of text.matchAll(/([a-z]+)(:)(\S*)/g)) {
+    const start = match.index
+    spans.push({ start, end: start + match[1].length, className: 'tok-key' })
+    spans.push({ start: start + match[1].length, end: start + match[1].length + 1, className: 'tok-op' })
+    if (match[3]) spans.push({ start: start + match[1].length + 1, end: start + match[0].length, className: 'tok-value' })
+  }
+  return spans
+}
+const style = document.createElement('style')
+style.textContent = '.tok-key { color: rgb(80, 160, 255) } .tok-op { color: rgb(255, 140, 0) } .tok-value { color: rgb(60, 200, 120) }'
+document.head.append(style)
+
 const saved = {
   scopes: [],
   empty: true,
@@ -72,7 +87,7 @@ const nav = [
   menuItem('Settings', '/settings'),
 ]
 const sources = [
-  { ...createApiSearchSource({ request, scopes: [{ key: 'things', label: 'Things' }] }), suggest },
+  { ...createApiSearchSource({ request, scopes: [{ key: 'things', label: 'Things' }] }), suggest, highlight },
   saved,
   navSearchSource(nav, { empty: 'scope', words }),
 ]
@@ -97,4 +112,4 @@ const App = {
 }
 const app = createApp(App)
 app.use(router)
-window.ready = router.isReady().then(() => app.mount('#app'))
+window.ready = router.isReady().then(() => { app.mount('#app') })

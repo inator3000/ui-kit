@@ -7,6 +7,8 @@
 - Global search hints, all opt-in (docs/global-search.md «Hints, saved searches and pages»):
   - A source's `suggest` adds chips under the field and "Suggestions" rows that complete the
     field. `Enter`, `Tab` or a click puts one in the field and opens nothing.
+  - A source's `highlight` colours the field's text, as on an app's own query box. It is a painted
+    copy behind a transparent input, so caret, selection, IME and scrolling stay the input's.
   - A source's `empty: true` is asked with the empty text (saved searches).
   - `navSearchSource`'s `empty: 'scope'` keeps the pages off the empty field in All, and `words`
     matches page names by an app's free words.

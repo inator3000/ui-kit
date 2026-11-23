@@ -110,4 +110,4 @@ const App = {
 }
 const app = createApp(App)
 app.use(router)
-window.ready = router.isReady().then(() => app.mount('#app'))
+window.ready = router.isReady().then(() => { app.mount('#app') })
