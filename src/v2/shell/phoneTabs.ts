@@ -45,7 +45,11 @@ export function phoneTabs(nav: readonly NavEntry[], options: PhoneTabsOptions = 
   const tabs = routes.filter(item => chosen.has(item))
   const overflow = nav.filter(entry => !(entry.type !== 'divider' && chosen.has(entry)))
   // A divider left first or last, or doubled, separates nothing.
-  const tidy = overflow.filter((entry, index, all) => entry.type !== 'divider'
-    || (index > 0 && index < all.length - 1 && all[index - 1]?.type !== 'divider'))
+  const tidy: NavEntry[] = []
+  for (const entry of overflow) {
+    if (entry.type === 'divider' && (!tidy.length || tidy.at(-1)?.type === 'divider')) continue
+    tidy.push(entry)
+  }
+  if (tidy.at(-1)?.type === 'divider') tidy.pop()
   return { tabs, overflow: tidy, more: true }
 }

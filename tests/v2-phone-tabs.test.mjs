@@ -69,3 +69,24 @@ test('a group never takes a slot, and dividers left at an edge are dropped', () 
   assert.deepEqual(keys(split.tabs), ['/', '/logs'])
   assert.deepEqual(keys(split.overflow), ['farm'])
 })
+
+test('dividers that end up last, or next to each other, in More are dropped', () => {
+  const tab = { phoneTab: true }
+  const nav = [
+    menuItem('A', '/a', null, tab),
+    menuItem('B', '/b', null, tab),
+    menuItem('C', '/c', null, tab),
+    menuItem('Classes', '/classes'),
+    menuItem('Extra', '/extra'),
+    menuDivider(),
+    menuItem('D', '/d', null, tab),
+    menuDivider(),
+  ]
+  const split = phoneTabs(nav)
+  assert.deepEqual(keys(split.tabs), ['/a', '/b', '/c', '/d'])
+  assert.deepEqual(split.overflow.map(entry => entry.type ?? entry.key), ['/classes', '/extra'])
+
+  const doubled = phoneTabs([menuItem('X', '/x'), menuDivider(), menuItem('A', '/a', null, tab), menuDivider(), menuItem('Y', '/y'),
+    menuItem('B', '/b', null, tab), menuItem('C', '/c', null, tab), menuItem('D', '/d', null, tab)])
+  assert.deepEqual(doubled.overflow.map(entry => entry.type ?? entry.key), ['/x', 'divider', '/y'])
+})
