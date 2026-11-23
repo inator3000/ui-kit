@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 1.92.4 — 2026-11-23
+
+A patch release for Android's back in the phone's Settings sheet.
+
 ### Fixed
 
 - `SettingsDialog` on a phone: Android's back (Chrome's button and
