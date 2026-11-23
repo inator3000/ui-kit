@@ -14,14 +14,22 @@
   `reload()`.
 - `SettingsRegistrationPage` looks like General: its two sections are
   headed `SettingsGroup`s, not cards, with no line under the heading.
-- `AdminInviteSettings`: the lifetime row says only "How long a new invite
-  code works if it is not used."; the offered lifetimes still stop at the
-  server's maximum.
+- No invite lifetime to pick anywhere: it is the server's `INVITE_TTL_DAYS`
+  (backend-kit, 1 to 30 days, 7 by default). `AdminInviteSettings` (so the
+  Registration page) drops "Invites expire after"; `GenerateInviteModal`
+  (v2 and the root's) drops "Expires in" and sends `expiresIn: ''`, which
+  every backend-kit reads as its default. `presetExpiries` / `defaultExpiry`
+  on the dialogs, `InviteSettingsPanel`, `SettingsInvitesPage` and
+  `AdminInviteSettings` are accepted, ignored and deprecated (removed in
+  2.0). The reveal still says when the new code expires: from the created
+  invite's `expires` when the adapter's meta has none.
 
 ### Added
 
 - `AdminInviteSettings` and `AdminSsoSettings` take `variant`: `section`
   (a card, the default, as before) or `group` (a `SettingsGroup`).
+- `InviteRevealMeta.expires`: when the code stops working; the reveal says
+  it ("expires in 7 days") before `expiresIn`.
 - `SsoAdminSettings.admin_linked` (optional): `false` warns that no admin
   has linked their own account yet.
 

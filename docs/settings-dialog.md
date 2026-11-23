@@ -184,7 +184,7 @@ const sections = computed(() => [
     <!-- `sso`: createSsoRoutes(transport), backend-kit's single sign-on (optional) -->
     <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" :sso="sso" />
     <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
-    <!-- `settings`: may this account create, and the lifetime the Generate dialog starts on (1.68) -->
+    <!-- `settings`: may this account create invites; the lifetime is the server's INVITE_TTL_DAYS -->
     <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" :settings="kit.inviteSettings" />
     <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove"
       :leave-consequences="[`API tokens that act in ${current.name} stop working.`]">

@@ -78,7 +78,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
       </tr>
       <tr>
         <td><code>TokenSettingsPanel</code>, <code>InviteSettingsPanel</code></td>
-        <td>as the root's: <code>manager</code>, <code>visible</code>, <code>can-create</code> / <code>can-generate</code>, <code>can-revoke</code>, <code>unavailable</code>, <code>base-url</code>, the titles and labels, <code>notice-title</code>, <code>notice-retry-label</code>, <code>notice-tone</code>, <code>preset-expiries</code>, <code>default-expiry</code>; the token panel's <code>revoke-confirm-word</code>, <code>delete-confirm-word</code>, <code>require-current-password</code>, <code>current-password-label</code>, <code>scope-options</code></td>
+        <td>as the root's: <code>manager</code>, <code>visible</code>, <code>can-create</code> / <code>can-generate</code>, <code>can-revoke</code>, <code>unavailable</code>, <code>base-url</code>, the titles and labels, <code>notice-title</code>, <code>notice-retry-label</code>, <code>notice-tone</code>, <code>preset-expiries</code>, <code>default-expiry</code> (the token panel's; the invite panel ignores them); the token panel's <code>revoke-confirm-word</code>, <code>delete-confirm-word</code>, <code>require-current-password</code>, <code>current-password-label</code>, <code>scope-options</code></td>
         <td><code>#unavailable</code>, <code>#notice</code> (<code>{ error, loading, retry }</code>), <code>#after</code>, the token panel's <code>#quickStart</code>; <code>loaded</code>, <code>created</code>, <code>revoked</code>; the invite panel's <code>copy-code</code>, <code>copy-link</code></td>
         <td>The whole lifecycle over a manager: the list, create → reveal → revoke, a <code>Card</code> with a compact <code>EmptyState</code> and Try again when the list could not load and is empty, an <code>InlineNotice</code> with Retry when it could not reload. The host loads; the panel retries.</td>
       </tr>
@@ -92,7 +92,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
         <td><code>CreateTokenModal</code>, <code>GenerateInviteModal</code></td>
         <td><code>preset-expiries</code>, <code>default-expiry</code>, <code>loading</code>; the token dialog's <code>require-current-password</code>, <code>current-password-label</code>, <code>scope-options</code></td>
         <td><code>close</code>, <code>submit(payload)</code></td>
-        <td>A compact <code>Modal</code> (rendered while wanted, with <code>v-if</code>, as the root's): a <code>FormStack</code> of <code>Field</code>s with a <code>TextInput</code> and <code>SegmentedPicker</code>s (the scope, the expiry), each with a help line; Enter submits; the dialog cannot be dismissed while <code>loading</code>.</td>
+        <td>A compact <code>Modal</code> (rendered while wanted, with <code>v-if</code>, as the root's): a <code>FormStack</code> of <code>Field</code>s with a <code>TextInput</code> and <code>SegmentedPicker</code>s (the scope, the expiry), each with a help line; Enter submits; the dialog cannot be dismissed while <code>loading</code>. The invite dialog asks only for the note: the server's <code>INVITE_TTL_DAYS</code> is the lifetime, and its <code>preset-expiries</code> / <code>default-expiry</code> are ignored.</td>
       </tr>
       <tr>
         <td><code>TokenRevealModal</code>, <code>InviteRevealModal</code></td>
@@ -120,9 +120,9 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
       </tr>
       <tr>
         <td><code>AdminInviteSettings</code></td>
-        <td><code>routes</code> (<code>createKitRoutes(api).admin</code>), <code>presetExpiries</code></td>
+        <td><code>routes</code> (<code>createKitRoutes(api).admin</code>), <code>variant</code> (<code>section</code> · <code>group</code>); <code>presetExpiries</code> is ignored</td>
         <td><code>saved</code></td>
-        <td>Registration mode (invite only, open, closed), who may create invites, and a new invite's default lifetime, each saved on change; the lifetimes stop at the server's maximum.</td>
+        <td>Registration mode (invite only, open, closed) and who may create invites, each saved on change. An invite's lifetime is not here: the server's <code>INVITE_TTL_DAYS</code>.</td>
       </tr>
       <tr>
         <td><code>ResetPasswordPage</code>, <code>SignUpPage</code> <code>registration</code></td>

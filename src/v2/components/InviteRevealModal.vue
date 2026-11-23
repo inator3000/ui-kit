@@ -82,7 +82,12 @@ const shareUrl = computed(() => buildInviteShareUrl(props.baseUrl, props.code))
 const subtitleLine = computed(() => {
   const bits: string[] = []
   if (props.meta.note) bits.push(`for ${props.meta.note}`)
-  if (props.meta.expiresIn) {
+  if (props.meta.expires !== undefined) {
+    // The created invite's own expiry, as whole days from now.
+    const at = props.meta.expires ? Date.parse(props.meta.expires) : Number.NaN
+    if (!props.meta.expires) bits.push('never expires')
+    else if (Number.isFinite(at)) bits.push(`expires in ${humanExpiry(`${Math.max(1, Math.round((at - Date.now()) / 86_400_000))}d`)}`)
+  } else if (props.meta.expiresIn) {
     bits.push(props.meta.expiresIn === 'never' ? 'never expires' : `expires in ${humanExpiry(props.meta.expiresIn)}`)
   }
   return bits.join(' · ')

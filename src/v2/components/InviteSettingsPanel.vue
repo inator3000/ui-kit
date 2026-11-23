@@ -42,8 +42,6 @@
 
     <GenerateInviteModal
       v-if="mayGenerate && manager.createOpen.value"
-      :preset-expiries="expiries"
-      :default-expiry="expiry"
       :loading="manager.creating.value"
       @close="actions.closeCreate"
       @submit="actions.create"
@@ -51,7 +49,7 @@
     <InviteRevealModal
       v-if="mayGenerate && manager.reveal.value"
       :code="manager.reveal.value.code"
-      :meta="manager.reveal.value.meta"
+      :meta="revealMeta(manager.reveal.value)"
       :base-url="baseUrl"
       @close="actions.closeReveal"
     />
@@ -86,8 +84,8 @@ import {
   type InviteSettingsLoadResult,
   type InviteSettingsRevokeResult,
 } from '../credentials/settings'
-import { DEFAULT_INVITE_EXPIRY_PRESETS, invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
-import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
+import type { KitInviteSettings } from '../credentials/admin'
+import type { CredentialExpiryPreset, InviteCreatePayload, InviteRevealMeta } from '../credentials/types'
 import Button from './Button.vue'
 import Card from './Card.vue'
 import EmptyState from './EmptyState.vue'
@@ -115,11 +113,13 @@ const props = withDefaults(defineProps<{
   noticeTitle?: string
   noticeRetryLabel?: string
   noticeTone?: CredentialSettingsNoticeTone
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   presetExpiries?: readonly CredentialExpiryPreset[]
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   defaultExpiry?: string
   /** The code prefix (`THING`) for the masked code of a hashed invite. */
   codePrefix?: string
-  /** `GET /invites/settings`: may this account create invites, their default and longest lifetime. */
+  /** `GET /invites/settings`: may this account create invites. */
   inviteSettings?: KitInviteSettings | null
 }>(), {
   visible: true,
@@ -159,12 +159,13 @@ defineSlots<{
 }>()
 
 const mayGenerate = computed(() => props.canGenerate && (props.inviteSettings?.can_create ?? true))
-const expiry = computed(() => props.inviteSettings?.default_expires_in || props.defaultExpiry)
-const expiries = computed(() => (
-  props.inviteSettings
-    ? invitePresetsWithin(props.presetExpiries ?? DEFAULT_INVITE_EXPIRY_PRESETS, props.inviteSettings)
-    : props.presetExpiries
-))
+// The reveal says when the code stops working: the created invite's own
+// `expires` (the server's lifetime), when the adapter's meta does not.
+function revealMeta(reveal: { code: string, meta: InviteRevealMeta }): InviteRevealMeta {
+  if (reveal.meta.expires !== undefined) return reveal.meta
+  const created = props.manager.invites.value.find(invite => invite.code === reveal.code)
+  return created?.expires === undefined ? reveal.meta : { ...reveal.meta, expires: created.expires }
+}
 
 const invites = computed(() => props.manager.invites.value)
 const loading = computed(() => props.manager.loading.value)

@@ -160,7 +160,9 @@ test('a refused change is a toast with the server\'s words, and the row stays', 
   assert.match(rowText('misaka'), /admin/)
 })
 
-test('the settings save on change, and the lifetimes stop at the server\'s maximum', async () => {
+// The invite lifetime is the server's INVITE_TTL_DAYS: the page has no row
+// for it, and an application's old presetExpiries change nothing.
+test('the settings save on change, and there is no invite lifetime to set', async () => {
   const sent = []
   let stored = { registration_mode: 'invite', invite_creators: 'all', invite_default_expires_in: '7d', invite_max_expires_in: '30d' }
   mounted = mount(AdminInviteSettings, {
@@ -168,13 +170,16 @@ test('the settings save on change, and the lifetimes stop at the server\'s maxim
       settings: async () => ({ ...stored }),
       updateSettings: async changes => (sent.push(changes), (stored = { ...stored, ...changes }), { ...stored }),
     },
+    presetExpiries: [['1d', '1 day'], ['30d', '30 days']],
   })
   await flush()
 
-  const [mode, creators, expiry] = [...document.querySelectorAll('select')]
+  const selects = [...document.querySelectorAll('select')]
+  assert.equal(selects.length, 2)
+  const [mode, creators] = selects
   const optionTexts = select => [...select.options].filter(option => !option.hidden).map(option => option.textContent.trim())
   assert.deepEqual(optionTexts(mode), ['Invite only', 'Open', 'Closed'])
-  assert.deepEqual(optionTexts(expiry), ['1 day', '7 days', '30 days'])
+  assert.doesNotMatch(document.body.textContent, /expire/i)
   const pick = async (select, label) => {
     select.value = [...select.options].find(option => option.textContent.trim() === label).value
     select.dispatchEvent(new window.Event('change'))

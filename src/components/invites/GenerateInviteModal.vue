@@ -1,4 +1,4 @@
-<!-- Optional recipient note + expiry form for a single-use invite. -->
+<!-- Optional recipient note for a single-use invite; the server's INVITE_TTL_DAYS is its lifetime. -->
 <template>
   <ModalCard
     :show="true"
@@ -22,17 +22,6 @@
           just a note for yourself — the recipient picks their own username on signup.
         </span>
       </FormField>
-
-      <FormField label="Expires in" group>
-        <SegmentedPicker
-          v-model="expiry"
-          :options="expiryOptions"
-          aria-label="Invite expiry"
-          hide-indicators-on-mobile
-          :disabled="loading"
-        />
-        <span class="ak-credential-help">after this, the code stops working even if unused.</span>
-      </FormField>
     </div>
 
     <template #footer>
@@ -46,28 +35,26 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { ref } from 'vue'
 import { NInput } from 'naive-ui'
 import ActionButton from '../ActionButton.vue'
 import FormField from '../FormField.vue'
 import ModalCard from '../ModalCard.vue'
 import ModalFooter from '../ModalFooter.vue'
-import SegmentedPicker from '../SegmentedPicker.vue'
 import SoftButton from '../SoftButton.vue'
 import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentialTypes'
 
+// Nobody picks a lifetime: the server's INVITE_TTL_DAYS (backend-kit) is it,
+// so `submit` sends `expiresIn: ''`, every backend-kit's default.
 const props = withDefaults(defineProps<{
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   presetExpiries?: readonly CredentialExpiryPreset[]
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   defaultExpiry?: string
   loading?: boolean
 }>(), {
-  // Backend kit 0.2.9 refuses invite lifetimes over 30 days, "never" included.
-  presetExpiries: () => [
-    ['1d', '1 day'],
-    ['7d', '7 days'],
-    ['30d', '30 days'],
-  ],
-  defaultExpiry: '7d',
+  presetExpiries: undefined,
+  defaultExpiry: undefined,
   loading: false,
 })
 
@@ -77,17 +64,10 @@ const emit = defineEmits<{
 }>()
 
 const note = ref('')
-const expiry = ref(props.defaultExpiry)
-const expiryOptions = computed(() => props.presetExpiries.map(([value, label]) => ({
-  value,
-  label,
-  tone: 'var(--color-brand, var(--inator-color-text-muted))',
-  indicator: false,
-})))
 
 function submit() {
   if (props.loading) return
-  emit('submit', { note: note.value.trim(), expiresIn: expiry.value })
+  emit('submit', { note: note.value.trim(), expiresIn: '' })
 }
 
 function onShow(show: boolean) {

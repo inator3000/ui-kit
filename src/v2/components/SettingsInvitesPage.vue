@@ -105,8 +105,8 @@
     </div>
     <footer class="ik-settings-list__foot"><span class="ik-settings-list__order">Newest first</span><Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" /></footer>
 
-    <GenerateInviteModal v-if="mayCreate && manager.createOpen.value" :preset-expiries="offeredExpiries" :default-expiry="startExpiry" :loading="manager.creating.value" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
-    <InviteRevealModal v-if="manager.reveal.value" :code="manager.reveal.value.code" :meta="manager.reveal.value.meta" :base-url="baseUrl" :shown-once="Boolean(codePrefix)" @close="manager.closeReveal()" />
+    <GenerateInviteModal v-if="mayCreate && manager.createOpen.value" :loading="manager.creating.value" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
+    <InviteRevealModal v-if="manager.reveal.value" :code="manager.reveal.value.code" :meta="revealMeta(manager.reveal.value)" :base-url="baseUrl" :shown-once="Boolean(codePrefix)" @close="manager.closeReveal()" />
   </section>
 </template>
 
@@ -129,17 +129,17 @@
 //
 // `settings` (backend-kit's `GET /invites/settings`, `createKitRoutes`'
 // `inviteSettings`) is read as the page opens and again each time "+ New
-// invite" opens the dialog: whether this account may create invites, the
-// lifetime the dialog starts on (what the admin set in "Invites expire
-// after") and the longest it offers. A revoked invite reads "revoked" (in
+// invite" opens the dialog: whether this account may create invites. The
+// dialog asks for no lifetime (the server's INVITE_TTL_DAYS); the reveal
+// says when the new code expires. A revoked invite reads "revoked" (in
 // All); one deleted after it expired leaves the list (`revoked_at` from
 // backend-kit 1.12 tells the two apart), never "expired today".
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
-import { DEFAULT_INVITE_EXPIRY_PRESETS, invitePresetsWithin, type KitInviteSettings } from '../credentials/admin'
+import type { KitInviteSettings } from '../credentials/admin'
 import type { InviteManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
-import type { CredentialExpiryPreset, InviteListItem } from '../credentials/types'
+import type { CredentialExpiryPreset, InviteListItem, InviteRevealMeta } from '../credentials/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
 import { useSettingsList } from '../settings/useSettingsList'
 import { ago, fullDate, shortDay } from '../settings/when'
@@ -172,10 +172,12 @@ const props = withDefaults(defineProps<{
   /** Days an expired invite stays before it goes by itself (its details say when); 0 for none. */
   removedAfterDays?: number
   canCreate?: boolean
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   presetExpiries?: readonly CredentialExpiryPreset[]
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   defaultExpiry?: string
   title?: string
-  /** backend-kit's `GET /invites/settings`: may this account create, and the admin's default lifetime. */
+  /** backend-kit's `GET /invites/settings`: may this account create invites. */
   settings?: () => Promise<KitInviteSettings>
 }>(), { baseUrl: '', codePrefix: '', maskCode: undefined, removedAfterDays: 30, canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, title: 'Invites', settings: undefined })
 
@@ -192,11 +194,13 @@ async function readSettings() {
 onMounted(() => { void readSettings() })
 watch(() => props.manager.createOpen.value, (opened) => { if (opened) void readSettings() })
 const mayCreate = computed(() => props.canCreate && serverSettings.value?.can_create !== false)
-const offeredExpiries = computed(() => {
-  const own = props.presetExpiries ?? DEFAULT_INVITE_EXPIRY_PRESETS
-  return serverSettings.value ? invitePresetsWithin(own, serverSettings.value) : props.presetExpiries
-})
-const startExpiry = computed(() => serverSettings.value?.default_expires_in || props.defaultExpiry)
+// The reveal says when the code stops working: the created invite's own
+// `expires` (the server's lifetime), when the adapter's meta does not.
+function revealMeta(reveal: { code: string, meta: InviteRevealMeta }): InviteRevealMeta {
+  if (reveal.meta.expires !== undefined) return reveal.meta
+  const created = props.manager.invites.value.find(invite => invite.code === reveal.code)
+  return created?.expires === undefined ? reveal.meta : { ...reveal.meta, expires: created.expires }
+}
 
 const phone = useMediaQuery('(max-width: 767px)')
 const toast = useToast()

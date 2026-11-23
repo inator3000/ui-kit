@@ -68,6 +68,10 @@ export interface TokenCreatePayload {
 
 export interface InviteCreatePayload {
   note: string
+  /**
+   * @deprecated Always `''` from the kit's dialogs: the server's lifetime
+   * (backend-kit INVITE_TTL_DAYS). Kept for the adapters that forward it.
+   */
   expiresIn: string
 }
 
@@ -78,5 +82,8 @@ export interface TokenRevealMeta {
 
 export interface InviteRevealMeta {
   note?: string
+  /** When the code stops working (the created invite's `expires`); the reveal says it. */
+  expires?: string | null
+  /** A lifetime such as `"7d"`, said when there is no `expires`. */
   expiresIn?: string
 }

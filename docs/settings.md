@@ -218,11 +218,15 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   `<baseUrl><resetPath>?code=…` and bare. `ResetPasswordPage` takes the code
   off the address bar as soon as it has read it.
 - `inviteSettings` on `InviteSettingsPanel` is the instance's: New invite only
-  with `can_create`, the admin's default lifetime preselected (the dialog
-  always sends a lifetime, so the server's default applies only through
-  this), and the lifetimes within `max_expires_in`. The panel shows what it
-  is given: on the same screen as `AdminInviteSettings`, read the settings
-  again on its `saved`.
+  with `can_create`. Nobody picks an invite's lifetime: it is the server's
+  `INVITE_TTL_DAYS` (backend-kit, 1 to 30 days, 7 by default). The Generate
+  dialog asks only for the note and sends `expiresIn: ''` (every backend-kit
+  reads it as its default); its `presetExpiries` / `defaultExpiry`, the
+  panels' and `AdminInviteSettings`' are accepted and ignored. The reveal
+  says when the new code expires, from the created invite's `expires` when
+  the adapter's `meta` has none (`InviteRevealMeta.expires`). The panel
+  shows what it is given: on the same screen as `AdminInviteSettings`, read
+  the settings again on its `saved`.
 - `changed` carries an account after a change. When it is the caller's own
   and no longer an admin, reload `me` and leave the Instance section: the
   panel stays mounted otherwise, and the server refuses every action.

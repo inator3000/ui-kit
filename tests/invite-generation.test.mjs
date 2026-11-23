@@ -57,46 +57,24 @@ function inviteManager() {
   })
 }
 
-const kitDefaults = [
-  { label: '1 day', selected: false },
-  { label: '7 days', selected: true },
-  { label: '30 days', selected: false },
-]
-
-test('the generate-invite modal offers 1 day, 7 days and 30 days, 7 days selected', async () => {
-  assert.deepEqual(expiryChoices(await render(GenerateInviteModal, {})), kitDefaults)
-})
-
-test('the generate-invite modal still offers an application its own presets', async () => {
-  const html = await render(GenerateInviteModal, {
-    presetExpiries: [
-      ['1d', '1 day'],
-      ['90d', '90 days'],
-      ['never', 'never'],
-    ],
-    defaultExpiry: '90d',
-  })
-
-  assert.deepEqual(expiryChoices(html), [
-    { label: '1 day', selected: false },
-    { label: '90 days', selected: true },
-    { label: 'never', selected: false },
-  ])
-})
-
-test('the invite settings panel generates with the kit presets and its default expiry', async () => {
+// An invite's lifetime is the server's INVITE_TTL_DAYS (backend-kit): the
+// dialog and the panel offer none, even to an application that still passes
+// its own presets.
+test('the generate-invite modal and the invite panel ask for no lifetime', async () => {
+  const presets = { presetExpiries: [['1d', '1 day'], ['90d', '90 days'], ['never', 'never']], defaultExpiry: '90d' }
   const manager = inviteManager()
   assert.equal(manager.openCreate(), true)
 
-  assert.deepEqual(expiryChoices(await render(InviteSettingsPanel, { manager })), kitDefaults)
-  assert.deepEqual(
-    expiryChoices(await render(InviteSettingsPanel, { manager, defaultExpiry: '30d' })),
-    [
-      { label: '1 day', selected: false },
-      { label: '7 days', selected: false },
-      { label: '30 days', selected: true },
-    ],
-  )
+  for (const html of [
+    await render(GenerateInviteModal, {}),
+    await render(GenerateInviteModal, presets),
+    await render(InviteSettingsPanel, { manager }),
+    await render(InviteSettingsPanel, { manager, ...presets }),
+  ]) {
+    assert.match(html, /Generate invite/)
+    assert.deepEqual(expiryChoices(html), [])
+    assert.doesNotMatch(html, /Expires in/)
+  }
 })
 
 /** An API client whose every request gets the given backend error response. */
@@ -160,6 +138,6 @@ for (const [status, detail] of [
     assert.equal(manager.reveal.value, null)
     assert.deepEqual(manager.invites.value, [])
     assert.equal(manager.createOpen.value, true)
-    assert.deepEqual(expiryChoices(await render(InviteSettingsPanel, { manager })), kitDefaults)
+    assert.match(await render(InviteSettingsPanel, { manager }), /Generate invite/)
   })
 }

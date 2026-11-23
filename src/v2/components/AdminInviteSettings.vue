@@ -17,9 +17,6 @@
       <SettingsRow label="Who may create invites" :description="creatorsDescription" :control-id="`${uid}-creators`">
         <Select :id="`${uid}-creators`" :model-value="settings.invite_creators" :options="creatorOptions" :disabled="saving" @update:model-value="value => save({ invite_creators: value as KitAdminSettings['invite_creators'] })" />
       </SettingsRow>
-      <SettingsRow label="Invites expire after" :description="expiryDescription" :control-id="`${uid}-expiry`">
-        <Select :id="`${uid}-expiry`" :model-value="settings.invite_default_expires_in" :options="expiryOptions" :disabled="saving" @update:model-value="value => save({ invite_default_expires_in: String(value) })" />
-      </SettingsRow>
     </template>
   </component>
 </template>
@@ -27,17 +24,15 @@
 <script setup lang="ts">
 // Settings → Instance → Invites and registration, over backend-kit's
 // `/admin/settings` (`createKitRoutes(...).admin`): the registration mode
-// (invite-only, open, closed), who may create invites (admins only, the
-// default, or everyone) and the lifetime a new invite starts with (what the
-// Invites page's Generate dialog preselects; an unused code stops working
-// after it), each a `Select` on a
-// `SettingsRow` that saves on change. The lifetimes offered stop at the
-// server's maximum. A refused save comes back as a toast and the row shows
+// (invite-only, open, closed) and who may create invites (admins only, the
+// default, or everyone), each a `Select` on a `SettingsRow` that saves on
+// change. How long an invite lasts is not here: the server's INVITE_TTL_DAYS
+// (backend-kit), so `presetExpiries` is accepted and ignored. A refused save comes back as a toast and the row shows
 // the stored value again; `saved` carries the settings after a save.
 // `variant="group"` frames the rows as a dialog page's `SettingsGroup`
 // (`SettingsRegistrationPage`) instead of a card.
 import { computed, onMounted, ref, useId } from 'vue'
-import { invitePresetsWithin, type AdminSettingsRoutes, type KitAdminSettings } from '../credentials/admin'
+import type { AdminSettingsRoutes, KitAdminSettings } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
 import { useToast } from '../toast'
 import Button from './Button.vue'
@@ -52,7 +47,7 @@ const props = withDefaults(defineProps<{
   title?: string
   description?: string
   retryLabel?: string
-  /** The lifetimes offered, as `[value, label]`; the server's maximum trims them. */
+  /** @deprecated Ignored: an invite's lifetime is the server's INVITE_TTL_DAYS. Removed in 2.0. */
   presetExpiries?: readonly (readonly [string, string])[]
   /** `section`: a card of its own (`SettingsSection`); `group`: a `SettingsGroup`, as on a Settings dialog page. */
   variant?: 'section' | 'group'
@@ -92,17 +87,6 @@ const modeDescription = computed(() => ({
   open: 'Anyone who can reach this instance can make an account.',
   closed: 'Nobody can make an account; invites stop working.',
 }[settings.value?.registration_mode ?? 'invite']))
-
-const expiryOptions = computed<SelectOption<string>[]>(() => {
-  if (!settings.value) return []
-  return invitePresetsWithin(props.presetExpiries, {
-    default_expires_in: settings.value.invite_default_expires_in,
-    max_expires_in: settings.value.invite_max_expires_in,
-  }).map(([value, label]) => ({ value, label }))
-})
-
-// The server's maximum shows as the options offered, which stop at it.
-const expiryDescription = 'How long a new invite code works if it is not used.'
 
 async function reload() {
   loading.value = true

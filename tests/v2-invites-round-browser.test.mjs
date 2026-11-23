@@ -4,9 +4,9 @@ import { browserUnavailable as skip, closeBrowser, openPage, until } from './sup
 
 // Misaka's invites round (items 26, 27, 25): a revoked invite reads
 // "revoked", and one deleted after it expired leaves the list instead of
-// showing in All as "expired today"; "Invites expire after" is what the
-// Generate dialog starts on, read again each time it opens (the admin's
-// change reaches it), and the page offers no "+ New invite" to an account
+// showing in All as "expired today"; the Generate dialog asks for no
+// lifetime (the server's INVITE_TTL_DAYS) and reads the settings again each
+// time it opens, and the page offers no "+ New invite" to an account
 // the server refuses; a new token's quick start is a command that works.
 let page
 before(async () => {
@@ -34,16 +34,15 @@ test('in All a revoked invite reads revoked, and one deleted after it expired is
   assert.match(rows.find(row => row.note === 'toji').state, /^expired /)
 })
 
-test('the Generate dialog starts on the admin’s lifetime, read again as it opens', { skip }, async () => {
-  const chosen = () => page.evaluate(() => document.querySelector('dialog[open] [role="radio"][aria-checked="true"]')?.textContent.trim() ?? null)
+// The lifetime is the server's INVITE_TTL_DAYS: the dialog offers none,
+// and still reads the settings again as it opens (can_create).
+test('the Generate dialog asks for no lifetime and reads the settings again as it opens', { skip }, async () => {
+  const asked = await page.evaluate(() => window.state.asked)
   await page.getByRole('button', { name: '+ New invite' }).click()
-  assert.equal(await until(page, () => document.querySelector('dialog[open] [role="radio"][aria-checked="true"]')?.textContent.trim() ?? null, '30 days'), '30 days')
-  await page.keyboard.press('Escape')
-  await page.waitForTimeout(300)
-  await page.evaluate(() => { window.state.settings = { can_create: true, default_expires_in: '1d', max_expires_in: '30d' } })
-  await page.getByRole('button', { name: '+ New invite' }).click()
-  assert.equal(await until(page, () => document.querySelector('dialog[open] [role="radio"][aria-checked="true"]')?.textContent.trim() ?? null, '1 day'), '1 day')
-  assert.equal(await chosen(), '1 day')
+  await page.locator('dialog[open]').waitFor()
+  assert.equal(await page.locator('dialog[open] [role="radio"]').count(), 0)
+  assert.doesNotMatch(await page.locator('dialog[open]').textContent(), /Expires in/)
+  assert.equal(await until(page, () => window.state.asked, asked + 1), asked + 1)
   await page.keyboard.press('Escape')
   await page.waitForTimeout(300)
 })

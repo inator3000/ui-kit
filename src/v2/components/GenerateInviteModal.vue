@@ -7,11 +7,6 @@
           <span class="ik-credential-form__help">just a note for yourself — the recipient picks their own username on signup.</span>
         </Field>
 
-        <Field label="Expires in" group>
-          <SegmentedPicker v-model="expiry" :options="expiryOptions" aria-label="Invite expiry" :disabled="loading" />
-          <span class="ik-credential-form__help">after this, the code stops working even if unused.</span>
-        </Field>
-
         <InlineNotice v-if="error" tone="error" :message="error" reveal />
       </FormStack>
     </form>
@@ -27,14 +22,13 @@
 </template>
 
 <script setup lang="ts">
-// An optional note and an expiry for a single-use invite, in a v2 `Modal`:
-// a `TextInput` and a `SegmentedPicker` in `Field`s with their help lines.
-// The default presets stop at 30 days: backend kit 0.2.9 refuses longer
-// invite lifetimes, "never" included, unless the application lifts that.
-// Enter in the note submits. `close`, `submit` and `error` (why the last
+// An optional note for a single-use invite, in a v2 `Modal`: a `TextInput`
+// in a `Field` with its help line. Nobody picks a lifetime: the server's
+// INVITE_TTL_DAYS (backend-kit) decides, so `submit` sends `expiresIn: ''`,
+// which every backend-kit reads as its default; `presetExpiries` and
+// `defaultExpiry` are accepted and ignored. Enter in the note submits. `close`, `submit` and `error` (why the last
 // generate failed, under the fields) as the token dialog's.
-import { computed, ref, useId, watch } from 'vue'
-import { DEFAULT_INVITE_EXPIRY_PRESETS } from '../credentials/admin'
+import { ref, useId } from 'vue'
 import type { CredentialExpiryPreset, InviteCreatePayload } from '../credentials/types'
 import Button from './Button.vue'
 import Field from './Field.vue'
@@ -42,20 +36,20 @@ import FormStack from './FormStack.vue'
 import InlineNotice from './InlineNotice.vue'
 import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
-import SegmentedPicker from './SegmentedPicker.vue'
-import type { SegmentOption } from './segmentedPicker'
 import TextInput from './TextInput.vue'
 import '../styles/credential-form.css'
 
 const props = withDefaults(defineProps<{
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   presetExpiries?: readonly CredentialExpiryPreset[]
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   defaultExpiry?: string
   loading?: boolean
   /** Why the last generate failed, said in the dialog under the fields. */
   error?: string
 }>(), {
-  presetExpiries: () => DEFAULT_INVITE_EXPIRY_PRESETS,
-  defaultExpiry: '7d',
+  presetExpiries: undefined,
+  defaultExpiry: undefined,
   loading: false,
   error: '',
 })
@@ -68,15 +62,10 @@ const emit = defineEmits<{
 const show = ref(true)
 const formId = `ik-generate-invite-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 const note = ref('')
-const expiry = ref(props.defaultExpiry)
-// The server's default can come after the dialog opened (read as it opens):
-// it is taken while the user has not picked another.
-watch(() => props.defaultExpiry, (next, before) => { if (expiry.value === before) expiry.value = next })
-const expiryOptions = computed<SegmentOption<string>[]>(() => props.presetExpiries.map(([value, label]) => ({ value, label })))
 
 function submit() {
   if (props.loading) return
-  emit('submit', { note: note.value.trim(), expiresIn: expiry.value })
+  emit('submit', { note: note.value.trim(), expiresIn: '' })
 }
 
 function onShow(value: boolean) {

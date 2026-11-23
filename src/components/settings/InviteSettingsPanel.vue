@@ -64,8 +64,6 @@
 
     <GenerateInviteModal
       v-if="canGenerate && manager.createOpen.value"
-      :preset-expiries="presetExpiries"
-      :default-expiry="defaultExpiry"
       :loading="manager.creating.value"
       @close="actions.closeCreate"
       @submit="actions.create"
@@ -73,7 +71,7 @@
     <InviteRevealModal
       v-if="canGenerate && manager.reveal.value"
       :code="manager.reveal.value.code"
-      :meta="manager.reveal.value.meta"
+      :meta="revealMeta(manager.reveal.value)"
       :base-url="baseUrl"
       @close="actions.closeReveal"
     />
@@ -98,6 +96,7 @@ import RevokeInviteModal from '../invites/RevokeInviteModal.vue'
 import type {
   CredentialExpiryPreset,
   InviteCreatePayload,
+  InviteRevealMeta,
 } from '../credentialTypes'
 import InlineNotice from '../InlineNotice.vue'
 import PageCard from '../PageCard.vue'
@@ -128,7 +127,9 @@ const props = withDefaults(defineProps<{
   noticeTitle?: string
   noticeRetryLabel?: string
   noticeTone?: CredentialSettingsNoticeTone
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   presetExpiries?: readonly CredentialExpiryPreset[]
+  /** @deprecated Ignored: the server's INVITE_TTL_DAYS is the lifetime. Removed in 2.0. */
   defaultExpiry?: string
 }>(), {
   visible: true,
@@ -172,6 +173,13 @@ defineSlots<{
 }>()
 
 const invites = computed(() => props.manager.invites.value)
+// The reveal says when the code stops working: the created invite's own
+// `expires` (the server's lifetime), when the adapter's meta does not.
+function revealMeta(reveal: { code: string, meta: InviteRevealMeta }): InviteRevealMeta {
+  if (reveal.meta.expires !== undefined) return reveal.meta
+  const created = invites.value.find(invite => invite.code === reveal.code)
+  return created?.expires === undefined ? reveal.meta : { ...reveal.meta, expires: created.expires }
+}
 const loading = computed(() => props.manager.loading.value)
 const loadError = computed(() => props.manager.loadError.value ?? '')
 const isUnavailable = computed(() => (
