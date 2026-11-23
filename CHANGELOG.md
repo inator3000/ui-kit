@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+## 2.0.0 — 2026-11-23
+
+A major release: the invite lifetime is no longer the client's to pick or
+send. It is backend-kit 2.0.0's `INVITE_TTL_DAYS` (whole days, at least 1,
+7 when unset), and the props, payload fields and settings fields that
+carried a lifetime are removed with no compatibility layer. Settings →
+Registration takes General's look, and its single sign-on section is one
+compact row. Nothing else is removed: the root components stay (v2
+becoming the root is 3.0.0), and the deprecations announced for
+"2.0" (`AuthBackdrop` `variant` / `AuthPageTemplate` `backdrop`, the token
+dialogs' `requireCurrentPassword` / `currentPasswordLabel`,
+`TokenCreatePayload.currentPassword`) still work and go in 3.0.0.
+
+### Upgrading from 1.x
+
+- Upgrade backend-kit to 2.0.0 in the same application PR. This kit sends
+  `POST /invites` as `{ note }`: backend-kit 1.x accepts it but keeps its
+  own lifetime setting, which no page shows any more; and a 1.x ui-kit
+  against backend-kit 2.0.0 still sends `expiresIn` and is refused (422).
+- Set the lifetime on the server: `INVITE_TTL_DAYS` in the application's
+  environment (unset is 7 days). Drop `invite_default_expires_in=` from
+  `create_auth_bundle(...)` (see backend-kit's 2.0.0 notes).
+- Remove these props where you pass them (TypeScript reports them; Vue
+  would pass them on as attributes):
+  - `presetExpiries` and `defaultExpiry` on `GenerateInviteModal` (v2 and
+    the root's), `InviteSettingsPanel` (v2 and the root's) and
+    `SettingsInvitesPage`;
+  - `presetExpiries` on `AdminInviteSettings`.
+  The token dialogs and panels keep theirs.
+- Remove these fields from your code: `InviteCreatePayload.expiresIn`,
+  `InviteRevealMeta.expiresIn` (read `InviteRevealMeta.expires`, the
+  created invite's expiry, instead), `KitInviteSettings.default_expires_in`
+  / `max_expires_in` and `KitAdminSettings.invite_default_expires_in` /
+  `invite_max_expires_in` (backend-kit 2.0.0 no longer sends them).
+- An `InviteManager` of your own: its `create` receives `{ note }`.
+- Nothing to do for `AdminSsoSettings`: its props are unchanged; what it
+  shows is described below.
+
 ### Changed
 
 - `AdminSsoSettings` is one row: the provider, one line on its state, the
