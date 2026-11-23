@@ -39,7 +39,10 @@ const search = [
   - `↑`/`↓` move through the rows and wrap. `PageDown`/`PageUp` jump a group.
   - `Enter` opens the active row, and `Ctrl`/`⌘ Enter` opens it in a new tab.
   - `Esc` clears the text, then closes.
-  - `Tab` moves to the scope chips (All, then one per provider; the arrows move between them).
+  - With nothing to complete, `Tab` takes the next scope chip (All, then one per provider) and
+    `Shift Tab` the one before, both wrapping; the focus and the caret stay in the field (1.92.2;
+    until then `Tab` moved the focus to the chips). A focused chip still moves with the arrows, and
+    a click on one takes it. On a phone `Tab` goes on to the controls as before.
   - Typing `things: ssd` scopes the search the same way. A key that isn't a scope stays text, so
     `class:server` reaches the provider.
 - Local sources answer at once. Remote ones are asked 120 ms after the typing stops, and the

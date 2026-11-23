@@ -83,6 +83,26 @@ test('a key prefix suggests the key; Tab takes it into the field and opens nothi
   assert.equal(await page.evaluate(() => window.route()), '/start')
 })
 
+test('with completions and scope chips, Tab completes and leaves the scope as it was', { skip }, async () => {
+  const scoped = await openRoutedPage('../fixtures/global-search-hints-page.mjs', '/?scopes=2')
+  try {
+    await scoped.evaluate(() => window.ready)
+    await scoped.locator('body').click({ position: { x: 900, y: 600 } })
+    await scoped.keyboard.press('/')
+    await scoped.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
+    const checked = () => scoped.locator('.ik-gsearch__scope[aria-checked="true"]').textContent()
+    assert.equal(await checked(), 'All')
+    await scoped.keyboard.type('cla')
+    await scoped.waitForFunction(() => document.querySelector('.ik-gsearch__row--hint'))
+    await scoped.keyboard.press('Tab')
+    assert.equal(await scoped.locator('.ik-gsearch__input').inputValue(), 'class:')
+    assert.equal(await checked(), 'All', 'the scope is the one before Tab')
+    assert.equal(await scoped.evaluate(() => document.activeElement?.classList.contains('ik-gsearch__input')), true)
+  } finally {
+    await scoped.close()
+  }
+})
+
 test('after class: its values are suggested; the arrows choose one and Enter puts it in the field', { skip }, async () => {
   await open()
   await page.keyboard.type('hulk class:')

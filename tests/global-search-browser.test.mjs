@@ -387,7 +387,7 @@ test('the pages answer without a request, also when the server refuses', { skip 
   assert.deepEqual(await titles(), ['Things'])
 })
 
-test('without a suggesting or painting source: a plain input, no chips, no suggestions, Tab leaves for the scopes, the empty field lists the pages', { skip }, async () => {
+test('without a suggesting or painting source: a plain input, no chips, no suggestions, the empty field lists the pages', { skip }, async () => {
   await openWithSlash()
   await page.waitForFunction(() => document.querySelector('.ik-gsearch__heading'))
   assert.deepEqual(await headings(), ['Pages'])
@@ -398,9 +398,60 @@ test('without a suggesting or painting source: a plain input, no chips, no sugge
   assert.equal(await page.locator('.ik-gsearch__row--hint').count(), 0)
   assert.equal(await page.locator('[data-testid="gsearch-paint"]').count(), 0, 'no painted copy')
   assert.notEqual(await field().evaluate(el => getComputedStyle(el).color), 'rgba(0, 0, 0, 0)', 'the input shows its own text')
-  await page.keyboard.press('Tab')
-  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('role')), 'radio', 'Tab goes on to the scope chips')
-  assert.equal(await field().inputValue(), 'cla')
+})
+
+const checkedScope = () => page.locator('.ik-gsearch__scope[aria-checked="true"]').textContent()
+const inField = () => page.evaluate(() => {
+  const one = document.activeElement
+  return one?.classList.contains('ik-gsearch__input') ? [one.value, one.selectionStart, one.selectionEnd] : one?.textContent ?? null
+})
+
+test('with no completions Tab in the field takes the next scope and Shift+Tab the one before, both wrapping; the focus and caret stay in the field', { skip }, async () => {
+  await openWithSlash()
+  await page.keyboard.type('ssd')
+  await settled('ssd')
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await checkedScope(), 'All')
+  const seen = []
+  for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab']) {
+    await page.keyboard.press(key)
+    seen.push(await checkedScope())
+    assert.deepEqual(await inField(), ['ssd', 2, 2], `after ${seen.length} presses the focus and the caret are where they were`)
+  }
+  assert.deepEqual(seen, ['Things', 'Lists', 'Pages', 'All', 'Pages', 'Lists'])
+  // The search asks within the scope Tab took.
+  await page.waitForFunction(() => window.calls.at(-1)?.scope === 'lists' && window.calls.at(-1)?.text === 'ssd')
+})
+
+test('the scope chips still answer a click and the arrows while one has the focus', { skip }, async () => {
+  await openWithSlash()
+  await page.locator('.ik-gsearch__scope', { hasText: 'Lists' }).click()
+  assert.equal(await checkedScope(), 'Lists')
+  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-gsearch__input')), true, 'a click gives the field the focus back')
+  await page.locator('.ik-gsearch__scope[aria-checked="true"]').focus()
+  await page.keyboard.press('ArrowRight')
+  assert.equal(await checkedScope(), 'Pages')
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), 'Pages', 'the arrow moves the focus with the choice')
+  await page.keyboard.press('ArrowLeft')
+  assert.equal(await checkedScope(), 'Lists')
+})
+
+test('on a phone Tab leaves the field, as before, and the scope stays', { skip }, async () => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  try {
+    await page.locator('.ik-app__search-button').click()
+    await dialog().waitFor()
+    await page.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-gsearch__input')), false, 'Tab goes on from the field')
+    assert.equal(await checkedScope(), 'All', 'the scope is not changed')
+  } finally {
+    if (await dialog().count()) {
+      await page.keyboard.press('Escape')
+      await closed()
+    }
+    await page.setViewportSize({ width: 1280, height: 720 })
+  }
 })
 
 

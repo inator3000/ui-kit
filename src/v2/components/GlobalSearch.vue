@@ -645,6 +645,13 @@ function onKeydown(event: KeyboardEvent) {
     event.preventDefault()
     const row = activeRow.value
     take(row?.kind === 'suggest' && chosen.value !== null ? row.suggestion : completions.value[0]!)
+  } else if (event.key === 'Tab' && !completions.value.length && !phone.value && scopes.value.length > 1
+    && !event.ctrlKey && !event.altKey && !event.metaKey) {
+    // With nothing to complete, Tab takes the next scope and Shift+Tab the
+    // one before, wrapping; the focus and the caret stay in the field. A
+    // phone's Tab (a keyboard on a tablet) goes on to the controls.
+    event.preventDefault()
+    stepScope(event.shiftKey ? -1 : 1)
   } else if (event.key === 'Enter') {
     event.preventDefault()
     if (busy.value && chosen.value === null) {
@@ -667,13 +674,16 @@ function setScope(key: string | null) {
   input.value?.focus({ preventScroll: true })
 }
 
+function stepScope(by: 1 | -1) {
+  const choices = scopeChoices.value
+  const at = choices.findIndex(one => one.key === scope.value)
+  scope.value = choices[(at + by + choices.length) % choices.length]!.key
+}
+
 function onScopeKeydown(event: KeyboardEvent) {
   if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
   event.preventDefault()
-  const choices = scopeChoices.value
-  const at = choices.findIndex(one => one.key === scope.value)
-  const next = choices[(at + (event.key === 'ArrowRight' ? 1 : -1) + choices.length) % choices.length]!
-  scope.value = next.key
+  stepScope(event.key === 'ArrowRight' ? 1 : -1)
   void nextTick(() => (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>('[aria-checked="true"]')?.focus())
 }
 

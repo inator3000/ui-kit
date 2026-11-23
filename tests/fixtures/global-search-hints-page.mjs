@@ -5,7 +5,8 @@
 // their own scope while the field is empty, matched by the text's free words.
 // Every remote request is in `window.calls` ({ text, scope }), every ask of
 // the saved searches in `window.savedCalls`. `window.route()` is the
-// router's path. For global-search-hints-browser.test.mjs.
+// router's path. `?scopes=2` gives the remote source a Lists scope beside
+// Things, so the scope chips are shown. For global-search-hints-browser.test.mjs.
 import { createApp, h } from 'vue'
 import { RouterView, createRouter, createWebHashHistory } from 'vue-router'
 import { AppScaffold, createApiSearchSource, menuItem, navSearchSource } from '../../dist/v2.js'
@@ -87,7 +88,14 @@ const nav = [
   menuItem('Settings', '/settings'),
 ]
 const sources = [
-  { ...createApiSearchSource({ request, scopes: [{ key: 'things', label: 'Things' }] }), suggest, highlight },
+  {
+    ...createApiSearchSource({
+      request,
+      scopes: [{ key: 'things', label: 'Things' }, ...(new URLSearchParams(location.search).get('scopes') === '2' ? [{ key: 'lists', label: 'Lists' }] : [])],
+    }),
+    suggest,
+    highlight,
+  },
   saved,
   navSearchSource(nav, { empty: 'scope', words }),
 ]
