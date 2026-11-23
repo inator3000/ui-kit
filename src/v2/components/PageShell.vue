@@ -44,11 +44,12 @@ defineSlots<{
 
 <style>
 /* A page arrives with a short fade (a crossfade where the old one leaves at
-   once): enough to read as a change, too short to wait on. Only `backwards`:
-   a transform kept after the fade would make the content the containing
-   block of every fixed bar inside it (a phone's Save bar). */
+   once): enough to read as a change, too short to wait on. Opacity only,
+   and only `backwards`: a transform, during the fade or kept after it,
+   would make the content the containing block of every fixed bar inside it
+   (a phone's Save bar). */
 @keyframes ik-page-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; }
 }
 
 .ik-page__content {
