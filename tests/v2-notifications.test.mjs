@@ -137,8 +137,9 @@ test('the empty panel says so', async () => {
   assert.equal(button('Mark all as read'), undefined)
 })
 
-function prefsApi({ pushAvailable }) {
+function prefsApi({ pushAvailable, ntfy = null, ntfyAnswer = { sent: true } }) {
   const puts = []
+  const posts = []
   let state = {
     events: [
       { key: 'maintenance.due', label: 'Maintenance due', description: '', channels: { inbox: true, push: false } },
@@ -148,11 +149,17 @@ function prefsApi({ pushAvailable }) {
       { key: 'push', label: 'Push', available: pushAvailable },
     ],
     quiet_hours: { from: null, to: null, time_zone: 'Europe/Kyiv' },
+    ntfy,
   }
   return {
     puts,
+    posts,
     async get() { return state },
-    async post() { return undefined },
+    async post(path, body) {
+      posts.push([path, body])
+      if (ntfyAnswer instanceof Error) throw ntfyAnswer
+      return ntfyAnswer
+    },
     async put(path, body) {
       puts.push([path, body])
       state = structuredClone(state)
@@ -194,4 +201,43 @@ test('the shell shows its actions beside the brand only when given some', async 
   mounted = shell({ default: () => h('p', 'page'), actions: () => h('button', { class: 'bell' }, 'bell') })
   await settle()
   assert.ok(document.querySelector('.ik-app__actions .bell'))
+})
+
+const TOPIC = {
+  server: 'https://ntfy.example',
+  topic: 'thinginator-0123456789abcdef01234567',
+  subscribe_url: 'https://ntfy.example/thinginator-0123456789abcdef01234567',
+}
+
+test('settings show the caller their own ntfy topic to subscribe to, and nothing when ntfy is off', async () => {
+  mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: TOPIC }) })
+  await settle()
+  const group = document.querySelector('.ik-notification-prefs__ntfy')
+  assert.ok(group, 'the ntfy group is shown')
+  assert.match(group.textContent, /thinginator-0123456789abcdef01234567/)
+  assert.match(group.textContent, /ntfy\.example/)
+  const open = group.querySelector('a[href]')
+  assert.equal(open.getAttribute('href'), TOPIC.subscribe_url)
+  assert.equal(open.getAttribute('target'), '_blank')
+  assert.match(open.getAttribute('rel'), /noopener/)
+  mounted.unmount()
+  mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false }) })
+  await settle()
+  assert.equal(document.querySelector('.ik-notification-prefs__ntfy'), null)
+})
+
+test('Send test asks the server to publish to the topic and says whether it went', async () => {
+  const api = prefsApi({ pushAvailable: false, ntfy: TOPIC })
+  mounted = mount(NotificationPreferences, { api })
+  await settle()
+  button('Send test').click()
+  await settle()
+  assert.deepEqual(api.posts, [['/notifications/ntfy/test', undefined]])
+  assert.match(document.querySelector('.ik-notification-prefs__ntfy').textContent, /Sent/)
+  mounted.unmount()
+  mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: TOPIC, ntfyAnswer: { sent: false } }) })
+  await settle()
+  button('Send test').click()
+  await settle()
+  assert.match(document.querySelector('.ik-notification-prefs__ntfy').textContent, /did not take it/)
 })
