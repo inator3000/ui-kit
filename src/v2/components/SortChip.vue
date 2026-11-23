@@ -111,6 +111,8 @@ const emit = defineEmits<{
   border: 1px solid rgba(255, 255, 255, .1);
   border-radius: 999px;
   background: rgba(255, 255, 255, .045);
+  /* The field's highlight is drawn under the glyph, over the pill's fill. */
+  isolation: isolate;
 }
 .ik-sort-chip--small {
   --ik-sort-chip-height: 30px;
@@ -151,6 +153,8 @@ const emit = defineEmits<{
   margin-right: calc((var(--ik-sort-chip-end) - var(--ik-sort-chip-glyph)) / 2);
   margin-left: calc((var(--ik-sort-chip-end) - var(--ik-sort-chip-glyph)) / 2 - 1px);
   color: var(--color-text-muted);
+  /* The glyph's end is the field's too: a pointer there is on the field. */
+  pointer-events: none;
 }
 /* The chip and the arrow fill the pill over its frame, the whole height a
    target; the frame shows through their faint fills. */
@@ -165,13 +169,46 @@ const emit = defineEmits<{
 .ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__button {
   border-radius: 0;
 }
+/* The field's highlight is the whole left part, the glyph's end with it:
+   one inset 2px in from the pill's edge (1px inside its frame) whose left
+   end follows the pill's curve, square at the hairline; the arrow lights up
+   on its own. Lit under a pointer, while pressed, while its list is open
+   and, with a ring inside it, on keyboard focus. Without an arrow it is
+   round at both ends. */
+.ik-sort-chip .ik-sort-chip__field .ik-select-chip__button {
+  position: relative;
+}
+.ik-sort-chip .ik-sort-chip__field .ik-select-chip__button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  left: calc(2px - var(--ik-sort-chip-end));
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color .12s ease;
+}
+.ik-sort-chip:has(.ik-sort-chip__direction) .ik-sort-chip__field .ik-select-chip__button::before {
+  right: 0;
+  border-radius: 999px 0 0 999px;
+}
 @media (hover: hover) and (pointer: fine) {
-  .ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:hover:not(:disabled) {
+  .ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:hover:not(:disabled)::before {
     background: rgba(255, 255, 255, .06);
   }
 }
-.ik-sort-chip .ik-sort-chip__field.ik-select-chip--open .ik-select-chip__button {
+.ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:active:not(:disabled)::before,
+.ik-sort-chip .ik-sort-chip__field.ik-select-chip--open .ik-select-chip__button::before,
+.ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:focus-visible::before {
   background: rgba(255, 255, 255, .06);
+}
+.ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:focus-visible {
+  outline: none;
+}
+.ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:focus-visible::before {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
 }
 .ik-sort-chip__divider {
   /* The hairline is the arrow's end's first pixel, drawn over it: the end

@@ -168,3 +168,74 @@ test('a disabled pill dims as a whole, once', { skip }, async () => {
   }
   assert.equal(seen.lone, 1, 'an enabled pill is not dimmed')
 })
+
+// The field's highlight is the whole left part, the ⇅ glyph's end with it:
+// one inset that follows the pill's left curve and stops at the hairline,
+// lit under a pointer, while pressed, while the list is open and on keyboard
+// focus. A highlight that started at the field's text left the glyph out on
+// its own, as if it were a third control. The arrow lights up on its own.
+// Read once its 120ms fade is over.
+const highlight = async () => { await page.waitForTimeout(200); return lit() }
+const lit = () => page.evaluate(() => {
+  const pill = document.getElementById('sorted')
+  const button = pill.querySelector('.ik-select-chip__button')
+  const glyph = pill.querySelector('.ik-sort-chip__glyph').getBoundingClientRect()
+  const hairline = pill.querySelector('.ik-sort-chip__divider').getBoundingClientRect()
+  const outer = pill.getBoundingClientRect()
+  const at = button.getBoundingClientRect()
+  const lit = getComputedStyle(button, '::before')
+  const left = at.left + parseFloat(lit.left)
+  const top = at.top + parseFloat(lit.top)
+  const box = { left, top, right: left + parseFloat(lit.width), bottom: top + parseFloat(lit.height) }
+  const alpha = (/rgba?\(([^)]+)\)/.exec(lit.backgroundColor)?.[1].split(',')[3] ?? '1').trim()
+  return {
+    lit: lit.content !== 'none' && lit.backgroundColor !== 'transparent' && parseFloat(alpha) > 0,
+    covers: box.left <= glyph.left && box.right >= glyph.right && box.top <= glyph.top && box.bottom >= glyph.bottom,
+    inset: [box.left - outer.left, box.top - outer.top, outer.bottom - box.bottom].map(n => Math.round(n * 2) / 2),
+    toHairline: Math.abs(box.right - hairline.left) <= 0.5,
+    curve: parseFloat(lit.borderTopLeftRadius) >= (box.bottom - box.top) / 2 && parseFloat(lit.borderBottomLeftRadius) >= (box.bottom - box.top) / 2,
+    square: parseFloat(lit.borderTopRightRadius) === 0,
+    glyphHit: document.elementFromPoint(glyph.left + glyph.width / 2, glyph.top + glyph.height / 2) === button,
+  }
+})
+
+test('the field\'s highlight covers the ⇅ glyph as one inset on the pill\'s left curve, hovered, pressed, open and focused', { skip }, async () => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 700 })
+    await page.waitForTimeout(150)
+    const glyph = await page.locator('#sorted .ik-sort-chip__glyph').boundingBox()
+    const x = glyph.x + glyph.width / 2
+    const y = glyph.y + glyph.height / 2
+    await page.mouse.move(1, 1)
+    const rest = await highlight()
+    assert.equal(rest.lit, false, `${width}: at rest nothing is lit`)
+    assert.equal(rest.glyphHit, true, `${width}: a pointer on the glyph is on the field`)
+    const states = {}
+    await page.mouse.move(x, y)
+    states.hover = await highlight()
+    await page.mouse.down()
+    states.pressed = await highlight()
+    await page.mouse.up()
+    await page.waitForSelector('#sorted .ik-select-chip--open')
+    states.open = await highlight()
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#sorted .ik-select-chip--open', { state: 'detached' })
+    await page.mouse.move(1, 1)
+    await page.waitForTimeout(350)
+    await page.evaluate(() => document.querySelector('#sorted .ik-select-chip__button').blur())
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('#sorted .ik-select-chip__button')), true)
+    states.focus = await highlight()
+    for (const [state, seen] of Object.entries(states)) {
+      const at = `${state} at ${width}`
+      assert.equal(seen.lit, true, `${at}: lit`)
+      assert.equal(seen.covers, true, `${at}: over the glyph`)
+      assert.deepEqual(seen.inset, [2, 2, 2], `${at}: 2px in from the pill's edge`)
+      assert.equal(seen.curve, true, `${at}: its left end round, as the pill's`)
+      assert.equal(seen.toHairline, true, `${at}: up to the hairline`)
+      assert.equal(seen.square, true, `${at}: square at the hairline, the arrow apart`)
+    }
+    await page.evaluate(() => document.activeElement.blur())
+  }
+})
