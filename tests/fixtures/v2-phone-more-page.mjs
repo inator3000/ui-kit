@@ -5,11 +5,12 @@
 // workspaces, Settings and Sign out. `?style=docked` docks the bar (it
 // floats otherwise); `?words=uk` gives the sign-out question the app's own
 // words. `?routes=N` keeps the first N routes only, `?account=0` passes no
-// account and no workspaces, `?split=auto` passes `phoneTabsMore: 'auto'`. No `signOut`: Sign out is emitted as `select`, recorded with the
+// account and no workspaces, `?split=auto` passes `phoneTabsMore: 'auto'`,
+// `?selection=1` puts a SelectionBar (3 selected) on the page. No `signOut`: Sign out is emitted as `select`, recorded with the
 // workspaces picked in `window.state`.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory, useRoute } from 'vue-router'
-import { AppScaffold, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
+import { AppScaffold, SelectionBar, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
 
 const query = new URLSearchParams(location.search)
 const count = (key, fallback) => Number(query.get(key) ?? fallback)
@@ -46,7 +47,10 @@ const words = query.get('words') === 'uk'
 const Page = {
   setup() {
     const route = useRoute()
-    return () => h('p', { id: 'page-path' }, route.path)
+    return () => [
+      h('p', { id: 'page-path' }, route.path),
+      query.get('selection') ? h(SelectionBar, { count: 3 }) : null,
+    ]
   },
 }
 

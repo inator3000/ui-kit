@@ -147,3 +147,24 @@ test('every route a tab and no account: More still holds Settings and Sign out, 
   assert.deepEqual(await until(page, () => [...window.state.selected], ['__logout']), ['__logout'])
   await page.close()
 })
+
+for (const style of ['floating', 'docked']) {
+  test(`a selection bar on the page stands over the tab bar (${style}), and every tab can still be pressed`, { skip }, async () => {
+    const page = await openRoutedPage(entry, `/?selection=1&style=${style}`, phone)
+    await page.locator('.ik-selection-bar').waitFor()
+    const seen = await page.evaluate(() => {
+      const bar = document.querySelector('.ik-app-tabs').getBoundingClientRect()
+      const selection = document.querySelector('.ik-selection-bar').getBoundingClientRect()
+      const tabs = [...document.querySelectorAll('.ik-app-tabs :is(a, button)')].map((tab) => {
+        const box = tab.getBoundingClientRect()
+        return tab.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+      })
+      return { apart: selection.bottom <= bar.top, inScreen: selection.top >= 0, tabs }
+    })
+    assert.equal(seen.apart, true, 'the selection bar ends above the tab bar')
+    assert.equal(seen.inScreen, true)
+    assert.deepEqual(seen.tabs, [true, true, true, true, true], 'nothing covers a tab')
+    await page.close()
+  })
+}
+

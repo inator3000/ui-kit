@@ -250,10 +250,13 @@ onScopeDispose(() => unregister?.())
   pointer-events: none;
 }
 
+/* Over a phone's tab bar while one is up (`--ik-app-tabs-height`, how far
+   it reaches from the foot; AppScaffold `phoneTabs`), as the page's
+   floating button is, so no tab is covered; else over the safe area. */
 .ik-selection-bar {
   position: fixed;
   z-index: 40;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + var(--ik-app-tabs-height, env(safe-area-inset-bottom, 0px)));
   display: flex;
   flex-wrap: wrap;
   align-items: center;
