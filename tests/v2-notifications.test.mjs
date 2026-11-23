@@ -190,7 +190,7 @@ test('a ticked channel saves that one choice at once', async () => {
   assert.deepEqual(api.puts, [['/notifications/preferences', { events: { 'maintenance.due': { push: true } } }]])
 })
 
-test('the shell shows its actions beside the brand only when given some', async () => {
+test('the shell shows its actions beside the account block only when given some', async () => {
   const shell = (slots) => mount({
     render: () => h(AppScaffold, { authenticated: true, nav: [], brandName: 'Testinator' }, slots),
   })
@@ -240,4 +240,55 @@ test('Send test asks the server to publish to the topic and says whether it went
   button('Send test').click()
   await settle()
   assert.match(document.querySelector('.ik-notification-prefs__ntfy').textContent, /did not take it/)
+})
+
+test('a refused save puts the box back the way it was saved', async () => {
+  const api = prefsApi({ pushAvailable: true })
+  api.put = async () => { throw new Error('refused') }
+  mounted = mount(NotificationPreferences, { api })
+  await settle()
+  const push = () => document.querySelectorAll('.ik-notification-prefs__channels input[type="checkbox"]')[1]
+  assert.equal(push().checked, false)
+  push().click()
+  await settle()
+  assert.equal(push().checked, false, 'the refused tick is undone')
+  const quiet = () => document.querySelector('input[role="switch"]')
+  quiet().click()
+  await settle()
+  assert.equal(quiet().checked, false, 'the refused quiet hours switch is undone')
+})
+
+test('without a router, opening a row marks it read before the page goes', async () => {
+  let release
+  const order = []
+  const api = backend([row('a', 2)])
+  const post = api.post.bind(api)
+  api.post = async (path, body) => {
+    await new Promise(resolve => { release = resolve })
+    order.push('read sent')
+    return post(path, body)
+  }
+  const inbox = inboxFor(api, { fullNavigation: url => order.push(`went ${url}`) })
+  await inbox.load()
+  const opening = inbox.open(inbox.items.value[0])
+  await settle()
+  assert.deepEqual(order, [], 'nothing leaves before the read is answered')
+  release()
+  await opening
+  assert.deepEqual(order, ['read sent', 'went /things/a'])
+})
+
+test('Escape still closes the panel after Mark all as read took the focus with it', async () => {
+  const inbox = inboxFor(backend([row('a', 2), row('b', 3)]))
+  mounted = mount(NotificationBell, { inbox, now: NOW })
+  await settle()
+  document.querySelector('.ik-notification-bell__button').click()
+  await settle()
+  button('Mark all as read').focus()
+  button('Mark all as read').click()
+  await settle()
+  assert.equal(button('Mark all as read'), undefined)
+  document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+  await settle()
+  assert.equal(document.querySelector('.ik-notification-list'), null, 'the panel closed')
 })

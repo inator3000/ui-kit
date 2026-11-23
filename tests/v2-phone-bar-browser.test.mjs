@@ -26,6 +26,15 @@ async function edges(page) {
       burger: box('.ik-app__bar > .ik-app__burger:first-child > svg'),
       search: box('.ik-app__search-button > svg'),
       avatar: box('.ik-app__account-button > .ik-app-account__avatar'),
+      bell: box('.ik-app__actions--bar .ik-notification-bell__glyph'),
+      bellButton: (() => {
+        const one = document.querySelector('.ik-app__actions--bar .ik-notification-bell__button')?.getBoundingClientRect()
+        return one ? { width: one.width, height: one.height } : null
+      })(),
+      searchButton: (() => {
+        const one = document.querySelector('.ik-app__search-button')?.getBoundingClientRect()
+        return one ? { width: one.width, height: one.height } : null
+      })(),
     }
   })
 }
@@ -56,6 +65,17 @@ for (const width of [390, 360]) {
     const at = await edges(page)
     near(at.burger.left, at.card.left, 'the ☰\'s left edge')
     near(at.search.right, at.card.right, 'the magnifier\'s right edge')
+    await page.close()
+  })
+}
+
+for (const width of [390, 360]) {
+  test(`${width}px: with a bell in #actions it is the bar's last button, as large as the others, its glyph ending where the cards do`, { skip }, async () => {
+    const page = await openRoutedPage(entry, '/?bell=1', phone(width))
+    const at = await edges(page)
+    assert.ok(at.bell, 'the bell is in the bar')
+    near(at.bell.right, at.card.right, 'the bell\'s right edge')
+    assert.deepEqual(at.bellButton, at.searchButton, 'the bell\'s hit area is the search button\'s')
     await page.close()
   })
 }

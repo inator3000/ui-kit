@@ -3,10 +3,11 @@
 // its PageHeader, a Card), so the bar's wordmark and search button can be
 // measured against the page's edges. With More in the tab bar (Classes) the
 // search is the bar's last button; `?more=0` leaves More out, so the
-// account's avatar is; `?tabs=0` keeps the ☰ instead of the tab bar.
+// account's avatar is; `?tabs=0` keeps the ☰ instead of the tab bar;
+// `?bell=1` puts a NotificationBell in `#actions`, the bar's last button.
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
-import { AppScaffold, Card, PageHeader, PageShell, menuItem, navIcons, navSearchSource } from '../../dist/v2.js'
+import { AppScaffold, Card, NotificationBell, PageHeader, PageShell, menuItem, navIcons, navSearchSource, useNotificationInbox } from '../../dist/v2.js'
 
 // As the apps' index.html has it, so a phone lays the page out at its width.
 document.head.append(Object.assign(document.createElement('meta'), { name: 'viewport', content: 'width=device-width, initial-scale=1' }))
@@ -32,8 +33,15 @@ const Page = {
 
 const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:rest(.*)*', component: Page }] })
 
+const bell = query.get('bell') === '1'
+const quiet = { get: async path => (path.endsWith('/unread-count') ? { unread: 3 } : { items: [], next_cursor: null }), post: async () => undefined }
+
 createApp({
-  render: () => h(AppScaffold, {
+  setup() {
+    const inbox = bell ? useNotificationInbox({ api: quiet, pollMs: 3_600_000 }) : null
+    return { inbox }
+  },
+  render: ({ inbox }) => h(AppScaffold, {
     authenticated: true,
     brandName: 'Thing',
     nav,
@@ -43,5 +51,8 @@ createApp({
     persistSidebar: false,
     phoneTabs: tabs,
     phoneTabsMore: query.get('more') === '0' ? 'auto' : 'always',
-  }, { default: () => h(Page) }),
+  }, {
+    default: () => h(Page),
+    ...(inbox ? { actions: () => h(NotificationBell, { inbox }) } : {}),
+  }),
 }).use(router).mount('#app')
