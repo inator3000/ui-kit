@@ -15,7 +15,7 @@
 - `SettingsRegistrationPage` looks like General: its two sections are
   headed `SettingsGroup`s, not cards, with no line under the heading.
 - No invite lifetime to pick anywhere: it is the server's `INVITE_TTL_DAYS`
-  (backend-kit, 1 to 30 days, 7 by default). `AdminInviteSettings` (so the
+  (backend-kit: whole days, at least 1, 7 by default). `AdminInviteSettings` (so the
   Registration page) drops "Invites expire after"; `GenerateInviteModal`
   (v2 and the root's) drops "Expires in" and submits `{ note }`. The reveal
   still says when the new code expires, from the created invite's

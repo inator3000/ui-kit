@@ -219,7 +219,7 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   off the address bar as soon as it has read it.
 - `inviteSettings` on `InviteSettingsPanel` is the instance's: New invite only
   with `can_create`. Nobody picks an invite's lifetime: it is the server's
-  `INVITE_TTL_DAYS` (backend-kit, 1 to 30 days, 7 by default). The Generate
+  `INVITE_TTL_DAYS` (backend-kit: whole days, at least 1, 7 by default). The Generate
   dialog asks only for the note and submits `{ note }`
   (`InviteCreatePayload`); backend-kit refuses a lifetime in the request.
   `KitInviteSettings` is `{ can_create }`, `KitAdminSettings` has no
