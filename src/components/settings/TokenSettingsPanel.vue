@@ -143,9 +143,9 @@ const props = withDefaults(defineProps<{
   revokeConfirmWord?: string
   /** What the user types to delete an expired token. */
   deleteConfirmWord?: string
-  /** @deprecated Ignored since 1.68.0: creating a token asks for no password (backend-kit 1.12). Removed in 2.0. */
+  /** @deprecated Ignored since 1.68.0: creating a token asks for no password (backend-kit 1.12). Removed in 3.0. */
   requireCurrentPassword?: boolean
-  /** @deprecated Ignored since 1.68.0. Removed in 2.0. */
+  /** @deprecated Ignored since 1.68.0. Removed in 3.0. */
   currentPasswordLabel?: string
   /** Scopes the create dialog offers, for backend-kit `token_scopes`. */
   scopeOptions?: readonly TokenScopeOption[]

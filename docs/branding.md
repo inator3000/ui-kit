@@ -257,7 +257,7 @@ The `backdrop` prop of `AuthPageTemplate` (and `variant` of `AuthBackdrop`)
 with the nine kit arts (`dash`, `fitness`, `health`, `mail`, `money`, `movie`,
 `netrun`, `todo`, `steam`) is **deprecated since 1.14.0**. It keeps working
 throughout 1.x; each app moves its art into its own code on its next kit bump,
-and the variants are removed in 2.0.0.
+and the variants are removed in 3.0.0 (2.0.0 keeps them).
 
 ## Application scaffold — `AppScaffold`
 

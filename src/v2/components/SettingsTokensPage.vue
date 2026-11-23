@@ -167,9 +167,9 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   scopeOptions?: readonly TokenScopeOption[]
-  /** @deprecated Ignored since 1.68.0: creating a token asks for no password (backend-kit 1.12). Removed in 2.0. */
+  /** @deprecated Ignored since 1.68.0: creating a token asks for no password (backend-kit 1.12). Removed in 3.0. */
   requireCurrentPassword?: boolean
-  /** @deprecated Ignored since 1.68.0. Removed in 2.0. */
+  /** @deprecated Ignored since 1.68.0. Removed in 3.0. */
   currentPasswordLabel?: string
   /** Deletes an expired or revoked token; without it a dead one has no action and cannot be picked. */
   remove?: (token: TokenListItem) => Promise<unknown>

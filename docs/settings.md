@@ -168,7 +168,7 @@ control: shown once, listed with its last use, revocable, expiring after
 
 `require-current-password` and `current-password-label` are still accepted
 and ignored, so an application passing them keeps building; drop them when
-you next touch the page (they go in 2.0). The manager's `create` receives
+you next touch the page (they go in 3.0). The manager's `create` receives
 `{ name, expiresIn }` (and `scopes`), never `currentPassword`. Against a
 backend-kit older than 1.12 with `token_requires_password` on, that is a 422:
 upgrade both kits together. The password change keeps asking for the current

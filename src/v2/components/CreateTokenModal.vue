@@ -70,9 +70,9 @@ const props = withDefaults(defineProps<{
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
   loading?: boolean
-  /** @deprecated Ignored since 1.68.0: no password is asked or sent. Removed in 2.0. */
+  /** @deprecated Ignored since 1.68.0: no password is asked or sent. Removed in 3.0. */
   requireCurrentPassword?: boolean
-  /** @deprecated Ignored since 1.68.0. Removed in 2.0. */
+  /** @deprecated Ignored since 1.68.0. Removed in 3.0. */
   currentPasswordLabel?: string
   /**
    * Scopes to pick one from (backend-kit `token_scopes`, plus `all`); the

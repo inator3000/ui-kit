@@ -24,7 +24,7 @@ const props = withDefaults(defineProps<{
   /**
    * @deprecated since 1.14.0: draw the app's art with
    * `<template #background><AuthBackdrop>…</AuthBackdrop></template>`.
-   * Works throughout 1.x, removed in 2.0.0.
+   * Works throughout 1.x and 2.x, removed in 3.0.0.
    */
   backdrop?: AuthBackdropVariant
 }>(), {

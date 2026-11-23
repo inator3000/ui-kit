@@ -20,8 +20,8 @@ export type AuthBackdropVariant =
 withDefaults(defineProps<{
   /**
    * @deprecated since 1.14.0: the application draws its own art in the
-   * default slot. The nine variants keep working throughout 1.x and are
-   * removed in 2.0.0.
+   * default slot. The nine variants keep working throughout 1.x and 2.x and
+   * are removed in 3.0.0.
    */
   variant?: AuthBackdropVariant
   /**

@@ -56,7 +56,7 @@ export interface TokenCreatePayload {
   expiresIn: string
   /**
    * @deprecated The kit's dialogs no longer send it (1.68.0); backend-kit
-   * 1.12 ignores it. Removed in 2.0.
+   * 1.12 ignores it. Removed in 3.0.
    */
   currentPassword?: string
   /**
