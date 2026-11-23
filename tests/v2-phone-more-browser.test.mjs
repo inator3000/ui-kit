@@ -4,9 +4,10 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from 
 
 // The phone tab bar's More sheet (AppScaffold `phoneTabs`): Sign out there
 // asks first, the page you are on is marked, a workspace picked there is
-// selected and closes the sheet, a group there opens to its pages, and with
-// many workspaces and pages Sign out is still in view without scrolling the
-// sheet, floating or docked.
+// selected and closes the sheet, a single workspace is listed when Manage
+// workspaces is there too (as the desktop menu lists it), a group there
+// opens to its pages, and with many workspaces and pages Sign out is still
+// in view without scrolling the sheet, floating or docked.
 after(closeBrowser)
 
 const entry = '../fixtures/v2-phone-more-page.mjs'
@@ -76,6 +77,30 @@ test('a workspace picked in More is selected, and More closes', { skip }, async 
   assert.equal(await until(page, s => document.querySelector(s).open, false, { arg: sheet }), false, 'More closed')
   await openMore(page)
   assert.equal(await inSheet(page, 'radio', 'Office').getAttribute('aria-checked'), 'true')
+  await page.close()
+})
+
+test('one workspace and Manage workspaces: the fold lists that workspace, checked, over Manage', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?ws=1', phone)
+  await openMore(page)
+  const profile = inSheet(page, 'button', 'misaka Home')
+  await profile.click()
+  assert.equal(await profile.getAttribute('aria-expanded'), 'true')
+  const home = inSheet(page, 'radio', 'Home')
+  assert.equal(await home.count(), 1, 'the one workspace is listed')
+  assert.equal(await home.isVisible(), true)
+  assert.equal(await home.getAttribute('aria-checked'), 'true', 'and marked as the one in use')
+  assert.equal(await inSheet(page, 'button', 'Manage workspaces').isVisible(), true)
+  await page.close()
+})
+
+test('one workspace and no Manage workspaces: the fold lists no workspaces', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?ws=1&manage=0', phone)
+  await openMore(page)
+  const profile = inSheet(page, 'button', 'misaka Home')
+  await profile.click()
+  assert.equal(await profile.getAttribute('aria-expanded'), 'true')
+  assert.equal(await page.locator(`${sheet}[open] [role="radio"], ${sheet}[open] [role="radiogroup"]`).count(), 0)
   await page.close()
 })
 

@@ -19,7 +19,7 @@
       </button>
       <div :id="foldId" class="ik-more__fold" :class="{ 'ik-more__fold--open': profileOpen }" :inert="profileOpen ? undefined : true">
         <div class="ik-more__fold-inner">
-          <div v-if="workspaces.length > 1" ref="wsList" class="ik-more__group" :class="{ 'ik-more__long': workspaces.length > 3 }" role="radiogroup" :aria-label="workspacesLabel">
+          <div v-if="listsWorkspaces" ref="wsList" class="ik-more__group" :class="{ 'ik-more__long': workspaces.length > 3 }" role="radiogroup" :aria-label="workspacesLabel">
             <button
               v-for="one in workspaces"
               :key="one.id"
@@ -210,6 +210,10 @@ watch(() => props.open, open => {
   }
 }, { flush: 'sync' })
 const workspaceNav = computed(() => items(props.workspaceNav))
+// The workspaces are listed when there is a choice, or, as in the desktop
+// menu, when Manage workspaces is there too: one, then, marked as in use.
+const listsWorkspaces = computed(() => props.workspaces.length > 1
+  || (props.workspaces.length > 0 && workspaceNav.value.length > 0))
 const plain = computed(() => items(props.bottomNav).filter(item => item.key !== SIGN_OUT_KEY))
 const signOut = computed(() => items(props.bottomNav).find(item => item.key === SIGN_OUT_KEY))
 const activeName = computed(() => props.workspaces

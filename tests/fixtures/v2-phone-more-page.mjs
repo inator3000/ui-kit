@@ -5,7 +5,8 @@
 // workspaces, Settings and Sign out. `?style=docked` docks the bar (it
 // floats otherwise); `?words=uk` gives the sign-out question the app's own
 // words. `?routes=N` keeps the first N routes only, `?account=0` passes no
-// account and no workspaces, `?split=auto` passes `phoneTabsMore: 'auto'`,
+// account and no workspaces, `?manage=0` passes no workspaceNav (no Manage
+// workspaces), `?split=auto` passes `phoneTabsMore: 'auto'`,
 // `?selection=1` puts a SelectionBar (3 selected) on the page. No `signOut`: Sign out is emitted as `select`, recorded with the
 // workspaces picked in `window.state`.
 import { createApp, h, reactive } from 'vue'
@@ -68,7 +69,7 @@ createApp({
       menuItem('Settings', '/settings', navIcons.settings),
       menuItem('Sign out', '__logout', navIcons.logout),
     ],
-    workspaceNav: [menuItem('Manage workspaces', '/settings/workspaces', navIcons.workspaces)],
+    workspaceNav: query.get('manage') === '0' ? [] : [menuItem('Manage workspaces', '/settings/workspaces', navIcons.workspaces)],
     account: withAccount ? { name: 'misaka' } : undefined,
     workspaces: withAccount ? workspaces : [],
     activeWorkspace: state.active,

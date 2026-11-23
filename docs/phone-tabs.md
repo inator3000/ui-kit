@@ -55,6 +55,8 @@ More opens a bottom sheet (`AppMoreSheet`, a native modal `<dialog>`):
 
 1. The account on top. Its row folds the workspaces and `workspaceNav` (Manage workspaces) out
    under it. A long workspace list scrolls on its own and opens with the current one in view.
+   As in the desktop account menu, the workspaces are listed when there are two or more, or when
+   `workspaceNav` has an entry: a single workspace is then listed too, checked as the one in use.
 2. The pages that have no tab, in a card that scrolls inside itself when there are many. A nav
    group is one row that folds its pages out, and it opens with the sheet when it holds the
    current page.
