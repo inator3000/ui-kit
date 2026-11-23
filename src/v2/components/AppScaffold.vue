@@ -945,7 +945,15 @@ installSubmitShortcut()
 }
 
 .ik-app__actions--bar {
+  /* The glyph's inset in a 36px bar button, as the burger's. */
+  --ik-app-bar-bleed: 7px;
   margin-left: auto;
+}
+
+/* The bar's last: its glyph ends where the page's cards do, its hit area
+   running on into the bar's padding (as a last burger's). */
+.ik-app__bar > .ik-app__actions--bar:last-child {
+  margin-inline-end: calc(-1 * var(--ik-app-bar-bleed));
 }
 
 .ik-app__favicon {

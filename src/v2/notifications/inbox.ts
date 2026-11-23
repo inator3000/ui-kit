@@ -24,6 +24,8 @@ interface InboxPage {
   next_cursor: string | null
 }
 
+export type NotificationInboxError = 'load' | 'more'
+
 export interface UseNotificationInboxOptions {
   api: NotificationInboxApi
   /** Where backend-kit's notifications router is mounted, relative to the API client. Default `/notifications`. */
@@ -34,6 +36,8 @@ export interface UseNotificationInboxOptions {
   pageSize?: number
   /** Go to a notification's path, e.g. `path => router.push(path)`. Default: a full navigation. */
   navigate?: (path: string) => void
+  /** Without `navigate`: how the page leaves for the path. Default `location.assign`. */
+  fullNavigation?: (path: string) => void
 }
 
 export interface NotificationInbox {
@@ -44,8 +48,8 @@ export interface NotificationInbox {
   readonly loading: Readonly<Ref<boolean>>
   /** More rows than are loaded. */
   readonly hasMore: Readonly<Ref<boolean>>
-  /** Why the last load failed; null after a success. */
-  readonly error: Readonly<Ref<string | null>>
+  /** Which load failed last (`load`: the first page, `more`: an older one); null after a success. */
+  readonly error: Readonly<Ref<NotificationInboxError | null>>
   /** The first page again (the panel opened). */
   load(): Promise<void>
   loadMore(): Promise<void>
@@ -69,7 +73,7 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
   const items = shallowRef<InboxNotification[]>([])
   const cursor = ref<string | null>(null)
   const loading = ref(false)
-  const error = ref<string | null>(null)
+  const error = ref<NotificationInboxError | null>(null)
   let generation = 0
 
   async function refreshCount() {
@@ -98,7 +102,7 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
       items.value = page.items
       cursor.value = page.next_cursor
     } catch {
-      if (mine === generation) error.value = 'The notifications could not be loaded'
+      if (mine === generation) error.value = 'load'
     } finally {
       if (mine === generation) loading.value = false
     }
@@ -116,7 +120,7 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
       items.value = [...items.value, ...page.items.filter(item => !seen.has(item.id))]
       cursor.value = page.next_cursor
     } catch {
-      if (mine === generation) error.value = 'More notifications could not be loaded'
+      if (mine === generation) error.value = 'more'
     } finally {
       if (mine === generation) loading.value = false
     }
@@ -154,10 +158,16 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
   }
 
   async function open(item: InboxNotification) {
-    void setRead(item, true)
+    const reading = setRead(item, true)
     if (!item.url) return
-    if (options.navigate) options.navigate(item.url)
-    else if (typeof window !== 'undefined') window.location.assign(item.url)
+    if (options.navigate) {
+      options.navigate(item.url)
+      return
+    }
+    // Leaving the page would abort the read in flight: wait for its answer.
+    await reading
+    const leave = options.fullNavigation ?? (typeof window !== 'undefined' ? (path: string) => window.location.assign(path) : undefined)
+    leave?.(item.url)
   }
 
   return {

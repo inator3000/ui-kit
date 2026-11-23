@@ -12,7 +12,7 @@
       </Button>
     </div>
     <InlineNotice v-if="inbox.error.value" tone="error">
-      {{ inbox.error.value }}
+      {{ inbox.error.value === 'more' ? labels.moreFailed : labels.loadFailed }}
       <template #actions>
         <Button size="small" @click="inbox.load()">{{ labels.retry }}</Button>
       </template>
@@ -73,6 +73,8 @@ export interface NotificationListLabels {
   loading: string
   more: string
   retry: string
+  loadFailed: string
+  moreFailed: string
 }
 
 const props = withDefaults(defineProps<{
@@ -101,6 +103,8 @@ const labels = computed<NotificationListLabels>(() => ({
   loading: 'Loading the notifications',
   more: 'Show older',
   retry: 'Try again',
+  loadFailed: 'The notifications could not be loaded',
+  moreFailed: 'More notifications could not be loaded',
   ...props.labels,
 }))
 

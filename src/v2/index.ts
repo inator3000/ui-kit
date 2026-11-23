@@ -165,7 +165,7 @@ export type { NotificationListLabels } from './notifications/NotificationList.vu
 export { default as NotificationPreferences } from './notifications/NotificationPreferences.vue'
 export type { NotificationPreferencesApi, NotificationPrefs } from './notifications/NotificationPreferences.vue'
 export { useNotificationInbox, notificationAge, unreadBadge } from './notifications/inbox'
-export type { InboxNotification, NotificationInbox, NotificationInboxApi, UseNotificationInboxOptions } from './notifications/inbox'
+export type { InboxNotification, NotificationInbox, NotificationInboxApi, NotificationInboxError, UseNotificationInboxOptions } from './notifications/inbox'
 export type {
   PushNotifications,
   PushNotificationsApi,

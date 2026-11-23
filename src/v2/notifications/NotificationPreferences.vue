@@ -10,7 +10,7 @@
     <SettingsGroup :title="labels.events">
       <SettingsRow
         v-for="event in prefs.events"
-        :key="event.key"
+        :key="`${event.key}:${revision}`"
         :label="event.label"
         :description="event.description"
       >
@@ -29,7 +29,7 @@
     </SettingsGroup>
     <SettingsGroup :title="labels.quietHours">
       <SettingsRow :label="labels.quietHours" :description="quietNote" :control-id="quietId">
-        <Toggle :id="quietId" :model-value="quietOn" :disabled="saving" @update:model-value="toggleQuiet" />
+        <Toggle :id="quietId" :key="revision" :model-value="quietOn" :disabled="saving" @update:model-value="toggleQuiet" />
       </SettingsRow>
       <SettingsRow v-if="quietOn" :label="labels.between">
         <span class="ik-notification-prefs__window">
@@ -133,6 +133,7 @@ const DEFAULT_LABELS = {
   ntfySent: 'Sent. It should show in the ntfy app now.',
   ntfyFailed: 'ntfy did not take it. Check the subscription, or try again later.',
   copy: 'Copy topic',
+  copyFailed: 'The topic could not be copied',
   copied: 'Copied',
   open: 'Open',
   sendTest: 'Send test',
@@ -146,6 +147,9 @@ const prefs = ref<NotificationPrefs | null>(null)
 const failed = ref(false)
 const saving = ref(false)
 const quietId = useId()
+// A refused save leaves `prefs` as it was, so Vue would not touch the native
+// inputs the click changed: a new revision draws them again from `prefs`.
+const revision = ref(0)
 const testing = ref(false)
 const tested = ref<'sent' | 'failed' | null>(null)
 const copying = ref(false)
@@ -194,7 +198,7 @@ async function copyTopic() {
     copied.value = true
     setTimeout(() => { copied.value = false }, 2000)
   } catch {
-    toast.error(labels.value.ntfyTopic)
+    toast.error(labels.value.copyFailed)
   } finally {
     copying.value = false
   }
@@ -228,6 +232,7 @@ async function save(body: Record<string, unknown>) {
     prefs.value = await props.api.put<NotificationPrefs>(`${props.basePath}/preferences`, body)
     emit('saved', prefs.value)
   } catch {
+    revision.value += 1
     toast.error(labels.value.saveFailed)
   } finally {
     saving.value = false

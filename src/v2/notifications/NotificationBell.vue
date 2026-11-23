@@ -50,10 +50,12 @@
 // on it (`9+` past nine), and the notifications behind it. On a desktop a
 // popover under the bell, on a phone the kit's bottom sheet. Opening it
 // loads the newest page; pressing a row marks it read, closes the panel and
-// goes to the row's link. Escape and a press outside close it. The panel is
+// goes to the row's link. Escape and a press outside close it, Escape also
+// once the focused control went away under it (Mark all as read, Retry,
+// Show older) and focus fell to the page's body. The panel is
 // placed again when its rows arrive, so it is never left at the loading
 // state's height.
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
@@ -124,6 +126,28 @@ function close(refocus: boolean) {
   shown.value = false
   if (refocus) button.value?.focus()
 }
+
+// A control that removes itself (Mark all as read) drops focus on <body>,
+// where the root's own Escape never hears it: the document listens while
+// the popover is shown.
+function onDocumentKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  const target = event.target
+  if (target !== document.body && target !== document.documentElement) return
+  onEscape(event)
+}
+
+watch(
+  () => shown.value && !phone.value,
+  (listening) => {
+    if (typeof document === 'undefined') return
+    if (listening) document.addEventListener('keydown', onDocumentKeydown)
+    else document.removeEventListener('keydown', onDocumentKeydown)
+  },
+)
+onBeforeUnmount(() => {
+  if (typeof document !== 'undefined') document.removeEventListener('keydown', onDocumentKeydown)
+})
 
 function onEscape(event: KeyboardEvent) {
   if (!shown.value || phone.value) return
@@ -203,5 +227,19 @@ function pick(item: InboxNotification) {
 
 .ik-notification-bell__sheet {
   margin: -4px -8px 0;
+}
+</style>
+
+<style>
+/* In the phone's top bar the bell is one of its buttons: 36px with a 22px
+   glyph, as the search and the ☰ (unscoped: the bar is the shell's). */
+.ik-app__actions--bar .ik-notification-bell__button {
+  width: 36px;
+  height: 36px;
+}
+
+.ik-app__actions--bar .ik-notification-bell__glyph {
+  width: 22px;
+  height: 22px;
 }
 </style>
