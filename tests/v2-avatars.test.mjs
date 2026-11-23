@@ -20,7 +20,7 @@ const {
 // The account block is the scaffold's own part, not an export.
 const { default: AppAccount } = await loadModule('/src/v2/components/AppAccount.vue')
 // Its own module graph: the images are provided under its own key.
-const { provideAccountAvatars: provideForSource } = await loadModule('/src/v2/avatars/avatars.ts')
+const { provideAccountAvatars: provideForSource, dragCorner } = await loadModule('/src/v2/avatars/avatars.ts')
 const { defineComponent, h, reactive } = await import('vue')
 after(closeDom)
 
@@ -99,7 +99,20 @@ test('a file of another type or over 10 MB is refused before anything is sent', 
   assert.match(upload.error.value, /JPEG, PNG, WebP or AVIF/)
   assert.equal(await upload.upload(photo('image/png', 10 * 1024 * 1024 + 1), { x: 0, y: 0, w: 1, h: 1 }), null)
   assert.match(upload.error.value, /10 MB/)
+  // The backend's cap is on the whole request (the form's framing and crop
+  // fields too): a file a few hundred bytes under 10 MiB would get a 413.
+  assert.equal(await upload.upload(photo('image/png', 10 * 1024 * 1024 - 300), { x: 0, y: 0, w: 1, h: 1 }), null)
+  assert.match(upload.error.value, /10 MB/)
   assert.equal(transport.requests.length, 0)
+})
+
+test('a corner dragged past the smallest square keeps the opposite corner where it was', () => {
+  // 300 x 200, the square 160 at 70,20 (its SE corner at 230,180): the NW grip pulled in by 150,150.
+  const square = dragCorner({ x: 70, y: 20, side: 160 }, 'nw', 150, 150, 300, 200)
+  assert.equal(square.side, 32)
+  assert.deepEqual([square.x + square.side, square.y + square.side], [230, 180])
+  const grown = dragCorner({ x: 70, y: 20, side: 160 }, 'se', 100, 100, 300, 200)
+  assert.deepEqual([grown.x, grown.y], [70, 20], 'the NW corner stays when the SE one grows')
 })
 
 test("the server's refusal becomes the error and no change is reported", async () => {
@@ -231,6 +244,15 @@ test('Members: with `avatars` each name has its picture or its initials; without
   withImages(null, () => h(SettingsMembersPage, { routes, workspaceName: 'Home' }))
   await settle()
   assert.equal(document.querySelector('.ik-settings-people-name .ik-avatar'), null)
+})
+
+test("until the account's picture has loaded the shell shows its own brand initial, not two letters", async () => {
+  const never = { request: () => new Promise(() => {}) }
+  withImages(createAuthedImages(never), () => h(AppAccount, { account: { name: 'misaka', avatar: '/api/avatars/u1/abcdef0123456789' } }), provideForSource)
+  await settle()
+  const initials = [...document.querySelectorAll('.ik-app-account__avatar .ik-avatar__initials')].map(one => one.textContent)
+  assert.ok(initials.length >= 1)
+  assert.ok(initials.every(text => text === 'M'), initials.join(','))
 })
 
 test("the account menu shows the user's picture instead of the initial", async () => {
