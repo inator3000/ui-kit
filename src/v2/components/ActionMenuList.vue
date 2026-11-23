@@ -8,64 +8,33 @@
     :data-modality="pointer ? 'pointer' : undefined"
     @keydown="onKeydown"
   >
-    <template v-for="row in rows" :key="row.key">
-      <div v-if="row.kind === 'divider'" class="ik-action-menu__divider" role="separator" />
-      <div v-else-if="row.kind === 'heading'" class="ik-popup__group ik-action-menu__heading" role="presentation">{{ row.label }}</div>
-      <button
-        v-else-if="row.kind === 'back'"
-        type="button"
-        class="ik-popup__option ik-action-menu__item ik-action-menu__item--back"
-        role="menuitem"
-        tabindex="-1"
-        data-back
-        @click="emit('back')"
-      >
-        <span class="ik-action-menu__icon" aria-hidden="true">
-          <svg viewBox="0 0 16 16"><path d="M10 3.5L5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </span>
-        <span class="ik-action-menu__label">{{ row.label }}</span>
-      </button>
-      <RouterLink v-else-if="row.item.to !== undefined && !row.item.disabled && !hasSubmenu(row.item)" v-slot="{ href, navigate }" :to="row.item.to" custom>
-        <a
-          class="ik-popup__option ik-action-menu__item"
-          :class="itemClass(row.item)"
-          role="menuitem"
-          :href="href"
-          tabindex="-1"
-          :data-row="row.key"
-          @click="choose(row, $event, navigate)"
-        >
-          <span v-if="row.item.icon || glyphs" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" v-if="row.item.icon" /></span>
-          <span v-cut-title class="ik-action-menu__label">{{ row.item.label }}</span>
-          <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
-        </a>
-      </RouterLink>
-      <button
-        v-else
-        type="button"
-        class="ik-popup__option ik-action-menu__item"
-        :class="[itemClass(row.item), { 'ik-popup__option--active ik-action-menu__item--expanded': flyout && row.key === expanded }]"
-        :role="row.item.checked === undefined ? 'menuitem' : 'menuitemradio'"
-        :aria-checked="row.item.checked === undefined ? undefined : row.item.checked"
-        tabindex="-1"
-        :aria-haspopup="hasSubmenu(row.item) ? 'menu' : undefined"
-        :aria-expanded="flyout && hasSubmenu(row.item) ? row.key === expanded : undefined"
-        :aria-controls="flyout && row.key === expanded ? controls : undefined"
-        :disabled="row.item.disabled"
-        :title="row.item.disabled ? row.item.reason : undefined"
-        :data-row="row.key"
-        @click="choose(row, $event)"
-      >
-        <span v-if="row.item.icon || glyphs" class="ik-action-menu__icon" aria-hidden="true"><component :is="row.item.icon" v-if="row.item.icon" /></span>
-        <span v-cut-title="!row.item.disabled" class="ik-action-menu__label">{{ row.item.label }}<span v-if="row.item.disabled && row.item.reason" class="ik-action-menu__reason">{{ row.item.reason }}</span></span>
-        <span v-if="row.item.badge" class="ik-action-menu__badge">{{ row.item.badge }}</span>
-        <span v-if="row.item.checked" class="ik-action-menu__check" aria-hidden="true">
-          <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </span>
-        <span v-if="hasSubmenu(row.item)" class="ik-action-menu__chevron" aria-hidden="true">
-          <svg viewBox="0 0 16 16"><path d="M6 3.5l4.5 4.5L6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-        </span>
-      </button>
+    <template v-for="segment in segments" :key="segment.key">
+      <div v-if="segment.region" ref="region" class="ik-action-menu__region" role="none">
+        <ActionMenuEntry
+          v-for="row in segment.rows"
+          :key="row.key"
+          :row="row"
+          :glyphs="glyphs"
+          :flyout="flyout"
+          :expanded="expanded"
+          :controls="controls"
+          @choose="choose"
+          @back="emit('back')"
+        />
+      </div>
+      <template v-else>
+        <ActionMenuEntry
+          v-for="row in segment.rows"
+          :key="row.key"
+          :row="row"
+          :glyphs="glyphs"
+          :flyout="flyout"
+          :expanded="expanded"
+          :controls="controls"
+          @choose="choose"
+          @back="emit('back')"
+        />
+      </template>
     </template>
   </div>
 </template>
@@ -101,11 +70,14 @@
 //
 // A label too long for the row (a workspace's 80-character name) is cut
 // with an ellipsis and says itself whole in a tooltip (`vCutTitle`).
+//
+// `region`: the keys of a run of rows that scroll on their own inside the
+// menu (AppAccount's long workspace list), so the rows after them stay in
+// view. The keyboard goes through them as through any other rows.
 import { computed, useTemplateRef } from 'vue'
-import { RouterLink } from 'vue-router'
-import { vCutTitle } from '../cutTitle'
 import { isModifierOnly } from '../modality'
-import { hasSubmenu, type ActionMenuItem, type ActionMenuRow } from './actionMenu'
+import ActionMenuEntry from './ActionMenuEntry.vue'
+import { hasSubmenu, type ActionMenuRow } from './actionMenu'
 
 type ItemRow = Extract<ActionMenuRow, { kind: 'item' }>
 
@@ -122,6 +94,8 @@ const props = defineProps<{
   expanded?: string | null
   /** The id of that flyout's menu. */
   controls?: string
+  /** Row keys, one run of them, that scroll on their own. */
+  region?: readonly string[]
 }>()
 const emit = defineEmits<{
   /**
@@ -144,13 +118,19 @@ const list = useTemplateRef<HTMLElement>('list')
 // the labels stand in one column. A menu with no glyphs has no boxes.
 const glyphs = computed(() => props.rows.some(row => row.kind === 'item' && row.item.icon))
 
-function itemClass(item: ActionMenuItem) {
-  return {
-    'ik-action-menu__item--danger': item.tone === 'danger',
-    'ik-action-menu__item--submenu': hasSubmenu(item),
-    'ik-popup__option--disabled': item.disabled,
+// The rows in runs: the `region`'s in a box of their own, the rest as they are.
+const segments = computed(() => {
+  const inRegion = new Set(props.region ?? [])
+  const runs: { key: string; region: boolean; rows: ActionMenuRow[] }[] = []
+  for (const row of props.rows) {
+    const region = inRegion.has(row.key)
+    const last = runs.at(-1)
+    if (last && last.region === region) last.rows.push(row)
+    else runs.push({ key: `${row.key}~run`, region, rows: [row] })
   }
-}
+  return runs
+})
+const region = useTemplateRef<HTMLElement[]>('region')
 
 /** The items the keyboard can land on, in order. */
 function items(): HTMLElement[] {
@@ -249,6 +229,21 @@ defineExpose({
     const all = items()
     const at = all.findIndex(element => element.dataset.row === key)
     focusAt(at < 0 ? 0 : at)
+  },
+  /**
+   * Scroll the `region` so the row with this key is in its view, near its
+   * middle, the top on a whole row (so the cut one at the foot is a half,
+   * not a sliver); the menu itself does not move.
+   */
+  revealInRegion: (key: string) => {
+    const box = region.value?.[0]
+    const target = box?.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)
+    if (!box || !target) return
+    const top = target.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
+    const height = target.offsetHeight
+    if (top < box.scrollTop || top + height > box.scrollTop + box.clientHeight) {
+      box.scrollTop = Math.max(0, Math.round((top - (box.clientHeight - height) / 2) / height) * height)
+    }
   },
 })
 </script>

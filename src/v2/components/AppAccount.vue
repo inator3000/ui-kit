@@ -50,6 +50,7 @@
           :id="menuId"
           ref="list"
           :rows="rows"
+          :region="region"
           :label="menuLabel"
           :pointer="byPointer"
           @choose="choose"
@@ -101,6 +102,10 @@
 // `action` with an action's entry, `navigated` once a route was followed.
 // In the phone's drawer it is the same popover, not a sheet: the drawer is
 // the phone's sheet already, and the menu stands over its foot.
+// More than `WORKSPACE_ROWS` workspaces scroll on their own, 7½ rows high
+// so the cut row says there is more, and the menu opens with the current
+// one in view; "Manage workspaces", Settings and Sign out stay under them.
+// In a short window the list gives way first, down to 2½ rows.
 import { computed, markRaw, nextTick, h, ref, useId, useTemplateRef } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
@@ -244,6 +249,14 @@ const options = computed(() => {
 })
 const rows = computed(() => actionMenuRows(options.value))
 
+// The rows the workspace list shows before it scrolls (the CSS's
+// `--ik-app-account-rows`); a list longer than its whole rows scrolls.
+const WORKSPACE_ROWS = 7.5
+const workspaceRow = (id: string | number) => `workspaces/${String(id)}`
+const region = computed(() => (props.workspaces.length > Math.floor(WORKSPACE_ROWS)
+  ? props.workspaces.map(candidate => workspaceRow(candidate.id))
+  : []))
+
 /** Whether the menu is open. */
 const shown = ref(false)
 // Opened with a click and no key pressed in it since: no ring on the focused row.
@@ -271,6 +284,7 @@ function open(last = false, pointer = false) {
     anchored.show()
     if (last) list.value?.focusLast()
     else list.value?.focusFirst()
+    if (props.activeWorkspace !== undefined) list.value?.revealInRegion(workspaceRow(props.activeWorkspace))
   })
 }
 
@@ -509,7 +523,41 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
 
 /* The menu: `ActionMenu`'s panel, its glyphs 18px as the nav's. */
 .ik-app-account__menu {
+  --ik-app-account-row: 34px;
+  --ik-app-account-rows: 7.5;
   min-width: 240px;
+}
+
+/* A column, so that when the window is short the workspace list gives way
+   and the rows under it stay in the panel. */
+.ik-app-account__menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.ik-app-account__menu > *,
+.ik-app-account__menu .ik-action-menu__list > * {
+  flex: none;
+}
+
+.ik-app-account__menu .ik-action-menu__list {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* A long workspace list scrolls on its own: 7½ rows, the half row saying
+   there is more; down to 2½ in a short window. */
+.ik-app-account__menu .ik-action-menu__list > .ik-action-menu__region {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: calc(2.5 * var(--ik-app-account-row));
+  max-height: calc(var(--ik-app-account-rows) * var(--ik-app-account-row));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 
 .ik-app-account__menu .ik-action-menu__icon {

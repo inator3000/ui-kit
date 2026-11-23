@@ -74,5 +74,12 @@ Sign out in More asks first (the kit's confirm sheet). The words are props: `sig
 The bar hides while the on-screen keyboard is up. Labels shrink together to fit their slots, so
 "Maintenance" stays whole at 360px. Page changes fade in (`PageShell`), except with reduced motion.
 
+## Desktop account menu
+
+On a desktop the account menu (`AppAccount`) is unchanged for up to seven workspaces. With more,
+the workspace list scrolls on its own, 7½ rows high so the cut row shows there is more, and the
+menu opens with the current workspace in view. Manage workspaces, Settings and Sign out stay
+under it; in a short window the list gives way first, down to 2½ rows.
+
 The docs site's `#phone-tabs/full` opens the example on the whole screen. Add `?ws=20`,
 `?pages=12` or `?groups=1` to see long lists.

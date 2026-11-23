@@ -433,3 +433,104 @@ test('without `account`, the bottom nav is rows at the foot of the nav, as befor
   await settle(350)
   assert.equal(await page.locator('dialog[open] a[href="#/settings"]').count(), 1)
 })
+
+// A long workspace list in the desktop menu (Misaka has twenty): the list
+// scrolls on its own, a cut row under the last whole one saying there is
+// more, and the rows after it never leave the panel.
+const MANY = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: `Workspace ${i + 1}` }))
+const MANAGE = [{ label: 'Manage workspaces', key: '/settings/workspaces', icon: null }]
+
+async function longMenu(scrollTo) {
+  return page.evaluate(({ selector, scrollTo }) => {
+    const button = document.querySelector(selector)
+    const list = document.getElementById(button.getAttribute('aria-controls'))
+    const panel = list.closest('[popover]')
+    const name = item => [...item.childNodes]
+      .filter(node => node.nodeType === Node.TEXT_NODE || (node.nodeType === Node.ELEMENT_NODE && node.getAttribute('aria-hidden') !== 'true'))
+      .map(node => node.textContent).join(' ').replace(/\s+/g, ' ').trim()
+    const items = [...list.querySelectorAll('[role^="menuitem"]')]
+    const row = label => items.find(item => name(item) === label)
+    const radios = items.filter(item => item.getAttribute('role') === 'menuitemradio')
+    // What scrolls the workspaces, short of the panel itself.
+    let scroller = radios[0].parentElement
+    while (scroller && scroller !== panel) {
+      const overflow = getComputedStyle(scroller).overflowY
+      if ((overflow === 'auto' || overflow === 'scroll') && scroller.scrollHeight > scroller.clientHeight + 1) break
+      scroller = scroller.parentElement
+    }
+    if (scroller === panel) scroller = null
+    if (scroller && scrollTo === 'top') scroller.scrollTop = 0
+    if (scroller && scrollTo === 'bottom') scroller.scrollTop = scroller.scrollHeight
+    // Seen: the points down a row's middle (top, centre, foot) are the row's
+    // own, nothing scrolled over it or clipping it. Part seen: one of them is.
+    const points = (item) => {
+      const r = item.getBoundingClientRect()
+      return [r.top + 3, r.top + r.height / 2, r.bottom - 3].map(y => item.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+    }
+    const seen = item => !!item && points(item).every(Boolean)
+    const partly = item => !!item && points(item).some(Boolean) && !seen(item)
+    // How much of each cut row the list shows, in tenths.
+    const box = scroller?.getBoundingClientRect()
+    const shown = (item) => {
+      const r = item.getBoundingClientRect()
+      return Math.round(10 * (Math.min(r.bottom, box.bottom) - Math.max(r.top, box.top)) / r.height)
+    }
+    return {
+      scroller: !!scroller,
+      cutShown: box ? radios.filter(partly).map(shown) : [],
+      rows: scroller ? scroller.clientHeight / radios[0].getBoundingClientRect().height : null,
+      whole: radios.filter(seen).map(name),
+      cut: radios.filter(partly).map(name),
+      panelScrolls: panel.scrollHeight > panel.clientHeight + 1,
+      foot: ['Manage workspaces', 'Settings', 'Sign out'].filter(label => seen(row(label))),
+      signOutTop: row('Sign out')?.getBoundingClientRect().top,
+    }
+  }, { selector: block(), scrollTo })
+}
+
+test('desktop, 20 workspaces: the list scrolls on its own at about 7½ rows, opens on the current one, and Manage workspaces, Settings and Sign out stay in view', { skip }, async () => {
+  await show(DESKTOP, withAccount({ workspaces: MANY, activeWorkspace: 15, workspaceNav: MANAGE }))
+  await page.click(block())
+  await settle()
+  const opened = await longMenu()
+  assert.equal(opened.scroller, true, 'the workspaces scroll inside the menu')
+  assert.ok(opened.rows > 7.2 && opened.rows < 7.8, `about 7½ rows in view (${opened.rows})`)
+  assert.ok(opened.whole.includes('Workspace 15'), `the current one is in view as the menu opens (${opened.whole})`)
+  assert.deepEqual(opened.cutShown, [5], 'and half a row under the whole ones says there is more')
+  assert.equal(opened.panelScrolls, false, 'the panel itself does not scroll')
+  assert.deepEqual(opened.foot, ['Manage workspaces', 'Settings', 'Sign out'])
+
+  const top = await longMenu('top')
+  assert.deepEqual(top.whole, MANY.slice(0, 7).map(one => one.name))
+  assert.deepEqual(top.cut, ['Workspace 8'], 'the row under the last whole one is cut: there is more')
+  assert.deepEqual(top.foot, ['Manage workspaces', 'Settings', 'Sign out'])
+
+  const bottom = await longMenu('bottom')
+  assert.ok(bottom.whole.includes('Workspace 20'), 'the last one is reached by scrolling the list')
+  assert.deepEqual(bottom.foot, ['Manage workspaces', 'Settings', 'Sign out'])
+  assert.equal(bottom.signOutTop, top.signOutTop, 'Sign out does not move as the list scrolls')
+
+  await page.locator('[role="menuitemradio"]', { hasText: 'Workspace 20' }).click()
+  await settle()
+  assert.deepEqual((await state()).workspaces, [20])
+
+  // A short window: the list gives way, the rows under it stay.
+  await show({ width: 1280, height: 460 }, withAccount({ workspaces: MANY, activeWorkspace: 15, workspaceNav: MANAGE }))
+  await page.click(block())
+  await settle()
+  const short = await longMenu()
+  assert.equal(short.panelScrolls, false, 'the panel itself does not scroll')
+  assert.ok(short.rows >= 2.4 && short.rows < 7.2, `fewer rows of workspaces (${short.rows})`)
+  assert.ok(short.whole.includes('Workspace 15'), 'the current one still in view')
+  assert.deepEqual(short.foot, ['Manage workspaces', 'Settings', 'Sign out'])
+})
+
+test('desktop, 3 workspaces: nothing scrolls and nothing is cut', { skip }, async () => {
+  await show(DESKTOP, withAccount({ workspaceNav: MANAGE }))
+  await page.click(block())
+  await settle()
+  const m = await longMenu()
+  assert.equal(m.scroller, false)
+  assert.deepEqual(m.whole, ['Home', 'Office', "Parents' house"])
+  assert.deepEqual(m.cut, [])
+})
