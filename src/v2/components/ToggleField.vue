@@ -62,7 +62,7 @@ const note = computed(() => {
   padding: 12px 13px;
   border: 1px solid var(--color-divider, #1f1f23);
   border-radius: 9px;
-  background: rgba(255, 255, 255, .03);
+  background: var(--color-surface-raised-card, #242427);
 }
 
 .ik-toggle-field--disabled {

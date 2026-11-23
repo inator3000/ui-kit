@@ -12,6 +12,10 @@
   --color-surface-inset: #141418;
   --color-surface-raised: #1d1d20;
   --color-surface-2: #212125;
+  /* A card on a raised surface: a ToggleField's box, the More sheet's
+     cards. Solid, so the same box is the same colour on a modal, a sheet or
+     a card (white at 3% over raised, #1d1d20, as the form's box was). */
+  --color-surface-raised-card: #242427;
   /* The canvas; the sidebar's colour before the elevation scale. */
   --color-bg-2: var(--color-surface-0);
   --color-input-bg: var(--color-surface-2);

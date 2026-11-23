@@ -253,9 +253,10 @@ function go(item: NavItem) {
   --ik-more-card-radius: 16px;
   --ik-more-pill-inset: 3px;
   --ik-more-pill-radius: calc(var(--ik-more-card-radius) - var(--ik-more-pill-inset));
-  /* Its colours: a card, the line between rows, the wash under a finger,
-     and the current page's pill (the tab bar's: the brand over the wash). */
-  --ik-more-card-fill: rgba(255, 255, 255, .06);
+  /* Its colours: a card (a form's ToggleField box's, solid), the line
+     between rows, the wash under a finger, and the current page's pill (the
+     tab bar's: the brand over the wash). */
+  --ik-more-card-fill: var(--color-surface-raised-card, #242427);
   --ik-more-hairline: rgba(255, 255, 255, .07);
   --ik-more-press: rgba(255, 255, 255, .07);
   --ik-more-current: color-mix(in srgb, var(--color-brand, #888) 20%, var(--ik-more-press));

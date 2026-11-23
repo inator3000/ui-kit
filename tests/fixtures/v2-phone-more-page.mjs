@@ -7,11 +7,12 @@
 // words. `?routes=N` keeps the first N routes only, `?account=0` passes no
 // account and no workspaces, `?manage=0` passes no workspaceNav (no Manage
 // workspaces), `?split=auto` passes `phoneTabsMore: 'auto'`,
-// `?selection=1` puts a SelectionBar (3 selected) on the page. No `signOut`: Sign out is emitted as `select`, recorded with the
+// `?selection=1` puts a SelectionBar (3 selected) on the page, `?toggle=1`
+// a ToggleField (a form's switch box). No `signOut`: Sign out is emitted as `select`, recorded with the
 // workspaces picked in `window.state`.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory, useRoute } from 'vue-router'
-import { AppScaffold, SelectionBar, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
+import { AppScaffold, SelectionBar, ToggleField, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
 
 const query = new URLSearchParams(location.search)
 const count = (key, fallback) => Number(query.get(key) ?? fallback)
@@ -51,6 +52,7 @@ const Page = {
     return () => [
       h('p', { id: 'page-path' }, route.path),
       query.get('selection') ? h(SelectionBar, { count: 3 }) : null,
+      query.get('toggle') ? h(ToggleField, { label: 'It is a place', modelValue: false }) : null,
     ]
   },
 }

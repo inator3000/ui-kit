@@ -13,8 +13,8 @@ after(closeBrowser)
 
 const entry = '../fixtures/v2-phone-more-page.mjs'
 
-async function openMore(width) {
-  const page = await openRoutedPage(entry, '/', { viewport: { width, height: 844 }, reducedMotion: 'reduce' })
+async function openMore(width, path = '/') {
+  const page = await openRoutedPage(entry, path, { viewport: { width, height: 844 }, reducedMotion: 'reduce' })
   await page.click('.ik-app-tabs button[aria-haspopup="dialog"]')
   await until(page, () => document.querySelector('dialog.ik-app-sheet')?.matches('[open].ik-app-sheet--open') ?? false, true)
   // The panel's spring in, over.
@@ -108,4 +108,19 @@ test('concentric corners: the cards, their pills and the tabs, each its frame\'s
     assert.equal(seen.indicator, seen.tab, `${at}: the current tab's pill the tab's`)
     await page.close()
   }
+})
+
+// A More card is a form's ToggleField box: one solid colour, so the card on
+// the panel and the box on the page (or on a modal, or a card) are the same
+// colour, not white washes that come out lighter or darker with what is
+// under them.
+test('a More card is the colour of a ToggleField\'s box, and opaque', { skip }, async () => {
+  const page = await openMore(390, '/?toggle=1')
+  const seen = await page.evaluate(() => ({
+    card: getComputedStyle(document.querySelector('.ik-more__card')).backgroundColor,
+    toggle: getComputedStyle(document.querySelector('.ik-toggle-field')).backgroundColor,
+  }))
+  assert.equal(seen.card, seen.toggle, 'the same colour')
+  assert.match(seen.card, /^rgb\(\d+, \d+, \d+\)$/, `opaque (${seen.card})`)
+  await page.close()
 })

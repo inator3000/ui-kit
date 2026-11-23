@@ -134,6 +134,7 @@ shell around it:
 | `--color-surface-1` | `#18181c` | cards (`Card`, `PageCard`) |
 | `--color-surface-raised` | `#1d1d20` | modals, confirm dialogs, sheets, drawers |
 | `--color-surface-2` | `#212125` | popovers, menus, toasts, a row's tile, a select's list: one step above raised, so a tile in a modal is still its own layer |
+| `--color-surface-raised-card` | `#242427` | a card on a raised surface: a `ToggleField`'s box, the phone More sheet's cards. Solid, so the box is one colour on a modal, a sheet or a card |
 | `--color-surface-inset` | `#141418` | wells sunk into a card |
 | `--inator-app-chrome-background` | `#0f1012` | the desktop sidebar and the phone top bar, darker than the canvas |
 | `--color-border` | `#2a2a2e` | frames |
@@ -142,10 +143,12 @@ shell around it:
 `AppLayout` hands the same hex values to Naive (`bodyColor`, `cardColor`,
 `modalColor`, `popoverColor`, the layout's `color` and `siderColor`),
 because Naive mixes its colours in JavaScript and cannot read a CSS
-variable. A form control, a `FormSection`'s band and a `ToggleField` are
-white at 3% over whatever they sit on, and a primary button is the brand at
-12% over it: they follow the surface, so the same control reads the same on
-a card and in a modal. An app that paints its own boxes takes these tokens,
+variable. A form control and a `FormSection`'s band are white at 3% over
+whatever they sit on, and a primary button is the brand at 12% over it:
+they follow the surface, so the same control reads the same on a card and
+in a modal. A `ToggleField`'s box and the More sheet's cards are
+`--color-surface-raised-card`, solid: one colour wherever they sit. An app
+that paints its own boxes takes these tokens,
 not copies of their values: a copied hex stays behind when the scale moves.
 
 ## Logo — `InatorLogo`
