@@ -140,7 +140,7 @@ Common props:
   boolean supplied by an application lifecycle;
 - `title`, `subtitle`, action/empty/loading labels, unavailable/retry copy, and
   `notice-title`, `notice-retry-label`, `notice-tone`;
-- `preset-expiries` and `default-expiry` for the create/generate modal;
+- `preset-expiries` and `default-expiry` for the token panel's create modal;
 - `base-url` for token quick-start and invite share links;
 - `revoke-confirm-word` and `delete-confirm-word` (typed to delete an expired
   token) on the token panel;
@@ -148,10 +148,9 @@ Common props:
   panel: see below;
 - `scope-options` on the token panel: see "Limiting a token to a scope".
 
-The invite modal offers 1 day, 7 days and 30 days, with 7 days selected. It
-does not offer `never`: backend kit 0.2.9 refuses invite lifetimes longer than
-30 days, `never` included, unless the application lifts that limit. An
-application that does can pass its own `preset-expiries`.
+The invite modal offers no lifetime: it asks only for the note. An invite
+lasts the server's `INVITE_TTL_DAYS` (backend-kit: any whole number of days,
+at least 1, 7 when unset; there is no maximum).
 
 `unavailable` and `notice` slots replace the default recovery presentations.
 Both receive `{ error, loading, retry }`. `after` receives the manager for a
