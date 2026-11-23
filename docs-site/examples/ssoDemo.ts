@@ -38,12 +38,23 @@ const settings: Record<SsoDemoState, SsoAdminSettings> = {
   hs256: configured,
 }
 
+// backend-kit keeps only asymmetric algorithms from the provider's discovery
+// and fails Test when none is left: an HS256-only provider answers ok: false.
+const answers: Record<SsoDemoState, SsoAdminTest> = {
+  unconfigured: { ok: true, issuer: configured.issuer!, algorithms: ['RS256'], error: null },
+  untested: { ok: true, issuer: configured.issuer!, algorithms: ['RS256'], error: null },
+  connected: { ok: true, issuer: configured.issuer!, algorithms: ['RS256'], error: null },
+  hs256: {
+    ok: false, issuer: configured.issuer!, algorithms: [],
+    error: 'the provider signs ID tokens with no asymmetric algorithm (in Authentik: pick a signing key in the provider)',
+  },
+}
+
 export function ssoServer(state: SsoDemoState): Pick<SsoRoutes, 'admin'> {
-  const algorithms = state === 'hs256' ? ['HS256'] : ['RS256']
   return {
     admin: {
       settings: async () => settings[state],
-      test: async (): Promise<SsoAdminTest> => ({ ok: true, issuer: configured.issuer!, algorithms, error: null }),
+      test: async () => answers[state],
     },
   }
 }

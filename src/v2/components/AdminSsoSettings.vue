@@ -70,8 +70,10 @@ const loadError = ref('')
 const testResult = ref<SsoAdminTest | null>(null)
 
 // HS256 and friends are signed with the client secret, `none` with nothing:
-// the backend refuses both ID tokens, so a provider offering only these
-// answers Test and still signs nobody in.
+// the backend refuses both ID tokens. backend-kit itself reports such a
+// provider as a failed Test (`ok: false`, "no asymmetric algorithm"); this is
+// the guard for a backend that answers `ok: true` with only these, which
+// would still sign nobody in.
 const insecure = (alg: string) => /^HS\d+$/i.test(alg) || alg.toLowerCase() === 'none'
 
 // What is wrong after Test, in one line; empty when nothing is.
