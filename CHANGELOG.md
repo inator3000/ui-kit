@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Fixed
+
+- `SettingsDialog` on a phone: Android's back (Chrome's button and
+  gesture) on a section shows the index with the sheet still open, and a
+  second back closes it, as the browser's back does in Safari. With a
+  modal dialog open Chrome does not go back in the history: it sends the
+  dialog a close request (a `cancel`, as for Escape), which the sheet took
+  for Escape and closed from any screen. A close request with no Escape
+  pressed now goes up one level on a phone's section or screen and closes
+  the sheet on the index; one that Chrome does not let be prevented (no
+  tap since the last back) still goes up one level, once. Escape, the ×,
+  the scrim and the swipe down still close it, and a desktop's close
+  request (a tablet's back) still closes it.
+
 ## 1.92.3 — 2026-11-23
 
 A patch release for the More sheet's cards.

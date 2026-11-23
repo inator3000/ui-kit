@@ -8,6 +8,7 @@
       'ik-settings-dialog--dragging': phone && swipe.dragging.value,
     }"
     :aria-labelledby="titleId"
+    @keydown.capture="onKeydown"
     @cancel="onCancel"
     @close="onClose"
     @pointerdown="onPointerdown"
@@ -204,8 +205,12 @@
 // back affordance and the browser's back agree: a section opened from the
 // index is an entry of its own, the browser's back (Safari's edge swipe)
 // shows the index again with the sheet still open, and a second closes it.
-// An iOS home screen app has no edge swipe of its own: there a swipe right
-// from the left edge of a screen is the back button (`useEdgeSwipeBack`).
+// Android's back (Chrome's button and gesture) is no history back while
+// the sheet is open: it is a close request to the dialog, as Escape is, and
+// on a section it is the back button too (on the index, and on a desktop,
+// the close). An iOS home screen app has no edge swipe of its own: there a
+// swipe right from the left edge of a screen is the back button
+// (`useEdgeSwipeBack`).
 //
 // Focus stays inside (a native `<dialog>` on the top layer, the page
 // inert); it starts on the current section's row (the search with
@@ -420,11 +425,28 @@ function placeFocus() {
   ;(target ?? (root ? firstControl(root) : null) ?? root)?.focus({ preventScroll: true })
 }
 
-const { open: entered, onCancel: dialogCancel, onClose, onPointerdown, onClick } = useDialog({
+// A close request with no Escape pressed (Android's back): on a phone's
+// section the back button, else the close.
+function backOrClose() {
+  if (phone.value && current.value) void modal.back(backPath.value)
+  else close()
+}
+
+// What the close request the browser does not let be prevented asked for
+// (Chromium's, with no gesture since the last prevented one): the dialog's
+// own `close` follows, and goes there, once.
+let requested: (() => void) | null = null
+
+const { open: entered, onClose, onPointerdown, onClick } = useDialog({
   dialog,
   panel,
   show: () => show.value,
   dismiss: close,
+  closedByBrowser() {
+    const action = requested ?? backOrClose
+    requested = null
+    action()
+  },
   shown() {
     rendered.value = true
     void nextTick(placeFocus)
@@ -436,10 +458,27 @@ const { open: entered, onCancel: dialogCancel, onClose, onPointerdown, onClick }
 })
 defineExpose({ close, open })
 
-// Escape: the dialog's own `cancel` only (a file input's dismissed picker bubbles one too).
+// Escape's close request, told from Android's back, which presses no key.
+let escape = false
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape') return
+  escape = true
+  setTimeout(() => { escape = false })
+}
+
+// A close request: the dialog's own `cancel` only (a file input's dismissed
+// picker bubbles one too). Escape closes; Android's back goes back first.
 function onCancel(event: Event) {
   if (event.target !== dialog.value) return
-  dialogCancel(event)
+  const action = escape ? close : backOrClose
+  escape = false
+  if (!event.cancelable) {
+    requested = action
+    return
+  }
+  event.preventDefault()
+  requested = null
+  action()
 }
 
 // A new screen starts at its top; on a phone focus goes to its title.

@@ -97,6 +97,10 @@ browser's back when the entry before is that screen (so the button and the
 browser's back agree), a replace otherwise (a deep link). A section opened
 from the index is an entry of its own: the browser's back (Safari's edge
 swipe) shows the index with the sheet still open, a second back closes it.
+Android's back (Chrome's button and gesture) is no history back while the
+sheet is open: Chrome hands it to the open dialog as a close request, as it
+does Escape. On a section it is the back button, on the index it closes the
+sheet, one level per press; Escape still closes from any screen.
 An iOS home screen web app (`navigator.standalone`) has no edge swipe of its
 own; there a swipe right from the screen's left edge (starting within 24px,
 64px or more) is the back button. Not on Android or a desktop installed app,

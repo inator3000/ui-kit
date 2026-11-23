@@ -428,7 +428,13 @@ test('phone, Android Chrome: its back is a close request; on a section it shows 
   })
   const androidBack = async (how = 'requestClose') => {
     const before = await page.evaluate(() => window.kitBacks)
-    await page.evaluate(how => document.querySelector('dialog.ik-settings-dialog')[how](), how)
+    await page.evaluate((how) => {
+      const dialog = document.querySelector('dialog.ik-settings-dialog')
+      if (how !== 'unpreventable') return dialog[how]()
+      // Chromium's request with no gesture since the last prevented one: a `cancel` that cannot be prevented, then the close.
+      dialog.dispatchEvent(new Event('cancel', { cancelable: false }))
+      dialog.close()
+    }, how)
     await settle(page)
     return (await page.evaluate(() => window.kitBacks)) - before
   }
@@ -467,6 +473,13 @@ test('phone, Android Chrome: its back is a close request; on a section it shows 
   assert.equal(await androidBack('close'), 1)
   state = await look(page)
   assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position])
+
+  await toSection()
+  assert.equal(await androidBack('unpreventable'), 1, 'the cancel and the close that follows it: one step')
+  state = await look(page)
+  assert.deepEqual([state.path, state.open, state.heading], ['/settings', true, 'Settings'])
+  assert.equal(await androidBack('unpreventable'), 1)
+  assert.deepEqual([(await look(page)).path, (await look(page)).open], ['/things', false])
 
   // Escape is still the close, past the section and the index.
   await toSection()
