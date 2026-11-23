@@ -207,8 +207,11 @@ const emit = defineEmits<{
 .ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:focus-visible {
   outline: none;
 }
+/* The ring an outline on the inset, so a pointer's focus drops it with the
+   kit's other rings (modality.css), which also drops this fill. */
 .ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:focus-visible::before {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline-offset: -2px;
 }
 .ik-sort-chip__divider {
   /* The hairline is the arrow's end's first pixel, drawn over it: the end

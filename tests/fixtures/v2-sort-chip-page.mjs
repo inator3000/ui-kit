@@ -5,7 +5,10 @@
 // icons alone on a phone; a small pair in the 242px a 320px phone's toolbar
 // line has, wrapping as that line does (#pair-narrow).
 import { createApp, h, ref } from 'vue'
-import { icons, SegmentedPicker, SortChip } from '../../dist/v2.js'
+import { icons, installInputModality, SegmentedPicker, SortChip } from '../../dist/v2.js'
+
+// The kit's rings follow the last input, as in an app (AppScaffold installs it).
+installInputModality()
 
 const options = [
   { value: 'name', label: 'Name' },

@@ -25,9 +25,9 @@ iPhone.
   back when the last closes), so the browser's pull to refresh has nothing
   to start from either. A drag on a sheet's bar cancels its `touchmove`s
   (`SettingsDialog`, `Modal`), and More's grip takes the touch whole.
-- `SettingsDialog` on a phone: in an installed app (`display-mode:
-  standalone`, which has no edge swipe of its own) a swipe right from the
-  left edge of a screen is its back button. In a browser tab Safari's edge
+- `SettingsDialog` on a phone: in an iOS home screen app
+  (`navigator.standalone`, which has no edge swipe of its own) a swipe right
+  from the left edge of a screen is its back button. In a browser tab Safari's edge
   swipe is the browser's back, which already showed the index with the sheet
   open and closed it on a second back; that, the ×, Escape and a reload on a
   section are now covered from More too.
@@ -37,8 +37,9 @@ iPhone.
 - `SortChip`: hovered, pressed, open or focused, the field's highlight is the
   whole left part, the ⇅ glyph with it, one inset 2px in from the pill's
   edge that follows its left curve up to the hairline; a pointer on the
-  glyph is on the field. Keyboard focus is a ring inside that inset. The
-  arrow keeps its own highlight.
+  glyph is on the field. Keyboard focus is a ring inside that inset (an
+  outline, off with the kit's other rings after a pointer). The arrow keeps
+  its own highlight.
 
 ### Changed
 

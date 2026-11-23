@@ -190,6 +190,7 @@ const lit = () => page.evaluate(() => {
   const alpha = (/rgba?\(([^)]+)\)/.exec(lit.backgroundColor)?.[1].split(',')[3] ?? '1').trim()
   return {
     lit: lit.content !== 'none' && lit.backgroundColor !== 'transparent' && parseFloat(alpha) > 0,
+    ring: lit.outlineStyle !== 'none' && parseFloat(lit.outlineWidth) > 0,
     covers: box.left <= glyph.left && box.right >= glyph.right && box.top <= glyph.top && box.bottom >= glyph.bottom,
     inset: [box.left - outer.left, box.top - outer.top, outer.bottom - box.bottom].map(n => Math.round(n * 2) / 2),
     toHairline: Math.abs(box.right - hairline.left) <= 0.5,
@@ -236,6 +237,38 @@ test('the field\'s highlight covers the ⇅ glyph as one inset on the pill\'s le
       assert.equal(seen.toHairline, true, `${at}: up to the hairline`)
       assert.equal(seen.square, true, `${at}: square at the hairline, the arrow apart`)
     }
+    assert.equal(states.focus.ring, true, `${width}: the keyboard's focus rings the inset`)
+    await page.evaluate(() => document.activeElement.blur())
+  }
+})
+
+// After a click the field keeps the focus, and Chromium can make it
+// `:focus-visible` on a later key, Shift alone included: the ring and the
+// fill are the keyboard's, so while the last input was a pointer
+// (`data-inator-modality="pointer"`) the focused field shows neither
+// (modality.css). The state is set here as it stands then: the field
+// `:focus-visible` (reached with Tab), the last input a pointer.
+test('a focused field shows no ring and no fill while the last input was a pointer', { skip }, async () => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 700 })
+    await page.waitForTimeout(150)
+    await page.mouse.move(1, 1)
+    await page.evaluate(() => document.activeElement?.blur())
+    await page.focus('#manual .ik-select-chip__button')
+    await page.keyboard.press('Shift+Tab')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Shift+Tab')
+    const focused = () => page.evaluate(() => document.activeElement.matches('#sorted .ik-select-chip__button:focus-visible'))
+    // #manual follows #sorted's arrow: back to #sorted's field.
+    for (let step = 0; step < 4 && !(await focused()); step++) await page.keyboard.press('Shift+Tab')
+    assert.equal(await focused(), true, `${width}: the field focused by the keyboard`)
+    const keyboard = await highlight()
+    assert.deepEqual([keyboard.ring, keyboard.lit], [true, true], `${width}: the keyboard's focus rings and lights it`)
+    await page.evaluate(() => { document.documentElement.dataset.inatorModality = 'pointer' })
+    const pointer = await highlight()
+    assert.equal(await focused(), true)
+    assert.deepEqual([pointer.ring, pointer.lit], [false, false], `${width}: the last input a pointer: no ring, no fill`)
     await page.evaluate(() => document.activeElement.blur())
   }
 })

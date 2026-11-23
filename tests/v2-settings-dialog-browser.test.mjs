@@ -347,7 +347,7 @@ test('phone, from More: a section is an entry of its own; back shows the index, 
   await page.close()
 })
 
-test('phone, an installed app: a swipe right from the left edge of a section is its back; in a browser tab the browser\'s goes back once', { skip }, async () => {
+test('phone, an iOS home screen app: a swipe right from the left edge of a section is its back; in a browser tab or another installed app the sheet leaves it to the browser', { skip }, async () => {
   const page = await open('/things', { ...PHONE, hasTouch: true })
   const cdp = await page.context().newCDPSession(page)
   const swipe = async (fromX, toX, y = 420) => {
@@ -362,13 +362,32 @@ test('phone, an installed app: a swipe right from the left edge of a section is 
   await settle(page)
   await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
   await settle(page)
-  // A browser tab: the browser's own edge swipe (Chromium's, as Safari's) goes back, once.
+  // The kit's own goes back (`router.back()` is `history.go(-1)`); a browser's swipe calls neither.
+  await page.evaluate(() => {
+    window.kitBacks = 0
+    for (const name of ['go', 'back']) {
+      const own = history[name].bind(history)
+      history[name] = (...args) => { window.kitBacks += 1; return own(...args) }
+    }
+  })
+  const kitBacks = () => page.evaluate(() => window.kitBacks)
+  // A browser tab: the browser's own edge swipe (Chromium's, as Safari's) goes back, the sheet's does not.
   await swipe(4, 220)
   assert.deepEqual([(await look(page)).path, (await look(page)).open], ['/settings', true], 'the browser went back, and only once')
+  assert.equal(await kitBacks(), 0, 'a browser tab: the sheet did not go back as well')
+  // An Android or desktop installed app (`display-mode: standalone`, no `navigator.standalone`): its own back gesture, not the sheet's.
+  await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
+  await settle(page)
+  await page.evaluate(() => {
+    const own = window.matchMedia.bind(window)
+    window.matchMedia = query => (query.includes('display-mode') ? { ...own('(min-width: 0px)'), matches: true, media: query } : own(query))
+  })
+  await swipe(4, 220)
+  assert.equal(await kitBacks(), 0, 'display-mode standalone alone: the sheet did not go back')
   await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
   await settle(page)
 
-  // An installed app: no swipe of the browser's (here turned off), the sheet's own.
+  // An iOS home screen app: no swipe of the browser's (here turned off), the sheet's own.
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'standalone', { value: true, configurable: true })
     document.addEventListener('touchmove', event => event.preventDefault(), { passive: false })
@@ -376,6 +395,7 @@ test('phone, an installed app: a swipe right from the left edge of a section is 
   await swipe(4, 220)
   let state = await look(page)
   assert.deepEqual([state.path, state.open, state.heading], ['/settings', true, 'Settings'], 'the edge swipe went back to the index')
+  assert.equal(await kitBacks(), 1, 'the sheet went back, once')
   await page.click('.ik-settings-dialog__index a:has-text("Workspaces")')
   await settle(page)
   await swipe(120, 340)

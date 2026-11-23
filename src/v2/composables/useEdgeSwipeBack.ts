@@ -4,13 +4,14 @@ export const EDGE_SWIPE_START_PX = 24
 export const EDGE_SWIPE_BACK_PX = 64
 
 /**
- * Whether the page runs as an installed app (a home screen web app): iOS
- * gives one no edge swipe of its own, a Safari tab has the browser's.
+ * Whether the page runs as an iOS home screen web app (`navigator.standalone`,
+ * iOS's alone): iOS gives one no edge swipe of its own, a Safari tab has the
+ * browser's. Not `display-mode: standalone`, which an Android or desktop
+ * installed app matches too: Android's back gesture is on that same edge.
  */
 export function runsStandalone(): boolean {
   if (typeof window === 'undefined') return false
-  if ((window.navigator as Navigator & { standalone?: boolean }).standalone === true) return true
-  return window.matchMedia?.('(display-mode: standalone)').matches ?? false
+  return (window.navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
 export type EdgeSwipeBack = {
@@ -21,7 +22,7 @@ export type EdgeSwipeBack = {
 }
 
 /**
- * The browser's edge swipe for an installed app: a mostly horizontal drag
+ * The browser's edge swipe for an iOS home screen app: a mostly horizontal drag
  * right of at least `EDGE_SWIPE_BACK_PX` that starts within
  * `EDGE_SWIPE_START_PX` of the left edge calls `back`. Only where
  * `runsStandalone()`, so a Safari tab does not go back twice. `enabled`

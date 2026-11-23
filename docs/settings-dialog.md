@@ -97,9 +97,10 @@ browser's back when the entry before is that screen (so the button and the
 browser's back agree), a replace otherwise (a deep link). A section opened
 from the index is an entry of its own: the browser's back (Safari's edge
 swipe) shows the index with the sheet still open, a second back closes it.
-An installed app (a home screen web app, `display-mode: standalone`) has no
-edge swipe of its own; there a swipe right from the screen's left edge
-(starting within 24px, 64px or more) is the back button.
+An iOS home screen web app (`navigator.standalone`) has no edge swipe of its
+own; there a swipe right from the screen's left edge (starting within 24px,
+64px or more) is the back button. Not on Android or a desktop installed app,
+whose own back gesture would go back a second time.
 
 **Closing**: the ×, Escape, a click on the scrim, the swipe. It goes back
 through the history to the page the dialog was opened over (past every screen

@@ -204,8 +204,8 @@
 // back affordance and the browser's back agree: a section opened from the
 // index is an entry of its own, the browser's back (Safari's edge swipe)
 // shows the index again with the sheet still open, and a second closes it.
-// An installed app has no edge swipe of its own: there a swipe right from
-// the left edge of a screen is the back button (`useEdgeSwipeBack`).
+// An iOS home screen app has no edge swipe of its own: there a swipe right
+// from the left edge of a screen is the back button (`useEdgeSwipeBack`).
 //
 // Focus stays inside (a native `<dialog>` on the top layer, the page
 // inert); it starts on the current section's row (the search with
@@ -402,7 +402,7 @@ function goBack(event: MouseEvent) {
   void modal.back(backPath.value)
 }
 
-// An installed app's edge swipe on a phone's screen: its back button.
+// An iOS home screen app's edge swipe on a phone's screen: its back button.
 const edge = useEdgeSwipeBack(() => phone.value && show.value && Boolean(current.value), () => void modal.back(backPath.value))
 
 // The dialog's content is there while it is shown and through its leave.

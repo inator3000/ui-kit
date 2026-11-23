@@ -26,6 +26,11 @@
   background: transparent;
 }
 
+/* The sort pill's field lights its inset for the keyboard's focus too: not for a pointer's (still while it is pressed or its list is open). */
+:root[data-inator-modality="pointer"] .ik-sort-chip .ik-sort-chip__field:not(.ik-select-chip--open) .ik-select-chip__button:focus-visible:not(:hover, :active)::before {
+  background: transparent;
+}
+
 /* With no pointer that hovers, a finger's last row keeps `:hover`: not lit for that. */
 @media not ((hover: hover) and (pointer: fine)) {
   :root[data-inator-modality="pointer"] .ik-row--interactive:has(:focus-visible)::before {
