@@ -481,12 +481,23 @@ test('phone, Android Chrome: its back is a close request; on a section it shows 
   assert.equal(await androidBack('unpreventable'), 1)
   assert.deepEqual([(await look(page)).path, (await look(page)).open], ['/things', false])
 
-  // Escape is still the close, past the section and the index.
-  await toSection()
-  await page.keyboard.press('Escape')
-  await settle(page)
-  state = await look(page)
-  assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position], 'Escape closed it')
+  // Escape is still the close, past the section and the index: with focus inside, on the body, and when Chromium
+  // does not let its request be prevented.
+  for (const how of ['focus inside', 'focus on the body', 'unpreventable']) {
+    await toSection()
+    if (how === 'focus on the body') await page.evaluate(() => document.activeElement.blur())
+    if (how === 'unpreventable') {
+      await page.evaluate(() => {
+        const dialog = document.querySelector('dialog.ik-settings-dialog')
+        document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+        dialog.dispatchEvent(new Event('cancel', { cancelable: false }))
+        dialog.close()
+      })
+    } else await page.keyboard.press('Escape')
+    await settle(page)
+    state = await look(page)
+    assert.deepEqual([state.path, state.open, state.position], ['/things', false, start.position], `Escape, ${how}: closed`)
+  }
   await page.close()
 })
 

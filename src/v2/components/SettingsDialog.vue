@@ -8,7 +8,6 @@
       'ik-settings-dialog--dragging': phone && swipe.dragging.value,
     }"
     :aria-labelledby="titleId"
-    @keydown.capture="onKeydown"
     @cancel="onCancel"
     @close="onClose"
     @pointerdown="onPointerdown"
@@ -217,7 +216,7 @@
 // `searchable`) on a desktop and on the screen's title on a phone, and
 // moves to the new screen's title when a phone screen changes. The
 // browser puts it back where it was on close.
-import { computed, h, markRaw, nextTick, provide, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, h, markRaw, nextTick, onBeforeUnmount, provide, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useDialog, firstControl } from '../composables/useDialog'
 import { useEdgeSwipeBack } from '../composables/useEdgeSwipeBack'
@@ -459,12 +458,19 @@ const { open: entered, onClose, onPointerdown, onClick } = useDialog({
 defineExpose({ close, open })
 
 // Escape's close request, told from Android's back, which presses no key.
+// Heard on the document: with focus on the body (the control that had it
+// gone or disabled) Escape still asks the dialog to close.
 let escape = false
 function onKeydown(event: KeyboardEvent) {
   if (event.key !== 'Escape') return
   escape = true
   setTimeout(() => { escape = false })
 }
+watch(show, (visible) => {
+  if (visible) document.addEventListener('keydown', onKeydown, true)
+  else document.removeEventListener('keydown', onKeydown, true)
+}, { immediate: true })
+onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown, true))
 
 // A close request: the dialog's own `cancel` only (a file input's dismissed
 // picker bubbles one too). Escape closes; Android's back goes back first.
