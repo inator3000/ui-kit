@@ -64,7 +64,9 @@
           @click="setScope(one.key)"
         >{{ one.label }}</button>
       </div>
-      <div v-if="hintChips.length" class="ik-gsearch__hints" role="group" :aria-label="hintsLabel">
+      <!-- The scope Tab took, for a screen reader: the focus stays in the field. -->
+      <span class="ik-gsearch__announce" role="status">{{ scopeNews }}</span>
+      <div v-if="hintChips.length" ref="hintRow" class="ik-gsearch__hints" role="group" :aria-label="hintsLabel" @keydown="onHintKeydown">
         <button
           v-for="(chip, at) in hintChips"
           :key="at"
@@ -156,6 +158,7 @@
         <span><kbd>{{ mac ? '⌘' : 'Ctrl' }}</kbd><kbd>↵</kbd> new tab</span>
         <span v-if="completions.length"><kbd>Tab</kbd> complete</span>
         <span v-else><kbd>Tab</kbd> scope</span>
+        <span v-if="hintChips.length"><kbd>→</kbd> chips</span>
         <span class="ik-gsearch__keys-end"><kbd>Esc</kbd> close</span>
       </footer>
     </div>
@@ -255,6 +258,8 @@ const held = ref(0)
 const input = ref<HTMLInputElement | null>(null)
 const text = ref('')
 const scope = ref<string | null>(null)
+const scopeNews = ref('')
+const hintRow = ref<HTMLElement | null>(null)
 const active = ref(0)
 // What the user moved to (arrows, pointer) since the text last changed, by
 // the row's `choice`: an answer coming in renumbers the rows and may demote
@@ -607,6 +612,7 @@ watch(show, value => {
     text.value = ''
     caret.value = 0
     scope.value = null
+    scopeNews.value = ''
   }
 }, { immediate: true })
 watch(() => props.workspace, () => { cache.clear(); recent.value = recents.read() })
@@ -652,6 +658,11 @@ function onKeydown(event: KeyboardEvent) {
     // phone's Tab (a keyboard on a tablet) goes on to the controls.
     event.preventDefault()
     stepScope(event.shiftKey ? -1 : 1)
+    scopeNews.value = `${props.scopeLabel}: ${scopeChoices.value.find(one => one.key === scope.value)!.label}`
+  } else if (event.key === 'ArrowRight' && hintChips.value.length && atEnd(event.target as HTMLInputElement)) {
+    // Past the text's end the chips: Tab is the scope's, so they have a key of their own.
+    event.preventDefault()
+    hintRow.value?.querySelector<HTMLElement>('.ik-gsearch__hint')?.focus()
   } else if (event.key === 'Enter') {
     event.preventDefault()
     if (busy.value && chosen.value === null) {
@@ -672,6 +683,27 @@ function onKeydown(event: KeyboardEvent) {
 function setScope(key: string | null) {
   scope.value = key
   input.value?.focus({ preventScroll: true })
+}
+
+const atEnd = (field: HTMLInputElement) =>
+  field.selectionStart === field.value.length && field.selectionEnd === field.value.length
+
+// On a chip: ←/→ to the one before or after, ← from the first and Escape
+// back to the field, where the caret was.
+function onHintKeydown(event: KeyboardEvent) {
+  const chips = [...(hintRow.value?.querySelectorAll<HTMLElement>('.ik-gsearch__hint') ?? [])]
+  const at = chips.indexOf(event.target as HTMLElement)
+  if (at < 0) return
+  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+    event.preventDefault()
+    const next = chips[at + (event.key === 'ArrowRight' ? 1 : -1)]
+    if (next) next.focus()
+    else if (event.key === 'ArrowLeft') input.value?.focus({ preventScroll: true })
+  } else if (event.key === 'Escape') {
+    event.preventDefault()
+    event.stopPropagation()
+    input.value?.focus({ preventScroll: true })
+  }
 }
 
 function stepScope(by: 1 | -1) {
@@ -884,6 +916,7 @@ defineExpose({ focus: () => input.value?.focus() })
 .ik-gsearch__scope:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
 
 /* A suggest source's chips: quiet, they add to the field. */
+.ik-gsearch__announce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ik-gsearch__hints { display: flex; gap: 6px; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--color-border); }
 .ik-gsearch__hint {
   flex: none;

@@ -103,6 +103,39 @@ test('with completions and scope chips, Tab completes and leaves the scope as it
   }
 })
 
+test('from the keyboard alone: Tab takes a scope and says so, → past the text reaches the chips, Enter takes one', { skip }, async () => {
+  const scoped = await openRoutedPage('../fixtures/global-search-hints-page.mjs', '/?scopes=2')
+  try {
+    await scoped.evaluate(() => window.ready)
+    await scoped.locator('body').click({ position: { x: 900, y: 600 } })
+    await scoped.keyboard.press('/')
+    await scoped.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
+    await scoped.waitForFunction(() => document.querySelector('.ik-gsearch__hint'))
+    const focused = () => scoped.evaluate(() => document.activeElement?.classList.contains('ik-gsearch__input') ? 'field' : document.activeElement?.textContent)
+    await scoped.keyboard.press('Tab')
+    assert.equal(await scoped.locator('.ik-gsearch__scope[aria-checked="true"]').textContent(), 'Things')
+    assert.equal(await scoped.getByRole('status').filter({ hasText: 'Search in' }).textContent(), 'Search in: Things', 'a screen reader hears the scope')
+    await scoped.keyboard.press('ArrowRight')
+    assert.equal(await focused(), 'class:', '→ past the text is the first chip')
+    await scoped.keyboard.press('ArrowRight')
+    assert.equal(await focused(), 'tag:')
+    await scoped.keyboard.press('ArrowLeft')
+    await scoped.keyboard.press('ArrowLeft')
+    assert.equal(await focused(), 'field', '← from the first chip is the field')
+    await scoped.keyboard.press('ArrowRight')
+    await scoped.keyboard.press('Escape')
+    assert.equal(await focused(), 'field', 'Escape on a chip is the field')
+    assert.equal(await scoped.locator('dialog.ik-gsearch[open]').count(), 1, 'and the search stays open')
+    await scoped.keyboard.press('ArrowRight')
+    await scoped.keyboard.press('ArrowRight')
+    await scoped.keyboard.press('Enter')
+    assert.equal(await scoped.locator('.ik-gsearch__input').inputValue(), 'tag:')
+    assert.equal(await focused(), 'field')
+  } finally {
+    await scoped.close()
+  }
+})
+
 test('after class: its values are suggested; the arrows choose one and Enter puts it in the field', { skip }, async () => {
   await open()
   await page.keyboard.type('hulk class:')

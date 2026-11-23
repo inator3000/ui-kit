@@ -41,8 +41,9 @@ const search = [
   - `Esc` clears the text, then closes.
   - With nothing to complete, `Tab` takes the next scope chip (All, then one per provider) and
     `Shift Tab` the one before, both wrapping; the focus and the caret stay in the field (1.92.2;
-    until then `Tab` moved the focus to the chips). A focused chip still moves with the arrows, and
-    a click on one takes it. On a phone `Tab` goes on to the controls as before.
+    until then `Tab` moved the focus to the chips). A polite status says the scope taken ("Search
+    in: Lists"). A focused scope chip still moves with the arrows, and a click on one takes it. On a
+    phone `Tab` goes on to the controls as before.
   - Typing `things: ssd` scopes the search the same way. A key that isn't a scope stays text, so
     `class:server` reaches the provider.
 - Local sources answer at once. Remote ones are asked 120 ms after the typing stops, and the
@@ -81,7 +82,9 @@ above.
 - `suggest(text, { caret, scope, signal })` returns `{ chips?, completions? }`, each a list of
   `{ label, detail?, text, caret }`: the field's whole text once taken, and where the caret goes.
   - `chips` are a quiet row under the field, usually the empty field's operators (`class:`,
-    `tag:`…). A click puts one in the field.
+    `tag:`…). A click puts one in the field. From the keyboard, `→` with the caret at the text's end
+    moves to the first chip (the key strip says `→ chips`); there `←`/`→` move between them, `←` from
+    the first or `Esc` goes back to the field, and `Enter` puts the chip in the field.
   - `completions` come first in the results as "Suggestions" (`cla` → `class:`, `class:` → the
     workspace's classes). The arrows reach them. `Enter` or a click on one, or `Tab` (the one
     moved to, else the first), puts it in the field. Nothing opens, and the focus and caret stay in

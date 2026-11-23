@@ -23,6 +23,11 @@ A patch release for the phone's top bar and the global search's Tab.
   `Tab` moved the focus to the chips. With completions `Tab` completes as
   before and the scope stays. A focused chip still moves with ←/→ and a
   click still takes one. On a phone `Tab` goes on to the controls as before.
+  A polite status says the scope taken ("Search in: Lists"), as the focus
+  stays in the field. The hint chips have a key of their own, since Tab no
+  longer reaches them: `→` with the caret at the text's end moves to the
+  first, `←`/`→` move between them, `←` from the first or `Esc` is the
+  field again, `Enter` takes one; the key strip says `→ chips`.
 
 ## 1.92.1 — 2026-11-23
 
