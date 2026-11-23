@@ -1,5 +1,10 @@
 <template>
-  <SettingsSection :title="title" :description="description" :busy="loading">
+  <component
+    :is="variant === 'group' ? SettingsGroup : SettingsSection"
+    :title="title"
+    :description="description"
+    v-bind="variant === 'group' ? { 'aria-busy': (loading) || undefined } : { busy: loading }"
+  >
     <template v-if="loadError && !settings">
       <SettingsRow label="Couldn’t load the single sign-on settings" :description="loadError">
         <Button size="small" @click="reload">Try again</Button>
@@ -50,7 +55,7 @@
         <p class="ik-admin-sso__hint">These come from the server’s environment: change them there and restart.</p>
       </details>
     </template>
-  </SettingsSection>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -64,13 +69,15 @@
 // a warning only for what is wrong: no client secret, a provider that signs
 // with a shared secret or none, password sign-in off while accounts have no
 // way in, no admin linked yet, break-glass. The values themselves are under
-// Details, closed.
+// Details, closed. `variant="group"` frames it as a dialog page's
+// `SettingsGroup` (`SettingsRegistrationPage`) instead of a card.
 import { computed, onMounted, ref } from 'vue'
 import { copyWithToast } from '../credentials/clipboard'
 import { ssoFailureMessage, type SsoAdminSettings, type SsoAdminTest, type SsoRoutes } from '../credentials/sso'
 import Button from './Button.vue'
 import Icon from './Icon.vue'
 import InlineNotice from './InlineNotice.vue'
+import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
 import ToneChip from './ToneChip.vue'
@@ -79,7 +86,10 @@ const props = withDefaults(defineProps<{
   routes: Pick<SsoRoutes, 'admin'>
   title?: string
   description?: string
+  /** `section`: a card of its own (`SettingsSection`); `group`: a `SettingsGroup`, as on a Settings dialog page. */
+  variant?: 'section' | 'group'
 }>(), {
+  variant: 'section',
   title: 'Single sign-on',
   description: 'Sign in with an OpenID Connect provider such as Authentik.',
 })

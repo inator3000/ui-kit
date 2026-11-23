@@ -138,7 +138,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   </table>
 
   <h2>Examples</h2>
-  <Example title="SettingsDialog: the whole Settings" description="The nav in groups: Account (Account, API tokens, Invites), Workspace (its switcher, General with the application’s Default currency row, Members, the application’s own Devices page) and Instance (Users, Registration) for an admin. The kit’s pages over the pretend servers through their adapters; every button works. A dialog on a desktop, a sheet with the groups as an index on a phone." :code="withDemo(SettingsDialogSource)" width="full">
+  <Example title="SettingsDialog: the whole Settings" description="The nav in groups: Account (Account, API tokens, Invites), Workspace (its switcher, General with the application’s Default currency row, Members, the application’s own Devices page) and Instance (Users, Registration) for an admin. The kit’s pages over the pretend servers through their adapters; every button works. A dialog on a desktop, a sheet with the groups as an index on a phone. The picker beside Open settings puts Registration’s Single sign-on section in one of its states." :code="withDemo(SettingsDialogSource)" width="full">
     <SettingsDialogExample />
   </Example>
   <Example title="AccountSettingsCard with PasswordChangeButton" description="Who is signed in, with Change password in the actions: the dialog asks for the current and the new password twice, offers the API-token switch, and refuses “wrong” as the current password to show the notice." :code="AccountSettingsSource" width="full">

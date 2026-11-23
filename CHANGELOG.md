@@ -11,9 +11,13 @@
   closed Details. A provider that signs only with HS256 or `none` is an
   error, and a missing client secret is warned about. Props are unchanged;
   `test()` is exposed beside `reload()`.
+- `SettingsRegistrationPage` looks like General: its two sections are
+  headed `SettingsGroup`s, not cards.
 
 ### Added
 
+- `AdminInviteSettings` and `AdminSsoSettings` take `variant`: `section`
+  (a card, the default, as before) or `group` (a `SettingsGroup`).
 - `SsoAdminSettings.admin_linked` (optional): `false` warns that no admin
   has linked their own account yet.
 

@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue'
 import {
-  Button, ComboBox, SettingsAccountPage, SettingsDialog, SettingsGeneralPage, SettingsGroup, SettingsHeadParts, SettingsInvitesPage,
+  Button, ComboBox, Select, SettingsAccountPage, SettingsDialog, SettingsGeneralPage, SettingsGroup, SettingsHeadParts, SettingsInvitesPage,
   SettingsMembersPage, SettingsRegistrationPage, SettingsRow, SettingsTokensPage, SettingsUsersPage, ToneChip, navIcons,
   settingsSections, useInviteManager, useModalRoute, usePasswordChange, useTokenManager, useToast,
   type SettingsDialogSection, type SettingsMember, type SettingsMemberRoutes,
 } from '@inator/ui-kit/v2'
 import { adminServer, inviteServer, manyInvites, manyTokens, manyUsers, tokenServer } from './credentialDemo'
+import { ssoDemoStates, ssoServer, type SsoDemoState } from './ssoDemo'
 
 // A whole Settings dialog over pretend servers, as an application wires it:
 // the route is the dialog (`modalRoute('/settings/:rest(.*)*')`), every page
@@ -54,6 +55,10 @@ const password = usePasswordChange({ api: { post: async () => { await new Promis
 const tokens = useTokenManager(tokenServer(manyTokens()))
 const invites = useInviteManager(inviteServer(manyInvites()))
 const instance = adminServer(manyUsers())
+// Registration's Single sign-on section, in the state picked beside Open settings.
+const ssoState = ref<SsoDemoState | 'none'>('untested')
+const ssoOptions = [{ value: 'none', label: 'No single sign-on' }, ...ssoDemoStates]
+const sso = computed(() => (ssoState.value === 'none' ? undefined : ssoServer(ssoState.value)))
 // Members: a new routes object for another workspace, so the page reads it again.
 const memberRoutes = computed<SettingsMemberRoutes>(() => {
   const ws = workspace.value
@@ -80,6 +85,7 @@ const currencies = [
   <div class="settings-demo">
     <Button variant="primary" @click="modal.push('/settings')">Open settings</Button>
     <Button @click="admin = !admin">{{ admin ? 'Signed in as an admin' : 'Signed in as a member' }}</Button>
+    <Select v-model="ssoState" :options="ssoOptions" aria-label="Single sign-on" class="settings-demo__sso" />
   </div>
 
   <SettingsDialog
@@ -120,7 +126,7 @@ const currencies = [
         </SettingsGroup>
       </template>
       <SettingsUsersPage v-else-if="section === 'users'" :routes="instance" current-user-id="u1" can-delete base-url="https://things.example.test" />
-      <SettingsRegistrationPage v-else-if="section === 'registration'" :routes="instance" />
+      <SettingsRegistrationPage v-else-if="section === 'registration'" :key="ssoState" :routes="instance" :sso="sso" />
     </template>
   </SettingsDialog>
 </template>

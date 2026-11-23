@@ -1,5 +1,10 @@
 <template>
-  <SettingsSection :title="title" :description="description" :busy="loading || saving">
+  <component
+    :is="variant === 'group' ? SettingsGroup : SettingsSection"
+    :title="title"
+    :description="description"
+    v-bind="variant === 'group' ? { 'aria-busy': (loading || saving) || undefined } : { busy: loading || saving }"
+  >
     <template v-if="loadError && !settings">
       <SettingsRow label="Couldn’t load the settings" :description="loadError">
         <Button size="small" @click="reload">{{ retryLabel }}</Button>
@@ -16,7 +21,7 @@
         <Select :id="`${uid}-expiry`" :model-value="settings.invite_default_expires_in" :options="expiryOptions" :disabled="saving" @update:model-value="value => save({ invite_default_expires_in: String(value) })" />
       </SettingsRow>
     </template>
-  </SettingsSection>
+  </component>
 </template>
 
 <script setup lang="ts">
@@ -29,12 +34,15 @@
 // `SettingsRow` that saves on change. The lifetimes offered stop at the
 // server's maximum. A refused save comes back as a toast and the row shows
 // the stored value again; `saved` carries the settings after a save.
+// `variant="group"` frames the rows as a dialog page's `SettingsGroup`
+// (`SettingsRegistrationPage`) instead of a card.
 import { computed, onMounted, ref, useId } from 'vue'
 import { invitePresetsWithin, lifetimeLabel, type AdminSettingsRoutes, type KitAdminSettings } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
 import { useToast } from '../toast'
 import Button from './Button.vue'
 import Select from './Select.vue'
+import SettingsGroup from './SettingsGroup.vue'
 import SettingsRow from './SettingsRow.vue'
 import SettingsSection from './SettingsSection.vue'
 import type { SelectOption } from './select'
@@ -46,7 +54,10 @@ const props = withDefaults(defineProps<{
   retryLabel?: string
   /** The lifetimes offered, as `[value, label]`; the server's maximum trims them. */
   presetExpiries?: readonly (readonly [string, string])[]
+  /** `section`: a card of its own (`SettingsSection`); `group`: a `SettingsGroup`, as on a Settings dialog page. */
+  variant?: 'section' | 'group'
 }>(), {
+  variant: 'section',
   title: 'Invites and registration',
   description: 'Who can make an account here, and how.',
   retryLabel: 'Try again',

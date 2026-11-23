@@ -187,6 +187,38 @@ test('the settings save on change, and the lifetimes stop at the server\'s maxim
   assert.match(document.body.textContent, /Nobody can make an account/)
 })
 
+// The Registration page is a page of the Settings dialog like General: its
+// sections are headed groups of rows, not cards of their own. Mounted alone,
+// the two sections keep their card.
+test('the Registration page shows its sections as the dialog’s groups; alone they stay cards', async () => {
+  const routes = {
+    settings: async () => ({ registration_mode: 'invite', invite_creators: 'admins', invite_default_expires_in: '7d', invite_max_expires_in: null }),
+    updateSettings: async () => assert.fail('no save'),
+  }
+  const sso = { admin: {
+    settings: async () => ({
+      configured: true, enabled: true, label: 'Authentik', issuer: 'https://auth.example.org/', client_id: 'thing',
+      client_secret_set: true, redirect_uri: 'https://app.test/api/auth/oidc/sso/callback', registration: false,
+      password_login: true, password_login_effective: true, password_login_lockout: null, accounts_without_sso: 0, break_glass: false,
+    }),
+    test: async () => assert.fail('no test'),
+  } }
+  const headings = selector => [...document.querySelectorAll(selector)].map(heading => heading.textContent.trim())
+
+  mounted = mount(v2.SettingsRegistrationPage, { routes, sso })
+  await flush()
+  assert.deepEqual(headings('.ik-settings-group__title'), ['Invites and registration', 'Single sign-on'])
+  assert.equal(document.querySelectorAll('.ik-card.ik-settings-section').length, 0)
+  assert.ok(document.querySelector('select'), 'the registration rows are there')
+  assert.match(document.body.textContent, /https:\/\/app\.test\/api\/auth\/oidc\/sso\/callback/)
+  mounted.unmount()
+
+  mounted = mount(AdminInviteSettings, { routes })
+  await flush()
+  assert.equal(document.querySelectorAll('.ik-settings-section').length, 1)
+  assert.equal(document.querySelectorAll('.ik-settings-group').length, 0)
+})
+
 test('an invite kept only as a hash shows its last four characters, offers no copy and is revoked by id', async () => {
   const revoked = []
   mounted = mount(InviteList, {
