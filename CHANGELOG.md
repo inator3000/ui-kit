@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+## 1.91.0 — 2026-11-23
+
+A minor release: an opt-in tab bar for phones, and a desktop account menu
+that keeps Sign out in view with many workspaces. The phone frame changes
+only for an app that passes `phoneTabs`. No API is removed or renamed.
+
+### Added
+
+- Phone tab bar (docs/phone-tabs.md): `AppScaffold`'s new `phoneTabs`
+  replaces the phone's ☰ and drawer with a tab bar at the foot, at most
+  five slots. `menuItem(…, { phoneTab: true })` marks the four that get a
+  tab when the nav has more than fits; the rest, the account, the
+  workspaces, Settings and Sign out are in More's sheet (`AppMoreSheet`):
+  the profile row folds the workspaces and `workspaceNav` out, the pages
+  without a tab sit in a card of their own (a group folds its pages out),
+  Settings and Sign out in the last card, always in view. Long lists
+  scroll inside their cards, n+½ rows high. `phoneTabsMore` (`auto` |
+  `always`; without an `account` More always stays while `bottomNav` has
+  entries), `phoneTabsStyle` (`docked` | `floating`: a glass pill over
+  the page, the pane padded by `--ik-app-tabs-height`), `phoneAction` (a
+  centre "+"), `moreLabel`. The split is exported as `phoneTabs()` with
+  `PHONE_TAB_SLOTS`, and the bar as `AppTabBar`.
+- Sign out from More asks first, in the kit's confirm sheet; its words
+  are `signOutConfirmTitle`, `signOutConfirmText` and
+  `signOutConfirmLabel`.
+- `PageShell`'s content comes in with a 160ms fade, opacity only (none
+  with reduced motion).
+- `.inator-glass` is solid without `backdrop-filter` or with
+  `prefers-reduced-transparency`.
+
+### Changed
+
+- Desktop account menu (`AppAccount`): with more than seven workspaces
+  the list scrolls on its own, 7½ rows high, and opens with the current
+  one in view; Manage workspaces, Settings and Sign out stay under it,
+  and in a short window the list gives way first. Up to seven nothing
+  changes.
+
 ## 1.90.0 — 2026-11-22
 
 A minor release: global search for backend-kit 1.18.0's `GET /search`. The
