@@ -134,3 +134,16 @@ for (const style of ['floating', 'docked']) {
     })
   }
 }
+
+test('every route a tab and no account: More still holds Settings and Sign out, and Sign out is reached', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?routes=3&account=0&split=auto', phone)
+  const tabs = await page.locator('.ik-app-tabs a').allTextContents()
+  assert.deepEqual(tabs.map(text => text.trim()), ['Dashboard', 'Things', 'Lists'])
+  await openMore(page)
+  assert.equal(await page.locator(`${sheet}[open]`).getByText('Settings', { exact: true }).count(), 1)
+  await inSheet(page, 'button', 'Sign out').click()
+  const confirm = page.locator('dialog.ik-confirm[open]')
+  await confirm.getByRole('button', { name: 'Sign out', exact: true }).click()
+  assert.deepEqual(await until(page, () => [...window.state.selected], ['__logout']), ['__logout'])
+  await page.close()
+})

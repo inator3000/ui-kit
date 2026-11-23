@@ -645,7 +645,13 @@ const drawerIn = drawerDialog.open
 // The phone's tab bar, when the application turns it on.
 const tabsOn = computed(() => props.phoneTabs)
 const tabBar = useTemplateRef<InstanceType<typeof AppTabBar>>('tabBar')
-const tabSplit = computed(() => splitPhoneTabs(props.nav, { action: !!props.phoneAction, more: props.phoneTabsMore }))
+// Without an account there is no account button to open the sheet from:
+// More stays whenever the sheet has something to hold (Settings, Sign out).
+const sheetEntries = computed(() => props.bottomNav.some(entry => entry.type !== 'divider'))
+const tabSplit = computed(() => splitPhoneTabs(props.nav, {
+  action: !!props.phoneAction,
+  more: props.phoneTabsMore === 'always' || (!props.account && sheetEntries.value) ? 'always' : 'auto',
+}))
 const accountFlag = computed(() => props.bottomNav.some(entry => entry.type !== 'divider' && navBadge(entry) !== ''))
 
 // Global search: shown signed in, off the public pages and focus mode.
