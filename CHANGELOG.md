@@ -6,7 +6,8 @@
 
 - v2 notifications (docs/notifications.md), the browser half of backend-kit's
   `notifications`: `useNotificationInbox` (polled unread count, pages, read
-  and unread with rollback, read-all up to the newest row shown),
+  and unread with rollback, read-all up to the newest row shown;
+  `navigate`, or `fullNavigation` after the read is answered),
   `NotificationBell` (badge `9+`, popover on desktop, sheet on phones),
   `NotificationList`, `NotificationPreferences` (event × channel checkboxes
   for the channels the server delivers, quiet hours, and where the

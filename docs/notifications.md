@@ -33,11 +33,13 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   while the tab is visible and at once when it comes back (`pollMs`).
 - Opening the bell loads the newest page (desktop: a popover under it; phone:
   the kit's bottom sheet). Pressing a row marks it read, closes the panel and
-  goes to its link; without `navigate` (a full navigation) the page leaves
-  only once the read is answered, so it is not aborted. Escape closes the
+  goes to its link; without `navigate` (a full navigation, `fullNavigation`,
+  default `location.assign`) the page leaves only once the read is answered,
+  so it is not aborted. Escape closes the
   panel, also after a control that took focus with it went away (Mark all as
   read, Try again, Show older). A failed load is `inbox.error` (`load` or
-  `more`), shown with the list's `loadFailed` / `moreFailed` labels. The dot at a row's end flips read/unread. "Mark all as
+  `more`), shown with the list's `loadFailed` / `moreFailed` labels; Try
+  again fetches what failed (`more`: the older page, keeping the rows shown). The dot at a row's end flips read/unread. "Mark all as
   read" sends the newest row shown (`up_to`), so one arriving meanwhile stays
   unread. A change the server refuses is put back.
 

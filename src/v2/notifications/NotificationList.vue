@@ -14,7 +14,7 @@
     <InlineNotice v-if="inbox.error.value" tone="error">
       {{ inbox.error.value === 'more' ? labels.moreFailed : labels.loadFailed }}
       <template #actions>
-        <Button size="small" @click="inbox.load()">{{ labels.retry }}</Button>
+        <Button size="small" @click="inbox.error.value === 'more' ? inbox.loadMore() : inbox.load()">{{ labels.retry }}</Button>
       </template>
     </InlineNotice>
     <Loading v-else-if="inbox.loading.value && !inbox.items.value.length" :label="labels.loading" />
