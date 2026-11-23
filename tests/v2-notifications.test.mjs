@@ -402,8 +402,44 @@ test('Try again after an older page failed fetches that page and keeps the rows 
   await inbox.loadMore()
   mounted = mount(NotificationList, { inbox })
   await settle()
+  const shown = () => [...document.querySelectorAll('.ik-notification-list__row')].map(li => li.textContent)
+  assert.equal(shown().length, 2, 'the rows already loaded stay in view beside the notice')
   button('Try again').click()
   await settle()
   assert.deepEqual(inbox.items.value.map(item => item.id), ['a', 'b', 'c'])
+  assert.equal(shown().length, 3)
+  assert.equal(button('Try again'), undefined, 'the notice is gone')
   assert.equal(gets.filter(path => !path.endsWith('/unread-count') && !path.includes('cursor=')).length, 1)
+})
+
+test('a ntfy Save waits for a channel save still on its way, so the older answer cannot undo it', async () => {
+  const api = prefsApi({ pushAvailable: true, ntfy: { url: 'https://ntfy.sh/old', token_set: false } })
+  const put = api.put.bind(api)
+  let release
+  const sent = []
+  api.put = async (path, body) => {
+    sent.push(Object.keys(body)[0])
+    if (body.events) await new Promise(resolve => { release = resolve })
+    return put(path, body)
+  }
+  mounted = mount(NotificationPreferences, { api })
+  await settle()
+  document.querySelectorAll('.ik-notification-prefs__channels input[type="checkbox"]')[1].click()
+  await settle()
+  type(topicInput(), 'https://ntfy.sh/new')
+  await settle()
+  button('Save').click()
+  await settle()
+  assert.deepEqual(sent, ['events'], 'the ntfy save is not sent while the channel save is out')
+  release()
+  await settle()
+  assert.deepEqual(sent, ['events', 'ntfy'])
+  assert.equal(topicInput().value, 'https://ntfy.sh/new')
+  assert.equal(document.querySelector(`${NTFY_GROUP} a[href]`).getAttribute('href'), 'https://ntfy.sh/new')
+})
+
+test('the token field tells password managers it is not the account password', async () => {
+  mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: { url: 'https://ntfy.sh/mine', token_set: false } }) })
+  await settle()
+  assert.equal(tokenInput().getAttribute('autocomplete'), 'new-password')
 })
