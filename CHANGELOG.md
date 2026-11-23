@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 1.92.2 — 2026-11-23
+
+A patch release for the phone's top bar and the global search's Tab.
+
+### Fixed
+
+- `AppScaffold` on a phone: the top bar keeps the page's edges. The
+  wordmark (or, without the tab bar, the ☰'s glyph) starts where the
+  `PageShell`'s cards do, 28px in, and the last button's glyph (the
+  search's magnifier, or the account's avatar when there is no More) ends
+  where they end; the 36px hit area runs on into the bar's padding. Both
+  were 14px from the screen's edges, so the wordmark stood 14px left of the
+  cards and the magnifier 7px past them. The bar's padding is the pane's
+  inset (`--ik-app-phone-inset`, 16px) plus the page gutter. A desktop has
+  no bar and is unchanged.
+- `GlobalSearch`: with nothing to complete, `Tab` in the field takes the
+  next scope chip and `Shift Tab` the one before, both wrapping, the focus
+  and the caret kept in the field, as the key strip's "Tab scope" says;
+  `Tab` moved the focus to the chips. With completions `Tab` completes as
+  before and the scope stays. A focused chip still moves with ←/→ and a
+  click still takes one. On a phone `Tab` goes on to the controls as before.
+
 ## 1.92.1 — 2026-11-23
 
 A patch release for the phone's bottom sheets and tab bar, from use on an
