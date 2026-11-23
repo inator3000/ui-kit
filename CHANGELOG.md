@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 1.92.0 — 2026-11-23
+
+A minor release for the global search: completions, saved searches and a
+coloured field for apps with a query language, a steadier results area, and
+the shortcut on any keyboard layout. All new parts are opt-in; a dialog
+whose sources use none of them is unchanged. No API is removed or renamed.
+
 ### Added
 
 - Global search hints, all opt-in (docs/global-search.md «Hints, saved searches and pages»):
