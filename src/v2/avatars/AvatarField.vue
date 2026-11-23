@@ -86,6 +86,16 @@ async function remove() {
   align-items: center;
   justify-content: flex-end;
 }
+/* On a phone Change sits over Remove: side by side they squeeze the e-mail
+   beside them until it breaks mid-word. */
+@media (max-width: 480px) {
+  .ik-avatar-field {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 4px;
+  }
+}
 .ik-avatar-field__input { display: none; }
 .ik-avatar-field__problem {
   flex: 1 0 100%;
