@@ -680,8 +680,11 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+// A scope taken any other way than Tab clears what Tab said, so the next
+// Tab to the same scope changes the status and is said again.
 function setScope(key: string | null) {
   scope.value = key
+  scopeNews.value = ''
   input.value?.focus({ preventScroll: true })
 }
 
@@ -710,6 +713,7 @@ function stepScope(by: 1 | -1) {
   const choices = scopeChoices.value
   const at = choices.findIndex(one => one.key === scope.value)
   scope.value = choices[(at + by + choices.length) % choices.length]!.key
+  scopeNews.value = ''
 }
 
 function onScopeKeydown(event: KeyboardEvent) {

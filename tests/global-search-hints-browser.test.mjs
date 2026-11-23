@@ -136,6 +136,28 @@ test('from the keyboard alone: Tab takes a scope and says so, → past the text 
   }
 })
 
+test('a scope taken by a click or the arrows clears what Tab said, so the next Tab to the same scope is said again', { skip }, async () => {
+  const scoped = await openRoutedPage('../fixtures/global-search-hints-page.mjs', '/?scopes=2')
+  try {
+    await scoped.evaluate(() => window.ready)
+    await scoped.locator('body').click({ position: { x: 900, y: 600 } })
+    await scoped.keyboard.press('/')
+    await scoped.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
+    const said = () => scoped.locator('.ik-gsearch__announce').textContent()
+    await scoped.keyboard.press('Tab')
+    assert.equal(await said(), 'Search in: Things')
+    await scoped.locator('.ik-gsearch__scope', { hasText: 'All' }).click()
+    assert.equal(await said(), '', 'a click clears it')
+    await scoped.keyboard.press('Tab')
+    assert.equal(await said(), 'Search in: Things')
+    await scoped.locator('.ik-gsearch__scope[aria-checked="true"]').focus()
+    await scoped.keyboard.press('ArrowLeft')
+    assert.equal(await said(), '', 'an arrow on a chip clears it')
+  } finally {
+    await scoped.close()
+  }
+})
+
 test('after class: its values are suggested; the arrows choose one and Enter puts it in the field', { skip }, async () => {
   await open()
   await page.keyboard.type('hulk class:')
