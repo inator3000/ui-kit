@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-## 2.2.1 — 2026-11-24
+## 2.3.1 — 2026-11-24
 
 A fix release: lockout protection for admins. Nothing to change in an
 application; repin to get it. backend-kit 2.3.0 and later refuse the same
