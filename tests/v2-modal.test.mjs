@@ -50,7 +50,7 @@ const opening = () => page.evaluate(() => window.opening)
 beforeEach(async () => {
   if (skip) return
   await page.evaluate(() => {
-    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'reload', 'reloadLoading', 'confirmInput', 'files', 'picker', 'aside', 'card']) window.fixture[key].value = false
+    for (const key of ['open', 'rows', 'confirm', 'dirty', 'busy', 'tall', 'lazy', 'reload', 'reloadLoading', 'confirmInput', 'files', 'picker', 'aside', 'card', 'headerAction']) window.fixture[key].value = false
     window.fixture.name.value = ''
   })
   await until(page, () => [...document.querySelectorAll('dialog')].some(dialog => dialog.open), false)
@@ -936,4 +936,28 @@ test('a card at 520px and below gives a button in the footer\'s #meta a row of i
   } finally {
     await narrow.close()
   }
+})
+
+// `#header-actions`: icon actions on the title's first line, before the ×,
+// which stays where it is without them.
+test('a centred card\'s #header-actions sit on the title\'s line before the ×, and the × does not move', { skip }, async () => {
+  await page.click('#open')
+  await settle()
+  const plain = { close: await rect('#form .ik-modal__close'), title: await rect('#form .ik-modal__title') }
+  await page.click('#cancel')
+  await settle()
+  await set('headerAction', true)
+  await page.click('#open')
+  await settle()
+  const action = await rect('#form button[aria-label="Pin"]')
+  const close = await rect('#form .ik-modal__close')
+  const title = await rect('#form .ik-modal__title')
+  assert.ok(action, 'the action is in the dialog')
+  const middle = action.top + action.height / 2
+  near(middle, close.top + close.height / 2, 'the action centred on the ×\'s line')
+  assert.ok(middle > title.top && middle < title.top + 30, `on the title's first line: ${middle} in ${title.top}…`)
+  assert.ok(action.right <= close.left, `before the ×: ${action.right} vs ${close.left}`)
+  near(close.left, plain.close.left, 'the ×\'s left as without the slot')
+  near(close.top, plain.close.top, 'the ×\'s top as without the slot')
+  near(title.left, plain.title.left, 'the title\'s left as without the slot')
 })
