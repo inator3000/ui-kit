@@ -10,6 +10,8 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // screen reader hears them in the square's name. The previews show the
 // picture at full brightness, the dimming only round the square: it once
 // spread over the whole dialog body (Misaka: "the preview looks dimmed").
+// The dimming darkens without a tint: it was a warm brown. Every preview is
+// round, as a person's picture is everywhere.
 after(closeBrowser)
 
 let page
@@ -133,3 +135,24 @@ for (const [where, viewport] of [['wide', { width: 1280, height: 800 }], ['phone
     outside.forEach((channel, i) => assert.ok(channel < colour[i] * 0.7, `outside the square dimmed: ${outside} for ${colour}`))
   })
 }
+
+test('the picture round the square is darkened, not tinted: a grey picture stays grey', { skip }, async () => {
+  const grey = [128, 128, 128]
+  await page.evaluate(colour => window.openCrop(colour), grey)
+  const stage = await page.$eval('.ik-avatar-crop__stage', node => node.getBoundingClientRect().toJSON())
+  const [outside] = await colours([[stage.x + 6, stage.y + stage.height / 2]])
+  assert.ok(outside[0] < 100, `dimmed: ${outside}`)
+  assert.ok(Math.max(...outside) - Math.min(...outside) <= 1, `no tint: ${outside}`)
+})
+
+test("every preview is round: a person's picture is round wherever it is shown", { skip }, async () => {
+  const shapes = await page.$$eval('.ik-avatar-crop__shot', nodes => nodes.map(node => {
+    const { width } = node.getBoundingClientRect()
+    return { width, radius: parseFloat(getComputedStyle(node).borderTopLeftRadius) || 0, percent: getComputedStyle(node).borderTopLeftRadius }
+  }))
+  assert.equal(shapes.length, 3)
+  for (const shape of shapes) {
+    const radius = shape.percent.endsWith('%') ? shape.width * parseFloat(shape.percent) / 100 : shape.radius
+    assert.ok(radius >= shape.width / 2 - 0.5, `round: ${JSON.stringify(shape)}`)
+  }
+})

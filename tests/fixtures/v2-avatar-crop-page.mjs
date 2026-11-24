@@ -4,8 +4,8 @@
 // dialog draws it: the crop previews and the picture inside the square at
 // full brightness, the picture outside it dimmed. The upload double records
 // each crop it is sent (`window.sent`) and answers with a URL.
-// `window.openCrop()` opens the dialog on that picture and resolves once it has
-// painted.
+// `window.openCrop(colour?)` opens the dialog on that picture (or one of
+// `colour`) and resolves once it has painted.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { AvatarCropDialog } from '../../dist/v2.js'
 
@@ -33,12 +33,12 @@ const upload = {
   },
 }
 
-function picture() {
+function picture(colour) {
   const canvas = document.createElement('canvas')
   canvas.width = 600
   canvas.height = 400
   const context = canvas.getContext('2d')
-  context.fillStyle = `rgb(${COLOUR.join(' ')})`
+  context.fillStyle = `rgb(${colour.join(' ')})`
   context.fillRect(0, 0, canvas.width, canvas.height)
   return new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
 }
@@ -56,8 +56,8 @@ createApp({
 
 const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
 
-window.openCrop = async () => {
-  state.file = await picture()
+window.openCrop = async (colour = COLOUR) => {
+  state.file = await picture(colour)
   state.show = true
   await nextTick()
   for (let frame = 0; frame < 300; frame += 1) {

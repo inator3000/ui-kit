@@ -75,3 +75,17 @@ test('size sets the box and the letters; shape, tone and color are classes and a
   await settle()
   assert.equal(root().style.getPropertyValue('--ik-avatar-size'), '36px', 'a size that is no size is the default')
 })
+
+test("the avatar's kind decides its shape: a person is round, a workspace a rounded square, whatever shape is asked", async () => {
+  const { props, root } = await avatar({ name: 'Misaka', kind: 'user', shape: 'rounded' })
+  assert.ok(root().classList.contains('ik-avatar--circle'))
+  assert.ok(!root().classList.contains('ik-avatar--rounded'))
+  props.kind = 'workspace'
+  props.shape = 'circle'
+  await settle()
+  assert.ok(root().classList.contains('ik-avatar--rounded'))
+  assert.ok(!root().classList.contains('ik-avatar--circle'))
+  props.kind = undefined
+  await settle()
+  assert.ok(root().classList.contains('ik-avatar--circle'), 'without a kind, shape as before')
+})

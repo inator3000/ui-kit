@@ -127,6 +127,7 @@ test('the AccountSettingsCard shows who is signed in, the initials where there i
   assert.equal(text('.ik-account__username'), 'Asuka Langley')
   assert.equal(text('.ik-account__secondary'), 'asuka@example.test')
   assert.equal(text('.ik-avatar__initials'), 'AL')
+  assert.ok(document.querySelector('.ik-account .ik-avatar').classList.contains('ik-avatar--circle'), "a person's picture is round")
   assert.equal(text('.ik-account__meta'), 'member since 2024')
   assert.ok(button('Sign out', card))
 })

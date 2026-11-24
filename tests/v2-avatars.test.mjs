@@ -162,6 +162,26 @@ function choose(file) {
   input.dispatchEvent(new window.Event('change'))
 }
 
+test("a person's picture is round even where a rounded frame is asked", async () => {
+  withImages(null, () => h(AccountAvatar, { name: 'Misaka Mikoto', shape: 'rounded' }))
+  await settle()
+  assert.ok(document.querySelector('.ik-avatar').classList.contains('ik-avatar--circle'))
+  assert.equal(document.querySelector('.ik-avatar--rounded'), null)
+})
+
+test("Settings → Account: the user's picture beside the name is round", async () => {
+  const transport = api()
+  withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
+    user: { name: 'misaka' },
+    avatar: useAvatarUpload({ api: transport }),
+    avatarUrl: '/api/avatars/u1/abcdef0123456789',
+  }))
+  await settle()
+  const avatars = [...document.querySelectorAll('.ik-avatar')]
+  assert.ok(avatars.length >= 1)
+  assert.ok(avatars.every(one => one.classList.contains('ik-avatar--circle')), avatars.map(one => one.className).join(' | '))
+})
+
 test('Settings → Account: a chosen file is cropped in the dialog and saved; the new picture is reported', async () => {
   const transport = api()
   const changed = []
