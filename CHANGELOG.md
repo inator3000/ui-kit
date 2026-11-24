@@ -37,7 +37,9 @@ by repinning, and the gear by listening to `@settings`.
   `settings`, `unread`, `all`, `unreadState`, `today`, `earlier`,
   `emptyHint`, `caughtUp`, `caughtUpHint`.
 - `useNotificationInbox().refreshNewest()`: the newest page's new rows on
-  top of what is loaded (optional on `NotificationInbox`).
+  top of what is loaded (optional on `NotificationInbox`); its failure is
+  the new `NotificationInboxError` `newest`, shown with the
+  `NotificationList` label `newerFailed`.
 - `notificationAge(iso, now?, locale?, style = 'long' | 'narrow')`: `narrow`
   for "5m ago".
 

@@ -41,6 +41,13 @@
       </span>
     </div>
     <div :id="bodyId" class="ik-notification-list__body" :role="tabbed ? 'tabpanel' : undefined">
+      <!-- The newest rows could not be fetched: said above the rows, which stay. -->
+      <InlineNotice v-if="inbox.error.value === 'newest'" tone="error">
+        {{ labels.newerFailed }}
+        <template #actions>
+          <Button size="small" @click="refreshNewest()">{{ labels.retry }}</Button>
+        </template>
+      </InlineNotice>
       <InlineNotice v-if="inbox.error.value === 'load'" tone="error">
         {{ labels.loadFailed }}
         <template #actions>
@@ -60,7 +67,7 @@
       <!-- Unread with nothing unread: no button, the All tab is right above.
            Unread rows the server still has past the loaded pages are not "caught up": Show older follows. -->
       <EmptyState
-        v-else-if="!shown.length && inbox.items.value.length && !olderUnread"
+        v-else-if="!shown.length && inbox.items.value.length && !olderUnread && unreadTotal <= loadedUnread"
         compact
         class="ik-notification-list__caught-up"
         :title="labels.caughtUp"
@@ -173,6 +180,8 @@ export interface NotificationListLabels {
   retry: string
   loadFailed: string
   moreFailed: string
+  /** The newest rows (one arrived while the panel was open) could not be fetched. */
+  newerFailed: string
 }
 
 const props = withDefaults(defineProps<{
@@ -222,6 +231,7 @@ const labels = computed<NotificationListLabels>(() => ({
   retry: 'Try again',
   loadFailed: 'The notifications could not be loaded',
   moreFailed: 'More notifications could not be loaded',
+  newerFailed: 'New notifications could not be loaded',
   ...props.labels,
 }))
 
@@ -251,9 +261,13 @@ watch(() => [props.inbox.unread.value, props.inbox.loading.value] as const, ([co
   if (count <= loadedUnread.value) return
   const el = root.value
   if (!el || (typeof el.checkVisibility === 'function' && !el.checkVisibility())) return
-  const inbox = props.inbox
-  void (inbox.refreshNewest ? inbox.refreshNewest() : inbox.load())
+  void refreshNewest()
 })
+
+function refreshNewest() {
+  const inbox = props.inbox
+  return inbox.refreshNewest ? inbox.refreshNewest() : inbox.load()
+}
 const tabList = computed(() => [
   { value: 'unread' as const, label: labels.value.unread, count: unreadTotal.value },
   { value: 'all' as const, label: labels.value.all },

@@ -24,7 +24,8 @@ interface InboxPage {
   next_cursor: string | null
 }
 
-export type NotificationInboxError = 'load' | 'more'
+/** `load`: the first page; `more`: an older one; `newest`: the newest page's new rows (`refreshNewest`). */
+export type NotificationInboxError = 'load' | 'more' | 'newest'
 
 export interface UseNotificationInboxOptions {
   api: NotificationInboxApi
@@ -48,7 +49,7 @@ export interface NotificationInbox {
   readonly loading: Readonly<Ref<boolean>>
   /** More rows than are loaded. */
   readonly hasMore: Readonly<Ref<boolean>>
-  /** Which load failed last (`load`: the first page, `more`: an older one); null after a success. */
+  /** Which load failed last (`load`: the first page, `more`: an older one, `newest`: the newest page's new rows); null after a success. */
   readonly error: Readonly<Ref<NotificationInboxError | null>>
   /** The first page again (the panel opened). */
   load(): Promise<void>
@@ -120,7 +121,8 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
     if (!cursor.value || loading.value) return
     const mine = generation
     loading.value = true
-    error.value = null
+    // The newest rows still missing stay said.
+    if (error.value !== 'newest') error.value = null
     try {
       const page = await fetchPage(cursor.value)
       if (mine !== generation) return
@@ -134,26 +136,38 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
     }
   }
 
-  let freshening = false
-  async function refreshNewest() {
+  // A call while one is on its way runs once more after it, so a row that
+  // arrived meanwhile is fetched too; a failure is `error = 'newest'`.
+  let freshening: Promise<void> | null = null
+  let again = false
+  async function refreshNewest(): Promise<void> {
     if (!items.value.length) return load()
-    if (freshening) return
-    freshening = true
-    const mine = generation
-    let gap = false
-    try {
-      const page = await fetchPage(null)
-      if (mine !== generation) return
-      const seen = new Set(items.value.map(item => item.id))
-      const at = page.items.findIndex(item => seen.has(item.id))
-      if (at > 0) items.value = [...page.items.slice(0, at), ...items.value]
-      gap = at === -1 && page.items.length > 0
-    } catch {
-      // The next rise of the count, or the next opening, asks again.
-    } finally {
-      freshening = false
+    if (freshening) {
+      again = true
+      return freshening
     }
-    if (gap) await load()
+    const run = async () => {
+      do {
+        again = false
+        const mine = generation
+        if (error.value === 'newest') error.value = null
+        let gap = false
+        try {
+          const page = await fetchPage(null)
+          if (mine !== generation) return
+          const seen = new Set(items.value.map(item => item.id))
+          const at = page.items.findIndex(item => seen.has(item.id))
+          if (at > 0) items.value = [...page.items.slice(0, at), ...items.value]
+          gap = at === -1 && page.items.length > 0
+        } catch {
+          if (mine === generation) error.value = 'newest'
+          return
+        }
+        if (gap) return load()
+      } while (again)
+    }
+    freshening = run().finally(() => { freshening = null })
+    return freshening
   }
 
   function replace(id: string, readAt: string | null) {

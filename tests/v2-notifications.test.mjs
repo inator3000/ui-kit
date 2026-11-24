@@ -44,6 +44,8 @@ function backend(rows, { unread, refuse = [] } = {}) {
   const calls = []
   let state = rows.slice()
   let held = null
+  let heldNewest = null
+  let failNewest = 0
   const mark = (ids, readAt) => {
     state = state.map(r => ids.includes(r.id) ? { ...r, read_at: readAt } : r)
   }
@@ -51,6 +53,14 @@ function backend(rows, { unread, refuse = [] } = {}) {
     calls,
     /** A notification arriving: the newest row. */
     arrive: (one) => { state = [one, ...state] },
+    /** Hold the next newest-page answer (no cursor) until the returned function is called. */
+    holdNewest: () => {
+      let release
+      heldNewest = new Promise((resolve) => { release = resolve })
+      return () => release()
+    },
+    /** Refuse the next newest-page fetch. */
+    failNewest: () => { failNewest += 1 },
     /** Hold the next older page's answer until the returned function is called. */
     holdOlder: () => {
       let release
@@ -62,6 +72,19 @@ function backend(rows, { unread, refuse = [] } = {}) {
       calls.push(['GET', path])
       if (path.endsWith('/unread-count')) return { unread: unread ?? state.filter(r => !r.read_at).length }
       const query = new URLSearchParams(path.split('?')[1] ?? '')
+      if (!query.get('cursor') && failNewest) {
+        failNewest -= 1
+        throw new Error('down')
+      }
+      if (!query.get('cursor') && heldNewest) {
+        // The answer is what the server had when asked; it only arrives later.
+        const answer = { items: state.slice(0, Number(query.get('limit') ?? 20)), next_cursor: null }
+        answer.next_cursor = answer.items.length < state.length ? String(answer.items.length) : null
+        const wait = heldNewest
+        heldNewest = null
+        await wait
+        return answer
+      }
       if (query.get('cursor') && held) {
         const wait = held
         held = null
@@ -720,4 +743,41 @@ test('refreshNewest puts only the rows not loaded on top, and starts over when t
   await inbox.refreshNewest()
   assert.deepEqual(inbox.items.value.map(item => item.id), ['y', 'x'], 'a gap: the first page again')
   assert.equal(inbox.hasMore.value, true)
+})
+
+test('a failed fetch of an arrival is said above the rows, never "All caught up" under the count; Try again fetches it', async () => {
+  const read = { read_at: NOW.toISOString() }
+  const { inbox, api } = await openBell([row('a', 10, read), row('b', 20, read)])
+  api.arrive(row('new', 1))
+  api.failNewest()
+  await inbox.refreshCount()
+  await settle()
+  assert.equal(inbox.error.value, 'newest')
+  assert.match(document.querySelector('.ik-notification-list').textContent, /New notifications could not be loaded/)
+  assert.equal(document.querySelector('.ik-notification-list__caught-up'), null)
+  assert.equal(tabNamed('Unread').textContent.replace(/\s+/g, ''), 'Unread1')
+  tabNamed('All').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry a', 'Entry b'], 'the rows loaded stay')
+  button('Try again').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry new', 'Entry a', 'Entry b'])
+  assert.equal(button('Try again'), undefined)
+  assert.equal(inbox.error.value, null)
+})
+
+test('a row arriving while the newest page is on its way is fetched too', async () => {
+  const read = { read_at: NOW.toISOString() }
+  const { inbox, api } = await openBell([row('a', 10, read)])
+  const release = api.holdNewest()
+  api.arrive(row('n1', 2))
+  await inbox.refreshCount()
+  await settle()
+  api.arrive(row('n2', 1))
+  await inbox.refreshCount()
+  await settle()
+  release()
+  await settle()
+  assert.deepEqual(titles(), ['Entry n2', 'Entry n1'])
+  assert.equal(tabNamed('Unread').textContent.replace(/\s+/g, ''), 'Unread2')
 })

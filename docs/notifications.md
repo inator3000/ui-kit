@@ -54,8 +54,10 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   arrives while the panel is open raises the count past the loaded unread:
   the newest page is fetched and its new rows go on top
   (`inbox.refreshNewest()`), the older pages and a row held by its dot
-  staying; a rise during a load is answered once it ends. The ✓ needs rows
-  loaded. A sheet that titles the
+  staying; a rise during a load, or during that fetch, is answered once it
+  ends. If that fetch fails, `inbox.error` is `newest` and the list says so
+  above its rows (`newerFailed`, with Try again); Unread is never "All caught
+  up" under a count its rows do not hold. The ✓ needs rows loaded. A sheet that titles the
   panel itself passes `title: ''` and names the tabs with `tabsLabel`.
 - Rows under Today / Earlier (a light label on the rows' inset): the event's
   glyph on a tile (`eventIcons`, by event `maintenance.due` or family
@@ -74,7 +76,7 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   is right above). With no notifications at all: "No notifications" and
   `labels.emptyHint`. A change the server refuses is put back.
 - A failed load is `inbox.error` (`load` or `more`), shown with the list's
-  `loadFailed` / `moreFailed` labels; Try again fetches what failed (`more`:
+  `loadFailed` / `moreFailed` / `newerFailed` labels; Try again fetches what failed (`more`:
   the older page, keeping the rows shown). Escape closes the panel also after
   a control that took focus with it went away (Try again, Show older).
 - `notificationAge(iso, now?, locale?, style = 'long' | 'narrow')`.
