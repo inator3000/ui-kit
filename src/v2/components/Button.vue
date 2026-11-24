@@ -66,8 +66,9 @@
 //   first (a `ConfirmDialog`, or a dialog of its own); one with an easy way
 //   back (a picture another upload restores) does not.
 // A dialog's own confirming button for such an action is its `primary` in
-// the danger tone. A `SelectionBar`'s bulk actions are not a row's: they
-// keep their own looks (Delete N primary in the danger tone, Disable N
+// the danger tone. A settings list's bulk actions (`SettingsListTools`'
+// `#bulk`, while rows are picked) are not a row's: they keep their own looks
+// (Revoke N, Remove N and Delete N primary in the danger tone, Disable N
 // soft), each asking first.
 //
 // `tone="danger"` colours a soft or quiet button red on hover and while
