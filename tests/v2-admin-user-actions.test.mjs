@@ -93,6 +93,15 @@ test('the row\'s own flags and reasons come first: the server\'s words over the 
     ['Disable', last],
   ])
   assert.deepEqual(state(actions.menu({ ...REI, can_disable: false })), [['Make admin', null], ['Reset password', null], ['Disable', 'Not allowed']])
+  // A disabled account: the server's flag decides; the kit's "Enable the account first" is only for a row without one.
+  assert.deepEqual(state(actions.menu({ ...REI, disabled: true, can_change_admin: true, can_reset_password: true, can_disable: true })), [['Make admin', null], ['Reset password', null], ['Enable', null]])
+  assert.deepEqual(state(actions.menu({ ...REI, disabled: true })), [['Make admin', 'Enable the account first'], ['Reset password', 'Enable the account first'], ['Enable', null]])
+  // Your own row stays guarded even when an older server leaves its flags on.
+  assert.deepEqual(state(actions.menu({ ...MISAKA, can_change_admin: true, can_reset_password: true, can_disable: true })), [
+    ['Remove admin', null],
+    ['Reset password', 'Your own password: change it under Account → Change password'],
+    ['Disable', 'That’s you: another admin can do this'],
+  ])
 })
 
 test('your own row\'s disable and delete chosen anyway (an app\'s own list) ask nothing and say why', async () => {

@@ -238,10 +238,11 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   and refusals); its `reset` goes to `<PasswordResetRevealModal :reset
   :base-url @close="actions.reset.value = null" />`, the panel's own reveal.
 - Every action is in the menu. One that cannot be done is off with its reason
-  under its label, as on Members: the row's `reasons` where the server sends
-  flags (backend-kit ≥ 1.10), otherwise backend-kit's own words for your own row
-  (no reset code, disable or delete) and for a disabled account (no reset code,
-  no Make admin).
+  under its label, as on Members. Your own row (no reset code, disable or
+  delete, in backend-kit's words) is off whatever its flags say, since an older
+  backend leaves them on. Otherwise the row's flags decide (backend-kit ≥ 1.10),
+  with its `reasons`; only a row without flags gets the kit's own rule for a
+  disabled account (no reset code, no Make admin: "Enable the account first").
 - `SettingsUsersPage` draws the accounts as `SettingsMembersPage` draws
   members: All / Admins / Disabled, a Role column (Admin / User), an
   `AccountIdentity` per name, and on a phone the role and "joined" under it.

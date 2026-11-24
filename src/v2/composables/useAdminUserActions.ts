@@ -25,7 +25,7 @@ export type AdminPasswordReveal = KitPasswordReset & { username: string }
 const OWN_ACCOUNT_REASON = 'That’s you: another admin can do this'
 /** Why your own row has no reset code: backend-kit's words (`OWN_PASSWORD_RESET_REASON`). */
 const OWN_PASSWORD_RESET_REASON = 'Your own password: change it under Account → Change password'
-/** Why a disabled account cannot be made an admin or get a reset code: backend-kit's words (`DISABLED_REASON`). */
+/** The kit's rule for a disabled account's Make admin and reset code when the row sends no flags (backend-kit's `DISABLED_REASON` words; it refuses only the reset code). */
 const DISABLED_ACCOUNT_REASON = 'Enable the account first'
 
 /**
@@ -57,10 +57,14 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
     return id != null && user.id === String(id)
   }
 
-  // Off with its reason: the row's flag from the server (`can_disable: false`) first, then the kit's own.
-  const off = (user: KitAdminUser & SettingsUserFlags, flag: keyof SettingsUserFlags, why: keyof SettingsRowReasons, own?: string | false) => {
-    if (user[flag] === false) return { disabled: true, reason: user.reasons?.[why] || own || 'Not allowed' }
-    return own ? { disabled: true, reason: own } : {}
+  // Off with its reason. `guard` (your own row) holds whatever the server says: an older backend leaves those
+  // flags on. Otherwise the row's flag decides (`can_disable: false` off, `true` on), and `fallback` is the
+  // kit's own rule for a row that sends no flag.
+  const off = (user: KitAdminUser & SettingsUserFlags, flag: keyof SettingsUserFlags, why: keyof SettingsRowReasons, guard?: string | false, fallback?: string | false) => {
+    if (user[flag] === false) return { disabled: true, reason: user.reasons?.[why] || guard || fallback || 'Not allowed' }
+    if (guard) return { disabled: true, reason: guard }
+    if (user[flag] === true) return {}
+    return fallback ? { disabled: true, reason: fallback } : {}
   }
 
   function menu(user: KitAdminUser & SettingsUserFlags): ActionMenuOption[] {
@@ -68,8 +72,8 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
     const items: ActionMenuOption[] = [
       user.is_admin
         ? { key: 'revoke-admin', label: 'Remove admin', ...off(user, 'can_change_admin', 'change_admin') }
-        : { key: 'grant-admin', label: 'Make admin', ...off(user, 'can_change_admin', 'change_admin', user.disabled && DISABLED_ACCOUNT_REASON) },
-      { key: 'reset', label: 'Reset password', ...off(user, 'can_reset_password', 'reset_password', self ? OWN_PASSWORD_RESET_REASON : user.disabled && DISABLED_ACCOUNT_REASON) },
+        : { key: 'grant-admin', label: 'Make admin', ...off(user, 'can_change_admin', 'change_admin', false, user.disabled && DISABLED_ACCOUNT_REASON) },
+      { key: 'reset', label: 'Reset password', ...off(user, 'can_reset_password', 'reset_password', self && OWN_PASSWORD_RESET_REASON, user.disabled && DISABLED_ACCOUNT_REASON) },
       { type: 'divider', key: 'd1' },
       user.disabled
         ? { key: 'enable', label: 'Enable', ...off(user, 'can_disable', 'disable', self && OWN_ACCOUNT_REASON) }

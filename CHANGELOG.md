@@ -18,14 +18,16 @@ or export is removed; an application gets it by repinning.
   disabled account says so beside its name (`AccountIdentity`).
 - v2 `useAdminUserActions` (so `SettingsUsersPage` and `AdminUsersPanel`):
   every action is always in a row's ⋮, as on Members; one that cannot be
-  done is off with its reason under it instead of missing. The reason is the
-  row's `reasons` where the server sends flags, else backend-kit's own words:
-  your own row's Reset password ("Your own password: change it under Account
-  → Change password"), Disable / Enable and Delete ("That’s you: another
-  admin can do this"); a disabled account's Make admin and Reset password
-  ("Enable the account first"). A flag without a reason reads "Not
-  allowed". `act` runs none of your own row's disable, enable or delete and
-  says why in a toast.
+  done is off with its reason under it instead of missing. Your own row's
+  Reset password ("Your own password: change it under Account → Change
+  password"), Disable / Enable and Delete ("That’s you: another admin can
+  do this", backend-kit's words) are off whatever the row says, since an
+  older backend leaves those flags on. Everything else follows the row's
+  flag: off with its `reasons` (a flag without a reason reads "Not
+  allowed"), on when the flag is on. Only a row that sends no flag gets the
+  kit's own rule, as before: a disabled account's Make admin and Reset
+  password are off ("Enable the account first"). `act` runs none of your
+  own row's disable, enable or delete and says why in a toast.
 
 ## 2.5.1 — 2026-11-24
 
