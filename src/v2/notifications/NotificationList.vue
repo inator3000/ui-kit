@@ -54,8 +54,10 @@
           <Button size="small" @click="inbox.load()">{{ labels.retry }}</Button>
         </template>
       </InlineNotice>
-      <!-- The rows' shape while the first page comes, so the panel does not jump. -->
-      <ul v-else-if="(inbox.loading.value && !inbox.items.value.length) || (refreshing && !shown.length)" class="ik-notification-list__rows" role="status" :aria-label="labels.loading">
+      <!-- The rows' shape while rows are on their way to an empty view (the first
+           page on opening, also over the last opening's rows, or an arrival),
+           so the panel does not jump. -->
+      <ul v-else-if="(inbox.loading.value || refreshing) && !shown.length" class="ik-notification-list__rows" role="status" :aria-label="labels.loading">
         <li v-for="n in 4" :key="n" class="ik-notification-list__row ik-notification-list__row--ghost" aria-hidden="true">
           <span class="ik-notification-list__tile" />
           <span class="ik-notification-list__text">
@@ -78,7 +80,7 @@
       <!-- Unread counts more than the rows hold and nothing explains it (a row read
            elsewhere marked unread, say): said, with the first page again. -->
       <EmptyState
-        v-else-if="!shown.length && inbox.items.value.length && !olderUnread && !inbox.error.value"
+        v-else-if="!shown.length && inbox.items.value.length && !olderUnread && !inbox.error.value && !inbox.loading.value"
         compact
         class="ik-notification-list__not-shown"
         :title="labels.unreadNotShown"

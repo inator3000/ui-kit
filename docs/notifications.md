@@ -58,8 +58,8 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   ends. If that fetch fails, `inbox.error` is `newest` and the list says so
   above its rows (`newerFailed`, with Try again), also while an older page
   fails or loads; Unread is never "All caught up" under a count its rows do
-  not hold. While that fetch is on its way an empty Unread shows the rows'
-  shape; a count above the loaded unread with nothing left to fetch (a row
+  not hold. While that fetch, or any load (a reopening over the last
+  opening's rows), is on its way an empty view shows the rows' shape; a count above the loaded unread with nothing left to fetch (a row
   marked unread on another device) says `unreadNotShown` with `reload`,
   which fetches the first page again. The ✓ needs rows loaded. A sheet that titles the
   panel itself passes `title: ''` and names the tabs with `tabsLabel`.
