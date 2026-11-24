@@ -237,6 +237,14 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   `ActionMenu` and `act(key, user)` for its `select` (the same questions, toasts
   and refusals); its `reset` goes to `<PasswordResetRevealModal :reset
   :base-url @close="actions.reset.value = null" />`, the panel's own reveal.
+- Every action is in the menu. One that cannot be done is off with its reason
+  under its label, as on Members: the row's `reasons` where the server sends
+  flags (backend-kit ≥ 1.10), otherwise backend-kit's own words for your own row
+  (no reset code, disable or delete) and for a disabled account (no reset code,
+  no Make admin).
+- `SettingsUsersPage` draws the accounts as `SettingsMembersPage` draws
+  members: All / Admins / Disabled, a Role column (Admin / User), an
+  `AccountIdentity` per name, and on a phone the role and "joined" under it.
 - `canDelete` only when the application wires `delete_user_fn`; without it the
   server answers `user_deletion_unavailable`.
 - The sign-up page sends the setup code (`BOOTSTRAP_CODE`) in the same field

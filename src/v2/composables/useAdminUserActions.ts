@@ -21,19 +21,30 @@ export interface AdminUserActionsOptions {
 /** A reset code to show once, with whose it is. */
 export type AdminPasswordReveal = KitPasswordReset & { username: string }
 
+/** Why your own row's Disable, Enable and Delete are off: backend-kit's words (`OWN_ACCOUNT_REASON`). */
+const OWN_ACCOUNT_REASON = 'That’s you: another admin can do this'
+/** Why your own row has no reset code: backend-kit's words (`OWN_PASSWORD_RESET_REASON`). */
+const OWN_PASSWORD_RESET_REASON = 'Your own password: change it under Account → Change password'
+/** Why a disabled account cannot be made an admin or get a reset code: backend-kit's words (`DISABLED_REASON`). */
+const DISABLED_ACCOUNT_REASON = 'Enable the account first'
+
 /**
  * An account row's ⋮ over backend-kit's `/admin` routes, as
  * `AdminUsersPanel` has it, for a list the application draws itself (a
  * table with search and paging): `menu(user)` is Make admin / Remove
  * admin, Reset password, Disable / Enable and Delete (with `canDelete`),
- * none but the first on your own row (your own password changes under
- * Account → Change password, so a reset code cannot lock you out), and any
- * the row's flags switch off
- * (`can_disable: false`, its reason under it); `act(key, user)` runs one, asking
- * first before disabling, deleting or removing your own admin role. A
- * refusal is a toast with the server's words. A reset's code lands in
- * `reset` for `PasswordResetRevealModal` to show once; `busy` is the id of
- * the account a request is out for.
+ * every one always there, as Members' ⋮ is: one that cannot be done is
+ * off with its reason under it. The reason is the row's flag's
+ * (`can_disable: false` and `reasons.disable`); without flags (a backend
+ * before 2.3.0) the kit's own, in backend-kit's words: on your own row no
+ * reset code (your password changes under Account → Change password, so a
+ * code cannot lock you out) and no disable or delete; a disabled account
+ * gets no reset code and is not made an admin. `act(key, user)` runs one,
+ * asking first before disabling, deleting or removing your own admin role,
+ * and runs none of those your own row has off. A refusal is a toast with
+ * the server's words. A reset's code lands in `reset` for
+ * `PasswordResetRevealModal` to show once; `busy` is the id of the account
+ * a request is out for.
  */
 export function useAdminUserActions(options: AdminUserActionsOptions) {
   const toast = useToast()
@@ -46,24 +57,25 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
     return id != null && user.id === String(id)
   }
 
-  // A row's flag from the server (`can_disable: false`): its action is off, with its reason.
-  const off = (user: KitAdminUser & SettingsUserFlags, flag: keyof SettingsUserFlags, why: keyof SettingsRowReasons) =>
-    (user[flag] === false ? { disabled: true, reason: user.reasons?.[why] ?? 'Not allowed' } : {})
+  // Off with its reason: the row's flag from the server (`can_disable: false`) first, then the kit's own.
+  const off = (user: KitAdminUser & SettingsUserFlags, flag: keyof SettingsUserFlags, why: keyof SettingsRowReasons, own?: string | false) => {
+    if (user[flag] === false) return { disabled: true, reason: user.reasons?.[why] || own || 'Not allowed' }
+    return own ? { disabled: true, reason: own } : {}
+  }
 
   function menu(user: KitAdminUser & SettingsUserFlags): ActionMenuOption[] {
+    const self = isSelf(user)
     const items: ActionMenuOption[] = [
       user.is_admin
         ? { key: 'revoke-admin', label: 'Remove admin', ...off(user, 'can_change_admin', 'change_admin') }
-        : { key: 'grant-admin', label: 'Make admin', disabled: user.disabled, ...off(user, 'can_change_admin', 'change_admin') },
+        : { key: 'grant-admin', label: 'Make admin', ...off(user, 'can_change_admin', 'change_admin', user.disabled && DISABLED_ACCOUNT_REASON) },
+      { key: 'reset', label: 'Reset password', ...off(user, 'can_reset_password', 'reset_password', self ? OWN_PASSWORD_RESET_REASON : user.disabled && DISABLED_ACCOUNT_REASON) },
+      { type: 'divider', key: 'd1' },
+      user.disabled
+        ? { key: 'enable', label: 'Enable', ...off(user, 'can_disable', 'disable', self && OWN_ACCOUNT_REASON) }
+        : { key: 'disable', label: 'Disable', tone: 'danger', ...off(user, 'can_disable', 'disable', self && OWN_ACCOUNT_REASON) },
     ]
-    if (!user.disabled && !isSelf(user)) items.push({ key: 'reset', label: 'Reset password', ...off(user, 'can_reset_password', 'reset_password') })
-    if (!isSelf(user)) {
-      items.push({ type: 'divider', key: 'd1' })
-      items.push(user.disabled
-        ? { key: 'enable', label: 'Enable', ...off(user, 'can_disable', 'disable') }
-        : { key: 'disable', label: 'Disable', tone: 'danger', ...off(user, 'can_disable', 'disable') })
-      if (toValue(options.canDelete)) items.push({ key: 'delete', label: 'Delete', tone: 'danger', ...off(user, 'can_delete', 'delete') })
-    }
+    if (toValue(options.canDelete)) items.push({ key: 'delete', label: 'Delete', tone: 'danger', ...off(user, 'can_delete', 'delete', self && OWN_ACCOUNT_REASON) })
     return items
   }
 
@@ -84,6 +96,11 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
 
   async function act(key: string | number, user: KitAdminUser) {
     const routes = toValue(options.routes)
+    // Off on your own row (the menu says why); an app's own list that asks anyway is told the same.
+    if (isSelf(user) && (key === 'disable' || key === 'enable' || key === 'delete')) {
+      toast.error(OWN_ACCOUNT_REASON)
+      return
+    }
     if (key === 'grant-admin' || key === 'revoke-admin') {
       if (key === 'revoke-admin' && isSelf(user)) {
         const ok = await confirm({
@@ -102,7 +119,7 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
       // backend-kit ≥ 2.3.0 refuses it too (409 own_password_reset); an older
       // one would issue it, so the page must not ask. Say where to go instead.
       if (isSelf(user)) {
-        toast.error('Change your own password under Account → Change password')
+        toast.error(OWN_PASSWORD_RESET_REASON)
         return
       }
       await run(user, 'Couldn’t create a reset code', async () => {

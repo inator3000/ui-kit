@@ -8,7 +8,7 @@
       <div class="ik-settings-list__tools-row" role="toolbar" aria-label="Search, filter and select">
         <SearchInput v-model="l.query.value" class="ik-settings-list__search" size="small" placeholder="Search users" aria-label="Search users" clearable />
         <SettingsListTools ref="selectTools" :selecting="selecting" :count="l.sel.pickedItems.value.length" :empty="!l.sel.pickable.value.length" @toggle="toggleSelecting" @clear="l.sel.pickAll(false)">
-          <SegmentedPicker v-model="l.segment.value" class="ik-settings-list__status" :options="l.segments.value" :count-digits="l.digits.value" size="small" fit="content" aria-label="Status" />
+          <SegmentedPicker v-model="l.segment.value" class="ik-settings-list__status" :options="l.segments.value" :count-digits="l.digits.value" size="small" fit="content" aria-label="Role and status" />
           <template #bulk>
             <Button size="small" variant="soft" :disabled="!toDisable.length" @click="bulk('disable')"><span class="ik-settings-list__twin" data-label="Disable 888">Disable {{ toDisable.length }}</span></Button>
             <Button v-if="canDelete" size="small" variant="primary" tone="danger" :disabled="!toDelete.length" @click="bulk('delete')"><span class="ik-settings-list__twin" data-label="Delete 888">Delete {{ toDelete.length }}</span></Button>
@@ -23,7 +23,7 @@
         <colgroup>
           <col v-if="selecting" class="ik-settings-list-table__c-check">
           <col>
-          <col v-if="!phone" class="ik-settings-users-table__c-status">
+          <col v-if="!phone" class="ik-settings-people-table__c-role">
           <col v-if="!phone && wide" class="ik-settings-people-table__c-date">
           <col class="ik-settings-people-table__c-seen">
           <col class="ik-settings-list-table__c-menu">
@@ -66,11 +66,9 @@
                 />
               </td>
               <td class="ik-settings-list-table__name ik-settings-people-table__name">
-                <AccountIdentity :name="item.username" :url="item.avatar" :state="item.disabled ? 'disabled' : 'active'" :you="actions.isSelf(item)" :sub="phone ? [item.is_admin && 'Admin', `joined ${ago(item.created)}`].filter(Boolean).join(' · ') : ''" />
+                <AccountIdentity :name="item.username" :url="item.avatar" :state="item.disabled ? 'disabled' : 'active'" :you="actions.isSelf(item)" :sub="phone ? `${roleOf(item)} · joined ${ago(item.created)}` : ''" />
               </td>
-              <td v-if="!phone" class="ik-settings-users-status">
-                <ToneChip v-if="item.is_admin" class="ik-settings-people-chip" tone="brand" compact>Admin</ToneChip>
-              </td>
+              <td v-if="!phone"><ToneChip class="ik-settings-people-chip ik-settings-people-role" :tone="item.is_admin ? 'brand' : 'neutral'" compact>{{ roleOf(item) }}</ToneChip></td>
               <td v-if="!phone && wide" class="ik-settings-list-table__date" :title="exact(item.created)">{{ ago(item.created) }}</td>
               <td class="ik-settings-list-table__date" :title="exact(item.last_seen)">{{ ago(item.last_seen) }}</td>
               <td class="ik-settings-list-table__menu" @click.stop>
@@ -82,7 +80,7 @@
                 <div class="ik-settings-list-detail__info">
                   <p class="ik-settings-list-detail__name">{{ item.username }}<template v-if="actions.isSelf(item)"> (you)</template></p>
                   <p class="ik-settings-list-detail__meta">
-                    <span>{{ [item.is_admin ? 'admin' : 'user', item.disabled && 'disabled'].filter(Boolean).join(', ') }}</span><span>joined {{ fullDate(item.created) }}</span>
+                    <span>{{ [roleOf(item), item.disabled && 'disabled'].filter(Boolean).join(', ') }}</span><span>joined {{ fullDate(item.created) }}</span>
                     <span :title="exact(item.last_seen)">last seen {{ item.last_seen ? `${fullDate(item.last_seen)} (${ago(item.last_seen)})` : 'never' }}</span>
                   </p>
                 </div>
@@ -92,7 +90,7 @@
         </tbody>
       </table>
       <Loading v-if="loading" class="ik-settings-list__empty" compact label="Loading users" />
-      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No users match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? '' : `${l.segment.value} `}users`" />
+      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No users match '${l.query.value.trim()}'` : l.segment.value === 'admins' ? 'No admins' : l.segment.value === 'disabled' ? 'No disabled users' : 'No users'" />
       <AutoLoadMore class="ik-settings-list__more" :pager="l.pager" :ahead-px="120" :label="`Load ${l.nextBatch.value} more`" />
     </div>
     <span class="ik-settings-list__sr" role="status">{{ l.loaded.value }}</span>
@@ -108,17 +106,22 @@
 </template>
 
 <script setup lang="ts">
-// Settings → Instance → Users: the instance's accounts in the settings list
-// (search; Active / Disabled / Admins / All with counts that follow the
-// search; sortable Username, Status, Joined, Last seen; newest first; 15
-// rows then 25 more as it scrolls). Its data and actions are the `/admin`
-// routes (`AdminUserRoutes`); a row's ⋮ is AdminUsersPanel's own
-// (`useAdminUserActions`: make/remove admin, reset password shown once,
-// disable/enable, delete with `canDelete`), each action off with its reason
-// when the row's flag says so (`can_disable`, `can_delete`,
-// `can_change_admin`, `can_reset_password`). Select → Disable N (the picked
-// still active) / Delete N, a row no bulk action applies to never picked.
-// Under a 540px list Joined goes to the row's details.
+// Settings → Instance → Users: the instance's accounts in the settings list,
+// as Members draws a workspace's people (search; All / Admins / Disabled
+// with counts that follow the search; sortable Name, Role, Joined, Last
+// seen; newest first; 15 rows then 25 more as it scrolls). Each name is an
+// `AccountIdentity` (avatar, "you", a disabled account greyed with its
+// chip); the Role column says Admin or User; on a phone the role and
+// "joined" are the name's sub-line, as on Members. Its data and actions are
+// the `/admin` routes (`AdminUserRoutes`); a row's ⋮ is AdminUsersPanel's
+// own (`useAdminUserActions`: make/remove admin, reset password shown
+// once, disable/enable, delete with `canDelete`), every action there and
+// one that cannot be done off with its reason: the row's flags'
+// (`can_disable`, `can_delete`, `can_change_admin`, `can_reset_password`)
+// or, without them, the kit's own for your row and a disabled one. Select →
+// Disable N (the picked still active) / Delete N, a row no bulk action
+// applies to never picked. Under a 540px list Joined goes to the row's
+// details.
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { requestFailureMessage } from '../api/errors'
 import AccountIdentity from '../avatars/AccountIdentity.vue'
@@ -198,15 +201,14 @@ const l = useSettingsList({
   all: users,
   text: item => [item.username],
   segments: [
-    { value: 'active', label: 'Active', test: item => !item.disabled },
-    { value: 'disabled', label: 'Disabled', test: item => item.disabled },
-    { value: 'admins', label: 'Admins', test: item => item.is_admin },
     { value: 'all', label: 'All', test: () => true },
+    { value: 'admins', label: 'Admins', test: item => item.is_admin },
+    { value: 'disabled', label: 'Disabled', test: item => item.disabled },
   ],
-  segment: 'active',
+  segment: 'all',
   sorts: {
     name: { value: item => item.username.toLocaleLowerCase(), first: 1 },
-    status: { value: item => `${item.disabled ? 1 : 0}${item.is_admin ? 0 : 1}`, first: 1 },
+    role: { value: item => (item.is_admin ? '0' : '1'), first: 1 },
     joined: { value: item => item.created ?? '', first: -1 },
     seen: { value: item => item.last_seen ?? '', first: -1 },
   },
@@ -214,6 +216,8 @@ const l = useSettingsList({
   // A row some bulk action applies to: not yours, and Disable or Delete not off for it.
   canPick: item => !actions.isSelf(item) && (item.can_disable !== false || (props.canDelete && item.can_delete !== false)),
 })
+
+const roleOf = (item: Account) => (item.is_admin ? 'Admin' : 'User')
 
 // Why a row cannot be picked: yours, or what its flags say.
 const unpickable = (item: Account) => (actions.isSelf(item) ? 'Your own account' : item.reasons?.disable ?? item.reasons?.delete ?? 'Not allowed')
@@ -274,10 +278,10 @@ function onEscape(event: KeyboardEvent) {
 }
 
 const columns = computed(() => [
-  { key: 'name', label: 'Username', sort: 'name' },
-  { key: 'status', label: 'Status', sort: 'status' },
+  { key: 'name', label: 'Name', sort: 'name' },
+  { key: 'role', label: 'Role', sort: 'role' },
   { key: 'joined', label: 'Joined', sort: 'joined' },
   { key: 'seen', label: 'Last seen', sort: 'seen' },
   { key: 'menu', label: 'Actions', sort: null },
-].filter(column => !(phone.value && column.key === 'status') && !((phone.value || !wide.value) && column.key === 'joined')) as { key: string; label: string; sort: string | null }[])
+].filter(column => !(phone.value && column.key === 'role') && !((phone.value || !wide.value) && column.key === 'joined')) as { key: string; label: string; sort: string | null }[])
 </script>

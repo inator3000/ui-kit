@@ -140,22 +140,18 @@
 }
 
 /* ── V6's people: Members (a workspace's) and Users (the instance's), the tokens' table. ── */
-/* Name at least 110; Role 84 (or Status 130: admin + disabled), Joined 80, Last seen 84, ⋮ 46. Under a 540px list Joined goes
+/* Name at least 110; Role 84, Joined 80, Last seen 84, ⋮ 46. Under a 540px list Joined goes
    to the row's details (rendered without it), so with the checkbox a 480 pane's 470 table holds 46 + 110 + the rest. */
-.ik-settings-members { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 294px; --ik-settings-list-cols-select: 294px; }
-.ik-settings-members.ik-settings-people--narrow { --ik-settings-list-cols: 214px; --ik-settings-list-cols-select: 214px; }
-.ik-settings-users { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 340px; --ik-settings-list-cols-select: 340px; }
-.ik-settings-users.ik-settings-people--narrow { --ik-settings-list-cols: 260px; --ik-settings-list-cols-select: 260px; }
+.ik-settings-people { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 294px; --ik-settings-list-cols-select: 294px; }
+.ik-settings-people.ik-settings-people--narrow { --ik-settings-list-cols: 214px; --ik-settings-list-cols-select: 214px; }
 .ik-settings-people-table__c-role { width: 84px; }
-.ik-settings-users-table__c-status { width: 130px; }
 .ik-settings-people-table__c-date { width: 80px; }
 .ik-settings-people-table__c-seen { width: 84px; }
 /* The name cell is an AccountIdentity: avatar, name, "you", the account's state; on a phone its sub-line. */
 .ik-settings-people-table__name .ik-account-identity { width: 100%; }
-.ik-settings-users-status .ik-settings-people-chip + .ik-settings-people-chip { margin-left: 4px; }
 .ik-settings-people .ik-settings-list-table tr.ik-settings-list-detail td { padding-left: var(--ik-settings-list-inset); }
 @media (max-width: 767px) {
-  .ik-settings-members, .ik-settings-users, .ik-settings-members.ik-settings-people--narrow, .ik-settings-users.ik-settings-people--narrow { --ik-settings-list-cols: 118px; --ik-settings-list-cols-select: 118px; }
+  .ik-settings-people, .ik-settings-people.ik-settings-people--narrow { --ik-settings-list-cols: 118px; --ik-settings-list-cols-select: 118px; }
   .ik-settings-people-table__c-seen { width: 78px; }
 }
 /* General: the workspace's rows as the kit's dialog example draws them. */

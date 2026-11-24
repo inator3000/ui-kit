@@ -116,7 +116,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
         <td><code>AdminUsersPanel</code></td>
         <td><code>routes</code> (<code>createKitRoutes(api).admin</code>), <code>currentUserId</code>, <code>canDelete</code>, <code>baseUrl</code>, <code>resetPath</code></td>
         <td><code>changed</code></td>
-        <td>Settings → Instance → Users over backend-kit ≥ 1.10 <code>/admin</code>: a row per account with “joined · last seen”, the admin and disabled chips, and a ⋮ to make or remove an admin, reset a password (a one-time code shown once, as a link to <code>resetPath</code>), disable, enable or delete. Disabling, deleting and removing your own admin role ask first; the caller's own row has no disable or delete. The server's refusals (the last admin) are toasts with its words.</td>
+        <td>Settings → Instance → Users over backend-kit ≥ 1.10 <code>/admin</code>: a row per account with “joined · last seen”, the admin and disabled chips, and a ⋮ to make or remove an admin, reset a password (a one-time code shown once, as a link to <code>resetPath</code>), disable, enable or delete. Disabling, deleting and removing your own admin role ask first; an action that cannot be done stays in the ⋮, off, with its reason (the caller's own row's disable, delete and reset code). The server's refusals (the last admin) are toasts with its words.</td>
       </tr>
       <tr>
         <td><code>AdminInviteSettings</code></td>
