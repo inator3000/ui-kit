@@ -71,7 +71,7 @@ function adminRoutes(users) {
 const MISAKA = { id: 'u1', username: 'misaka', created: '2026-11-01T00:00:00Z', last_seen: '2026-11-13T00:00:00Z', is_admin: true, disabled: false }
 const REI = { id: 'u2', username: 'rei', created: '2026-11-02T00:00:00Z', last_seen: null, is_admin: false, disabled: false }
 
-test('the users list shows who is admin and who is you; your own row offers no disable or delete', async () => {
+test('the users list shows who is admin and who is you; your own row offers no disable, delete or reset code', async () => {
   const { routes } = adminRoutes([MISAKA, REI])
   mounted = mount(AdminUsersPanel, { routes, currentUserId: 'u1', canDelete: true })
   await flush()
@@ -80,7 +80,8 @@ test('the users list shows who is admin and who is you; your own row offers no d
   assert.match(rowText('misaka'), /you/)
   assert.match(rowText('misaka'), /admin/)
   assert.match(rowText('rei'), /last seen never/)
-  assert.deepEqual(labels(await openRowMenu('[data-admin-user="misaka"]')), ['Remove admin', 'Reset password'])
+  // Your own password changes under Account; a reset code is for someone else.
+  assert.deepEqual(labels(await openRowMenu('[data-admin-user="misaka"]')), ['Remove admin'])
   document.body.click()
   await settle()
   assert.deepEqual(labels(await openRowMenu('[data-admin-user="rei"]')), ['Make admin', 'Reset password', 'Disable', 'Delete'])

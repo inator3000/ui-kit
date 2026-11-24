@@ -57,13 +57,13 @@ function ownList(routes, expose) {
 
 const labels = options => options.filter(option => option.type !== 'divider').map(option => option.label)
 
-test('an app\'s own users list gets the panel\'s row menu: nothing to disable or delete on your own row', async () => {
+test('an app\'s own users list gets the panel\'s row menu: nothing to disable, delete or reset on your own row', async () => {
   const { routes } = serve([MISAKA, REI])
   let actions
   mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1', canDelete: true }); return () => null } })
   await settle()
 
-  assert.deepEqual(labels(actions.menu(MISAKA)), ['Remove admin', 'Reset password'])
+  assert.deepEqual(labels(actions.menu(MISAKA)), ['Remove admin'])
   assert.deepEqual(labels(actions.menu(REI)), ['Make admin', 'Reset password', 'Disable', 'Delete'])
   assert.deepEqual(labels(actions.menu({ ...REI, disabled: true })), ['Make admin', 'Enable', 'Delete'])
 })
@@ -109,4 +109,19 @@ test('a reset code from the app\'s list is shown once, as a link to the reset pa
   actions.reset.value = null
   await settle()
   assert.equal(document.querySelector('[data-reset-code]'), null, 'gone once closed, never kept')
+})
+
+test('a reset code is never asked for on your own account: it points to Account → Change password', async () => {
+  const { routes, calls } = serve([MISAKA, REI])
+  let actions
+  mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1' }); return () => null } })
+  await settle()
+  // A stale menu, or an app that draws its own: the action itself refuses.
+  await actions.act('reset', MISAKA)
+  await settle()
+
+  assert.deepEqual(calls, [])
+  assert.equal(actions.reset.value, null)
+  await actions.act('reset', REI)
+  assert.deepEqual(calls, [['passwordReset', 'u2']])
 })
