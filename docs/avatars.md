@@ -33,7 +33,10 @@ Anywhere else a person is shown: `<AccountAvatar :name="username" :url="avatar" 
   over 10 MB is refused under the buttons, before anything is sent.
 - `AvatarCropDialog` shows the file whole with a square over it: drag it, drag a corner (the opposite one stays),
   or use the arrows, + and − (Shift for bigger steps). It stays inside the picture and at least 32 of its pixels.
-  The previews are the sizes the apps use (72 round, 44 rounded, 28 round).
+  The keys are not written in the dialog; the square's accessible name tells a screen reader. Pressing the square,
+  a corner or the picture gives the square the focus, so the keys work after the mouse too.
+  Only the picture round the square is dimmed. The previews are the sizes the apps use (72 round, 44 rounded,
+  28 round), at full brightness.
 - **Save picture** sends the file and the square as fractions of the upright picture (`crop_x/y/w/h`); the backend
   cuts, re-encodes and strips it. A refusal stays in the dialog.
 - **Remove** removes it at once; the initials stand in again.

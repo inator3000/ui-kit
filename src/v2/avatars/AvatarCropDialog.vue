@@ -9,10 +9,15 @@
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
           @pointercancel="onPointerUp"
+          @pointerdown="onStagePress"
         >
           <img v-if="src" :src="src" alt="" draggable="false" class="ik-avatar-crop__image" @load="onLoad">
+          <div v-if="loaded" class="ik-avatar-crop__shade" aria-hidden="true">
+            <div class="ik-avatar-crop__hole" :style="boxStyle" />
+          </div>
           <div
             v-if="loaded"
+            ref="box"
             class="ik-avatar-crop__box"
             :style="boxStyle"
             tabindex="0"
@@ -37,7 +42,6 @@
         <span class="ik-avatar-crop__shot" :style="previewStyle(44)" />
         <span class="ik-avatar-crop__shot ik-avatar-crop__shot--round" :style="previewStyle(28)" />
       </div>
-      <p class="ik-avatar-crop__hint">Drag the square or its corners. Keyboard: arrows, + and −.</p>
       <InlineNotice v-if="upload.error.value" tone="error" reveal :message="upload.error.value">{{ upload.error.value }}</InlineNotice>
     </div>
     <template #footer="{ requestClose }">
@@ -56,7 +60,11 @@
 // drag (and by a corner to resize; the opposite corner stays), or moved with
 // the keyboard (arrows, + and −, Shift for bigger steps), and the result at
 // the sizes the application shows it (a round 72, the settings' 44, the
-// menu's 28). The square stays inside the picture and at least 32 pixels of
+// menu's 28). The keys are told to a screen reader in the square's name;
+// nothing is written under the picture. Pressing on the square, a corner
+// or the picture gives the square the focus, so the keys work after a drag
+// too. Only the picture round the square is dimmed, never the previews
+// beside it. The square stays inside the picture and at least 32 pixels of
 // it. Save sends the file and the square (`upload.upload`); the backend cuts
 // and re-encodes it. On success the dialog closes and `saved` has the new
 // URL; a refusal stays in the dialog. Cancel, Escape and a click outside
@@ -94,6 +102,20 @@ const height = ref(1)
 const loaded = ref(false)
 const square = ref<AvatarSquare>({ x: 0, y: 0, side: 1 })
 const stage = ref<HTMLElement | null>(null)
+const box = ref<HTMLElement | null>(null)
+
+// A pointer press is kept from the browser (no text selection, no native
+// image drag), which also keeps it from focusing what was pressed.
+function focusSquare() {
+  box.value?.focus({ preventScroll: true })
+}
+
+// A press on the picture round the square: the browser's own focus would
+// go to the dialog, after this.
+function onStagePress(event: PointerEvent) {
+  event.preventDefault()
+  focusSquare()
+}
 
 function release() {
   if (src.value) URL.revokeObjectURL(src.value)
@@ -148,6 +170,7 @@ let drag: { grip: Grip; startX: number; startY: number; from: AvatarSquare } | n
 function onPointerDown(event: PointerEvent, grip: Grip) {
   event.preventDefault()
   event.stopPropagation()
+  focusSquare()
   stage.value?.setPointerCapture?.(event.pointerId)
   drag = { grip, startX: event.clientX, startY: event.clientY, from: { ...square.value } }
 }
@@ -211,7 +234,7 @@ async function save() {
 .ik-avatar-crop {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-areas: 'frame previews' 'hint hint' 'notice notice';
+  grid-template-areas: 'frame previews' 'notice notice';
   gap: 14px;
   align-items: start;
 }
@@ -238,10 +261,22 @@ async function save() {
   object-fit: fill;
   pointer-events: none;
 }
-.ik-avatar-crop__box {
+/* The dimming round the square, clipped to the picture: unclipped, its
+   spread covered the previews beside it too. */
+.ik-avatar-crop__shade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ik-avatar-crop__hole {
   position: absolute;
   border-radius: 50%;
   box-shadow: 0 0 0 9999px rgb(10 8 6 / 55%);
+}
+.ik-avatar-crop__box {
+  position: absolute;
+  border-radius: 50%;
   outline: 2px solid #fff;
   outline-offset: 0;
   cursor: move;
@@ -283,16 +318,10 @@ async function save() {
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
 }
 .ik-avatar-crop__shot--round { border-radius: 50%; }
-.ik-avatar-crop__hint {
-  grid-area: hint;
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--color-text-muted, #a0a0a8);
-}
 @media (max-width: 560px) {
   .ik-avatar-crop {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'frame' 'previews' 'hint' 'notice';
+    grid-template-areas: 'frame' 'previews' 'notice';
   }
   .ik-avatar-crop__previews { flex-direction: row; justify-content: center; gap: 24px; }
 }
