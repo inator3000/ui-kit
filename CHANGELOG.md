@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+## 2.3.0 — 2026-11-24
+
+A minor release: an avatar's shape follows whose it is, and the avatar crop
+dialog's keys and previews.
+
+### Added
+
+- `EntityAvatar` (v2 and root): `kind`, `'user'` or `'workspace'`. A person's
+  avatar is always round and a workspace's always a square with rounded
+  corners; with a `kind` it takes that shape over `shape`. Without one,
+  `shape` works as before.
+
+### Changed
+
+- v2 `AccountAvatar` is always round; its `shape` is deprecated and ignored.
+  Settings → Account (`SettingsAccountPage`) and `AccountSettingsCard` (v2
+  and root) showed the user's picture in a rounded square; it is round now.
+  The Settings dialog's workspace avatars are `kind="workspace"` and keep
+  their rounded square.
+
+### Fixed
+
+- v2 `AvatarCropDialog`: the dimming round the square is black at 55%, so it
+  darkens the picture without tinting it; it was a warm brown
+  (`rgb(10 8 6 / 55%)`). All three previews are round, as the user's picture
+  is wherever it is shown; the 44 one was a rounded square.
+
+- v2 `AvatarCropDialog`: the arrows and + / − work after the mouse. A press
+  on the square, a corner or the picture now gives the square the focus;
+  before, once focus had left it (a click on the picture), pressing or
+  dragging the square never took it back and the keys did nothing.
+- v2 `AvatarCropDialog`: the previews are drawn at full brightness. The
+  dimming round the square is clipped to the picture; it spread over the
+  whole dialog body, previews included.
+- v2 `AvatarCropDialog`: the line "Drag the square or its corners. Keyboard:
+  arrows, + and −." is gone; the square's accessible name still tells a
+  screen reader the keys.
+
 ## 2.2.0 — 2026-11-24
 
 A minor release: the notification bell moves beside Search and its panel
