@@ -3,7 +3,8 @@
 // notifications (one of another workspace) and one read, served from
 // memory as backend-kit's routes would. `?bell=0` leaves the bell out, so
 // the account block can be measured without it; `?settings=1` listens for
-// the bell's `settings`, counted on `window.settingsOpened`.
+// the bell's `settings`, counted on `window.settingsOpened`; `?title=` is
+// the panel's translated title. Read state is kept as the server would.
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { AppScaffold, Card, NotificationBell, PageHeader, PageShell, menuItem, navIcons, navSearchSource, useNotificationInbox } from '../../dist/v2.js'
@@ -28,7 +29,7 @@ const Page = {
 const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:rest(.*)*', component: Page }] })
 
 const ago = minutes => new Date(Date.now() - minutes * 60_000).toISOString()
-const rows = [
+let rows = [
   { id: 'a', event: 'maintenance.due', title: 'Boiler service is due', body: 'Every year.', url: '/things/a', workspace_id: '1', created_at: ago(12), read_at: null },
   { id: 'b', event: 'maintenance.due', title: 'Ladder check is overdue', body: 'Every month.', url: '/things/b', workspace_id: '2', created_at: ago(120), read_at: null },
   { id: 'c', event: 'maintenance.due', title: 'Filter change', body: '', url: '/things/c', workspace_id: '1', created_at: ago(180), read_at: null },
@@ -38,7 +39,18 @@ const api = {
   get: async path => (path.endsWith('/unread-count')
     ? { unread: rows.filter(row => !row.read_at).length }
     : { items: rows, next_cursor: null }),
-  post: async () => undefined,
+  // Read state kept as the server would, so a reopened panel sees it.
+  post: async (path, body) => {
+    const now = new Date().toISOString()
+    if (path.endsWith('/read-all')) {
+      const upTo = rows.findIndex(row => row.id === body.up_to)
+      rows = rows.map((row, at) => at >= upTo && !row.read_at ? { ...row, read_at: now } : row)
+      return { updated: 1 }
+    }
+    const [, id, change] = path.match(/\/([^/]+)\/(read|unread)$/)
+    rows = rows.map(row => row.id === id ? { ...row, read_at: change === 'read' ? now : null } : row)
+    return undefined
+  },
 }
 window.settingsOpened = 0
 
@@ -68,6 +80,7 @@ createApp({
             inbox,
             workspaces: { 1: 'Home', 2: 'Office' },
             currentWorkspace: '1',
+            ...(query.get('title') ? { labels: { title: query.get('title') } } : {}),
             ...(query.get('settings') === '1' ? { onSettings: () => { window.settingsOpened += 1 } } : {}),
           }),
         }

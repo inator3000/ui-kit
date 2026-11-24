@@ -46,8 +46,11 @@
       initial-focus="dialog"
       @update:show="value => !value && close(true)"
     >
+      <!-- Keyed by the opening: the sheet stays mounted while closed, so each opening starts on Unread afresh. -->
       <NotificationList
+        :key="openings"
         class="ik-notification-bell__sheet"
+        :tabs-label="title"
         :inbox="inbox"
         :workspaces="workspaces"
         :current-workspace="currentWorkspace"
@@ -106,6 +109,7 @@ const props = withDefaults(defineProps<{
 
 const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const shown = ref(false)
+const openings = ref(0)
 const panelId = useId()
 const root = useTemplateRef<HTMLElement>('root')
 const button = useTemplateRef<HTMLButtonElement>('button')
@@ -139,6 +143,7 @@ watch(
 )
 
 async function open() {
+  openings.value += 1
   shown.value = true
   void props.inbox.load()
   if (phone.value) return

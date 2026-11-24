@@ -20,8 +20,11 @@ by repinning, and the gear by listening to `@settings`.
   title (whole in its tooltip), a short age ("12m ago", the long one in
   `title`) and one body line with another workspace's name after it
   (" · Office"). No × on a desktop (Escape and a press outside close it);
-  the phone sheet keeps its title and ×. Unread with nothing unread says
-  "All caught up". The empty text is "No notifications" (`empty`) with an
+  the phone sheet keeps its title and ×, and opens on Unread afresh each
+  time. Unread counts the server's unread (the badge's number), so unread
+  rows past the loaded pages are behind "Show older", and it says "All
+  caught up" only when the server has none. Mark all as read zeroes the
+  badge at once. The empty text is "No notifications" (`empty`) with an
   optional `emptyHint`.
 - The bell's badge: dark text on the brand orange (about 7:1; white was
   2.6:1).
@@ -29,7 +32,7 @@ by repinning, and the gear by listening to `@settings`.
 ### Added
 
 - `NotificationBell` `@settings` (the ⚙, shown only with a listener) and
-  `eventIcons`; `NotificationList` `settings`, `eventIcons` and the labels
+  `eventIcons`; `NotificationList` `settings`, `eventIcons`, `tabsLabel` and the labels
   `settings`, `unread`, `all`, `unreadState`, `today`, `earlier`,
   `emptyHint`, `caughtUp`, `caughtUpHint`.
 - `notificationAge(iso, now?, locale?, style = 'long' | 'narrow')`: `narrow`

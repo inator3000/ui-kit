@@ -148,12 +148,16 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
     const newest = items.value[0]
     if (!newest) return
     const before = items.value
+    const count = unread.value
     const now = new Date().toISOString()
     items.value = items.value.map(item => item.read_at ? item : { ...item, read_at: now })
+    // The server marks everything up to the newest row, the older pages too.
+    unread.value = 0
     try {
       await options.api.post(`${base}/read-all`, { up_to: newest.id })
     } catch {
       items.value = before
+      unread.value = count
     }
     await refreshCount()
   }

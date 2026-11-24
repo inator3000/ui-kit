@@ -35,21 +35,39 @@ function row(id, minutesAgo, fields = {}) {
   }
 }
 
-/** backend-kit's notification routes over a list of rows, recording calls. */
-function backend(rows, { unread = rows.filter(r => !r.read_at).length, refuse = [] } = {}) {
+/**
+ * backend-kit's notification routes over a list of rows, recording calls:
+ * pages of `limit` rows behind a cursor, read state kept as the server
+ * would (`unread` pins the count instead).
+ */
+function backend(rows, { unread, refuse = [] } = {}) {
   const calls = []
+  let state = rows.slice()
+  const mark = (ids, readAt) => {
+    state = state.map(r => ids.includes(r.id) ? { ...r, read_at: readAt } : r)
+  }
   return {
     calls,
     posted: () => calls.filter(([method]) => method === 'POST').map(([, path, body]) => [path, body]),
     async get(path) {
       calls.push(['GET', path])
-      if (path.endsWith('/unread-count')) return { unread }
-      return { items: rows, next_cursor: null }
+      if (path.endsWith('/unread-count')) return { unread: unread ?? state.filter(r => !r.read_at).length }
+      const query = new URLSearchParams(path.split('?')[1] ?? '')
+      const from = Number(query.get('cursor') ?? 0)
+      const to = from + Number(query.get('limit') ?? 20)
+      return { items: state.slice(from, to), next_cursor: to < state.length ? String(to) : null }
     },
     async post(path, body) {
       calls.push(['POST', path, body])
       if (refuse.some(part => path.includes(part))) throw new Error('refused')
-      if (path.endsWith('/read-all')) return { updated: 1 }
+      const now = NOW.toISOString()
+      if (path.endsWith('/read-all')) {
+        const upTo = state.findIndex(r => r.id === body.up_to)
+        mark(state.slice(upTo).filter(r => !r.read_at).map(r => r.id), now)
+        return { updated: 1 }
+      }
+      const [, id, change] = path.match(/\/([^/]+)\/(read|unread)$/)
+      mark([decodeURIComponent(id)], change === 'read' ? now : null)
       return undefined
     },
   }
@@ -457,9 +475,9 @@ function named(label) {
 const titles = () => [...document.querySelectorAll('.ik-notification-list__name')].map(n => n.textContent)
 const tabNamed = name => [...document.querySelectorAll('[role="tab"]')].find(t => t.textContent.trim().startsWith(name))
 
-async function openBell(rows, props = {}) {
+async function openBell(rows, props = {}, { pageSize } = {}) {
   const api = backend(rows)
-  const inbox = inboxFor(api)
+  const inbox = inboxFor(api, pageSize ? { pageSize } : {})
   mounted = mount(NotificationBell, { inbox, now: NOW, ...props })
   await settle()
   document.querySelector('.ik-notification-bell__button').click()
@@ -551,4 +569,58 @@ test('the gear is offered only to a listener, and pressing it closes the panel a
   await settle()
   assert.equal(opened, 1)
   assert.equal(document.querySelector('.ik-notification-list'), null)
+})
+
+test('Unread counts the server\'s unread: unread rows past the newest page are behind Show older, not "All caught up"', async () => {
+  const read = { read_at: NOW.toISOString() }
+  await openBell([row('a', 1, read), row('b', 2, read), row('c', 3), row('d', 4)], {}, { pageSize: 2 })
+  assert.equal(tabNamed('Unread').textContent.replace(/\s+/g, ''), 'Unread2', 'the badge\'s number')
+  assert.equal(document.querySelector('.ik-notification-list__caught-up'), null)
+  assert.ok(named('Mark all as read'), 'there is something to mark')
+  button('Show older').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry c', 'Entry d'])
+  assert.equal(button('Show older'), undefined, 'no more pages')
+})
+
+test('Unread with every unread row loaded offers no Show older; All does while there are older rows', async () => {
+  const read = { read_at: NOW.toISOString() }
+  await openBell([row('a', 1), row('b', 2, read), row('c', 3, read)], {}, { pageSize: 2 })
+  assert.deepEqual(titles(), ['Entry a'])
+  assert.equal(button('Show older'), undefined)
+  tabNamed('All').click()
+  await settle()
+  assert.ok(button('Show older'))
+})
+
+test('Mark all as read empties the badge at once, older pages too, and a refusal puts it back', async () => {
+  const api = backend([row('a', 1), row('b', 2), row('c', 3)])
+  const inbox = inboxFor(api, { pageSize: 1 })
+  await inbox.load()
+  assert.equal(inbox.unread.value, 3)
+  const marking = inbox.markAllRead()
+  assert.equal(inbox.unread.value, 0, 'before the answer')
+  await marking
+  assert.equal(inbox.unread.value, 0, 'the server marked the older pages too')
+  // Refused, and the count cannot be asked again either: the badge is put back by itself.
+  const refusing = backend([row('a', 1), row('b', 2)], { refuse: ['/read-all'] })
+  let down = false
+  const get = refusing.get
+  refusing.get = path => down && path.endsWith('/unread-count') ? Promise.reject(new Error('down')) : get(path)
+  scope.stop()
+  const other = inboxFor(refusing)
+  await other.load()
+  down = true
+  await other.markAllRead()
+  assert.equal(other.unread.value, 2)
+  assert.ok(other.items.value.every(item => !item.read_at))
+})
+
+test('the tabs take the name a sheet gives them when the list has no title of its own', async () => {
+  const inbox = inboxFor(backend([row('a', 1)]))
+  await inbox.load()
+  mounted = mount(NotificationList, { inbox, labels: { title: '' }, tabsLabel: 'Benachrichtigungen' })
+  await settle()
+  assert.equal(document.querySelector('[role="tablist"]').getAttribute('aria-label'), 'Benachrichtigungen')
+  assert.equal(document.querySelector('.ik-notification-list__title'), null)
 })

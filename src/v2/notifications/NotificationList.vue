@@ -5,19 +5,19 @@
       <h2 class="ik-notification-list__title">{{ labels.title }}</h2>
     </div>
     <!-- The tabs, Mark all as read and the gear; the hairline under it ends the head. -->
-    <div v-if="tabbed || unreadCount || settings" class="ik-notification-list__head ik-notification-list__head--tabs">
+    <div v-if="tabbed || unreadTotal || settings" class="ik-notification-list__head ik-notification-list__head--tabs">
       <TextTabs
         v-if="tabbed"
         v-model="tab"
         class="ik-notification-list__tabs"
         :tabs="tabList"
         :panel-id="bodyId"
-        :aria-label="labels.title || 'Notifications'"
+        :aria-label="tabsLabel || labels.title || 'Notifications'"
         hide-zero
       />
       <span class="ik-notification-list__head-actions">
         <Button
-          v-if="unreadCount"
+          v-if="unreadTotal"
           size="small"
           variant="quiet"
           icon-only
@@ -57,9 +57,10 @@
           </span>
         </li>
       </ul>
-      <!-- Unread with nothing unread: no button, the All tab is right above. -->
+      <!-- Unread with nothing unread: no button, the All tab is right above.
+           Unread rows the server still has past the loaded pages are not "caught up": Show older follows. -->
       <EmptyState
-        v-else-if="!shown.length && inbox.items.value.length"
+        v-else-if="!shown.length && inbox.items.value.length && !olderUnread"
         compact
         class="ik-notification-list__caught-up"
         :title="labels.caughtUp"
@@ -67,7 +68,7 @@
       >
         <template #icon><component :is="icons.done" /></template>
       </EmptyState>
-      <EmptyState v-else-if="!shown.length" compact :title="labels.empty" :description="labels.emptyHint">
+      <EmptyState v-else-if="!shown.length && !inbox.items.value.length" compact :title="labels.empty" :description="labels.emptyHint">
         <template #icon><component :is="icons.notifications" /></template>
       </EmptyState>
       <template v-else>
@@ -123,7 +124,7 @@
           <Button size="small" @click="inbox.loadMore()">{{ labels.retry }}</Button>
         </template>
       </InlineNotice>
-      <div v-else-if="inbox.hasMore.value && shown.length" class="ik-notification-list__more">
+      <div v-else-if="inbox.hasMore.value && (tab === 'all' || olderUnread)" class="ik-notification-list__more">
         <Button size="small" variant="soft" :loading="inbox.loading.value" @click="inbox.loadMore()">{{ labels.more }}</Button>
       </div>
     </div>
@@ -186,6 +187,8 @@ const props = withDefaults(defineProps<{
   settings?: boolean
   /** A row's glyph by its event (`maintenance.due`) or the event's family (`maintenance`); the bell otherwise. */
   eventIcons?: Record<string, IconName>
+  /** The tabs' accessible name when `labels.title` is empty (a sheet titling the panel itself); `labels.title` otherwise. */
+  tabsLabel?: string
 }>(), {
   workspaces: () => ({}),
   currentWorkspace: null,
@@ -193,6 +196,7 @@ const props = withDefaults(defineProps<{
   now: undefined,
   settings: false,
   eventIcons: () => ({}),
+  tabsLabel: undefined,
 })
 
 /** `view`: the tab changed, and what the list holds with it. */
@@ -226,9 +230,14 @@ const tab = ref<'unread' | 'all'>('unread')
 const bodyId = useId()
 const root = useTemplateRef<HTMLElement>('root')
 
-const unreadCount = computed(() => props.inbox.items.value.filter(item => !item.read_at).length)
+// Unread counts what the server says (the badge's number), not the rows
+// loaded: older pages can hold unread ones the newest page does not.
+const loadedUnread = computed(() => props.inbox.items.value.filter(item => !item.read_at).length)
+const unreadTotal = computed(() => Math.max(props.inbox.unread.value, loadedUnread.value))
+// Unread rows not loaded yet: Unread offers Show older instead of "All caught up".
+const olderUnread = computed(() => tab.value === 'unread' && props.inbox.hasMore.value && unreadTotal.value > loadedUnread.value)
 const tabList = computed(() => [
-  { value: 'unread' as const, label: labels.value.unread, count: unreadCount.value },
+  { value: 'unread' as const, label: labels.value.unread, count: unreadTotal.value },
   { value: 'all' as const, label: labels.value.all },
 ])
 // Tabs once there is something to filter (not over "No notifications").

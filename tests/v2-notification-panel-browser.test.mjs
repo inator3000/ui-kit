@@ -183,3 +183,52 @@ test('390px: the bell opens the kit\'s sheet with its title, its × and the same
   assert.equal(await until(page, () => !!document.querySelector('dialog[open] .ik-notification-list'), false), false)
   await page.close()
 })
+
+async function openSheet(page) {
+  await page.tap('.ik-app__actions--bar .ik-notification-bell__button')
+  await page.waitForSelector('dialog.ik-modal--sheet[open] .ik-notification-list__row')
+  await settled(page, 50)
+}
+
+async function closeSheet(page) {
+  await page.tap('dialog.ik-modal--sheet[open] button[aria-label="Close"]')
+  assert.equal(await until(page, () => !!document.querySelector('dialog[open] .ik-notification-list'), false), false)
+}
+
+const sheetState = page => page.evaluate(() => {
+  const dialog = document.querySelector('dialog.ik-modal--sheet[open]')
+  return {
+    selected: dialog.querySelector('[role="tab"][aria-selected="true"]')?.textContent.replace(/\s+/g, ''),
+    rows: [...dialog.querySelectorAll('.ik-notification-list__name')].map(one => one.textContent.trim()),
+  }
+})
+
+test('390px: each opening of the sheet starts on Unread, without the rows read last time', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/', phone)
+  await page.waitForSelector('.ik-app__actions--bar .ik-notification-bell__button')
+  await openSheet(page)
+  await page.tap('dialog.ik-modal--sheet[open] .ik-notification-list__mark')
+  await until(page, () => document.querySelector('dialog[open] .ik-notification-list__mark')?.getAttribute('aria-label'), 'Mark as unread')
+  assert.equal((await sheetState(page)).rows.length, 3, 'held while the sheet is open, so it can be undone')
+  await closeSheet(page)
+  await openSheet(page)
+  assert.deepEqual(await sheetState(page), { selected: 'Unread2', rows: ['Ladder check is overdue', 'Filter change'] })
+  await page.tap('dialog.ik-modal--sheet[open] [role="tab"]:not([aria-selected="true"])')
+  await until(page, () => document.querySelector('dialog[open] [role="tab"][aria-selected="true"]')?.textContent.trim(), 'All')
+  await closeSheet(page)
+  await openSheet(page)
+  assert.equal((await sheetState(page)).selected, 'Unread2')
+  await page.close()
+})
+
+test('390px: the sheet\'s tabs carry the app\'s title, translated', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?title=Meldungen', phone)
+  await page.waitForSelector('.ik-app__actions--bar .ik-notification-bell__button')
+  await openSheet(page)
+  const names = await page.evaluate(() => {
+    const dialog = document.querySelector('dialog.ik-modal--sheet[open]')
+    return [dialog.querySelector('.ik-modal__title')?.textContent.trim(), dialog.querySelector('[role="tablist"]')?.getAttribute('aria-label')]
+  })
+  assert.deepEqual(names, ['Meldungen', 'Meldungen'])
+  await page.close()
+})
