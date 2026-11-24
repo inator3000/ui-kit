@@ -150,16 +150,9 @@
 .ik-settings-users-table__c-status { width: 130px; }
 .ik-settings-people-table__c-date { width: 80px; }
 .ik-settings-people-table__c-seen { width: 84px; }
-.ik-settings-people-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
-/* A member's avatar before the name: 24px, 8px to it. */
-.ik-settings-people-name .ik-settings-people-avatar { margin-right: 2px; }
-.ik-settings-people-name .ik-settings-list-table__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* "you" beside your own name, as the kit's credential row's tag. */
-.ik-settings-people-you { flex: none; padding: 0 6px; border-radius: 5px; background: rgba(255, 255, 255, .07); color: var(--color-text-muted); font-size: 11px; font-weight: 500; line-height: 17px; }
+/* The name cell is an AccountIdentity: avatar, name, "you", the account's state; on a phone its sub-line. */
+.ik-settings-people-table__name .ik-account-identity { width: 100%; }
 .ik-settings-users-status .ik-settings-people-chip + .ik-settings-people-chip { margin-left: 4px; }
-/* A disabled account struck through, as AdminUsersPanel's. */
-.ik-settings-users-row--disabled .ik-settings-list-table__label { color: var(--color-text-muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 60%, transparent); }
-.ik-settings-people .ik-settings-list-table__sub { padding-left: 0; }
 .ik-settings-people .ik-settings-list-table tr.ik-settings-list-detail td { padding-left: var(--ik-settings-list-inset); }
 @media (max-width: 767px) {
   .ik-settings-members, .ik-settings-users, .ik-settings-members.ik-settings-people--narrow, .ik-settings-users.ik-settings-people--narrow { --ik-settings-list-cols: 118px; --ik-settings-list-cols-select: 118px; }

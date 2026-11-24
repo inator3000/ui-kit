@@ -90,6 +90,7 @@ export { default as PhotoBackdrop } from './components/PhotoBackdrop.vue'
 export { default as FileDropzone } from './components/FileDropzone.vue'
 export { default as EntityAvatar } from './components/EntityAvatar.vue'
 export { default as AccountAvatar } from './avatars/AccountAvatar.vue'
+export { default as AccountIdentity } from './avatars/AccountIdentity.vue'
 export { default as AvatarCropDialog } from './avatars/AvatarCropDialog.vue'
 export { default as AvatarField } from './avatars/AvatarField.vue'
 export {
@@ -106,7 +107,7 @@ export {
   useAccountAvatarImages,
   useAvatarUpload,
 } from './avatars/avatars'
-export type { AvatarCrop, AvatarSquare, AvatarTransport, AvatarUpload, AvatarUploadOptions } from './avatars/avatars'
+export type { AccountIdentityState, AvatarCrop, AvatarSquare, AvatarTransport, AvatarUpload, AvatarUploadOptions } from './avatars/avatars'
 export type {
   PhotoGalleryPhoto,
   PhotoGalleryUpload,

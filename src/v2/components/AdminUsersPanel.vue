@@ -9,8 +9,7 @@
     <CardRows v-else>
       <Row v-for="user in users" :key="user.id" :interactive="false" class="ik-admin-user" :data-admin-user="user.username">
         <div class="ik-credential-row__main">
-          <span class="ik-admin-user__name" :class="{ 'ik-admin-user__name--disabled': user.disabled }">{{ user.username }}</span>
-          <span v-if="user.id === String(currentUserId)" class="ik-admin-user__you">you</span>
+          <AccountIdentity :name="user.username" :url="user.avatar" :state="user.disabled ? 'disabled' : 'active'" :you="user.id === String(currentUserId)" disabled-label="disabled" />
         </div>
         <div class="ik-credential-row__meta">
           joined {{ formatCredentialTime(user.created) }} · last seen {{ user.last_seen ? formatCredentialTime(user.last_seen) : 'never' }}
@@ -18,7 +17,6 @@
         <template #trailing>
           <span class="ik-admin-user__chips">
             <ToneChip v-if="user.is_admin" tone="brand" compact>admin</ToneChip>
-            <ToneChip v-if="user.disabled" tone="danger" compact dot>disabled</ToneChip>
           </span>
         </template>
         <template v-if="menu(user).length" #actions>
@@ -40,9 +38,10 @@
 
 <script setup lang="ts">
 // Settings → Instance → Users, over backend-kit's `/admin` routes
-// (`createKitRoutes(...).admin`): a row per account with its name ("you"
-// beside the caller's), "joined · last seen" in the monospace, the admin
-// and disabled chips at the end, and a ⋮ `ActionMenu`: Make admin / Remove
+// (`createKitRoutes(...).admin`): a row per account as an `AccountIdentity`
+// (its avatar and name, "you" beside the caller's, a disabled one greyed with
+// its Disabled chip), "joined · last seen" in the monospace, the admin
+// chip at the end, and a ⋮ `ActionMenu`: Make admin / Remove
 // admin, Reset password, Disable / Enable, and Delete (red, with
 // `canDelete`, which the application turns on only with a deletion policy);
 // your own row has only the admin role (your password changes under Account).
@@ -55,6 +54,7 @@ import { onMounted, ref } from 'vue'
 import type { AdminUserRoutes, KitAdminUser } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
 import { useAdminUserActions } from '../composables/useAdminUserActions'
+import AccountIdentity from '../avatars/AccountIdentity.vue'
 import { formatCredentialTime } from '../credentials/format'
 import ActionMenu from './ActionMenu.vue'
 import Button from './Button.vue'
@@ -127,24 +127,7 @@ defineExpose({ reload })
 </script>
 
 <style>
-.ik-admin-user__name {
-  color: var(--color-text-strong);
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.ik-admin-user__name--disabled {
-  color: var(--color-text-dim);
-  text-decoration: line-through;
-}
-
-.ik-admin-user__you {
-  color: var(--color-text-dim);
-  font-family: var(--ik-font-mono);
-  font-size: 12px;
-}
+.ik-admin-user .ik-credential-row__main .ik-account-identity { color: var(--color-text-strong); font-weight: 600; }
 
 .ik-admin-user__chips {
   display: inline-flex;

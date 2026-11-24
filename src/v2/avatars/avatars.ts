@@ -212,3 +212,6 @@ export function useAvatarUpload(options: AvatarUploadOptions): AvatarUpload {
     },
   }
 }
+
+/** `AccountIdentity`'s `state`: an account in use, a disabled one, or someone invited without one yet. */
+export type AccountIdentityState = 'active' | 'disabled' | 'pending'

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 2.5.0 — 2026-11-24
+
+A minor release: `AccountIdentity`, one way to show a person in a list,
+and Members, Users and `AdminUsersPanel` drawing their people with it. No
+prop or export is removed.
+
+### Added
+
+- v2 `AccountIdentity` (and its `AccountIdentityState` type): a person in a list in one line — the round
+  avatar, the name, "you", the account's state and an optional sub-line. `disabled` greys the avatar and the
+  name and adds a **Disabled** chip; `pending` draws a dashed circle with the first letter and a **Pending**
+  chip. See `docs/avatars.md`.
+- `KitAdminUser.avatar` (optional): an account's picture URL where `/admin/users` sends one.
+
+### Changed
+
+- v2 `SettingsMembersPage`: each name is an `AccountIdentity`; on a phone the role and "joined" line sits
+  beside the avatar, under the name.
+- v2 `SettingsUsersPage` and `AdminUsersPanel`: each account has its avatar (the initials until the server
+  sends `avatar`). A disabled account is greyed with its **Disabled** chip beside the name instead of struck
+  through, and the Status column (`SettingsUsersPage`) or the row's end (`AdminUsersPanel`) keeps the Admin
+  chip only.
+
 ## 2.4.1 — 2026-11-24
 
 A fix release: lockout protection for admins. Nothing to change in an

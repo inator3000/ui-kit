@@ -43,7 +43,7 @@
           <template v-for="item in l.shown.value" :key="item.id">
             <tr
               class="ik-settings-list-table__row"
-              :class="{ 'ik-settings-list-table__row--on': l.sel.picked.value.has(item.id), 'ik-settings-list-table__row--open': open === item.id, 'ik-settings-users-row--disabled': item.disabled }"
+              :class="{ 'ik-settings-list-table__row--on': l.sel.picked.value.has(item.id), 'ik-settings-list-table__row--open': open === item.id }"
               :data-row-id="item.id"
               tabindex="0"
               :aria-expanded="selecting ? undefined : open === item.id"
@@ -66,12 +66,10 @@
                 />
               </td>
               <td class="ik-settings-list-table__name ik-settings-people-table__name">
-                <span class="ik-settings-people-name"><span class="ik-settings-list-table__label" :title="item.username">{{ item.username }}</span><span v-if="actions.isSelf(item)" class="ik-settings-people-you">you</span></span>
-                <span v-if="phone" class="ik-settings-list-table__sub">{{ [item.is_admin && 'Admin', item.disabled && 'Disabled', `joined ${ago(item.created)}`].filter(Boolean).join(' · ') }}</span>
+                <AccountIdentity :name="item.username" :url="item.avatar" :state="item.disabled ? 'disabled' : 'active'" :you="actions.isSelf(item)" :sub="phone ? [item.is_admin && 'Admin', `joined ${ago(item.created)}`].filter(Boolean).join(' · ') : ''" />
               </td>
               <td v-if="!phone" class="ik-settings-users-status">
                 <ToneChip v-if="item.is_admin" class="ik-settings-people-chip" tone="brand" compact>Admin</ToneChip>
-                <ToneChip v-if="item.disabled" class="ik-settings-people-chip" tone="danger" compact>Disabled</ToneChip>
               </td>
               <td v-if="!phone && wide" class="ik-settings-list-table__date" :title="exact(item.created)">{{ ago(item.created) }}</td>
               <td class="ik-settings-list-table__date" :title="exact(item.last_seen)">{{ ago(item.last_seen) }}</td>
@@ -123,6 +121,7 @@
 // Under a 540px list Joined goes to the row's details.
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { requestFailureMessage } from '../api/errors'
+import AccountIdentity from '../avatars/AccountIdentity.vue'
 import { useConfirmAction } from '../confirm'
 import { useAdminUserActions } from '../composables/useAdminUserActions'
 import { useMediaQuery } from '../composables/useMediaQuery'

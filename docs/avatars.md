@@ -25,7 +25,27 @@ const avatar = useAvatarUpload({ api: transport, onChange: () => auth.refreshMe(
 // <SettingsMembersPage :routes :workspace-name avatars />
 ```
 
-Anywhere else a person is shown: `<AccountAvatar :name="username" :url="avatar" :size="24" />`.
+Anywhere else a person is shown in a list, `AccountIdentity`: the avatar, the name, "you" and the account's state,
+in one line sized for a table row and a phone:
+
+```vue
+<AccountIdentity :name="user.username" :url="user.avatar" :you="user.id === me" />
+<AccountIdentity :name="user.username" :url="user.avatar" state="disabled" sub="Admin · joined 3 d ago" />
+<AccountIdentity :name="invite.note" state="pending" />
+```
+
+- `state`: `active` (the default); `disabled`, the avatar and the name muted and a **Disabled** chip; `pending`,
+  someone invited without an account yet, a dashed circle with their first letter and a **Pending** chip.
+- `sub` (or `#sub`) is a line under the name, the avatar beside both; `#chips` adds the page's own chips after the
+  state's. `avatar: false` leaves the avatar out (a pending person keeps the circle). `size` is the avatar's px (24).
+- The labels are props: `youLabel`, `disabledLabel`, `pendingLabel`.
+- The avatar is always round (a person's is) and hidden from a screen reader, the name beside it says who it is.
+  The name is cut with an ellipsis before "you" or a chip is.
+
+Members, Users (`SettingsUsersPage`, `AdminUsersPanel`) draw their people with it. Users shows a picture where the
+`/admin/users` answer has `avatar`; the initials otherwise.
+
+A bare avatar elsewhere: `<AccountAvatar :name="username" :url="avatar" :size="24" />`.
 
 A person's avatar is always round and a workspace's always a square with rounded corners. The kind decides it,
 not the place: `AccountAvatar` is always round (its `shape` is ignored), and an `EntityAvatar` with

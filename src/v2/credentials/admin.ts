@@ -20,6 +20,8 @@ export interface KitAdminUser {
   last_seen: string | null
   is_admin: boolean
   disabled: boolean
+  /** Their picture: the API's avatar URL (backend-kit `avatars`), where the server sends it; the initials without one. */
+  avatar?: string | null
 }
 
 /** Registration and invite settings (`/admin/settings`). */
