@@ -195,11 +195,19 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ]
 
-/** "5 minutes ago", "yesterday", "just now": when a notification came, in the page's language. */
-export function notificationAge(iso: string, now: Date = new Date(), locale?: string): string {
+/**
+ * "5 minutes ago", "yesterday", "just now": when a notification came, in the page's language.
+ * `narrow` says it in the fewest letters the language has ("5m ago", "2h ago").
+ */
+export function notificationAge(
+  iso: string,
+  now: Date = new Date(),
+  locale?: string,
+  style: 'long' | 'narrow' = 'long',
+): string {
   const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000)
   if (!Number.isFinite(seconds) || Math.abs(seconds) < 60) return 'just now'
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style })
   for (const [unit, length] of UNITS) {
     if (Math.abs(seconds) >= length) return format.format(Math.round(seconds / length), unit)
   }

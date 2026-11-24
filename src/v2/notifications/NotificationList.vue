@@ -1,82 +1,172 @@
 <template>
-  <div class="ik-notification-list">
-    <div class="ik-notification-list__head">
+  <div ref="root" class="ik-notification-list">
+    <!-- The title on its own row; a phone's sheet has its own, so `title: ''` leaves it out. -->
+    <div v-if="labels.title" class="ik-notification-list__head">
       <h2 class="ik-notification-list__title">{{ labels.title }}</h2>
-      <Button
-        v-if="inbox.items.value.some(item => !item.read_at)"
-        size="small"
-        variant="quiet"
-        @click="inbox.markAllRead()"
-      >
-        {{ labels.markAllRead }}
-      </Button>
     </div>
-    <InlineNotice v-if="inbox.error.value === 'load'" tone="error">
-      {{ labels.loadFailed }}
-      <template #actions>
-        <Button size="small" @click="inbox.load()">{{ labels.retry }}</Button>
-      </template>
-    </InlineNotice>
-    <Loading v-else-if="inbox.loading.value && !inbox.items.value.length" :label="labels.loading" />
-    <p v-else-if="!inbox.items.value.length" class="ik-notification-list__empty">{{ labels.empty }}</p>
-    <ul v-else class="ik-notification-list__rows">
-      <li
-        v-for="item in inbox.items.value"
-        :key="item.id"
-        class="ik-notification-list__row"
-        :class="{ 'ik-notification-list__row--unread': !item.read_at }"
-      >
-        <button type="button" class="ik-notification-list__open" @click="emit('open', item)">
-          <span class="ik-notification-list__line">
-            <span class="ik-notification-list__name">{{ item.title }}</span>
-            <time class="ik-notification-list__age" :datetime="item.created_at">{{ notificationAge(item.created_at, now) }}</time>
-          </span>
-          <span v-if="item.body" class="ik-notification-list__body">{{ item.body }}</span>
-          <span v-if="workspaceName(item)" class="ik-notification-list__where">{{ workspaceName(item) }}</span>
-        </button>
-        <button
-          type="button"
-          class="ik-notification-list__mark"
-          :aria-label="item.read_at ? labels.markUnread : labels.markRead"
-          :title="item.read_at ? labels.markUnread : labels.markRead"
-          @click="inbox.setRead(item, !item.read_at)"
+    <!-- The tabs, Mark all as read and the gear; the hairline under it ends the head. -->
+    <div v-if="tabbed || unreadCount || settings" class="ik-notification-list__head ik-notification-list__head--tabs">
+      <TextTabs
+        v-if="tabbed"
+        v-model="tab"
+        class="ik-notification-list__tabs"
+        :tabs="tabList"
+        :panel-id="bodyId"
+        :aria-label="labels.title || 'Notifications'"
+        hide-zero
+      />
+      <span class="ik-notification-list__head-actions">
+        <Button
+          v-if="unreadCount"
+          size="small"
+          variant="quiet"
+          icon-only
+          :aria-label="labels.markAllRead"
+          :title="labels.markAllRead"
+          @click="markAll"
         >
-          <span class="ik-notification-list__dot" aria-hidden="true" />
-        </button>
-      </li>
-    </ul>
-    <!-- An older page that failed: the rows shown stay, the notice and its retry follow them. -->
-    <InlineNotice v-if="inbox.error.value === 'more'" tone="error">
-      {{ labels.moreFailed }}
-      <template #actions>
-        <Button size="small" @click="inbox.loadMore()">{{ labels.retry }}</Button>
+          <template #icon><component :is="icons.done" /></template>
+        </Button>
+        <Button
+          v-if="settings"
+          size="small"
+          variant="quiet"
+          icon-only
+          :aria-label="labels.settings"
+          :title="labels.settings"
+          @click="emit('settings')"
+        >
+          <template #icon><component :is="icons.preferences" /></template>
+        </Button>
+      </span>
+    </div>
+    <div :id="bodyId" class="ik-notification-list__body" :role="tabbed ? 'tabpanel' : undefined">
+      <InlineNotice v-if="inbox.error.value === 'load'" tone="error">
+        {{ labels.loadFailed }}
+        <template #actions>
+          <Button size="small" @click="inbox.load()">{{ labels.retry }}</Button>
+        </template>
+      </InlineNotice>
+      <!-- The rows' shape while the first page comes, so the panel does not jump. -->
+      <ul v-else-if="inbox.loading.value && !inbox.items.value.length" class="ik-notification-list__rows" role="status" :aria-label="labels.loading">
+        <li v-for="n in 4" :key="n" class="ik-notification-list__row ik-notification-list__row--ghost" aria-hidden="true">
+          <span class="ik-notification-list__tile" />
+          <span class="ik-notification-list__text">
+            <span class="ik-notification-list__bar" :style="{ width: `${[72, 54, 64, 46][n - 1]}%` }" />
+            <span class="ik-notification-list__bar ik-notification-list__bar--thin" :style="{ width: `${[48, 60, 38, 52][n - 1]}%` }" />
+          </span>
+        </li>
+      </ul>
+      <!-- Unread with nothing unread: no button, the All tab is right above. -->
+      <EmptyState
+        v-else-if="!shown.length && inbox.items.value.length"
+        compact
+        class="ik-notification-list__caught-up"
+        :title="labels.caughtUp"
+        :description="labels.caughtUpHint"
+      >
+        <template #icon><component :is="icons.done" /></template>
+      </EmptyState>
+      <EmptyState v-else-if="!shown.length" compact :title="labels.empty" :description="labels.emptyHint">
+        <template #icon><component :is="icons.notifications" /></template>
+      </EmptyState>
+      <template v-else>
+        <section v-for="group in groups" :key="group.key" class="ik-notification-list__group">
+          <h3 class="ik-notification-list__day">{{ group.title }}</h3>
+          <ul class="ik-notification-list__rows">
+            <li
+              v-for="item in group.items"
+              :key="item.id"
+              class="ik-notification-list__row"
+              :class="{ 'ik-notification-list__row--unread': !item.read_at }"
+            >
+              <button
+                type="button"
+                class="ik-notification-list__open"
+                @pointerenter="tip($event, item)"
+                @focus="tip($event, item)"
+                @click="emit('open', item)"
+              >
+                <span class="ik-notification-list__tile" aria-hidden="true">
+                  <component :is="icons[iconOf(item)]" />
+                </span>
+                <span class="ik-notification-list__text">
+                  <span class="ik-notification-list__line">
+                    <span class="ik-notification-list__name">{{ item.title }}</span>
+                    <time
+                      class="ik-notification-list__age"
+                      :datetime="item.created_at"
+                      :title="notificationAge(item.created_at, now)"
+                    >{{ notificationAge(item.created_at, now, undefined, 'narrow') }}</time>
+                  </span>
+                  <span v-if="bodyOf(item)" class="ik-notification-list__body-text">{{ bodyOf(item) }}</span>
+                  <span v-if="!item.read_at" class="ik-notification-list__sr">, {{ labels.unreadState }}</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                class="ik-notification-list__mark"
+                :aria-label="item.read_at ? labels.markUnread : labels.markRead"
+                :title="item.read_at ? labels.markUnread : labels.markRead"
+                @click="inbox.setRead(item, !item.read_at)"
+              >
+                <span class="ik-notification-list__dot" aria-hidden="true" />
+              </button>
+            </li>
+          </ul>
+        </section>
       </template>
-    </InlineNotice>
-    <div v-else-if="inbox.hasMore.value && inbox.items.value.length" class="ik-notification-list__more">
-      <Button size="small" variant="soft" :loading="inbox.loading.value" @click="inbox.loadMore()">
-        {{ labels.more }}
-      </Button>
+      <!-- An older page that failed: the rows shown stay, the notice and its retry follow them. -->
+      <InlineNotice v-if="inbox.error.value === 'more'" tone="error">
+        {{ labels.moreFailed }}
+        <template #actions>
+          <Button size="small" @click="inbox.loadMore()">{{ labels.retry }}</Button>
+        </template>
+      </InlineNotice>
+      <div v-else-if="inbox.hasMore.value && shown.length" class="ik-notification-list__more">
+        <Button size="small" variant="soft" :loading="inbox.loading.value" @click="inbox.loadMore()">{{ labels.more }}</Button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-// The rows behind the bell, newest first: an unread one bold with a dot
-// at its end. Pressing a row opens it (the owner marks it read and goes to
-// its link); the dot alone flips read and unread. "Mark all as read" takes
-// what is loaded, so a notification arriving meanwhile stays unread.
-import { computed } from 'vue'
+// The notifications behind the bell, newest first, under Today / Earlier.
+// Two tabs, Unread (the default) and All; Mark all as read (a ✓, there only
+// while something is unread) and, with `settings`, a gear beside them. A row:
+// the event's glyph on a tile, the title on two lines at most (whole in the
+// tooltip when cut), its age short ("12m ago", the long form in `title`) and
+// one body line, another workspace's name after it (" · Office"). Pressing a
+// row opens it (the owner marks it read and goes to its link); the dot at its
+// end flips read and unread, and a row so marked read stays in Unread until
+// the tab is opened again, so it can be undone. Mark all as read takes what
+// is loaded, so one arriving meanwhile stays unread, and empties Unread to
+// "All caught up".
+import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import Button from '../components/Button.vue'
+import EmptyState from '../components/EmptyState.vue'
 import InlineNotice from '../components/InlineNotice.vue'
-import Loading from '../components/Loading.vue'
+import TextTabs from '../components/TextTabs.vue'
+import { icons, type IconName } from '../icons/icons'
 import { notificationAge, type InboxNotification, type NotificationInbox } from './inbox'
 
 export interface NotificationListLabels {
+  /** The panel's heading; empty leaves its row out (a sheet that has its own). */
   title: string
   markAllRead: string
   markRead: string
   markUnread: string
+  settings: string
+  unread: string
+  all: string
+  /** Read out after an unread row's text. */
+  unreadState: string
+  today: string
+  earlier: string
   empty: string
+  emptyHint: string
+  caughtUp: string
+  caughtUpHint: string
   loading: string
   more: string
   retry: string
@@ -86,27 +176,43 @@ export interface NotificationListLabels {
 
 const props = withDefaults(defineProps<{
   inbox: NotificationInbox
-  /** A workspace's name by id, shown under a row of another workspace than the current one. */
+  /** A workspace's name by id, added to the body of a row of another workspace than the current one. */
   workspaces?: Record<string, string>
   currentWorkspace?: string | null
   labels?: Partial<NotificationListLabels>
-  /** The clock rows are aged against (tests and previews pin it). */
+  /** The clock rows are aged and put under Today / Earlier against (tests and previews pin it). */
   now?: Date
+  /** Show the gear, which emits `settings`. */
+  settings?: boolean
+  /** A row's glyph by its event (`maintenance.due`) or the event's family (`maintenance`); the bell otherwise. */
+  eventIcons?: Record<string, IconName>
 }>(), {
   workspaces: () => ({}),
   currentWorkspace: null,
   labels: () => ({}),
   now: undefined,
+  settings: false,
+  eventIcons: () => ({}),
 })
 
-const emit = defineEmits<{ open: [item: InboxNotification] }>()
+/** `view`: the tab changed, and what the list holds with it. */
+const emit = defineEmits<{ open: [item: InboxNotification], settings: [], view: [] }>()
 
 const labels = computed<NotificationListLabels>(() => ({
   title: 'Notifications',
   markAllRead: 'Mark all as read',
   markRead: 'Mark as read',
   markUnread: 'Mark as unread',
-  empty: 'Nothing yet',
+  settings: 'Settings',
+  unread: 'Unread',
+  all: 'All',
+  unreadState: 'unread',
+  today: 'Today',
+  earlier: 'Earlier',
+  empty: 'No notifications',
+  emptyHint: '',
+  caughtUp: 'All caught up',
+  caughtUpHint: 'Nothing unread.',
   loading: 'Loading the notifications',
   more: 'Show older',
   retry: 'Try again',
@@ -116,27 +222,95 @@ const labels = computed<NotificationListLabels>(() => ({
 }))
 
 const now = computed(() => props.now ?? new Date())
+const tab = ref<'unread' | 'all'>('unread')
+const bodyId = useId()
+const root = useTemplateRef<HTMLElement>('root')
+
+const unreadCount = computed(() => props.inbox.items.value.filter(item => !item.read_at).length)
+const tabList = computed(() => [
+  { value: 'unread' as const, label: labels.value.unread, count: unreadCount.value },
+  { value: 'all' as const, label: labels.value.all },
+])
+// Tabs once there is something to filter (not over "No notifications").
+const tabbed = computed(() => props.inbox.items.value.length > 0 || props.inbox.loading.value || !!props.inbox.error.value)
+
+// Unread keeps a row marked read by its dot where it was (greyed, the dot
+// to undo it) until the tab is opened again; Mark all as read empties it.
+const held = ref(new Set<string>())
+watch(() => props.inbox.items.value, (items) => {
+  const unread = items.filter(item => !item.read_at && !held.value.has(item.id))
+  if (unread.length) held.value = new Set([...held.value, ...unread.map(item => item.id)])
+}, { immediate: true })
+watch(tab, () => {
+  held.value = new Set(props.inbox.items.value.filter(item => !item.read_at).map(item => item.id))
+  emit('view')
+})
+
+// The ✓ goes with the unread: its focus moves to the open tab, not the page's body.
+async function markAll(event: Event) {
+  const focused = event.currentTarget === document.activeElement
+  void props.inbox.markAllRead()
+  held.value = new Set()
+  if (!focused) return
+  await nextTick()
+  root.value?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')?.focus()
+}
+
+const shown = computed(() => props.inbox.items.value.filter(item =>
+  tab.value === 'all' || !item.read_at || held.value.has(item.id)))
+
+const groups = computed(() => {
+  const day = new Date(now.value)
+  day.setHours(0, 0, 0, 0)
+  const today = shown.value.filter(item => new Date(item.created_at) >= day)
+  const earlier = shown.value.filter(item => new Date(item.created_at) < day)
+  return [
+    { key: 'today', title: labels.value.today, items: today },
+    { key: 'earlier', title: labels.value.earlier, items: earlier },
+  ].filter(group => group.items.length)
+})
+
+// A title or body cut short is whole in the row's tooltip.
+function tip(event: Event, item: InboxNotification) {
+  const row = event.currentTarget as HTMLElement
+  const cut = (el: Element | null) => !!el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
+  if (cut(row.querySelector('.ik-notification-list__name')) || cut(row.querySelector('.ik-notification-list__body-text'))) {
+    row.title = [item.title, bodyOf(item)].filter(Boolean).join('\n')
+  } else row.removeAttribute('title')
+}
+
+function iconOf(item: InboxNotification): IconName {
+  return props.eventIcons[item.event] ?? props.eventIcons[item.event.split('.')[0]] ?? 'notifications'
+}
 
 function workspaceName(item: InboxNotification): string {
   if (!item.workspace_id || item.workspace_id === props.currentWorkspace) return ''
   return props.workspaces[item.workspace_id] ?? ''
 }
+
+function bodyOf(item: InboxNotification): string {
+  return [item.body, workspaceName(item)].filter(Boolean).join(' · ')
+}
 </script>
 
 <style scoped>
+/* Its width is the panel's: a row's one-line title does not widen a sheet. */
 .ik-notification-list {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  contain: inline-size;
 }
 
 .ik-notification-list__head {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   min-height: 32px;
-  padding: 0 4px 8px 8px;
+  padding: 0 0 6px 8px;
 }
 
 .ik-notification-list__title {
@@ -145,11 +319,48 @@ function workspaceName(item: InboxNotification): string {
   font-weight: 600;
 }
 
-.ik-notification-list__empty {
+/* The tabs row closes the head: a hairline under it, the open tab's
+   underline standing on that line, the icon actions centred on the tabs. */
+.ik-notification-list__head--tabs {
+  align-items: flex-end;
+  min-height: 0;
+  margin-bottom: 4px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.ik-notification-list__tabs {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin: 0 0 -1px;
+}
+
+.ik-notification-list__head-actions {
+  display: inline-flex;
+  align-self: center;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 1px;
+  margin-left: auto;
+}
+
+.ik-notification-list__body {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* The day a light label on the rows' inset, no band. */
+.ik-notification-list__day {
   margin: 0;
-  padding: 24px 8px;
+  padding: 14px 8px 4px;
   color: var(--color-text-muted);
-  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.ik-notification-list__group:first-child > .ik-notification-list__day {
+  padding-top: 10px;
 }
 
 .ik-notification-list__rows {
@@ -159,6 +370,7 @@ function workspaceName(item: InboxNotification): string {
 }
 
 .ik-notification-list__row {
+  position: relative;
   display: flex;
   align-items: flex-start;
   border-radius: 8px;
@@ -168,7 +380,7 @@ function workspaceName(item: InboxNotification): string {
   margin-top: 2px;
 }
 
-.ik-notification-list__row:hover {
+.ik-notification-list__row:not(.ik-notification-list__row--ghost):hover {
   background: color-mix(in srgb, var(--color-text) 6%, transparent);
 }
 
@@ -176,8 +388,8 @@ function workspaceName(item: InboxNotification): string {
   appearance: none;
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 10px;
   min-width: 0;
   padding: 8px 4px 8px 8px;
   border: 0;
@@ -195,6 +407,37 @@ function workspaceName(item: InboxNotification): string {
   border-radius: 8px;
 }
 
+/* The event's glyph on a round tile, brand-tinted while unread. */
+.ik-notification-list__tile {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-text-muted);
+}
+
+.ik-notification-list__tile > svg {
+  width: 16px;
+  height: 16px;
+}
+
+.ik-notification-list__row--unread .ik-notification-list__tile {
+  background: color-mix(in srgb, var(--color-brand, var(--color-text)) 16%, transparent);
+  color: var(--color-brand, var(--color-text-strong));
+}
+
+.ik-notification-list__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .ik-notification-list__line {
   display: flex;
   align-items: baseline;
@@ -202,31 +445,41 @@ function workspaceName(item: InboxNotification): string {
   min-width: 0;
 }
 
+/* The title on two lines at most. */
 .ik-notification-list__name {
+  display: -webkit-box;
   flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  color: var(--color-text-muted);
   font-size: 14px;
   line-height: 20px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .ik-notification-list__row--unread .ik-notification-list__name {
+  color: var(--color-text-strong);
   font-weight: 600;
 }
 
-.ik-notification-list__age,
-.ik-notification-list__where {
+.ik-notification-list__age {
   flex: none;
   color: var(--color-text-muted);
   font-size: 12px;
   line-height: 16px;
+  font-variant-numeric: tabular-nums;
 }
 
-.ik-notification-list__body {
+/* The body on one line. */
+.ik-notification-list__body-text {
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 18px;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .ik-notification-list__mark {
@@ -243,12 +496,13 @@ function workspaceName(item: InboxNotification): string {
   cursor: pointer;
 }
 
+/* The dot: filled while unread; a ring on a read row's hover (or always on touch). */
 .ik-notification-list__dot {
   width: 8px;
   height: 8px;
+  box-sizing: border-box;
   border: 1.5px solid var(--color-text-dim);
   border-radius: 50%;
-  box-sizing: border-box;
   opacity: 0;
   transition: opacity 120ms;
 }
@@ -264,15 +518,62 @@ function workspaceName(item: InboxNotification): string {
   opacity: 1;
 }
 
+/* Loading: the rows' shape, pulsing. */
+.ik-notification-list__row--ghost .ik-notification-list__tile,
+.ik-notification-list__bar {
+  background: color-mix(in srgb, var(--color-text) 9%, transparent);
+  animation: ik-notification-list-pulse 1.2s ease-in-out infinite;
+}
+
+.ik-notification-list__row--ghost {
+  gap: 10px;
+  padding: 10px 8px;
+}
+
+.ik-notification-list__row--ghost .ik-notification-list__text {
+  gap: 8px;
+  padding-top: 3px;
+}
+
+.ik-notification-list__bar {
+  display: block;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.ik-notification-list__bar--thin {
+  height: 8px;
+}
+
+@keyframes ik-notification-list-pulse {
+  50% { opacity: .5; }
+}
+
 .ik-notification-list__more {
   display: flex;
   justify-content: center;
   padding-top: 8px;
 }
 
+.ik-notification-list__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (hover: none) {
   .ik-notification-list__dot {
     opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-notification-list__row--ghost .ik-notification-list__tile,
+  .ik-notification-list__bar {
+    animation: none;
   }
 }
 </style>

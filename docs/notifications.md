@@ -18,30 +18,58 @@ and `PushNotificationsRow` (docs/push.md).
 import { NotificationBell, useNotificationInbox } from '@inator/ui-kit/v2'
 const inbox = useNotificationInbox({ api: transport, navigate: path => router.push(path) })
 </script>
-<template><NotificationBell :inbox="inbox" :workspaces="names" :current-workspace="activeId" /></template>
+<template>
+  <NotificationBell
+    :inbox="inbox"
+    :workspaces="names"
+    :current-workspace="activeId"
+    :event-icons="{ maintenance: 'tasks' }"
+    :labels="{ emptyHint: 'Maintenance coming due shows up here.' }"
+    @settings="router.push('/settings/notifications')"
+  />
+</template>
 ```
 
-- `AppScaffold`'s `#actions` slot: beside the account block at the
-  sidebar's foot (a 20px wordmark fills the 200px sidebar's top), above the
-  avatar when collapsed, at the phone bar's end. Nothing renders without it,
-  and the account block's layout is unchanged then. In the phone bar the bell
-  is a 36px button with a 22px glyph, like the search, and as the bar's last
-  button its glyph ends where the page's cards do.
-- The badge: the unread count, `9+` past nine; the button's name says it
-  ("Notifications, 3 unread").
+- `AppScaffold`'s `#actions` slot: beside Search at the sidebar's top (the
+  bell is Search's 34px height), under the magnifier when the sidebar is
+  folded, at the phone bar's end. The account block at the sidebar's foot
+  keeps its whole width. Nothing renders without the slot. In the phone bar
+  the bell is a 36px button with a 22px glyph, like the search, and as the
+  bar's last button its glyph ends where the page's cards do.
+- The badge: the unread count, `9+` past nine, dark text on the brand
+  orange (about 7:1); the button's name says it ("Notifications, 3 unread").
 - `useNotificationInbox` polls `GET /notifications/unread-count` every 60 s
   while the tab is visible and at once when it comes back (`pollMs`).
-- Opening the bell loads the newest page (desktop: a popover under it; phone:
-  the kit's bottom sheet). Pressing a row marks it read, closes the panel and
-  goes to its link; without `navigate` (a full navigation, `fullNavigation`,
-  default `location.assign`) the page leaves only once the read is answered,
-  so it is not aborted. Escape closes the
-  panel, also after a control that took focus with it went away (Mark all as
-  read, Try again, Show older). A failed load is `inbox.error` (`load` or
-  `more`), shown with the list's `loadFailed` / `moreFailed` labels; Try
-  again fetches what failed (`more`: the older page, keeping the rows shown). The dot at a row's end flips read/unread. "Mark all as
-  read" sends the newest row shown (`up_to`), so one arriving meanwhile stays
-  unread. A change the server refuses is put back.
+- Opening the bell loads the newest page. On a desktop a popover under it:
+  the "Notifications" title, no × (Escape or a press outside closes it and
+  gives the bell its focus back, as the account menu). On a phone the kit's
+  bottom sheet, its title and × (a swipe down and the backdrop close it too).
+- The head's second row: the tabs **Unread (count)** (the default) and
+  **All**, then a ✓ "Mark all as read" (its tooltip and accessible name; gone
+  while nothing is unread) and, with a `@settings` listener, a ⚙ that closes
+  the panel and emits `settings`. A hairline under that row, the open tab's
+  underline on it.
+- Rows under Today / Earlier (a light label on the rows' inset): the event's
+  glyph on a tile (`eventIcons`, by event `maintenance.due` or family
+  `maintenance`; the bell otherwise), the title on two lines at most (whole
+  in the tooltip when cut), its age short (`notificationAge(…, 'narrow')`:
+  "12m ago", "yesterday"; the long form in `title`), one body line with
+  another workspace's name after it (" · Office").
+- Pressing a row marks it read, closes the panel and goes to its link;
+  without `navigate` (a full navigation, `fullNavigation`, default
+  `location.assign`) the page leaves only once the read is answered, so it is
+  not aborted. The dot at a row's end flips read/unread (always shown on
+  touch, on hover on a desktop); a row so marked read stays in Unread until
+  the tab is opened again, so it can be undone. "Mark all as read" sends the
+  newest row shown (`up_to`), so one arriving meanwhile stays unread, and
+  empties Unread to "All caught up / Nothing unread." (no button: the All tab
+  is right above). With no notifications at all: "No notifications" and
+  `labels.emptyHint`. A change the server refuses is put back.
+- A failed load is `inbox.error` (`load` or `more`), shown with the list's
+  `loadFailed` / `moreFailed` labels; Try again fetches what failed (`more`:
+  the older page, keeping the rows shown). Escape closes the panel also after
+  a control that took focus with it went away (Try again, Show older).
+- `notificationAge(iso, now?, locale?, style = 'long' | 'narrow')`.
 
 ## Settings → Notifications
 

@@ -56,20 +56,26 @@
         >
         <slot v-else name="brand" :collapsed="false"><InatorLogo :name="brandName" :size="20" /></slot>
       </a>
-      <button
-        v-if="searching"
-        type="button"
-        class="ik-app__search"
-        :aria-label="collapsed ? searchLabel : undefined"
-        :title="collapsed ? `${searchLabel} (/)` : undefined"
-        aria-haspopup="dialog"
-        :aria-expanded="searchOpen"
-        aria-keyshortcuts="/ Control+K Meta+K"
-        @click="searchOpen = true"
-      >
-        <component :is="icons.search" />
-        <template v-if="!collapsed"><span class="ik-app__search-label">{{ searchLabel }}</span><kbd>/</kbd></template>
-      </button>
+      <!-- Search and the shell's buttons (the bell) in one row; without buttons display: contents. -->
+      <div class="ik-app__search-row" :class="{ 'ik-app__search-row--actions': $slots.actions }">
+        <button
+          v-if="searching"
+          type="button"
+          class="ik-app__search"
+          :aria-label="collapsed ? searchLabel : undefined"
+          :title="collapsed ? `${searchLabel} (/)` : undefined"
+          aria-haspopup="dialog"
+          :aria-expanded="searchOpen"
+          aria-keyshortcuts="/ Control+K Meta+K"
+          @click="searchOpen = true"
+        >
+          <component :is="icons.search" />
+          <template v-if="!collapsed"><span class="ik-app__search-label">{{ searchLabel }}</span><kbd>/</kbd></template>
+        </button>
+        <div v-if="$slots.actions" class="ik-app__actions ik-app__actions--search">
+          <slot name="actions" :collapsed="collapsed" :phone="false" />
+        </div>
+      </div>
       <nav class="ik-app__nav" :aria-label="navLabel">
         <AppNav
           :entries="nav"
@@ -92,26 +98,21 @@
           @toggle="toggle"
         />
       </nav>
-      <!-- No layout of its own without actions (display: contents). -->
-      <div class="ik-app__account-row" :class="{ 'ik-app__account-row--actions': $slots.actions }">
-        <AppAccount
-          v-if="account"
-          :account="account"
-          :workspaces="workspaces"
-          :active-workspace="activeWorkspace"
-          :entries="bottomNav"
-          :workspace-entries="workspaceNav"
-          :collapsed="collapsed"
-          :menu-label="accountLabel"
-          :workspaces-label="workspacesLabel"
-          @select-workspace="selectWorkspace"
-          @action="act"
-          @navigated="drawerOpen = false"
-        />
-        <div v-if="$slots.actions" class="ik-app__actions">
-          <slot name="actions" :collapsed="collapsed" :phone="false" />
-        </div>
-      </div>
+      <!-- The account chip has the sidebar's whole width: the bell is up beside Search. -->
+      <AppAccount
+        v-if="account"
+        :account="account"
+        :workspaces="workspaces"
+        :active-workspace="activeWorkspace"
+        :entries="bottomNav"
+        :workspace-entries="workspaceNav"
+        :collapsed="collapsed"
+        :menu-label="accountLabel"
+        :workspaces-label="workspacesLabel"
+        @select-workspace="selectWorkspace"
+        @action="act"
+        @navigated="drawerOpen = false"
+      />
       <div class="ik-app__footer">
         <div v-if="!collapsed" class="ik-app__credits">
           <slot name="footer"><BrandFooter /></slot>
@@ -561,9 +562,10 @@ defineSlots<{
   /** Under the nav; the credits by default. */
   footer?(): unknown
   /**
-   * Shell-wide buttons (the notification bell): beside the account block at
-   * the sidebar's foot, above its avatar when collapsed, and at the phone
-   * bar's end. Icon-sized controls only; nothing renders without it.
+   * Shell-wide buttons (the notification bell): beside Search at the
+   * sidebar's top, under the magnifier when collapsed, and at the phone
+   * bar's end. The account block at the foot keeps the sidebar's whole
+   * width. Icon-sized controls only; nothing renders without it.
    */
   actions?(props: { collapsed: boolean, phone: boolean }): unknown
 }>()
@@ -901,47 +903,14 @@ installSubmitShortcut()
   outline-offset: -2px;
 }
 
-/* The shell's own buttons. On a desktop beside the account block at the
-   sidebar's foot (the wordmark leaves no room beside it at the top), above
-   the avatar when collapsed; at the phone bar's end. */
-.ik-app__account-row {
-  display: contents;
-}
-
-.ik-app__account-row--actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-}
-
-.ik-app__account-row--actions > .ik-app-account {
-  flex: 1 1 auto;
-  min-width: 0;
-  padding-right: 0;
-}
-
+/* The shell's own buttons. On a desktop beside Search at the sidebar's top
+   (under the magnifier when collapsed); at the phone bar's end. */
 .ik-app__actions {
   display: flex;
   flex: none;
   align-items: center;
   justify-content: center;
   gap: 4px;
-}
-
-.ik-app__account-row--actions > .ik-app__actions {
-  padding: 0 8px 0 6px;
-}
-
-.ik-app--collapsed .ik-app__account-row--actions {
-  flex-direction: column-reverse;
-}
-
-.ik-app--collapsed .ik-app__account-row--actions > .ik-app-account {
-  padding-right: 10px;
-}
-
-.ik-app--collapsed .ik-app__account-row--actions > .ik-app__actions {
-  padding: 4px 0 0;
 }
 
 .ik-app__actions--bar {
@@ -995,6 +964,17 @@ installSubmitShortcut()
   font: 11px/1 var(--ik-font-mono, ui-monospace, monospace);
 }
 .ik-app--collapsed .ik-app__search { justify-content: center; width: 40px; margin: -6px auto 10px; padding: 0; }
+
+/* Search and the shell's buttons in one row at the top; stacked, the bell
+   under the magnifier, when collapsed. */
+.ik-app__search-row { display: contents; }
+.ik-app__search-row--actions { display: flex; flex: none; align-items: center; gap: 6px; margin: -6px 12px 10px; }
+.ik-app__search-row--actions > .ik-app__search { flex: 1 1 auto; min-width: 0; margin: 0; }
+.ik-app__search-row--actions > .ik-app__actions { margin-left: auto; }
+.ik-app--collapsed .ik-app__search-row--actions { flex-direction: column; margin: -6px auto 10px; }
+.ik-app--collapsed .ik-app__search-row--actions > .ik-app__search { flex: none; margin: 0; }
+.ik-app--collapsed .ik-app__search-row--actions > .ik-app__actions { margin: 0; }
+
 .ik-app__search-proxy {
   position: fixed;
   top: 0;

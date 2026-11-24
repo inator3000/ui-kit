@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 2.2.0 — 2026-11-24
+
+A minor release: the notification bell moves beside Search and its panel
+gets tabs. No prop or export is removed; an application gets the new look
+by repinning, and the gear by listening to `@settings`.
+
+### Changed
+
+- v2 `AppScaffold` `#actions`: beside Search at the sidebar's top (under the
+  magnifier when folded); the account block at the foot takes the sidebar's
+  whole width again. The phone bar is unchanged.
+- v2 `NotificationBell` / `NotificationList`: the panel's head is the
+  title, then tabs **Unread (count)** (the default) / **All** with an icon
+  ✓ Mark all as read (gone while nothing is unread) and a ⚙ on a hairline;
+  rows under Today / Earlier with the event's glyph on a tile, a two-line
+  title (whole in its tooltip), a short age ("12m ago", the long one in
+  `title`) and one body line with another workspace's name after it
+  (" · Office"). No × on a desktop (Escape and a press outside close it);
+  the phone sheet keeps its title and ×. Unread with nothing unread says
+  "All caught up". The empty text is "No notifications" (`empty`) with an
+  optional `emptyHint`.
+- The bell's badge: dark text on the brand orange (about 7:1; white was
+  2.6:1).
+
+### Added
+
+- `NotificationBell` `@settings` (the ⚙, shown only with a listener) and
+  `eventIcons`; `NotificationList` `settings`, `eventIcons` and the labels
+  `settings`, `unread`, `all`, `unreadState`, `today`, `earlier`,
+  `emptyHint`, `caughtUp`, `caughtUpHint`.
+- `notificationAge(iso, now?, locale?, style = 'long' | 'narrow')`: `narrow`
+  for "5m ago".
+
 ## 2.1.0 — 2026-11-23
 
 A minor release, all additive: account avatars (`src/v2/avatars`:

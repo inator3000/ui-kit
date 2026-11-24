@@ -80,6 +80,14 @@ test('a notification\'s age reads in words, just now under a minute', () => {
   assert.equal(notificationAge(new Date(NOW.getTime() - 26 * 3600_000).toISOString(), NOW, 'en'), 'yesterday')
 })
 
+test('the narrow age is the short one: 12m ago, 2h ago, yesterday', () => {
+  const at = minutes => new Date(NOW.getTime() - minutes * 60_000).toISOString()
+  assert.deepEqual(
+    [at(12), at(120), at(26 * 60)].map(iso => notificationAge(iso, NOW, 'en', 'narrow')),
+    ['12m ago', '2h ago', 'yesterday'],
+  )
+})
+
 test('the bell says how many are unread, to the eye and to a screen reader', async () => {
   const api = backend([], { unread: 12 })
   const inbox = inboxFor(api)
@@ -99,7 +107,7 @@ test('opening a row marks it read, closes the panel and goes to its link', async
   document.querySelector('.ik-notification-bell__button').click()
   await settle()
   const rows = [...document.querySelectorAll('.ik-notification-list__row')]
-  assert.equal(rows.length, 2)
+  assert.equal(rows.length, 1, 'Unread, the default tab, holds the unread one')
   assert.ok(rows[0].classList.contains('ik-notification-list__row--unread'))
   rows[0].querySelector('.ik-notification-list__open').click()
   await settle()
@@ -134,8 +142,8 @@ test('the empty panel says so', async () => {
   await settle()
   document.querySelector('.ik-notification-bell__button').click()
   await settle()
-  assert.match(document.querySelector('.ik-notification-list').textContent, /Nothing yet/)
-  assert.equal(button('Mark all as read'), undefined)
+  assert.match(document.querySelector('.ik-notification-list').textContent, /No notifications/)
+  assert.equal(named('Mark all as read'), undefined)
 })
 
 function prefsApi({ pushAvailable, ntfy = null, ntfyAnswer = { sent: true, error: null }, refuseNtfy = null }) {
@@ -200,7 +208,7 @@ test('a ticked channel saves that one choice at once', async () => {
   assert.deepEqual(api.puts, [['/notifications/preferences', { events: { 'maintenance.due': { push: true } } }]])
 })
 
-test('the shell shows its actions beside the account block only when given some', async () => {
+test('the shell shows its actions only when given some', async () => {
   const shell = (slots) => mount({
     render: () => h(AppScaffold, { authenticated: true, nav: [], brandName: 'Testinator' }, slots),
   })
@@ -366,19 +374,17 @@ test('without a router, opening a row marks it read before the page goes', async
   assert.deepEqual(order, ['read sent', 'went /things/a'])
 })
 
-test('Escape still closes the panel after Mark all as read took the focus with it', async () => {
+test('Escape still closes the panel when the focused control went away and focus fell to the page', async () => {
   const inbox = inboxFor(backend([row('a', 2), row('b', 3)]))
   mounted = mount(NotificationBell, { inbox, now: NOW })
   await settle()
   document.querySelector('.ik-notification-bell__button').click()
   await settle()
-  button('Mark all as read').focus()
-  button('Mark all as read').click()
-  await settle()
-  assert.equal(button('Mark all as read'), undefined)
+  document.activeElement?.blur()
   document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
   await settle()
   assert.equal(document.querySelector('.ik-notification-list'), null, 'the panel closed')
+  assert.equal(document.activeElement, document.querySelector('.ik-notification-bell__button'), 'the bell has the focus back')
 })
 
 test('Try again after an older page failed fetches that page and keeps the rows shown', async () => {
@@ -442,4 +448,107 @@ test('the token field tells password managers it is not the account password', a
   mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: { url: 'https://ntfy.sh/mine', token_set: false } }) })
   await settle()
   assert.equal(tokenInput().getAttribute('autocomplete'), 'new-password')
+})
+
+// The panel's head actions are icons: found by their accessible name.
+function named(label) {
+  return document.querySelector(`button[aria-label="${label}"]`) ?? undefined
+}
+const titles = () => [...document.querySelectorAll('.ik-notification-list__name')].map(n => n.textContent)
+const tabNamed = name => [...document.querySelectorAll('[role="tab"]')].find(t => t.textContent.trim().startsWith(name))
+
+async function openBell(rows, props = {}) {
+  const api = backend(rows)
+  const inbox = inboxFor(api)
+  mounted = mount(NotificationBell, { inbox, now: NOW, ...props })
+  await settle()
+  document.querySelector('.ik-notification-bell__button').click()
+  await settle()
+  return { inbox, api }
+}
+
+test('the panel opens on Unread, which lists only the unread; All lists every one', async () => {
+  await openBell([row('a', 2), row('b', 30, { read_at: NOW.toISOString() })])
+  assert.equal(tabNamed('Unread').getAttribute('aria-selected'), 'true')
+  assert.deepEqual(titles(), ['Entry a'])
+  tabNamed('All').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry a', 'Entry b'])
+})
+
+test('Mark all as read empties Unread to All caught up and takes its own button away', async () => {
+  const { api } = await openBell([row('a', 2), row('b', 5)])
+  named('Mark all as read').click()
+  await settle()
+  assert.deepEqual(api.posted(), [['/notifications/read-all', { up_to: 'a' }]])
+  assert.deepEqual(titles(), [])
+  assert.match(document.querySelector('.ik-notification-list').textContent, /All caught up/)
+  assert.equal(named('Mark all as read'), undefined)
+})
+
+test('Unread with nothing unread says all caught up, with no button to press', async () => {
+  await openBell([row('a', 2, { read_at: NOW.toISOString() })])
+  const caughtUp = document.querySelector('.ik-notification-list__caught-up')
+  assert.match(caughtUp.textContent, /All caught up/)
+  assert.match(caughtUp.textContent, /Nothing unread/)
+  assert.equal(caughtUp.querySelector('button, a'), null)
+  assert.equal(named('Mark all as read'), undefined)
+  tabNamed('All').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry a'])
+})
+
+test('a row marked read by its dot stays in Unread, so it can be undone', async () => {
+  const { inbox } = await openBell([row('a', 2), row('b', 5)])
+  document.querySelector('.ik-notification-list__mark').click()
+  await settle()
+  assert.ok(inbox.items.value[0].read_at)
+  assert.deepEqual(titles(), ['Entry a', 'Entry b'])
+  assert.equal(document.querySelector('.ik-notification-list__mark').getAttribute('aria-label'), 'Mark as unread')
+})
+
+test('a row of another workspace has that workspace\'s name after its body, on the same line', async () => {
+  await openBell([
+    row('a', 2, { workspace_id: '2' }),
+    row('b', 3, { workspace_id: '1' }),
+    row('c', 4, { workspace_id: '2', body: '' }),
+  ], { workspaces: { 1: 'Home', 2: 'Office' }, currentWorkspace: '1' })
+  const lines = [...document.querySelectorAll('.ik-notification-list__row')]
+    .map(li => [...li.querySelectorAll('.ik-notification-list__body-text')].map(one => one.textContent.trim()))
+  assert.deepEqual(lines, [['Due today · Office'], ['Due today'], ['Office']])
+})
+
+test('a row\'s age is the short one, the long one in its title', async () => {
+  await openBell([row('a', 12)])
+  const age = document.querySelector('.ik-notification-list__age')
+  assert.equal(age.textContent.trim(), notificationAge(row('a', 12).created_at, NOW, undefined, 'narrow'))
+  assert.equal(age.getAttribute('title'), notificationAge(row('a', 12).created_at, NOW))
+  assert.notEqual(age.textContent.trim(), age.getAttribute('title'))
+})
+
+test('rows of today and of before stand under Today and Earlier', async () => {
+  await openBell([row('a', 2), row('b', 60 * 24 * 3)])
+  const days = [...document.querySelectorAll('.ik-notification-list__group')]
+    .map(group => [group.querySelector('h3').textContent.trim(), group.querySelectorAll('.ik-notification-list__row').length])
+  assert.deepEqual(days, [['Today', 1], ['Earlier', 1]])
+})
+
+test('the desktop panel has no close button', async () => {
+  await openBell([row('a', 2)])
+  const panel = document.querySelector('.ik-notification-bell__panel')
+  const names = [...panel.querySelectorAll('button')].map(one => one.getAttribute('aria-label') || one.textContent.trim())
+  assert.ok(!names.some(name => /close/i.test(name)), names.join(', '))
+})
+
+test('the gear is offered only to a listener, and pressing it closes the panel and tells it', async () => {
+  await openBell([row('a', 2)])
+  assert.equal(named('Settings'), undefined)
+  mounted.unmount()
+  scope.stop()
+  let opened = 0
+  await openBell([row('a', 2)], { onSettings: () => { opened += 1 } })
+  named('Settings').click()
+  await settle()
+  assert.equal(opened, 1)
+  assert.equal(document.querySelector('.ik-notification-list'), null)
 })

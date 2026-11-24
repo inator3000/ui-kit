@@ -1,0 +1,76 @@
+// A v2 AppScaffold with the global search and a NotificationBell in
+// `#actions`, for v2-notification-panel-browser.test.mjs: three unread
+// notifications (one of another workspace) and one read, served from
+// memory as backend-kit's routes would. `?bell=0` leaves the bell out, so
+// the account block can be measured without it; `?settings=1` listens for
+// the bell's `settings`, counted on `window.settingsOpened`.
+import { createApp, h } from 'vue'
+import { createRouter, createWebHistory } from 'vue-router'
+import { AppScaffold, Card, NotificationBell, PageHeader, PageShell, menuItem, navIcons, navSearchSource, useNotificationInbox } from '../../dist/v2.js'
+
+document.head.append(Object.assign(document.createElement('meta'), { name: 'viewport', content: 'width=device-width, initial-scale=1' }))
+
+const query = new URLSearchParams(location.search)
+const nav = [
+  menuItem('Dashboard', '/', navIcons.dashboard, { phoneTab: true }),
+  menuItem('Things', '/things', navIcons.inventory, { phoneTab: true }),
+]
+
+const Page = {
+  setup() {
+    return () => h(PageShell, null, () => [
+      h(PageHeader, { title: 'Dashboard' }),
+      h(Card, { title: 'Due soon' }, () => h('p', 'Nothing is due.')),
+    ])
+  },
+}
+
+const router = createRouter({ history: createWebHistory(), routes: [{ path: '/:rest(.*)*', component: Page }] })
+
+const ago = minutes => new Date(Date.now() - minutes * 60_000).toISOString()
+const rows = [
+  { id: 'a', event: 'maintenance.due', title: 'Boiler service is due', body: 'Every year.', url: '/things/a', workspace_id: '1', created_at: ago(12), read_at: null },
+  { id: 'b', event: 'maintenance.due', title: 'Ladder check is overdue', body: 'Every month.', url: '/things/b', workspace_id: '2', created_at: ago(120), read_at: null },
+  { id: 'c', event: 'maintenance.due', title: 'Filter change', body: '', url: '/things/c', workspace_id: '1', created_at: ago(180), read_at: null },
+  { id: 'd', event: 'maintenance.done', title: 'Gutters cleaned', body: 'By Rei.', url: '/things/d', workspace_id: '1', created_at: ago(60 * 30), read_at: ago(60 * 29) },
+]
+const api = {
+  get: async path => (path.endsWith('/unread-count')
+    ? { unread: rows.filter(row => !row.read_at).length }
+    : { items: rows, next_cursor: null }),
+  post: async () => undefined,
+}
+window.settingsOpened = 0
+
+createApp({
+  setup() {
+    const inbox = query.get('bell') === '0' ? null : useNotificationInbox({ api, pollMs: 3_600_000 })
+    return { inbox }
+  },
+  render: ({ inbox }) => h(AppScaffold, {
+    authenticated: true,
+    brandName: 'Thing',
+    // As Thinginator's: the badge is measured on its orange.
+    brandColors: { primary: '#ff7a1a' },
+    nav,
+    search: [navSearchSource(nav)],
+    searchNamespace: 'notification-panel',
+    account: { name: 'misaka' },
+    workspaces: [{ id: '1', name: 'Home' }, { id: '2', name: 'Office' }],
+    activeWorkspace: '1',
+    persistSidebar: false,
+    phoneTabs: true,
+  }, {
+    default: () => h(Page),
+    ...(inbox
+      ? {
+          actions: () => h(NotificationBell, {
+            inbox,
+            workspaces: { 1: 'Home', 2: 'Office' },
+            currentWorkspace: '1',
+            ...(query.get('settings') === '1' ? { onSettings: () => { window.settingsOpened += 1 } } : {}),
+          }),
+        }
+      : {}),
+  }),
+}).use(router).mount('#app')
