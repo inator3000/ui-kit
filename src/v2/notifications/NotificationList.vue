@@ -55,7 +55,7 @@
         </template>
       </InlineNotice>
       <!-- The rows' shape while the first page comes, so the panel does not jump. -->
-      <ul v-else-if="inbox.loading.value && !inbox.items.value.length" class="ik-notification-list__rows" role="status" :aria-label="labels.loading">
+      <ul v-else-if="(inbox.loading.value && !inbox.items.value.length) || (refreshing && !shown.length)" class="ik-notification-list__rows" role="status" :aria-label="labels.loading">
         <li v-for="n in 4" :key="n" class="ik-notification-list__row ik-notification-list__row--ghost" aria-hidden="true">
           <span class="ik-notification-list__tile" />
           <span class="ik-notification-list__text">
@@ -74,6 +74,19 @@
         :description="labels.caughtUpHint"
       >
         <template #icon><component :is="icons.done" /></template>
+      </EmptyState>
+      <!-- Unread counts more than the rows hold and nothing explains it (a row read
+           elsewhere marked unread, say): said, with the first page again. -->
+      <EmptyState
+        v-else-if="!shown.length && inbox.items.value.length && !olderUnread && !inbox.error.value"
+        compact
+        class="ik-notification-list__not-shown"
+        :title="labels.unreadNotShown"
+      >
+        <template #icon><component :is="icons.notifications" /></template>
+        <template #actions>
+          <Button size="small" @click="inbox.load()">{{ labels.reload }}</Button>
+        </template>
       </EmptyState>
       <EmptyState v-else-if="!shown.length && !inbox.items.value.length" compact :title="labels.empty" :description="labels.emptyHint">
         <template #icon><component :is="icons.notifications" /></template>
@@ -182,6 +195,10 @@ export interface NotificationListLabels {
   moreFailed: string
   /** The newest rows (one arrived while the panel was open) could not be fetched. */
   newerFailed: string
+  /** Unread counts more than the loaded rows hold, with nothing left to fetch. */
+  unreadNotShown: string
+  /** Fetches the first page again (`unreadNotShown`). */
+  reload: string
 }
 
 const props = withDefaults(defineProps<{
@@ -232,6 +249,8 @@ const labels = computed<NotificationListLabels>(() => ({
   loadFailed: 'The notifications could not be loaded',
   moreFailed: 'More notifications could not be loaded',
   newerFailed: 'New notifications could not be loaded',
+  unreadNotShown: 'Some unread notifications are not shown',
+  reload: 'Reload',
   ...props.labels,
 }))
 
@@ -264,9 +283,17 @@ watch(() => [props.inbox.unread.value, props.inbox.loading.value] as const, ([co
   void refreshNewest()
 })
 
-function refreshNewest() {
+// While the newest page is on its way an empty Unread shows the rows' shape,
+// not a note about rows it is about to get.
+const refreshing = ref(false)
+async function refreshNewest() {
   const inbox = props.inbox
-  return inbox.refreshNewest ? inbox.refreshNewest() : inbox.load()
+  refreshing.value = true
+  try {
+    await (inbox.refreshNewest ? inbox.refreshNewest() : inbox.load())
+  } finally {
+    refreshing.value = false
+  }
 }
 const tabList = computed(() => [
   { value: 'unread' as const, label: labels.value.unread, count: unreadTotal.value },

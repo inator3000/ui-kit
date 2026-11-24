@@ -46,6 +46,7 @@ function backend(rows, { unread, refuse = [] } = {}) {
   let held = null
   let heldNewest = null
   let failNewest = 0
+  let failOlder = 0
   const mark = (ids, readAt) => {
     state = state.map(r => ids.includes(r.id) ? { ...r, read_at: readAt } : r)
   }
@@ -61,6 +62,8 @@ function backend(rows, { unread, refuse = [] } = {}) {
     },
     /** Refuse the next newest-page fetch. */
     failNewest: () => { failNewest += 1 },
+    /** Refuse the next older-page fetch. */
+    failOlder: () => { failOlder += 1 },
     /** Hold the next older page's answer until the returned function is called. */
     holdOlder: () => {
       let release
@@ -84,6 +87,10 @@ function backend(rows, { unread, refuse = [] } = {}) {
         heldNewest = null
         await wait
         return answer
+      }
+      if (query.get('cursor') && failOlder) {
+        failOlder -= 1
+        throw new Error('down')
       }
       if (query.get('cursor') && held) {
         const wait = held
@@ -780,4 +787,63 @@ test('a row arriving while the newest page is on its way is fetched too', async 
   await settle()
   assert.deepEqual(titles(), ['Entry n2', 'Entry n1'])
   assert.equal(tabNamed('Unread').textContent.replace(/\s+/g, ''), 'Unread2')
+})
+
+test('a newest page still missing stays said while Show older fails and then loads, and its Try again still fetches it', async () => {
+  const read = { read_at: NOW.toISOString() }
+  const { inbox, api } = await openBell([row('a', 10, read), row('b', 20, read), row('c', 30, read), row('d', 40, read)], {}, { pageSize: 2 })
+  api.arrive(row('new', 1))
+  api.failNewest()
+  await inbox.refreshCount()
+  await settle()
+  tabNamed('All').click()
+  await settle()
+  const said = () => /New notifications could not be loaded/.test(document.querySelector('.ik-notification-list').textContent)
+  assert.ok(said())
+  api.failOlder()
+  button('Show older').click()
+  await settle()
+  assert.equal(inbox.error.value, 'newest', 'the older page failing does not hide it')
+  assert.ok(said())
+  button('Show older').click()
+  await settle()
+  assert.equal(inbox.error.value, 'newest', 'nor the older page loading')
+  assert.ok(said())
+  // The fake's cursor is an offset, so the arrival moved its next page by one row.
+  assert.deepEqual(titles(), ['Entry a', 'Entry b', 'Entry c'])
+  button('Try again').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry new', 'Entry a', 'Entry b', 'Entry c'])
+  assert.equal(said(), false)
+})
+
+test('Unread counting more than its rows hold, with nothing to fetch, says so and Reload brings the first page again', async () => {
+  const read = { read_at: NOW.toISOString() }
+  const { inbox, api } = await openBell([row('a', 10, read), row('b', 20, read)])
+  // Another device marks a row unread that is loaded here as read.
+  await api.post('/notifications/a/unread')
+  await inbox.refreshCount()
+  await settle()
+  assert.equal(tabNamed('Unread').textContent.replace(/\s+/g, ''), 'Unread1')
+  assert.equal(document.querySelector('.ik-notification-list__caught-up'), null)
+  assert.match(document.querySelector('.ik-notification-list').textContent, /Some unread notifications are not shown/)
+  button('Reload').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry a'])
+  assert.equal(button('Reload'), undefined)
+})
+
+test('an empty Unread shows the rows\' shape while an arrival is on its way, not a note about missing rows', async () => {
+  const read = { read_at: NOW.toISOString() }
+  const { inbox, api } = await openBell([row('a', 10, read)])
+  const release = api.holdNewest()
+  api.arrive(row('new', 1))
+  await inbox.refreshCount()
+  await settle()
+  assert.ok(document.querySelector('.ik-notification-list__row--ghost'), 'the rows\' shape')
+  assert.doesNotMatch(document.querySelector('.ik-notification-list').textContent, /not shown|All caught up/)
+  release()
+  await settle()
+  assert.deepEqual(titles(), ['Entry new'])
+  assert.equal(document.querySelector('.ik-notification-list__row--ghost'), null)
 })

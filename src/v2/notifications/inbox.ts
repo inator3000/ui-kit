@@ -130,7 +130,9 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
       items.value = [...items.value, ...page.items.filter(item => !seen.has(item.id))]
       cursor.value = page.next_cursor
     } catch {
-      if (mine === generation) error.value = 'more'
+      // A missing newest page is still said (its Try again is the one that
+      // fetches it); the older page stays behind Show older meanwhile.
+      if (mine === generation && error.value !== 'newest') error.value = 'more'
     } finally {
       if (mine === generation) loading.value = false
     }

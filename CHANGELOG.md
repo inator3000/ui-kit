@@ -39,7 +39,9 @@ by repinning, and the gear by listening to `@settings`.
 - `useNotificationInbox().refreshNewest()`: the newest page's new rows on
   top of what is loaded (optional on `NotificationInbox`); its failure is
   the new `NotificationInboxError` `newest`, shown with the
-  `NotificationList` label `newerFailed`.
+  `NotificationList` label `newerFailed`; an Unread count above the loaded
+  rows with nothing to fetch is said with the new labels `unreadNotShown` and
+  `reload`.
 - `notificationAge(iso, now?, locale?, style = 'long' | 'narrow')`: `narrow`
   for "5m ago".
 
