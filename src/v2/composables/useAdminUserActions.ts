@@ -99,7 +99,8 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
         toast.success(key === 'grant-admin' ? `${user.username} is an admin` : `${user.username} is no longer an admin`)
       })
     } else if (key === 'reset') {
-      // The server refuses it too (409 own_password_reset); say where to go instead.
+      // backend-kit ≥ 2.2.1 refuses it too (409 own_password_reset); an older
+      // one would issue it, so the page must not ask. Say where to go instead.
       if (isSelf(user)) {
         toast.error('Change your own password under Account → Change password')
         return
