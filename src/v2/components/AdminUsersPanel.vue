@@ -44,7 +44,8 @@
 // beside the caller's), "joined · last seen" in the monospace, the admin
 // and disabled chips at the end, and a ⋮ `ActionMenu`: Make admin / Remove
 // admin, Reset password, Disable / Enable, and Delete (red, with
-// `canDelete`, which the application turns on only with a deletion policy).
+// `canDelete`, which the application turns on only with a deletion policy);
+// your own row has only the admin role (your password changes under Account).
 // Disabling, deleting and removing your own admin role ask first. A reset answers a one-time code: the
 // dialog shows it once, as a link to `resetPath` on `baseUrl` (the sign-in
 // page's origin) and as the bare code, never kept. The server's refusals

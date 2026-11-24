@@ -8,7 +8,7 @@ import type { SettingsRowReasons, SettingsUserFlags } from '../settings/types'
 
 export interface AdminUserActionsOptions {
   routes: MaybeRefOrGetter<AdminUserRoutes>
-  /** The signed-in admin: their row offers no disable or delete. */
+  /** The signed-in admin: their row offers no disable, delete or reset code. */
   currentUserId?: MaybeRefOrGetter<string | number | null | undefined>
   /** Offer Delete: only when the application has a deletion policy. */
   canDelete?: MaybeRefOrGetter<boolean | undefined>
@@ -26,7 +26,9 @@ export type AdminPasswordReveal = KitPasswordReset & { username: string }
  * `AdminUsersPanel` has it, for a list the application draws itself (a
  * table with search and paging): `menu(user)` is Make admin / Remove
  * admin, Reset password, Disable / Enable and Delete (with `canDelete`),
- * none of the last two on your own row, and any the row's flags switch off
+ * none but the first on your own row (your own password changes under
+ * Account → Change password, so a reset code cannot lock you out), and any
+ * the row's flags switch off
  * (`can_disable: false`, its reason under it); `act(key, user)` runs one, asking
  * first before disabling, deleting or removing your own admin role. A
  * refusal is a toast with the server's words. A reset's code lands in
@@ -54,7 +56,7 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
         ? { key: 'revoke-admin', label: 'Remove admin', ...off(user, 'can_change_admin', 'change_admin') }
         : { key: 'grant-admin', label: 'Make admin', disabled: user.disabled, ...off(user, 'can_change_admin', 'change_admin') },
     ]
-    if (!user.disabled) items.push({ key: 'reset', label: 'Reset password', ...off(user, 'can_reset_password', 'reset_password') })
+    if (!user.disabled && !isSelf(user)) items.push({ key: 'reset', label: 'Reset password', ...off(user, 'can_reset_password', 'reset_password') })
     if (!isSelf(user)) {
       items.push({ type: 'divider', key: 'd1' })
       items.push(user.disabled
@@ -97,6 +99,11 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
         toast.success(key === 'grant-admin' ? `${user.username} is an admin` : `${user.username} is no longer an admin`)
       })
     } else if (key === 'reset') {
+      // The server refuses it too (409 own_password_reset); say where to go instead.
+      if (isSelf(user)) {
+        toast.error('Change your own password under Account → Change password')
+        return
+      }
       await run(user, 'Couldn’t create a reset code', async () => {
         reset.value = { ...(await routes.passwordReset(user)), username: user.username }
       })
