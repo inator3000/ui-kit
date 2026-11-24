@@ -48,7 +48,7 @@
                 size="small"
                 :aria-label="switchWorkspaceLabel"
               >
-                <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" shape="rounded" tone="brand" /></template>
+                <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" kind="workspace" tone="brand" /></template>
               </ActionMenu>
               <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
                 <li v-for="item in group.sections" :key="item.key">
@@ -146,7 +146,7 @@
                   size="small"
                   :aria-label="switchWorkspaceLabel"
                 >
-                  <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" shape="rounded" tone="brand" /></template>
+                  <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" kind="workspace" tone="brand" /></template>
                 </ActionMenu>
                 <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
                   <li v-for="item in group.sections" :key="item.key">
@@ -345,7 +345,7 @@ const navGroups = computed(() => groupSettingsSections(matches.value, props.grou
 const byKey = (key: string | null | undefined) => props.sections.find(item => item.key === key)
 
 // The Workspace group's switcher: each workspace with its avatar, the one in use checked, then the application's rows.
-const avatarOf = (name: string) => markRaw({ render: () => h(EntityAvatar, { name, size: 18, shape: 'rounded', tone: 'brand' }) })
+const avatarOf = (name: string) => markRaw({ render: () => h(EntityAvatar, { name, size: 18, kind: 'workspace', tone: 'brand' }) })
 const activeWorkspaceName = computed(() => props.workspaces.find(one => one.id === props.activeWorkspace)?.name ?? props.workspaces[0]?.name ?? '')
 const workspaceOptions = computed<ActionMenuOption[]>(() => [
   ...props.workspaces.map(one => ({

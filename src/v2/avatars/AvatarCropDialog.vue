@@ -38,9 +38,9 @@
         </div>
       </div>
       <div class="ik-avatar-crop__previews" aria-label="Preview">
-        <span class="ik-avatar-crop__shot ik-avatar-crop__shot--round" :style="previewStyle(72)" />
+        <span class="ik-avatar-crop__shot" :style="previewStyle(72)" />
         <span class="ik-avatar-crop__shot" :style="previewStyle(44)" />
-        <span class="ik-avatar-crop__shot ik-avatar-crop__shot--round" :style="previewStyle(28)" />
+        <span class="ik-avatar-crop__shot" :style="previewStyle(28)" />
       </div>
       <InlineNotice v-if="upload.error.value" tone="error" reveal :message="upload.error.value">{{ upload.error.value }}</InlineNotice>
     </div>
@@ -59,8 +59,8 @@
 // wide as the dialog, at most 56% of the screen tall), a square over it to
 // drag (and by a corner to resize; the opposite corner stays), or moved with
 // the keyboard (arrows, + and −, Shift for bigger steps), and the result at
-// the sizes the application shows it (a round 72, the settings' 44, the
-// menu's 28). The keys are told to a screen reader in the square's name;
+// the sizes the application shows it, round as a person's avatar always is
+// (72, the settings' 44, the menu's 28). The keys are told to a screen reader in the square's name;
 // nothing is written under the picture. Pressing on the square, a corner
 // or the picture gives the square the focus, so the keys work after a drag
 // too. Only the picture round the square is dimmed, never the previews
@@ -262,7 +262,8 @@ async function save() {
   pointer-events: none;
 }
 /* The dimming round the square, clipped to the picture: unclipped, its
-   spread covered the previews beside it too. */
+   spread covered the previews beside it too. Black, so it darkens without
+   tinting the picture. */
 .ik-avatar-crop__shade {
   position: absolute;
   inset: 0;
@@ -272,7 +273,7 @@ async function save() {
 .ik-avatar-crop__hole {
   position: absolute;
   border-radius: 50%;
-  box-shadow: 0 0 0 9999px rgb(10 8 6 / 55%);
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 55%);
 }
 .ik-avatar-crop__box {
   position: absolute;
@@ -312,12 +313,11 @@ async function save() {
 }
 .ik-avatar-crop__shot {
   display: block;
-  border-radius: max(7px, 24%);
+  border-radius: 50%;
   background-color: var(--color-surface-inset, #121214);
   background-repeat: no-repeat;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
 }
-.ik-avatar-crop__shot--round { border-radius: 50%; }
 @media (max-width: 560px) {
   .ik-avatar-crop {
     grid-template-columns: minmax(0, 1fr);

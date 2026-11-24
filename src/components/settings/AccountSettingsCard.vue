@@ -28,7 +28,7 @@ withDefaults(defineProps<{
             :initials="initials"
             :src="avatarSrc"
             :size="44"
-            shape="rounded"
+            kind="user"
             tone="brand"
           />
         </slot>

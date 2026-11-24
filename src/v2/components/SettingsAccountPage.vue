@@ -5,7 +5,7 @@
     </SettingsHeadParts>
     <SettingsGroup title="Profile">
       <SettingsRow :label="user.name" :description="user.email">
-        <template #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" shape="rounded" tone="brand" /></template>
+        <template #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" tone="brand" /></template>
         <AvatarField v-if="avatar" :upload="avatar" :url="avatarUrl" @changed="url => emit('avatarChanged', url)" />
       </SettingsRow>
       <!-- The application's own rows (a display name, a language): in the profile. -->

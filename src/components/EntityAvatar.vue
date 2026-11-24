@@ -2,7 +2,7 @@
   <span
     class="inator-entity-avatar"
     :class="[
-      `inator-entity-avatar--${shape}`,
+      `inator-entity-avatar--${frame}`,
       `inator-entity-avatar--${tone}`,
     ]"
     :style="avatarStyle"
@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
   src?: string
   alt?: string
   size?: number | 'sm' | 'md' | 'lg'
+  /** Whose avatar it is, which decides its shape over `shape`: a person (`user`) round, a workspace a rounded square. */
+  kind?: 'user' | 'workspace'
   shape?: 'circle' | 'rounded'
   tone?: 'neutral' | 'brand'
   color?: string
@@ -45,6 +47,7 @@ const props = withDefaults(defineProps<{
 })
 
 const imageFailed = ref(false)
+const frame = computed(() => (props.kind === 'user' ? 'circle' : props.kind === 'workspace' ? 'rounded' : props.shape))
 
 watch(() => props.src, () => {
   imageFailed.value = false

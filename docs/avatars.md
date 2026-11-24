@@ -27,6 +27,10 @@ const avatar = useAvatarUpload({ api: transport, onChange: () => auth.refreshMe(
 
 Anywhere else a person is shown: `<AccountAvatar :name="username" :url="avatar" :size="24" />`.
 
+A person's avatar is always round and a workspace's always a square with rounded corners. The kind decides it,
+not the place: `AccountAvatar` is always round (its `shape` is ignored), and an `EntityAvatar` with
+`kind="user"` or `kind="workspace"` takes that shape over `shape`.
+
 ## Behaviour
 
 - **Upload picture** (or **Change**) opens the file picker for JPEG, PNG, WebP and AVIF. Another type or a file
@@ -35,8 +39,8 @@ Anywhere else a person is shown: `<AccountAvatar :name="username" :url="avatar" 
   or use the arrows, + and − (Shift for bigger steps). It stays inside the picture and at least 32 of its pixels.
   The keys are not written in the dialog; the square's accessible name tells a screen reader. Pressing the square,
   a corner or the picture gives the square the focus, so the keys work after the mouse too.
-  Only the picture round the square is dimmed. The previews are the sizes the apps use (72 round, 44 rounded,
-  28 round), at full brightness.
+  Only the picture round the square is dimmed, darkened without a tint. The previews are the sizes the apps use (72, 44 and
+  28), all round, at full brightness.
 - **Save picture** sends the file and the square as fractions of the upright picture (`crop_x/y/w/h`); the backend
   cuts, re-encodes and strips it. A refusal stays in the dialog.
 - **Remove** removes it at once; the initials stand in again.

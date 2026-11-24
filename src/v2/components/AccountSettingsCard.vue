@@ -4,7 +4,7 @@
       <div class="ik-account__identity">
         <div class="ik-account__avatar" aria-hidden="true">
           <slot name="avatar">
-            <EntityAvatar :name="username || 'IN'" :src="avatarSrc" :size="44" shape="rounded" tone="brand" />
+            <EntityAvatar :name="username || 'IN'" :src="avatarSrc" :size="44" kind="user" tone="brand" />
           </slot>
         </div>
         <div class="ik-account__copy">
@@ -25,7 +25,7 @@
 
 <script setup lang="ts">
 // Who is signed in, first on a Settings page: a `Card` with the account's
-// picture (a 44px rounded `EntityAvatar` in the brand colour, the initials
+// picture (a 44px round `EntityAvatar` in the brand colour, the initials
 // of `username` where there is none) beside "Signed in as" (`caption`), the
 // username as the card's heading, `secondary` (an email) and a `#meta` line
 // in the monospace under it, and `#actions` (Change password, Sign out) at

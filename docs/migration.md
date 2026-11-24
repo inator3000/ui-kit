@@ -904,7 +904,8 @@ adapters may map a business kind to `tone`, `color`, dot, or a `#leading` icon,
 but must not recreate pill CSS. Existing `TokenStatusChip` and
 `InviteStatusChip` remain public domain adapters and now render `ToneChip`.
 
-Use `EntityAvatar` for image/fallback initials, size, and circle/rounded shape.
+Use `EntityAvatar` for image/fallback initials, size, and circle/rounded shape;
+`kind="user"` (always round) or `kind="workspace"` (always a rounded square) decides it by whose avatar it is.
 The application decides which entities receive an avatar and provides the name,
 image URL, and optional domain color. Use `Sparkline` for compact generic series;
 the application owns the values, status color, label, and interpretation.

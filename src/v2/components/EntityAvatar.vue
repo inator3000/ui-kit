@@ -1,7 +1,7 @@
 <template>
   <span
     class="ik-avatar"
-    :class="[`ik-avatar--${shape}`, `ik-avatar--${tone}`]"
+    :class="[`ik-avatar--${frame}`, `ik-avatar--${tone}`]"
     :style="style"
     role="img"
     :aria-label="alt || name || 'Avatar'"
@@ -23,7 +23,9 @@
 // its initials where there is none: the first letters of the first and the
 // last word of `name` (two of one word), in the kit's monospace, bold, at
 // 36% of the size. `size` px square (36 by default); `rounded` corners at
-// 24% of the size, 7px at the least. The frame and the letters take `tone`
+// 24% of the size, 7px at the least. `kind` decides the shape where it is
+// known: a person's avatar is always round, a workspace's always a rounded
+// square, whatever `shape` says. The frame and the letters take `tone`
 // (the muted text, or the brand) or `color`'s own colour, the fill that
 // colour at 11% over the card. An image that fails to load gives way to the
 // initials; a new `src` tries again. Named `alt` (or `name`) for a screen
@@ -36,6 +38,12 @@ const props = withDefaults(defineProps<{
   alt?: string
   /** Width and height in px. */
   size?: number
+  /**
+   * Whose avatar it is, which decides its shape over `shape`: a person
+   * (`user`) is always round, a workspace always a rounded square.
+   */
+  kind?: 'user' | 'workspace'
+  /** The frame when no `kind` is given. */
   shape?: 'circle' | 'rounded'
   tone?: 'neutral' | 'brand'
   /** A CSS colour of the avatar's own, over the tone's. */
@@ -51,6 +59,7 @@ const props = withDefaults(defineProps<{
 })
 
 const failed = ref(false)
+const frame = computed(() => (props.kind === 'user' ? 'circle' : props.kind === 'workspace' ? 'rounded' : props.shape))
 watch(() => props.src, () => { failed.value = false })
 
 const pixels = computed(() => (Number.isFinite(props.size) && props.size > 0 ? props.size : 36))
