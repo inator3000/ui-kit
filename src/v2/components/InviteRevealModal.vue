@@ -9,7 +9,7 @@
         <p class="ik-credential-eyebrow">code</p>
         <div class="ik-credential-box">
           <code class="ik-credential-box__value ik-credential-box__value--code" data-invite-code>{{ code }}</code>
-          <Button size="small" variant="primary" :aria-label="`${copyLabel} code`" @click="copyValue(code, copiedCodeText)">{{ copyLabel }}</Button>
+          <Button size="small" :aria-label="`${copyLabel} code`" @click="copyValue(code, copiedCodeText)">{{ copyLabel }}</Button>
         </div>
       </div>
 

@@ -17,10 +17,10 @@
     <slot name="groups" :workspace="workspace" />
     <SettingsDangerZone v-if="leave || remove || $slots.danger">
       <SettingsRow v-if="leave" label="Leave workspace" :description="canLeave ? 'You lose access until an owner invites you again.' : reasons.leave ?? 'You can’t leave it.'">
-        <Button size="small" tone="danger" :disabled="!canLeave" :title="canLeave ? undefined : reasons.leave" @click="drop('leave')">Leave workspace</Button>
+        <Button size="small" variant="quiet" tone="danger" :disabled="!canLeave" :title="canLeave ? undefined : reasons.leave" @click="drop('leave')">Leave workspace</Button>
       </SettingsRow>
       <SettingsRow v-if="remove" label="Delete workspace" :description="canDelete ? 'Its contents are deleted for good.' : reasons.delete ?? 'You can’t delete it.'">
-        <Button size="small" tone="danger" :disabled="!canDelete" :title="canDelete ? undefined : reasons.delete" @click="drop('delete')">Delete workspace</Button>
+        <Button size="small" variant="quiet" tone="danger" :disabled="!canDelete" :title="canDelete ? undefined : reasons.delete" @click="drop('delete')">Delete workspace</Button>
       </SettingsRow>
       <slot name="danger" :workspace="workspace" />
     </SettingsDangerZone>

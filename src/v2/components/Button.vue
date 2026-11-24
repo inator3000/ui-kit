@@ -50,11 +50,28 @@
 
 <script setup lang="ts">
 // A button, or a link that looks like one: `to` a route, `href` an
-// address (`newTab`, `nofollow`). Three looks: `primary`
-// (the brand colour: one per surface, what the dialog is for), `soft` (a
-// faint frame, the others), `quiet` (no frame at rest: in a row, beside a
-// title). `tone="danger"` colours a soft or quiet button red on hover and a
-// primary one red at rest (a Delete). `loading` shows a spinner in the
+// address (`newTab`, `nofollow`).
+//
+// Which look to give it; a button in a row keeps a frame unless it is
+// secondary there:
+// - `primary` (the brand colour): one per surface, the main action of a
+//   dialog or a form (Save, Add thing, Sign in).
+// - `soft` (a faint frame): the main action of a row or a card that changes
+//   or adds something (Change, Change password, Link, Add, Generate token).
+//   At most one in a row.
+// - `quiet` (no frame at rest): whatever is secondary beside a row's soft
+//   (or primary) button, and an action shown as its icon alone.
+// - A destructive action in a row (Remove, Unlink, Sign out, Revoke, Delete)
+//   is always `quiet` with `tone="danger"`. One that cannot be undone asks
+//   first (a `ConfirmDialog`, or a dialog of its own); one with an easy way
+//   back (a picture another upload restores) does not.
+// A dialog's own confirming button for such an action is its `primary` in
+// the danger tone.
+//
+// `tone="danger"` colours a soft or quiet button red on hover and while
+// pressed, and a primary one red at rest. The rendered element carries its
+// look as `ik-button--{primary|soft|quiet}` and `ik-button--{neutral|danger}`.
+// `loading` shows a spinner in the
 // icon's place and makes the button inert; its width keeps the label's.
 // Without a `variant` a button is `soft`, and one shown as its icon alone
 // in a `PageHeader`'s actions `quiet`. A quiet button is filled a little

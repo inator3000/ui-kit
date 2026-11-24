@@ -84,14 +84,14 @@
             :placeholder="prefs.ntfy.token_set ? labels.tokenSet : labels.tokenOptional"
             :disabled="ntfyBusy || !topicDraft.trim()"
           />
-          <Button v-if="prefs.ntfy.token_set" size="small" :disabled="ntfyBusy" @click="removeToken">{{ labels.removeToken }}</Button>
+          <Button v-if="prefs.ntfy.token_set" size="small" variant="quiet" tone="danger" :disabled="ntfyBusy" @click="removeToken">{{ labels.removeToken }}</Button>
         </span>
       </SettingsRow>
       <SettingsRow :label="labels.ntfyCheck" :description="ntfyNote" aria-live="polite">
         <span class="ik-notification-prefs__ntfy-actions">
           <Button size="small" variant="primary" :loading="ntfySaving" :disabled="!ntfyDirty || testing" @click="saveNtfy">{{ labels.save }}</Button>
-          <Button v-if="ntfyUrl && !ntfyDirty" size="small" :href="ntfyUrl" new-tab>{{ labels.open }}</Button>
-          <Button size="small" :loading="testing" :disabled="!topicDraft.trim() || ntfySaving" @click="sendTest">{{ labels.sendTest }}</Button>
+          <Button v-if="ntfyUrl && !ntfyDirty" size="small" variant="quiet" :href="ntfyUrl" new-tab>{{ labels.open }}</Button>
+          <Button size="small" variant="quiet" :loading="testing" :disabled="!topicDraft.trim() || ntfySaving" @click="sendTest">{{ labels.sendTest }}</Button>
         </span>
       </SettingsRow>
     </SettingsGroup>

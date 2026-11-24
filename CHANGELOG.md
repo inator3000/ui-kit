@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 2.5.1 — 2026-11-24
+
+A patch release: one rule for a button's look, written in `Button`'s
+documentation and applied where the settings screens broke it. No prop or
+export changes; an application gets it by repinning.
+
+### Fixed
+
+- v2 `Button` documents which look to give a button: `primary` once per
+  surface (a dialog's or a form's main action), `soft` a row's or a card's
+  main action that changes or adds something (at most one in a row),
+  `quiet` whatever is secondary beside it and an icon alone, and a
+  destructive action in a row always `quiet` with `tone="danger"`, asking
+  first when it cannot be undone. The rendered look is
+  `ik-button--{variant}` / `ik-button--{tone}`.
+- Settings → Account → Single sign-on: Unlink and the password's Remove are
+  quiet and red on hover (were framed); both still ask for the password.
+- Settings → Workspace → General: Leave workspace and Delete workspace are
+  quiet and red on hover (were framed); both still ask first.
+- Settings → Notifications → ntfy: Remove token is quiet and red on hover;
+  Open and Send test are quiet beside Save (three framed buttons were in
+  one row).
+- The invite reveal: the code's Copy is soft, as the link's, leaving Done the
+  dialog's one primary.
+
 ## 2.5.0 — 2026-11-24
 
 A minor release: `AccountIdentity`, one way to show a person in a list,

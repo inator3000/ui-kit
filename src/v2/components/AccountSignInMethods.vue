@@ -16,6 +16,8 @@
         <Button
           v-if="methods.has_password"
           size="small"
+          variant="quiet"
+          tone="danger"
           :disabled="!identity.can_unlink"
           :title="identity.can_unlink ? undefined : 'Your only way to sign in'"
           @click="ask({ kind: 'unlink', identity })"
@@ -35,6 +37,7 @@
         <Button
           v-if="methods.has_password"
           size="small"
+          variant="quiet"
           tone="danger"
           :disabled="!methods.can_remove_password"
           @click="ask({ kind: 'remove-password' })"

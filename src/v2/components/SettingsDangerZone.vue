@@ -7,7 +7,8 @@
 <script setup lang="ts">
 // What cannot be undone (leave, delete), at the foot of a settings screen:
 // a `SettingsGroup` in the danger tone titled "Danger zone", its rows
-// `SettingsRow`s whose controls are `tone="danger"` Buttons. A disabled
+// `SettingsRow`s whose controls are quiet `tone="danger"` Buttons (red on
+// hover), each asking before it acts. A disabled
 // action says why in its row's description ("You are the only owner").
 import SettingsGroup from './SettingsGroup.vue'
 
