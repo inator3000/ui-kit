@@ -44,6 +44,10 @@
           <h2 v-if="hasTitle" :id="titleId" class="ik-modal__title"><slot name="title">{{ title }}</slot></h2>
           <p v-if="subtitle || slots.subtitle" class="ik-modal__subtitle"><slot name="subtitle">{{ subtitle }}</slot></p>
         </div>
+        <!-- Icon actions on the title's line, before the ×. -->
+        <div v-if="slots['header-actions']" class="ik-modal__header-actions">
+          <slot name="header-actions" />
+        </div>
         <button
           v-if="closable"
           type="button"
@@ -81,7 +85,8 @@
 // A dialog: a native `<dialog>` the browser opens on its top layer with the
 // page behind it inert and the focus kept inside; a centred card on a
 // desktop, a bottom sheet on a phone (swipe down to close, kept above the
-// keyboard). Its parts: a header (the title, a subtitle, the ×), a body
+// keyboard). Its parts: a header (the title, a subtitle, `#header-actions`
+// on the title's line before the ×), a body
 // that scrolls, a footer that does not (`ModalFooter` with the actions),
 // under a line only while the body scrolls (there is more above it); when
 // everything fits, no line cuts the card (its pixel is kept, so nothing moves).
@@ -490,6 +495,22 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   font-size: 11px;
   font-weight: 500;
   line-height: 1.45;
+}
+
+/* `#header-actions`: quiet icon buttons right-aligned on the title's first
+   line, 4px before the ×, which stays the last; a 28px `Button` centred on
+   that line as the × is. */
+.ik-modal__header-actions {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 32px;
+  margin: calc((1.25 * var(--ik-modal-title-size, 18px) - 32px) / 2) -7px 0 0;
+}
+
+.ik-modal__header-actions:empty {
+  display: none;
 }
 
 /* The ×: a bare 18px glyph in a 32px round button, a 40px tap target

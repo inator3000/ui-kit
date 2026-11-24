@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Fixed
+
+- Notification panel: the ✓ "Mark all as read" and the ⚙ are on the title's
+  row in every state, right-aligned (⚙ last on a desktop; ✓, ⚙, × in the
+  phone sheet's header), so the ⚙ never moves. The Unread / All tabs have a
+  row of their own under the title; the row that held only the actions (the
+  ⚙ alone under "Notifications" in an empty inbox) is gone.
+
+### Added
+
+- `Modal` `#header-actions`: icon actions on the title's first line, before
+  the ×. `NotificationList` `actionsTo`: a selector of where its ✓ and ⚙ go
+  when a sheet titles the panel itself.
+
 ## 2.3.0 — 2026-11-24
 
 A minor release: an avatar's shape follows whose it is, and the avatar crop

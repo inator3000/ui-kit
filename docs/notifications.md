@@ -44,10 +44,17 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   the "Notifications" title, no × (Escape or a press outside closes it and
   gives the bell its focus back, as the account menu). On a phone the kit's
   bottom sheet, its title and × (a swipe down and the backdrop close it too).
-- The head's second row: the tabs **Unread (count)** (the default, every
-  time the panel opens, on a phone too) and **All**, then a ✓ "Mark all as read" (its tooltip and accessible name; gone
-  while nothing is unread) and, with a `@settings` listener, a ⚙ that closes
-  the panel and emits `settings`. A hairline under that row, the open tab's
+- The panel's actions are on the title's row in every state (empty, Unread,
+  All, caught up), right-aligned, so they never move: a quiet ✓ "Mark all as
+  read" (its tooltip and accessible name; gone while nothing is unread) and,
+  with a `@settings` listener, a quiet ⚙ that closes the panel and emits
+  `settings`. On a desktop the ⚙ is the last; on a phone they sit in the
+  sheet's header before its × (✓, ⚙, ×), through `Modal`'s
+  `#header-actions`. The ⚙ keeps its place whether the ✓ shows or not.
+- Under the title, the tabs **Unread (count)** (the default, every time the
+  panel opens, on a phone too) and **All** on a row of their own, nothing
+  else on it; no tabs over "No notifications". A hairline under that row,
+  the open tab's
   underline on it. Unread's count is the server's, the badge's number: an
   older page can hold unread rows the loaded ones do not, and Unread then
   offers "Show older" rather than "All caught up". A notification that
@@ -62,7 +69,9 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   opening's rows), is on its way an empty view shows the rows' shape; a count above the loaded unread with nothing left to fetch (a row
   marked unread on another device) says `unreadNotShown` with `reload`,
   which fetches the first page again. The ✓ needs rows loaded. A sheet that titles the
-  panel itself passes `title: ''` and names the tabs with `tabsLabel`.
+  panel itself passes `title: ''`, names the tabs with `tabsLabel` and sends
+  the ✓ and ⚙ into its header with `actionsTo` (a selector of an element in
+  `Modal`'s `#header-actions`).
 - Rows under Today / Earlier (a light label on the rows' inset): the event's
   glyph on a tile (`eventIcons`, by event `maintenance.due` or family
   `maintenance`; the bell otherwise), the title on two lines at most (whole

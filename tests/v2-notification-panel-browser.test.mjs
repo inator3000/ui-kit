@@ -248,3 +248,98 @@ test('390px: a notification arriving shows in the open sheet; the closed sheet f
   assert.equal((await sheetState(page)).rows[0], 'Smoke alarm test is due')
   await page.close()
 })
+
+// The panel's actions sit on its title's row in every state, so they never
+// move: ✓ (while something is unread) then ⚙, right-aligned, ⚙ last on a
+// desktop and before the × on a phone's sheet. The Unread / All tabs have a
+// row of their own under the title, holding only the tabs: no row holds
+// only actions.
+const headLayout = page => page.evaluate(() => {
+  const dialog = document.querySelector('dialog.ik-modal--sheet[open]') ?? document.querySelector('.ik-notification-bell__panel')
+  const box = (one) => {
+    const at = one?.getBoundingClientRect()
+    return at ? { left: at.left, right: at.right, top: at.top, bottom: at.bottom, middle: (at.top + at.bottom) / 2 } : null
+  }
+  const title = [...dialog.querySelectorAll('h2')].find(one => one.textContent.trim() && one.getClientRects().length)
+  const tablist = dialog.querySelector('[role="tablist"]')
+  const button = label => dialog.querySelector(`button[aria-label="${label}"]`)
+  const tabsBox = box(tablist)
+  // Buttons outside the tablist on the tabs' line.
+  const besideTabs = tabsBox
+    ? [...dialog.querySelectorAll('button')].filter(one => !tablist.contains(one) && one.getClientRects().length)
+        .filter(one => { const at = box(one); return at.middle > tabsBox.top && at.middle < tabsBox.bottom })
+        .map(one => one.getAttribute('aria-label'))
+    : []
+  return {
+    title: box(title),
+    tabs: tabsBox,
+    besideTabs,
+    markAll: box(button('Mark all as read')),
+    settings: box(button('Settings')),
+    close: box(button('Close')),
+  }
+})
+
+const onTitleRow = (at, button, what) =>
+  assert.ok(button && button.middle > at.title.top && button.middle < at.title.bottom, `${what} on the title's row: ${JSON.stringify(button)} against ${JSON.stringify(at.title)}`)
+
+for (const [name, options, open] of [
+  ['desktop', {}, async (page) => { await ready(page); await page.click('.ik-app__sidebar .ik-notification-bell__button') }],
+  ['390px', phone, page => page.tap('.ik-app__actions--bar .ik-notification-bell__button')],
+]) {
+  test(`${name}: ✓ and ⚙ are on the title's row in every state, the tabs' row holds only the tabs`, { skip }, async () => {
+    const states = {}
+    const empty = await openRoutedPage(entry, '/?empty=1&settings=1', options)
+    await open(empty)
+    await empty.waitForSelector('[role="dialog"] button[aria-label="Settings"], dialog[open] button[aria-label="Settings"]')
+    await settled(empty, 50)
+    states.empty = await headLayout(empty)
+    await empty.close()
+
+    const page = await openRoutedPage(entry, '/?settings=1', options)
+    await open(page)
+    await page.waitForSelector('.ik-notification-list__row')
+    await settled(page, 50)
+    states.unread = await headLayout(page)
+    await page.click('[role="tab"]:has-text("All")')
+    await settled(page, 50)
+    states.all = await headLayout(page)
+    await page.click('[role="tab"]:has-text("Unread")')
+    await page.click('button[aria-label="Mark all as read"]')
+    await page.waitForSelector('.ik-notification-list__caught-up')
+    await settled(page, 50)
+    states.caughtUp = await headLayout(page)
+    await page.close()
+
+    for (const [state, at] of Object.entries(states)) {
+      onTitleRow(at, at.settings, `${state}: ⚙`)
+      if (at.markAll) {
+        onTitleRow(at, at.markAll, `${state}: ✓`)
+        assert.ok(at.markAll.right <= at.settings.left, `${state}: ✓ before ⚙`)
+      }
+      if (name === '390px') {
+        onTitleRow(at, at.close, `${state}: ×`)
+        assert.ok(at.settings.right <= at.close.left, `${state}: ⚙ before ×`)
+      }
+      if (at.tabs) {
+        assert.ok(at.tabs.top >= at.title.bottom, `${state}: the tabs under the title`)
+        assert.deepEqual(at.besideTabs, [], `${state}: nothing but the tabs on their row`)
+      }
+      // ⚙ stays put on the title's row whether ✓ shows or not, whether the
+      // tabs show or not (a sheet's height follows its rows: measured from the title).
+      near(at.settings.left, states.unread.settings.left, `${state}: ⚙'s left`)
+      near(at.settings.top - at.title.top, states.unread.settings.top - states.unread.title.top, `${state}: ⚙'s height on the title's row`)
+    }
+    assert.ok(states.unread.markAll && !states.caughtUp.markAll && !states.empty.markAll, '✓ only while something is unread')
+    assert.ok(!states.empty.tabs && states.unread.tabs, 'tabs only over rows')
+  })
+}
+
+test('390px: a tap on the sheet header\'s ⚙ (the header is the swipe handle) closes the sheet and tells the application', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?settings=1', phone)
+  await openSheet(page)
+  await page.tap('dialog.ik-modal--sheet[open] button[aria-label="Settings"]')
+  assert.equal(await until(page, () => !!document.querySelector('dialog[open] .ik-notification-list'), false), false)
+  assert.equal(await page.evaluate(() => window.settingsOpened), 1)
+  await page.close()
+})

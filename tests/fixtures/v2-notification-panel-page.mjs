@@ -36,6 +36,8 @@ let rows = [
   { id: 'c', event: 'maintenance.due', title: 'Filter change', body: '', url: '/things/c', workspace_id: '1', created_at: ago(180), read_at: null },
   { id: 'd', event: 'maintenance.done', title: 'Gutters cleaned', body: 'By Rei.', url: '/things/d', workspace_id: '1', created_at: ago(60 * 30), read_at: ago(60 * 29) },
 ]
+// `?empty=1`: an inbox with no notifications at all.
+if (query.get('empty') === '1') rows = []
 window.listGets = 0
 // A notification arriving: the newest row (the count poll is `window.inbox.refreshCount()`).
 window.arrive = (title) => {

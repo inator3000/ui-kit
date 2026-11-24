@@ -1,13 +1,40 @@
 <template>
   <div ref="root" class="ik-notification-list">
-    <!-- The title on its own row; a phone's sheet has its own, so `title: ''` leaves it out. -->
-    <div v-if="labels.title" class="ik-notification-list__head">
-      <h2 class="ik-notification-list__title">{{ labels.title }}</h2>
+    <!-- The title's row, with Mark all as read and the gear at its end in every
+         state, so they never move. A phone's sheet has its own title (`title: ''`)
+         and takes the two into its header (`actionsTo`). -->
+    <div v-if="labels.title || hasActions" class="ik-notification-list__head" :hidden="!labels.title && !!actionsTo">
+      <h2 v-if="labels.title" class="ik-notification-list__title">{{ labels.title }}</h2>
+      <Teleport :to="actionsTo || 'body'" :disabled="!actionsTo" defer>
+        <span v-if="hasActions" class="ik-notification-list__head-actions">
+          <Button
+            v-if="canMarkAll"
+            size="small"
+            variant="quiet"
+            icon-only
+            :aria-label="labels.markAllRead"
+            :title="labels.markAllRead"
+            @click="markAll"
+          >
+            <template #icon><component :is="icons.done" /></template>
+          </Button>
+          <Button
+            v-if="settings"
+            size="small"
+            variant="quiet"
+            icon-only
+            :aria-label="labels.settings"
+            :title="labels.settings"
+            @click="emit('settings')"
+          >
+            <template #icon><component :is="icons.preferences" /></template>
+          </Button>
+        </span>
+      </Teleport>
     </div>
-    <!-- The tabs, Mark all as read and the gear; the hairline under it ends the head. -->
-    <div v-if="tabbed || unreadTotal || settings" class="ik-notification-list__head ik-notification-list__head--tabs">
+    <!-- Unread and All on a row of their own, nothing else on it; the hairline under it ends the head. -->
+    <div v-if="tabbed" class="ik-notification-list__head ik-notification-list__head--tabs">
       <TextTabs
-        v-if="tabbed"
         v-model="tab"
         class="ik-notification-list__tabs"
         :tabs="tabList"
@@ -15,30 +42,6 @@
         :aria-label="tabsLabel || labels.title || 'Notifications'"
         hide-zero
       />
-      <span class="ik-notification-list__head-actions">
-        <Button
-          v-if="unreadTotal && inbox.items.value.length"
-          size="small"
-          variant="quiet"
-          icon-only
-          :aria-label="labels.markAllRead"
-          :title="labels.markAllRead"
-          @click="markAll"
-        >
-          <template #icon><component :is="icons.done" /></template>
-        </Button>
-        <Button
-          v-if="settings"
-          size="small"
-          variant="quiet"
-          icon-only
-          :aria-label="labels.settings"
-          :title="labels.settings"
-          @click="emit('settings')"
-        >
-          <template #icon><component :is="icons.preferences" /></template>
-        </Button>
-      </span>
     </div>
     <div :id="bodyId" class="ik-notification-list__body" :role="tabbed ? 'tabpanel' : undefined">
       <!-- The newest rows could not be fetched: said above the rows, which stay. -->
@@ -155,8 +158,10 @@
 
 <script setup lang="ts">
 // The notifications behind the bell, newest first, under Today / Earlier.
-// Two tabs, Unread (the default) and All; Mark all as read (a ✓, there only
-// while something is unread) and, with `settings`, a gear beside them. A row:
+// The title's row ends in Mark all as read (a ✓, there only while something
+// is unread) and, with `settings`, a gear after it, in every state, so the
+// gear never moves; `actionsTo` sends the two into a sheet's header instead.
+// Under it, two tabs on a row of their own, Unread (the default) and All. A row:
 // the event's glyph on a tile, the title on two lines at most (whole in the
 // tooltip when cut), its age short ("12m ago", the long form in `title`) and
 // one body line, another workspace's name after it (" · Office"). Pressing a
@@ -217,6 +222,11 @@ const props = withDefaults(defineProps<{
   eventIcons?: Record<string, IconName>
   /** The tabs' accessible name when `labels.title` is empty (a sheet titling the panel itself); `labels.title` otherwise. */
   tabsLabel?: string
+  /**
+   * A selector of where ✓ and ⚙ go instead of the title's row: a sheet's
+   * header that titles the panel itself (`Modal`'s `#header-actions`).
+   */
+  actionsTo?: string
 }>(), {
   workspaces: () => ({}),
   currentWorkspace: null,
@@ -225,6 +235,7 @@ const props = withDefaults(defineProps<{
   settings: false,
   eventIcons: () => ({}),
   tabsLabel: undefined,
+  actionsTo: undefined,
 })
 
 /** `view`: the tab changed, and what the list holds with it. */
@@ -301,6 +312,9 @@ const tabList = computed(() => [
   { value: 'unread' as const, label: labels.value.unread, count: unreadTotal.value },
   { value: 'all' as const, label: labels.value.all },
 ])
+// ✓ while something loaded is unread; the gear for a listener. Both on the title's row.
+const canMarkAll = computed(() => unreadTotal.value > 0 && props.inbox.items.value.length > 0)
+const hasActions = computed(() => canMarkAll.value || props.settings)
 // Tabs once there is something to filter (not over "No notifications").
 const tabbed = computed(() => props.inbox.items.value.length > 0 || props.inbox.loading.value || !!props.inbox.error.value)
 
@@ -383,14 +397,18 @@ function bodyOf(item: InboxNotification): string {
   padding: 0 0 6px 8px;
 }
 
+.ik-notification-list__head[hidden] {
+  display: none;
+}
+
 .ik-notification-list__title {
   margin: 0;
   font-size: 15px;
   font-weight: 600;
 }
 
-/* The tabs row closes the head: a hairline under it, the open tab's
-   underline standing on that line, the icon actions centred on the tabs. */
+/* The tabs' row closes the head: a hairline under it, the open tab's
+   underline standing on that line. */
 .ik-notification-list__head--tabs {
   align-items: flex-end;
   min-height: 0;
@@ -410,7 +428,6 @@ function bodyOf(item: InboxNotification): string {
   align-self: center;
   align-items: center;
   gap: 2px;
-  margin-bottom: 1px;
   margin-left: auto;
 }
 

@@ -37,7 +37,7 @@
         @view="replace"
       />
     </div>
-    <!-- The phone: the kit's bottom sheet, its title and × (a swipe down and the backdrop close it too). -->
+    <!-- The phone: the kit's bottom sheet, its title, ✓ and ⚙, then × last (a swipe down and the backdrop close it too). -->
     <Modal
       v-if="phone"
       :show="shown"
@@ -46,11 +46,15 @@
       initial-focus="dialog"
       @update:show="value => !value && close(true)"
     >
+      <template #header-actions>
+        <span :id="sheetActionsId" class="ik-notification-bell__sheet-actions" />
+      </template>
       <!-- Keyed by the opening: the sheet stays mounted while closed, so each opening starts on Unread afresh. -->
       <NotificationList
         :key="openings"
         class="ik-notification-bell__sheet"
         :tabs-label="title"
+        :actions-to="`[id='${sheetActionsId}']`"
         :inbox="inbox"
         :workspaces="workspaces"
         :current-workspace="currentWorkspace"
@@ -111,6 +115,7 @@ const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const shown = ref(false)
 const openings = ref(0)
 const panelId = useId()
+const sheetActionsId = `${useId()}-actions`
 const root = useTemplateRef<HTMLElement>('root')
 const button = useTemplateRef<HTMLButtonElement>('button')
 const popover = useTemplateRef<HTMLElement>('popover')
@@ -284,6 +289,10 @@ function settings() {
 .ik-notification-bell__panel :deep(.ik-notification-list__body) {
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.ik-notification-bell__sheet-actions {
+  display: contents;
 }
 
 .ik-notification-bell__sheet {
