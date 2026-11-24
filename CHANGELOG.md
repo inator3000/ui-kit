@@ -24,7 +24,7 @@ by repinning, and the gear by listening to `@settings`.
   time. Unread counts the server's unread (the badge's number), so unread
   rows past the loaded pages are behind "Show older", and it says "All
   caught up" only when the server has none; one arriving while the panel
-  is open has the newest page fetched again. Mark all as read zeroes the
+  is open is fetched and put on top, the loaded rows staying. Mark all as read zeroes the
   badge at once. The empty text is "No notifications" (`empty`) with an
   optional `emptyHint`.
 - The bell's badge: dark text on the brand orange (about 7:1; white was
@@ -36,6 +36,8 @@ by repinning, and the gear by listening to `@settings`.
   `eventIcons`; `NotificationList` `settings`, `eventIcons`, `tabsLabel` and the labels
   `settings`, `unread`, `all`, `unreadState`, `today`, `earlier`,
   `emptyHint`, `caughtUp`, `caughtUpHint`.
+- `useNotificationInbox().refreshNewest()`: the newest page's new rows on
+  top of what is loaded (optional on `NotificationInbox`).
 - `notificationAge(iso, now?, locale?, style = 'long' | 'narrow')`: `narrow`
   for "5m ago".
 

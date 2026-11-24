@@ -51,8 +51,11 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   underline on it. Unread's count is the server's, the badge's number: an
   older page can hold unread rows the loaded ones do not, and Unread then
   offers "Show older" rather than "All caught up". A notification that
-  arrives while the panel is open raises the count past the loaded unread,
-  and the newest page is fetched again to show it. The ✓ needs rows loaded. A sheet that titles the
+  arrives while the panel is open raises the count past the loaded unread:
+  the newest page is fetched and its new rows go on top
+  (`inbox.refreshNewest()`), the older pages and a row held by its dot
+  staying; a rise during a load is answered once it ends. The ✓ needs rows
+  loaded. A sheet that titles the
   panel itself passes `title: ''` and names the tabs with `tabsLabel`.
 - Rows under Today / Earlier (a light label on the rows' inset): the event's
   glyph on a tile (`eventIcons`, by event `maintenance.due` or family

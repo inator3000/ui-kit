@@ -237,15 +237,22 @@ const unreadTotal = computed(() => Math.max(props.inbox.unread.value, loadedUnre
 // Unread rows not loaded yet: Unread offers Show older instead of "All caught up".
 const olderUnread = computed(() => tab.value === 'unread' && props.inbox.hasMore.value && unreadTotal.value > loadedUnread.value)
 // The count rose past the loaded unread while the list is in view: a
-// notification arrived, newer than the loaded page, so the first page is
-// fetched again rather than looked for among the older ones. (A phone's
-// closed sheet keeps the list mounted but out of view; it waits for its
-// next opening.)
-watch(() => props.inbox.unread.value, (count, before) => {
-  if (count <= before || count <= loadedUnread.value || props.inbox.loading.value) return
+// notification arrived, newer than the loaded rows, so the newest page is
+// fetched and its new rows go on top (the older pages, the reader's place
+// and a row held by its dot stay), rather than being looked for among the
+// older ones. A rise during a load is answered once the load ends. (A
+// phone's closed sheet keeps the list mounted but out of view; its next
+// opening loads afresh.)
+let risen = false
+watch(() => [props.inbox.unread.value, props.inbox.loading.value] as const, ([count, busy], [before]) => {
+  if (count > before) risen = true
+  if (busy || !risen) return
+  risen = false
+  if (count <= loadedUnread.value) return
   const el = root.value
   if (!el || (typeof el.checkVisibility === 'function' && !el.checkVisibility())) return
-  void props.inbox.load()
+  const inbox = props.inbox
+  void (inbox.refreshNewest ? inbox.refreshNewest() : inbox.load())
 })
 const tabList = computed(() => [
   { value: 'unread' as const, label: labels.value.unread, count: unreadTotal.value },

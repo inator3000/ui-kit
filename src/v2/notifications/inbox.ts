@@ -52,6 +52,13 @@ export interface NotificationInbox {
   readonly error: Readonly<Ref<NotificationInboxError | null>>
   /** The first page again (the panel opened). */
   load(): Promise<void>
+  /**
+   * The newest page's rows not loaded yet, put on top: the older pages and
+   * the cursor stay. When that page shares no row with what is loaded (more
+   * arrived than a page holds), the first page again (`load`). Optional for
+   * an inbox of the application's own; NotificationList calls `load` then.
+   */
+  refreshNewest?(): Promise<void>
   loadMore(): Promise<void>
   refreshCount(): Promise<void>
   setRead(item: InboxNotification, read: boolean): Promise<void>
@@ -127,6 +134,28 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
     }
   }
 
+  let freshening = false
+  async function refreshNewest() {
+    if (!items.value.length) return load()
+    if (freshening) return
+    freshening = true
+    const mine = generation
+    let gap = false
+    try {
+      const page = await fetchPage(null)
+      if (mine !== generation) return
+      const seen = new Set(items.value.map(item => item.id))
+      const at = page.items.findIndex(item => seen.has(item.id))
+      if (at > 0) items.value = [...page.items.slice(0, at), ...items.value]
+      gap = at === -1 && page.items.length > 0
+    } catch {
+      // The next rise of the count, or the next opening, asks again.
+    } finally {
+      freshening = false
+    }
+    if (gap) await load()
+  }
+
   function replace(id: string, readAt: string | null) {
     items.value = items.value.map(item => item.id === id ? { ...item, read_at: readAt } : item)
   }
@@ -182,6 +211,7 @@ export function useNotificationInbox(options: UseNotificationInboxOptions): Noti
     hasMore: computed(() => cursor.value !== null),
     error: readonly(error),
     load,
+    refreshNewest,
     loadMore,
     refreshCount,
     setRead,

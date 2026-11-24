@@ -43,6 +43,7 @@ function row(id, minutesAgo, fields = {}) {
 function backend(rows, { unread, refuse = [] } = {}) {
   const calls = []
   let state = rows.slice()
+  let held = null
   const mark = (ids, readAt) => {
     state = state.map(r => ids.includes(r.id) ? { ...r, read_at: readAt } : r)
   }
@@ -50,11 +51,22 @@ function backend(rows, { unread, refuse = [] } = {}) {
     calls,
     /** A notification arriving: the newest row. */
     arrive: (one) => { state = [one, ...state] },
+    /** Hold the next older page's answer until the returned function is called. */
+    holdOlder: () => {
+      let release
+      held = new Promise((resolve) => { release = resolve })
+      return () => release()
+    },
     posted: () => calls.filter(([method]) => method === 'POST').map(([, path, body]) => [path, body]),
     async get(path) {
       calls.push(['GET', path])
       if (path.endsWith('/unread-count')) return { unread: unread ?? state.filter(r => !r.read_at).length }
       const query = new URLSearchParams(path.split('?')[1] ?? '')
+      if (query.get('cursor') && held) {
+        const wait = held
+        held = null
+        await wait
+      }
       const from = Number(query.get('cursor') ?? 0)
       const to = from + Number(query.get('limit') ?? 20)
       return { items: state.slice(from, to), next_cursor: to < state.length ? String(to) : null }
@@ -655,4 +667,57 @@ test('with no rows loaded there is no Mark all as read to press, whatever the co
   await settle()
   assert.ok(button('Try again'), 'the load failed')
   assert.equal(named('Mark all as read'), undefined)
+})
+
+test('an arrival goes on top of what is loaded: the older pages and a row held by its dot stay', async () => {
+  const { inbox, api } = await openBell(['a', 'b', 'c', 'd', 'e'].map((id, at) => row(id, 10 + at)), {}, { pageSize: 2 })
+  button('Show older').click()
+  await settle()
+  button('Show older').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry a', 'Entry b', 'Entry c', 'Entry d', 'Entry e'])
+  const marks = document.querySelectorAll('.ik-notification-list__mark')
+  marks[marks.length - 1].click()
+  await settle()
+  api.arrive(row('new', 1))
+  await inbox.refreshCount()
+  await settle()
+  assert.deepEqual(titles(), ['Entry new', 'Entry a', 'Entry b', 'Entry c', 'Entry d', 'Entry e'])
+  const last = [...document.querySelectorAll('.ik-notification-list__mark')].at(-1)
+  assert.equal(last.getAttribute('aria-label'), 'Mark as unread', 'the held row can still be undone')
+  assert.equal(inbox.hasMore.value, false, 'the cursor stays at the end')
+})
+
+test('an arrival while an older page is on its way is fetched once that page is in', async () => {
+  const read = { read_at: NOW.toISOString() }
+  const { inbox, api } = await openBell([row('a', 10, read), row('b', 20, read), row('c', 30, read)], {}, { pageSize: 2 })
+  tabNamed('All').click()
+  await settle()
+  const release = api.holdOlder()
+  button('Show older').click()
+  await settle()
+  api.arrive(row('new', 1))
+  await inbox.refreshCount()
+  await settle()
+  release()
+  await settle()
+  tabNamed('Unread').click()
+  await settle()
+  assert.deepEqual(titles(), ['Entry new'])
+  assert.equal(document.querySelector('.ik-notification-list__caught-up'), null)
+})
+
+test('refreshNewest puts only the rows not loaded on top, and starts over when the newest page shares none', async () => {
+  const api = backend([row('a', 10), row('b', 20), row('c', 30)])
+  const inbox = inboxFor(api, { pageSize: 2 })
+  await inbox.load()
+  await inbox.loadMore()
+  api.arrive(row('new', 1))
+  await inbox.refreshNewest()
+  assert.deepEqual(inbox.items.value.map(item => item.id), ['new', 'a', 'b', 'c'])
+  api.arrive(row('x', 0.5))
+  api.arrive(row('y', 0.2))
+  await inbox.refreshNewest()
+  assert.deepEqual(inbox.items.value.map(item => item.id), ['y', 'x'], 'a gap: the first page again')
+  assert.equal(inbox.hasMore.value, true)
 })
