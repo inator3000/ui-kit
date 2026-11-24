@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2.4.0 — 2026-11-24
+
+A minor release: the notification panel's ✓ and ⚙ stay on its title's row
+in every state, and `Modal` gets `#header-actions` for the phone sheet's.
+No prop or export is removed; an application gets it by repinning.
+
 ### Fixed
 
 - Notification panel: the ✓ "Mark all as read" and the ⚙ are on the title's
