@@ -11,6 +11,7 @@ const {
   AccountAvatar,
   SettingsAccountPage,
   SettingsMembersPage,
+  SettingsUsersPage,
   avatarSquareToCrop,
   createAuthedImages,
   initialAvatarSquare,
@@ -256,14 +257,42 @@ test('Members: with `avatars` each name has its picture or its initials; without
   const routes = { members: async () => MEMBERS, setRole: async m => m, remove: async () => {} }
   withImages(createAuthedImages(transport), () => h(SettingsMembersPage, { routes, workspaceName: 'Home', avatars: true }))
   await settle()
-  const rows = [...document.querySelectorAll('.ik-settings-people-name')]
-  const byName = Object.fromEntries(rows.map(row => [row.querySelector('.ik-settings-list-table__label').textContent, row]))
+  const rows = [...document.querySelectorAll('.ik-settings-people-table__name')]
+  const byName = Object.fromEntries(rows.map(row => [row.querySelector('.ik-account-identity__name').textContent, row]))
   assert.equal(byName.misaka.querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
   assert.equal(byName.kuroko.querySelector('.ik-avatar__initials').textContent, 'KU')
   mounted.unmount()
   withImages(null, () => h(SettingsMembersPage, { routes, workspaceName: 'Home' }))
   await settle()
-  assert.equal(document.querySelector('.ik-settings-people-name .ik-avatar'), null)
+  assert.equal(document.querySelector('.ik-settings-people-table__name .ik-avatar'), null)
+})
+
+// Users: each account as an AccountIdentity — its picture where the server
+// sends one, else the initials; a disabled one keeps its avatar with a
+// Disabled chip beside the name, and "you" beside the signed-in admin's.
+test('Users: every account has its avatar; a disabled one says Disabled beside its name', async () => {
+  const transport = api()
+  const routes = {
+    users: async () => [
+      { id: 'u1', username: 'misaka', created: null, last_seen: null, is_admin: true, disabled: false, avatar: '/api/avatars/u1/abcdef0123456789' },
+      { id: 'u2', username: 'kuroko', created: null, last_seen: null, is_admin: false, disabled: true },
+    ],
+    setAdmin: async u => u, disable: async u => u, enable: async u => u, passwordReset: async () => ({ code: 'c', expires: '' }), remove: async () => {},
+  }
+  withImages(createAuthedImages(transport), () => h(SettingsUsersPage, { routes, currentUserId: 'u1' }))
+  await settle()
+  await settle()
+  const segment = [...document.querySelectorAll('.ik-segments__option')].find(option => option.textContent.trim().startsWith('All'))
+  segment.click()
+  await settle()
+  const rows = [...document.querySelectorAll('.ik-settings-people-table__name')]
+  const byName = Object.fromEntries(rows.map(row => [row.querySelector('.ik-account-identity__name').textContent, row]))
+  assert.deepEqual(Object.keys(byName).sort(), ['kuroko', 'misaka'])
+  assert.equal(byName.misaka.querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
+  assert.match(byName.misaka.textContent, /misaka\s*you/)
+  assert.equal(byName.kuroko.querySelector('.ik-avatar__initials').textContent, 'KU')
+  assert.deepEqual([...byName.kuroko.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim()), ['Disabled'])
+  assert.deepEqual([...byName.misaka.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim()), [])
 })
 
 test("until the account's picture has loaded the shell shows its own brand initial, not two letters", async () => {

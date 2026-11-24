@@ -17,7 +17,7 @@ for (const width of [390, 1280]) {
       const rows = [...document.querySelectorAll('[data-admin-user]')].map((row) => {
         const card = box(row.closest('.ik-admin-users'))
         const parts = [...row.querySelectorAll('.ik-admin-user__chips > *, .ik-action-menu__trigger')].map(box)
-        const name = row.querySelector('.ik-admin-user__name')
+        const name = row.querySelector('.ik-account-identity__name')
         return {
           user: row.dataset.adminUser,
           inside: parts.every(part => part.left >= card.left - 0.5 && part.right <= card.right + 0.5),
