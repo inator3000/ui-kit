@@ -48,6 +48,8 @@ function backend(rows, { unread, refuse = [] } = {}) {
   }
   return {
     calls,
+    /** A notification arriving: the newest row. */
+    arrive: (one) => { state = [one, ...state] },
     posted: () => calls.filter(([method]) => method === 'POST').map(([, path, body]) => [path, body]),
     async get(path) {
       calls.push(['GET', path])
@@ -623,4 +625,34 @@ test('the tabs take the name a sheet gives them when the list has no title of it
   await settle()
   assert.equal(document.querySelector('[role="tablist"]').getAttribute('aria-label'), 'Benachrichtigungen')
   assert.equal(document.querySelector('.ik-notification-list__title'), null)
+})
+
+test('a notification arriving while the panel is open is fetched with the newest page, not looked for among older ones', async () => {
+  const read = { read_at: NOW.toISOString() }
+  const { inbox, api } = await openBell([row('a', 10, read), row('b', 20, read), row('c', 30, read)], {}, { pageSize: 2 })
+  assert.ok(document.querySelector('.ik-notification-list__caught-up'))
+  api.arrive(row('new', 1))
+  await inbox.refreshCount()
+  await settle()
+  assert.deepEqual(titles(), ['Entry new'])
+  assert.equal(tabNamed('Unread').textContent.replace(/\s+/g, ''), 'Unread1')
+  assert.equal(button('Show older'), undefined)
+  assert.equal(document.querySelector('.ik-notification-list__caught-up'), null)
+})
+
+test('with no rows loaded there is no Mark all as read to press, whatever the count', async () => {
+  const api = {
+    async get(path) {
+      if (path.endsWith('/unread-count')) return { unread: 2 }
+      throw new Error('down')
+    },
+    async post() { throw new Error('nothing should be posted') },
+  }
+  const inbox = inboxFor(api)
+  mounted = mount(NotificationBell, { inbox, now: NOW })
+  await settle()
+  document.querySelector('.ik-notification-bell__button').click()
+  await settle()
+  assert.ok(button('Try again'), 'the load failed')
+  assert.equal(named('Mark all as read'), undefined)
 })

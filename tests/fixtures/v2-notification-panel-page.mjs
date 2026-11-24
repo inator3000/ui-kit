@@ -4,7 +4,8 @@
 // memory as backend-kit's routes would. `?bell=0` leaves the bell out, so
 // the account block can be measured without it; `?settings=1` listens for
 // the bell's `settings`, counted on `window.settingsOpened`; `?title=` is
-// the panel's translated title. Read state is kept as the server would.
+// the panel's translated title. Read state is kept as the server would;
+// `window.arrive(title)` adds a newest row, `window.listGets` counts the list's fetches.
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { AppScaffold, Card, NotificationBell, PageHeader, PageShell, menuItem, navIcons, navSearchSource, useNotificationInbox } from '../../dist/v2.js'
@@ -35,10 +36,17 @@ let rows = [
   { id: 'c', event: 'maintenance.due', title: 'Filter change', body: '', url: '/things/c', workspace_id: '1', created_at: ago(180), read_at: null },
   { id: 'd', event: 'maintenance.done', title: 'Gutters cleaned', body: 'By Rei.', url: '/things/d', workspace_id: '1', created_at: ago(60 * 30), read_at: ago(60 * 29) },
 ]
+window.listGets = 0
+// A notification arriving: the newest row (the count poll is `window.inbox.refreshCount()`).
+window.arrive = (title) => {
+  rows = [{ id: `n${rows.length}`, event: 'maintenance.due', title, body: '', url: '/things', workspace_id: '1', created_at: new Date().toISOString(), read_at: null }, ...rows]
+}
 const api = {
-  get: async path => (path.endsWith('/unread-count')
-    ? { unread: rows.filter(row => !row.read_at).length }
-    : { items: rows, next_cursor: null }),
+  get: async (path) => {
+    if (path.endsWith('/unread-count')) return { unread: rows.filter(row => !row.read_at).length }
+    window.listGets += 1
+    return { items: rows, next_cursor: null }
+  },
   // Read state kept as the server would, so a reopened panel sees it.
   post: async (path, body) => {
     const now = new Date().toISOString()
@@ -57,6 +65,7 @@ window.settingsOpened = 0
 createApp({
   setup() {
     const inbox = query.get('bell') === '0' ? null : useNotificationInbox({ api, pollMs: 3_600_000 })
+    window.inbox = inbox
     return { inbox }
   },
   render: ({ inbox }) => h(AppScaffold, {

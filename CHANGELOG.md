@@ -23,7 +23,8 @@ by repinning, and the gear by listening to `@settings`.
   the phone sheet keeps its title and ×, and opens on Unread afresh each
   time. Unread counts the server's unread (the badge's number), so unread
   rows past the loaded pages are behind "Show older", and it says "All
-  caught up" only when the server has none. Mark all as read zeroes the
+  caught up" only when the server has none; one arriving while the panel
+  is open has the newest page fetched again. Mark all as read zeroes the
   badge at once. The empty text is "No notifications" (`empty`) with an
   optional `emptyHint`.
 - The bell's badge: dark text on the brand orange (about 7:1; white was

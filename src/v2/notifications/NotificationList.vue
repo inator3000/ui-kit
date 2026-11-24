@@ -17,7 +17,7 @@
       />
       <span class="ik-notification-list__head-actions">
         <Button
-          v-if="unreadTotal"
+          v-if="unreadTotal && inbox.items.value.length"
           size="small"
           variant="quiet"
           icon-only
@@ -236,6 +236,17 @@ const loadedUnread = computed(() => props.inbox.items.value.filter(item => !item
 const unreadTotal = computed(() => Math.max(props.inbox.unread.value, loadedUnread.value))
 // Unread rows not loaded yet: Unread offers Show older instead of "All caught up".
 const olderUnread = computed(() => tab.value === 'unread' && props.inbox.hasMore.value && unreadTotal.value > loadedUnread.value)
+// The count rose past the loaded unread while the list is in view: a
+// notification arrived, newer than the loaded page, so the first page is
+// fetched again rather than looked for among the older ones. (A phone's
+// closed sheet keeps the list mounted but out of view; it waits for its
+// next opening.)
+watch(() => props.inbox.unread.value, (count, before) => {
+  if (count <= before || count <= loadedUnread.value || props.inbox.loading.value) return
+  const el = root.value
+  if (!el || (typeof el.checkVisibility === 'function' && !el.checkVisibility())) return
+  void props.inbox.load()
+})
 const tabList = computed(() => [
   { value: 'unread' as const, label: labels.value.unread, count: unreadTotal.value },
   { value: 'all' as const, label: labels.value.all },
