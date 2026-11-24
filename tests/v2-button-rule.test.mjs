@@ -138,10 +138,16 @@ test('Workspace general: Leave and Delete are quiet and red, and still ask first
   assert.equal(look(remove), 'quiet danger')
   assertOneFramedPerRow()
 
-  remove.click()
-  await settle()
-  assert.match(words(document.querySelector('dialog[open]')), /Delete Home\?/)
-  assert.deepEqual(done, [], 'nothing is deleted before the answer')
+  for (const [button, question] of [[leave, /Leave Home\?/], [remove, /Delete Home\?/]]) {
+    button.click()
+    await settle()
+    const asked = document.querySelector('dialog[open]')
+    assert.match(words(asked), question)
+    control('Cancel', asked).click()
+    await new Promise(resolve => setTimeout(resolve, 300))
+    await settle()
+  }
+  assert.deepEqual(done, [], 'nothing is left or deleted before the answer')
 })
 
 function ntfyApi() {

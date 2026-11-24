@@ -132,7 +132,7 @@ the control on the right; `layout="stacked"` for a wide one):
 </SettingsGroup>
 <SettingsDangerZone>
   <SettingsRow label="Leave workspace" description="You are the only owner.">
-    <Button tone="danger" disabled>Leave</Button>
+    <Button variant="quiet" tone="danger" disabled>Leave</Button>
   </SettingsRow>
 </SettingsDangerZone>
 ```
@@ -145,7 +145,8 @@ the control on the right; `layout="stacked"` for a wide one):
   The title is a label: one line, cut with an ellipsis and whole in its
   tooltip; the description is prose and wraps (a long word anywhere).
 - `SettingsDangerZone`: a `SettingsGroup` in the danger tone titled "Danger
-  zone". Say in a disabled action's row why it is disabled.
+  zone", its controls quiet `tone="danger"` Buttons, each asking before it
+  acts. Say in a disabled action's row why it is disabled.
 
 ## Groups and the kit's pages
 
