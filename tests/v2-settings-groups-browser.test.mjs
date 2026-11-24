@@ -206,6 +206,111 @@ test('desktop: Users\' Disable N reports what went: a refused row stays picked, 
   }
 })
 
+// Users is drawn as Members is: an AccountIdentity per account, All /
+// Admins / Disabled with counts that follow the search, a Role column.
+test('desktop: Users: All / Admins / Disabled with counts that follow the search; each name has its avatar, a disabled one its chip; the Role column says Admin or User', { skip }, async () => {
+  const page = await open('/settings/users')
+  await page.waitForSelector('[data-row-id="u4"]')
+  const counts = await segments(page)
+  const all = await rowIds(page)
+  const rows = await page.$$eval('dialog[open] .ik-settings-list-table__row', rows => Object.fromEntries(rows.map(row => [row.dataset.rowId, {
+    avatar: row.querySelector('.ik-account-identity .ik-avatar__initials')?.textContent ?? null,
+    chips: [...row.querySelectorAll('.ik-account-identity .ik-chip')].map(chip => chip.textContent.trim()),
+    role: row.querySelector('.ik-settings-people-role')?.textContent.trim(),
+  }])))
+  const headers = await page.$$eval('dialog[open] thead th', cells => cells.map(cell => cell.textContent.replace(/[↑↓]/g, '').trim()))
+  await page.click('dialog[open] .ik-segments__option:has-text("Admins")')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const admins = await rowIds(page)
+  await page.click('dialog[open] .ik-segments__option:has-text("Disabled")')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const disabled = await rowIds(page)
+  await page.fill('dialog[open] .ik-settings-list__search input', 'i')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
+  const searched = await segments(page)
+  await page.close()
+  assert.deepEqual(counts, ['All, 4', 'Admins, 1', 'Disabled, 1'])
+  assert.deepEqual([...all].sort(), ['u1', 'u2', 'u3', 'u4'], 'All is the first filter and shows everyone')
+  assert.deepEqual(rows, {
+    u1: { avatar: 'MI', chips: [], role: 'Admin' },
+    u2: { avatar: 'RE', chips: [], role: 'User' },
+    u3: { avatar: 'SH', chips: [], role: 'User' },
+    u4: { avatar: 'KA', chips: ['Disabled'], role: 'User' },
+  })
+  assert.deepEqual(headers, ['Name', 'Role', 'Joined', 'Last seen', 'Actions'], 'Members\' columns')
+  assert.deepEqual(admins, ['u1'])
+  assert.deepEqual(disabled, ['u4'])
+  assert.deepEqual(searched, ['All, 3', 'Admins, 1', 'Disabled, 0'], 'misaka, rei, shinji')
+})
+
+// A row's ⋮ holds every action, as Members' does: one that cannot be done
+// is off and says why — the server's words where its row has flags, the
+// kit's own (backend-kit's words) where it has none — and choosing it does nothing.
+test('desktop: Users: a ⋮ action that cannot be done is there, off, with its reason; choosing it asks nothing', { skip }, async () => {
+  const page = await open('/settings/users')
+  await page.waitForSelector('[data-row-id="u4"]')
+  const menuOf = async (id) => {
+    await page.click(`[data-row-id="${id}"] .ik-action-menu__trigger`)
+    await page.waitForSelector('[role="menuitem"]:visible')
+    const items = await page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].filter(one => one.getClientRects().length).map(one => ({ text: one.textContent.trim(), disabled: one.disabled, title: one.title })))
+    return items
+  }
+  const own = await menuOf('u1')
+  await page.click('[role="menuitem"]:visible:has-text("Disable")', { force: true })
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)))
+  const asked = await page.locator('.ik-confirm[open]').count()
+  if (await page.locator('[role="menuitem"]:visible').count()) await page.click('dialog[open] .ik-settings-dialog__heading')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 200)))
+  const off = await menuOf('u4')
+  const calls = await page.evaluate(() => [...window.calls])
+  await page.close()
+  const OWN = 'That’s you: another admin can do this'
+  assert.deepEqual(own, [
+    { text: `Remove admin${OWN}`, disabled: true, title: OWN },
+    { text: 'Reset passwordYour own password: change it under Account → Change password', disabled: true, title: 'Your own password: change it under Account → Change password' },
+    { text: `Disable${OWN}`, disabled: true, title: OWN },
+  ])
+  assert.deepEqual(off, [
+    { text: 'Make adminEnable the account first', disabled: true, title: 'Enable the account first' },
+    { text: 'Reset passwordEnable the account first', disabled: true, title: 'Enable the account first' },
+    { text: 'Enable', disabled: false, title: '' },
+  ])
+  assert.equal(asked, 0, 'no confirm opens for an action that is off')
+  assert.deepEqual(calls, [], 'nothing was asked of the routes')
+})
+
+// On a phone Users has Members' columns: the name with its role and
+// "joined" under it (beside the avatar), then Last seen and the ⋮.
+test('phone: Users has Members\' phone layout: Name with the role and joined under it, Last seen, ⋮', { skip }, async () => {
+  const read = async (path, id) => {
+    const page = await open(path, PHONE)
+    await page.waitForSelector(`[data-row-id="${id}"]`)
+    const shape = await page.evaluate((id) => {
+      const row = document.querySelector(`[data-row-id="${id}"]`)
+      const identity = row.querySelector('.ik-account-identity')
+      const name = identity.querySelector('.ik-account-identity__name').getBoundingClientRect()
+      const sub = identity.querySelector('.ik-account-identity__sub')
+      return {
+        headers: [...document.querySelectorAll('dialog[open] thead th')].map(cell => cell.textContent.replace(/[↑↓]/g, '').trim()),
+        cells: row.children.length,
+        sub: sub?.textContent.replace(/joined .*/, 'joined …') ?? null,
+        subUnderName: sub ? Math.abs(sub.getBoundingClientRect().left - name.left) < 1 : null,
+        sideways: document.documentElement.scrollWidth > window.innerWidth,
+      }
+    }, id)
+    await page.close()
+    return shape
+  }
+  const members = await read('/settings/members', 'm1')
+  const users = await read('/settings/users', 'u1')
+  assert.deepEqual(users.headers, members.headers)
+  assert.deepEqual(users.headers, ['Name', 'Last seen', 'Actions'])
+  assert.equal(users.cells, members.cells)
+  assert.equal(users.sub, 'Admin · joined …')
+  assert.equal(users.subUnderName, true, 'the sub-line starts under the name, beside the avatar')
+  assert.equal(users.sideways, false)
+})
+
 test('desktop: Members: All / Owners / Editors / Viewers, backend-kit\'s workspace roles, each counting what the search finds; the chips and Change role say them', { skip }, async () => {
   const page = await open('/settings/members')
   await page.waitForSelector('[data-row-id="m4"]')

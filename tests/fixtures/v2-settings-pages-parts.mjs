@@ -46,11 +46,19 @@ const memberRoutesFor = (workspace) => {
   return routesByWorkspace.get(workspace)
 }
 // Users: the server refuses to disable rei (`409`, its message), shinji goes.
+// misaka (you) comes with backend-kit 2.3.0's flags and reasons for one's own
+// row; kaworu is disabled and comes without flags (an older backend).
+const OWN = 'That’s you: another admin can do this'
 const userRoutes = {
   users: async () => [
-    { id: 'u1', username: 'misaka', created: at(900), last_seen: at(0), is_admin: true, disabled: false },
+    {
+      id: 'u1', username: 'misaka', created: at(900), last_seen: at(0), is_admin: true, disabled: false,
+      can_disable: false, can_delete: false, can_change_admin: false, can_reset_password: false,
+      reasons: { disable: OWN, delete: OWN, change_admin: OWN, reset_password: 'Your own password: change it under Account → Change password' },
+    },
     { id: 'u2', username: 'rei', created: at(600), last_seen: at(1), is_admin: false, disabled: false },
     { id: 'u3', username: 'shinji', created: at(300), last_seen: at(4), is_admin: false, disabled: false },
+    { id: 'u4', username: 'kaworu', created: at(200), last_seen: at(90), is_admin: false, disabled: true },
   ],
   setAdmin: async user => user,
   disable: async (user) => {

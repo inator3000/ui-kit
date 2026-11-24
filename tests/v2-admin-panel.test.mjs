@@ -35,6 +35,8 @@ async function openRowMenu(selector) {
 }
 
 const labels = items => items.map(item => item.textContent.trim())
+// What can be chosen: the items that are not off.
+const offered = items => labels(items.filter(item => !item.disabled))
 
 async function choose(items, label) {
   const item = items.find(candidate => candidate.textContent.trim() === label)
@@ -71,7 +73,7 @@ function adminRoutes(users) {
 const MISAKA = { id: 'u1', username: 'misaka', created: '2026-11-01T00:00:00Z', last_seen: '2026-11-13T00:00:00Z', is_admin: true, disabled: false }
 const REI = { id: 'u2', username: 'rei', created: '2026-11-02T00:00:00Z', last_seen: null, is_admin: false, disabled: false }
 
-test('the users list shows who is admin and who is you; your own row offers no disable, delete or reset code', async () => {
+test('the users list shows who is admin and who is you; your own row\'s disable, delete and reset code are off and say why', async () => {
   const { routes } = adminRoutes([MISAKA, REI])
   mounted = mount(AdminUsersPanel, { routes, currentUserId: 'u1', canDelete: true })
   await flush()
@@ -81,10 +83,16 @@ test('the users list shows who is admin and who is you; your own row offers no d
   assert.match(rowText('misaka'), /admin/)
   assert.match(rowText('rei'), /last seen never/)
   // Your own password changes under Account; a reset code is for someone else.
-  assert.deepEqual(labels(await openRowMenu('[data-admin-user="misaka"]')), ['Remove admin'])
+  const own = await openRowMenu('[data-admin-user="misaka"]')
+  assert.deepEqual(offered(own), ['Remove admin'])
+  assert.deepEqual(own.filter(item => item.disabled).map(item => item.title), [
+    'Your own password: change it under Account → Change password',
+    'That’s you: another admin can do this',
+    'That’s you: another admin can do this',
+  ])
   document.body.click()
   await settle()
-  assert.deepEqual(labels(await openRowMenu('[data-admin-user="rei"]')), ['Make admin', 'Reset password', 'Disable', 'Delete'])
+  assert.deepEqual(offered(await openRowMenu('[data-admin-user="rei"]')), ['Make admin', 'Reset password', 'Disable', 'Delete'])
 })
 
 test('making an account admin and disabling it change its row; disabling asks first', async () => {
@@ -108,7 +116,7 @@ test('making an account admin and disabling it change its row; disabling asks fi
   assert.match(asked[0], /Disable rei\?/)
   assert.match(rowText('rei'), /admin/)
   assert.match(rowText('rei'), /disabled/)
-  assert.deepEqual(labels(await openRowMenu('[data-admin-user="rei"]')), ['Remove admin', 'Enable'])
+  assert.deepEqual(offered(await openRowMenu('[data-admin-user="rei"]')), ['Remove admin', 'Enable'])
 })
 
 test('removing your own admin role asks first; declined, nothing changes', async () => {

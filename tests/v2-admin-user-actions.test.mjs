@@ -55,17 +55,56 @@ function ownList(routes, expose) {
   }
 }
 
-const labels = options => options.filter(option => option.type !== 'divider').map(option => option.label)
+// Each action with the reason it is off for, or null where it can be chosen.
+const state = options => options.filter(option => option.type !== 'divider').map(option => [option.label, option.disabled ? option.reason ?? '' : null])
 
-test('an app\'s own users list gets the panel\'s row menu: nothing to disable, delete or reset on your own row', async () => {
+test('an app\'s own users list gets the panel\'s row menu: every action is there; your own row\'s disable, delete and reset code are off with backend-kit\'s words', async () => {
   const { routes } = serve([MISAKA, REI])
   let actions
   mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1', canDelete: true }); return () => null } })
   await settle()
 
-  assert.deepEqual(labels(actions.menu(MISAKA)), ['Remove admin'])
-  assert.deepEqual(labels(actions.menu(REI)), ['Make admin', 'Reset password', 'Disable', 'Delete'])
-  assert.deepEqual(labels(actions.menu({ ...REI, disabled: true })), ['Make admin', 'Enable', 'Delete'])
+  const OWN = 'That’s you: another admin can do this'
+  assert.deepEqual(state(actions.menu(MISAKA)), [
+    ['Remove admin', null],
+    ['Reset password', 'Your own password: change it under Account → Change password'],
+    ['Disable', OWN],
+    ['Delete', OWN],
+  ])
+  assert.deepEqual(state(actions.menu(REI)), [['Make admin', null], ['Reset password', null], ['Disable', null], ['Delete', null]])
+  assert.deepEqual(state(actions.menu({ ...REI, disabled: true })), [
+    ['Make admin', 'Enable the account first'],
+    ['Reset password', 'Enable the account first'],
+    ['Enable', null],
+    ['Delete', null],
+  ])
+})
+
+test('the row\'s own flags and reasons come first: the server\'s words over the kit\'s, a flag the server leaves on stays on', async () => {
+  const { routes } = serve([MISAKA, REI])
+  let actions
+  mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1' }); return () => null } })
+  await settle()
+
+  const last = 'The instance’s last admin: make another account an admin first'
+  assert.deepEqual(state(actions.menu({ ...MISAKA, can_change_admin: false, can_disable: false, can_reset_password: false, reasons: { change_admin: last, disable: last, reset_password: 'Not yours to reset' } })), [
+    ['Remove admin', last],
+    ['Reset password', 'Not yours to reset'],
+    ['Disable', last],
+  ])
+  assert.deepEqual(state(actions.menu({ ...REI, can_disable: false })), [['Make admin', null], ['Reset password', null], ['Disable', 'Not allowed']])
+})
+
+test('your own row\'s disable and delete chosen anyway (an app\'s own list) ask nothing and say why', async () => {
+  const { routes, calls } = serve([MISAKA, REI])
+  let actions
+  mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1', canDelete: true }); return () => null } })
+  await settle()
+  await actions.act('disable', MISAKA)
+  await actions.act('delete', MISAKA)
+  await settle()
+  assert.deepEqual(calls, [])
+  assert.deepEqual(v2.toasts.map(toast => toast.text), ['That’s you: another admin can do this', 'That’s you: another admin can do this'])
 })
 
 test('a chosen action runs over the routes, asks first where the panel asks, and the list hears of it', async () => {
