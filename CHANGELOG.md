@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.4.1 — 2026-11-24
+
+A fix release: lockout protection for admins. Nothing to change in an
+application; repin to get it. Pairs with backend-kit 2.2.1, which refuses
+the same on the server.
+
+### Fixed
+
+- Settings → Instance → Users (`SettingsUsersPage`, `AdminUsersPanel`,
+  `useAdminUserActions`): your own row no longer offers Reset password. A
+  reset code for your own account would sign you out everywhere and could
+  get lost before you used it; your own password changes under Account →
+  Change password. `act('reset', you)` calls no route and says so in a
+  toast. Rows for other accounts are unchanged.
+
 ## 2.4.0 — 2026-11-24
 
 A minor release: the notification panel's ✓ and ⚙ stay on its title's row
