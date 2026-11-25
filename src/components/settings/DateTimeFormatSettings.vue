@@ -12,14 +12,21 @@ import {
   type DateFormat,
   type TimeFormat,
 } from '../../composables/useDateTimeFormat'
+import { useDateTimePreferences } from '../../v2/datetime/preferences'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   title?: string
   subtitle?: string
 }>(), {
   title: 'Date & time',
-  subtitle: 'How dates and times are written. Saved in this browser for this app only: set it once in each app.',
+  subtitle: undefined,
 })
+
+// Signed in to a backend on backend-kit 2.8.0+ (kit.me()), the choice is the account's.
+const { signedIn } = useDateTimePreferences()
+const shownSubtitle = computed(() => props.subtitle ?? (signedIn.value
+  ? 'How dates and times are written. Saved on your account: every browser and notification uses it.'
+  : 'How dates and times are written. Saved in this browser for this app only: set it once in each app.'))
 
 const { time, date } = useDateTimeFormat()
 const now = useNowTick()
@@ -41,7 +48,7 @@ const example = computed(() => formatDateTime(now.value))
 </script>
 
 <template>
-  <SettingsSection :title="title" :subtitle="subtitle" padded>
+  <SettingsSection :title="title" :subtitle="shownSubtitle" padded>
     <FormStack>
       <FormField label="Time" hint="Auto follows the browser's language" group>
         <SegmentedPicker v-model="time" :options="timeOptions" aria-label="Time format" fit="content" />
