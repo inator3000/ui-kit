@@ -7,7 +7,7 @@
   </InlineNotice>
   <Loading v-else-if="!prefs" :label="labels.loading" />
   <template v-else>
-    <SettingsGroup :title="labels.events">
+    <SettingsGroup :title="labels.events" :description="pausedNote ?? undefined">
       <SettingsRow
         v-for="event in prefs.events"
         :key="`${event.key}:${revision}`"
@@ -110,7 +110,14 @@
 // shows only that one is set. Those two fields save with Save; Send test
 // (`POST {basePath}/ntfy/test`) saves them first and says whether it went.
 // Without a topic URL the ntfy boxes above are off.
-import { computed, onMounted, ref, useId, watch } from 'vue'
+//
+// Inside quiet hours a line under the events' heading names the delivered
+// channels ticked anywhere: "Push and ntfy: Paused until 07:00 · quiet
+// hours" (the window's end on its zone, in `locale`); the in-app list is
+// never held, so never named. The end and the next start are the server's
+// (`quiet_hours.active_until` / `next_start`, the rule its delivery worker
+// holds them by): at either the page asks for the preferences again.
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Button from '../components/Button.vue'
 import Checkbox from '../components/Checkbox.vue'
 import InlineNotice from '../components/InlineNotice.vue'
@@ -131,7 +138,15 @@ export interface NotificationPreferencesApi extends NotificationInboxApi {
 export interface NotificationPrefs {
   events: { key: string, label: string, description: string, channels: Record<string, boolean> }[]
   channels: { key: string, label: string, available: boolean }[]
-  quiet_hours: { from: string | null, to: string | null, time_zone: string }
+  quiet_hours: {
+    from: string | null
+    to: string | null
+    time_zone: string
+    /** When the window push and ntfy now wait in ends (UTC ISO); `null` outside one. backend-kit ≥ 2.6. */
+    active_until?: string | null
+    /** When the next window begins (UTC ISO); `null` without quiet hours. backend-kit ≥ 2.6. */
+    next_start?: string | null
+  }
   /**
    * The caller's ntfy topic URL (`null`: none, so no ntfy for them) and
    * whether an access token is set; the token itself never comes back.
@@ -144,6 +159,8 @@ const props = withDefaults(defineProps<{
   api: NotificationPreferencesApi
   basePath?: string
   labels?: Partial<typeof DEFAULT_LABELS>
+  /** BCP 47 locale the quiet hours' end is written in. Default: the browser's. */
+  locale?: string
 }>(), {
   basePath: '/notifications',
   labels: () => ({}),
@@ -154,6 +171,8 @@ const DEFAULT_LABELS = {
   quietHours: 'Quiet hours',
   quietOff: 'Notifications reach your devices at any time.',
   quietOn: 'Push waits until they end; the in-app list is never held.',
+  /** Under the events' heading inside quiet hours: `{channels}` the held ones ticked ("Push and ntfy"), `{time}` when they end. */
+  pausedUntil: '{channels}: Paused until {time} · quiet hours',
   between: 'Between',
   from: 'Quiet from',
   to: 'Quiet until',
@@ -207,6 +226,26 @@ const ntfyStatus = ref<'saved' | 'refused' | null>(null)
 const ntfyRefusal = ref('')
 
 const channels = computed(() => prefs.value?.channels.filter(channel => channel.available) ?? [])
+// The channels quiet hours hold; the in-app list is not one of them.
+const DELIVERED = new Set(['push', 'ntfy'])
+const now = ref(Date.now())
+const pausedUntil = computed(() => {
+  const at = instant(prefs.value?.quiet_hours.active_until)
+  return at !== null && at > now.value ? at : null
+})
+// The held channels this server delivers that some event has ticked (ntfy
+// only with a topic URL, as its boxes).
+const pausedChannels = computed(() => channels.value
+  .filter(channel => DELIVERED.has(channel.key) && (channel.key !== 'ntfy' || ntfyUrl.value))
+  .filter(channel => prefs.value?.events.some(event => event.channels[channel.key]))
+  .map(channel => channel.label))
+const pausedNote = computed(() => {
+  const at = pausedUntil.value
+  if (at === null || !prefs.value || !pausedChannels.value.length) return null
+  return labels.value.pausedUntil
+    .replace('{channels}', listOf(pausedChannels.value))
+    .replace('{time}', clockAt(at, prefs.value.quiet_hours.time_zone))
+})
 const quietOn = computed(() => prefs.value?.quiet_hours.from != null)
 const quietNote = computed(() => quietOn.value ? labels.value.quietOn : labels.value.quietOff)
 const times = Array.from({ length: 48 }, (_, index) => {
@@ -313,15 +352,79 @@ async function load() {
 }
 onMounted(load)
 
-// Every save of the page goes out after the one before it has answered:
+// Every save of the page (and the read again at a quiet hours boundary)
+// goes out after the one before it has answered:
 // each answer replaces the whole of `prefs`, so an older one arriving last
 // would put back what a later save changed (the ntfy URL above all).
 let queue: Promise<unknown> = Promise.resolve()
-function putPreferences(body: Record<string, unknown>): Promise<NotificationPrefs> {
-  const next = queue.then(() => props.api.put<NotificationPrefs>(`${props.basePath}/preferences`, body))
+function queued<T>(call: () => Promise<T>): Promise<T> {
+  const next = queue.then(call)
   queue = next.catch(() => undefined)
   return next
 }
+function putPreferences(body: Record<string, unknown>): Promise<NotificationPrefs> {
+  return queued(() => props.api.put<NotificationPrefs>(`${props.basePath}/preferences`, body))
+}
+
+function instant(iso: string | null | undefined): number | null {
+  if (!iso) return null
+  const at = Date.parse(iso)
+  return Number.isFinite(at) ? at : null
+}
+
+function listOf(names: string[]): string {
+  try {
+    return new Intl.ListFormat(props.locale, { type: 'conjunction' }).format(names)
+  } catch {
+    return names.join(', ')
+  }
+}
+
+// "07:00" / "7:00 AM": the end on the quiet hours' own zone.
+function clockAt(at: number, zone: string): string {
+  const options: Intl.DateTimeFormatOptions = { timeStyle: 'short' }
+  try {
+    return new Intl.DateTimeFormat(props.locale, { ...options, timeZone: zone }).format(at)
+  } catch {
+    return new Intl.DateTimeFormat(props.locale, options).format(at)
+  }
+}
+
+// At the window's end or the next start the page asks again; the answer
+// sets the next one. A boundary the server has not reached yet (its clock
+// behind the browser's) is asked about again a little later.
+const LONGEST_TIMER = 2 ** 31 - 1
+let boundary: ReturnType<typeof setTimeout> | undefined
+let unmounted = false
+function planBoundary() {
+  clearTimeout(boundary)
+  boundary = undefined
+  const quiet = prefs.value?.quiet_hours
+  const ats = [instant(quiet?.active_until), instant(quiet?.next_start)].filter((at): at is number => at !== null)
+  if (unmounted || !ats.length) return
+  const wait = Math.min(...ats) - Date.now()
+  boundary = setTimeout(atBoundary, wait > 0 ? Math.min(wait + 500, LONGEST_TIMER) : 30_000)
+}
+async function atBoundary() {
+  boundary = undefined
+  now.value = Date.now()
+  try {
+    // Behind any save on its way, so its answer is not put back.
+    const answer = await queued(() => props.api.get<NotificationPrefs>(`${props.basePath}/preferences`))
+    if (!unmounted) prefs.value = answer
+  } catch {
+    // The note still goes at the window's end; the page asks again when reopened.
+  }
+}
+watch(prefs, () => {
+  now.value = Date.now()
+  planBoundary()
+})
+onBeforeUnmount(() => {
+  unmounted = true
+  clearTimeout(boundary)
+})
+
 
 async function save(body: Record<string, unknown>) {
   saving.value = true

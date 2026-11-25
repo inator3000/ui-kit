@@ -106,6 +106,17 @@ browser's zone (push waits; the in-app list is never held). Each change saves
 at once with only that change; `saved` fires with the server's answer. A
 refused save draws the boxes again from the saved state and says so.
 
+Inside quiet hours a muted line under **What you are told about** names the
+held channels some event has ticked: **Push and ntfy: Paused until 07:00 ·
+quiet hours** (label `pausedUntil` with `{channels}` and `{time}`; the end on
+the quiet hours' zone in the locale's short time, `locale` prop, default the
+browser's). The in-app list is never held, so never named. The end comes
+from backend-kit ≥ 2.6 (`quiet_hours.active_until`, the rule its delivery
+worker holds push and ntfy by), never from the page's own sums; with an older
+backend the line does not show. At that end, and at the next window's start
+(`next_start`), the open page reads the preferences again, so the line comes
+and goes on time.
+
 Where the application has ntfy, the preferences carry the caller's
 `ntfy: {url, token_set}` and the page adds an **ntfy app** group, all of it the
 user's own:
