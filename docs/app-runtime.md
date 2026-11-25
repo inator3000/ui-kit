@@ -247,6 +247,11 @@ on the same clock (the zone's midnights; a 23- or 25-hour day stays whole), for 
 instants; an explicit IANA `timeZone` wins over the preference. The runtime's `localDateKey()` / `localDayRange()` stay on the device's clock. Use
 `todayKey()` for a `yyyy-MM-dd` parameter (a default due day) and `dayRange(todayKey())` for
 today's instants, where "today" must agree with the dates the page shows.
+`formatRelative(value, { now?, timeZone?, locale?, empty? })` is how far a moment is from now, a
+hint beside the moment: "in 29 days", "tomorrow", "2 hours ago", "in 4 months". Its days are the
+same zone's calendar days the date beside it is written in; within that day or six hours, hours
+and minutes. Settings → Account → API tokens writes a token's expiry and last use so:
+`formatDateTime(value, { timeZoneName: true })` and `(formatRelative(value))`.
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
 unless `:preferences="false"`.
 

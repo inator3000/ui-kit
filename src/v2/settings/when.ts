@@ -1,7 +1,8 @@
 // The settings lists' dates: "2 d ago" in a row, the day in its details, the
-// moment in a tooltip. The day and the moment are in the page's date and
+// moment in a tooltip; a token's expiry and last use, the moment with its
+// zone and how far it is ("in 29 days"). The day and the moment are in the page's date and
 // time preference (Settings → Account → Preferences) and zone.
-import { formatDate, formatDateTime, formatShortDay } from '../datetime/format'
+import { formatDate, formatDateTime, formatRelative, formatShortDay } from '../datetime/format'
 
 const DAY = 86_400_000
 
@@ -24,3 +25,13 @@ export const exact = (value: string | null | undefined) => formatDateTime(value,
 
 /** "3 Oct" this year, "3 Oct 2025" before it (see `formatShortDay`); ''. */
 export const shortDay = (value: string | null | undefined): string => formatShortDay(value, { empty: '' })
+
+/** The moment with its zone, "2026-12-24 16:30 EET"; "never". */
+const moment = (value: string | null | undefined) => formatDateTime(value, { empty: 'never', timeZoneName: true })
+
+/** "in 29 days", "2 hours ago", "tomorrow" (see `formatRelative`); ''. */
+const relative = (value: string | null | undefined) => formatRelative(value)
+
+/** "2026-12-24 16:30 EET (in 29 days)"; "never". */
+export const momentAndRelative = (value: string | null | undefined) =>
+  value ? `${moment(value)} (${relative(value)})` : 'never'

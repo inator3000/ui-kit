@@ -85,8 +85,9 @@
                   <p class="ik-settings-list-detail__name">{{ item.name }}</p>
                   <p class="ik-settings-list-detail__meta">
                     <span>{{ masked(item) }}</span><span>{{ statusLabel(item) }}</span><span>created {{ fullDate(item.created) }}</span>
-                    <span :title="exact(item.last_used)">last used {{ item.last_used ? `${fullDate(item.last_used)} (${ago(item.last_used)})` : 'never' }}</span>
-                    <span v-if="item.status !== 'expired'">expires {{ item.expires ? fullDate(item.expires) : 'never' }}</span>
+                    <span>last used {{ momentAndRelative(item.last_used) }}</span>
+                    <span v-if="item.status === 'expired' && item.expires">expired {{ momentAndRelative(item.expires) }}</span>
+                    <span v-else-if="item.status !== 'expired'">expires {{ momentAndRelative(item.expires) }}</span>
                   </p>
                   <slot name="details" :token="item" />
                 </div>
@@ -141,7 +142,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption } from '../credentials/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
 import { useSettingsList } from '../settings/useSettingsList'
-import { ago, exact, fullDate, shortDay } from '../settings/when'
+import { ago, exact, fullDate, momentAndRelative, shortDay } from '../settings/when'
 import { useToast } from '../toast'
 import ActionMenu from './ActionMenu.vue'
 import type { ActionMenuOption } from './actionMenu'

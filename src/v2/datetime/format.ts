@@ -409,4 +409,60 @@ export function formatShortDay(value: DateTimeInput, options: FormatShortDayOpti
   return formatter(options.locale, { month: 'short', day: 'numeric', timeZone: resolved.timeZone }).format(resolved.date)
 }
 
+export interface FormatRelativeOptions extends Pick<DateTimeFormatBaseOptions, 'timeZone'> {
+  /** The moment it is counted from. Default: now. */
+  now?: number | Date
+  /** The language of the words. Default: `en`, the kit's own. */
+  locale?: string
+  /** What a missing value gives. Default: `''`. */
+  empty?: string
+}
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+// Within these hours of now a moment is told in hours (or minutes), even
+// across midnight: "in 5 hours" at 23:30, not "tomorrow".
+const HOURS_SPAN = 6 * HOUR
+const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>()
+const dayNumber = (day: Pick<CalendarParts, 'year' | 'month' | 'day'>) => Date.UTC(day.year, day.month - 1, day.day) / 86_400_000
+
+/**
+ * How far a moment is from now, as a hint beside the moment itself: "in 29
+ * days", "tomorrow", "2 hours ago", "in 12 minutes", "now", "in 4 months",
+ * "2 years ago". Days are calendar days on the page's zone's clock (the
+ * chosen one, else the browser's), the days the date beside it is written
+ * in; a moment of the same day there, or within six hours, is told in hours
+ * and minutes. A `YYYY-MM-DD` value is that day ("today", "in 3 days").
+ * Beyond 60 days, months; beyond a year, years.
+ */
+export function formatRelative(value: DateTimeInput, options: FormatRelativeOptions = {}): string {
+  const { empty = '', locale = 'en' } = options
+  const resolved = resolve(value, options.timeZone)
+  if (resolved.kind === 'empty') return empty
+  if (resolved.kind === 'invalid') return resolved.text || empty
+  const key = locale
+  let words = relativeFormatters.get(key)
+  if (!words) {
+    words = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+    relativeFormatters.set(key, words)
+  }
+  const now = new Date(options.now ?? Date.now())
+  const zone = options.timeZone ?? preferredTimeZone()
+  const today = dayNumber(calendarParts(now, zone))
+  if (resolved.kind === 'instant') {
+    const ms = resolved.date.getTime() - now.getTime()
+    const sameDay = dayNumber(calendarParts(resolved.date, zone)) === today
+    if (sameDay || Math.abs(ms) < HOURS_SPAN) {
+      if (Math.abs(ms) < MINUTE) return words.format(0, 'second')
+      if (Math.abs(ms) < HOUR) return words.format(Math.round(ms / MINUTE), 'minute')
+      return words.format(Math.round(ms / HOUR), 'hour')
+    }
+  }
+  // A calendar day is that day; an instant, the day it falls on in the zone.
+  const days = dayNumber(calendarParts(resolved.date, resolved.kind === 'day' ? 'UTC' : zone)) - today
+  if (Math.abs(days) < 60) return words.format(days, 'day')
+  if (Math.abs(days) < 365) return words.format(Math.round(days / 30.4375), 'month')
+  return words.format(Math.round(days / 365.25), 'year')
+}
+
 export { SHORT_MONTHS as shortMonthNames }

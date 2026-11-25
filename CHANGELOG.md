@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 2.13.0 — 2026-11-25
+
+A minor release: Settings → Account → API tokens says when a token expires
+and when it was last used as the whole moment, date, time and zone, with how
+far it is from now; `formatRelative` writes that hint for an application.
+An application gets it by repinning; nothing else changes.
+
+### Added
+
+- `formatRelative(value, options?)` (`@inator/ui-kit/v2`): "in 29 days",
+  "tomorrow", "2 hours ago", "in 12 minutes", "now", "in 4 months",
+  "2 years ago". Days are calendar days on the page's zone's clock (the one
+  chosen in Settings → Account → Preferences, else the browser's), as the
+  date written beside it; a moment of the same day there, or within six
+  hours, is told in hours and minutes; a `YYYY-MM-DD` day is that day.
+  `now`, `timeZone`, `locale` (default `en`) and `empty` (default `''`).
+
+### Changed
+
+- `SettingsTokensPage`: a token's details say "expires 2026-12-24 16:30 EET
+  (in 29 days)", "last used 2026-11-25 06:41 EET (2 hours ago)" in the page's
+  date and time preference and zone; an expired one "expired … (10 days
+  ago)". Before: the expiry's day alone, and the last use's day with "today"
+  or "2 d ago".
+
 ## 2.12.0 — 2026-11-25
 
 A minor release: quick picks under a field, as thinginator's purchase dates
