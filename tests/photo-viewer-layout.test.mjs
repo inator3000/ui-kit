@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
 
 // PhotoViewer's geometry, as Misaka signed it off on the mock (familyinator,
 // 2026-10-21): every control of the top row on one centre line, the × last,
@@ -265,20 +265,22 @@ test('desktop: the dialog takes focus, keeps it, and gives it back to the opener
 
 test('desktop: a drawer the application opens from an action and the confirmation sit above the viewer', { skip }, async () => {
   const page = await open('desktop')
+  // The drawer slides in and the confirmation grows from where it was asked
+  // for: what is read mid-way is where they come from, so each is read once
+  // it has arrived, however late a loaded machine plays it.
   await page.click('.inator-photo-viewer__bar [aria-label="Edit"]')
-  await page.waitForTimeout(500)
-  const onTop = await page.evaluate(() => document.elementFromPoint(innerWidth - 100, innerHeight / 2)?.closest('.n-drawer') !== null)
+  const onTop = await until(page, () => document.elementFromPoint(innerWidth - 100, innerHeight / 2)?.closest('.n-drawer') != null, true)
   assert.equal(onTop, true, 'the drawer is on top')
   await page.keyboard.press('Escape')
   await page.waitForTimeout(500)
   assert.equal(await page.evaluate(() => window.state.index), 0, 'Esc closed the drawer, not the viewer')
 
   await page.click('.inator-photo-viewer__bar [aria-label="Delete"]')
-  await page.waitForTimeout(500)
-  const dialog = await page.evaluate(() => {
-    const box = document.querySelector('.inator-confirm-dialog').getBoundingClientRect()
+  const dialog = await until(page, () => {
+    const box = document.querySelector('.inator-confirm-dialog')?.getBoundingClientRect()
+    if (!box) return null
     const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)
     return { centred: Math.abs(box.left + box.width / 2 - innerWidth / 2) < 2, onTop: !!hit?.closest('.inator-confirm-dialog') }
-  })
+  }, { centred: true, onTop: true })
   assert.deepEqual(dialog, { centred: true, onTop: true })
 })

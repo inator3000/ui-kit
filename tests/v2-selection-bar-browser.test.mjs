@@ -360,10 +360,20 @@ test('what it holds decides whether it stacks, not what it held: a loaded-of lin
 })
 
 // Each label's words on a phone: a word split over two lines, and a line inked past its button.
-const phoneWords = (page, actions) => page.evaluate((actions) => {
+// Read once the words are in their face: new words (Cyrillic ones first of all) ask for a face
+// that arrives after the bar has measured, and the bar measures again on its `loadingdone`. So:
+// the labels rendered and laid out (which asks for the faces), the faces loaded, then two frames
+// for that measure and what it renders. A fixed pause guessed how long a loaded machine takes.
+const phoneWords = (page, actions) => page.evaluate(async (actions) => {
   document.querySelector('#sidebar').style.display = 'none'
   window.state.actions = actions
-  return new Promise(resolve => setTimeout(() => {
+  const frame = () => new Promise(resolve => requestAnimationFrame(resolve))
+  await frame()
+  document.body.getBoundingClientRect()
+  await frame()
+  await document.fonts.ready
+  await frame()
+  return new Promise(resolve => requestAnimationFrame(() => {
     const split = []
     const outside = []
     const lines = {}
@@ -390,7 +400,7 @@ const phoneWords = (page, actions) => page.evaluate((actions) => {
     // A word breaks only if every wider one breaks too: the fewest, widest first.
     const order = keys.filter(([word, width]) => split.includes(word) && keys.some(([other, w]) => w > width && !split.includes(other))).map(([word]) => word)
     resolve({ split, outside, lines, order, overflow: bar.scrollWidth - bar.clientWidth })
-  }, 250))
+  }))
 }, actions)
 
 // In the kit's own face (Inter), as an application shows it, not the test browser's fallback.

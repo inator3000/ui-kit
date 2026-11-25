@@ -133,16 +133,37 @@ test('"/" and Ctrl K do nothing while another dialog is open', { skip }, async (
   await page.waitForFunction(() => !document.querySelector('dialog.ik-modal[open]'))
 })
 
+// The keys come 30ms apart on the page's clock, held still between them: a
+// loaded machine that delivers a key late (past the 120ms debounce) does
+// not stretch the gap the search sees. On a page of its own: an installed
+// clock stays for the page's life, and the tests after this one keep the
+// browser's.
 test('typing sends one request for the last text; groups keep the sources order', { skip }, async () => {
-  await openWithSlash()
-  await page.keyboard.type('ssd', { delay: 30 })
-  await settled('ssd')
-  const calls = await page.evaluate(() => window.calls.map(call => call.text))
-  assert.deepEqual(calls, ['ssd'], 'typed within the debounce: one request')
-  assert.deepEqual(await headings(), ['Things', 'Lists'])
-  assert.deepEqual(await titles(), ['SSD 1TB', 'Spare SSD', 'SSD upgrades'])
-  assert.equal(await page.locator('.ik-gsearch__row--active .ik-gsearch__title').textContent(), 'SSD 1TB', 'the first row is active')
-  assert.equal(await page.locator('mark').first().textContent(), 'SSD', 'the match is marked')
+  const shared = page
+  page = await openRoutedPage('../fixtures/global-search-page.mjs')
+  try {
+    await page.evaluate(() => window.ready)
+    await page.clock.install()
+    await openWithSlash()
+    await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000)
+    for (const key of 'ssd') {
+      await page.keyboard.press(key)
+      await page.clock.runFor(30)
+    }
+    assert.deepEqual(await page.evaluate(() => window.calls.map(call => call.text)), [], 'nothing asked while typing')
+    await page.clock.runFor(300)
+    await page.clock.resume()
+    await settled('ssd')
+    const calls = await page.evaluate(() => window.calls.map(call => call.text))
+    assert.deepEqual(calls, ['ssd'], 'typed within the debounce: one request')
+    assert.deepEqual(await headings(), ['Things', 'Lists'])
+    assert.deepEqual(await titles(), ['SSD 1TB', 'Spare SSD', 'SSD upgrades'])
+    assert.equal(await page.locator('.ik-gsearch__row--active .ik-gsearch__title').textContent(), 'SSD 1TB', 'the first row is active')
+    assert.equal(await page.locator('mark').first().textContent(), 'SSD', 'the match is marked')
+  } finally {
+    await page.close()
+    page = shared
+  }
 })
 
 test('the arrows move without leaving the field, wrap, and Enter opens the row', { skip }, async () => {

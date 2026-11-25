@@ -163,32 +163,48 @@ test('over an open Modal the toast can be dismissed: the column renders inside t
 // hold that toast past its duration and, in browsers that paint script
 // focus, put a ring on it under a finger. Focus goes nowhere, the next toast
 // keeps its timer, and nothing in the column has focus.
+//
+// The toasts' 900ms are timed on the page's clock, held still between the
+// steps: a round trip from here takes nothing from them, so the timed toast
+// is still there when the tap lands on a loaded machine too, and the
+// 1200ms after it are 1200ms to the toast. On a page of its own: an
+// installed clock stays for the page's life, and the tests after this one
+// keep the browser's.
 test('a × tapped or clicked hands focus on to nothing: the next toast expires on time and no × is left focused', { skip }, async () => {
-  await set('toaster', true)
-  await page.evaluate(() => { window.fixture.showToast('info', 'timed', { duration: 900 }) })
-  await raise('pinned')
-  await settle()
-  assert.equal(await count(), 2)
-  await page.click('.ik-toast:has-text("pinned") .ik-toast__close')
-  await settle()
-  assert.equal(await count(), 1, 'the click dismissed the pinned toast')
-  assert.equal(await page.evaluate(() => document.activeElement?.closest('.ik-toaster') ?? null) !== null, false, 'focus is not on the other toast\'s ×')
-  await page.waitForTimeout(1200)
-  assert.equal(await count(), 0, 'the timed toast expired: not held by focus the tap never asked for')
+  const own = await openPage('../fixtures/v2-toaster-page.mjs')
+  await own.clock.install()
+  await own.clock.pauseAt(await own.evaluate(() => Date.now()) + 1000)
+  const wait = ms => own.clock.runFor(ms)
+  const count = () => own.evaluate(() => window.fixture.toasts.length)
+  try {
+    await own.evaluate(() => { window.fixture.toaster.value = true })
+    await own.evaluate(() => { window.fixture.showToast('info', 'timed', { duration: 900 }) })
+    await own.evaluate(() => { window.fixture.showToast('error', 'pinned', { duration: 0 }) })
+    await wait(300)
+    assert.equal(await count(), 2)
+    await own.click('.ik-toast:has-text("pinned") .ik-toast__close')
+    await wait(300)
+    assert.equal(await count(), 1, 'the click dismissed the pinned toast')
+    assert.equal(await own.evaluate(() => document.activeElement?.closest('.ik-toaster') ?? null) !== null, false, 'focus is not on the other toast\'s ×')
+    await wait(1200)
+    assert.equal(await count(), 0, 'the timed toast expired: not held by focus the tap never asked for')
 
-  // Pressed and let go off it: the × has focus (not `:focus-visible`) and the toast is not dismissed.
-  // Such a focus does not hold it either: it expires on time.
-  await page.evaluate(() => { window.fixture.showToast('info', 'pressed', { duration: 900 }) })
-  await settle()
-  const box = await page.evaluate(() => { const r = document.querySelector('.ik-toast__close').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
-  await page.mouse.move(box.x, box.y)
-  await page.mouse.down()
-  await page.mouse.move(box.x, box.y + 120)
-  await page.mouse.up()
-  assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('ik-toast__close') ?? false), true, 'the press put focus on the ×')
-  assert.equal(await count(), 1, 'let go off it: not dismissed')
-  await page.waitForTimeout(1200)
-  assert.equal(await count(), 0, 'expired on time: a pressed × does not hold the toast')
+    // Pressed and let go off it: the × has focus (not `:focus-visible`) and the toast is not dismissed.
+    // Such a focus does not hold it either: it expires on time.
+    await own.evaluate(() => { window.fixture.showToast('info', 'pressed', { duration: 900 }) })
+    await wait(300)
+    const box = await own.evaluate(() => { const r = document.querySelector('.ik-toast__close').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 } })
+    await own.mouse.move(box.x, box.y)
+    await own.mouse.down()
+    await own.mouse.move(box.x, box.y + 120)
+    await own.mouse.up()
+    assert.equal(await own.evaluate(() => document.activeElement?.classList.contains('ik-toast__close') ?? false), true, 'the press put focus on the ×')
+    assert.equal(await count(), 1, 'let go off it: not dismissed')
+    await wait(1200)
+    assert.equal(await count(), 0, 'expired on time: a pressed × does not hold the toast')
+  } finally {
+    await own.close()
+  }
 })
 
 // A text that wraps ends where its words do. Measured in the kit's faces (the
