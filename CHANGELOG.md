@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 2.17.1 — 2026-11-25
+
+A patch release: the date fields' calendar shows where the pointer is on a
+dark theme.
+
+### Fixed
+
+- `DateCalendar`: a day, month or year under the pointer (and the heading
+  and the arrows) is filled with `--ik-calendar-hover`, the strong text
+  colour at 14% over the popup, so it lightens on a dark theme and darkens
+  on a light one: 1.46:1 against the kit's dark popup (`--color-surface-2`)
+  and 1.33:1 against a white one. It was `--color-surface-raised`, which in
+  the kit's dark theme is a step darker than the popup (1.05:1, all but
+  invisible on near-black) and 1.14:1 on light. Hover still adds no ring:
+  today's brand ring, the picked day's brand fill (its own hover shade) and
+  the keyboard focus ring are unchanged under the pointer.
+
+### Upgrading
+
+- Nothing to change.
+
 ## 2.17.0 — 2026-11-25
 
 A minor release: a quiet `Button` with a label reads as a button at rest.
