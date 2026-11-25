@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- v2 `QuickChips`: quick picks under a field, each a button that sets it in
+  one press ("Today", "Yesterday" under a date; "+1y", "+2y" under a
+  warranty's end), the one holding the field's value pressed. `v-model`,
+  `options` (`label`, `value`, `ariaLabel`, `title`, `disabled`), `label` for
+  the group, `hint`, `disabled`. What thinginator's warranty chips were, for
+  every form.
+- v2 and `/runtime` `addLocalYears(key, years)`: the day that many calendar
+  years on (or back), 29 February landing on 28 February; `null` for what is
+  not a day or a whole number of years.
+
 ## 2.11.0 — 2026-11-25
 
 A minor release: a definition edited as text can be YAML as well as JSON.
