@@ -53,6 +53,14 @@ const record = (id) => {
         size: document.querySelector(`#${id} .ik-calendar`).getBoundingClientRect().toJSON(),
         clip: getComputedStyle(grid.parentElement).overflow,
         grids: grid.parentElement.querySelectorAll('.ik-calendar__grid').length,
+        // The grid a click 6px inside each side of the stage, half-way
+        // down, lands on: at a slide's start the new grid is 16px to one
+        // side, and only the old one is under that strip.
+        hits: (() => {
+          const stage = grid.parentElement.getBoundingClientRect()
+          const y = stage.top + stage.height / 2
+          return [stage.left + 6, stage.right - 6].map(x => document.elementFromPoint(x, y)?.closest('.ik-calendar__grid')?.getAttribute('aria-label') ?? null)
+        })(),
         focus: {
           cell: cell?.dataset.day ?? cell?.dataset.month ?? cell?.dataset.year ?? null,
           grid: cell?.closest('.ik-calendar__grid')?.getAttribute('aria-label') ?? null,
@@ -89,6 +97,10 @@ async function caught(page, id, act) {
   // What a zoom draws beyond the grid stays off the heading.
   assert.equal(read.first.clip, 'hidden', 'the grids are clipped to their place while they move')
   for (const grid of read.grids) assert.deepEqual(grid.properties, ['opacity', 'transform'], `only transform and opacity: ${grid.properties}`)
+  // A click while it moves is not for the page left: in DateInput it would
+  // pick a day of that month and close the popup.
+  const [leaving] = read.grids
+  assert.ok(!read.first.hits.includes(leaving.heading), `no click lands on the grid leaving: ${JSON.stringify(read.first.hits)}`)
   return read.grids
 }
 

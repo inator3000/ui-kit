@@ -80,6 +80,11 @@ for (const scheme of ['dark', 'light']) {
       const style = getComputedStyle(document.activeElement)
       return { step: document.activeElement.classList.contains('ik-calendar__step'), outline: style.outlineColor, brand: getComputedStyle(document.documentElement.querySelector('[style*="--color-brand"]')).getPropertyValue('--color-brand').trim() }
     })
+    await page.keyboard.press('Shift+Tab')
+    const title = await page.evaluate(() => ({
+      title: document.activeElement.classList.contains('ik-calendar__title'),
+      outline: getComputedStyle(document.activeElement).outlineColor,
+    }))
     await page.evaluate(() => document.activeElement.blur())
     await page.hover(`${scope} [data-day="${picked}"]`)
     const pickedHover = await page.evaluate(look, `${scope} [data-day="${picked}"]`)
@@ -111,5 +116,7 @@ for (const scheme of ['dark', 'light']) {
 
     assert.ok(arrow.step, 'Shift+Tab from the grid reaches the next arrow')
     assert.equal(arrow.outline, channelsToRgb(arrow.brand), `the arrow's focus ring is the brand: ${JSON.stringify(arrow)}`)
+    assert.ok(title.title, 'Shift+Tab again reaches the heading')
+    assert.equal(title.outline, channelsToRgb(arrow.brand), `the heading's focus ring is the brand: ${JSON.stringify(title)}`)
   })
 }
