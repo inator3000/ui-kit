@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.15.0 — 2026-11-25
+
 A minor release: "Send a test" on a device reaches that device only, and
 `PushDeviceList` lists the user's devices under the switch. Needs
 backend-kit 2.9.0 for the device routes; an application adds the list
