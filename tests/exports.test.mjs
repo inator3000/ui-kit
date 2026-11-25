@@ -37,7 +37,7 @@ const RUNTIME = [
   'firstQueryValue', 'safeNextPath', 'createLatestRequestGate', 'createAbortableRequestGate',
   'createDurableMutationGate', 'collectCursorItems', 'collectCursorPages', 'createSseDecoder', 'consumeSse',
   'installInatorRouterLifecycle', 'formatBytes', 'formatCount', 'formatDuration', 'downloadBlob', 'localDateKey',
-  'parseLocalDate', 'addLocalDays', 'localDayRange', 'parseDecimalInput', 'readStoredChoice', 'writeStoredChoice',
+  'parseLocalDate', 'addLocalDays', 'addLocalYears', 'localDayRange', 'parseDecimalInput', 'readStoredChoice', 'writeStoredChoice',
   'installScrollRestoration', 'INATOR_SCROLL_ROOT_SELECTOR',
 ]
 
@@ -50,7 +50,7 @@ test('the application runtime is exported from the root and from /runtime', () =
 // polls and remembers through /v2; the root keeps exporting the same helpers.
 const DATA_HELPERS = [
   'useScopedLoader', 'useRequestGate', 'useCursorPager', 'usePolling', 'useStoredChoice', 'readStoredChoice',
-  'writeStoredChoice', 'localDateKey', 'parseLocalDate', 'addLocalDays', 'localDayRange', 'createLatestRequestGate',
+  'writeStoredChoice', 'localDateKey', 'parseLocalDate', 'addLocalDays', 'addLocalYears', 'localDayRange', 'createLatestRequestGate',
   'createAbortableRequestGate',
 ]
 

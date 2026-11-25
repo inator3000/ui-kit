@@ -9,6 +9,7 @@ process.env.TZ = 'America/New_York'
 
 const {
   addLocalDays,
+  addLocalYears,
   collectCursorPages,
   formatBytes,
   localDateKey,
@@ -42,6 +43,16 @@ test('addLocalDays moves by calendar days across a month and a DST change', () =
   assert.equal(addLocalDays('2026-11-02', -1), '2026-11-01')
   assert.equal(addLocalDays('2026-03-01', -1), '2026-02-28')
   assert.equal(addLocalDays('nope', 1), null)
+})
+
+test('addLocalYears moves by calendar years, 29 February landing on 28 February', () => {
+  assert.equal(addLocalYears('2024-11-29', 1), '2025-11-29')
+  assert.equal(addLocalYears('2025-01-31', 3), '2028-01-31')
+  assert.equal(addLocalYears('2024-02-29', 1), '2025-02-28')
+  assert.equal(addLocalYears('2024-02-29', 4), '2028-02-29')
+  assert.equal(addLocalYears('2026-03-08', -1), '2025-03-08')
+  assert.equal(addLocalYears('2025-02-30', 1), null)
+  assert.equal(addLocalYears('2025-02-01', 1.5), null)
 })
 
 test('localDayRange covers whole local days with an exclusive end', () => {
