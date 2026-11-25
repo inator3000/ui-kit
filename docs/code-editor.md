@@ -2,7 +2,8 @@
 
 `@inator/ui-kit/code-editor` is a code field on CodeMirror 6: line numbers,
 each object and array folded from the gutter, matching brackets, and the
-syntax in the kit's dark tokens. JSON is its one language for now.
+syntax in the kit's dark tokens. Its language is JSON or YAML; a YAML block
+folds by its indentation.
 
 It is an entry of its own, so CodeMirror reaches only the pages that show
 one. Load it lazily:
@@ -32,7 +33,7 @@ both ways: a long line never widens the page, so give the box a height
 | --- | --- | --- | --- |
 | `modelValue` | `string` | | The text, as `v-model`. A new text from outside (a file read, a reload) starts the field afresh: Undo goes no further back. |
 | `label` | `string` | | The field's accessible name. |
-| `language` | `'json'` | `'json'` | |
+| `language` | `'json' \| 'yaml'` | `'json'` | Changing it redraws the text in the new language; the text stays (convert it with `convertData` from [`/data-format`](data-format.md)). |
 | `readonly` | `boolean` | `false` | Shown, selectable and foldable, but takes no typing. |
 | `placeholder` | `string` | `''` | Shown while the text is empty. |
 
@@ -46,7 +47,10 @@ both ways: a long line never widens the page, so give the box a height
   object whose keys include whole numbers out of ascending order or after
   other keys, as `{"b": 1, "1": 2}`, which `JSON.parse` would reorder), is
   left as it is and `false` comes back. Shift+Alt+F does the same from the
-  keyboard.
+  keyboard. In YAML, `format()` writes the data out anew as
+  `stringifyData` does (two spaces, keys in their order), the caret on the
+  line it was on; text that does not read as YAML, or that has a comment
+  (which would go), is left as it is and `false` comes back.
 - `foldAll()`, `unfoldAll()` fold or open every object and array that spans
   lines. Ctrl+Shift+[ and Ctrl+Shift+] (⌘⌥[ and ⌘⌥] on a Mac) fold the one at
   the caret.
@@ -65,6 +69,10 @@ Keys take `--color-info`, strings `--color-success`, numbers
 `--color-warning`, `true`, `false` and `null` `--color-danger`, each falling
 back to the kit's tone (`--ik-tone-*-fallback`) where an application sets
 none. Punctuation is `--color-text-muted`, the field `--color-surface-inset`.
+In YAML a word is drawn as `/data-format` reads it: `no`, `on` and `1.10` in
+the string colour, `null`, `true` and `false` as literals. Comments are
+`--color-text-dim` in italics; anchors, tags and the `|` and `>` of a block
+scalar take `--color-brand`.
 
 ## CodeMirror
 
@@ -75,3 +83,7 @@ and a range of the application's own that does not meet the kit's is a
 conflict at install, not a second copy that breaks at runtime. An
 application bundler that splits vendor code should give them a lazy chunk
 of their own, so they stay out of the first load.
+
+YAML needs no CodeMirror package beyond these: its highlighting is the
+kit's own stream language. Reading YAML is `js-yaml`, a dependency of the
+kit (`/data-format`), which the field loads with it.

@@ -110,6 +110,7 @@ export default defineConfig(({ mode }) => {
           runtime: resolve(__dirname, 'src/runtime/index.ts'),
           vite: resolve(__dirname, 'src/vite/index.ts'),
           'code-editor': resolve(__dirname, 'src/codeEditor/index.ts'),
+          'data-format': resolve(__dirname, 'src/dataFormat/index.ts'),
           codes: resolve(__dirname, 'src/codes/index.ts'),
         },
         formats: ['es'],
@@ -118,8 +119,9 @@ export default defineConfig(({ mode }) => {
       },
       rollupOptions: {
         // CodeMirror stays the application's to bundle, one copy however
-        // many modules import it (its state breaks when loaded twice).
-        external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5', /^@codemirror\//, /^@lezer\//, 'lean-qr', /^lean-qr\//, 'jsqr'],
+        // many modules import it (its state breaks when loaded twice);
+        // js-yaml, a dependency, too.
+        external: ['vue', 'vue-router', 'naive-ui', '@vicons/ionicons5', /^@codemirror\//, /^@lezer\//, 'lean-qr', /^lean-qr\//, 'jsqr', 'js-yaml'],
         // One module per source file, so an application bundles only the
         // components it imports (with "sideEffects" in package.json) and
         // splits them by route, as it did from the raw sources before.

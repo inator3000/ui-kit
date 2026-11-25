@@ -45,6 +45,10 @@
       "import": "./dist/code-editor.js",
       "types": "./dist/codeEditor/index.d.ts"
     },
+    "./data-format": {
+      "import": "./dist/data-format.js",
+      "types": "./dist/dataFormat/index.d.ts"
+    },
     "./codes": {
       "import": "./dist/codes.js",
       "types": "./dist/codes/index.d.ts"
@@ -75,6 +79,7 @@
     "@codemirror/view": "^6.43.15",
     "@css-render/vue3-ssr": "^0.15.14",
     "@lezer/highlight": "^1.2.5",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.6",
     "@vicons/ionicons5": "^0.13.0",
     "@vitejs/plugin-vue": "^6.0.10",
@@ -120,5 +125,8 @@
     "naive-ui": {
       "optional": true
     }
+  },
+  "dependencies": {
+    "js-yaml": "^4.1.0"
   }
 }

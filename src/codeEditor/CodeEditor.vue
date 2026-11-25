@@ -5,6 +5,7 @@ import { json } from '@codemirror/lang-json'
 import {
   bracketMatching,
   codeFolding,
+  ensureSyntaxTree,
   foldAll,
   foldGutter,
   foldKeymap,
@@ -26,18 +27,20 @@ import {
 } from '@codemirror/view'
 import { formatJson, relayoutOffset } from './json'
 import { codeHighlight, codeTheme } from './theme'
+import { yamlFolding, yamlLanguage } from './yaml'
+import { parseData, stringifyData } from '../dataFormat'
 
 // A code field: line numbers, folding of each object and array from the
 // gutter, matching brackets and the kit's colours for the syntax. It fills
 // the box it is given and scrolls inside it, both ways, so a long line
-// never widens the page. JSON is the one language for now.
+// never widens the page. JSON or YAML (a block folded by its indentation).
 const props = withDefaults(
   defineProps<{
     /** The text, as `v-model`. */
     modelValue: string
     /** What the text is, for assistive technology ("Page as JSON"). */
     label: string
-    language?: 'json'
+    language?: 'json' | 'yaml'
     readonly?: boolean
     placeholder?: string
   }>(),
@@ -50,24 +53,68 @@ let view: EditorView | null = null
 const editable = new Compartment()
 const hint = new Compartment()
 const name = new Compartment()
+const syntax = new Compartment()
 
 function labelled(label: string) {
   return EditorView.contentAttributes.of({ 'aria-label': label })
+}
+
+function languageExtensions(language: 'json' | 'yaml') {
+  return language === 'yaml' ? [yamlLanguage, yamlFolding] : json()
 }
 
 function readonlyExtensions(readonly: boolean) {
   return [EditorState.readOnly.of(readonly), EditorView.editable.of(!readonly)]
 }
 
+/** Whether the YAML in the field has a comment, which laying it out would drop. */
+function commented(state: EditorState): boolean {
+  let found = false
+  ensureSyntaxTree(state, state.doc.length, 1000)?.iterate({
+    enter: (node) => {
+      if (node.name === 'comment') found = true
+      return !found
+    },
+  })
+  return found
+}
+
 /**
- * Lay the text out as JSON (two spaces), as one step Undo takes back; the
- * caret stays at the key or value it was at. False, and nothing changes,
+ * The YAML laid out anew, as `stringifyData` writes it; null when it is not
+ * YAML or has a comment.
+ */
+function formattedYaml(state: EditorState): string | null {
+  const parsed = parseData(state.doc.toString(), 'yaml')
+  if (!('value' in parsed) || commented(state)) return null
+  return stringifyData(parsed.value, 'yaml')
+}
+
+/**
+ * Lay the text out (two spaces), as one step Undo takes back. JSON: the
+ * caret stays at the key or value it was at; false, and nothing changes,
  * when the text is not JSON or laying it out would change a value
- * (`formatJson`).
+ * (`formatJson`). YAML: written anew as `stringifyData` writes it, the caret
+ * on the line it was on; false, and nothing changes, when the text is not
+ * YAML or has a comment, which would go.
  */
 function format(): boolean {
   if (!view) return false
   const before = view.state.doc.toString()
+  if (props.language === 'yaml') {
+    const after = formattedYaml(view.state)
+    if (after === null) return false
+    if (after === before) return true
+    const lines = after.split('\n')
+    const line = Math.min(view.state.doc.lineAt(view.state.selection.main.head).number, lines.length)
+    const at = line > 1 ? lines.slice(0, line - 1).join('\n').length + 1 : 0
+    view.dispatch({
+      changes: { from: 0, to: before.length, insert: after },
+      selection: EditorSelection.cursor(at),
+      scrollIntoView: true,
+      userEvent: 'format',
+    })
+    return true
+  }
   const after = formatJson(before)
   if (after === null) return false
   if (after === before) return true
@@ -141,7 +188,7 @@ function freshState(doc: string) {
       history(),
       indentOnInput(),
       bracketMatching(),
-      json(),
+      syntax.of(languageExtensions(props.language)),
       syntaxHighlighting(codeHighlight),
       codeTheme,
       EditorState.tabSize.of(2),
@@ -206,6 +253,10 @@ watch(
   () => props.placeholder,
   (text) =>
     view?.dispatch({ effects: hint.reconfigure(text ? placeholderText(text) : []) }),
+)
+watch(
+  () => props.language,
+  (language) => view?.dispatch({ effects: syntax.reconfigure(languageExtensions(language)) }),
 )
 
 onBeforeUnmount(() => {

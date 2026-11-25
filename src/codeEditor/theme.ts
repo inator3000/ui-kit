@@ -79,7 +79,10 @@ export const codeTheme = EditorView.theme(
   { dark: true },
 )
 
-/** Keys, strings, numbers and the literals each in a tone of their own. */
+/**
+ * Keys, strings, numbers and the literals each in a tone of their own;
+ * YAML's comments dim, its anchors, tags and block marks in the brand.
+ */
 export const codeHighlight = HighlightStyle.define([
   { tag: tags.propertyName, color: tone('info', '#7dd3fc') },
   { tag: tags.string, color: tone('success', '#4ade80') },
@@ -87,4 +90,6 @@ export const codeHighlight = HighlightStyle.define([
   { tag: [tags.bool, tags.null], color: tone('danger', '#ff8fa1') },
   { tag: [tags.separator, tags.squareBracket, tags.brace], color: 'var(--color-text-muted, #a0a0a8)' },
   { tag: tags.invalid, color: tone('danger', '#ff8fa1'), textDecoration: 'underline wavy' },
+  { tag: tags.comment, color: 'var(--color-text-dim, #90909a)', fontStyle: 'italic' },
+  { tag: tags.meta, color: brand },
 ])
