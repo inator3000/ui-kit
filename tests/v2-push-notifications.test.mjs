@@ -6,6 +6,7 @@
 import assert from './support/assert.mjs'
 import test, { after, afterEach, beforeEach } from 'node:test'
 import vm from 'node:vm'
+import { createHash } from 'node:crypto'
 import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 import { inatorPushServiceWorkerSource } from '../dist/vite.js'
 
@@ -76,25 +77,49 @@ function installPushApi() {
 }
 installPushApi()
 
-const { usePushNotifications, PushNotificationsRow, pushSupport, registerPushServiceWorker } = await loadModule('/dist/v2.js')
+const { usePushNotifications, PushNotificationsRow, PushDeviceList, pushSupport, pushDeviceName, registerPushServiceWorker, ApiError } = await loadModule('/dist/v2.js')
 const { h } = await import('vue')
 after(closeDom)
 
+const sha256 = text => createHash('sha256').update(text).digest('hex')
+
+function refusal(status, code) {
+  const body = { detail: { code, message: code } }
+  return new ApiError(new Response(JSON.stringify(body), { status }), code, body, 'POST')
+}
+
 /** The backend kit's push routes, recording what they were sent. */
-function backend({ key = SERVER_KEY, refuse = null } = {}) {
+function backend({ key = SERVER_KEY, refuse = null, removed = new Set(), devices = [] } = {}) {
   const calls = []
   return {
     calls,
     key,
+    devices,
     posted: path => calls.filter(([method, at]) => method === 'POST' && at === path).map(([, , body]) => body),
     async get(path) {
       calls.push(['GET', path])
+      if (path === '/push/devices') return this.devices.map(device => ({ ...device }))
       return { public_key: b64url(this.key) }
     },
     async post(path, body) {
       calls.push(['POST', path, body])
       if (refuse === path) throw new Error('The server is unavailable')
+      if (path === '/push/subscribe' && body.resume && removed.has(body.endpoint)) {
+        removed.delete(body.endpoint)
+        throw refusal(409, 'push_subscription_removed')
+      }
       if (path.endsWith('/test')) return { delivered: 1, failed: 0 }
+      return undefined
+    },
+    async patch(path, body) {
+      calls.push(['PATCH', path, body])
+      const device = this.devices.find(item => path === `/push/devices/${item.id}`)
+      device.name = body.name
+      return { ...device }
+    },
+    async delete(path) {
+      calls.push(['DELETE', path])
+      this.devices = this.devices.filter(item => path !== `/push/devices/${item.id}`)
       return undefined
     },
   }
@@ -121,10 +146,12 @@ test('enable asks once, subscribes with the server key and gives the backend the
 
   assert.equal(browser.prompts, 1)
   assert.deepEqual([...new Uint8Array(browser.current.options.applicationServerKey)], [...SERVER_KEY])
+  const name = pushDeviceName()
   assert.deepEqual(api.posted('/push/subscribe'), [
-    { endpoint: browser.current.endpoint, expirationTime: null, keys: { p256dh: 'BPublic', auth: 'secret' } },
+    { endpoint: browser.current.endpoint, expirationTime: null, keys: { p256dh: 'BPublic', auth: 'secret' }, ...(name ? { name } : {}), resume: false },
   ])
   assert.equal(push.subscribed.value, true)
+  assert.equal(push.deviceHash.value, sha256(browser.current.endpoint))
   assert.equal(push.permission.value, 'granted')
 })
 
@@ -171,8 +198,66 @@ test('on start a granted device re-sends its subscription, so a pruned one comes
   const api = backend()
   const push = usePushNotifications({ api })
   await settle()
-  assert.deepEqual(api.posted('/push/subscribe').map(body => body.endpoint), [endpoint])
+  assert.deepEqual(api.posted('/push/subscribe').map(body => [body.endpoint, body.resume]), [[endpoint, true]])
   assert.equal(push.subscribed.value, true)
+})
+
+test('on start a device removed from another device stays off and drops its subscription', async () => {
+  await usePushNotifications({ api: backend(), immediate: false }).enable()
+  const endpoint = browser.current.endpoint
+
+  const api = backend({ removed: new Set([endpoint]) })
+  const push = usePushNotifications({ api })
+  await settle()
+  assert.deepEqual(browser.unsubscribed, [endpoint])
+  assert.equal(browser.current, null)
+  assert.equal(push.subscribed.value, false)
+  assert.equal(push.deviceHash.value, null)
+  assert.equal(push.error.value, null)
+
+  // Turning it on again there is the user's choice: a new subscription, no resume.
+  assert.equal(await push.enable(), true)
+  assert.equal(api.posted('/push/subscribe').at(-1).resume, false)
+  assert.equal(push.subscribed.value, true)
+})
+
+test('a test from a device that lost its subscription sends nothing and says so', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false })
+  await push.enable()
+  browser.current = null
+  assert.equal(await push.sendTest(), null)
+  assert.deepEqual(api.posted('/push/test'), [])
+  assert.equal(push.subscribed.value, false)
+  assert.match(push.error.value, /does not get notifications/)
+})
+
+test('the subscription it sends names the device by its browser and system', async () => {
+  const realAgent = navigator.userAgent
+  Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', configurable: true })
+  try {
+    const api = backend()
+    await usePushNotifications({ api, immediate: false }).enable()
+    assert.equal(api.posted('/push/subscribe')[0].name, 'Chrome · Android')
+  } finally {
+    Object.defineProperty(navigator, 'userAgent', { value: realAgent, configurable: true })
+  }
+})
+
+test('a device names itself by its browser and system', () => {
+  const agents = {
+    'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36': 'Chrome · Android',
+    'Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/26.0 Chrome/122.0.0.0 Mobile Safari/537.36': 'Samsung Internet · Android',
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1': 'Safari · iOS',
+    'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0': 'Firefox · Linux',
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0': 'Edge · Windows',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36': 'Chrome · macOS',
+    'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15': 'Safari · macOS',
+    'curl/8.5.0': null,
+  }
+  for (const [agent, name] of Object.entries(agents)) assert.equal(pushDeviceName(agent, 0), name, agent)
+  // An iPad asks for the desktop site: a Mac with a touch screen.
+  assert.equal(pushDeviceName('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15', 5), 'Safari · iPadOS')
 })
 
 test('on start a subscription made with an old server key is replaced by one with the new key', async () => {
@@ -266,7 +351,8 @@ test('the row turns the device on from the switch and offers a test once it is o
 
   document.querySelector('.ik-push-row__test button').click()
   await settle()
-  assert.deepEqual(api.posted('/push/test'), [undefined])
+  // This browser's endpoint: the test reaches it, not the user's other devices.
+  assert.deepEqual(api.posted('/push/test'), [{ endpoint: browser.current.endpoint }])
   assert.equal(document.querySelector('.ik-push-row__tested').textContent.trim(), 'Sent. It should arrive in a moment.')
 })
 
@@ -286,4 +372,93 @@ test('the row in an iPhone tab locks the switch and explains the Home Screen', a
   assert.equal(push.support, 'needs-home-screen')
   assert.equal(control().disabled, true)
   assert.match(noteText(), /Home Screen/)
+})
+
+// --- the device list ---------------------------------------------------------
+
+const DAY = 86_400_000
+const rows = () => [...document.querySelectorAll('.ik-push-devices__row')]
+// Each piece of text once, spaced as a reader hears them.
+function rowText(row) {
+  const walker = document.createTreeWalker(row, 4)
+  const words = []
+  while (walker.nextNode()) if (walker.currentNode.textContent.trim()) words.push(walker.currentNode.textContent.trim())
+  return words.join(' ')
+}
+const button = (row, words) => [...row.querySelectorAll('button')].find(item => item.textContent.trim() === words || item.getAttribute('aria-label')?.startsWith(words))
+
+async function listWithThisDevice(extra = {}) {
+  const api = backend(extra)
+  const push = usePushNotifications({ api, immediate: false })
+  await push.enable()
+  const now = Date.now()
+  api.devices = [
+    { id: 'laptop', name: 'Firefox · Linux', created_at: new Date(now - 3 * DAY).toISOString(), last_sent_at: null, endpoint_sha256: sha256('https://updates.push.services.mozilla.com/x') },
+    { id: 'phone', name: 'Chrome · Android', created_at: new Date(now - 3 * DAY).toISOString(), last_sent_at: new Date(now - 60_000).toISOString(), endpoint_sha256: sha256(browser.current.endpoint) },
+  ]
+  mounted = mount(PushDeviceList, { push })
+  await settle()
+  return { api, push }
+}
+
+test('the list marks this device and tells when each was added and last sent', async () => {
+  await listWithThisDevice()
+  const [first, second] = rows()
+  assert.match(rowText(first), /^Chrome · Android This device Added 3 days ago · last sent (today|\d+ (minute|second)s? ago)/)
+  assert.match(rowText(first), /last sent today/)
+  assert.match(rowText(second), /^Firefox · Linux Added 3 days ago · nothing sent yet/)
+  assert.doesNotMatch(rowText(second), /This device/)
+})
+
+test('a device test goes to that device alone', async () => {
+  const { api } = await listWithThisDevice()
+  const laptop = rows().find(row => row.dataset.deviceId === 'laptop')
+  button(laptop, 'Send test').click()
+  await settle()
+  assert.deepEqual(api.posted('/push/devices/laptop/test'), [undefined])
+  assert.deepEqual(api.posted('/push/test'), [])
+  assert.match(rowText(rows().find(row => row.dataset.deviceId === 'laptop')), /Sent\./)
+})
+
+test('removing another device asks first and removes it on the backend only', async () => {
+  const realConfirm = window.confirm
+  const asked = []
+  window.confirm = message => { asked.push(message); return true }
+  try {
+    const { api, push } = await listWithThisDevice()
+    button(rows().find(row => row.dataset.deviceId === 'laptop'), 'Remove').click()
+    await settle()
+    assert.match(asked[0], /^Remove Firefox · Linux\?/)
+    assert.deepEqual(api.calls.filter(([method]) => method === 'DELETE'), [['DELETE', '/push/devices/laptop']])
+    assert.deepEqual(rows().map(row => row.dataset.deviceId), ['phone'])
+    assert.equal(push.subscribed.value, true)
+    assert.deepEqual(browser.unsubscribed, [])
+  } finally {
+    window.confirm = realConfirm
+  }
+})
+
+test('removing this device turns its notifications off as the switch does', async () => {
+  const { api, push } = await listWithThisDevice()
+  const endpoint = browser.current.endpoint
+  button(rows().find(row => row.dataset.deviceId === 'phone'), 'Remove').click()
+  await settle()
+  assert.deepEqual(api.posted('/push/unsubscribe'), [{ endpoint }])
+  assert.deepEqual(browser.unsubscribed, [endpoint])
+  assert.equal(push.subscribed.value, false)
+  assert.deepEqual(api.calls.filter(([method]) => method === 'DELETE'), [])
+})
+
+test('a device is renamed in its row', async () => {
+  const { api } = await listWithThisDevice()
+  button(rows().find(row => row.dataset.deviceId === 'laptop'), 'Rename').click()
+  await settle()
+  const input = document.querySelector('.ik-push-devices__rename input')
+  assert.equal(document.activeElement, input)
+  input.value = 'Work laptop'
+  input.dispatchEvent(new window.Event('input'))
+  input.closest('form').requestSubmit()
+  await settle()
+  assert.deepEqual(api.calls.filter(([method]) => method === 'PATCH'), [['PATCH', '/push/devices/laptop', { name: 'Work laptop' }]])
+  assert.match(rowText(rows().find(row => row.dataset.deviceId === 'laptop')), /^Work laptop Added/)
 })

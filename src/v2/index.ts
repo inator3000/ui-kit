@@ -227,7 +227,9 @@ export { installSubmitShortcut, submitShortcutAction } from './submitShortcut'
 export type { InputModality } from './modality'
 export { default as PushNotificationsRow } from './components/PushNotificationsRow.vue'
 export type { PushNotificationsRowLabels } from './components/PushNotificationsRow.vue'
-export { usePushNotifications, registerPushServiceWorker, pushSupport } from './composables/usePushNotifications'
+export { default as PushDeviceList } from './components/PushDeviceList.vue'
+export type { PushDeviceListLabels } from './components/PushDeviceList.vue'
+export { usePushNotifications, registerPushServiceWorker, pushSupport, pushDeviceName } from './composables/usePushNotifications'
 export { default as NotificationBell } from './notifications/NotificationBell.vue'
 export { default as NotificationList } from './notifications/NotificationList.vue'
 export type { NotificationListLabels } from './notifications/NotificationList.vue'
@@ -237,9 +239,11 @@ export { useNotificationInbox, notificationAge, unreadBadge } from './notificati
 export type { InboxNotification, NotificationInbox, NotificationInboxApi, NotificationInboxError, UseNotificationInboxOptions } from './notifications/inbox'
 export { NTFY_TOKEN_MAX_LENGTH, NTFY_URL_MAX_LENGTH, generateNtfyTopicUrl } from './notifications/ntfy'
 export type {
+  PushDevice,
   PushNotifications,
   PushNotificationsApi,
   PushPermission,
+  PushTestReport,
   PushSupport,
   RegisterPushServiceWorkerOptions,
   UsePushNotificationsOptions,

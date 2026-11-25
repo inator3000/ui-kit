@@ -1,14 +1,37 @@
 import { readonly, ref, type Ref } from 'vue'
+import { apiErrorCode } from '../api/errors'
 
 // The page half of the kits' Web Push: registers the service worker that
 // `inatorPushServiceWorker()` (`@inator/ui-kit/vite`) writes, asks for the
 // permission, subscribes the browser with the backend's VAPID key and hands
 // the subscription to the backend kit's routes (`inator_backend_kit.push`).
 
-/** The two calls it makes; the application's API client (`context.transport`) has both. */
+/**
+ * The calls it makes; the application's API client (`context.transport`) has
+ * them all. `patch` and `delete` are for the device list (`PushDeviceList`):
+ * rename and remove.
+ */
 export interface PushNotificationsApi {
   get<T>(path: string): Promise<T>
   post<T>(path: string, json?: unknown): Promise<T>
+  patch?<T>(path: string, json?: unknown): Promise<T>
+  delete?<T>(path: string): Promise<T>
+}
+
+/** One of the user's devices, as backend-kit's `GET {basePath}/devices` lists it. */
+export interface PushDevice {
+  id: string
+  /** What the browser called itself ("Chrome · Android") or the user's name for it; null for a device from before names. */
+  name: string | null
+  created_at: string
+  last_sent_at: string | null
+  /** SHA-256 (hex) of the device's endpoint: the page finds its own row by it. */
+  endpoint_sha256: string
+}
+
+export interface PushTestReport {
+  delivered: number
+  failed: number
 }
 
 /**
@@ -51,9 +74,27 @@ export interface PushNotifications {
   disable(): Promise<boolean>
   /** Re-send this browser's subscription; subscribes again when the server key changed. */
   sync(): Promise<void>
-  /** Ask the backend for a test notification (its `sender` must be configured). */
-  sendTest(): Promise<{ delivered: number, failed: number } | null>
+  /** A test notification to this browser only (the backend's `sender` must be configured). */
+  sendTest(): Promise<PushTestReport | null>
+  /** SHA-256 (hex) of this browser's endpoint while it is subscribed: its row in `listDevices()`. */
+  readonly deviceHash: Readonly<Ref<string | null>>
+  /** The user's devices, newest first. Throws what the request threw. */
+  listDevices(): Promise<PushDevice[]>
+  /** Rename a device; the backend trims the name and refuses a blank one. Throws on failure. */
+  renameDevice(id: string, name: string): Promise<PushDevice>
+  /**
+   * Stop sending to a device, online or not. This browser's own device is
+   * turned off as the switch does (`disable()`, false when it failed);
+   * another is removed on the backend, and its page does not subscribe it
+   * again on its next visit. Throws when the backend refused.
+   */
+  removeDevice(device: PushDevice): Promise<boolean>
+  /** A test notification to one device of the list. Throws on failure. */
+  sendTestTo(id: string): Promise<PushTestReport>
 }
+
+// backend-kit's `detail.code` for a re-sent subscription of a removed device.
+const SUBSCRIPTION_REMOVED = 'push_subscription_removed'
 
 // The type the service worker posts (src/push/worker.ts); the round-trip test
 // in tests/v2-push-notifications.test.mjs holds the two together.
@@ -127,13 +168,58 @@ function sameKey(subscription: PushSubscription, key: Uint8Array): boolean {
   return bytes.length === key.length && bytes.every((byte, index) => byte === key[index])
 }
 
-function subscriptionBody(subscription: PushSubscription) {
+function subscriptionBody(subscription: PushSubscription, resume: boolean) {
   const json = subscription.toJSON()
+  const name = pushDeviceName()
   return {
     endpoint: subscription.endpoint,
     expirationTime: json.expirationTime ?? null,
     keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
+    ...(name ? { name } : {}),
+    resume,
   }
+}
+
+function browserName(agent: string): string | null {
+  if (/\bEdg(e|A|iOS)?\//.test(agent)) return 'Edge'
+  if (/\b(OPR|OPT)\//.test(agent)) return 'Opera'
+  if (/\bSamsungBrowser\//.test(agent)) return 'Samsung Internet'
+  if (/\b(Firefox|FxiOS)\//.test(agent)) return 'Firefox'
+  if (/\b(Chrome|CriOS|Chromium)\//.test(agent)) return 'Chrome'
+  if (/\bVersion\/[\d.]+.*\bSafari\//.test(agent) || /\b(iPhone|iPad|iPod)\b/.test(agent)) return 'Safari'
+  return null
+}
+
+function systemName(agent: string, touchPoints: number): string | null {
+  if (/\bAndroid\b/.test(agent)) return 'Android'
+  if (/\biPad\b/.test(agent) || (/\bMacintosh\b/.test(agent) && touchPoints > 1)) return 'iPadOS'
+  if (/\b(iPhone|iPod)\b/.test(agent)) return 'iOS'
+  if (/\bCrOS\b/.test(agent)) return 'ChromeOS'
+  if (/\bWindows\b/.test(agent)) return 'Windows'
+  if (/\bMac OS X\b|\bMacintosh\b/.test(agent)) return 'macOS'
+  if (/\bLinux\b/.test(agent)) return 'Linux'
+  return null
+}
+
+/**
+ * A device's name as its browser and system: "Chrome · Android", "Safari ·
+ * iOS", "Firefox · Windows"; one of them when the other is unknown, null when
+ * both are. The backend keeps it as the device's name until the user renames
+ * it. Defaults to this browser's user agent.
+ */
+export function pushDeviceName(
+  userAgent: string = typeof navigator === 'undefined' ? '' : navigator.userAgent,
+  touchPoints: number = typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints ?? 0,
+): string | null {
+  const parts = [browserName(userAgent), systemName(userAgent, touchPoints)].filter(Boolean)
+  return parts.length ? parts.join(' · ') : null
+}
+
+async function endpointHash(endpoint: string): Promise<string | null> {
+  const subtle = globalThis.crypto?.subtle
+  if (!subtle) return null
+  const digest = await subtle.digest('SHA-256', new TextEncoder().encode(endpoint))
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
 function describe(failure: unknown): string {
@@ -149,6 +235,7 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
   const subscribed = ref(false)
   const busy = ref(false)
   const error = ref<string | null>(null)
+  const deviceHash = ref<string | null>(null)
   let serverKey: Promise<Uint8Array<ArrayBuffer>> | null = null
 
   function key(): Promise<Uint8Array<ArrayBuffer>> {
@@ -166,7 +253,14 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
     return worker ? worker.pushManager.getSubscription() : null
   }
 
-  async function subscribe(worker: ServiceWorkerRegistration): Promise<void> {
+  function forget() {
+    subscribed.value = false
+    deviceHash.value = null
+  }
+
+  // `resume`: the page re-sending what the browser holds, which the backend
+  // refuses for a device the user removed from another one.
+  async function subscribe(worker: ServiceWorkerRegistration, resume: boolean): Promise<void> {
     const applicationServerKey = await key()
     let subscription = await worker.pushManager.getSubscription()
     if (subscription && !sameKey(subscription, applicationServerKey)) {
@@ -174,8 +268,17 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
       subscription = null
     }
     subscription ??= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })
-    await options.api.post(`${base}/subscribe`, subscriptionBody(subscription))
+    try {
+      await options.api.post(`${base}/subscribe`, subscriptionBody(subscription, resume))
+    } catch (failure) {
+      if (!resume || apiErrorCode(failure) !== SUBSCRIPTION_REMOVED) throw failure
+      // Removed in the device list: off here too, and nothing left to resend.
+      await subscription.unsubscribe()
+      forget()
+      return
+    }
     subscribed.value = true
+    deviceHash.value = await endpointHash(subscription.endpoint)
   }
 
   async function run<T>(work: () => Promise<T>, failed: T): Promise<T> {
@@ -203,7 +306,7 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
       if (permission.value !== 'granted') return false
       const worker = await registerPushServiceWorker(options)
       if (!worker) return false
-      await subscribe(worker)
+      await subscribe(worker, false)
       return true
     }, false)
   }
@@ -216,7 +319,7 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
         await options.api.post(`${base}/unsubscribe`, { endpoint: subscription.endpoint })
         await subscription.unsubscribe()
       }
-      subscribed.value = false
+      forget()
       return true
     }, false)
   }
@@ -225,24 +328,54 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
     if (support !== 'supported') return
     permission.value = Notification.permission
     if (permission.value !== 'granted') {
-      subscribed.value = false
+      forget()
       return
     }
     try {
       const worker = await registerPushServiceWorker(options)
       if (!worker || !(await worker.pushManager.getSubscription())) {
-        subscribed.value = false
+        forget()
         return
       }
-      await subscribe(worker)
+      await subscribe(worker, true)
     } catch (failure) {
-      subscribed.value = false
+      forget()
       error.value = describe(failure)
     }
   }
 
   function sendTest() {
-    return run(() => options.api.post<{ delivered: number, failed: number }>(`${base}/test`), null)
+    return run(async () => {
+      const subscription = await current()
+      if (!subscription) {
+        forget()
+        throw new Error('This device does not get notifications')
+      }
+      // This browser's endpoint: the backend sends to it alone.
+      return options.api.post<PushTestReport>(`${base}/test`, { endpoint: subscription.endpoint })
+    }, null)
+  }
+
+  const devicePath = (id: string) => `${base}/devices/${encodeURIComponent(id)}`
+
+  function listDevices() {
+    return options.api.get<PushDevice[]>(`${base}/devices`)
+  }
+
+  function renameDevice(id: string, name: string) {
+    if (!options.api.patch) return Promise.reject(new Error('The API client cannot rename a device'))
+    return options.api.patch<PushDevice>(devicePath(id), { name })
+  }
+
+  async function removeDevice(device: PushDevice): Promise<boolean> {
+    if (deviceHash.value && device.endpoint_sha256 === deviceHash.value) return disable()
+    if (!options.api.delete) throw new Error('The API client cannot remove a device')
+    await options.api.delete(devicePath(device.id))
+    return true
+  }
+
+  function sendTestTo(id: string) {
+    return options.api.post<PushTestReport>(`${devicePath(id)}/test`)
   }
 
   if (options.immediate !== false) void sync()
@@ -257,5 +390,10 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
     disable,
     sync,
     sendTest,
+    deviceHash: readonly(deviceHash),
+    listDevices,
+    renameDevice,
+    removeDevice,
+    sendTestTo,
   }
 }

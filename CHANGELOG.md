@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+A minor release: "Send a test" on a device reaches that device only, and
+`PushDeviceList` lists the user's devices under the switch. Needs
+backend-kit 2.9.0 for the device routes; an application adds the list
+under its `PushNotificationsRow`.
+
+### Fixed
+
+- `usePushNotifications().sendTest()` sends this browser's endpoint, so the
+  backend tests this device alone. It asked for a test on every device of
+  the user: "Send a test" on a phone also rang the laptop.
+
+### Added
+
+- `PushDeviceList`: the user's devices under the switch, a row each with the
+  device's name (renamable), "Added 3 days ago · last sent today", "This
+  device" on this browser, Send test to that device and Remove (quiet, the
+  danger tone; asks first for another device, which stays removed even
+  while it is offline; this device turns off as the switch does). `labels`,
+  `test`, `locale`.
+- `usePushNotifications`: `deviceHash`, `listDevices()`,
+  `renameDevice(id, name)`, `removeDevice(device)`, `sendTestTo(id)`; the
+  subscription it sends carries the device's `name` and, from `sync()`,
+  `resume: true`. A removed device's page drops its subscription when the
+  backend refuses the resume (409 `push_subscription_removed`).
+  `PushNotificationsApi` gains optional `patch` and `delete` for the list.
+- `pushDeviceName(userAgent?, touchPoints?)`: "Chrome · Android", "Safari ·
+  iOS", "Firefox · Windows".
+- Types `PushDevice`, `PushTestReport`, `PushDeviceListLabels`.
+
 ## 2.14.0 — 2026-11-25
 
 A minor release: a pending person in `AccountIdentity`, an invite, shows an

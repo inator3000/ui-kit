@@ -44,9 +44,15 @@ shows, replaces and withdraws notifications by tag.
    </script>
 
    <template>
-     <PushNotificationsRow :push="push" test />
+     <SettingsGroup title="This device">
+       <PushNotificationsRow :push="push" test />
+     </SettingsGroup>
+     <PushDeviceList :push="push" />
    </template>
    ```
+
+   The device list needs backend-kit 2.9.0 (its device routes) and an API
+   client with `patch` and `delete` (`context.transport` has them).
 
 ## `usePushNotifications(options)`
 
@@ -58,8 +64,15 @@ shows, replaces and withdraws notifications by tag.
 | `busy`, `error` | a call in flight; the last failure's text, `null` after a success |
 | `enable()` | asks for the permission, subscribes with the server's key, posts it to `{basePath}/subscribe`. Call it from a click: Safari asks only inside one |
 | `disable()` | posts `{basePath}/unsubscribe` first, then drops the browser subscription; if the backend cannot be told, the device stays subscribed and `error` says why |
-| `sync()` | runs on creation (`immediate: false` to skip): with the permission granted, it re-sends this browser's subscription (a subscription the backend pruned comes back) and replaces one made with an older server key |
-| `sendTest()` | `{basePath}/test`, when the backend router has a sender: `{ delivered, failed }` |
+| `sync()` | runs on creation (`immediate: false` to skip): with the permission granted, it re-sends this browser's subscription (`resume: true`; a subscription the backend pruned comes back) and replaces one made with an older server key. A device the user removed in the device list is refused once (409 `push_subscription_removed`): the browser's subscription is dropped and the switch is off |
+| `sendTest()` | `{basePath}/test` with this browser's endpoint, when the backend router has a sender: the test reaches this device only. `{ delivered, failed }` |
+| `deviceHash` | SHA-256 (hex) of this browser's endpoint while it is subscribed; the device list marks "This device" by it |
+| `listDevices()`, `renameDevice(id, name)`, `removeDevice(device)`, `sendTestTo(id)` | the device routes (`{basePath}/devices`); each throws what the request threw. `removeDevice` of this browser's own device is `disable()` |
+
+Each subscribe sends the device's name as its browser and system make it
+(`pushDeviceName()`: "Chrome · Android", "Safari · iOS", "Firefox ·
+Windows"; an iPad asking for the desktop site is iPadOS). The backend keeps
+it while the device has no name, so a rename stays.
 
 ## `PushNotificationsRow`
 
@@ -71,6 +84,26 @@ blocked. A failed call shows its error there. `test` adds a "Send a test"
 button while the device is on. Every text can be replaced through `labels`
 (`label`, `on`, `off`, `unsupported`, `needsHomeScreen`, `denied`, `test`,
 `testSent`, `testNotDelivered`).
+
+## `PushDeviceList`
+
+The user's devices that get notifications, as a `SettingsGroup` titled
+"Devices" with the count: a row per subscription, newest first and this
+browser's own first, marked "This device". A row names the device (what the
+browser called itself until the user renames it with the pencil; "Unknown
+browser" for one from before names) and says "Added 3 days ago · last sent
+today" (calendar days on the page's clock; the exact moments in the
+tooltip). Its buttons are quiet and small: Send test (to that device alone;
+`:test="false"` hides it) and Remove in the danger tone. Remove asks first
+for another device, then the backend stops sending to it whether or not it
+is online, and its page does not subscribe it again on its next visit; on
+this device it turns notifications off as the switch does. A device the
+push service reports gone is pruned by the backend and is not listed. The
+list reloads when the switch turns this device on or off. A list narrower
+than 520px (a phone, a settings dialog's narrow pane) puts the buttons under
+the name. Every text can be replaced
+through `labels`; `{name}` and `{when}` are filled in, `locale` sets the
+language of "3 days ago".
 
 ## What each platform does
 
