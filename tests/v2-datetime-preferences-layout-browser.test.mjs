@@ -46,5 +46,7 @@ test('at 390px Date format\'s and Time zone\'s fields go under their names, as w
   for (const row of rows.filter(row => row.name === 'Date format' || row.name === 'Time zone')) {
     assert.ok(row.control.top >= row.copy.bottom, `${row.name}: under the copy ${JSON.stringify(row)}`)
     assert.equal(Math.round(row.control.left), row.labelLeft, `${row.name}: starts under the name ${JSON.stringify(row)}`)
+    assert.equal(row.control.right, Math.round(row.copy.right), `${row.name}: as wide as the row ${JSON.stringify(row)}`)
+    assert.ok(row.control.width > 300, `${row.name}: wider than the desktop field ${JSON.stringify(row)}`)
   }
 })
