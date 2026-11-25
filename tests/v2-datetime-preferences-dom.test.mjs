@@ -165,6 +165,10 @@ test('dayRange is the chosen zone\'s midnights, as todayKey\'s day; a 25-hour da
   prefs.timeZone.value = 'America/New_York'
   assert.deepEqual(dayRange('2026-11-01'), { since: '2026-11-01T04:00:00.000Z', until: '2026-11-02T05:00:00.000Z' })
   assert.deepEqual(dayRange('2026-03-08'), { since: '2026-03-08T05:00:00.000Z', until: '2026-03-09T04:00:00.000Z' })
+  // Santiago's clock skips midnight on 6 Sep 2026 (00:00 → 01:00): the day
+  // begins at the jump. Havana's repeats it on 1 Nov 2026: the first one.
+  assert.deepEqual(dayRange('2026-09-06', '2026-09-06', 'America/Santiago'), { since: '2026-09-06T04:00:00.000Z', until: '2026-09-07T03:00:00.000Z' })
+  assert.deepEqual(dayRange('2026-11-01', '2026-11-01', 'America/Havana'), { since: '2026-11-01T04:00:00.000Z', until: '2026-11-02T05:00:00.000Z' })
   // An explicit zone wins; an end before the start, or no day, is null.
   assert.deepEqual(dayRange('2026-11-25', '2026-11-25', 'UTC'), { since: '2026-11-25T00:00:00.000Z', until: '2026-11-26T00:00:00.000Z' })
   assert.equal(dayRange('2026-11-25', '2026-11-24'), null)
