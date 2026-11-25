@@ -878,7 +878,7 @@ test('reopening after an arrival shows the rows\' shape while the first page com
 const BOTH = { inbox: true, push: true, ntfy: true }
 const NTFY_ONLY = { inbox: true, push: false, ntfy: true }
 
-function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: true }]) {
+function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: true }], ntfyUrl = 'https://ntfy.sh/mine') {
   const gets = []
   let current = 0
   return {
@@ -887,6 +887,7 @@ function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: tr
     turn(index) { current = index },
     async get(path) {
       gets.push(path)
+      if (answers[current] === 'refuse') throw Object.assign(new Error('offline'), { status: 503 })
       return {
         events: [
           { key: 'maintenance.due', label: 'Maintenance due', description: '', channels: ticked[0] },
@@ -898,7 +899,7 @@ function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: tr
           { key: 'ntfy', label: 'ntfy', available: true },
         ],
         quiet_hours: answers[current],
-        ntfy: { url: 'https://ntfy.sh/mine', token_set: false },
+        ntfy: { url: ntfyUrl, token_set: false },
       }
     },
     async post() { return {} },
@@ -948,6 +949,11 @@ test('inside quiet hours that wrap midnight the held channels say until when, on
   mounted = mount(NotificationPreferences, { api: quietApi([wrapping], [inboxOnly, inboxOnly]), locale: 'en-GB' })
   await settle()
   assert.equal(pausedLine(), '')
+  mounted.unmount()
+  // Without a topic URL there is no ntfy for the user, ticked or not.
+  mounted = mount(NotificationPreferences, { api: quietApi([wrapping], undefined, null), locale: 'en-GB' })
+  await settle()
+  assert.equal(pausedLine(), 'Push: Paused until 07:00 · quiet hours')
 })
 
 test('the end is said on the quiet hours zone, not the browser\'s', async (t) => {
@@ -977,30 +983,81 @@ test('outside quiet hours, or without them, nothing says paused', async (t) => {
   }
 })
 
+// A mocked `setTimeout` left on would hang `afterEach`'s `settle`: every
+// test that mocks it releases it in `finally`, a failing assert included.
+async function withClock(t, now, body) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now })
+  try {
+    await body()
+  } finally {
+    mounted?.unmount()
+    mounted = undefined
+    t.mock.timers.reset()
+  }
+}
+
+const outsideKyiv = { from: '22:00:00', to: '07:00:00', time_zone: 'Europe/Kyiv', active_until: null, next_start: '2026-11-22T20:00:00Z' }
+const insideKyiv = { ...outsideKyiv, active_until: '2026-11-23T05:00:00Z', next_start: '2026-11-23T20:00:00Z' }
+const HOUR = 60 * 60 * 1000
+
 test('the note comes when the window starts and goes when it ends, with the page open', async (t) => {
   // 21:00 in Kyiv: quiet hours 22:00–07:00 start in an hour.
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-11-22T19:00:00Z') })
-  const outside = { from: '22:00:00', to: '07:00:00', time_zone: 'Europe/Kyiv', active_until: null, next_start: '2026-11-22T20:00:00Z' }
-  const inside = { ...outside, active_until: '2026-11-23T05:00:00Z', next_start: '2026-11-23T20:00:00Z' }
-  const ended = { ...outside, next_start: '2026-11-23T20:00:00Z' }
-  const api = quietApi([outside, inside, ended])
-  mounted = mount(NotificationPreferences, { api, locale: 'en-GB' })
-  await flush()
-  assert.equal(pausedLine(), '')
-  api.turn(1)
-  t.mock.timers.tick(60 * 60 * 1000 + 1000)
-  await flush()
-  assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
-  api.turn(2)
-  t.mock.timers.tick(9 * 60 * 60 * 1000)
-  await flush()
-  assert.equal(pausedLine(), '')
-  assert.equal(api.gets.length, 3)
-  mounted.unmount()
-  mounted = undefined
-  // Gone with the page: nothing is asked for after it.
-  t.mock.timers.tick(48 * 60 * 60 * 1000)
-  await flush()
-  assert.equal(api.gets.length, 3)
-  t.mock.timers.reset()
+  await withClock(t, Date.parse('2026-11-22T19:00:00Z'), async () => {
+    const ended = { ...outsideKyiv, next_start: '2026-11-23T20:00:00Z' }
+    const api = quietApi([outsideKyiv, insideKyiv, ended])
+    mounted = mount(NotificationPreferences, { api, locale: 'en-GB' })
+    await flush()
+    assert.equal(pausedLine(), '')
+    api.turn(1)
+    t.mock.timers.tick(HOUR + 1000)
+    await flush()
+    assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
+    api.turn(2)
+    t.mock.timers.tick(9 * HOUR)
+    await flush()
+    assert.equal(pausedLine(), '')
+    assert.equal(api.gets.length, 3)
+    mounted.unmount()
+    mounted = undefined
+    // Gone with the page: nothing is asked for after it.
+    t.mock.timers.tick(48 * HOUR)
+    await flush()
+    assert.equal(api.gets.length, 3)
+  })
+})
+
+test('a server not yet at the start is asked again half a minute later', async (t) => {
+  await withClock(t, Date.parse('2026-11-22T19:59:00Z'), async () => {
+    // Its clock is behind the browser's: at 22:00 it still answers "outside".
+    const api = quietApi([outsideKyiv, insideKyiv])
+    mounted = mount(NotificationPreferences, { api, locale: 'en-GB' })
+    await flush()
+    t.mock.timers.tick(60 * 1000 + 1000)
+    await flush()
+    assert.equal(api.gets.length, 2)
+    assert.equal(pausedLine(), '')
+    api.turn(1)
+    t.mock.timers.tick(29 * 1000)
+    await flush()
+    assert.equal(api.gets.length, 2)
+    t.mock.timers.tick(1000)
+    await flush()
+    assert.equal(api.gets.length, 3)
+    assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
+  })
+})
+
+test('the note goes at the window\'s end even when reading the preferences again fails', async (t) => {
+  // 06:59 in Kyiv.
+  await withClock(t, Date.parse('2026-11-23T04:59:00Z'), async () => {
+    const api = quietApi([insideKyiv, 'refuse'])
+    mounted = mount(NotificationPreferences, { api, locale: 'en-GB' })
+    await flush()
+    assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
+    api.turn(1)
+    t.mock.timers.tick(60 * 1000 + 1000)
+    await flush()
+    assert.equal(api.gets.length, 2)
+    assert.equal(pausedLine(), '')
+  })
 })
