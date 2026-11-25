@@ -467,7 +467,7 @@ export function formatRelative(value: DateTimeInput, options: FormatRelativeOpti
   if (Math.abs(days) < 60) return words.format(days, 'day')
   const months = roundAway(days / 30.4375)
   if (Math.abs(months) < 12) return words.format(months, 'month')
-  return words.format(roundAway(days / 365.25) || Math.sign(days), 'year')
+  return words.format(roundAway(days / 365.25), 'year')
 }
 
 export { SHORT_MONTHS as shortMonthNames }

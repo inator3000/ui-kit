@@ -102,6 +102,7 @@ test('formatRelative rounds into the next unit at its edge, the same both ways',
   assert.equal(formatRelative(at(59.5 * MIN), utc), 'in 1 hour')
   assert.equal(formatRelative(at(2.5 * HOUR), utc), 'in 3 hours')
   assert.equal(formatRelative(at(-2.5 * HOUR), utc), '3 hours ago')
+  assert.equal(formatRelative(at(-2.5 * MIN), utc), '3 minutes ago')
   assert.equal(formatRelative(at(335 * DAY), utc), 'in 11 months')
   assert.equal(formatRelative(at(364 * DAY), utc), 'next year')
   assert.equal(formatRelative(at(-364 * DAY), utc), 'last year')

@@ -26,6 +26,9 @@ An application gets it by repinning; nothing else changes.
   date and time preference and zone; an expired one "expired … (10 days
   ago)". Before: the expiry's day alone, and the last use's day with "today"
   or "2 d ago".
+- `SettingsTokensPage`: a revoked token's details have no expiry line (before:
+  "expires <day>"), and the details give the status as the word alone
+  ("Expired", not "Expired 15 Nov"); the row's status dot keeps the date.
 
 ## 2.12.0 — 2026-11-25
 
