@@ -240,7 +240,11 @@ The preference has four parts: the date format (Auto / Named / Dotted / ISO), th
 `signedIn`, `saving`, `error`), `dateTimePreferences()` (one read), `firstDayOfWeek()` and
 `preferredTimeZone()`. Every v2 date goes through the one formatter (`formatDate`,
 `formatTime`, `formatDateTime`, `formatShortDay`, `formatMonth`, `formatDayHeading`), and every
-instant is shown in the chosen zone. `DateInput`'s calendar starts its week on the chosen day.
+instant is shown in the chosen zone. `DateInput`'s calendar starts its week on the chosen day,
+rings today in the brand with a bold number (the picked day is the filled one), and its heading
+goes up a level: "November 2026" shows the year's months, "2026" the decade's years; a year
+chosen shows its months, a month its days, and Escape goes back down a level. Month names and
+years are the locale's in Auto, as the heading's month is.
 `todayKey()` is today's `yyyy-MM-dd` on that zone's clock: the day `formatDayHeading` calls Today
 and the calendar marks. `dayRange(start, end = start, timeZone?)` is the `{ since, until }` of those days
 on the same clock (the zone's midnights; a 23- or 25-hour day stays whole), for an API that filters

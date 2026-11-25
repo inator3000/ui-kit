@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Added
+
+- `DateCalendar` (and so `DateInput`'s calendar) goes up a level from its
+  heading, as the Windows calendar does: a click on "November 2026" shows
+  the twelve months of 2026 (four to a row; the arrows step a year), one on
+  "2026" the decade's years with the year either side dimmed (the arrows step
+  a decade). A year chosen shows its months, a month its days, on the same
+  day of the month as near as `min`–`max` let it; choosing a month or a year
+  picks no day. The arrows, Home / End, Page Up / Page Down (a year over the
+  months, a decade over the years) and Enter or Space work in each grid, and
+  Escape goes back down a level without closing the popup; over the days it
+  closes it as before. A month or a year with no day inside `min`–`max` is
+  off. Month names and years are the locale's in Auto, English in the other
+  date formats, as the heading's month is. The calendar keeps its size over
+  the three views. New labels: `previousYearLabel`, `nextYearLabel`,
+  `previousDecadeLabel`, `nextDecadeLabel`, `chooseMonthLabel`,
+  `chooseYearLabel`.
+
+### Changed
+
+- `DateCalendar` today: a 2px ring in the brand (mixed a third of the way to
+  the strong text, 3:1 or more on a dark and on a light surface) and a bold
+  number, with no fill, so the picked day stays the one that stands out.
+  Before: a 1px line in the border's grey, barely there. Today picked is
+  filled as any picked day and keeps a ring of the surface inside the fill.
+  Today's month and year carry the same mark.
+
 ## 2.15.0 — 2026-11-25
 
 A minor release: "Send a test" on a device reaches that device only, and

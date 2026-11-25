@@ -302,6 +302,25 @@ export function formatMonth(value: DateTimeInput, options: DateTimeFormatBaseOpt
   return `${LONG_MONTHS[day.month - 1]} ${day.year}`
 }
 
+/**
+ * A month's name for a month picker, `month` 1–12: the locale's in Auto
+ * ("Nov" in en-US, `long`: "November"), English in every other date format,
+ * as `formatMonth` names it.
+ */
+export function formatMonthName(month: number, options: DateTimeFormatBaseOptions & { long?: boolean } = {}): string {
+  const { long = false } = options
+  if (preferenceOf(options).date !== 'auto') return (long ? LONG_MONTHS : SHORT_MONTHS)[month - 1] ?? ''
+  return formatter(options.locale, { month: long ? 'long' : 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, month - 1, 15, 12)))
+}
+
+/** A year for a heading: the locale's in Auto ("2026" in en-US), the number in every other date format. */
+export function formatYear(year: number, options: DateTimeFormatBaseOptions = {}): string {
+  if (preferenceOf(options).date !== 'auto') return String(year)
+  const date = new Date(Date.UTC(2000, 6, 1, 12))
+  date.setUTCFullYear(year)
+  return formatter(options.locale, { year: 'numeric', timeZone: 'UTC' }).format(date)
+}
+
 const dayKey = (day: CalendarParts) => `${pad(day.year, 4)}-${pad(day.month)}-${pad(day.day)}`
 
 /**
