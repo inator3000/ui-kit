@@ -61,6 +61,10 @@ test('JSON pasted where YAML is edited reads as JSON reads it', () => {
   }
   assert.ok('problem' in convertData('{"w": 1.0, "n": 3,}', 'yaml', 'json'))
   assert.ok(!('value' in parseData('["a", 1.0,]', 'yaml')))
+  // An array of objects or of JSON's words is JSON too: its numbers stay numbers, its slips are JSON's.
+  assert.deepEqual(value(parseData('[{"w": 1.0}]', 'yaml')), [{ w: 1 }])
+  assert.deepEqual(value(parseData('[true, 1.0]', 'yaml')), [true, 1])
+  assert.equal(parseData('[{"w": 1.0,}]', 'yaml').problem, parseData('[{"w": 1.0,}]', 'json').problem)
   // YAML's own flow style is YAML.
   assert.deepEqual(value(parseData('{name: Garage, cards: []}', 'yaml')), { name: 'Garage', cards: [] })
   assert.deepEqual(value(parseData('[Garage, Kitchen]', 'yaml')), ['Garage', 'Kitchen'])
@@ -90,7 +94,7 @@ test('anchors and aliases are refused, not expanded', () => {
     assert.match(read.problem, /^Line 1, column 4: Anchors and aliases/)
   }
   // The anchor's own place, however many lines its node runs to.
-  for (const [text, line, column] of [['a: &x\n  k: 1\n  j: 2\nb: 3\n', 1, 4], ['list:\n  - one\n  - &x\n    deep: 1\n', 3, 5], ['&root\na: 1\n', 1, 1]]) {
+  for (const [text, line, column] of [['a: &x\n  k: 1\n  j: 2\nb: 3\n', 1, 4], ['list:\n  - one\n  - &x\n    deep: 1\n', 3, 5], ['&root\na: 1\n', 1, 1], ['# &x\nb: &x foo\n', 2, 4], ['a: "&x"\nb: &x foo\n', 2, 4], ['b: &x "a &y"\n', 1, 4]]) {
     const read = parseData(text, 'yaml')
     assert.deepEqual([read.line, read.column], [line, column], text)
   }

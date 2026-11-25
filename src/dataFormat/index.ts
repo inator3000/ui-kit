@@ -216,9 +216,9 @@ function parseYaml(text: string): DataParsed {
   return { value }
 }
 
-// Text that starts as JSON does: `{"` or `{}`, or `[` and then what only
-// JSON puts first in a list (`"`, `[`, `{"`, `]`, a number, true, false,
-// null): a JSON paste or file. When JSON refuses it, its problem is what is
+// Text that starts as JSON does: `{"` or `{}`, or `[` and then what JSON
+// puts first in a list (`"`, `[`, `{"`, `]`, a number, true, false, null;
+// YAML flow lists that start so are read as JSON too): a JSON paste or file. When JSON refuses it, its problem is what is
 // said, not a YAML reading of it that would turn `1.0` into text or a
 // missing value into null. YAML's own flow style (`{name: Garage}`,
 // `[Garage, Kitchen]`, `[{name: Garage}]`) is YAML.
