@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+## 2.7.0 — 2026-11-25
+
+A minor release: Settings → Notifications says when quiet hours are holding
+push and ntfy, and until when. Needs backend-kit ≥ 2.6.0 for the note (an
+older backend answers no end, and nothing shows). No prop or export is
+removed.
+
+### Added
+
+- v2 `NotificationPreferences`: inside quiet hours a muted line under "What
+  you are told about" names the held channels some event has ticked, "Push
+  and ntfy: Paused until 07:00 · quiet hours" (In app never: it is never
+  held). The end is backend-kit's `quiet_hours.active_until`, written on the
+  quiet hours' zone in the locale's short time. The open page reads the
+  preferences again at the window's end and at the next start
+  (`next_start`), so the line comes and goes on time.
+- Its `locale` prop (default: the browser's) and `pausedUntil` label
+  (`{channels}`, `{time}`); `NotificationPrefs.quiet_hours.active_until` /
+  `next_start`.
+
 ## 2.6.0 — 2026-11-24
 
 A minor release: Instance → Users on Members' table, and every admin
