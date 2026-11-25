@@ -1,0 +1,106 @@
+import assert from './support/assert.mjs'
+import test from 'node:test'
+import { convertData, lineAt, locateKey, parseData, stringifyData } from '../dist/data-format.js'
+
+// @inator/ui-kit/data-format: a definition edited as YAML or JSON text, read
+// back as the same data whichever way it went, with where reading stopped.
+
+const PAGE = {
+  name: 'Garage',
+  cards: [
+    { kind: 'query', title: 'RAM', query: 'tag:ram', top_n: 8, hidden: true, field: null, tiles: [] },
+    { kind: 'note', title: 'no', text: 'Line one\nLine two\n', ratio: 0.5, order: {}, version: '1.10' },
+  ],
+}
+
+const value = (parsed) => {
+  assert.ok('value' in parsed, JSON.stringify(parsed))
+  return parsed.value
+}
+
+test('YAML written from the data reads back as the same data, and again as the same YAML', () => {
+  const yaml = stringifyData(PAGE, 'yaml')
+  assert.deepEqual(value(parseData(yaml, 'yaml')), PAGE)
+  const json = convertData(yaml, 'yaml', 'json')
+  assert.deepEqual(JSON.parse(json.text), PAGE)
+  assert.equal(convertData(json.text, 'json', 'yaml').text, yaml)
+})
+
+test('YAML keeps the keys in the order the data has them', () => {
+  const yaml = stringifyData({ name: 'b', cards: [], a: 1 }, 'yaml')
+  assert.deepEqual(yaml.split('\n').filter(Boolean).map((line) => line.split(':')[0]), ['name', 'cards', 'a'])
+})
+
+test('words YAML 1.1 or its core schema would read otherwise stay the text they were', () => {
+  const words = ['no', 'on', 'yes', 'off', 'y', 'n', '1.10', '012', '0x1f', '1e3', '.inf', '~', 'null', 'true', 'True', '2026-11-25', '']
+  const data = Object.fromEntries(words.map((word, index) => [`w${index}`, word]))
+  assert.deepEqual(value(parseData(stringifyData(data, 'yaml'), 'yaml')), data)
+})
+
+test('unquoted, only what JSON would write is a number, true, false or null', () => {
+  const read = value(parseData('a: no\nb: on\nc: 1.10\nd: 1.1\ne: 8\nf: true\ng: null\nh: ~\ni: 012\nj: -3\nk: 2026-11-25\nl: .inf\nm:\n', 'yaml'))
+  assert.deepEqual(read, { a: 'no', b: 'on', c: '1.10', d: 1.1, e: 8, f: true, g: null, h: '~', i: '012', j: -3, k: '2026-11-25', l: '.inf', m: null })
+})
+
+test('a word that would read as something else is written quoted', () => {
+  const yaml = stringifyData({ a: 'no', b: '1.10', c: '2026-11-25' }, 'yaml')
+  assert.match(yaml, /^a: 'no'$/m)
+  assert.match(yaml, /^b: '1\.10'$/m)
+  assert.match(yaml, /^c: '2026-11-25'$/m)
+})
+
+test('JSON pasted where YAML is edited reads as JSON reads it', () => {
+  const json = '{\n\t"name": "Garage",\n\t"cards": [{"kind": "query", "top_n": 1.0, "query": "a\\/b"}]\n}'
+  assert.deepEqual(value(parseData(json, 'yaml')), JSON.parse(json))
+  assert.deepEqual(value(parseData(JSON.stringify(PAGE), 'yaml')), PAGE)
+})
+
+test('YAML that does not read says its line and column', () => {
+  const bad = parseData('name: Garage\ncards:\n  - kind: query\n   title: RAM\n', 'yaml')
+  assert.equal(bad.line, 4)
+  assert.equal(typeof bad.column, 'number')
+  assert.match(bad.problem, /^Line 4, column \d+: /)
+  const twice = parseData('name: a\nname: b\n', 'yaml')
+  assert.equal(twice.line, 2)
+  assert.match(twice.problem, /duplicated/)
+})
+
+test('JSON that does not read says its line and column', () => {
+  const bad = parseData('{\n  "name": "Garage",\n  "cards": [}\n}', 'json')
+  assert.equal(bad.line, 3)
+  assert.match(bad.problem, /^Line 3, column \d+: /)
+})
+
+test('anchors and aliases are refused, not expanded', () => {
+  const read = parseData('a: &x [1, 2]\nb: *x\n', 'yaml')
+  assert.ok(!('value' in read))
+  assert.match(read.problem, /alias/i)
+})
+
+test('empty text is nothing yet, with no problem to say', () => {
+  assert.deepEqual(parseData('  \n', 'yaml'), { problem: '' })
+  assert.deepEqual(parseData('', 'json'), { problem: '' })
+})
+
+test('the text does not convert while it does not read; the same format is the text itself', () => {
+  assert.ok('problem' in convertData('a: [', 'yaml', 'json'))
+  assert.deepEqual(convertData('a: 1 # kept\n', 'yaml', 'yaml'), { text: 'a: 1 # kept\n' })
+})
+
+test('the key at a path is found where it is written, in YAML and in JSON', () => {
+  const yaml = 'name: Garage\ncards:\n  - kind: query\n    title: RAM\n    extra: 1\n  - {kind: note, bad: 2}\n'
+  assert.equal(lineAt(yaml, locateKey(yaml, ['cards', 0, 'extra'])), 5)
+  assert.equal(lineAt(yaml, locateKey(yaml, ['cards', 1, 'bad'])), 6)
+  assert.equal(lineAt(yaml, locateKey(yaml, ['name'])), 1)
+  assert.equal(locateKey(yaml, ['cards', 2, 'extra']), null)
+  assert.equal(locateKey(yaml, ['nope']), null)
+  const json = '{\n  "name": "Garage",\n  "cards": [\n    {\n      "kind": "query",\n      "extra": 1\n    }\n  ]\n}\n'
+  assert.equal(lineAt(json, locateKey(json, ['cards', 0, 'extra'])), 6)
+  // A key whose value is empty, then another: each is its own.
+  const empty = 'a:\nb:\n  c: 1\n'
+  assert.equal(lineAt(empty, locateKey(empty, ['b', 'c'])), 3)
+  assert.equal(locateKey('a: [', ['a']), null)
+  // A value that is a later key's name is not that key.
+  const echo = 'title: query\nquery: x\n'
+  assert.equal(lineAt(echo, locateKey(echo, ['query'])), 2)
+})

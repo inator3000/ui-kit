@@ -14,15 +14,15 @@ after(closeBrowser)
 
 const PAGE = { version: 1, name: 'Garage', cards: [{ kind: 'query', top_n: 8, hidden: true, field: null }] }
 
-async function load(text, width = 600) {
-  await page.evaluate(([text, width]) => Object.assign(window.state, { text, width, readonly: false }), [text, width])
+async function load(text, width = 600, language = 'json') {
+  await page.evaluate(([text, width, language]) => Object.assign(window.state, { text, width, language, readonly: false }), [text, width, language])
   await until(page, (text) => document.querySelector('.cm-content').textContent.replace(/\s/g, '') === text.replace(/\s/g, ''), true, { arg: text })
 }
 
-/** The middle of the gutter's fold marker on the line that opens `key`, once drawn. */
+/** The middle of the gutter's fold marker on the line that opens `key` (`"key"`, or `key:` in YAML), once drawn. */
 const markerOf = (on, key = 'cards') => on.waitForFunction((key) => {
   const lines = [...document.querySelectorAll('.cm-line')]
-  const at = lines.findIndex(line => line.textContent.includes(`"${key}"`))
+  const at = lines.findIndex(line => line.textContent.includes(`"${key}"`) || line.textContent.trimStart().startsWith(`${key}:`))
   if (at < 0) return null
   const top = lines[at].getBoundingClientRect().top
   const mark = [...document.querySelectorAll('.cm-foldGutter .cm-gutterElement')]
@@ -320,4 +320,81 @@ test('a long line in a narrow box scrolls inside the field, not the page', { ski
   assert.ok(widths.page <= widths.window, JSON.stringify(widths))
   assert.ok(widths.editor <= 300, JSON.stringify(widths))
   assert.ok(widths.inside, JSON.stringify(widths))
+})
+
+const YAML = `# The garage
+name: Garage
+cards:
+  - kind: query
+    title: '1.10'
+    top_n: 8
+    hidden: true
+    field: null
+    reply: no
+    build: 2.50
+`
+
+test('YAML: a key, a string, a number, a literal and a comment are each drawn in a colour of their own', { skip }, async () => {
+  await load(YAML, 600, 'yaml')
+  const colours = await Promise.all(['name', 'Garage', '8', 'true', '# The garage'].map(colour))
+  assert.ok(colours.every(Boolean), JSON.stringify(colours))
+  assert.equal(new Set(colours).size, 5, JSON.stringify(colours))
+  // Drawn as it reads: `no` and '1.10' are text, as "Garage" is; null a literal, as true.
+  assert.equal(await colour('no'), colours[1])
+  assert.equal(await colour("'1.10'"), colours[1])
+  assert.equal(await colour('2.50'), colours[1])
+  assert.equal(await colour('null'), colours[3])
+})
+
+test('YAML: a block folds from the gutter by its indentation and opens again; the text stays whole', { skip }, async () => {
+  await load(YAML, 600, 'yaml')
+  const shown = () => page.evaluate(() => document.querySelector('.cm-content').textContent)
+  const marker = await markerOf(page)
+  await page.mouse.click(marker.x, marker.y)
+  await until(page, () => !!document.querySelector('.cm-foldPlaceholder'), true)
+  assert.ok(!(await shown()).includes('top_n'), 'the folded list still shows')
+  assert.ok((await shown()).includes('cards:'), 'the key stays')
+  assert.ok((await shown()).includes('name: Garage'), 'what is outside the block shows')
+  assert.equal(await text(), YAML)
+  await page.click('.cm-foldPlaceholder')
+  await until(page, () => !document.querySelector('.cm-foldPlaceholder'), true)
+  assert.ok((await shown()).includes('top_n'))
+})
+
+test('YAML: Format writes the data out anew as one step of Undo, and leaves text with a comment or that does not read as it is', { skip }, async () => {
+  const loose = 'name:    Garage\ncards: [ {kind: query, top_n: 8} ]\n'
+  await load(loose, 600, 'yaml')
+  await page.evaluate(() => window.editor().focus())
+  assert.equal(await page.evaluate(() => window.editor().format()), true)
+  const formatted = 'name: Garage\ncards:\n  - kind: query\n    top_n: 8\n'
+  assert.equal(await until(page, () => window.state.text, formatted), formatted)
+  await page.keyboard.press('Control+z')
+  assert.equal(await until(page, () => window.state.text, loose), loose)
+  for (const given of [YAML, 'name: Garage # the garage\n', 'cards: [\n']) {
+    await load(given, 600, 'yaml')
+    assert.equal(await page.evaluate(() => window.editor().format()), false, given)
+    assert.equal(await text(), given)
+  }
+  // A '#' inside a string is no comment.
+  await load("title: 'A #1'\n", 600, 'yaml')
+  assert.equal(await page.evaluate(() => window.editor().format()), true)
+})
+
+test('the language changes with its prop, the text staying', { skip }, async () => {
+  await load('{"name": "Garage"}', 600, 'json')
+  const key = await colour('"name"')
+  await load('name: Garage\n', 600, 'json')
+  assert.notEqual(await colour('name'), key, 'read as JSON, name is no key')
+  await page.evaluate(() => { window.state.language = 'yaml' })
+  const drawn = () => {
+    const walker = document.createTreeWalker(document.querySelector('.cm-content'), NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.textContent.includes('name')) return getComputedStyle(node.parentElement).color
+    }
+    return null
+  }
+  assert.equal(await until(page, drawn, key), key)
+  assert.equal(await text(), 'name: Garage\n')
+  assert.equal(await page.evaluate(() => window.editor().format()), true)
+  await page.evaluate(() => { window.state.language = 'json' })
 })
