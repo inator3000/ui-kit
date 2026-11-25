@@ -106,7 +106,7 @@ function clamp(key: string): string {
   return key
 }
 const focused = ref(clamp(props.modelValue && dateOf(props.modelValue) ? props.modelValue : today.value))
-watch(() => props.modelValue, (value) => { if (value && dateOf(value)) focused.value = value })
+watch(() => props.modelValue, (value) => { if (value && dateOf(value)) focused.value = clamp(value) })
 
 const start = computed(() => props.firstDay ?? firstDayOfWeek())
 const monthKey = computed(() => `${focused.value.slice(0, 7)}-01`)

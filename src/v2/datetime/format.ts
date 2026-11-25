@@ -332,6 +332,59 @@ export function todayKey(now: number | Date = Date.now(), timeZone?: string): st
   return dayKey(calendarParts(new Date(now), timeZone ?? preferredTimeZone()))
 }
 
+/** The instants a run of days spans, for an API that filters by `since`/`until`. */
+export interface ZoneDayRange {
+  since: string
+  until: string
+}
+
+const DAY_MS = 86_400_000
+
+// The instant the day `key` begins on `timeZone`'s clock: its midnight, or
+// the first moment after it where a zone skips midnight.
+function zoneMidnight(key: string, timeZone: string | undefined): number | null {
+  const match = DATE_KEY.test(key) ? key.split('-').map(Number) : null
+  if (!match) return null
+  const [year, month, day] = match
+  const wall = Date.UTC(year, month - 1, day)
+  const back = new Date(wall)
+  if (back.getUTCFullYear() !== year || back.getUTCMonth() !== month - 1 || back.getUTCDate() !== day) return null
+  // The zone's offset at a moment: what its clock reads there, minus UTC.
+  const offset = (at: number) => {
+    const parts = formatter('en-US', {
+      timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+    }).formatToParts(new Date(at))
+    const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(item => item.type === type)?.value ?? 0)
+    return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second')) - Math.floor(at / 1000) * 1000
+  }
+  // The offsets either side of the day cover a clock change on it.
+  const candidates = [wall - DAY_MS, wall, wall + DAY_MS].map(near => wall - offset(near))
+  const reading = (at: number) => at + offset(at)
+  // Midnight on the zone's clock (the first of two where it is repeated) ...
+  const exact = candidates.filter(at => reading(at) === wall)
+  if (exact.length) return Math.min(...exact)
+  // ... or, where the clock skips it, the first moment of the day after the jump.
+  const after = candidates.filter(at => reading(at) > wall && reading(at) < wall + DAY_MS)
+  return after.length ? Math.min(...after) : null
+}
+
+/**
+ * From the start of the day `start` to the end of the day `end` (both
+ * `yyyy-MM-dd`) on the page's zone's clock (the chosen one, else the
+ * browser's; `timeZone` overrides it): the range `todayKey()`'s day and the
+ * headings' Today mean. A day a clock change makes 23 or 25 hours long is
+ * whole. An invalid day, or an `end` before `start`, gives `null`. The
+ * runtime's `localDayRange` is the device's day.
+ */
+export function dayRange(start: string, end: string = start, timeZone?: string): ZoneDayRange | null {
+  const zone = timeZone ?? preferredTimeZone()
+  const since = zoneMidnight(start, zone)
+  const next = DATE_KEY.test(end) ? addLocalDays(end, 1) : null
+  const until = next ? zoneMidnight(next, zone) : null
+  if (since === null || until === null || zoneMidnight(end, zone) === null || until <= since) return null
+  return { since: new Date(since).toISOString(), until: new Date(until).toISOString() }
+}
+
 export interface FormatShortDayOptions extends DateTimeFormatBaseOptions {
   /** The moment "this year" is counted from. Default: now. */
   now?: number | Date

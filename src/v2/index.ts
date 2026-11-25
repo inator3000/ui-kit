@@ -136,6 +136,7 @@ export {
   formatMonth,
   formatShortDay,
   formatTime,
+  dayRange,
   todayKey,
 } from './datetime/format'
 export type {
@@ -147,6 +148,7 @@ export type {
   FormatDayHeadingOptions,
   FormatShortDayOptions,
   FormatTimeOptions,
+  ZoneDayRange,
 } from './datetime/format'
 export {
   ACCOUNT_PREFERENCES_PATH,
