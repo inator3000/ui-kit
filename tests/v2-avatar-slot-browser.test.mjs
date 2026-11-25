@@ -54,19 +54,21 @@ test("a row tile holding an avatar draws no tile; one holding '+' does", { skip 
   assert.deepEqual(await frameOf('[data-place="plus-tile"] .ik-row__tile'), { border: true, background: true })
 })
 
-test("the account card's avatar place does not cut a round avatar wider than it into a rounded square", { skip }, async () => {
-  // A point inside the 56px circle, beyond the 44px place's right edge:
-  // the avatar is hit there unless the place clips it.
-  const hit = await page.evaluate(() => {
+test("the account card shows a round avatar wider than its 44px place whole, the copy its gap away", { skip }, async () => {
+  const read = await page.evaluate(() => {
     const avatar = document.querySelector('[data-place="card"] .ik-avatar')
-    const place = avatar.parentElement.getBoundingClientRect()
     const box = avatar.getBoundingClientRect()
-    const y = box.top + box.height / 2
-    const x = place.right + (box.right - place.right) / 2
-    const at = document.elementFromPoint(x, y)
-    return { avatarWider: box.width > place.width, avatarHit: Boolean(at && avatar.contains(at)) }
+    const copy = document.querySelector('[data-place="card"] .ik-account__copy').getBoundingClientRect()
+    const gap = parseFloat(getComputedStyle(document.querySelector('[data-place="card"] .ik-account__identity')).columnGap)
+    // Just inside the circle's right edge, on its middle line: the avatar
+    // is hit there unless something clips it.
+    const at = document.elementFromPoint(box.right - 3, box.top + box.height / 2)
+    return { width: Math.round(box.width), hit: Boolean(at && avatar.contains(at)), gap: Math.round(copy.left - box.right), expected: Math.round(gap) }
   })
-  assert.deepEqual(hit, { avatarWider: true, avatarHit: true })
+  assert.equal(read.width, 56)
+  assert.equal(read.hit, true, 'the circle is cut')
+  assert.ok(read.expected > 0, `the identity has a gap: ${read.expected}`)
+  assert.equal(read.gap, read.expected, `the copy stands ${read.gap}px from the avatar, the gap is ${read.expected}px`)
 })
 
 test("the account menu's trigger shows the user's picture without the initial's disc under it", { skip }, async () => {

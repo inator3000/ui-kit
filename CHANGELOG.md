@@ -20,8 +20,9 @@ by repinning.
 - `RowTile` holding an avatar draws no tile either; with an icon or "+"
   it keeps it.
 - `AccountSettingsCard`: its 44px avatar place no longer clips an avatar to
-  an 11px rounded square, so a round avatar wider than the place stays
-  round; an application's own picture in `#avatar` is still clipped.
+  an 11px rounded square; it is as large as the avatar, so a round avatar
+  wider than 44px stays whole with the copy its 13px beside it. An
+  application's own picture in `#avatar` is still clipped to the 44px place.
 - The account menu's trigger and its "who" line: with the user's picture
   the initial's brand disc is no longer drawn under it.
 
