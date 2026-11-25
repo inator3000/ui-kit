@@ -84,10 +84,10 @@
                 <div class="ik-settings-list-detail__info">
                   <p class="ik-settings-list-detail__name">{{ item.name }}</p>
                   <p class="ik-settings-list-detail__meta">
-                    <span>{{ masked(item) }}</span><span>{{ statusLabel(item) }}</span><span>created {{ fullDate(item.created) }}</span>
+                    <span>{{ masked(item) }}</span><span>{{ word(item.status) }}</span><span>created {{ fullDate(item.created) }}</span>
                     <span>last used {{ momentAndRelative(item.last_used) }}</span>
                     <span v-if="item.status === 'expired' && item.expires">expired {{ momentAndRelative(item.expires) }}</span>
-                    <span v-else-if="item.status !== 'expired'">expires {{ momentAndRelative(item.expires) }}</span>
+                    <span v-else-if="item.status === 'active'">expires {{ momentAndRelative(item.expires) }}</span>
                   </p>
                   <slot name="details" :token="item" />
                 </div>

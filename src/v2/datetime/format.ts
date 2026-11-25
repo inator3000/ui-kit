@@ -421,8 +421,10 @@ export interface FormatRelativeOptions extends Pick<DateTimeFormatBaseOptions, '
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
 // Within these hours of now a moment is told in hours (or minutes), even
-// across midnight: "in 5 hours" at 23:30, not "tomorrow".
+// across midnight: "in 6 hours" at 23:30 for 05:00, not "tomorrow".
 const HOURS_SPAN = 6 * HOUR
+// Half a unit rounds away from now both ways: +2.5 h and −2.5 h are 3 hours.
+const roundAway = (x: number) => Math.sign(x) * Math.round(Math.abs(x))
 const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>()
 const dayNumber = (day: Pick<CalendarParts, 'year' | 'month' | 'day'>) => Date.UTC(day.year, day.month - 1, day.day) / 86_400_000
 
@@ -454,15 +456,18 @@ export function formatRelative(value: DateTimeInput, options: FormatRelativeOpti
     const sameDay = dayNumber(calendarParts(resolved.date, zone)) === today
     if (sameDay || Math.abs(ms) < HOURS_SPAN) {
       if (Math.abs(ms) < MINUTE) return words.format(0, 'second')
-      if (Math.abs(ms) < HOUR) return words.format(Math.round(ms / MINUTE), 'minute')
-      return words.format(Math.round(ms / HOUR), 'hour')
+      // The unit follows the rounded number: 59.5 minutes is "in 1 hour".
+      const minutes = roundAway(ms / MINUTE)
+      if (Math.abs(minutes) < 60) return words.format(minutes, 'minute')
+      return words.format(roundAway(ms / HOUR), 'hour')
     }
   }
   // A calendar day is that day; an instant, the day it falls on in the zone.
   const days = dayNumber(calendarParts(resolved.date, resolved.kind === 'day' ? 'UTC' : zone)) - today
   if (Math.abs(days) < 60) return words.format(days, 'day')
-  if (Math.abs(days) < 365) return words.format(Math.round(days / 30.4375), 'month')
-  return words.format(Math.round(days / 365.25), 'year')
+  const months = roundAway(days / 30.4375)
+  if (Math.abs(months) < 12) return words.format(months, 'month')
+  return words.format(roundAway(days / 365.25) || Math.sign(days), 'year')
 }
 
 export { SHORT_MONTHS as shortMonthNames }
