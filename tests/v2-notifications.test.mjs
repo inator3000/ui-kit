@@ -883,6 +883,8 @@ function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: tr
   const calls = []
   let current = 0
   let held = null
+  let holdGets = false
+  const heldGets = []
   const answer = () => ({
     events: [
       { key: 'maintenance.due', label: 'Maintenance due', description: '', channels: ticked[0] },
@@ -902,23 +904,32 @@ function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: tr
     calls,
     /** Answer the held save. */
     release() { held?.() },
+    /** From now on hold each read's answer until `releaseGets()`. */
+    holdReads() { holdGets = true },
+    /** Answer the held reads, with what the server had when each was sent. */
+    releaseGets() { heldGets.splice(0).forEach(answerRead => answerRead()) },
     /** Answer the next GET with `answers[index]`. */
     turn(index) { current = index },
     async get(path) {
       gets.push(path)
       calls.push('get')
       if (answers[current] === 'refuse') throw Object.assign(new Error('offline'), { status: 503 })
-      return answer()
+      const then = answer()
+      return holdGets ? new Promise(resolve => heldGets.push(() => resolve(then))) : then
     },
     async post() { return {} },
-    /** A save is held until `release()`; it ticks what it sent. */
+    /** A save is held until `release()`, which ticks what it sent: a read meanwhile answers the old ticks. */
     put(path, body) {
       calls.push('put')
-      for (const [key, channels] of Object.entries(body.events ?? {})) {
-        const at = key === 'maintenance.due' ? 0 : 1
-        ticked = Object.assign([...ticked], { [at]: { ...ticked[at], ...channels } })
-      }
-      return new Promise(resolve => { held = () => resolve(answer()) })
+      return new Promise(resolve => {
+        held = () => {
+          for (const [key, channels] of Object.entries(body.events ?? {})) {
+            const at = key === 'maintenance.due' ? 0 : 1
+            ticked = Object.assign([...ticked], { [at]: { ...ticked[at], ...channels } })
+          }
+          resolve(answer())
+        }
+      })
     },
   }
 }
@@ -1088,12 +1099,16 @@ test('the read at a boundary waits for a save on its way, so its answer cannot u
     digestPush.click()
     await flush()
     api.turn(1)
+    // A read sent now would answer the old tick, and arrive after the save's answer.
+    api.holdReads()
     t.mock.timers.tick(60 * 1000 + 1000)
     await flush()
     assert.deepEqual(api.calls, ['get', 'put'])
     api.release()
     await flush()
     assert.deepEqual(api.calls, ['get', 'put', 'get'])
+    api.releaseGets()
+    await flush()
     assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
     assert.equal(document.querySelectorAll('.ik-notification-prefs__channels')[1].querySelectorAll('input[type="checkbox"]')[1].checked, true)
   })
