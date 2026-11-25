@@ -466,9 +466,12 @@ before the preference existed. It needs no props or handlers:
 The choice is the page's preference (`useDateTimeFormat`, see
 [app-runtime.md](app-runtime.md#dates-and-times)): every kit component that
 shows a date, and every application date written with `formatDate`,
-`formatTime`, `formatDateTime`, `formatMonth` or `formatDayHeading`, changes at once. It lives in
-localStorage, which is per origin, so each application is set once in each
-browser; the card's subtitle says so. Props: `title` (default `Date & time`)
+`formatTime`, `formatDateTime`, `formatMonth` or `formatDayHeading`, changes at once. Signed in
+to a backend on backend-kit 2.8.0+ (through `kit.me()`), it is saved on the account. Before
+that it lives in localStorage, per origin. See
+[app-runtime.md](app-runtime.md#date-and-time-preferences-290-backend-kit-280). On v2, Settings →
+Account's Preferences group (`DateTimePreferencesGroup`) also offers the first day of the week and
+the time zone. Props: `title` (default `Date & time`)
 and `subtitle`. Place it directly after `Invites` (after `API tokens` where an
 app has no invites), before the application's own Settings blocks.
 

@@ -228,10 +228,42 @@ length) and `preference` (a format to use instead of the page's, for a
 preview).
 
 `useDateTimeFormat()` returns the preference as two writable refs, `time` and
-`date`; setting one stores it (`inator.timeFormat`, `inator.dateFormat` in
-localStorage, so per browser and per application) and another tab of the same
-application follows. `DateTimeFormatSettings` ([settings.md](settings.md#datetimeformatsettings))
+`date`. `DateTimeFormatSettings` ([settings.md](settings.md#datetimeformatsettings))
 is the card that offers it. `dateTimeFormatPreference()` reads it once.
+
+### Date and time preferences (2.9.0, backend-kit 2.8.0)
+
+The preference has four parts: the date format (Auto / Named / Dotted / ISO), the clock
+(Auto / 24h / 12h), the first day of the week (Auto / Mon / Sun / Sat) and the time zone
+(`null` is the browser's, else an IANA name). `@inator/ui-kit/v2` exports
+`useDateTimePreferences()` (writable refs `date`, `time`, `weekStart`, `timeZone`, plus
+`signedIn`, `saving`, `error`), `dateTimePreferences()` (one read), `firstDayOfWeek()` and
+`preferredTimeZone()`. Every v2 date goes through the one formatter (`formatDate`,
+`formatTime`, `formatDateTime`, `formatShortDay`, `formatMonth`, `formatDayHeading`), and every
+instant is shown in the chosen zone. `DateInput`'s calendar starts its week on the chosen day.
+Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
+unless `:preferences="false"`.
+
+Where the preference is kept:
+
+- **Before sign-in**, or with a backend before backend-kit 2.8.0: in this browser, in
+  localStorage (`inator.dateFormat`, `inator.timeFormat`, `inator.weekStart`, `inator.timeZone`,
+  per origin). Another tab of the same application follows.
+- **Signed in**, with a backend that mounts backend-kit's `create_preferences_router` and
+  `preferences_me_extra`: on the account. The kit's `kit.me()` reads `/auth/me`'s `preferences`
+  and calls `connectAccountPreferences`, so each change is a `PATCH /auth/preferences`. Every
+  browser shows the same, and the server writes notification dates (inbox, push, ntfy) the same
+  way. A refused save puts the previous choice back and shows its error. Signing out goes back to
+  the browser's choice.
+- **Once per browser**, the first signed-in load moves this browser's own choice (for example a
+  `inator.dateFormat` set before 2.9.0) to the account, for each part the account still has on
+  Auto. It then sets `inator.dateTimePreferences.migrated`. The browser's zone and locale are
+  sent as `detected_time_zone` / `detected_locale` whenever they differ, so the server's Auto
+  matches the browser's.
+
+An application that does not use `kit.me()` calls `connectAccountPreferences({ preferences,
+save })` itself after loading `/auth/me`, and `disconnectAccountPreferences()` on sign-out. The
+kit's auth store already does the latter.
 
 ```ts
 import { formatDate, formatDateTime } from '@inator/ui-kit'

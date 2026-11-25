@@ -7,7 +7,7 @@
     <SettingsRow label="Time" description="Auto follows the browser's language.">
       <SegmentedPicker v-model="time" :options="timeOptions" aria-label="Time format" fit="content" size="small" />
     </SettingsRow>
-    <SettingsRow label="First day of the week" :description="weekDescription" layout="stacked">
+    <SettingsRow label="First day of the week" :description="weekDescription">
       <SegmentedPicker v-model="weekStart" :options="weekOptions" aria-label="First day of the week" fit="content" size="small" />
     </SettingsRow>
     <SettingsRow label="Time zone" :description="zoneDescription" :control-id="ids.zone" layout="stacked">
