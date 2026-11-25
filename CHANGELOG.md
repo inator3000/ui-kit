@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 2.10.0 — 2026-11-25
+
+A minor release: the keyboard moves over every list the same way (arrows,
+Home/End, one Tab stop per list, a grid by its columns), "Select all 214"
+picks the whole search a paged list finds and says what an action goes by,
+and a settings link opens Settings on one field, marked and focused.
+`CardRows` rows that open something become one Tab stop per list on
+repinning (`keys: false` keeps one per row). Deprecated, still working:
+`loadedOf` and "Select all loaded". 2.9.0 is taken by the date and time
+preferences (#338).
+
 ### Added
 
 - `useListKeys`: the keyboard over a list's items, the same in every list.
