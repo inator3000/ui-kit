@@ -4,7 +4,7 @@
       <template #description>Now: <span class="ik-datetime-prefs__now">{{ example }}</span></template>
       <Select :id="ids.date" v-model="date" :options="dateOptions" />
     </SettingsRow>
-    <SettingsRow label="Time" description="Auto follows the browser's language.">
+    <SettingsRow label="Time" :description="timeDescription">
       <SegmentedPicker v-model="time" :options="timeOptions" aria-label="Time format" fit="content" size="small" />
     </SettingsRow>
     <SettingsRow label="First day of the week" :description="weekDescription">
@@ -21,7 +21,10 @@
 // Settings → Account → Preferences: how dates and times are written. The
 // date format (each named by today written in it), the clock, the first day
 // of a calendar's week and the time zone, each a settings row with its
-// control at the row's end; each saves as it changes. No line under the
+// control at the row's end; each saves as it changes. On Auto a row's hint
+// says what Auto is here and where it comes from ("Auto: 24h, from
+// browser's language"); a chosen value is in its control and has no hint.
+// Date format's hint is today in it. No line under the
 // heading unless the application gives one (`description`). Signed
 // in (backend-kit 2.8.0+, through the kit's `kit.me()`), they are the
 // account's, the same in every browser and in what the server sends (push,
@@ -76,7 +79,20 @@ const weekOptions: SegmentOption<WeekStart>[] = [
   { value: 'sun', label: 'Sun' },
   { value: 'sat', label: 'Sat' },
 ]
-const weekDescription = computed(() => `Where calendars start. Auto: ${WEEKDAY_NAMES[localeFirstDayOfWeek()]}, as the browser's language has it.`)
+const FROM_LANGUAGE = 'from browser\'s language'
+// Auto's clock is the one the formatters' default locale writes.
+const localeClock = (() => {
+  try {
+    const cycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle
+    return cycle === 'h11' || cycle === 'h12' ? '12h' : '24h'
+  } catch {
+    return null
+  }
+})()
+const timeDescription = computed(() => (time.value === 'auto' && localeClock ? `Auto: ${localeClock}, ${FROM_LANGUAGE}` : ''))
+const weekDescription = computed(() => (weekStart.value === 'auto'
+  ? `Auto: ${WEEKDAY_NAMES[localeFirstDayOfWeek()]}, ${FROM_LANGUAGE}`
+  : ''))
 
 const browserZone = browserTimeZone()
 const AUTO_ZONE = 'auto'
@@ -98,9 +114,7 @@ const zone = computed<string | null>({
     timeZone.value = !next || next === AUTO_ZONE ? null : next
   },
 })
-const zoneDescription = computed(() => (timeZone.value
-  ? 'Times are shown on this zone\'s clock.'
-  : 'Times follow the device\'s zone.'))
+const zoneDescription = computed(() => (!timeZone.value && browserZone ? `Auto: ${browserZone}, from this device` : ''))
 const example = computed(() => formatDateTime(now.value))
 </script>
 

@@ -12,6 +12,12 @@
 - `DateTimePreferencesGroup` has no line under its heading by default ("How
   dates and times are written, in every browser you sign in from and in
   notifications."); `description` still gives one.
+- `DateTimePreferencesGroup`'s hints are short and say what Auto is in this
+  browser: Time "Auto: 24h, from browser's language" (the clock the
+  formatters write), First day of the week "Auto: Sunday, from browser's
+  language", Time zone "Auto: Europe/Kyiv, from this device". A row set to a
+  value other than Auto has no hint (the value is in its control). Date
+  format keeps "Now: …".
 
 ## 2.16.0 — 2026-11-25
 

@@ -259,7 +259,11 @@ and minutes. Settings → Account → API tokens writes a token's expiry and las
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
 unless `:preferences="false"`. Each of its rows (Date format, Time, First day of the week, Time
 zone) has its control at the row's end, as other settings rows; on a phone a field goes under its
-name. It has no line under its heading unless the application gives one (`description`).
+name. Date format's hint is the time now in it ("Now: …"). On Auto, Time's, First day of the
+week's and Time zone's hints say what Auto is in this browser and where it comes from ("Auto: 24h,
+from browser's language", "Auto: Sunday, from browser's language", "Auto: Europe/Kyiv, from this
+device"); a chosen value shows in its control and the row has no hint. It has no line under its
+heading unless the application gives one (`description`).
 
 Where the preference is kept:
 
