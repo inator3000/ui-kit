@@ -28,10 +28,12 @@ builds on.
   an action by search, below). With `partial`, Select all then picks every
   row the search finds, loaded or not. Off, Select all picks the loaded
   rows only.
-- `options.search`: what the search is (any value; compared by `===` after
-  `toValue`, so a string or a computed key). A new search ends "all": what
-  it picked is picked no more; rows picked one by one that are still found
-  stay picked.
+- `options.search`: what the search is: a ref, a computed, or a getter of
+  its words and filters (a getter may build a new object on each read, as
+  the parameters a page sends for its list). "All" ends when what it reads
+  changes, not on each read: what Select all picked is picked no more; rows
+  picked one by one that are still found stay picked. Leave out the page or
+  cursor: with them a page appended would end "all".
 
 It returns:
 

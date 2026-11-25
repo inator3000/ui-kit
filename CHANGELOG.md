@@ -10,8 +10,7 @@ picks the whole search a paged list finds and says what an action goes by,
 and a settings link opens Settings on one field, marked and focused.
 `CardRows` rows that open something become one Tab stop per list on
 repinning (`keys: false` keeps one per row). Deprecated, still working:
-`loadedOf` and "Select all loaded". 2.9.0 is taken by the date and time
-preferences (#338).
+`loadedOf` and "Select all loaded".
 
 ### Added
 

@@ -15,9 +15,11 @@ export type RowSelectionOptions = {
    */
   matchAll?: boolean
   /**
-   * What the search is (its words and filters, any value compared by `===`
-   * after `toValue`). A new search ends `all`: what was picked by it is
-   * picked no more, the loaded rows still found and picked one by one stay.
+   * What the search is: a ref, a computed or a getter of its words and
+   * filters (a getter may build a new object on each read). `all` ends when
+   * what it reads changes: what Select all picked is picked no more, the
+   * loaded rows still found and picked one by one stay. Leave out the page
+   * or cursor: a page appended would end `all`.
    */
   search?: MaybeRefOrGetter<unknown>
   /** @deprecated The words of `loadedOf` ("8 loaded of 214"); a bar with `matchAll` says "Select all 214" instead. */
