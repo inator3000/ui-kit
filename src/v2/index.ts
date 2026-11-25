@@ -40,6 +40,8 @@ export { default as RadioGroup } from './components/RadioGroup.vue'
 export { default as Radio } from './components/Radio.vue'
 export { default as SegmentedPicker } from './components/SegmentedPicker.vue'
 export { default as SortChip } from './components/SortChip.vue'
+export { default as QuickChips } from './components/QuickChips.vue'
+export type { QuickChipOption } from './components/quickChips'
 export { default as SortDirectionButton } from './components/SortDirectionButton.vue'
 export { default as SelectionBar } from './components/SelectionBar.vue'
 export type { SegmentOption } from './components/segmentedPicker'
@@ -515,7 +517,7 @@ export type { Reorder, ReorderLists, ReorderListsOptions, ReorderOptions, Reorde
 export { useStoredChoice } from './composables/useStoredChoice'
 export { readStoredChoice, writeStoredChoice } from './runtime/storedChoice'
 export type { StoredChoiceValue } from './runtime/storedChoice'
-export { addLocalDays, localDateKey, localDayRange, parseLocalDate } from './runtime/dates'
+export { addLocalDays, addLocalYears, localDateKey, localDayRange, parseLocalDate } from './runtime/dates'
 export type { LocalDateKey, LocalDayRange } from './runtime/dates'
 
 // The API client's error and the words for a failed request, one module for

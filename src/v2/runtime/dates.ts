@@ -50,6 +50,23 @@ export function addLocalDays(key: LocalDateKey, days: number): LocalDateKey | nu
   return localDateKey(date)
 }
 
+/**
+ * The day `years` calendar years after (or before, when negative) the day
+ * `key` names: a warranty's end from the day it was bought. 29 February
+ * lands on 28 February in a year without one.
+ */
+export function addLocalYears(key: LocalDateKey, years: number): LocalDateKey | null {
+  const date = parseLocalDate(key)
+  if (!date || !Number.isInteger(years)) return null
+  const year = date.getFullYear() + years
+  const month = date.getMonth()
+  const last = new Date(2000, 0, 1)
+  last.setFullYear(year, month + 1, 0)
+  const out = new Date(2000, 0, 1)
+  out.setFullYear(year, month, Math.min(date.getDate(), last.getDate()))
+  return localDateKey(out)
+}
+
 export interface LocalDayRange {
   /** Local midnight at the start of the first day, as an ISO instant. */
   readonly since: string

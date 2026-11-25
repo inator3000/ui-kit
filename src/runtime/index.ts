@@ -12,6 +12,7 @@ export {
 } from './numbers'
 export {
   addLocalDays,
+  addLocalYears,
   localDateKey,
   localDayRange,
   parseLocalDate,

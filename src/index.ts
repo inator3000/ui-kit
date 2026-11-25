@@ -182,6 +182,7 @@ export {
   readStoredChoice,
   writeStoredChoice,
   addLocalDays,
+  addLocalYears,
   localDateKey,
   localDayRange,
   parseLocalDate,
