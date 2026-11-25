@@ -1,0 +1,75 @@
+import assert from './support/assert.mjs'
+import test, { after, before } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+
+// An avatar in one of the kit's icon places is drawn as itself: round for a
+// person, a rounded square for a workspace. Settings → Account's Profile
+// row showed the user's round avatar inside the icon tile's rounded-square
+// frame (Misaka): the tile had been hidden under the rounded-square avatar
+// people had before they became round. An ordinary icon keeps its tile.
+after(closeBrowser)
+
+let page
+before(async () => {
+  if (skip) return
+  page = await openPage('../fixtures/v2-avatar-slot-page.mjs')
+  await page.waitForSelector('button .ik-app-account__avatar > .ik-avatar')
+  await page.waitForSelector('[data-place="card"] .ik-avatar')
+})
+
+// Whether the element draws anything around what it holds: a visible
+// border or a background.
+const frameOf = selector => page.evaluate((selector) => {
+  const element = document.querySelector(selector)
+  if (!element) throw new Error(`no ${selector}`)
+  const style = getComputedStyle(element)
+  const alpha = (color) => {
+    const parts = color.match(/[\d.]+/g)?.map(Number) ?? []
+    return color.startsWith('rgba') || color.includes('/') ? parts.at(-1) : (parts.length ? 1 : 0)
+  }
+  const sides = ['Top', 'Right', 'Bottom', 'Left']
+  const border = sides.some(side => style[`border${side}Style`] !== 'none'
+    && parseFloat(style[`border${side}Width`]) > 0
+    && alpha(style[`border${side}Color`]) > 0)
+  const background = alpha(style.backgroundColor) > 0 || style.backgroundImage !== 'none'
+  return { border, background }
+}, selector)
+
+test('Settings → Account: the Profile row shows the avatar without the icon tile around it', { skip }, async () => {
+  const slot = '[data-place="account-page"] .ik-settings-row__icon'
+  assert.ok(await page.$(`${slot} > .ik-avatar.ik-avatar--circle`), 'the round avatar is in the icon place')
+  assert.deepEqual(await frameOf(slot), { border: false, background: false })
+})
+
+test("a workspace's avatar in a settings row has no tile around it either", { skip }, async () => {
+  assert.deepEqual(await frameOf('[data-place="workspace-row"] .ik-settings-row__icon'), { border: false, background: false })
+})
+
+test('a settings row with an ordinary icon keeps its tile', { skip }, async () => {
+  assert.deepEqual(await frameOf('[data-place="icon-row"] .ik-settings-row__icon'), { border: true, background: true })
+})
+
+test("a row tile holding an avatar draws no tile; one holding '+' does", { skip }, async () => {
+  assert.deepEqual(await frameOf('[data-place="avatar-tile"] .ik-row__tile'), { border: false, background: false })
+  assert.deepEqual(await frameOf('[data-place="plus-tile"] .ik-row__tile'), { border: true, background: true })
+})
+
+test("the account card's avatar place does not cut a round avatar wider than it into a rounded square", { skip }, async () => {
+  // A point inside the 56px circle, beyond the 44px place's right edge:
+  // the avatar is hit there unless the place clips it.
+  const hit = await page.evaluate(() => {
+    const avatar = document.querySelector('[data-place="card"] .ik-avatar')
+    const place = avatar.parentElement.getBoundingClientRect()
+    const box = avatar.getBoundingClientRect()
+    const y = box.top + box.height / 2
+    const x = place.right + (box.right - place.right) / 2
+    const at = document.elementFromPoint(x, y)
+    return { avatarWider: box.width > place.width, avatarHit: Boolean(at && avatar.contains(at)) }
+  })
+  assert.deepEqual(hit, { avatarWider: true, avatarHit: true })
+})
+
+test("the account menu's trigger shows the user's picture without the initial's disc under it", { skip }, async () => {
+  assert.ok(await page.$('button .ik-app-account__avatar > .ik-avatar.ik-avatar--circle'))
+  assert.deepEqual(await frameOf('button .ik-app-account__avatar'), { border: false, background: false })
+})
