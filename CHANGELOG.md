@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## 2.11.0 — 2026-11-25
+
+A minor release: a definition edited as text can be YAML as well as JSON.
+The CodeEditor draws and folds YAML, and a new entry,
+`@inator/ui-kit/data-format`, reads and writes the same data both ways
+(js-yaml, now a dependency of the kit). No prop or export is removed; a
+JSON field is as before.
+
+### Added
+
+- `@inator/ui-kit/data-format`: `parseData(text, 'yaml' | 'json')` gives
+  the value or the problem with its line and column ("Line 4, column 3:
+  bad indentation of a mapping entry"); `stringifyData(value, format)` and
+  `convertData(text, from, to)`; `locateKey(text, path)` and
+  `lineAt(text, offset)` for a server's problem to name its line. YAML reads
+  JSON (as `JSON.parse` reads it). Unquoted, only what JSON writes is a
+  number, `true`, `false` or `null`: `no`, `on`, `1.10`, `~` and a date stay
+  text. A key given twice, anchors and aliases are refused. Written YAML
+  keeps the keys' order, has no anchors, folds no line, and quotes a word
+  another reader would take for something else (`'1.10'`, `'no'`).
+- `CodeEditor` `language: 'yaml'`: keys, strings, numbers, literals and
+  comments in their colours (a word drawn as `data-format` reads it), each
+  block folded from the gutter by its indentation, and `format()` writing
+  the YAML anew (`false`, nothing changed, when the text has a comment or
+  does not read). The `language` prop now changes the field's language
+  where it is.
+- Comments take `--color-text-dim` in italics; anchors, tags and block-scalar
+  marks `--color-brand`.
+
+### Dependencies
+
+- `js-yaml` (`^4.1.0`) is a dependency, external to the kit's build: npm
+  installs it with the kit and the application bundles it, in the lazy chunk
+  of the code field or `data-format`.
+
 ## 2.10.0 — 2026-11-25
 
 A minor release: the keyboard moves over every list the same way (arrows,
