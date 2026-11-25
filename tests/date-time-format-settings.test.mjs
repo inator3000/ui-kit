@@ -114,3 +114,19 @@ test('FilterDateRange writes its days in the page date format', async () => {
   await settle()
   assert.deepEqual(fields(), ['24 Oct 2026', '31 Oct 2026'])
 })
+
+test('signed in, the card says the choice is the account\'s, not this browser\'s', async () => {
+  const { connectAccountPreferences, disconnectAccountPreferences } = await loadModule('/dist/v2.js')
+  const account = { date_format: 'auto', clock: 'auto', week_start: 'auto', time_zone: null, detected_time_zone: 'UTC', detected_locale: 'en-US' }
+  await connectAccountPreferences({ preferences: account, save: async patch => ({ ...account, ...patch }), timeZone: 'UTC', locale: 'en-US' })
+  try {
+    mounted = mount(Page)
+    await settle()
+    assert.match(document.body.textContent, /Saved on your account/)
+    assert.doesNotMatch(document.body.textContent, /Saved in this browser/)
+  } finally {
+    disconnectAccountPreferences()
+  }
+  await settle()
+  assert.match(document.body.textContent, /Saved in this browser for this app only/)
+})
