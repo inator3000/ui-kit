@@ -241,6 +241,10 @@ The preference has four parts: the date format (Auto / Named / Dotted / ISO), th
 `preferredTimeZone()`. Every v2 date goes through the one formatter (`formatDate`,
 `formatTime`, `formatDateTime`, `formatShortDay`, `formatMonth`, `formatDayHeading`), and every
 instant is shown in the chosen zone. `DateInput`'s calendar starts its week on the chosen day.
+`todayKey()` is today's `yyyy-MM-dd` on that zone's clock: the day `formatDayHeading` calls Today
+and the calendar marks. The runtime's `localDateKey()` / `localDayRange()` stay on the device's
+clock, so use `todayKey()` where "today" must agree with the dates the page shows (a default
+due day, a query for today's entries).
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
 unless `:preferences="false"`.
 

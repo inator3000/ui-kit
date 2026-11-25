@@ -48,9 +48,8 @@
 // to the week's ends, Enter or Space picks; days outside `min`–`max` are
 // off. Values are `yyyy-MM-dd` calendar days.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
-import { formatDate, formatMonth } from './format'
+import { formatDate, formatMonth, todayKey } from './format'
 import { firstDayOfWeek } from './preferences'
-import { localDateKey } from '../runtime/dates'
 
 const props = withDefaults(defineProps<{
   modelValue?: string | null
@@ -97,8 +96,16 @@ function addMonths(key: string, months: number): string {
   return keyOf(date)
 }
 
-const today = localDateKey() ?? keyOf(new Date())
-const focused = ref(props.modelValue && dateOf(props.modelValue) ? props.modelValue : today)
+// Today on the page's zone's clock (the chosen one, else the browser's): the
+// day the date headings call Today.
+const today = computed(() => todayKey())
+// The focused day never leaves min–max: a day that is off cannot hold focus.
+function clamp(key: string): string {
+  if (props.min && key < props.min) return props.min
+  if (props.max && key > props.max) return props.max
+  return key
+}
+const focused = ref(clamp(props.modelValue && dateOf(props.modelValue) ? props.modelValue : today.value))
 watch(() => props.modelValue, (value) => { if (value && dateOf(value)) focused.value = value })
 
 const start = computed(() => props.firstDay ?? firstDayOfWeek())
@@ -145,7 +152,7 @@ function canStep(months: number): boolean {
   return true
 }
 function step(months: number) {
-  focused.value = addMonths(focused.value, months)
+  focused.value = clamp(addMonths(focused.value, months))
 }
 function pick(key: string) {
   if (outside(key)) return
@@ -172,7 +179,7 @@ function onKeydown(event: KeyboardEvent) {
   const move = moves[event.key]
   if (!move) return
   event.preventDefault()
-  focused.value = move()
+  focused.value = clamp(move())
   focusDay()
 }
 

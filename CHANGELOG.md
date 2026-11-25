@@ -22,7 +22,9 @@ browser as before.
   browser's, or a searchable IANA zone). Each part saves as it changes; a
   refused save puts the previous choice back and says so.
 - `@inator/ui-kit/v2`: `useDateTimePreferences()`, `dateTimePreferences()`,
-  `firstDayOfWeek()`, `preferredTimeZone()`, `connectAccountPreferences()`,
+  `firstDayOfWeek()`, `preferredTimeZone()`, `todayKey()` (today on the
+  chosen zone's clock, the day the headings call Today; `localDateKey()`
+  stays the device's), `connectAccountPreferences()`,
   `disconnectAccountPreferences()`, `DateCalendar`, and the formatters
   (`formatDate`, `formatTime`, `formatDateTime`, `formatShortDay`,
   `formatMonth`, `formatDayHeading`) on the v2 entry.

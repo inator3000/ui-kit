@@ -316,10 +316,20 @@ export function formatDayHeading(value: DateTimeInput, options: FormatDayHeading
   if (resolved.kind === 'empty') return empty
   if (resolved.kind === 'invalid') return resolved.text || empty
   const key = dayKey(calendarParts(resolved.date, resolved.timeZone))
-  const todayKey = dayKey(calendarParts(new Date(now), options.timeZone ?? preferredTimeZone()))
-  if (key === todayKey) return today
-  if (key === addLocalDays(todayKey, -1)) return yesterday
+  const current = todayKey(now, options.timeZone)
+  if (key === current) return today
+  if (key === addLocalDays(current, -1)) return yesterday
   return formatDate(value, { ...options, weekday: true })
+}
+
+/**
+ * The day it is at `now` (default: now) on the page's zone's clock, as
+ * `yyyy-MM-dd`: the chosen zone's (Settings → Account → Preferences), else
+ * the browser's. It is the day `formatDayHeading` calls Today and the
+ * calendar marks; the runtime's `localDateKey()` is the device's own.
+ */
+export function todayKey(now: number | Date = Date.now(), timeZone?: string): string {
+  return dayKey(calendarParts(new Date(now), timeZone ?? preferredTimeZone()))
 }
 
 export interface FormatShortDayOptions extends DateTimeFormatBaseOptions {

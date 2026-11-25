@@ -136,6 +136,7 @@ export {
   formatMonth,
   formatShortDay,
   formatTime,
+  todayKey,
 } from './datetime/format'
 export type {
   CalendarParts,
