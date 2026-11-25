@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 2.12.0 — 2026-11-25
+
+A minor release: quick picks under a field, as thinginator's purchase dates
+use them (Bought on: Today, Yesterday; Warranty until: +1y, +2y from the day
+it was bought), and a date that many calendar years on. Additive: no prop or
+export is removed.
+
 ### Added
 
 - v2 `QuickChips`: quick picks under a field, each a button that sets it in
