@@ -7,10 +7,12 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // out from the card it sits on, in a dark and a light theme. Without one,
 // "Remove" was bold text on the card until hovered. Hover still changes
 // it (a neutral or a red tint), the frame is there in both states so the
-// button keeps its size, and a disabled one stays faded.
+// button keeps its size, and a disabled one stays faded. One shown as its
+// icon alone (a row's ⋮) keeps no frame: the glyph reads as a control, and
+// PageHeader promises its ⋮ no frame at rest.
 after(closeBrowser)
 
-const IDS = ['rename', 'unlink', 'remove', 'off']
+const IDS = ['rename', 'unlink', 'remove', 'off', 'more', 'drop']
 
 const measure = page => page.evaluate((ids) => {
   // Computed colours: rgb(), rgba() or color(srgb …) (what color-mix() gives).
@@ -54,6 +56,8 @@ const measure = page => page.evaluate((ids) => {
     out[id] = {
       // The frame against the card around the button, and the button's own fill against it.
       frame: round(ratio(border, card)),
+      // How much redder than green the frame is as seen: a red tint's frame is red, not grey.
+      red: round(border[0] - border[1]),
       fill: round(ratio(fill, card)),
       paint: `${style.borderTopColor} ${style.backgroundColor} ${style.color}`,
       borderWidth: style.borderTopWidth,
@@ -71,6 +75,7 @@ test('a quiet button at rest has a frame that stands out from its card, in a dar
   await page.waitForSelector('#remove')
   const dark = await measure(page)
   await page.evaluate(() => window.lightTheme())
+  await page.waitForTimeout(300) // the buttons' colour transitions
   const light = await measure(page)
   await page.close()
   for (const [theme, m] of [['dark', dark], ['light', light]]) {
@@ -93,6 +98,12 @@ test('hovering a quiet button still changes its look, and its frame keeps its si
     await page.waitForTimeout(250)
     hovered[id] = (await measure(page))[id]
   }
+  // Pressed (held): firmer still, the same box.
+  await page.hover('#remove')
+  await page.mouse.down()
+  await page.waitForTimeout(250)
+  const pressed = (await measure(page)).remove
+  await page.mouse.up()
   await page.mouse.move(0, 0)
   await page.waitForTimeout(250)
   const back = await measure(page)
@@ -103,6 +114,12 @@ test('hovering a quiet button still changes its look, and its frame keeps its si
     assert.deepEqual(hovered[id].box, rest[id].box, `${id}: its box moved or resized under the pointer`)
     assert.ok(hovered[id].frame >= 1.5, `${id}: hovered, a frame of ${hovered[id].frame}:1`)
   }
+  for (const id of ['unlink', 'remove']) {
+    assert.ok(hovered[id].red > 0.15, `${id}: a hovered red button in a grey frame (${hovered[id].paint})`)
+  }
+  assert.ok(rest.remove.red < 0.05, `remove: red at rest (${rest.remove.paint})`)
+  assert.ok(pressed.fill > hovered.remove.fill, `remove: pressed ${pressed.fill}:1, hovered ${hovered.remove.fill}:1`)
+  assert.ok(pressed.red > 0.15, `remove: pressed in a grey frame (${pressed.paint})`)
   assert.deepEqual(back, rest, 'leaving the row puts every button back as it was')
 })
 
@@ -117,4 +134,23 @@ test('a disabled quiet button stays faded, at rest and under the pointer', { ski
   assert.ok(rest.off.opacity < 0.6, `disabled at opacity ${rest.off.opacity}`)
   assert.ok(rest.off.frame < rest.remove.frame, `a disabled frame of ${rest.off.frame}:1, an enabled one ${rest.remove.frame}:1`)
   assert.equal(hovered.off.paint, rest.off.paint, 'a disabled one reacts to the pointer')
+})
+
+test('a quiet button shown as its icon alone has no frame, at rest or under the pointer', { skip }, async () => {
+  const page = await open()
+  await page.waitForSelector('#drop')
+  const rest = await measure(page)
+  const hovered = {}
+  for (const id of ['more', 'drop']) {
+    await page.hover(`#${id}`)
+    await page.waitForTimeout(250)
+    hovered[id] = (await measure(page))[id]
+  }
+  await page.close()
+  for (const id of ['more', 'drop']) {
+    assert.equal(rest[id].frame, 1, `${id}: a frame of ${rest[id].frame}:1 at rest`)
+    assert.ok(hovered[id].fill > rest[id].fill, `${id}: no tint under the pointer`)
+    // The tint shows through the transparent border; a frame of its own would be firmer than the fill.
+    assert.ok(hovered[id].frame <= hovered[id].fill, `${id}: hovered, a frame of ${hovered[id].frame}:1 on a fill of ${hovered[id].fill}:1`)
+  }
 })
