@@ -40,7 +40,7 @@ shows, replaces and withdraws notifications by tag.
    <script setup lang="ts">
    import { PushNotificationsRow, usePushNotifications } from '@inator/ui-kit/v2'
    import { api } from '@/api'
-   const push = usePushNotifications({ api: api.transport, basePath: '/push' })
+   const push = usePushNotifications({ api: api.transport, basePath: '/push', devices: true })
    </script>
 
    <template>
@@ -51,8 +51,11 @@ shows, replaces and withdraws notifications by tag.
    </template>
    ```
 
-   The device list needs backend-kit 2.9.0 (its device routes) and an API
-   client with `patch` and `delete` (`context.transport` has them).
+   The device list needs backend-kit 2.9.0 (its device routes), `devices:
+   true` and an API client with `patch` and `delete` (`context.transport`
+   has them). Without `devices` the subscribe body is the one a backend
+   before 2.9.0 accepts (it answers 422 to unknown fields): leave it out
+   until the backend is on 2.9.0.
 
 ## `usePushNotifications(options)`
 
@@ -69,7 +72,7 @@ shows, replaces and withdraws notifications by tag.
 | `deviceHash` | SHA-256 (hex) of this browser's endpoint while it is subscribed; the device list marks "This device" by it |
 | `listDevices()`, `renameDevice(id, name)`, `removeDevice(device)`, `sendTestTo(id)` | the device routes (`{basePath}/devices`); each throws what the request threw. `removeDevice` of this browser's own device is `disable()` |
 
-Each subscribe sends the device's name as its browser and system make it
+With `devices: true` each subscribe sends the device's name as its browser and system make it
 (`pushDeviceName()`: "Chrome · Android", "Safari · iOS", "Firefox ·
 Windows"; an iPad asking for the desktop site is iPadOS). The backend keeps
 it while the device has no name, so a rename stays.

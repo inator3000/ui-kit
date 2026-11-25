@@ -94,7 +94,9 @@
 // on its next visit); on this device it turns notifications off, as the
 // switch does. A device the push service reports gone is pruned by the
 // backend and leaves the list. Texts are English unless `labels` overrides
-// them; `{name}` and `{when}` are filled in.
+// them; `{name}` and `{when}` are filled in. The `push` it is given is made
+// with `usePushNotifications({ devices: true })` (backend-kit 2.9.0+), so the
+// devices are named and a removed one stays off.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { confirmAction } from '../confirm'
 import { formatDateTime, formatRelative, todayKey } from '../datetime/format'

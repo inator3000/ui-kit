@@ -137,7 +137,7 @@ afterEach(async () => {
 
 test('enable asks once, subscribes with the server key and gives the backend the subscription', async () => {
   const api = backend()
-  const push = usePushNotifications({ api, immediate: false })
+  const push = usePushNotifications({ api, immediate: false, devices: true })
   const enabling = push.enable()
   // Asked before enable() awaits anything: Safari shows the prompt only
   // inside the click that asked.
@@ -196,7 +196,7 @@ test('on start a granted device re-sends its subscription, so a pruned one comes
   const endpoint = browser.current.endpoint
 
   const api = backend()
-  const push = usePushNotifications({ api })
+  const push = usePushNotifications({ api, devices: true })
   await settle()
   assert.deepEqual(api.posted('/push/subscribe').map(body => [body.endpoint, body.resume]), [[endpoint, true]])
   assert.equal(push.subscribed.value, true)
@@ -207,7 +207,7 @@ test('on start a device removed from another device stays off and drops its subs
   const endpoint = browser.current.endpoint
 
   const api = backend({ removed: new Set([endpoint]) })
-  const push = usePushNotifications({ api })
+  const push = usePushNotifications({ api, devices: true })
   await settle()
   assert.deepEqual(browser.unsubscribed, [endpoint])
   assert.equal(browser.current, null)
@@ -237,8 +237,24 @@ test('the subscription it sends names the device by its browser and system', asy
   Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', configurable: true })
   try {
     const api = backend()
-    await usePushNotifications({ api, immediate: false }).enable()
+    await usePushNotifications({ api, immediate: false, devices: true }).enable()
     assert.equal(api.posted('/push/subscribe')[0].name, 'Chrome · Android')
+  } finally {
+    Object.defineProperty(navigator, 'userAgent', { value: realAgent, configurable: true })
+  }
+})
+
+test('without devices the subscription is the body a backend before the device list accepts', async () => {
+  const realAgent = navigator.userAgent
+  Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', configurable: true })
+  try {
+    const api = backend()
+    await usePushNotifications({ api, immediate: false }).enable()
+    usePushNotifications({ api })
+    await settle()
+    // backend-kit before 2.9.0 refuses any other field with 422.
+    for (const body of api.posted('/push/subscribe')) assert.deepEqual(Object.keys(body).sort(), ['endpoint', 'expirationTime', 'keys'])
+    assert.equal(api.posted('/push/subscribe').length, 2)
   } finally {
     Object.defineProperty(navigator, 'userAgent', { value: realAgent, configurable: true })
   }
@@ -389,12 +405,12 @@ const button = (row, words) => [...row.querySelectorAll('button')].find(item => 
 
 async function listWithThisDevice(extra = {}) {
   const api = backend(extra)
-  const push = usePushNotifications({ api, immediate: false })
+  const push = usePushNotifications({ api, immediate: false, devices: true })
   await push.enable()
   const now = Date.now()
   api.devices = [
     { id: 'laptop', name: 'Firefox · Linux', created_at: new Date(now - 3 * DAY).toISOString(), last_sent_at: null, endpoint_sha256: sha256('https://updates.push.services.mozilla.com/x') },
-    { id: 'phone', name: 'Chrome · Android', created_at: new Date(now - 3 * DAY).toISOString(), last_sent_at: new Date(now - 60_000).toISOString(), endpoint_sha256: sha256(browser.current.endpoint) },
+    { id: 'phone', name: 'Chrome · Android', created_at: new Date(now - 3 * DAY).toISOString(), last_sent_at: new Date(now).toISOString(), endpoint_sha256: sha256(browser.current.endpoint) },
   ]
   mounted = mount(PushDeviceList, { push })
   await settle()
@@ -404,8 +420,7 @@ async function listWithThisDevice(extra = {}) {
 test('the list marks this device and tells when each was added and last sent', async () => {
   await listWithThisDevice()
   const [first, second] = rows()
-  assert.match(rowText(first), /^Chrome · Android This device Added 3 days ago · last sent (today|\d+ (minute|second)s? ago)/)
-  assert.match(rowText(first), /last sent today/)
+  assert.match(rowText(first), /^Chrome · Android This device Added 3 days ago · last sent today/)
   assert.match(rowText(second), /^Firefox · Linux Added 3 days ago · nothing sent yet/)
   assert.doesNotMatch(rowText(second), /This device/)
 })

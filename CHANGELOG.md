@@ -5,15 +5,16 @@
 ## 2.15.0 — 2026-11-25
 
 A minor release: "Send a test" on a device reaches that device only, and
-`PushDeviceList` lists the user's devices under the switch. Needs
-backend-kit 2.9.0 for the device routes; an application adds the list
-under its `PushNotificationsRow`.
+`PushDeviceList` lists the user's devices under the switch. Nothing changes
+for a backend before backend-kit 2.9.0 unless the application opts in: the
+list needs backend-kit 2.9.0 and `usePushNotifications({ devices: true })`.
 
 ### Fixed
 
 - `usePushNotifications().sendTest()` sends this browser's endpoint, so the
   backend tests this device alone. It asked for a test on every device of
-  the user: "Send a test" on a phone also rang the laptop.
+  the user: "Send a test" on a phone also rang the laptop. A backend before
+  backend-kit 2.9.0 ignores the body and tests every device, as before.
 
 ### Added
 
@@ -24,10 +25,12 @@ under its `PushNotificationsRow`.
   while it is offline; this device turns off as the switch does). `labels`,
   `test`, `locale`.
 - `usePushNotifications`: `deviceHash`, `listDevices()`,
-  `renameDevice(id, name)`, `removeDevice(device)`, `sendTestTo(id)`; the
-  subscription it sends carries the device's `name` and, from `sync()`,
-  `resume: true`. A removed device's page drops its subscription when the
-  backend refuses the resume (409 `push_subscription_removed`).
+  `renameDevice(id, name)`, `removeDevice(device)`, `sendTestTo(id)`. With
+  the new `devices: true` option (backend-kit 2.9.0+) the subscription it
+  sends carries the device's `name` and, from `sync()`, `resume: true`, and a
+  removed device's page drops its subscription when the backend refuses the
+  resume (409 `push_subscription_removed`). Without it the body is
+  unchanged: backend-kit before 2.9.0 answers 422 to unknown fields.
   `PushNotificationsApi` gains optional `patch` and `delete` for the list.
 - `pushDeviceName(userAgent?, touchPoints?)`: "Chrome · Android", "Safari ·
   iOS", "Firefox · Windows".

@@ -59,6 +59,14 @@ export interface UsePushNotificationsOptions extends RegisterPushServiceWorkerOp
   basePath?: string
   /** Bring the backend up to date with this browser at once. Default true. */
   immediate?: boolean
+  /**
+   * The backend has the device list (backend-kit 2.9.0 and later): a
+   * subscribe names the device and says whether the page is re-sending it
+   * (`resume`), so a device removed in the list stays off. Needed by
+   * `PushDeviceList`. Default false: the body an older backend accepts (it
+   * refuses unknown fields with 422).
+   */
+  devices?: boolean
 }
 
 export interface PushNotifications {
@@ -168,16 +176,16 @@ function sameKey(subscription: PushSubscription, key: Uint8Array): boolean {
   return bytes.length === key.length && bytes.every((byte, index) => byte === key[index])
 }
 
-function subscriptionBody(subscription: PushSubscription, resume: boolean) {
+function subscriptionBody(subscription: PushSubscription, resume: boolean, devices: boolean) {
   const json = subscription.toJSON()
-  const name = pushDeviceName()
-  return {
+  const body = {
     endpoint: subscription.endpoint,
     expirationTime: json.expirationTime ?? null,
     keys: { p256dh: json.keys?.p256dh ?? '', auth: json.keys?.auth ?? '' },
-    ...(name ? { name } : {}),
-    resume,
   }
+  if (!devices) return body
+  const name = pushDeviceName()
+  return { ...body, ...(name ? { name } : {}), resume }
 }
 
 function browserName(agent: string): string | null {
@@ -269,7 +277,7 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
     }
     subscription ??= await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey })
     try {
-      await options.api.post(`${base}/subscribe`, subscriptionBody(subscription, resume))
+      await options.api.post(`${base}/subscribe`, subscriptionBody(subscription, resume, options.devices === true))
     } catch (failure) {
       if (!resume || apiErrorCode(failure) !== SUBSCRIPTION_REMOVED) throw failure
       // Removed in the device list: off here too, and nothing left to resend.
