@@ -242,9 +242,9 @@ The preference has four parts: the date format (Auto / Named / Dotted / ISO), th
 `formatTime`, `formatDateTime`, `formatShortDay`, `formatMonth`, `formatDayHeading`), and every
 instant is shown in the chosen zone. `DateInput`'s calendar starts its week on the chosen day.
 `todayKey()` is today's `yyyy-MM-dd` on that zone's clock: the day `formatDayHeading` calls Today
-and the calendar marks. `dayRange(start, end = start)` is the `{ since, until }` of those days on
-the same clock (the zone's midnights; a 23- or 25-hour day stays whole), for an API that filters
-instants. The runtime's `localDateKey()` / `localDayRange()` stay on the device's clock. Use
+and the calendar marks. `dayRange(start, end = start, timeZone?)` is the `{ since, until }` of those days
+on the same clock (the zone's midnights; a 23- or 25-hour day stays whole), for an API that filters
+instants; an explicit IANA `timeZone` wins over the preference. The runtime's `localDateKey()` / `localDayRange()` stay on the device's clock. Use
 `todayKey()` for a `yyyy-MM-dd` parameter (a default due day) and `dayRange(todayKey())` for
 today's instants, where "today" must agree with the dates the page shows.
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)

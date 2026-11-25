@@ -24,8 +24,9 @@ browser as before.
 - `@inator/ui-kit/v2`: `useDateTimePreferences()`, `dateTimePreferences()`,
   `firstDayOfWeek()`, `preferredTimeZone()`, `todayKey()` (today on the
   chosen zone's clock, the day the headings call Today; `localDateKey()`
-  stays the device's), `dayRange(start, end?)` (those days' `since`/`until`
-  on the same clock; `localDayRange` stays the device's),
+  stays the device's), `dayRange(start, end?, timeZone?)` (those days'
+  `since`/`until` on the same clock; an explicit IANA zone wins over the
+  preference; `localDayRange` stays the device's),
   `connectAccountPreferences()`,
   `disconnectAccountPreferences()`, `DateCalendar`, and the formatters
   (`formatDate`, `formatTime`, `formatDateTime`, `formatShortDay`,
