@@ -11,7 +11,7 @@ import { closeDom, loadModule } from './support/dom.mjs'
 // Clear and leaving selection end it; a row no action applies to is never
 // counted in. Without `matchAll` all is the loaded rows, as before.
 const { useRowSelection, useSelectionMode } = await loadModule('/dist/v2.js')
-const { nextTick, ref } = await import('vue')
+const { computed, nextTick, ref } = await import('vue')
 after(closeDom)
 
 const rows = (n, from = 0) => Array.from({ length: n }, (_, i) => ({ id: `t${from + i}` }))
@@ -71,6 +71,35 @@ test('a new search, Clear and leaving selection end Select all; rows picked one 
   assert.equal(mode.selecting.value, true)
   mode.toggleSelecting()
   assert.equal(sel.all.value, false, 'Done ends it')
+  assert.equal(sel.count.value, 0)
+})
+
+// Rei #337 r1: a new search drops what Select all picked, also when the
+// rows change in the same tick as the search (a filter on the client, a
+// cached page); only the rows picked one by one and still found stay.
+test('a new search drops the rows Select all picked and keeps those picked one by one', async () => {
+  const found = ref(rows(8))
+  const search = ref('status:owned')
+  const sel = useRowSelection(found, found, () => true, { total: 214, matchAll: true, search })
+  sel.pick(found.value[3], true)
+  sel.pickAll(true)
+  search.value = 'status:wanted'
+  await nextTick()
+  assert.equal(sel.all.value, false)
+  assert.deepEqual(sel.scope.value, { kind: 'ids', ids: ['t3'] }, 'the loaded rows stay, picked by hand only')
+  assert.equal(sel.count.value, 1)
+})
+
+test('rows of a new search that come in the same tick are not picked by the Select all of the last one', async () => {
+  const search = ref('a')
+  const found = computed(() => (search.value === 'a' ? rows(8) : rows(8, 20)))
+  const sel = useRowSelection(found, found, () => true, { total: 214, matchAll: true, search })
+  sel.pickAll(true)
+  assert.equal(sel.picked.value.size, 8)
+  search.value = 'b'
+  await nextTick()
+  assert.equal(sel.all.value, false)
+  assert.deepEqual(sel.scope.value, { kind: 'ids', ids: [] })
   assert.equal(sel.count.value, 0)
 })
 
