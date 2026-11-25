@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.16.1 — 2026-11-25
+
+A patch release: Settings → Account → Preferences reads as the other
+settings cards, with short hints that say what Auto is in this browser.
+
 ### Fixed
 
 - `DateTimePreferencesGroup`: Date format's and Time zone's fields sit at
