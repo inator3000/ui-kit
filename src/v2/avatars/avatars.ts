@@ -162,7 +162,7 @@ export interface AvatarUpload {
 
 /**
  * Upload and remove the signed-in account's picture (backend-kit
- * `create_avatar_router`), or with `path: workspaceAvatarPath(id)` a
+ * `create_avatar_router`), or with `path: () => workspaceAvatarPath(id)` (a getter, read at each request) a
  * workspace's (`create_workspace_avatar_router`). The backend crops, re-encodes and strips the
  * file; the URL it answers changes with every picture.
  */
