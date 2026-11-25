@@ -46,12 +46,18 @@ calendar is `DateCalendar`.
   side of the decade) are the day colour at 40%, readable but clearly
   weaker than the month's. Before: the muted text colour.
 - `DateCalendar`: hover, keyboard focus, today and picked each look their
-  own. Keyboard focus is a 2px ring in the strong text colour outside the
-  cell (before: the brand, close to today's ring); hover only fills. The
+  own. Keyboard focus on a day, a month or a year is a 2px ring in the
+  strong text colour outside the cell (before: the brand, close to today's
+  ring); the heading and the arrows keep the kit's brand ring. Hover only
+  fills, and on the picked day it uses `--color-brand-hover`. The
   picked day's number is `--color-brand-fg` (the application's colour for
   text on its brand, as the kit's buttons use), else a dark `#1a1207`:
   before it was white, 2.6:1 on an orange brand. An application whose brand
   is dark and that sets no `--color-brand-fg` should set it.
+- `DateCalendar` on its own, outside `DateInput`'s popup: set
+  `--ik-calendar-surface` to the surface it sits on (default
+  `--color-surface-2`, the popup's), which today picked shows as a ring
+  inside its fill. Now documented in docs/v2.md.
 
 ## 2.15.0 — 2026-11-25
 

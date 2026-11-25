@@ -96,7 +96,10 @@
 // `min`–`max` is off, today's month and year are ringed as today is.
 // Going up a level zooms out, down a level zooms in, the arrows slide the
 // page along; with prefers-reduced-motion the change is instant.
-// Values are `yyyy-MM-dd` calendar days.
+// Values are `yyyy-MM-dd` calendar days. Today picked keeps a ring of the
+// surface under the calendar inside its fill: `--ik-calendar-surface`, the
+// popup's `--color-surface-2` by default; a calendar placed on another
+// surface sets it to that one.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { formatDate, formatMonth, formatMonthName, formatYear, todayKey } from './format'
 import { firstDayOfWeek } from './preferences'
@@ -474,7 +477,7 @@ defineExpose({ focus: focusCell })
 
 /* Transform and opacity only, ~180ms: up a level zooms out (everything
    shrinks), down a level zooms in, a page slides 16px in the arrow's
-   direction. The grid leaving takes no pointer. */
+   direction. With prefers-reduced-motion the classes are off (`:css`). */
 .ik-calendar-up-enter-active,
 .ik-calendar-up-leave-active,
 .ik-calendar-down-enter-active,
@@ -484,13 +487,6 @@ defineExpose({ focus: focusCell })
 .ik-calendar-previous-enter-active,
 .ik-calendar-previous-leave-active {
   transition: transform 180ms cubic-bezier(.2, 0, 0, 1), opacity 180ms cubic-bezier(.2, 0, 0, 1);
-}
-
-.ik-calendar-up-leave-active,
-.ik-calendar-down-leave-active,
-.ik-calendar-next-leave-active,
-.ik-calendar-previous-leave-active {
-  pointer-events: none;
 }
 
 .ik-calendar-up-enter-from,
@@ -515,12 +511,6 @@ defineExpose({ focus: focusCell })
 .ik-calendar-previous-enter-from {
   opacity: 0;
   transform: translateX(-16px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .ik-calendar__stage > .ik-calendar__grid {
-    transition: none;
-  }
 }
 
 .ik-calendar__weekday {
@@ -585,12 +575,18 @@ defineExpose({ focus: focusCell })
   cursor: not-allowed;
 }
 
-/* Keyboard focus: a ring in the strong text colour outside the cell, so
-   it is never taken for today's brand ring inside it. Hover only fills. */
-.ik-calendar__cell:focus-visible,
+/* Keyboard focus on a day, a month or a year: a ring in the strong text
+   colour outside the cell, so it is never taken for today's brand ring
+   inside it (docs/v2.md, DateCalendar). The heading and the arrows ring
+   in the brand as every kit button does. Hover only fills. */
+.ik-calendar__cell:focus-visible {
+  outline: 2px solid var(--color-text-strong);
+  outline-offset: 1px;
+}
+
 .ik-calendar__title:focus-visible,
 .ik-calendar__step:focus-visible {
-  outline: 2px solid var(--color-text-strong);
+  outline: 2px solid var(--color-brand);
   outline-offset: 1px;
 }
 
