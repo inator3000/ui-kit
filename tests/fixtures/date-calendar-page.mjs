@@ -22,6 +22,8 @@ const light = {
   '--color-surface-2': '#ffffff',
   '--color-surface-raised': '#f0f0f2',
   '--color-border': '#d9d9de',
+  // thinginator3000's text on its brand fill; the dark theme leaves it to the kit.
+  '--color-brand-fg': '#160b02',
 }
 
 const panel = (id, picked) => h('div', {

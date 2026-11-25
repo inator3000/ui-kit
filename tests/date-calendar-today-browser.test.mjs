@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, settled } from './support/browser.mjs'
 import { contrast } from './support/contrast.mjs'
 
 // DateInput's calendar marked today with a 1px line in the border's grey,
@@ -66,15 +66,19 @@ for (const scheme of ['dark', 'light']) {
 test('today\'s month and today\'s year carry the mark of today', { skip }, async () => {
   const day = rings((await page.evaluate(look, '#dark-today [aria-current="date"]')).shadow)
   assert.ok(day.length > 0)
+  // Once the zoom is over: until then the days are still there, leaving.
   await page.click('#dark-other .ik-calendar__title')
+  await settled(page, 50)
   const month = await page.evaluate(look, '#dark-other [aria-current="date"]')
   assert.deepEqual(rings(month.shadow), day)
   assert.ok(month.weight >= 600)
   await page.click('#dark-other .ik-calendar__title')
+  await settled(page, 50)
   const year = await page.evaluate(look, '#dark-other [aria-current="date"]')
   assert.deepEqual(rings(year.shadow), day)
   if (process.env.RELEASE_SCREENSHOTS) {
     await page.click('#light-other .ik-calendar__title')
+    await settled(page, 50)
     await page.locator('#dark').screenshot({ path: `${process.env.RELEASE_SCREENSHOTS}/calendar-dark-years.png` })
     await page.locator('#light').screenshot({ path: `${process.env.RELEASE_SCREENSHOTS}/calendar-light-months.png` })
   }
