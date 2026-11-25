@@ -5,7 +5,7 @@ import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 // Settings → Account has a Preferences group out of the box, and what is
 // picked there is what the page writes; the kit's calendar starts its week
 // on the chosen day.
-const { SettingsAccountPage, DateCalendar, useDateTimePreferences, disconnectAccountPreferences, formatDateTime } = await loadModule('/dist/v2.js')
+const { SettingsAccountPage, DateCalendar, useDateTimePreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey } = await loadModule('/dist/v2.js')
 after(closeDom)
 
 let mounted
@@ -85,4 +85,46 @@ test('a day is picked by click and by the keyboard; one outside min–max is off
   document.activeElement.click()
   await settle()
   assert.deepEqual(picked, ['2026-10-20', '2026-10-21'])
+})
+
+// The day it is now on `zone`'s clock, as yyyy-MM-dd.
+const dayIn = zone => new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date())
+
+test('the calendar\'s today is the chosen zone\'s, as the headings\' Today is', async () => {
+  const prefs = useDateTimePreferences()
+  // Fourteen hours east and eleven west of UTC: at any moment one of them
+  // is on another day than this machine.
+  for (const zone of ['Pacific/Kiritimati', 'Pacific/Pago_Pago']) {
+    prefs.timeZone.value = zone
+    mounted = mount(DateCalendar, {})
+    await settle()
+    assert.equal(document.querySelector('[aria-current="date"]')?.dataset.day, dayIn(zone), zone)
+    assert.equal(todayKey(), dayIn(zone), `todayKey() on ${zone}`)
+    assert.equal(formatDayHeading(dayIn(zone)), 'Today', `the heading on ${zone}`)
+    mounted.unmount()
+    mounted = undefined
+  }
+  prefs.timeZone.value = null
+})
+
+test('the keyboard stops at min and max: the focused day is never one that is off', async () => {
+  mounted = mount(DateCalendar, { modelValue: '2026-10-24', min: '2026-10-22', max: '2026-10-25' })
+  await settle()
+  const grid = document.querySelector('.ik-calendar__grid')
+  const press = async key => {
+    grid.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true }))
+    await settle()
+  }
+  const stop = () => [...document.querySelectorAll('.ik-calendar__day[tabindex="0"]')].map(day => [day.dataset.day, day.disabled])
+  await press('ArrowRight')
+  await press('ArrowRight')
+  assert.deepEqual(stop(), [['2026-10-25', false]], 'ArrowRight stops at max')
+  assert.equal(document.activeElement.dataset.day, '2026-10-25')
+  await press('PageDown')
+  assert.deepEqual(stop(), [['2026-10-25', false]], 'PageDown stops at max')
+  await press('ArrowUp')
+  assert.deepEqual(stop(), [['2026-10-22', false]], 'ArrowUp stops at min')
+  await press('Home')
+  assert.deepEqual(stop(), [['2026-10-22', false]], 'Home stops at min')
+  assert.equal(document.activeElement.dataset.day, '2026-10-22')
 })
