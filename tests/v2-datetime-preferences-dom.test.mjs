@@ -5,7 +5,7 @@ import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 // Settings → Account has a Preferences group out of the box, and what is
 // picked there is what the page writes; the kit's calendar starts its week
 // on the chosen day.
-const { SettingsAccountPage, DateCalendar, useDateTimePreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey } = await loadModule('/dist/v2.js')
+const { SettingsAccountPage, DateCalendar, useDateTimePreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey, dayRange } = await loadModule('/dist/v2.js')
 after(closeDom)
 
 let mounted
@@ -127,4 +127,47 @@ test('the keyboard stops at min and max: the focused day is never one that is of
   await press('Home')
   assert.deepEqual(stop(), [['2026-10-22', false]], 'Home stops at min')
   assert.equal(document.activeElement.dataset.day, '2026-10-22')
+})
+
+const tabStop = () => [...document.querySelectorAll('.ik-calendar__day[tabindex="0"]')].map(day => [day.dataset.day, day.disabled])
+
+test('a value outside min–max, at mount or later, focuses the nearest day that is on', async () => {
+  const { h, ref } = await import('vue')
+  mounted = mount(DateCalendar, { modelValue: '2026-10-28', min: '2026-10-22', max: '2026-10-25' })
+  await settle()
+  assert.deepEqual(tabStop(), [['2026-10-25', false]], 'at mount')
+  mounted.unmount()
+  const value = ref('2026-10-24')
+  mounted = mount({ render: () => h(DateCalendar, { modelValue: value.value, min: '2026-10-22', max: '2026-10-25' }) })
+  await settle()
+  value.value = '2026-10-28'
+  await settle()
+  assert.deepEqual(tabStop(), [['2026-10-25', false]], 'a later value')
+  value.value = '2026-10-01'
+  await settle()
+  assert.deepEqual(tabStop(), [['2026-10-22', false]], 'a later value before min')
+})
+
+test('the month arrow into a month cut short by max lands on max, not on a day that is off', async () => {
+  mounted = mount(DateCalendar, { modelValue: '2026-11-30', max: '2026-12-10' })
+  await settle()
+  document.querySelector('.ik-calendar__step[aria-label="Next month"]').click()
+  await settle()
+  assert.deepEqual(tabStop(), [['2026-12-10', false]])
+})
+
+test('dayRange is the chosen zone\'s midnights, as todayKey\'s day; a 25-hour day stays whole', () => {
+  const prefs = useDateTimePreferences()
+  prefs.timeZone.value = 'Pacific/Kiritimati'
+  assert.deepEqual(dayRange('2026-11-25'), { since: '2026-11-24T10:00:00.000Z', until: '2026-11-25T10:00:00.000Z' })
+  assert.deepEqual(dayRange('2026-11-24', '2026-11-25'), { since: '2026-11-23T10:00:00.000Z', until: '2026-11-25T10:00:00.000Z' })
+  // New York leaves summer time on 1 Nov 2026: that day is 25 hours long.
+  prefs.timeZone.value = 'America/New_York'
+  assert.deepEqual(dayRange('2026-11-01'), { since: '2026-11-01T04:00:00.000Z', until: '2026-11-02T05:00:00.000Z' })
+  assert.deepEqual(dayRange('2026-03-08'), { since: '2026-03-08T05:00:00.000Z', until: '2026-03-09T04:00:00.000Z' })
+  // An explicit zone wins; an end before the start, or no day, is null.
+  assert.deepEqual(dayRange('2026-11-25', '2026-11-25', 'UTC'), { since: '2026-11-25T00:00:00.000Z', until: '2026-11-26T00:00:00.000Z' })
+  assert.equal(dayRange('2026-11-25', '2026-11-24'), null)
+  assert.equal(dayRange('2026-02-30'), null)
+  prefs.timeZone.value = null
 })
