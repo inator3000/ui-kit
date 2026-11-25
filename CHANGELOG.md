@@ -7,8 +7,11 @@
 A minor release: the calendar's today stands out (a ring in the brand, a
 bold number) without competing with the picked day, and the calendar's
 heading goes up to the year's months and the decade's years, as the Windows
-calendar's does. An application gets both by repinning; `DateInput`'s
-calendar is `DateCalendar`.
+calendar's does. It zooms between those views and slides between pages,
+or changes at once with reduced motion. The neighbouring months' days are
+dimmer, and hover, focus, today and the picked day each look different.
+The picked number uses `--color-brand-fg`. An application gets all of
+this by repinning; `DateInput`'s calendar is `DateCalendar`.
 
 ### Added
 
