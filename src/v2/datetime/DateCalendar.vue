@@ -489,6 +489,16 @@ defineExpose({ focus: focusCell })
   transition: transform 180ms cubic-bezier(.2, 0, 0, 1), opacity 180ms cubic-bezier(.2, 0, 0, 1);
 }
 
+/* The grid leaving takes no click: a slide's new grid starts 16px to one
+   side and a zoom's smaller, so the old one is alone under the edges, and
+   a click there would pick a day of the page just left. */
+.ik-calendar-up-leave-active,
+.ik-calendar-down-leave-active,
+.ik-calendar-next-leave-active,
+.ik-calendar-previous-leave-active {
+  pointer-events: none;
+}
+
 .ik-calendar-up-enter-from,
 .ik-calendar-down-leave-to {
   opacity: 0;
