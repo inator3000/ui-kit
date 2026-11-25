@@ -53,6 +53,8 @@ test('a chip clicked shows pressed while the pointer is still on it', { skip }, 
 })
 
 test('an unpressed chip under the mouse is filled a little more than at rest', { skip }, async () => {
+  // Today picked, so Yesterday is unpressed whatever ran before.
+  await chip('Today').click()
   await page.mouse.move(0, 0)
   await settled()
   const atRest = await paint('Yesterday')
