@@ -181,16 +181,23 @@ function parseJson(text: string): DataParsed {
 
 function parseYaml(text: string): DataParsed {
   let value: unknown
-  // Where the first anchor (`&a`) was defined: anchors and aliases are
-  // refused, whatever they name (a scalar too), not expanded.
+  // Where the first anchor (`&a`) is written: anchors and aliases are
+  // refused, whatever they name (a scalar too), not expanded. js-yaml files
+  // an anchor as its node is read (a list or mapping as it opens, a scalar
+  // as it closes); its `&name` is the last one written before that.
   let anchored: { line: number; column: number } | null = null
   try {
     value = load(text, {
       schema: READ,
-      listener(event, state) {
-        const anchors = (state as unknown as { anchorMap?: Record<string, unknown> }).anchorMap
-        if (event === 'close' && !anchored && anchors && Object.keys(anchors).length)
-          anchored = { line: state.line + 1, column: state.position - state.lineStart + 1 }
+      listener(_event, state) {
+        if (anchored) return
+        const map = (state as unknown as { anchorMap?: Record<string, unknown> }).anchorMap
+        const name = map ? Object.keys(map)[0] : undefined
+        if (name === undefined) return
+        let at = -1
+        for (const found of text.slice(0, state.position).matchAll(/&([^\s,[\]{}]+)/g))
+          if (found[1] === name) at = found.index
+        anchored = place(text, at < 0 ? state.position : at)
       },
     })
   } catch (error) {
@@ -209,15 +216,19 @@ function parseYaml(text: string): DataParsed {
   return { value }
 }
 
-// Text that starts as JSON does (`{"`, `{}`, `[`): a JSON paste or file. When
-// JSON refuses it, its problem is what is said, not a YAML reading of it
-// that would turn `1.0` into text or a missing value into null.
-const LOOKS_JSON = /^\s*(?:\{\s*["}]|\[)/
+// Text that starts as JSON does: `{"` or `{}`, or `[` and then what only
+// JSON puts first in a list (`"`, `[`, `{"`, `]`, a number, true, false,
+// null): a JSON paste or file. When JSON refuses it, its problem is what is
+// said, not a YAML reading of it that would turn `1.0` into text or a
+// missing value into null. YAML's own flow style (`{name: Garage}`,
+// `[Garage, Kitchen]`, `[{name: Garage}]`) is YAML.
+const LOOKS_JSON =
+  /^\s*(?:\{\s*["}]|\[\s*(?:["[\]]|\{\s*["}]|-?\d|(?:true|false|null)\s*[,\]]))/
 
 /**
  * The text read as `format`, or what stopped it, with its line and column.
- * YAML reads JSON as well: text that starts as JSON does (`{"`, `{}`, `[`)
- * is read as `JSON.parse` reads it (`1.0` stays a number there), its problem
+ * YAML reads JSON as well: text that starts as JSON does (`{"`, `{}`, a `[`
+ * and then a string, list, object, number or literal) is read as `JSON.parse` reads it (`1.0` stays a number there), its problem
  * JSON's, so a JSON file or paste keeps working in a YAML field; YAML's own
  * `{a: 1}` is YAML. Unquoted, YAML gives a number, true,
  * false or null only as JSON writes it (`no`, `on` and `1.10` stay text);
