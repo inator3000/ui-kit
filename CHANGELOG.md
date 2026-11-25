@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 2.8.0 — 2026-11-25
+
+A minor release: a workspace has a picture, as an account has, uploaded on
+Settings → Workspace → General and shown in the workspace switcher and on the
+account block's workspace chip. Needs backend-kit ≥ 2.7.0 for the routes and
+the `avatar` of each workspace (an older backend sends none: the initials
+stay). No prop or export is removed.
+
+### Added
+
+- v2 `WorkspaceAvatar`: a workspace's picture (`url`, backend-kit
+  `/api/workspaces/<id>/avatar/<version>`) loaded through
+  `provideAccountAvatars`' images, always a rounded square, the initials
+  until it loads or without one.
+- v2 `workspaceAvatarPath(id)`: backend-kit's workspace picture route, for
+  `useAvatarUpload`'s `path`.
+- v2 `AvatarField` / `AvatarCropDialog` `kind` (`user`, the default, or
+  `workspace`): a workspace's crop frame and previews are rounded squares,
+  the dialog titled "Workspace picture".
+- v2 `SettingsGeneralPage`: `avatar` (a `useAvatarUpload`), `avatarUrl`,
+  `canChangeAvatar` and `reasons.avatar` draw a Picture row before Name;
+  `avatarChanged` says the new URL or `null`. Without `avatar` the page is as
+  before.
+- `AppWorkspace.avatar` and `SettingsWorkspace.avatar`: the account block's
+  workspace badge, its menu's workspaces, the phone's More sheet and the
+  Settings dialog's switcher show the picture in place of the initial.
+
 ## 2.7.1 — 2026-11-25
 
 A patch release: an avatar in one of the kit's icon places is drawn as
