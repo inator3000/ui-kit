@@ -1,80 +1,82 @@
 <template>
   <div ref="root" class="ik-push-devices">
     <SettingsGroup :title="text.title" :count="devices?.length || undefined" :aria-busy="loading || undefined">
-      <SettingsRow
-        v-for="device in ordered"
-        :key="device.id"
-        class="ik-push-devices__row"
-        :label="nameOf(device)"
-        :layout="narrow || editing === device.id ? 'stacked' : 'inline'"
-        :data-device-id="device.id"
-      >
-        <template #label>
-          <span class="ik-push-devices__name">
-            <span class="ik-push-devices__name-text">{{ nameOf(device) }}</span>
-            <ToneChip v-if="isThisDevice(device)" compact tone="brand">{{ text.thisDevice }}</ToneChip>
-          </span>
-        </template>
-        <template #description>
-          <span :title="exactTimes(device)">{{ meta(device) }}</span>
-          <span v-if="statusOf[device.id]" class="ik-push-devices__status" role="status">{{ statusOf[device.id] }}</span>
-        </template>
-        <template #control>
-          <form
-            v-if="editing === device.id"
-            class="ik-push-devices__rename"
-            @submit.prevent="saveName(device)"
-            @keydown.esc.stop.prevent="cancelRename"
-          >
-            <TextInput
-              ref="nameInput"
-              v-model="draft"
-              size="small"
-              :aria-label="text.nameLabel"
-              :maxlength="MAX_NAME_LENGTH"
-              autocomplete="off"
-              :disabled="busy === device.id"
-            />
-            <Button size="small" variant="soft" type="submit" :loading="busy === device.id">{{ text.save }}</Button>
-            <Button size="small" variant="quiet" :disabled="busy === device.id" @click="cancelRename">{{ text.cancel }}</Button>
-          </form>
-          <span v-else class="ik-push-devices__actions">
-            <Button
-              size="small"
-              variant="quiet"
-              icon-only
-              :aria-label="fill(text.renameLabel, nameOf(device))"
-              :title="text.rename"
-              :disabled="busy !== null"
-              @click="startRename(device)"
+      <template v-if="ordered.length" #default>
+        <SettingsRow
+          v-for="device in ordered"
+          :key="device.id"
+          class="ik-push-devices__row"
+          :label="nameOf(device)"
+          :layout="narrow || editing === device.id ? 'stacked' : 'inline'"
+          :data-device-id="device.id"
+        >
+          <template #label>
+            <span class="ik-push-devices__name">
+              <span class="ik-push-devices__name-text">{{ nameOf(device) }}</span>
+              <ToneChip v-if="isThisDevice(device)" compact tone="brand">{{ text.thisDevice }}</ToneChip>
+            </span>
+          </template>
+          <template #description>
+            <span :title="exactTimes(device)">{{ meta(device) }}</span>
+            <span v-if="statusOf[device.id]" class="ik-push-devices__status" role="status">{{ statusOf[device.id] }}</span>
+          </template>
+          <template #control>
+            <form
+              v-if="editing === device.id"
+              class="ik-push-devices__rename"
+              @submit.prevent="saveName(device)"
+              @keydown.esc.stop.prevent="cancelRename"
             >
-              <template #icon><Icon name="edit" /></template>
-            </Button>
-            <Button
-              v-if="test"
-              size="small"
-              variant="quiet"
-              :loading="busy === `test:${device.id}`"
-              :disabled="busy !== null"
-              @click="sendTest(device)"
-            >
-              {{ text.test }}
-            </Button>
-            <Button
-              size="small"
-              variant="quiet"
-              tone="danger"
-              :loading="busy === `remove:${device.id}`"
-              :disabled="busy !== null"
-              @click="remove(device)"
-            >
-              {{ text.remove }}
-            </Button>
-          </span>
-        </template>
-      </SettingsRow>
+              <TextInput
+                ref="nameInput"
+                v-model="draft"
+                size="small"
+                :aria-label="text.nameLabel"
+                :maxlength="MAX_NAME_LENGTH"
+                autocomplete="off"
+                :disabled="busy === device.id"
+              />
+              <Button size="small" variant="soft" type="submit" :loading="busy === device.id">{{ text.save }}</Button>
+              <Button size="small" variant="quiet" :disabled="busy === device.id" @click="cancelRename">{{ text.cancel }}</Button>
+            </form>
+            <span v-else class="ik-push-devices__actions">
+              <Button
+                size="small"
+                variant="quiet"
+                icon-only
+                :aria-label="fill(text.renameLabel, nameOf(device))"
+                :title="text.rename"
+                :disabled="busy !== null"
+                @click="startRename(device)"
+              >
+                <template #icon><Icon name="edit" /></template>
+              </Button>
+              <Button
+                v-if="test"
+                size="small"
+                variant="quiet"
+                :loading="busy === `test:${device.id}`"
+                :disabled="busy !== null"
+                @click="sendTest(device)"
+              >
+                {{ text.test }}
+              </Button>
+              <Button
+                size="small"
+                variant="quiet"
+                tone="danger"
+                :loading="busy === `remove:${device.id}`"
+                :disabled="busy !== null"
+                @click="remove(device)"
+              >
+                {{ text.remove }}
+              </Button>
+            </span>
+          </template>
+        </SettingsRow>
+      </template>
       <template v-if="!ordered.length" #empty>
-        <span role="status">{{ loadError || (loading ? text.loading : text.empty) }}</span>
+        <span role="status">{{ !push.devices ? text.unavailable : loadError || (loading ? text.loading : text.empty) }}</span>
         <Button v-if="loadError" class="ik-push-devices__retry" size="small" variant="quiet" @click="refresh">{{ text.retry }}</Button>
       </template>
     </SettingsGroup>
@@ -133,6 +135,7 @@ export interface PushDeviceListLabels {
   empty: string
   retry: string
   failed: string
+  unavailable: string
 }
 
 const DEFAULT_LABELS: PushDeviceListLabels = {
@@ -157,6 +160,7 @@ const DEFAULT_LABELS: PushDeviceListLabels = {
   empty: 'No device gets notifications yet.',
   retry: 'Try again',
   failed: 'The devices could not be changed.',
+  unavailable: 'The device list is not available here.',
 }
 // backend-kit's MAX_DEVICE_NAME_LENGTH.
 const MAX_NAME_LENGTH = 64
@@ -218,6 +222,9 @@ function failure(error: unknown): string {
 }
 
 async function refresh() {
+  // Without `devices` a removed device's page would subscribe it again on
+  // its next visit (no `resume`): a Remove that undoes itself. No list then.
+  if (!props.push.devices) return
   const load = ++loads
   loading.value = true
   loadError.value = ''
@@ -299,6 +306,7 @@ async function remove(device: PushDevice) {
 }
 
 onMounted(() => {
+  if (!props.push.devices) console.warn('PushDeviceList needs usePushNotifications({ devices: true }) (backend-kit 2.9.0+)')
   void refresh()
   const element = root.value
   if (!element) return

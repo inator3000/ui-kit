@@ -84,6 +84,8 @@ export interface PushNotifications {
   sync(): Promise<void>
   /** A test notification to this browser only (the backend's `sender` must be configured). */
   sendTest(): Promise<PushTestReport | null>
+  /** Made with `devices: true`: the subscribe names the device and resumes, as `PushDeviceList` needs. */
+  readonly devices: boolean
   /** SHA-256 (hex) of this browser's endpoint while it is subscribed: its row in `listDevices()`. */
   readonly deviceHash: Readonly<Ref<string | null>>
   /** The user's devices, newest first. Throws what the request threw. */
@@ -398,6 +400,7 @@ export function usePushNotifications(options: UsePushNotificationsOptions): Push
     disable,
     sync,
     sendTest,
+    devices: options.devices === true,
     deviceHash: readonly(deviceHash),
     listDevices,
     renameDevice,

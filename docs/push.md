@@ -106,7 +106,10 @@ list reloads when the switch turns this device on or off. A list narrower
 than 520px (a phone, a settings dialog's narrow pane) puts the buttons under
 the name. Every text can be replaced
 through `labels`; `{name}` and `{when}` are filled in, `locale` sets the
-language of "3 days ago".
+language of "3 days ago". Given a `push` made without `devices: true` it
+loads nothing and says the list is not available (`unavailable`), with a
+console warning: there a removed device's page would subscribe it again on
+its next visit.
 
 ## What each platform does
 

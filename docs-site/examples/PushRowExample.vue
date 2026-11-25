@@ -3,7 +3,7 @@ import { computed, readonly, ref } from 'vue'
 import { PushDeviceList, PushNotificationsRow, SegmentedPicker, SettingsGroup, type PushDevice, type PushNotifications, type PushSupport } from '@inator/ui-kit/v2'
 
 // The row on a stand-in for usePushNotifications, so each state can be seen
-// without a backend: an application passes `usePushNotifications({ api })`.
+// without a backend: an application passes `usePushNotifications({ api, devices: true })`.
 const state = ref<'off' | 'on' | 'denied' | 'iphone' | 'unsupported'>('off')
 const states = [
   { value: 'off', label: 'Off' },
@@ -39,6 +39,7 @@ const push = computed<PushNotifications>(() => {
     async disable() { busy.value = true; await wait(); busy.value = false; subscribed.value = false; state.value = 'off'; return true },
     async sync() {},
     async sendTest() { await wait(); return { delivered: 1, failed: 0 } },
+    devices: true,
     deviceHash: readonly(deviceHash),
     async listDevices() { return [...(subscribed.value ? [here] : []), ...others.value] },
     async renameDevice(id, name) {

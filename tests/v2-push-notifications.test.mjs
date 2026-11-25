@@ -464,6 +464,25 @@ test('removing this device turns its notifications off as the switch does', asyn
   assert.deepEqual(api.calls.filter(([method]) => method === 'DELETE'), [])
 })
 
+test('the list refuses a push made without devices: a removal there would undo itself', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false })
+  await push.enable()
+  const warn = console.warn
+  const warned = []
+  console.warn = message => warned.push(message)
+  try {
+    mounted = mount(PushDeviceList, { push })
+    await settle()
+  } finally {
+    console.warn = warn
+  }
+  assert.equal(push.devices, false)
+  assert.deepEqual(api.calls.filter(([method, path]) => method === 'GET' && path === '/push/devices'), [])
+  assert.match(document.querySelector('.ik-push-devices').textContent, /not available/)
+  assert.match(warned[0], /devices: true/)
+})
+
 test('a device is renamed in its row', async () => {
   const { api } = await listWithThisDevice()
   button(rows().find(row => row.dataset.deviceId === 'laptop'), 'Rename').click()
