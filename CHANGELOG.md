@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 2.17.0 — 2026-11-25
+
+A minor release: a quiet `Button` with a label reads as a button at rest.
+**Visible:** every quiet labelled button gains a thin frame (Unlink, Remove,
+Cancel beside a row's main action, a settings row's secondary actions).
+
+### Changed
+
+- `Button` `variant="quiet"`: a 1px frame in `--color-border-strong` and no
+  fill at rest, about 1.6:1 on a card, a modal or a popup (the card's own
+  border is about 1.2:1). It looked like bold text on the card until the
+  pointer reached it: "Remove" did not read as a button. The frame is there
+  in every state, so the button keeps its size; the hover and press tints
+  go over it, and in the danger tone the frame turns red with them. Focus
+  ring and the disabled fade are unchanged. One shown as its icon alone (a
+  ⋮, a Move in a `PageHeader`) keeps no frame. Under 3:1 on purpose: the
+  label names the control, and a firmer grey line would outweigh the soft
+  and primary buttons beside it.
+
+### Upgrading
+
+- Nothing to change. An application with a light theme sets
+  `--color-border-strong` for it (a dark line at about 1.6:1 on its
+  surfaces, e.g. `rgba(0, 0, 0, .2)` on white), as the kit's sheet and popup
+  dividers already need.
+
 ## 2.16.1 — 2026-11-25
 
 A patch release: Settings → Account → Preferences reads as the other
