@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 2.7.1 — 2026-11-25
+
+A patch release: an avatar in one of the kit's icon places is drawn as
+itself, round for a person and a rounded square for a workspace, never
+inside the icon's tile. No prop or export changes; an application gets it
+by repinning.
+
+### Fixed
+
+- Settings → Account → Profile: the user's round avatar stood inside the
+  `SettingsRow` icon tile's rounded-square frame (a brand border and fill,
+  hidden under the rounded-square avatar people had before 2.3.0). A
+  `SettingsRow` whose `#icon` holds an avatar (`.ik-avatar`: `AccountAvatar`,
+  `EntityAvatar`) now draws no frame there; the place keeps its size, so the
+  labels still line up. A row with an ordinary icon keeps its tile.
+- `RowTile` holding an avatar draws no tile either; with an icon or "+"
+  it keeps it.
+- `AccountSettingsCard`: its 44px avatar place no longer clips an avatar to
+  an 11px rounded square, so a round avatar wider than the place stays
+  round; an application's own picture in `#avatar` is still clipped.
+- The account menu's trigger and its "who" line: with the user's picture
+  the initial's brand disc is no longer drawn under it.
+
 ## 2.7.0 — 2026-11-25
 
 A minor release: Settings → Notifications says when quiet hours are holding
