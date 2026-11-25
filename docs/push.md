@@ -67,7 +67,8 @@ shows, replaces and withdraws notifications by tag.
 | `busy`, `error` | a call in flight; the last failure's text, `null` after a success |
 | `enable()` | asks for the permission, subscribes with the server's key, posts it to `{basePath}/subscribe`. Call it from a click: Safari asks only inside one |
 | `disable()` | posts `{basePath}/unsubscribe` first, then drops the browser subscription; if the backend cannot be told, the device stays subscribed and `error` says why |
-| `sync()` | runs on creation (`immediate: false` to skip): with the permission granted, it re-sends this browser's subscription (`resume: true`; a subscription the backend pruned comes back) and replaces one made with an older server key. A device the user removed in the device list is refused once (409 `push_subscription_removed`): the browser's subscription is dropped and the switch is off |
+| `sync()` | runs on creation (`immediate: false` to skip): with the permission granted, it re-sends this browser's subscription (a subscription the backend pruned comes back) and replaces one made with an older server key. With `devices: true` it sends `resume: true`, and a device the user removed in the device list is refused once (409 `push_subscription_removed`): the browser's subscription is dropped and the switch is off |
+| `devices` | `true` when made with `devices: true` (backend-kit 2.9.0+); `PushDeviceList` needs it |
 | `sendTest()` | `{basePath}/test` with this browser's endpoint, when the backend router has a sender: the test reaches this device only. `{ delivered, failed }` |
 | `deviceHash` | SHA-256 (hex) of this browser's endpoint while it is subscribed; the device list marks "This device" by it |
 | `listDevices()`, `renameDevice(id, name)`, `removeDevice(device)`, `sendTestTo(id)` | the device routes (`{basePath}/devices`); each throws what the request threw. `removeDevice` of this browser's own device is `disable()` |

@@ -483,6 +483,31 @@ test('the list refuses a push made without devices: a removal there would undo i
   assert.match(warned[0], /devices: true/)
 })
 
+test('a list that cannot load says so and loads again on Try again; an empty one says no device', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false, devices: true })
+  const listed = api.get.bind(api)
+  let down = true
+  api.get = async path => {
+    if (path === '/push/devices' && down) {
+      api.calls.push(['GET', path])
+      throw new Error('The server is unavailable')
+    }
+    return listed(path)
+  }
+  mounted = mount(PushDeviceList, { push })
+  await settle()
+  const empty = () => document.querySelector('.ik-push-devices').textContent
+  assert.match(empty(), /The server is unavailable/)
+  const retry = [...document.querySelectorAll('.ik-push-devices button')].find(item => item.textContent.trim() === 'Try again')
+  down = false
+  retry.click()
+  await settle()
+  assert.equal(api.calls.filter(([method, path]) => method === 'GET' && path === '/push/devices').length, 2)
+  assert.match(empty(), /No device gets notifications yet\./)
+  assert.equal(document.querySelector('.ik-push-devices button'), null)
+})
+
 test('a device is renamed in its row', async () => {
   const { api } = await listWithThisDevice()
   button(rows().find(row => row.dataset.deviceId === 'laptop'), 'Rename').click()
