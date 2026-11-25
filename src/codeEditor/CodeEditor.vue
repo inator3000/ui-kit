@@ -67,10 +67,15 @@ function readonlyExtensions(readonly: boolean) {
   return [EditorState.readOnly.of(readonly), EditorView.editable.of(!readonly)]
 }
 
-/** Whether the YAML in the field has a comment, which laying it out would drop. */
+/**
+ * Whether the YAML in the field has a comment, which laying it out would
+ * drop; true too when the parse does not finish in time to say.
+ */
 function commented(state: EditorState): boolean {
+  const tree = ensureSyntaxTree(state, state.doc.length, 1000)
+  if (!tree) return true
   let found = false
-  ensureSyntaxTree(state, state.doc.length, 1000)?.iterate({
+  tree.iterate({
     enter: (node) => {
       if (node.name === 'comment') found = true
       return !found

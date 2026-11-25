@@ -24,18 +24,20 @@ with the 1-based line and column where reading stopped (`problem` starts
 "Line 4, column 3: "). Empty text is `{ problem: '' }`: nothing to read yet,
 nothing to say.
 
-- **YAML reads JSON.** Text that is JSON is read as `JSON.parse` reads it
-  (`1.0` stays a number there), so a JSON file or paste keeps working where
-  YAML is edited.
+- **YAML reads JSON.** Text that starts as JSON does (`{"`, `{}` or `[`) is
+  read as `JSON.parse` reads it (`1.0` stays a number there), and where JSON
+  refuses it (a trailing comma, a missing value) the problem is JSON's, so a
+  JSON file or paste works where YAML is edited exactly as it did in a JSON
+  field. YAML's own flow style (`{name: Garage}`) is YAML.
 - **A word stays what was written.** Unquoted, only what JSON would write is
   a number, `true`, `false` or `null` (and an empty value, null). `no`, `on`,
   `yes` and `off` are words, as are `~`, `True`, a date (`2026-11-25`), and a
   number written another way than JSON writes it back: `1.10`, `012`,
   `0x1f`, `1e3`, `.inf`. Quote nothing to keep text text; write `1.1` for the
   number.
-- **Refused:** a key given twice, anchors and aliases (`&a`, `*a`: write
-  the value out), and tags YAML's JSON schema does not have (`!!binary`,
-  `!!timestamp`).
+- **Refused:** a key given twice, anchors and aliases (`&a`, `*a`, of a
+  scalar too: write the value out), and tags YAML's JSON schema does not
+  have (`!!binary`, `!!timestamp`).
 - JSON (`format: 'json'`) is `JSON.parse`, its problem with line and column
   in every browser.
 

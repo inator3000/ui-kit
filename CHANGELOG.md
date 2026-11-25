@@ -17,7 +17,7 @@ JSON field is as before.
   bad indentation of a mapping entry"); `stringifyData(value, format)` and
   `convertData(text, from, to)`; `locateKey(text, path)` and
   `lineAt(text, offset)` for a server's problem to name its line. YAML reads
-  JSON (as `JSON.parse` reads it). Unquoted, only what JSON writes is a
+  JSON (text that starts as JSON is `JSON.parse`'s, its problem too). Unquoted, only what JSON writes is a
   number, `true`, `false` or `null`: `no`, `on`, `1.10`, `~` and a date stay
   text. A key given twice, anchors and aliases are refused. Written YAML
   keeps the keys' order, has no anchors, folds no line, and quotes a word

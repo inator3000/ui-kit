@@ -179,18 +179,20 @@ function parseJson(text: string): DataParsed {
   }
 }
 
-/** A node met twice: the text used an anchor and an alias (`&a`, `*a`). */
-function shares(value: unknown, seen = new Set<object>()): boolean {
-  if (!value || typeof value !== 'object') return false
-  if (seen.has(value)) return true
-  seen.add(value)
-  return Object.values(value).some((inner) => shares(inner, seen))
-}
-
 function parseYaml(text: string): DataParsed {
   let value: unknown
+  // Where the first anchor (`&a`) was defined: anchors and aliases are
+  // refused, whatever they name (a scalar too), not expanded.
+  let anchored: { line: number; column: number } | null = null
   try {
-    value = load(text, { schema: READ })
+    value = load(text, {
+      schema: READ,
+      listener(event, state) {
+        const anchors = (state as unknown as { anchorMap?: Record<string, unknown> }).anchorMap
+        if (event === 'close' && !anchored && anchors && Object.keys(anchors).length)
+          anchored = { line: state.line + 1, column: state.position - state.lineStart + 1 }
+      },
+    })
   } catch (error) {
     if (error instanceof YAMLException) {
       const mark = error.mark as { line?: number; column?: number } | undefined
@@ -203,25 +205,28 @@ function parseYaml(text: string): DataParsed {
     }
     return said(error instanceof Error ? error.message : String(error))
   }
-  if (shares(value)) return said('Anchors and aliases (& and *) are not supported: write the value out')
+  if (anchored) return said('Anchors and aliases (& and *) are not supported: write the value out', anchored)
   return { value }
 }
 
+// Text that starts as JSON does (`{"`, `{}`, `[`): a JSON paste or file. When
+// JSON refuses it, its problem is what is said, not a YAML reading of it
+// that would turn `1.0` into text or a missing value into null.
+const LOOKS_JSON = /^\s*(?:\{\s*["}]|\[)/
+
 /**
  * The text read as `format`, or what stopped it, with its line and column.
- * YAML reads JSON as well: text that is JSON is read as JSON first, exactly
- * as `JSON.parse` reads it (`1.0` stays a number there), so a JSON file or
- * paste keeps working in a YAML field. Unquoted, YAML gives a number, true,
+ * YAML reads JSON as well: text that starts as JSON does (`{"`, `{}`, `[`)
+ * is read as `JSON.parse` reads it (`1.0` stays a number there), its problem
+ * JSON's, so a JSON file or paste keeps working in a YAML field; YAML's own
+ * `{a: 1}` is YAML. Unquoted, YAML gives a number, true,
  * false or null only as JSON writes it (`no`, `on` and `1.10` stay text);
  * anchors and aliases are refused, a key given twice too.
  */
 export function parseData(text: string, format: DataFormat): DataParsed {
   if (!text.trim()) return { problem: '' }
   if (format === 'json') return parseJson(text)
-  if (/^\s*[[{]/.test(text)) {
-    const json = parseJson(text)
-    if ('value' in json) return json
-  }
+  if (LOOKS_JSON.test(text)) return parseJson(text)
   return parseYaml(text)
 }
 

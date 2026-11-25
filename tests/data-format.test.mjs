@@ -53,6 +53,15 @@ test('JSON pasted where YAML is edited reads as JSON reads it', () => {
   const json = '{\n\t"name": "Garage",\n\t"cards": [{"kind": "query", "top_n": 1.0, "query": "a\\/b"}]\n}'
   assert.deepEqual(value(parseData(json, 'yaml')), JSON.parse(json))
   assert.deepEqual(value(parseData(JSON.stringify(PAGE), 'yaml')), PAGE)
+  // JSON with a slip is JSON's problem, not a YAML reading with 1.0 as text.
+  for (const slip of ['{"w": 1.0, "h": 2.50, "t": "a",}', '{"w": 1.0, "h": }', '{"w": 1.0, "h": 2 # todo\n}', '[1.0, ]']) {
+    const read = parseData(slip, 'yaml')
+    assert.ok(!('value' in read), `${slip} read as ${JSON.stringify(read)}`)
+    assert.equal(read.problem, parseData(slip, 'json').problem)
+  }
+  assert.ok('problem' in convertData('{"w": 1.0, "n": 3,}', 'yaml', 'json'))
+  // YAML's own flow mapping is YAML.
+  assert.deepEqual(value(parseData('{name: Garage, cards: []}', 'yaml')), { name: 'Garage', cards: [] })
 })
 
 test('YAML that does not read says its line and column', () => {
@@ -72,9 +81,11 @@ test('JSON that does not read says its line and column', () => {
 })
 
 test('anchors and aliases are refused, not expanded', () => {
-  const read = parseData('a: &x [1, 2]\nb: *x\n', 'yaml')
-  assert.ok(!('value' in read))
-  assert.match(read.problem, /alias/i)
+  for (const text of ['a: &x [1, 2]\nb: *x\n', 'a: &x foo\nb: *x\n', 'a: &x foo\nb: 2\n']) {
+    const read = parseData(text, 'yaml')
+    assert.ok(!('value' in read), `${text} read as ${JSON.stringify(read)}`)
+    assert.match(read.problem, /^Line 1, column \d+: Anchors and aliases/)
+  }
 })
 
 test('empty text is nothing yet, with no problem to say', () => {
