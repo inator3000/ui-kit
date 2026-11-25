@@ -880,30 +880,46 @@ const NTFY_ONLY = { inbox: true, push: false, ntfy: true }
 
 function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: true }], ntfyUrl = 'https://ntfy.sh/mine') {
   const gets = []
+  const calls = []
   let current = 0
+  let held = null
+  const answer = () => ({
+    events: [
+      { key: 'maintenance.due', label: 'Maintenance due', description: '', channels: ticked[0] },
+      { key: 'maintenance.digest', label: 'Daily digest', description: '', channels: ticked[1] },
+    ],
+    channels: [
+      { key: 'inbox', label: 'In app', available: true },
+      { key: 'push', label: 'Push', available: true },
+      { key: 'ntfy', label: 'ntfy', available: true },
+    ],
+    quiet_hours: answers[current],
+    ntfy: { url: ntfyUrl, token_set: false },
+  })
   return {
     gets,
+    /** `get` and `put` in the order they were sent. */
+    calls,
+    /** Answer the held save. */
+    release() { held?.() },
     /** Answer the next GET with `answers[index]`. */
     turn(index) { current = index },
     async get(path) {
       gets.push(path)
+      calls.push('get')
       if (answers[current] === 'refuse') throw Object.assign(new Error('offline'), { status: 503 })
-      return {
-        events: [
-          { key: 'maintenance.due', label: 'Maintenance due', description: '', channels: ticked[0] },
-          { key: 'maintenance.digest', label: 'Daily digest', description: '', channels: ticked[1] },
-        ],
-        channels: [
-          { key: 'inbox', label: 'In app', available: true },
-          { key: 'push', label: 'Push', available: true },
-          { key: 'ntfy', label: 'ntfy', available: true },
-        ],
-        quiet_hours: answers[current],
-        ntfy: { url: ntfyUrl, token_set: false },
-      }
+      return answer()
     },
     async post() { return {} },
-    async put() { throw new Error('not in these tests') },
+    /** A save is held until `release()`; it ticks what it sent. */
+    put(path, body) {
+      calls.push('put')
+      for (const [key, channels] of Object.entries(body.events ?? {})) {
+        const at = key === 'maintenance.due' ? 0 : 1
+        ticked = Object.assign([...ticked], { [at]: { ...ticked[at], ...channels } })
+      }
+      return new Promise(resolve => { held = () => resolve(answer()) })
+    },
   }
 }
 
@@ -1059,5 +1075,26 @@ test('the note goes at the window\'s end even when reading the preferences again
     await flush()
     assert.equal(api.gets.length, 2)
     assert.equal(pausedLine(), '')
+  })
+})
+
+test('the read at a boundary waits for a save on its way, so its answer cannot undo the save', async (t) => {
+  await withClock(t, Date.parse('2026-11-22T19:59:00Z'), async () => {
+    const api = quietApi([outsideKyiv, insideKyiv])
+    mounted = mount(NotificationPreferences, { api, locale: 'en-GB' })
+    await flush()
+    // Daily digest's Push, ticked a minute before 22:00; the server holds the answer.
+    const digestPush = document.querySelectorAll('.ik-notification-prefs__channels')[1].querySelectorAll('input[type="checkbox"]')[1]
+    digestPush.click()
+    await flush()
+    api.turn(1)
+    t.mock.timers.tick(60 * 1000 + 1000)
+    await flush()
+    assert.deepEqual(api.calls, ['get', 'put'])
+    api.release()
+    await flush()
+    assert.deepEqual(api.calls, ['get', 'put', 'get'])
+    assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
+    assert.equal(document.querySelectorAll('.ik-notification-prefs__channels')[1].querySelectorAll('input[type="checkbox"]')[1].checked, true)
   })
 })
