@@ -59,8 +59,9 @@
 // - `soft` (a faint frame): the main action of a row or a card that changes
 //   or adds something (Change, Change password, Link, Add, Generate token).
 //   At most one in a row.
-// - `quiet` (no frame at rest): whatever is secondary beside a row's soft
-//   (or primary) button, and an action shown as its icon alone.
+// - `quiet` (a thin frame and no fill at rest; an action shown as its icon
+//   alone has neither): whatever is secondary beside a row's soft (or
+//   primary) button, and an action shown as its icon alone.
 // - A destructive action in a row (Remove, Unlink, Sign out, Revoke, Delete)
 //   is always `quiet` with `tone="danger"`. One that cannot be undone asks
 //   first (a `ConfirmDialog`, or a dialog of its own); one with an easy way
@@ -264,6 +265,22 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   background: rgba(255, 255, 255, .045);
 }
 
+/* quiet: a thin frame and no fill, so a Remove beside a row's main action
+   reads as a button before the pointer reaches it rather than as bold text
+   on the card. The frame is the kit's --color-border-strong, the line made
+   to show on the surface it sits on: about 1.6:1 on a card (surface-1), a
+   modal or a popup, against the card's own border at about 1.2:1. Not
+   3:1: the label (4.5:1 or more) is what names the control, so WCAG 1.4.11
+   asks nothing of the frame, and a 3:1 grey line would outweigh the soft
+   frame (about 1.35:1) and the primary tint beside it, the opposite of
+   quiet. It stays under the pointer and while pressed, so the button keeps
+   its size; the hover and press tints go over it. An action shown as its
+   icon alone (a ⋮, a Move in a PageHeader) keeps no frame: the glyph reads
+   as a control already, and a frame on every row's ⋮ would be noise. */
+.ik-button--quiet:not(.ik-button--icon-only) {
+  border-color: var(--color-border-strong, rgba(255, 255, 255, .16));
+}
+
 /* primary: the brand colour, tinted at rest and filled under the pointer.
    The tint is the brand at 12% over whatever the button sits on (a card, a
    modal, the canvas), not over the card's colour wherever it is. */
@@ -327,6 +344,11 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
     background: color-mix(in srgb, var(--ik-button-danger) 13%, transparent);
     color: var(--ik-button-danger);
   }
+
+  /* Its frame takes the red as well, so no grey line rings the red tint. */
+  .ik-button--quiet.ik-button--danger:not(.ik-button--icon-only):hover:not(:disabled, [aria-disabled="true"]) {
+    border-color: color-mix(in srgb, var(--ik-button-danger) 42%, transparent);
+  }
 }
 
 /* primary, pressed: the brand a shade darker than its hover (after the
@@ -368,6 +390,10 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 .ik-button--quiet.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
   color: var(--ik-button-danger);
+}
+
+.ik-button--quiet.ik-button--danger:not(.ik-button--icon-only):active:not(:disabled, [aria-disabled="true"]) {
+  border-color: color-mix(in srgb, var(--ik-button-danger) 56%, transparent);
 }
 
 /* A 16px box; what the slot holds sits in its middle. A bare <svg> fills
