@@ -2,6 +2,47 @@
 
 ## Unreleased
 
+## 2.9.0 — 2026-11-25
+
+A minor release: date and time preferences, kept on the account. Settings →
+Account → Preferences sets the date format, the clock, the first day of the
+week and the time zone, and every v2 date, calendar and notification time
+follows them. With a backend on backend-kit 2.8.0+ they are saved on the
+account, so every browser and the server's notifications (inbox, push, ntfy)
+write dates the same way. Additive: an application gets the group and the
+account sync by repinning, and an older backend leaves everything in this
+browser as before.
+
+### Added
+
+- `SettingsAccountPage` has a **Preferences** group (`DateTimePreferencesGroup`;
+  `:preferences="false"` hides it): Date format (Auto / `24 Oct 2026` /
+  `24.10.2026` / `2026-10-24`, each named by today), Time (Auto / 24h / 12h),
+  First day of the week (Auto / Mon / Sun / Sat) and Time zone (Auto, the
+  browser's, or a searchable IANA zone). Each part saves as it changes; a
+  refused save puts the previous choice back and says so.
+- `@inator/ui-kit/v2`: `useDateTimePreferences()`, `dateTimePreferences()`,
+  `firstDayOfWeek()`, `preferredTimeZone()`, `connectAccountPreferences()`,
+  `disconnectAccountPreferences()`, `DateCalendar`, and the formatters
+  (`formatDate`, `formatTime`, `formatDateTime`, `formatShortDay`,
+  `formatMonth`, `formatDayHeading`) on the v2 entry.
+- `kit.me()` reads `/auth/me`'s `preferences` (backend-kit 2.8.0+) and makes
+  the page the account's: changes go to `PATCH /auth/preferences`. The first
+  signed-in load in a browser moves this browser's own choice (`inator.dateFormat`,
+  `inator.timeFormat`, …) to the account, once, for each part the account still
+  has on Auto. The browser's zone and locale are reported for the server's
+  Auto. Signing out goes back to the browser's choice.
+
+### Changed
+
+- Every v2 date goes through the one formatter, in the chosen zone: the
+  credentials' and invites' dates, the sign-in methods, equipment
+  diagnostics, the quiet hours' end, the dashboard header and the
+  notification list's tooltip, which now names the exact moment.
+- `DateInput`'s calendar starts its week on the chosen first day (Auto: the
+  locale's), and so does `FilterDateRange`.
+- `DateTimeFormatSettings` says "Saved on your account" while signed in.
+
 ## 2.8.0 — 2026-11-25
 
 A minor release: a workspace has a picture, as an account has, uploaded on
