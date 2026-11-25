@@ -103,6 +103,38 @@ test('rows of a new search that come in the same tick are not picked by the Sele
   assert.equal(sel.count.value, 0)
 })
 
+// Rei #337 r2: the search as the page builds it (a new object on each read)
+// does not end "all" when a page is appended under the same search.
+test('a page appended under Select all, with the search passed as an object, keeps all', async () => {
+  const q = ref('drill')
+  const found = ref(rows(8))
+  const sel = useRowSelection(found, found, () => true, { total: 214, matchAll: true, search: () => ({ q: q.value }) })
+  sel.pickAll(true)
+  found.value = [...found.value, ...rows(8, 8)]
+  await nextTick()
+  assert.equal(sel.all.value, true)
+  assert.equal(sel.count.value, 214)
+  assert.equal(sel.picked.value.size, 16)
+  q.value = 'saw'
+  await nextTick()
+  assert.equal(sel.all.value, false, 'a new search still ends it')
+  assert.deepEqual(sel.scope.value, { kind: 'ids', ids: [] })
+})
+
+// Rei #337 r2: a row the page lets go of (setting `picked`) is no longer one
+// picked by hand: a later Select all and a new search do not bring it back.
+test('a row the page let go of does not come back after Select all and a new search', async () => {
+  const found = ref(rows(8))
+  const search = ref('a')
+  const sel = useRowSelection(found, found, () => true, { total: 214, matchAll: true, search })
+  sel.pick(found.value[2], true)
+  sel.picked.value = new Set()
+  sel.pickAll(true)
+  search.value = 'b'
+  await nextTick()
+  assert.deepEqual(sel.scope.value, { kind: 'ids', ids: [] })
+})
+
 test('a loaded row no action applies to is left out of the count and the scope', () => {
   const found = ref(rows(4))
   const sel = useRowSelection(found, found, item => item.id !== 't0', { total: 50, matchAll: true })
