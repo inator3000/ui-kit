@@ -99,7 +99,8 @@
 // Values are `yyyy-MM-dd` calendar days. Today picked keeps a ring of the
 // surface under the calendar inside its fill: `--ik-calendar-surface`, the
 // popup's `--color-surface-2` by default; a calendar placed on another
-// surface sets it to that one.
+// surface sets it to that one. Hover fills with `--ik-calendar-hover`, the
+// strong text colour at 14%: lighter than the popup on dark, darker on light.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { formatDate, formatMonth, formatMonthName, formatYear, todayKey } from './format'
 import { firstDayOfWeek } from './preferences'
@@ -407,6 +408,11 @@ defineExpose({ focus: focusCell })
   /* What is under the calendar: the popup's surface. Today picked shows it
      as a ring inside the fill. */
   --ik-calendar-surface: var(--color-surface-2);
+  /* Under the pointer: the strong text colour at 14% over the popup, so a
+     hover lightens on a dark theme and darkens on a light one (1.3:1 or
+     more against surface-2 in both; surface-raised is darker than the popup
+     on dark and all but vanished). QuickChips' hover is the same mix. */
+  --ik-calendar-hover: color-mix(in srgb, var(--color-text-strong) 14%, transparent);
   display: grid;
   gap: 6px;
   padding: 8px;
@@ -604,7 +610,7 @@ defineExpose({ focus: focusCell })
   .ik-calendar__cell:hover:not(:disabled):not(.ik-calendar__cell--selected),
   .ik-calendar__title:hover,
   .ik-calendar__step:hover:not(:disabled) {
-    background: var(--color-surface-raised);
+    background: var(--ik-calendar-hover);
   }
 
   .ik-calendar__cell--selected:hover:not(:disabled) {
