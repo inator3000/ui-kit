@@ -27,6 +27,8 @@ const channels = (color) => {
   return [...numbers.slice(0, 3), numbers[3] ?? 1]
 }
 const css = ([r, g, b, a]) => `rgba(${r}, ${g}, ${b}, ${a})`
+// "#ff7a1a" as getComputedStyle writes a colour: "rgb(255, 122, 26)".
+const channelsToRgb = hex => `rgb(${hex.match(/[\da-f]{2}/gi).map(pair => parseInt(pair, 16)).join(', ')})`
 const distance = (one, other) => Math.hypot(...[0, 1, 2].map(i => channels(one)[i] - channels(other)[i]))
 
 const look = (selector) => {
@@ -72,7 +74,16 @@ for (const scheme of ['dark', 'light']) {
     await page.click(`${scope} [data-day="${picked}"]`)
     await page.keyboard.press(key)
     const focus = await page.evaluate(look, `${scope} [data-day="${target}"]`)
+    // The arrows and the heading are buttons as any other: the kit's brand ring.
+    await page.keyboard.press('Shift+Tab')
+    const arrow = await page.evaluate(() => {
+      const style = getComputedStyle(document.activeElement)
+      return { step: document.activeElement.classList.contains('ik-calendar__step'), outline: style.outlineColor, brand: getComputedStyle(document.documentElement.querySelector('[style*="--color-brand"]')).getPropertyValue('--color-brand').trim() }
+    })
     await page.evaluate(() => document.activeElement.blur())
+    await page.hover(`${scope} [data-day="${picked}"]`)
+    const pickedHover = await page.evaluate(look, `${scope} [data-day="${picked}"]`)
+    await page.mouse.move(0, 0)
     const marked = await page.evaluate(look, `${scope} [aria-current="date"]`)
     const selected = await page.evaluate(look, `${scope} [data-day="${picked}"]`)
 
@@ -94,5 +105,11 @@ for (const scheme of ['dark', 'light']) {
     const ratio = contrast(selected.color, selected.background)
     assert.ok(ratio >= 4.5, `the picked number ${selected.color} on ${selected.background}: ${ratio.toFixed(2)}:1`)
     if (scheme === 'light') assert.equal(selected.color, 'rgb(22, 11, 2)', 'the application\'s --color-brand-fg')
+
+    assert.notEqual(pickedHover.background, selected.background, 'hover on the picked day changes its fill')
+    assert.ok(contrast(pickedHover.color, pickedHover.background) >= 4.5, `its number still reads: ${pickedHover.color} on ${pickedHover.background}`)
+
+    assert.ok(arrow.step, 'Shift+Tab from the grid reaches the next arrow')
+    assert.equal(arrow.outline, channelsToRgb(arrow.brand), `the arrow's focus ring is the brand: ${JSON.stringify(arrow)}`)
   })
 }

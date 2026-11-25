@@ -49,10 +49,16 @@ async function caught(page, id, act) {
     await act()
     await until(page, id => document.querySelectorAll(`#${id} .ik-calendar__grid`).length, 2, { arg: id })
     await until(page, id => [...document.querySelectorAll(`#${id} .ik-calendar__grid`)].every(g => g.getAnimations().length >= 2), true, { arg: id })
-    return { grids: await page.evaluate(motion, id), size: await page.evaluate(size, id) }
+    return {
+      grids: await page.evaluate(motion, id),
+      size: await page.evaluate(size, id),
+      // What a zoom draws beyond the grid stays off the heading while it moves.
+      clip: await page.evaluate(id => getComputedStyle(document.querySelector(`#${id} .ik-calendar__grid`).parentElement).overflow, id),
+    }
   })
   await settled(page, 50)
   assert.deepEqual(read.size, before, 'the calendar keeps its size while it moves')
+  assert.equal(read.clip, 'hidden', 'the grids are clipped to their place while they move')
   for (const grid of read.grids) assert.deepEqual(grid.properties, ['opacity', 'transform'], `only transform and opacity: ${grid.properties}`)
   return read.grids
 }
