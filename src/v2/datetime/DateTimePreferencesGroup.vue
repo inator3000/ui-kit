@@ -1,6 +1,6 @@
 <template>
   <SettingsGroup :title="title" :description="description" class="ik-datetime-prefs">
-    <SettingsRow label="Date format" :control-id="ids.date" layout="stacked">
+    <SettingsRow label="Date format" :control-id="ids.date">
       <template #description>Now: <span class="ik-datetime-prefs__now">{{ example }}</span></template>
       <Select :id="ids.date" v-model="date" :options="dateOptions" />
     </SettingsRow>
@@ -10,7 +10,7 @@
     <SettingsRow label="First day of the week" :description="weekDescription">
       <SegmentedPicker v-model="weekStart" :options="weekOptions" aria-label="First day of the week" fit="content" size="small" />
     </SettingsRow>
-    <SettingsRow label="Time zone" :description="zoneDescription" :control-id="ids.zone" layout="stacked">
+    <SettingsRow label="Time zone" :description="zoneDescription" :control-id="ids.zone">
       <ComboBox :id="ids.zone" v-model="zone" :options="zoneOptions" filterable :max-rows="8" placeholder="Search a zone" />
     </SettingsRow>
     <InlineNotice v-if="error" tone="error" :message="error" />
@@ -20,7 +20,9 @@
 <script setup lang="ts">
 // Settings → Account → Preferences: how dates and times are written. The
 // date format (each named by today written in it), the clock, the first day
-// of a calendar's week and the time zone; each saves as it changes. Signed
+// of a calendar's week and the time zone, each a settings row with its
+// control at the row's end; each saves as it changes. No line under the
+// heading unless the application gives one (`description`). Signed
 // in (backend-kit 2.8.0+, through the kit's `kit.me()`), they are the
 // account's, the same in every browser and in what the server sends (push,
 // ntfy); before that, this browser's. A refused save puts the choice back
@@ -45,22 +47,18 @@ import {
   type WeekStart,
 } from './preferences'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   title?: string
-  /** Under the heading; by default it says where the choice is kept. */
+  /** A line under the heading; none by default. */
   description?: string
 }>(), {
   title: 'Preferences',
-  description: undefined,
+  description: '',
 })
 
-const { date, time, weekStart, timeZone, signedIn, error } = useDateTimePreferences()
+const { date, time, weekStart, timeZone, error } = useDateTimePreferences()
 const now = useNow()
 const ids = { date: useId(), zone: useId() }
-
-const description = computed(() => props.description ?? (signedIn.value
-  ? 'How dates and times are written, in every browser you sign in from and in notifications.'
-  : 'How dates and times are written in this browser.'))
 
 const dateOptions = computed<SelectOption<DateFormat>[]>(() => [
   { value: 'auto', label: `Auto (${formatDate(now.value, { preference: { date: 'auto' } })})` },

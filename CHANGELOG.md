@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Fixed
+
+- `DateTimePreferencesGroup`: Date format's and Time zone's fields sit at
+  the end of their row, beside the name and its hint, at the settings field
+  width, as Time's and First day of the week's pickers do; they were under
+  the name, as wide as the card. On a phone a field still goes under its
+  name, as in every settings row.
+- `DateTimePreferencesGroup` has no line under its heading by default ("How
+  dates and times are written, in every browser you sign in from and in
+  notifications."); `description` still gives one.
+
 ## 2.16.0 — 2026-11-25
 
 A minor release: the calendar's today stands out (a ring in the brand, a

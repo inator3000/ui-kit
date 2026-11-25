@@ -257,7 +257,9 @@ same zone's calendar days the date beside it is written in; within that day or s
 and minutes. Settings → Account → API tokens writes a token's expiry and last use so:
 `formatDateTime(value, { timeZoneName: true })` and `(formatRelative(value))`.
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
-unless `:preferences="false"`.
+unless `:preferences="false"`. Each of its rows (Date format, Time, First day of the week, Time
+zone) has its control at the row's end, as other settings rows; on a phone a field goes under its
+name. It has no line under its heading unless the application gives one (`description`).
 
 Where the preference is kept:
 
