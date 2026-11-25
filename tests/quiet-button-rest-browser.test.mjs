@@ -123,6 +123,21 @@ test('hovering a quiet button still changes its look, and its frame keeps its si
   assert.deepEqual(back, rest, 'leaving the row puts every button back as it was')
 })
 
+test('on a touch screen, where nothing hovers, a red quiet button held down is red in its frame as well as its fill', { skip }, async () => {
+  const page = await openPage('../fixtures/quiet-button-rest-page.mjs', { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true })
+  await page.waitForSelector('#remove')
+  const rest = (await measure(page)).remove
+  const box = await page.$eval('#remove', e => { const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2] })
+  await page.mouse.move(...box)
+  await page.mouse.down()
+  await page.waitForTimeout(250)
+  const pressed = (await measure(page)).remove
+  await page.mouse.up()
+  await page.close()
+  assert.ok(pressed.fill > rest.fill, `remove: pressed ${pressed.fill}:1, at rest ${rest.fill}:1`)
+  assert.ok(pressed.red > 0.15, `remove: pressed in a grey frame (${pressed.paint})`)
+})
+
 test('a disabled quiet button stays faded, at rest and under the pointer', { skip }, async () => {
   const page = await open()
   await page.waitForSelector('#off')
