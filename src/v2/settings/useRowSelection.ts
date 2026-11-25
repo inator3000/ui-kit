@@ -60,8 +60,6 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
   // The ids picked one by one (a click, a shift-run), apart from what Select
   // all picked: what a new search keeps.
   let byHand = new Set<string>()
-  // The search Select all picked: another one ends "all".
-  let allSearch: unknown
   const searchNow = () => (options.search === undefined ? undefined : toValue(options.search))
 
   const pickable = computed(() => found.value.filter(canPick))
@@ -84,17 +82,17 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
     : { kind: 'ids', ids: pickedItems.value.map(item => item.id) }))
 
   // A new search ends "all": what Select all picked is picked no more, the
-  // rows picked one by one stay. Checked where the rows change too, since
-  // they may change in the same tick as the search, before its watcher runs.
+  // rows picked one by one stay. When the rows change in the same tick, before
+  // this runs, the rows of the new search the `found` watcher took in under
+  // "all" are not picked by hand, so they go too.
   function endAllOnNewSearch() {
-    if (!all.value || options.search === undefined || searchNow() === allSearch) return
+    if (!all.value) return
     all.value = false
     excluded.value = new Set()
     picked.value = new Set([...picked.value].filter(id => byHand.has(id)))
   }
 
   watch(found, () => {
-    endAllOnNewSearch()
     const still = new Set(found.value.map(item => item.id))
     const kept = [...picked.value].filter(id => still.has(id))
     // Under "all", a row loaded later comes in picked, unless it was let go.
@@ -127,8 +125,6 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
   }
   function pickAll(on: boolean) {
     all.value = on && !!options.matchAll && partial.value
-    allSearch = searchNow()
-    if (!on) byHand = new Set()
     excluded.value = new Set()
     picked.value = new Set(on ? pickable.value.map(item => item.id) : [])
   }
