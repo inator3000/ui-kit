@@ -44,11 +44,12 @@ async function details(item) {
   Date.now = () => NOW
   prefer()
   const manager = useTokenManager({ list: async () => [item], create: async () => ({}), revoke: async () => {} })
-  mounted = mount(SettingsTokensPage, { manager })
+  mounted = mount(SettingsTokensPage, { manager, statuses: ['active', 'expired', 'revoked'] })
   await settle()
-  // An expired one is under Expired: Active is the list's first segment.
-  if (item.status === 'expired') {
-    ;[...document.querySelectorAll('[role="radio"]')].find(one => one.textContent.trim().startsWith('Expired')).click()
+  // An expired or revoked one is under its own segment: Active is the list's first.
+  if (item.status !== 'active') {
+    const segment = item.status === 'expired' ? 'Expired' : 'Revoked'
+    ;[...document.querySelectorAll('[role="radio"]')].find(one => one.textContent.trim().startsWith(segment)).click()
     await settle()
   }
   document.querySelector('.ik-settings-list-table__row').click()
@@ -78,9 +79,32 @@ test('last used is the same: the moment, and how long ago', async () => {
 test('a token that expired says when, and how long ago; one that never expires says so', async () => {
   const meta = await details(token({ status: 'expired', expires: '2026-11-15T10:00:00Z' }))
   assert.ok(parts(meta).some(text => /^expired 2026-11-15 12:00 (EET|GMT\+2) \(10 days ago\)$/.test(text)), parts(meta).join(' | '))
+  // Said once: the status is its word alone beside that line.
+  assert.ok(parts(meta).includes('Expired'), parts(meta).join(' | '))
+  assert.equal(parts(meta).filter(text => /15/.test(text)).length, 1, parts(meta).join(' | '))
   mounted.unmount()
   const forever = await details(token({ expires: null }))
   assert.ok(parts(forever).includes('expires never'), parts(forever).join(' | '))
+})
+
+test('a revoked token says nothing of an expiry it will never reach', async () => {
+  const meta = await details(token({ status: 'revoked' }))
+  assert.ok(!parts(meta).some(text => /^expire/.test(text)), parts(meta).join(' | '))
+})
+
+test('formatRelative rounds into the next unit at its edge, the same both ways', () => {
+  const now = Date.parse('2026-06-10T10:00:00Z')
+  const utc = { now, timeZone: 'UTC' }
+  const at = ms => new Date(now + ms).toISOString()
+  const MIN = 60_000
+  const HOUR = 60 * MIN
+  const DAY = 24 * HOUR
+  assert.equal(formatRelative(at(59.5 * MIN), utc), 'in 1 hour')
+  assert.equal(formatRelative(at(2.5 * HOUR), utc), 'in 3 hours')
+  assert.equal(formatRelative(at(-2.5 * HOUR), utc), '3 hours ago')
+  assert.equal(formatRelative(at(335 * DAY), utc), 'in 11 months')
+  assert.equal(formatRelative(at(364 * DAY), utc), 'next year')
+  assert.equal(formatRelative(at(-364 * DAY), utc), 'last year')
 })
 
 test('formatRelative counts the chosen zone\'s calendar days, hours and minutes within a few hours', () => {
