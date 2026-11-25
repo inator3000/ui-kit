@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2.16.0 — 2026-11-25
+
+A minor release: the calendar's today stands out (a ring in the brand, a
+bold number) without competing with the picked day, and the calendar's
+heading goes up to the year's months and the decade's years, as the Windows
+calendar's does. An application gets both by repinning; `DateInput`'s
+calendar is `DateCalendar`.
+
 ### Added
 
 - `DateCalendar` (and so `DateInput`'s calendar) goes up a level from its
