@@ -1,10 +1,11 @@
 // A page column beside a sidebar with a short list and a SelectionBar, for
 // v2-selection-bar-browser.test.mjs; `window.state.rows` makes the list long,
+// `window.state.allCount` how many Select all picks ("Select all 214"),
 // `window.state.actions` (words; `!` before one makes it `tone="danger"`) its actions.
 import { createApp, h, reactive } from 'vue'
 import { Button, SelectionBar } from '../../dist/v2.js'
 
-const state = reactive({ rows: 2, count: 2, all: false, loadedOf: '', picks: [], done: 0, actions: ['Move', '!Delete'] })
+const state = reactive({ rows: 2, count: 2, all: false, loadedOf: '', allCount: null, picks: [], done: 0, actions: ['Move', '!Delete'] })
 window.state = state
 
 createApp({
@@ -17,6 +18,7 @@ createApp({
         count: state.count,
         allPicked: state.all,
         loadedOf: state.loadedOf,
+        allCount: state.allCount,
         label: 'Selected things',
         onPickAll: on => state.picks.push(on),
         onDone: () => { state.done += 1 },

@@ -111,6 +111,28 @@ test('it says the count and what all reaches, and its buttons answer', { skip },
   await page.close()
 })
 
+// "Select all 214" for the whole search, not "Select all loaded" and an
+// "8 loaded of 214" line: how many is said on the button (`allCount`), and
+// nothing moves as it grows while pages load or when it turns to Clear.
+test('a paged search: Select all names how many the whole search finds, with no loaded line, and keeps its room', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-selection-bar-page.mjs', { viewport: { width: 1280, height: 800 } })
+  await showSix(page)
+  await page.evaluate(() => { Object.assign(window.state, { count: 8, allCount: 214 }) })
+  await page.waitForTimeout(100)
+  const bar = page.locator('[role="toolbar"][aria-label="Selected things"]')
+  assert.equal(await bar.locator('.ik-selection-bar__scope').count(), 0, 'no loaded line')
+  assert.equal(await bar.textContent().then(text => /loaded/i.test(text)), false, 'no "loaded" anywhere')
+  const before = await layout(page)
+  await bar.getByRole('button', { name: 'Select all 214', exact: true }).click()
+  assert.deepEqual(await page.evaluate(() => window.state.picks), [true])
+  await page.evaluate(() => { Object.assign(window.state, { all: true, count: 214, allCount: 2140 }) })
+  await page.waitForTimeout(100)
+  const after = await layout(page)
+  assert.equal(after.buttons[0].name, 'Clear')
+  assert.ok(Math.abs(before.bar.width - after.bar.width) <= 0.5, `the bar keeps its width: ${before.bar.width} → ${after.bar.width}`)
+  await page.close()
+})
+
 // Variant B (Misaka, topic 1144): on a desktop one row as wide as what it
 // holds; the actions borderless, a destructive one red at rest after a
 // rule; ✕ for Done; nothing moves while rows are picked; on a phone the
