@@ -12,8 +12,9 @@ const { WorkspaceAvatar, createAuthedImages, useAvatarUpload, workspaceAvatarPat
 // The page and the block from source, with the avatars module they share.
 const { default: SettingsGeneralPage } = await loadModule('/src/v2/components/SettingsGeneralPage.vue')
 const { default: AppAccount } = await loadModule('/src/v2/components/AppAccount.vue')
+const { default: AppMoreSheet } = await loadModule('/src/v2/components/AppMoreSheet.vue')
 const { provideAccountAvatars: provideForSource } = await loadModule('/src/v2/avatars/avatars.ts')
-const { defineComponent, h } = await import('vue')
+const { defineComponent, h, ref } = await import('vue')
 after(closeDom)
 
 const PICTURE = '/api/workspaces/w1/avatar/abcdef0123456789'
@@ -230,4 +231,38 @@ test("the account menu's workspaces each show their picture, or their initial", 
   const byName = Object.fromEntries(rows.map(row => [row.textContent.replace(/^[A-Z]/, '').trim(), row]))
   assert.equal(byName.Home?.querySelector('.ik-app-account__badge--row .ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true, Object.keys(byName).join(','))
   assert.equal(byName.Office?.querySelector('.ik-app-account__badge--row .ik-avatar'), null)
+})
+
+
+test("the phone's More sheet: each workspace row shows its picture, or its initial", async () => {
+  const transport = api()
+  withImages(createAuthedImages(transport), () => h(AppMoreSheet, {
+    overflow: [], workspaceNav: [], bottomNav: [], account: { name: 'misaka' },
+    workspaces: WORKSPACES, activeWorkspace: 'w2', workspacesLabel: 'Workspaces', expanded: [], open: true,
+  }))
+  await settle()
+  const rows = [...document.querySelectorAll('.ik-more__row--ws')]
+  const byName = Object.fromEntries(rows.map(row => [row.querySelector('.ik-more__label').textContent.trim(), row]))
+  assert.equal(byName.Home?.querySelector('.ik-more__badge .ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true, Object.keys(byName).join(','))
+  assert.equal(byName.Office?.querySelector('.ik-more__badge .ik-avatar'), null)
+  assert.equal(byName.Office?.querySelector('.ik-more__badge').textContent.trim(), 'O')
+})
+
+test('an upload whose path is a getter sends to the workspace in use when it is made, not when it was set up', async () => {
+  const transport = api()
+  const current = ref('w1')
+  // The Settings dialog's holder sets the upload up once; the workspace changes under it.
+  const upload = useAvatarUpload({ api: transport, path: () => workspaceAvatarPath(current.value) })
+  withImages(null, () => h(SettingsGeneralPage, {
+    workspace: { id: current.value, name: current.value === 'w1' ? 'Home' : 'Office' },
+    rename: async () => undefined,
+    avatar: upload,
+    avatarUrl: `/api/workspaces/${current.value}/avatar/abcdef0123456789`,
+  }))
+  await settle()
+  current.value = 'w2'
+  await settle()
+  button('Remove').click()
+  await settle()
+  assert.deepEqual(transport.requests.filter(r => r.method === 'DELETE').map(r => r.path), ['/workspaces/w2/avatar'])
 })
