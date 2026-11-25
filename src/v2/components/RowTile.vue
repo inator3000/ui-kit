@@ -36,6 +36,13 @@ withDefaults(defineProps<{ dashed?: boolean }>(), { dashed: false })
   background: transparent;
 }
 
+/* An avatar in the tile is drawn as itself (a person round, a workspace a
+   rounded square), not inside the tile's frame; the tile keeps its size. */
+.ik-row__tile:has(> .ik-avatar) {
+  border-color: transparent;
+  background: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   .ik-row--interactive:hover .ik-row__tile--dashed {
     border-color: var(--color-brand);

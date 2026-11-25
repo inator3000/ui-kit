@@ -86,6 +86,14 @@ defineSlots<{
   font-size: 18px;
 }
 
+/* An avatar in the icon place (a person's, a workspace's) is drawn as
+   itself, round or a rounded square, not inside the icon's tile: the place
+   keeps its size, so the labels still line up, and loses its frame. */
+.ik-settings-row__icon:has(> .ik-avatar) {
+  border-color: transparent;
+  background: none;
+}
+
 .ik-settings-row__icon svg {
   width: 1em;
   height: 1em;

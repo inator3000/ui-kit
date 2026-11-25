@@ -98,6 +98,13 @@ defineSlots<{
   object-fit: cover;
 }
 
+/* An avatar draws its own frame, round for a person: the place clips only
+   an application's own picture to its rounded square, never an avatar. */
+.ik-account__avatar:has(> .ik-avatar) {
+  overflow: visible;
+  border-radius: 0;
+}
+
 .ik-account__copy {
   min-width: 0;
 }

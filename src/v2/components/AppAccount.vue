@@ -419,6 +419,12 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
   border-radius: 50%;
 }
 
+/* With the user's picture the initial's disc is not drawn under it: only
+   the avatar's own frame shows. */
+.ik-app-account__avatar:has(> .ik-avatar) {
+  background: none;
+}
+
 /* The user's picture (`account.avatar`) over the initial's circle. */
 .ik-app-account__picture {
   position: absolute;
