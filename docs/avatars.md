@@ -32,14 +32,20 @@ in one line sized for a table row and a phone:
 <AccountIdentity :name="user.username" :url="user.avatar" :you="user.id === me" />
 <AccountIdentity :name="user.username" :url="user.avatar" state="disabled" sub="Admin · joined 3 d ago" />
 <AccountIdentity :name="invite.note" state="pending" />
+<!-- rows under a group titled "Pending": the title says it once -->
+<AccountIdentity :name="invite.note" state="pending" :state-chip="false" />
 ```
 
 - `state`: `active` (the default); `disabled`, the avatar and the name muted and a **Disabled** chip; `pending`,
-  someone invited without an account yet, a dashed circle with their first letter and a **Pending** chip.
+  someone invited without an account yet, an envelope in the muted tone on a faint round tile where the avatar would
+  be (not a letter, which would read as somebody's initial), the name muted and a **Pending** chip.
+- `stateChip: false` leaves the **Disabled** / **Pending** chip out where the list already says the state, as rows
+  under a group titled "Pending"; the muted name and the envelope stay, and `#chips` still shows.
 - `sub` (or `#sub`) is a line under the name, the avatar beside both; `#chips` adds the page's own chips after the
-  state's. `avatar: false` leaves the avatar out (a pending person keeps the circle). `size` is the avatar's px (24).
+  state's. `avatar: false` leaves the avatar out (a pending person keeps the envelope). `size` is the avatar's px (24).
 - The labels are props: `youLabel`, `disabledLabel`, `pendingLabel`.
-- The avatar is always round (a person's is) and hidden from a screen reader, the name beside it says who it is.
+- The avatar is always round (a person's is); it and the envelope are hidden from a screen reader, the name beside
+  them says who it is.
   The name is cut with an ellipsis before "you" or a chip is.
 
 Members, Users (`SettingsUsersPage`, `AdminUsersPanel`) draw their people with it. Users shows a picture where the

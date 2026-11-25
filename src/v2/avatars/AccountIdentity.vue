@@ -1,13 +1,13 @@
 <template>
   <span class="ik-account-identity" :class="[`ik-account-identity--${state}`, { 'ik-account-identity--two-lines': hasSub }]" :style="{ '--ik-account-identity-size': `${pixels}px` }">
-    <span v-if="state === 'pending'" class="ik-account-identity__avatar ik-account-identity__pending" aria-hidden="true">{{ initial }}</span>
+    <span v-if="state === 'pending'" class="ik-account-identity__avatar ik-account-identity__pending" aria-hidden="true"><component :is="icons.mail" class="ik-account-identity__pending-icon" /></span>
     <span v-else-if="avatar" class="ik-account-identity__avatar" aria-hidden="true"><AccountAvatar :name="name" :url="url" :size="pixels" /></span>
     <span class="ik-account-identity__text">
       <span class="ik-account-identity__line">
         <span class="ik-account-identity__name" :title="name">{{ name }}</span>
         <span v-if="you" class="ik-account-identity__you">{{ youLabel }}</span>
-        <ToneChip v-if="state === 'disabled'" class="ik-account-identity__state" tone="danger" compact>{{ disabledLabel }}</ToneChip>
-        <ToneChip v-else-if="state === 'pending'" class="ik-account-identity__state" tone="warning" compact>{{ pendingLabel }}</ToneChip>
+        <ToneChip v-if="stateChip && state === 'disabled'" class="ik-account-identity__state" tone="danger" compact>{{ disabledLabel }}</ToneChip>
+        <ToneChip v-else-if="stateChip && state === 'pending'" class="ik-account-identity__state" tone="warning" compact>{{ pendingLabel }}</ToneChip>
         <slot name="chips" />
       </span>
       <span v-if="hasSub" class="ik-account-identity__sub"><slot name="sub">{{ sub }}</slot></span>
@@ -23,17 +23,21 @@
 // adds the page's own chips after the state's.
 //
 // States: `active`; `disabled`, the avatar and the name muted and a
-// "Disabled" chip; `pending`, someone invited who has no account yet: a
-// dashed circle with the name's first letter instead of the avatar and a
-// "Pending" chip. `avatar: false` leaves the avatar out (a page whose
-// application has no pictures), except a pending one's circle.
+// "Disabled" chip; `pending`, someone invited who has no account yet: an
+// envelope in the muted tone where the avatar would be (not a letter,
+// which would read as somebody's initial), the name muted and a "Pending"
+// chip. `stateChip: false` leaves the state's chip out where the list
+// already says it (rows under a group titled "Pending"); the muted name
+// and the envelope stay. `avatar: false` leaves the avatar out (a page
+// whose application has no pictures), except a pending one's envelope.
 //
 // 24px by default, a table row's and a phone row's; with a sub-line the
-// avatar stands beside both lines. The avatar is hidden from a screen
-// reader, the name beside it says who it is. It never wraps: inside a
+// avatar stands beside both lines. The avatar and the envelope are hidden
+// from a screen reader, the name beside them says who it is. It never wraps: inside a
 // cell it takes the cell's width, the name shrinking first.
 import { computed, useSlots } from 'vue'
 import ToneChip from '../components/ToneChip.vue'
+import { icons } from '../icons/icons'
 import AccountAvatar from './AccountAvatar.vue'
 import type { AccountIdentityState } from './avatars'
 
@@ -46,8 +50,10 @@ const props = withDefaults(defineProps<{
   you?: boolean
   /** A line under the name. */
   sub?: string
-  /** False: no avatar (a pending one keeps its circle). */
+  /** False: no avatar (a pending one keeps its envelope). */
   avatar?: boolean
+  /** False: no Disabled / Pending chip, for rows under a group whose title already says the state. */
+  stateChip?: boolean
   /** The avatar's width and height in px. */
   size?: number
   youLabel?: string
@@ -59,6 +65,7 @@ const props = withDefaults(defineProps<{
   you: false,
   sub: '',
   avatar: true,
+  stateChip: true,
   size: 24,
   youLabel: 'you',
   disabledLabel: 'Disabled',
@@ -68,7 +75,6 @@ const props = withDefaults(defineProps<{
 const slots = useSlots()
 const hasSub = computed(() => Boolean(props.sub || slots.sub))
 const pixels = computed(() => (Number.isFinite(props.size) && props.size > 0 ? props.size : 24))
-const initial = computed(() => (Array.from(props.name.trim())[0] ?? '?').toUpperCase())
 </script>
 
 <style>
@@ -86,20 +92,21 @@ const initial = computed(() => (Array.from(props.name.trim())[0] ?? '?').toUpper
   flex: none;
 }
 
-/* Someone invited: a dashed circle with their first letter, as wide as an avatar. */
+/* Someone invited: an envelope in the muted tone on a faint round tile, as wide as an avatar. */
 .ik-account-identity__pending {
   box-sizing: border-box;
   width: var(--ik-account-identity-size);
   height: var(--ik-account-identity-size);
   align-items: center;
   justify-content: center;
-  border: 1px dashed color-mix(in srgb, var(--color-text-muted, #a0a0a8) 70%, transparent);
   border-radius: 999px;
+  background: color-mix(in srgb, var(--color-text-muted, #a0a0a8) 14%, transparent);
   color: var(--color-text-muted, #a0a0a8);
-  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
-  font-size: calc(var(--ik-account-identity-size) * .42);
-  font-weight: 700;
-  line-height: 1;
+}
+
+.ik-account-identity__pending-icon {
+  width: 60%;
+  height: 60%;
 }
 
 .ik-account-identity__text {
