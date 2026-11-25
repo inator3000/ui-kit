@@ -136,7 +136,8 @@ import { initialOf, type AppAccount, type AppWorkspace } from '../shell/account'
 import WorkspaceAvatar from '../avatars/WorkspaceAvatar.vue'
 import type { NavEntry, NavItem } from '../shell/nav'
 
-// A workspace's picture fills its badge (`--ik-more-badge`).
+// A workspace's picture fills its badge: the same 24 px as `--ik-more-badge`
+// below (change both together).
 const MORE_BADGE = 24
 
 const props = defineProps<{
@@ -248,6 +249,7 @@ function go(item: NavItem) {
   --ik-more-row-inset: 14px;
   --ik-more-row-gap: 12px;
   --ik-more-icon: 20px;
+  /* MORE_BADGE in the script: a workspace's picture is drawn at this size. */
   --ik-more-badge: 24px;
   /* The workspaces' rows beside a long list of pages. */
   --ik-more-ws-rows: 3.5;

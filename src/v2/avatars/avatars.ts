@@ -1,4 +1,4 @@
-import { inject, provide, readonly, shallowRef, type InjectionKey, type Ref } from 'vue'
+import { inject, provide, readonly, shallowRef, toValue, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
 import { requestFailureMessage } from '../api/errors'
 import type { AuthedImages } from '../composables/useAuthedImage'
 import { PHOTO_ACCEPT } from '../photos/files'
@@ -136,8 +136,13 @@ export interface AvatarTransport {
 
 export interface AvatarUploadOptions {
   api: AvatarTransport
-  /** Route relative to the client's base URL. Defaults to `/auth/avatar`. */
-  path?: string
+  /**
+   * Route relative to the client's base URL. Defaults to `/auth/avatar`. A
+   * ref or a getter is read when each request is made: a workspace's picture
+   * set up once beside a `SettingsDialog` follows the workspace in use
+   * (`() => workspaceAvatarPath(current.value.id)`).
+   */
+  path?: MaybeRefOrGetter<string>
   /** Turns a failed request into copy. Defaults to `requestFailureMessage`. */
   errorMessage?: (error: unknown, fallback: string) => string
   /** After a change: the new URL, or `null` once removed (update the signed-in user with it). */
@@ -162,7 +167,7 @@ export interface AvatarUpload {
  * file; the URL it answers changes with every picture.
  */
 export function useAvatarUpload(options: AvatarUploadOptions): AvatarUpload {
-  const path = options.path ?? AVATAR_PATH
+  const path = () => toValue(options.path) ?? AVATAR_PATH
   const message = options.errorMessage ?? requestFailureMessage
   const busy = shallowRef(false)
   const error = shallowRef<string | null>(null)
@@ -197,7 +202,7 @@ export function useAvatarUpload(options: AvatarUploadOptions): AvatarUpload {
         body.append('crop_y', String(crop.y))
         body.append('crop_w', String(crop.w))
         body.append('crop_h', String(crop.h))
-        return options.api.request<{ avatar: string }>(path, { method: 'PUT', body, workspace: false })
+        return options.api.request<{ avatar: string }>(path(), { method: 'PUT', body, workspace: false })
       }, 'The picture could not be saved.')
       if (!answer) return null
       options.onChange?.(answer.avatar)
@@ -205,7 +210,7 @@ export function useAvatarUpload(options: AvatarUploadOptions): AvatarUpload {
     },
     async remove() {
       const done = await run(async () => {
-        await options.api.request<unknown>(path, { method: 'DELETE', workspace: false })
+        await options.api.request<unknown>(path(), { method: 'DELETE', workspace: false })
         return true
       }, 'The picture could not be removed.')
       if (!done) return false

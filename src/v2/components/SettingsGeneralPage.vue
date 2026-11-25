@@ -33,7 +33,7 @@
 
 <script setup lang="ts">
 // Settings → Workspace → General for the workspace in use: its picture
-// with `avatar` (a `useAvatarUpload({ path: workspaceAvatarPath(id) })`;
+// with `avatar` (a `useAvatarUpload({ path: () => workspaceAvatarPath(id) })`;
 // `avatarUrl` the workspace's `avatar`, a rounded square, initials without
 // one; upload, change and remove only with `canChangeAvatar`, otherwise the
 // picture and `reasons.avatar`; `avatarChanged` says the new URL or `null`),
@@ -74,7 +74,7 @@ const props = withDefaults(defineProps<{
   /** What else leaving ends, each a sentence the Leave question says after its own ("API tokens that act in Home stop working."). */
   leaveConsequences?: readonly string[]
   title?: string
-  /** Upload and remove the workspace's picture (`useAvatarUpload({ path: workspaceAvatarPath(id) })`); without it there is no Picture row. */
+  /** Upload and remove the workspace's picture (`useAvatarUpload({ path: () => workspaceAvatarPath(id) })`, a getter: the workspace in use); without it there is no Picture row. */
   avatar?: AvatarUpload
   /** The workspace's picture URL (its `avatar` in `/auth/me` or `/workspaces`); `null` without one. */
   avatarUrl?: string | null

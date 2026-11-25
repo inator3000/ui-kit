@@ -74,9 +74,9 @@ corners wherever it is shown, its initials without one.
 ```ts
 import { useAvatarUpload, workspaceAvatarPath } from '@inator/ui-kit/v2'
 
-// Settings → Workspace → General: the Picture row, before Name. In the component the dialog mounts anew in
-// each workspace (`WorkspaceScoped`), so the path is the workspace in use.
-const workspaceAvatar = useAvatarUpload({ api: transport, path: workspaceAvatarPath(current.value.id), onChange: () => auth.refreshMe() })
+// Settings → Workspace → General: the Picture row, before Name. Set up once beside the dialog, so the path is a
+// getter, read at each request: after a switch Upload and Remove act on the workspace in use, not the first one.
+const workspaceAvatar = useAvatarUpload({ api: transport, path: () => workspaceAvatarPath(current.value.id), onChange: () => auth.refreshMe() })
 // <SettingsGeneralPage :workspace="current" :avatar="workspaceAvatar" :avatar-url="current.avatar"
 //   :can-change-avatar="current.role !== 'viewer'" :reasons="{ avatar: 'Only owners and editors can change it.' }" … />
 
@@ -91,6 +91,7 @@ const workspaceAvatar = useAvatarUpload({ api: transport, path: workspaceAvatarP
   Remove. Without it the row only shows the picture and `reasons.avatar` ("Owners and editors can change it." by
   default): a viewer's change is refused by the server anyway (403 `workspace_read_only`). Without `avatar` there is
   no Picture row, as before.
+- `useAvatarUpload`'s `path` takes a string, a ref or a getter; a ref or a getter is read when each request is made.
 - `WorkspaceAvatar` (`name`, `url`, `size`, `tone`): a bare workspace avatar, loaded through `provideAccountAvatars`'
   images, always a rounded square.
 - A picture's URL changes with the picture; `avatarChanged` (or `onChange`) says the new one, `null` once removed.

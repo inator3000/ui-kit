@@ -18,6 +18,9 @@ stay). No prop or export is removed.
   until it loads or without one.
 - v2 `workspaceAvatarPath(id)`: backend-kit's workspace picture route, for
   `useAvatarUpload`'s `path`.
+- v2 `useAvatarUpload`: `path` also takes a ref or a getter, read when each
+  request is made (`() => workspaceAvatarPath(current.id)`), so an upload set
+  up once follows the workspace in use.
 - v2 `AvatarField` / `AvatarCropDialog` `kind` (`user`, the default, or
   `workspace`): a workspace's crop frame and previews are rounded squares,
   the dialog titled "Workspace picture".
