@@ -131,6 +131,7 @@
 // diagnostics stream while the dialog is open. Test connection (when the
 // provider can) and Refresh live state in the footer; a test's result shows
 // above the metrics and goes out as `tested`.
+import { formatDateTime, formatTime } from '../datetime/format'
 import { computed, ref } from 'vue'
 import Button from './Button.vue'
 import EquipmentStatus from './EquipmentStatus.vue'
@@ -199,11 +200,11 @@ function levelTone(level: string): string {
 }
 
 function dateLabel(value: string | null): string {
-  return value ? new Date(value).toLocaleString() : 'Never'
+  return formatDateTime(value, { empty: 'Never', seconds: true })
 }
 
 function timeLabel(value: string): string {
-  return new Date(value).toLocaleTimeString()
+  return formatTime(value, { seconds: true })
 }
 
 async function test() {

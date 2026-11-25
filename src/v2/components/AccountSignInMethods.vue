@@ -87,6 +87,7 @@
 import { computed, onMounted, ref, useId } from 'vue'
 import { useRoute } from 'vue-router'
 import { ssoFailureMessage, ssoLinkMessage, type SsoIdentity, type SsoProvider, type SsoRoutes, type SsoSignInMethods } from '../credentials/sso'
+import { formatDate } from '../datetime/format'
 import Button from './Button.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
@@ -138,7 +139,7 @@ const passwordDescription = computed(() => {
 })
 
 function dateLabel(value: string | null): string {
-  return value ? new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  return formatDate(value, { empty: '' })
 }
 
 function identityDescription(identity: SsoIdentity): string {

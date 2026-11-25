@@ -126,6 +126,63 @@ export { createAuthedImages, useAuthedImage, useOwnedObjectUrl } from './composa
 export type { AuthedImages, AuthedImagesOptions, ImageTransport } from './composables/useAuthedImage'
 export { formatBytes } from './format'
 export type { FormatBytesOptions } from './format'
+// Dates and times: one formatter, in the page's preference (Settings →
+// Account → Preferences; the account's when signed in, backend-kit 2.8.0+).
+export {
+  calendarParts,
+  formatDate,
+  formatDateTime,
+  formatDayHeading,
+  formatMonth,
+  formatShortDay,
+  formatTime,
+} from './datetime/format'
+export type {
+  CalendarParts,
+  DateTimeFormatBaseOptions,
+  DateTimeInput,
+  FormatDateOptions,
+  FormatDateTimeOptions,
+  FormatDayHeadingOptions,
+  FormatShortDayOptions,
+  FormatTimeOptions,
+} from './datetime/format'
+export {
+  ACCOUNT_PREFERENCES_PATH,
+  DATE_FORMAT_STORAGE_KEY,
+  DATE_FORMATS,
+  DATE_TIME_MIGRATED_STORAGE_KEY,
+  TIME_FORMAT_STORAGE_KEY,
+  TIME_FORMATS,
+  TIME_ZONE_STORAGE_KEY,
+  WEEK_START_STORAGE_KEY,
+  WEEK_STARTS,
+  browserLocale,
+  browserTimeZone,
+  connectAccountPreferences,
+  dateTimeFormatPreference,
+  dateTimePreferences,
+  disconnectAccountPreferences,
+  firstDayOfWeek,
+  knownTimeZone,
+  sameTimeZone,
+  localeFirstDayOfWeek,
+  preferredTimeZone,
+  useDateTimePreferences,
+} from './datetime/preferences'
+export type {
+  AccountDateTimePreferences,
+  AccountDateTimePreferencesPatch,
+  ConnectAccountPreferencesOptions,
+  DateFormat,
+  DateTimeFormatPreference,
+  DateTimePreferenceRefs,
+  DateTimePreferences,
+  TimeFormat,
+  WeekStart,
+} from './datetime/preferences'
+export { default as DateTimePreferencesGroup } from './datetime/DateTimePreferencesGroup.vue'
+export { default as DateCalendar } from './datetime/DateCalendar.vue'
 export { usePageAutoLoad, PAGE_AUTO_LOAD_AHEAD_PX } from './composables/usePageAutoLoad'
 export type { PageAutoLoad, PageAutoLoadOptions, PageAutoLoadPager } from './composables/usePageAutoLoad'
 export { useAnchoredPopover } from './composables/useAnchoredPopover'

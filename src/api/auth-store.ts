@@ -1,5 +1,6 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 
+import { disconnectAccountPreferences } from '../v2/datetime/preferences'
 import {
   createSessionController,
   type AuthSessionController,
@@ -179,6 +180,8 @@ export function createAuthStoreController<User, WorkspaceId>({
     } else {
       workspace.clear()
       activeWorkspaceId.value = null
+      // Signed out: dates go back to this browser's own preference.
+      disconnectAccountPreferences()
     }
     onUserApplied?.(nextUser, {
       previousUser,

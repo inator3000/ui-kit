@@ -5,6 +5,7 @@ import type {
   TokenCreatePayload,
   TokenRevealMeta,
 } from '../components/credentialTypes'
+import { ACCOUNT_PREFERENCES_PATH, connectAccountPreferences, type AccountDateTimePreferences } from '../v2/datetime/preferences'
 import type {
   KitAdminSettings,
   KitAdminUser,
@@ -155,7 +156,19 @@ export function createKitRoutes<
     return api.patch<T>(path, body, { signal, ...instance })
   }
   return {
-    me: ({ signal } = {}) => api.get<User>('/auth/me', { signal, workspace: false }),
+    async me({ signal } = {}) {
+      const user = await api.get<User & { preferences?: AccountDateTimePreferences }>('/auth/me', { signal, workspace: false })
+      // backend-kit 2.8.0+: the page writes dates the account's way from now
+      // on (Settings → Account → Preferences saves them there).
+      if (user && typeof user === 'object' && user.preferences && api.patch) {
+        const send = api.patch
+        void connectAccountPreferences({
+          preferences: user.preferences,
+          save: patch => send<AccountDateTimePreferences>(ACCOUNT_PREFERENCES_PATH, patch, instance),
+        })
+      }
+      return user
+    },
     tokens: {
       list: ({ signal } = {}) => api.get<Token[]>('/tokens', { signal }),
       async create(payload, { signal } = {}) {

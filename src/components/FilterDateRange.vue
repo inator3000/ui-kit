@@ -5,6 +5,7 @@ import { vFocusLabel } from '../directives/focusLabel'
 import FilterField from './FilterField.vue'
 import { filterSheetKey } from './filterSheet'
 import { dateTimeFormatPreference } from '../composables/useDateTimeFormat'
+import { firstDayOfWeek } from '../v2/datetime/preferences'
 
 const props = withDefaults(defineProps<{
   label?: string
@@ -12,6 +13,7 @@ const props = withDefaults(defineProps<{
   endAriaLabel?: string
   startPlaceholder?: string
   endPlaceholder?: string
+  /** naive's count, 0 Monday … 6 Sunday. Default: the page's first day of the week (Settings → Account → Preferences). */
   firstDayOfWeek?: 0 | 1 | 2 | 3 | 4 | 5 | 6
   clearable?: boolean
   inputReadonly?: boolean
@@ -21,10 +23,13 @@ const props = withDefaults(defineProps<{
   endAriaLabel: 'End date',
   startPlaceholder: 'Start',
   endPlaceholder: 'End',
-  firstDayOfWeek: 0,
+  firstDayOfWeek: undefined,
   clearable: true,
   inputReadonly: true,
 })
+// naive counts from Monday (0) to Sunday (6); the page's choice counts as
+// Date.getDay() does (0 Sunday).
+const weekStartsOn = computed(() => props.firstDayOfWeek ?? ((firstDayOfWeek() + 6) % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6)
 
 // In the phone's filter sheet the calendars open on the page's top layer:
 // naive would draw them inside the sheet body, which cuts them off at the
@@ -71,7 +76,7 @@ function isEndDisabled(timestamp: number) {
       type="date"
       :key="`start ${fieldFormat}`"
       :format="fieldFormat"
-      :first-day-of-week="props.firstDayOfWeek"
+      :first-day-of-week="weekStartsOn"
       :is-date-disabled="isStartDisabled"
       :clearable="clearable"
       :input-readonly="inputReadonly"
@@ -85,7 +90,7 @@ function isEndDisabled(timestamp: number) {
       type="date"
       :key="`end ${fieldFormat}`"
       :format="fieldFormat"
-      :first-day-of-week="props.firstDayOfWeek"
+      :first-day-of-week="weekStartsOn"
       :is-date-disabled="isEndDisabled"
       :clearable="clearable"
       :input-readonly="inputReadonly"

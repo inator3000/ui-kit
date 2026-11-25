@@ -117,6 +117,8 @@
 // never held, so never named. The end and the next start are the server's
 // (`quiet_hours.active_until` / `next_start`, the rule its delivery worker
 // holds them by): at either the page asks for the preferences again.
+import { formatTime } from '../datetime/format'
+import { knownTimeZone } from '../datetime/preferences'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Button from '../components/Button.vue'
 import Checkbox from '../components/Checkbox.vue'
@@ -380,14 +382,10 @@ function listOf(names: string[]): string {
   }
 }
 
-// "07:00" / "7:00 AM": the end on the quiet hours' own zone.
+// "07:00" / "7:00 AM": the end on the quiet hours' own zone, in the page's
+// time preference (Settings → Account → Preferences).
 function clockAt(at: number, zone: string): string {
-  const options: Intl.DateTimeFormatOptions = { timeStyle: 'short' }
-  try {
-    return new Intl.DateTimeFormat(props.locale, { ...options, timeZone: zone }).format(at)
-  } catch {
-    return new Intl.DateTimeFormat(props.locale, options).format(at)
-  }
+  return formatTime(at, { locale: props.locale, timeZone: knownTimeZone(zone) ?? undefined })
 }
 
 // At the window's end or the next start the page asks again; the answer

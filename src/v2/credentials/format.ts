@@ -1,8 +1,8 @@
 // The words of a credential row: when a token was last used, when an invite
-// expires, the share link an invite is sent as. The root's `credentialUtils`
-// writes a day older than 30 days in the page's date-format preference
-// (`useDateTimeFormat`, a root composable); v2 writes it as the ISO day,
-// the preference's own default, as the v2 `DashboardHeader` does.
+// expires, the share link an invite is sent as. A day older than 30 days is
+// written in the page's date preference (Settings → Account → Preferences).
+import { formatDate } from '../datetime/format'
+
 export type CredentialTimeMode = 'past' | 'future'
 
 function parseCredentialTimestamp(value: string): number {
@@ -20,7 +20,7 @@ function parseCredentialTimestamp(value: string): number {
 
 /**
  * Compact copy for a credential timestamp ("just now", "3h ago", "in 7d"),
- * the UTC day past 30 days. A bare database timestamp is UTC; an explicit
+ * the day (in the page's date preference) past 30 days. A bare database timestamp is UTC; an explicit
  * offset is kept.
  */
 export function formatCredentialTime(
@@ -53,7 +53,7 @@ export function formatCredentialTime(
   if (absoluteSeconds < 86400 * 30) {
     return `${mode === 'future' ? 'in ' : ''}${Math.round(absoluteSeconds / 86400)}d${mode === 'past' ? ' ago' : ''}`
   }
-  return new Date(then).toISOString().slice(0, 10)
+  return formatDate(then)
 }
 
 function formatFutureDistance(seconds: number): string {

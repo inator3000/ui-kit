@@ -11,6 +11,7 @@
       <!-- The application's own rows (a display name, a language): in the profile. -->
       <slot name="rows" />
     </SettingsGroup>
+    <DateTimePreferencesGroup v-if="preferences" />
     <SettingsGroup v-if="password" title="Sign-in">
       <SettingsRow label="Password" description="Changing it signs out your other devices.">
         <PasswordChangeButton :manager="password" :username="user.name" label="Change password" :offer-token-revocation="offerTokenRevocation" :revokes-tokens="revokesTokens" @changed="event => emit('passwordChanged', event)" />
@@ -37,13 +38,17 @@
 // (`AccountSignInMethods`). With `avatar` (a `useAvatarUpload()`), the
 // profile row offers to upload, change and remove the picture (`avatarUrl`,
 // backend-kit `avatars`); `avatarChanged` says the new URL or `null`.
-// Without a picture the initials stand in.
+// Without a picture the initials stand in. The Preferences group (date
+// format, clock, first day of the week, time zone) is there unless
+// `preferences` is false: the account's with backend-kit 2.8.0+, this
+// browser's before.
 import type { PasswordChange } from '../composables/usePasswordChange'
 import type { SsoRoutes } from '../credentials/sso'
 import AccountAvatar from '../avatars/AccountAvatar.vue'
 import AvatarField from '../avatars/AvatarField.vue'
 import type { AvatarUpload } from '../avatars/avatars'
 import AccountSignInMethods from './AccountSignInMethods.vue'
+import DateTimePreferencesGroup from '../datetime/DateTimePreferencesGroup.vue'
 import PasswordChangeButton from './PasswordChangeButton.vue'
 import SettingsDangerZone from './SettingsDangerZone.vue'
 import SettingsGroup from './SettingsGroup.vue'
@@ -65,6 +70,8 @@ withDefaults(defineProps<{
   avatar?: AvatarUpload
   /** The current picture's URL (`/auth/me`'s `avatar`). */
   avatarUrl?: string | null
-}>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account', avatar: undefined, avatarUrl: null })
+  /** The Preferences group: how dates and times are written. */
+  preferences?: boolean
+}>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account', avatar: undefined, avatarUrl: null, preferences: true })
 const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }]; avatarChanged: [url: string | null] }>()
 </script>

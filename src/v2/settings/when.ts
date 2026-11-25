@@ -1,5 +1,8 @@
 // The settings lists' dates: "2 d ago" in a row, the day in its details, the
-// moment in a tooltip.
+// moment in a tooltip. The day and the moment are in the page's date and
+// time preference (Settings → Account → Preferences) and zone.
+import { formatDate, formatDateTime, formatShortDay } from '../datetime/format'
+
 const DAY = 86_400_000
 
 /** "today", "yesterday", "2 d ago", "1 mo ago", "1 y ago", "never". */
@@ -13,15 +16,11 @@ export function ago(value: string | null | undefined, now = Date.now()): string 
   return `${Math.floor(days / 365)} y ago`
 }
 
-/** "19 Mar 2025". */
-export const fullDate = (value: string | null | undefined) => (value ? new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
+/** "19 Mar 2025" (Named), "19.03.2025", "2025-03-19", the locale's in Auto; "—". */
+export const fullDate = (value: string | null | undefined) => formatDate(value)
 
 /** The moment, for a tooltip; "never". */
-export const exact = (value: string | null | undefined) => (value ? new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : 'never')
+export const exact = (value: string | null | undefined) => formatDateTime(value, { empty: 'never' })
 
-/** "3 Oct" this year, "3 Oct 2025" before it. */
-export function shortDay(value: string | null | undefined): string {
-  if (!value) return ''
-  const date = new Date(value)
-  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) })
-}
+/** "3 Oct" this year, "3 Oct 2025" before it (see `formatShortDay`); ''. */
+export const shortDay = (value: string | null | undefined): string => formatShortDay(value, { empty: '' })

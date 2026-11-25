@@ -122,7 +122,7 @@
                     <time
                       class="ik-notification-list__age"
                       :datetime="item.created_at"
-                      :title="notificationAge(item.created_at, now)"
+                      :title="`${notificationAge(item.created_at, now)} · ${formatDateTime(item.created_at)}`"
                     >{{ notificationAge(item.created_at, now, undefined, 'narrow') }}</time>
                   </span>
                   <span v-if="bodyOf(item)" class="ik-notification-list__body-text">{{ bodyOf(item) }}</span>
@@ -170,6 +170,7 @@
 // the tab is opened again, so it can be undone. Mark all as read takes what
 // is loaded, so one arriving meanwhile stays unread, and empties Unread to
 // "All caught up".
+import { formatDateTime } from '../datetime/format'
 import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
 import Button from '../components/Button.vue'
 import EmptyState from '../components/EmptyState.vue'

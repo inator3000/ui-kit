@@ -1,5 +1,17 @@
 // The words of a `DashboardHeader`: the greeting by the hour and the day's
-// date with its ISO week, in the browser's own date formatting (`Intl`).
+// date with its ISO week: the locale's long date in Auto, else the page's
+// date format (Settings → Account → Preferences).
+import { formatDate } from '../datetime/format'
+import { dateTimeFormatPreference } from '../datetime/preferences'
+
+// The header's day is the device's (its greeting and week are, too).
+function localZone(): string | undefined {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined
+  } catch {
+    return undefined
+  }
+}
 
 /** "Good morning" from 5:00, "Good afternoon" from 12:00, "Good evening" from 18:00, "Late night" from 22:00. */
 export function dashboardGreeting(input: Date | number = Date.now()): string {
@@ -22,10 +34,16 @@ export function dashboardIsoWeek(input: Date | number = Date.now()): number {
   return Math.ceil((((date.getTime() - yearStart.getTime()) / 86_400_000) + 1) / 7)
 }
 
-/** "Sat, October 24, 2026 · week 43" in `en-US`; the weekday, the long month, the day and the year as `locale` orders them. */
+/**
+ * "Sat, October 24, 2026 · week 43" in `en-US` with the Auto date format
+ * (the weekday, the long month, the day and the year as `locale` orders
+ * them); "Sat, 24.10.2026 · week 43" with Dotted, and so on.
+ */
 export function dashboardDateLabel(input: Date | number = Date.now(), locale = 'en-US'): string {
   const date = input instanceof Date ? input : new Date(input)
-  const calendarDate = new Intl.DateTimeFormat(locale, { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' }).format(date)
+  const calendarDate = dateTimeFormatPreference().date === 'auto'
+    ? new Intl.DateTimeFormat(locale, { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' }).format(date)
+    : formatDate(date, { weekday: true, timeZone: localZone() })
   // The date's last word, the dot, "week" and its number break as one: a
   // narrow header wraps inside the date, never leaving "47" alone on a line.
   return `${calendarDate}\u00a0·\u00a0week\u00a0${dashboardIsoWeek(date)}`
