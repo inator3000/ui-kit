@@ -36,6 +36,22 @@ calendar is `DateCalendar`.
   Before: a 1px line in the border's grey, barely there. Today picked is
   filled as any picked day and keeps a ring of the surface inside the fill.
   Today's month and year carry the same mark.
+- `DateCalendar` moves between its views: up a level zooms out (the old grid
+  shrinks away, the new one comes in from bigger), down a level zooms in,
+  and the arrows (and a key that leaves the page) slide the page 16px in
+  their direction, with a fade, in about 180ms. Only transform and opacity
+  move and the calendar keeps its size; with `prefers-reduced-motion` the
+  change is instant. The keyboard focus lands on its cell in the new grid.
+- `DateCalendar`: the days of the months either side (and the years either
+  side of the decade) are the day colour at 40%, readable but clearly
+  weaker than the month's. Before: the muted text colour.
+- `DateCalendar`: hover, keyboard focus, today and picked each look their
+  own. Keyboard focus is a 2px ring in the strong text colour outside the
+  cell (before: the brand, close to today's ring); hover only fills. The
+  picked day's number is `--color-brand-fg` (the application's colour for
+  text on its brand, as the kit's buttons use), else a dark `#1a1207`:
+  before it was white, 2.6:1 on an orange brand. An application whose brand
+  is dark and that sets no `--color-brand-fg` should set it.
 
 ## 2.15.0 — 2026-11-25
 

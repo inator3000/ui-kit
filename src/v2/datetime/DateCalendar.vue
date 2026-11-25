@@ -12,7 +12,18 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
       </button>
     </div>
-    <table v-if="view === 'days'" class="ik-calendar__grid" role="grid" :aria-label="heading">
+    <div class="ik-calendar__stage" :class="{ 'ik-calendar__stage--moving': moving > 0 }">
+    <Transition
+      :name="`ik-calendar-${motion}`"
+      :css="animate"
+      @before-enter="moving += 1"
+      @after-enter="moving -= 1"
+      @enter-cancelled="moving -= 1"
+      @before-leave="moving += 1"
+      @after-leave="moving -= 1"
+      @leave-cancelled="moving -= 1"
+    >
+    <table v-if="view === 'days'" :key="pane" class="ik-calendar__grid" role="grid" :aria-label="heading">
       <thead>
         <tr>
           <th v-for="day in weekdays" :key="day.short" scope="col" :abbr="day.long" class="ik-calendar__weekday">{{ day.short }}</th>
@@ -40,7 +51,7 @@
         </tr>
       </tbody>
     </table>
-    <table v-else class="ik-calendar__grid ik-calendar__grid--wide" role="grid" :aria-label="heading">
+    <table v-else :key="pane" class="ik-calendar__grid ik-calendar__grid--wide" role="grid" :aria-label="heading">
       <tbody ref="body">
         <tr v-for="(row, r) in cells" :key="r">
           <td v-for="cell in row" :key="cell.value" role="gridcell" :aria-selected="cell.selected">
@@ -63,6 +74,8 @@
         </tr>
       </tbody>
     </table>
+    </Transition>
+    </div>
   </div>
 </template>
 
@@ -81,6 +94,8 @@
 // the popup around it. The arrows, Home / End, Page Up / Page Down (a year,
 // a decade) and Enter or Space work in each grid; what is wholly outside
 // `min`–`max` is off, today's month and year are ringed as today is.
+// Going up a level zooms out, down a level zooms in, the arrows slide the
+// page along; with prefers-reduced-motion the change is instant.
 // Values are `yyyy-MM-dd` calendar days.
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue'
 import { formatDate, formatMonth, formatMonthName, formatYear, todayKey } from './format'
@@ -170,6 +185,30 @@ const heading = computed(() => {
   if (view.value === 'months') return formatYear(year.value)
   return `${formatYear(decade.value)}–${formatYear(decade.value + 9)}`
 })
+// The page a grid shows: its month, its year or its decade. A new page is
+// a new grid, and the old one moves out as the new one moves in, both in
+// the same place (the calendar keeps its size): up a level everything
+// shrinks, down a level it grows, a page on slides in from the right and
+// one back from the left. With prefers-reduced-motion the grid is swapped
+// at once.
+const LEVEL: Record<View, number> = { days: 0, months: 1, years: 2 }
+const pane = computed(() => {
+  if (view.value === 'days') return `days:${monthKey.value}`
+  if (view.value === 'months') return `months:${pad(year.value, 4)}`
+  return `years:${pad(decade.value, 4)}`
+})
+const motion = ref<'up' | 'down' | 'next' | 'previous'>('next')
+const animate = ref(true)
+// How many grids are moving: the stage clips what a zoom draws beyond it.
+const moving = ref(0)
+const reducedMotion = () => typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+  && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+watch([view, pane], ([nextView, nextPane], [lastView, lastPane]) => {
+  animate.value = !reducedMotion()
+  if (nextView !== lastView) motion.value = LEVEL[nextView] > LEVEL[lastView] ? 'up' : 'down'
+  else motion.value = nextPane > lastPane ? 'next' : 'previous'
+}, { flush: 'sync' })
+
 const stepLabels = computed(() => {
   if (view.value === 'days') return [props.previousLabel, props.nextLabel]
   if (view.value === 'months') return [props.previousYearLabel, props.nextYearLabel]
@@ -415,8 +454,73 @@ defineExpose({ focus: focusCell })
   height: 16px;
 }
 
+/* Both grids in one place while one moves out and the other in. */
+.ik-calendar__stage {
+  display: grid;
+}
+
+.ik-calendar__stage > .ik-calendar__grid {
+  grid-area: 1 / 1;
+}
+
+/* A zoom draws beyond the grid for a moment: not over the heading. */
+.ik-calendar__stage--moving {
+  overflow: hidden;
+}
+
 .ik-calendar__grid {
   border-collapse: collapse;
+}
+
+/* Transform and opacity only, ~180ms: up a level zooms out (everything
+   shrinks), down a level zooms in, a page slides 16px in the arrow's
+   direction. The grid leaving takes no pointer. */
+.ik-calendar-up-enter-active,
+.ik-calendar-up-leave-active,
+.ik-calendar-down-enter-active,
+.ik-calendar-down-leave-active,
+.ik-calendar-next-enter-active,
+.ik-calendar-next-leave-active,
+.ik-calendar-previous-enter-active,
+.ik-calendar-previous-leave-active {
+  transition: transform 180ms cubic-bezier(.2, 0, 0, 1), opacity 180ms cubic-bezier(.2, 0, 0, 1);
+}
+
+.ik-calendar-up-leave-active,
+.ik-calendar-down-leave-active,
+.ik-calendar-next-leave-active,
+.ik-calendar-previous-leave-active {
+  pointer-events: none;
+}
+
+.ik-calendar-up-enter-from,
+.ik-calendar-down-leave-to {
+  opacity: 0;
+  transform: scale(1.12);
+}
+
+.ik-calendar-up-leave-to,
+.ik-calendar-down-enter-from {
+  opacity: 0;
+  transform: scale(.88);
+}
+
+.ik-calendar-next-enter-from,
+.ik-calendar-previous-leave-to {
+  opacity: 0;
+  transform: translateX(16px);
+}
+
+.ik-calendar-next-leave-to,
+.ik-calendar-previous-enter-from {
+  opacity: 0;
+  transform: translateX(-16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ik-calendar__stage > .ik-calendar__grid {
+    transition: none;
+  }
 }
 
 .ik-calendar__weekday {
@@ -452,8 +556,10 @@ defineExpose({ focus: focusCell })
   color: var(--color-text-strong);
 }
 
+/* The months either side (and the years either side of the decade): the
+   day colour at 40%, readable but clearly weaker than the month's. */
 .ik-calendar__cell--outside {
-  color: var(--color-text-muted);
+  color: color-mix(in srgb, var(--color-text-strong) 40%, transparent);
 }
 
 .ik-calendar__cell--today {
@@ -461,9 +567,12 @@ defineExpose({ focus: focusCell })
   font-weight: 700;
 }
 
+/* The picked one: the brand's fill with the application's colour for text
+   on it (--color-brand-fg, as the kit's buttons), else a dark one, which
+   holds 4.5:1 on a light or a saturated brand where white does not. */
 .ik-calendar__cell--selected {
   background: var(--color-brand);
-  color: #fff;
+  color: var(--color-brand-fg, #1a1207);
 }
 
 .ik-calendar__cell--today.ik-calendar__cell--selected {
@@ -476,10 +585,12 @@ defineExpose({ focus: focusCell })
   cursor: not-allowed;
 }
 
+/* Keyboard focus: a ring in the strong text colour outside the cell, so
+   it is never taken for today's brand ring inside it. Hover only fills. */
 .ik-calendar__cell:focus-visible,
 .ik-calendar__title:focus-visible,
 .ik-calendar__step:focus-visible {
-  outline: 2px solid var(--color-brand);
+  outline: 2px solid var(--color-text-strong);
   outline-offset: 1px;
 }
 
@@ -488,6 +599,10 @@ defineExpose({ focus: focusCell })
   .ik-calendar__title:hover,
   .ik-calendar__step:hover:not(:disabled) {
     background: var(--color-surface-raised);
+  }
+
+  .ik-calendar__cell--selected:hover:not(:disabled) {
+    background: var(--color-brand-hover, var(--color-brand));
   }
 }
 </style>
