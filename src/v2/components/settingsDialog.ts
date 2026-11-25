@@ -34,6 +34,8 @@ export const SETTINGS_DIALOG_GROUPS: readonly SettingsDialogGroup[] = [
 export interface SettingsWorkspace {
   id: string | number
   name: string
+  /** Its picture: the API's workspace avatar URL (backend-kit `workspace_avatars`); the initials without one. */
+  avatar?: string | null
 }
 
 /**

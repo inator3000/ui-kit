@@ -4,6 +4,10 @@
       <template #description>How {{ workspace.name }} is set up, and leaving it.</template>
     </SettingsHeadParts>
     <SettingsGroup :title="workspace.name">
+      <SettingsRow v-if="avatar" label="Picture" :description="canChangeAvatar ? 'A square picture in place of the initials, in the switcher and the account menu.' : reasons.avatar ?? 'Owners and editors can change it.'">
+        <template #icon><WorkspaceAvatar :name="workspace.name" :url="avatarUrl" :size="34" tone="brand" /></template>
+        <AvatarField v-if="canChangeAvatar" :upload="avatar" :url="avatarUrl" kind="workspace" @changed="url => emit('avatarChanged', url)" />
+      </SettingsRow>
       <SettingsRow label="Name" :description="canRename ? 'Shown in the switcher, the account menu and to every member.' : reasons.rename ?? 'You can’t rename it.'" :control-id="`${uid}-name`">
         <form class="ik-settings-general__inline" @submit.prevent="saveName">
           <TextInput :id="`${uid}-name`" v-model="draft" :maxlength="80" :disabled="!canRename" :title="canRename ? undefined : reasons.rename" />
@@ -28,8 +32,12 @@
 </template>
 
 <script setup lang="ts">
-// Settings → Workspace → General for the workspace in use: its name (Save
-// when it changed), then the application's own rows (`#rows`: a default
+// Settings → Workspace → General for the workspace in use: its picture
+// with `avatar` (a `useAvatarUpload({ path: workspaceAvatarPath(id) })`;
+// `avatarUrl` the workspace's `avatar`, a rounded square, initials without
+// one; upload, change and remove only with `canChangeAvatar`, otherwise the
+// picture and `reasons.avatar`; `avatarChanged` says the new URL or `null`),
+// its name (Save when it changed), then the application's own rows (`#rows`: a default
 // currency), then its own groups (`#groups`: `SettingsGroup`s, each in a
 // frame under its heading), then the danger zone: Leave and Delete when the
 // application passes `leave` / `remove`, each off with its reason by
@@ -43,6 +51,9 @@ import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
 import type { SettingsWorkspace } from './settingsDialog'
 import { useToast } from '../toast'
+import AvatarField from '../avatars/AvatarField.vue'
+import WorkspaceAvatar from '../avatars/WorkspaceAvatar.vue'
+import type { AvatarUpload } from '../avatars/avatars'
 import Button from './Button.vue'
 import SettingsDangerZone from './SettingsDangerZone.vue'
 import SettingsGroup from './SettingsGroup.vue'
@@ -59,11 +70,18 @@ const props = withDefaults(defineProps<{
   canRename?: boolean
   canLeave?: boolean
   canDelete?: boolean
-  reasons?: Partial<Record<'rename' | 'leave' | 'delete', string>>
+  reasons?: Partial<Record<'rename' | 'leave' | 'delete' | 'avatar', string>>
   /** What else leaving ends, each a sentence the Leave question says after its own ("API tokens that act in Home stop working."). */
   leaveConsequences?: readonly string[]
   title?: string
-}>(), { leave: undefined, remove: undefined, canRename: true, canLeave: true, canDelete: true, reasons: () => ({}), leaveConsequences: () => [], title: 'General' })
+  /** Upload and remove the workspace's picture (`useAvatarUpload({ path: workspaceAvatarPath(id) })`); without it there is no Picture row. */
+  avatar?: AvatarUpload
+  /** The workspace's picture URL (its `avatar` in `/auth/me` or `/workspaces`); `null` without one. */
+  avatarUrl?: string | null
+  /** Whether the caller may change it (owners and editors); otherwise the row shows it and `reasons.avatar`. */
+  canChangeAvatar?: boolean
+}>(), { leave: undefined, remove: undefined, canRename: true, canLeave: true, canDelete: true, reasons: () => ({}), leaveConsequences: () => [], title: 'General', avatar: undefined, avatarUrl: null, canChangeAvatar: true })
+const emit = defineEmits<{ avatarChanged: [url: string | null] }>()
 
 const uid = useId()
 const toast = useToast()

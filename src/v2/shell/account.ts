@@ -11,10 +11,12 @@ export interface AppAccount {
   avatar?: string | null
 }
 
-/** One of the user's workspaces (`workspaces`): its id and its name. */
+/** One of the user's workspaces (`workspaces`): its id, its name and its picture. */
 export interface AppWorkspace {
   id: string | number
   name: string
+  /** Its picture: the API's workspace avatar URL (backend-kit `workspace_avatars`); the initial without one. */
+  avatar?: string | null
 }
 
 /** The first letter of a name, in capitals, for a badge or an avatar ("?" for none). */

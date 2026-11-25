@@ -187,7 +187,9 @@ const sections = computed(() => [
     <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
     <!-- `settings`: may this account create invites; the lifetime is the server's INVITE_TTL_DAYS -->
     <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" :settings="kit.inviteSettings" />
+    <!-- `workspaceAvatar`: useAvatarUpload({ api: transport, path: workspaceAvatarPath(current.id) }); the Picture row (2.8) -->
     <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove"
+      :avatar="workspaceAvatar" :avatar-url="current.avatar" :can-change-avatar="current.role !== 'viewer'" @avatar-changed="auth.refreshMe"
       :leave-consequences="[`API tokens that act in ${current.name} stop working.`]">
       <template #rows>                                               <!-- after Name -->
         <SettingsRow label="Default currency"><ComboBox v-model="currency" :options="currencies" /></SettingsRow>

@@ -48,7 +48,7 @@
                 size="small"
                 :aria-label="switchWorkspaceLabel"
               >
-                <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" kind="workspace" tone="brand" /></template>
+                <template #icon><WorkspaceAvatar :name="activeWorkspaceName" :url="workspaceInUse?.avatar" :size="18" tone="brand" /></template>
               </ActionMenu>
               <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
                 <li v-for="item in group.sections" :key="item.key">
@@ -146,7 +146,7 @@
                   size="small"
                   :aria-label="switchWorkspaceLabel"
                 >
-                  <template #icon><EntityAvatar :name="activeWorkspaceName" :size="18" kind="workspace" tone="brand" /></template>
+                  <template #icon><WorkspaceAvatar :name="activeWorkspaceName" :url="workspaceInUse?.avatar" :size="18" tone="brand" /></template>
                 </ActionMenu>
                 <ul class="ik-settings-dialog__list" :aria-labelledby="group.label ? `${titleId}-${group.key}` : undefined">
                   <li v-for="item in group.sections" :key="item.key">
@@ -229,7 +229,7 @@ import { isModalRoute, useModalRoute } from '../shell/modalRoute'
 import { resolveNavIcon } from '../shell/navIcons'
 import ActionMenu from './ActionMenu.vue'
 import type { ActionMenuOption } from './actionMenu'
-import EntityAvatar from './EntityAvatar.vue'
+import WorkspaceAvatar from '../avatars/WorkspaceAvatar.vue'
 import SearchInput from './SearchInput.vue'
 import SettingsPageHead from './SettingsPageHead.vue'
 import { WorkspaceScoped } from '../shell/workspaceScope'
@@ -345,13 +345,14 @@ const navGroups = computed(() => groupSettingsSections(matches.value, props.grou
 const byKey = (key: string | null | undefined) => props.sections.find(item => item.key === key)
 
 // The Workspace group's switcher: each workspace with its avatar, the one in use checked, then the application's rows.
-const avatarOf = (name: string) => markRaw({ render: () => h(EntityAvatar, { name, size: 18, kind: 'workspace', tone: 'brand' }) })
-const activeWorkspaceName = computed(() => props.workspaces.find(one => one.id === props.activeWorkspace)?.name ?? props.workspaces[0]?.name ?? '')
+const avatarOf = (one: SettingsWorkspace) => markRaw({ render: () => h(WorkspaceAvatar, { name: one.name, url: one.avatar ?? null, size: 18, tone: 'brand' }) })
+const workspaceInUse = computed(() => props.workspaces.find(one => one.id === props.activeWorkspace) ?? props.workspaces[0])
+const activeWorkspaceName = computed(() => workspaceInUse.value?.name ?? '')
 const workspaceOptions = computed<ActionMenuOption[]>(() => [
   ...props.workspaces.map(one => ({
     key: `workspace-${one.id}`,
     label: one.name,
-    icon: avatarOf(one.name),
+    icon: avatarOf(one),
     checked: one.id === props.activeWorkspace,
     onSelect: () => { if (one.id !== props.activeWorkspace) emit('selectWorkspace', one.id) },
   })),

@@ -12,12 +12,14 @@
       @change="picked"
     >
     <p v-if="problem" class="ik-avatar-field__problem" role="alert">{{ problem }}</p>
-    <AvatarCropDialog v-model:show="cropping" :file="file" :upload="upload" @saved="url => emit('changed', url)" />
+    <AvatarCropDialog v-model:show="cropping" :file="file" :upload="upload" :kind="kind" @saved="url => emit('changed', url)" />
   </div>
 </template>
 
 <script setup lang="ts">
-// The picture's controls on Settings → Account: "Upload picture" (or
+// The picture's controls on Settings → Account (and, with
+// `kind="workspace"`, on Settings → Workspace → General, the crop in a
+// rounded square): "Upload picture" (or
 // "Change" once there is one) opens the file picker for the photo types the
 // backend decodes; a file of another type or over 10 MB is refused here,
 // under the buttons, and anything else opens `AvatarCropDialog`. "Remove"
@@ -36,7 +38,9 @@ const props = withDefaults(defineProps<{
   uploadLabel?: string
   changeLabel?: string
   removeLabel?: string
-}>(), { url: null, uploadLabel: 'Upload picture', changeLabel: 'Change', removeLabel: 'Remove' })
+  /** Whose picture it is: a person's (round, the default) or a workspace's (a rounded square). */
+  kind?: 'user' | 'workspace'
+}>(), { url: null, uploadLabel: 'Upload picture', changeLabel: 'Change', removeLabel: 'Remove', kind: 'user' })
 const emit = defineEmits<{ changed: [url: string | null] }>()
 
 const input = ref<HTMLInputElement | null>(null)

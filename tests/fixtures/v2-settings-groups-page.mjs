@@ -33,7 +33,9 @@ const router = createRouter({
 installModalRoutes(router)
 window.router = router
 
-const workspaces = computed(() => ['home', 'office'].map(id => ({ id, name: state.names[id] })))
+// Office has a picture (a data URL: without provided images an avatar URL is used as it is).
+const OFFICE_PICTURE = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#2a7"/></svg>')}`
+const workspaces = computed(() => ['home', 'office'].map(id => ({ id, name: state.names[id], avatar: id === 'office' ? OFFICE_PICTURE : null })))
 const sections = computed(() => [
   settingsSections.account,
   settingsSections.tokens,

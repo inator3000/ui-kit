@@ -65,3 +65,32 @@ not the place: `AccountAvatar` is always round (its `shape` is ignored), and an 
   cuts, re-encodes and strips it. A refusal stays in the dialog.
 - **Remove** removes it at once; the initials stand in again.
 - A picture's URL changes with the picture, so the image cache never shows an old one.
+
+## Workspace avatars
+
+A workspace has a picture too (backend-kit 2.7.0, `inator_backend_kit.workspace_avatars`): a square with rounded
+corners wherever it is shown, its initials without one.
+
+```ts
+import { useAvatarUpload, workspaceAvatarPath } from '@inator/ui-kit/v2'
+
+// Settings → Workspace → General: the Picture row, before Name. In the component the dialog mounts anew in
+// each workspace (`WorkspaceScoped`), so the path is the workspace in use.
+const workspaceAvatar = useAvatarUpload({ api: transport, path: workspaceAvatarPath(current.value.id), onChange: () => auth.refreshMe() })
+// <SettingsGeneralPage :workspace="current" :avatar="workspaceAvatar" :avatar-url="current.avatar"
+//   :can-change-avatar="current.role !== 'viewer'" :reasons="{ avatar: 'Only owners and editors can change it.' }" … />
+
+// The switcher and the chip: each workspace's `avatar` from `/auth/me`.
+// <AppScaffold :workspaces="auth.workspaces" …>   (AppWorkspace.avatar: the account block's badge, its menu, the phone's More sheet)
+// <SettingsDialog :workspaces="auth.workspaces" …> (SettingsWorkspace.avatar: the Workspace group's switcher)
+```
+
+- `AvatarField kind="workspace"`: the same buttons and checks; the crop dialog's frame and previews are rounded
+  squares and its title "Workspace picture".
+- The Picture row shows the picture (or the initials) and, with `canChangeAvatar` (true by default), Upload / Change /
+  Remove. Without it the row only shows the picture and `reasons.avatar` ("Owners and editors can change it." by
+  default): a viewer's change is refused by the server anyway (403 `workspace_read_only`). Without `avatar` there is
+  no Picture row, as before.
+- `WorkspaceAvatar` (`name`, `url`, `size`, `tone`): a bare workspace avatar, loaded through `provideAccountAvatars`'
+  images, always a rounded square.
+- A picture's URL changes with the picture; `avatarChanged` (or `onChange`) says the new one, `null` once removed.

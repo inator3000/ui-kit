@@ -65,6 +65,25 @@ test('desktop: the switcher picks a workspace; the one in use is checked', { ski
   assert.deepEqual(after, { selected: ['office'], label: 'Office' })
 })
 
+test("desktop: the switcher shows each workspace's picture, or its initials, and the one in use on its button", { skip }, async () => {
+  const page = await open('/settings/general')
+  const pictureOf = selector => page.$eval(selector, element => {
+    const avatar = element.querySelector('.ik-avatar')
+    return { rounded: avatar?.classList.contains('ik-avatar--rounded') ?? null, picture: avatar?.querySelector('img')?.getAttribute('src')?.startsWith('data:') ?? false, initials: avatar?.querySelector('.ik-avatar__initials')?.textContent ?? null }
+  })
+  const home = await pictureOf('.ik-settings-dialog__switcher .ik-action-menu__trigger')
+  await page.click('.ik-settings-dialog__switcher .ik-action-menu__trigger')
+  await page.waitForSelector('.ik-settings-dialog__switcher [role="menuitemradio"]')
+  const office = await pictureOf('.ik-settings-dialog__switcher [role="menuitemradio"]:has-text("Office")')
+  await page.click('.ik-settings-dialog__switcher [role="menuitemradio"]:has-text("Office")')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 150)))
+  const inUse = await pictureOf('.ik-settings-dialog__switcher .ik-action-menu__trigger')
+  await page.close()
+  assert.deepEqual(home, { rounded: true, picture: false, initials: 'HO' })
+  assert.deepEqual(office, { rounded: true, picture: true, initials: null })
+  assert.deepEqual(inUse, { rounded: true, picture: true, initials: null })
+})
+
 test('desktop: General draws the application\'s rows from its slot after Name, in the same group', { skip }, async () => {
   const page = await open('/settings/general')
   const rows = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .ik-settings-dialog__body .ik-settings-group')].map(group => ({

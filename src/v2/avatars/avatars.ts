@@ -5,6 +5,10 @@ import { PHOTO_ACCEPT } from '../photos/files'
 
 /** The backend kit's avatar route (`inator_backend_kit.avatars`), relative to the API base URL. */
 export const AVATAR_PATH = '/auth/avatar'
+/** Backend-kit's workspace picture route (`inator_backend_kit.workspace_avatars`) for `useAvatarUpload`'s `path`. */
+export function workspaceAvatarPath(workspaceId: string | number): string {
+  return `/workspaces/${encodeURIComponent(String(workspaceId))}/avatar`
+}
 /** What the picker offers: the photo types the backend decodes. */
 export const AVATAR_ACCEPT = PHOTO_ACCEPT
 /** The largest file the backend takes (10 MiB); a larger one is refused before it is sent. */
@@ -153,7 +157,8 @@ export interface AvatarUpload {
 
 /**
  * Upload and remove the signed-in account's picture (backend-kit
- * `create_avatar_router`). The backend crops, re-encodes and strips the
+ * `create_avatar_router`), or with `path: workspaceAvatarPath(id)` a
+ * workspace's (`create_workspace_avatar_router`). The backend crops, re-encodes and strips the
  * file; the URL it answers changes with every picture.
  */
 export function useAvatarUpload(options: AvatarUploadOptions): AvatarUpload {

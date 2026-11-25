@@ -29,7 +29,7 @@
               :aria-checked="isActive(one)"
               @click="pick(one)"
             >
-              <span class="ik-app-account__badge ik-more__badge" aria-hidden="true">{{ initialOf(one.name) }}</span>
+              <span class="ik-app-account__badge ik-more__badge" aria-hidden="true">{{ initialOf(one.name) }}<WorkspaceAvatar v-if="one.avatar" class="ik-app-account__picture" :name="initialOf(one.name)" tone="brand" :url="one.avatar" :size="MORE_BADGE" /></span>
               <span class="ik-more__label">{{ one.name }}</span>
               <span v-if="isActive(one)" class="ik-more__check"><component :is="icons.done" /></span>
             </button>
@@ -133,7 +133,11 @@
 import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
 import { icons } from '../icons/icons'
 import { initialOf, type AppAccount, type AppWorkspace } from '../shell/account'
+import WorkspaceAvatar from '../avatars/WorkspaceAvatar.vue'
 import type { NavEntry, NavItem } from '../shell/nav'
+
+// A workspace's picture fills its badge (`--ik-more-badge`).
+const MORE_BADGE = 24
 
 const props = defineProps<{
   overflow: readonly NavEntry[]

@@ -18,7 +18,7 @@
       @keydown="onTriggerKeydown"
     >
       <span v-if="workspace" class="ik-app-account__badge" aria-hidden="true">
-        {{ initialOf(workspace.name) }}<span v-if="flags" class="ik-app-account__dot" />
+        {{ initialOf(workspace.name) }}<WorkspaceAvatar v-if="workspace.avatar" class="ik-app-account__picture" :name="initialOf(workspace.name)" tone="brand" :url="workspace.avatar" :size="28" /><span v-if="flags" class="ik-app-account__dot" />
       </span>
       <span v-else class="ik-app-account__avatar" aria-hidden="true">
         <AccountAvatar v-if="account.avatar" class="ik-app-account__picture" :name="initialOf(account.name)" tone="brand" :url="account.avatar" :size="28" />
@@ -71,7 +71,8 @@
 // phone's drawer: who is signed in, in which workspace, and a menu of the
 // rest (`AppScaffold`'s `account`). A bordered block on the first surface,
 // 52px tall, a 10px radius: the workspace's badge (a 28px square on a 7px
-// radius, its initial in the brand colour on the brand's tint) and two
+// radius, its initial in the brand colour on the brand's tint, or its
+// picture: `workspaces[].avatar`, loaded as the user's is) and two
 // lines, the workspace's name (strong) over the user's (muted), a ↕ at the
 // end. With no workspace the user's avatar instead (a 28px circle, the
 // initial on the tint, or the picture: `account.avatar`, loaded through
@@ -117,6 +118,7 @@ import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import { focusedByKeyboard, lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { isCut } from '../cutTitle'
 import AccountAvatar from '../avatars/AccountAvatar.vue'
+import WorkspaceAvatar from '../avatars/WorkspaceAvatar.vue'
 import ActionMenuList from './ActionMenuList.vue'
 import { actionMenuRows, type ActionMenuItem, type ActionMenuOption, type ActionMenuRow } from './actionMenu'
 import { initialOf, type AppAccount, type AppWorkspace } from '../shell/account'
@@ -179,9 +181,14 @@ const workspace = computed(() => (props.activeWorkspace === undefined
 const secondary = computed(() => (workspace.value ? props.account.name : props.account.subtitle))
 const summary = computed(() => [workspace.value?.name, props.account.name].filter(Boolean).join(' · '))
 
-// A workspace's row: its badge, smaller, where a glyph stands.
-function workspaceIcon(name: string) {
-  return markRaw({ render: () => h('span', { class: 'ik-app-account__badge ik-app-account__badge--row' }, initialOf(name)) })
+// A workspace's row: its badge, smaller, where a glyph stands; its picture over it when it has one.
+function workspaceIcon(one: AppWorkspace) {
+  return markRaw({
+    render: () => h('span', { class: 'ik-app-account__badge ik-app-account__badge--row' }, [
+      initialOf(one.name),
+      one.avatar ? h(WorkspaceAvatar, { class: 'ik-app-account__picture', name: initialOf(one.name), tone: 'brand', url: one.avatar, size: 18 }) : null,
+    ]),
+  })
 }
 
 // The menu's rows with a badge, as their names read ("Settings 2"): the
@@ -223,7 +230,7 @@ const options = computed(() => {
       children: [...props.workspaces.map(candidate => ({
         key: String(candidate.id),
         label: candidate.name,
-        icon: workspaceIcon(candidate.name),
+        icon: workspaceIcon(candidate),
         checked: candidate.id === props.activeWorkspace,
         // The one in use is no choice: nothing to report.
         onSelect: () => { if (candidate.id !== props.activeWorkspace) emit('selectWorkspace', candidate.id) },
@@ -434,6 +441,13 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
 .ik-app-account__badge,
 .ik-app-account__avatar {
   position: relative;
+}
+
+/* The workspace's picture (`avatar`) over its badge's initial, the badge's
+   border and corners included. */
+.ik-app-account__badge > .ik-app-account__picture {
+  inset: -1px;
+  border-radius: inherit;
 }
 
 /* An entry of the menu has a badge: a dot on the badge or avatar. */

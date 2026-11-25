@@ -1,6 +1,6 @@
 <template>
-  <Modal :show="show" :title="title" size="medium" :busy="upload.busy.value" @update:show="onShow">
-    <div class="ik-avatar-crop">
+  <Modal :show="show" :title="title ?? (kind === 'workspace' ? 'Workspace picture' : 'Profile picture')" size="medium" :busy="upload.busy.value" @update:show="onShow">
+    <div class="ik-avatar-crop" :class="`ik-avatar-crop--${kind}`">
       <div class="ik-avatar-crop__frame">
         <div
           ref="stage"
@@ -60,7 +60,9 @@
 // drag (and by a corner to resize; the opposite corner stays), or moved with
 // the keyboard (arrows, + and −, Shift for bigger steps), and the result at
 // the sizes the application shows it, round as a person's avatar always is
-// (72, the settings' 44, the menu's 28). The keys are told to a screen reader in the square's name;
+// (72, the settings' 44, the menu's 28); with `kind="workspace"` the frame
+// over the picture and the previews are rounded squares, as a workspace's
+// avatar always is. The keys are told to a screen reader in the square's name;
 // nothing is written under the picture. Pressing on the square, a corner
 // or the picture gives the square the focus, so the keys work after a drag
 // too. Only the picture round the square is dimmed, never the previews
@@ -93,7 +95,9 @@ const props = withDefaults(defineProps<{
   file: Blob | null
   upload: AvatarUpload
   title?: string
-}>(), { title: 'Profile picture' })
+  /** Whose picture it is, which shapes the frame and the previews: a person's is round, a workspace's a rounded square. */
+  kind?: 'user' | 'workspace'
+}>(), { title: undefined, kind: 'user' })
 const emit = defineEmits<{ 'update:show': [show: boolean]; saved: [url: string] }>()
 
 const src = shallowRef('')
@@ -159,6 +163,7 @@ function previewStyle(size: number) {
   return {
     width: `${size}px`,
     height: `${size}px`,
+    '--ik-avatar-crop-shot': `${size}px`,
     backgroundImage: src.value && loaded.value ? `url(${JSON.stringify(src.value)})` : undefined,
     backgroundSize: `${width.value * scale}px ${height.value * scale}px`,
     backgroundPosition: `${-square.value.x * scale}px ${-square.value.y * scale}px`,
@@ -318,6 +323,12 @@ async function save() {
   background-repeat: no-repeat;
   box-shadow: inset 0 0 0 1px rgb(0 0 0 / 25%);
 }
+/* A workspace's avatar is a rounded square: the frame over the picture and
+   the previews too, the previews at EntityAvatar's corners (24%, 7px at the
+   least). */
+.ik-avatar-crop--workspace .ik-avatar-crop__hole,
+.ik-avatar-crop--workspace .ik-avatar-crop__box { border-radius: 24%; }
+.ik-avatar-crop--workspace .ik-avatar-crop__shot { border-radius: max(7px, calc(var(--ik-avatar-crop-shot) * .24)); }
 @media (max-width: 560px) {
   .ik-avatar-crop {
     grid-template-columns: minmax(0, 1fr);
