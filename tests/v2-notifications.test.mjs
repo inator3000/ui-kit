@@ -868,3 +868,139 @@ test('reopening after an arrival shows the rows\' shape while the first page com
   assert.deepEqual(titles(), ['Entry new'])
   assert.equal(document.querySelector('.ik-notification-list__row--ghost'), null)
 })
+
+// -- quiet hours pause push and ntfy -----------------------------------------
+// backend-kit answers `quiet_hours.active_until` (when the window holding push
+// and ntfy now ends) and `next_start` (when the next one begins), both UTC, by
+// the rule its delivery worker holds them by. The page says so under the
+// events' heading, naming the held channels; the in-app list is never named.
+
+const BOTH = { inbox: true, push: true, ntfy: true }
+const NTFY_ONLY = { inbox: true, push: false, ntfy: true }
+
+function quietApi(answers, ticked = [BOTH, { inbox: false, push: false, ntfy: true }]) {
+  const gets = []
+  let current = 0
+  return {
+    gets,
+    /** Answer the next GET with `answers[index]`. */
+    turn(index) { current = index },
+    async get(path) {
+      gets.push(path)
+      return {
+        events: [
+          { key: 'maintenance.due', label: 'Maintenance due', description: '', channels: ticked[0] },
+          { key: 'maintenance.digest', label: 'Daily digest', description: '', channels: ticked[1] },
+        ],
+        channels: [
+          { key: 'inbox', label: 'In app', available: true },
+          { key: 'push', label: 'Push', available: true },
+          { key: 'ntfy', label: 'ntfy', available: true },
+        ],
+        quiet_hours: answers[current],
+        ntfy: { url: 'https://ntfy.sh/mine', token_set: false },
+      }
+    },
+    async post() { return {} },
+    async put() { throw new Error('not in these tests') },
+  }
+}
+
+/** The muted line under "What you are told about"; '' without one. */
+function pausedLine() {
+  const events = [...document.querySelectorAll('.ik-settings-group')]
+    .find(group => group.querySelector('.ik-settings-group__title')?.textContent.trim() === 'What you are told about')
+  assert.ok(events, 'the events group is drawn')
+  return events.querySelector('.ik-settings-group__description')?.textContent.trim() ?? ''
+}
+
+// Under mocked timers `settle` (setTimeout 0) would never return.
+async function flush() {
+  const { nextTick } = await import('vue')
+  for (let i = 0; i < 10; i += 1) {
+    await Promise.resolve()
+    await nextTick()
+  }
+}
+
+const wrapping = {
+  from: '22:00:00', to: '07:00:00', time_zone: 'Europe/Kyiv',
+  active_until: '2026-11-23T05:00:00Z', next_start: '2026-11-23T20:00:00Z',
+}
+
+test('inside quiet hours that wrap midnight the held channels say until when, on the zone and in the locale', async (t) => {
+  // 23:30 in Kyiv.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-22T21:30:00Z') })
+  mounted = mount(NotificationPreferences, { api: quietApi([wrapping]), locale: 'en-GB' })
+  await settle()
+  assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
+  mounted.unmount()
+  mounted = mount(NotificationPreferences, { api: quietApi([wrapping]), locale: 'en-US' })
+  await settle()
+  assert.equal(pausedLine(), 'Push and ntfy: Paused until 7:00 AM · quiet hours')
+  mounted.unmount()
+  // Only what some event has ticked is held; the in-app list never is.
+  mounted = mount(NotificationPreferences, { api: quietApi([wrapping], [NTFY_ONLY, NTFY_ONLY]), locale: 'en-GB' })
+  await settle()
+  assert.equal(pausedLine(), 'ntfy: Paused until 07:00 · quiet hours')
+  mounted.unmount()
+  const inboxOnly = { inbox: true, push: false, ntfy: false }
+  mounted = mount(NotificationPreferences, { api: quietApi([wrapping], [inboxOnly, inboxOnly]), locale: 'en-GB' })
+  await settle()
+  assert.equal(pausedLine(), '')
+})
+
+test('the end is said on the quiet hours zone, not the browser\'s', async (t) => {
+  // 12:00 in New York.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-22T17:00:00Z') })
+  const daytime = {
+    from: '09:00:00', to: '13:30:00', time_zone: 'America/New_York',
+    active_until: '2026-11-22T18:30:00Z', next_start: '2026-11-23T14:00:00Z',
+  }
+  mounted = mount(NotificationPreferences, { api: quietApi([daytime]), locale: 'en-GB' })
+  await settle()
+  assert.equal(pausedLine(), 'Push and ntfy: Paused until 13:30 · quiet hours')
+})
+
+test('outside quiet hours, or without them, nothing says paused', async (t) => {
+  // 14:00 in Kyiv.
+  t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2026-11-22T12:00:00Z') })
+  const outside = { from: '22:00:00', to: '07:00:00', time_zone: 'Europe/Kyiv', active_until: null, next_start: '2026-11-22T20:00:00Z' }
+  const none = { from: null, to: null, time_zone: 'Europe/Kyiv', active_until: null, next_start: null }
+  for (const quiet of [outside, none]) {
+    mounted = mount(NotificationPreferences, { api: quietApi([quiet]), locale: 'en-GB' })
+    await settle()
+    assert.equal(pausedLine(), '')
+    assert.doesNotMatch(document.body.textContent, /Paused/)
+    mounted.unmount()
+    mounted = undefined
+  }
+})
+
+test('the note comes when the window starts and goes when it ends, with the page open', async (t) => {
+  // 21:00 in Kyiv: quiet hours 22:00–07:00 start in an hour.
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.parse('2026-11-22T19:00:00Z') })
+  const outside = { from: '22:00:00', to: '07:00:00', time_zone: 'Europe/Kyiv', active_until: null, next_start: '2026-11-22T20:00:00Z' }
+  const inside = { ...outside, active_until: '2026-11-23T05:00:00Z', next_start: '2026-11-23T20:00:00Z' }
+  const ended = { ...outside, next_start: '2026-11-23T20:00:00Z' }
+  const api = quietApi([outside, inside, ended])
+  mounted = mount(NotificationPreferences, { api, locale: 'en-GB' })
+  await flush()
+  assert.equal(pausedLine(), '')
+  api.turn(1)
+  t.mock.timers.tick(60 * 60 * 1000 + 1000)
+  await flush()
+  assert.equal(pausedLine(), 'Push and ntfy: Paused until 07:00 · quiet hours')
+  api.turn(2)
+  t.mock.timers.tick(9 * 60 * 60 * 1000)
+  await flush()
+  assert.equal(pausedLine(), '')
+  assert.equal(api.gets.length, 3)
+  mounted.unmount()
+  mounted = undefined
+  // Gone with the page: nothing is asked for after it.
+  t.mock.timers.tick(48 * 60 * 60 * 1000)
+  await flush()
+  assert.equal(api.gets.length, 3)
+  t.mock.timers.reset()
+})
