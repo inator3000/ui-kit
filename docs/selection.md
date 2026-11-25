@@ -13,7 +13,14 @@ builds on.
   `shown`: the rows as drawn (a shift-pick picks the run of `shown` since
   the last one picked). Rows are anything with a string `id`.
 - `canPick(row)`: false for a row no bulk action applies to (a used
-  invite). It is never picked and never counted in.
+  invite). It is never picked and never counted in. A loaded row it
+  refuses is left out of "all" (sent in `excludeIds`); a row not loaded
+  cannot be asked, so `matchAll` is for a list where an action applies to
+  every row the search finds (Thinginator's Things for an owner or an
+  editor), or whose `total` already counts only those (the server's search
+  filtered as `canPick` is) and whose server applies the same filter as it
+  finds the search again. Otherwise `count` and `allCount` are an upper
+  bound the server cannot confirm.
 - `options.total`: how many rows the search finds on the server, loaded or
   not (a paged list), `null` while unknown. More found than loaded makes
   `partial` true.
@@ -54,7 +61,8 @@ parameters), the ids left out (`excludeIds`), and the count it showed
 (`count`, "Move 212 things"). The server:
 
 1. finds the search again as it applies the action (under whatever lock
-   its single-row commands take), less the ids left out;
+   its single-row commands take), less the ids left out, and less the rows
+   the action does not apply to by the same rule as the page's `canPick`;
 2. refuses with a conflict and the count it found now when that differs from
    `count` (a row added, changed or removed meanwhile): nothing is changed,
    and the page says so and asks again with the new count;

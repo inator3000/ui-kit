@@ -52,6 +52,8 @@ function element(host: Host): HTMLElement | null {
 
 const LISTS = 'data-ik-list-keys'
 const ITEM = 'data-ik-list-item'
+const LIST_KEYS = 'ArrowUp ArrowDown Home End'
+const GRID_KEYS = 'ArrowUp ArrowDown ArrowLeft ArrowRight Home End'
 
 // Keyboard movement over a list's items, the same in every list (a card's
 // rows, a grid of tiles, a table's rows, a settings list): one item is in
@@ -99,8 +101,12 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
       active.value = keyOf(all[at], at)
     }
     lastIndex = at
+    const keys = toValue(options.layout) === 'grid' ? GRID_KEYS : LIST_KEYS
     all.forEach((item, index) => {
       item.setAttribute(ITEM, '')
+      // A screen reader names the keys that move inside (no composite role
+      // here: the items stay links and buttons).
+      if (!item.hasAttribute('aria-keyshortcuts')) item.setAttribute('aria-keyshortcuts', keys)
       item.tabIndex = index === at ? 0 : -1
     })
   }

@@ -57,6 +57,12 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
   const all = ref(false)
   const excluded = ref(new Set<string>())
   let anchor: string | null = null
+  // The ids picked one by one (a click, a shift-run), apart from what Select
+  // all picked: what a new search keeps.
+  let byHand = new Set<string>()
+  // The search Select all picked: another one ends "all".
+  let allSearch: unknown
+  const searchNow = () => (options.search === undefined ? undefined : toValue(options.search))
 
   const pickable = computed(() => found.value.filter(canPick))
   const pickedItems = computed(() => found.value.filter(item => picked.value.has(item.id)))
@@ -77,20 +83,29 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
     ? { kind: 'search', excludeIds: excludeIds.value, count: count.value }
     : { kind: 'ids', ids: pickedItems.value.map(item => item.id) }))
 
+  // A new search ends "all": what Select all picked is picked no more, the
+  // rows picked one by one stay. Checked where the rows change too, since
+  // they may change in the same tick as the search, before its watcher runs.
+  function endAllOnNewSearch() {
+    if (!all.value || options.search === undefined || searchNow() === allSearch) return
+    all.value = false
+    excluded.value = new Set()
+    picked.value = new Set([...picked.value].filter(id => byHand.has(id)))
+  }
+
   watch(found, () => {
+    endAllOnNewSearch()
     const still = new Set(found.value.map(item => item.id))
     const kept = [...picked.value].filter(id => still.has(id))
     // Under "all", a row loaded later comes in picked, unless it was let go.
     const more = all.value ? found.value.filter(item => canPick(item) && !excluded.value.has(item.id) && !picked.value.has(item.id)).map(item => item.id) : []
     if (kept.length !== picked.value.size || more.length) picked.value = new Set([...kept, ...more])
   })
-  if (options.search !== undefined) {
-    watch(() => toValue(options.search), () => {
-      if (!all.value) return
-      all.value = false
-      excluded.value = new Set()
-    })
-  }
+  if (options.search !== undefined) watch(searchNow, endAllOnNewSearch)
+  // A row let go of any other way (the page sets `picked`) is no longer one picked by hand.
+  watch(picked, (now) => {
+    if ([...byHand].some(id => !now.has(id))) byHand = new Set([...byHand].filter(id => now.has(id)))
+  }, { flush: 'sync' })
 
   function pick(item: T, on: boolean, range = false) {
     if (!canPick(item)) return
@@ -101,6 +116,7 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
       ? ids.slice(Math.min(from, ids.indexOf(item.id)), Math.max(from, ids.indexOf(item.id)) + 1)
       : [item.id]
     for (const id of run) on ? next.add(id) : next.delete(id)
+    for (const id of run) on ? byHand.add(id) : byHand.delete(id)
     if (all.value) {
       const out = new Set(excluded.value)
       for (const id of run) on ? out.delete(id) : out.add(id)
@@ -111,6 +127,8 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
   }
   function pickAll(on: boolean) {
     all.value = on && !!options.matchAll && partial.value
+    allSearch = searchNow()
+    if (!on) byHand = new Set()
     excluded.value = new Set()
     picked.value = new Set(on ? pickable.value.map(item => item.id) : [])
   }
