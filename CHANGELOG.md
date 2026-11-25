@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+### Added
+
+- `useListKeys`: the keyboard over a list's items, the same in every list.
+  One item in the Tab order (a roving tabindex), ↑/↓, Home, End; in a grid
+  (`layout: 'grid'`) ←/→ and ↑/↓ by the columns as the width lays them out;
+  Enter opens, Space picks in selection mode; the keys stay on their item
+  across a new page; the kit's focus ring on the item, for the keyboard
+  only. `CardRows` uses it for its rows that open something (`keys`, on by
+  default), and the settings lists (API tokens, Invites, Members, Users)
+  for their table rows.
+- "Select all 214": `useRowSelection` with `matchAll` picks every row a paged
+  search finds, loaded or not. Rows let go are left out (`excluded`),
+  `count` and `allCount` say how many, `scope` (`SelectionScope`) says what
+  an action goes by: the ids, or the search less `excludeIds` with the
+  `count` shown, for a server that finds the search again as it applies the
+  action. `search` ends it on a new search. `SelectionBar` `allCount` reads
+  "Select all 214" (`selectAllCountLabel`). The contract is in
+  `docs/selection.md`.
+- Settings links: `settingsLink(section, anchor)` is
+  `/settings/general#default-search`; a `SettingsRow` (or `SettingsGroup`)
+  with that `anchor` is scrolled to, marked a moment and its control focused
+  when the link is followed, once its page has drawn it, on a desktop and
+  in the phone's sheet. A section's `anchors` let the dialog's search find
+  a setting by name and list it under its section; `filterSettingsAnchors`.
+
+### Deprecated
+
+- `useRowSelection`'s `loadedOf` / `loadedOfText` and `SelectionBar`'s
+  `loadedOf` / `selectAllLoadedLabel` ("Select all loaded", "8 loaded of
+  214"): pass `matchAll` and `allCount` instead. They still work.
+
 ## 2.9.0 — 2026-11-25
 
 A minor release: date and time preferences, kept on the account. Settings →

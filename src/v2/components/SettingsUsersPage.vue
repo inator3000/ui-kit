@@ -39,7 +39,7 @@
             </th>
           </tr>
         </thead>
-        <tbody @focusin="l.onFocusRow">
+        <tbody ref="rowsBody" @focusin="l.onFocusRow">
           <template v-for="item in l.shown.value" :key="item.id">
             <tr
               class="ik-settings-list-table__row"
@@ -123,6 +123,7 @@
 // applies to never picked. Under a 540px list Joined goes to the row's
 // details.
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useListKeys } from '../composables/useListKeys'
 import { requestFailureMessage } from '../api/errors'
 import AccountIdentity from '../avatars/AccountIdentity.vue'
 import { useConfirmAction } from '../confirm'
@@ -261,6 +262,8 @@ const open = ref<string | null>(null)
 const detailId = (item: Account) => `ik-settings-users-detail-${item.id}`
 watch([l.segment, l.query], () => { open.value = null })
 const { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress } = useSelectionMode(l.sel, phone, item => { open.value = open.value === item.id ? null : item.id })
+// ↑/↓, Home and End over the rows, one of them in the Tab order (`useListKeys`).
+useListKeys(useTemplateRef<HTMLElement>('rowsBody'), { items: '.ik-settings-list-table__row', keyOf: row => row.dataset.rowId ?? '' })
 const selectTools = useTemplateRef<{ focus: () => void }>('selectTools')
 function onEscape(event: KeyboardEvent) {
   if (event.defaultPrevented) return

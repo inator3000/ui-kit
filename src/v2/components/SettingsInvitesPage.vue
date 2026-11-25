@@ -41,7 +41,7 @@
             <th scope="col"><span class="ik-settings-list__sr">Actions</span></th>
           </tr>
         </thead>
-        <tbody @focusin="l.onFocusRow">
+        <tbody ref="rowsBody" @focusin="l.onFocusRow">
           <template v-for="row in l.shown.value" :key="row.id">
             <tr
               class="ik-settings-list-table__row"
@@ -135,6 +135,7 @@
 // All); one deleted after it expired leaves the list (`revoked_at` from
 // backend-kit 1.12 tells the two apart), never "expired today".
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useListKeys } from '../composables/useListKeys'
 import type { KitInviteSettings } from '../credentials/admin'
 import type { InviteManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
@@ -299,6 +300,8 @@ const open = ref<string | null>(null)
 const detailId = (row: Row) => `ik-settings-invites-detail-${row.id}`
 watch([l.segment, l.query], () => { open.value = null })
 const { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress } = useSelectionMode(l.sel, phone, row => { open.value = open.value === row.id ? null : row.id })
+// ↑/↓, Home and End over the rows, one of them in the Tab order (`useListKeys`).
+useListKeys(useTemplateRef<HTMLElement>('rowsBody'), { items: '.ik-settings-list-table__row', keyOf: row => row.dataset.rowId ?? '' })
 const selectTools = useTemplateRef<{ focus: () => void }>('selectTools')
 function onEscape(event: KeyboardEvent) {
   if (event.defaultPrevented) return

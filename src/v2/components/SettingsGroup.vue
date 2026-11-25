@@ -1,5 +1,5 @@
 <template>
-  <section class="ik-settings-group" :class="`ik-settings-group--${tone}`" :aria-labelledby="title || $slots.title ? headingId : undefined">
+  <section class="ik-settings-group" :class="`ik-settings-group--${tone}`" :data-settings-anchor="anchor || undefined" :aria-labelledby="title || $slots.title ? headingId : undefined">
     <header v-if="title || $slots.title || count !== undefined || $slots.actions" class="ik-settings-group__head">
       <h4 :id="headingId" v-cut-title class="ik-settings-group__title"><slot name="title">{{ title }}</slot></h4>
       <span v-if="count !== undefined" class="ik-settings-group__count">{{ count }}</span>
@@ -33,8 +33,11 @@ withDefaults(defineProps<{
   /** A line under the heading, muted. */
   description?: string
   tone?: 'neutral' | 'danger'
+  /** Its place in a settings link (`settingsLink`), as a `SettingsRow`'s `anchor`. */
+  anchor?: string
 }>(), {
   title: '',
+  anchor: '',
   count: undefined,
   description: '',
   tone: 'neutral',

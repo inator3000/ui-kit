@@ -63,11 +63,11 @@ the rest (a workspace's id), both given to the default slot with
 
 | Prop | Default | |
 | --- | --- | --- |
-| `sections` | | `{ key, label, icon?, keywords? }[]`: the nav's rows, in order. `icon` an 18px glyph component (`navIcons.account`, `.workspaces`, `.tokens`, `.invites`, `.preferences`), looked up by the key and the label when left out, none with `null`. `keywords` more words the search finds it by. |
+| `sections` | | `{ key, label, icon?, keywords?, anchors? }[]`: the nav's rows, in order. `icon` an 18px glyph component (`navIcons.account`, `.workspaces`, `.tokens`, `.invites`, `.preferences`), looked up by the key and the label when left out, none with `null`. `keywords` more words the search finds it by. | `anchors` (`{ key, label, keywords? }[]`) the settings on its page the search finds by name, each a link to the field (see Settings links).
 | `title` | `Settings` | The dialog's title, the nav's name, the phone's index title. |
 | `basePath` | `/settings` | |
 | `subLabel` | | The name of the screen under the section: the heading reads "Workspaces › Home" (the section a link back), the phone's bar "Home" with "‹ Workspaces". |
-| `searchable` | `false` | A search at the top of the nav: filters the sections by label and keywords; Enter opens the first. |
+| `searchable` | `false` | A search at the top of the nav: filters the sections by label, keywords and their `anchors`; a setting it finds is listed under its section, a link to the field; Enter opens the first section, or its first setting found when the words match only that setting. |
 | `searchPlaceholder`, `noMatchesLabel`, `closeLabel` | | The words. |
 
 Slots: the default (the screen), `#heading` (after the heading's words: a
@@ -251,6 +251,36 @@ too); the long lists (API tokens, Invites, Members, Users) take the pane
 whole: the box, counted filters, sortable heads, 15 rows then 25 more,
 Select and bulk actions.
 
+## Settings links
+
+A link can name one setting, not only its page:
+`settingsLink('general', 'default-search')` is
+`/settings/general#default-search` (the hash is the setting's `anchor`,
+`basePath` the third argument). The anchor is a stable name: a hint on a
+page, an error message that points at a setting, a document or a message
+keeps working while the page around it changes.
+
+Mark the setting with `anchor` on its `SettingsRow` (or on a
+`SettingsGroup`, for a group with no control of its own):
+
+```vue
+<SettingsRow label="Default search" anchor="default-search">
+  <TextInput v-model="search" aria-label="Default search" />
+</SettingsRow>
+```
+
+Followed (a `RouterLink`, `router.push`, a reload, a pasted address), the
+dialog opens on that page, waits for the row to be drawn (a page that loads
+its data first draws it later; a few seconds at most), scrolls it to the
+middle of the pane, marks it for a moment (`ik-settings-anchor--flash`, a
+brand wash that fades; it stands still under reduced motion) and focuses
+its first control, or the row itself when it has none. The same on a phone,
+in the sheet. A new link while one is waiting wins.
+
+List a page's settings in its section's `anchors` so the dialog's search
+finds them by name (`filterSettingsAnchors(sections, query)` is the same
+match for an application's own search).
+
 ## Useful pieces
 
 - `useModalRoute()`: `{ open, page, close(), push(to), back(to) }` for an
@@ -259,7 +289,8 @@ Select and bulk actions.
   `#trailing`): the dialog's screen header for a screen that draws its own
   (a list with its tools under the header), the same height.
 - `isModalRoute(route)`, `settingsPath(base, section?, sub?)`,
-  `settingsLocation(path, base)`, `filterSettingsSections(sections, query)`.
+  `settingsLink(section, anchor?, base?)`, `settingsLocation(path, base)`,
+  `filterSettingsSections(sections, query)`, `filterSettingsAnchors(sections, query)`.
 
 ## The account menu
 

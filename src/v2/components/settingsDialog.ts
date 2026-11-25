@@ -10,11 +10,25 @@ export interface SettingsDialogSection {
   /** More words the search finds it by ("password", "email" for Account). */
   keywords?: readonly string[]
   /**
+   * Its settings the search finds by name (`/settings/<key>#<anchor>`): a
+   * search that matches one lists it under its section, a link to the
+   * field (`SettingsRow`'s `anchor`).
+   */
+  anchors?: readonly SettingsAnchor[]
+  /**
    * The nav's group it is listed under: `account`, `workspace`, `instance`
    * (labelled by the kit) or an application's own key (labelled through the
    * dialog's `groups`). With no section in a group the nav is one flat list.
    */
   group?: string
+}
+
+/** One setting of a section, for a settings link and the search: its `anchor`, its name, more words for it. */
+export interface SettingsAnchor {
+  /** The `anchor` of its `SettingsRow` (or `SettingsGroup`): `default-search`. */
+  key: string
+  label: string
+  keywords?: readonly string[]
 }
 
 /** A group of the nav: its key (a section's `group`) and its heading. */
@@ -124,12 +138,44 @@ export function settingsPath(basePath: string, section?: string | null, sub?: st
   return `/${parts.filter(Boolean).join('/')}`
 }
 
+/**
+ * A link to a setting: its section's path under `basePath` and the field's
+ * `anchor` after a `#` (`/settings/general#default-search`). Followed, the
+ * `SettingsDialog` opens on that section, scrolls to the field, marks it a
+ * moment and focuses its control. The anchors are stable: a link in a
+ * message, a hint or a document keeps working.
+ */
+export function settingsLink(section: string, anchor?: string | null, basePath = '/settings'): string {
+  const path = settingsPath(basePath, section)
+  return anchor ? `${path}#${encodeURIComponent(anchor)}` : path
+}
+
+/** A setting the search found: its section and the setting (`anchors`). */
+export interface SettingsAnchorMatch<T extends SettingsDialogSection = SettingsDialogSection> {
+  section: T
+  anchor: SettingsAnchor
+}
+
+/** The settings (`anchors`) whose label or keywords hold every word of `query`, section by section; none for an empty query. */
+export function filterSettingsAnchors<T extends SettingsDialogSection>(sections: readonly T[], query: string): SettingsAnchorMatch<T>[] {
+  const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  const found: SettingsAnchorMatch<T>[] = []
+  for (const section of sections) {
+    for (const anchor of section.anchors ?? []) {
+      const text = [anchor.label, ...(anchor.keywords ?? [])].join(' ').toLocaleLowerCase()
+      if (words.every(word => text.includes(word))) found.push({ section, anchor })
+    }
+  }
+  return found
+}
+
 /** The sections whose label or keywords hold every word of `query`, in their order. */
 export function filterSettingsSections<T extends SettingsDialogSection>(sections: readonly T[], query: string): T[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return [...sections]
   return sections.filter((section) => {
-    const text = [section.label, ...(section.keywords ?? [])].join(' ').toLocaleLowerCase()
+    const text = [section.label, ...(section.keywords ?? []), ...(section.anchors ?? []).flatMap(anchor => [anchor.label, ...(anchor.keywords ?? [])])].join(' ').toLocaleLowerCase()
     return words.every(word => text.includes(word))
   })
 }

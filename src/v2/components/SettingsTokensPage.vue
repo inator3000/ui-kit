@@ -46,7 +46,7 @@
             </th>
           </tr>
         </thead>
-        <tbody @focusin="l.onFocusRow">
+        <tbody ref="rowsBody" @focusin="l.onFocusRow">
           <template v-for="item in l.shown.value" :key="item.id">
             <tr
               class="ik-settings-list-table__row"
@@ -134,6 +134,7 @@
 // (not an empty list), a create in the dialog, which stays open, a revoke in
 // a toast.
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { useListKeys } from '../composables/useListKeys'
 import type { TokenManager } from '../composables/useCredentialManager'
 import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -300,6 +301,8 @@ const open = ref<string | null>(null)
 const detailId = (item: TokenListItem) => `ik-settings-tokens-detail-${item.id}`
 watch([l.segment, l.query], () => { open.value = null })
 const { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress } = useSelectionMode(l.sel, phone, item => { open.value = open.value === item.id ? null : item.id })
+// ↑/↓, Home and End over the rows, one of them in the Tab order (`useListKeys`).
+useListKeys(useTemplateRef<HTMLElement>('rowsBody'), { items: '.ik-settings-list-table__row', keyOf: row => row.dataset.rowId ?? '' })
 const selectTools = useTemplateRef<{ focus: () => void }>('selectTools')
 function onEscape(event: KeyboardEvent) {
   if (event.defaultPrevented) return

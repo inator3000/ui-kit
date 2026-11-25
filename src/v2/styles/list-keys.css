@@ -1,0 +1,15 @@
+/* useListKeys: the item the keys stand on carries a ring while the keyboard
+   moves over the list (`:focus-visible`), the brand colour outside its edge,
+   as every list's item does, whatever it is drawn as (a row, a tile, a table
+   row). Off under a pointer (`modality.css`). An application's own ring on
+   the item wins: these rules weigh one attribute. */
+[data-ik-list-item]:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 70%, transparent);
+  outline-offset: 2px;
+}
+
+/* A table row draws its ring inside its cells: outside it would be cut off by
+   the table's scroll region. */
+tr[data-ik-list-item]:focus-visible {
+  outline-offset: -2px;
+}

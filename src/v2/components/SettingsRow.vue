@@ -1,5 +1,5 @@
 <template>
-  <Row :interactive="false" class="ik-settings-row" :class="`ik-settings-row--${layout}`">
+  <Row :interactive="false" class="ik-settings-row" :class="`ik-settings-row--${layout}`" :data-settings-anchor="anchor || undefined">
     <template v-if="$slots.icon" #leading>
       <span class="ik-settings-row__icon" aria-hidden="true"><slot name="icon" /></span>
     </template>
@@ -37,7 +37,8 @@
 // a wide input). `controlId` makes the name a `<label for>` of the
 // slotted control, so a click on it focuses the control and names it.
 // In a `SettingsSection` the rows are in its `CardRows`, their text on the
-// card's inset; no line between them.
+// card's inset; no line between them. An `anchor` names it in a settings
+// link (`settingsLink`), which opens the page on it.
 import Row from './Row.vue'
 
 withDefaults(defineProps<{
@@ -47,10 +48,17 @@ withDefaults(defineProps<{
   controlId?: string
   /** `inline`: the control at the row's end; `stacked`: under the copy, as wide as the row. */
   layout?: 'inline' | 'stacked'
+  /**
+   * Its place in a settings link: `default-search` in
+   * `/settings/general#default-search` (`settingsLink`). Such a link opens
+   * the page, scrolls to the row, marks it a moment and focuses its control.
+   */
+  anchor?: string
 }>(), {
   description: '',
   controlId: '',
   layout: 'inline',
+  anchor: '',
 })
 
 defineSlots<{

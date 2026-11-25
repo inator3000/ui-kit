@@ -15,7 +15,7 @@
           <span v-if="loadedOf" class="ik-selection-bar__fit ik-selection-bar__scope" :data-reserve="fourDigits(loadedOf)">{{ loadedOf }}</span>
         </span>
         <Button v-if="pickAllShown" size="small" variant="quiet" :disabled="busy" @click="emit('pickAll', !allPicked)">
-          <span class="ik-selection-bar__fit" :data-reserve="pickAllOther">{{ pickAllText }}</span>
+          <span class="ik-selection-bar__fit" :data-reserve="pickAllRoom">{{ pickAllText }}</span>
         </Button>
       </div>
       <span v-if="slots.actions" class="ik-selection-bar__rule" aria-hidden="true" />
@@ -42,9 +42,10 @@
 </template>
 
 <script setup lang="ts">
-// The bar of a list while rows are picked: how many ("3 selected", and
-// "8 loaded of 214" under a paged search, `loadedOf` from
-// `useRowSelection`), Select all / Clear, what can be done to them all at
+// The bar of a list while rows are picked: how many ("3 selected"),
+// Select all / Clear ("Select all 214" under a paged search that finds more
+// than is loaded, `allCount` from `useRowSelection` with `matchAll`: all the
+// search finds, not the loaded ones), what can be done to them all at
 // once (`#actions`: small Buttons and ActionMenus), and a ✕ that leaves
 // selection (named `doneLabel`, "Done").
 //
@@ -81,7 +82,13 @@ const props = withDefaults(defineProps<{
   count: number
   /** Every row that can be picked is (Select all turns to Clear). */
   allPicked?: boolean
-  /** "8 loaded of 214" while the search finds more than is loaded (`useRowSelection`'s `loadedOf`). */
+  /**
+   * How many Select all picks, loaded or not, while the search finds more
+   * than is loaded (`useRowSelection`'s `allCount` with `matchAll`): Select
+   * all then reads "Select all 214". Left out, it reads "Select all".
+   */
+  allCount?: number | null
+  /** @deprecated "8 loaded of 214" beside the count; say how many Select all picks (`allCount`) instead. */
   loadedOf?: string
   /** An action runs: Select all and Done wait for it. */
   busy?: boolean
@@ -91,17 +98,22 @@ const props = withDefaults(defineProps<{
   pickAll?: boolean
   countText?: (count: number) => string
   selectAllLabel?: string
+  /** "Select all 214": the words of Select all with `allCount`. */
+  selectAllCountLabel?: (count: number) => string
+  /** @deprecated With `loadedOf`: "Select all loaded". */
   selectAllLoadedLabel?: string
   clearLabel?: string
   doneLabel?: string
 }>(), {
   allPicked: false,
+  allCount: null,
   loadedOf: '',
   busy: false,
   label: 'Selection',
   pickAll: true,
   countText: (count: number) => `${count} selected`,
   selectAllLabel: 'Select all',
+  selectAllCountLabel: (count: number) => `Select all ${count}`,
   selectAllLoadedLabel: 'Select all loaded',
   clearLabel: 'Clear',
   doneLabel: 'Done',
@@ -121,9 +133,14 @@ defineSlots<{
 
 const slots = useSlots()
 const pickAllShown = computed(() => props.pickAll)
-const pickAllOn = computed(() => (props.loadedOf ? props.selectAllLoadedLabel : props.selectAllLabel))
+const pickAllOn = computed(() => {
+  if (typeof props.allCount === 'number') return props.selectAllCountLabel(props.allCount)
+  return props.loadedOf ? props.selectAllLoadedLabel : props.selectAllLabel
+})
 const pickAllText = computed(() => (props.allPicked ? props.clearLabel : pickAllOn.value))
 const pickAllOther = computed(() => (props.allPicked ? pickAllOn.value : props.clearLabel))
+// "Select all 214" keeps the room of four digits: the count may grow as pages load.
+const pickAllRoom = computed(() => (typeof props.allCount === 'number' ? fourDigits(pickAllOn.value) : pickAllOther.value))
 
 // "8 loaded of 214" as wide as it will be with four-digit numbers.
 function fourDigits(text: string) {

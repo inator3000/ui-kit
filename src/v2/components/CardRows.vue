@@ -1,5 +1,5 @@
 <template>
-  <div class="ik-card__rows">
+  <div ref="root" class="ik-card__rows">
     <slot />
   </div>
 </template>
@@ -16,6 +16,22 @@
 // A `DateGroupHeader` between lists counts as a card's end for both. An
 // idle `AutoLoadMore` after the rows does not count as content: the rows
 // keep their half step at the card's end; a shown one keeps it above itself.
+//
+// The keys move over the rows that open something (`keys`, on unless set
+// `false`): see `useListKeys`.
+import { useTemplateRef } from 'vue'
+import { useListKeys } from '../composables/useListKeys'
+
+const props = withDefaults(defineProps<{
+  /**
+   * The keys move over its rows that open something (a `Row` with `to` or
+   * `@activate`): ↑/↓, Home, End, one row in the Tab order (`useListKeys`).
+   * `false` leaves each row its own Tab stop, as a form's rows of controls.
+   */
+  keys?: boolean
+}>(), { keys: true })
+const root = useTemplateRef<HTMLElement>('root')
+useListKeys(() => (props.keys ? root.value : null), { items: '.ik-row > .ik-row__main:is(a[href], button)' })
 </script>
 
 <style>

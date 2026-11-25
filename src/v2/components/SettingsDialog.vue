@@ -63,6 +63,13 @@
                     <span v-if="grouped || iconOf(item)" class="ik-settings-dialog__icon" aria-hidden="true"><component :is="iconOf(item)" v-if="iconOf(item)" /></span>
                     <span class="ik-settings-dialog__label">{{ item.label }}</span>
                   </a>
+                  <ul v-if="anchorsOf(item.key).length" class="ik-settings-dialog__anchors">
+                    <li v-for="one in anchorsOf(item.key)" :key="one.key">
+                      <a class="ik-settings-dialog__row ik-settings-dialog__row--anchor" :href="anchorHref(item.key, one.key)" :data-section="item.key" :data-anchor="one.key" @click="followAnchor($event, item.key, one.key)">
+                        <span class="ik-settings-dialog__label">{{ one.label }}</span>
+                      </a>
+                    </li>
+                  </ul>
                 </li>
               </ul>
             </div>
@@ -155,6 +162,13 @@
                       <span class="ik-settings-dialog__label">{{ item.label }}</span>
                       <svg class="ik-settings-dialog__chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </a>
+                    <ul v-if="anchorsOf(item.key).length" class="ik-settings-dialog__anchors">
+                      <li v-for="one in anchorsOf(item.key)" :key="one.key">
+                        <a class="ik-settings-dialog__row ik-settings-dialog__row--index ik-settings-dialog__row--anchor" :href="anchorHref(item.key, one.key)" :data-section="item.key" :data-anchor="one.key" @click="followAnchor($event, item.key, one.key)">
+                          <span class="ik-settings-dialog__label">{{ one.label }}</span>
+                        </a>
+                      </li>
+                    </ul>
                   </li>
                 </ul>
               </div>
@@ -235,8 +249,10 @@ import SettingsPageHead from './SettingsPageHead.vue'
 import { WorkspaceScoped } from '../shell/workspaceScope'
 import {
   IK_SETTINGS_PAGE_HEAD,
+  filterSettingsAnchors,
   filterSettingsSections,
   groupSettingsSections,
+  settingsLink,
   settingsLocation,
   settingsPath,
   type SettingsDialogGroup,
@@ -338,6 +354,10 @@ watch(location, (next) => { if (next) shown.value = next }, { immediate: true })
 
 const query = ref('')
 const matches = computed(() => filterSettingsSections(props.sections, query.value))
+// The settings the search finds by name, under their sections (each a link to the field).
+const anchorMatches = computed(() => filterSettingsAnchors(props.sections, query.value))
+const anchorsOf = (key: string) => anchorMatches.value.filter(one => one.section.key === key).map(one => one.anchor)
+const anchorHref = (section: string, anchor: string) => router.resolve(settingsLink(section, anchor, props.basePath)).href
 const grouped = computed(() => props.sections.some(section => section.group))
 // In groups every row has its 18px icon place (an icon, or empty), so the labels line up.
 // The nav's groups as drawn (the search's matches in them); one unnamed group when flat.
@@ -396,10 +416,75 @@ function follow(event: MouseEvent, key: string | undefined) {
   open(key)
 }
 
+function followAnchor(event: MouseEvent, section: string, anchor: string) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  openAnchor(section, anchor)
+}
+
+// A setting of a section: the page, scrolled to it, marked and focused.
+function openAnchor(section: string, anchor: string) {
+  const target = settingsLink(section, anchor, props.basePath)
+  if (target === route.fullPath) void reveal(anchor)
+  else void modal.push(target)
+}
+
+// Enter in the search: the first section it finds, or the setting it finds
+// first when that is all it matches in its section.
 function openFirstMatch() {
   const first = matches.value[0]
-  if (first) open(first.key)
+  if (!first) return
+  const own = anchorsOf(first.key)
+  const byName = [first.label, ...(first.keywords ?? [])].join(' ').toLocaleLowerCase()
+  const words = query.value.toLocaleLowerCase().split(/\s+/).filter(Boolean)
+  if (own.length && !words.every(word => byName.includes(word))) openAnchor(first.key, own[0].key)
+  else open(first.key)
 }
+
+// The field a settings link names (`#default-search`, `settingsLink`): once
+// its page has drawn it (a page that loads first draws it later, so it is
+// waited for, a few seconds at most), scrolled to the middle of the pane,
+// marked for a moment (`ik-settings-anchor--flash`) and its control focused
+// (the field itself when it has none). A new link while waiting wins.
+const anchor = computed(() => {
+  if (!show.value) return ''
+  const raw = route.hash.replace(/^#/, '')
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+})
+const FLASH_MS = 1600
+const WAIT_MS = 4000
+let revealing = 0
+async function reveal(key: string) {
+  const ticket = ++revealing
+  const started = performance.now()
+  const selector = `[data-settings-anchor="${CSS.escape(key)}"]`
+  let field: HTMLElement | null = null
+  while (ticket === revealing && performance.now() - started < WAIT_MS) {
+    field = panel.value?.querySelector<HTMLElement>(selector) ?? null
+    if (field) break
+    await new Promise(resolve => setTimeout(resolve, 50))
+  }
+  if (!field || ticket !== revealing) return
+  field.scrollIntoView({ block: 'center' })
+  field.classList.remove('ik-settings-anchor--flash')
+  void field.offsetWidth
+  field.classList.add('ik-settings-anchor--flash')
+  const marked = field
+  setTimeout(() => marked.classList.remove('ik-settings-anchor--flash'), FLASH_MS)
+  const control = marked.querySelector<HTMLElement>('input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled), [contenteditable="true"], [tabindex]:not([tabindex="-1"])')
+  if (control) control.focus({ preventScroll: true })
+  else {
+    if (!marked.hasAttribute('tabindex')) marked.tabIndex = -1
+    marked.focus({ preventScroll: true })
+  }
+}
+watch([anchor, () => current.value?.key], ([key]) => {
+  if (key && rendered.value) void nextTick(() => reveal(key))
+})
 
 function goBack(event: MouseEvent) {
   if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
@@ -449,7 +534,10 @@ const { open: entered, onClose, onPointerdown, onClick } = useDialog({
   },
   shown() {
     rendered.value = true
-    void nextTick(placeFocus)
+    void nextTick(() => {
+      placeFocus()
+      if (anchor.value) void reveal(anchor.value)
+    })
   },
   closed() {
     rendered.value = false
@@ -599,6 +687,22 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* A setting the search found, under its section: a shorter row, indented
+   past the section's icon, its words quieter. */
+.ik-settings-dialog__anchors {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ik-settings-dialog__row.ik-settings-dialog__row--anchor {
+  height: 32px;
+  margin-top: 0;
+  padding-left: 42px;
+  font-size: 13px;
+  font-weight: 400;
 }
 
 /* A section's row: the sidebar's (AppNav): 40px, the pill behind it. */
@@ -1053,7 +1157,30 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   color: var(--color-text-muted);
 }
 
+/* The setting a settings link opened: marked for a moment, a brand wash
+   that fades (`settingsLink`). Without motion the wash stands, then goes. */
+.ik-settings-anchor--flash {
+  border-radius: 10px;
+  animation: ik-settings-anchor-flash 1.6s ease-out;
+}
+
+@keyframes ik-settings-anchor-flash {
+  0%, 35% {
+    background-color: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 18%, transparent);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+  }
+  100% {
+    background-color: transparent;
+    box-shadow: 0 0 0 2px transparent;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .ik-settings-anchor--flash {
+    animation: none;
+    background-color: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 18%, transparent);
+  }
+
   .ik-settings-dialog::backdrop,
   .ik-settings-dialog__panel,
   .ik-settings-dialog--sheet > .ik-settings-dialog__panel {
