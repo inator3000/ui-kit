@@ -13,6 +13,7 @@ const {
   useNotificationInbox,
   unreadBadge,
   notificationAge,
+  formatDateTime,
   AppScaffold,
 } = await loadModule('/dist/v2.js')
 const { h, effectScope } = await import('vue')
@@ -580,11 +581,13 @@ test('a row of another workspace has that workspace\'s name after its body, on t
   assert.deepEqual(lines, [['Due today · Office'], ['Due today'], ['Office']])
 })
 
-test('a row\'s age is the short one, the long one in its title', async () => {
+test('a row\'s age is the short one, the long one and the exact moment in its title', async () => {
   await openBell([row('a', 12)])
   const age = document.querySelector('.ik-notification-list__age')
-  assert.equal(age.textContent.trim(), notificationAge(row('a', 12).created_at, NOW, undefined, 'narrow'))
-  assert.equal(age.getAttribute('title'), notificationAge(row('a', 12).created_at, NOW))
+  const at = row('a', 12).created_at
+  assert.equal(age.textContent.trim(), notificationAge(at, NOW, undefined, 'narrow'))
+  // The moment in the page's date and time preference (Settings → Account → Preferences).
+  assert.equal(age.getAttribute('title'), `${notificationAge(at, NOW)} · ${formatDateTime(at)}`)
   assert.notEqual(age.textContent.trim(), age.getAttribute('title'))
 })
 

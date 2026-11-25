@@ -133,11 +133,28 @@ test('a click on the date focuses a part of it to type into; the calendar opens 
   await page.waitForTimeout(100)
   assert.equal(await page.evaluate(() => window.fixture.date.value), '2024-05-06', 'typed into the parts (en-US: mm dd yyyy)')
   assert.equal(await page.evaluate(() => document.querySelector('#f-date .ik-date__placeholder')), null, 'no placeholder with a date')
-  // The glyph at the end opens the picker: the input's own `showPicker()`, on the focused input. Headless Chromium shows nothing of the popup to the page, so the call is what is seen.
+  // The glyph at the end opens the picker. With a fine pointer (a desktop) it is the kit's calendar, whose week starts on the page's first day (the browser's own cannot).
   await page.evaluate(() => { window.pickerCalls = []; HTMLInputElement.prototype.showPicker = function () { window.pickerCalls.push(this.id) } })
   await page.click('#f-date .ik-date__icon')
+  await until(page, () => Boolean(document.querySelector('#f-date .ik-date__popup')?.matches(':popover-open')), true)
+  const calendar = await page.evaluate(() => ({
+    calls: window.pickerCalls,
+    inCalendar: document.querySelector('#f-date .ik-date__popup').contains(document.activeElement),
+    expanded: document.querySelector('#f-date .ik-date__icon').getAttribute('aria-expanded'),
+  }))
+  assert.deepEqual(calendar, { calls: [], inCalendar: true, expanded: 'true' }, 'the kit\'s calendar opens from the glyph, focus in it')
+  await page.keyboard.press('Escape')
+  await until(page, () => document.querySelector('#f-date .ik-date__popup') === null, true)
+  assert.equal(await page.evaluate(() => document.activeElement.id), 'date', 'Escape closes it, the input focused again')
+  // A touch screen gets the system picker: the input's own `showPicker()`. Headless Chromium shows nothing of the popup to the page, so the call is what is seen.
+  await page.evaluate(() => {
+    window.realMatchMedia = window.matchMedia
+    window.matchMedia = query => (query === '(pointer: fine)' ? { matches: false, media: query, addEventListener() {}, removeEventListener() {} } : window.realMatchMedia(query))
+  })
+  await page.click('#f-date .ik-date__icon')
   await page.waitForTimeout(100)
-  assert.deepEqual(await page.evaluate(() => ({ calls: window.pickerCalls, active: document.activeElement.id })), { calls: ['date'], active: 'date' }, 'the calendar opens from the glyph, the input focused')
+  assert.deepEqual(await page.evaluate(() => ({ calls: window.pickerCalls, active: document.activeElement.id })), { calls: ['date'], active: 'date' }, 'the system picker opens from the glyph on a touch screen, the input focused')
+  await page.evaluate(() => { window.matchMedia = window.realMatchMedia })
   // Not from a click on the date itself.
   await page.mouse.click(control.left + 20, control.top + control.height / 2)
   await page.waitForTimeout(100)

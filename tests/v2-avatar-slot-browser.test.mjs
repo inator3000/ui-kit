@@ -57,6 +57,9 @@ test("a row tile holding an avatar draws no tile; one holding '+' does", { skip 
 test("the account card shows a round avatar wider than its 44px place whole, the copy its gap away", { skip }, async () => {
   const read = await page.evaluate(() => {
     const avatar = document.querySelector('[data-place="card"] .ik-avatar')
+    // elementFromPoint sees only the viewport: the card sits below the
+    // account page, so it is brought into view first.
+    avatar.scrollIntoView({ block: 'center' })
     const box = avatar.getBoundingClientRect()
     const copy = document.querySelector('[data-place="card"] .ik-account__copy').getBoundingClientRect()
     const gap = parseFloat(getComputedStyle(document.querySelector('[data-place="card"] .ik-account__identity')).columnGap)
