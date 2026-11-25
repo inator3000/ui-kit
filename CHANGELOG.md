@@ -6,7 +6,9 @@
 
 A minor release: a quiet `Button` with a label reads as a button at rest.
 **Visible:** every quiet labelled button gains a thin frame (Unlink, Remove,
-Cancel beside a row's main action, a settings row's secondary actions).
+Cancel beside a row's main action, a settings row's secondary actions, a
+settings list's Clear and Done while selecting). Not the `SettingsDialog`
+Workspace switcher: it is a row of the dialog's nav and stays frameless.
 
 ### Changed
 
@@ -17,7 +19,9 @@ Cancel beside a row's main action, a settings row's secondary actions).
   in every state, so the button keeps its size; the hover and press tints
   go over it, and in the danger tone the frame turns red with them. Focus
   ring and the disabled fade are unchanged. One shown as its icon alone (a
-  ⋮, a Move in a `PageHeader`) keeps no frame. Under 3:1 on purpose: the
+  ⋮, a Move in a `PageHeader`) keeps no frame, nor does the
+  `SettingsDialog` Workspace switcher (a quiet `ActionMenu` laid out as a
+  row of the dialog's nav). Under 3:1 on purpose: the
   label names the control, and a firmer grey line would outweigh the soft
   and primary buttons beside it.
 

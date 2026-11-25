@@ -803,6 +803,12 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   margin: 4px 0 2px;
 }
 
+/* No quiet frame (2.17.0): the switcher is a row of this nav, like the rows
+   under it, not an action beside one. Three classes, over the quiet rule's two. */
+.ik-settings-dialog__switcher .ik-action-menu__trigger.ik-button {
+  border-color: transparent;
+}
+
 .ik-settings-dialog__switcher .ik-action-menu__trigger {
   flex: 1 1 auto;
   justify-content: flex-start;
