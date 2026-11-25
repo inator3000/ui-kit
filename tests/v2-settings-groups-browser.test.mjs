@@ -626,3 +626,30 @@ test('desktop: the sidebar\'s account block cuts a long workspace name and its m
   assert.equal(title, `${LONG} · misaka`, 'the block says the whole name in its tooltip')
   assert.deepEqual(row, { cut: true, text: LONG, ellipsis: 'ellipsis' })
 })
+
+// Quiet buttons with a label have a thin frame at rest (2.17.0), but the
+// Workspace switcher is a row of the dialog's nav (full width, its avatar in
+// the rows' icon column): a frame would set it apart from the rows under it.
+// The selection tools' Done and Clear are actions at a list's end and keep
+// the frame; Select, its icon alone, keeps none.
+test('desktop: the Workspace switcher has no frame like the nav rows; Done and Clear while selecting have one, the Select square none', { skip }, async () => {
+  const page = await open('/settings/members')
+  await page.waitForSelector('[data-row-id="m1"]')
+  const frame = selector => page.evaluate(sel => {
+    const el = document.querySelector(sel)
+    const style = getComputedStyle(el)
+    const alpha = style.borderTopColor.match(/rgba?\(([^)]+)\)/)[1].split(',').map(Number)[3] ?? 1
+    return { width: style.borderTopWidth, shows: alpha > 0 }
+  }, selector)
+  const switcher = await frame('dialog[open] .ik-settings-dialog__switcher .ik-action-menu__trigger')
+  const select = await frame('dialog[open] .ik-settings-list__select')
+  await page.click('dialog[open] .ik-settings-list__select')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 200)))
+  const done = await frame('dialog[open] .ik-settings-list__select')
+  const clear = await frame('dialog[open] .ik-settings-list__bulk .ik-button--quiet')
+  await page.close()
+  assert.deepEqual(switcher, { width: '1px', shows: false }, 'the switcher, a nav row, has no frame (its box unchanged)')
+  assert.deepEqual(select, { width: '1px', shows: false }, 'Select, its icon alone, has no frame')
+  assert.deepEqual(done, { width: '1px', shows: true }, 'Done has the quiet frame')
+  assert.deepEqual(clear, { width: '1px', shows: true }, 'Clear has the quiet frame')
+})
