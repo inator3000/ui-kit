@@ -5,7 +5,7 @@ import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 // Settings → Account has a Preferences group out of the box, and what is
 // picked there is what the page writes; the kit's calendar starts its week
 // on the chosen day.
-const { SettingsAccountPage, DateCalendar, useDateTimePreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey, dayRange } = await loadModule('/dist/v2.js')
+const { SettingsAccountPage, DateCalendar, DateTimePreferencesGroup, useDateTimePreferences, connectAccountPreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey, dayRange } = await loadModule('/dist/v2.js')
 after(closeDom)
 
 let mounted
@@ -36,6 +36,25 @@ test('Settings → Account has a Preferences group, unless the application turns
   mounted = mount(SettingsAccountPage, { user: { name: 'misaka' }, preferences: false })
   await settle()
   assert.ok(!groupTitles().includes('Preferences'))
+})
+
+test('the Preferences group has no line under its heading, signed in or not; an application can still give one', async () => {
+  const prefsDescription = () => document.querySelector('.ik-datetime-prefs .ik-settings-group__description')?.textContent.trim()
+  mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
+  await settle()
+  assert.equal(prefsDescription(), undefined)
+  mounted.unmount()
+  const account = { date_format: 'auto', clock: 'auto', week_start: 'auto', time_zone: null, detected_time_zone: 'UTC', detected_locale: 'en-US' }
+  await connectAccountPreferences({ preferences: account, save: async patch => ({ ...account, ...patch }), timeZone: 'UTC', locale: 'en-US' })
+  assert.equal(useDateTimePreferences().signedIn.value, true)
+  mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
+  await settle()
+  assert.equal(prefsDescription(), undefined)
+  assert.ok(!document.querySelector('.ik-datetime-prefs').textContent.includes('How dates and times are written'))
+  mounted.unmount()
+  mounted = mount(DateTimePreferencesGroup, { description: 'Also in the e-mails.' })
+  await settle()
+  assert.equal(prefsDescription(), 'Also in the e-mails.')
 })
 
 test('picking a date format there changes how the page writes dates', async () => {
