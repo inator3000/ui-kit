@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 2.14.0 — 2026-11-25
+
+A minor release: a pending person in `AccountIdentity`, an invite, shows an
+envelope where the avatar would be instead of a letter that read as
+somebody's initial, and rows under a group titled "Pending" can leave the
+per-row Pending chip out. An application gets the envelope by repinning;
+the chip goes only where it passes `:state-chip="false"`.
+
+### Added
+
+- `AccountIdentity` `stateChip` (default `true`): `false` leaves the state's
+  Disabled / Pending chip out, for rows under a group whose title already
+  says the state. The muted name, the envelope and the page's `#chips` stay.
+
+### Changed
+
+- `AccountIdentity` `state="pending"`: an envelope (the kit's `mail` glyph,
+  60% of the avatar's size) in the muted tone on a faint round tile, as wide
+  as an avatar, hidden from a screen reader. Before: a dashed circle with
+  the name's first letter, which looked like a person's initial.
+
 ## 2.13.0 — 2026-11-25
 
 A minor release: Settings → Account → API tokens says when a token expires
