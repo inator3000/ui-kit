@@ -57,6 +57,41 @@ test('the Preferences group has no line under its heading, signed in or not; an 
   assert.equal(prefsDescription(), 'Also in the e-mails.')
 })
 
+// Each row's hint, by the row's name.
+const prefsHints = () => Object.fromEntries([...document.querySelectorAll('.ik-datetime-prefs .ik-settings-row')].map(row => [
+  row.querySelector('.ik-settings-row__label, label, [class*="label"]')?.textContent.trim(),
+  row.querySelector('.ik-settings-row__description')?.textContent.trim() ?? '',
+]))
+
+test('on Auto a row\'s hint says what Auto is here and where it comes from; a chosen value has no hint', async t => {
+  const language = Object.getOwnPropertyDescriptor(navigator, 'language')
+  t.after(() => (language ? Object.defineProperty(navigator, 'language', language) : delete navigator.language))
+  Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
+  // What this machine writes for 15:00 on its own: "15" in it is a 24-hour clock.
+  const clock = new Date(2026, 0, 1, 15).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }).includes('15') ? '24h' : '12h'
+  const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone
+  mounted = mount(DateTimePreferencesGroup)
+  await settle()
+  let hints = prefsHints()
+  assert.match(hints['Date format'], /^Now: /)
+  assert.equal(hints.Time, `Auto: ${clock}, from browser's language`)
+  assert.equal(hints['First day of the week'], 'Auto: Sunday, from browser\'s language')
+  assert.equal(hints['Time zone'], `Auto: ${zone}, from this device`)
+  mounted.unmount()
+  Object.defineProperty(navigator, 'language', { value: 'en-GB', configurable: true })
+  mounted = mount(DateTimePreferencesGroup)
+  await settle()
+  assert.equal(prefsHints()['First day of the week'], 'Auto: Monday, from browser\'s language')
+  const prefs = useDateTimePreferences()
+  prefs.time.value = '24h'
+  prefs.weekStart.value = 'sat'
+  prefs.timeZone.value = 'Pacific/Kiritimati'
+  await settle()
+  hints = prefsHints()
+  assert.match(hints['Date format'], /^Now: /)
+  assert.deepEqual([hints.Time, hints['First day of the week'], hints['Time zone']], ['', '', ''])
+})
+
 test('picking a date format there changes how the page writes dates', async () => {
   mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
   await settle()
