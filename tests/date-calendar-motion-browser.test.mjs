@@ -19,46 +19,75 @@ const open = async (options = {}) => {
   return page
 }
 
-// Each grid in the calendar with its heading and where its running
-// transition goes from and to: the scale and the x offset of the keyframes.
-const motion = (id) => {
+// Records, in the page, each grid of calendar `id` as its transitions
+// start (transitionrun): its heading, its place in the stage, the
+// properties that move, where the transform goes from and to (the scale
+// and the x offset of the keyframes), and at the first one the calendar's
+// size, the stage's overflow, the grids there and the focus. Read from here
+// instead, the move could already be over on a loaded machine: Vue ends a
+// leave on a timer of its own (the duration and 1ms), which a slowed
+// timeline does not slow.
+const record = (id) => {
   const geometry = (transform) => {
     const matrix = new DOMMatrix(!transform || transform === 'none' ? undefined : transform)
     return { scale: Math.round(matrix.a * 1000) / 1000, x: Math.round(matrix.e * 10) / 10 }
   }
-  return [...document.querySelectorAll(`#${id} .ik-calendar__grid`)].map((grid) => {
-    const transitions = grid.getAnimations().filter(a => a.playState === 'running')
-    const transform = transitions.find(a => a.transitionProperty === 'transform')
-    const [from, to] = transform ? transform.effect.getKeyframes() : [{}, {}]
-    return {
-      heading: grid.getAttribute('aria-label'),
-      properties: transitions.map(a => a.transitionProperty).sort(),
-      from: geometry(from.transform),
-      to: geometry(to.transform),
+  if (window.calendarRecorder) document.removeEventListener('transitionrun', window.calendarRecorder, true)
+  const grids = new Map()
+  window.calendarMoves = { grids, first: null }
+  window.calendarRecorder = (event) => {
+    const grid = event.target
+    if (!grid.matches?.(`#${id} .ik-calendar__grid`)) return
+    const entry = grids.get(grid) ?? { heading: grid.getAttribute('aria-label'), index: [...grid.parentElement.children].indexOf(grid), properties: [], from: null, to: null }
+    entry.properties = [...entry.properties, event.propertyName].sort()
+    if (event.propertyName === 'transform') {
+      const animation = grid.getAnimations().find(a => a.transitionProperty === 'transform')
+      const [from, to] = animation ? animation.effect.getKeyframes() : [{}, {}]
+      entry.from = geometry(from.transform)
+      entry.to = geometry(to.transform)
     }
-  })
+    grids.set(grid, entry)
+    if (!window.calendarMoves.first) {
+      const cell = document.activeElement
+      window.calendarMoves.first = {
+        size: document.querySelector(`#${id} .ik-calendar`).getBoundingClientRect().toJSON(),
+        clip: getComputedStyle(grid.parentElement).overflow,
+        grids: grid.parentElement.querySelectorAll('.ik-calendar__grid').length,
+        focus: {
+          cell: cell?.dataset.day ?? cell?.dataset.month ?? cell?.dataset.year ?? null,
+          grid: cell?.closest('.ik-calendar__grid')?.getAttribute('aria-label') ?? null,
+          heading: document.querySelector(`#${id} .ik-calendar__month`).textContent.trim(),
+        },
+      }
+    }
+  }
+  document.addEventListener('transitionrun', window.calendarRecorder, true)
 }
+const recorded = () => ({
+  first: window.calendarMoves.first,
+  grids: [...window.calendarMoves.grids.values()].sort((one, other) => one.index - other.index),
+})
+const moved = () => [...window.calendarMoves.grids.values()].filter(grid => grid.from && grid.properties.length === 2).length
 const size = id => document.querySelector(`#${id} .ik-calendar`).getBoundingClientRect().toJSON()
 const grids = id => document.querySelectorAll(`#${id} .ik-calendar__grid`).length
 const heading = id => document.querySelector(`#${id} .ik-calendar__month`).textContent.trim()
 
-// Catches the move on its way (slowed a hundredfold), reads it, lets it end.
+// Records a move (slowed a hundredfold, so neither grid's ends on its
+// own), lets it end, checks what every move keeps to.
 async function caught(page, id, act) {
   const before = await page.evaluate(size, id)
-  const read = await slowMotion(page, async () => {
+  await page.evaluate(record, id)
+  await slowMotion(page, async () => {
     await act()
-    await until(page, id => document.querySelectorAll(`#${id} .ik-calendar__grid`).length, 2, { arg: id })
-    await until(page, id => [...document.querySelectorAll(`#${id} .ik-calendar__grid`)].every(g => g.getAnimations().length >= 2), true, { arg: id })
-    return {
-      grids: await page.evaluate(motion, id),
-      size: await page.evaluate(size, id),
-      // What a zoom draws beyond the grid stays off the heading while it moves.
-      clip: await page.evaluate(id => getComputedStyle(document.querySelector(`#${id} .ik-calendar__grid`).parentElement).overflow, id),
-    }
+    await until(page, moved, 2)
   })
   await settled(page, 50)
-  assert.deepEqual(read.size, before, 'the calendar keeps its size while it moves')
-  assert.equal(read.clip, 'hidden', 'the grids are clipped to their place while they move')
+  const read = await page.evaluate(recorded)
+  assert.equal(read.grids.length, 2, `the old grid and the new one move: ${JSON.stringify(read)}`)
+  assert.equal(read.first.grids, 2, 'both are there at once')
+  assert.deepEqual(read.first.size, before, 'the calendar keeps its size while it moves')
+  // What a zoom draws beyond the grid stays off the heading.
+  assert.equal(read.first.clip, 'hidden', 'the grids are clipped to their place while they move')
   for (const grid of read.grids) assert.deepEqual(grid.properties, ['opacity', 'transform'], `only transform and opacity: ${grid.properties}`)
   return read.grids
 }
@@ -118,13 +147,20 @@ test('after a move the focus is on its cell in the new grid', { skip }, async ()
   const [y, m, d] = other.split('-').map(Number)
   const next = `${m === 12 ? y + 1 : y}-${String(m === 12 ? 1 : m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`
 
+  // Mid-way, with the old month still there (as the move starts): the
+  // focus is already in the new one.
+  const midway = async (key) => {
+    await page.evaluate(record, 'dark-other')
+    await slowMotion(page, async () => {
+      await page.keyboard.press(key)
+      await until(page, moved, 2)
+    })
+    const { first } = await page.evaluate(recorded)
+    assert.equal(first?.grids, 2, `the old grid is still there: ${JSON.stringify(first)}`)
+    return first.focus
+  }
   await page.click(`#dark-other [data-day="${other}"]`)
-  // Mid-way, with the old month still there: the focus is already in the new one.
-  const during = await slowMotion(page, async () => {
-    await page.keyboard.press('PageDown')
-    await until(page, () => document.querySelectorAll('#dark-other .ik-calendar__grid').length, 2)
-    return page.evaluate(focus)
-  })
+  const during = await midway('PageDown')
   assert.deepEqual(during, { cell: next, grid: during.heading, heading: during.heading }, 'a month on, mid-way')
   await settled(page, 50)
   assert.deepEqual(await page.evaluate(focus), during, 'a month on, after')
@@ -133,11 +169,7 @@ test('after a move the focus is on its cell in the new grid', { skip }, async ()
   // leaving shows too, in its last row.
   const last = await page.evaluate(() => [...document.querySelectorAll('#dark-other .ik-calendar__day:not(.ik-calendar__day--outside)')].at(-1).dataset.day)
   await page.click(`#dark-other [data-day="${last}"]`)
-  const first = await slowMotion(page, async () => {
-    await page.keyboard.press('ArrowRight')
-    await until(page, () => document.querySelectorAll('#dark-other .ik-calendar__grid').length, 2)
-    return page.evaluate(focus)
-  })
+  const first = await midway('ArrowRight')
   assert.equal(first.cell.slice(8), '01', `the next month's first day: ${JSON.stringify(first)}`)
   assert.equal(first.grid, first.heading, `in the month coming in, not in the one leaving: ${JSON.stringify(first)}`)
   await settled(page, 50)
