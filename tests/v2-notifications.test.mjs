@@ -256,8 +256,8 @@ function prefsApi({ pushAvailable, ntfy = null, ntfyAnswer = { sent: true, error
 test('settings offer only the channels this server delivers', async () => {
   mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false }) })
   await settle()
-  const labels = [...document.querySelectorAll('.ik-notification-prefs__channels label')].map(l => l.textContent.trim())
-  assert.deepEqual(labels, ['In app'])
+  const boxes = [...document.querySelectorAll('.ik-notification-prefs__channels input[type="checkbox"]')].map(box => box.getAttribute('aria-label'))
+  assert.deepEqual(boxes, ['Maintenance due via App'])
 })
 
 test('a ticked channel saves that one choice at once', async () => {
@@ -388,8 +388,7 @@ test('Send test saves a changed topic first, then publishes and says whether it 
 })
 
 test('the ntfy boxes wait for a topic URL', async () => {
-  const ntfyBox = () => [...document.querySelectorAll('.ik-notification-prefs__channels label')]
-    .find(label => label.textContent.trim() === 'ntfy').querySelector('input')
+  const ntfyBox = () => document.querySelector('input[aria-label="Maintenance due via ntfy"]')
   mounted = mount(NotificationPreferences, { api: prefsApi({ pushAvailable: false, ntfy: { url: null, token_set: false } }) })
   await settle()
   assert.equal(ntfyBox().disabled, true)

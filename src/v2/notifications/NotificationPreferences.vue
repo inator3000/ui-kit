@@ -7,7 +7,32 @@
   </InlineNotice>
   <Loading v-else-if="!prefs" :label="labels.loading" />
   <template v-else>
-    <SettingsGroup :title="labels.events" :description="pausedNote ?? undefined">
+    <SettingsGroup :title="labels.events" :description="pausedNote ?? undefined" class="ik-notification-prefs__events">
+      <SettingsRow
+        v-if="prefs.events.length && channels.length"
+        :key="`all:${revision}`"
+        class="ik-notification-prefs__head"
+        :label="labels.all"
+      >
+        <span class="ik-notification-prefs__heads" role="group" :aria-label="labels.all">
+          <span v-for="channel in channels" :key="channel.key" class="ik-notification-prefs__column">
+            <span class="ik-notification-prefs__name">
+              <span>{{ channelName(channel) }}</span>
+              <InfoTip v-if="channelHint(channel)" class="ik-notification-prefs__about" :aria-label="fill(labels.about, { channel: channelName(channel) })">
+                <template #trigger><Icon name="info" :size="13" /></template>
+                {{ channelHint(channel) }}
+              </InfoTip>
+            </span>
+            <Checkbox
+              :model-value="columnState(channel.key) === 'on'"
+              :indeterminate="columnState(channel.key) === 'mixed'"
+              :disabled="channelDisabled(channel.key)"
+              :aria-label="fill(labels.allVia, { channel: channelName(channel) })"
+              @update:model-value="(on: boolean) => setColumn(channel.key, on)"
+            />
+          </span>
+        </span>
+      </SettingsRow>
       <SettingsRow
         v-for="event in prefs.events"
         :key="`${event.key}:${revision}`"
@@ -15,15 +40,14 @@
         :description="event.description"
       >
         <span class="ik-notification-prefs__channels" role="group" :aria-label="event.label">
-          <Checkbox
-            v-for="channel in channels"
-            :key="channel.key"
-            :model-value="event.channels[channel.key] ?? false"
-            :disabled="saving || (channel.key === 'ntfy' && !ntfyUrl)"
-            @update:model-value="(on: boolean) => setChannel(event.key, channel.key, on)"
-          >
-            {{ channel.label }}
-          </Checkbox>
+          <span v-for="channel in channels" :key="channel.key" class="ik-notification-prefs__column">
+            <Checkbox
+              :model-value="event.channels[channel.key] ?? false"
+              :disabled="channelDisabled(channel.key)"
+              :aria-label="fill(labels.eventVia, { event: event.label, channel: channelName(channel) })"
+              @update:model-value="(on: boolean) => setChannel(event.key, channel.key, on)"
+            />
+          </span>
         </span>
       </SettingsRow>
     </SettingsGroup>
@@ -99,10 +123,18 @@
 </template>
 
 <script setup lang="ts">
-// Settings → Notifications, the account's part: per event type a checkbox
-// per channel this server delivers (In app, Push; a channel it lacks is not
+// Settings → Notifications, the account's part: a table of the event types
+// against the channels this server delivers (a channel it lacks is not
 // offered), and quiet hours on the browser's zone, in which only the in-app
-// list is told anything. Every change saves at once, as the kit's other
+// list is told anything. The table's first row heads its columns, App, Push
+// and ntfy (`channelInbox`, `channelPush`, `channelNtfy`; another channel
+// by the server's name), each with an ⓘ saying where it goes and an All box
+// for the column: on when every event has the channel, off when none does,
+// mixed (a dash, `aria-checked` "mixed") when some do. All on a mixed or
+// empty column turns every event on, on a full one off, in one save. The
+// rows' boxes are bare, each named "<event> via <channel>" (`eventVia`);
+// the columns keep one width, so on a 360px phone they still fit beside
+// the names. Every change saves at once, as the kit's other
 // switches; a refused save puts the old value back and says so. Where the
 // application has ntfy, the ntfy group takes the user's own topic URL
 // (`https://ntfy.sh/…` or their server; Generate fills a random ntfy.sh
@@ -122,6 +154,8 @@ import { knownTimeZone } from '../datetime/preferences'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import Button from '../components/Button.vue'
 import Checkbox from '../components/Checkbox.vue'
+import Icon from '../components/Icon.vue'
+import InfoTip from '../components/InfoTip.vue'
 import InlineNotice from '../components/InlineNotice.vue'
 import Loading from '../components/Loading.vue'
 import Select from '../components/Select.vue'
@@ -170,6 +204,20 @@ const props = withDefaults(defineProps<{
 
 const DEFAULT_LABELS = {
   events: 'What you are told about',
+  /** The table's head row, with the All box of each column. */
+  all: 'All events',
+  /** A column's All box: `{channel}` its head ("All events via Push"). */
+  allVia: 'All events via {channel}',
+  /** A row's box: `{event}` the event's name, `{channel}` the column's head. */
+  eventVia: '{event} via {channel}',
+  /** A column head's ⓘ. */
+  about: 'About {channel}',
+  channelInbox: 'App',
+  channelInboxHint: 'The bell in this app.',
+  channelPush: 'Push',
+  channelPushHint: 'The browsers and phones listed under Devices.',
+  channelNtfy: 'ntfy',
+  channelNtfyHint: 'Your own ntfy topic, set below.',
   quietHours: 'Quiet hours',
   quietOff: 'Notifications reach your devices at any time.',
   quietOn: 'Push waits until they end; the in-app list is never held.',
@@ -240,7 +288,7 @@ const pausedUntil = computed(() => {
 const pausedChannels = computed(() => channels.value
   .filter(channel => DELIVERED.has(channel.key) && (channel.key !== 'ntfy' || ntfyUrl.value))
   .filter(channel => prefs.value?.events.some(event => event.channels[channel.key]))
-  .map(channel => channel.label))
+  .map(channelName))
 const pausedNote = computed(() => {
   const at = pausedUntil.value
   if (at === null || !prefs.value || !pausedChannels.value.length) return null
@@ -437,8 +485,43 @@ async function save(body: Record<string, unknown>) {
   }
 }
 
+type Channel = NotificationPrefs['channels'][number]
+
+// The column heads: the kit's short names for the channels it knows, the
+// server's for another; an ⓘ only where the kit can say where it goes.
+function channelName(channel: Channel): string {
+  const names: Record<string, string> = { inbox: labels.value.channelInbox, push: labels.value.channelPush, ntfy: labels.value.channelNtfy }
+  return names[channel.key] ?? channel.label
+}
+
+function channelHint(channel: Channel): string {
+  const hints: Record<string, string> = { inbox: labels.value.channelInboxHint, push: labels.value.channelPushHint, ntfy: labels.value.channelNtfyHint }
+  return hints[channel.key] ?? ''
+}
+
+function fill(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (whole, name: string) => values[name] ?? whole)
+}
+
+function channelDisabled(channel: string): boolean {
+  return saving.value || (channel === 'ntfy' && !ntfyUrl.value)
+}
+
+function columnState(channel: string): 'on' | 'off' | 'mixed' {
+  const events = prefs.value?.events ?? []
+  const on = events.filter(event => event.channels[channel]).length
+  return on === 0 ? 'off' : on === events.length ? 'on' : 'mixed'
+}
+
 function setChannel(event: string, channel: string, on: boolean) {
   void save({ events: { [event]: { [channel]: on } } })
+}
+
+// All: every event of the column, in one save. A click on a mixed box
+// ticks it (the browser's own rule), so mixed turns the column on.
+function setColumn(channel: string, on: boolean) {
+  const events = prefs.value?.events ?? []
+  void save({ events: Object.fromEntries(events.map(event => [event.key, { [channel]: on }])) })
 }
 
 function toggleQuiet(on: boolean) {
@@ -464,11 +547,61 @@ function setQuiet(change: { from?: string, to?: string }) {
 </script>
 
 <style scoped>
-.ik-notification-prefs__channels {
+/* The table's columns: one width in every row, so the rows' boxes stand
+   under their head and its All box; narrow enough that three fit beside
+   the names on a 360px phone. */
+.ik-notification-prefs__events {
+  --ik-notification-column: 52px;
+}
+
+.ik-notification-prefs__channels,
+.ik-notification-prefs__heads {
   display: inline-flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   justify-content: flex-end;
-  gap: 4px 16px;
+  gap: 4px;
+}
+
+.ik-notification-prefs__column {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: var(--ik-notification-column);
+}
+
+/* The head row: its name ("All events") on the line of the All boxes, under
+   the column heads. */
+.ik-notification-prefs__head :deep(.ik-row__main) {
+  align-items: end;
+}
+
+.ik-notification-prefs__head :deep(.ik-settings-row__label) {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.ik-notification-prefs__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ik-notification-prefs__about {
+  display: inline-flex;
+  color: var(--color-text-dim);
+}
+
+@media (max-width: 480px) {
+  .ik-notification-prefs__events {
+    --ik-notification-column: 46px;
+  }
 }
 
 .ik-notification-prefs__window {

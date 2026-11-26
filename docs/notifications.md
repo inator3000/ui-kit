@@ -100,11 +100,29 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
 <NotificationPreferences :api="transport" @saved="..." />
 ```
 
-One row per event type the server declares, with a checkbox per channel it
-delivers (`available`; Push only with VAPID keys), and quiet hours on the
+A table: one row per event type the server declares, one column per channel
+it delivers (`available`; Push only with VAPID keys), and quiet hours on the
 browser's zone (push waits; the in-app list is never held). Each change saves
 at once with only that change; `saved` fires with the server's answer. A
 refused save draws the boxes again from the saved state and says so.
+
+The table's first row heads the columns **App · Push · ntfy** (labels
+`channelInbox`, `channelPush`, `channelNtfy`; a channel the kit does not know
+by the server's own name), each with an ⓘ (`InfoTip`, named `about`, "About
+Push") that says where it goes: App the bell in this app, Push the browsers
+and phones under Devices (`PushDeviceList`), ntfy the user's own topic
+(`channelInboxHint`, `channelPushHint`, `channelNtfyHint`). Under each head an
+**All** box for the column, named `allVia` ("All events via Push"): on when
+every event has the channel, off when none does, mixed (a dash, read as
+"mixed") when some do. All on a mixed or empty column turns every event on,
+on a full one off, in **one** save (`{events: {<every key>: {push: true}}}`).
+ntfy's All waits for a topic URL as its boxes do.
+
+The rows' boxes are bare: the column says which channel. Each is named
+`eventVia` for a screen reader, "Maintenance due via Push". The columns keep
+one width (52px, 46px under 480px), so the boxes stand under their heads and
+on a 360px phone the three fit beside the names with nothing scrolling
+sideways.
 
 Inside quiet hours a muted line under **What you are told about** names the
 held channels some event has ticked: **Push and ntfy: Paused until 07:00 ·
