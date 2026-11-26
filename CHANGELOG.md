@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- Toasts: `action` (`{ label, run }`) in a toast's options adds one thing
+  to do about what it says ("Undo"), as a quiet button in the tone's colour
+  before its ×. Pressed, the toast goes and `run` runs, once. A toast with
+  an action stands at least `TOAST_ACTION_DURATION` (8s), time to reach the
+  button, unless it names its own `duration`; the type `ToastAction` is
+  exported. A toast without one is unchanged.
+
 ## 2.17.1 — 2026-11-25
 
 A patch release: the date fields' calendar shows where the pointer is on a

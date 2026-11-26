@@ -14,6 +14,7 @@
       >
         <span class="ik-toast__mark" aria-hidden="true" />
         <span class="ik-toast__text">{{ toast.text }}</span>
+        <button v-if="toast.action" type="button" class="ik-toast__action" @click="runToastAction(toast.id)">{{ toast.action.label }}</button>
         <button type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissToast(toast.id)">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" /></svg>
         </button>
@@ -59,7 +60,7 @@ let nextColumn = 1
 // takes over and shows whatever is standing. `useToast()` anywhere.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { dialogShows, openDialogs } from '../composables/useDialog'
-import { dismissToast, holdToast, releaseToast, toasts } from '../toast'
+import { dismissToast, holdToast, releaseToast, runToastAction, toasts } from '../toast'
 
 withDefaults(defineProps<{
   /** The ×'s name for a screen reader. */
@@ -339,6 +340,36 @@ onBeforeUnmount(lower)
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
+}
+
+/* Its action: a quiet button in the tone's colour, before the ×. */
+.ik-toast__action {
+  appearance: none;
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ik-toast-tone);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-toast__action:hover {
+    background: rgba(255, 255, 255, .055);
+  }
+}
+
+.ik-toast__action:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline-offset: 2px;
+}
+
+.ik-toast__action:active {
+  background: rgba(255, 255, 255, .09);
 }
 
 .ik-toast__close svg {

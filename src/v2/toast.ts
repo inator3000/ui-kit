@@ -8,9 +8,23 @@ import { readonly, shallowReactive } from 'vue'
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error'
 
+/**
+ * One thing to do about what the toast says ("Undo"): a quiet button before
+ * its ×. Pressed, it runs `run` and the toast goes.
+ */
+export interface ToastAction {
+  label: string
+  run: () => void
+}
+
 export interface ToastOptions {
-  /** How long it stands, in ms; 0 keeps it until dismissed. Default by tone: 4s, warnings 6s, errors 8s. */
+  /**
+   * How long it stands, in ms; 0 keeps it until dismissed. Default by tone:
+   * 4s, warnings 6s, errors 8s; one with an `action` stands at least
+   * `TOAST_ACTION_DURATION`, time to reach its button.
+   */
   duration?: number
+  action?: ToastAction
 }
 
 export interface Toast {
@@ -18,6 +32,7 @@ export interface Toast {
   tone: ToastTone
   text: string
   duration: number
+  action?: ToastAction
 }
 
 export interface ToastHandle {
@@ -31,6 +46,9 @@ export const TOAST_DURATION: Record<ToastTone, number> = {
   warning: 6000,
   error: 8000,
 }
+
+/** The least a toast with an action stands, unless it names its own duration. */
+export const TOAST_ACTION_DURATION = 8000
 
 const queue = shallowReactive<Toast[]>([])
 const timers = new Map<number, ReturnType<typeof setTimeout>>()
@@ -71,11 +89,21 @@ export function releaseToast(id: number): void {
 
 export function showToast(tone: ToastTone, text: string, options: ToastOptions = {}): ToastHandle {
   const id = nextId++
-  const duration = options.duration ?? TOAST_DURATION[tone]
-  const toast = { id, tone, text, duration }
+  const fallback = TOAST_DURATION[tone]
+  const duration = options.duration ?? (options.action ? Math.max(fallback, TOAST_ACTION_DURATION) : fallback)
+  const toast: Toast = options.action ? { id, tone, text, duration, action: options.action } : { id, tone, text, duration }
   queue.push(toast)
   startTimer(toast)
   return { id, dismiss: () => dismissToast(id) }
+}
+
+/** The toast's action pressed: it goes, then the action runs. */
+export function runToastAction(id: number): void {
+  const toast = queue.find(standing => standing.id === id)
+  if (!toast?.action) return
+  const { run } = toast.action
+  dismissToast(id)
+  run()
 }
 
 /** Every toast gone, their timers with them (a test's clean slate). */
