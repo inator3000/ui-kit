@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 2.26.1 — 2026-11-26
+
+A patch release: in a `stickyHeader` DataTable, a row the list's keys move
+to (↑, Page Up) comes whole into view below the held header, and a control
+a Tab reaches in a row shows below it with its focus ring, instead of under
+it (WCAG 2.2 SC 2.4.11 Focus Not Obscured).
+
+### Fixed
+
+- `DataTable` (`stickyHeader`): the rows' contents get a `scroll-margin-top`
+  of the header's measured height (`--ik-data-table-head-height` on the
+  frame) plus the focus ring's 4px. A Tab brings the control itself into
+  view (the browser's focus scroll), not its whole row. A margin on the
+  rows, not `scroll-padding` on the box, so a header cell taking the focus
+  does not scroll the rows.
+- `Checkbox`: the hidden input covers the checkbox — the box, and its label
+  when it has one (`inset: 0`; it stays unseen and takes no clicks) — so the
+  browser's focus scroll on a Tab brings the box and its ring into view, not
+  one pixel of it: in a `stickyHeader` DataTable the selection checkbox too
+  stops below the header.
+- `useListKeys`: a move to an item inside a table row brings the whole row
+  into view (`block: 'nearest'`), not only the item, so the row's padding is
+  not left under a held header or past the bottom edge.
+
 ## 2.26.0 — 2026-11-26
 
 A minor release: Settings → API tokens says in its table how far off each
