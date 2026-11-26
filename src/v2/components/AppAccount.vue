@@ -561,10 +561,16 @@ function choose(row: Extract<ActionMenuRow, { kind: 'item' }>, navigate?: () => 
 }
 
 /* A column, so that when the window is short the workspace list gives way
-   and the rows under it stay in the panel. */
+   and the rows under it stay in the panel. Only `display` waits for the
+   open state (an author `display` would show the closed popover); the
+   column holds while it is closed too, since the fade out keeps the flex
+   box to its end and would lay the name and the rows out side by side. */
+.ik-app-account__menu {
+  flex-direction: column;
+}
+
 .ik-app-account__menu:popover-open {
   display: flex;
-  flex-direction: column;
 }
 
 .ik-app-account__menu > *,
