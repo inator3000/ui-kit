@@ -2,6 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 import { contrast, dividerOnSurface } from './support/contrast.mjs'
+import { popupAtRest, popupMidway, sameBoxes } from './support/popup-motion.mjs'
 
 // The account at the foot of the v2 AppScaffold (`account`, `workspaces`,
 // `activeWorkspace`): a block that opens a menu of the user, the workspaces
@@ -533,4 +534,51 @@ test('desktop, 3 workspaces: nothing scrolls and nothing is cut', { skip }, asyn
   assert.equal(m.scroller, false)
   assert.deepEqual(m.whole, ['Home', 'Office', "Parents' house"])
   assert.deepEqual(m.cut, [])
+})
+
+// The menu fades out as it came in: halfway out it is the open menu, a
+// little paler and lower, not a row of the user beside the entries (the
+// column was the open menu's alone, so the fade drew the name beside them).
+// The block's own name stays where it was all the while.
+const WIDE = { width: 1440, height: 900 }
+const MENU = '.ik-app__sidebar .ik-app-account__menu'
+const NAMES = ['.ik-app-account__who', '.ik-app-account__who .ik-app-account__primary', '.ik-app-account__who .ik-app-account__secondary', '.ik-action-menu__list']
+const label = () => page.evaluate(() => document.querySelector('.ik-app__sidebar .ik-app-account__block .ik-app-account__primary').getBoundingClientRect().toJSON())
+const sameLabel = (actual, expected, when) => {
+  for (const side of ['x', 'y', 'width', 'height']) {
+    assert.ok(Math.abs(actual[side] - expected[side]) <= 1, `the block's name ${when}: ${side} ${actual[side]} against ${expected[side]}`)
+  }
+}
+
+for (const [who, props] of [['the user alone (thinginator)', { account: ACCOUNT }], ['with workspaces', withAccount()]]) {
+  test(`desktop, ${who}: the menu fades out as the open menu, the name over the entries, and the block's name stays put`, { skip }, async () => {
+    await show(WIDE, props)
+    const before = await label()
+    await page.click(block())
+    await settle()
+    const open = await popupAtRest(page, MENU, NAMES)
+    await page.keyboard.press('Escape')
+    const halfway = await popupMidway(page, MENU, NAMES)
+    assert.ok(halfway.opacity > 0 && halfway.opacity < 1, `halfway out: opacity ${halfway.opacity}`)
+    assert.ok(halfway.shift.y > 0 && halfway.shift.y < 4, `halfway out: ${halfway.shift.y}px down`)
+    sameBoxes(assert, halfway, open, 'halfway out')
+    sameLabel(await label(), before, 'halfway out')
+    await settle()
+    assert.equal((await menu()).open, false)
+    sameLabel(await label(), before, 'closed again')
+  })
+}
+
+test('desktop: the menu still fades in from 4px up, laid out as it will stay', { skip }, async () => {
+  await show(WIDE, { account: ACCOUNT })
+  await page.click(block())
+  const halfway = await popupMidway(page, MENU, NAMES)
+  await settle()
+  const open = await popupAtRest(page, MENU, NAMES)
+  assert.ok(halfway.running > 0, 'a transition runs')
+  assert.ok(halfway.opacity > 0 && halfway.opacity < 1, `halfway in: opacity ${halfway.opacity}`)
+  assert.ok(halfway.shift.y < 0 && halfway.shift.y > -4, `halfway in: ${halfway.shift.y}px`)
+  assert.equal(open.opacity, 1)
+  assert.deepEqual(open.shift, { x: 0, y: 0 })
+  sameBoxes(assert, halfway, open, 'halfway in')
 })
