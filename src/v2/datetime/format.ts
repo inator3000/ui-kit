@@ -429,7 +429,8 @@ export interface FormatShortDayOptions extends DateTimeFormatBaseOptions {
 
 /**
  * A day without its year when it is this year's: "3 Oct" (Named),
- * "03.10." (Dotted), the locale's month and day in Auto ("Oct 3" in en-US);
+ * "03.10" (Dotted, no dot after the month), the locale's month and day in
+ * Auto ("Oct 3" in en-US);
  * a day of another year, and every ISO day, in full.
  */
 export function formatShortDay(value: DateTimeInput, options: FormatShortDayOptions = {}): string {
@@ -442,7 +443,7 @@ export function formatShortDay(value: DateTimeInput, options: FormatShortDayOpti
   const { date: format } = preferenceOf(options)
   if (day.year !== thisYear || format === 'iso') return formatDate(value, options)
   if (format === 'named') return `${day.day} ${SHORT_MONTHS[day.month - 1]}`
-  if (format === 'dotted') return `${pad(day.day)}.${pad(day.month)}.`
+  if (format === 'dotted') return `${pad(day.day)}.${pad(day.month)}`
   return formatter(options.locale, { month: 'short', day: 'numeric', timeZone: resolved.timeZone }).format(resolved.date)
 }
 
