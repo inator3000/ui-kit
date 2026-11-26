@@ -259,7 +259,8 @@ function unlist(list: PageList) {
 // page as its end comes into view (an `AutoLoadMore`), and the keys go on
 // into it. The keys stand on an item by its key, not by the element: a new
 // render or a page appended keeps them there, and an item that goes leaves
-// them on the one now in its place. An item focused by a click or Tab is
+// them on the one now in its place; an item drawn anew under the focus (a
+// link become a button as selection starts) keeps it. An item focused by a click or Tab is
 // where the keys stand. A key inside an item (a checkbox, a menu, a field)
 // is that control's, and a key an item answers itself (its own handler calls
 // `preventDefault`) is not answered again. The focus is the item's own (no
@@ -275,6 +276,9 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
   let queued = false
   // The item worked on last (focused, clicked, opened), by key.
   let worked: string | null = null
+  // The item that holds the focus, and its key: drawn anew (a link become a
+  // button), the new one takes the focus back.
+  let holding: { item: HTMLElement; key: string } | null = null
 
   const keyOf = (item: HTMLElement, index: number) => options.keyOf?.(item, index) ?? item.dataset.key ?? String(index)
   const layout = () => toValue(options.layout) ?? 'list'
@@ -311,6 +315,13 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
       active.value = keyOf(all[at], at)
     }
     lastIndex = at
+    if (holding && !holding.item.isConnected) {
+      const key = holding.key
+      holding = null
+      const lost = !document.activeElement || document.activeElement === document.body
+      const again = all.find((item, index) => keyOf(item, index) === key)
+      if (lost && again) again.focus({ preventScroll: true })
+    }
     const keys = layout() === 'list' ? LIST_KEYS : GRID_KEYS
     all.forEach((item, index) => {
       item.setAttribute(ITEM, '')
@@ -500,6 +511,12 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
     if (all[at].tabIndex !== 0) stand(all, at)
     else { active.value = keyOf(all[at], at); lastIndex = at }
     work(keyOf(all[at], at))
+    holding = { item: all[at], key: keyOf(all[at], at) }
+  }
+  // The focus gone to something else: nothing to take back. (An item taken
+  // out of the page under the focus sends no other element.)
+  function onFocusout(event: FocusEvent) {
+    if (event.relatedTarget) holding = null
   }
   // A click works on its item, focused or not (a link Safari does not focus).
   function onClick(event: MouseEvent) {
@@ -525,6 +542,7 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
     if (!root) return
     root.removeEventListener('keydown', onKeydown)
     root.removeEventListener('focusin', onFocusin)
+    root.removeEventListener('focusout', onFocusout)
     root.removeEventListener('click', onClick, true)
     root.removeAttribute(LISTS)
     root = null
@@ -537,6 +555,7 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
     root.setAttribute(LISTS, '')
     root.addEventListener('keydown', onKeydown)
     root.addEventListener('focusin', onFocusin)
+    root.addEventListener('focusout', onFocusout)
     root.addEventListener('click', onClick, true)
     if (typeof MutationObserver !== 'undefined') {
       observer = new MutationObserver(later)
