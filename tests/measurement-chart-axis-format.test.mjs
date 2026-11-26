@@ -27,7 +27,7 @@ function axis(dateFrom, dateTo, date, time = 'auto') {
 test('a day: the date and the time in the chosen hour cycle', () => {
   // The day runs to 23:59:59.999, so the inner ticks fall a minute early.
   assert.deepEqual(axis('2026-10-24', '2026-10-24', 'dotted', '24h').slice(0, 4), [
-    '24.10. 00:00', '24.10. 05:59', '24.10. 11:59', '24.10. 17:59',
+    '24.10 00:00', '24.10 05:59', '24.10 11:59', '24.10 17:59',
   ])
   assert.deepEqual(axis('2026-10-24', '2026-10-24', 'named', '12h').slice(0, 4), [
     '24 Oct 12:00 AM', '24 Oct 05:59 AM', '24 Oct 11:59 AM', '24 Oct 05:59 PM',
@@ -40,7 +40,7 @@ test('a day: the date and the time in the chosen hour cycle', () => {
 
 test('weeks: the day and month', () => {
   assert.equal(axis('2026-01-01', '2026-02-15', 'named')[0], '1 Jan')
-  assert.equal(axis('2026-01-01', '2026-02-15', 'dotted')[0], '01.01.')
+  assert.equal(axis('2026-01-01', '2026-02-15', 'dotted')[0], '01.01')
   assert.equal(axis('2026-01-01', '2026-02-15', 'iso')[0], '01-01')
 })
 

@@ -59,8 +59,8 @@ test('a kit page switches from 3:05 PM to 15:05 when 24h is chosen', { skip }, a
   assert.ok((await axis()).includes('Oct 24'), (await axis()).join(' | '))
   await choose('Date format', '.')
   assert.match(await eventually(history, text => /24\.10\.2026, 15:05/.test(text)), /24\.10\.2026, 15:05/)
-  const dotted = await eventually(axis, labels => labels.includes('24.10.'))
-  assert.ok(dotted.includes('24.10.'), dotted.join(' | '))
+  const dotted = await eventually(axis, labels => labels.includes('24.10'))
+  assert.ok(dotted.includes('24.10'), dotted.join(' | '))
   assert.equal(await eventually(tooltip, text => text === '24.10.2026, 15:05:07'), '24.10.2026, 15:05:07')
 })
 
