@@ -11,6 +11,11 @@ export type ToastTone = 'info' | 'success' | 'warning' | 'error'
 /**
  * One thing to do about what the toast says ("Undo"): a quiet button before
  * its ×. Pressed, it runs `run` and the toast goes.
+ *
+ * `label` is one short word ("Undo", "Open"): the button takes its whole
+ * width from the box, so a long label wraps the text word by word. A toast
+ * still times out; an application whose action is the only way back offers
+ * it elsewhere too, or passes `duration: 0`.
  */
 export interface ToastAction {
   label: string
