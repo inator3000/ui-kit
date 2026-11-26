@@ -16,6 +16,7 @@ export async function popupMidway(page, panel, parts = [], at = 75) {
     const whole = element.getBoundingClientRect()
     const frame = {
       running: animations.length,
+      placement: element.dataset.placement ?? null,
       opacity: Number(style.opacity),
       shift: new DOMMatrixReadOnly(style.transform === 'none' ? undefined : style.transform),
       panel: { width: whole.width, height: whole.height },

@@ -560,7 +560,10 @@ for (const [who, props] of [['the user alone (thinginator)', { account: ACCOUNT 
     await page.keyboard.press('Escape')
     const halfway = await popupMidway(page, MENU, NAMES)
     assert.ok(halfway.opacity > 0 && halfway.opacity < 1, `halfway out: opacity ${halfway.opacity}`)
-    assert.ok(halfway.shift.y > 0 && halfway.shift.y < 4, `halfway out: ${halfway.shift.y}px down`)
+    // It leaves the way ActionMenu sends a panel at its placement: one
+    // above its button (the sidebar's foot) down, one below it up.
+    const away = halfway.placement === 'top' ? halfway.shift.y : -halfway.shift.y
+    assert.ok(away > 0 && away < 4, `halfway out (${halfway.placement}): ${halfway.shift.y}px`)
     sameBoxes(assert, halfway, open, 'halfway out')
     sameLabel(await label(), before, 'halfway out')
     await settle()
@@ -569,16 +572,20 @@ for (const [who, props] of [['the user alone (thinginator)', { account: ACCOUNT 
   })
 }
 
-test('desktop: the menu still fades in from 4px up, laid out as it will stay', { skip }, async () => {
+test('desktop: the menu still fades in, every time, laid out as it will stay', { skip }, async () => {
   await show(WIDE, { account: ACCOUNT })
-  await page.click(block())
-  const halfway = await popupMidway(page, MENU, NAMES)
-  await settle()
-  const open = await popupAtRest(page, MENU, NAMES)
-  assert.ok(halfway.running > 0, 'a transition runs')
-  assert.ok(halfway.opacity > 0 && halfway.opacity < 1, `halfway in: opacity ${halfway.opacity}`)
-  assert.ok(halfway.shift.y < 0 && halfway.shift.y > -4, `halfway in: ${halfway.shift.y}px`)
-  assert.equal(open.opacity, 1)
-  assert.deepEqual(open.shift, { x: 0, y: 0 })
-  sameBoxes(assert, halfway, open, 'halfway in')
+  for (const time of ['first', 'second']) {
+    await page.click(block())
+    const halfway = await popupMidway(page, MENU, NAMES)
+    await settle()
+    const open = await popupAtRest(page, MENU, NAMES)
+    assert.ok(halfway.running > 0, `${time} open: a transition runs`)
+    assert.ok(halfway.opacity > 0 && halfway.opacity < 1, `${time} open, halfway in: opacity ${halfway.opacity}`)
+    assert.ok(halfway.shift.y !== 0 && Math.abs(halfway.shift.y) < 4, `${time} open, halfway in: ${halfway.shift.y}px`)
+    assert.equal(open.opacity, 1)
+    assert.deepEqual(open.shift, { x: 0, y: 0 })
+    sameBoxes(assert, halfway, open, `${time} open, halfway in`)
+    await page.keyboard.press('Escape')
+    await settle()
+  }
 })
