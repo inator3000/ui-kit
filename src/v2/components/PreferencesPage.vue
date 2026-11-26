@@ -2,8 +2,9 @@
   <PageShell>
     <PageHeader :title="title" :description="description" />
     <div class="ik-settings-general ik-preferences-page">
-      <DateTimePreferencesGroup :title="dateTimeTitle" />
-      <!-- The application's own groups (a scanner's sound, a theme, a language). -->
+      <!-- The application's own rows (`#preferences`): rows of the kit's group, after its date and time rows. -->
+      <DateTimePreferencesGroup :title="dateTimeTitle"><slot name="preferences" /></DateTimePreferencesGroup>
+      <!-- The application's own groups (a theme, a language). -->
       <slot />
     </div>
   </PageShell>
@@ -16,9 +17,11 @@
 // the workspace and the tokens Settings keeps. The kit's Date and time
 // group first (`DateTimePreferencesGroup`: date format, clock, first day of
 // the week, time zone; the account's with backend-kit 2.8.0+, each saved as
-// it changes), then the application's own groups (the default slot). An
-// application that shows this page passes `:preferences="false"` to
-// `SettingsAccountPage`, so the rows are in one place.
+// it changes) with the application's own rows after the kit's
+// (`#preferences`, as on `SettingsAccountPage`), then the application's own
+// groups (the default slot). An application that shows this page passes
+// `:preferences="false"` to `SettingsAccountPage` and moves its
+// `#preferences` rows here, so the rows are in one place.
 import DateTimePreferencesGroup from '../datetime/DateTimePreferencesGroup.vue'
 import PageHeader from './PageHeader.vue'
 import PageShell from './PageShell.vue'
@@ -37,6 +40,8 @@ withDefaults(defineProps<{
 })
 
 defineSlots<{
+  /** The application's own preference rows (SettingsRows), in the Date and time group after the kit's. */
+  preferences?(): unknown
   /** The application's own preference groups (`SettingsGroup`s), after Date and time. */
   default?(): unknown
 }>()

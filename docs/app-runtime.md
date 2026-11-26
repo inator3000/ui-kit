@@ -261,8 +261,10 @@ details: `formatDateTime(value, { timeZoneName: true })` (no zone name: it is th
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
 unless `:preferences="false"`. An application can give Preferences a page of its own instead
 (`PreferencesPage` on a `/preferences` route, `menuItem('Preferences', '/preferences',
-navIcons.preferences)` in its sidebar): the same group titled Date and time, then the application's
-own groups (its default slot); it then passes `:preferences="false"` to `SettingsAccountPage`. Each of its rows (Date format, Time, First day of the week, Time
+navIcons.preferences)` in its sidebar): the same group titled Date and time, with the application's
+own rows after the kit's (the page's `#preferences`), then the application's own groups (its default
+slot). It then passes `:preferences="false"` to `SettingsAccountPage` and moves its `#preferences`
+rows to the page. Each of its rows (Date format, Time, First day of the week, Time
 zone) has its control at the row's end, as other settings rows; on a phone a field goes under its
 name. Date format's hint is the time now in it ("Now: …"). On Auto, Time's, First day of the
 week's and Time zone's hints say what Auto is in this browser and where it comes from ("Auto: 24h,
@@ -270,7 +272,7 @@ from browser's language", "Auto: Sunday, from browser's language", "Auto: Europe
 device"); a chosen value shows in its control and the row shows no hint, but keeps the hint's
 space, so the card is one height whether a row is on Auto or not. It has no line under its
 heading unless the application gives one (`description`). An application's own preferences (a
-scanner's sound) are SettingsRows in the page's `#preferences` slot (`DateTimePreferencesGroup`'s
+scanner's sound) are SettingsRows in `SettingsAccountPage`'s (or `PreferencesPage`'s) `#preferences` slot (`DateTimePreferencesGroup`'s
 default slot): rows of the same group, after the kit's (and after a refused date or time save's
 error, which is the kit rows' own); with `:preferences="false"` they are the Preferences group's
 only rows. The application keeps and saves them itself.

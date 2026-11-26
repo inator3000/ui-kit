@@ -15,9 +15,12 @@ colour instead of a muted grey; Remove on an avatar asks first.
 
 - `PreferencesPage`: Preferences as a page (an application's sidebar entry
   `menuItem('Preferences', '/preferences', navIcons.preferences)`), the
-  kit's Date and time group (`DateTimePreferencesGroup`) and then the
-  application's own groups (the default slot). An application that shows it
-  passes `:preferences="false"` to `SettingsAccountPage`.
+  kit's Date and time group (`DateTimePreferencesGroup`) with the
+  application's own rows after the kit's (`#preferences`, as on
+  `SettingsAccountPage` since 2.28.0), then the application's own groups
+  (the default slot). An application that shows it passes
+  `:preferences="false"` to `SettingsAccountPage` and moves its
+  `#preferences` rows to the page, so they are in one place.
 - `SettingsTokensPage` / `TokenRevealModal`: `quickStart` (default true);
   `false` leaves the quick start (the curl whoami line) out of a new token's
   reveal. `#docs` is the application's own line under the token (a link to
