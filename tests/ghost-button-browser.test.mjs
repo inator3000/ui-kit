@@ -88,6 +88,7 @@ const open = async () => {
   const page = await openPage('../fixtures/ghost-button-page.mjs', { viewport: { width: 1280, height: 800 } })
   await page.waitForSelector('.menu-ghost .ik-action-menu__trigger')
   await page.waitForSelector('.ik-selection-bar__lead .ik-button')
+  await page.waitForTimeout(300) // the selection bar's .18s slide in
   return page
 }
 
