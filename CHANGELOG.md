@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+### Added
+
+- `FileList`: a form's files as one kind of row, whether picked a moment ago
+  or saved long since (thinginator's Thing form Photos): a 48px square
+  picture of a photo (a picked one's own bytes, a saved one's thumbnail
+  through `images`), cropped to fill; the document glyph for anything else;
+  the name over its type and size, or the application's `meta` (an upload
+  going, one that failed in the danger ink, a file taken off faded); the
+  application's actions at the end (`#actions`). With `reorderable` a ⠿
+  handle on each row: a mouse drags the row by it, a finger at once (a
+  44px target on a touch screen), Alt+↑ / Alt+↓ in a row or ↑ / ↓ on the
+  handle move it one place with the focus; `move(from, to)`.
+- `FileDropzone`: `listed` (default on; off, the target alone, the
+  application listing the files), `compact` (the target one 48px row, the
+  hint beside the title, a phone's camera tile beside it) and
+  `reorderable` (with `multiple`: the picked files get handles).
+
+### Changed
+
+- `FileDropzone` lists its picked files with `FileList` rows: a picked photo
+  shows its own picture in the row's 48px square instead of the document
+  glyph, so rows are 64px tall. **Visible** wherever an application lists
+  picked files under a dropzone.
+
 ## 2.20.1 — 2026-11-26
 
 A patch release: in Settings → Notifications' events table the row under

@@ -1,5 +1,5 @@
 <template>
-  <div class="ik-dropzone">
+  <div class="ik-dropzone" :class="{ 'ik-dropzone--compact': compact }">
     <div class="ik-dropzone__targets">
       <button
         type="button"
@@ -28,25 +28,23 @@
       </button>
     </div>
 
-    <ul v-if="modelValue.length" class="ik-dropzone__files">
-      <li v-for="(file, index) in modelValue" :key="`${file.name}-${file.size}-${file.lastModified}-${index}`" class="ik-dropzone__file">
-        <svg class="ik-dropzone__file-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-          <path d="M14 3v5h5M9 13h6M9 17h6" />
-        </svg>
-        <span class="ik-dropzone__file-copy">
-          <strong class="ik-dropzone__file-name">{{ file.name }}</strong>
-          <small class="ik-dropzone__hint">{{ file.type || 'file' }} · {{ formatBytes(file.size) }}</small>
-        </span>
-        <Button variant="quiet" tone="danger" size="small" icon-only :aria-label="`${removeLabel} ${file.name}`" @click="removeFile(index)">
+    <FileList
+      v-if="listed && modelValue.length"
+      class="ik-dropzone__files"
+      :items="listedFiles"
+      :reorderable="reorderable && multiple"
+      @move="moveFile"
+    >
+      <template #actions="{ index }">
+        <Button variant="quiet" tone="danger" size="small" icon-only :aria-label="`${removeLabel} ${modelValue[index]?.name ?? ''}`" @click="removeFile(index)">
           <template #icon>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3" />
             </svg>
           </template>
         </Button>
-      </li>
-    </ul>
+      </template>
+    </FileList>
   </div>
 </template>
 
@@ -59,7 +57,13 @@
 // over `hint` in the monospace at 11px; stronger under the pointer and
 // while files are over it, when it says `activeTitle`; with files in and
 // `multiple`, "Add more files". The list is a 1px frame on a 10px radius,
-// 190px tall at the most and scrolling, a row of 10px by 11px per file.
+// 190px tall at the most and scrolling, a `FileList` row per file (a
+// photo's own picture in its square, the document glyph for anything
+// else), and with `reorderable` (and `multiple`) a handle to put them in
+// another order. Without `listed` the target is alone: the application
+// lists the files itself (a FileList with saved files among them).
+// `compact` makes the target one row 48px tall, the glyph 20px and the
+// hint beside the title (a camera tile beside it the same height).
 // Only files of `accept`'s kinds are taken (a MIME type, `type/*` or an
 // extension); without `multiple` the first replaces what was there. A drag
 // that started inside the page (an image nudged with the mouse) is not an
@@ -76,9 +80,10 @@
 // picker, the browser ignoring `capture`).
 import { computed, ref } from 'vue'
 import Button from './Button.vue'
+import FileList from './FileList.vue'
+import type { FileListItem } from './fileList'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
-import { formatBytes } from '../format'
 import { isOutsideFileDrag, matchesAccept, trackInPageDrags } from '../photos/files'
 import { PhotoCameraGlyph } from '../photos/icons'
 
@@ -102,6 +107,12 @@ const props = withDefaults(defineProps<{
   camera?: boolean
   /** The camera target's words. */
   cameraLabel?: string
+  /** The picked files listed under the target; off, the application lists them. */
+  listed?: boolean
+  /** The target one row, 48px tall. */
+  compact?: boolean
+  /** With `multiple`, the listed files can be put in another order (a handle, Alt+↑ / Alt+↓). */
+  reorderable?: boolean
 }>(), {
   accept: '',
   multiple: false,
@@ -113,6 +124,9 @@ const props = withDefaults(defineProps<{
   removeLabel: 'Remove',
   camera: false,
   cameraLabel: 'Take a photo',
+  listed: true,
+  compact: false,
+  reorderable: false,
 })
 
 const emit = defineEmits<{
@@ -166,6 +180,35 @@ function onDrop(event: DragEvent) {
   if (!isOutsideFileDrag(event)) return
   event.preventDefault()
   addFiles(Array.from(event.dataTransfer?.files ?? []))
+}
+
+// A picked file's key: the same file twice is two rows.
+const keys = new WeakMap<File, string>()
+let lastKey = 0
+function keyOf(file: File) {
+  let key = keys.get(file)
+  if (!key) {
+    key = `file-${++lastKey}`
+    keys.set(file, key)
+  }
+  return key
+}
+const listedFiles = computed<FileListItem[]>(() => {
+  const seen = new Map<string, number>()
+  return props.modelValue.map((file) => {
+    const key = keyOf(file)
+    const times = (seen.get(key) ?? 0) + 1
+    seen.set(key, times)
+    return { key: times > 1 ? `${key}-${times}` : key, file }
+  })
+})
+
+function moveFile(from: number, to: number) {
+  const files = [...props.modelValue]
+  const [moved] = files.splice(from, 1)
+  if (!moved) return
+  files.splice(to, 0, moved)
+  emit('update:modelValue', files)
 }
 
 function removeFile(index: number) {
@@ -253,8 +296,7 @@ function removeFile(index: number) {
   height: 28px;
 }
 
-.ik-dropzone__copy,
-.ik-dropzone__file-copy {
+.ik-dropzone__copy {
   display: flex;
   min-width: 0;
   flex-direction: column;
@@ -274,40 +316,54 @@ function removeFile(index: number) {
 }
 
 .ik-dropzone__files {
-  display: grid;
-  margin: 0;
-  padding: 0;
   max-height: 190px;
   overflow: auto;
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  list-style: none;
 }
 
-.ik-dropzone__file {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
+/* One row: the glyph, the title and the hint beside it, 48px tall; a
+   phone's camera tile beside it, as tall, its glyph beside its words. */
+.ik-dropzone--compact .ik-dropzone__target {
+  min-height: 48px;
   gap: 10px;
-  padding: 10px 11px;
-  border-bottom: 1px solid var(--color-border);
+  padding: 8px 12px;
 }
 
-.ik-dropzone__file:last-child {
-  border-bottom: 0;
+.ik-dropzone--compact .ik-dropzone__glyph {
+  width: 20px;
+  height: 20px;
 }
 
-.ik-dropzone__file-glyph {
-  width: 18px;
-  height: 18px;
-  color: var(--color-text-muted);
+.ik-dropzone--compact .ik-dropzone__copy {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 8px;
 }
 
-.ik-dropzone__file-name {
+.ik-dropzone--compact .ik-dropzone__title {
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
-  color: var(--color-text-strong);
   font-size: 13.5px;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ik-dropzone--compact .ik-dropzone__hint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ik-dropzone--compact .ik-dropzone__camera {
+  width: auto;
+  max-width: 45%;
+  flex-direction: row;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.ik-dropzone--compact .ik-dropzone__camera .ik-dropzone__title {
   white-space: nowrap;
 }
 </style>
