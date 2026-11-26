@@ -36,6 +36,20 @@ test('the registry draws the kinds of things a user files: a car, tools, a lapto
     assert.equal(typeof icons[name], 'function', name)
 })
 
+test('the registry draws what a kitchen shows: recipes, a coffee machine and what it asks for, a cook', () => {
+  for (const name of ['recipes', 'coffee', 'history', 'timer', 'journal', 'variation', 'shopping', 'cook', 'phone', 'link', 'beans', 'water', 'milk', 'waterFilter', 'empty', 'offline', 'todo', 'start', 'stop', 'skip', 'undo', 'refresh', 'onOff'])
+    assert.equal(typeof icons[name], 'function', name)
+  // Switching a machine on is not its supply, and a to-do's ring is not a done one.
+  assert.notEqual(icons.onOff, icons.power)
+  assert.notEqual(icons.todo, icons.success)
+})
+
+test('a picker leaves out the controls of what runs: start, stop, skip, undo, refresh, on/off, the to-do ring', () => {
+  const all = pickerIcons()
+  for (const control of ['start', 'stop', 'skip', 'undo', 'refresh', 'onOff', 'todo']) assert.ok(!all.includes(control), control)
+  for (const subject of ['coffee', 'beans', 'water', 'milk', 'timer', 'variation', 'shopping']) assert.ok(all.includes(subject), subject)
+})
+
 test('a picker offers each drawing once, no controls, the suggested first in their order and the rest by name', () => {
   const all = pickerIcons({ suggested: ['warranty', 'car', 'notAnIcon', 'car'] })
   assert.deepEqual(all.slice(0, 2), ['warranty', 'car'])

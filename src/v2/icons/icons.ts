@@ -12,16 +12,19 @@
  */
 import { h, type FunctionalComponent } from 'vue'
 import {
+  AlarmClock,
   Archive,
   ArrowDown,
   ArrowRight,
   ArrowRightLeft,
   ArrowUp,
   ArrowUpDown,
+  Bean,
   Bell,
   Bike,
   Blocks,
   Book,
+  BookOpen,
   Box,
   Briefcase,
   Calendar,
@@ -33,13 +36,17 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Circle,
   CircleCheck,
   CircleQuestionMark,
   CircleUser,
+  CloudOff,
   CloudUpload,
+  Coffee,
   CookingPot,
   Copy,
   Download,
+  Droplet,
   Ellipsis,
   EllipsisVertical,
   Eye,
@@ -47,13 +54,16 @@ import {
   FileText,
   Film,
   Flag,
+  Flame,
   Folder,
   FolderInput,
   Funnel,
   Gift,
+  GitBranch,
   Globe,
   GripVertical,
   Hammer,
+  History,
   House,
   Image,
   Info,
@@ -62,6 +72,7 @@ import {
   Layers,
   LayoutGrid,
   Leaf,
+  Link,
   List,
   ListChecks,
   Lock,
@@ -69,31 +80,42 @@ import {
   Mail,
   MapPin,
   Menu,
+  Milk,
   Monitor,
+  NotebookPen,
   NotepadText,
   Pencil,
+  Play,
   Plug,
   Plus,
+  Power,
   Puzzle,
+  RefreshCw,
   ScanLine,
   Search,
   Server,
   Settings,
   Settings2,
   ShelvingUnit,
-  ShieldUser,
   ShieldCheck,
+  ShieldUser,
   Shirt,
+  ShoppingBasket,
+  SkipForward,
   SlidersHorizontal,
-  Table,
+  Smartphone,
+  Square,
   Star,
+  Table,
   Tag,
   Tags,
   TextCursorInput,
   Ticket,
   Trash,
+  Trash2,
   TriangleExclamationPoint,
   Truck,
+  Undo2,
   User,
   UserPlus,
   Users,
@@ -156,6 +178,7 @@ const globe = glyph('globe', Globe)
 const archive = glyph('archive', Archive)
 const cloudUpload = glyph('cloud-upload', CloudUpload)
 const chevronDown = glyph('chevron-down', ChevronDown)
+const funnel = glyph('funnel', Funnel)
 
 /**
  * The entries a navigation menu draws from (`menuItem`, `resolveNavIcon`):
@@ -211,6 +234,12 @@ export const navIcons = {
 
   /* Records (familyinator's Sources) */
   sources: archive,
+
+  /* Kitchen (cookinator) */
+  recipes: glyph('book-open', BookOpen),
+  coffee: glyph('coffee', Coffee),
+  // What was made and drunk, newest first.
+  history: glyph('history', History),
 
   /* Misc */
   logs: fileText,
@@ -271,7 +300,7 @@ export const icons = {
      that read as a swap. */
   move: glyph('folder-input', FolderInput),
   duplicate: glyph('copy', Copy),
-  filter: glyph('funnel', Funnel),
+  filter: funnel,
   options: glyph('sliders-horizontal', SlidersHorizontal),
   more: glyph('ellipsis-vertical', EllipsisVertical),
   // The phone tab bar's More: the row's ⋮ lies on its side.
@@ -300,6 +329,17 @@ export const icons = {
   rowsView: list,
   cardsView: layoutGrid,
   tableView: glyph('table', Table),
+  // Take the last step back (a drink marked by mistake).
+  undo: glyph('undo-2', Undo2),
+  // Start, stop or skip what runs: a drink, a cook's steps.
+  start: glyph('play', Play),
+  stop: glyph('square', Square),
+  skip: glyph('skip-forward', SkipForward),
+  // Again, or busy again (turning while a machine rinses).
+  refresh: glyph('refresh-cw', RefreshCw),
+  // Switch a machine on or off; `power` is a thing's supply, a plug.
+  onOff: glyph('power', Power),
+  link: glyph('link', Link),
 
   /* Records and their parts */
   camera: glyph('camera', Camera),
@@ -320,6 +360,14 @@ export const icons = {
   favourite: star,
   flag: glyph('flag', Flag),
   lock: glyph('lock', Lock),
+  // A step's or a plan's alarm.
+  timer: glyph('alarm-clock', AlarmClock),
+  // An entry of what was done, written afterwards (a cook logged).
+  journal: glyph('notebook-pen', NotebookPen),
+  // Another version of a record, branched off it (a recipe's variation).
+  variation: glyph('git-branch', GitBranch),
+  // A list to buy from.
+  shopping: glyph('shopping-basket', ShoppingBasket),
 
   /* Kinds of things (a dashboard card's, a category's own icon) */
   car: glyph('car', Car),
@@ -333,12 +381,26 @@ export const icons = {
   gift: glyph('gift', Gift),
   kitchen: glyph('cooking-pot', CookingPot),
   shipping: glyph('truck', Truck),
+  // Cooking on heat: a recipe started.
+  cook: glyph('flame', Flame),
+  phone: glyph('smartphone', Smartphone),
+
+  /* A coffee machine and what it asks for (its alarms) */
+  beans: glyph('bean', Bean),
+  water: glyph('droplet', Droplet),
+  milk: glyph('milk', Milk),
+  waterFilter: funnel,
+  // A container to empty: the grounds, the drip tray.
+  empty: glyph('trash-2', Trash2),
 
   /* States */
   success: glyph('circle-check', CircleCheck),
   info: glyph('info', Info),
   warning: glyph('triangle-exclamation-point', TriangleExclamationPoint),
   help: glyph('circle-question-mark', CircleQuestionMark),
+  offline: glyph('cloud-off', CloudOff),
+  // Not done yet: a to-do row's ring, `success` once it is.
+  todo: glyph('circle', Circle),
 } as const
 
 export type IconName = keyof typeof icons

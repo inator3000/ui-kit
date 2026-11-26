@@ -97,6 +97,13 @@ export const iconControls: ReadonlySet<IconName> = new Set<IconName>([
   'duplicate',
   'options',
   'done',
+  'undo',
+  'start',
+  'stop',
+  'skip',
+  'refresh',
+  'onOff',
+  'todo',
 ])
 
 /**
