@@ -28,6 +28,8 @@ test('the page is titled Preferences and has the Date and time group with its fo
   mounted = mount(PreferencesPage)
   await settle()
   assert.equal(document.querySelector('h1')?.textContent.trim(), 'Preferences')
+  // No feature description under the title unless the application gives one.
+  assert.equal(document.querySelector('.ik-page-header__description, .ik-page-header p'), null)
   assert.deepEqual(groupTitles(), ['Date and time'])
   const rows = [...document.querySelectorAll('.ik-datetime-prefs .ik-settings-row')].map(row => row.textContent)
   for (const label of ['Date format', 'Time', 'First day of the week', 'Time zone'])
