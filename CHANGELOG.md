@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.27.0 — 2026-11-26
+
+A minor release: a long Filters panel can be two columns on a desktop
+(`FilterColumn`). A panel without them, or with one alone, is unchanged.
+
 ### Added
 - `FilterColumn` (v2): a column of `FilterField`s in a `FilterToolbar`'s panel. Fields in exactly two of them make the desktop popover 640px wide (no more than the window less 16px), the columns side by side, top-aligned, 12px between fields; the keyboard goes down the first column, then the second; a window too short scrolls the panel inside. The phone's sheet stays one column. A panel without them, or with one alone, is unchanged (320px).
 
