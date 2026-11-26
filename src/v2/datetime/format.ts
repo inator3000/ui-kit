@@ -4,8 +4,10 @@
 // the preferred zone's clock.
 import { addLocalDays, parseLocalDate } from '../runtime/dates'
 import {
+  browserTimeZone,
   dateTimeFormatPreference,
   preferredTimeZone,
+  sameTimeZone,
   type DateFormat,
   type DateTimeFormatPreference,
   type TimeFormat,
@@ -49,7 +51,11 @@ export interface FormatDateOptions extends DateTimeFormatBaseOptions {
 export interface FormatTimeOptions extends DateTimeFormatBaseOptions {
   /** Show seconds: "15:05:07". */
   seconds?: boolean
-  /** Name the time zone after the time: "15:05:07 UTC". */
+  /**
+   * Name the time zone after the time ("15:05:07 UTC") when the time is
+   * shown in another zone than the reader's (the chosen one, else the
+   * browser's): every date is in that one zone, so naming it is noise.
+   */
   timeZoneName?: boolean
 }
 
@@ -209,7 +215,18 @@ export function formatTime(value: DateTimeInput, options: FormatTimeOptions = {}
   const resolved = resolve(value, options.timeZone)
   if (resolved.kind === 'empty' || resolved.kind === 'day') return empty
   if (resolved.kind === 'invalid') return resolved.text || empty
-  return timeText(resolved.date, resolved.timeZone, options, preferenceOf(options).time)
+  return timeText(resolved.date, resolved.timeZone, zoneNamed(options, resolved.timeZone), preferenceOf(options).time)
+}
+
+/**
+ * `options` with `timeZoneName` kept only when `timeZone` (where the time is
+ * shown; none is the browser's) is not the reader's one zone. A zone that
+ * cannot be resolved keeps its name.
+ */
+function zoneNamed<T extends FormatTimeOptions>(options: T, timeZone: string | undefined): T {
+  if (!options.timeZoneName) return options
+  const reader = preferredTimeZone() ?? browserTimeZone()
+  return sameTimeZone(timeZone ?? browserTimeZone(), reader) ? { ...options, timeZoneName: false } : options
 }
 
 /**
@@ -217,12 +234,13 @@ export function formatTime(value: DateTimeInput, options: FormatTimeOptions = {}
  * en-US), "24 Oct 2026, 15:05", "24.10.2026, 15:05", "2026-10-24 15:05". A
  * `YYYY-MM-DD` value is a calendar day and shows only the date.
  */
-export function formatDateTime(value: DateTimeInput, options: FormatDateTimeOptions = {}): string {
-  const { empty = '—', autoStyle = 'medium', weekday = false } = options
-  const resolved = resolve(value, options.timeZone)
+export function formatDateTime(value: DateTimeInput, given: FormatDateTimeOptions = {}): string {
+  const { empty = '—', autoStyle = 'medium', weekday = false } = given
+  const resolved = resolve(value, given.timeZone)
   if (resolved.kind === 'empty') return empty
   if (resolved.kind === 'invalid') return resolved.text || empty
-  if (resolved.kind === 'day') return formatDate(value, options)
+  if (resolved.kind === 'day') return formatDate(value, given)
+  const options = zoneNamed(given, resolved.timeZone)
   const preference = preferenceOf(options)
   if (preference.date !== 'auto') {
     const day = explicitDate(calendarParts(resolved.date, resolved.timeZone), preference.date, weekday)

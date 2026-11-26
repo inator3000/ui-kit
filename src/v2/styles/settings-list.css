@@ -57,21 +57,21 @@
 /* The scrollbar's room is kept while the list fits, so nothing narrows when it appears (overlay scrollbars on a phone take none).
    Sideways, the table scrolls with its head once Name would get under its minimum; the tools and the footer stay. */
 .ik-settings-list__scroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-bottom: 8px; border-top: 1px solid var(--color-border); }
-.ik-settings-list { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 362px; --ik-settings-list-cols-select: 371px; --ik-settings-list-check: 46px; }
+.ik-settings-list { --ik-settings-list-name-min: 110px; --ik-settings-list-cols: 442px; --ik-settings-list-cols-select: 384px; --ik-settings-list-check: 46px; }
 .ik-settings-list-table { width: 100%; min-width: calc(var(--ik-settings-list-name-min) + var(--ik-settings-list-cols)); border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13.5px; }
 .ik-settings-list--select .ik-settings-list-table { min-width: calc(var(--ik-settings-list-name-min) + var(--ik-settings-list-cols-select) + var(--ik-settings-list-check)); }
 /* No rows: nothing to keep a width for, so the empty list never scrolls sideways (the head fits the pane). */
 .ik-settings-list--empty .ik-settings-list-table, .ik-settings-list--empty.ik-settings-list--select .ik-settings-list-table { min-width: 0; }
-/* --ik-settings-list-cols is the sum of the fixed columns below with Access at its least (36% of the table, 34% while selecting: 170 and 179 at the
-   least table, 472 and 527), --ik-settings-list-check the first; Name has the rest, at least 110px (96 for the name after its status icon). At a
-   566px pane (the dialog's at 1280) the table is 556 in either mode, no sideways scroll. */
+/* --ik-settings-list-cols is the sum of the fixed columns below (ID 54, Last used 92, Expires 84, ⋮ 46) with Access at its least (30% of the
+   table: 166 at the least table, 552); selecting, the checkbox (--ik-settings-list-check) takes the ID's place, so the least table is 540 and
+   Access 162. Name has the rest, at least 110px (96 for the name after its status icon). At a 566px pane (the dialog's at 1280 and up) the
+   table is 556 in either mode, no sideways scroll, Name 113 (121 selecting). */
 .ik-settings-list-table__c-check { width: 46px; }
 .ik-settings-list-table__c-id { width: 54px; }
 .ik-settings-list-table__c-used { width: 92px; }
-/* An application's own column (Thinginator's Access), 36% (34% while selecting); --ik-settings-list-cols counts it at its least. */
-.ik-settings-list-table__c-access { width: 36%; }
-/* Selecting, the checkboxes' 46px come from Access, not Name: at a 566 pane a bold name keeps 9 characters or more, a workspace about 5 (all of them in its tooltip). */
-.ik-settings-list--select .ik-settings-list-table__c-access { width: 34%; }
+.ik-settings-list-table__c-expires { width: 84px; }
+/* An application's own column (Thinginator's Access), 30% in either mode; --ik-settings-list-cols counts it at its least. */
+.ik-settings-list-table__c-access { width: 30%; }
 .ik-settings-list-table__c-menu { width: 46px; }
 .ik-settings-list-table th { position: sticky; top: 0; z-index: 2; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--color-border); background: var(--color-surface-raised); color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 10.5px; font-weight: 500; letter-spacing: .08em; text-align: left; text-transform: uppercase; white-space: nowrap; }
 .ik-settings-list-table th:first-child, .ik-settings-list-table td:first-child { padding: 0 6px 0 var(--ik-settings-list-inset); }
@@ -123,6 +123,15 @@
 /* Places in the soft accent (the kit's brand ToneChip), the permission neutral with its glyph. */
 .ik-settings-list-table__id { color: var(--color-text-dim); font-family: var(--ik-font-mono, ui-monospace, monospace); font-size: 12px; }
 .ik-settings-list-table__date { color: var(--color-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+/* A token's expiry, how far off it is: muted, a warning within a week, danger once passed. */
+.ik-settings-list-table__expires { color: var(--color-text-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ik-settings-list-table__expires--warning { color: var(--color-warning, var(--ik-tone-warning-fallback, #fbbf24)); font-weight: 600; }
+.ik-settings-list-table__expires--danger { color: var(--color-danger, var(--color-error, #ff6b81)); font-weight: 600; }
+/* The name's line: the status dot, the name (cut first) and, on a phone, the expiry's chip after it, never cut. */
+.ik-settings-tokens__line { display: flex; align-items: center; min-width: 0; }
+.ik-settings-tokens__line > .ik-settings-list-status { flex: none; }
+.ik-settings-tokens__line > .ik-settings-list-table__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ik-settings-tokens__expiry { flex: none; margin-left: 6px; }
 .ik-settings-list-table td.ik-settings-list-table__menu { padding: 0 calc(var(--ik-settings-list-inset) - 6px) 0 0; overflow: visible; text-align: right; }
 @media (max-width: 767px) {
   .ik-settings-list__tools { padding: 12px var(--ik-settings-list-inset); }

@@ -30,8 +30,9 @@
         <colgroup>
           <col v-if="selecting" class="ik-settings-list-table__c-check">
           <col>
-          <col v-if="!phone" class="ik-settings-list-table__c-id">
+          <col v-if="!phone && !selecting" class="ik-settings-list-table__c-id">
           <col class="ik-settings-list-table__c-used">
+          <col v-if="!phone" class="ik-settings-list-table__c-expires">
           <col v-if="!phone" :class="$slots.column ? 'ik-settings-list-table__c-access' : 'ik-settings-list-table__c-used'">
           <col class="ik-settings-list-table__c-menu">
         </colgroup>
@@ -67,14 +68,15 @@
                 <Checkbox :model-value="l.sel.picked.value.has(item.id)" :disabled="!l.sel.canPick(item)" :aria-label="`Select ${item.name}`" @update:model-value="l.sel.pick(item, $event, shift)" />
               </td>
               <td class="ik-settings-list-table__name">
-                <span class="ik-settings-list-status" :class="`ik-settings-list-status--${item.status}`" role="img" :aria-label="statusLabel(item)" :title="statusLabel(item)">
+                <span class="ik-settings-tokens__line"><span class="ik-settings-list-status" :class="`ik-settings-list-status--${item.status}`" role="img" :aria-label="statusLabel(item)" :title="statusLabel(item)">
                   <svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="currentColor" /></svg>
-                </span><span class="ik-settings-list-table__label" :title="item.name">{{ item.name }}</span>
+                </span><span class="ik-settings-list-table__label" :title="item.name">{{ item.name }}</span><ToneChip v-if="phone && item.status !== 'revoked'" class="ik-settings-tokens__expiry" :tone="expiry(item).tone ?? 'neutral'" compact :title="expiryTitle(item)">{{ expiry(item).text }}</ToneChip></span>
                 <span v-if="phone && $slots.column" class="ik-settings-list-table__sub"><slot name="column" :token="item" :phone="true" /></span>
                 <span v-else-if="phone" class="ik-settings-list-table__sub">{{ masked(item) }} · created {{ ago(item.created) }}</span>
               </td>
-              <td v-if="!phone" class="ik-settings-list-table__id" :title="masked(item)">…{{ item.last4 }}</td>
+              <td v-if="!phone && !selecting" class="ik-settings-list-table__id" :title="masked(item)">…{{ item.last4 }}</td>
               <td class="ik-settings-list-table__date" :title="exact(item.last_used)">{{ ago(item.last_used) }}</td>
+              <td v-if="!phone" class="ik-settings-list-table__expires" :class="expiry(item).tone && `ik-settings-list-table__expires--${expiry(item).tone}`" :title="expiryTitle(item)">{{ expiry(item).text }}</td>
               <td v-if="!phone && $slots.column" class="ik-settings-list-table__access"><slot name="column" :token="item" :phone="false" /></td>
               <td v-else-if="!phone" class="ik-settings-list-table__date" :title="exact(item.created)">{{ ago(item.created) }}</td>
               <td class="ik-settings-list-table__menu" @click.stop><ActionMenu class="ik-row-action" :options="menuOf(item)" variant="quiet" size="small" aria-label="Token actions" /></td>
@@ -118,12 +120,15 @@
 // Settings → Account → API tokens over a `TokenManager` (`useTokenManager`,
 // the application's routes). The settings list: search a name or the ID;
 // Active / Expired / All (`statuses`: Revoked too), each counting what the search finds; an
-// "Unused 90+ days" chip (`idleDays`, 0 for none); sortable Name and Last
-// used (newest created first otherwise, the footer saying the order with a
-// Reset); 10 rows, then 25 more as the list scrolls. A row is its status (a
-// dot), its name, the secret's last four and when it was last used, and the
-// application's own column (`#column`, Thinginator's Access; Created without
-// one); a click opens its details under it (and `#details`). The ⋮: the
+// "Unused 90+ days" chip (`idleDays`, 0 for none); sortable Name, Last
+// used and Expires (newest created first otherwise, the footer saying the
+// order with a Reset); 10 rows, then 25 more as the list scrolls. A row is
+// its status (a dot), its name, the secret's last four (not while
+// selecting), when it was last used, how far off its expiry is ("in 5 days",
+// a warning within a week, "expired" in danger, "never"; on a phone a chip
+// by the name), and the application's own column (`#column`, Thinginator's
+// Access; Created without one); a click opens its details under it (the
+// moments in full, and `#details`). The ⋮: the
 // application's own items (`menu`, "Edit access"), then Revoke on an active
 // token or Delete on a dead one (with `remove`). Select picks the rows a
 // bulk action applies to: Revoke N, Delete N, Remove N for a mix, after one
@@ -142,7 +147,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption } from '../credentials/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
 import { useSettingsList } from '../settings/useSettingsList'
-import { ago, exact, fullDate, momentAndRelative, shortDay } from '../settings/when'
+import { ago, exact, fullDate, momentAndRelative, relative, shortDay } from '../settings/when'
 import { useToast } from '../toast'
 import ActionMenu from './ActionMenu.vue'
 import type { ActionMenuOption } from './actionMenu'
@@ -159,6 +164,7 @@ import SettingsGroupAction from './SettingsGroupAction.vue'
 import SettingsHeadParts from './SettingsHeadParts.vue'
 import SettingsListTools from './SettingsListTools.vue'
 import TokenRevealModal from './TokenRevealModal.vue'
+import ToneChip from './ToneChip.vue'
 import '../styles/settings-list.css'
 
 const props = withDefaults(defineProps<{
@@ -209,6 +215,18 @@ const word = (status: string) => status.charAt(0).toUpperCase() + status.slice(1
 const statusLabel = (item: TokenListItem) => (item.status === 'expired' && item.expires ? `Expired ${shortDay(item.expires)}` : word(item.status))
 const masked = (item: TokenListItem) => `${item.prefix}••••${item.last4}`
 const live = (item: TokenListItem) => item.status === 'active'
+// The table's expiry: how far off it is and nothing else ("in 5 days"; the
+// moment is in the row's details and the tooltip), a warning within a week,
+// danger once it has passed; "never" without one; a revoked token's is moot.
+const WEEK = 7 * DAY
+function expiry(item: TokenListItem): { text: string; tone: 'warning' | 'danger' | null } {
+  if (item.status === 'revoked') return { text: '—', tone: null }
+  const at = item.expires ? Date.parse(item.expires) : null
+  if (item.status === 'expired' || (at !== null && at <= Date.now())) return { text: 'expired', tone: 'danger' }
+  if (at === null) return { text: 'never', tone: null }
+  return { text: relative(item.expires), tone: at - Date.now() <= WEEK ? 'warning' : null }
+}
+const expiryTitle = (item: TokenListItem) => (item.status !== 'revoked' && item.expires ? exact(item.expires) : undefined)
 const idle = (item: TokenListItem) => Date.now() - Date.parse(item.last_used ?? item.created ?? '') >= props.idleDays * DAY
 
 const all = computed(() => [...props.manager.tokens.value])
@@ -224,6 +242,8 @@ const l = useSettingsList({
   sorts: {
     name: { value: item => item.name.toLocaleLowerCase(), first: 1 },
     lastUsed: { value: item => item.last_used ?? '', first: -1 },
+    // The soonest first; one that never expires after every date.
+    expires: { value: item => item.expires ?? '\uffff', first: 1 },
     created: { value: item => item.created ?? '', first: -1 },
   },
   created: item => item.created ?? '',
@@ -324,7 +344,10 @@ const columns = computed(() => ([
   { key: 'name', label: 'Name', sort: 'name' },
   { key: 'id', label: 'ID', sort: null },
   { key: 'used', label: 'Last used', sort: 'lastUsed' },
+  { key: 'expires', label: 'Expires', sort: 'expires' },
   slots.column ? { key: 'access', label: props.columnLabel, sort: null } : { key: 'created', label: 'Created', sort: 'created' },
   { key: 'menu', label: 'Actions', sort: null },
-] as { key: string; label: string; sort: string | null }[]).filter(column => !phone.value || (column.key !== 'id' && column.key !== 'access' && column.key !== 'created')))
+] as { key: string; label: string; sort: string | null }[]).filter(column => (!phone.value || (column.key !== 'id' && column.key !== 'access' && column.key !== 'created' && column.key !== 'expires'))
+  // Selecting, the checkboxes take the ID's place (it is in each row's details).
+  && !(selecting.value && column.key === 'id')))
 </script>
