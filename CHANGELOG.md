@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.21.1 — 2026-11-26
+
+A patch release: Settings → Account → Preferences keeps its height when a
+row is switched between Auto and a chosen value.
+
 ### Fixed
 
 - `DateTimePreferencesGroup`: switching Time, First day of the week or Time
