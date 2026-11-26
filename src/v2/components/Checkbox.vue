@@ -66,10 +66,15 @@ defineExpose({ focus: () => input.value?.focus() })
   opacity: .5;
 }
 
+/* Unseen and untouched (the label takes the clicks), but over what is
+   drawn: the browser brings the focused element into view, so a Tab shows
+   the box with its ring, not one pixel of it (in a DataTable that holds its
+   header, below the header). */
 .ik-check__input {
   position: absolute;
-  width: 1px;
-  height: 1px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
   opacity: 0;
   pointer-events: none;
