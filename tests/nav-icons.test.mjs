@@ -95,6 +95,25 @@ test('v2: Settings → Notifications has a glyph of its own and is found by push
   assert.deepEqual(filterSettingsSections(Object.values(settingsSections), 'push').map(one => one.key), ['notifications'])
 })
 
+// Settings → Security → Sessions: a page of the kit's own Security group,
+// headed so in the nav after Account, with a glyph of its own and found by
+// what a person would type looking for it.
+test('v2: Settings → Sessions is under Security, has its own glyph and is found by devices or sign out', async () => {
+  const { settingsSections, filterSettingsSections, groupSettingsSections } = await loadModule('/src/v2/components/settingsDialog.ts')
+  const section = settingsSections.sessions
+  assert.equal(section.label, 'Sessions')
+  const nav = groupSettingsSections([settingsSections.account, settingsSections.sessions, settingsSections.general])
+  assert.deepEqual(nav.map(group => [group.label, group.sections.map(one => one.key)]), [
+    ['Account', ['account']], ['Security', ['sessions']], ['Workspace', ['general']],
+  ])
+  const icon = v2.resolveNavIcon(section.label, section.key)
+  assert.ok(icon, 'an icon by its name')
+  for (const other of ['account', 'tokens', 'notifications'])
+    assert.notEqual(await drawing(icon), await drawing(v2.navIcons[other]), other)
+  for (const query of ['devices', 'sign out', 'security'])
+    assert.ok(filterSettingsSections(Object.values(settingsSections), query).some(one => one.key === 'sessions'), query)
+})
+
 // thinginator's header puts an Edit-mode switch beside its ⋮, whose menu holds
 // Edit: the switch's glyph is not Edit's pencil, nor the options sliders or
 // the maintenance wrench a page draws elsewhere.

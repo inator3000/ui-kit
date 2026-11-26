@@ -263,3 +263,23 @@ test('the admin routes reach /admin outside any workspace with the bodies backen
     ],
   )
 })
+
+test('sessions are listed and signed out outside any workspace, the id escaped in the path', async () => {
+  const session = { id: 'family/7 #1', current: false, created_at: '2026-11-20T10:00:00Z', last_active_at: '2026-11-26T09:00:00Z' }
+  const path = `/api/auth/sessions/${encodeURIComponent(session.id)}`
+  const { kit, requests } = application({
+    'GET /api/auth/sessions': [session],
+    [`DELETE ${path}`]: { ok: true },
+    'POST /api/auth/sessions/revoke-others': { ok: true, revoked: 2 },
+  })
+
+  assert.deepEqual(await kit.sessions.list(), [session])
+  await kit.sessions.revoke(session)
+  assert.deepEqual(await kit.sessions.revokeOthers(), { ok: true, revoked: 2 })
+
+  assert.deepEqual(sent(requests), [
+    { call: 'GET /api/auth/sessions', workspace: null },
+    { call: `DELETE ${path}`, workspace: null },
+    { call: 'POST /api/auth/sessions/revoke-others', workspace: null },
+  ])
+})
