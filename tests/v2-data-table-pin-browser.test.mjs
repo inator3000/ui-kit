@@ -154,3 +154,39 @@ test('a column dragged above the pinned ones lands first among the rest, unpinne
   await desktop.waitForTimeout(200)
   await setPins(desktop, [])
 })
+
+// Rei ui-kit#354 r1: a table that fits its box keeps its width when new
+// rows come; its columns still widen or narrow, and the held ones must
+// follow them, the `columns` array given to it staying the same.
+test('new rows in a table that fits its box move the held columns with the columns they follow', { skip }, async () => {
+  await desktop.evaluate(() => { window.state.keys = ['name', 'status', 'price', 'class'] })
+  await setPins(desktop, ['status'])
+  const sides = async () => {
+    const [name, status, price] = await Promise.all([0, 1, 2].map(at => cell(desktop, at).boundingBox()))
+    return { nameEnd: name.x + name.width, status: status.x, statusEnd: status.x + status.width, price: price.x }
+  }
+  assert.ok(await region(desktop).evaluate(el => el.scrollWidth <= el.clientWidth), 'the table fits its box')
+  const held = () => head(desktop, 1).evaluate(th => th.classList.contains('ik-data-table__held'))
+  // Medium names first: Name and Status within 0.62 of the box, Status held after Name.
+  for (const [name, fits] of [['Medium thing name', true], ['Pi', true], ['A thing with a much, much longer name than the others', false], ['Medium thing name', true]]) {
+    await desktop.evaluate(next => window.setRows(next), name)
+    await desktop.waitForTimeout(250)
+    const at = await sides()
+    assert.ok(Math.abs(at.status - at.nameEnd) < 1.5, `${name}: Status right after Name (${at.status} vs ${at.nameEnd})`)
+    assert.ok(Math.abs(at.price - at.statusEnd) < 1.5, `${name}: Price right after Status, not under it (${at.price} vs ${at.statusEnd})`)
+    assert.equal(await held(), fits, `${name}: Status held only while Name and it fit the share`)
+  }
+  await desktop.evaluate(() => window.setRows('Thing with a long name'))
+  await desktop.evaluate(() => { window.state.keys = ['name', 'class', 'place', 'status', 'maker', 'model', 'part', 'power', 'link', 'price', 'bought', 'warranty'] })
+  await setPins(desktop, [])
+})
+
+test('a pinned column is capped at min(11rem, 26vw): a long value is cut short in it', { skip }, async () => {
+  await setPins(desktop, ['link'])
+  const width = await head(desktop, 1).evaluate(th => th.getBoundingClientRect().width)
+  // 11rem of content and the cell's 12px padding on each side.
+  assert.ok(width <= 176 + 24 + 1, `capped: ${width}`)
+  const cut = await cell(desktop, 1).evaluate(td => { const fit = td.firstElementChild; return fit.scrollWidth > fit.clientWidth })
+  assert.equal(cut, true, 'the value runs on past the cap, cut short')
+  await setPins(desktop, [])
+})

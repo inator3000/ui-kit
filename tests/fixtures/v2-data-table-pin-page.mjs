@@ -2,8 +2,9 @@
 // header held (`stickyHeader`), Name and the pinned columns held at the
 // left edge (`pinned`), with a ColumnPicker above it that pins them, for
 // v2-data-table-pin-browser.test.mjs. `window.state` holds the shown keys
-// and the pinned ones.
-import { createApp, h, reactive } from 'vue'
+// and the pinned ones; `window.setRows(name)` swaps the rows for ones with
+// names that long, the columns given to the table staying the same array.
+import { computed, createApp, h, reactive, shallowRef } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import { Card, ColumnPicker, DataTable, pinnedOrder } from '../../dist/v2.js'
@@ -26,9 +27,9 @@ const options = [
 const state = reactive({ keys: options.map(option => option.key), pinned: [] })
 window.state = state
 
-const rows = Array.from({ length: 40 }, (_, i) => ({
+const rowsNamed = name => Array.from({ length: 40 }, (_, i) => ({
   id: String(i),
-  name: `Thing with a long name ${i}`,
+  name: `${name} ${i}`,
   class: 'Electronics',
   place: 'Garage › Rack',
   status: 'owned',
@@ -36,15 +37,20 @@ const rows = Array.from({ length: 40 }, (_, i) => ({
   model: `X13SAE-F rev ${i}`,
   part: `PN-${1000 + i}`,
   power: '65 W',
-  link: 'Ethernet, Wi-Fi',
+  link: 'Ethernet 2×1G, Wi-Fi 7, Bluetooth 5.3, Zigbee and Thread',
   price: `${100 + i} €`,
   bought: '2026-01-02',
   warranty: '2028-01-02',
 }))
 
+const rows = shallowRef(rowsNamed('Thing with a long name'))
+window.setRows = name => { rows.value = rowsNamed(name) }
+// As a real page passes them: the same array until the keys or the pins change.
+const shown = computed(() => pinnedOrder(state.keys, state.pinned, ['name']))
+const columns = computed(() => shown.value.keys.map(key => ({ key, label: options.find(o => o.key === key).label, sortable: true })))
+
 createApp({
   render: () => {
-    const shown = pinnedOrder(state.keys, state.pinned, ['name'])
     return h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
       h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)' } }, [
         h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' } }, [
@@ -59,10 +65,10 @@ createApp({
         h(Card, { id: 'card' }, () => h(DataTable, {
           id: 'table',
           ariaLabel: 'Things',
-          columns: shown.keys.map(key => ({ key, label: options.find(o => o.key === key).label, sortable: true })),
-          rows,
+          columns: columns.value,
+          rows: rows.value,
           rowKey: row => row.id,
-          pinned: 1 + shown.pinned.length,
+          pinned: 1 + shown.value.pinned.length,
           stickyHeader: true,
           sort: { key: 'name', direction: 'asc' },
         })),
