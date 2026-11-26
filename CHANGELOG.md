@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 2.18.0 — 2026-11-26
+
+A minor release: a toast can carry one action, such as Undo.
+
 ### Added
 
 - Toasts: `action` (`{ label, run }`) in a toast's options adds one thing
@@ -10,6 +14,11 @@
   an action stands at least `TOAST_ACTION_DURATION` (8s), time to reach the
   button, unless it names its own `duration`; the type `ToastAction` is
   exported. A toast without one is unchanged.
+
+### Upgrading
+
+- Nothing to change. To offer an undo after a change, pass
+  `{ action: { label: 'Undo', run } }` to `toast.success`.
 
 ## 2.17.1 — 2026-11-25
 
