@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { Button } from '@inator/ui-kit/v2'
 
-// The three looks and two tones, at the three sizes; a link to another site
+// The four looks and two tones, at the three sizes (quiet framed for an
+// action in a row or a card, ghost frameless for a trigger in a heading or a
+// toolbar); a link to another site
 // in a button's look (`href`, a new tab, `nofollow`).
 </script>
 
@@ -11,6 +13,7 @@ import { Button } from '@inator/ui-kit/v2'
       <Button variant="primary">Save</Button>
       <Button>Cancel</Button>
       <Button variant="quiet">Undo</Button>
+      <Button variant="ghost">Select all 214</Button>
       <Button variant="primary" tone="danger">Delete</Button>
       <Button tone="danger">Remove</Button>
       <Button variant="primary" loading>Saving</Button>
