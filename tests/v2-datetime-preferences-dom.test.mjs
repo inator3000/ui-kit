@@ -61,6 +61,25 @@ test("an application's own preference rows sit in the Preferences group, after t
   assert.ok(!group.textContent.includes('Date format'))
 })
 
+// A refused date or time save is told under the kit's rows, not under the
+// application's own last row: the app's switch saves its own way and did not fail.
+test("a refused date or time save is told under the kit's rows, above the application's", async () => {
+  const account = { date_format: 'auto', clock: 'auto', week_start: 'auto', time_zone: null, detected_time_zone: 'UTC', detected_locale: 'en-US' }
+  await connectAccountPreferences({ preferences: account, save: async () => { throw new Error('503') }, timeZone: 'UTC', locale: 'en-US' })
+  const sound = () => h(SettingsRow, { label: 'Scanner sound', controlId: 'sound' }, () => h(Toggle, { id: 'sound' }))
+  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'misaka' } }, { preferences: sound }) })
+  await settle()
+  useDateTimePreferences().date.value = 'iso'
+  await settle(); await settle()
+  const group = document.querySelector('.ik-datetime-prefs')
+  const error = [...group.querySelectorAll('*')].find(node => node.children.length === 0 && /could not be saved/.test(node.textContent))
+  assert.ok(error, group.textContent.slice(0, 200))
+  const appRow = [...group.querySelectorAll('.ik-settings-row')].find(row => row.textContent.includes('Scanner sound'))
+  const zoneRow = [...group.querySelectorAll('.ik-settings-row')].find(row => row.textContent.includes('Time zone'))
+  assert.ok(zoneRow.compareDocumentPosition(error) & Node.DOCUMENT_POSITION_FOLLOWING, 'the error comes after the kit rows')
+  assert.ok(error.compareDocumentPosition(appRow) & Node.DOCUMENT_POSITION_FOLLOWING, 'the application row comes after the error')
+})
+
 test('the Preferences group has no line under its heading, signed in or not; an application can still give one', async () => {
   const prefsDescription = () => document.querySelector('.ik-datetime-prefs .ik-settings-group__description')?.textContent.trim()
   mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
