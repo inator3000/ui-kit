@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2.28.0 — 2026-11-26
+
+A minor release: Settings → Account's Preferences group takes an
+application's own preference rows, after the kit's date and time rows.
+Additive; nothing changes for a page that does not use it.
+
 ### Added
 
 - `SettingsAccountPage` `#preferences` slot (and `DateTimePreferencesGroup`'s
