@@ -3,10 +3,13 @@ import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 
 // Settings → Account → API tokens: a token's details say when it expires and
-// when it was last used as the whole moment, date and time with the zone, in
-// the page's date and time preference and zone, and how far that is from now
-// ("in 29 days", "2 hours ago"). `formatRelative` is that hint, on the
-// chosen zone's calendar, as the date beside it is.
+// when it was last used as the whole moment, date and time, in the page's
+// date and time preference and zone (not named: it is the reader's one
+// zone), and how far that is from now ("in 29 days", "2 hours ago").
+// `formatRelative` is that hint, on the chosen zone's calendar, as the date
+// beside it is. The table says how far off the expiry is and nothing else:
+// an Expires column on a wide screen, a chip by the name on a phone; a
+// warning within a week, danger once expired, "never" without one.
 const { SettingsTokensPage, useTokenManager, useDateTimePreferences, disconnectAccountPreferences, formatRelative } = await loadModule('/dist/v2.js')
 after(closeDom)
 
@@ -58,17 +61,17 @@ async function details(item) {
 }
 const parts = meta => [...meta.querySelectorAll('span')].map(span => span.textContent.trim())
 
-test('an active token says when it expires, date, time and zone, and in how many days', async () => {
+test('an active token says when it expires, date and time without the reader\'s zone, and in how many days', async () => {
   const meta = await details(token())
   const expires = parts(meta).find(text => text.startsWith('expires'))
-  // 14:30 UTC is 16:30 in Kyiv (EET, UTC+2).
-  assert.match(expires, /^expires 2026-12-24 16:30 (EET|GMT\+2) \(in 29 days\)$/)
+  // 14:30 UTC is 16:30 in Kyiv (EET, UTC+2), the reader's zone: not named.
+  assert.equal(expires, 'expires 2026-12-24 16:30 (in 29 days)')
 })
 
 test('last used is the same: the moment, and how long ago', async () => {
   const meta = await details(token())
   const used = parts(meta).find(text => text.startsWith('last used'))
-  assert.match(used, /^last used 2026-11-25 06:41 (EET|GMT\+2) \(2 hours ago\)$/)
+  assert.equal(used, 'last used 2026-11-25 06:41 (2 hours ago)')
   const never = parts(await (async () => {
     mounted.unmount()
     return details(token({ last_used: null }))
@@ -78,7 +81,7 @@ test('last used is the same: the moment, and how long ago', async () => {
 
 test('a token that expired says when, and how long ago; one that never expires says so', async () => {
   const meta = await details(token({ status: 'expired', expires: '2026-11-15T10:00:00Z' }))
-  assert.ok(parts(meta).some(text => /^expired 2026-11-15 12:00 (EET|GMT\+2) \(10 days ago\)$/.test(text)), parts(meta).join(' | '))
+  assert.ok(parts(meta).includes('expired 2026-11-15 12:00 (10 days ago)'), parts(meta).join(' | '))
   // Said once: the status is its word alone beside that line.
   assert.ok(parts(meta).includes('Expired'), parts(meta).join(' | '))
   assert.equal(parts(meta).filter(text => /15/.test(text)).length, 1, parts(meta).join(' | '))
@@ -87,9 +90,83 @@ test('a token that expired says when, and how long ago; one that never expires s
   assert.ok(parts(forever).includes('expires never'), parts(forever).join(' | '))
 })
 
+// Every status in one list (the All segment), as the table shows it.
+const many = [
+  token({ id: 'far', name: 'backup server' }),
+  token({ id: 'soon', name: 'ci runner', expires: '2026-11-30T10:00:00Z' }),
+  token({ id: 'week', name: 'a week', expires: '2026-12-02T06:00:00Z' }),
+  token({ id: 'eight', name: 'eight days', expires: '2026-12-03T08:00:00Z' }),
+  token({ id: 'gone', name: 'old laptop', status: 'expired', expires: '2026-11-15T10:00:00Z' }),
+  token({ id: 'never', name: 'forever', expires: null }),
+]
+
+async function table(items) {
+  Date.now = () => NOW
+  prefer()
+  const manager = useTokenManager({ list: async () => items, create: async () => ({}), revoke: async () => {} })
+  mounted = mount(SettingsTokensPage, { manager, statuses: ['active', 'expired', 'revoked'] })
+  await settle()
+  ;[...document.querySelectorAll('[role="radio"]')].find(one => one.textContent.trim().startsWith('All')).click()
+  await settle()
+}
+const headers = () => [...document.querySelectorAll('.ik-settings-list-table th')].map(th => th.textContent.replace(/[↑↓]/g, '').trim())
+const row = id => document.querySelector(`.ik-settings-list-table__row[data-row-id="${id}"]`)
+
+test('the table has an Expires column that says how far off the expiry is, and no date or time', async () => {
+  await table(many)
+  assert.deepEqual(headers(), ['Name', 'ID', 'Last used', 'Expires', 'Created', 'Actions'])
+  const cell = id => row(id).querySelector('.ik-settings-list-table__expires')
+  const text = id => cell(id).textContent.trim()
+  assert.equal(text('far'), 'in 29 days')
+  assert.equal(text('soon'), 'in 5 days')
+  assert.equal(text('week'), 'in 7 days')
+  assert.equal(text('eight'), 'in 8 days')
+  assert.equal(text('gone'), 'expired')
+  assert.equal(text('never'), 'never')
+  // The moment is in the row's details (and its tooltip), not in the cell.
+  for (const id of ['far', 'soon', 'gone']) assert.doesNotMatch(text(id), /2026|:\d\d/, id)
+  const tone = id => ['warning', 'danger'].find(name => cell(id).classList.contains(`ik-settings-list-table__expires--${name}`)) ?? 'quiet'
+  assert.deepEqual(
+    ['far', 'soon', 'week', 'eight', 'gone', 'never'].map(tone),
+    ['quiet', 'warning', 'warning', 'quiet', 'danger', 'quiet'],
+    'a week or less is a warning, an expired one danger',
+  )
+  // Last used stays what it was.
+  assert.equal(row('far').querySelector('.ik-settings-list-table__date').textContent.trim(), 'today')
+})
+
+test('Expires sorts the soonest first, and those that never expire last', async () => {
+  await table(many.filter(item => item.status === 'active'))
+  ;[...document.querySelectorAll('.ik-settings-list-table__sort')].find(button => button.textContent.startsWith('Expires')).click()
+  await settle()
+  const order = [...document.querySelectorAll('.ik-settings-list-table__row')].map(tr => tr.dataset.rowId)
+  assert.deepEqual(order, ['soon', 'week', 'eight', 'far', 'never'])
+})
+
+test('on a phone the expiry is a small chip by the name, in the same tones', async () => {
+  window.happyDOM.setViewport({ width: 390, height: 844 })
+  try {
+    await table(many)
+    assert.ok(!headers().includes('Expires'), headers().join(' | '))
+    const chip = id => row(id).querySelector('.ik-settings-list-table__name .ik-chip')
+    assert.equal(chip('soon').textContent.trim(), 'in 5 days')
+    assert.ok(chip('soon').classList.contains('ik-chip--warning'))
+    assert.equal(chip('gone').textContent.trim(), 'expired')
+    assert.ok(chip('gone').classList.contains('ik-chip--danger'))
+    assert.equal(chip('far').textContent.trim(), 'in 29 days')
+    assert.ok(chip('far').classList.contains('ik-chip--neutral'))
+    assert.equal(chip('never').textContent.trim(), 'never')
+    // Beside the name, on its line.
+    assert.equal(chip('soon').previousElementSibling?.textContent.trim(), 'ci runner')
+  } finally {
+    window.happyDOM.setViewport({ width: 1024, height: 768 })
+  }
+})
+
 test('a revoked token says nothing of an expiry it will never reach', async () => {
   const meta = await details(token({ status: 'revoked' }))
   assert.ok(!parts(meta).some(text => /^expire/.test(text)), parts(meta).join(' | '))
+  assert.equal(document.querySelector('.ik-settings-list-table__expires').textContent.trim(), '—')
 })
 
 test('formatRelative rounds into the next unit at its edge, the same both ways', () => {

@@ -18,9 +18,10 @@ function memoryStorage(entries = {}) {
 }
 
 // The preference is read once per page, on first use: this page was opened
-// with an unknown time format stored (an older kit, a hand edit) and dotted
-// dates.
-const storage = memoryStorage({ 'inator.timeFormat': '25h', 'inator.dateFormat': 'dotted' })
+// with an unknown time format stored (an older kit, a hand edit), dotted
+// dates and Kyiv as the reader's zone: the tests below that show UTC show
+// another zone than the reader's, so it is named.
+const storage = memoryStorage({ 'inator.timeFormat': '25h', 'inator.dateFormat': 'dotted', 'inator.timeZone': 'Europe/Kyiv' })
 Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true })
 
 const {
@@ -197,6 +198,22 @@ test('the named date keeps English month names (September is "Sep")', () => {
   assert.equal(formatDate('2026-09-04', { preference: { date: 'dotted' } }), '04.09.2026')
   assert.equal(formatMonth('2026-09-04', { preference }), 'September 2026')
   assert.equal(formatDate('2026-09-04', { preference, weekday: true }), 'Fri, 4 Sep 2026')
+})
+
+// Dates are shown in the reader's one zone: naming it on every time is
+// noise. A time asked with its zone name says the zone only when it is
+// shown in another one.
+test('the zone is named only when the time is shown in another zone than the reader\'s', () => {
+  const preference = { date: 'iso', time: '24h' }
+  // 15:05 UTC is 18:05 in Kyiv (EEST, UTC+3, on 24 Oct 2026).
+  assert.equal(formatDateTime(afternoon, { locale: 'en-US', timeZoneName: true, preference }), '2026-10-24 18:05')
+  assert.equal(formatDateTime(afternoon, { locale: 'en-US', timeZone: 'Europe/Kyiv', timeZoneName: true, preference }), '2026-10-24 18:05')
+  // The same zone by its older name.
+  assert.equal(formatTime(afternoon, { locale: 'en-US', timeZone: 'Europe/Kiev', timeZoneName: true, preference }), '18:05')
+  assert.equal(formatTime(afternoon, { locale: 'en-US', timeZoneName: true, seconds: true, preference }), '18:05:07')
+  // Another zone keeps its name.
+  assert.equal(formatDateTime(afternoon, { locale: 'en-US', timeZone: 'UTC', timeZoneName: true, preference }), '2026-10-24 15:05 UTC')
+  assert.equal(formatTime(afternoon, { locale: 'en-US', timeZone: 'Asia/Tokyo', timeZoneName: true, preference }), '00:05 GMT+9')
 })
 
 test('seconds and the zone name follow the time format', () => {
