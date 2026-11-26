@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 2.20.0 — 2026-11-26
+
+A minor release: the icon registry draws what a kitchen and a coffee
+machine show, so an application like cookinator draws every icon from the
+kit and imports no icon package of its own. Nothing an application already
+draws changes.
+
+### Added
+
+- `navIcons` (and so `icons`): `recipes` (an open book), `coffee` (a cup),
+  `history` (a clock turning back). Each draws unlike every other menu entry.
+- `icons`, actions: `start`, `stop`, `skip` (what runs: a drink, a cook's
+  steps), `undo`, `refresh` (again, or busy again), `onOff` (switch a
+  machine on or off; `power` stays a thing's supply, a plug), `link`.
+- `icons`, records: `timer` (a step's or a plan's alarm), `journal` (an entry
+  written afterwards, a cook logged), `variation` (a version branched off a
+  record), `shopping` (a basket: a list to buy from).
+- `icons`, kinds: `cook` (a flame), `phone`; a coffee machine and what its
+  alarms ask for: `beans`, `water`, `milk`, `waterFilter` (the funnel
+  `filter` draws), `empty` (a bin: the grounds, the drip tray).
+- `icons`, states: `offline` (a cloud struck through), `todo` (the ring of a
+  row not done yet; `success` once it is).
+- An `IconPicker` offers the new subjects and leaves out the new controls
+  (`start`, `stop`, `skip`, `undo`, `refresh`, `onOff`, `todo`), as it does
+  `close` or `drag`.
+
+### Upgrading
+
+- Nothing to change. An application importing `@vicons/ionicons5` for one
+  of these swaps `<Icon><PlayOutline /></Icon>` for `<Icon name="start" />`
+  (or `icons.start` where a component is passed) and drops the package; the
+  kit's lint config (`@inator/ui-kit/lint`) flags any icon package import.
+
 ## 2.19.0 — 2026-11-26
 
 A minor release: Settings → Notifications' events become a table with a head
