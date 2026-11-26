@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.29.0 — 2026-11-26
+
 A minor release for thinginator's Settings batch: Preferences as a page of
 its own, a question before an avatar goes, a reveal without the quick start
 for an application that wants none, and one look for the phone bar's icon
