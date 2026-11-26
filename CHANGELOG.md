@@ -15,7 +15,8 @@ files under a `FileDropzone`: a picked photo shows its picture and rows are
 - `FileList`: a form's files as one kind of row, whether picked a moment ago
   or saved long since (thinginator's Thing form Photos): a 48px square
   picture of a photo (a picked one's own bytes, a saved one's thumbnail
-  through `images`), cropped to fill; the document glyph for anything else;
+  through `images`), cropped to fill; the document glyph for anything else
+  and for a picture the browser cannot draw (HEIC, TIFF, a broken thumbnail);
   the name over its type and size, or the application's `meta` (an upload
   going, one that failed in the danger ink, a file taken off faded); the
   application's actions at the end (`#actions`). With `reorderable` a ⠿
