@@ -104,6 +104,40 @@ test('a row brought into view while the rows are scrolled up lands below the hel
   await scrollTo(desktop, 0, 0)
 })
 
+// A Tab brings the focused control itself into view (the browser's focus
+// scroll), not its row: the control and its ring (the kit's 2px outline, 2px
+// outside) stop below the held header.
+test('a control in a row under the held header, reached with Shift+Tab, shows with its ring below the header', { skip }, async () => {
+  await setPins(desktop, [])
+  await scrollTo(desktop, 0, 600)
+  await region(desktop).evaluate(el => {
+    const bottom = el.querySelector('thead th').getBoundingClientRect().bottom
+    const rows = [...el.querySelectorAll('tbody tr')]
+    const under = rows.filter(row => row.getBoundingClientRect().top < bottom - 1).at(-1)
+    const below = rows[rows.indexOf(under) + 3]
+    for (const [row, id] of [[under, 'probe-under'], [below, 'probe-below']]) {
+      const link = document.createElement('a')
+      link.href = `#${id}`
+      link.id = id
+      link.textContent = 'Open'
+      row.querySelector('td').append(link)
+    }
+    document.getElementById('probe-below').focus({ preventScroll: true })
+  })
+  await desktop.keyboard.press('Shift+Tab')
+  await desktop.waitForTimeout(100)
+  const at = await region(desktop).evaluate(el => {
+    const link = document.activeElement
+    const out = { id: link.id, ring: link.getBoundingClientRect().top - 4, head: el.querySelector('thead th').getBoundingClientRect().bottom, scrolled: el.scrollTop }
+    for (const id of ['probe-under', 'probe-below']) document.getElementById(id)?.remove()
+    return out
+  })
+  assert.equal(at.id, 'probe-under', 'Shift+Tab went to the control in the row under the header')
+  assert.ok(at.scrolled > 0, `still scrolled down: ${at.scrolled}`)
+  assert.ok(at.ring >= at.head - 0.5, `the ring's top ${at.ring} is not under the header's bottom ${at.head}`)
+  await scrollTo(desktop, 0, 0)
+})
+
 test('a header cell taking the focus while the rows are scrolled leaves them where they are', { skip }, async () => {
   await setPins(desktop, [])
   await scrollTo(desktop, 0, 600)
