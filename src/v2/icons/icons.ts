@@ -86,6 +86,8 @@ import {
   NotepadText,
   PackageOpen,
   Pencil,
+  Pin,
+  PinOff,
   Play,
   Plug,
   Plus,
@@ -310,6 +312,9 @@ export const icons = {
   upload: cloudUpload,
   download: glyph('download', Download),
   drag: glyph('grip-vertical', GripVertical),
+  // A column held at a table's left edge as it scrolls (Columns' pin toggle); `unpin` lets it go.
+  pin: glyph('pin', Pin),
+  unpin: glyph('pin-off', PinOff),
   // Upward and downward: sort ascending or descending, move a row up or
   // down, go up to the parent place.
   up: glyph('arrow-up', ArrowUp),

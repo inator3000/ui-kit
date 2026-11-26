@@ -1,5 +1,20 @@
 <template>
-  <div class="ik-data-table" :class="{ 'ik-data-table--sticky': stickyFirst }" ref="region" role="region" :aria-label="ariaLabel" :tabindex="scrolls ? 0 : undefined">
+  <div class="ik-data-table-frame" :class="{ 'ik-data-table-frame--more': moreEnd }" :style="frameStyle">
+  <div
+    v-bind="$attrs"
+    ref="region"
+    class="ik-data-table"
+    :class="{
+      'ik-data-table--sticky': held > 0,
+      'ik-data-table--bounded': stickyHeader,
+      'ik-data-table--scrolled': scrolledX,
+      'ik-data-table--below': stickyHeader && scrolledY,
+    }"
+    role="region"
+    :aria-label="ariaLabel"
+    :tabindex="scrolls ? 0 : undefined"
+    @scroll.passive="onScroll"
+  >
     <table ref="table" class="ik-data-table__table">
       <caption v-if="caption" class="ik-data-table__caption">{{ caption }}</caption>
       <thead>
@@ -18,8 +33,8 @@
             :key="column.key"
             scope="col"
             class="ik-data-table__head"
-            :class="{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__head--then': thenOf(column) !== undefined, 'ik-data-table__lead': at === 0 }"
-            :style="column.minWidth ? { minWidth: column.minWidth } : undefined"
+            :class="[{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__head--then': thenOf(column) !== undefined }, heldClass(at)]"
+            :style="cellStyle(column, at)"
             :aria-sort="ariaSort(column)"
           >
             <button
@@ -56,7 +71,8 @@
             v-for="(column, at) in columns"
             :key="column.key"
             class="ik-data-table__cell"
-            :class="{ 'ik-data-table__cell--end': column.align === 'end', 'ik-data-table__lead': at === 0 }"
+            :class="[{ 'ik-data-table__cell--end': column.align === 'end' }, heldClass(at)]"
+            :style="cellStyle(null, at)"
           >
             <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
             <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
@@ -64,6 +80,7 @@
         </tr>
       </tbody>
     </table>
+  </div>
   </div>
 </template>
 
@@ -93,7 +110,19 @@
 // (`rowName`), a Shift-click picking the run since the last one, and one in
 // the header that picks or clears all (indeterminate while some are);
 // held at the left edge with the first column while the table scrolls.
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+//
+// `pinned` holds that many leading columns at the left edge, not only the
+// first (a page's pinned columns after the name); on a narrow box (a
+// phone) a held column that would take the held ones past `pinShare` of
+// its width scrolls with the rest, so the first column alone may stay.
+// The edge after the last held column shows only once the table is
+// scrolled sideways (a line and a shadow), and a fade on the right edge
+// says more columns are out of sight there until the end is reached.
+// `stickyHeader` makes the table its own scroll box on both axes, at most
+// a screen tall (`--ik-data-table-max-height`), so its header stays in
+// sight as the rows scroll up under it. The root's attributes (an `id`,
+// a `class`) land on the scrolling region.
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
 import Checkbox from './Checkbox.vue'
 import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort, type DataTableSortDirection } from './dataTable'
@@ -114,6 +143,21 @@ const props = withDefaults(defineProps<{
   thenBy?: readonly DataTableSort[]
   /** The first column stays at the left edge while the table scrolls sideways. */
   stickyFirst?: boolean
+  /**
+   * How many leading columns stay at the left edge while the table scrolls
+   * sideways; `stickyFirst`'s one (or none) without it.
+   */
+  pinned?: number
+  /**
+   * The share of the box's width the held columns may take: a further one
+   * that would pass it scrolls with the rest (a phone). The first is always held.
+   */
+  pinShare?: number
+  /**
+   * The table is its own scroll box, at most `--ik-data-table-max-height`
+   * tall (a screen less the bars), and its header stays at its top.
+   */
+  stickyHeader?: boolean
   /** What an empty cell shows. */
   emptyMark?: string
   /** The scrolling region's name for a screen reader. */
@@ -139,6 +183,9 @@ const props = withDefaults(defineProps<{
   sort: null,
   thenBy: () => [],
   stickyFirst: true,
+  pinned: undefined,
+  pinShare: 0.62,
+  stickyHeader: false,
   emptyMark: '—',
   ariaLabel: 'Table',
   caption: '',
@@ -154,25 +201,90 @@ defineSlots<{
   cell?: (scope: { row: T; column: DataTableColumn; value: unknown }) => unknown
 }>()
 
+defineOptions({ inheritAttrs: false })
+
 const region = ref<HTMLElement | null>(null)
 const table = ref<HTMLElement | null>(null)
 const scrolls = ref(false)
+const scrolledX = ref(false)
+const scrolledY = ref(false)
+const moreEnd = ref(false)
+// How many leading columns are asked to stay, and how many do (those that fit).
+const wanted = computed(() => Math.max(0, Math.min(props.columns.length, props.pinned ?? (props.stickyFirst ? 1 : 0))))
+const held = ref(Math.min(wanted.value, 1))
+// Each held column's distance from the left edge, the check column's width included.
+const lefts = ref<number[]>([])
+// The scrollbars' room, kept clear of the fade.
+const bars = ref({ x: 0, y: 0 })
 let observer: ResizeObserver | null = null
+
+function onScroll() {
+  const element = region.value
+  if (!element) return
+  const x = element.scrollLeft > 1
+  const y = element.scrollTop > 1
+  const more = element.scrollLeft + element.clientWidth < element.scrollWidth - 1
+  if (scrolledX.value !== x) scrolledX.value = x
+  if (scrolledY.value !== y) scrolledY.value = y
+  if (moreEnd.value !== more) moreEnd.value = more
+}
 
 function measure() {
   const element = region.value
-  scrolls.value = !!element && element.scrollWidth > element.clientWidth + 1
+  if (!element) return
+  scrolls.value = element.scrollWidth > element.clientWidth + 1
+  const x = Math.max(0, element.offsetHeight - element.clientHeight)
+  const y = Math.max(0, element.offsetWidth - element.clientWidth)
+  if (bars.value.x !== x || bars.value.y !== y) bars.value = { x, y }
+  onScroll()
+  const want = wanted.value
+  const heads = table.value ? [...table.value.querySelectorAll<HTMLElement>(':scope > thead > tr > th')] : []
+  const first = props.selection ? 1 : 0
+  let left = first && heads[0] ? heads[0].getBoundingClientRect().width : 0
+  const out: number[] = []
+  for (let at = 0; at < want; at++) {
+    const width = heads[at + first]?.getBoundingClientRect().width ?? 0
+    // A held column that would take the held ones past their share scrolls with the rest.
+    if (at > 0 && left + width > element.clientWidth * props.pinShare) break
+    out.push(left)
+    left += width
+  }
+  if (held.value !== out.length) held.value = out.length
+  if (out.join() !== lefts.value.join()) lefts.value = out
 }
 
 onMounted(() => {
   measure()
   if (typeof ResizeObserver === 'undefined') return
-  observer = new ResizeObserver(measure)
+  observer = new ResizeObserver(() => measure())
   if (region.value) observer.observe(region.value)
   if (table.value) observer.observe(table.value)
 })
 
 onBeforeUnmount(() => observer?.disconnect())
+
+watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !!props.selection, props.pinShare], () => void nextTick(measure))
+
+// A column's place among the held ones: the first (`lead`), one asked to
+// stay (`pin`, its width capped), one that does (`held`), the last that does (`edge`).
+function heldClass(at: number): Record<string, boolean> {
+  return {
+    'ik-data-table__lead': at === 0,
+    'ik-data-table__pin': at > 0 && at < wanted.value,
+    'ik-data-table__held': at < held.value,
+    'ik-data-table__edge': at === held.value - 1,
+  }
+}
+
+function cellStyle(column: DataTableColumn | null, at: number): Record<string, string> | undefined {
+  const style: Record<string, string> = {}
+  if (column?.minWidth) style.minWidth = column.minWidth
+  const left = lefts.value[at]
+  if (at < held.value && left !== undefined && (at > 0 || props.selection)) style.left = `${left}px`
+  return Object.keys(style).length ? style : undefined
+}
+
+const frameStyle = computed(() => ({ '--ik-data-table-bar-x': `${bars.value.x}px`, '--ik-data-table-bar-y': `${bars.value.y}px` }))
 
 // A checkbox's click: was Shift held (a range)?
 const shift = ref(false)
@@ -360,24 +472,103 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   z-index: 1;
 }
 
-.ik-data-table--sticky .ik-data-table__head.ik-data-table__lead,
-.ik-data-table--sticky .ik-data-table__cell.ik-data-table__lead {
+.ik-data-table--sticky .ik-data-table__held {
   position: sticky;
   left: 0;
   z-index: 1;
+}
+
+.ik-data-table--sticky .ik-data-table__lead {
   max-width: min(18rem, 55vw);
   overflow: hidden;
   text-overflow: ellipsis;
-  box-shadow: inset -1px 0 0 var(--color-border);
 }
 
-/* A check column first: the first column holds on beside it. */
+/* A pinned column after the first: its width capped, so the held ones leave the rest room. */
+.ik-data-table__pin {
+  max-width: min(11rem, 26vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* A check column first: the first column holds on beside it (its measured place once known). */
 .ik-data-table--sticky .ik-data-table__check + .ik-data-table__lead {
   left: var(--ik-data-table-check-width);
 }
 
+/* The held columns' edge: none at rest, a line and a shadow once the
+   table is scrolled sideways and columns pass under it. */
+.ik-data-table--sticky .ik-data-table__edge {
+  box-shadow: inset -1px 0 0 transparent;
+  transition: box-shadow .15s ease;
+}
+
+.ik-data-table--sticky.ik-data-table--scrolled .ik-data-table__edge {
+  box-shadow: inset -1px 0 0 var(--color-border), 8px 0 12px -4px rgba(0, 0, 0, .7);
+}
+
+/* More columns to the right: a fade at the right edge until the end is
+   reached, clear of the scrollbars. */
+.ik-data-table-frame {
+  position: relative;
+  max-width: 100%;
+}
+
+.ik-data-table-frame::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: var(--ik-data-table-bar-y, 0px);
+  bottom: var(--ik-data-table-bar-x, 0px);
+  z-index: 4;
+  width: 28px;
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, .35));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .15s ease;
+}
+
+.ik-data-table-frame--more::after {
+  opacity: 1;
+}
+
+/* Its own scroll box, at most a screen tall: the header holds at its top. */
+.ik-data-table--bounded {
+  --ik-data-table-max-height: calc(100dvh - 96px);
+  max-height: var(--ik-data-table-max-height);
+  overflow: auto;
+}
+
+@media (max-width: 640px) {
+  /* A phone's app bar above and tab bar below take their share. */
+  .ik-data-table--bounded {
+    --ik-data-table-max-height: calc(100dvh - 150px);
+  }
+}
+
+.ik-data-table--bounded thead :is(.ik-data-table__head, .ik-data-table__check) {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+.ik-data-table--bounded.ik-data-table--sticky thead :is(.ik-data-table__held, .ik-data-table__check) {
+  z-index: 3;
+}
+
+/* Rows under the header: a shadow beneath it. */
+.ik-data-table--below thead :is(.ik-data-table__head, .ik-data-table__check) {
+  box-shadow: 0 6px 10px -6px rgba(0, 0, 0, .6);
+}
+
+.ik-data-table--below.ik-data-table--sticky.ik-data-table--scrolled thead .ik-data-table__edge {
+  box-shadow: inset -1px 0 0 var(--color-border), 8px 0 12px -4px rgba(0, 0, 0, .7), 0 6px 10px -6px rgba(0, 0, 0, .6);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .ik-data-table__arrow {
+  .ik-data-table__arrow,
+  .ik-data-table--sticky .ik-data-table__edge,
+  .ik-data-table-frame::after {
     transition: none;
   }
 }
