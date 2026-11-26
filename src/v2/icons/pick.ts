@@ -103,6 +103,7 @@ export const iconControls: ReadonlySet<IconName> = new Set<IconName>([
   'skip',
   'refresh',
   'onOff',
+  'link',
   'todo',
 ])
 

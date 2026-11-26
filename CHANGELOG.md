@@ -21,11 +21,12 @@ draws changes.
   record), `shopping` (a basket: a list to buy from).
 - `icons`, kinds: `cook` (a flame), `phone`; a coffee machine and what its
   alarms ask for: `beans`, `water`, `milk`, `waterFilter` (the funnel
-  `filter` draws), `empty` (a bin: the grounds, the drip tray).
+  `filter` draws), `empty` (an open box: the grounds, the drip tray; not a
+  bin, so it does not read as Delete).
 - `icons`, states: `offline` (a cloud struck through), `todo` (the ring of a
   row not done yet; `success` once it is).
 - An `IconPicker` offers the new subjects and leaves out the new controls
-  (`start`, `stop`, `skip`, `undo`, `refresh`, `onOff`, `todo`), as it does
+  (`start`, `stop`, `skip`, `undo`, `refresh`, `onOff`, `link`, `todo`), as it does
   `close` or `drag`.
 
 ### Upgrading

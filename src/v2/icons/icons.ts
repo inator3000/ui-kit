@@ -84,6 +84,7 @@ import {
   Monitor,
   NotebookPen,
   NotepadText,
+  PackageOpen,
   Pencil,
   Play,
   Plug,
@@ -112,7 +113,6 @@ import {
   TextCursorInput,
   Ticket,
   Trash,
-  Trash2,
   TriangleExclamationPoint,
   Truck,
   Undo2,
@@ -390,8 +390,9 @@ export const icons = {
   water: glyph('droplet', Droplet),
   milk: glyph('milk', Milk),
   waterFilter: funnel,
-  // A container to empty: the grounds, the drip tray.
-  empty: glyph('trash-2', Trash2),
+  // A container to empty: the grounds, the drip tray. An open box, not a
+  // bin: beside a row's Delete it must not read as one.
+  empty: glyph('package-open', PackageOpen),
 
   /* States */
   success: glyph('circle-check', CircleCheck),
