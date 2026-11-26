@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.20.1 — 2026-11-26
+
+A patch release: in Settings → Notifications' events table the row under
+the pointer, or the keyboard, is lit across its boxes.
+
 ### Fixed
 
 - `NotificationPreferences`: a row of the events table is lit under the
