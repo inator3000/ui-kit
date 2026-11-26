@@ -287,12 +287,12 @@ watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !
   measure()
 }))
 
-// A column's place among the held ones: the first (`lead`), one asked to
-// stay (`pin`, its width capped), one that does (`held`), the last that does (`edge`).
+// A column's place among the held ones: the first (`lead`), one that
+// stays (`held`), the last that does (`edge`). A pinned column's width cap
+// sits on its content (`ik-data-table__fit`), not on the cell.
 function heldClass(at: number): Record<string, boolean> {
   return {
     'ik-data-table__lead': at === 0,
-    'ik-data-table__pin': at > 0 && at < wanted.value,
     'ik-data-table__held': at < held.value,
     'ik-data-table__edge': at === held.value - 1,
   }
