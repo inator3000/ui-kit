@@ -372,6 +372,7 @@ import { focusQuietly, installInputModality } from '../modality'
 import { installSubmitShortcut } from '../submitShortcut'
 import { recentSearches, searchShortcut, type GlobalSearchSource } from '../globalSearch'
 import { provideWorkspaceScope } from '../shell/workspaceScope'
+import '../styles/bar-button.css'
 
 /** The action key AppScaffold signs out on when it is given `signOut`. */
 const SIGN_OUT_KEY = '__logout'
@@ -1153,27 +1154,7 @@ installSubmitShortcut()
   background: var(--ik-app-chrome);
 }
 
-.ik-app__burger {
-  appearance: none;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.ik-app__burger > svg {
-  width: 22px;
-  height: 22px;
-}
+/* The bar's buttons look: styles/bar-button.css (the bell beside them too). */
 
 /* A button at the bar's end: its glyph on the page's edge, the rest of its
    36px hit area out in the padding (7px round the 22px icon, 4px round the
@@ -1192,11 +1173,6 @@ installSubmitShortcut()
 
 .ik-app__bar > .ik-app__burger:last-child {
   margin-inline-end: calc(-1 * var(--ik-app-bar-bleed));
-}
-
-.ik-app__burger:focus-visible {
-  outline: 2px solid var(--color-brand, var(--color-text-muted));
-  outline-offset: -2px;
 }
 
 .ik-app__home--bar {

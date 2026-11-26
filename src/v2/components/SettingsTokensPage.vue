@@ -112,7 +112,9 @@
     </footer>
 
     <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
-    <TokenRevealModal v-if="manager.reveal.value" :token="manager.reveal.value.token" :meta="manager.reveal.value.meta" :base-url="baseUrl" @close="manager.closeReveal()" />
+    <TokenRevealModal v-if="manager.reveal.value" :token="manager.reveal.value.token" :meta="manager.reveal.value.meta" :base-url="baseUrl" :quick-start="quickStart" @close="manager.closeReveal()">
+      <template v-if="$slots.docs" #docs><slot name="docs" /></template>
+    </TokenRevealModal>
   </section>
 </template>
 
@@ -171,6 +173,8 @@ const props = withDefaults(defineProps<{
   manager: TokenManager
   /** The origin a revealed token's examples call. */
   baseUrl?: string
+  /** A new token's reveal has the quick start (a curl command asking whoami); false shows the token alone. */
+  quickStart?: boolean
   canCreate?: boolean
   presetExpiries?: readonly CredentialExpiryPreset[]
   defaultExpiry?: string
@@ -195,7 +199,7 @@ const props = withDefaults(defineProps<{
   first?: number
   title?: string
 }>(), {
-  baseUrl: '', canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: false, currentPasswordLabel: undefined,
+  baseUrl: '', quickStart: true, canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: false, currentPasswordLabel: undefined,
   remove: undefined, menu: undefined, onCreate: undefined, columnLabel: 'Access', idleDays: 90, statuses: () => ['active', 'expired'], first: 10, title: 'API tokens',
 })
 const slots = defineSlots<{
@@ -203,6 +207,8 @@ const slots = defineSlots<{
   column?(props: { token: TokenListItem; phone: boolean }): unknown
   /** More of a row's details under its dates. */
   details?(props: { token: TokenListItem }): unknown
+  /** The application's line under a new token in its reveal: a link to its API documentation. */
+  docs?(): unknown
 }>()
 
 const phone = useMediaQuery('(max-width: 767px)')

@@ -1,0 +1,44 @@
+/* The phone's top bar has one kind of icon button: the ☰, the search, the
+   account's avatar and an application's `#actions` (the notification bell)
+   are the same ghost icon button — a 36px frameless hit area with a 22px
+   glyph in the bar's colour at rest, a quiet fill under the pointer (or
+   while its panel is open) and the brand's ring for the keyboard's focus.
+   One rule for all of them, so the bell drawn by its own component cannot
+   drift from the shell's buttons beside it. */
+.ik-app__burger,
+.ik-app__bar .ik-app__actions--bar .ik-notification-bell__button {
+  appearance: none;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ik-app__burger > svg,
+.ik-app__bar .ik-app__actions--bar .ik-notification-bell__glyph {
+  width: 22px;
+  height: 22px;
+}
+
+.ik-app__burger:hover,
+.ik-app__burger[aria-expanded='true'],
+.ik-app__bar .ik-app__actions--bar .ik-notification-bell__button:hover,
+.ik-app__bar .ik-app__actions--bar .ik-notification-bell__button[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-text-strong, inherit);
+}
+
+.ik-app__burger:focus-visible,
+.ik-app__bar .ik-app__actions--bar .ik-notification-bell__button:focus-visible {
+  outline: 2px solid var(--color-brand, var(--color-text-muted));
+  outline-offset: -2px;
+}

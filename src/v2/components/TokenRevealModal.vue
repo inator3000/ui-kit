@@ -20,7 +20,7 @@
         <Button size="small" :aria-label="`${copyLabel} token`" @click="copyToken">{{ copyLabel }}</Button>
       </div>
 
-      <div class="ik-credential-snippet">
+      <div v-if="quickStart" class="ik-credential-snippet">
         <p class="ik-credential-eyebrow">quick start</p>
         <slot name="quickStart">
           <p class="ik-token-reveal__hint">Try it: this asks the server who the token is.</p>
@@ -30,6 +30,7 @@
           </div>
         </slot>
       </div>
+      <div v-if="$slots.docs" class="ik-token-reveal__docs"><slot name="docs" /></div>
     </FormStack>
 
     <template #footer="{ requestClose }">
@@ -47,8 +48,10 @@
 // toast; a refused write says so), and a quick start (`#quickStart` for the
 // application's own): a curl command that works as it is, the new token in
 // its `X-API-Token` header and backend-kit's `GET /api/tokens/whoami` (it
-// answers who the token is; `whoamiPath` for another path), with Copy. Done closes it; the owner clears the reveal
-// on `close`, as the root's did.
+// answers who the token is; `whoamiPath` for another path), with Copy;
+// `quickStart: false` leaves the quick start out. `#docs` is the
+// application's line under it all (a link to its API documentation). Done
+// closes it; the owner clears the reveal on `close`, as the root's did.
 import { computed, ref } from 'vue'
 import { copyWithToast } from '../credentials/clipboard'
 import { normalizeCredentialBaseUrl } from '../credentials/format'
@@ -66,6 +69,8 @@ const props = withDefaults(defineProps<{
   meta: TokenRevealMeta
   /** The API's origin for the quick-start line; the page's own without it. */
   baseUrl?: string
+  /** The quick start under the token (the curl line or `#quickStart`); false leaves it out. */
+  quickStart?: boolean
   /** The path the quick start asks: backend-kit's whoami, answered by the token alone. */
   whoamiPath?: string
   /** The copied-command toast. */
@@ -75,6 +80,7 @@ const props = withDefaults(defineProps<{
   doneLabel?: string
 }>(), {
   baseUrl: '',
+  quickStart: true,
   whoamiPath: '/api/tokens/whoami',
   copiedCommandText: 'Command copied',
   copyLabel: 'Copy',
@@ -87,6 +93,8 @@ const emit = defineEmits<{ close: [] }>()
 defineSlots<{
   /** The snippet under "quick start", instead of the curl line. */
   quickStart?(): unknown
+  /** The application's line under the token, with or without the quick start: a link to its API documentation. */
+  docs?(): unknown
 }>()
 
 const show = ref(true)

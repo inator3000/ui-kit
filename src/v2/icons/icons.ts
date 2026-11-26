@@ -106,6 +106,7 @@ import {
   ShoppingBasket,
   SkipForward,
   SlidersHorizontal,
+  SlidersVertical,
   Smartphone,
   Square,
   Star,
@@ -257,7 +258,8 @@ export const navIcons = {
   workspaces: glyph('layers', Layers),
   tokens: keyRound,
   invites: glyph('ticket', Ticket),
-  preferences: settings,
+  // How dates, times and sounds are: an entry of its own beside Settings' gear.
+  preferences: glyph('sliders-vertical', SlidersVertical),
   general: glyph('settings-2', Settings2),
   members: people,
   // The instance's accounts, an admin's to manage: not a workspace's members.
@@ -278,7 +280,6 @@ export const navIconSynonyms: readonly (readonly NavIconName[])[] = [
   ['envelopes', 'wallets'],
   ['library', 'movies'],
   ['trades', 'transactions'],
-  ['settings', 'preferences'],
   ['profile', 'account'],
   ['secrets', 'tokens'],
   ['people', 'members'],

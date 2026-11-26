@@ -291,6 +291,7 @@ export { default as SettingsGroupAction } from './components/SettingsGroupAction
 export { default as SettingsPageHead } from './components/SettingsPageHead.vue'
 // The kit's settings pages (docs/settings-dialog.md): each over an adapter of the application's routes.
 export { default as SettingsAccountPage } from './components/SettingsAccountPage.vue'
+export { default as PreferencesPage } from './components/PreferencesPage.vue'
 export { default as SettingsGeneralPage } from './components/SettingsGeneralPage.vue'
 export { default as SettingsMembersPage } from './components/SettingsMembersPage.vue'
 export { default as SettingsUsersPage } from './components/SettingsUsersPage.vue'

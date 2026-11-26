@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+A minor release for thinginator's Settings batch: Preferences as a page of
+its own, a question before an avatar goes, a reveal without the quick start
+for an application that wants none, and one look for the phone bar's icon
+buttons. **Visible** in every application: the phone bar's search, ☰ and
+avatar fill under the pointer as the bell did, and the bell is the bar's
+colour instead of a muted grey; Remove on an avatar asks first.
+
+### Added
+
+- `PreferencesPage`: Preferences as a page (an application's sidebar entry
+  `menuItem('Preferences', '/preferences', navIcons.preferences)`), the
+  kit's Date and time group (`DateTimePreferencesGroup`) and then the
+  application's own groups (the default slot). An application that shows it
+  passes `:preferences="false"` to `SettingsAccountPage`.
+- `SettingsTokensPage` / `TokenRevealModal`: `quickStart` (default true);
+  `false` leaves the quick start (the curl whoami line) out of a new token's
+  reveal. `#docs` is the application's own line under the token (a link to
+  its API documentation).
+
+### Changed
+
+- `navIcons.preferences` draws sliders (`sliders-vertical`) instead of
+  Settings' gear: the two entries sit in one sidebar. It is no longer a
+  synonym of `settings`.
+- `AvatarField` (Settings → Account, Settings → General's workspace
+  picture): Remove asks first, "Remove your avatar?" (or "Remove the
+  workspace's avatar?"), danger-toned, through `useConfirmAction`; Cancel
+  keeps the picture and sends nothing. No undo afterwards.
+- The phone bar's icon buttons (☰, search, the account's avatar and the
+  `#actions` bell) are one rule (`styles/bar-button.css`): 36px, a 22px
+  glyph in the bar's colour, the same fill under the pointer or while open,
+  the same focus ring. Before, the search had no hover fill and the bell
+  was muted with a ring of another offset.
+
 ## 2.28.0 — 2026-11-26
 
 A minor release: Settings → Account's Preferences group takes an

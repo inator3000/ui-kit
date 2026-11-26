@@ -259,7 +259,10 @@ and minutes. Settings → Account → API tokens writes a token's expiry and las
 details: `formatDateTime(value, { timeZoneName: true })` (no zone name: it is the reader's) and
 `(formatRelative(value))`; its table's Expires column has the hint alone.
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
-unless `:preferences="false"`. Each of its rows (Date format, Time, First day of the week, Time
+unless `:preferences="false"`. An application can give Preferences a page of its own instead
+(`PreferencesPage` on a `/preferences` route, `menuItem('Preferences', '/preferences',
+navIcons.preferences)` in its sidebar): the same group titled Date and time, then the application's
+own groups (its default slot); it then passes `:preferences="false"` to `SettingsAccountPage`. Each of its rows (Date format, Time, First day of the week, Time
 zone) has its control at the row's end, as other settings rows; on a phone a field goes under its
 name. Date format's hint is the time now in it ("Now: …"). On Auto, Time's, First day of the
 week's and Time zone's hints say what Auto is in this browser and where it comes from ("Auto: 24h,

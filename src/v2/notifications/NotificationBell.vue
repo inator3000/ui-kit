@@ -307,15 +307,6 @@ function settings() {
   height: 34px;
 }
 
-/* In the phone's top bar the bell is one of its buttons: 36px with a 22px
-   glyph, as the search and the ☰ (unscoped: the bar is the shell's). */
-.ik-app__actions--bar .ik-notification-bell__button {
-  width: 36px;
-  height: 36px;
-}
-
-.ik-app__actions--bar .ik-notification-bell__glyph {
-  width: 22px;
-  height: 22px;
-}
+/* In the phone's top bar the bell is one of its buttons, the same ghost
+   icon button as the search and the ☰: the shell's styles/bar-button.css. */
 </style>

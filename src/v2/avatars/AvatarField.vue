@@ -23,11 +23,14 @@
 // "Change" once there is one) opens the file picker for the photo types the
 // backend decodes; a file of another type or over 10 MB is refused here,
 // under the buttons, and anything else opens `AvatarCropDialog`. "Remove"
-// (with a picture) removes it at once: a new one is an upload away. The
+// (with a picture) asks first ("Remove your avatar?", or the workspace's,
+// the kit's ConfirmDialog; no undo afterwards) and removes it once
+// confirmed; Cancel keeps it and sends nothing. The
 // `AvatarUpload` (`useAvatarUpload`) sends both; `changed` says the new URL
 // or `null`.
 import { ref, shallowRef } from 'vue'
 import Button from '../components/Button.vue'
+import { useConfirmAction } from '../confirm'
 import AvatarCropDialog from './AvatarCropDialog.vue'
 import { AVATAR_ACCEPT, avatarFileProblem, type AvatarUpload } from './avatars'
 
@@ -48,6 +51,7 @@ const file = shallowRef<File | null>(null)
 const cropping = ref(false)
 const removing = ref(false)
 const problem = ref('')
+const confirm = useConfirmAction()
 
 function choose() {
   problem.value = ''
@@ -71,6 +75,14 @@ function picked(event: Event) {
 
 async function remove() {
   problem.value = ''
+  const workspace = props.kind === 'workspace'
+  const confirmed = await confirm({
+    title: workspace ? 'Remove the workspace’s avatar?' : 'Remove your avatar?',
+    content: workspace ? 'Its initial shows in its place until a new picture is uploaded.' : 'Your initials show in its place until you upload a new picture.',
+    confirmLabel: 'Remove',
+    tone: 'danger',
+  })
+  if (!confirmed) return
   removing.value = true
   try {
     if (await props.upload.remove()) emit('changed', null)
