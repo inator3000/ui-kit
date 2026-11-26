@@ -58,3 +58,19 @@ test('the application\'s own groups come after Date and time', async () => {
   await settle()
   assert.deepEqual(groupTitles(), ['Date and time', 'Scanner'])
 })
+
+// An application moving its own preference rows (thinginator's Scanner sound)
+// from Settings → Account's `#preferences` to the page passes them in the
+// page's `#preferences`: rows of the kit's group, after its date and time rows.
+test('#preferences puts the application\'s rows in the Date and time group, after the kit\'s', async () => {
+  mounted = mount({
+    render: () => h(PreferencesPage, null, {
+      preferences: () => h(SettingsRow, { label: 'Scanner sound' }),
+    }),
+  })
+  await settle()
+  assert.deepEqual(groupTitles(), ['Date and time'])
+  const rows = [...document.querySelectorAll('.ik-datetime-prefs .ik-settings-row')].map(row => row.textContent)
+  assert.ok(rows.at(-1).includes('Scanner sound'), rows.at(-1))
+  assert.ok(rows.findIndex(text => text.includes('Time zone')) < rows.length - 1)
+})
