@@ -1,4 +1,5 @@
 import { getCurrentScope, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { searchShortcut } from '../globalSearch'
 import '../styles/list-keys.css'
 
 /** How the items of a list lie: one under another, in a grid of columns, or a tree. */
@@ -62,9 +63,11 @@ export type ListKeysOptions = {
   /** Space in selection mode (or `pickable`). Left out, the item's click (as a click in selection mode picks). */
   toggle?: (item: HTMLElement, event: KeyboardEvent) => void
   /**
-   * Shift with a key that moves: the items moved over, from the one left
-   * (first) to the one come to (last), to pick as a run (`useSelectionMode`'s
-   * `listKeys` does). Left out, Shift moves as without it.
+   * Shift with a key that moves: the run, every item from the one the Shift
+   * run began on (first) to the one come to (last), to pick
+   * (`useSelectionMode`'s `listKeys` does). A run begins with the first move
+   * with Shift and ends with any other key or focus. Left out, Shift moves
+   * as without it.
    */
   extend?: (run: HTMLElement[], event: KeyboardEvent) => void
   /** A tree's →/←: opens or closes the item. */
@@ -219,11 +222,10 @@ function onPageKeydown(event: KeyboardEvent) {
   }
 }
 
+// "/" by the shell's own rule (`searchShortcut`): the slash key by its place
+// too, where the layout types "." there (Ukrainian, Russian).
 function onSlash(event: KeyboardEvent) {
-  if (event.key !== '/' || event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || event.isComposing) return
-  if (typing(event.target) || popupOpen()) return
-  const target = event.target instanceof HTMLElement ? event.target : null
-  if (target && target.closest('dialog, [role="dialog"], [role="menu"], [role="listbox"]')) return
+  if (searchShortcut(event, popupOpen()) !== 'slash') return
   const field = connected().reverse().map(list => list.search()).find(one => one && drawn(one))
   if (!field) return
   // Before the shell's "/" (the global search): on a list's page it is the list's search.
@@ -279,6 +281,9 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
   // The item that holds the focus, and its key: drawn anew (a link become a
   // button), the new one takes the focus back.
   let holding: { item: HTMLElement; key: string } | null = null
+  // Where the Shift run began (its key), and whether the keys are moving the focus now.
+  let runFrom: string | null = null
+  let moving = false
 
   const keyOf = (item: HTMLElement, index: number) => options.keyOf?.(item, index) ?? item.dataset.key ?? String(index)
   const layout = () => toValue(options.layout) ?? 'list'
@@ -352,7 +357,8 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
     const target = all[index]
     if (!target) return
     stand(all, index)
-    target.focus({ preventScroll: true })
+    moving = true
+    try { target.focus({ preventScroll: true }) } finally { moving = false }
     target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }
 
@@ -427,6 +433,7 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
     const all = items()
     const at = all.indexOf(target)
     if (at < 0) return
+    if (!event.shiftKey && event.key !== 'Shift') runFrom = null
     const kind = layout()
     const rtl = getComputedStyle(root).direction === 'rtl'
     const selecting = !!toValue(options.selecting)
@@ -489,11 +496,16 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
     if (to === null) return
     event.preventDefault()
     const next = Math.max(0, Math.min(all.length - 1, to))
-    go(all, next)
-    if (event.shiftKey && options.extend && next !== at) {
-      const run = next > at ? all.slice(at, next + 1) : all.slice(next, at + 1).reverse()
-      options.extend(run, event)
+    const extending = event.shiftKey && !!options.extend
+    let from = extending && runFrom !== null ? all.findIndex((item, index) => keyOf(item, index) === runFrom) : -1
+    if (extending && from < 0) {
+      from = at
+      runFrom = keyOf(target, at)
     }
+    go(all, next)
+    if (!extending) return
+    const run = next >= from ? all.slice(from, next + 1) : all.slice(next, from + 1).reverse()
+    options.extend?.(run, event)
   }
 
   function itemAt(target: EventTarget | null) {
@@ -505,6 +517,8 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
   }
 
   function onFocusin(event: FocusEvent) {
+    // Focus the keys did not move (a click, Tab, the page's first arrow) ends a Shift run.
+    if (!moving) runFrom = null
     const found = itemAt(event.target)
     if (!found) return
     const { all, at } = found

@@ -121,14 +121,18 @@ open:
   suggestions are open), ↑ from the list's first item (a grid's first row)
   and Esc from an item come back to it (Esc leaves selection mode first),
   "/" goes to it from anywhere outside a field: on such a page "/" is the
-  list's search, Ctrl K / ⌘ K the shell's global one.
+  list's search, Ctrl K / ⌘ K the shell's global one. "/" is the shell's
+  key (`searchShortcut`): the slash key by its place too, where a layout
+  types "." there (Ukrainian, Russian).
 
 ### Keys and the selection
 
 `useSelectionMode(...).listKeys(find)` is the selection's part of the
 list's options (`find` names an item's row): Space picks the item or lets it
 go, entering selection mode as a shift-click does; Shift with a move picks
-the items moved over, and moving back over picked ones lets them go. In
+the run from the item the Shift run began on to the one come to, and moving
+back lets go of what the run picked past it (a row picked before the run
+stays). Any other key or focus ends the run. In
 selection mode Enter is the item's own (it picks); out of it Enter opens.
 
 ```ts

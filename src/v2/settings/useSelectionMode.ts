@@ -176,29 +176,38 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
 
   // The selection's part of a list's keys (`useListKeys`): Space picks the
   // item or lets it go, entering selection mode; Shift with a move picks the
-  // items moved over, and moving back over picked ones lets them go.
+  // run from where it began to the item come to, and moving back lets go of
+  // what the run picked past it (not what was picked before the run).
   function listKeys(find: (item: HTMLElement) => T | null | undefined) {
     const has = (row: T) => sel.picked.value.has(row.id)
+    // The Shift run under way: where it began, and the rows it picked itself.
+    let run: { from: string; added: Map<string, T> } | null = null
     return {
       selecting,
       pickable: true,
       toggle(item: HTMLElement) {
+        run = null
         const row = find(item)
         if (!row || !sel.canPick(row)) return
         selecting.value = true
         sel.pick(row, !has(row))
       },
-      extend(run: HTMLElement[]) {
-        const rows = run.map(find).filter((row): row is T => !!row && sel.canPick(row))
+      extend(items: HTMLElement[]) {
+        const rows = items.map(find).filter((row): row is T => !!row && sel.canPick(row))
         const from = rows[0]
-        const to = rows[rows.length - 1]
-        if (!from || !to || from === to) return
+        if (!from) return
         selecting.value = true
-        if (has(from) && has(to)) {
-          for (const row of rows.slice(0, -1)) sel.pick(row, false)
-          sel.pick(to, true)
-        } else {
-          for (const row of rows) sel.pick(row, true)
+        if (run?.from !== from.id) run = { from: from.id, added: new Map() }
+        const now = new Set(rows.map(row => row.id))
+        for (const [id, row] of run.added) {
+          if (now.has(id)) continue
+          run.added.delete(id)
+          sel.pick(row, false)
+        }
+        for (const row of rows) {
+          if (has(row)) continue
+          run.added.set(row.id, row)
+          sel.pick(row, true)
         }
       },
     }
