@@ -12,8 +12,11 @@
 // down the first column, then down the second (the order they are written
 // in). In a window too short for it the panel scrolls inside, as a
 // one-column one does. On a phone the sheet stays one column: the second
-// column's fields follow the first's, 12px apart as any two. Attributes
-// (`class`, `id`) land on the column's element.
+// column's fields follow the first's, 12px apart as any two. Exactly two
+// columns, every field inside one of them: a field outside takes a grid
+// cell of its own, and a third column goes under the first. A lone column
+// (the other behind a `v-if`) is a one-column panel, 320px as any.
+// Attributes (`class`, `id`) land on the column's element.
 defineSlots<{
   /** The column's `FilterField`s. */
   default(): unknown

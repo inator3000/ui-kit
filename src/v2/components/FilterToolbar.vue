@@ -441,13 +441,14 @@ watch([showFilters, sheet], ([show, onSheet]) => {
   gap: 12px;
   min-width: 0;
 }
-/* Fields in `FilterColumn`s: on a desktop the popover is two 288px columns
-   wide, 20px between them, side by side and top-aligned (the sheet stays
-   one column, the columns one under the other, 12px apart as any two). */
-.ik-filter-toolbar__panel:has(> .ik-filter-toolbar__fields > .ik-filter-column) {
+/* Fields in two `FilterColumn`s: on a desktop the popover is 640px wide,
+   two 293px columns 20px apart, side by side and top-aligned (the sheet
+   stays one column, the columns one under the other, 12px apart as any
+   two). A lone column (the other behind a `v-if`) is a one-column panel. */
+.ik-filter-toolbar__panel:has(> .ik-filter-toolbar__fields > .ik-filter-column ~ .ik-filter-column) {
   width: 640px;
 }
-.ik-filter-toolbar__panel > .ik-filter-toolbar__fields:has(> .ik-filter-column) {
+.ik-filter-toolbar__panel > .ik-filter-toolbar__fields:has(> .ik-filter-column ~ .ik-filter-column) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: 20px;
 }

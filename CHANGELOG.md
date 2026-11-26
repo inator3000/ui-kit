@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Added
-- `FilterColumn` (v2): a column of `FilterField`s in a `FilterToolbar`'s panel. Fields in two of them make the desktop popover 640px wide (no more than the window less 16px), the columns side by side, top-aligned, 12px between fields; the keyboard goes down the first column, then the second; a window too short scrolls the panel inside. The phone's sheet stays one column. A panel without them is unchanged (320px).
+- `FilterColumn` (v2): a column of `FilterField`s in a `FilterToolbar`'s panel. Fields in exactly two of them make the desktop popover 640px wide (no more than the window less 16px), the columns side by side, top-aligned, 12px between fields; the keyboard goes down the first column, then the second; a window too short scrolls the panel inside. The phone's sheet stays one column. A panel without them, or with one alone, is unchanged (320px).
 
 ## 2.26.1 — 2026-11-26
 
