@@ -6,7 +6,8 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // 360px phone and on a desktop the three columns (App, Push, ntfy) fit
 // beside the events' names with nothing scrolling sideways, every row's
 // boxes stand under their column's head and All box, and no name or
-// description runs under a box.
+// description runs under a box. On a touch screen a box is hit anywhere in
+// its column's cell, 44px tall, and an ⓘ a little outside its glyph.
 after(closeBrowser)
 
 const entry = '../fixtures/v2-notification-matrix-page.mjs'
@@ -58,4 +59,48 @@ test('on a 360px phone the three columns fit beside the names, nothing scrolls s
 
 test('on a desktop the boxes stand under their heads too', { skip }, async () => {
   await check({ viewport: { width: 900, height: 720 } })
+})
+
+const phone = { viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true }
+
+// Where to tap: a point inside the cell of the box named `name`, off the box.
+const cellEdge = (page, name) => page.evaluate((name) => {
+  const input = document.querySelector(`input[type="checkbox"][aria-label="${name}"]`)
+  const cell = input.closest('.ik-notification-prefs__column').getBoundingClientRect()
+  const box = input.closest('label').querySelector('.ik-check__box').getBoundingClientRect()
+  return { x: cell.left + 3, y: box.top + box.height / 2 - 16, cellWidth: cell.width }
+}, name)
+const state = (page, name) => page.evaluate((name) => {
+  const input = document.querySelector(`input[type="checkbox"][aria-label="${name}"]`)
+  return input.indeterminate ? 'mixed' : input.checked ? 'on' : 'off'
+}, name)
+
+test('on a touch screen a tap anywhere in a box\'s cell ticks it, 16px above its box too', { skip }, async () => {
+  const page = await openPage(entry, phone)
+  await page.waitForSelector('input[aria-label="All events via ntfy"]')
+  const row = await cellEdge(page, 'Maintenance overdue via ntfy')
+  await page.touchscreen.tap(row.x, row.y)
+  await page.waitForFunction(() => document.querySelector('input[aria-label="Maintenance overdue via ntfy"]').checked)
+  await page.waitForFunction(() => document.querySelector('input[aria-label="All events via ntfy"]').indeterminate)
+  const all = await cellEdge(page, 'All events via ntfy')
+  await page.touchscreen.tap(all.x, all.y)
+  await page.waitForFunction(() => document.querySelector('input[aria-label="All events via ntfy"]').checked)
+  assert.equal(await state(page, 'All events via ntfy'), 'on')
+  assert.equal(await state(page, 'Daily maintenance digest via ntfy'), 'on')
+  await page.close()
+})
+
+test('on a touch screen the ⓘ is hit a little outside its glyph', { skip }, async () => {
+  const page = await openPage(entry, phone)
+  await page.waitForSelector('button[aria-label="About Push"]')
+  // What a tap 6px above the glyph and 6px past its right edge lands on
+  // (the hit test itself; Chromium's touch adjustment would hide a miss).
+  const hits = await page.evaluate(() => {
+    const trigger = document.querySelector('button[aria-label="About Push"]')
+    const one = trigger.getBoundingClientRect()
+    return [[one.left + one.width / 2, one.top - 6], [one.right + 6, one.top + one.height / 2]]
+      .map(([x, y]) => document.elementFromPoint(x, y)?.closest('button') === trigger)
+  })
+  assert.deepEqual(hits, [true, true])
+  await page.close()
 })
