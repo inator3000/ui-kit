@@ -262,7 +262,8 @@ zone) has its control at the row's end, as other settings rows; on a phone a fie
 name. Date format's hint is the time now in it ("Now: …"). On Auto, Time's, First day of the
 week's and Time zone's hints say what Auto is in this browser and where it comes from ("Auto: 24h,
 from browser's language", "Auto: Sunday, from browser's language", "Auto: Europe/Kyiv, from this
-device"); a chosen value shows in its control and the row has no hint. It has no line under its
+device"); a chosen value shows in its control and the row shows no hint, but keeps the hint's
+space, so the card is one height whether a row is on Auto or not. It has no line under its
 heading unless the application gives one (`description`).
 
 Where the preference is kept:

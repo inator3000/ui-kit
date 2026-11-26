@@ -4,13 +4,16 @@
       <template #description>Now: <span class="ik-datetime-prefs__now">{{ example }}</span></template>
       <Select :id="ids.date" v-model="date" :options="dateOptions" />
     </SettingsRow>
-    <SettingsRow label="Time" :description="timeDescription">
+    <SettingsRow label="Time">
+      <template v-if="timeHint" #description><span :class="hintClass(time === 'auto')">{{ timeHint }}</span></template>
       <SegmentedPicker v-model="time" :options="timeOptions" aria-label="Time format" fit="content" size="small" />
     </SettingsRow>
-    <SettingsRow label="First day of the week" :description="weekDescription">
+    <SettingsRow label="First day of the week">
+      <template #description><span :class="hintClass(weekStart === 'auto')">{{ weekHint }}</span></template>
       <SegmentedPicker v-model="weekStart" :options="weekOptions" aria-label="First day of the week" fit="content" size="small" />
     </SettingsRow>
-    <SettingsRow label="Time zone" :description="zoneDescription" :control-id="ids.zone">
+    <SettingsRow label="Time zone" :control-id="ids.zone">
+      <template v-if="zoneHint" #description><span :class="hintClass(!timeZone)">{{ zoneHint }}</span></template>
       <ComboBox :id="ids.zone" v-model="zone" :options="zoneOptions" filterable :max-rows="8" placeholder="Search a zone" />
     </SettingsRow>
     <InlineNotice v-if="error" tone="error" :message="error" />
@@ -23,7 +26,8 @@
 // of a calendar's week and the time zone, each a settings row with its
 // control at the row's end; each saves as it changes. On Auto a row's hint
 // says what Auto is here and where it comes from ("Auto: 24h, from
-// browser's language"); a chosen value is in its control and has no hint.
+// browser's language"); a chosen value is in its control and has no hint,
+// its line kept (hidden), so the card is one height whichever is picked.
 // Date format's hint is today in it. No line under the
 // heading unless the application gives one (`description`). Signed
 // in (backend-kit 2.8.0+, through the kit's `kit.me()`), they are the
@@ -89,10 +93,11 @@ const localeClock = (() => {
     return null
   }
 })()
-const timeDescription = computed(() => (time.value === 'auto' && localeClock ? `Auto: ${localeClock}, ${FROM_LANGUAGE}` : ''))
-const weekDescription = computed(() => (weekStart.value === 'auto'
-  ? `Auto: ${WEEKDAY_NAMES[localeFirstDayOfWeek()]}, ${FROM_LANGUAGE}`
-  : ''))
+// What Auto is here. Off Auto the same words stay in place, hidden: the row
+// keeps the hint's line(s) and the card does not jump when one switches.
+const timeHint = localeClock ? `Auto: ${localeClock}, ${FROM_LANGUAGE}` : ''
+const weekHint = `Auto: ${WEEKDAY_NAMES[localeFirstDayOfWeek()]}, ${FROM_LANGUAGE}`
+const hintClass = (auto: boolean) => ['ik-datetime-prefs__hint', { 'ik-datetime-prefs__hint--off': !auto }]
 
 const browserZone = browserTimeZone()
 const AUTO_ZONE = 'auto'
@@ -114,11 +119,16 @@ const zone = computed<string | null>({
     timeZone.value = !next || next === AUTO_ZONE ? null : next
   },
 })
-const zoneDescription = computed(() => (!timeZone.value && browserZone ? `Auto: ${browserZone}, from this device` : ''))
+const zoneHint = browserZone ? `Auto: ${browserZone}, from this device` : ''
+
 const example = computed(() => formatDateTime(now.value))
 </script>
 
 <style>
+.ik-datetime-prefs__hint--off {
+  visibility: hidden;
+}
+
 .ik-datetime-prefs__now {
   color: var(--color-text-strong);
   font-variant-numeric: tabular-nums;

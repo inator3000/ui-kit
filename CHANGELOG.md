@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Fixed
+
+- `DateTimePreferencesGroup`: switching Time, First day of the week or Time
+  zone between Auto and a chosen value no longer changes the card's height.
+  A chosen value still shows no hint, but its row keeps the Auto hint's
+  line(s), hidden (`visibility: hidden`, so a screen reader skips it too),
+  so the rows under it stay where they were — on a phone too, where the
+  hint wraps to two lines.
+
 ## 2.21.0 — 2026-11-26
 
 A minor release: `FileList`, a form's files as one kind of row with a
