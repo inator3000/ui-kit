@@ -111,7 +111,7 @@ function axisDate(timestamp: number, span: number, containsDateOnly: boolean, ti
   } else if (preference.date === 'named') {
     label = `${day.day} ${month}${shortYear ? ` ${shortYear}` : ''}`
   } else if (preference.date === 'dotted') {
-    label = `${pad(day.day)}.${pad(day.month)}.${shortYear}`
+    label = `${pad(day.day)}.${pad(day.month)}${shortYear ? `.${shortYear}` : ''}`
   } else {
     label = shortYear ? `${day.year}-${pad(day.month)}-${pad(day.day)}` : `${pad(day.month)}-${pad(day.day)}`
   }
