@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- `SettingsAccountPage` `#preferences` slot (and `DateTimePreferencesGroup`'s
+  default slot): an application's own preference rows (SettingsRows, e.g.
+  thinginator's Scanner sound) sit in the Preferences group after the kit's
+  date and time rows, instead of a second group of the same name. With
+  `:preferences="false"` they are that group's only rows. Additive: a page
+  without the slot is unchanged.
+
 ## 2.27.2 — 2026-11-26
 
 A patch release: the account menu at the sidebar's foot fades out laid out

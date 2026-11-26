@@ -266,7 +266,10 @@ week's and Time zone's hints say what Auto is in this browser and where it comes
 from browser's language", "Auto: Sunday, from browser's language", "Auto: Europe/Kyiv, from this
 device"); a chosen value shows in its control and the row shows no hint, but keeps the hint's
 space, so the card is one height whether a row is on Auto or not. It has no line under its
-heading unless the application gives one (`description`).
+heading unless the application gives one (`description`). An application's own preferences (a
+scanner's sound) are SettingsRows in the page's `#preferences` slot (`DateTimePreferencesGroup`'s
+default slot): rows of the same group, after the kit's; with `:preferences="false"` they are the
+Preferences group's only rows. The application keeps and saves them itself.
 
 Where the preference is kept:
 

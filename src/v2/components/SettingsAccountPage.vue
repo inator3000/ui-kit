@@ -11,7 +11,9 @@
       <!-- The application's own rows (a display name, a language): in the profile. -->
       <slot name="rows" />
     </SettingsGroup>
-    <DateTimePreferencesGroup v-if="preferences" />
+    <!-- The application's own preferences (a scanner's sound): rows of the same group, after the kit's. -->
+    <DateTimePreferencesGroup v-if="preferences"><slot name="preferences" /></DateTimePreferencesGroup>
+    <SettingsGroup v-else-if="$slots.preferences" title="Preferences"><slot name="preferences" /></SettingsGroup>
     <SettingsGroup v-if="password" title="Sign-in">
       <SettingsRow label="Password" description="Changing it signs out your other devices.">
         <PasswordChangeButton :manager="password" :username="user.name" label="Change password" :offer-token-revocation="offerTokenRevocation" :revokes-tokens="revokesTokens" @changed="event => emit('passwordChanged', event)" />
@@ -41,7 +43,9 @@
 // Without a picture the initials stand in. The Preferences group (date
 // format, clock, first day of the week, time zone) is there unless
 // `preferences` is false: the account's with backend-kit 2.8.0+, this
-// browser's before.
+// browser's before. The application's own preferences (`#preferences`,
+// SettingsRows) are rows of that group, after the kit's; with
+// `preferences` false they are the group's only rows.
 import type { PasswordChange } from '../composables/usePasswordChange'
 import type { SsoRoutes } from '../credentials/sso'
 import AccountAvatar from '../avatars/AccountAvatar.vue'
