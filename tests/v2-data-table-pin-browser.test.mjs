@@ -1,0 +1,128 @@
+import assert from './support/assert.mjs'
+import test, { after, before } from 'node:test'
+import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+
+// thinginator3000's Things table, twelve columns wide (Misaka 2026-11-26,
+// variant A with pins from Columns): the edge after the held columns shows
+// only once the table is scrolled sideways; a fade on the right says more
+// columns are out of sight; the header stays in sight as the rows scroll
+// up under it; Name and up to two pinned columns stay at the left, pinned
+// from the Columns panel, listed first there; on a 390px phone only Name
+// stays when the pinned ones do not fit, and a pin toggle is a 44px target.
+let phone
+let desktop
+before(async () => {
+  if (skip) return
+  desktop = await openPage('../fixtures/v2-data-table-pin-page.mjs', { viewport: { width: 1280, height: 720 } })
+  phone = await openPage('../fixtures/v2-data-table-pin-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
+})
+after(closeBrowser)
+
+const region = page => page.locator('#table')
+const cell = (page, column, row = 0) => page.locator('#table tbody tr').nth(row).locator('td').nth(column)
+const head = (page, column) => page.locator('#table thead th').nth(column)
+const scrollTo = async (page, left, top = 0) => {
+  await region(page).evaluate((el, [x, y]) => { el.scrollLeft = x; el.scrollTop = y }, [left, top])
+  await page.waitForTimeout(250)
+}
+async function setPins(page, pinned) {
+  await page.evaluate(next => { window.state.pinned = next }, pinned)
+  await page.waitForTimeout(150)
+  await scrollTo(page, 0)
+}
+// A visible shadow (an offset and a dark colour), not a transparent line.
+const shadowOf = locator => locator.evaluate(el => getComputedStyle(el).boxShadow)
+const casts = shadow => /rgba\(0, 0, 0, 0\.[1-9]/.test(shadow)
+const fadeOpacity = page => region(page).evaluate(el => Number(getComputedStyle(el.parentElement, '::after').opacity))
+
+test('the edge after the held name shows only once the table is scrolled sideways', { skip }, async () => {
+  await setPins(desktop, [])
+  const at = await shadowOf(cell(desktop, 0))
+  assert.equal(casts(at), false, `no shadow at rest: ${at}`)
+  await scrollTo(desktop, 240)
+  const scrolled = await shadowOf(cell(desktop, 0))
+  assert.equal(casts(scrolled), true, `a shadow once scrolled: ${scrolled}`)
+  assert.equal(casts(await shadowOf(cell(desktop, 1))), false, 'on the held edge only')
+  await scrollTo(desktop, 0)
+  assert.equal(casts(await shadowOf(cell(desktop, 0))), false, 'gone again at the start')
+})
+
+test('a fade on the right edge says more columns are there, until the end is reached', { skip }, async () => {
+  await setPins(desktop, [])
+  assert.equal(await fadeOpacity(desktop), 1, 'shown at the start')
+  await region(desktop).evaluate(el => { el.scrollLeft = el.scrollWidth })
+  await desktop.waitForTimeout(250)
+  assert.equal(await fadeOpacity(desktop), 0, 'gone at the end')
+})
+
+test('the header stays at the top of the table as its rows scroll up under it, the table no taller than the screen', { skip }, async () => {
+  await setPins(desktop, [])
+  const box = await region(desktop).boundingBox()
+  assert.ok(box.height <= 720, `at most a screen tall: ${box.height}`)
+  const top = (await head(desktop, 3).boundingBox()).y
+  await scrollTo(desktop, 0, 600)
+  assert.ok(await region(desktop).evaluate(el => el.scrollTop > 500), 'the rows scrolled')
+  const held = await head(desktop, 3).boundingBox()
+  assert.equal(Math.round(held.y), Math.round(top), 'the header did not move')
+  const hit = await desktop.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('th, td')?.tagName, { x: held.x + 10, y: held.y + held.height / 2 })
+  assert.equal(hit, 'TH', 'the header is on top of the rows under it')
+  await scrollTo(desktop, 0, 0)
+})
+
+test('pinned columns stay at the left after the name as the table scrolls, the edge after the last of them', { skip }, async () => {
+  await setPins(desktop, ['status', 'price'])
+  const labels = await desktop.locator('#table thead th').evaluateAll(cells => cells.slice(0, 4).map(th => th.textContent.trim()))
+  assert.deepEqual(labels, ['Name', 'Status', 'Price', 'Class'], 'the pinned ones follow the name')
+  const before = await Promise.all([0, 1, 2, 3].map(at => cell(desktop, at).boundingBox()))
+  await scrollTo(desktop, 300)
+  const moved = await region(desktop).evaluate(el => el.scrollLeft)
+  assert.ok(moved > 100, `the table scrolled: ${moved}`)
+  const after = await Promise.all([0, 1, 2, 3].map(at => cell(desktop, at).boundingBox()))
+  for (const at of [0, 1, 2]) assert.equal(Math.round(after[at].x), Math.round(before[at].x), `column ${at} held`)
+  assert.ok(Math.abs(after[3].x - (before[3].x - moved)) < 1.5, 'the next column scrolled with the table')
+  assert.ok(Math.abs(after[1].x - (before[0].x + before[0].width)) < 1.5, 'Status right after Name')
+  assert.equal(casts(await shadowOf(cell(desktop, 2))), true, 'the edge after Price')
+  assert.equal(casts(await shadowOf(cell(desktop, 0))), false, 'none after Name')
+  const hit = await desktop.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('td')?.cellIndex, { x: after[2].x + after[2].width - 4, y: after[2].y + after[2].height / 2 })
+  assert.equal(hit, 2, 'a held cell is on top of what scrolls under it')
+  await setPins(desktop, [])
+})
+
+test('on a 390px phone pinned columns that do not fit scroll with the rest; the name alone stays', { skip }, async () => {
+  await setPins(phone, ['status', 'price'])
+  const before = await Promise.all([0, 1].map(at => cell(phone, at).boundingBox()))
+  await scrollTo(phone, 300)
+  const moved = await region(phone).evaluate(el => el.scrollLeft)
+  assert.ok(moved > 100, `the table scrolled: ${moved}`)
+  const after = await Promise.all([0, 1].map(at => cell(phone, at).boundingBox()))
+  assert.equal(Math.round(after[0].x), Math.round(before[0].x), 'the name held')
+  assert.ok(Math.abs(after[1].x - (before[1].x - moved)) < 1.5, 'Status scrolled with the table')
+  assert.equal(casts(await shadowOf(cell(phone, 0))), true, 'the edge after the name')
+  const page = await phone.evaluate(() => ({ scroll: document.documentElement.scrollWidth, view: window.innerWidth }))
+  assert.ok(page.scroll <= page.view, `the page does not scroll sideways: ${page.scroll} <= ${page.view}`)
+  await setPins(phone, [])
+})
+
+const pinToggle = (page, key) => page.locator(`.ik-column-picker__row[data-key="${key}"] [data-tool="pin"]`)
+const shownKeys = page => page.locator('.ik-column-picker__row').evaluateAll(rows => rows.map(row => row.dataset.key))
+
+test('on a touch screen the pin toggles in Columns are 44px targets; a tap pins and lists the column first, a second unpins', { skip }, async () => {
+  await setPins(phone, [])
+  await phone.locator('.ik-column-picker__button').tap()
+  await phone.waitForTimeout(250)
+  assert.equal(await phone.locator('.ik-column-picker__row[data-key="name"] [data-tool="pin"]').count(), 0, 'Name is held: no toggle')
+  const box = await pinToggle(phone, 'maker').boundingBox()
+  assert.ok(box.width >= 44 && box.height >= 44, `44px square: ${box.width}×${box.height}`)
+  await pinToggle(phone, 'maker').tap()
+  await phone.waitForTimeout(150)
+  assert.deepEqual(await phone.evaluate(() => [...window.state.pinned]), ['maker'])
+  assert.deepEqual((await shownKeys(phone)).slice(0, 2), ['name', 'maker'], 'listed right after Name')
+  assert.equal(await pinToggle(phone, 'maker').getAttribute('aria-pressed'), 'true')
+  assert.equal(await head(phone, 1).textContent(), 'Maker', 'the table shows it after Name')
+  await pinToggle(phone, 'maker').tap()
+  await phone.waitForTimeout(150)
+  assert.deepEqual(await phone.evaluate(() => [...window.state.pinned]), [])
+  assert.equal(await pinToggle(phone, 'maker').getAttribute('aria-pressed'), 'false')
+  await phone.keyboard.press('Escape')
+  await phone.waitForTimeout(200)
+})
