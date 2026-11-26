@@ -36,7 +36,7 @@ async function dropzone(initial = {}) {
 
 const target = () => document.querySelector('.ik-dropzone__target')
 const input = () => document.querySelector('.ik-dropzone input[type="file"]')
-const rows = () => [...document.querySelectorAll('.ik-dropzone__file')]
+const rows = () => [...document.querySelectorAll('.ik-dropzone li')]
 
 function drag(type, element, files, { fromPage = false } = {}) {
   const event = new window.Event(type, { bubbles: true, cancelable: true })
