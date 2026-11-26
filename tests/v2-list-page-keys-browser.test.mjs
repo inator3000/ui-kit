@@ -169,7 +169,7 @@ test('back on the list the item opened is where the keys stand', { skip }, async
 test('Space picks and enters selection; Shift with an arrow picks the run and gives it back', { skip }, async () => {
   await open('/grid')
   await press('ArrowDown')
-  assert.deepEqual([await press(' '), await picked(), await page.evaluate(() => window.state.selecting)], ['t0', ['t0'], true])
+  assert.deepEqual([await press(' '), await picked(), await page.evaluate(() => window.state.selecting)], ['t0', ['t0'], true], 'the tile drawn anew as a button keeps the focus')
   await press('Shift+ArrowRight', 'Shift+ArrowRight')
   assert.deepEqual(await picked(), ['t0', 't1', 't2'])
   assert.equal(await press('Shift+ArrowLeft'), 't1')

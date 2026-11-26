@@ -3,7 +3,7 @@
 // a head with the page's search (`#search`), another field (`#other`), a
 // select, a contenteditable and a button; then `/grid` (60 link tiles, 4
 // columns of 200px, 120px tall, picked with the kit's selection model and
-// its keys), `/table` (40 table rows) or `/tree` (a tree: A holds A1 and A2,
+// its keys; selecting, each a button instead), `/table` (40 table rows) or `/tree` (a tree: A holds A1 and A2,
 // B holds B1, C holds nothing). A tile opens `/item/<key>`. `state.popup`
 // draws a menu or an open dialog over the page. `state.picked`,
 // `state.selecting` and `state.opened` record what the keys did.
@@ -36,9 +36,10 @@ const Grid = defineComponent({
       ...(mode.listKeys?.(byItem) ?? { selecting: mode.selecting }),
     })
     return () => h('div', { id: 'grid', ref: root, style: 'display: grid; grid-template-columns: repeat(4, 200px); gap: 8px; padding: 0 16px' },
-      rows.map(row => h('a', {
+      // Selecting, a tile is a button that picks, no longer a link (drawn anew under the focus).
+      rows.map(row => h(mode.selecting.value ? 'button' : 'a', {
         key: row.id,
-        href: `/item/${row.id}`,
+        ...(mode.selecting.value ? { type: 'button' } : { href: `/item/${row.id}` }),
         'data-list-item': '',
         'data-key': row.id,
         'aria-pressed': mode.selecting.value ? String(sel.picked.value.has(row.id)) : undefined,
