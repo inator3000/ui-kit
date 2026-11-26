@@ -223,6 +223,9 @@ const held = ref(Math.min(wanted.value, 1))
 const lefts = ref<number[]>([])
 // The scrollbars' room, kept clear of the fade.
 const bars = ref({ x: 0, y: 0 })
+// The held header's height (`stickyHeader`): a row brought into view (a
+// list's keys, a Tab) keeps that much clear above it, below the header.
+const headHeight = ref(0)
 let observer: ResizeObserver | null = null
 
 function onScroll() {
@@ -243,6 +246,8 @@ function measure() {
   const x = Math.max(0, element.offsetHeight - element.clientHeight)
   const y = Math.max(0, element.offsetWidth - element.clientWidth)
   if (bars.value.x !== x || bars.value.y !== y) bars.value = { x, y }
+  const headTall = props.stickyHeader ? Math.ceil(table.value?.querySelector(':scope > thead')?.getBoundingClientRect().height ?? 0) : 0
+  if (headHeight.value !== headTall) headHeight.value = headTall
   onScroll()
   const want = wanted.value
   const heads = table.value ? [...table.value.querySelectorAll<HTMLElement>(':scope > thead > tr > th')] : []
@@ -282,7 +287,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => observer?.disconnect())
 
-watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !!props.selection, props.pinShare], () => void nextTick(() => {
+watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !!props.selection, props.pinShare, props.stickyHeader], () => void nextTick(() => {
   observe()
   measure()
 }))
@@ -306,7 +311,11 @@ function cellStyle(column: DataTableColumn | null, at: number): Record<string, s
   return Object.keys(style).length ? style : undefined
 }
 
-const frameStyle = computed(() => ({ '--ik-data-table-bar-x': `${bars.value.x}px`, '--ik-data-table-bar-y': `${bars.value.y}px` }))
+const frameStyle = computed(() => ({
+  '--ik-data-table-bar-x': `${bars.value.x}px`,
+  '--ik-data-table-bar-y': `${bars.value.y}px`,
+  '--ik-data-table-head-height': `${headHeight.value}px`,
+}))
 
 // A checkbox's click: was Shift held (a range)?
 const shift = ref(false)
@@ -560,6 +569,14 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   --ik-data-table-max-height: calc(100dvh - 96px);
   max-height: var(--ik-data-table-max-height);
   overflow: auto;
+}
+
+/* A row or a control in it brought into view (a list's keys, a Tab) stops
+   below the held header, not under it. A margin on the rows' contents, not
+   scroll-padding on the box: that would scroll the box when a header cell
+   itself takes the focus. */
+.ik-data-table--bounded tbody * {
+  scroll-margin-top: var(--ik-data-table-head-height, 0px);
 }
 
 @media (max-width: 640px) {
