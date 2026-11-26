@@ -211,7 +211,8 @@ The root entry formats with it (they are Vue code: read inside a render or
   15:05", "24.10.2026, 15:05", "2026-10-24 15:05".
 - `formatDate(value, options)` → the date only; `weekday: true` leads with
   "Sat, ".
-- `formatTime(value, options)` → the time only; `seconds`, `timeZoneName`.
+- `formatTime(value, options)` → the time only; `seconds`, `timeZoneName` (the zone is named
+  only when the time is shown in another zone than the reader's; the same in `formatDateTime`).
 - `formatMonth(value, options)` → "October 2026" for a heading (the locale's
   in Auto, English otherwise).
 - `formatDayHeading(value, options)` → "Today", "Yesterday", else the day with
@@ -254,8 +255,9 @@ today's instants, where "today" must agree with the dates the page shows.
 `formatRelative(value, { now?, timeZone?, locale?, empty? })` is how far a moment is from now, a
 hint beside the moment: "in 29 days", "tomorrow", "2 hours ago", "in 4 months". Its days are the
 same zone's calendar days the date beside it is written in; within that day or six hours, hours
-and minutes. Settings → Account → API tokens writes a token's expiry and last use so:
-`formatDateTime(value, { timeZoneName: true })` and `(formatRelative(value))`.
+and minutes. Settings → Account → API tokens writes a token's expiry and last use so in a row's
+details: `formatDateTime(value, { timeZoneName: true })` (no zone name: it is the reader's) and
+`(formatRelative(value))`; its table's Expires column has the hint alone.
 Settings → Account (`SettingsAccountPage`) has a **Preferences** group (`DateTimePreferencesGroup`)
 unless `:preferences="false"`. Each of its rows (Date format, Time, First day of the week, Time
 zone) has its control at the row's end, as other settings rows; on a phone a field goes under its

@@ -3,7 +3,8 @@
 // it is ("in 29 days"). The day and the moment are in the page's date and
 // time preference (Settings → Account → Preferences) and zone, the reader's
 // one zone, which is not named (see `formatDateTime`'s `timeZoneName`).
-import { formatDate, formatDateTime, formatRelative, formatShortDay } from '../datetime/format'
+import { calendarParts, formatDate, formatDateTime, formatRelative, formatShortDay } from '../datetime/format'
+import { preferredTimeZone } from '../datetime/preferences'
 
 const DAY = 86_400_000
 
@@ -36,3 +37,14 @@ export const relative = (value: string | null | undefined) => formatRelative(val
 /** "2026-12-24 16:30 (in 29 days)"; "never". */
 export const momentAndRelative = (value: string | null | undefined) =>
   value ? `${moment(value)} (${relative(value)})` : 'never'
+
+/** The calendar days from today to `value`'s day on the page's zone's clock,
+ * the days `relative` counts ("in 7 days" is 7 all that day); negative before today. */
+export function daysUntil(value: string, now = Date.now()): number {
+  const zone = preferredTimeZone()
+  const day = (at: number) => {
+    const { year, month, day: date } = calendarParts(new Date(at), zone)
+    return Date.UTC(year, month - 1, date) / DAY
+  }
+  return day(Date.parse(value)) - day(now)
+}

@@ -147,7 +147,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption } from '../credentials/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
 import { useSettingsList } from '../settings/useSettingsList'
-import { ago, exact, fullDate, momentAndRelative, relative, shortDay } from '../settings/when'
+import { ago, daysUntil, exact, fullDate, momentAndRelative, relative, shortDay } from '../settings/when'
 import { useToast } from '../toast'
 import ActionMenu from './ActionMenu.vue'
 import type { ActionMenuOption } from './actionMenu'
@@ -216,15 +216,15 @@ const statusLabel = (item: TokenListItem) => (item.status === 'expired' && item.
 const masked = (item: TokenListItem) => `${item.prefix}••••${item.last4}`
 const live = (item: TokenListItem) => item.status === 'active'
 // The table's expiry: how far off it is and nothing else ("in 5 days"; the
-// moment is in the row's details and the tooltip), a warning within a week,
-// danger once it has passed; "never" without one; a revoked token's is moot.
-const WEEK = 7 * DAY
+// moment is in the row's details and the tooltip), a warning within a week
+// (the calendar days the text counts), danger once it has passed; "never"
+// without one; a revoked token's is moot.
 function expiry(item: TokenListItem): { text: string; tone: 'warning' | 'danger' | null } {
   if (item.status === 'revoked') return { text: '—', tone: null }
-  const at = item.expires ? Date.parse(item.expires) : null
-  if (item.status === 'expired' || (at !== null && at <= Date.now())) return { text: 'expired', tone: 'danger' }
-  if (at === null) return { text: 'never', tone: null }
-  return { text: relative(item.expires), tone: at - Date.now() <= WEEK ? 'warning' : null }
+  const expires = item.expires
+  if (item.status === 'expired' || (expires && Date.parse(expires) <= Date.now())) return { text: 'expired', tone: 'danger' }
+  if (!expires) return { text: 'never', tone: null }
+  return { text: relative(expires), tone: daysUntil(expires) <= 7 ? 'warning' : null }
 }
 const expiryTitle = (item: TokenListItem) => (item.status !== 'revoked' && item.expires ? exact(item.expires) : undefined)
 const idle = (item: TokenListItem) => Date.now() - Date.parse(item.last_used ?? item.created ?? '') >= props.idleDays * DAY
@@ -242,8 +242,8 @@ const l = useSettingsList({
   sorts: {
     name: { value: item => item.name.toLocaleLowerCase(), first: 1 },
     lastUsed: { value: item => item.last_used ?? '', first: -1 },
-    // The soonest first; one that never expires after every date.
-    expires: { value: item => item.expires ?? '\uffff', first: 1 },
+    // The soonest first; one that never expires after every date, a revoked one (its expiry moot) after those.
+    expires: { value: item => (item.status === 'revoked' ? '\uffff\uffff' : item.expires ?? '\uffff'), first: 1 },
     created: { value: item => item.created ?? '', first: -1 },
   },
   created: item => item.created ?? '',
