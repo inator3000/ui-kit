@@ -181,6 +181,26 @@ test('new rows in a table that fits its box move the held columns with the colum
   await setPins(desktop, [])
 })
 
+// Columns swapped for an all-new set replace every header cell the table
+// watched; rows that come after still move the held columns.
+test('after the columns are swapped for all-new ones, new rows still move the held columns with the columns they follow', { skip }, async () => {
+  await desktop.evaluate(() => { window.state.keys = ['name', 'status', 'price', 'class'] })
+  await setPins(desktop, ['status'])
+  await desktop.evaluate(() => { window.state.keys = ['model', 'part', 'power', 'bought']; window.state.pinned = ['model'] })
+  await desktop.waitForTimeout(250)
+  assert.ok(await region(desktop).evaluate(el => el.scrollWidth <= el.clientWidth), 'the table fits its box')
+  for (const model of ['Pi', 'X13SAE-F rev', 'Pi']) {
+    await desktop.evaluate(next => window.setRows('Thing with a long name', next), model)
+    await desktop.waitForTimeout(250)
+    const [lead, part, power] = await Promise.all([0, 1, 2].map(at => cell(desktop, at).boundingBox()))
+    assert.ok(Math.abs(part.x - (lead.x + lead.width)) < 1.5, `${model}: Part right after Model (${part.x} vs ${lead.x + lead.width})`)
+    assert.ok(Math.abs(power.x - (part.x + part.width)) < 1.5, `${model}: Power right after Part, not under it (${power.x} vs ${part.x + part.width})`)
+  }
+  await desktop.evaluate(() => window.setRows('Thing with a long name'))
+  await desktop.evaluate(() => { window.state.keys = ['name', 'class', 'place', 'status', 'maker', 'model', 'part', 'power', 'link', 'price', 'bought', 'warranty'] })
+  await setPins(desktop, [])
+})
+
 test('a pinned column is capped at min(11rem, 26vw): a long value is cut short in it', { skip }, async () => {
   await setPins(desktop, ['link'])
   const width = await head(desktop, 1).evaluate(th => th.getBoundingClientRect().width)

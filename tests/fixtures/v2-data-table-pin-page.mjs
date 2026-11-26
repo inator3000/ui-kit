@@ -2,8 +2,9 @@
 // header held (`stickyHeader`), Name and the pinned columns held at the
 // left edge (`pinned`), with a ColumnPicker above it that pins them, for
 // v2-data-table-pin-browser.test.mjs. `window.state` holds the shown keys
-// and the pinned ones; `window.setRows(name)` swaps the rows for ones with
-// names that long, the columns given to the table staying the same array.
+// and the pinned ones; `window.setRows(name, model)` swaps the rows for ones
+// with names (and models) that long, the columns given to the table staying
+// the same array.
 import { computed, createApp, h, reactive, shallowRef } from 'vue'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
@@ -27,14 +28,14 @@ const options = [
 const state = reactive({ keys: options.map(option => option.key), pinned: [] })
 window.state = state
 
-const rowsNamed = name => Array.from({ length: 40 }, (_, i) => ({
+const rowsNamed = (name, model = 'X13SAE-F rev') => Array.from({ length: 40 }, (_, i) => ({
   id: String(i),
   name: `${name} ${i}`,
   class: 'Electronics',
   place: 'Garage › Rack',
   status: 'owned',
   maker: 'Supermicro',
-  model: `X13SAE-F rev ${i}`,
+  model: `${model} ${i}`,
   part: `PN-${1000 + i}`,
   power: '65 W',
   link: 'Ethernet 2×1G, Wi-Fi 7, Bluetooth 5.3, Zigbee and Thread',
@@ -44,7 +45,7 @@ const rowsNamed = name => Array.from({ length: 40 }, (_, i) => ({
 }))
 
 const rows = shallowRef(rowsNamed('Thing with a long name'))
-window.setRows = name => { rows.value = rowsNamed(name) }
+window.setRows = (name, model) => { rows.value = rowsNamed(name, model) }
 // As a real page passes them: the same array until the keys or the pins change.
 const shown = computed(() => pinnedOrder(state.keys, state.pinned, ['name']))
 const columns = computed(() => shown.value.keys.map(key => ({ key, label: options.find(o => o.key === key).label, sortable: true })))
