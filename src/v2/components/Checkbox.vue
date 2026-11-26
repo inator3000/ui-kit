@@ -66,10 +66,10 @@ defineExpose({ focus: () => input.value?.focus() })
   opacity: .5;
 }
 
-/* Unseen and untouched (the label takes the clicks), but over what is
-   drawn: the browser brings the focused element into view, so a Tab shows
-   the box with its ring, not one pixel of it (in a DataTable that holds its
-   header, below the header). */
+/* Unseen and untouched (the label takes the clicks), but over the whole
+   checkbox — the box, and its label when it has one: the browser brings the
+   focused element into view, so a Tab shows the box with its ring, not one
+   pixel of it (in a DataTable that holds its header, below the header). */
 .ik-check__input {
   position: absolute;
   inset: 0;
