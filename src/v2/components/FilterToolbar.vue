@@ -98,8 +98,9 @@
 // framed button with the funnel, the word and the count in a pill. It
 // opens the panel: on a desktop a popover on the top layer under the
 // button's right end, 6px below, 320px wide on a 14px radius with the
-// kit's second surface, the fields (`FilterField`s, 12px apart) and a
-// "Reset filters" button (`resetLabel`, disabled while nothing is active)
+// kit's second surface, the fields (`FilterField`s, 12px apart; in two
+// `FilterColumn`s for a long panel, which makes it 640px wide, the columns
+// side by side) and a "Reset filters" button (`resetLabel`, disabled while nothing is active)
 // under them; focus goes to the panel itself (named by `filterLabel`, no
 // ring), not to a field, so no field is lit until the keyboard reaches it:
 // Tab goes to the first field, Escape closes it and puts focus back on the
@@ -439,6 +440,17 @@ watch([showFilters, sheet], ([show, onSheet]) => {
   display: grid;
   gap: 12px;
   min-width: 0;
+}
+/* Fields in `FilterColumn`s: on a desktop the popover is two 288px columns
+   wide, 20px between them, side by side and top-aligned (the sheet stays
+   one column, the columns one under the other, 12px apart as any two). */
+.ik-filter-toolbar__panel:has(> .ik-filter-toolbar__fields > .ik-filter-column) {
+  width: 640px;
+}
+.ik-filter-toolbar__panel > .ik-filter-toolbar__fields:has(> .ik-filter-column) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  column-gap: 20px;
 }
 
 .ik-filter-toolbar__reset {

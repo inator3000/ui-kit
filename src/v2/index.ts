@@ -77,6 +77,7 @@ export {
 } from './globalSearch'
 export { default as FilterToolbar } from './components/FilterToolbar.vue'
 export { default as FilterField } from './components/FilterField.vue'
+export { default as FilterColumn } from './components/FilterColumn.vue'
 export { default as SelectChip } from './components/SelectChip.vue'
 export type { SelectChipOption } from './components/selectChip'
 export { default as DataTable } from './components/DataTable.vue'
