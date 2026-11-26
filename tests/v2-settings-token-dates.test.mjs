@@ -95,7 +95,11 @@ const many = [
   token({ id: 'far', name: 'backup server' }),
   token({ id: 'soon', name: 'ci runner', expires: '2026-11-30T10:00:00Z' }),
   token({ id: 'week', name: 'a week', expires: '2026-12-02T06:00:00Z' }),
+  // Later the same day in Kyiv (22:00): still "in 7 days", still a warning.
+  token({ id: 'late', name: 'late on the seventh', expires: '2026-12-02T20:00:00Z' }),
   token({ id: 'eight', name: 'eight days', expires: '2026-12-03T08:00:00Z' }),
+  // 00:30 on 3 Dec in Kyiv: the eighth day, no warning.
+  token({ id: 'midnight', name: 'just past', expires: '2026-12-02T22:30:00Z' }),
   token({ id: 'gone', name: 'old laptop', status: 'expired', expires: '2026-11-15T10:00:00Z' }),
   token({ id: 'never', name: 'forever', expires: null }),
 ]
@@ -120,15 +124,18 @@ test('the table has an Expires column that says how far off the expiry is, and n
   assert.equal(text('far'), 'in 29 days')
   assert.equal(text('soon'), 'in 5 days')
   assert.equal(text('week'), 'in 7 days')
+  assert.equal(text('late'), 'in 7 days')
   assert.equal(text('eight'), 'in 8 days')
+  assert.equal(text('midnight'), 'in 8 days')
   assert.equal(text('gone'), 'expired')
   assert.equal(text('never'), 'never')
   // The moment is in the row's details (and its tooltip), not in the cell.
   for (const id of ['far', 'soon', 'gone']) assert.doesNotMatch(text(id), /2026|:\d\d/, id)
   const tone = id => ['warning', 'danger'].find(name => cell(id).classList.contains(`ik-settings-list-table__expires--${name}`)) ?? 'quiet'
+  // The tone counts the same calendar days the text does.
   assert.deepEqual(
-    ['far', 'soon', 'week', 'eight', 'gone', 'never'].map(tone),
-    ['quiet', 'warning', 'warning', 'quiet', 'danger', 'quiet'],
+    ['far', 'soon', 'week', 'late', 'eight', 'midnight', 'gone', 'never'].map(tone),
+    ['quiet', 'warning', 'warning', 'warning', 'quiet', 'quiet', 'danger', 'quiet'],
     'a week or less is a warning, an expired one danger',
   )
   // Last used stays what it was.
@@ -140,7 +147,19 @@ test('Expires sorts the soonest first, and those that never expire last', async 
   ;[...document.querySelectorAll('.ik-settings-list-table__sort')].find(button => button.textContent.startsWith('Expires')).click()
   await settle()
   const order = [...document.querySelectorAll('.ik-settings-list-table__row')].map(tr => tr.dataset.rowId)
-  assert.deepEqual(order, ['soon', 'week', 'eight', 'far', 'never'])
+  assert.deepEqual(order, ['soon', 'week', 'late', 'midnight', 'eight', 'far', 'never'])
+})
+
+test('a revoked token, its expiry moot, sorts after those that never expire', async () => {
+  await table([
+    token({ id: 'far', name: 'backup server' }),
+    token({ id: 'rev', name: 'revoked', status: 'revoked', expires: '2026-11-26T10:00:00Z' }),
+    token({ id: 'never', name: 'forever', expires: null }),
+  ])
+  ;[...document.querySelectorAll('.ik-settings-list-table__sort')].find(button => button.textContent.startsWith('Expires')).click()
+  await settle()
+  const order = [...document.querySelectorAll('.ik-settings-list-table__row')].map(tr => tr.dataset.rowId)
+  assert.deepEqual(order, ['far', 'never', 'rev'])
 })
 
 test('on a phone the expiry is a small chip by the name, in the same tones', async () => {
