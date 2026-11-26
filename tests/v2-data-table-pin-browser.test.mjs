@@ -158,7 +158,10 @@ test('a row\'s selection checkbox under the held header, reached with Shift+Tab,
     const input = document.activeElement
     const box = input.closest('label').querySelector('.ik-check__box').getBoundingClientRect()
     const row = input.closest('tr')
-    const out = { probe: row?.dataset.probe ?? null, ring: box.top - 4, head: el.querySelector('thead th').getBoundingClientRect().bottom, scrolled: el.scrollTop }
+    const own = input.getBoundingClientRect()
+    // What the focus scroll targets covers the drawn box on every edge.
+    const covers = own.top <= box.top && own.bottom >= box.bottom && own.left <= box.left && own.right >= box.right
+    const out = { probe: row?.dataset.probe ?? null, ring: box.top - 4, head: el.querySelector('thead th').getBoundingClientRect().bottom, scrolled: el.scrollTop, covers, own: [own.top, own.bottom, own.left, own.right].map(Math.round).join(), box: [box.top, box.bottom, box.left, box.right].map(Math.round).join() }
     delete row?.dataset.probe
     return out
   })
@@ -167,6 +170,7 @@ test('a row\'s selection checkbox under the held header, reached with Shift+Tab,
   assert.equal(at.probe, 'under', 'Shift+Tab went to the checkbox in the row under the header')
   assert.ok(at.scrolled > 0, `still scrolled down: ${at.scrolled}`)
   assert.ok(at.ring >= at.head - 0.5, `the checkbox ring's top ${at.ring} is not under the header's bottom ${at.head}`)
+  assert.ok(at.covers, `the focused input ${at.own} covers the box ${at.box}`)
   await scrollTo(desktop, 0, 0)
 })
 
