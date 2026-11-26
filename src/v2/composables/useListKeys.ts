@@ -364,6 +364,11 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
     moving = true
     try { target.focus({ preventScroll: true }) } finally { moving = false }
     target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+    // An item in a table cell: its whole row comes into view too, below a
+    // held header (DataTable's scroll margin), not the item alone. A row
+    // spans its table's width, so 'nearest' leaves the sideways scroll be.
+    const row = target.closest('tr')
+    if (row && row !== target) row.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }
 
   function place(useWorked = true): boolean {
