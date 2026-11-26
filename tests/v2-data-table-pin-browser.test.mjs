@@ -82,6 +82,45 @@ test('the header stays at the top of the table as its rows scroll up under it, t
   await scrollTo(desktop, 0, 0)
 })
 
+// A list's keys (useListKeys) bring the row they move to into view with
+// scrollIntoView({ block: 'nearest' }): moving up to a row the rows have
+// scrolled under the held header must leave it below the header, not
+// behind it (WCAG 2.2 SC 2.4.11 Focus Not Obscured).
+test('a row brought into view while the rows are scrolled up lands below the held header, not under it', { skip }, async () => {
+  await setPins(desktop, [])
+  await scrollTo(desktop, 0, 600)
+  const out = await region(desktop).evaluate(el => {
+    // The header cells hold (sticky), not the thead box itself.
+    const bottom = () => el.querySelector('thead th').getBoundingClientRect().bottom
+    const rows = [...el.querySelectorAll('tbody tr')]
+    // The last row whose top is hidden by the header: the one ↑ goes to next.
+    const under = rows.filter(row => row.getBoundingClientRect().top < bottom() - 1).at(-1)
+    under.scrollIntoView({ block: 'nearest' })
+    return { top: under.getBoundingClientRect().top, head: bottom(), scrolled: el.scrollTop }
+  })
+  await desktop.waitForTimeout(100)
+  assert.ok(out.scrolled > 0, `still scrolled down: ${out.scrolled}`)
+  assert.ok(out.top >= out.head - 0.5, `the row's top ${out.top} is not under the header's bottom ${out.head}`)
+  await scrollTo(desktop, 0, 0)
+})
+
+test('a header cell taking the focus while the rows are scrolled leaves them where they are', { skip }, async () => {
+  await setPins(desktop, [])
+  await scrollTo(desktop, 0, 600)
+  const moved = await region(desktop).evaluate(el => {
+    const before = el.scrollTop
+    const th = el.querySelectorAll('thead th')[3]
+    th.tabIndex = 0
+    th.focus()
+    const after = el.scrollTop
+    th.blur()
+    th.removeAttribute('tabindex')
+    return { before, after }
+  })
+  assert.equal(moved.after, moved.before, 'the rows did not jump')
+  await scrollTo(desktop, 0, 0)
+})
+
 test('pinned columns stay at the left after the name as the table scrolls, the edge after the last of them', { skip }, async () => {
   await setPins(desktop, ['status', 'price'])
   const labels = await desktop.locator('#table thead th').evaluateAll(cells => cells.slice(0, 4).map(th => th.textContent.trim()))
