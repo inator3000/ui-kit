@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2.30.0 — 2026-11-26
+
+A minor release: Settings → Security → Sessions, where the account is
+signed in, over backend-kit 2.10.0's `/auth/sessions`. Additive: the
+Security group shows only in an application that lists the page.
+
 ### Added
 
 - Settings → Security → Sessions: `SettingsSessionsPage` lists where the
