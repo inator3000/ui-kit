@@ -13,7 +13,8 @@ Additive; nothing changes for a page that does not use it.
 - `SettingsAccountPage` `#preferences` slot (and `DateTimePreferencesGroup`'s
   default slot): an application's own preference rows (SettingsRows, e.g.
   thinginator's Scanner sound) sit in the Preferences group after the kit's
-  date and time rows, instead of a second group of the same name. With
+  date and time rows (and under a refused date or time save's error, which
+  stays with the kit's rows), instead of a second group of the same name. With
   `:preferences="false"` they are that group's only rows. Additive: a page
   without the slot is unchanged.
 

@@ -16,9 +16,10 @@
       <template v-if="zoneHint" #description><span :class="hintClass(!timeZone)">{{ zoneHint }}</span></template>
       <ComboBox :id="ids.zone" v-model="zone" :options="zoneOptions" filterable :max-rows="8" placeholder="Search a zone" />
     </SettingsRow>
-    <!-- The application's own preference rows, after the kit's. -->
-    <slot />
     <InlineNotice v-if="error" tone="error" :message="error" />
+    <!-- The application's own preference rows, after the kit's and under a
+         refused save's error, which is the kit rows' own. -->
+    <slot />
   </SettingsGroup>
 </template>
 
@@ -35,8 +36,8 @@
 // in (backend-kit 2.8.0+, through the kit's `kit.me()`), they are the
 // account's, the same in every browser and in what the server sends (push,
 // ntfy); before that, this browser's. A refused save puts the choice back
-// and says so. An application's own preference rows (SettingsRows) go in
-// the default slot, after these.
+// and says so, under these rows. An application's own preference rows
+// (SettingsRows) go in the default slot, after these and that error.
 import { computed, useId } from 'vue'
 import ComboBox from '../components/ComboBox.vue'
 import InlineNotice from '../components/InlineNotice.vue'

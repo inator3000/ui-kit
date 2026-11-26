@@ -74,7 +74,7 @@ withDefaults(defineProps<{
   avatar?: AvatarUpload
   /** The current picture's URL (`/auth/me`'s `avatar`). */
   avatarUrl?: string | null
-  /** The Preferences group: how dates and times are written. */
+  /** The kit's date and time rows in the Preferences group; with `#preferences` the group stays, holding only the application's rows. */
   preferences?: boolean
 }>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account', avatar: undefined, avatarUrl: null, preferences: true })
 const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }]; avatarChanged: [url: string | null] }>()

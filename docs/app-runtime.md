@@ -268,8 +268,9 @@ device"); a chosen value shows in its control and the row shows no hint, but kee
 space, so the card is one height whether a row is on Auto or not. It has no line under its
 heading unless the application gives one (`description`). An application's own preferences (a
 scanner's sound) are SettingsRows in the page's `#preferences` slot (`DateTimePreferencesGroup`'s
-default slot): rows of the same group, after the kit's; with `:preferences="false"` they are the
-Preferences group's only rows. The application keeps and saves them itself.
+default slot): rows of the same group, after the kit's (and after a refused date or time save's
+error, which is the kit rows' own); with `:preferences="false"` they are the Preferences group's
+only rows. The application keeps and saves them itself.
 
 Where the preference is kept:
 
