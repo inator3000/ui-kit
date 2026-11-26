@@ -4,12 +4,12 @@
 // select, a contenteditable and a button; then `/grid` (60 link tiles, 4
 // columns of 200px, 120px tall, picked with the kit's selection model and
 // its keys; selecting, each a button instead), `/table` (40 table rows) or `/tree` (a tree: A holds A1 and A2,
-// B holds B1, C holds nothing). A tile opens `/item/<key>`. `state.popup`
+// B holds B1, C holds nothing), or `/held` (a `stickyHeader` DataTable of 40 rows, a link in each Name cell the item). A tile opens `/item/<key>`. `state.popup`
 // draws a menu or an open dialog over the page. `state.picked`,
 // `state.selecting` and `state.opened` record what the keys did.
 import { computed, createApp, defineComponent, h, reactive, ref, watch } from 'vue'
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
-import { installInputModality, useListKeys, useRowSelection, useSelectionMode } from '../../dist/v2.js'
+import { DataTable, installInputModality, useListKeys, useRowSelection, useSelectionMode } from '../../dist/v2.js'
 
 installInputModality()
 const state = reactive({ popup: '', picked: [], selecting: false, opened: [], open: { A: false, B: false } })
@@ -64,6 +64,22 @@ const Table = defineComponent({
   },
 })
 
+const HELD_COLUMNS = [{ key: 'name', label: 'Name' }, { key: 'note', label: 'Note' }]
+const HELD_ROWS = Array.from({ length: 40 }, (_, index) => ({ id: `h${index}`, name: `Row ${index}`, note: 'A note' }))
+const Held = defineComponent({
+  setup() {
+    const root = ref(null)
+    useListKeys(root, { page })
+    return () => h('div', { ref: root, style: 'margin: 0 16px' }, [
+      h(DataTable, { columns: HELD_COLUMNS, rows: HELD_ROWS, stickyHeader: true, ariaLabel: 'Held' }, {
+        cell: ({ row, column }) => column.key === 'name'
+          ? h('a', { href: `#${row.id}`, 'data-list-item': '', 'data-key': row.id }, row.name)
+          : row.note,
+      }),
+    ])
+  },
+})
+
 const NODES = [
   { key: 'A', children: ['A1', 'A2'] },
   { key: 'B', children: ['B1'] },
@@ -106,6 +122,7 @@ router = createRouter({
     { path: '/grid', component: Grid },
     { path: '/table', component: Table },
     { path: '/tree', component: Tree },
+    { path: '/held', component: Held },
     { path: '/item/:id', component: Item, props: true },
   ],
 })

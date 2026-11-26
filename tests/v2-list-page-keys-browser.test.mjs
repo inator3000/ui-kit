@@ -109,6 +109,36 @@ test('a grid moves by its columns; Home and End; Page Down and Up a screen at a 
   assert.ok(Math.abs((await box(key)).bottom - height) <= 2, `the item lines up with the bottom: ${(await box(key)).bottom} of ${height}`)
 })
 
+// In a DataTable that holds its header (`stickyHeader`), the item is a link
+// inside a padded cell, as in a Things table: a move that scrolls brings the
+// item's whole row into view below the header, not the link alone and not
+// under it (WCAG 2.2 SC 2.4.11 Focus Not Obscured).
+test('in a table holding its header, an ↑ or Page Up that scrolls leaves the row below the header; a ↓ leaves it above the bottom', { skip }, async () => {
+  await open('/held')
+  const where = () => page.evaluate(() => {
+    const row = document.activeElement.closest('tr').getBoundingClientRect()
+    const box = document.querySelector('.ik-data-table').getBoundingClientRect()
+    return { top: row.top, bottom: row.bottom, head: document.querySelector('thead th').getBoundingClientRect().bottom, end: Math.min(box.bottom, window.innerHeight) }
+  })
+  await page.evaluate(() => { document.querySelector('.ik-data-table').scrollTop = 600 })
+  await frames()
+  const first = await press('ArrowUp')
+  assert.ok(Number(first.slice(1)) > 0, `the first in view: ${first}`)
+  await press('ArrowUp')
+  let at = await where()
+  assert.ok(at.top >= at.head - 0.5, `↑: the row's top ${at.top} is not under the header's bottom ${at.head}`)
+  await page.evaluate(() => { document.querySelector('.ik-data-table').scrollTop = 900 })
+  await frames()
+  await press('PageUp')
+  at = await where()
+  assert.ok(at.top >= at.head - 0.5, `Page Up: the row's top ${at.top} is not under the header's bottom ${at.head}`)
+  await press('End')
+  await press('Home')
+  for (let step = 0; step < 14; step++) await press('ArrowDown')
+  at = await where()
+  assert.ok(at.bottom <= at.end + 0.5, `↓: the row's bottom ${at.bottom} is in view (${at.end})`)
+})
+
 test('a tree: → opens a node, then goes to its first child; ← goes to the parent, then closes it', { skip }, async () => {
   await open('/tree')
   assert.equal(await press('ArrowDown'), 'A')
