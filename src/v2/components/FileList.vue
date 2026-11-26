@@ -31,7 +31,7 @@
         :url="item.thumbnailUrl"
         :images="images"
         :label="item.label || nameOf(item)"
-        :openable="openable"
+        :openable="item.openable ?? openable"
         :open-label="openLabel"
         @open="emit('open', index)"
       />

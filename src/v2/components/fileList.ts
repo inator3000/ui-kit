@@ -17,6 +17,8 @@ export type FileListItem = {
   thumbnailUrl?: string | null
   /** What the picture shows, for its alt text and its Open button ("Lamp, photo 2"); the name without it. */
   label?: string
+  /** Whether its picture opens (`open`), against the list's `openable`: a photo not saved yet has nothing to open. */
+  openable?: boolean
   /** The line under the name instead of the type and size: an upload going, one that failed. */
   meta?: string
   /** `busy` (an upload going), `error` (the meta in the danger ink), `removed` (faded, taken off until saved). */
