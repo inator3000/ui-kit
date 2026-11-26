@@ -1,5 +1,5 @@
 import assert from './support/assert.mjs'
-import test, { after, before } from 'node:test'
+import test, { after, before, beforeEach } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // thinginator3000's Things table, twelve columns wide (Misaka 2026-11-26,
@@ -30,6 +30,19 @@ async function setPins(page, pinned) {
   await page.waitForTimeout(150)
   await scrollTo(page, 0)
 }
+// Each test starts from the page as it opened (all twelve columns, none
+// pinned, the long-name rows, scrolled to the start, Columns closed), so a
+// regression fails its own test, not the ones after it.
+const allKeys = ['name', 'class', 'place', 'status', 'maker', 'model', 'part', 'power', 'link', 'price', 'bought', 'warranty']
+beforeEach(async () => {
+  if (skip) return
+  for (const page of [desktop, phone]) {
+    await page.keyboard.press('Escape')
+    await page.evaluate(keys => { window.setRows('Thing with a long name'); window.state.keys = keys; window.state.pinned = [] }, allKeys)
+    await page.waitForTimeout(150)
+    await scrollTo(page, 0)
+  }
+})
 // A visible shadow (an offset and a dark colour), not a transparent line.
 const shadowOf = locator => locator.evaluate(el => getComputedStyle(el).boxShadow)
 const casts = shadow => /rgba\(0, 0, 0, 0\.[1-9]/.test(shadow)
