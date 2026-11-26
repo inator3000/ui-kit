@@ -74,8 +74,15 @@
             :class="[{ 'ik-data-table__cell--end': column.align === 'end' }, heldClass(at)]"
             :style="cellStyle(null, at)"
           >
-            <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
-            <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
+            <!-- A pinned column's content is capped in a block of its own: a cell's max-width does nothing in a table. -->
+            <span v-if="at > 0 && at < wanted" class="ik-data-table__fit">
+              <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
+              <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
+            </span>
+            <template v-else>
+              <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
+              <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
+            </template>
           </td>
         </tr>
       </tbody>
@@ -253,17 +260,32 @@ function measure() {
   if (out.join() !== lefts.value.join()) lefts.value = out
 }
 
+// The boxes whose size moves the held columns: the region, the table and
+// each header cell (new rows widen or narrow a column of a table that fits
+// its box without resizing either box).
+function observe() {
+  if (!observer) return
+  observer.disconnect()
+  if (region.value) observer.observe(region.value)
+  if (table.value) {
+    observer.observe(table.value)
+    for (const head of table.value.querySelectorAll<HTMLElement>(':scope > thead > tr > th')) observer.observe(head)
+  }
+}
+
 onMounted(() => {
   measure()
   if (typeof ResizeObserver === 'undefined') return
   observer = new ResizeObserver(() => measure())
-  if (region.value) observer.observe(region.value)
-  if (table.value) observer.observe(table.value)
+  observe()
 })
 
 onBeforeUnmount(() => observer?.disconnect())
 
-watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !!props.selection, props.pinShare], () => void nextTick(measure))
+watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !!props.selection, props.pinShare], () => void nextTick(() => {
+  observe()
+  measure()
+}))
 
 // A column's place among the held ones: the first (`lead`), one asked to
 // stay (`pin`, its width capped), one that does (`held`), the last that does (`edge`).
@@ -484,8 +506,9 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   text-overflow: ellipsis;
 }
 
-/* A pinned column after the first: its width capped, so the held ones leave the rest room. */
-.ik-data-table__pin {
+/* A pinned column after the first: its content capped, so the held ones leave the rest room. */
+.ik-data-table__fit {
+  display: block;
   max-width: min(11rem, 26vw);
   overflow: hidden;
   text-overflow: ellipsis;
