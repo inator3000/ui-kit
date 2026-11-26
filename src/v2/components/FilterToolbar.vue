@@ -449,7 +449,6 @@ watch([showFilters, sheet], ([show, onSheet]) => {
 }
 .ik-filter-toolbar__panel > .ik-filter-toolbar__fields:has(> .ik-filter-column) {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
   column-gap: 20px;
 }
 
