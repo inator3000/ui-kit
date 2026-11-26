@@ -506,7 +506,10 @@ Settings; the label stays concise.
 
 No two entries draw the same, so no two items of one menu look alike,
 except the names `navIconSynonyms` lists as one concept (`dashboard` and
-`home`, `settings` and `preferences`, …). A new name for a concept already
+`home`, `profile` and `account`, …). In v2 `preferences` is not Settings'
+gear: it draws `sliders-vertical`, since an application's sidebar holds a
+Preferences page beside Settings (`PreferencesPage`); the root's keeps the
+two as synonyms. A new name for a concept already
 here joins its group there; a new concept gets a drawing of its own
 (`tests/nav-icons.test.mjs` holds both maps to it).
 

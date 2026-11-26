@@ -26,13 +26,13 @@ import '../styles/settings-list.css'
 
 withDefaults(defineProps<{
   title?: string
-  /** The line under the page's title. */
+  /** A line under the page's title; none by default. */
   description?: string
   /** The kit's group's heading. */
   dateTimeTitle?: string
 }>(), {
   title: 'Preferences',
-  description: 'How dates, times and the rest are shown to you, on every device.',
+  description: '',
   dateTimeTitle: 'Date and time',
 })
 
