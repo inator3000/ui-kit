@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 2.27.2 — 2026-11-26
+
+A patch release: the account menu at the sidebar's foot fades out laid out
+as it was open, instead of laying the user's name out beside the menu's
+entries for its last 150ms. Known, separate: its first open still comes in
+from 4px above (later opens from 4px below, as it leaves).
+
+### Fixed
+
+- `AppAccount`: the menu's `flex-direction: column` no longer waits for
+  `:popover-open`. The panel's fade out (`.ik-popup`, `display` with
+  `allow-discrete`) keeps it a flex box to the end, so the closing menu was a
+  row: the user's name slid down and aside and the panel widened (seen in
+  thinginator since 1.91.0's scrolling workspace list). Only `display: flex`
+  still waits for the open state.
+
 ## 2.27.1 — 2026-11-26
 
 A patch release: a day without its year in the Dotted format no longer ends
