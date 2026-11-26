@@ -571,6 +571,31 @@ function setQuiet(change: { from?: string, to?: string }) {
   width: var(--ik-notification-column);
 }
 
+/* A bare box is hit on its whole cell, not its 16px square: the column's
+   width, 24px tall, 44px on a touch screen (the kit's touch size). */
+.ik-notification-prefs__column > .ik-check {
+  align-self: stretch;
+  min-height: 24px;
+}
+
+@media (pointer: coarse) {
+  .ik-notification-prefs__column > .ik-check {
+    min-height: 44px;
+  }
+
+  /* The ⓘ: hit 8px past its glyph at the sides and 10px above, 5px below
+     (the All box's cell starts there). */
+  .ik-notification-prefs__about :deep(.ik-info-tip__trigger) {
+    position: relative;
+  }
+
+  .ik-notification-prefs__about :deep(.ik-info-tip__trigger)::after {
+    position: absolute;
+    inset: -10px -8px -5px;
+    content: '';
+  }
+}
+
 /* The head row: its name ("All events") on the line of the All boxes, under
    the column heads. */
 .ik-notification-prefs__head :deep(.ik-row__main) {

@@ -122,7 +122,9 @@ The rows' boxes are bare: the column says which channel. Each is named
 `eventVia` for a screen reader, "Maintenance due via Push". The columns keep
 one width (52px, 46px under 480px), so the boxes stand under their heads and
 on a 360px phone the three fit beside the names with nothing scrolling
-sideways.
+sideways. A box is hit anywhere in its cell (the column's width, 24px tall,
+44px on a touch screen), an ⓘ a few pixels outside its glyph on a touch
+screen.
 
 Inside quiet hours a muted line under **What you are told about** names the
 held channels some event has ticked: **Push and ntfy: Paused until 07:00 ·

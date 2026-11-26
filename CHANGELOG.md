@@ -15,8 +15,9 @@ row and an All box per channel. **Visible** wherever an application shows
   the bell in this app; Push: the browsers and phones under Devices; ntfy:
   the user's own topic). The rows' boxes are bare, one column per channel,
   each named "<event> via <channel>" ("Maintenance due via Push") for a
-  screen reader. On a 360px phone the three columns fit beside the names
-  with nothing scrolling sideways.
+  screen reader. A box is hit anywhere in its column's cell (44px tall on a
+  touch screen), not only on its 16px square. On a 360px phone the three
+  columns fit beside the names with nothing scrolling sideways.
 
 ### Added
 
