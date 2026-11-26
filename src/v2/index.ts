@@ -298,6 +298,7 @@ export { default as SettingsUsersPage } from './components/SettingsUsersPage.vue
 export { default as SettingsRegistrationPage } from './components/SettingsRegistrationPage.vue'
 export { default as SettingsTokensPage } from './components/SettingsTokensPage.vue'
 export { default as SettingsInvitesPage } from './components/SettingsInvitesPage.vue'
+export { default as SettingsSessionsPage } from './components/SettingsSessionsPage.vue'
 export { default as SettingsHeadParts } from './components/SettingsHeadParts.vue'
 export { default as SettingsListTools } from './components/SettingsListTools.vue'
 export { useRowSelection } from './settings/useRowSelection'

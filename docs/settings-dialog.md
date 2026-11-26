@@ -151,7 +151,7 @@ the control on the right; `layout="stacked"` for a wide one):
 ## Groups and the kit's pages
 
 A section's `group` puts it under a heading in the nav: `account`,
-`workspace`, `instance` (the kit's labels and order) or the application's
+`security`, `workspace`, `instance` (the kit's labels and order) or the application's
 own key (named and ordered by the dialog's `groups`). With no grouped
 section the nav is the flat list it always was. The Workspace heading carries
 a switcher when the dialog has `workspaces` (`activeWorkspace`,
@@ -162,9 +162,18 @@ it at the least and 360px at the most, inside the screen. Leave the Instance sec
 anyone who is no admin: a group with no section is not drawn.
 
 `settingsSections` are the kit's sections, each at one flat URL: its pages
-(`/settings/account`, `/tokens`, `/invites`, `/general`, `/members`,
-`/users`, `/registration`), and `notifications`, a page the application
-draws. List the ones the application uses with its own.
+(`/settings/account`, `/tokens`, `/invites`, `/sessions`, `/general`,
+`/members`, `/users`, `/registration`), and `notifications`, a page the
+application draws. List the ones the application uses with its own.
+`settingsSections.sessions` (Security → Sessions, 2.29+) is
+`SettingsSessionsPage` over `createKitRoutes().sessions` (backend-kit
+2.10.0+ `/auth/sessions`): where the account is signed in, this device first
+with its badge, each session's browser and system, address, last activity
+and sign-in day; Sign out per row (this device's asks first, then emits
+`signedOut`: forget the tokens and go to the sign-in page) and "Sign out
+all other sessions" (asks first). A session the server could not describe
+(no `BrowserSessionClientMixin`, or one from before it) is "Unknown device"
+with no address.
 `settingsSections.notifications` (`/settings/notifications`, a bell, found
 by "push") names a page the application draws itself: a
 `SettingsHeadParts` and a `SettingsGroup` with `PushNotificationsRow` and the
@@ -187,6 +196,8 @@ const sections = computed(() => [
     <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
     <!-- `settings`: may this account create invites; the lifetime is the server's INVITE_TTL_DAYS -->
     <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" :settings="kit.inviteSettings" />
+    <!-- Security → Sessions: `signedOut` after this device signed itself out -->
+    <SettingsSessionsPage v-else-if="section === 'sessions'" :routes="kit.sessions" @signed-out="auth.signedOut" />
     <!-- `workspaceAvatar`: useAvatarUpload({ api: transport, path: () => workspaceAvatarPath(current.id) }), a getter: the workspace in use at each request; the Picture row (2.8) -->
     <SettingsGeneralPage v-else-if="section === 'general'" :workspace="current" :rename="rename" :leave="leave" :remove="remove"
       :avatar="workspaceAvatar" :avatar-url="current.avatar" :can-change-avatar="current.role !== 'viewer'" @avatar-changed="auth.refreshMe"

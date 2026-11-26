@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+
+- Settings → Security → Sessions: `SettingsSessionsPage` lists where the
+  account is signed in, over backend-kit 2.10.0+'s `/auth/sessions`
+  (`createKitRoutes().sessions`: `list`, `revoke`, `revokeOthers`;
+  `KitBrowserSession`, `KitSessionRoutes`). This device comes first with a
+  "This device" badge, then by last activity; each row is the browser and
+  system ("Firefox on Linux", "Unknown device" for a session the server could
+  not describe), the address, "Active now" / "Active 5 h ago" and the
+  sign-in day. Sign out per row ends that session at once; on this device's
+  row it asks first and emits `signedOut`. "Sign out all other sessions"
+  asks first, naming how many. A list that could not load says so with Try
+  again; a refused sign-out is a toast and the row stays.
+- `settingsSections.sessions` in the kit's new `security` nav group (headed
+  "Security", after Account; not drawn without a section in it) and
+  `navIcons.sessions` (a monitor and a phone).
+
 ## 2.29.0 — 2026-11-26
 
 A minor release for thinginator's Settings batch: Preferences as a page of

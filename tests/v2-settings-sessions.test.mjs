@@ -168,7 +168,7 @@ test('"Sign out all other sessions" asks first; Cancel ends nothing, confirming 
   await answer('Sign out all')
 
   assert.ok(calls.includes('revoke-others'))
-  assert.equal(rows().filter(row => buttonIn(row, 'Sign out')).length, 0)
+  assert.equal(rows().length, 1)
   assert.ok(rowOf('Firefox on Linux'))
   assert.match(words(), /no other sessions/i)
   assert.equal(buttonIn(document.body, 'Sign out all other sessions')?.disabled ?? true, true)

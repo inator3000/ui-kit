@@ -66,6 +66,27 @@ export interface KitInvite {
   revoked_at?: string | null
 }
 
+/**
+ * One live browser session of the signed-in account as backend-kit 2.10+
+ * lists it (`BrowserSessionOut`). `current` is the session the request came
+ * from ("This device"); `last_active_at` its last sign-in or refresh. The
+ * browser, system, device and address are `null` for a session the server
+ * could not describe (an application without `BrowserSessionClientMixin`, or
+ * a session from before it, until its next refresh).
+ */
+export interface KitBrowserSession {
+  id: string
+  current: boolean
+  created_at: string
+  last_active_at: string
+  expires_at?: string
+  ip_address?: string | null
+  user_agent?: string | null
+  browser?: string | null
+  os?: string | null
+  device?: 'desktop' | 'mobile' | 'tablet' | null
+}
+
 /** A request can be given up: the credential managers pass their signal here. */
 export interface KitRouteContext {
   signal?: AbortSignal
@@ -79,6 +100,15 @@ export interface KitTokenRoutes<Token extends KitApiToken = KitApiToken> {
     reveal: { token: string, meta: TokenRevealMeta }
   }>
   revoke: (token: { id: EntityId }, context?: KitRouteContext) => Promise<unknown>
+}
+
+/** backend-kit's `/auth/sessions` (2.10.0+), in the shape `SettingsSessionsPage` takes. */
+export interface KitSessionRoutes {
+  list: (context?: KitRouteContext) => Promise<KitBrowserSession[]>
+  /** Signs one session out; the calling one's id signs this browser out. */
+  revoke: (session: Pick<KitBrowserSession, 'id'>, context?: KitRouteContext) => Promise<unknown>
+  /** Signs out every session but the calling one. */
+  revokeOthers: (context?: KitRouteContext) => Promise<{ ok: boolean, revoked: number }>
 }
 
 export interface KitInviteRoutes {
@@ -113,6 +143,8 @@ export interface KitRoutes<
   tokens: KitTokenRoutes<Token>
   /** `/invites`, in the shape `useInviteManager` takes. */
   invites: KitInviteRoutes
+  /** `/auth/sessions` (backend-kit 2.10.0+), for `SettingsSessionsPage`. */
+  sessions: KitSessionRoutes
   /** `GET /invites/settings` (backend-kit with `setting_model`). */
   inviteSettings: (context?: KitRouteContext) => Promise<KitInviteSettings>
   /** `GET /auth/registration` (backend-kit with `setting_model` or `bootstrap`). */
@@ -197,6 +229,13 @@ export function createKitRoutes<
         id
           ? api.delete(`/invites/by-id/${encodeURIComponent(id)}`, { signal, ...instance })
           : api.delete(`/invites/${encodeURIComponent(code)}`, { signal, ...instance })
+      ),
+    },
+    sessions: {
+      list: ({ signal } = {}) => api.get<KitBrowserSession[]>('/auth/sessions', { signal, ...instance }),
+      revoke: ({ id }, { signal } = {}) => api.delete(`/auth/sessions/${encodeURIComponent(id)}`, { signal, ...instance }),
+      revokeOthers: ({ signal } = {}) => (
+        api.post<{ ok: boolean, revoked: number }>('/auth/sessions/revoke-others', undefined, { signal, ...instance })
       ),
     },
     inviteSettings: ({ signal } = {}) => api.get<KitInviteSettings>('/invites/settings', { signal, ...instance }),

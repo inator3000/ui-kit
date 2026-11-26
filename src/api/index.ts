@@ -135,6 +135,7 @@ export {
   type KitAdminUser,
   type KitApiToken,
   type KitAuthUser,
+  type KitBrowserSession,
   type KitInvite,
   type KitInviteRoutes,
   type KitInviteSettings,
@@ -142,6 +143,7 @@ export {
   type KitRegistration,
   type KitRouteContext,
   type KitRoutes,
+  type KitSessionRoutes,
   type KitTokenRoutes,
 } from './kit-routes'
 export type { EntityId } from '../types'

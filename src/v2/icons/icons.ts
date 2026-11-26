@@ -101,6 +101,7 @@ import {
   Settings2,
   ShelvingUnit,
   ShieldCheck,
+  MonitorSmartphone,
   ShieldUser,
   Shirt,
   ShoppingBasket,
@@ -258,6 +259,8 @@ export const navIcons = {
   workspaces: glyph('layers', Layers),
   tokens: keyRound,
   invites: glyph('ticket', Ticket),
+  // Where the account is signed in: its browsers and devices.
+  sessions: glyph('monitor-smartphone', MonitorSmartphone),
   // How dates, times and sounds are: an entry of its own beside Settings' gear.
   preferences: glyph('sliders-vertical', SlidersVertical),
   general: glyph('settings-2', Settings2),

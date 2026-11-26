@@ -16,7 +16,7 @@ export interface SettingsDialogSection {
    */
   anchors?: readonly SettingsAnchor[]
   /**
-   * The nav's group it is listed under: `account`, `workspace`, `instance`
+   * The nav's group it is listed under: `account`, `security`, `workspace`, `instance`
    * (labelled by the kit) or an application's own key (labelled through the
    * dialog's `groups`). With no section in a group the nav is one flat list.
    */
@@ -37,9 +37,10 @@ export interface SettingsDialogGroup {
   label: string
 }
 
-/** The kit's groups, in their order: the account's own, the workspace in use, the instance (its admins'). */
+/** The kit's groups, in their order: the account's own, its security (where it is signed in), the workspace in use, the instance (its admins'). */
 export const SETTINGS_DIALOG_GROUPS: readonly SettingsDialogGroup[] = [
   { key: 'account', label: 'Account' },
+  { key: 'security', label: 'Security' },
   { key: 'workspace', label: 'Workspace' },
   { key: 'instance', label: 'Instance' },
 ]
@@ -63,6 +64,7 @@ export const settingsSections = {
   notifications: { key: 'notifications', label: 'Notifications', group: 'account', keywords: ['push', 'alerts', 'devices'] },
   tokens: { key: 'tokens', label: 'API tokens', group: 'account', keywords: ['token', 'cli', 'scripts'] },
   invites: { key: 'invites', label: 'Invites', group: 'account', keywords: ['invite', 'code', 'sign up'] },
+  sessions: { key: 'sessions', label: 'Sessions', group: 'security', keywords: ['security', 'devices', 'browsers', 'signed in', 'sign out', 'log out'] },
   general: { key: 'general', label: 'General', group: 'workspace', keywords: ['workspace', 'name', 'leave', 'delete'] },
   members: { key: 'members', label: 'Members', group: 'workspace', keywords: ['people', 'roles', 'invite member'] },
   users: { key: 'users', label: 'Users', group: 'instance', keywords: ['admin', 'accounts', 'disable', 'password reset'] },
