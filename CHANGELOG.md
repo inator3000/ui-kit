@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 2.22.0 — 2026-11-26
+
+A minor release: a wide `DataTable` says when it is scrolled, keeps its
+header in sight and holds pinned columns, and `ColumnPicker` pins them.
+**Visible** wherever an application shows a `DataTable`: the line beside
+the first column is gone until the table is scrolled sideways.
+
+### Added
+
+- `DataTable` `pinned`: that many leading columns stay at the left edge as
+  the table scrolls sideways, each after the first capped at
+  `min(11rem, 26vw)`. `pinShare` (0.62): on a narrow box a held column that
+  would take the held ones past that share of its width scrolls with the
+  rest, so on a 390px phone the first alone may stay.
+- `DataTable` `stickyHeader`: the table is its own scroll box on both axes,
+  at most `--ik-data-table-max-height` tall (`100dvh - 96px`, `- 150px` on a
+  phone), and its header stays at its top, with a shadow under it once
+  rows pass beneath. At either end the page scrolls on.
+- `ColumnPicker` `pinned` (`v-model:pinned`), `maxPinned` (2), `pinLabel`,
+  `pinLimitLabel`: a pin toggle on each shown column (44px square on a
+  touch screen); the pinned are listed first, a pin moves its column last
+  among them and an unpin first among the rest. A `held` option (a list's
+  Name) is listed before them all, with no toggle, move or remove. Each
+  part moves and drags inside itself. `pinnedOrder(keys, pinned, held)`.
+- `icons.pin`, `icons.unpin`.
+
+### Changed
+
+- `DataTable`: the edge after the held columns (a line and a shadow) shows
+  only while the table is scrolled sideways; a fade on the right edge says
+  more columns are there until the end is reached. The root's attributes
+  land on the scrolling region, now inside a `.ik-data-table-frame`.
+
 ## 2.21.1 — 2026-11-26
 
 A patch release: Settings → Account → Preferences keeps its height when a
