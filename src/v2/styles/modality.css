@@ -21,8 +21,9 @@
   box-shadow: none !important;
 }
 
-/* A row whose button holds the focus is lit as under the pointer. */
-:root[data-inator-modality="pointer"] .ik-row--interactive:not(:hover):has(:focus-visible)::before {
+/* A row whose button holds the focus is lit as under the pointer (so is a
+   row of the notification table whose box does). */
+:root[data-inator-modality="pointer"] :is(.ik-row--interactive, .ik-notification-prefs__row):not(:hover):has(:focus-visible)::before {
   background: transparent;
 }
 
@@ -33,7 +34,7 @@
 
 /* With no pointer that hovers, a finger's last row keeps `:hover`: not lit for that. */
 @media not ((hover: hover) and (pointer: fine)) {
-  :root[data-inator-modality="pointer"] .ik-row--interactive:has(:focus-visible)::before {
+  :root[data-inator-modality="pointer"] :is(.ik-row--interactive, .ik-notification-prefs__row):has(:focus-visible)::before {
     background: transparent;
   }
 }

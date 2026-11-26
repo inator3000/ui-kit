@@ -124,7 +124,10 @@ one width (52px, 46px under 480px), so the boxes stand under their heads and
 on a 360px phone the three fit beside the names with nothing scrolling
 sideways. A box is hit anywhere in its cell (the column's width, 24px tall,
 44px on a touch screen), an ⓘ a few pixels outside its glyph on a touch
-screen.
+screen. A row is lit as a list row is, with the kit's row hover fill
+(`--ik-row-hover`) across its whole width, its boxes' cells included, under
+the pointer and while the keyboard is on one of its boxes; so is the head
+row. A touch screen lights no row under a finger, only the keyboard's.
 
 Inside quiet hours a muted line under **What you are told about** names the
 held channels some event has ticked: **Push and ntfy: Paused until 07:00 ·

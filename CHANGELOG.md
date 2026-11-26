@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- `NotificationPreferences`: a row of the events table is lit under the
+  pointer as a list row is (the kit's row hover fill, rounded, across the
+  whole row with its App · Push · ntfy cells), so the eye can follow an
+  event to its boxes; the head row with the All boxes too. The row whose
+  box holds the keyboard's focus is lit as well. A touch screen lights no
+  row under a finger; a mouse click does not leave its row lit. **Visible**
+  wherever an application shows `NotificationPreferences`.
+
 ## 2.20.0 — 2026-11-26
 
 A minor release: the icon registry draws what a kitchen and a coffee

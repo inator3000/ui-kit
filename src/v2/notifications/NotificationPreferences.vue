@@ -11,7 +11,7 @@
       <SettingsRow
         v-if="prefs.events.length && channels.length"
         :key="`all:${revision}`"
-        class="ik-notification-prefs__head"
+        class="ik-notification-prefs__head ik-notification-prefs__row"
         :label="labels.all"
       >
         <span class="ik-notification-prefs__heads" role="group" :aria-label="labels.all">
@@ -36,6 +36,7 @@
       <SettingsRow
         v-for="event in prefs.events"
         :key="`${event.key}:${revision}`"
+        class="ik-notification-prefs__row"
         :label="event.label"
         :description="event.description"
       >
@@ -595,6 +596,20 @@ function setQuiet(change: { from?: string, to?: string }) {
     inset: -10px -8px -5px;
     content: '';
   }
+}
+
+/* A row of the table is lit, as a list row is (its underlay, the kit's
+   row hover fill), under the pointer or while the keyboard is on one of
+   its boxes, so the eye can follow it to its boxes. Only a real pointer
+   hovers: a touch screen keeps `:hover` on the row a finger last pressed. */
+@media (hover: hover) and (pointer: fine) {
+  .ik-notification-prefs__row:hover::before {
+    background: var(--ik-row-hover);
+  }
+}
+
+.ik-notification-prefs__row:has(:focus-visible)::before {
+  background: var(--ik-row-hover);
 }
 
 /* The head row: its name ("All events") on the line of the All boxes, under
