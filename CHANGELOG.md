@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 2.27.1 — 2026-11-26
+
+A patch release: a day without its year in the Dotted format no longer ends
+in a dot. **Visible** wherever an application shows this year's day without
+its year in Dotted (a thing card's date chip, "expires 20.11" in Settings →
+Invites, "Expired 20.11" in Settings → API tokens) and on a
+`MeasurementExplorer` chart's axis: "20.11" instead of "20.11.".
+
+### Fixed
+
+- `formatShortDay` (Dotted): this year's day is `DD.MM` ("03.10"), the
+  common form in Ukrainian and most other Dotted locales, not the German
+  `DD.MM.` ("03.10."). A day of another year is still the full date
+  ("03.10.2025"); Named, ISO and Auto are unchanged.
+- `MeasurementExplorer` (Dotted): the axis writes a day without its year the
+  same way, "24.10" and "24.10 05:59" (were "24.10." and "24.10. 05:59").
+  A day with its year stays "01.01.25", a month "10.2026".
+
 ## 2.27.0 — 2026-11-26
 
 A minor release: a long Filters panel can be two columns on a desktop
