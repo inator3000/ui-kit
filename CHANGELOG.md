@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.26.0 — 2026-11-26
+
+A minor release: Settings → API tokens says in its table how far off each
+token's expiry is, and a time no longer names the reader's own zone.
+**Visible** wherever an application shows `SettingsTokensPage`: a new
+Expires column (a chip by the name on a phone), the Access column a little
+narrower, and no zone name after the times in a token's details.
+
+### Added
+- `SettingsTokensPage`: an Expires column between Last used and the application's column: how far off the expiry is and nothing else ("in 5 days", "tomorrow", "expired", "never"; "—" for a revoked token), the full moment in its tooltip and in the row's details. A warning tone with 7 days or less left, danger once expired. A warning counts the calendar days the text does. Sortable, the soonest first, those that never expire and revoked ones last. On a phone the same text is a compact `ToneChip` beside the name.
+
+### Changed
+- `formatDateTime`, `formatTime`: `timeZoneName: true` names the zone only when the time is shown in another zone than the reader's (the chosen one, else the browser's). A token's details read "expires 2026-12-24 16:30 (in 29 days)"; a date-only measurement's technical time names its zone only when that is not the reader's.
+- `SettingsTokensPage`: the application's column is 30% wide in both modes (was 36%, 34% while selecting); while selecting, the checkboxes take the ID column's place (the ID stays in the row's details), so the list still fits a 566px pane without scrolling sideways.
+
 ## 2.24.0 — 2026-11-26
 
 A minor release: `Button` `variant="ghost"`, a quiet button without its
