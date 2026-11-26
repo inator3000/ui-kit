@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+- `useListKeys` keys work from anywhere on a list's page (`page`): an arrow pressed outside a field, with no menu or dialog open, comes to the list. The first only puts the focus on an item, the one worked on last if it is in view (`remember`: Back from an item's page comes back to it), else the first item in view, and nothing scrolls; the next moves. The page's `search`: ↓ in it goes into the list, ↑ from the first item and Esc from an item come back, "/" goes to it from anywhere (ahead of the shell's global search, which keeps Ctrl K / ⌘ K there). `CardRows` takes it as `page-keys` (off by default).
+- `useListKeys`: `layout: 'tree'` (→ opens a closed item and goes into an open one, ← closes it or goes up to its parent; `expand`), Page Up and Page Down (a screen at a time, the same column), Shift with a move picks the run (`extend`), Space picks out of selection mode too (`pickable`). `useSelectionMode` returns `listKeys(find)`, the selection's part of those options: Space picks or lets go (entering selection), Shift with a move picks the items moved over and moving back gives them back.
+
+### Changed
+- `useListKeys`: a move scrolls only as far as the item needs to be in view (`block: 'nearest'`), never to the middle; in selection mode Enter is the item's own (it picks) rather than `open`; the items' `aria-keyshortcuts` name Page Up and Page Down.
+
 ## 2.22.0 — 2026-11-26
 
 A minor release: a wide `DataTable` says when it is scrolled, keeps its

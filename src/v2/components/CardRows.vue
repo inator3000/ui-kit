@@ -20,7 +20,7 @@
 // The keys move over the rows that open something (`keys`, on unless set
 // `false`): see `useListKeys`.
 import { useTemplateRef } from 'vue'
-import { useListKeys } from '../composables/useListKeys'
+import { useListKeys, type ListKeysPage } from '../composables/useListKeys'
 
 const props = withDefaults(defineProps<{
   /**
@@ -29,9 +29,18 @@ const props = withDefaults(defineProps<{
    * `false` leaves each row its own Tab stop, as a form's rows of controls.
    */
   keys?: boolean
-}>(), { keys: true })
+  /**
+   * The list is the page's: its keys work from anywhere on the page
+   * (`useListKeys`'s `page`: the first arrow puts the focus on a row in view,
+   * the page's `search`, the row worked on last `remember`ed). Off by default.
+   */
+  pageKeys?: ListKeysPage | boolean
+}>(), { keys: true, pageKeys: false })
 const root = useTemplateRef<HTMLElement>('root')
-useListKeys(() => (props.keys ? root.value : null), { items: '.ik-row > .ik-row__main:is(a[href], button)' })
+useListKeys(() => (props.keys ? root.value : null), {
+  items: '.ik-row > .ik-row__main:is(a[href], button)',
+  page: () => props.pageKeys,
+})
 </script>
 
 <style>

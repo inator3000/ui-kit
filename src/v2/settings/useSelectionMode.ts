@@ -174,5 +174,35 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
     for (const id of [...presses.keys()]) drop(id)
   })
 
-  return { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress }
+  // The selection's part of a list's keys (`useListKeys`): Space picks the
+  // item or lets it go, entering selection mode; Shift with a move picks the
+  // items moved over, and moving back over picked ones lets them go.
+  function listKeys(find: (item: HTMLElement) => T | null | undefined) {
+    const has = (row: T) => sel.picked.value.has(row.id)
+    return {
+      selecting,
+      pickable: true,
+      toggle(item: HTMLElement) {
+        const row = find(item)
+        if (!row || !sel.canPick(row)) return
+        selecting.value = true
+        sel.pick(row, !has(row))
+      },
+      extend(run: HTMLElement[]) {
+        const rows = run.map(find).filter((row): row is T => !!row && sel.canPick(row))
+        const from = rows[0]
+        const to = rows[rows.length - 1]
+        if (!from || !to || from === to) return
+        selecting.value = true
+        if (has(from) && has(to)) {
+          for (const row of rows.slice(0, -1)) sel.pick(row, false)
+          sel.pick(to, true)
+        } else {
+          for (const row of rows) sel.pick(row, true)
+        }
+      },
+    }
+  }
+
+  return { selecting, shift, toggleSelecting, onRow, onRowKey, press, unpress, listKeys }
 }

@@ -197,7 +197,7 @@ export { usePageAutoLoad, PAGE_AUTO_LOAD_AHEAD_PX } from './composables/usePageA
 export type { PageAutoLoad, PageAutoLoadOptions, PageAutoLoadPager } from './composables/usePageAutoLoad'
 export { useAnchoredPopover } from './composables/useAnchoredPopover'
 export { useListKeys } from './composables/useListKeys'
-export type { ListKeys, ListKeysLayout, ListKeysOptions } from './composables/useListKeys'
+export type { ListKeys, ListKeysLayout, ListKeysOptions, ListKeysPage } from './composables/useListKeys'
 export type { AnchoredPopover, AnchoredPopoverOptions, PopoverAlign } from './composables/useAnchoredPopover'
 export { default as ListSection } from './components/ListSection.vue'
 export { default as Loading } from './components/Loading.vue'

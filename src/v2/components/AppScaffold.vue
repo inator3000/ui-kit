@@ -466,7 +466,9 @@ const props = withDefaults(defineProps<{
   /**
    * The global search's sources (`createApiSearchSource`, `navSearchSource`):
    * with any, the sidebar's "Search /" and the phone bar's magnifier, and
-   * "/" or Ctrl K / ⌘ K on every signed-in page open it (GlobalSearch).
+   * "/" or Ctrl K / ⌘ K on every signed-in page open it (GlobalSearch); on a
+   * page whose list has its own search (`useListKeys`'s `page.search`) "/"
+   * goes to that one, Ctrl K / ⌘ K still here.
    */
   search?: readonly GlobalSearchSource[]
   searchLayout?: 'palette' | 'preview' | 'inline'

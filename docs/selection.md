@@ -97,3 +97,46 @@ item's click). A paged list keeps the keys on their item across a new page
 (`keyOf`, or the item's `data-key`); the item the keyboard stands on wears
 the kit's ring. `CardRows` uses it for its rows that open something
 (`keys`, on by default), and the settings lists for their table rows.
+Page Up and Page Down move a screen at a time (the same column in a grid);
+a move scrolls only as far as the item needs (`block: 'nearest'`).
+`layout: 'tree'` walks a tree's rows: → opens a closed item
+(`aria-expanded="false"`, `expand(item, true)`) and goes into an open one, ←
+closes an open one and goes up from any other (`aria-level`). The focus is
+the item's own (a roving tabindex, no `aria-activedescendant`): links stay
+links, a tree's rows treeitems.
+
+### The page's list
+
+With `page` (`{ search, remember }`, or `true`) a list's keys work from
+anywhere on its page, as long as the focus is not in a field (an input, a
+textarea, a select, a contenteditable) and no menu, listbox or dialog is
+open:
+
+- The first arrow only puts the focus on an item: the one worked on last
+  (focused, clicked or opened; kept in this tab under `remember`, so Back
+  from its page comes back to it) if it is in view, else the first item in
+  view, not the first of the list. Nothing scrolls. The next arrow moves.
+- `search`, the page's search field (an element, a component or a
+  selector): ↓ in it goes into the list (the first item in view, unless its
+  suggestions are open), ↑ from the list's first item (a grid's first row)
+  and Esc from an item come back to it (Esc leaves selection mode first),
+  "/" goes to it from anywhere outside a field: on such a page "/" is the
+  list's search, Ctrl K / ⌘ K the shell's global one.
+
+### Keys and the selection
+
+`useSelectionMode(...).listKeys(find)` is the selection's part of the
+list's options (`find` names an item's row): Space picks the item or lets it
+go, entering selection mode as a shift-click does; Shift with a move picks
+the items moved over, and moving back over picked ones lets them go. In
+selection mode Enter is the item's own (it picks); out of it Enter opens.
+
+```ts
+const mode = useSelectionMode(sel, phone, openRow)
+useListKeys(grid, {
+  layout: 'grid',
+  page: { search: searchField, remember: 'things' },
+  open: item => openRow(rowOf(item)),
+  ...mode.listKeys(rowOf),
+})
+```
