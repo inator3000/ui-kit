@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 2.21.0 — 2026-11-26
+
+A minor release: `FileList`, a form's files as one kind of row with a
+picture of each photo and a handle to reorder them; `FileDropzone` lists
+its picked files with it. **Visible** wherever an application lists picked
+files under a `FileDropzone`: a picked photo shows its picture and rows are
+64px tall.
+
 ### Added
 
 - `FileList`: a form's files as one kind of row, whether picked a moment ago
