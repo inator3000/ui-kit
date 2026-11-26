@@ -325,7 +325,11 @@ export function useListKeys(container: MaybeRefOrGetter<Host>, options: ListKeys
       holding = null
       const lost = !document.activeElement || document.activeElement === document.body
       const again = all.find((item, index) => keyOf(item, index) === key)
-      if (lost && again) again.focus({ preventScroll: true })
+      // The keys' own focus: a Shift run going on keeps its start.
+      if (lost && again) {
+        moving = true
+        try { again.focus({ preventScroll: true }) } finally { moving = false }
+      }
     }
     const keys = layout() === 'list' ? LIST_KEYS : GRID_KEYS
     all.forEach((item, index) => {
