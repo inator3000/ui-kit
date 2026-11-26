@@ -138,6 +138,14 @@ test('the search: "/" goes to it from anywhere, ↓ goes into the results, ↑ f
   assert.equal(await press('Escape'), 'search', 'Esc from the results')
   assert.equal(await press('Tab', 'Tab', 'Tab', 'Tab'), 'before')
   assert.equal(await press('/'), 'search', '"/" from a button')
+  // Rei #355 r1: the slash key on a Ukrainian or Russian layout types "." (as the shell's "/" takes it).
+  const slash = await page.evaluate(() => {
+    document.activeElement.blur()
+    const event = new KeyboardEvent('keydown', { key: '.', code: 'Slash', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(event)
+    return [document.activeElement.id, event.defaultPrevented]
+  })
+  assert.deepEqual(slash, ['search', true], 'the slash key typing "." goes to the search too')
   // The table too.
   await open('/table')
   await page.focus('#search')
@@ -179,6 +187,21 @@ test('Space picks and enters selection; Shift with an arrow picks the run and gi
   assert.equal(await press(' '), 't5')
   assert.deepEqual(await picked(), ['t0', 't1', 't2', 't3', 't4'], 'Space lets it go')
   assert.equal(await scrollY(), 0, 'Space does not scroll the page')
+})
+
+test('Shift with arrows picks the run from where it began: onto a picked tile it keeps the run\'s start, back over it gives back only what it picked', { skip }, async () => {
+  await open('/grid')
+  // t2 and t6 picked one by one, t3–t5 not (Rei #355 r1).
+  await press('ArrowDown', 'ArrowRight', 'ArrowRight', ' ', 'ArrowDown', ' ')
+  assert.deepEqual(await picked(), ['t2', 't6'])
+  await press('ArrowUp')
+  assert.equal(await press('Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowRight', 'Shift+ArrowRight'), 't6')
+  assert.deepEqual(await picked(), ['t2', 't3', 't4', 't5', 't6'], 'the run t2–t6, its start kept')
+  await press('Shift+ArrowLeft', 'Shift+ArrowLeft')
+  assert.deepEqual(await picked(), ['t2', 't3', 't4', 't6'], 'back to t4: t5 given back, t6 picked before the run stays')
+  // A move without Shift ends the run: the next one starts where the keys are.
+  await press('ArrowDown', 'Shift+ArrowUp')
+  assert.deepEqual(await picked(), ['t2', 't3', 't4', 't5', 't6', 't7', 't8'], 'a new run t8 back to t4')
 })
 
 test('a click shows no ring; the keyboard\'s next move does', { skip }, async () => {
