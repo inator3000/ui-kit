@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 2.24.0 — 2026-11-26
+
+A minor release: `Button` `variant="ghost"`, a quiet button without its
+frame (the quiet look before 2.17.0), for a text-like trigger in a heading
+or a bar. **Visible** wherever an application shows a `SelectionBar`: its
+Select all ("Select all 214") is frameless at rest again.
+
+### Added
+
+- `Button` `variant="ghost"` (and `ActionMenu` `variant="ghost"` for its
+  trigger): no frame and no fill at rest; under the pointer, pressed and
+  while its menu is open the fills of a quiet button (red in
+  `tone="danger"`), the focus ring and the faded disabled state of any
+  button. Its border stays, transparent, so it is exactly a quiet button's
+  size: one swapped for the other moves nothing. The rule: quiet (framed)
+  for an action in a row or a card (Unlink, Remove, Rename), ghost
+  (frameless) for an inline trigger in a heading or a toolbar (a saved
+  search's "Custom search ▾" over a list, Select all in a selection bar).
+  The element carries `ik-button--ghost`.
+
+### Changed
+
+- `SelectionBar`: Select all / Clear is a ghost button, frameless at rest
+  (quiet's frame since 2.17.0); ✕ stays as it was.
+- `SettingsDialog`: the Workspace switcher is a ghost `ActionMenu` instead
+  of a quiet one with a local rule that took its frame away; it looks the
+  same.
+
 ## 2.23.0 — 2026-11-26
 
 A minor release: a list's keys work from anywhere on its page, as one
