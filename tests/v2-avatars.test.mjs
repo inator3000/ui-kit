@@ -222,22 +222,59 @@ test('Settings → Account: a file of another type is refused under the buttons,
   assert.equal(transport.requests.length, 0)
 })
 
-test('Settings → Account: with a picture it is shown, and Remove removes it', async () => {
-  const transport = api()
-  const changed = []
+/** Answers the browser's confirm() (the kit's question with no ConfirmHost mounted) with `answer`, recording what it asked. */
+function answerConfirm(answer) {
+  const asked = []
+  const real = window.confirm
+  window.confirm = message => (asked.push(message), answer)
+  return { asked, restore: () => { window.confirm = real } }
+}
+
+function accountWithPicture(transport, changed) {
   withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
     user: { name: 'misaka' },
     avatar: useAvatarUpload({ api: transport }),
     avatarUrl: '/api/avatars/u1/abcdef0123456789',
     onAvatarChanged: url => changed.push(url),
   }))
+}
+
+test('Settings → Account: with a picture it is shown, and Remove asks "Remove your avatar?" before it removes it', async () => {
+  const transport = api()
+  const changed = []
+  accountWithPicture(transport, changed)
   await settle()
   assert.ok(document.querySelector('.ik-avatar img'), 'the picture')
   assert.ok(button('Change'))
-  button('Remove').click()
-  await settle()
+  const confirm = answerConfirm(true)
+  try {
+    button('Remove').click()
+    await settle()
+  } finally {
+    confirm.restore()
+  }
+  assert.equal(confirm.asked.length, 1, 'asked once')
+  assert.match(confirm.asked[0], /^Remove your avatar\?/)
   assert.ok(transport.requests.some(r => r.method === 'DELETE' && r.path === '/auth/avatar'))
   assert.deepEqual(changed, [null])
+})
+
+test('Settings → Account: Remove answered with Cancel keeps the picture and sends nothing', async () => {
+  const transport = api()
+  const changed = []
+  accountWithPicture(transport, changed)
+  await settle()
+  const confirm = answerConfirm(false)
+  try {
+    button('Remove').click()
+    await settle()
+  } finally {
+    confirm.restore()
+  }
+  assert.equal(confirm.asked.length, 1)
+  assert.equal(transport.requests.filter(r => r.method === 'DELETE').length, 0, 'no DELETE')
+  assert.deepEqual(changed, [])
+  assert.ok(button('Remove'), 'Remove is still offered')
 })
 
 test('Settings → Account without `avatar` offers no upload, as before', async () => {

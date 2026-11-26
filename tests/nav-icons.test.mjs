@@ -108,3 +108,15 @@ test('v2: edit mode has a glyph of its own, unlike edit, options and maintenance
   const { pickerIcons } = await loadModule('/src/v2/icons/pick.ts')
   assert.ok(!pickerIcons().includes('editMode'), 'a picker leaves editMode out')
 })
+
+// An application's sidebar holds Preferences (how dates, times and sounds
+// are) beside Settings (the account, the workspace): the two entries of one
+// menu must not be the same gear, and Preferences is found by its name.
+test('v2: Preferences draws differently from Settings and from the options sliders, found by its name', async () => {
+  const { icons } = await loadModule('/src/v2/icons/icons.ts')
+  const own = await drawing(v2.navIcons.preferences)
+  assert.notEqual(own, await drawing(v2.navIcons.settings), 'settings')
+  assert.notEqual(own, await drawing(v2.navIcons.general), 'general')
+  assert.notEqual(own, await drawing(icons.options), 'options')
+  assert.equal(v2.resolveNavIcon('Preferences', '/preferences'), v2.navIcons.preferences)
+})

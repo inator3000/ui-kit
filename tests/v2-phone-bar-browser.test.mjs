@@ -79,3 +79,61 @@ for (const width of [390, 360]) {
     await page.close()
   })
 }
+
+// The phone bar's search and the bell beside it are one kind of button:
+// the same ghost icon button at rest (size, glyph, stroke, colour, corners),
+// under the pointer (the same fill and colour) and with the keyboard's
+// focus (the same ring). Before, the magnifier was the text's colour with
+// no fill under the pointer and the bell a muted grey that filled.
+async function look(page, selector) {
+  return page.evaluate((selector) => {
+    const button = document.querySelector(selector)
+    const glyph = button.querySelector('svg')
+    const css = getComputedStyle(button)
+    const svg = getComputedStyle(glyph)
+    const box = button.getBoundingClientRect()
+    const g = glyph.getBoundingClientRect()
+    return {
+      width: box.width,
+      height: box.height,
+      radius: css.borderRadius,
+      color: css.color,
+      background: css.backgroundColor,
+      glyph: [g.width, g.height],
+      stroke: svg.strokeWidth,
+      glyphColor: svg.color,
+      outline: `${css.outlineStyle} ${css.outlineWidth} ${css.outlineColor} ${css.outlineOffset}`,
+    }
+  }, selector)
+}
+
+const SEARCH = '.ik-app__search-button'
+const BELL = '.ik-app__actions--bar .ik-notification-bell__button'
+
+test('390px: the search and the bell are the same icon button at rest, under the pointer and with the keyboard\'s focus', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?bell=1', { ...phone(390), isMobile: false, hasTouch: false })
+  await page.waitForSelector(BELL)
+  await page.evaluate(() => document.fonts.ready)
+  const rest = { search: await look(page, SEARCH), bell: await look(page, BELL) }
+  assert.deepEqual(rest.bell, rest.search, 'at rest')
+
+  await page.hover(SEARCH)
+  const searchHover = await look(page, SEARCH)
+  await page.hover(BELL)
+  const bellHover = await look(page, BELL)
+  assert.notEqual(searchHover.background, rest.search.background, 'the search fills under the pointer')
+  assert.deepEqual(bellHover, searchHover, 'under the pointer')
+
+  await page.mouse.move(0, 700)
+  // The keyboard's focus: Tab from the wordmark reaches the search, then the bell.
+  await page.focus('.ik-app__home--bar')
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate((s) => document.activeElement === document.querySelector(s), SEARCH), true, 'Tab reaches the search')
+  const searchFocus = await look(page, SEARCH)
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate((s) => document.activeElement === document.querySelector(s), BELL), true, 'then the bell')
+  const bellFocus = await look(page, BELL)
+  assert.match(searchFocus.outline, /^solid 2px/, 'the search shows a ring')
+  assert.deepEqual(bellFocus, searchFocus, 'with the keyboard\'s focus')
+  await page.close()
+})

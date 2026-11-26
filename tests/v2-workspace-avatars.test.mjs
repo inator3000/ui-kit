@@ -118,15 +118,30 @@ test("General: a chosen file is cropped in a rounded square and sent to the work
   assert.deepEqual(changed, [PICTURE])
 })
 
-test('General: with a picture it is shown, and Remove removes it from the workspace', async () => {
+/** Clicks Remove and answers the kit's question (the browser's confirm() with no ConfirmHost); returns what it asked. */
+async function removeAnswering(answer) {
+  const asked = []
+  const real = window.confirm
+  window.confirm = message => (asked.push(message), answer)
+  try {
+    button('Remove').click()
+    await settle()
+  } finally {
+    window.confirm = real
+  }
+  return asked
+}
+
+test('General: with a picture it is shown, and Remove removes it from the workspace once confirmed', async () => {
   const transport = api()
   const changed = []
   withImages(createAuthedImages(transport), general(transport, { avatarUrl: PICTURE, onAvatarChanged: url => changed.push(url) }))
   await settle()
   assert.equal(pictureRow().querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
   assert.ok(transport.requests.some(r => r.path === '/workspaces/w1/avatar/abcdef0123456789' && r.responseType === 'blob'), 'loaded with the API credentials')
-  button('Remove').click()
-  await settle()
+  const asked = await removeAnswering(true)
+  assert.equal(asked.length, 1, 'asked once')
+  assert.match(asked[0], /^Remove the workspace’s avatar\?/)
   assert.ok(transport.requests.some(r => r.method === 'DELETE' && r.path === '/workspaces/w1/avatar'))
   assert.deepEqual(changed, [null])
 })
@@ -262,7 +277,6 @@ test('an upload whose path is a getter sends to the workspace in use when it is 
   await settle()
   current.value = 'w2'
   await settle()
-  button('Remove').click()
-  await settle()
+  await removeAnswering(true)
   assert.deepEqual(transport.requests.filter(r => r.method === 'DELETE').map(r => r.path), ['/workspaces/w2/avatar'])
 })
