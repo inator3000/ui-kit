@@ -335,3 +335,31 @@ test('a text fitted in a fallback face is fitted again when its face loads, even
     await kit.close()
   }
 })
+
+test('a toast with an action shows it as a button before the ×; pressed, the action runs once and the toast goes', { skip }, async () => {
+  await set('toaster', true)
+  await settle()
+  await page.evaluate(() => {
+    const { fixture } = window
+    fixture.showToast('success', 'Edited 12 things', { action: { label: 'Undo', run: () => { fixture.undone.value += 1 } } })
+  })
+  await settle()
+  const shown = await page.evaluate(() => {
+    const toast = document.querySelector('.ik-toast')
+    const parts = Array.from(toast.querySelectorAll('button')).map(button => button.className)
+    return { label: toast.querySelector('.ik-toast__action')?.textContent, parts, duration: window.fixture.toasts[0].duration, least: window.fixture.TOAST_ACTION_DURATION }
+  })
+  assert.equal(shown.label, 'Undo')
+  assert.deepEqual(shown.parts, ['ik-toast__action', 'ik-toast__close'], 'the action, then the ×')
+  assert.ok(shown.duration >= shown.least && shown.least >= 8000, 'it stands long enough to reach the button')
+  await page.click('.ik-toast__action')
+  await settle()
+  assert.equal(await page.evaluate(() => window.fixture.undone.value), 1, 'the action ran once')
+  assert.equal(await count(), 0, 'and the toast went')
+
+  // Without an action: no button but the ×, and the tone's own duration.
+  await page.evaluate(() => { window.fixture.showToast('success', 'Saved') })
+  await settle()
+  assert.equal(await page.evaluate(() => document.querySelector('.ik-toast__action')), null)
+  assert.equal(await page.evaluate(() => window.fixture.toasts[0].duration), 4000)
+})

@@ -3,6 +3,7 @@
 // raises an error toast, and `dirty` makes Escape ask "Discard changes?"
 // (a ConfirmDialog, a modal dialog of its own over the form).
 import { createApp, h, ref } from 'vue'
+import * as v2 from '../../dist/v2.js'
 import { Button, Modal, ModalFooter, Toaster, clearToasts, showToast, toasts } from '../../dist/v2.js'
 
 createApp({
@@ -10,7 +11,8 @@ createApp({
     const open = ref(false)
     const dirty = ref(false)
     const toaster = ref(false)
-    window.fixture = { open, dirty, toaster, showToast, clearToasts, toasts }
+    const undone = ref(0)
+    window.fixture = { open, dirty, toaster, undone, showToast, clearToasts, toasts, TOAST_ACTION_DURATION: v2.TOAST_ACTION_DURATION }
     return () => h('div', { style: { padding: '16px', minHeight: '100vh', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h(Modal, {
