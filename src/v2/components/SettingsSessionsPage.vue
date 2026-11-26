@@ -45,7 +45,7 @@
 // fails is said where it failed: a list that could not load in a notice with
 // Try again (never "no sessions"), a sign-out in a toast, the row kept.
 import { computed, onMounted, ref, shallowRef } from 'vue'
-import type { KitBrowserSession, KitSessionRoutes } from '../../api/kit-routes'
+import type { KitBrowserSession, KitSessionRoutes } from '../credentials/sessions'
 import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
 import { icons, navIcons } from '../icons/icons'

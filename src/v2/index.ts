@@ -299,6 +299,7 @@ export { default as SettingsRegistrationPage } from './components/SettingsRegist
 export { default as SettingsTokensPage } from './components/SettingsTokensPage.vue'
 export { default as SettingsInvitesPage } from './components/SettingsInvitesPage.vue'
 export { default as SettingsSessionsPage } from './components/SettingsSessionsPage.vue'
+export type { KitBrowserSession, KitSessionRoutes } from './credentials/sessions'
 export { default as SettingsHeadParts } from './components/SettingsHeadParts.vue'
 export { default as SettingsListTools } from './components/SettingsListTools.vue'
 export { useRowSelection } from './settings/useRowSelection'

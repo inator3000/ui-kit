@@ -14,7 +14,9 @@ import type {
   KitRegistration,
 } from '../v2/credentials/admin'
 import type { EntityId } from '../types'
+import type { KitBrowserSession, KitSessionRoutes } from '../v2/credentials/sessions'
 
+export type { KitBrowserSession, KitSessionRoutes }
 export type {
   KitAdminSettings,
   KitAdminUser,
@@ -66,27 +68,6 @@ export interface KitInvite {
   revoked_at?: string | null
 }
 
-/**
- * One live browser session of the signed-in account as backend-kit 2.10+
- * lists it (`BrowserSessionOut`). `current` is the session the request came
- * from ("This device"); `last_active_at` its last sign-in or refresh. The
- * browser, system, device and address are `null` for a session the server
- * could not describe (an application without `BrowserSessionClientMixin`, or
- * a session from before it, until its next refresh).
- */
-export interface KitBrowserSession {
-  id: string
-  current: boolean
-  created_at: string
-  last_active_at: string
-  expires_at?: string
-  ip_address?: string | null
-  user_agent?: string | null
-  browser?: string | null
-  os?: string | null
-  device?: 'desktop' | 'mobile' | 'tablet' | null
-}
-
 /** A request can be given up: the credential managers pass their signal here. */
 export interface KitRouteContext {
   signal?: AbortSignal
@@ -100,15 +81,6 @@ export interface KitTokenRoutes<Token extends KitApiToken = KitApiToken> {
     reveal: { token: string, meta: TokenRevealMeta }
   }>
   revoke: (token: { id: EntityId }, context?: KitRouteContext) => Promise<unknown>
-}
-
-/** backend-kit's `/auth/sessions` (2.10.0+), in the shape `SettingsSessionsPage` takes. */
-export interface KitSessionRoutes {
-  list: (context?: KitRouteContext) => Promise<KitBrowserSession[]>
-  /** Signs one session out; the calling one's id signs this browser out. */
-  revoke: (session: Pick<KitBrowserSession, 'id'>, context?: KitRouteContext) => Promise<unknown>
-  /** Signs out every session but the calling one. */
-  revokeOthers: (context?: KitRouteContext) => Promise<{ ok: boolean, revoked: number }>
 }
 
 export interface KitInviteRoutes {
