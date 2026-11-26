@@ -138,6 +138,38 @@ test('a control in a row under the held header, reached with Shift+Tab, shows wi
   await scrollTo(desktop, 0, 0)
 })
 
+// The control the table draws itself: a row's selection checkbox. The
+// browser's focus scroll targets the element that takes the focus, so that
+// element must cover the box that is drawn and ringed.
+test('a row\'s selection checkbox under the held header, reached with Shift+Tab, shows with its ring below the header', { skip }, async () => {
+  await desktop.evaluate(() => { window.state.selecting = true })
+  await desktop.waitForTimeout(250)
+  await scrollTo(desktop, 0, 600)
+  await region(desktop).evaluate(el => {
+    const bottom = el.querySelector('thead th').getBoundingClientRect().bottom
+    const rows = [...el.querySelectorAll('tbody tr')]
+    const under = rows.filter(row => row.getBoundingClientRect().top < bottom - 1).at(-1)
+    under.dataset.probe = 'under'
+    rows[rows.indexOf(under) + 1].querySelector('input[type="checkbox"]').focus({ preventScroll: true })
+  })
+  await desktop.keyboard.press('Shift+Tab')
+  await desktop.waitForTimeout(100)
+  const at = await region(desktop).evaluate(el => {
+    const input = document.activeElement
+    const box = input.closest('label').querySelector('.ik-check__box').getBoundingClientRect()
+    const row = input.closest('tr')
+    const out = { probe: row?.dataset.probe ?? null, ring: box.top - 4, head: el.querySelector('thead th').getBoundingClientRect().bottom, scrolled: el.scrollTop }
+    delete row?.dataset.probe
+    return out
+  })
+  await desktop.evaluate(() => { window.state.selecting = false })
+  await desktop.waitForTimeout(150)
+  assert.equal(at.probe, 'under', 'Shift+Tab went to the checkbox in the row under the header')
+  assert.ok(at.scrolled > 0, `still scrolled down: ${at.scrolled}`)
+  assert.ok(at.ring >= at.head - 0.5, `the checkbox ring's top ${at.ring} is not under the header's bottom ${at.head}`)
+  await scrollTo(desktop, 0, 0)
+})
+
 test('a header cell taking the focus while the rows are scrolled leaves them where they are', { skip }, async () => {
   await setPins(desktop, [])
   await scrollTo(desktop, 0, 600)
