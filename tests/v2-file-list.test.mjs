@@ -170,3 +170,15 @@ test('FileDropzone without `listed` is the target alone: the application lists t
   assert.ok(document.querySelector('.ik-dropzone__target'))
   assert.equal(document.querySelectorAll('.ik-dropzone li').length, 0)
 })
+
+test('a picture is not named again beside its own name: its alt is the item\'s label, or empty', async () => {
+  await list({
+    items: [
+      { key: 'a', name: 'IMG_1.jpg', thumbnailUrl: '/photos/1/thumbnail' },
+      { key: 'b', name: 'IMG_2.jpg', thumbnailUrl: '/photos/2/thumbnail', label: 'Lamp, photo 2' },
+    ],
+  })
+  const [plain, labelled] = rows().map(row => row.querySelector('img'))
+  assert.equal(plain.getAttribute('alt'), '')
+  assert.equal(labelled.getAttribute('alt'), 'Lamp, photo 2')
+})

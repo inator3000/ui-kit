@@ -98,3 +98,11 @@ test('the compact dropzone is one row as wide as the list, on a desktop and on a
     assert.ok(Math.abs(zone.width - list.width) < 1, 'as wide as the list')
   }
 })
+
+test('a photo the browser cannot draw shows the document glyph, not a broken picture', { skip }, async () => {
+  await desktop.evaluate(() => { window.state.odd = true })
+  await until(desktop, () => document.querySelectorAll('#odd-list li').length, 2)
+  await until(desktop, () => document.querySelectorAll('#odd-list li .ik-file-list__glyph').length, 2)
+  const broken = await desktop.evaluate(() => [...document.querySelectorAll('#odd-list li img')].filter(img => img.complete && img.naturalWidth === 0).length)
+  assert.equal(broken, 0)
+})
