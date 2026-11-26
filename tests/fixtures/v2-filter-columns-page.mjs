@@ -8,7 +8,8 @@ import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import { Card, CardContent, FilterColumn, FilterField, FilterToolbar, Select } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
-const fixture = reactive({ search: '', showFilters: false })
+// `fixture.columns`: 1 leaves the second column out (one behind a `v-if`).
+const fixture = reactive({ search: '', showFilters: false, columns: 2 })
 window.fixture = fixture
 
 const options = [{ value: 'a', label: 'One' }, { value: 'b', label: 'Two' }]
@@ -37,7 +38,7 @@ createApp({
           select('tag', 'Tag'),
           h(FilterField, { label: 'Only', group: true }, () => [check('incomplete', 'Incomplete'), check('photo', 'With photo')]),
         ]),
-        h(FilterColumn, { id: 'column-b' }, () => [
+        fixture.columns === 2 && h(FilterColumn, { id: 'column-b' }, () => [
           pair('price', 'Price', 'number'),
           pair('bought', 'Bought'),
           pair('warranty', 'Warranty'),

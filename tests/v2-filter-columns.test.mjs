@@ -8,7 +8,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // the keyboard goes down the first column, then down the second; in a
 // window too short for it the panel scrolls inside and stays on screen; on
 // a phone the sheet is one column, the second's fields under the first's,
-// 12px apart as any two. Needs layout and the top layer, so Chromium.
+// 12px apart as any two. A lone FilterColumn (the other behind a `v-if`)
+// is a one-column panel, 320px as any. Needs layout and the top layer, so
+// Chromium.
 let page
 before(async () => {
   if (skip) return
@@ -22,9 +24,9 @@ const rects = selector => page.$$eval(selector, nodes => nodes.map(n => n.getBou
 const settle = () => page.waitForTimeout(300)
 const PANEL = '#toolbar .ik-filter-toolbar__panel'
 
-async function open(viewport) {
+async function open(viewport, columns = 2) {
   await page.setViewportSize(viewport)
-  await page.evaluate(async () => { window.fixture.showFilters = false; await window.settle() })
+  await page.evaluate(async (n) => { window.fixture.showFilters = false; window.fixture.columns = n; await window.settle() }, columns)
   await page.keyboard.press('Escape')
   await settle()
   await page.click('#toolbar .ik-filter-toolbar__button')
@@ -114,4 +116,15 @@ test('on a phone the sheet is one column: the second column\'s fields under the 
   near(b.top - a.bottom, 12, 'the second column 12px under the first')
   const fit = await page.$eval('dialog[open] .ik-filter-toolbar__fields', el => el.scrollWidth <= el.clientWidth)
   assert.ok(fit, 'no sideways scroll')
+})
+
+test('a lone FilterColumn (the other one left out) is a one-column panel: 320px, the column across it', { skip }, async () => {
+  await open({ width: 1280, height: 900 }, 1)
+  const panel = await rect(PANEL)
+  near(panel.width, 320, '320px wide')
+  const a = await rect('#column-a')
+  const fields = await rect('#toolbar .ik-filter-toolbar__fields')
+  near(a.left, fields.left, 'the column starts where the fields do')
+  near(a.width, fields.width, 'and takes their whole width')
+  assert.equal(await page.$('#column-b'), null)
 })
