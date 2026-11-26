@@ -44,7 +44,7 @@
                 :options="workspaceOptions"
                 align="start"
                 :label="activeWorkspaceName"
-                variant="quiet"
+                variant="ghost"
                 size="small"
                 :aria-label="switchWorkspaceLabel"
               >
@@ -149,7 +149,7 @@
                   :options="workspaceOptions"
                   align="start"
                   :label="activeWorkspaceName"
-                  variant="quiet"
+                  variant="ghost"
                   size="small"
                   :aria-label="switchWorkspaceLabel"
                 >
@@ -801,12 +801,6 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
 .ik-settings-dialog__switcher {
   display: flex;
   margin: 4px 0 2px;
-}
-
-/* No quiet frame (2.17.0): the switcher is a row of this nav, like the rows
-   under it, not an action beside one. Three classes, over the quiet rule's two. */
-.ik-settings-dialog__switcher .ik-action-menu__trigger.ik-button {
-  border-color: transparent;
 }
 
 .ik-settings-dialog__switcher .ik-action-menu__trigger {

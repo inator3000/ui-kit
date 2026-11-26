@@ -200,9 +200,11 @@ const props = withDefaults(defineProps<{
   title?: string
   /**
    * The button's look; `soft` as any other secondary action, `quiet` at a
-   * row's end. Unset, a ⋮ in a `PageHeader`'s actions is `quiet`, any other `soft`.
+   * row's end, `ghost` for a labelled trigger in a heading or a bar (a saved
+   * search's "Custom search ▾"). Unset, a ⋮ in a `PageHeader`'s actions is
+   * `quiet`, any other `soft`.
    */
-  variant?: 'primary' | 'soft' | 'quiet'
+  variant?: 'primary' | 'soft' | 'quiet' | 'ghost'
   size?: 'small' | 'medium' | 'large'
   disabled?: boolean
   /** The sheet's last row on a phone, which closes it. */

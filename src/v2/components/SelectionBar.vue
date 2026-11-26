@@ -14,7 +14,7 @@
           <strong class="ik-selection-bar__fit" :data-reserve="countText(9999)">{{ countText(count) }}</strong>
           <span v-if="loadedOf" class="ik-selection-bar__fit ik-selection-bar__scope" :data-reserve="fourDigits(loadedOf)">{{ loadedOf }}</span>
         </span>
-        <Button v-if="pickAllShown" size="small" variant="quiet" :disabled="busy" @click="emit('pickAll', !allPicked)">
+        <Button v-if="pickAllShown" size="small" variant="ghost" :disabled="busy" @click="emit('pickAll', !allPicked)">
           <span class="ik-selection-bar__fit" :data-reserve="pickAllRoom">{{ pickAllText }}</span>
         </Button>
       </div>

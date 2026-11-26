@@ -62,6 +62,14 @@
 // - `quiet` (a thin frame and no fill at rest; an action shown as its icon
 //   alone has neither): whatever is secondary beside a row's soft (or
 //   primary) button, and an action shown as its icon alone.
+// - `ghost` (no frame and no fill at rest, a quiet button's fill under the
+//   pointer and while pressed or open): a text-like trigger that stands in
+//   a heading or a bar, not beside a row's action: a saved search's
+//   "Custom search ▾" over a list, a selection bar's "Select all 214", the
+//   settings nav's Workspace switcher. The rule: quiet (framed) for an
+//   action in a row or a card, ghost (frameless) for an inline trigger in
+//   a heading or a toolbar. A ghost is exactly a quiet button's size, so
+//   one swapped for the other moves nothing.
 // - A destructive action in a row (Remove, Unlink, Sign out, Revoke, Delete)
 //   is always `quiet` with `tone="danger"`. One that cannot be undone asks
 //   first (a `ConfirmDialog`, or a dialog of its own); one with an easy way
@@ -72,14 +80,15 @@
 // (Revoke N, Remove N and Delete N primary in the danger tone, Disable N
 // soft), each asking first.
 //
-// `tone="danger"` colours a soft or quiet button red on hover and while
-// pressed, and a primary one red at rest. The rendered element carries its
-// look as `ik-button--{primary|soft|quiet}` and `ik-button--{neutral|danger}`.
+// `tone="danger"` colours a soft, quiet or ghost button red on hover and
+// while pressed, and a primary one red at rest. The rendered element carries
+// its look as `ik-button--{primary|soft|quiet|ghost}` and
+// `ik-button--{neutral|danger}`.
 // `loading` shows a spinner in the
 // icon's place and makes the button inert; its width keeps the label's.
 // Without a `variant` a button is `soft`, and one shown as its icon alone
-// in a `PageHeader`'s actions `quiet`. A quiet button is filled a little
-// under the pointer and more while pressed, or while the menu it opens is
+// in a `PageHeader`'s actions `quiet`. A quiet or ghost button is filled a
+// little under the pointer and more while pressed, or while the menu it opens is
 // open (`aria-haspopup` with `aria-expanded="true"`). Every look shows a
 // press: while held, a firmer fill and frame than under the pointer, and the
 // button sinks to 97% (not with reduced motion: then the fill alone).
@@ -91,7 +100,7 @@ import { RouterLink, type RouteLocationRaw } from 'vue-router'
 import '../styles/tokens.css'
 
 const props = withDefaults(defineProps<{
-  variant?: 'primary' | 'soft' | 'quiet'
+  variant?: 'primary' | 'soft' | 'quiet' | 'ghost'
   tone?: 'neutral' | 'danger'
   /**
    * 28px, 32px or 36px tall; a modal's footer sets `large`, a phone sheet's 44px.
@@ -281,6 +290,16 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   border-color: var(--color-border-strong, rgba(255, 255, 255, .16));
 }
 
+/* ghost: a quiet button without its frame (the quiet look before 2.17.0),
+   for a trigger that is part of a heading or a bar: no frame and no fill
+   at rest, the label reading as the line's own text. Its border stays,
+   transparent, so it is a quiet button's size; the hover, press and open
+   fills below are quiet's. */
+.ik-button--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
 /* primary: the brand colour, tinted at rest and filled under the pointer.
    The tint is the brand at 12% over whatever the button sits on (a card, a
    modal, the canvas), not over the card's colour wherever it is. */
@@ -308,7 +327,8 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 }
 
 .ik-button--soft.ik-button--danger,
-.ik-button--quiet.ik-button--danger {
+.ik-button--quiet.ik-button--danger,
+.ik-button--ghost.ik-button--danger {
   --ik-button-focus: var(--ik-button-danger);
 }
 
@@ -318,7 +338,8 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
     background: rgba(255, 255, 255, .075);
   }
 
-  .ik-button--quiet:hover:not(:disabled, [aria-disabled="true"]) {
+  .ik-button--quiet:hover:not(:disabled, [aria-disabled="true"]),
+  .ik-button--ghost:hover:not(:disabled, [aria-disabled="true"]) {
     background: rgba(255, 255, 255, .055);
   }
 
@@ -340,7 +361,8 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
     color: var(--ik-button-danger);
   }
 
-  .ik-button--quiet.ik-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
+  .ik-button--quiet.ik-button--danger:hover:not(:disabled, [aria-disabled="true"]),
+  .ik-button--ghost.ik-button--danger:hover:not(:disabled, [aria-disabled="true"]) {
     background: color-mix(in srgb, var(--ik-button-danger) 13%, transparent);
     color: var(--ik-button-danger);
   }
@@ -366,10 +388,12 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   color: var(--ik-button-danger);
 }
 
-/* quiet, pressed, or with its menu open: a firmer fill than under the
-   pointer (after the hover, which it outweighs while both hold). */
+/* quiet or ghost, pressed, or with its menu open: a firmer fill than under
+   the pointer (after the hover, which it outweighs while both hold). */
 .ik-button--quiet:active:not(:disabled, [aria-disabled="true"]),
-.ik-button--quiet[aria-haspopup][aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
+.ik-button--quiet[aria-haspopup][aria-expanded="true"]:not(:disabled, [aria-disabled="true"]),
+.ik-button--ghost:active:not(:disabled, [aria-disabled="true"]),
+.ik-button--ghost[aria-haspopup][aria-expanded="true"]:not(:disabled, [aria-disabled="true"]) {
   background: rgba(255, 255, 255, .1);
 }
 
@@ -380,14 +404,15 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   background: rgba(255, 255, 255, .12);
 }
 
-/* A red soft or quiet one pressed: the red a step past its hover. */
+/* A red soft, quiet or ghost one pressed: the red a step past its hover. */
 .ik-button--soft.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
   border-color: color-mix(in srgb, var(--ik-button-danger) 72%, transparent);
   background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
   color: var(--ik-button-danger);
 }
 
-.ik-button--quiet.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
+.ik-button--quiet.ik-button--danger:active:not(:disabled, [aria-disabled="true"]),
+.ik-button--ghost.ik-button--danger:active:not(:disabled, [aria-disabled="true"]) {
   background: color-mix(in srgb, var(--ik-button-danger) 22%, transparent);
   color: var(--ik-button-danger);
 }
