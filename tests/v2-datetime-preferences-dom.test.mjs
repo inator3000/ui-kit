@@ -63,7 +63,7 @@ const prefsHints = () => Object.fromEntries([...document.querySelectorAll('.ik-d
   row.querySelector('.ik-settings-row__description')?.textContent.trim() ?? '',
 ]))
 
-test('on Auto a row\'s hint says what Auto is here and where it comes from; a chosen value has no hint', async t => {
+test('on Auto a row\'s hint says what Auto is here and where it comes from', async t => {
   const language = Object.getOwnPropertyDescriptor(navigator, 'language')
   t.after(() => (language ? Object.defineProperty(navigator, 'language', language) : delete navigator.language))
   Object.defineProperty(navigator, 'language', { value: 'en-US', configurable: true })
@@ -72,7 +72,7 @@ test('on Auto a row\'s hint says what Auto is here and where it comes from; a ch
   const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone
   mounted = mount(DateTimePreferencesGroup)
   await settle()
-  let hints = prefsHints()
+  const hints = prefsHints()
   assert.match(hints['Date format'], /^Now: /)
   assert.equal(hints.Time, `Auto: ${clock}, from browser's language`)
   assert.equal(hints['First day of the week'], 'Auto: Sunday, from browser\'s language')
@@ -82,14 +82,7 @@ test('on Auto a row\'s hint says what Auto is here and where it comes from; a ch
   mounted = mount(DateTimePreferencesGroup)
   await settle()
   assert.equal(prefsHints()['First day of the week'], 'Auto: Monday, from browser\'s language')
-  const prefs = useDateTimePreferences()
-  prefs.time.value = '24h'
-  prefs.weekStart.value = 'sat'
-  prefs.timeZone.value = 'Pacific/Kiritimati'
-  await settle()
-  hints = prefsHints()
-  assert.match(hints['Date format'], /^Now: /)
-  assert.deepEqual([hints.Time, hints['First day of the week'], hints['Time zone']], ['', '', ''])
+  // A chosen value shows no hint, its line kept: v2-datetime-preferences-layout-browser.test.mjs, where it is seen.
 })
 
 test('picking a date format there changes how the page writes dates', async () => {

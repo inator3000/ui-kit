@@ -50,3 +50,51 @@ test('at 390px Date format\'s and Time zone\'s fields go under their names, as w
     assert.ok(row.control.width > 300, `${row.name}: wider than the desktop field ${JSON.stringify(row)}`)
   }
 })
+
+// Time, First day of the week and Time zone hint what Auto is only while
+// on Auto, and the hint's line stays when a value is chosen: the card is
+// one height whichever is picked, so switching Auto ↔ 24h does not move
+// the rows under it. A chosen value still shows no hint.
+const shape = page => page.evaluate(() => ({
+  card: document.querySelector('.ik-datetime-prefs').getBoundingClientRect().height,
+  rows: Object.fromEntries([...document.querySelectorAll('.ik-datetime-prefs .ik-settings-row')].map(row => [
+    row.querySelector('.ik-settings-row__label').textContent.trim(),
+    { height: row.getBoundingClientRect().height, hint: row.querySelector('.ik-settings-row__description')?.innerText.trim() ?? '' },
+  ])),
+}))
+
+for (const width of [1280, 390]) {
+  test(`at ${width}px choosing a value instead of Auto (or back) keeps the Preferences card's height; only Auto has a hint`, { skip }, async () => {
+    const page = await openPage('../fixtures/datetime-preferences-page.mjs', {
+      viewport: { width, height: 900 }, locale: 'en-US', timezoneId: 'America/Argentina/Buenos_Aires',
+    })
+    await page.waitForSelector('.ik-datetime-prefs .ik-combo')
+    const auto = await shape(page)
+    assert.match(auto.rows.Time.hint, /^Auto: 12h, from browser's language$/)
+    assert.equal(auto.rows['First day of the week'].hint, 'Auto: Sunday, from browser\'s language')
+    const zone = await page.evaluate(() => new Intl.DateTimeFormat().resolvedOptions().timeZone)
+    assert.equal(auto.rows['Time zone'].hint, `Auto: ${zone}, from this device`)
+    const steps = [
+      ['Time', () => page.getByRole('radio', { name: '24h' }).click()],
+      ['First day of the week', () => page.getByRole('radio', { name: 'Mon' }).click()],
+      ['Time zone', async () => {
+        await page.getByRole('combobox', { name: 'Time zone' }).fill('Kiritimati')
+        await page.getByRole('option', { name: 'Pacific/Kiritimati' }).click()
+      }],
+    ]
+    for (const [name, choose] of steps) {
+      await choose()
+      await page.evaluate(() => new Promise(requestAnimationFrame))
+      const chosen = await shape(page)
+      assert.equal(chosen.rows[name].hint, '', `${name}: a chosen value has no hint`)
+      assert.equal(chosen.rows[name].height, auto.rows[name].height, `${name}: the row keeps its height ${JSON.stringify({ auto: auto.rows[name], chosen: chosen.rows[name] })}`)
+      assert.equal(chosen.card, auto.card, `${name}: the card keeps its height`)
+    }
+    await page.getByRole('radio', { name: 'Auto' }).first().click()
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    const back = await shape(page)
+    assert.equal(back.rows.Time.hint, auto.rows.Time.hint, 'back on Auto, the hint is back')
+    assert.equal(back.card, auto.card, 'back on Auto, the card keeps its height')
+    await page.close()
+  })
+}
