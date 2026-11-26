@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## 2.19.0 — 2026-11-26
+
+A minor release: Settings → Notifications' events become a table with a head
+row and an All box per channel. **Visible** wherever an application shows
+`NotificationPreferences`.
+
+### Changed
+
+- `NotificationPreferences`: the channel names move out of every row into a
+  head row, **App · Push · ntfy**, each with an ⓘ saying where it goes (App:
+  the bell in this app; Push: the browsers and phones under Devices; ntfy:
+  the user's own topic). The rows' boxes are bare, one column per channel,
+  each named "<event> via <channel>" ("Maintenance due via Push") for a
+  screen reader. On a 360px phone the three columns fit beside the names
+  with nothing scrolling sideways.
+
+### Added
+
+- An **All** box under each column head ("All events via Push"): on when
+  every event has the channel, off when none does, mixed (a dash) when some
+  do. Pressing it turns the whole column on (from mixed or off) or off (from
+  on) in one save of every event. ntfy's waits for a topic URL, as its boxes
+  do.
+- Labels `all`, `allVia`, `eventVia`, `about`, `channelInbox`, `channelPush`,
+  `channelNtfy` and their `…Hint`s.
+
+### Upgrading
+
+- A test that found a channel box by its visible label ("Push") finds it by
+  its name now: `input[aria-label="Daily maintenance digest via Push"]`, or
+  `getByRole('checkbox', { name: '… via Push' })`. The head is App, not the
+  server's "In app".
+- Nothing else to change: the routes and the saved body of a single box are
+  as before.
+
 ## 2.18.0 — 2026-11-26
 
 A minor release: a toast can carry one action, such as Undo.
