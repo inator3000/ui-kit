@@ -72,6 +72,17 @@ test('each date format and clock, a chosen 12-hour clock included', () => {
   assert.equal(formatTime('2026-10-24T09:05:00Z', { ...en, preference: { time: '24h' } }), '09:05')
 })
 
+test('a short day: this year\'s without its year, with no dot after the month; another year\'s in full', () => {
+  const now = Date.parse(afternoon)
+  const short = (value, date) => formatShortDay(value, { ...en, preference: { date }, now })
+  assert.equal(short('2026-10-03', 'dotted'), '03.10')
+  assert.equal(short('2026-11-20T09:00:00Z', 'dotted'), '20.11')
+  assert.equal(short('2025-10-03', 'dotted'), '03.10.2025')
+  assert.equal(short('2026-10-03', 'named'), '3 Oct')
+  assert.equal(short('2025-10-03', 'named'), '3 Oct 2025')
+  assert.equal(short('2026-10-03', 'iso'), '2026-10-03')
+})
+
 test('Auto follows the locale', () => {
   const auto = locale => formatDateTime(afternoon, { locale, timeZone: 'UTC', preference: { date: 'auto', time: 'auto' } })
   assert.equal(auto('en-US'), 'Oct 24, 2026, 3:05 PM')
