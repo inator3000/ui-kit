@@ -2,10 +2,12 @@ import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 
+const { h } = await import('vue')
+
 // Settings → Account has a Preferences group out of the box, and what is
 // picked there is what the page writes; the kit's calendar starts its week
 // on the chosen day.
-const { SettingsAccountPage, DateCalendar, DateTimePreferencesGroup, useDateTimePreferences, connectAccountPreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey, dayRange } = await loadModule('/dist/v2.js')
+const { SettingsAccountPage, SettingsRow, Toggle, DateCalendar, DateTimePreferencesGroup, useDateTimePreferences, connectAccountPreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey, dayRange } = await loadModule('/dist/v2.js')
 after(closeDom)
 
 let mounted
@@ -36,6 +38,27 @@ test('Settings → Account has a Preferences group, unless the application turns
   mounted = mount(SettingsAccountPage, { user: { name: 'misaka' }, preferences: false })
   await settle()
   assert.ok(!groupTitles().includes('Preferences'))
+})
+
+// An application's own preference (a scanner's sound) is a row of the same
+// Preferences group, after the kit's rows: one group, not a second one
+// named alike. Turned off, the kit's rows go and the application's stay.
+test("an application's own preference rows sit in the Preferences group, after the kit's", async () => {
+  const sound = () => h(SettingsRow, { label: 'Scanner sound', controlId: 'sound' }, () => h(Toggle, { id: 'sound' }))
+  const preferenceGroups = () => [...document.querySelectorAll('.ik-settings-group')].filter(group => group.textContent.includes('Preferences'))
+  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'misaka' } }, { preferences: sound }) })
+  await settle()
+  assert.equal(groupTitles().filter(title => title === 'Preferences').length, 1, groupTitles().join(', '))
+  const labels = [...document.querySelectorAll('.ik-datetime-prefs .ik-settings-row')].map(row => row.textContent)
+  assert.ok(labels.at(-1).includes('Scanner sound'), labels.join(' | '))
+  assert.ok(labels.some(text => text.includes('Time zone')))
+  mounted.unmount()
+  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'misaka' }, preferences: false }, { preferences: sound }) })
+  await settle()
+  assert.equal(groupTitles().filter(title => title === 'Preferences').length, 1, groupTitles().join(', '))
+  const group = preferenceGroups().at(-1)
+  assert.ok(group.textContent.includes('Scanner sound'))
+  assert.ok(!group.textContent.includes('Date format'))
 })
 
 test('the Preferences group has no line under its heading, signed in or not; an application can still give one', async () => {
