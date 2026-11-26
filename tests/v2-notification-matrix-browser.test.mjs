@@ -23,6 +23,7 @@ const layout = page => page.evaluate(() => {
       copy: box(group.closest('.ik-row').querySelector('.ik-row__content')),
       copyText: [...group.closest('.ik-row').querySelectorAll('.ik-row__content *')].filter(one => one.children.length === 0 && one.textContent.trim()).map(box),
       boxes: [...group.querySelectorAll('input[type="checkbox"]')].map(shown),
+      hits: [...group.querySelectorAll('input[type="checkbox"]')].map(input => box(input.closest('label'))),
     }))
   const heads = ['App', 'Push', 'ntfy'].map(name => box(document.querySelector(`button[aria-label="About ${name}"]`)))
   const all = ['App', 'Push', 'ntfy'].map(name => shown(named(`All events via ${name}`)))
@@ -47,6 +48,7 @@ async function check(viewport) {
     for (const [index, shown] of row.boxes.entries()) {
       assert.ok(Math.abs(centre(shown) - centre(at.all[index])) <= 1, `${row.name}: box ${index} under its column (${centre(shown)} vs ${centre(at.all[index])})`)
       assert.ok(shown.right <= at.width, `${row.name}: box ${index} on screen`)
+      assert.ok(row.hits[index].bottom - row.hits[index].top >= 24, `${row.name}: box ${index} is hit 24px tall at the least`)
     }
     for (const text of row.copyText) assert.ok(text.right <= row.boxes[0].left, `${row.name}: its words end before the first box`)
   }
@@ -98,9 +100,13 @@ test('on a touch screen the ⓘ is hit a little outside its glyph', { skip }, as
   const hits = await page.evaluate(() => {
     const trigger = document.querySelector('button[aria-label="About Push"]')
     const one = trigger.getBoundingClientRect()
-    return [[one.left + one.width / 2, one.top - 6], [one.right + 6, one.top + one.height / 2]]
+    const hitsTrigger = [[one.left + one.width / 2, one.top - 6], [one.right + 6, one.top + one.height / 2]]
       .map(([x, y]) => document.elementFromPoint(x, y)?.closest('button') === trigger)
+    // The ⓘ stops short of the All box's cell under it.
+    const all = document.querySelector('input[aria-label="All events via Push"]').closest('label')
+    const top = all.getBoundingClientRect()
+    return [...hitsTrigger, document.elementFromPoint(one.left + one.width / 2, top.top + 1)?.closest('label') === all]
   })
-  assert.deepEqual(hits, [true, true])
+  assert.deepEqual(hits, [true, true, true])
   await page.close()
 })
