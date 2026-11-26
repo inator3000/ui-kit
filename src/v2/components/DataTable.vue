@@ -572,11 +572,12 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 }
 
 /* A row or a control in it brought into view (a list's keys, a Tab) stops
-   below the held header, not under it. A margin on the rows' contents, not
-   scroll-padding on the box: that would scroll the box when a header cell
-   itself takes the focus. */
+   below the held header with its focus ring (the kit's: a 2px outline 2px
+   outside, list-keys.css), not under it. A margin on the rows' contents,
+   not scroll-padding on the box: that would scroll the box when a header
+   cell itself takes the focus. */
 .ik-data-table--bounded tbody * {
-  scroll-margin-top: var(--ik-data-table-head-height, 0px);
+  scroll-margin-top: calc(var(--ik-data-table-head-height, 0px) + 4px);
 }
 
 @media (max-width: 640px) {
