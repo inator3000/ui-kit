@@ -110,6 +110,9 @@ test('a photo the browser cannot draw shows the document glyph, not a broken pic
 })
 
 test('a row whose picture failed shows the new one its item gets under the same key', { skip }, async () => {
+  // On its own as after the test before: the odd list shown, its broken thumbnail failed first.
+  await desktop.evaluate(() => { window.state.odd = true })
+  await until(desktop, () => document.querySelectorAll('#odd-list li .ik-file-list__glyph').length, 2)
   await desktop.evaluate(() => window.mendOdd())
   await until(desktop, () => {
     const img = document.querySelectorAll('#odd-list li')[1]?.querySelector('img')
