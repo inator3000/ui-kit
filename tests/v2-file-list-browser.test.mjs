@@ -105,4 +105,17 @@ test('a photo the browser cannot draw shows the document glyph, not a broken pic
   await until(desktop, () => document.querySelectorAll('#odd-list li .ik-file-list__glyph').length, 2)
   const broken = await desktop.evaluate(() => [...document.querySelectorAll('#odd-list li img')].filter(img => img.complete && img.naturalWidth === 0).length)
   assert.equal(broken, 0)
+  // The openable one too: no Open button over a picture that is not there.
+  assert.equal(await desktop.evaluate(() => document.querySelectorAll('#odd-list li button').length), 0)
+})
+
+test('a row whose picture failed shows the new one its item gets under the same key', { skip }, async () => {
+  await desktop.evaluate(() => window.mendOdd())
+  await until(desktop, () => {
+    const img = document.querySelectorAll('#odd-list li')[1]?.querySelector('img')
+    return !!img && img.complete && img.naturalWidth > 0
+  }, true)
+  assert.equal(await desktop.evaluate(() => document.querySelectorAll('#odd-list li')[1].querySelector('.ik-file-list__glyph')), null)
+  await desktop.locator('#odd-list li button[aria-label="Open broken.jpg"]').click()
+  assert.deepEqual(await desktop.evaluate(() => [...window.state.opened]), [1])
 })

@@ -37,10 +37,12 @@ const items = [
 // A photo the browser cannot draw (HEIC, TIFF in Chromium): shown on demand.
 const odd = [
   { key: 'IMG_0001.HEIC', file: new File([new Uint8Array([0, 0, 0, 24, 102, 116, 121, 112, 104, 101, 105, 99])], 'IMG_0001.HEIC', { type: 'image/heic' }) },
-  { key: 'broken.jpg', name: 'broken.jpg', type: 'image/jpeg', size: 1000, thumbnailUrl: 'data:image/jpeg;base64,AAAA' },
+  { key: 'broken.jpg', name: 'broken.jpg', type: 'image/jpeg', size: 1000, thumbnailUrl: 'data:image/jpeg;base64,AAAA', openable: true },
 ]
 
-const state = reactive({ items, moves: [], picked: [], odd: false })
+const state = reactive({ items, moves: [], picked: [], odd: false, oddItems: odd, opened: [] })
+// The broken one's thumbnail mended under the same key (an upload settling).
+window.mendOdd = () => { state.oddItems = [state.oddItems[0], { ...state.oddItems[1], thumbnailUrl: picture('#999') }] }
 window.state = state
 Object.defineProperty(state, 'order', { get: () => state.items.map(item => item.key) })
 
@@ -61,7 +63,7 @@ createApp({
       }, {
         actions: ({ item }) => h(Button, { variant: 'quiet', tone: 'danger', size: 'small', 'aria-label': `Remove ${item.key}` }, () => 'Remove'),
       }),
-      state.odd ? h(FileList, { id: 'odd-list', items: odd }) : null,
+      state.odd ? h(FileList, { id: 'odd-list', items: state.oddItems, onOpen: (index) => state.opened.push(index) }) : null,
       h(FileDropzone, {
         modelValue: [],
         'onUpdate:modelValue': (value) => { state.picked = value.map(file => file.name) },
