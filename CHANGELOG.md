@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 2.32.0 — 2026-11-27
+
+A minor release: each session in Settings → Security → Sessions says how it
+signed in, over backend-kit 2.11.0. Additive: a server without it shows the
+rows as before.
+
 ### Added
 
 - `SettingsSessionsPage`: a chip by each session's device says how it signed
