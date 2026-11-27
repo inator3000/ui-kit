@@ -3,7 +3,12 @@
 // General, a long page whose rows come a moment after it opens (as a page
 // that loads its workspace first), the last of them the Default search
 // field (`anchor: 'default-search'`, found by the search as "Default
-// search"), a group anchored `danger` after it. `window.router` the router.
+// search"), a group anchored `danger` after it; Preferences, the kit's
+// section and page (`settingsSections.preferences`,
+// `SettingsPreferencesPage`) with an application's row and group. Account's
+// Name row has a hint with a link in it (`#hint-link`) and the page a
+// `.ik-quiet-link` in a line of its own colour (`#own-link`). `window.router`
+// the router.
 import { createApp, h, onMounted, ref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import {
@@ -11,7 +16,9 @@ import {
   PageRouterView,
   SettingsDialog,
   SettingsGroup,
+  SettingsPreferencesPage,
   SettingsRow,
+  Toggle,
   TextInput,
   installModalRoutes,
   menuItem,
@@ -30,6 +37,7 @@ window.router = router
 
 const sections = [
   settingsSections.account,
+  settingsSections.preferences,
   { ...settingsSections.general, anchors: [{ key: 'default-search', label: 'Default search', keywords: ['query'] }, { key: 'currency', label: 'Default currency' }] },
 ]
 
@@ -55,9 +63,21 @@ const General = {
 
 function screen({ section }) {
   if (section === 'general') return h(General)
-  return h(SettingsGroup, { title: 'Profile' }, () => [
-    h(SettingsRow, { label: 'Name' }, () => h(TextInput, { id: 'name', modelValue: 'misaka', ariaLabel: 'Name' })),
-  ])
+  if (section === 'preferences') {
+    return h(SettingsPreferencesPage, null, {
+      preferences: () => h(SettingsRow, { label: 'Week numbers' }, () => h(Toggle, { modelValue: false, ariaLabel: 'Week numbers' })),
+      default: () => h(SettingsGroup, { title: 'Scan' }, () => [h(SettingsRow, { label: 'Scanner sound' }, () => h(Toggle, { modelValue: true, ariaLabel: 'Scanner sound' }))]),
+    })
+  }
+  return [
+    h(SettingsGroup, { title: 'Profile' }, () => [
+      h(SettingsRow, { label: 'Name' }, {
+        default: () => h(TextInput, { id: 'name', modelValue: 'misaka', ariaLabel: 'Name' }),
+        description: () => ['Times in UTC · ', h('a', { id: 'hint-link', href: '/settings/preferences#time-zone', onClick: (event) => { event.preventDefault(); router.push('/settings/preferences#time-zone') } }, 'change in Preferences')],
+      }),
+    ]),
+    h('p', { id: 'own-line', style: 'color: rgb(10, 120, 30)' }, ['Read ', h('a', { id: 'own-link', class: 'ik-quiet-link', href: '#own' }, 'the notes')]),
+  ]
 }
 
 createApp({

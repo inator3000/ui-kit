@@ -89,3 +89,75 @@ test('phone: a link to a setting opens the sheet on its page, scrolled to it and
   assert.equal(at.flashed, true)
   await page.close()
 })
+
+// Preferences is a section of the dialog (`settingsSections.preferences`,
+// `SettingsPreferencesPage`): in the Account group after Account, its rows
+// each a setting a link and the search name, the application's rows in its
+// Date and time group and its own groups after.
+const focusedAnchor = page => page.waitForFunction(() => document.activeElement?.closest('[data-settings-anchor]')?.dataset.settingsAnchor, null, { timeout: 5000 }).then(handle => handle.jsonValue())
+
+test('desktop: Preferences is a section in the Account group; a link to its Time zone opens it there, focused', { skip }, async () => {
+  const page = await open('/settings/preferences#time-zone')
+  assert.equal(await focusedAnchor(page), 'time-zone')
+  const nav = await page.evaluate(() => [...document.querySelectorAll('.ik-settings-dialog__group')].map(group => ({
+    group: group.querySelector('.ik-settings-dialog__group-label')?.textContent.trim() ?? '',
+    sections: [...group.querySelectorAll('[data-section]:not([data-anchor])')].map(one => ({ key: one.dataset.section, current: one.getAttribute('aria-current'), icon: Boolean(one.querySelector('.ik-settings-dialog__icon svg')) })),
+  })))
+  assert.deepEqual(nav[0], { group: 'Account', sections: [{ key: 'account', current: null, icon: true }, { key: 'preferences', current: 'page', icon: true }] })
+  const page2 = await page.evaluate(() => ({
+    heading: document.querySelector('.ik-settings-dialog__heading-text')?.textContent.trim(),
+    groups: [...document.querySelectorAll('.ik-settings-dialog__body .ik-settings-group')].map(group => ({
+      title: group.querySelector('.ik-settings-group__title')?.textContent.trim(),
+      rows: [...group.querySelectorAll('.ik-settings-row__label')].map(label => label.textContent.trim()),
+    })),
+    anchors: [...document.querySelectorAll('.ik-settings-dialog__body [data-settings-anchor]')].map(one => one.dataset.settingsAnchor),
+  }))
+  assert.equal(page2.heading, 'Preferences')
+  assert.deepEqual(page2.groups, [
+    { title: 'Date and time', rows: ['Date format', 'Time', 'First day of the week', 'Time zone', 'Week numbers'] },
+    { title: 'Scan', rows: ['Scanner sound'] },
+  ])
+  assert.deepEqual(page2.anchors, ['date-format', 'time-format', 'week-start', 'time-zone'])
+  await page.close()
+})
+
+test('desktop: the search finds a date and time setting under Preferences, a link to it', { skip }, async () => {
+  const page = await open('/settings/account')
+  await page.locator('.ik-settings-dialog__search input').fill('time zone')
+  const links = await page.locator('.ik-settings-dialog__row--anchor').evaluateAll(all => all.map(one => [one.textContent.trim(), one.getAttribute('href')]))
+  assert.deepEqual(links, [['Time zone', '/settings/preferences#time-zone']])
+  await page.locator('.ik-settings-dialog__search input').fill('first day')
+  assert.deepEqual(await page.locator('.ik-settings-dialog__row--anchor').evaluateAll(all => all.map(one => one.getAttribute('href'))), ['/settings/preferences#week-start'])
+  await page.close()
+})
+
+// A link in a hint reads as the hint: its colour, no underline until it is
+// pointed at or focused. `.ik-quiet-link` is that look for a line of the
+// application's own.
+const linkLook = (page, id) => page.evaluate((id) => {
+  const link = document.getElementById(id)
+  const style = getComputedStyle(link)
+  return { color: style.color, line: style.textDecorationLine, parent: getComputedStyle(link.parentElement).color }
+}, id)
+
+test('desktop: a link in a settings hint has the hint\'s colour and an underline only on hover and focus; .ik-quiet-link the same in a line of its own', { skip }, async () => {
+  const page = await open('/settings/account')
+  await page.waitForSelector('#hint-link')
+  const rest = await linkLook(page, 'hint-link')
+  assert.equal(rest.color, rest.parent, 'the hint\'s colour')
+  assert.equal(rest.line, 'none')
+  await page.hover('#hint-link')
+  assert.equal((await linkLook(page, 'hint-link')).line, 'underline')
+  await page.mouse.move(0, 0)
+  assert.equal((await linkLook(page, 'hint-link')).line, 'none')
+  await page.focus('#name')
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'hint-link')
+  assert.equal((await linkLook(page, 'hint-link')).line, 'underline')
+  const own = await linkLook(page, 'own-link')
+  assert.deepEqual(own, { color: 'rgb(10, 120, 30)', line: 'none', parent: 'rgb(10, 120, 30)' })
+  await page.click('#hint-link')
+  assert.equal(await focusedAnchor(page), 'time-zone')
+  assert.equal(await page.evaluate(() => location.pathname), '/settings/preferences')
+  await page.close()
+})

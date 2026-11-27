@@ -356,14 +356,17 @@ test('the row turns the device on from the switch and offers a test once it is o
   mounted = mount(PushNotificationsRow, { push, test: true })
   await settle()
   assert.equal(document.querySelector(`label[for="${control().id}"]`)?.textContent.trim(), 'Notifications on this device')
-  assert.equal(noteText(), 'Turn on to get notifications on this device.')
+  // Off and on the note is one line that says what the switch alone does not:
+  // it is this browser's, each device turned on by itself. The row keeps its height.
+  const offNote = noteText()
+  assert.match(offNote, /each browser and phone/i)
   assert.equal(document.querySelector('.ik-push-row__test'), null)
 
   control().click()
   await settle()
   assert.equal(push.subscribed.value, true)
   assert.equal(control().checked, true)
-  assert.equal(noteText(), 'This device gets notifications.')
+  assert.equal(noteText(), offNote)
 
   document.querySelector('.ik-push-row__test button').click()
   await settle()

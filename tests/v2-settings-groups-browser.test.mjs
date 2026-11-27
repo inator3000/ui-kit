@@ -130,7 +130,7 @@ test('desktop: General\'s Name with canRename false is off and says the server\'
   await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
   const off = await name()
   await page.close()
-  assert.deepEqual(on, { disabled: false, title: '', description: 'Shown in the switcher, the account menu and to every member.' })
+  assert.deepEqual(on, { disabled: false, title: '', description: undefined })
   assert.deepEqual(off, { disabled: true, title: 'The workspace’s owners change it.', description: 'The workspace’s owners change it.' })
 })
 
