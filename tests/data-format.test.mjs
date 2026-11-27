@@ -42,11 +42,42 @@ test('unquoted, only what JSON would write is a number, true, false or null', ()
   assert.deepEqual(read, { a: 'no', b: 'on', c: '1.10', d: 1.1, e: 8, f: true, g: null, h: '~', i: '012', j: -3, k: '2026-11-25', l: '.inf', m: null })
 })
 
-test('a word that would read as something else is written quoted', () => {
-  const yaml = stringifyData({ a: 'no', b: '1.10', c: '2026-11-25' }, 'yaml')
-  assert.match(yaml, /^a: 'no'$/m)
+test('a word a YAML 1.2 reader would read as something else is written quoted', () => {
+  const yaml = stringifyData({ a: 'True', b: '1.10', c: '2026-11-25', d: '~', e: 'null' }, 'yaml')
+  assert.match(yaml, /^a: 'True'$/m)
   assert.match(yaml, /^b: '1\.10'$/m)
   assert.match(yaml, /^c: '2026-11-25'$/m)
+  assert.match(yaml, /^d: '~'$/m)
+  assert.match(yaml, /^e: 'null'$/m)
+})
+
+test('y, n, yes, no, on and off, booleans only to YAML 1.1, are written plain as keys and values', () => {
+  const words = ['y', 'Y', 'n', 'N', 'yes', 'Yes', 'no', 'NO', 'on', 'On', 'off', 'OFF']
+  const data = { x: 1, y: 0.4, ...Object.fromEntries(words.map((word) => [`k${word}`, word])), n: words }
+  const yaml = stringifyData(data, 'yaml')
+  assert.match(yaml, /^x: 1$/m)
+  assert.match(yaml, /^y: 0\.4$/m)
+  for (const word of words) {
+    assert.match(yaml, new RegExp(`^k${word}: ${word}$`, 'm'))
+    assert.match(yaml, new RegExp(`^  - ${word}$`, 'm'))
+  }
+  assert.match(yaml, /^n:$/m)
+  assert.deepEqual(value(parseData(yaml, 'yaml')), data)
+  // A base-60 looking word, a number only to YAML 1.1, stays plain too.
+  assert.match(stringifyData({ at: '1:20' }, 'yaml'), /^at: 1:20$/m)
+})
+
+test('a label template read, written and read again is the same, its y plain', () => {
+  const text = 'name: Shelf\nsize: 12x40\nitems:\n  - qrcode: {x: 0, y: 0, size: 12}\n  - text: "{name}"\n    x: 13\n    y: 0.4\n    bold: yes\n'
+  const first = value(parseData(text, 'yaml'))
+  assert.equal(first.items[1].y, 0.4)
+  assert.equal(first.items[1].bold, 'yes')
+  const written = stringifyData(first, 'yaml')
+  assert.match(written, /^ {4}y: 0\.4$/m)
+  assert.match(written, /^ {6}y: 0$/m)
+  assert.doesNotMatch(written, /'y'/)
+  assert.deepEqual(value(parseData(written, 'yaml')), first)
+  assert.equal(stringifyData(value(parseData(written, 'yaml')), 'yaml'), written)
 })
 
 test('JSON pasted where YAML is edited reads as JSON reads it', () => {

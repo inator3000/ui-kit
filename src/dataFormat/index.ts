@@ -51,9 +51,12 @@ const strictNumber = new Type('tag:yaml.org,2002:float', {
 // its dates, merge keys or binary.
 const READ = FAILSAFE_SCHEMA.extend({ implicit: [strictNull, strictBool, strictNumber] })
 
-// Written back, a word another YAML reader (or YAML 1.1) would take for
-// something else is quoted: `'1.10'`, `'no'`, `'2026-11-25'`, `'~'`. This
-// tag reads nothing; it only says such a word needs its quotes.
+// Written back, a word a YAML 1.2 reader would take for something else is
+// quoted: `'1.10'`, `'True'`, `'2026-11-25'`, `'~'`. This tag reads nothing;
+// it only says such a word needs its quotes. YAML 1.1's other booleans and
+// base-60 numbers (`y`, `n`, `yes`, `no`, `on`, `off`, `1:20`) are words to
+// this reader and to YAML 1.2, so they stay plain: a label's `y: 0.4` is
+// written as `y: 0.4`, not `'y': 0.4`.
 const elsewhere = [types.null, types.bool, types.int, types.float, types.timestamp]
 const ambiguous = new Type('tag:inator.ui-kit,2026:ambiguous', {
   kind: 'scalar',
@@ -244,12 +247,13 @@ export function parseData(text: string, format: DataFormat): DataParsed {
 /**
  * `value` as `format` with two spaces and a final newline. YAML: keys in the
  * value's own order, no anchors or aliases, no line folded however long, and
- * a word another reader would take for a number, a boolean, null or a date
- * quoted (`'1.10'`, `'no'`). `parseData` reads it back as the same value.
+ * a word a YAML 1.2 reader would take for a number, a boolean, null or a
+ * date quoted (`'1.10'`, `'True'`); YAML 1.1's `y`, `no`, `on` and the like
+ * plain. `parseData` reads it back as the same value.
  */
 export function stringifyData(value: unknown, format: DataFormat): string {
   if (format === 'json') return `${JSON.stringify(value, null, 2)}\n`
-  return dump(value, { schema: WRITE, indent: 2, noRefs: true, lineWidth: -1, sortKeys: false })
+  return dump(value, { schema: WRITE, indent: 2, noRefs: true, lineWidth: -1, sortKeys: false, noCompatMode: true })
 }
 
 /**

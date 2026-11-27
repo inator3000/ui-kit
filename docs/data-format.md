@@ -47,8 +47,11 @@ nothing to say.
 
 `stringifyData(value, format)` writes two spaces and a final newline. YAML:
 keys in the value's own order, no anchors or aliases, long lines left
-whole, and a word another reader (YAML 1.1, or js-yaml's default schema)
-would take for something else quoted: `'1.10'`, `'no'`, `'2026-11-25'`.
+whole, and a word a YAML 1.2 reader (js-yaml's default schema, say) would
+take for something else quoted: `'1.10'`, `'True'`, `'~'`, `'2026-11-25'`.
+What only YAML 1.1 reads otherwise (the booleans `y`, `n`, `yes`, `no`, `on`,
+`off`, base-60 numbers like `1:20`) is a word here and in YAML 1.2, and is
+written plain, as a key and as a value: `y: 0.4`, `answer: no`.
 `parseData` reads it back as the same value.
 
 `convertData(text, from, to)` is the two together: `{ text }`, or the problem

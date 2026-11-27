@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- data-format: `stringifyData` no longer quotes what only YAML 1.1 reads as
+  a boolean or a base-60 number. A label template's `y: 0.4` was written
+  `'y': 0.4` beside a plain `x: 1`; `y`, `n`, `yes`, `no`, `on`, `off` (any
+  case) and `1:20` are now plain, as keys and as values. They are words to
+  `parseData` and to YAML 1.2, so the text reads back as the same data.
+  What a YAML 1.2 reader would read otherwise (`'True'`, `'~'`, `'1.10'`,
+  dates) is still quoted.
+
 ## 2.30.1 — 2026-11-27
 
 A patch release: focus after a confirmation over a dialog that was still
