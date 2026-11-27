@@ -5,7 +5,7 @@
 ## 2.36.0 — 2026-11-27
 
 A minor release: the bell's list shows a notification the application took
-back (backend-kit 2.12.0 `Notifier.withdraw`, an alarm that cleared).
+back (backend-kit 2.13.0 `Notifier.withdraw`, an alarm that cleared).
 
 ### Added
 
@@ -15,7 +15,7 @@ back (backend-kit 2.12.0 `Notifier.withdraw`, an alarm that cleared).
   a span of its own after the body, so a long body is cut and the state
   never is; a screen reader reads it with the row, and the tile fades
   (`ik-notification-list__row--withdrawn`). Nothing changes for a backend
-  before 2.12.0: its rows have no `withdrawn_at`.
+  before 2.13.0: its rows have no `withdrawn_at`.
 
 ## 2.35.0 — 2026-11-27
 

@@ -78,7 +78,7 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   in the tooltip when cut), its age short (`notificationAge(…, 'narrow')`:
   "12m ago", "yesterday"; the long form in `title`), one body line with
   another workspace's name after it (" · Office"). A notification the
-  application took back (`withdrawn_at`, backend-kit 2.12.0
+  application took back (`withdrawn_at`, backend-kit 2.13.0
   `Notifier.withdraw`: an alarm that cleared) ends that line with
   `labels.withdrawn` (" · Resolved"; cookinator passes "Cleared"), never cut
   (a long body is), read out too, and its tile fades; it is read already, so the bell does not count it.

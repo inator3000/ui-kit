@@ -17,7 +17,7 @@ export interface InboxNotification {
   workspace_id: string | null
   created_at: string
   read_at: string | null
-  /** When the application took it back (an alarm that cleared; backend-kit 2.12.0); absent or null while it stands. */
+  /** When the application took it back (an alarm that cleared; backend-kit 2.13.0); absent or null while it stands. */
   withdrawn_at?: string | null
 }
 
