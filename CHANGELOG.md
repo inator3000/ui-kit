@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.32.2 — 2026-11-27
+
+A patch release: every `SettingsGroup` with `#actions` keeps them whole on a
+narrow screen, as the Sessions page has since 2.32.1.
+
+### Fixed
+
+- `SettingsGroup`: when the title, its count and `#actions` do not fit on one
+  line, the actions go under the title, still at the head's end, instead of
+  squeezing the title to an ellipsis it did not need or drawing a group's
+  second button over it. A short title and its actions still share the line,
+  on a computer always. The count stays beside the title, also when a long
+  title is cut. Sessions' own copy of the rule is gone; the head now has a
+  `.ik-settings-group__heading` around the title and the count.
+
 ## 2.32.1 — 2026-11-27
 
 A patch release: the rows of Settings → Security → Sessions have one shape.

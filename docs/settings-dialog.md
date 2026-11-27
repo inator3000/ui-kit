@@ -144,6 +144,10 @@ the control on the right; `layout="stacked"` for a wide one):
   `tone="danger"` for the danger colour. A `<section>` named by its heading.
   The title is a label: one line, cut with an ellipsis and whole in its
   tooltip; the description is prose and wraps (a long word anywhere).
+  `#actions` stay whole (2.32.2+): when the title, its count and the
+  actions do not fit on one line, the actions go under the title, still at
+  the head's end, instead of being squeezed or cut; the count stays beside
+  the title. On a computer a short title and its actions share the line.
 - `SettingsDangerZone`: a `SettingsGroup` in the danger tone titled "Danger
   zone", its controls quiet `tone="danger"` Buttons, each asking before it
   acts. Say in a disabled action's row why it is disabled.
@@ -183,7 +187,7 @@ device" first, then the sign-in method (no line when it has neither);
 "address · last active" on one line; "Signed in <date>" on its own line; and
 Sign out in a column at the row's end, centred on the row. On a narrow
 screen "Sign out all other sessions" goes under the "Signed in" title, still
-at the head's end.
+at the head's end, as every `SettingsGroup`'s actions do.
 `settingsSections.notifications` (`/settings/notifications`, a bell, found
 by "push") names a page the application draws itself: a
 `SettingsHeadParts` and a `SettingsGroup` with `PushNotificationsRow` and the
