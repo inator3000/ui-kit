@@ -17,6 +17,8 @@
         <option v-for="item in group.label ? [] : group.items" :key="item.index" :value="item.index" :disabled="item.option.disabled">{{ item.option.label }}</option>
       </template>
     </select>
+    <!-- The value as it shows closed: the kit's own line, cut with "…" before the chevron. The select's own text is clear (a browser cuts it under the chevron, base-select wraps it); the select stays under it for the pointer and the screen reader. -->
+    <span class="ik-select__value" aria-hidden="true">{{ index === -1 ? placeholder : options[index]!.label }}</span>
     <span class="ik-control__affix ik-control__affix--suffix ik-select__chevron" aria-hidden="true">
       <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </span>
@@ -83,12 +85,26 @@ defineExpose({ focus: () => select.value?.focus() })
 
 <style>
 .ik-select__input {
-  padding-right: 34px;
+  overflow: hidden;
+  color: transparent; /* the value is .ik-select__value's; its options keep their colour */
   color-scheme: dark; /* the browser's own list, where it draws it, in the dark */
   cursor: pointer;
 }
 
-.ik-select--empty .ik-select__input {
+/* The chosen value (or the placeholder) on one line over the select, as
+   wide as the select's text, cut with "…" 34px from the end: the chevron's
+   16px, its 11px inset and a 7px gap. */
+.ik-select__value {
+  position: absolute;
+  inset: 0 34px 0 var(--ik-control-padding);
+  overflow: hidden;
+  line-height: var(--ik-control-height);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.ik-select--empty .ik-select__value {
   color: var(--ik-control-placeholder);
 }
 
