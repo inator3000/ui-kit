@@ -11,8 +11,9 @@ back (backend-kit 2.12.0 `Notifier.withdraw`, an alarm that cleared).
 
 - `InboxNotification.withdrawn_at` (optional; null or absent while the
   notification stands). `NotificationList` (and so `NotificationBell`) ends a
-  withdrawn row's body line with `labels.withdrawn` (default "Resolved"),
-  which a screen reader reads with the row, and fades its tile
+  withdrawn row's body line with `labels.withdrawn` (default "Resolved") in
+  a span of its own after the body, so a long body is cut and the state
+  never is; a screen reader reads it with the row, and the tile fades
   (`ik-notification-list__row--withdrawn`). Nothing changes for a backend
   before 2.12.0: its rows have no `withdrawn_at`.
 

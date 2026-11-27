@@ -4,7 +4,7 @@
 // memory as backend-kit's routes would. `?bell=0` leaves the bell out, so
 // the account block can be measured without it; `?settings=1` listens for
 // the bell's `settings`, counted on `window.settingsOpened`; `?title=` is
-// the panel's translated title. Read state is kept as the server would;
+// the panel's translated title; `?withdrawn=1` one withdrawn row with a long body. Read state is kept as the server would;
 // `window.arrive(title)` adds a newest row, `window.listGets` counts the list's fetches.
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
@@ -38,6 +38,10 @@ let rows = [
 ]
 // `?empty=1`: an inbox with no notifications at all.
 if (query.get('empty') === '1') rows = []
+// `?withdrawn=1`: a read, withdrawn row whose body (another workspace's) is too long for the line.
+if (query.get('withdrawn') === '1') {
+  rows = [{ id: 'w', event: 'maintenance.due', title: 'Descaling is due', body: 'Scale is building up in the boiler of the kitchen machine.', url: '/things/w', workspace_id: '2', created_at: ago(5), read_at: ago(4), withdrawn_at: ago(4) }]
+}
 window.listGets = 0
 // A notification arriving: the newest row (the count poll is `window.inbox.refreshCount()`).
 window.arrive = (title) => {

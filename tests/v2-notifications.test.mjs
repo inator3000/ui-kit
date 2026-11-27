@@ -589,8 +589,8 @@ test('a withdrawn row says so after its body, also to a screen reader, and the l
   tabNamed('All').click()
   await settle()
   const rows = [...document.querySelectorAll('.ik-notification-list__row')]
-  const lines = rows.map(li => li.querySelector('.ik-notification-list__body-text')?.textContent.trim())
-  assert.deepEqual(lines, ['Due today · Cleared', 'Cleared', 'Due today'])
+  const lines = rows.map(li => [...li.querySelectorAll('.ik-notification-list__sub > span')].map(one => one.textContent.trim()))
+  assert.deepEqual(lines, [['Due today', '· Cleared'], ['Cleared'], ['Due today']])
   assert.deepEqual(rows.map(li => li.classList.contains('ik-notification-list__row--withdrawn')), [true, true, false])
 })
 
@@ -598,7 +598,7 @@ test('a withdrawn row reads Resolved without a label of the application\'s', asy
   await openBell([row('a', 2, { read_at: NOW.toISOString(), withdrawn_at: NOW.toISOString() })])
   tabNamed('All').click()
   await settle()
-  assert.equal(document.querySelector('.ik-notification-list__body-text').textContent.trim(), 'Due today · Resolved')
+  assert.deepEqual([...document.querySelectorAll('.ik-notification-list__sub > span')].map(one => one.textContent.trim()), ['Due today', '· Resolved'])
 })
 
 test('a row\'s age is the short one, the long one and the exact moment in its title', async () => {

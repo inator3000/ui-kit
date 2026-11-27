@@ -125,7 +125,11 @@
                       :title="`${notificationAge(item.created_at, now)} · ${formatDateTime(item.created_at)}`"
                     >{{ notificationAge(item.created_at, now, undefined, 'narrow') }}</time>
                   </span>
-                  <span v-if="bodyOf(item)" class="ik-notification-list__body-text">{{ bodyOf(item) }}</span>
+                  <!-- The body is cut, never the withdrawn state after it. -->
+                  <span v-if="bodyOf(item) || item.withdrawn_at" class="ik-notification-list__sub">
+                    <span v-if="bodyOf(item)" class="ik-notification-list__body-text">{{ bodyOf(item) }}</span>
+                    <span v-if="item.withdrawn_at" class="ik-notification-list__state">{{ bodyOf(item) ? `· ${labels.withdrawn}` : labels.withdrawn }}</span>
+                  </span>
                   <span v-if="!item.read_at" class="ik-notification-list__sr">, {{ labels.unreadState }}</span>
                 </span>
               </button>
@@ -363,7 +367,7 @@ function tip(event: Event, item: InboxNotification) {
   const row = event.currentTarget as HTMLElement
   const cut = (el: Element | null) => !!el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1)
   if (cut(row.querySelector('.ik-notification-list__name')) || cut(row.querySelector('.ik-notification-list__body-text'))) {
-    row.title = [item.title, bodyOf(item)].filter(Boolean).join('\n')
+    row.title = [item.title, [bodyOf(item), item.withdrawn_at ? labels.value.withdrawn : ''].filter(Boolean).join(' · ')].filter(Boolean).join('\n')
   } else row.removeAttribute('title')
 }
 
@@ -377,7 +381,7 @@ function workspaceName(item: InboxNotification): string {
 }
 
 function bodyOf(item: InboxNotification): string {
-  return [item.body, workspaceName(item), item.withdrawn_at ? labels.value.withdrawn : ''].filter(Boolean).join(' · ')
+  return [item.body, workspaceName(item)].filter(Boolean).join(' · ')
 }
 </script>
 
@@ -569,12 +573,28 @@ function bodyOf(item: InboxNotification): string {
 }
 
 /* The body on one line. */
+.ik-notification-list__sub {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
 .ik-notification-list__body-text {
+  min-width: 0;
   overflow: hidden;
   color: var(--color-text-muted);
   font-size: 13px;
   line-height: 18px;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ik-notification-list__state {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  line-height: 18px;
   white-space: nowrap;
 }
 

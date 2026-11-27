@@ -343,3 +343,22 @@ test('390px: a tap on the sheet header\'s ⚙ (the header is the swipe handle) c
   assert.equal(await page.evaluate(() => window.settingsOpened), 1)
   await page.close()
 })
+
+test('a withdrawn row with a long body cuts the body, never the state after it', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?withdrawn=1')
+  await ready(page)
+  await page.click('.ik-app__sidebar .ik-notification-bell__button')
+  await page.click('[role="dialog"] [role="tab"]:has-text("All")')
+  await page.waitForSelector('.ik-notification-list__state')
+  const at = await page.evaluate(() => {
+    const row = document.querySelector('.ik-notification-list__open').getBoundingClientRect()
+    const state = document.querySelector('.ik-notification-list__state')
+    const body = document.querySelector('.ik-notification-list__body-text')
+    const box = state.getBoundingClientRect()
+    return { rowRight: row.right, left: box.left, right: box.right, text: state.textContent.trim(), cut: body.scrollWidth > body.clientWidth }
+  })
+  assert.equal(at.text, '· Resolved')
+  assert.ok(at.cut, 'the body is the one cut')
+  assert.ok(at.right <= at.rowRight + 0.5 && at.right > at.left, `the state is whole inside the row: ${JSON.stringify(at)}`)
+  await page.close()
+})

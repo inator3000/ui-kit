@@ -80,8 +80,8 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
   another workspace's name after it (" · Office"). A notification the
   application took back (`withdrawn_at`, backend-kit 2.12.0
   `Notifier.withdraw`: an alarm that cleared) ends that line with
-  `labels.withdrawn` (" · Resolved"; cookinator passes "Cleared"), read out
-  too, and its tile fades; it is read already, so the bell does not count it.
+  `labels.withdrawn` (" · Resolved"; cookinator passes "Cleared"), never cut
+  (a long body is), read out too, and its tile fades; it is read already, so the bell does not count it.
 - Pressing a row marks it read, closes the panel and goes to its link;
   without `navigate` (a full navigation, `fullNavigation`, default
   `location.assign`) the page leaves only once the read is answered, so it is
