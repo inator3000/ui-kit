@@ -62,6 +62,35 @@ test('the empty field in All shows the saved searches and the chips, no pages; t
   assert.equal(await page.locator('.ik-gsearch__hint').count(), 0, 'the Things language has nothing to say about pages')
 })
 
+// The hint chips' row is a sideways scroller like the scope chips': with more
+// rows than a short panel holds it must keep its height, or it cuts its chips.
+test('the hint chips stay whole when the results overflow a short panel', { skip }, async () => {
+  const before = page.viewportSize()
+  await open()
+  await page.waitForFunction(() => document.querySelector('.ik-gsearch__hint'))
+  await page.setViewportSize({ width: 1280, height: 300 })
+  try {
+    await page.waitForFunction(() => document.querySelector('.ik-gsearch__panel').getBoundingClientRect().height < 300)
+    const sizes = await page.evaluate(() => {
+      const results = document.querySelector('.ik-gsearch__results')
+      const row = document.querySelector('.ik-gsearch__hints')
+      const box = row.getBoundingClientRect()
+      return {
+        overflowing: results.scrollHeight > results.clientHeight,
+        cut: row.scrollHeight - row.clientHeight,
+        outside: [...row.querySelectorAll('.ik-gsearch__hint')]
+          .map(chip => chip.getBoundingClientRect())
+          .filter(chip => chip.top < box.top || chip.bottom > box.top + row.clientHeight).length,
+      }
+    })
+    assert.ok(sizes.overflowing, 'the results overflow the panel (else this proves nothing)')
+    assert.equal(sizes.cut, 0, 'the hint row is as tall as its chips')
+    assert.equal(sizes.outside, 0, 'no hint chip reaches past its row')
+  } finally {
+    await page.setViewportSize(before)
+  }
+})
+
 test('a page is found by its name', { skip }, async () => {
   await open()
   await page.keyboard.type('set')

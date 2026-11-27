@@ -17,15 +17,15 @@ less while you type. One default changes (below); no API is removed.
   default on their next repin.
 - `GlobalSearch` `debounceMs` defaults to 250 (was 120): a typist's
   keystrokes send one request after the pause rather than one every 120 ms.
-  Together with backend-kit's `GET /search` cancelling an actor's superseded
-  search, a typed name is found as fast as a pasted one.
+  Together with backend-kit 2.12.0, whose `GET /search` cancels a search
+  nobody waits for any more, a typed name is found as fast as a pasted one.
 
 ### Added
 
 - `createApiSearchSource` sends its search box's id as `client` (one per
   source, the same on every request). backend-kit's `GET /search` cancels the
-  box's older search still running when a newer one comes, and leaves other
-  tabs' searches alone. An older backend ignores it. An app's `request`
+  box's older search still running when a newer one comes (2.12.0 and later), and
+  leaves other tabs' searches alone. An older backend ignores it. An app's `request`
   passes `query` through as it is.
 
 ### Fixed
