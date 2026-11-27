@@ -332,8 +332,11 @@ function onAfterEnter() {
 // to give focus back, and naive gives it back twice, as the confirmation
 // starts to leave and once more when it is gone: the second time focus moves
 // from this card's first field to the sentinel, which the trap reads as
-// Shift+Tab and sends to the last field. Focus on the card from the start,
-// so what is remembered is the card, which passes focus on to its control.
+// Shift+Tab and sends to the last field. The card itself takes focus from
+// the start, so what is remembered is the card, which passes focus on to
+// its control. The control itself still waits for the card to be in: one
+// focused while the card grows could open its tip (an InfoTip opens on a
+// visible focus) where the control was, half its size, over the control.
 watch(() => props.show, (visible) => {
   if (!visible) {
     stopFocusing()
@@ -341,7 +344,8 @@ watch(() => props.show, (visible) => {
   }
   void nextTick(() => {
     const card = findCard()
-    if (props.show && !ownFocus.value && card && !card.contains(document.activeElement)) focusInside(card)
+    if (!props.show || ownFocus.value || !card || card.contains(document.activeElement) || !isTopmost(card)) return
+    card.focus({ preventScroll: true })
   })
 })
 onBeforeUnmount(stopFocusing)
