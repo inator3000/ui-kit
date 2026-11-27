@@ -77,6 +77,8 @@ const shape = page => page.evaluate(() => {
       // Each of them one line high.
       oneLine: Object.fromEntries(Object.entries(lines).map(([key, element]) => [key, box(element).height <= lineHeight(element) + 1])),
       chipsOneLine: chips.every(chip => Math.abs(box(chip).top - box(chips[0]).top) <= 1),
+      // "This device" is never the chip that gives way.
+      thisWhole: chips.filter(chip => chip.textContent.trim() === 'This device').map(chip => chip.querySelector('.ik-chip__label') ?? chip).every(label => label.scrollWidth <= label.clientWidth + 1),
       chipOrder: chips.map(chip => [box(chip).left, chip.textContent.trim()]).sort((a, b) => a[0] - b[0]).map(([, label]) => label),
       nameCut: name.scrollWidth > name.clientWidth + 1,
       signOutLeft: box(signOut).left,
@@ -99,7 +101,8 @@ const shape = page => page.evaluate(() => {
   }
 })
 
-for (const width of [360, 390, 768, 1280]) {
+// 320px: the narrowest phone, where the head no longer fits on one line.
+for (const width of [320, 360, 390, 768, 1280]) {
   test(`at ${width}px every session row has the same shape, Sign out apart from its text`, { skip }, async () => {
     const page = await openPage('../fixtures/v2-settings-sessions-page.mjs', { viewport: { width, height: 1000 } })
     await page.waitForSelector('.ik-settings-sessions .ik-settings-row')
@@ -115,6 +118,7 @@ for (const width of [360, 390, 768, 1280]) {
       }
       assert.ok(row.offsets.name < row.offsets.chips && row.offsets.chips < row.offsets.seen && row.offsets.seen < row.offsets.since, `${row.text}: ${say}`)
       assert.equal(row.chipsOneLine, true, `${row.text}: ${say}`)
+      assert.equal(row.thisWhole, true, `${row.text}: ${say}`)
     }
     // A session without chips leaves their line out, the rest in the same order.
     const bare = seen.rows.find(row => row.text === 'Unknown device')
