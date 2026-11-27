@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 2.34.0 — 2026-11-27
+
+A minor release: thinginator's Classes gets a menu glyph of its own.
+
+### Added
+
+- `navIcons.classes` (and `icons.classes`): Lucide's `shapes`, the kinds of
+  things (thinginator's Classes), drawn unlike every other menu entry and
+  unlike `categories`' tags. `menuItem('Classes', '/classes')` finds it by
+  its key or its label; no other entry changes.
+
 ## 2.33.1 — 2026-11-27
 
 A patch release: a v2 `Select` narrower than its chosen value cuts it with
