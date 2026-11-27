@@ -12,8 +12,9 @@
   What a YAML 1.2 reader would read otherwise (`'True'`, `'~'`, `'1.10'`,
   dates) is still quoted. The text written is YAML 1.2: a downloaded file
   (an app's dashboard or classes export) read by a YAML 1.1 reader such as
-  PyYAML now has `on`, `off`, `yes` and `no` read as booleans there.
-  Reading it back with `parseData`, as the apps do, is unchanged.
+  PyYAML now has `on`, `off`, `yes` and `no` read as booleans there, and
+  `1:20`-style words (`10:30`) as base-60 numbers. Reading it back with
+  `parseData`, as the apps do, is unchanged.
 
 ## 2.30.1 — 2026-11-27
 
