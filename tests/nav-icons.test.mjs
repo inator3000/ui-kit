@@ -139,3 +139,17 @@ test('v2: Preferences draws differently from Settings and from the options slide
   assert.notEqual(own, await drawing(icons.options), 'options')
   assert.equal(v2.resolveNavIcon('Preferences', '/preferences'), v2.navIcons.preferences)
 })
+
+// thinginator's sidebar holds Classes (the kinds of things) beside Things,
+// Places, Lists, Maintenance and Labels: its glyph is Lucide's `shapes`, unlike
+// each of theirs and unlike the tags a category draws, and it is found by its name.
+test('v2: Classes has a glyph of its own, unlike the entries beside it, found by its name', async () => {
+  const { icons } = await loadModule('/src/v2/icons/icons.ts')
+  assert.ok(v2.navIcons.classes, 'navIcons.classes')
+  const own = await drawing(v2.navIcons.classes)
+  for (const other of ['inventory', 'storage', 'lists', 'tasks', 'tag', 'categories', 'dashboard', 'settings'])
+    assert.notEqual(own, await drawing(icons[other]), other)
+  const { Shapes } = await import('lucide')
+  assert.equal(own.match(/<(rect|path|circle)\b/g).length, Shapes.length)
+  assert.equal(v2.resolveNavIcon('Classes', '/classes'), v2.navIcons.classes)
+})

@@ -99,6 +99,7 @@ import {
   Server,
   Settings,
   Settings2,
+  Shapes,
   ShelvingUnit,
   ShieldCheck,
   MonitorSmartphone,
@@ -252,6 +253,8 @@ export const navIcons = {
   reports: glyph('chart-column', ChartColumn),
   /* Lists of things (thinginator): saved searches and hand-picked ones */
   lists: list,
+  // The kinds of things (thinginator's Classes): not a category's tags.
+  classes: glyph('shapes', Shapes),
   /* Settings sections (SettingsDialog) */
   account: user,
   // What reaches the account on its devices: push, a daily digest.
