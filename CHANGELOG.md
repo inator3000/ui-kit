@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.31.0 — 2026-11-27
+
+A minor release: Preferences moves into the Settings dialog, links in hints
+read as the hint, and Settings hints that only repeated their label are gone.
+
 ### Added
 
 - Settings → Preferences is a section of the Settings dialog: `settingsSections.preferences`
