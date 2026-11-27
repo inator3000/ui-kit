@@ -518,6 +518,66 @@ test('a 200-character text without spaces scrolls nothing sideways; "Nothing fou
   assert.match(await page.locator('.ik-gsearch__empty').textContent(), /^Nothing found for “q+”\.$/)
 })
 
+// Misaka's steaminator: with more results than the panel holds, the panel's
+// column shrank every row in it, the scope chips' too, and their row (a
+// scroller) cut the chips at its border. Read from the pixels: each chip's
+// top and bottom border lines are drawn inside its row.
+for (const viewport of [{ width: 1280, height: 420 }, { width: 390, height: 520 }]) test(`the scope chips stay whole when the results overflow the panel at ${viewport.width}px`, { skip }, async () => {
+  const before = page.viewportSize()
+  await page.setViewportSize(viewport)
+  try {
+    if (viewport.width < 500) {
+      await page.locator('.ik-app__search-button').click()
+      await dialog().waitFor()
+    } else {
+      await page.locator('body').click({ position: { x: 900, y: 300 } })
+      await page.keyboard.press('/')
+      await dialog().waitFor()
+    }
+    await page.keyboard.type('s')
+    await settled('s')
+    const sizes = await page.evaluate(() => {
+      const results = document.querySelector('.ik-gsearch__results')
+      const row = document.querySelector('.ik-gsearch__scopes')
+      const box = row.getBoundingClientRect()
+      const chips = [...row.querySelectorAll('.ik-gsearch__scope')].map(chip => chip.getBoundingClientRect())
+      return {
+        overflowing: results.scrollHeight > results.clientHeight,
+        cut: row.scrollHeight - row.clientHeight,
+        outside: chips.filter(chip => chip.top < box.top || chip.bottom > box.top + row.clientHeight).length,
+        chip: chips[1] && { x: chips[1].x, y: chips[1].y, width: chips[1].width, height: chips[1].height },
+      }
+    })
+    assert.ok(sizes.overflowing, 'the results overflow the panel (else this proves nothing)')
+    assert.equal(sizes.cut, 0, 'the chips row is as tall as its chips')
+    assert.equal(sizes.outside, 0, 'no chip reaches past its row')
+    // The chip's 1px border, top and bottom: lit pixels on its first and last line.
+    const { chip } = sizes
+    const png = await page.screenshot({ clip: { x: chip.x, y: chip.y, width: chip.width, height: chip.height } })
+    const lit = await page.evaluate(async src => {
+      const img = await new Promise(resolve => { const one = new Image(); one.onload = () => resolve(one); one.src = `data:image/png;base64,${src}` })
+      const canvas = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height })
+      const g = canvas.getContext('2d')
+      g.drawImage(img, 0, 0)
+      const line = y => {
+        const data = g.getImageData(0, y, img.width, 1).data
+        const at = x => data[x * 4] + data[x * 4 + 1] + data[x * 4 + 2]
+        const ground = Math.min(at(0), at(img.width - 1))
+        let count = 0
+        for (let x = Math.round(img.width * 0.3); x < Math.round(img.width * 0.7); x++) if (at(x) > ground + 24) count++
+        return count / Math.round(img.width * 0.4)
+      }
+      return { top: line(0), bottom: line(img.height - 1) }
+    }, png.toString('base64'))
+    assert.ok(lit.top > 0.8 && lit.bottom > 0.8, `the chip's border lines are drawn (top ${lit.top.toFixed(2)}, bottom ${lit.bottom.toFixed(2)})`)
+  } finally {
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await closed()
+    await page.setViewportSize(before)
+  }
+})
+
 test('a pick is a recent of its workspace only, and signing out forgets it', { skip }, async () => {
   await openWithSlash()
   await page.keyboard.type('spare')
