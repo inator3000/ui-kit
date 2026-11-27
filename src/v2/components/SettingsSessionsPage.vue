@@ -214,10 +214,6 @@ async function signOutOthers() {
   min-width: 0;
 }
 
-.ik-settings-sessions__this {
-  flex: none;
-}
-
 /* A provider's name can be long: cut short, the chips stay on their line. */
 .ik-settings-sessions__method {
   min-width: 0;
