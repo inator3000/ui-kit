@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 2.33.1 — 2026-11-27
+
+A patch release: a v2 `Select` narrower than its chosen value cuts it with
+"…" before the chevron.
+
+### Fixed
+
+- `Select` (v2): a long chosen value (or placeholder) shows on one line,
+  cut with "…" before the chevron, where the kit draws the list
+  (`appearance: base-select`) and where the browser keeps its own. It ran
+  under the chevron, and with base-select wrapped onto several lines and
+  spilled out of the box. The open list still shows every option whole. The
+  closed control now draws its value in a `.ik-select__value` line over the
+  select, whose own text is clear; a page that styled the select's text
+  (`.ik-select__input` colour or `white-space`) styles `.ik-select__value`
+  instead.
+
 ## 2.33.0 — 2026-11-27
 
 A minor release: "Notifications on this device" stops offering its own test,
