@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 2.32.1 — 2026-11-27
+
+A patch release: the rows of Settings → Security → Sessions have one shape.
+
+### Fixed
+
+- `SettingsSessionsPage`: a row no longer lays out by the length of its text
+  (on a phone, "This device" wrapped alone under the name in one row and sat
+  beside it in the next; the address, last activity and sign-in day were one
+  line in one row, two in another; a long browser name ran under Sign out).
+  Every row now has the same four lines at every width: the device's name
+  (one line, cut with an ellipsis, whole in its tooltip); its chips, "This
+  device" first and then the sign-in method (left out when it has neither);
+  "address · last active" (one line); "Signed in <date>" (its own line).
+  Sign out keeps its column at the row's end, centred. "Sign out all other
+  sessions" goes under the group's title when it does not fit beside it,
+  still at the head's end, never cut.
+
 ## 2.32.0 — 2026-11-27
 
 A minor release: each session in Settings → Security → Sessions says how it
