@@ -138,13 +138,20 @@ test('desktop: the search finds a date and time setting under Preferences, a lin
 const linkLook = (page, id) => page.evaluate((id) => {
   const link = document.getElementById(id)
   const style = getComputedStyle(link)
-  return { color: style.color, line: style.textDecorationLine, full: style.textDecorationColor === style.color, parent: getComputedStyle(link.parentElement).color }
+  // The underline's alpha as drawn: a transparent one would be no cue at all.
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const paint = canvas.getContext('2d')
+  paint.fillStyle = style.textDecorationColor
+  paint.fillRect(0, 0, 1, 1)
+  const seen = paint.getImageData(0, 0, 1, 1).data[3] > 0
+  return { color: style.color, line: style.textDecorationLine, full: style.textDecorationColor === style.color, seen, parent: getComputedStyle(link.parentElement).color }
 }, id)
-const REST = { line: 'underline', full: false }
-const POINTED = { line: 'underline', full: true }
+const REST = { line: 'underline', full: false, seen: true }
+const POINTED = { line: 'underline', full: true, seen: true }
 const look = async (page, id) => {
-  const { line, full } = await linkLook(page, id)
-  return { line, full }
+  const { line, full, seen } = await linkLook(page, id)
+  return { line, full, seen }
 }
 
 test('desktop: a link in a settings hint has the hint\'s colour, a faint underline at rest and a full one on hover and focus; .ik-quiet-link the same in a line of its own', { skip }, async () => {
@@ -163,7 +170,7 @@ test('desktop: a link in a settings hint has the hint\'s colour, a faint underli
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'hint-link')
   assert.deepEqual(await look(page, 'hint-link'), POINTED)
   const own = await linkLook(page, 'own-link')
-  assert.deepEqual(own, { color: 'rgb(10, 120, 30)', line: 'underline', full: false, parent: 'rgb(10, 120, 30)' })
+  assert.deepEqual(own, { color: 'rgb(10, 120, 30)', line: 'underline', full: false, seen: true, parent: 'rgb(10, 120, 30)' })
   await page.click('#hint-link')
   assert.equal(await focusedAnchor(page), 'time-zone')
   assert.equal(await page.evaluate(() => location.pathname), '/settings/preferences')
