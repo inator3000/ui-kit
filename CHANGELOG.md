@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 2.30.1 — 2026-11-27
+
+A patch release: focus after a confirmation over a dialog that was still
+opening. Tests of motion and focus no longer depend on a runner's speed.
+
+### Fixed
+
+- ModalCard: a confirmation opened over a dialog before that dialog was in
+  (a slow machine, or a quick press) gave focus back to the dialog's *last*
+  field when it closed. naive's focus trap parks focus on its own sentinel
+  while the body has no control yet; the confirmation remembered that
+  sentinel and naive restores it twice, the second time from the dialog's
+  first field, which its trap reads as Shift+Tab. The card itself now takes
+  focus as it starts to open, so the card is what is remembered and it
+  passes focus on to its first control. That control is still focused once
+  the card is in, as before: a tip opened on its focus while the card grew
+  would stand over it.
+
+### Tests
+
+- `modal-focus`, `floating-panel`: wait until no dialog enters, leaves or
+  moves instead of fixed sleeps. `sidebar-collapse-motion`: read the fold
+  from its transition (declared timing, held half-way, end) instead of the
+  frames a loaded runner draws. `date-calendar-motion`: record a grid as
+  Vue gives it its `-to` class, not on `transitionrun`, which a late frame
+  delivers after Vue's own leave timer has removed the old grid.
+
 ## 2.30.0 — 2026-11-26
 
 A minor release: Settings → Security → Sessions, where the account is
