@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 2.36.0 — 2026-11-27
+
+A minor release: the bell's list shows a notification the application took
+back (backend-kit 2.12.0 `Notifier.withdraw`, an alarm that cleared).
+
+### Added
+
+- `InboxNotification.withdrawn_at` (optional; null or absent while the
+  notification stands). `NotificationList` (and so `NotificationBell`) ends a
+  withdrawn row's body line with `labels.withdrawn` (default "Resolved"),
+  which a screen reader reads with the row, and fades its tile
+  (`ik-notification-list__row--withdrawn`). Nothing changes for a backend
+  before 2.12.0: its rows have no `withdrawn_at`.
+
 ## 2.35.0 — 2026-11-27
 
 A minor release: the global search opens uncluttered and asks the server

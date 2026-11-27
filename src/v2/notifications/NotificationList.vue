@@ -104,7 +104,7 @@
               v-for="item in group.items"
               :key="item.id"
               class="ik-notification-list__row"
-              :class="{ 'ik-notification-list__row--unread': !item.read_at }"
+              :class="{ 'ik-notification-list__row--unread': !item.read_at, 'ik-notification-list__row--withdrawn': !!item.withdrawn_at }"
             >
               <button
                 type="button"
@@ -207,6 +207,8 @@ export interface NotificationListLabels {
   unreadNotShown: string
   /** Fetches the first page again (`unreadNotShown`). */
   reload: string
+  /** After the body of a notification the application took back (`withdrawn_at`: an alarm that cleared). */
+  withdrawn: string
 }
 
 const props = withDefaults(defineProps<{
@@ -264,6 +266,7 @@ const labels = computed<NotificationListLabels>(() => ({
   moreFailed: 'More notifications could not be loaded',
   newerFailed: 'New notifications could not be loaded',
   unreadNotShown: 'Some unread notifications are not shown',
+  withdrawn: 'Resolved',
   reload: 'Reload',
   ...props.labels,
 }))
@@ -374,7 +377,7 @@ function workspaceName(item: InboxNotification): string {
 }
 
 function bodyOf(item: InboxNotification): string {
-  return [item.body, workspaceName(item)].filter(Boolean).join(' · ')
+  return [item.body, workspaceName(item), item.withdrawn_at ? labels.value.withdrawn : ''].filter(Boolean).join(' · ')
 }
 </script>
 
@@ -545,6 +548,11 @@ function bodyOf(item: InboxNotification): string {
   overflow-wrap: anywhere;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* Taken back (an alarm that cleared): the tile fades; the body line says so. */
+.ik-notification-list__row--withdrawn .ik-notification-list__tile {
+  opacity: 0.55;
 }
 
 .ik-notification-list__row--unread .ik-notification-list__name {
