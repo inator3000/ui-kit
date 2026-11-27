@@ -20,33 +20,37 @@ const open = async (options = {}) => {
 }
 
 // Records, in the page, each grid of calendar `id` as its transitions
-// start (transitionrun): its heading, its place in the stage, the
-// properties that move, where the transform goes from and to (the scale
-// and the x offset of the keyframes), and at the first one the calendar's
-// size, the stage's overflow, the grids there and the focus. Read from here
-// instead, the move could already be over on a loaded machine: Vue ends a
-// leave on a timer of its own (the duration and 1ms), which a slowed
-// timeline does not slow.
+// start: its heading, its place in the stage, the properties that move,
+// where the transform goes from and to (the scale and the x offset of the
+// keyframes), and at the first one the calendar's size, the stage's
+// overflow, the grids there and the focus. Read from here instead, the move
+// could already be over on a loaded machine: Vue ends a leave on a timer of
+// its own (the duration and 1ms), which a slowed timeline does not slow.
+// Nor from transitionrun: that event waits for the next frame, and a loaded
+// runner's next frame can come after that timer took the old grid out of
+// the page, its event with it. Read as Vue gives a grid its `-to` class, in
+// the same task: asking for its animations there starts its transitions.
 const record = (id) => {
   const geometry = (transform) => {
     const matrix = new DOMMatrix(!transform || transform === 'none' ? undefined : transform)
     return { scale: Math.round(matrix.a * 1000) / 1000, x: Math.round(matrix.e * 10) / 10 }
   }
-  if (window.calendarRecorder) document.removeEventListener('transitionrun', window.calendarRecorder, true)
+  window.calendarRecorder?.disconnect()
   const grids = new Map()
   window.calendarMoves = { grids, first: null }
-  window.calendarRecorder = (event) => {
-    const grid = event.target
-    if (!grid.matches?.(`#${id} .ik-calendar__grid`)) return
-    const entry = grids.get(grid) ?? { heading: grid.getAttribute('aria-label'), index: [...grid.parentElement.children].indexOf(grid), properties: [], from: null, to: null }
-    entry.properties = [...entry.properties, event.propertyName].sort()
-    if (event.propertyName === 'transform') {
-      const animation = grid.getAnimations().find(a => a.transitionProperty === 'transform')
-      const [from, to] = animation ? animation.effect.getKeyframes() : [{}, {}]
-      entry.from = geometry(from.transform)
-      entry.to = geometry(to.transform)
-    }
-    grids.set(grid, entry)
+  const seen = (grid) => {
+    if (grids.has(grid) || ![...grid.classList].some(name => /-(enter|leave)-to$/.test(name))) return
+    const index = [...grid.parentElement.children].indexOf(grid)
+    const transitions = grid.getAnimations().filter(animation => animation.transitionProperty)
+    const transform = transitions.find(animation => animation.transitionProperty === 'transform')
+    const [from, to] = transform ? transform.effect.getKeyframes() : [{}, {}]
+    grids.set(grid, {
+      heading: grid.getAttribute('aria-label'),
+      index,
+      properties: transitions.map(animation => animation.transitionProperty).sort(),
+      from: transform ? geometry(from.transform) : null,
+      to: transform ? geometry(to.transform) : null,
+    })
     if (!window.calendarMoves.first) {
       const cell = document.activeElement
       window.calendarMoves.first = {
@@ -69,7 +73,10 @@ const record = (id) => {
       }
     }
   }
-  document.addEventListener('transitionrun', window.calendarRecorder, true)
+  window.calendarRecorder = new MutationObserver((records) => {
+    for (const { target } of records) if (target.matches?.(`#${id} .ik-calendar__grid`)) seen(target)
+  })
+  window.calendarRecorder.observe(document.querySelector(`#${id}`), { subtree: true, attributes: true, attributeFilter: ['class'] })
 }
 const recorded = () => ({
   first: window.calendarMoves.first,
