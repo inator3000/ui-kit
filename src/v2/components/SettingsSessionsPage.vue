@@ -15,14 +15,17 @@
       <SettingsRow v-for="session in sessions" :key="session.id" :label="deviceLabel(session)" :class="{ 'ik-settings-sessions__row--current': session.current }">
         <template #icon><component :is="deviceIcon(session)" /></template>
         <template #label>
-          <span class="ik-settings-sessions__label">{{ deviceLabel(session) }}</span>
-          <ToneChip v-if="signIn(session)" class="ik-settings-sessions__method" compact :title="signIn(session)!.title">{{ signIn(session)!.label }}</ToneChip>
-          <ToneChip v-if="session.current" class="ik-settings-sessions__this" tone="brand" compact>This device</ToneChip>
+          <span v-cut-title class="ik-settings-sessions__label">{{ deviceLabel(session) }}</span>
+        </template>
+        <template v-if="session.current || signIn(session)" #description>
+          <span class="ik-settings-sessions__chips">
+            <ToneChip v-if="session.current" class="ik-settings-sessions__this" tone="brand" compact>This device</ToneChip>
+            <ToneChip v-if="signIn(session)" class="ik-settings-sessions__method" compact :title="signIn(session)!.title">{{ signIn(session)!.label }}</ToneChip>
+          </span>
         </template>
         <template #meta>
-          <span v-if="session.ip_address">{{ session.ip_address }}</span>
-          <span :title="exact(session.last_active_at)">{{ activeLabel(session) }}</span>
-          <span :title="exact(session.created_at)">Signed in {{ fullDate(session.created_at) }}</span>
+          <span v-cut-title class="ik-settings-sessions__seen"><template v-if="session.ip_address">{{ session.ip_address }} · </template><span :title="exact(session.last_active_at)">{{ activeLabel(session) }}</span></span>
+          <span class="ik-settings-sessions__since" :title="exact(session.created_at)">Signed in {{ fullDate(session.created_at) }}</span>
         </template>
         <Button size="small" variant="quiet" tone="danger" :loading="pending.has(session.id)" :disabled="pending.has(session.id) || pendingAll" :aria-label="`Sign out ${deviceLabel(session)}${session.current ? ' (this device)' : ''}`" @click="signOut(session)">Sign out</Button>
       </SettingsRow>
@@ -34,7 +37,11 @@
 // Settings → Security → Sessions over backend-kit's `/auth/sessions`
 // (2.10.0+; `createKitRoutes().sessions`): where the account is signed in.
 // One row per live session, this device first with its badge, then by last
-// activity: the browser and system ("Firefox on Linux", "Unknown device" for
+// activity. Every row has the same four lines at every width, whatever its
+// text: the device's name (cut with an ellipsis), its chips ("This device",
+// then how it signed in; no line when it has neither), "address · last
+// active", then "Signed in <date>"; Sign out in a column at the row's end.
+// The lines say: the browser and system ("Firefox on Linux", "Unknown device" for
 // a session the server could not describe), the address, when it was last
 // active ("Active now" within the access token's ten minutes) and when it
 // signed in, with how it signed in as a chip by the device ("Password", or
@@ -49,6 +56,7 @@ import { computed, onMounted, ref, shallowRef } from 'vue'
 import type { KitBrowserSession, KitSessionRoutes } from '../credentials/sessions'
 import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
+import { vCutTitle } from '../cutTitle'
 import { icons, navIcons } from '../icons/icons'
 import { ago, exact, fullDate } from '../settings/when'
 import { useToast } from '../toast'
@@ -186,21 +194,55 @@ async function signOutOthers() {
 </script>
 
 <style>
+/* The fixed shape of a row: one line each, never wrapping into the next. */
 .ik-settings-sessions__label {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.ik-settings-sessions__method,
-.ik-settings-sessions__this {
-  margin-inline-start: 8px;
-  vertical-align: middle;
+.ik-settings-sessions .ik-settings-row__description {
+  max-width: none;
+  margin-top: 5px;
 }
 
-/* A provider's name can be long: the device stays the row's name. */
+.ik-settings-sessions__chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ik-settings-sessions__this {
+  flex: none;
+}
+
+/* A provider's name can be long: cut short, the chips stay on their line. */
 .ik-settings-sessions__method {
+  min-width: 0;
   max-inline-size: 20ch;
+}
+
+.ik-settings-sessions .ik-settings-row__meta {
+  display: grid;
+  gap: 2px;
+  margin-top: 5px;
+}
+
+.ik-settings-sessions__seen,
+.ik-settings-sessions__since {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* "Sign out all other sessions" stays whole: on a narrow screen it goes under
+   the title, still at the head's end. */
+.ik-settings-sessions .ik-settings-group__head {
+  flex-wrap: wrap;
+  row-gap: 6px;
 }
 
 .ik-settings-sessions__notice,
