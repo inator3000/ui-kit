@@ -226,3 +226,30 @@ test('the other sessions come newest activity first, and a phone is drawn unlike
   assert.ok(icon('Safari on iOS').includes('<svg'), 'a phone has an icon')
   assert.notEqual(icon('Safari on iOS'), icon('Firefox on Linux'))
 })
+
+test('each session says how it signed in: Password, the single sign-on provider by name, or nothing when the server does not know', async () => {
+  const { routes } = server([
+    { ...LAPTOP, auth_method: 'sso', auth_provider: 'Authentik' },
+    { ...PHONE, auth_method: 'password', auth_provider: null },
+    // Single sign-on whose provider has no name of its own.
+    { ...PHONE, id: 's-tablet', browser: 'Chrome', os: 'Android', device: 'tablet', auth_method: 'sso', auth_provider: null },
+    // From before the application recorded it, or a server without it.
+    { ...OLD },
+  ])
+  await mountPage({ routes })
+
+  const chip = label => rowOf(label).querySelector('.ik-settings-sessions__method')
+  assert.equal(words(chip('Firefox on Linux')), 'Authentik')
+  assert.match(chip('Firefox on Linux').getAttribute('title'), /single sign-on.*Authentik|Authentik.*single sign-on/i)
+  assert.equal(words(chip('Safari on iOS')), 'Password')
+  assert.match(chip('Safari on iOS').getAttribute('title'), /password/i)
+  assert.equal(words(chip('Chrome on Android')), 'SSO')
+  assert.equal(chip('Unknown device'), null)
+  assert.doesNotMatch(words(rowOf('Unknown device')), /Unknown(?! device)|Password|SSO/)
+  // The device stays the row's name: the method does not join it.
+  assert.ok(buttonIn(rowOf('Safari on iOS'), 'Sign out'))
+  assert.equal(
+    buttonIn(rowOf('Safari on iOS'), 'Sign out').getAttribute('aria-label'),
+    'Sign out Safari on iOS',
+  )
+})
