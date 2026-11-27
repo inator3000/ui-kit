@@ -11,9 +11,10 @@
 </template>
 
 <script setup lang="ts">
-// Preferences as a page of its own, an entry in the application's sidebar
-// (`menuItem('Preferences', '/preferences', navIcons.preferences)`) beside
-// Settings: how this account wants things shown, apart from the account,
+// Preferences as a page of its own, for an application that keeps it in its
+// sidebar (`menuItem('Preferences', '/preferences', navIcons.preferences)`);
+// the kit's place for it is a section of the Settings dialog
+// (`settingsSections.preferences`, `SettingsPreferencesPage`). Here: how this account wants things shown, apart from the account,
 // the workspace and the tokens Settings keeps. The kit's Date and time
 // group first (`DateTimePreferencesGroup`: date format, clock, first day of
 // the week, time zone; the account's with backend-kit 2.8.0+, each saved as
