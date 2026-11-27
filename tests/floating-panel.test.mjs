@@ -15,11 +15,22 @@ after(closeBrowser)
 
 const PANEL = '.inator-floating-panel'
 
+// Until nothing enters, leaves or moves, then a frame and a task (focus goes
+// back to the opener in a timeout of its own). A fixed wait read a loaded
+// runner's window mid-transition: still there after a close, its focus not
+// back yet.
+async function rest() {
+  await page.waitForFunction(() => !document.querySelector('[class*="-enter-active"], [class*="-leave-active"]')
+    && document.getAnimations().every(animation => animation.playState !== 'running' || animation.effect?.getComputedTiming().endTime === Infinity),
+  null, { timeout: 10_000 })
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0))))
+}
+
 async function open({ width = 1280, height = 720, ...options } = {}) {
   await page.setViewportSize({ width, height })
   await page.evaluate((options) => window.setup(options), options)
   await page.click('#view')
-  await page.waitForTimeout(250)
+  await rest()
 }
 
 function boxes() {
@@ -98,7 +109,7 @@ test('dragging the header moves it and keeps it inside the surface; so do the ar
   assert.equal(Math.round(panel.top - before.top), -32)
 
   await page.setViewportSize({ width: 900, height: 600 })
-  await page.waitForTimeout(200)
+  await rest()
   ;({ panel, surface } = await boxes())
   assert.ok(inside(panel, surface), 'still inside after the surface shrank')
 })
@@ -109,15 +120,15 @@ test('Escape and × close it, focus goes back to the opener, and it opens centre
   await page.getByRole('button', { name: 'Move Tree view window. Use arrow keys to move.' }).focus()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), false, 'Escape closed it')
   assert.equal(await focused(), 'view')
 
   await page.click('#view')
-  await page.waitForTimeout(250)
+  await rest()
   assert.deepEqual((await boxes()).panel, centred, 'no remembered position')
   await page.getByRole('button', { name: 'Close Tree view' }).click()
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), false, '× closed it')
   assert.equal(await focused(), 'view')
 })
@@ -130,7 +141,7 @@ test('a pointerdown outside closes it, a click on the opener toggles it, but a F
   // The menu is outside the window's box: naive teleports it.
   assert.equal(await option.evaluate((element, selector) => document.querySelector(selector).contains(element), PANEL), false)
   await option.click()
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await page.evaluate(() => window.size()), 'large', 'the option was chosen')
   assert.equal(await isOpen(), true, 'choosing an option kept the window open')
 
@@ -138,41 +149,41 @@ test('a pointerdown outside closes it, a click on the opener toggles it, but a F
   await page.getByLabel('Photo size').click()
   await page.locator('.n-base-select-option', { hasText: 'Medium' }).waitFor({ state: 'visible' })
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), true, 'Escape closed the menu, not the window')
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), false, 'the next Escape closed the window')
   assert.equal(await focused(), 'view')
 
   // The opener's own click closes it (and does not reopen it).
   await page.click('#view')
-  await page.waitForTimeout(250)
+  await rest()
   await page.click('#view')
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), false, 'View toggled it closed')
 
   await page.click('#view')
-  await page.waitForTimeout(250)
+  await rest()
   const { surface } = await boxes()
   await page.mouse.click(surface.right - 20, surface.top + 20)
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), false, 'a click on the surface closed it')
   assert.equal(await focused(), 'view', 'focus went back to the opener')
 
   // A canvas that cancels its pointerdown (to pan) moves no focus: it still goes back.
   await page.click('#view')
-  await page.waitForTimeout(250)
+  await rest()
   await page.evaluate(() => document.querySelector('#surface').addEventListener('mousedown', event => event.preventDefault(), { once: true }))
   await page.mouse.click(surface.right - 20, surface.top + 20)
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), false)
   assert.equal(await focused(), 'view', 'focus went back from the closing window')
 
   await page.click('#view')
-  await page.waitForTimeout(250)
+  await rest()
   await page.click('#elsewhere')
-  await page.waitForTimeout(250)
+  await rest()
   assert.equal(await isOpen(), false)
   assert.equal(await focused(), 'elsewhere', 'a click on another control keeps its focus')
 })
@@ -181,19 +192,19 @@ test('a modal opened from its content works, and the window stays open', { skip 
   await open()
   await page.click('#reset-open')
   await page.locator('#reset').waitFor({ state: 'visible' })
-  await page.waitForTimeout(300)
+  await rest()
   await page.click('#reset-note')
   assert.equal(await isOpen(), true, 'a click into the modal keeps the window open')
   await page.keyboard.press('Escape')
-  await page.waitForTimeout(400)
+  await rest()
   assert.equal(await page.locator('#reset').count(), 0, 'Escape closed the modal')
   assert.equal(await isOpen(), true, 'and not the window')
 
   await page.click('#reset-open')
   await page.locator('#reset').waitFor({ state: 'visible' })
-  await page.waitForTimeout(300)
+  await rest()
   await page.click('#reset')
-  await page.waitForTimeout(400)
+  await rest()
   assert.equal(await page.evaluate(() => window.resets()), 1, "the modal's button ran")
   assert.equal(await isOpen(), true, 'the window is still open')
 })
@@ -219,7 +230,7 @@ test('at a phone width it is a bottom sheet that scrolls to its last control; ph
   assert.equal(await isOpen(), false, 'no window on a phone')
   const sheet = page.getByRole('dialog', { name: 'Tree view' })
   await sheet.waitFor({ state: 'visible' })
-  await page.waitForTimeout(400)
+  await rest()
   assert.equal(await page.locator('.n-drawer').evaluate(element => element.classList.contains('n-drawer--bottom-placement')), true)
   const subtitle = await page.locator('.n-drawer').getByText('Changes apply at once and stay as your view of this archive.').evaluate(element => element.scrollWidth <= element.clientWidth)
   assert.ok(subtitle, 'the subtitle is not cut off')
@@ -235,13 +246,13 @@ test('at a phone width it is a bottom sheet that scrolls to its last control; ph
     await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await page.waitForTimeout(250)
   }
-  await page.waitForTimeout(400)
+  await rest()
   const last = await page.locator('.n-drawer .field').last().boundingBox()
   const footer = await page.locator('.n-drawer-footer').boundingBox()
   assert.ok(footer.y + footer.height <= 664 + 0.5, 'the footer is on screen')
   assert.ok(last.y + last.height <= footer.y + 0.5, 'the last control scrolled into view above the footer')
   await page.locator('#done').click()
-  await page.waitForTimeout(400)
+  await rest()
 
   await open({ width: 390, height: 664, phone: 'window' })
   assert.equal(await isOpen(), true, 'phone: window keeps the floating window')
