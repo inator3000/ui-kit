@@ -165,7 +165,7 @@ anyone who is no admin: a group with no section is not drawn.
 (`/settings/account`, `/tokens`, `/invites`, `/sessions`, `/general`,
 `/members`, `/users`, `/registration`), and `notifications`, a page the
 application draws. List the ones the application uses with its own.
-`settingsSections.sessions` (Security → Sessions, 2.29+) is
+`settingsSections.sessions` (Security → Sessions, 2.30+) is
 `SettingsSessionsPage` over `createKitRoutes().sessions` (backend-kit
 2.10.0+ `/auth/sessions`): where the account is signed in, this device first
 with its badge, each session's browser and system, address, last activity

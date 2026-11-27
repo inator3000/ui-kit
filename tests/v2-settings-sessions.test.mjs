@@ -214,3 +214,15 @@ test('a refused sign-out is said and the session stays listed', async () => {
   assert.ok(rowOf('Safari on iOS'))
   assert.match(words(), /Server said no|Couldn.t sign/)
 })
+
+test('the other sessions come newest activity first, and a phone is drawn unlike a computer', async () => {
+  const { routes } = server([OLD, LAPTOP, PHONE])
+  await mountPage({ routes })
+
+  assert.deepEqual(rows().map(row => (words(row).match(/Firefox on Linux|Safari on iOS|Unknown device/) ?? [''])[0]), [
+    'Firefox on Linux', 'Safari on iOS', 'Unknown device',
+  ])
+  const icon = label => rowOf(label).querySelector('.ik-settings-row__icon').innerHTML
+  assert.ok(icon('Safari on iOS').includes('<svg'), 'a phone has an icon')
+  assert.notEqual(icon('Safari on iOS'), icon('Firefox on Linux'))
+})
