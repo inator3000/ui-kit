@@ -36,7 +36,7 @@
 <script setup lang="ts">
 // Settings → Security → Sessions over backend-kit's `/auth/sessions`
 // (2.10.0+; `createKitRoutes().sessions`): where the account is signed in.
-// One row per live session, this device first with its badge, then by last
+// One row per live session, this device first with its chip, then by last
 // activity. Every row has the same four lines at every width, whatever its
 // text: the device's name (cut with an ellipsis), its chips ("This device",
 // then how it signed in; no line when it has neither), "address · last
@@ -44,7 +44,7 @@
 // The lines say: the browser and system ("Firefox on Linux", "Unknown device" for
 // a session the server could not describe), the address, when it was last
 // active ("Active now" within the access token's ten minutes) and when it
-// signed in, with how it signed in as a chip by the device ("Password", or
+// signed in, with how it signed in as a chip under the device's name ("Password", or
 // the single sign-on provider's name: backend-kit 2.11+; none when the server
 // does not say). Sign out on a row ends that session at once; on this device's
 // row it asks first, then emits `signedOut` (the application forgets its
