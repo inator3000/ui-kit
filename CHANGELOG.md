@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.35.0 — 2026-11-27
+
 A minor release: the global search opens uncluttered and asks the server
 less while you type. One default changes (below); no API is removed.
 
