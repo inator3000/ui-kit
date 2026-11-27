@@ -1,8 +1,10 @@
 <template>
   <section class="ik-settings-group" :class="`ik-settings-group--${tone}`" :data-settings-anchor="anchor || undefined" :aria-labelledby="title || $slots.title ? headingId : undefined">
     <header v-if="title || $slots.title || count !== undefined || $slots.actions" class="ik-settings-group__head">
-      <h4 :id="headingId" v-cut-title class="ik-settings-group__title"><slot name="title">{{ title }}</slot></h4>
-      <span v-if="count !== undefined" class="ik-settings-group__count">{{ count }}</span>
+      <div class="ik-settings-group__heading">
+        <h4 :id="headingId" v-cut-title class="ik-settings-group__title"><slot name="title">{{ title }}</slot></h4>
+        <span v-if="count !== undefined" class="ik-settings-group__count">{{ count }}</span>
+      </div>
       <div v-if="$slots.actions" class="ik-settings-group__actions"><slot name="actions" /></div>
     </header>
     <p v-if="description" class="ik-settings-group__description">{{ description }}</p>
@@ -16,7 +18,9 @@
 <script setup lang="ts">
 // A group of settings inside a `SettingsDialog` (or any dialog): a heading
 // line (the title, a count beside it in the monospace, `#actions` at its
-// right end: an Invite button) and the rows (`SettingsRow`s) in a frame of
+// right end: an Invite button; when the title, the count and the actions
+// do not fit on one line, the actions go under the title, still at the
+// end, whole rather than squeezed; the count stays beside the title) and the rows (`SettingsRow`s) in a frame of
 // their own, as `ListSection` frames a picker's rows: a border, a 12px
 // radius, the rows' text 14px in, no line between them. `#empty` is the
 // line the frame shows when there are no rows. `tone="danger"`: the title
@@ -69,12 +73,24 @@ const headingId = useId()
   --ik-settings-group-tone: color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 42%, var(--color-border));
 }
 
+/* The actions stay whole: when they do not fit beside the title they go
+   under it, at the head's end. */
 .ik-settings-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  min-width: 0;
+  min-height: 28px;
+}
+
+/* The title and its count, together on one line; a title wider than the
+   head is cut, the count stays. */
+.ik-settings-group__heading {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  min-height: 28px;
 }
 
 /* A label (a workspace's name): one line, cut with an ellipsis, whole in its tooltip. */
@@ -95,6 +111,7 @@ const headingId = useId()
 }
 
 .ik-settings-group__count {
+  flex: none;
   color: var(--color-text-dim);
   font-family: var(--ik-font-mono, ui-monospace, monospace);
   font-size: 12.5px;

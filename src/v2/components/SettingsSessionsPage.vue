@@ -234,13 +234,6 @@ async function signOutOthers() {
   white-space: nowrap;
 }
 
-/* "Sign out all other sessions" stays whole: on a narrow screen it goes under
-   the title, still at the head's end. */
-.ik-settings-sessions .ik-settings-group__head {
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
-
 .ik-settings-sessions__notice,
 .ik-settings-sessions__loading {
   margin-block: 12px;
