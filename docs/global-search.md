@@ -48,8 +48,11 @@ const search = [
     `class:server` reaches the provider.
 - Local sources answer at once. Remote ones are asked 250 ms after the typing stops
   (`debounceMs`; earlier releases: 120 ms), and the request in flight is aborted. backend-kit's
-  `GET /search` stops the work for it too: a newer search by the same user cancels the one
-  still running (409 `search_cancelled`, which the dialog never shows: its fetch was aborted). Each text's answer is kept while the dialog is open. While the
+  `GET /search` stops the work for it too. The aborted request's search is cancelled, and
+  `createApiSearchSource` sends its search box's id (`client`, one per page load), so a newer
+  search from the same box cancels the older one still running even behind a proxy. Another
+  tab's search is left alone. The cancelled one answers 409 `search_cancelled`, which the dialog
+  never shows: its fetch was aborted. An older backend ignores `client`. Each text's answer is kept while the dialog is open. While the
   current text's answer is on its way, the last text's rows stay on screen, dimmed and inert: no
   arrow, click or `Enter` reaches them and they make no top hit. No row shows as chosen then
   until you move to one: `Enter` waits for the answer and opens its first row, and a row you

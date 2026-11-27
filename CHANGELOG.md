@@ -18,6 +18,14 @@ less while you type. One default changes (below); no API is removed.
   Together with backend-kit's `GET /search` cancelling an actor's superseded
   search, a typed name is found as fast as a pasted one.
 
+### Added
+
+- `createApiSearchSource` sends its search box's id as `client` (one per
+  source, the same on every request). backend-kit's `GET /search` cancels the
+  box's older search still running when a newer one comes, and leaves other
+  tabs' searches alone. An older backend ignores it. An app's `request`
+  passes `query` through as it is.
+
 ### Fixed
 
 - The scope chips under the search field are whole again when the results

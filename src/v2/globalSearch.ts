@@ -119,15 +119,23 @@ export type ApiSearchSourceOptions = {
   limit?: number
 }
 
+function searchBoxId(): string {
+  const random = globalThis.crypto?.randomUUID?.()
+  return random ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+}
+
 /** The backend kit's search route as a source. */
 export function createApiSearchSource(options: ApiSearchSourceOptions): GlobalSearchSource {
   const path = options.path ?? '/search'
+  // The search box's id: the backend cancels this box's older search still
+  // running when a newer one comes, and leaves other tabs' searches alone.
+  const client = searchBoxId()
   return {
     scopes: options.scopes,
     async search(text, { signal, scope }) {
       // Another source's scope (`pages:`): nothing of ours to ask for.
       if (scope && !options.scopes.some(one => one.key === scope)) return []
-      const query: Record<string, string> = { q: text, limit: String(options.limit ?? 5) }
+      const query: Record<string, string> = { q: text, limit: String(options.limit ?? 5), client }
       if (scope) query.providers = scope
       try {
         const body = await options.request<{ groups: ApiGroup[] }>(path, { query, signal })
