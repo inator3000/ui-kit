@@ -108,8 +108,9 @@ function deviceLabel(session: KitBrowserSession): string {
 function signIn(session: KitBrowserSession): { label: string, title: string } | null {
   if (session.auth_method === 'password') return { label: 'Password', title: 'Signed in with a password' }
   if (session.auth_method === 'sso') {
+    // backend-kit's default login button label is "SSO" itself: no name.
     const provider = session.auth_provider?.trim()
-    return provider
+    return provider && provider.toLowerCase() !== 'sso'
       ? { label: provider, title: `Signed in with single sign-on (${provider})` }
       : { label: 'SSO', title: 'Signed in with single sign-on' }
   }
