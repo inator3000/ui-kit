@@ -68,7 +68,7 @@ function pick(value: string) {
   <div class="ex-push">
     <SegmentedPicker :model-value="state" :options="states" aria-label="State" @update:model-value="pick" />
     <SettingsGroup title="This device">
-      <PushNotificationsRow :key="state" :push="push" test />
+      <PushNotificationsRow :key="state" :push="push" />
     </SettingsGroup>
     <PushDeviceList :key="`devices-${state}`" :push="push" />
   </div>
