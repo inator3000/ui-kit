@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- `SettingsSessionsPage`: a chip by each session's device says how it signed
+  in: "Password", or for single sign-on the provider's name as the server
+  gives it ("Authentik"; "SSO" when it gives none), with a title that spells
+  it out ("Signed in with single sign-on (Authentik)"). It reads
+  `auth_method` / `auth_provider` from backend-kit 2.11.0's `/auth/sessions`
+  (`BrowserSessionSignInMixin`); a session without them (an older server, a
+  session from before the migration, a method the page does not know) has no
+  chip rather than "Unknown". `KitBrowserSession` gains both fields,
+  optional.
+
 ## 2.31.0 — 2026-11-27
 
 A minor release: Preferences moves into the Settings dialog, links in hints

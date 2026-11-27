@@ -173,7 +173,10 @@ and sign-in day; Sign out per row (this device's asks first, then emits
 `signedOut`: forget the tokens and go to the sign-in page) and "Sign out
 all other sessions" (asks first). A session the server could not describe
 (no `BrowserSessionClientMixin`, or one from before it) is "Unknown device"
-with no address.
+with no address. A chip by the device says how the session signed in
+(backend-kit 2.11.0+ with `BrowserSessionSignInMixin`): "Password", or for
+single sign-on the provider's name ("Authentik"; "SSO" when it has none). A
+session the server does not say this for has no chip, never "Unknown".
 `settingsSections.notifications` (`/settings/notifications`, a bell, found
 by "push") names a page the application draws itself: a
 `SettingsHeadParts` and a `SettingsGroup` with `PushNotificationsRow` and the

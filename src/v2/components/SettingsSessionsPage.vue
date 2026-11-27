@@ -16,6 +16,7 @@
         <template #icon><component :is="deviceIcon(session)" /></template>
         <template #label>
           <span class="ik-settings-sessions__label">{{ deviceLabel(session) }}</span>
+          <ToneChip v-if="signIn(session)" class="ik-settings-sessions__method" compact :title="signIn(session)!.title">{{ signIn(session)!.label }}</ToneChip>
           <ToneChip v-if="session.current" class="ik-settings-sessions__this" tone="brand" compact>This device</ToneChip>
         </template>
         <template #meta>
@@ -36,7 +37,9 @@
 // activity: the browser and system ("Firefox on Linux", "Unknown device" for
 // a session the server could not describe), the address, when it was last
 // active ("Active now" within the access token's ten minutes) and when it
-// signed in. Sign out on a row ends that session at once; on this device's
+// signed in, with how it signed in as a chip by the device ("Password", or
+// the single sign-on provider's name: backend-kit 2.11+; none when the server
+// does not say). Sign out on a row ends that session at once; on this device's
 // row it asks first, then emits `signedOut` (the application forgets its
 // tokens and goes to its sign-in page: the server already expired the
 // cookie). "Sign out all other sessions" asks first, naming how many. What
@@ -97,6 +100,20 @@ onMounted(load)
 function deviceLabel(session: KitBrowserSession): string {
   if (session.browser && session.os) return `${session.browser} on ${session.os}`
   return session.browser || session.os || 'Unknown device'
+}
+
+// How the session signed in, when the server recorded it; anything else
+// (an older session, a server without it, a method this page does not know)
+// shows nothing rather than "Unknown".
+function signIn(session: KitBrowserSession): { label: string, title: string } | null {
+  if (session.auth_method === 'password') return { label: 'Password', title: 'Signed in with a password' }
+  if (session.auth_method === 'sso') {
+    const provider = session.auth_provider?.trim()
+    return provider
+      ? { label: provider, title: `Signed in with single sign-on (${provider})` }
+      : { label: 'SSO', title: 'Signed in with single sign-on' }
+  }
+  return null
 }
 
 function deviceIcon(session: KitBrowserSession) {
@@ -174,9 +191,15 @@ async function signOutOthers() {
   white-space: nowrap;
 }
 
+.ik-settings-sessions__method,
 .ik-settings-sessions__this {
   margin-inline-start: 8px;
   vertical-align: middle;
+}
+
+/* A provider's name can be long: the device stays the row's name. */
+.ik-settings-sessions__method {
+  max-inline-size: 20ch;
 }
 
 .ik-settings-sessions__notice,

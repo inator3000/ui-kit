@@ -8,6 +8,11 @@
  * browser, system, device and address are `null` for a session the server
  * could not describe (an application without `BrowserSessionClientMixin`, or
  * a session from before it, until its next refresh).
+ *
+ * `auth_method` (backend-kit 2.11+, `BrowserSessionSignInMixin`) is how the
+ * session signed in: `password` or `sso` (single sign-on), with
+ * `auth_provider` the provider's name ("Authentik"). Both are absent or
+ * `null` for a server without it and for a session from before it.
  */
 export interface KitBrowserSession {
   id: string
@@ -20,6 +25,8 @@ export interface KitBrowserSession {
   browser?: string | null
   os?: string | null
   device?: 'desktop' | 'mobile' | 'tablet' | null
+  auth_method?: 'password' | 'sso' | null
+  auth_provider?: string | null
 }
 
 /** backend-kit's `/auth/sessions` (2.10.0+), in the shape `SettingsSessionsPage` takes. */
