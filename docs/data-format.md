@@ -52,7 +52,10 @@ take for something else quoted: `'1.10'`, `'True'`, `'~'`, `'2026-11-25'`.
 What only YAML 1.1 reads otherwise (the booleans `y`, `n`, `yes`, `no`, `on`,
 `off`, base-60 numbers like `1:20`) is a word here and in YAML 1.2, and is
 written plain, as a key and as a value: `y: 0.4`, `answer: no`.
-`parseData` reads it back as the same value.
+`parseData` reads it back as the same value. The text is YAML 1.2: a file
+written with it and read by a YAML 1.1 reader (PyYAML, Ruby's Psych) has
+`on`, `off`, `yes` and `no` (any case) read as booleans there; read it with
+`parseData` (or any YAML 1.2 reader) to get the words back.
 
 `convertData(text, from, to)` is the two together: `{ text }`, or the problem
 reading `from`. What only the text held (comments, layout, quotes) does not
