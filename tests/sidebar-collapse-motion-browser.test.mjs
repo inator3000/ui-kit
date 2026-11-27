@@ -26,6 +26,35 @@ async function openSidebar() {
   return width()
 }
 
+/**
+ * Presses the collapse button and reads the move from the transition itself,
+ * not from the clock: how long it is declared to take (delay and duration),
+ * the sidebar's width half-way through it (the transition held there), and
+ * the width once it has ended. A loaded runner draws few frames, so the
+ * first one it drew could already be past 200ms.
+ */
+function toggleAndReadTransition() {
+  return page.evaluate(async () => {
+    const root = document.querySelector('.ik-app')
+    const sidebar = document.querySelector('.ik-app__sidebar')
+    document.querySelector('.ik-app__collapse').click()
+    // Vue renders the press in a microtask; reading the animations then
+    // starts the transition, with no frame drawn in between.
+    await Promise.resolve()
+    const moves = root.getAnimations().filter(animation => animation.transitionProperty === 'grid-template-columns')
+    if (moves.length !== 1) return { moves: moves.length }
+    const [move] = moves
+    const { endTime } = move.effect.getComputedTiming()
+    const { delay = 0, duration } = move.effect.getTiming()
+    move.pause()
+    move.currentTime = delay + duration / 2
+    const halfway = sidebar.getBoundingClientRect().width
+    move.play()
+    await move.finished
+    return { moves: 1, endTime, halfway, end: sidebar.getBoundingClientRect().width }
+  })
+}
+
 /** The sidebar's width every frame for 400ms after the collapse button is pressed. */
 function widthsAfterToggle() {
   return page.evaluate(() => new Promise((resolve) => {
@@ -46,11 +75,11 @@ test('the sidebar folds and unfolds in steps, done within 200ms', { skip }, asyn
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   const open = await openSidebar()
   for (const [direction, from, to] of [['folds', open, 64], ['unfolds', 64, open]]) {
-    const seen = await widthsAfterToggle()
-    const between = seen.filter(([, w]) => w > 64 + 1 && w < open - 1)
-    assert.ok(between.length >= 2, `${direction} through widths between: ${JSON.stringify(seen.slice(0, 8))}`)
-    const settled = seen.find(([, w]) => Math.abs(w - to) < 0.5)
-    assert.ok(settled && settled[0] <= 250, `${direction} to ${to}px by 200ms (+ a frame): ${JSON.stringify(settled)}`)
+    const read = await toggleAndReadTransition()
+    assert.equal(read.moves, 1, `${direction}: one transition of the columns`)
+    assert.ok(read.endTime > 0 && read.endTime <= 200, `${direction} within 200ms: ${read.endTime}ms`)
+    assert.ok(read.halfway > 64 + 1 && read.halfway < open - 1, `${direction} through widths between: ${read.halfway}px half-way`)
+    assert.ok(Math.abs(read.end - to) < 0.5, `${direction} to ${to}px: ${read.end}px`)
     assert.notEqual(from, to)
   }
 })
