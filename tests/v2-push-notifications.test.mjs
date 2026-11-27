@@ -350,7 +350,19 @@ const control = () => document.querySelector('[role="switch"]')
 // The note is the switch's description, as a screen reader reads it.
 const noteText = () => document.getElementById(control().getAttribute('aria-describedby'))?.textContent.trim()
 
-test('the row turns the device on from the switch and offers a test once it is on', async () => {
+test('the row turns the device on from the switch and offers no test of its own: the device list sends it', async () => {
+  const api = backend()
+  const push = usePushNotifications({ api, immediate: false })
+  mounted = mount(PushNotificationsRow, { push })
+  await settle()
+  control().click()
+  await settle()
+  assert.equal(push.subscribed.value, true)
+  assert.deepEqual([...document.querySelectorAll('button')].map(item => item.textContent.trim()), [])
+  assert.deepEqual(api.posted('/push/test'), [])
+})
+
+test('the deprecated test still offers a test under the note once the device is on', async () => {
   const api = backend()
   const push = usePushNotifications({ api, immediate: false })
   mounted = mount(PushNotificationsRow, { push, test: true })
@@ -436,6 +448,16 @@ test('a device test goes to that device alone', async () => {
   assert.deepEqual(api.posted('/push/devices/laptop/test'), [undefined])
   assert.deepEqual(api.posted('/push/test'), [])
   assert.match(rowText(rows().find(row => row.dataset.deviceId === 'laptop')), /Sent\./)
+})
+
+test('this device is sent a test from its row in the list', async () => {
+  const { api } = await listWithThisDevice()
+  const phone = rows().find(row => row.dataset.deviceId === 'phone')
+  button(phone, 'Send test').click()
+  await settle()
+  assert.deepEqual(api.posted('/push/devices/phone/test'), [undefined])
+  assert.deepEqual(api.posted('/push/devices/laptop/test'), [])
+  assert.match(rowText(rows().find(row => row.dataset.deviceId === 'phone')), /This device.*Sent\./)
 })
 
 test('removing another device asks first and removes it on the backend only', async () => {

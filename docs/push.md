@@ -45,7 +45,7 @@ shows, replaces and withdraws notifications by tag.
 
    <template>
      <SettingsGroup title="This device">
-       <PushNotificationsRow :push="push" test />
+       <PushNotificationsRow :push="push" />
      </SettingsGroup>
      <PushDeviceList :push="push" />
    </template>
@@ -84,10 +84,16 @@ A `SettingsRow` with a switch, named "Notifications on this device": in a
 `SettingsGroup` it is one of the rows, on their inset. Its note says what the
 switch does, or why it cannot move: no Web Push in this browser, an iPhone
 tab that must be added to the Home Screen first, a permission the browser
-blocked. A failed call shows its error there. `test` adds a "Send a test"
-button while the device is on. Every text can be replaced through `labels`
-(`label`, `on`, `off`, `unsupported`, `needsHomeScreen`, `denied`, `test`,
-`testSent`, `testNotDelivered`).
+blocked. A failed call shows its error there. Every text can be replaced
+through `labels` (`label`, `on`, `off`, `unsupported`, `needsHomeScreen`,
+`denied`).
+
+The row has no test button: `PushDeviceList` beside it offers Send test in
+every row, this device's included, so a page shows one way to send a test.
+`test` (a "Send a test" button under the note while the device is on, with
+the labels `test`, `testSent` and `testNotDelivered`) is deprecated since
+2.33.0: it still works and is removed in 3.0. A page that shows the row
+without the device list can call `push.sendTest()` from its own button.
 
 ## `PushDeviceList`
 

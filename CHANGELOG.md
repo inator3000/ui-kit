@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 2.33.0 — 2026-11-27
+
+A minor release: "Notifications on this device" stops offering its own test,
+which the device list under it already sends.
+
+### Deprecated
+
+- `PushNotificationsRow`'s `test` and its labels `test`, `testSent` and
+  `testNotDelivered`: `PushDeviceList` has Send test in every row, this
+  device's included, so a page that shows both offered the same test twice.
+  Drop `test` from the row. It still works and is removed in 3.0; a page
+  with the row and no device list can call `push.sendTest()` itself.
+
 ## 2.32.2 — 2026-11-27
 
 A patch release: every `SettingsGroup` with `#actions` keeps them whole on a

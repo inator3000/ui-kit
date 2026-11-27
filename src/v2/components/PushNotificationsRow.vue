@@ -26,9 +26,10 @@
 // its own. The note says why the switch cannot move where it cannot (no Web
 // Push here, an iPhone tab that must be added to the Home Screen first, a
 // permission the browser blocked) and shows the last failure; it describes
-// the switch. `test` adds a button under the note that asks the backend for
-// a test notification once the device is on. Texts are English unless
-// `labels` overrides them.
+// the switch. Texts are English unless `labels` overrides them. A test
+// notification belongs to `PushDeviceList`, whose rows each have Send test,
+// this device's too; the deprecated `test` still adds the old button under
+// the note until 3.0.
 import { computed, ref, useId } from 'vue'
 import Button from './Button.vue'
 import SettingsRow from './SettingsRow.vue'
@@ -42,8 +43,11 @@ export interface PushNotificationsRowLabels {
   unsupported: string
   needsHomeScreen: string
   denied: string
+  /** @deprecated since 2.33.0, with `test`: `PushDeviceList` sends tests. Removed in 3.0. */
   test: string
+  /** @deprecated since 2.33.0, with `test`. Removed in 3.0. */
   testSent: string
+  /** @deprecated since 2.33.0, with `test`. Removed in 3.0. */
   testNotDelivered: string
 }
 
@@ -62,6 +66,10 @@ const DEFAULT_LABELS: PushNotificationsRowLabels = {
 const props = withDefaults(defineProps<{
   push: PushNotifications
   labels?: Partial<PushNotificationsRowLabels>
+  /**
+   * @deprecated since 2.33.0: `PushDeviceList` has Send test in every row,
+   * this device's included, so the row offers none. Still works; removed in 3.0.
+   */
   test?: boolean
 }>(), {
   labels: () => ({}),
