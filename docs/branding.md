@@ -501,7 +501,7 @@ Settings; the label stays concise.
 - movie: `library`, `movies`, `watchlist`, `reviews`
 - trading: `inventory`, `trades`, `pipeline`, `farm`
 - misc: `logs`, `tasks`, `servers`, `reports`
-- things: `lists`, `storage` (the rooms, shelves and boxes things are kept in: thinginator's Places pass it explicitly, since `places` stays the map pin for real places)
+- things: `lists`, `storage` (the rooms, shelves and boxes things are kept in: thinginator's Places pass it explicitly, since `places` stays the map pin for real places), `classes` (Lucide `shapes`, the kinds of things: thinginator's Classes, unlike `categories`' tags; v2 only)
 - records: `sources` (familyinator's Sources, v2 only)
 
 No two entries draw the same, so no two items of one menu look alike,

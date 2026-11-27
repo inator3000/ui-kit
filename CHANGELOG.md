@@ -11,7 +11,8 @@ A minor release: thinginator's Classes gets a menu glyph of its own.
 - `navIcons.classes` (and `icons.classes`): Lucide's `shapes`, the kinds of
   things (thinginator's Classes), drawn unlike every other menu entry and
   unlike `categories`' tags. `menuItem('Classes', '/classes')` finds it by
-  its key or its label; no other entry changes.
+  its key or its label; no other menu entry changes. `IconPicker` (with no
+  `names`) also offers it, as "Classes", like every other entry of `icons`.
 
 ## 2.33.1 — 2026-11-27
 
