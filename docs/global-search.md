@@ -46,8 +46,10 @@ const search = [
     phone `Tab` goes on to the controls as before.
   - Typing `things: ssd` scopes the search the same way. A key that isn't a scope stays text, so
     `class:server` reaches the provider.
-- Local sources answer at once. Remote ones are asked 120 ms after the typing stops, and the
-  request in flight is aborted. Each text's answer is kept while the dialog is open. While the
+- Local sources answer at once. Remote ones are asked 250 ms after the typing stops
+  (`debounceMs`; earlier releases: 120 ms), and the request in flight is aborted. backend-kit's
+  `GET /search` stops the work for it too: a newer search by the same user cancels the one
+  still running (409 `search_cancelled`, which the dialog never shows: its fetch was aborted). Each text's answer is kept while the dialog is open. While the
   current text's answer is on its way, the last text's rows stay on screen, dimmed and inert: no
   arrow, click or `Enter` reaches them and they make no top hit. No row shows as chosen then
   until you move to one: `Enter` waits for the answer and opens its first row, and a row you
@@ -101,8 +103,10 @@ above.
   composed and scrolls with a long text. Without a `highlight` source the field is a plain input.
 - `empty: true`: the source is also asked with the empty text, at once (saved searches). The
   others are only asked once there is text.
-- `navSearchSource(nav, { empty: 'scope', words })`:
-  - `empty: 'scope'` keeps the page list off the empty field in All. It still lists them in its
-    own scope, and a typed name still finds one. The default `'all'` lists them as before.
+- `navSearchSource(nav, { empty, words })`:
+  - `empty: 'scope'`, the default, keeps the page list off the empty field in All, so the dialog
+    opens on the recents rather than every page of the menu. The Pages scope still lists them
+    all, and a typed name still finds one. `empty: 'all'` lists every page in All too (the
+    default of earlier releases).
   - `words(text)` is the part a page name is matched by. An app with a query language passes its
     free words, so `class:server set` still finds Settings and `class:server` alone finds no page.

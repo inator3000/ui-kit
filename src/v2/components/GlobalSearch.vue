@@ -174,11 +174,11 @@
 // `key:` naming a scope narrows to it, as the chips do.
 //
 // Sources answer in their order; local ones (the menu's pages) at once, the
-// others 120ms after the typing stops, the previous request aborted, each
+// others 250ms after the typing stops, the previous request aborted, each
 // text's answer kept while the dialog is open. Only the latest text's answer
 // is ever shown. With no text: the recent picks of this workspace, what the
-// `empty` sources answer and the pages (unless `navSearchSource` keeps them
-// to their scope). A lone exact title (score 1) across the groups leads as
+// `empty` sources answer and, with `navSearchSource({ empty: 'all' })`, the
+// pages (by default they wait for a text or their own scope). A lone exact title (score 1) across the groups leads as
 // "Top hit".
 //
 // A source with `suggest` completes the field as typed (an application's
@@ -240,7 +240,7 @@ const props = withDefaults(defineProps<{
   emptyLabel: 'Type to search.',
   suggestionsLabel: 'Suggestions',
   hintsLabel: 'Search by',
-  debounceMs: 120,
+  debounceMs: 250,
 })
 const show = defineModel<boolean>('show', { default: false })
 const emit = defineEmits<{ pick: [hit: GlobalSearchHit] }>()
@@ -892,6 +892,9 @@ defineExpose({ focus: () => input.value?.focus() })
 .ik-gsearch__back { display: grid; place-items: center; width: 36px; height: 36px; margin-left: -8px; color: var(--color-text); }
 .ik-gsearch__back svg { width: 20px; height: 20px; }
 
+/* The rows around the results keep their height: with more results than the panel holds only the
+   results shrink (a shrunk chips row, a scroller, cut its chips at its border). */
+.ik-gsearch__bar, .ik-gsearch__scopes, .ik-gsearch__hints, .ik-gsearch__keys { flex: none; }
 .ik-gsearch__scopes {
   display: flex;
   gap: 6px;

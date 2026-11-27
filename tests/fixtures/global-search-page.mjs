@@ -73,7 +73,8 @@ const nav = [
 ]
 const sources = [
   createApiSearchSource({ request, scopes: [{ key: 'things', label: 'Things' }, { key: 'lists', label: 'Lists' }] }),
-  navSearchSource(nav),
+  // The empty field's page list is what several tests here read.
+  navSearchSource(nav, { empty: 'all' }),
 ]
 
 const modal = ref(false)

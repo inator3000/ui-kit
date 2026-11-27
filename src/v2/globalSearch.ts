@@ -191,8 +191,9 @@ export type NavSearchSourceOptions = {
   key?: string
   label?: string
   /**
-   * The empty text: 'all' lists every page (in All and in its own scope),
-   * 'scope' only in its own scope, so All opens on recents and the like.
+   * The empty text: 'scope' (the default) lists the pages only in their own
+   * scope, so All opens on recents and the like; 'all' lists every page in
+   * All too. A typed name finds its page either way.
    */
   empty?: 'all' | 'scope'
   /**
@@ -212,7 +213,7 @@ export function navSearchSource(entries: readonly NavEntry[], options: NavSearch
     local: true,
     async search(typed, { scope }) {
       if (scope && scope !== key) return []
-      if (!typed && !scope && options.empty === 'scope') return []
+      if (!typed && !scope && options.empty !== 'all') return []
       const text = typed && options.words ? options.words(typed).trim() : typed
       // A text with no words for a page name (only `class:server`): no page.
       if (typed && !text) return []

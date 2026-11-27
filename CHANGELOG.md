@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+A minor release: the global search opens uncluttered and asks the server
+less while you type. One default changes (below); no API is removed.
+
+### Changed
+
+- `navSearchSource` `empty` defaults to `'scope'` (was `'all'`): on the
+  empty field the All scope no longer lists every page of the menu, so the
+  dialog opens on the recents. The Pages scope still lists them all and a
+  typed name still finds one. An application that wants the old list passes
+  `navSearchSource(nav, { empty: 'all' })`; everyone else takes the new
+  default on their next repin.
+- `GlobalSearch` `debounceMs` defaults to 250 (was 120): a typist's
+  keystrokes send one request after the pause rather than one every 120 ms.
+  Together with backend-kit's `GET /search` cancelling an actor's superseded
+  search, a typed name is found as fast as a pasted one.
+
+### Fixed
+
+- The scope chips under the search field are whole again when the results
+  overflow the panel. The panel's column shrank every row in it, the chips
+  row too, and that row (a scroller) cut its chips at its border. The rows
+  around the results now keep their height and only the results shrink.
+
 ## 2.34.0 — 2026-11-27
 
 A minor release: thinginator's Classes gets a menu glyph of its own.
