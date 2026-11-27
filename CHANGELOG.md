@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- `SettingsTokensPage`: a refused Delete of a dead token (`remove` rejects)
+  is said in a toast (the error's own reason, else "Token deletion failed"),
+  nothing says "Token deleted", the row stays, and nothing is left as an
+  uncaught rejection. The same in Select → Delete/Remove N: each refusal
+  gets its toast, the success line counts only what went ("1 of 2 tokens
+  removed"), none when nothing did. An application that caught the error in
+  its own `remove` to toast it can drop that (and must stop rethrowing it).
+
 ## 2.36.0 — 2026-11-27
 
 A minor release: the bell's list shows a notification the application took

@@ -2,7 +2,8 @@
 // fail, for v2-settings-failures-browser.test.mjs. `window.server` says
 // what fails: `failLoad.tokens` / `failLoad.invites` (a list that does not
 // load, with its message), `failCreate` (a create refused, its message),
-// `failRevoke` (a revoke refused). `window.calls` is what the routes were
+// `failRevoke` (a revoke refused), `failRemove` (a dead token's Delete refused;
+// `window.tokens` takes an expired one). `window.calls` is what the routes were
 // asked, a token create with its payload, a password change with its body.
 // API tokens get the old `requireCurrentPassword` from
 // `window.state.tokenPassword` (ignored since 1.68.0); Account's password dialog offers
@@ -31,7 +32,7 @@ import {
 
 const state = reactive({ offerTokens: true, revokesTokens: false, tokenPassword: undefined, changed: [] })
 window.state = state
-const server = reactive({ failLoad: { tokens: '', invites: '' }, failCreate: '', failRevoke: '' })
+const server = reactive({ failLoad: { tokens: '', invites: '' }, failCreate: '', failRevoke: '', failRemove: '' })
 window.server = server
 const calls = []
 window.calls = calls
@@ -42,6 +43,7 @@ const tokens = [
   { id: 't1', name: 'backup server', prefix: 'tk_', last4: 'a1b2', created: at(30), last_used: at(1), status: 'active', expires: null },
   { id: 't2', name: 'ci runner', prefix: 'tk_', last4: 'c3d4', created: at(60), last_used: at(2), status: 'active', expires: null },
 ]
+window.tokens = tokens
 const invites = [
   { id: 'i1', code: '', hint: 'M2QD', note: 'rei', status: 'unused', created: at(1), expires: at(-6) },
 ]
@@ -66,6 +68,11 @@ const tokenManager = useTokenManager({
     tokens.find(one => one.id === token.id).status = 'revoked'
   },
 })
+async function removeToken(token) {
+  calls.push(['removeToken', token.id])
+  if (server.failRemove) throw refused(server.failRemove)
+  tokens.splice(tokens.findIndex(one => one.id === token.id), 1)
+}
 const inviteManager = useInviteManager({
   list: async () => {
     calls.push(['listInvites'])
@@ -86,7 +93,7 @@ const inviteManager = useInviteManager({
 const password = usePasswordChange({ api: { post: async (path, body) => { calls.push(['post', path, body]); return {} } } })
 
 function pages(section) {
-  if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, requireCurrentPassword: state.tokenPassword })
+  if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, requireCurrentPassword: state.tokenPassword, remove: removeToken })
   if (section === 'invites') return h(SettingsInvitesPage, { manager: inviteManager, codePrefix: 'THING' })
   if (section === 'account') {
     return h(SettingsAccountPage, {

@@ -139,11 +139,12 @@
 // dialog asks for no password (backend-kit 1.12 mints without one; an OIDC
 // account has none). What fails is said where it failed, from the
 // manager's errors: a list that could not load in a notice with Try again
-// (not an empty list), a create in the dialog, which stays open, a revoke in
-// a toast.
+// (not an empty list), a create in the dialog, which stays open, a revoke or
+// a Delete in a toast (a Delete's reason, else "Token deletion failed").
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { useListKeys } from '../composables/useListKeys'
 import type { TokenManager } from '../composables/useCredentialManager'
+import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption } from '../credentials/types'
@@ -285,10 +286,20 @@ async function revoke(item: TokenListItem) {
 async function drop(item: TokenListItem) {
   if (!props.remove) return
   if (!await confirm({ title: `Delete ${item.name}?`, content: 'It leaves the list for good.', confirmLabel: 'Delete', tone: 'danger' })) return
-  await props.remove(item)
+  if (!await removeOne(item)) return
   await props.manager.load()
   if (open.value === item.id) open.value = null
   toast.success('Token deleted')
+}
+/** `remove` for one dead token; a refusal is said in a toast (its reason, else "Token deletion failed"). */
+async function removeOne(item: TokenListItem): Promise<boolean> {
+  try {
+    await props.remove!(item)
+    return true
+  } catch (error) {
+    toast.error(requestFailureMessage(error, 'Token deletion failed'))
+    return false
+  }
 }
 async function removePicked() {
   const items = l.sel.pickedItems.value
@@ -303,13 +314,15 @@ async function removePicked() {
     tone: 'danger',
   })
   if (!ok) return
+  let failed = 0
   for (const item of items) {
-    if (live(item)) await revokeOne(item)
-    else await props.remove?.(item)
+    const done = live(item) ? await revokeOne(item) : props.remove ? await removeOne(item) : true
+    if (!done) failed += 1
   }
   if (dead) await props.manager.load()
   l.sel.pickAll(false)
-  toast.success(dead === 0 ? `${n(alive)} revoked` : alive === 0 ? `${n(dead)} deleted` : `${n(items.length)} removed`)
+  if (failed === items.length) return
+  toast.success(failed ? `${items.length - failed} of ${n(items.length)} removed` : dead === 0 ? `${n(alive)} revoked` : alive === 0 ? `${n(dead)} deleted` : `${n(items.length)} removed`)
 }
 
 function menuOf(item: TokenListItem): ActionMenuOption[] {

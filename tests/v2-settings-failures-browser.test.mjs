@@ -114,6 +114,42 @@ for (const [what, path, row, title] of [
   })
 }
 
+for (const [how, pick] of [
+  ['its row menu', async (page) => {
+    await page.click('[data-row-id="t3"] .ik-action-menu__trigger')
+    await page.click('[role="menuitem"]:visible:has-text("Delete")')
+  }],
+  ['Select → Delete 1', async (page) => {
+    await page.click('dialog[open] .ik-settings-list__select')
+    await page.evaluate(() => document.querySelector('[data-row-id="t3"] [aria-label="Select old script"]').click())
+    await page.click('dialog[open] .ik-settings-list__bulk .ik-button--danger')
+  }],
+]) {
+  test(`API tokens: a refused Delete of an expired token (${how}) says why in a toast, nothing "deleted", the row stays, no uncaught error`, { skip }, async () => {
+    const page = await open('/settings/tokens', () => {
+      const gone = new Date(Date.now() - 86_400_000).toISOString()
+      window.tokens.push({ id: 't3', name: 'old script', prefix: 'tk_', last4: 'e5f6', created: gone, last_used: null, status: 'expired', expires: gone })
+      window.server.failRemove = 'The server is read-only'
+    })
+    const uncaught = []
+    page.on('pageerror', error => uncaught.push(String(error)))
+    await page.evaluate(() => [...document.querySelectorAll('dialog[open] [role="radio"]')].find(one => one.textContent.trim().startsWith('Expired')).click())
+    await page.waitForSelector('[data-row-id="t3"]')
+    await pick(page)
+    await page.waitForSelector('.ik-confirm[open]')
+    await page.click('.ik-confirm[open] .ik-button--danger')
+    const said = await until(page, () => [...document.querySelectorAll('.ik-toast')].some(toast => toast.textContent.includes('The server is read-only')), true)
+    await settle(page)
+    const shown = { toasts: await toasts(page), rows: await rowIds(page), calls: await page.evaluate(() => window.calls.filter(call => call[0] === 'removeToken').length) }
+    await page.close()
+    assert.ok(said, `the reason in a toast: ${JSON.stringify(shown.toasts)}`)
+    assert.ok(!shown.toasts.some(toast => /deleted|removed/i.test(toast)), `nothing said deleted: ${JSON.stringify(shown.toasts)}`)
+    assert.ok(shown.rows.includes('t3'), 'the row stays')
+    assert.equal(shown.calls, 1)
+    assert.deepEqual(uncaught, [])
+  })
+}
+
 test('Account: the password dialog offers "Also revoke all API tokens", off until ticked, and sends it; passwordChanged says so', { skip }, async () => {
   const page = await open('/settings/account')
   await page.click('dialog[open] button:has-text("Change password")')
