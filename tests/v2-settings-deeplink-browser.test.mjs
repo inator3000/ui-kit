@@ -150,8 +150,9 @@ test('desktop: a link in a settings hint has the hint\'s colour and an underline
   assert.equal((await linkLook(page, 'hint-link')).line, 'underline')
   await page.mouse.move(0, 0)
   assert.equal((await linkLook(page, 'hint-link')).line, 'none')
+  // The hint is before its row's field: Shift+Tab from the field reaches it.
   await page.focus('#name')
-  await page.keyboard.press('Tab')
+  await page.keyboard.press('Shift+Tab')
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'hint-link')
   assert.equal((await linkLook(page, 'hint-link')).line, 'underline')
   const own = await linkLook(page, 'own-link')
