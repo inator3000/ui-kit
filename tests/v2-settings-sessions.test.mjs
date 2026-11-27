@@ -235,6 +235,8 @@ test('each session says how it signed in: Password, the single sign-on provider 
     { ...PHONE, id: 's-tablet', browser: 'Chrome', os: 'Android', device: 'tablet', auth_method: 'sso', auth_provider: null },
     // The default login button label is the generic name itself.
     { ...PHONE, id: 's-desk', browser: 'Edge', os: 'Windows', device: 'desktop', auth_method: 'sso', auth_provider: 'SSO' },
+    // In any case: OIDC_BUTTON_LABEL=sso.
+    { ...PHONE, id: 's-mac', browser: 'Safari', os: 'macOS', device: 'desktop', auth_method: 'sso', auth_provider: 'sso' },
     // From before the application recorded it, or a server without it.
     { ...OLD },
   ])
@@ -249,6 +251,8 @@ test('each session says how it signed in: Password, the single sign-on provider 
   assert.equal(chip('Chrome on Android').getAttribute('title'), 'Signed in with single sign-on')
   assert.equal(words(chip('Edge on Windows')), 'SSO')
   assert.equal(chip('Edge on Windows').getAttribute('title'), 'Signed in with single sign-on')
+  assert.equal(words(chip('Safari on macOS')), 'SSO')
+  assert.equal(chip('Safari on macOS').getAttribute('title'), 'Signed in with single sign-on')
   assert.equal(chip('Unknown device'), null)
   assert.doesNotMatch(words(rowOf('Unknown device')), /Unknown(?! device)|Password|SSO/)
   // The device stays the row's name: the method does not join it.
