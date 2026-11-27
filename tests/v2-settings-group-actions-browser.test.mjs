@@ -25,7 +25,7 @@ const measure = page => page.evaluate(ids => {
     holder.remove()
     return seen
   }
-  return Object.fromEntries(ids.map(id => {
+  return { pageWidth: document.documentElement.scrollWidth, ...Object.fromEntries(ids.map(id => {
     const head = document.querySelector(`#${id} .ik-settings-group__head`)
     const title = head.querySelector('.ik-settings-group__title')
     const count = head.querySelector('.ik-settings-group__count')
@@ -44,6 +44,9 @@ const measure = page => page.evaluate(ids => {
       // The title (and its count) alone fit on the head's line.
       titleFits: heading <= inner - 1,
       titleCut: title.scrollWidth > title.clientWidth + 1,
+      // The title and its count end inside the head (a long title is cut,
+      // never drawn past the head's end).
+      headingInside: Math.max(box(title).right, count ? box(count).right : 0) <= box(head).right + 0.5,
       buttons: buttons.map((button, index) => ({
         text: button.textContent.trim(),
         // Never narrower than its content, its label never cut.
@@ -57,7 +60,7 @@ const measure = page => page.evaluate(ids => {
       atEnd: Math.abs(box(actions).right - box(head).right) <= 1,
       countBesideTitle: count ? box(count).top < box(title).bottom && box(count).bottom > box(title).top && box(count).left >= box(title).right - 0.5 : true,
     }]
-  }))
+  })) }
 }, GROUPS)
 
 for (const width of [320, 360, 390, 768, 1280]) {
@@ -76,10 +79,11 @@ for (const width of [320, 360, 390, 768, 1280]) {
         assert.equal(button.inside, true, `${button.text} out of the head; ${say}`)
       }
       assert.equal(group.countBesideTitle, true, `count apart from the title; ${say}`)
+      assert.equal(group.headingInside, true, `title or count past the head's end; ${say}`)
       if (group.fits) assert.equal(group.sameLine, true, `fits but wrapped; ${say}`)
       else assert.deepEqual({ underTitle: group.underTitle, atEnd: group.atEnd }, { underTitle: true, atEnd: true }, say)
       // The title is cut only when it is wider than the head on its own.
-      if (group.titleFits) assert.equal(group.titleCut, false, `title cut; ${say}`)
+      assert.equal(group.titleCut, !group.titleFits, `title ${group.titleFits ? 'cut' : 'not cut'}; ${say}`)
     }
 
     // A computer's head has room for every short title and its actions.
@@ -92,6 +96,8 @@ for (const width of [320, 360, 390, 768, 1280]) {
     if (width === 320) {
       for (const id of ['group-sessions', 'group-tokens']) assert.equal(seen[id].fits, false, `${id}: ${JSON.stringify(seen[id])}`)
     }
+    // The page never scrolls sideways.
+    assert.equal(seen.pageWidth <= width, true, `page ${seen.pageWidth}px wide at ${width}px`)
     // A short action fits beside its title even on the narrowest phone.
     assert.equal(seen['group-members'].sameLine, true, JSON.stringify(seen['group-members']))
   })
