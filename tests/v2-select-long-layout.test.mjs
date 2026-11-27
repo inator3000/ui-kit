@@ -59,10 +59,13 @@ function geometry([id, label]) {
   if (!value) return { value: null, control: box(root), chevron: box(chevron) }
   const s = getComputedStyle(value)
   const rect = box(value)
+  const range = document.createRange()
+  range.selectNodeContents(value)
+  const text = range.getBoundingClientRect()
   return {
     control: box(root),
     chevron: box(chevron),
-    value: { rect, contentRight: rect.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth), textOverflow: s.textOverflow, cut: value.scrollWidth > value.clientWidth, lineHeight: parseFloat(s.lineHeight) || parseFloat(s.fontSize) * 1.3 },
+    value: { rect, contentRight: rect.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth), textOverflow: s.textOverflow, cut: value.scrollWidth > value.clientWidth, textMiddle: (text.top + text.bottom) / 2 },
   }
 }
 
@@ -73,6 +76,7 @@ async function oneLineBeforeTheChevron(page, id, shortId) {
   assert.equal(long.value.textOverflow, 'ellipsis', `#${id}: cut with "…"`)
   assert.ok(long.value.cut, `#${id}: the value is longer than its box, so it is cut`)
   assert.ok(long.value.rect.height <= long.control.height, `#${id}: the value's box (${long.value.rect.height}px) is within the control (${long.control.height}px)`)
+  near(long.value.textMiddle, (long.control.top + long.control.bottom) / 2, `#${id}: the value's text is centred in the control`)
   const short = await page.evaluate(geometry, [shortId, 'A4'])
   near(long.control.height, short.control.height, `#${id} is as tall as a Select with a short value`)
 
