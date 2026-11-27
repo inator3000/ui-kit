@@ -233,6 +233,8 @@ test('each session says how it signed in: Password, the single sign-on provider 
     { ...PHONE, auth_method: 'password', auth_provider: null },
     // Single sign-on whose provider has no name of its own.
     { ...PHONE, id: 's-tablet', browser: 'Chrome', os: 'Android', device: 'tablet', auth_method: 'sso', auth_provider: null },
+    // The default login button label is the generic name itself.
+    { ...PHONE, id: 's-desk', browser: 'Edge', os: 'Windows', device: 'desktop', auth_method: 'sso', auth_provider: 'SSO' },
     // From before the application recorded it, or a server without it.
     { ...OLD },
   ])
@@ -244,6 +246,9 @@ test('each session says how it signed in: Password, the single sign-on provider 
   assert.equal(words(chip('Safari on iOS')), 'Password')
   assert.match(chip('Safari on iOS').getAttribute('title'), /password/i)
   assert.equal(words(chip('Chrome on Android')), 'SSO')
+  assert.equal(chip('Chrome on Android').getAttribute('title'), 'Signed in with single sign-on')
+  assert.equal(words(chip('Edge on Windows')), 'SSO')
+  assert.equal(chip('Edge on Windows').getAttribute('title'), 'Signed in with single sign-on')
   assert.equal(chip('Unknown device'), null)
   assert.doesNotMatch(words(rowOf('Unknown device')), /Unknown(?! device)|Password|SSO/)
   // The device stays the row's name: the method does not join it.
