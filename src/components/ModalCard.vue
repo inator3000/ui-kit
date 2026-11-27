@@ -326,8 +326,23 @@ function onAfterEnter() {
   emit('after-enter')
 }
 
+// As the dialog starts to open, naive's trap parks focus on its own sentinel
+// when the body has no control yet. A dialog opened over this one before it
+// is in (a confirmation on a slow machine) remembers that sentinel as where
+// to give focus back, and naive gives it back twice, as the confirmation
+// starts to leave and once more when it is gone: the second time focus moves
+// from this card's first field to the sentinel, which the trap reads as
+// Shift+Tab and sends to the last field. Focus on the card from the start,
+// so what is remembered is the card, which passes focus on to its control.
 watch(() => props.show, (visible) => {
-  if (!visible) stopFocusing()
+  if (!visible) {
+    stopFocusing()
+    return
+  }
+  void nextTick(() => {
+    const card = findCard()
+    if (props.show && !ownFocus.value && card && !card.contains(document.activeElement)) focusInside(card)
+  })
 })
 onBeforeUnmount(stopFocusing)
 
