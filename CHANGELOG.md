@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.30.2 — 2026-11-27
+
+A patch release: YAML written by data-format quotes only what a YAML 1.2
+reader would read differently.
+
 ### Fixed
 
 - data-format: `stringifyData` no longer quotes what only YAML 1.1 reads as
