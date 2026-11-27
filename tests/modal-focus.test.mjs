@@ -29,8 +29,13 @@ function focused() {
   })
 }
 
+// Until no dialog is entering or leaving and nothing moves, then two frames
+// for the card's own move of focus. A fixed wait checked a loaded runner's
+// dialogs mid-transition.
 async function settle() {
-  await page.waitForTimeout(450)
+  await page.waitForFunction(() => !document.querySelector('[class*="-enter-active"], [class*="-leave-active"]')
+    && document.getAnimations().length === 0, null, { timeout: 10_000 })
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 }
 
 /** Start from the page, both dialogs closed, focus on the page's button. */
@@ -85,6 +90,22 @@ test('a form arriving under a confirmation leaves the focus in the confirmation,
 
   await set({ confirming: false })
   assert.equal(await focused(), '#place in Edit family')
+})
+
+// On a slow machine the confirmation can open before the form's dialog is in:
+// focus was still on naive's sentinel then, and naive gives focus back twice
+// as the confirmation goes, the second time from the form's first field to
+// that sentinel, which its trap sent on to the form's last field.
+test('a confirmation opened while the form is still opening gives the form its first field back', { skip }, async () => {
+  for (const loaded of [true, false]) {
+    await reset(1280, { loaded })
+    await page.evaluate(() => { window.state.editing = true })
+    await set({ confirming: true })
+    assert.equal(await focused(), 'dialog: Delete this family?')
+    await set({ loaded: true })
+    await set({ confirming: false })
+    assert.equal(await focused(), '#place in Edit family', `form ${loaded ? 'there' : 'loading'} as it opened`)
+  }
 })
 
 // naive puts a dialog into the page once, on its first show, and stacks it
