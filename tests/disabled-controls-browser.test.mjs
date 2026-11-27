@@ -10,7 +10,7 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // its own fill, in a dark and a light theme.
 after(closeBrowser)
 
-const KINDS = { input: '.ik-control__input', select: '.ik-select__input', combo: '.ik-combo__value' }
+const KINDS = { input: '.ik-control__input', select: '.ik-select__value', combo: '.ik-combo__value' }
 
 const measure = page => page.evaluate(kinds => {
   // Computed colours: rgb(), rgba() or color(srgb …) (what color-mix() gives).

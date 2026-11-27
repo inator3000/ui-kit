@@ -31,6 +31,17 @@ const lit = data => {
   for (let i = 0; i < data.length; i += 4) if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] > 110) n++
   return n
 }
+async function litRows(page, clip) {
+  const data = await pixels(page, clip)
+  const rows = []
+  for (let y = 0; y < clip.height; y++) {
+    for (let x = 0; x < clip.width; x++) {
+      const i = (y * clip.width + x) * 4
+      if (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2] > 110) { rows.push(y); break }
+    }
+  }
+  return rows
+}
 const differing = (a, b) => {
   let n = 0
   for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 24) n++
@@ -72,6 +83,11 @@ async function oneLineBeforeTheChevron(page, id, shortId) {
   const tail = await pixels(page, strip(long.control))
   const shortTail = await pixels(page, strip(short.control))
   assert.equal(differing(tail, shortTail), 0, `#${id}: nothing of the value next to or under the chevron`)
+  // One line: the lit rows of the text, left of the chevron, are one
+  // line's band (a 14px face: 18px at most).
+  const textArea = { x: Math.round(long.control.left) + 2, y: Math.round(long.control.top) + 1, width: Math.floor(long.chevron.left - long.control.left) - 4, height: Math.round(long.control.height) - 2 }
+  const rows = await litRows(page, textArea)
+  assert.ok(rows.length > 0 && rows.at(-1) - rows[0] < 18, `#${id}: the value is one line (lit rows ${rows[0]}–${rows.at(-1)})`)
   const below = await pixels(page, { x: long.control.left, y: long.control.bottom + 1, width: long.control.width, height: 14 })
   assert.equal(lit(below), 0, `#${id}: no text spills under the control`)
 }

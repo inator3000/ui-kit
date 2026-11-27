@@ -1,5 +1,7 @@
 <template>
   <span v-bind="rootAttrs" class="ik-control ik-select" :class="{ 'ik-control--disabled': disabled, 'ik-select--empty': index === -1, 'ik-select--kit': kit }">
+    <!-- The value as it shows closed: the kit's own line, cut with "…" before the chevron. The select's own text is clear (a browser cuts it under the chevron, base-select wraps it); the select, after it and so under it (this line is positioned), takes the pointer and is what a screen reader reads. -->
+    <span class="ik-select__value" aria-hidden="true">{{ index === -1 ? placeholder : options[index]!.label }}</span>
     <select
       ref="select"
       v-bind="inputAttrs"
@@ -17,8 +19,6 @@
         <option v-for="item in group.label ? [] : group.items" :key="item.index" :value="item.index" :disabled="item.option.disabled">{{ item.option.label }}</option>
       </template>
     </select>
-    <!-- The value as it shows closed: the kit's own line, cut with "…" before the chevron. The select's own text is clear (a browser cuts it under the chevron, base-select wraps it); the select stays under it for the pointer and the screen reader. -->
-    <span class="ik-select__value" aria-hidden="true">{{ index === -1 ? placeholder : options[index]!.label }}</span>
     <span class="ik-control__affix ik-control__affix--suffix ik-select__chevron" aria-hidden="true">
       <svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
     </span>
