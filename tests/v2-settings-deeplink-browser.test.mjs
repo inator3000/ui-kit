@@ -131,32 +131,39 @@ test('desktop: the search finds a date and time setting under Preferences, a lin
   await page.close()
 })
 
-// A link in a hint reads as the hint: its colour, no underline until it is
-// pointed at or focused. `.ik-quiet-link` is that look for a line of the
-// application's own.
+// A link in a hint reads as the hint: its colour, with a faint underline at
+// rest (a link is still seen as one without hover: WCAG 1.4.1), a full one
+// when it is pointed at or focused. `.ik-quiet-link` is that look for a line
+// of the application's own.
 const linkLook = (page, id) => page.evaluate((id) => {
   const link = document.getElementById(id)
   const style = getComputedStyle(link)
-  return { color: style.color, line: style.textDecorationLine, parent: getComputedStyle(link.parentElement).color }
+  return { color: style.color, line: style.textDecorationLine, full: style.textDecorationColor === style.color, parent: getComputedStyle(link.parentElement).color }
 }, id)
+const REST = { line: 'underline', full: false }
+const POINTED = { line: 'underline', full: true }
+const look = async (page, id) => {
+  const { line, full } = await linkLook(page, id)
+  return { line, full }
+}
 
-test('desktop: a link in a settings hint has the hint\'s colour and an underline only on hover and focus; .ik-quiet-link the same in a line of its own', { skip }, async () => {
+test('desktop: a link in a settings hint has the hint\'s colour, a faint underline at rest and a full one on hover and focus; .ik-quiet-link the same in a line of its own', { skip }, async () => {
   const page = await open('/settings/account')
   await page.waitForSelector('#hint-link')
   const rest = await linkLook(page, 'hint-link')
   assert.equal(rest.color, rest.parent, 'the hint\'s colour')
-  assert.equal(rest.line, 'none')
+  assert.deepEqual(await look(page, 'hint-link'), REST)
   await page.hover('#hint-link')
-  assert.equal((await linkLook(page, 'hint-link')).line, 'underline')
+  assert.deepEqual(await look(page, 'hint-link'), POINTED)
   await page.mouse.move(0, 0)
-  assert.equal((await linkLook(page, 'hint-link')).line, 'none')
+  assert.deepEqual(await look(page, 'hint-link'), REST)
   // The hint is before its row's field: Shift+Tab from the field reaches it.
   await page.focus('#name')
   await page.keyboard.press('Shift+Tab')
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'hint-link')
-  assert.equal((await linkLook(page, 'hint-link')).line, 'underline')
+  assert.deepEqual(await look(page, 'hint-link'), POINTED)
   const own = await linkLook(page, 'own-link')
-  assert.deepEqual(own, { color: 'rgb(10, 120, 30)', line: 'none', parent: 'rgb(10, 120, 30)' })
+  assert.deepEqual(own, { color: 'rgb(10, 120, 30)', line: 'underline', full: false, parent: 'rgb(10, 120, 30)' })
   await page.click('#hint-link')
   assert.equal(await focusedAnchor(page), 'time-zone')
   assert.equal(await page.evaluate(() => location.pathname), '/settings/preferences')
