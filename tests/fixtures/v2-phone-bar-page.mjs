@@ -4,7 +4,9 @@
 // measured against the page's edges. With More in the tab bar (Classes) the
 // search is the bar's last button; `?more=0` leaves More out, so the
 // account's avatar is; `?tabs=0` keeps the ☰ instead of the tab bar;
-// `?bell=1` puts a NotificationBell in `#actions`, the bar's last button.
+// `?bell=1` puts a NotificationBell in `#actions`, the bar's last button
+// (on a desktop beside the sidebar's Search, for
+// v2-app-scaffold-search-row-browser.test.mjs).
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { AppScaffold, Card, NotificationBell, PageHeader, PageShell, menuItem, navIcons, navSearchSource, useNotificationInbox } from '../../dist/v2.js'
