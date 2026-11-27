@@ -54,13 +54,29 @@ export interface SettingsWorkspace {
 }
 
 /**
+ * The date and time settings of `SettingsPreferencesPage` (its
+ * `DateTimePreferencesGroup` rows' anchors), so a link and the search reach
+ * each: `settingsLink('preferences', 'time-zone')`.
+ */
+export const PREFERENCES_ANCHORS: readonly SettingsAnchor[] = [
+  { key: 'date-format', label: 'Date format', keywords: ['date'] },
+  { key: 'time-format', label: 'Time format', keywords: ['clock', '24h', '12h', 'am', 'pm'] },
+  { key: 'week-start', label: 'First day of the week', keywords: ['week', 'monday', 'sunday', 'calendar'] },
+  { key: 'time-zone', label: 'Time zone', keywords: ['zone', 'timezone'] },
+]
+
+/**
  * The kit's settings sections, for an application's `sections` list: its
  * pages, and `notifications`, a page the application draws. Each with its
  * URL key, label, group and search words. List the ones the application
- * uses, in its order, with its own.
+ * uses, in its order, with its own. `preferences` is how this account wants
+ * things shown (`SettingsPreferencesPage`: date and time, then the
+ * application's own), listed after `account`; an application that lists it
+ * passes `:preferences="false"` to `SettingsAccountPage`.
  */
 export const settingsSections = {
   account: { key: 'account', label: 'Account', group: 'account', keywords: ['profile', 'password', 'sign in'] },
+  preferences: { key: 'preferences', label: 'Preferences', group: 'account', keywords: ['date', 'time', 'format'], anchors: PREFERENCES_ANCHORS },
   notifications: { key: 'notifications', label: 'Notifications', group: 'account', keywords: ['push', 'alerts', 'devices'] },
   tokens: { key: 'tokens', label: 'API tokens', group: 'account', keywords: ['token', 'cli', 'scripts'] },
   invites: { key: 'invites', label: 'Invites', group: 'account', keywords: ['invite', 'code', 'sign up'] },

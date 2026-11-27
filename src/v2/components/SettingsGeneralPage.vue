@@ -4,11 +4,11 @@
       <template #description>How {{ workspace.name }} is set up, and leaving it.</template>
     </SettingsHeadParts>
     <SettingsGroup :title="workspace.name">
-      <SettingsRow v-if="avatar" label="Picture" :description="canChangeAvatar ? 'A square picture in place of the initials, in the switcher and the account menu.' : reasons.avatar ?? 'Owners and editors can change it.'">
+      <SettingsRow v-if="avatar" label="Picture" :description="canChangeAvatar ? 'JPEG, PNG, WebP or AVIF up to 10 MB, cropped to a square.' : reasons.avatar ?? 'Owners and editors can change it.'">
         <template #icon><WorkspaceAvatar :name="workspace.name" :url="avatarUrl" :size="34" tone="brand" /></template>
         <AvatarField v-if="canChangeAvatar" :upload="avatar" :url="avatarUrl" kind="workspace" @changed="url => emit('avatarChanged', url)" />
       </SettingsRow>
-      <SettingsRow label="Name" :description="canRename ? 'Shown in the switcher, the account menu and to every member.' : reasons.rename ?? 'You can’t rename it.'" :control-id="`${uid}-name`">
+      <SettingsRow label="Name" :description="canRename ? '' : reasons.rename ?? 'You can’t rename it.'" :control-id="`${uid}-name`">
         <form class="ik-settings-general__inline" @submit.prevent="saveName">
           <TextInput :id="`${uid}-name`" v-model="draft" :maxlength="80" :disabled="!canRename" :title="canRename ? undefined : reasons.rename" />
           <Button v-if="canRename && draft.trim() !== workspace.name" type="submit" size="small" variant="primary" :disabled="!draft.trim() || saving">Save</Button>

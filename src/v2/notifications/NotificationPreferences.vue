@@ -220,7 +220,8 @@ const DEFAULT_LABELS = {
   channelNtfy: 'ntfy',
   channelNtfyHint: 'Your own ntfy topic, set below.',
   quietHours: 'Quiet hours',
-  quietOff: 'Notifications reach your devices at any time.',
+  /** Quiet hours' line, off and on alike (so the row keeps its height): what they hold back. */
+  quietOff: 'Push waits until they end; the in-app list is never held.',
   quietOn: 'Push waits until they end; the in-app list is never held.',
   /** Under the events' heading inside quiet hours: `{channels}` the held ones ticked ("Push and ntfy"), `{time}` when they end. */
   pausedUntil: '{channels}: Paused until {time} · quiet hours',

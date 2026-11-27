@@ -38,8 +38,11 @@
 // slotted control, so a click on it focuses the control and names it.
 // In a `SettingsSection` the rows are in its `CardRows`, their text on the
 // card's inset; no line between them. An `anchor` names it in a settings
-// link (`settingsLink`), which opens the page on it.
+// link (`settingsLink`), which opens the page on it. A link in the
+// description ("change in Preferences") is a quiet one (`.ik-quiet-link`):
+// the line's colour, underlined when pointed at or focused.
 import Row from './Row.vue'
+import '../styles/quiet-link.css'
 
 withDefaults(defineProps<{
   label: string

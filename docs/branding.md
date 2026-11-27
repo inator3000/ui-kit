@@ -507,8 +507,8 @@ Settings; the label stays concise.
 No two entries draw the same, so no two items of one menu look alike,
 except the names `navIconSynonyms` lists as one concept (`dashboard` and
 `home`, `add` and `newWorkspace`, …). v2's `preferences` draws
-`sliders-vertical`, not Settings' gear: an application's sidebar holds a
-Preferences page beside Settings (`PreferencesPage`); the root's map has no
+`sliders-vertical`, not Settings' gear: Preferences is a section of the
+Settings dialog beside Account (`settingsSections.preferences`); the root's map has no
 `preferences` entry. A new name for a concept already
 here joins its group there; a new concept gets a drawing of its own
 (`tests/nav-icons.test.mjs` holds both maps to it).

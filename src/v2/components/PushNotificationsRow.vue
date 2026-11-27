@@ -49,8 +49,8 @@ export interface PushNotificationsRowLabels {
 
 const DEFAULT_LABELS: PushNotificationsRowLabels = {
   label: 'Notifications on this device',
-  on: 'This device gets notifications.',
-  off: 'Turn on to get notifications on this device.',
+  on: 'Each browser and phone you use is turned on separately.',
+  off: 'Each browser and phone you use is turned on separately.',
   unsupported: 'This browser cannot receive notifications.',
   needsHomeScreen: 'On iPhone and iPad, add the app to the Home Screen (Share → Add to Home Screen) and open it from there.',
   denied: 'Notifications are blocked for this site. Allow them in the browser or system settings.',

@@ -1,18 +1,18 @@
 <template>
   <SettingsGroup :title="title" :description="description" class="ik-datetime-prefs">
-    <SettingsRow label="Date format" :control-id="ids.date">
+    <SettingsRow label="Date format" anchor="date-format" :control-id="ids.date">
       <template #description>Now: <span class="ik-datetime-prefs__now">{{ example }}</span></template>
       <Select :id="ids.date" v-model="date" :options="dateOptions" />
     </SettingsRow>
-    <SettingsRow label="Time">
+    <SettingsRow label="Time" anchor="time-format">
       <template v-if="timeHint" #description><span :class="hintClass(time === 'auto')">{{ timeHint }}</span></template>
       <SegmentedPicker v-model="time" :options="timeOptions" aria-label="Time format" fit="content" size="small" />
     </SettingsRow>
-    <SettingsRow label="First day of the week">
+    <SettingsRow label="First day of the week" anchor="week-start">
       <template #description><span :class="hintClass(weekStart === 'auto')">{{ weekHint }}</span></template>
       <SegmentedPicker v-model="weekStart" :options="weekOptions" aria-label="First day of the week" fit="content" size="small" />
     </SettingsRow>
-    <SettingsRow label="Time zone" :control-id="ids.zone">
+    <SettingsRow label="Time zone" anchor="time-zone" :control-id="ids.zone">
       <template v-if="zoneHint" #description><span :class="hintClass(!timeZone)">{{ zoneHint }}</span></template>
       <ComboBox :id="ids.zone" v-model="zone" :options="zoneOptions" filterable :max-rows="8" placeholder="Search a zone" />
     </SettingsRow>
@@ -31,6 +31,8 @@
 // says what Auto is here and where it comes from ("Auto: 24h, from
 // browser's language"); a chosen value is in its control and has no hint,
 // its line kept (hidden), so the card is one height whichever is picked.
+// Each row is a setting a link opens (`date-format`, `time-format`,
+// `week-start`, `time-zone`: `settingsLink('preferences', 'time-zone')`).
 // Date format's hint is today in it. No line under the
 // heading unless the application gives one (`description`). Signed
 // in (backend-kit 2.8.0+, through the kit's `kit.me()`), they are the

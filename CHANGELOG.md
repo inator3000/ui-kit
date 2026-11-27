@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Added
+
+- Settings → Preferences is a section of the Settings dialog: `settingsSections.preferences`
+  (`/settings/preferences`, the Account group after Account, the sliders icon) and
+  `SettingsPreferencesPage` to draw it (Date and time with the application's `#preferences` rows,
+  then its own groups). The date and time rows are settings a link and the dialog's search reach
+  (`PREFERENCES_ANCHORS`: `date-format`, `time-format`, `week-start`, `time-zone`), so
+  `settingsLink('preferences', 'time-zone')` opens the zone, focused. An application moves to it
+  by listing the section, drawing the page and passing `:preferences="false"` to
+  `SettingsAccountPage`; `PreferencesPage` stays for one that has not.
+- `.ik-quiet-link`: a link in a line of hint text that reads as the line (its colour, no
+  underline) until it is pointed at or focused. A link in a `SettingsRow`'s description has it
+  without the class.
+
+### Changed
+
+- Settings hints say what the label does not. General: Name has no line (it said where the name
+  shows); Picture says what it takes ("JPEG, PNG, WebP or AVIF up to 10 MB, cropped to a
+  square."). Notifications: Quiet hours has the same line off and on ("Push waits until they end;
+  the in-app list is never held."), so the row no longer changes height as it is switched; the
+  device row's line says each browser and phone is turned on separately, on and off alike.
+
 ## 2.30.2 — 2026-11-27
 
 A patch release: YAML written by data-format quotes only what a YAML 1.2
