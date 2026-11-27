@@ -18,12 +18,10 @@
           <span class="ik-settings-sessions__label">{{ deviceLabel(session) }}</span>
           <ToneChip v-if="session.current" class="ik-settings-sessions__this" tone="brand" compact>This device</ToneChip>
         </template>
-        <template #description>
-          <span class="ik-settings-sessions__facts">
-            <span v-if="session.ip_address" class="ik-settings-sessions__ip">{{ session.ip_address }}</span>
-            <span :title="exact(session.last_active_at)">{{ activeLabel(session) }}</span>
-            <span :title="exact(session.created_at)">Signed in {{ fullDate(session.created_at) }}</span>
-          </span>
+        <template #meta>
+          <span v-if="session.ip_address">{{ session.ip_address }}</span>
+          <span :title="exact(session.last_active_at)">{{ activeLabel(session) }}</span>
+          <span :title="exact(session.created_at)">Signed in {{ fullDate(session.created_at) }}</span>
         </template>
         <Button size="small" variant="quiet" tone="danger" :loading="pending.has(session.id)" :disabled="pending.has(session.id) || pendingAll" :aria-label="`Sign out ${deviceLabel(session)}${session.current ? ' (this device)' : ''}`" @click="signOut(session)">Sign out</Button>
       </SettingsRow>
@@ -179,22 +177,6 @@ async function signOutOthers() {
 .ik-settings-sessions__this {
   margin-inline-start: 8px;
   vertical-align: middle;
-}
-
-.ik-settings-sessions__facts {
-  display: inline-flex;
-  flex-wrap: wrap;
-  column-gap: 0;
-}
-
-.ik-settings-sessions__facts > span + span::before {
-  content: '·';
-  padding-inline: 6px;
-}
-
-.ik-settings-sessions__ip {
-  font-family: var(--ik-font-mono, ui-monospace, monospace);
-  font-size: 0.95em;
 }
 
 .ik-settings-sessions__notice,
