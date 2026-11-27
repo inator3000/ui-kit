@@ -580,6 +580,27 @@ test('a row of another workspace has that workspace\'s name after its body, on t
   assert.deepEqual(lines, [['Due today · Office'], ['Due today'], ['Office']])
 })
 
+test('a withdrawn row says so after its body, also to a screen reader, and the label is the application\'s', async () => {
+  await openBell([
+    row('a', 2, { read_at: NOW.toISOString(), withdrawn_at: NOW.toISOString() }),
+    row('b', 3, { read_at: NOW.toISOString(), withdrawn_at: NOW.toISOString(), body: '' }),
+    row('c', 4, { read_at: NOW.toISOString(), withdrawn_at: null }),
+  ], { labels: { withdrawn: 'Cleared' } })
+  tabNamed('All').click()
+  await settle()
+  const rows = [...document.querySelectorAll('.ik-notification-list__row')]
+  const lines = rows.map(li => li.querySelector('.ik-notification-list__body-text')?.textContent.trim())
+  assert.deepEqual(lines, ['Due today · Cleared', 'Cleared', 'Due today'])
+  assert.deepEqual(rows.map(li => li.classList.contains('ik-notification-list__row--withdrawn')), [true, true, false])
+})
+
+test('a withdrawn row reads Resolved without a label of the application\'s', async () => {
+  await openBell([row('a', 2, { read_at: NOW.toISOString(), withdrawn_at: NOW.toISOString() })])
+  tabNamed('All').click()
+  await settle()
+  assert.equal(document.querySelector('.ik-notification-list__body-text').textContent.trim(), 'Due today · Resolved')
+})
+
 test('a row\'s age is the short one, the long one and the exact moment in its title', async () => {
   await openBell([row('a', 12)])
   const age = document.querySelector('.ik-notification-list__age')
