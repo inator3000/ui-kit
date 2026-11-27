@@ -25,6 +25,7 @@
 // header (`SettingsHeadParts`).
 import DateTimePreferencesGroup from '../datetime/DateTimePreferencesGroup.vue'
 import SettingsHeadParts from './SettingsHeadParts.vue'
+import '../styles/settings-list.css'
 
 withDefaults(defineProps<{
   title?: string

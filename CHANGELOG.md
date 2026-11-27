@@ -17,9 +17,10 @@ read as the hint, and Settings hints that only repeated their label are gone.
   `settingsLink('preferences', 'time-zone')` opens the zone, focused. An application moves to it
   by listing the section, drawing the page and passing `:preferences="false"` to
   `SettingsAccountPage`; `PreferencesPage` stays for one that has not.
-- `.ik-quiet-link`: a link in a line of hint text that reads as the line (its colour, no
-  underline) until it is pointed at or focused. A link in a `SettingsRow`'s description has it
-  without the class.
+- `.ik-quiet-link`: a link in a line of hint text that reads as the line: its colour, a faint
+  underline at rest (still seen as a link where nothing can point at it, WCAG 1.4.1), a full one
+  when it is pointed at or focused. A link in a `SettingsRow`'s description has it without the
+  class.
 
 ### Changed
 

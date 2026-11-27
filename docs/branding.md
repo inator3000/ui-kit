@@ -519,6 +519,18 @@ Add new entries to v2's `src/v2/icons/icons.ts` (and the root's
 `src/components/navIcons.ts` while a root application needs one) rather
 than importing icons in app code.
 
+## Links in hint text — `.ik-quiet-link`
+
+A link inside a line of hint text ("Times in Europe/Kyiv · change in
+Preferences") is a quiet link, not a brand-coloured one: the line's colour,
+a faint underline at rest (40% of the colour, so it is still seen as a link
+where nothing can point at it — WCAG 1.4.1 asks for a cue besides colour),
+the full underline on hover and keyboard focus; the focus ring stays the
+kit's. A link in a `SettingsRow`'s description has the look by itself; a
+line of the application's own gives its link `class="ik-quiet-link"`. Links
+that stand alone (an auth page's footer, a card's action) keep the brand
+colour.
+
 ## Fonts — self-hosted
 
 ui-kit ships **two variable fonts**, registered globally by
