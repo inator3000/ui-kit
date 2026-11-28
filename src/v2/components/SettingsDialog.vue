@@ -683,6 +683,31 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   overflow-y: auto;
 }
 
+/* With a mouse, the menu's scrollbar shows only while the pointer or focus
+   is in the menu. Only its colour changes: a hidden scrollbar keeps its
+   width, so the rows do not move when it appears, and a menu that fits
+   keeps the whole width (its rows' edges are the search's). A touch screen
+   keeps its own overlay scrollbar. */
+@media (hover: hover) and (pointer: fine) {
+  .ik-settings-dialog__nav {
+    scrollbar-color: transparent transparent;
+  }
+
+  .ik-settings-dialog__nav::-webkit-scrollbar-thumb {
+    background: transparent !important;
+  }
+
+  .ik-settings-dialog__nav:hover,
+  .ik-settings-dialog__nav:focus-within {
+    scrollbar-color: #333 transparent;
+  }
+
+  .ik-settings-dialog__nav:hover::-webkit-scrollbar-thumb,
+  .ik-settings-dialog__nav:focus-within::-webkit-scrollbar-thumb {
+    background: #333 !important;
+  }
+}
+
 .ik-settings-dialog__list {
   margin: 0;
   padding: 0;
