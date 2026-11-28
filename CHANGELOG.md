@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.38.0 — 2026-11-28
+
+A minor release: a page inside a nav group can be a phone tab, and the root
+FloatingActionButton stands over the phone tab bar instead of on it.
+
 ### Added
 
 - v2 phone tab bar (`AppScaffold` `phoneTabs`, `phoneTabs()`): a page inside a
