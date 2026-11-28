@@ -1,7 +1,8 @@
 // A v2 AppScaffold with the phone tab bar under a web-history router, for
 // v2-phone-more-browser.test.mjs: four tabs, then Classes and `?pages=N`
 // more pages in More, `?groups=1` a group (CS2 Farm, its key the route of
-// its first page, as steaminator's), `?ws=N` workspaces (Home, Office, …), Manage
+// its first page, as steaminator's; `?groups=tab` marks its Servers a tab
+// in place of Tasks, as netruninator's groups), `?ws=N` workspaces (Home, Office, …), Manage
 // workspaces, Settings and Sign out. `?style=docked` docks the bar (it
 // floats otherwise); `?words=uk` gives the sign-out question the app's own
 // words. `?routes=N` keeps the first N routes only, `?account=0` passes no
@@ -26,15 +27,16 @@ const state = reactive({
 window.state = state
 
 const tab = { phoneTab: true }
+const groupTab = query.get('groups') === 'tab'
 const allNav = [
   menuItem('Dashboard', '/', navIcons.dashboard, tab),
   menuItem('Things', '/things', navIcons.inventory, tab),
   menuItem('Lists', '/lists', navIcons.lists, tab),
-  menuItem('Tasks', '/tasks', navIcons.tasks, tab),
+  menuItem('Tasks', '/tasks', navIcons.tasks, groupTab ? {} : tab),
   menuItem('Classes', '/classes', navIcons.categories),
   ...(query.get('groups') ? [menuGroup('CS2 Farm', '/farm', navIcons.farm, [
     menuItem('Farm Stats', '/farm'),
-    menuItem('Servers', '/farm/servers'),
+    menuItem('Servers', '/farm/servers', undefined, groupTab ? tab : {}),
     menuItem('Pools', '/farm/pools'),
   ])] : []),
   ...Array.from({ length: count('pages', 0) }, (_, i) => menuItem(`Page ${i + 1}`, `/page-${i + 1}`, navIcons.categories)),

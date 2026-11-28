@@ -35,6 +35,15 @@ scaffold uses, exported for tests and for apps that want to know it:
 
 - Routes are candidates. Groups (`menuGroup`) and actions (a key without `/`) never take a slot:
   they live in More.
+- A page inside a group takes a slot only when it is marked `phoneTab` (2.38.0). The group then
+  keeps its other pages in More, and leaves More when all of them are tabs; the desktop sidebar
+  still draws it whole. Netruninator's nav is two groups, so its tabs are pages of them:
+  ```ts
+  menuGroup('Domains', '__domains', navIcons.domains, [
+    menuItem('Inventory', '/domains', navIcons.domains, tab), // a tab
+    menuItem('Scan', '/domain-scan', navIcons.search),         // in More, under Domains
+  ])
+  ```
 - With `phoneTabsMore="auto"` (the default), when every entry is a route and they all fit, they are
   all tabs and there is no More. The account then opens from a button in the top bar.
 - Without an `account` there is no such button, so the scaffold calls the split with
@@ -42,7 +51,7 @@ scaffold uses, exported for tests and for apps that want to know it:
   `phoneTabs()` itself has no account input; call it with `more: 'always'` to get the scaffold's
   split in that case.
 - Otherwise four slots go to the entries marked `menuItem(…, { phoneTab: true })` (the first four
-  routes when none is marked) and the fifth is More. `phoneTabsMore="always"` keeps More even when
+  top-level routes when none is marked) and the fifth is More. `phoneTabsMore="always"` keeps More even when
   everything would fit, so Settings and the account always sit in the same place.
 - `phoneAction` (a `NavItem`) puts a centre "+" in the bar and takes one slot.
 - `bottomNav` (Settings, Sign out) is never counted: it is in More.

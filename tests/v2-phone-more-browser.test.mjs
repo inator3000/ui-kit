@@ -136,6 +136,25 @@ test('a group in More opens to its pages; one chosen is gone to, marked, and its
   await page.close()
 })
 
+test('a group\'s page marked a tab is in the bar and current there, and More keeps only the group\'s other pages', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/farm/servers?groups=tab', phone)
+  const bar = page.locator('nav.ik-app-tabs')
+  assert.deepEqual(await bar.getByRole('link').allTextContents().then(names => names.map(name => name.trim())),
+    ['Dashboard', 'Things', 'Lists', 'Servers'])
+  assert.equal(await bar.getByRole('link', { name: 'Servers', exact: true }).getAttribute('aria-current'), 'page')
+  const more = bar.locator('button[aria-haspopup="dialog"]')
+  assert.equal(await more.evaluate(button => button.classList.contains('ik-app-tabs__tab--active')), false,
+    'More is not the current tab: the page is in the bar')
+
+  await openMore(page)
+  const group = inSheet(page, 'button', 'CS2 Farm')
+  await group.click()
+  assert.equal(await inSheet(page, 'button', 'Pools').isVisible(), true)
+  assert.equal(await inSheet(page, 'button', 'Servers').count(), 0, 'Servers is a tab, not a row of More')
+  assert.equal(await inSheet(page, 'button', 'Tasks').isVisible(), true, 'the unmarked route waits in More')
+  await page.close()
+})
+
 for (const style of ['floating', 'docked']) {
   for (const [width, height] of [[390, 844], [360, 740]]) {
     test(`20 workspaces, 12 more pages and a group (${style}, ${width}×${height}): Sign out in view without scrolling the sheet`, { skip }, async () => {

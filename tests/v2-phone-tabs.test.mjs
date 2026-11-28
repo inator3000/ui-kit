@@ -70,6 +70,42 @@ test('a group never takes a slot, and dividers left at an edge are dropped', () 
   assert.deepEqual(keys(split.overflow), ['farm'])
 })
 
+test('a page inside a group marked `phoneTab` is a tab; the group keeps its other pages in More, and goes when it has none', () => {
+  const tab = { phoneTab: true }
+  const nav = [
+    menuItem('Dashboard', '/', null, tab),
+    menuGroup('Cert Mon', '/cert', null, [
+      menuItem('Stream', '/stream', null, tab),
+      menuItem('Monitor', '/monitors', null, tab),
+    ]),
+    menuGroup('Domains', '__domains', null, [
+      menuItem('Inventory', '/domains', null, tab),
+      menuItem('Scan', '/domain-scan'),
+    ]),
+  ]
+  const split = phoneTabs(nav, { more: 'always' })
+  assert.deepEqual(keys(split.tabs), ['/', '/stream', '/monitors', '/domains'])
+  assert.equal(split.more, true)
+  assert.deepEqual(keys(split.overflow), ['__domains'])
+  assert.deepEqual(keys(split.overflow[0].children), ['/domain-scan'])
+  assert.equal(split.overflow[0].label, 'Domains')
+  // The nav itself is left as it was: the desktop sidebar draws both groups whole.
+  assert.deepEqual(keys(nav[2].children), ['/domains', '/domain-scan'])
+
+  // The same nav without `always`: a group is still in it, so More stays.
+  assert.equal(phoneTabs(nav).more, true)
+})
+
+test('unmarked pages inside a group never take a slot, even when nothing is marked', () => {
+  const nav = [
+    menuItem('Dashboard', '/'),
+    menuGroup('Domains', '__domains', null, [menuItem('Inventory', '/domains'), menuItem('Scan', '/domain-scan')]),
+  ]
+  const split = phoneTabs(nav)
+  assert.deepEqual(keys(split.tabs), ['/'])
+  assert.equal(split.overflow[0], nav[1])
+})
+
 test('dividers that end up last, or next to each other, in More are dropped', () => {
   const tab = { phoneTab: true }
   const nav = [

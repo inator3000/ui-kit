@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- v2 phone tab bar (`AppScaffold` `phoneTabs`, `phoneTabs()`): a page inside a
+  `menuGroup` marked `menuItem(…, { phoneTab: true })` takes a tab slot, in the
+  nav's order. Its group keeps its other pages in More's sheet and leaves More
+  when every page of it is a tab; the desktop sidebar draws the group whole.
+  Unmarked pages of a group still never take a slot, so a nav that marks none
+  splits as before. An application whose sections are all groups (netruninator)
+  can now have tabs other than its one top-level route.
+
 ## 2.37.0 — 2026-11-28
 
 A minor release: the API tokens page says a refused Delete, and a bulk

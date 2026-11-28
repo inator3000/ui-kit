@@ -13,7 +13,8 @@ export interface MenuItemOptions {
   /**
    * One of the phone tab bar's tabs when the nav has more entries than it
    * holds (`AppScaffold`'s `phoneTabs`; at most four count). Ignored while
-   * every entry fits.
+   * every entry fits. A page inside a `menuGroup` is a tab only when marked;
+   * the group keeps its other pages in More.
    */
   phoneTab?: boolean
 }
