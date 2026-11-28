@@ -5,18 +5,19 @@
 ## 2.40.0 — 2026-11-28
 
 A minor release: the server knows the viewer's time zone on every request,
-so its "today" is the viewer's in every application, not only the two that
-sent a zone themselves.
+so its "today" is the viewer's in every application, not only in
+familyinator3000, which sent one itself.
 
 ### Added
 
 - The API client (`createApiClient`, so `createInatorApiContext`'s
   `transport` and everything built on it: `createApiSearchSource`,
-  `createKitRoutes`, session restore and refresh) sends
-  `X-Timezone: <zone>` on every request: the zone chosen in Settings →
+  `createKitRoutes`, refresh and revoke) sends `X-Timezone: <zone>` on
+  every request to the application's API (an absolute URL on another
+  origin gets none): the zone chosen in Settings →
   Preferences, else the browser's (`requestTimeZone()`, exported from
   `@inator/ui-kit/v2` with `TIME_ZONE_HEADER`), IANA names only, read per
-  request. backend-kit 2.18.0's `request_time_zone` / `request_today` read
+  request. backend-kit 2.19.0's (backend-kit #150) `request_time_zone` / `request_today` read
   it. An `X-Timezone` in the app's `defaultHeaders` or a request's
   `headers` wins; `timeZoneHeader: false` sends none.
 

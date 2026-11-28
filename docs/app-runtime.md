@@ -252,10 +252,11 @@ on the same clock (the zone's midnights; a 23- or 25-hour day stays whole), for 
 instants; an explicit IANA `timeZone` wins over the preference. The runtime's `localDateKey()` / `localDayRange()` stay on the device's clock. Use
 `todayKey()` for a `yyyy-MM-dd` parameter (a default due day) and `dayRange(todayKey())` for
 today's instants, where "today" must agree with the dates the page shows.
-#### The server's "today": `X-Timezone` (2.40.0, backend-kit 2.18.0)
+#### The server's "today": `X-Timezone` (2.40.0, backend-kit 2.19.0)
 
-Every request the kit's API client sends (`createApiClient`, so `createInatorApiContext`'s
-`transport`, `createApiSearchSource`, `createKitRoutes`, the session and refresh calls) names
+Every request the kit's API client sends to the application's API (`createApiClient`, so
+`createInatorApiContext`'s `transport`, `createApiSearchSource`, `createKitRoutes`, the refresh
+and revoke calls; never an absolute URL on another origin) names
 the page's zone in `X-Timezone`: `requestTimeZone()`, the zone chosen in Settings → Preferences,
 else the browser's, IANA names only (an offset or no zone sends no header). It is read per
 request, so a changed preference counts from the next call. The backend reads it with

@@ -429,6 +429,13 @@ try {
 ## Request behavior
 
 - Authenticated requests add the current bearer token by default.
+- Every request to the application's API (and the refresh and revoke calls)
+  names the page's zone in `X-Timezone`: the zone chosen in Settings →
+  Preferences, else the browser's, IANA names only (`requestTimeZone()`), for
+  backend-kit's `request_time_zone` / `request_today`. An absolute URL on
+  another origin gets none; an `X-Timezone` in `defaultHeaders` or the
+  request's `headers` wins; `timeZoneHeader: false` sends none. See
+  [app-runtime.md](app-runtime.md) "The server's today".
 - The optional `requestScope` resolver supplies endpoint-specific auth and
   workspace defaults; explicit request flags still win.
 - Concurrent `401` responses share one refresh request. After token rotation,

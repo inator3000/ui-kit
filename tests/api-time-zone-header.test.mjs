@@ -107,3 +107,35 @@ test('a browser without an IANA zone sends none', async () => {
     Intl.DateTimeFormat = original
   }
 })
+
+test('the refresh call names the zone too', async () => {
+  const values = new Map([['zonerefresh_access_token', 'old'], ['zonerefresh_refresh_token', 'r']])
+  const zones = {}
+  const client = createApiClient({
+    baseUrl: '/api',
+    storageNamespace: 'zonerefresh',
+    storage: { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) },
+    fetch: async (url, init = {}) => {
+      zones[url] = new Headers(init.headers).get('X-Timezone')
+      if (url === '/api/auth/refresh') {
+        return new Response(JSON.stringify({ access_token: 'new', refresh_token: 'r2' }), { headers: { 'Content-Type': 'application/json' } })
+      }
+      const fresh = new Headers(init.headers).get('authorization') === 'Bearer new'
+      return new Response(JSON.stringify(fresh ? { ok: true } : { detail: 'Expired' }), {
+        status: fresh ? 200 : 401,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    },
+  })
+  assert.deepEqual(await client.get('/today'), { ok: true })
+  assert.equal(zones['/api/auth/refresh'], 'America/New_York')
+  assert.equal(zones['/api/today'], 'America/New_York')
+})
+
+test('a foreign origin gets no zone', async () => {
+  const { client, zone } = recordingClient({ baseUrl: 'https://money.example/api' })
+  await client.get('https://api.thirdparty.example/rates', { auth: false, workspace: false })
+  assert.equal(zone(), null)
+  await client.get('/today', { auth: false })
+  assert.equal(zone(), 'America/New_York')
+})
