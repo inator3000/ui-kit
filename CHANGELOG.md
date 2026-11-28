@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 2.41.1 — 2026-11-28
+
+A patch release: the Move icon is now a forward arrow.
+
+### Changed
+
+- v2 `icons.move` draws Lucide's `forward`, an arrow curving on to the
+  right, as a mail's Forward: "send it to another place". It drew
+  `folder-input`, a folder with an arrow going in. Only the drawing changes;
+  the name and its box are as before, and `icons.forward` (a row's chevron)
+  is unchanged.
+
 ## 2.41.0 — 2026-11-28
 
 A minor release: a multi-select `ComboBox` can keep its chips to one line.

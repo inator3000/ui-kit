@@ -56,7 +56,7 @@ import {
   Flag,
   Flame,
   Folder,
-  FolderInput,
+  Forward,
   Funnel,
   Gift,
   GitBranch,
@@ -305,9 +305,10 @@ export const icons = {
      drawn unlike the pencil of the Edit action beside it. */
   editMode: glyph('text-cursor-input', TextCursorInput),
   delete: glyph('trash', Trash),
-  /* Into another place: a folder with an arrow going in, not two arrows
-     that read as a swap. */
-  move: glyph('folder-input', FolderInput),
+  /* Send it to another place: an arrow curving on to the right, as a
+     mail's Forward, not two arrows that read as a swap. Not `forward`, the
+     chevron of a row's way in. */
+  move: glyph('forward', Forward),
   duplicate: glyph('copy', Copy),
   filter: funnel,
   options: glyph('sliders-horizontal', SlidersHorizontal),
