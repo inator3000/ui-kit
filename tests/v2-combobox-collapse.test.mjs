@@ -2,9 +2,9 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
 
-// A multi-select ComboBox with `collapseChips` keeps to one line: the chips
-// that fit, then "+N" for the rest, so a field with seven values is as tall
-// as one with none and the row it sits in does not grow. Layout, so Chromium.
+// A multi-select ComboBox keeps to one line, `wrapChips` the way back: the
+// chips that fit, then "+N" for the rest, so a field with seven values is as
+// tall as one with none and the row it sits in does not grow. Chromium.
 let page
 before(async () => {
   if (skip) return
@@ -92,21 +92,67 @@ test('wider shows more chips, wide enough all of them and no "+N"; narrower show
   assert.deepEqual((await state()).shown, narrow.shown, 'back as it was')
 })
 
-test('very narrow: one chip, cut with an ellipsis, then "+6", on the line, the input still there', { skip }, async () => {
+test('narrowing: fewer chips, then one cut with "…", then "+7" alone naming all seven; one line throughout', { skip }, async () => {
   await setValue(7)
-  await setWidth(190)
-  const now = await state()
-  assert.equal(now.shown.length, 1, `one chip: ${now.shown}`)
-  assert.equal(now.more, '+6')
-  assert.equal(now.lines, 1)
-  assert.ok(now.inside, 'the chip and "+6" end before the input')
-  assert.ok(now.inputWidth >= 60, `room to type: ${now.inputWidth}px`)
-  assert.equal(now.height, await textHeight())
+  const seen = []
+  for (let width = 300; width >= 100; width -= 5) {
+    await setWidth(width)
+    seen.push({ width, ...await page.evaluate(() => {
+      const labels = [...document.querySelectorAll('#f-collapse .ik-combo__chip-label')].filter(label => label.checkVisibility({ visibilityProperty: true }))
+      return { least: Math.min(...labels.map(label => label.clientWidth)) }
+    }), ...await state() })
+  }
+  const text = await textHeight()
+  for (const now of seen) {
+    assert.equal(now.height, text, `${now.width}px: one line's height`)
+    assert.ok(now.inside, `${now.width}px: every chip ends before the input`)
+    assert.equal(now.more, now.shown.length < 7 ? `+${7 - now.shown.length}` : null, `${now.width}px: "+N" counts the rest`)
+    assert.equal(now.moreTitle, `${7 - now.shown.length} more: ${labels.slice(now.shown.length).join(', ')}`, `${now.width}px: and names them`)
+    if (now.shown.length) assert.ok(now.least >= 20, `${now.width}px: a chip drawn shows a few letters at least (${now.least}px)`)
+  }
+  for (let i = 1; i < seen.length; i += 1) assert.ok(seen[i].shown.length <= seen[i - 1].shown.length, `${seen[i].width}px: no more chips than wider`)
+  assert.ok(seen.some(now => now.shown.length === 1 && now.cut[0]), 'somewhere one chip, cut with "…", beside "+6"')
+  assert.deepEqual(seen.at(-1).shown, [], '100px: no chip')
+  assert.equal(seen.at(-1).more, '+7')
+})
+
+test('one value narrowing: its chip whole, then cut with "…" and no "+N" beside it, then "+1" alone naming it', { skip }, async () => {
   await setValue(1)
-  await setWidth(140)
-  const alone = await state()
-  assert.deepEqual(alone.shown, ['Server'])
-  assert.equal(alone.more, null)
+  const seen = []
+  for (let width = 220; width >= 90; width -= 5) {
+    await setWidth(width)
+    seen.push({ width, ...await state() })
+  }
+  for (const now of seen) {
+    assert.equal(now.height, await textHeight(), `${now.width}px: one line's height`)
+    if (now.shown.length) assert.equal(now.more, null, `${now.width}px: the chip alone, no "+N"`)
+    else assert.equal(now.moreTitle, '1 more: Server', `${now.width}px: "+1" names it`)
+  }
+  assert.deepEqual(seen[0].shown, ['Server'])
+  assert.equal(seen[0].cut[0], false, 'wide: whole')
+  assert.ok(seen.some(now => now.shown.length === 1 && now.cut[0]), 'somewhere cut with "…"')
+  assert.equal(seen.at(-1).more, '+1', '90px: "+1" alone')
+})
+
+test('with focus the input has 60px to type in and the chips give way; without, they may use that room; the height stays', { skip }, async () => {
+  await setValue(7)
+  const pairs = []
+  for (const width of [320, 280, 240, 220, 200, 180, 160]) {
+    await setWidth(width)
+    await page.evaluate(() => document.activeElement?.blur?.())
+    await page.waitForTimeout(50)
+    const before = await state()
+    await page.focus('#collapse-combo')
+    await page.waitForTimeout(50)
+    const typing = await state()
+    pairs.push({ width, before, typing })
+    assert.ok(typing.inputWidth >= 60, `${width}px, focused: room to type (${typing.inputWidth}px)`)
+    assert.ok(typing.shown.length <= before.shown.length, `${width}px: no more chips with focus`)
+    assert.equal(typing.height, before.height, `${width}px: the same height`)
+    assert.equal(typing.more, typing.shown.length < 7 ? `+${7 - typing.shown.length}` : null)
+  }
+  assert.ok(pairs.some(({ before, typing }) => typing.shown.length < before.shown.length), 'somewhere focus takes a chip\'s room for typing')
+  await page.evaluate(() => document.activeElement?.blur?.())
 })
 
 test('open, it stays one line; a ticked option unticked in the list leaves the chips; Backspace takes the last value, hidden or not', { skip }, async () => {
@@ -149,7 +195,26 @@ test('a label is named as written, `$&` and all', { skip }, async () => {
   assert.equal(now.moreTitle, `${hidden.length} more: ${hidden.join(', ')}`)
 })
 
-test('without collapseChips the chips still wrap onto more lines, as before', { skip }, async () => {
+test('in a row that sizes its field to content, the chips do not size the control: one value or seven, the same width, no layout loop', { skip }, async () => {
+  // On one line the chips' widths added up to the control's own width, so a
+  // field sized to its content took them all first, was measured, lost the
+  // chips past "+N" and narrowed again: the page laid out twice (the
+  // browser's "ResizeObserver loop") and the row moved.
+  const width = () => page.evaluate(() => Math.round(document.querySelector('#f-row .ik-combo').getBoundingClientRect().width))
+  await page.evaluate(() => { window.errors.length = 0; window.fixture.inGrid.value = window.fixture.all.slice(0, 1) })
+  await page.waitForTimeout(150)
+  const one = await width()
+  await page.evaluate(() => { window.fixture.inGrid.value = [...window.fixture.all] })
+  await page.waitForTimeout(150)
+  assert.equal(await width(), one, 'as wide with seven values as with one')
+  assert.ok((await state('#f-row')).more, 'the rest behind "+N"')
+  await page.evaluate(() => { window.fixture.gridWidth.value = 300 })
+  await page.waitForTimeout(150)
+  assert.ok(await width() < one, 'and narrower with its row')
+  assert.deepEqual(await page.evaluate(() => window.errors.filter(message => /ResizeObserver/.test(message))), [], 'no layout loop')
+})
+
+test('with wrapChips the chips wrap onto more lines, the control growing', { skip }, async () => {
   const wrapped = await state('#f-wrap')
   assert.deepEqual(wrapped.shown, labels, 'every chip drawn')
   assert.equal(wrapped.more, null)

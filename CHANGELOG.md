@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 2.43.0 — 2026-11-29
+
+A minor release: a multi-select `ComboBox` now stays on one line. Its chips
+no longer wrap and stretch the row around it.
+
+### Changed
+
+- v2 `ComboBox` with `multiple`: the chips stay on one line, open or shut,
+  by default. The ones that fit are drawn, then a "+N" chip for the rest.
+  Its tooltip and screen-reader words name them (`moreText`, default
+  "{count} more: {names}"). A field with seven values is as tall as one with
+  none. A hidden value is removed by unticking it in the list, or with
+  Backspace when it is the last. **To keep the old wrapping chips** (a
+  field where every value must show), pass `wrapChips`.
+- 2.41.0's opt-in `collapseChips` is deprecated: one line is the default,
+  so it changes nothing. Drop it when convenient.
+
+### Fixed
+
+- One-line chips no longer size the control. 2.41.0's drawn chips added up
+  to the control's own width, so a field sized to its content (a flex row's
+  `auto` basis) took them all, was measured, lost the chips past "+N" and
+  narrowed again: two layouts per change and the browser's "ResizeObserver
+  loop" error. The control's width is now where it stands (a `Field`, a
+  grid cell, a `SettingsRow`); where it is sized to content, give it a
+  width.
+- The input keeps a caret's room until it has focus, then 60px to type in.
+  2.41.0 kept 60px empty beside the chips at all times. The height does not
+  change on focus.
+- On a line too narrow for a few letters of the first chip beside "+N",
+  "+N" stands alone, naming every value. 2.41.0 drew a chip of only its ×.
+
 ## 2.42.0 — 2026-11-29
 
 A minor release: an API token's workspace, picked when it is created and

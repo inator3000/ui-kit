@@ -3,7 +3,7 @@
     ref="root"
     v-bind="rootAttrs"
     class="ik-control ik-combo"
-    :class="{ 'ik-control--disabled': disabled, 'ik-combo--open': open, 'ik-combo--multiple': multiple, 'ik-combo--collapse': multiple && collapseChips }"
+    :class="{ 'ik-control--disabled': disabled, 'ik-combo--open': open, 'ik-combo--multiple': multiple, 'ik-combo--collapse': collapse, 'ik-combo--focused': focused }"
     @pointerdown="onControlPointerdown"
     @pointercancel="tapPending = false"
     @mousedown="onControlMousedown"
@@ -30,6 +30,7 @@
         aria-autocomplete="list"
         aria-haspopup="listbox"
         @input="onInput"
+        @focus="focused = true"
         @blur="onBlur"
         @keydown="onKeydown"
       >
@@ -48,7 +49,7 @@
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
           </button>
         </span>
-        <!-- `collapseChips`: the values past the line, as "+N" (read out as
+        <!-- One line (all but `wrapChips`): the values past it, as "+N" (read out as
              `moreText`, its tooltip the same); not removable here, the
              list ticks them. -->
         <span v-if="hidden.length" class="ik-combo__chip ik-combo__more" :title="moreWords">
@@ -56,13 +57,14 @@
           <span class="ik-combo__more-words">{{ moreWords }}</span>
         </span>
         <!-- Every chip at its own width, unseen, for `fit()`; the "+N" last,
-             with the most digits it can have. -->
-        <span v-if="collapseChips" ref="measure" class="ik-combo__measure" aria-hidden="true">
-          <span v-for="item in chosen" :key="String(item.value)" class="ik-combo__chip">
-            <span class="ik-combo__chip-label">{{ item.label }}</span>
-            <span v-if="!disabled" class="ik-combo__chip-remove" />
+             with the most digits it can have. Classes of their own, so a
+             query for the chips finds the ones drawn only. -->
+        <span v-if="collapse" ref="measure" class="ik-combo__measure" aria-hidden="true">
+          <span v-for="item in chosen" :key="String(item.value)" class="ik-combo__copy">
+            <span class="ik-combo__copy-label">{{ item.label }}</span>
+            <span v-if="!disabled" class="ik-combo__copy-remove" />
           </span>
-          <span class="ik-combo__chip ik-combo__more">+{{ chosen.length }}</span>
+          <span class="ik-combo__copy ik-combo__copy-more">+{{ chosen.length }}</span>
         </span>
       </template>
       <span v-else-if="single && !query && !open" class="ik-combo__value">{{ single.label }}</span>
@@ -195,7 +197,9 @@ const props = withDefaults(defineProps<{
   removeLabel?: string
   /** The list's most rows seen at once; the rest scroll. */
   maxRows?: number
-  /** With `multiple`: the chips stay on one line, open or shut, the ones that fit and then "+N" for the rest (at least one chip, cut with "…"), so the control is as tall with many values as with none. Off, the chips wrap and the control grows. */
+  /** With `multiple`: the chips wrap onto more lines and the control grows with them. By default (2.43.0) they stay on one line, open or shut: the ones that fit, then "+N" for the rest, so the control is as tall with many values as with none. */
+  wrapChips?: boolean
+  /** @deprecated One line is the default since 2.43.0, so this changes nothing; `wrapChips` is the way back to wrapping. */
   collapseChips?: boolean
   /** The "+N" chip's words for a screen reader and its tooltip; `{count}` is how many are not drawn, `{names}` their labels. */
   moreText?: string
@@ -214,7 +218,8 @@ const props = withDefaults(defineProps<{
   clearLabel: 'Clear',
   removeLabel: 'Remove',
   maxRows: 7,
-  collapseChips: false,
+  wrapChips: false,
+  collapseChips: undefined,
   moreText: '{count} more: {names}',
 })
 const emit = defineEmits<{
@@ -251,14 +256,19 @@ function labelOf(value: T): string {
 const chosen = computed(() => values.value.map(value => ({ value, label: labelOf(value) })))
 const single = computed(() => (!props.multiple && chosen.value.length ? chosen.value[0] : null))
 
-// `collapseChips`: how many chips fit on the line before "+N" (null: not
+// One line (`multiple` without `wrapChips`): how many chips fit on the line before "+N" (null: not
 // measured, or no layout, so every chip is drawn). Measured from the unseen
 // copies in `measure` against the field's width less the input's least
-// width, again whenever the field or the copies change size (a narrower
-// pane, a font come in) and as soon as the values change, before a paint.
+// width (60px to type in while the input has focus, a caret's room
+// otherwise), again whenever the field or the copies change size (a
+// narrower pane, a font come in), focus comes or goes, or the values
+// change, before a paint. The first chip is drawn cut rather than not at all
+// while a few letters of it fit beside "+N"; narrower, "+N" stands alone.
 const measure = useTemplateRef<HTMLElement>('measure')
 const fitting = ref<number | null>(null)
-const drawn = computed(() => (props.multiple && props.collapseChips && fitting.value !== null ? chosen.value.slice(0, Math.max(1, fitting.value)) : chosen.value))
+const focused = ref(false)
+const collapse = computed(() => props.multiple && !props.wrapChips)
+const drawn = computed(() => (collapse.value && fitting.value !== null ? chosen.value.slice(0, fitting.value) : chosen.value))
 const hidden = computed(() => chosen.value.slice(drawn.value.length))
 // A function replacer: a label is the application's data, and `$&` in it is
 // words, not a pattern.
@@ -289,6 +299,14 @@ function fit() {
     if (used + (index + 1 < copies.length ? more : 0) > room) break
     count = index + 1
   }
+  const first = copies[0]
+  const label = first?.querySelector('.ik-combo__copy-label')
+  if (!count && first && label) {
+    // The chip's frame and ×, and about three letters of its label.
+    const labelWidth = label.getBoundingClientRect().width
+    const least = first.getBoundingClientRect().width - labelWidth + Math.min(labelWidth, 28) + gap
+    if (least + (copies.length > 1 ? more : 0) <= room) count = 1
+  }
   fitting.value = count
 }
 watch(measure, (layer, _, onCleanup) => {
@@ -298,7 +316,7 @@ watch(measure, (layer, _, onCleanup) => {
   observer.observe(layer.parentElement)
   onCleanup(() => observer.disconnect())
 }, { flush: 'post', immediate: true })
-watch([chosen, () => props.disabled, () => props.collapseChips], () => { if (props.collapseChips) fit() }, { flush: 'post' })
+watch([chosen, () => props.disabled, collapse, focused], () => { if (collapse.value) fit() }, { flush: 'post' })
 // The field's placeholder while nothing is chosen; with one value, the
 // list open, the value's label (what is chosen, while the query replaces
 // it); with chips, nothing.
@@ -500,6 +518,7 @@ function onControlClick(event: MouseEvent) {
   press(event.target)
 }
 function onBlur(event: FocusEvent) {
+  focused.value = false
   const to = event.relatedTarget as Node | null
   if (to && (root.value?.contains(to) || list.value?.contains(to))) return
   hideList()
@@ -608,7 +627,7 @@ defineExpose({ focus: () => input.value?.focus() })
 
 <style>
 /* The control does not wrap: its chips and input wrap inside the field
-   (with `collapseChips` they keep to one line, below),
+   (by default they keep to one line, below; `wrapChips` wraps them),
    and the clear button and chevron stay on the first line at its end. */
 .ik-combo {
   min-height: var(--ik-control-height);
@@ -671,7 +690,8 @@ defineExpose({ focus: () => input.value?.focus() })
   opacity: 1;
 }
 
-.ik-combo__chip {
+.ik-combo__chip,
+.ik-combo__copy {
   display: inline-flex;
   order: -1;
   align-items: center;
@@ -719,13 +739,30 @@ defineExpose({ focus: () => input.value?.focus() })
   }
 }
 
-/* `collapseChips`: one line, whatever is chosen. The chips that fit (the
+/* One line (all but `wrapChips`), whatever is chosen. The chips that fit (the
    component counts them), then "+N"; a first chip too wide for the line
    alone gives way and cuts its label, the input keeps its least width. The
    unseen copies overflow the field, which clips them without scrolling. */
 .ik-combo--collapse .ik-combo__field {
   flex-wrap: nowrap;
   overflow: clip;
+  /* Its width is the control's, never its chips': drawn on one line they
+     would add up to the control's own least and natural width, so a place
+     sizing it to content took them all, was measured, lost the chips past
+     "+N" and narrowed again (a layout loop). */
+  contain: inline-size;
+}
+
+/* A caret's room for the input until it has focus, then 60px to type in:
+   the line's height does not change, only how many chips it holds. */
+.ik-combo--collapse .ik-combo__input {
+  flex: 1 1 8px;
+  min-width: 8px;
+}
+
+.ik-combo--collapse.ik-combo--focused .ik-combo__input {
+  flex-basis: 60px;
+  min-width: 60px;
 }
 
 .ik-combo--collapse .ik-combo__chip {
@@ -733,7 +770,8 @@ defineExpose({ focus: () => input.value?.focus() })
   min-width: 0;
 }
 
-.ik-combo--collapse .ik-combo__chip.ik-combo__more {
+.ik-combo--collapse .ik-combo__chip.ik-combo__more,
+.ik-combo__copy-more {
   flex: none;
   padding: 0 9px;
   color: var(--color-text-muted);
@@ -760,9 +798,19 @@ defineExpose({ focus: () => input.value?.focus() })
   pointer-events: none;
 }
 
-.ik-combo--collapse .ik-combo__measure > .ik-combo__chip {
+.ik-combo__measure > .ik-combo__copy {
   flex: none;
   max-width: none;
+}
+
+.ik-combo__copy-label {
+  white-space: nowrap;
+}
+
+.ik-combo__copy-remove {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
 }
 
 /* The chevron's box: the control's height, 12px before the glyph and the
