@@ -105,6 +105,91 @@ export interface KitAdminRoutes {
   updateSettings: (changes: Partial<KitAdminSettings>, context?: KitRouteContext) => Promise<KitAdminSettings>
 }
 
+/** A workspace member's role (backend-kit `workspaces`). */
+export type KitWorkspaceRole = 'owner' | 'editor' | 'viewer'
+/** The roles an invite link gives: owners are made from members. */
+export type KitWorkspaceInviteRole = Exclude<KitWorkspaceRole, 'owner'>
+
+/** A workspace as backend-kit's management routes answer it (made, renamed, joined). */
+export interface KitWorkspaceSummary {
+  id: string
+  name: string
+  kind: 'personal' | 'shared'
+  role: KitWorkspaceRole
+}
+
+/** A member on `GET /workspaces/{id}`; the flags and reasons are the server's. */
+export interface KitWorkspaceMember {
+  user_id: string
+  username: string
+  role: KitWorkspaceRole
+  joined_at: string | null
+  last_seen: string | null
+  avatar: string | null
+  you: boolean
+  personal_owner: boolean
+  can_remove: boolean
+  can_change_role: boolean
+  reasons: { remove?: string | null, change_role?: string | null }
+}
+
+/** A pending invite link (its code is shown once, when it is made). */
+export interface KitWorkspaceInvite {
+  id: string
+  role: KitWorkspaceInviteRole
+  note: string | null
+  created_at: string | null
+  expires_at: string
+  created_by: string | null
+}
+
+/** `GET /workspaces/{id}`: an application's `detail_extra` adds its own fields. */
+export interface KitWorkspaceDetail extends KitWorkspaceSummary {
+  avatar: string | null
+  created_at: string | null
+  members: KitWorkspaceMember[]
+  /** An owner's pending invites; empty for everyone else. */
+  invites: KitWorkspaceInvite[]
+  leave_blocked: 'personal' | 'last_owner' | null
+  delete_blocked: 'personal' | 'not_owner' | null
+}
+
+/** What an invite link offers, read before joining. */
+export interface KitWorkspaceInvitePreview {
+  workspace_name: string
+  role: KitWorkspaceInviteRole
+  invited_by: string | null
+  expires_at: string
+  already_member: boolean
+}
+
+export interface KitWorkspaceInviteInput {
+  role?: KitWorkspaceInviteRole
+  note?: string | null
+  /** 1–30 days; the server's default is 7. */
+  expires_in_days?: number
+}
+
+/**
+ * backend-kit's workspace management (`create_workspace_management_router`,
+ * 2.16.0): every route names its workspace in the path and is sent without
+ * the active workspace's context.
+ */
+export interface KitWorkspaceRoutes {
+  create: (name: string, context?: KitRouteContext) => Promise<KitWorkspaceSummary>
+  detail: <Detail extends KitWorkspaceDetail = KitWorkspaceDetail>(id: string, context?: KitRouteContext) => Promise<Detail>
+  rename: (id: string, name: string, context?: KitRouteContext) => Promise<KitWorkspaceSummary>
+  /** Deletes it for every member; `confirmName` is its name, typed. */
+  remove: (id: string, confirmName: string, context?: KitRouteContext) => Promise<unknown>
+  setRole: (id: string, userId: string, role: KitWorkspaceRole, context?: KitRouteContext) => Promise<KitWorkspaceMember>
+  /** An owner removes a member; a member passing their own id leaves. */
+  removeMember: (id: string, userId: string, context?: KitRouteContext) => Promise<unknown>
+  createInvite: (id: string, input: KitWorkspaceInviteInput, context?: KitRouteContext) => Promise<KitWorkspaceInvite & { code: string }>
+  revokeInvite: (id: string, inviteId: string, context?: KitRouteContext) => Promise<unknown>
+  invite: (code: string, context?: KitRouteContext) => Promise<KitWorkspaceInvitePreview>
+  acceptInvite: (code: string, context?: KitRouteContext) => Promise<KitWorkspaceSummary>
+}
+
 export interface KitRoutes<
   User extends KitAuthUser = KitAuthUser,
   Token extends KitApiToken = KitApiToken,
@@ -125,6 +210,7 @@ export interface KitRoutes<
   resetPassword: (payload: { code: string, newPassword: string }, context?: KitRouteContext) => Promise<unknown>
   /** `/admin` (backend-kit with `setting_model`); every route answers 403 to a non-admin. */
   admin: KitAdminRoutes
+  workspaces: KitWorkspaceRoutes
 }
 
 function hiddenCode(invite: KitInvite): KitInvite {
@@ -155,8 +241,9 @@ export function createKitRoutes<
 >(api: Pick<ApiClient, 'get' | 'post' | 'delete'> & Partial<Pick<ApiClient, 'patch'>>): KitRoutes<User, Token> {
   const instance = { workspace: false } as const
   const userPath = ({ id }: Pick<KitAdminUser, 'id'>) => `/admin/users/${encodeURIComponent(id)}`
+  const workspacePath = (id: string) => `/workspaces/${encodeURIComponent(id)}`
   function patch<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
-    if (!api.patch) throw new TypeError('createKitRoutes: the admin routes need a client with patch()')
+    if (!api.patch) throw new TypeError('createKitRoutes: the admin and workspace routes need a client with patch()')
     return api.patch<T>(path, body, { signal, ...instance })
   }
   return {
@@ -226,6 +313,34 @@ export function createKitRoutes<
       remove: (user, { signal } = {}) => api.delete(userPath(user), { signal, ...instance }),
       settings: ({ signal } = {}) => api.get<KitAdminSettings>('/admin/settings', { signal, ...instance }),
       updateSettings: (changes, { signal } = {}) => patch<KitAdminSettings>('/admin/settings', changes, signal),
+    },
+    workspaces: {
+      create: (name, { signal } = {}) => api.post<KitWorkspaceSummary>('/workspaces', { name }, { signal, ...instance }),
+      detail: <Detail extends KitWorkspaceDetail = KitWorkspaceDetail>(id: string, { signal }: KitRouteContext = {}) => (
+        api.get<Detail>(workspacePath(id), { signal, ...instance })
+      ),
+      rename: (id, name, { signal } = {}) => patch<KitWorkspaceSummary>(workspacePath(id), { name }, signal),
+      remove: (id, confirmName, { signal } = {}) => (
+        api.delete(workspacePath(id), { json: { confirm_name: confirmName }, signal, ...instance })
+      ),
+      setRole: (id, userId, role, { signal } = {}) => (
+        patch<KitWorkspaceMember>(`${workspacePath(id)}/members/${encodeURIComponent(userId)}`, { role }, signal)
+      ),
+      removeMember: (id, userId, { signal } = {}) => (
+        api.delete(`${workspacePath(id)}/members/${encodeURIComponent(userId)}`, { signal, ...instance })
+      ),
+      createInvite: (id, input, { signal } = {}) => (
+        api.post<KitWorkspaceInvite & { code: string }>(`${workspacePath(id)}/invites`, input, { signal, ...instance })
+      ),
+      revokeInvite: (id, inviteId, { signal } = {}) => (
+        api.delete(`${workspacePath(id)}/invites/${encodeURIComponent(inviteId)}`, { signal, ...instance })
+      ),
+      invite: (code, { signal } = {}) => (
+        api.get<KitWorkspaceInvitePreview>(`/workspace-invites/${encodeURIComponent(code)}`, { signal, ...instance })
+      ),
+      acceptInvite: (code, { signal } = {}) => (
+        api.post<KitWorkspaceSummary>(`/workspace-invites/${encodeURIComponent(code)}/accept`, undefined, { signal, ...instance })
+      ),
     },
   }
 }

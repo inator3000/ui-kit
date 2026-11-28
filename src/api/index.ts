@@ -145,6 +145,15 @@ export {
   type KitRoutes,
   type KitSessionRoutes,
   type KitTokenRoutes,
+  type KitWorkspaceDetail,
+  type KitWorkspaceInvite,
+  type KitWorkspaceInviteInput,
+  type KitWorkspaceInvitePreview,
+  type KitWorkspaceInviteRole,
+  type KitWorkspaceMember,
+  type KitWorkspaceRole,
+  type KitWorkspaceRoutes,
+  type KitWorkspaceSummary,
 } from './kit-routes'
 export type { EntityId } from '../types'
 

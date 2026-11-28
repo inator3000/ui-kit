@@ -334,6 +334,25 @@ export { default as GenerateInviteModal } from './components/GenerateInviteModal
 export { default as InviteRevealModal } from './components/InviteRevealModal.vue'
 export { default as JoinWorkspaceDialog } from './components/JoinWorkspaceDialog.vue'
 export type { JoinWorkspaceStatus } from './components/JoinWorkspaceDialog.vue'
+// Workspace management (backend-kit 2.16.0 workspace_management): the dialogs,
+// Member invites, the join link's dialog and switching in place.
+export { default as NewWorkspaceDialog } from './workspaces/NewWorkspaceDialog.vue'
+export type { NewWorkspaceMade } from './workspaces/NewWorkspaceDialog.vue'
+export { default as DeleteWorkspaceDialog } from './workspaces/DeleteWorkspaceDialog.vue'
+export { default as WorkspaceInviteDialog } from './workspaces/WorkspaceInviteDialog.vue'
+export { default as SettingsMemberInvitesPage } from './workspaces/SettingsMemberInvitesPage.vue'
+export { default as JoinWorkspaceRoute } from './workspaces/JoinWorkspaceRoute.vue'
+export {
+  newWorkspaceDialogOpen,
+  switchWorkspace,
+  WORKSPACE_INVITE_DAYS,
+  WORKSPACE_INVITE_ROLES,
+  WORKSPACE_ROLE_HINTS,
+  WORKSPACE_ROLE_LABELS,
+  workspaceInviteLink,
+  workspaceMemberRoutes,
+  workspaceSettingsMember,
+} from './workspaces/workspaces'
 export { default as RevokeInviteModal } from './components/RevokeInviteModal.vue'
 export { default as InviteCodeChip } from './components/InviteCodeChip.vue'
 export { default as InviteStatusChip } from './components/InviteStatusChip.vue'

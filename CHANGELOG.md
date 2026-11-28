@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+A minor release: workspace management in the browser, over backend-kit
+2.16.0's `workspace_management` routes, so an application wires it instead
+of copying thinginator's components. Additive: nothing changes for an
+application that does not use it.
+
+### Added
+
+- `createKitRoutes(api).workspaces` (`KitWorkspaceRoutes`): create, detail,
+  rename, remove (with the typed name), setRole, removeMember (leave with
+  one's own id), createInvite, revokeInvite, invite (preview) and
+  acceptInvite, each without the active workspace's context; types
+  `KitWorkspaceSummary`, `KitWorkspaceDetail`, `KitWorkspaceMember`,
+  `KitWorkspaceInvite`, `KitWorkspaceInvitePreview`, `KitWorkspaceInviteInput`,
+  `KitWorkspaceRole`, `KitWorkspaceInviteRole` (`@inator/ui-kit/api`).
+- v2: `NewWorkspaceDialog`, `DeleteWorkspaceDialog` (the name typed exactly),
+  `WorkspaceInviteDialog` (a link shown once), `SettingsMemberInvitesPage`
+  (an owner's pending links), `JoinWorkspaceRoute` (`JoinWorkspaceDialog`
+  driven by an invite link), `switchWorkspace` (route first, then the
+  active workspace), `workspaceInviteLink`, `workspaceMemberRoutes` /
+  `workspaceSettingsMember` (`SettingsMembersPage` over the kit's routes),
+  `newWorkspaceDialogOpen`, `WORKSPACE_ROLE_LABELS`, `WORKSPACE_ROLE_HINTS`,
+  `WORKSPACE_INVITE_ROLES`, `WORKSPACE_INVITE_DAYS`. `docs/workspace-management.md`.
+
 ## 2.38.0 — 2026-11-28
 
 A minor release: a page inside a nav group can be a phone tab, and the root
