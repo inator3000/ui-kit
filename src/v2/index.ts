@@ -353,6 +353,17 @@ export {
   workspaceMemberRoutes,
   workspaceSettingsMember,
 } from './workspaces/workspaces'
+export type {
+  KitWorkspaceDetail,
+  KitWorkspaceInvite,
+  KitWorkspaceInviteInput,
+  KitWorkspaceInvitePreview,
+  KitWorkspaceInviteRole,
+  KitWorkspaceMember,
+  KitWorkspaceRole,
+  KitWorkspaceRoutes,
+  KitWorkspaceSummary,
+} from './workspaces/types'
 export { default as RevokeInviteModal } from './components/RevokeInviteModal.vue'
 export { default as InviteCodeChip } from './components/InviteCodeChip.vue'
 export { default as InviteStatusChip } from './components/InviteStatusChip.vue'

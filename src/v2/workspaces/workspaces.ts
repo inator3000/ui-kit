@@ -5,7 +5,7 @@ import type {
   KitWorkspaceMember,
   KitWorkspaceRole,
   KitWorkspaceRoutes,
-} from '../../api/kit-routes'
+} from './types'
 import type { SettingsMember, SettingsMemberRoutes } from '../settings/types'
 
 // Workspace management in the browser (backend-kit 2.16.0

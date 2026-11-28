@@ -40,7 +40,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { KitWorkspaceInvite, KitWorkspaceRole, KitWorkspaceRoutes } from '../../api/kit-routes'
+import type { KitWorkspaceInvite, KitWorkspaceRole, KitWorkspaceRoutes } from './types'
 import { requestFailureMessage } from '../api/errors'
 import AccountIdentity from '../avatars/AccountIdentity.vue'
 import Button from '../components/Button.vue'

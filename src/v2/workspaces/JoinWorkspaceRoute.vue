@@ -17,7 +17,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { ApiError } from '../api/error'
-import type { KitWorkspaceInvitePreview, KitWorkspaceRoutes } from '../../api/kit-routes'
+import type { KitWorkspaceInvitePreview, KitWorkspaceRoutes } from './types'
 import { requestFailureMessage } from '../api/errors'
 import JoinWorkspaceDialog, { type JoinWorkspaceStatus } from '../components/JoinWorkspaceDialog.vue'
 import { useToast } from '../toast'
