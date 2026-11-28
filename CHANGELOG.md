@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Fixed
+
+- v2 `AppScaffold`: the desktop sidebar's home block (the wordmark) is 64px
+  in every application, and Search and the nav under it start on whole
+  pixels. Its height was the wordmark's line box on the text the app's own
+  styles left around the shell, so it followed their font size and line
+  height and the screen's scale: 63.4px in thinginator and dashinator at
+  125%, putting their Search box and its label a device pixel or two off the
+  other apps'. The block (and the phone drawer's) is now a fixed 64px with
+  the mark 20px from its top; collapsed it is the favicon's, 72px at 32px.
+  An application that already got 64px sees no change.
+
 ## 2.39.0 — 2026-11-28
 
 A minor release: workspace management in the browser, over backend-kit

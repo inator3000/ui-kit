@@ -901,6 +901,27 @@ installSubmitShortcut()
   -webkit-tap-highlight-color: transparent;
 }
 
+/* In the sidebar and the drawer the block is the kit's 64px (the 20px above
+   the mark, its 22px, the 22px under it), not the mark's line box on the
+   text around the shell: that line box followed the app's font size and
+   line height and rounded with the screen's scale, so Search and the nav
+   under it started on a fraction (63.4px in two apps at 125%). The mark is
+   a flex item, out of any line; collapsed, the block is the favicon's (72px
+   at 32px). */
+.ik-app__sidebar > .ik-app__home,
+.ik-app__drawer-panel > .ik-app__home {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 64px;
+  padding-bottom: 0;
+}
+
+.ik-app--collapsed .ik-app__sidebar > .ik-app__home {
+  height: auto;
+  padding-bottom: 20px;
+}
+
 .ik-app__home:focus-visible {
   outline: 2px solid var(--color-brand, var(--color-text-muted));
   outline-offset: -2px;
