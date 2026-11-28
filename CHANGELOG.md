@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 2.41.0 — 2026-11-28
+
+A minor release: a multi-select `ComboBox` can keep its chips to one line.
+
+### Added
+
+- v2 `ComboBox`: `collapseChips` (off by default) with `multiple`. The chips
+  stay on one line whether the list is open or shut: the ones that fit, then
+  a "+N" chip for the rest, whose tooltip and screen-reader words name them
+  (`moreText`, default "{count} more: {names}"). At least one chip is drawn,
+  its label cut with "…" when the line is narrow, and the input keeps its
+  least width. The count follows the control's width (a narrower pane, a
+  window resized) and the values as they change, so a field with seven
+  values is as tall as one with none and the row around it does not grow.
+  A value behind "+N" is removed by unticking it in the list, or with
+  Backspace when it is the last. Without the prop the chips wrap as before.
+
 ## 2.40.1 — 2026-11-28
 
 A patch release: the v2 Settings dialog's menu shows its scrollbar only
