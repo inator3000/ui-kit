@@ -1,4 +1,4 @@
-// A desktop v2 AppScaffold as each app passes it, for
+// A v2 AppScaffold as each app passes it, for
 // v2-app-home-height-browser.test.mjs: `?name=` is the wordmark's prefix
 // ("Thing", "Family"), `?brand=1` passes `brandColors`, `?ws=1` two
 // workspaces and the active one (thinginator, dashinator), `?search=0`
@@ -6,6 +6,10 @@
 import { createApp, h } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { AppScaffold, menuItem, navIcons, navSearchSource } from '../../dist/v2.js'
+
+// As the apps' index.html has it, so a phone lays the page out at its width
+// (the drawer's home block).
+document.head.append(Object.assign(document.createElement('meta'), { name: 'viewport', content: 'width=device-width, initial-scale=1' }))
 
 const query = new URLSearchParams(location.search)
 const nav = [
