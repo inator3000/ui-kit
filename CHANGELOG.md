@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+## 2.40.0 — 2026-11-28
+
+A minor release: the server knows the viewer's time zone on every request,
+so its "today" is the viewer's in every application, not only the two that
+sent a zone themselves.
+
+### Added
+
+- The API client (`createApiClient`, so `createInatorApiContext`'s
+  `transport` and everything built on it: `createApiSearchSource`,
+  `createKitRoutes`, session restore and refresh) sends
+  `X-Timezone: <zone>` on every request: the zone chosen in Settings →
+  Preferences, else the browser's (`requestTimeZone()`, exported from
+  `@inator/ui-kit/v2` with `TIME_ZONE_HEADER`), IANA names only, read per
+  request. backend-kit 2.18.0's `request_time_zone` / `request_today` read
+  it. An `X-Timezone` in the app's `defaultHeaders` or a request's
+  `headers` wins; `timeZoneHeader: false` sends none.
+
+### Migrating
+
+- Nothing is required. An application that sent its own `X-Timezone`
+  through `defaultHeaders` (familyinator3000) drops it: the kit's value is
+  the same (the chosen zone, else the browser's). A cross-origin API must
+  allow the header in CORS.
+
 ## 2.39.1 — 2026-11-28
 
 A patch release: the v2 `AppScaffold` sidebar's home block (the wordmark) is
