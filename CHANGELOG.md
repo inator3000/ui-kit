@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.37.0 — 2026-11-28
+
+A minor release: the API tokens page says a refused Delete, and a bulk
+action says which token was refused and counts only what went.
+
 ### Added
 
 - `CredentialManagerOperation` gains `remove` (a page deleting a dead
