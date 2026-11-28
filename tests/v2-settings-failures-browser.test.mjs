@@ -114,41 +114,70 @@ for (const [what, path, row, title] of [
   })
 }
 
-for (const [how, pick] of [
+/** Settings → API tokens with an expired "old script" (t3) whose Delete the server refuses, at the status filter `segment`. */
+async function withRefusedDelete(segment) {
+  const page = await open('/settings/tokens', () => {
+    const gone = new Date(Date.now() - 86_400_000).toISOString()
+    window.tokens.push({ id: 't3', name: 'old script', prefix: 'tk_', last4: 'e5f6', created: gone, last_used: null, status: 'expired', expires: gone })
+    window.server.failRemove = 'The server is read-only'
+  })
+  const uncaught = []
+  page.on('pageerror', error => uncaught.push(String(error)))
+  await page.evaluate(segment => [...document.querySelectorAll('dialog[open] [role="radio"]')].find(one => one.textContent.trim().startsWith(segment)).click(), segment)
+  await page.waitForSelector('[data-row-id="t3"]')
+  return { page, uncaught }
+}
+const pickRow = (page, id, name) => page.evaluate(([id, name]) => document.querySelector(`[data-row-id="${id}"] [aria-label="Select ${name}"]`).click(), [id, name])
+const isPicked = (page, id, name) => page.evaluate(([id, name]) => {
+  const box = document.querySelector(`[data-row-id="${id}"] [aria-label="Select ${name}"]`)
+  return box ? Boolean(box.checked ?? box.getAttribute('aria-checked') === 'true') : null
+}, [id, name])
+const removeCalls = page => page.evaluate(() => window.calls.filter(call => call[0] === 'removeToken').length)
+
+for (const [how, pick, said] of [
   ['its row menu', async (page) => {
     await page.click('[data-row-id="t3"] .ik-action-menu__trigger')
     await page.click('[role="menuitem"]:visible:has-text("Delete")')
-  }],
+  }, 'The server is read-only'],
   ['Select → Delete 1', async (page) => {
     await page.click('dialog[open] .ik-settings-list__select')
-    await page.evaluate(() => document.querySelector('[data-row-id="t3"] [aria-label="Select old script"]').click())
+    await pickRow(page, 't3', 'old script')
     await page.click('dialog[open] .ik-settings-list__bulk .ik-button--danger')
-  }],
+  }, 'old script: The server is read-only'],
 ]) {
-  test(`API tokens: a refused Delete of an expired token (${how}) says why in a toast, nothing "deleted", the row stays, no uncaught error`, { skip }, async () => {
-    const page = await open('/settings/tokens', () => {
-      const gone = new Date(Date.now() - 86_400_000).toISOString()
-      window.tokens.push({ id: 't3', name: 'old script', prefix: 'tk_', last4: 'e5f6', created: gone, last_used: null, status: 'expired', expires: gone })
-      window.server.failRemove = 'The server is read-only'
-    })
-    const uncaught = []
-    page.on('pageerror', error => uncaught.push(String(error)))
-    await page.evaluate(() => [...document.querySelectorAll('dialog[open] [role="radio"]')].find(one => one.textContent.trim().startsWith('Expired')).click())
-    await page.waitForSelector('[data-row-id="t3"]')
+  test(`API tokens: a refused Delete of an expired token (${how}) says why in a toast, worded as a revoke's, nothing "deleted", the row stays, no uncaught error`, { skip }, async () => {
+    const { page, uncaught } = await withRefusedDelete('Expired')
     await pick(page)
     await page.waitForSelector('.ik-confirm[open]')
     await page.click('.ik-confirm[open] .ik-button--danger')
-    const said = await until(page, () => [...document.querySelectorAll('.ik-toast')].some(toast => toast.textContent.includes('The server is read-only')), true)
+    await until(page, () => document.querySelectorAll('.ik-toast').length > 0, true)
     await settle(page)
-    const shown = { toasts: await toasts(page), rows: await rowIds(page), calls: await page.evaluate(() => window.calls.filter(call => call[0] === 'removeToken').length) }
+    const shown = { toasts: await toasts(page), rows: await rowIds(page), calls: await removeCalls(page) }
     await page.close()
-    assert.ok(said, `the reason in a toast: ${JSON.stringify(shown.toasts)}`)
-    assert.ok(!shown.toasts.some(toast => /deleted|removed/i.test(toast)), `nothing said deleted: ${JSON.stringify(shown.toasts)}`)
+    assert.deepEqual(shown.toasts, [said])
     assert.ok(shown.rows.includes('t3'), 'the row stays')
     assert.equal(shown.calls, 1)
     assert.deepEqual(uncaught, [])
   })
 }
+
+test('API tokens: Remove 2 with one refused counts only what went, names the refused one, and keeps it picked', { skip }, async () => {
+  const { page, uncaught } = await withRefusedDelete('All')
+  await page.click('dialog[open] .ik-settings-list__select')
+  await pickRow(page, 't1', 'backup server')
+  await pickRow(page, 't3', 'old script')
+  await page.click('dialog[open] .ik-settings-list__bulk .ik-button--danger')
+  await page.waitForSelector('.ik-confirm[open]')
+  await page.click('.ik-confirm[open] .ik-button--danger')
+  await until(page, () => document.querySelectorAll('.ik-toast').length > 1, true)
+  await settle(page)
+  const shown = { toasts: await toasts(page), rows: await rowIds(page), picked: await isPicked(page, 't3', 'old script') }
+  await page.close()
+  assert.deepEqual(shown.toasts.slice().sort(), ['1 of 2 tokens removed', 'old script: The server is read-only'])
+  assert.ok(shown.rows.includes('t3'), 'the refused row stays')
+  assert.equal(shown.picked, true, 'the refused row stays picked')
+  assert.deepEqual(uncaught, [])
+})
 
 test('Account: the password dialog offers "Also revoke all API tokens", off until ticked, and sends it; passwordChanged says so', { skip }, async () => {
   const page = await open('/settings/account')

@@ -251,7 +251,11 @@ What fails is said where it failed, from the manager's errors (1.65): API
 tokens and Invites that could not load say so in an error notice with Try
 again where the rows would be (not "No active tokens"); a refused create is
 said in its dialog, which stays open with what was typed; a refused revoke
-in a toast, the row kept. API tokens' own Create dialog asks for no
+in a toast, the row kept; a refused Delete of a dead token (`remove`) in a
+toast worded by the manager like a revoke (`errorMessage` with operation
+`remove`), the row kept; in Select → Revoke/Delete/Remove N each refusal is
+its own toast named by the token, the success line counts only what went
+("1 of 2 tokens removed") and the refused rows stay picked. API tokens' own Create dialog asks for no
 password (1.68.0; backend-kit 1.12 mints without one, and the old
 `requireCurrentPassword` is ignored), so no application dialog is needed
 (`onCreate` still opens one). Account's

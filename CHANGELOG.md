@@ -2,15 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- `CredentialManagerOperation` gains `remove` (a page deleting a dead
+  credential through its own route; default wording "Credential deletion
+  failed") and the manager `describeError(error, operation)`, the
+  manager's own wording (the app's `errorMessage`, else the default). An
+  application's `errorMessage` that branches on the operation can give
+  `remove` its own text ("Token deletion failed"); one that does not words
+  it as its last branch.
+
 ### Fixed
 
 - `SettingsTokensPage`: a refused Delete of a dead token (`remove` rejects)
-  is said in a toast (the error's own reason, else "Token deletion failed"),
-  nothing says "Token deleted", the row stays, and nothing is left as an
-  uncaught rejection. The same in Select → Delete/Remove N: each refusal
-  gets its toast, the success line counts only what went ("1 of 2 tokens
-  removed"), none when nothing did. An application that caught the error in
-  its own `remove` to toast it can drop that (and must stop rethrowing it).
+  is said in a toast worded by the manager like a revoke (`describeError`
+  with `remove`), nothing says "Token deleted", the row stays, and nothing
+  is left as an uncaught rejection. Select → Revoke/Delete/Remove N: each
+  refusal is its own toast named by the token ("old script: …"), the
+  success line counts only what went ("1 of 2 tokens removed"), none when
+  nothing did, and the refused rows stay picked for another try. An
+  application that caught the error in its own `remove` to toast it can
+  drop that (and must stop rethrowing it).
 
 ## 2.36.0 — 2026-11-27
 

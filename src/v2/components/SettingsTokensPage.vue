@@ -272,10 +272,10 @@ const bulk = computed(() => {
 })
 const n = (count: number, what = '') => `${count} ${what}${count === 1 ? 'token' : 'tokens'}`
 
-async function revokeOne(item: TokenListItem) {
+async function revokeOne(item: TokenListItem, prefix = '') {
   if (!props.manager.openRevoke(item)) return false
   const result = await props.manager.revoke()
-  if (result.status !== 'applied' && props.manager.revokeError.value) toast.error(props.manager.revokeError.value)
+  if (result.status !== 'applied' && props.manager.revokeError.value) toast.error(prefix + props.manager.revokeError.value)
   return result.status === 'applied'
 }
 async function revoke(item: TokenListItem) {
@@ -291,13 +291,13 @@ async function drop(item: TokenListItem) {
   if (open.value === item.id) open.value = null
   toast.success('Token deleted')
 }
-/** `remove` for one dead token; a refusal is said in a toast (its reason, else "Token deletion failed"). */
-async function removeOne(item: TokenListItem): Promise<boolean> {
+/** `remove` for one dead token; a refusal is worded as the manager words a revoke's (`errorMessage`, operation `remove`). */
+async function removeOne(item: TokenListItem, prefix = ''): Promise<boolean> {
   try {
     await props.remove!(item)
     return true
   } catch (error) {
-    toast.error(requestFailureMessage(error, 'Token deletion failed'))
+    toast.error(prefix + (props.manager.describeError?.(error, 'remove') ?? requestFailureMessage(error, 'Token deletion failed')))
     return false
   }
 }
@@ -314,15 +314,18 @@ async function removePicked() {
     tone: 'danger',
   })
   if (!ok) return
-  let failed = 0
+  // Each refusal is its own error, named; the success counts only what went
+  // ("1 of 2 tokens revoked"), and the refused rows stay picked for another try.
+  const refused = new Set<string>()
   for (const item of items) {
-    const done = live(item) ? await revokeOne(item) : props.remove ? await removeOne(item) : true
-    if (!done) failed += 1
+    const done = live(item) ? await revokeOne(item, `${item.name}: `) : props.remove ? await removeOne(item, `${item.name}: `) : true
+    if (!done) refused.add(item.id)
   }
   if (dead) await props.manager.load()
-  l.sel.pickAll(false)
-  if (failed === items.length) return
-  toast.success(failed ? `${items.length - failed} of ${n(items.length)} removed` : dead === 0 ? `${n(alive)} revoked` : alive === 0 ? `${n(dead)} deleted` : `${n(items.length)} removed`)
+  l.sel.picked.value = refused
+  const went = items.length - refused.size
+  const word = dead === 0 ? 'revoked' : alive === 0 ? 'deleted' : 'removed'
+  if (went) toast.success(refused.size ? `${went} of ${n(items.length)} ${word}` : `${n(items.length)} ${word}`)
 }
 
 function menuOf(item: TokenListItem): ActionMenuOption[] {

@@ -9,7 +9,8 @@ import {
   type Ref,
 } from 'vue'
 import { isNetworkFailure, UNREACHABLE_MESSAGE } from '../api/errors'
-export type CredentialManagerOperation = 'load' | 'create' | 'revoke'
+/** `remove` is a page deleting a dead credential through its own route (not a manager request). */
+export type CredentialManagerOperation = 'load' | 'create' | 'revoke' | 'remove'
 
 export interface CredentialManagerRequestContext {
   readonly operation: CredentialManagerOperation
@@ -79,6 +80,8 @@ export interface CredentialManager<Item, CreatePayload, Reveal> {
   closeRevoke: () => boolean
   revoke: () => Promise<CredentialManagerMutationResult<undefined, Item>>
   clear: () => void
+  /** A refusal as this manager words it (the app's `errorMessage`, else the default), for a page's own request such as a Delete. */
+  describeError?: (error: unknown, operation: CredentialManagerOperation) => string
 }
 
 function defaultErrorMessage(
@@ -89,6 +92,7 @@ function defaultErrorMessage(
   if (error instanceof Error && error.message) return error.message
   if (operation === 'load') return 'Credentials could not be loaded'
   if (operation === 'create') return 'Credential creation failed'
+  if (operation === 'remove') return 'Credential deletion failed'
   return 'Credential revocation failed'
 }
 
@@ -340,5 +344,6 @@ export function useCredentialManager<Item, CreatePayload, Reveal>(
     closeRevoke,
     revoke,
     clear,
+    describeError: errorText,
   }
 }

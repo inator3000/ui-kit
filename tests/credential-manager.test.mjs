@@ -231,6 +231,21 @@ test('failed revocation keeps the confirmation target and exposes a retryable er
   })
 })
 
+test('describeError words a page\'s own refusal as the manager words its own: the app\'s errorMessage, else the default', async () => {
+  const routes = { list: () => Promise.resolve([]), create() { throw new Error('not used') }, revoke() { throw new Error('not used') } }
+  const plain = useTokenManager(routes)
+  const worded = useTokenManager({
+    ...routes,
+    errorMessage: (error, operation) => (operation === 'remove' ? `Token deletion failed (${error.message || 'no reason'})` : 'other'),
+  })
+  const broken = useTokenManager({ ...routes, errorMessage: () => { throw new Error('formatter bug') } })
+
+  assert.equal(plain.describeError(new Error('read-only'), 'remove'), 'read-only')
+  assert.equal(plain.describeError({}, 'remove'), 'Credential deletion failed')
+  assert.equal(worded.describeError(new Error(''), 'remove'), 'Token deletion failed (no reason)')
+  assert.equal(broken.describeError({}, 'remove'), 'Credential deletion failed')
+})
+
 test('invite manager applies canonical invite keys and revoked status', async () => {
   let current = [invite('JOIN-1')]
   const manager = useInviteManager({
