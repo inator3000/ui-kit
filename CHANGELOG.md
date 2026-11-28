@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 2.39.0 — 2026-11-28
+
 A minor release: workspace management in the browser, over backend-kit
 2.16.0's `workspace_management` routes, so an application wires it instead
 of copying thinginator's components. Additive: nothing changes for an
