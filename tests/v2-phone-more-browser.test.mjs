@@ -235,6 +235,23 @@ for (const style of ['floating', 'docked']) {
     const [button, bar] = await Promise.all([fab.boundingBox(), page.locator('nav.ik-app-tabs').boundingBox()])
     assert.ok(button.y + button.height <= bar.y, `the button ends at ${button.y + button.height}, the bar starts at ${bar.y}`)
     assert.ok(button.x + button.width <= 390, 'inside the screen')
+    if (style === 'floating') {
+      // Over the pill's right end, as the v2 PageAction: its right edge within the pill's rounded end.
+      const pillEnd = bar.x + bar.width
+      assert.ok(button.x + button.width <= pillEnd && button.x + button.width >= pillEnd - bar.height / 2,
+        `the button's right edge ${button.x + button.width} is over the pill's end ${pillEnd}`)
+      assert.ok(bar.y - (button.y + button.height) <= 16, 'just over the pill, not floating far above it')
+    }
     await page.close()
   })
 }
+
+test('with a centre "+" in the bar, the root FloatingActionButton is hidden, as a PageAction is', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?fab=1&action=1', phone)
+  await page.locator('nav.ik-app-tabs').waitFor()
+  assert.equal(await until(page, () => {
+    const fab = document.querySelector('.ak-floating-action')
+    return !!fab && getComputedStyle(fab).display === 'none'
+  }, true), true)
+  await page.close()
+})

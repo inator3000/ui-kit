@@ -11,7 +11,7 @@
 // workspaces), `?split=auto` passes `phoneTabsMore: 'auto'`,
 // `?selection=1` puts a SelectionBar (3 selected) on the page, `?toggle=1`
 // a ToggleField (a form's switch box), `?fab=1` the root (v1) FloatingActionButton,
-// compact, as netruninator's stream page has it. No `signOut`: Sign out is emitted as `select`, recorded with the
+// compact, as netruninator's stream page has it, `?action=1` a centre "+" (phoneAction). No `signOut`: Sign out is emitted as `select`, recorded with the
 // workspaces picked in `window.state`.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory, useRoute } from 'vue-router'
@@ -84,6 +84,7 @@ createApp({
     activeWorkspace: state.active,
     persistSidebar: false,
     phoneTabs: true,
+    phoneAction: query.get('action') ? menuItem('New thing', '/things/new', navIcons.add) : undefined,
     phoneTabsMore: query.get('split') === 'auto' ? 'auto' : 'always',
     phoneTabsStyle: query.get('style') === 'docked' ? 'docked' : 'floating',
     ...words,
