@@ -174,6 +174,7 @@ test('New workspace: made from the trimmed name, then opened, and said once it i
   })
   await settle()
   assert.equal(button('Create and switch').disabled, true, 'nothing to make without a name')
+  assert.equal(input('Name').maxLength, 128, "the server's longest name (WORKSPACE_NAME_MAX)")
 
   type(input('Name'), '  Kovalenko archive ')
   await settle()
