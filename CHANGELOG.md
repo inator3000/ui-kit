@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 2.40.1 — 2026-11-28
+
+A patch release: the v2 Settings dialog's menu shows its scrollbar only
+while the pointer or focus is in it.
+
+### Fixed
+
+- v2 `SettingsDialog`: with a mouse, the left menu's scrollbar is hidden
+  until the pointer is over the menu or focus is in it (a keyboard user
+  tabbing through it sees it too); it was always drawn when the menu was
+  taller than a laptop's screen. Only its colour changes, so the rows do not
+  move when it appears. The settings pane's own scrollbar and a touch
+  screen's overlay scrollbar are unchanged.
+
 ## 2.40.0 — 2026-11-28
 
 A minor release: the server knows the viewer's time zone on every request,
