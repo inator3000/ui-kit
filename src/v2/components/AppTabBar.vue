@@ -182,8 +182,12 @@ function holds(entries: readonly NavEntry[], key: string | undefined): boolean {
 }
 
 const moreFlag = computed(() => flagged(props.overflow) || flagged(props.bottomNav))
-const moreCurrent = computed(() => holds(props.overflow, props.current)
-  || holds(props.bottomNav, props.current) || holds(props.workspaceNav, props.current))
+// A page that is a tab is current there, never in More too: a group left in
+// More may be keyed by the route of its page that became a tab (steaminator's
+// CS2 Farm is keyed `/farm`, its first page's route).
+const moreCurrent = computed(() => !props.tabs.some(tab => tab.key === props.current)
+  && (holds(props.overflow, props.current)
+    || holds(props.bottomNav, props.current) || holds(props.workspaceNav, props.current)))
 
 function hrefOf(item: NavItem) {
   try {

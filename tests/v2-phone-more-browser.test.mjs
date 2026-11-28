@@ -155,6 +155,16 @@ test('a group\'s page marked a tab is in the bar and current there, and More kee
   await page.close()
 })
 
+test('a group\'s first page marked a tab, the group keyed by its route: the tab is current, More is not', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/farm?groups=first', phone)
+  const bar = page.locator('nav.ik-app-tabs')
+  assert.equal(await bar.getByRole('link', { name: 'Farm Stats', exact: true }).getAttribute('aria-current'), 'page')
+  const more = bar.locator('button[aria-haspopup="dialog"]')
+  assert.equal(await more.evaluate(button => button.classList.contains('ik-app-tabs__tab--active')), false,
+    'More is not current too: the group left in it is not the page')
+  await page.close()
+})
+
 for (const style of ['floating', 'docked']) {
   for (const [width, height] of [[390, 844], [360, 740]]) {
     test(`20 workspaces, 12 more pages and a group (${style}, ${width}×${height}): Sign out in view without scrolling the sheet`, { skip }, async () => {
