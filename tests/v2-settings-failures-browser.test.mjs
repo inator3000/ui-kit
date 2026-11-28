@@ -179,6 +179,24 @@ test('API tokens: Remove 2 with one refused counts only what went, names the ref
   assert.deepEqual(uncaught, [])
 })
 
+test('API tokens: Remove 2 with both refused names each refusal, the revoke\'s too, and says nothing went', { skip }, async () => {
+  const { page, uncaught } = await withRefusedDelete('All')
+  await page.evaluate(() => { window.server.failRevoke = 'Tokens are frozen' })
+  await page.click('dialog[open] .ik-settings-list__select')
+  await pickRow(page, 't1', 'backup server')
+  await pickRow(page, 't3', 'old script')
+  await page.click('dialog[open] .ik-settings-list__bulk .ik-button--danger')
+  await page.waitForSelector('.ik-confirm[open]')
+  await page.click('.ik-confirm[open] .ik-button--danger')
+  await until(page, () => document.querySelectorAll('.ik-toast').length > 1, true)
+  await settle(page)
+  const shown = { toasts: await toasts(page), picked: [await isPicked(page, 't1', 'backup server'), await isPicked(page, 't3', 'old script')] }
+  await page.close()
+  assert.deepEqual(shown.toasts.slice().sort(), ['backup server: Tokens are frozen', 'old script: The server is read-only'])
+  assert.deepEqual(shown.picked, [true, true])
+  assert.deepEqual(uncaught, [])
+})
+
 test('Account: the password dialog offers "Also revoke all API tokens", off until ticked, and sends it; passwordChanged says so', { skip }, async () => {
   const page = await open('/settings/account')
   await page.click('dialog[open] button:has-text("Change password")')

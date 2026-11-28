@@ -420,7 +420,9 @@ const tokenManager = useTokenManager({
       ? 'API tokens could not be loaded'
       : operation === 'create'
         ? 'Token creation failed'
-        : 'Token revocation failed',
+        : operation === 'remove'
+          ? 'Token deletion failed'
+          : 'Token revocation failed',
   ),
 })
 
@@ -504,6 +506,11 @@ Mutation behavior is intentional:
   The optimistic item/reveal is retained, `loadError` describes the stale list,
   and `result.refresh.status` is `failed`;
 - a failed revoke keeps its target open and populates `revokeError`;
+- `describeError(error, operation)` words a refusal as the manager does
+  (the app's `errorMessage`, else the default) for a request the page makes
+  itself: `SettingsTokensPage` toasts a refused Delete of a dead token with
+  operation `remove` (default "Credential deletion failed"). Give `remove`
+  its own branch in `errorMessage`, or it is worded as your last branch;
 - `clear()` aborts pending work and erases list, modal, error, and reveal state.
 
 Applications still own permission checks and rendering. Do not call or expose
