@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.39.1 — 2026-11-28
+
+A patch release: the v2 `AppScaffold` sidebar's home block (the wordmark) is
+64px in every application, whatever text styles the application sets.
+
 ### Fixed
 
 - v2 `AppScaffold`: the desktop sidebar's home block (the wordmark) is 64px
