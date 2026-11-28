@@ -706,6 +706,11 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   .ik-settings-dialog__nav:focus-within::-webkit-scrollbar-thumb {
     background: #333 !important;
   }
+
+  /* Under the pointer it lightens, as base.css's does everywhere else. */
+  .ik-settings-dialog__nav::-webkit-scrollbar-thumb:hover {
+    background: #555 !important;
+  }
 }
 
 .ik-settings-dialog__list {
