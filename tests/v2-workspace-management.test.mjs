@@ -373,3 +373,69 @@ test('Join: a member already opens the workspace of that name instead of joining
 
   assert.deepEqual(calls, [['invite', 'WI-1'], ['switch', 'w5']])
 })
+
+test('Join: a member already, with two workspaces of that name, is told where to open it, after reading the list again', async () => {
+  const { calls, closed } = joining({
+    preview: () => ({ ...PREVIEW, already_member: true }),
+    accept: () => assert.fail('nothing to join'),
+    workspaces: [{ id: 'w1', name: 'Lab' }, { id: 'w5', name: 'Lab' }],
+  })
+  await settle()
+
+  button('Open Lab').click()
+  await settle()
+
+  assert.deepEqual(calls, [['invite', 'WI-1'], ['refresh']])
+  assert.match(dialog().textContent, /Open Lab from the workspace switcher/)
+  assert.deepEqual(closed, [])
+})
+
+test('Join: a member already, missing from a stale list, is found after reading it again', async () => {
+  const { calls } = joining({
+    preview: () => ({ ...PREVIEW, already_member: true }),
+    accept: () => assert.fail('nothing to join'),
+    workspaces: [{ id: 'w1', name: 'Home' }],
+    refresh: known => { known.value = [{ id: 'w1', name: 'Home' }, { id: 'w5', name: 'Lab' }] },
+  })
+  await settle()
+
+  button('Open Lab').click()
+  await settle()
+
+  assert.deepEqual(calls, [['invite', 'WI-1'], ['refresh'], ['switch', 'w5']])
+})
+
+test('Join: joined, but the workspaces could not be read again: no switch, it says so and offers to open it', async () => {
+  const { calls } = joining({
+    preview: () => PREVIEW,
+    accept: () => ({ id: 'w5', name: 'Lab', kind: 'shared', role: 'editor' }),
+    refresh: () => { throw new Error('offline') },
+  })
+  await settle()
+
+  button('Accept').click()
+  await settle()
+
+  assert.deepEqual(calls, [['invite', 'WI-1'], ['accept', 'WI-1'], ['refresh']])
+  assert.match(dialog().textContent, /You joined Lab, but your workspaces could not be loaded/)
+  assert.ok(button('Open Lab'))
+  assert.deepEqual(toastTexts(), [])
+})
+
+test('Join: joined, but a page kept the user: the dialog stays, offering to open it', async () => {
+  const { calls, closed } = joining({
+    preview: () => PREVIEW,
+    accept: () => ({ id: 'w5', name: 'Lab', kind: 'shared', role: 'editor' }),
+    refresh: known => { known.value = [{ id: 'w5', name: 'Lab' }] },
+    switchTo: () => false,
+  })
+  await settle()
+
+  button('Accept').click()
+  await settle()
+
+  assert.deepEqual(calls.at(-1), ['switch', 'w5'])
+  assert.ok(button('Open Lab'), 'the member state')
+  assert.equal(button('Accept'), undefined)
+  assert.deepEqual(closed, [])
+})

@@ -3,7 +3,7 @@
     <form @submit.prevent="create">
       <FormStack>
         <Field label="Name" :hint="hint" :error="failure">
-          <TextInput v-model="name" :maxlength="80" aria-label="Name" autocomplete="off" />
+          <TextInput v-model="name" :maxlength="128" aria-label="Name" autocomplete="off" />
         </Field>
       </FormStack>
     </form>

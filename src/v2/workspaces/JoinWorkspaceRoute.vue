@@ -85,11 +85,24 @@ async function open() {
     }
   }
   if (!id) {
-    // Already a member: the preview names the workspace, not its id.
-    const same = props.workspaces.filter(one => one.name === invite.value?.workspace_name)
-    id = same.length === 1 && same[0] ? String(same[0].id) : null
+    // Already a member: the preview names the workspace, not its id. Names are not
+    // unique and the list may be stale (joined in another tab): read it again once.
+    id = sameName()
+    if (!id) {
+      await props.refresh().catch(() => undefined)
+      id = sameName()
+    }
+    if (!id) {
+      joinError.value = `Open ${invite.value?.workspace_name ?? 'it'} from the workspace switcher.`
+      return
+    }
   }
-  if (!id || !(await props.switchTo(id))) emit('close')
+  if (!(await props.switchTo(id))) emit('close')
+}
+
+function sameName(): string | null {
+  const same = props.workspaces.filter(one => one.name === invite.value?.workspace_name)
+  return same.length === 1 && same[0] ? String(same[0].id) : null
 }
 
 async function accept() {
