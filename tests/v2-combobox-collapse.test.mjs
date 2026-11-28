@@ -140,6 +140,15 @@ test('a chip added re-measures at once: "+N" grows by one, the height stays', { 
   assert.equal((await state()).height, six.height)
 })
 
+test('a label is named as written, `$&` and all', { skip }, async () => {
+  await setWidth(320)
+  await page.evaluate(() => { window.fixture.value.value = [...window.fixture.all, 'nic'] })
+  await page.waitForTimeout(100)
+  const now = await state()
+  const hidden = [...labels, 'Q&A $& card'].slice(now.shown.length)
+  assert.equal(now.moreTitle, `${hidden.length} more: ${hidden.join(', ')}`)
+})
+
 test('without collapseChips the chips still wrap onto more lines, as before', { skip }, async () => {
   const wrapped = await state('#f-wrap')
   assert.deepEqual(wrapped.shown, labels, 'every chip drawn')

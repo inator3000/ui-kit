@@ -260,7 +260,12 @@ const measure = useTemplateRef<HTMLElement>('measure')
 const fitting = ref<number | null>(null)
 const drawn = computed(() => (props.multiple && props.collapseChips && fitting.value !== null ? chosen.value.slice(0, Math.max(1, fitting.value)) : chosen.value))
 const hidden = computed(() => chosen.value.slice(drawn.value.length))
-const moreWords = computed(() => props.moreText.replace('{count}', String(hidden.value.length)).replace('{names}', hidden.value.map(item => item.label).join(', ')))
+// A function replacer: a label is the application's data, and `$&` in it is
+// words, not a pattern.
+const moreWords = computed(() => {
+  const names = hidden.value.map(item => item.label).join(', ')
+  return props.moreText.replaceAll('{count}', () => String(hidden.value.length)).replaceAll('{names}', () => names)
+})
 const px = (value: string) => Number.parseFloat(value) || 0
 function fit() {
   const layer = measure.value

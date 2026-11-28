@@ -8,7 +8,7 @@ import { ComboBox, Field, TextInput } from '../../dist/v2.js'
 const options = [
   { value: 'server', label: 'Server' }, { value: 'ram', label: 'RAM' }, { value: 'board', label: 'Motherboard' },
   { value: 'gpu', label: 'GPU' }, { value: 'cpu', label: 'CPU' }, { value: 'hdd', label: 'HDD' },
-  { value: 'ssd', label: 'SSD (this class)' }, { value: 'nic', label: 'Network card' },
+  { value: 'ssd', label: 'SSD (this class)' }, { value: 'nic', label: 'Q&A $& card' },
 ]
 const all = ['server', 'ram', 'board', 'gpu', 'cpu', 'hdd', 'ssd']
 
