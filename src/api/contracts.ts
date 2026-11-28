@@ -79,6 +79,13 @@ export interface ApiClientOptions {
   storage?: ApiStorage
   fetch?: typeof globalThis.fetch
   defaultHeaders?: HeadersInit | (() => HeadersInit)
+  /**
+   * Name the page's time zone in `X-Timezone` on every request (the zone
+   * chosen in Settings → Preferences, else the browser's), so the server's
+   * "today" is the viewer's (backend-kit `request_time_zone`). On by default;
+   * an `X-Timezone` in `defaultHeaders` or a request's headers wins.
+   */
+  timeZoneHeader?: boolean
   refresh?: false | ApiRefreshOptions
   /**
    * Keep the access token in memory and rotate the refresh token through an

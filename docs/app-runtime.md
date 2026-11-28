@@ -252,6 +252,19 @@ on the same clock (the zone's midnights; a 23- or 25-hour day stays whole), for 
 instants; an explicit IANA `timeZone` wins over the preference. The runtime's `localDateKey()` / `localDayRange()` stay on the device's clock. Use
 `todayKey()` for a `yyyy-MM-dd` parameter (a default due day) and `dayRange(todayKey())` for
 today's instants, where "today" must agree with the dates the page shows.
+#### The server's "today": `X-Timezone` (2.40.0, backend-kit 2.18.0)
+
+Every request the kit's API client sends (`createApiClient`, so `createInatorApiContext`'s
+`transport`, `createApiSearchSource`, `createKitRoutes`, the session and refresh calls) names
+the page's zone in `X-Timezone`: `requestTimeZone()`, the zone chosen in Settings → Preferences,
+else the browser's, IANA names only (an offset or no zone sends no header). It is read per
+request, so a changed preference counts from the next call. The backend reads it with
+backend-kit's `request_time_zone` / `request_today` (the account's chosen zone first, then the
+header, then the detected zone, then UTC). An application sends no `X-Timezone` of its own: drop
+a `defaultHeaders` that did. An `X-Timezone` in `defaultHeaders` or a request's `headers` still
+wins; `createApiClient({ timeZoneHeader: false })` sends none (a third-party API). A
+cross-origin API must allow the header in CORS (backend-kit's `allow_headers=["*"]` does).
+
 `formatRelative(value, { now?, timeZone?, locale?, empty? })` is how far a moment is from now, a
 hint beside the moment: "in 29 days", "tomorrow", "2 hours ago", "in 4 months". Its days are the
 same zone's calendar days the date beside it is written in; within that day or six hours, hours

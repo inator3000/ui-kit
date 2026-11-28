@@ -28,6 +28,7 @@ import {
   timeoutSignal,
   withQuery,
 } from './transport'
+import { requestTimeZone, TIME_ZONE_HEADER } from '../v2/datetime/preferences'
 
 export { DEFAULT_SESSION_REQUEST_TIMEOUT_MS } from './contracts'
 export type {
@@ -57,6 +58,17 @@ export { ApiError, isApiError, withQuery } from './transport'
  * concurrency, one authenticated retry, response decoding, and errors;
  * consuming apps keep their domain-specific endpoint functions and types.
  */
+function withTimeZoneHeader(defaults: ApiClientOptions['defaultHeaders']): () => Headers {
+  return () => {
+    const headers = new Headers(typeof defaults === 'function' ? defaults() : defaults)
+    if (!headers.has(TIME_ZONE_HEADER)) {
+      const zone = requestTimeZone()
+      if (zone) headers.set(TIME_ZONE_HEADER, zone)
+    }
+    return headers
+  }
+}
+
 export function createApiClient(options: ApiClientOptions): ApiClient {
   const namespace = options.storageNamespace.trim().replace(/_+$/, '')
   if (!namespace) throw new TypeError('storageNamespace is required')
@@ -68,6 +80,11 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   const storage = options.storage ?? defaultApiStorage()
   const fetcher = options.fetch ?? globalThis.fetch
   if (typeof fetcher !== 'function') throw new TypeError('A fetch implementation is required')
+  // Every request names the page's zone (X-Timezone) unless the app opts out
+  // or names one itself; read per request, so a changed zone counts at once.
+  const defaultHeaders = options.timeZoneHeader === false
+    ? options.defaultHeaders
+    : withTimeZoneHeader(options.defaultHeaders)
 
   const accessKey = `${namespace}_access_token`
   const refreshKey = `${namespace}_refresh_token`
@@ -458,7 +475,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       )
     )
     const path = refreshPath
-    const headers = mergeHeaders(options.defaultHeaders)
+    const headers = mergeHeaders(defaultHeaders)
     if (!browserSessionOptions && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json')
     }
@@ -822,7 +839,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       throw new TypeError('Use either json or body, not both')
     }
 
-    const headers = mergeHeaders(options.defaultHeaders, requestHeaders)
+    const headers = mergeHeaders(defaultHeaders, requestHeaders)
     let body = requestBody
     if (hasJson) {
       const encoded = JSON.stringify(json)
@@ -1051,7 +1068,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       tombstone !== null && readBrowserSessionMarkerRaw() === tombstone
     )
     const revokeWith = (bearer: string | null) => {
-      const headers = mergeHeaders(options.defaultHeaders)
+      const headers = mergeHeaders(defaultHeaders)
       if (bearer && !headers.has('Authorization')) {
         headers.set('Authorization', `Bearer ${bearer}`)
       }

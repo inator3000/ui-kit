@@ -206,6 +206,21 @@ export function preferredTimeZone(): string | undefined {
   return load().timeZone.value ?? undefined
 }
 
+/** The request header the kit's API client names the page's zone in (backend-kit's `TIME_ZONE_HEADER`). */
+export const TIME_ZONE_HEADER = 'X-Timezone'
+// An IANA name (`Europe/Kyiv`, `UTC`, `Etc/GMT+3`), never an offset or free text.
+const IANA_ZONE_NAME = /^[A-Za-z][A-Za-z0-9_+-]*(?:\/[A-Za-z0-9_+-]+)*$/
+
+/**
+ * The zone the server counts this page's days in ("today", day boundaries):
+ * the one chosen in Settings → Preferences, else the browser's; `undefined`
+ * when neither is an IANA name. Read on every request, so a change counts at once.
+ */
+export function requestTimeZone(): string | undefined {
+  const zone = preferredTimeZone() ?? browserTimeZone()
+  return zone && zone.length <= 64 && IANA_ZONE_NAME.test(zone) ? zone : undefined
+}
+
 // CLDR's first day of the week by region, where `Intl.Locale` cannot say.
 const SUNDAY_REGIONS = new Set(('AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ '
   + 'NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW').split(' '))

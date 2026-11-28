@@ -179,6 +179,8 @@ export {
   sameTimeZone,
   localeFirstDayOfWeek,
   preferredTimeZone,
+  requestTimeZone,
+  TIME_ZONE_HEADER,
   useDateTimePreferences,
 } from './datetime/preferences'
 export type {
