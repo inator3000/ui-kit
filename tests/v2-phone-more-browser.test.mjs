@@ -217,3 +217,14 @@ for (const style of ['floating', 'docked']) {
   })
 }
 
+for (const style of ['floating', 'docked']) {
+  test(`${style}: the root FloatingActionButton stands over the bar, as a PageAction does, not on it`, { skip }, async () => {
+    const page = await openRoutedPage(entry, `/?fab=1&style=${style}`, phone)
+    const fab = page.locator('.ak-floating-action')
+    await fab.waitFor()
+    const [button, bar] = await Promise.all([fab.boundingBox(), page.locator('nav.ik-app-tabs').boundingBox()])
+    assert.ok(button.y + button.height <= bar.y, `the button ends at ${button.y + button.height}, the bar starts at ${bar.y}`)
+    assert.ok(button.x + button.width <= 390, 'inside the screen')
+    await page.close()
+  })
+}

@@ -476,7 +476,7 @@ defineExpose({ openSheet: () => { sheetOpen.value = true } })
   bottom: calc(14px + var(--ik-app-tabs-height, env(safe-area-inset-bottom, 0px)));
 }
 
-html[data-ik-tab-action] .ik-button.ik-page-action--floating {
+html[data-ik-tab-action] :is(.ik-button.ik-page-action--floating, .ak-action-button.ak-floating-action) {
   display: none;
 }
 
@@ -585,15 +585,23 @@ html[data-ik-tabs-floating] {
 }
 
 /* The page's floating button above the pill's right end, as Telegram's
-   compose button, and as round as the pill. */
+   compose button, and as round as the pill. The root (v1)
+   FloatingActionButton too, where a page still has one (ui-kit#223). */
 html[data-ik-tabs-floating] .ik-button.ik-page-action--floating {
   --ik-button-radius: 21px;
+}
+
+html[data-ik-tabs-floating] .ak-action-button.ak-floating-action {
+  border-radius: 21px;
+}
+
+html[data-ik-tabs-floating] :is(.ik-button.ik-page-action--floating, .ak-action-button.ak-floating-action) {
   right: calc(20px + env(safe-area-inset-right, 0px));
   bottom: calc(12px + var(--ik-app-tabs-height, env(safe-area-inset-bottom, 0px)));
 }
 
 @media (max-width: 374px) {
-  html[data-ik-tabs-floating] .ik-button.ik-page-action--floating {
+  html[data-ik-tabs-floating] :is(.ik-button.ik-page-action--floating, .ak-action-button.ak-floating-action) {
     right: calc(8px + env(safe-area-inset-right, 0px));
   }
 }

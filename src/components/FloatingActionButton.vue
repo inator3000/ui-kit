@@ -74,7 +74,9 @@ onBeforeUnmount(() => {
   :global(.ak-action-button.ak-floating-action) {
     position: fixed;
     right: calc(var(--inator-page-gutter, 12px) + env(safe-area-inset-right));
-    bottom: calc(14px + env(safe-area-inset-bottom));
+    /* Over the v2 AppScaffold's phone tab bar when there is one (as the v2
+       PageAction; AppTabBar sets the height), over the safe area otherwise. */
+    bottom: calc(14px + var(--ik-app-tabs-height, env(safe-area-inset-bottom)));
     z-index: 20;
     display: inline-flex;
     box-sizing: border-box;

@@ -12,6 +12,14 @@
   splits as before. An application whose sections are all groups (netruninator)
   can now have tabs other than its one top-level route.
 
+### Fixed
+
+- The root (v1) `FloatingActionButton` on a page under the v2 `AppScaffold`
+  with `phoneTabs` stood on the tab bar, covering its last tab (More). It now
+  stands over the bar as the v2 `PageAction` does (`--ik-app-tabs-height`;
+  over the floating pill's right end, as round as the pill), and hides like
+  it while the bar has a centre action. Without a tab bar nothing moves.
+
 ## 2.37.0 — 2026-11-28
 
 A minor release: the API tokens page says a refused Delete, and a bulk
