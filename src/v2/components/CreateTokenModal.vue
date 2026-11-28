@@ -14,6 +14,11 @@
           <span class="ik-credential-form__help">you'll see this in the list — pick something memorable.</span>
         </Field>
 
+        <Field v-if="workspaces.length > 1" label="Workspace">
+          <Select v-model="workspace" :options="workspaceOptions" aria-label="Token workspace" :disabled="loading" name="token-workspace" />
+          <span class="ik-credential-form__help">the token acts only in this workspace, with your role there.</span>
+        </Field>
+
         <Field v-if="scopeOptions.length" label="Access" group>
           <SegmentedPicker v-model="scope" :options="scopePickerOptions" aria-label="Token access" :disabled="loading" />
           <span v-if="scopeHelp" class="ik-credential-form__help">{{ scopeHelp }}</span>
@@ -53,8 +58,11 @@
 // dialog stays open while `loading` and cannot be dismissed then. `error`
 // (the manager's `createError`: a refused name or lifetime) is said in
 // the dialog under the fields, which keep what was typed.
+// With `workspaces` (backend-kit 2.22.0+) the payload names the workspace
+// the token acts in (`workspaceId`): `activeWorkspace` unless the user picks
+// another in the Workspace select, shown when there is more than one.
 import { computed, nextTick, ref, useId, watch } from 'vue'
-import type { CredentialExpiryPreset, TokenCreatePayload, TokenScopeOption } from '../credentials/types'
+import type { CredentialExpiryPreset, TokenCreatePayload, TokenScopeOption, TokenWorkspaceOption } from '../credentials/types'
 import Button from './Button.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
@@ -63,6 +71,8 @@ import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
 import SegmentedPicker from './SegmentedPicker.vue'
 import type { SegmentOption } from './segmentedPicker'
+import Select from './Select.vue'
+import type { SelectOption } from './select'
 import TextInput from './TextInput.vue'
 import '../styles/credential-form.css'
 
@@ -81,6 +91,14 @@ const props = withDefaults(defineProps<{
   scopeOptions?: readonly TokenScopeOption[]
   /** Why the last create failed, said in the dialog under the fields. */
   error?: string
+  /**
+   * The workspaces the user may mint a token for (backend-kit 2.22.0+).
+   * Empty: no picker and no `workspaceId` in the payload (the server's
+   * current workspace).
+   */
+  workspaces?: readonly TokenWorkspaceOption[]
+  /** The workspace preselected; the first of `workspaces` when it is not one of them. */
+  activeWorkspace?: string | null
 }>(), {
   presetExpiries: () => [
     ['7d', '7 days'],
@@ -95,6 +113,8 @@ const props = withDefaults(defineProps<{
   currentPasswordLabel: 'Current password',
   scopeOptions: () => [],
   error: '',
+  workspaces: () => [],
+  activeWorkspace: null,
 })
 
 const emit = defineEmits<{
@@ -110,6 +130,8 @@ const scope = ref(props.scopeOptions[0]?.[0] ?? '')
 const scopePickerOptions = computed<SegmentOption<string>[]>(() => props.scopeOptions.map(([value, label]) => ({ value, label })))
 const scopeHelp = computed(() => props.scopeOptions.find(([value]) => value === scope.value)?.[2] ?? '')
 const expiryOptions = computed<SegmentOption<string>[]>(() => props.presetExpiries.map(([value, label]) => ({ value, label })))
+const workspace = ref<string | null>(props.workspaces.some(one => one.id === props.activeWorkspace) ? props.activeWorkspace : props.workspaces[0]?.id ?? null)
+const workspaceOptions = computed<SelectOption<string>[]>(() => props.workspaces.map(one => ({ value: one.id, label: one.name })))
 
 const nameError = ref('')
 const nameInput = ref<{ focus: () => void }>()
@@ -124,6 +146,7 @@ function submit() {
   }
   const payload: TokenCreatePayload = { name: name.value.trim(), expiresIn: expiry.value }
   if (props.scopeOptions.length) payload.scopes = [scope.value]
+  if (workspace.value) payload.workspaceId = workspace.value
   emit('submit', payload)
 }
 

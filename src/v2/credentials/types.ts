@@ -51,6 +51,16 @@ export type CredentialExpiryPreset = readonly [value: string, label: string]
  */
 export type TokenScopeOption = readonly [value: string, label: string, help?: string]
 
+/**
+ * A workspace a token can act in, for the create dialog's picker and the
+ * token list's Workspace column (backend-kit 2.22.0: `POST /tokens` takes
+ * `workspaceId`).
+ */
+export interface TokenWorkspaceOption {
+  id: string
+  name: string
+}
+
 export interface TokenCreatePayload {
   name: string
   expiresIn: string
@@ -64,6 +74,12 @@ export interface TokenCreatePayload {
    * `scopeOptions` (backend-kit `token_scopes`).
    */
   scopes?: string[]
+  /**
+   * The workspace the token acts in, present only when the dialog has
+   * `workspaces` (backend-kit 2.22.0+); without it the server mints for the
+   * request's current workspace.
+   */
+  workspaceId?: string
 }
 
 /** `POST /invites`: only a note; the lifetime is the server's INVITE_TTL_DAYS. */

@@ -418,6 +418,7 @@ export type {
   TokenRevealMeta,
   TokenScopeOption,
   TokenStatus,
+  TokenWorkspaceOption,
 } from './credentials/types'
 export type {
   AdminSettingsRoutes,

@@ -33,7 +33,7 @@
           <col v-if="!phone && !selecting" class="ik-settings-list-table__c-id">
           <col class="ik-settings-list-table__c-used">
           <col v-if="!phone" class="ik-settings-list-table__c-expires">
-          <col v-if="!phone" :class="$slots.column ? 'ik-settings-list-table__c-access' : 'ik-settings-list-table__c-used'">
+          <col v-if="!phone" :class="$slots.column || workspaceColumn ? 'ik-settings-list-table__c-access' : 'ik-settings-list-table__c-used'">
           <col class="ik-settings-list-table__c-menu">
         </colgroup>
         <thead>
@@ -72,12 +72,14 @@
                   <svg viewBox="0 0 10 10" aria-hidden="true"><circle cx="5" cy="5" r="4" fill="currentColor" /></svg>
                 </span><span class="ik-settings-list-table__label" :title="item.name">{{ item.name }}</span><ToneChip v-if="phone && item.status !== 'revoked'" class="ik-settings-tokens__expiry" :tone="expiry(item).tone ?? 'neutral'" compact :title="expiryTitle(item)">{{ expiry(item).text }}</ToneChip></span>
                 <span v-if="phone && $slots.column" class="ik-settings-list-table__sub"><slot name="column" :token="item" :phone="true" /></span>
+                <span v-else-if="phone && workspaceColumn" class="ik-settings-list-table__sub">{{ masked(item) }} · {{ workspaceName(item) }}</span>
                 <span v-else-if="phone" class="ik-settings-list-table__sub">{{ masked(item) }} · created {{ ago(item.created) }}</span>
               </td>
               <td v-if="!phone && !selecting" class="ik-settings-list-table__id" :title="masked(item)">…{{ item.last4 }}</td>
               <td class="ik-settings-list-table__date" :title="exact(item.last_used)">{{ ago(item.last_used) }}</td>
               <td v-if="!phone" class="ik-settings-list-table__expires" :class="expiry(item).tone && `ik-settings-list-table__expires--${expiry(item).tone}`" :title="expiryTitle(item)">{{ expiry(item).text }}</td>
               <td v-if="!phone && $slots.column" class="ik-settings-list-table__access"><slot name="column" :token="item" :phone="false" /></td>
+              <td v-else-if="!phone && workspaceColumn" class="ik-settings-list-table__access" :title="workspaceName(item)">{{ workspaceName(item) }}</td>
               <td v-else-if="!phone" class="ik-settings-list-table__date" :title="exact(item.created)">{{ ago(item.created) }}</td>
               <td class="ik-settings-list-table__menu" @click.stop><ActionMenu class="ik-row-action" :options="menuOf(item)" variant="quiet" size="small" aria-label="Token actions" /></td>
             </tr>
@@ -86,7 +88,7 @@
                 <div class="ik-settings-list-detail__info">
                   <p class="ik-settings-list-detail__name">{{ item.name }}</p>
                   <p class="ik-settings-list-detail__meta">
-                    <span>{{ masked(item) }}</span><span>{{ word(item.status) }}</span><span>created {{ fullDate(item.created) }}</span>
+                    <span>{{ masked(item) }}</span><span>{{ word(item.status) }}</span><span v-if="workspaceColumn">acts in {{ workspaceName(item) }}</span><span>created {{ fullDate(item.created) }}</span>
                     <span>last used {{ momentAndRelative(item.last_used) }}</span>
                     <span v-if="item.status === 'expired' && item.expires">expired {{ momentAndRelative(item.expires) }}</span>
                     <span v-else-if="item.status === 'active'">expires {{ momentAndRelative(item.expires) }}</span>
@@ -111,7 +113,7 @@
       <Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" />
     </footer>
 
-    <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
+    <CreateTokenModal v-if="canCreate && manager.createOpen.value" :preset-expiries="presetExpiries" :default-expiry="defaultExpiry" :loading="manager.creating.value" :scope-options="scopeOptions" :workspaces="workspaces" :active-workspace="activeWorkspace" :error="manager.createError.value ?? ''" @close="manager.closeCreate()" @submit="payload => void manager.create(payload)" />
     <TokenRevealModal v-if="manager.reveal.value" :token="manager.reveal.value.token" :meta="manager.reveal.value.meta" :base-url="baseUrl" :quick-start="quickStart" @close="manager.closeReveal()">
       <template v-if="$slots.docs" #docs><slot name="docs" /></template>
     </TokenRevealModal>
@@ -134,7 +136,11 @@
 // application's own items (`menu`, "Edit access"), then Revoke on an active
 // token or Delete on a dead one (with `remove`). Select picks the rows a
 // bulk action applies to: Revoke N, Delete N, Remove N for a mix, after one
-// question. "+ Create token" opens the kit's dialog and shows the secret
+// question. With `workspaces` (backend-kit 2.22.0+, the account's
+// workspaces) the dialog asks which one the token acts in, `activeWorkspace`
+// preselected, and without a `#column` the list has a Workspace column
+// naming each token's (from its `workspace_id`; "a workspace you left" for
+// one not among them). "+ Create token" opens the kit's dialog and shows the secret
 // once, or calls `onCreate` for the application's own dialog. The kit's
 // dialog asks for no password (backend-kit 1.12 mints without one; an OIDC
 // account has none). What fails is said where it failed, from the
@@ -147,7 +153,7 @@ import type { TokenManager } from '../composables/useCredentialManager'
 import { requestFailureMessage } from '../api/errors'
 import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
-import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption } from '../credentials/types'
+import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption, TokenWorkspaceOption } from '../credentials/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
 import { useSettingsList } from '../settings/useSettingsList'
 import { ago, daysUntil, exact, fullDate, momentAndRelative, relative, shortDay } from '../settings/when'
@@ -192,6 +198,14 @@ const props = withDefaults(defineProps<{
   onCreate?: () => void
   /** The application's own column's heading (`#column`). */
   columnLabel?: string
+  /**
+   * The account's workspaces (backend-kit 2.22.0+): the create dialog asks
+   * which one a token acts in, and the list names each token's in a
+   * Workspace column (unless the application has its own `#column`).
+   */
+  workspaces?: readonly TokenWorkspaceOption[]
+  /** The workspace the create dialog preselects: the one the user is in. */
+  activeWorkspace?: string | null
   /** The "Unused N+ days" chip's days; 0 shows no chip. */
   idleDays?: number
   /** The status filters before All: backend-kit's are Active and Expired (revoking deletes); add `revoked` for a server that keeps them. */
@@ -201,7 +215,7 @@ const props = withDefaults(defineProps<{
   title?: string
 }>(), {
   baseUrl: '', quickStart: true, canCreate: true, presetExpiries: undefined, defaultExpiry: undefined, scopeOptions: undefined, requireCurrentPassword: false, currentPasswordLabel: undefined,
-  remove: undefined, menu: undefined, onCreate: undefined, columnLabel: 'Access', idleDays: 90, statuses: () => ['active', 'expired'], first: 10, title: 'API tokens',
+  remove: undefined, menu: undefined, onCreate: undefined, columnLabel: 'Access', workspaces: () => [], activeWorkspace: null, idleDays: 90, statuses: () => ['active', 'expired'], first: 10, title: 'API tokens',
 })
 const slots = defineSlots<{
   /** The application's own column (and a phone's second line): `token`, `phone`. */
@@ -237,10 +251,18 @@ const expiryTitle = (item: TokenListItem) => (item.status !== 'revoked' && item.
 const idle = (item: TokenListItem) => Date.now() - Date.parse(item.last_used ?? item.created ?? '') >= props.idleDays * DAY
 
 const all = computed(() => [...props.manager.tokens.value])
+// The kit's Workspace column: the application passed its workspaces, the
+// server says each token's, and the application has no column of its own.
+const workspaceColumn = computed(() => !slots.column && props.workspaces.length > 0 && all.value.some(item => item.workspace_id != null))
+const workspaceNames = computed(() => new Map(props.workspaces.map(one => [one.id, one.name] as const)))
+function workspaceName(item: TokenListItem): string {
+  if (item.workspace_id == null) return '—'
+  return workspaceNames.value.get(String(item.workspace_id)) ?? 'a workspace you left'
+}
 const unused = ref(false)
 const l = useSettingsList({
   all,
-  text: item => [item.name, item.last4, item.prefix + item.last4],
+  text: item => [item.name, item.last4, item.prefix + item.last4, ...(workspaceColumn.value ? [workspaceName(item)] : [])],
   segments: [
     ...props.statuses.map(value => ({ value, label: word(value), test: (item: TokenListItem) => item.status === value })),
     { value: 'all', label: 'All', test: () => true },
@@ -367,7 +389,9 @@ const columns = computed(() => ([
   { key: 'id', label: 'ID', sort: null },
   { key: 'used', label: 'Last used', sort: 'lastUsed' },
   { key: 'expires', label: 'Expires', sort: 'expires' },
-  slots.column ? { key: 'access', label: props.columnLabel, sort: null } : { key: 'created', label: 'Created', sort: 'created' },
+  slots.column ? { key: 'access', label: props.columnLabel, sort: null }
+    : workspaceColumn.value ? { key: 'access', label: 'Workspace', sort: null }
+      : { key: 'created', label: 'Created', sort: 'created' },
   { key: 'menu', label: 'Actions', sort: null },
 ] as { key: string; label: string; sort: string | null }[]).filter(column => (!phone.value || (column.key !== 'id' && column.key !== 'access' && column.key !== 'created' && column.key !== 'expires'))
   // Selecting, the checkboxes take the ID's place (it is in each row's details).

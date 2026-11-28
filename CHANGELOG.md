@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 2.42.0 — 2026-11-29
+
+A minor release: an API token's workspace, picked when it is created and
+named in the list (backend-kit 2.22.0).
+
+### Added
+
+- v2 `SettingsTokensPage`: `workspaces` (the account's workspaces, `{ id,
+  name }[]`, the new `TokenWorkspaceOption`) and `activeWorkspace`. With
+  them the create dialog asks which workspace the token acts in, and the
+  list has a Workspace column naming each token's from its `workspace_id`
+  ("a workspace you left" for one not among them; on a phone the row's
+  second line), its details say "acts in …", and the search finds a token
+  by its workspace's name. The column is drawn only when some token carries
+  a `workspace_id`, and an application's own `#column` keeps its place
+  over it. Without `workspaces` nothing changes.
+- v2 `CreateTokenModal`: `workspaces` and `activeWorkspace`. With more than
+  one workspace a Workspace select, `activeWorkspace` preselected (the
+  first when it is not among them); with any, the payload carries
+  `workspaceId` (`TokenCreatePayload.workspaceId`), which backend-kit 2.22.0
+  mints the token for under the application's own role rule. Without them
+  no select and no `workspaceId`: the server's current workspace, as
+  before.
+
 ## 2.41.1 — 2026-11-28
 
 A patch release: the Move icon is now a forward arrow.
