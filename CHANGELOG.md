@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.43.1 — 2026-11-29
+
+A patch release: the global search no longer leaves the ring on the
+sidebar's Search after it opens a page.
+
 ### Fixed
 
 - v2 `GlobalSearch` (the shell's "/" search): a pick opens its page with
