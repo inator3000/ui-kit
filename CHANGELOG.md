@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 2.45.1 — 2026-11-29
+
+A patch release: a window resized across the phone breakpoint while a
+dialog is open keeps the dialog and what was typed in it.
+
+### Fixed
+
+- `AppScaffold` (v2): the desktop, the phone and focus mode drew the page in
+  a slot of their own, so a window resized across 768px (or into focus mode
+  on a phone) unmounted the whole page and set it up again: an open dialog
+  closed and opened empty, what was typed on the page and in the dialog was
+  lost, the focus and the scroll with it. The chrome around the page (the
+  sidebar, the bar, the tabs, the drawer) changes now and the page stays: a
+  dialog only turns from a centred card into a bottom sheet and back,
+  keeping its fields, its focus and that field in view.
+
+### Upgrading
+
+- Nothing to change. A page under the scaffold is set up once per visit,
+  whatever the window does; one that remounted on a resize to pick up the
+  phone's layout has `useMediaQuery` for that (thinginator3000 moves to this
+  release).
+
 ## 2.45.0 — 2026-11-29
 
 A minor release: a list whose next page is refused its cursor starts over
