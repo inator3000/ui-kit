@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.45.0 — 2026-11-29
+
+A minor release: a list whose next page is refused its cursor starts over
+from its first page instead of showing an error.
+
 ### Added
 
 - `useCursorPager`: a next page whose cursor the server refuses (400 with
@@ -10,6 +15,12 @@
   showing an error that "Try again" could not get past: it sent the same
   cursor again. Refused again, the error is shown and "Try again" starts
   over. `restartOnRefusedCursor: false` keeps the old behaviour.
+
+### Upgrading
+
+- Nothing to change. An app that resets its pager on every change of what
+  the list finds keeps doing so; thinginator3000 drops its stale cursors
+  with this release.
 
 ## 2.44.1 — 2026-11-29
 
