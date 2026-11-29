@@ -51,10 +51,12 @@ dialog is open keeps the dialog and what was typed in it.
 
 ### Upgrading
 
-- Nothing to change. A page under the scaffold is set up once per visit,
-  whatever the window does; one that remounted on a resize to pick up the
-  phone's layout has `useMediaQuery` for that (thinginator3000 moves to this
-  release).
+- Nothing to change: every app on the v2 `AppScaffold` gets this with its
+  next repin to 2.45.1 or later (the whole fleet is on v2; dashinator3000's
+  Add plugin dialog, which closed on a resize, is one of them). A page under
+  the scaffold is set up once per visit, whatever the window does; one that
+  remounted on a resize to pick up the phone's layout has `useMediaQuery`
+  for that (thinginator3000 moved first, on 2.45.2).
 
 ## 2.45.0 — 2026-11-29
 
