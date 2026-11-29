@@ -1,0 +1,85 @@
+// A `stickyHeader` DataTable, twelve columns wide and sixty rows long, in a
+// Card under a block `state.above` px tall and over one `state.below` px tall,
+// for v2-data-table-fit-browser.test.mjs. `window.show({ shell })` mounts it
+// afresh: on a plain page that scrolls the window (`shell: false`), or as a
+// page in the AppScaffold (its pane scrolls; on a phone its tab bar floats
+// over the pane's foot). `state.above` and `state.below` change the blocks'
+// heights in place, `state.tableStyle` is the table's own `style`.
+import { createApp, h, reactive } from 'vue'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import { NConfigProvider, darkTheme } from 'naive-ui'
+import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { AppScaffold, Card, DataTable, PageShell, menuItem, navIcons } from '../../dist/v2.js'
+
+const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const keys = ['name', 'class', 'place', 'status', 'maker', 'model', 'part', 'power', 'link', 'price', 'bought', 'warranty']
+const columns = keys.map(key => ({ key, label: key[0].toUpperCase() + key.slice(1) }))
+const rows = Array.from({ length: 60 }, (_, i) => ({
+  id: String(i),
+  name: `Thing with a long name ${i}`,
+  class: 'Electronics',
+  place: 'Garage › Rack',
+  status: 'owned',
+  maker: 'Supermicro',
+  model: `X13SAE-F rev ${i}`,
+  part: `PN-${1000 + i}`,
+  power: '65 W',
+  link: 'Ethernet 2×1G, Wi-Fi 7, Bluetooth 5.3, Zigbee and Thread',
+  price: `${100 + i} €`,
+  bought: '2026-01-02',
+  warranty: '2028-01-02',
+}))
+
+const state = reactive({ above: 200, below: 0, tableStyle: undefined })
+window.state = state
+
+const content = () => [
+  h('div', { id: 'above', style: { height: `${state.above}px`, background: 'var(--color-surface-1)' } }),
+  h(Card, { id: 'card' }, () => h(DataTable, {
+    id: 'table',
+    ariaLabel: 'Things',
+    columns,
+    rows,
+    rowKey: row => row.id,
+    stickyHeader: true,
+    style: state.tableStyle,
+  })),
+  h('div', { id: 'below', style: { height: `${state.below}px` } }),
+]
+
+const Page = { render: () => h(PageShell, null, { default: content }) }
+const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/:rest(.*)*', component: Page }] })
+const nav = [
+  menuItem('Dashboard', '/', navIcons.dashboard, { phoneTab: true }),
+  menuItem('Things', '/things', navIcons.inventory, { phoneTab: true }),
+  menuItem('Places', '/places', navIcons.home, { phoneTab: true }),
+]
+
+let app
+window.show = async ({ shell = false } = {}) => {
+  app?.unmount()
+  state.above = 200
+  state.below = 0
+  state.tableStyle = undefined
+  window.scrollTo(0, 0)
+  app = shell
+    ? createApp({
+      render: () => h(AppScaffold, {
+        authenticated: true,
+        brandName: 'Testinator',
+        nav,
+        persistSidebar: false,
+        phoneTabs: true,
+        phoneTabsStyle: 'floating',
+        brandColors: { primary: '#ff7a1a' },
+      }, { default: () => h(Page) }),
+    }).use(router)
+    : createApp({
+      render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
+        h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', background: 'var(--color-surface-0)' } }, content())),
+    })
+  app.mount('#app')
+  if (shell) await router.isReady()
+  await new Promise(resolve => setTimeout(resolve, 150))
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
