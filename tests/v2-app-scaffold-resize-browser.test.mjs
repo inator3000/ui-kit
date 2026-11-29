@@ -101,3 +101,39 @@ test('only a phone\'s pane listens to touches for a pull to refresh, and a resiz
     assert.equal(await blocking(), 0, `a phone, ${JSON.stringify(props)}`)
   }
 })
+
+// Where the page's storage is out of reach (an opaque origin, storage
+// blocked), reading it throws: the pull to refresh listens all the same.
+test('a phone\'s pull to refresh listens where the page\'s storage throws', { skip }, async () => {
+  const phone = await openPage('../fixtures/v2-app-scaffold-resize-page.mjs', { viewport: PHONE })
+  await phone.evaluate(() => window.ready)
+  await phone.evaluate(() => Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    get() { throw new DOMException('The page has no storage', 'SecurityError') },
+  }))
+  await phone.evaluate(() => window.show())
+  assert.equal(await phone.evaluate(() => window.blockingTouchListeners()), 1)
+  await phone.close()
+})
+
+// A pull to refresh turned off while a finger pulls the page down lets the
+// page go back up: no touch to come would.
+test('a pull to refresh turned off mid-pull puts the page back', { skip }, async () => {
+  const phone = await openPage('../fixtures/v2-app-scaffold-resize-page.mjs', { viewport: PHONE, hasTouch: true })
+  await phone.evaluate(() => window.ready)
+  await phone.evaluate(() => window.show({ dialog: false }))
+  const shift = () => phone.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector('.ik-pull-refresh__content')).transform).m42)
+  const cdp = await phone.context().newCDPSession(phone)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y: 200 }] })
+  for (let step = 1; step <= 10; step += 1) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300, y: 200 + step * 20 }] })
+  }
+  await phone.waitForTimeout(250)
+  assert.ok(await shift() > 0, 'the page is pulled down')
+  await phone.evaluate(() => { window.state.pullToRefresh = false })
+  await phone.waitForTimeout(250)
+  assert.equal(await shift(), 0, 'and back up once the pull is off')
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
+  await phone.close()
+})
