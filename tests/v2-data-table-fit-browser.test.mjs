@@ -145,6 +145,19 @@ test('a table beside a side panel taller than the room settles on one height', {
   }
 })
 
+// A wrapper that only stops sideways overflow (`overflow-x: hidden`, its
+// overflow-y computed to `auto`) never scrolls up and down: the table in
+// it still fits the page.
+test('a table in a wrapper that only clips sideways still ends inside the window', { skip }, async () => {
+  for (const shell of [false, true]) {
+    await show(desktop, shell)
+    await desktop.evaluate(() => { window.state.clipX = true })
+    await settle(desktop)
+    assert.equal(await desktop.evaluate(() => getComputedStyle(document.querySelector('#clip')).overflowY), 'auto')
+    fits(await read(desktop), shell ? 'app, clipped sideways' : 'page, clipped sideways')
+  }
+})
+
 // A dialog's body is a box of its own: the table in it is not fitted to
 // the page under the dialog. On a phone the dialog is a sheet from the
 // window's foot, which grows with its rows: fitted to the window, the

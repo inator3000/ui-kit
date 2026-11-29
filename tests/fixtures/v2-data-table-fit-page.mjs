@@ -7,7 +7,8 @@
 // heights in place, `state.tableStyle` is the table's own `style`.
 // `state.aside` (px) sets the card in a row beside a side panel that tall;
 // `state.modal` opens a Modal holding a stickyHeader table of
-// `state.modalRows` rows (`#modal-table`).
+// `state.modalRows` rows (`#modal-table`). `state.clipX` wraps the card in a
+// box with `overflow-x: hidden` (its overflow-y computes to `auto`).
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { NConfigProvider, darkTheme } from 'naive-ui'
@@ -33,7 +34,7 @@ const rows = Array.from({ length: 60 }, (_, i) => ({
   warranty: '2028-01-02',
 }))
 
-const state = reactive({ above: 200, below: 0, tableStyle: undefined, aside: 0, modal: false, modalRows: 14 })
+const state = reactive({ above: 200, below: 0, tableStyle: undefined, aside: 0, modal: false, modalRows: 14, clipX: false })
 window.state = state
 
 const card = style => h(Card, { id: 'card', style }, () => h(DataTable, {
@@ -52,7 +53,7 @@ const content = () => [
       card({ flex: '1 1 auto', minWidth: 0 }),
       h('aside', { id: 'aside', style: { flex: 'none', width: '200px', height: `${state.aside}px`, background: 'var(--color-surface-1)' } }),
     ])
-    : card(),
+    : state.clipX ? h('div', { id: 'clip', style: { overflowX: 'hidden' } }, [card()]) : card(),
   h('div', { id: 'below', style: { height: `${state.below}px` } }),
   h(Modal, { show: state.modal, title: 'Pick a thing', 'onUpdate:show': (show) => { state.modal = show } }, () => h(DataTable, {
     id: 'modal-table',
@@ -81,6 +82,7 @@ window.show = async ({ shell = false } = {}) => {
   state.aside = 0
   state.modal = false
   state.modalRows = 14
+  state.clipX = false
   window.scrollTo(0, 0)
   app = shell
     ? createApp({
