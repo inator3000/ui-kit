@@ -1212,6 +1212,17 @@ installSubmitShortcut()
   padding-bottom: calc(16px + var(--ik-app-tabs-height, 0px));
 }
 
+/* A page whose table is fitted to the pane (DataTable's `stickyHeader`)
+   keeps one card gap under it itself (PageShell): the pane adds none below,
+   only the floating tab bar's height. */
+.ik-app .ik-app__scroll:has(.ik-data-table--fitted) {
+  padding-bottom: 0;
+}
+
+.ik-app--tabs-floating:not(.ik-app--surface) .ik-app__scroll:has(.ik-data-table--fitted) {
+  padding-bottom: var(--ik-app-tabs-height, 0px);
+}
+
 /* The drawer: a modal dialog on the top layer, its panel 280px from the left. */
 .ik-app__drawer {
   position: fixed;

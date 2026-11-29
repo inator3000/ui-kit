@@ -99,4 +99,20 @@ defineSlots<{
     --ik-page-bottom: 96px;
   }
 }
+
+/* A table fitted to the page (DataTable's `stickyHeader`) leaves the page
+   nothing to scroll: under its card only the gap between cards, not the
+   page's bottom space (AppScaffold's pane drops its own padding below too).
+   A phone's floating button stands over the table's foot instead, and the
+   rows scroll out from under it inside the table; with the tab bar's
+   centre "+" there is no floating button. */
+.ik-page:has(.ik-data-table--fitted) {
+  --ik-page-bottom: var(--ik-page-gap);
+}
+
+@media (max-width: 767px) {
+  html:not([data-ik-tab-action]) .ik-page--floating-action .ik-data-table--fitted {
+    padding-bottom: 48px;
+  }
+}
 </style>

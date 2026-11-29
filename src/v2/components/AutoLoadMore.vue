@@ -40,7 +40,9 @@
 // a server that says "more" is not walked page by page) and after a
 // failure, the button is the way to the next page; otherwise it is kept
 // for the keyboard alone, shown only while it has focus, since a scroll
-// brings the page. The pager is anything with `hasMore`, `canAppend`,
+// brings the page. Past the last page, with none loading and no error, the
+// row is hidden (`display: none`) and takes no room, the gap above it in a
+// flex or grid column included. The pager is anything with `hasMore`, `canAppend`,
 // `loadingMore`, `loadMoreError` and `append()` (the root's
 // `useCursorPager`'s result fits); `check()` measures again now (a list
 // shown after it mounted hidden).
@@ -99,6 +101,12 @@ defineExpose({
   min-width: 0;
   color: var(--color-text-dim);
   font-size: 13px;
+}
+
+/* With nothing to load, to show or to say, the row takes no room, not even
+   the gap its column keeps above it: the list's last card ends the page. */
+.ik-auto-load:not(.ik-auto-load--shown) {
+  display: none;
 }
 
 .ik-auto-load--shown {

@@ -7,6 +7,7 @@
     :class="{
       'ik-data-table--sticky': held > 0,
       'ik-data-table--bounded': stickyHeader,
+      'ik-data-table--fitted': fitHeight !== null,
       'ik-data-table--scrolled': scrolledX,
       'ik-data-table--below': stickyHeader && scrolledY,
     }"
@@ -132,7 +133,10 @@
 // foot, a load-more row, the room a selection bar keeps, the page's own
 // bottom space and a phone's floating tab bar): the page has nothing left
 // to scroll and the box's foot, its horizontal scrollbar with it, is on
-// screen without a scroll. It is measured again as the window, the pane or
+// screen without a scroll. While it is fitted (`ik-data-table--fitted`) the
+// page keeps one card gap under the table's card, not its usual bottom
+// space (PageShell, AppScaffold's pane); on a phone the room for the page's
+// floating button is at the end of the rows, inside the table. It is measured again as the window, the pane or
 // anything around the table changes size. With less than `FIT_MIN` left
 // (a tall header on a short window), or in a dialog or another box of
 // its own that scrolls, it stays at most a screen tall (`100dvh - 96px`,
