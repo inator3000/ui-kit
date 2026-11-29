@@ -79,3 +79,25 @@ for (const [name, props] of cases) {
     assert.deepEqual(await readSettled(), kept)
   })
 }
+
+// The phone's pull to refresh listens to the document's touches, its
+// `touchmove` not passive (a touch scroll waits on it). It is around the page
+// on every layout now, and listens only where a pull can happen: on a phone.
+test('only a phone\'s pane listens to touches for a pull to refresh, and a resize moves the listener with it', { skip }, async () => {
+  const blocking = () => page.evaluate(() => window.blockingTouchListeners())
+  await page.setViewportSize(DESKTOP)
+  await page.evaluate(() => window.show())
+  assert.equal(await blocking(), 0, 'a desktop')
+  await page.setViewportSize(PHONE)
+  await settle()
+  assert.equal(await blocking(), 1, 'a phone')
+  await page.setViewportSize(DESKTOP)
+  await settle()
+  assert.equal(await blocking(), 0, 'a desktop again')
+
+  await page.setViewportSize(PHONE)
+  for (const props of [{ contentMode: 'surface' }, { focusMode: true }, { pullToRefresh: false }]) {
+    await page.evaluate(props => window.show(props), props)
+    assert.equal(await blocking(), 0, `a phone, ${JSON.stringify(props)}`)
+  }
+})

@@ -3,6 +3,7 @@ import {
   onBeforeUnmount,
   onMounted,
   ref,
+  watch,
   type ComputedRef,
   type Ref,
 } from 'vue'
@@ -297,19 +298,49 @@ export function usePullToRefreshGesture(
     touchStartListening = false
   }
 
+  // A page whose storage is out of reach (an opaque origin, storage
+  // blocked) throws on `localStorage`: the debug switch is off there, and
+  // the pull still listens.
+  function storedDebug(): boolean {
+    try {
+      return window.localStorage?.getItem('akPullRefreshDebug') === '1'
+    } catch {
+      return false
+    }
+  }
+
+  // The document's touch listeners (`touchmove` is not passive, so every
+  // touch scroll waits on it) are there only while a pull can happen: a
+  // disabled or bare pull to refresh, as on a desktop or in focus mode,
+  // listens to nothing. Disabled mid-pull, the pull is let go.
+  let mounted = false
+  function syncListeners(): void {
+    if (mounted && !options.disabled()) {
+      addListeners()
+      return
+    }
+    if (touchStartListening) resetPull()
+    removeListeners()
+  }
+  watch(() => options.disabled(), syncListeners)
+
   onMounted(() => {
+    mounted = true
     debugEnabled.value = Boolean(
       options.debug()
       || window.location.search.includes('ptrDebug=1')
-      || window.localStorage?.getItem('akPullRefreshDebug') === '1',
+      || storedDebug(),
     )
-    addListeners()
+    syncListeners()
     debugLog(
       `mounted scrollTarget=${Boolean(options.scrollTarget())} `
       + `root=${Boolean(options.root.value)}`,
     )
   })
-  onBeforeUnmount(removeListeners)
+  onBeforeUnmount(() => {
+    mounted = false
+    removeListeners()
+  })
 
   return {
     pullDistance,

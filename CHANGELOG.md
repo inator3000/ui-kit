@@ -16,7 +16,12 @@ dialog is open keeps the dialog and what was typed in it.
   lost, the focus and the scroll with it. The chrome around the page (the
   sidebar, the bar, the tabs, the drawer) changes now and the page stays: a
   dialog only turns from a centred card into a bottom sheet and back,
-  keeping its fields, its focus and that field in view.
+  keeping its fields, its focus and that field in view. The phone's pull to
+  refresh, now around the page on every layout, listens to the document's
+  touches only where a pull can happen (a phone's pane, `pullToRefresh` on):
+  a desktop, a touch laptop or a tablet, focus mode and a surface page have
+  no listener that makes a touch scroll wait. It also listens where the
+  page's storage is out of reach, which threw before it began.
 
 ### Upgrading
 

@@ -2,7 +2,9 @@
 // page and an open dialog (the kit's Modal) with a field in it, for
 // v2-app-scaffold-resize-browser.test.mjs. `window.show(props)` mounts it
 // afresh with those props (`focusMode`, `contentMode`, `authenticated`);
-// `window.state.mounts` counts how many times the page was set up.
+// `window.state.mounts` counts how many times the page was set up;
+// `window.blockingTouchListeners()` is how many `touchmove` listeners on the
+// document are not passive (each makes a touch scroll wait on the page).
 
 import { createApp, h, reactive, ref } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
@@ -10,6 +12,19 @@ import { AppScaffold, menuItem, Modal, navIcons } from '../../dist/v2.js'
 
 const state = reactive({ mounts: 0 })
 window.state = state
+
+const blocking = new Set()
+const add = document.addEventListener.bind(document)
+const remove = document.removeEventListener.bind(document)
+document.addEventListener = (type, listener, options) => {
+  if (type === 'touchmove' && !(typeof options === 'object' && options.passive)) blocking.add(listener)
+  return add(type, listener, options)
+}
+document.removeEventListener = (type, listener, options) => {
+  if (type === 'touchmove') blocking.delete(listener)
+  return remove(type, listener, options)
+}
+window.blockingTouchListeners = () => blocking.size
 
 const Page = {
   setup() {
