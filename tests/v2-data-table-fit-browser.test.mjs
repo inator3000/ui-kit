@@ -147,14 +147,40 @@ test('a table beside a side panel taller than the room settles on one height', {
 
 // A wrapper that only stops sideways overflow (`overflow-x: hidden`, its
 // overflow-y computed to `auto`) never scrolls up and down: the table in
-// it still fits the page.
+// it still fits the page, also while a menu placed absolutely inside it
+// hangs below its foot, and after that menu is gone.
 test('a table in a wrapper that only clips sideways still ends inside the window', { skip }, async () => {
   for (const shell of [false, true]) {
+    const where = shell ? 'app' : 'page'
     await show(desktop, shell)
-    await desktop.evaluate(() => { window.state.clipX = true })
+    await desktop.evaluate(() => { window.state.wrap = { overflowX: 'hidden' } })
     await settle(desktop)
-    assert.equal(await desktop.evaluate(() => getComputedStyle(document.querySelector('#clip')).overflowY), 'auto')
-    fits(await read(desktop), shell ? 'app, clipped sideways' : 'page, clipped sideways')
+    assert.equal(await desktop.evaluate(() => getComputedStyle(document.querySelector('#wrap')).overflowY), 'auto')
+    fits(await read(desktop), `${where}, clipped sideways`)
+    // A menu hangs below the wrapper's foot, and the page above changes meanwhile.
+    await desktop.evaluate(() => { window.state.hang = 300 })
+    await settle(desktop)
+    await desktop.evaluate(() => { window.state.above += 10 })
+    await settle(desktop)
+    fits(await read(desktop), `${where}, a menu hanging below`)
+    await desktop.evaluate(() => { window.state.hang = 0 })
+    await settle(desktop)
+    await desktop.evaluate(() => { window.state.above += 10 })
+    await settle(desktop)
+    fits(await read(desktop), `${where}, the menu gone`)
+  }
+})
+
+// A box that scrolls up and down (a fixed height, a max-height, or
+// overflow-y: scroll) is a box of its own: the table in it keeps the
+// screen-tall box (100dvh - 96px), it is not fitted to the page.
+test('a table in a box that scrolls up and down keeps the screen-tall box', { skip }, async () => {
+  for (const wrap of [{ overflowY: 'auto', maxHeight: '500px' }, { overflowY: 'auto', height: '500px' }, { overflowY: 'scroll' }]) {
+    await show(desktop, false)
+    await desktop.evaluate(wrap => { window.state.wrap = wrap }, wrap)
+    await settle(desktop)
+    const at = await read(desktop)
+    assert.ok(Math.abs(at.height - (at.innerHeight - 96)) <= 1, `${JSON.stringify(wrap)}: ${at.height}px, not the screen's ${at.innerHeight - 96}`)
   }
 })
 

@@ -7,8 +7,11 @@
 // heights in place, `state.tableStyle` is the table's own `style`.
 // `state.aside` (px) sets the card in a row beside a side panel that tall;
 // `state.modal` opens a Modal holding a stickyHeader table of
-// `state.modalRows` rows (`#modal-table`). `state.clipX` wraps the card in a
-// box with `overflow-x: hidden` (its overflow-y computes to `auto`).
+// `state.modalRows` rows (`#modal-table`). `state.wrap` (a style) wraps the
+// card in a box (`#wrap`): `{ overflowX: 'hidden' }` clips it sideways only
+// (its overflow-y computes to `auto`), `{ overflowY: 'scroll' }` makes it a
+// scroll box. `state.hang` (px) hangs an absolutely placed block that tall
+// below the wrapper's foot inside it, as an open menu does.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { NConfigProvider, darkTheme } from 'naive-ui'
@@ -34,7 +37,7 @@ const rows = Array.from({ length: 60 }, (_, i) => ({
   warranty: '2028-01-02',
 }))
 
-const state = reactive({ above: 200, below: 0, tableStyle: undefined, aside: 0, modal: false, modalRows: 14, clipX: false })
+const state = reactive({ above: 200, below: 0, tableStyle: undefined, aside: 0, modal: false, modalRows: 14, wrap: null, hang: 0 })
 window.state = state
 
 const card = style => h(Card, { id: 'card', style }, () => h(DataTable, {
@@ -53,7 +56,12 @@ const content = () => [
       card({ flex: '1 1 auto', minWidth: 0 }),
       h('aside', { id: 'aside', style: { flex: 'none', width: '200px', height: `${state.aside}px`, background: 'var(--color-surface-1)' } }),
     ])
-    : state.clipX ? h('div', { id: 'clip', style: { overflowX: 'hidden' } }, [card()]) : card(),
+    : state.wrap
+      ? h('div', { id: 'wrap', style: { position: 'relative', ...state.wrap } }, [
+        card(),
+        state.hang ? h('div', { id: 'hang', style: { position: 'absolute', left: 0, top: '100%', width: '200px', height: `${state.hang}px` } }) : null,
+      ])
+      : card(),
   h('div', { id: 'below', style: { height: `${state.below}px` } }),
   h(Modal, { show: state.modal, title: 'Pick a thing', 'onUpdate:show': (show) => { state.modal = show } }, () => h(DataTable, {
     id: 'modal-table',
@@ -82,7 +90,8 @@ window.show = async ({ shell = false } = {}) => {
   state.aside = 0
   state.modal = false
   state.modalRows = 14
-  state.clipX = false
+  state.wrap = null
+  state.hang = 0
   window.scrollTo(0, 0)
   app = shell
     ? createApp({
