@@ -8,7 +8,8 @@
 // `state.aside` (px) sets the card in a row beside a side panel that tall;
 // `state.modal` opens a Modal holding a stickyHeader table of
 // `state.modalRows` rows (`#modal-table`). The card is in a box (`#wrap`)
-// styled by `state.wrap` (also `show({ wrap })`, set before the table mounts): `{ overflowX: 'hidden' }` clips it sideways only
+// styled by `state.wrap` (also `show({ wrap })`, set before the table mounts)
+// and classed by `state.wrapClass` (`wrap-668`: 668px tall, scrolling): `{ overflowX: 'hidden' }` clips it sideways only
 // (its overflow-y computes to `auto`), `{ overflowY: 'scroll' }` makes it a
 // scroll box. `state.hang` (px) hangs an absolutely placed block that tall
 // below the wrapper's foot inside it, as an open menu does.
@@ -37,7 +38,12 @@ const rows = Array.from({ length: 60 }, (_, i) => ({
   warranty: '2028-01-02',
 }))
 
-const state = reactive({ above: 200, below: 0, tableStyle: undefined, aside: 0, modal: false, modalRows: 14, wrap: null, hang: 0 })
+// A class that gives the wrapper a height of its own (`state.wrapClass`).
+const sheet = document.createElement('style')
+sheet.textContent = '.wrap-668 { height: 668px; overflow-y: auto }'
+document.head.append(sheet)
+
+const state = reactive({ above: 200, below: 0, tableStyle: undefined, aside: 0, modal: false, modalRows: 14, wrap: null, wrapClass: '', hang: 0 })
 window.state = state
 
 const card = style => h(Card, { id: 'card', style }, () => h(DataTable, {
@@ -56,7 +62,7 @@ const content = () => [
       card({ flex: '1 1 auto', minWidth: 0 }),
       h('aside', { id: 'aside', style: { flex: 'none', width: '200px', height: `${state.aside}px`, background: 'var(--color-surface-1)' } }),
     ])
-    : h('div', { id: 'wrap', style: { position: 'relative', ...state.wrap } }, [
+    : h('div', { id: 'wrap', class: state.wrapClass, style: { position: 'relative', ...state.wrap } }, [
       card(),
       state.hang ? h('div', { id: 'hang', style: { position: 'absolute', left: 0, top: '100%', width: '200px', height: `${state.hang}px` } }) : null,
     ]),
@@ -89,6 +95,7 @@ window.show = async ({ shell = false, wrap = null, above = 200 } = {}) => {
   state.modal = false
   state.modalRows = 14
   state.wrap = wrap
+  state.wrapClass = ''
   state.hang = 0
   window.scrollTo(0, 0)
   app = shell

@@ -201,6 +201,37 @@ test('near the top of the page a box between the two heights settles on one', { 
   }
 })
 
+// A class that gives the wrapper a height, with no size change (its
+// content was 668px tall already), makes it a box of its own just as a
+// style does.
+test('a class giving the wrapper a height of its own is seen as a style is', { skip }, async () => {
+  await show(desktop, false, { wrap: { overflowY: 'auto', height: '668px' } })
+  const mounted = await read(desktop)
+  await show(desktop, false)
+  const fitted = await read(desktop)
+  assert.equal(Math.round(fitted.height + 2), 668, `the card is 668px tall fitted (${fitted.height})`)
+  await desktop.evaluate(() => { window.state.wrapClass = 'wrap-668' })
+  await settle(desktop)
+  assert.equal(Math.round((await read(desktop)).height), Math.round(mounted.height), 'as when mounted in that box')
+})
+
+// Settled, the table does not measure itself over and over: nothing
+// rewrites its frame's style while nothing around it changes.
+test('a settled table stops measuring', { skip }, async () => {
+  for (const wrap of [{ overflowX: 'hidden' }, { overflowY: 'auto', height: '500px' }]) {
+    await show(desktop, false, { wrap })
+    await settle(desktop)
+    const writes = await desktop.evaluate(() => new Promise((resolve) => {
+      let count = 0
+      const frame = document.querySelector('#table').parentElement
+      const watch = new MutationObserver(records => { count += records.length })
+      watch.observe(frame, { attributes: true, attributeFilter: ['style'] })
+      setTimeout(() => { watch.disconnect(); resolve(count) }, 1000)
+    }))
+    assert.equal(writes, 0, `${JSON.stringify(wrap)}: ${writes} style writes in a second`)
+  }
+})
+
 // A box that lets its height go grows with the page again: the table is
 // fitted, with no window resize.
 test('a box that stops scrolling up and down fits the table again', { skip }, async () => {
