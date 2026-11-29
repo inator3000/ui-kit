@@ -17,7 +17,11 @@ named in the list (backend-kit 2.22.0).
   second line), its details say "acts in …", and the search finds a token
   by its workspace's name. The column is drawn only when some token carries
   a `workspace_id`, and an application's own `#column` keeps its place
-  over it. Without `workspaces` nothing changes.
+  over it. Without `workspaces` nothing changes. Pass them only with
+  backend-kit ≥ 2.22.0 and `create_auth_bundle(token_every_workspace=True)`:
+  an older server drops `workspaceId` (the token acts in the current
+  workspace), and a list scoped to the current workspace loses a token
+  minted for another one on the next load and cannot revoke it.
 - v2 `CreateTokenModal`: `workspaces` and `activeWorkspace`. With more than
   one workspace a Workspace select, `activeWorkspace` preselected (the
   first when it is not among them); with any, the payload carries

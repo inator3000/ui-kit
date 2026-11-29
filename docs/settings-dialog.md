@@ -207,7 +207,8 @@ const sections = computed(() => [
   <template #default="{ section }">
     <!-- `sso`: createSsoRoutes(transport), backend-kit's single sign-on (optional) -->
     <SettingsAccountPage v-if="section === 'account'" :user="me" :password="password" :sso="sso" />
-    <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" />
+    <!-- `workspaces` / `activeWorkspace` (2.42.0): only with backend-kit >= 2.22.0 and create_auth_bundle(token_every_workspace=True) -->
+    <SettingsTokensPage v-else-if="section === 'tokens'" :manager="tokens" :base-url="origin" :workspaces="workspaces" :active-workspace="current.id" />
     <!-- `settings`: may this account create invites; the lifetime is the server's INVITE_TTL_DAYS -->
     <SettingsInvitesPage v-else-if="section === 'invites'" :manager="invites" :base-url="origin" code-prefix="THING" :settings="kit.inviteSettings" />
     <!-- Security → Sessions: `signedOut` after this device signed itself out -->

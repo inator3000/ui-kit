@@ -148,6 +148,13 @@ test('an application\'s own #column keeps its place over the kit\'s', async () =
   })
   assert.deepEqual(headers(), ['Name', 'ID', 'Last used', 'Expires', 'Access', 'Actions'])
   assert.equal(cell('1'), 'own 1')
+  // Nor do the kit's workspace words creep in elsewhere: the details and the search.
+  row('1').click()
+  await settle()
+  assert.doesNotMatch(document.querySelector('.ik-settings-list-detail__meta').textContent, /acts in/)
+  type(document.querySelector('input[aria-label="Search name or ID"]'), 'home')
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-settings-list-table__row').length, 0)
 })
 
 test('on a phone the workspace is the row\'s second line', async () => {

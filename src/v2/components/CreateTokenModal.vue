@@ -92,9 +92,10 @@ const props = withDefaults(defineProps<{
   /** Why the last create failed, said in the dialog under the fields. */
   error?: string
   /**
-   * The workspaces the user may mint a token for (backend-kit 2.22.0+).
-   * Empty: no picker and no `workspaceId` in the payload (the server's
-   * current workspace).
+   * The workspaces the user may mint a token for. Only with backend-kit ≥
+   * 2.22.0, which reads `workspaceId` (an older one drops it and mints for
+   * the current workspace). Empty: no picker and no `workspaceId` in the
+   * payload (the server's current workspace).
    */
   workspaces?: readonly TokenWorkspaceOption[]
   /** The workspace preselected; the first of `workspaces` when it is not one of them. */

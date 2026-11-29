@@ -199,9 +199,12 @@ const props = withDefaults(defineProps<{
   /** The application's own column's heading (`#column`). */
   columnLabel?: string
   /**
-   * The account's workspaces (backend-kit 2.22.0+): the create dialog asks
-   * which one a token acts in, and the list names each token's in a
-   * Workspace column (unless the application has its own `#column`).
+   * The account's workspaces: the create dialog asks which one a token acts
+   * in, and the list names each token's in a Workspace column (unless the
+   * application has its own `#column`). Only with backend-kit ≥ 2.22.0 and
+   * `create_auth_bundle(token_every_workspace=True)`; otherwise leave it
+   * out: an older server drops `workspaceId`, and a per-workspace list loses
+   * a token minted for another workspace on the next load and cannot revoke it.
    */
   workspaces?: readonly TokenWorkspaceOption[]
   /** The workspace the create dialog preselects: the one the user is in. */
