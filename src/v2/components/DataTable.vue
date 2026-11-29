@@ -182,9 +182,9 @@ function scrollsDown(box: HTMLElement, style: CSSStyleDeclaration): boolean {
  * Where the table's frame sits on its page: the pane the page scrolls in
  * (`null`: the window), the boxes from the frame up to the page, and how far
  * the page goes on below a box ending at `bottom` (what follows it at each
- * level, each parent's padding and border below). `null` inside a dialog (a
- * sheet that grows with its rows) or a box that scrolls up and down (now, or
- * once it reaches its `max-height`): its height is its content's, no page's.
+ * level, each parent's padding and border below). Not fitted (no `after`)
+ * inside a dialog (a sheet that grows with its rows) or a box that scrolls
+ * up and down: the table's room is that box's, not the page's.
  */
 function fitPlace(frame: HTMLElement): FitPlace {
   const chain: HTMLElement[] = [frame]
@@ -199,10 +199,11 @@ function fitPlace(frame: HTMLElement): FitPlace {
         pane = parent
         break
       }
-      // A box that scrolls up and down, now or once it reaches its cap. One
-      // that only clips sideways (`overflow-x: hidden` computes overflow-y
-      // to `auto`) grows with the page and is walked past.
-      if (style.overflowY === 'scroll' || style.maxHeight !== 'none' || scrollsDown(parent, style)) return { watched: [...chain, parent] }
+      // A box that scrolls up and down (`overflow-y: scroll`, or full: a
+      // fixed height, a max-height reached). One that only clips sideways
+      // (`overflow-x: hidden` computes overflow-y to `auto`) grows with the
+      // page and is walked past, as is one not full yet.
+      if (style.overflowY === 'scroll' || scrollsDown(parent, style)) return { watched: [...chain, parent] }
     }
     chain.push(parent)
   }
@@ -264,8 +265,10 @@ const props = withDefaults(defineProps<{
    */
   pinShare?: number
   /**
-   * The table is its own scroll box, at most `--ik-data-table-max-height`
-   * tall (a screen less the bars), and its header stays at its top.
+   * The table is its own scroll box, its header held at its top, as tall
+   * as the page has room for (its foot on screen with no page scroll); a
+   * screen less the bars where that is too little or inside a dialog or
+   * another scroll box; `--ik-data-table-max-height` sets it outright.
    */
   stickyHeader?: boolean
   /** What an empty cell shows. */
