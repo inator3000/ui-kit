@@ -38,6 +38,11 @@ const search = [
   never leaves the field.
   - `↑`/`↓` move through the rows and wrap. `PageDown`/`PageUp` jump a group.
   - `Enter` opens the active row, and `Ctrl`/`⌘ Enter` opens it in a new tab.
+  - A pick (`Enter`, a click) opens its page with the focus on no control, as a page just
+    loaded (2.43.1). Until then the focus went back to whatever had it as the search opened: once
+    the sidebar's Search had it (a click on it, `Esc` after that), it kept it from page to page,
+    and every `/` and `Enter` put it back there, ringed. `Esc`, Cancel and a click outside still
+    give the focus back.
   - `Esc` clears the text, then closes.
   - With nothing to complete, `Tab` takes the next scope chip (All, then one per provider) and
     `Shift Tab` the one before, both wrapping; the focus and the caret stay in the field (1.92.2;

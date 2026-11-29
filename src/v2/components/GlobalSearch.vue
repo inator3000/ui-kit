@@ -171,7 +171,9 @@
 // (combobox + listbox, `aria-activedescendant`): the arrows move through the
 // rows of every group, PageDown/PageUp jump a group, Enter opens, Ctrl or ⌘
 // Enter opens in a new tab, Escape clears the text, then closes. A leading
-// `key:` naming a scope narrows to it, as the chips do.
+// `key:` naming a scope narrows to it, as the chips do. A pick opens its page
+// with the focus on no control, as a page just loaded; Escape, Cancel and a
+// click outside give it back to what had it as the search opened.
 //
 // Sources answer in their order; local ones (the menu's pages) at once, the
 // others 250ms after the typing stops, the previous request aborted, each
@@ -277,12 +279,15 @@ const answers = shallowRef<(Answer | undefined)[]>([])
 const recents = recentSearches(props.namespace, () => props.workspace)
 const recent = shallowRef<GlobalSearchHit[]>([])
 
+// Closed by a pick: the page it opens starts with the focus on no control.
+let picked = false
 const control = useDialog({
   dialog,
   panel,
   show: () => show.value,
   dismiss: () => { show.value = false },
-  shown: () => { input.value?.focus({ preventScroll: true }); input.value?.select() },
+  shown: () => { picked = false; input.value?.focus({ preventScroll: true }); input.value?.select() },
+  returnFocus: () => !picked,
 })
 const open = control.open
 useKeyboardInset(panel, computed(() => show.value && phone.value))
@@ -739,6 +744,7 @@ function pick(row: Row, event: { ctrlKey: boolean; metaKey: boolean }) {
     window.open(url, '_blank', 'noopener')
     return
   }
+  picked = true
   show.value = false
   if (router) void router.push(url).catch(() => undefined)
   else window.location.assign(url)

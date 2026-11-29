@@ -3,12 +3,15 @@
 // `window.delays[text]` ms, 20 by default; `window.refuse = true` answers
 // 429 with Retry-After 7) and the menu's pages. Every request it gets is in
 // `window.calls` ({ text, scope, aborted }). The page has a text field
-// (#page-field) and a button opening a kit Modal (#open-modal).
-// `window.route()` is the router's path, `window.workspace(id)` switches,
-// `window.signOut()` signs out. For global-search-browser.test.mjs.
+// (#page-field) and a button opening a kit Modal (#open-modal). With
+// `window.dirty = true` it has unsaved changes: leaving it for another path
+// asks "Discard changes?" first (`useDiscardGuard`).
+// `window.route()` is the router's path, `window.go(path)` goes there,
+// `window.workspace(id)` switches, `window.signOut()` signs out. For
+// global-search-browser.test.mjs.
 import { createApp, h, ref } from 'vue'
 import { RouterView, createRouter, createWebHashHistory } from 'vue-router'
-import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource, searchShortcut, titleScore } from '../../dist/v2.js'
+import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource, searchShortcut, titleScore, useDiscardGuard } from '../../dist/v2.js'
 import { ApiError } from '../../dist/api.js'
 
 window.calls = []
@@ -78,8 +81,10 @@ const sources = [
 ]
 
 const modal = ref(false)
+window.dirty = false
 const Page = {
   setup() {
+    useDiscardGuard({ dirty: () => window.dirty, route: true, warnOnUnload: false })
     return () => h('div', { style: 'padding: 16px; display: grid; gap: 16px' }, [
       h('input', { id: 'page-field', 'aria-label': 'Page field' }),
       h(Button, { id: 'open-modal', onClick: () => { modal.value = true } }, () => 'Edit'),
@@ -89,6 +94,7 @@ const Page = {
 }
 const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/:any(.*)*', component: Page }] })
 window.route = () => router.currentRoute.value.fullPath
+window.go = path => router.push(path)
 
 const authenticated = ref(true)
 const workspace = ref('w1')

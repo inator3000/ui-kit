@@ -39,6 +39,7 @@ beforeEach(async () => {
     window.calls.length = 0
     window.delays = {}
     window.refuse = false
+    window.dirty = false
     localStorage.clear()
   })
   if (await dialog().count()) {
@@ -361,6 +362,73 @@ test('a lone exact title leads as the top hit, and Enter opens it', { skip }, as
   await page.keyboard.press('Enter')
   await closed()
   assert.equal(await page.evaluate(() => window.route()), '/things/t3')
+})
+
+// A pick opens another page, and the focus is not given back to what had it
+// as the search opened. The sidebar's Search, once it had the focus (a
+// click, then Escape gives it back), kept it from page to page: every "/"
+// and Enter after that put it back on Search, ringed, as the keyboard had
+// opened the search.
+test('a pick opens its page with the focus on no control, also when the sidebar\'s Search had it', { skip }, async () => {
+  await page.locator('.ik-app__search').click()
+  await dialog().waitFor()
+  await page.keyboard.press('Escape')
+  await closed()
+  assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('ik-app__search')), 'Escape gives the focus back to Search')
+
+  await page.keyboard.press('/')
+  await dialog().waitFor()
+  await page.keyboard.type('rack')
+  await settled('rack')
+  await page.keyboard.press('Enter')
+  await closed()
+  assert.equal(await page.evaluate(() => window.route()), '/things/t3')
+  assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'the focus is on no control')
+  assert.equal(await page.evaluate(() => document.querySelectorAll(':focus-visible').length), 0, 'nothing is ringed')
+})
+
+// The page left behind asks first: its question opens as the search
+// closes, and the search's close takes nothing from it.
+test('a pick from a page with unsaved changes leaves the focus in its "Discard changes?"', { skip }, async () => {
+  await page.evaluate(() => window.go('/'))
+  await page.evaluate(() => { window.dirty = true })
+  const asking = () => page.evaluate(() => !!document.querySelector('dialog.ik-confirm[open]'))
+  try {
+    await openWithSlash()
+    await page.keyboard.type('rack')
+    await settled('rack')
+    await page.keyboard.press('Enter')
+    await closed()
+    await page.locator('dialog.ik-confirm[open]').waitFor()
+    // Past the search's leave transition, which is when it closes.
+    await page.waitForTimeout(400)
+    assert.equal(await page.evaluate(() => !!document.activeElement?.closest('dialog.ik-confirm[open]')), true, 'the focus is in the question')
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.querySelector('dialog.ik-confirm[open]'))
+    assert.equal(await page.evaluate(() => window.route()), '/', 'kept editing: still on the page')
+  } finally {
+    if (await asking()) {
+      await page.locator('dialog.ik-confirm[open]').press('Escape')
+      await page.waitForFunction(() => !document.querySelector('dialog.ik-confirm[open]'))
+    }
+  }
+})
+
+test('on a phone, a pick leaves the magnifier without the focus too', { skip }, async () => {
+  await page.setViewportSize({ width: 390, height: 800 })
+  try {
+    await page.locator('.ik-app__search-button').click()
+    await dialog().waitFor()
+    await page.waitForFunction(() => document.activeElement?.classList.contains('ik-gsearch__input'))
+    await page.keyboard.type('rack')
+    await settled('rack')
+    await page.keyboard.press('Enter')
+    await closed()
+    assert.equal(await page.evaluate(() => window.route()), '/things/t3')
+    assert.equal(await page.evaluate(() => document.activeElement === document.body), true, 'the focus is on no control')
+  } finally {
+    await page.setViewportSize({ width: 1280, height: 720 })
+  }
 })
 
 test('an older answer that comes late never replaces the newer one', { skip }, async () => {

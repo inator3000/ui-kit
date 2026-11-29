@@ -83,6 +83,15 @@ export type DialogOptions = {
   /** Called once the dialog has closed. */
   closed?: () => void
   /**
+   * Read as the dialog closes: false when what closed it took the user to
+   * another page (the global search's pick). The focus then goes to no
+   * control, as on a page just loaded, not back to what had it as the dialog
+   * opened (the shell's Search, a control of the page left behind), where it
+   * would stay from page to page. True or left out: it goes back
+   * (`focusReturn`).
+   */
+  returnFocus?: () => boolean
+  /**
    * The panel that scales in: it grows from the point of the pointer press
    * that opened it (the button, a row), as the root's naive modals did, when
    * that press was within the last second; from its centre otherwise.
@@ -204,9 +213,16 @@ export function useDialog(options: DialogOptions) {
       if (element.open) element.close()
       noteClosed(element)
       const active = document.activeElement
-      if (quiet && active instanceof HTMLElement && active !== document.body) focusQuietly(active)
-      // The browser gave focus back to the opener; if that is gone (the row deleted), or goes, near it instead.
-      restoreFocus(opener, { quiet })
+      if (options.returnFocus?.() === false) {
+        // A modal's close gives the focus back to the opener all the same: taken
+        // off it again, unless a dialog still open has it (one the page left
+        // behind opened as the user went, "Discard changes?").
+        if (active instanceof HTMLElement && active !== document.body && !shownDialogs.some(open => open.contains(active))) active.blur()
+      } else {
+        if (quiet && active instanceof HTMLElement && active !== document.body) focusQuietly(active)
+        // The browser gave focus back to the opener; if that is gone (the row deleted), or goes, near it instead.
+        restoreFocus(opener, { quiet })
+      }
       opener = null
       openedBy = null
       options.closed?.()

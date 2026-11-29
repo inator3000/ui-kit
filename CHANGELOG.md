@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- v2 `GlobalSearch` (the shell's "/" search): a pick opens its page with
+  the focus on no control, as a page just loaded. It went back to whatever
+  had the focus as the search opened. Once the sidebar's Search had it (a
+  click on it), it kept it from page to page, and every "/" then Enter put
+  it back there, ringed; opened from the page, it was not, so the ring
+  came and went. Escape, Cancel and a click outside still give the focus
+  back.
+
 ## 2.43.0 — 2026-11-29
 
 A minor release: a multi-select `ComboBox` now stays on one line. Its chips
