@@ -1,7 +1,8 @@
 <template>
-  <div ref="root" class="ik-pull-refresh">
+  <div ref="root" class="ik-pull-refresh" :class="{ 'ik-pull-refresh--bare': bare }">
     <Teleport to="body">
       <div
+        v-if="!bare"
         class="ik-pull-refresh__indicator"
         :class="{ 'ik-pull-refresh__indicator--ready': ready || refreshing }"
         :style="indicatorStyle"
@@ -11,7 +12,7 @@
         <span>{{ indicatorLabel }}</span>
       </div>
     </Teleport>
-    <div class="ik-pull-refresh__content" :style="contentStyle">
+    <div class="ik-pull-refresh__content" :style="bare ? undefined : contentStyle">
       <slot />
     </div>
   </div>
@@ -31,6 +32,12 @@ import { usePullToRefreshGesture } from '../composables/usePullToRefreshGesture'
 
 const props = withDefaults(defineProps<{
   disabled?: boolean
+  /**
+   * Draws nothing and answers no pull: the content is laid out as if it were
+   * not wrapped. A shell that is a phone one moment and not the next keeps
+   * one wrapper around its page this way, and the page is never set up anew.
+   */
+  bare?: boolean
   scrollTarget?: HTMLElement | null
   indicatorTop?: string
   pullLabel?: string
@@ -38,6 +45,7 @@ const props = withDefaults(defineProps<{
   refreshLabel?: string
 }>(), {
   disabled: false,
+  bare: false,
   scrollTarget: null,
   indicatorTop: '12px',
   pullLabel: 'Pull to refresh',
@@ -50,7 +58,7 @@ const emit = defineEmits<{ refresh: [] }>()
 const root = ref<HTMLElement | null>(null)
 const { dragging, indicatorVisible, progress, pullDistance, ready, refreshing } = usePullToRefreshGesture({
   root,
-  disabled: () => props.disabled,
+  disabled: () => props.disabled || props.bare,
   scrollTarget: () => props.scrollTarget,
   threshold: () => 72,
   maxDistance: () => 168,
@@ -80,6 +88,11 @@ const contentStyle = computed(() => ({
 </script>
 
 <style>
+.ik-pull-refresh.ik-pull-refresh--bare,
+.ik-pull-refresh--bare > .ik-pull-refresh__content {
+  display: contents;
+}
+
 .ik-pull-refresh {
   position: relative;
   display: flex;

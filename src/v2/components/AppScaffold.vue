@@ -31,20 +31,19 @@
     <slot name="public" />
   </div>
 
-  <div v-else-if="immersive" class="ik-app ik-app--focus" v-bind="$attrs">
-    <div class="ik-app__focus">
-      <slot />
-    </div>
-  </div>
-
+  <!-- One root for the desktop, the phone and focus mode, and the page in
+       one place in it: a window resized across the breakpoint (or into focus
+       mode) swaps the chrome around the page (the sidebar, the bar, the tabs)
+       and never the page itself, which keeps what was typed in it, an open
+       dialog, the focus and the scroll. -->
   <div
-    v-else-if="!phone"
-    class="ik-app ik-app--desktop"
-    :class="{ 'ik-app--collapsed': collapsed, 'ik-app--surface': surface }"
-    :style="frameStyle"
+    v-else
+    class="ik-app"
+    :class="rootClass"
+    :style="immersive ? undefined : frameStyle"
     v-bind="$attrs"
   >
-    <aside class="ik-app__sidebar">
+    <aside v-if="layout === 'desktop'" class="ik-app__sidebar">
       <a class="ik-app__home" :href="homeHref" :aria-label="homeAriaLabel" @click="goHome">
         <img
           v-if="collapsed"
@@ -129,21 +128,7 @@
         </button>
       </div>
     </aside>
-    <div class="ik-app__scroll">
-      <div class="ik-app__frame">
-        <slot />
-      </div>
-    </div>
-  </div>
-
-  <div
-    v-else
-    class="ik-app ik-app--phone"
-    :class="{ 'ik-app--surface': surface, 'ik-app--tabs-floating': tabsOn && phoneTabsStyle === 'floating' }"
-    :style="frameStyle"
-    v-bind="$attrs"
-  >
-    <header class="ik-app__bar" :class="{ 'ik-app__bar--tabs': tabsOn }">
+    <header v-if="layout === 'phone'" class="ik-app__bar" :class="{ 'ik-app__bar--tabs': tabsOn }">
       <button
         v-if="!tabsOn"
         ref="opener"
@@ -191,12 +176,11 @@
         <span class="ik-app-account__avatar" aria-hidden="true">{{ initialOf(account.name) }}<span v-if="accountFlag" class="ik-app-account__dot" /></span>
       </button>
     </header>
-    <div ref="phoneScroll" class="ik-app__scroll">
-      <div v-if="surface" class="ik-app__frame">
-        <slot />
-      </div>
+    <!-- The pull to refresh is the phone's, on a page that scrolls; elsewhere
+         it is there and draws nothing, so the page under it stays put. -->
+    <div ref="phoneScroll" :class="immersive ? 'ik-app__focus' : 'ik-app__scroll'">
       <AppPullToRefresh
-        v-else
+        :bare="layout !== 'phone' || surface"
         :disabled="!pullToRefresh"
         :scroll-target="phoneScroll"
         indicator-top="64px"
@@ -208,7 +192,7 @@
       </AppPullToRefresh>
     </div>
     <AppTabBar
-      v-if="tabsOn"
+      v-if="layout === 'phone' && tabsOn"
       ref="tabBar"
       :tabs="tabSplit.tabs"
       :overflow="tabSplit.overflow"
@@ -232,7 +216,7 @@
       @select-workspace="selectWorkspace"
     />
     <dialog
-      v-if="!tabsOn"
+      v-if="layout === 'phone' && !tabsOn"
       ref="drawer"
       class="ik-app__drawer"
       :class="{ 'ik-app__drawer--open': drawerIn }"
@@ -583,6 +567,12 @@ const immersive = computed(() => props.focusMode && (
   props.desktopFocus || phone.value || (props.compactHeightFocus && compactHeight.value)
 ))
 const surface = computed(() => props.contentMode === 'surface')
+const layout = computed(() => immersive.value ? 'focus' : phone.value ? 'phone' : 'desktop')
+const rootClass = computed(() => {
+  if (layout.value === 'focus') return 'ik-app--focus'
+  if (layout.value === 'desktop') return ['ik-app--desktop', { 'ik-app--collapsed': collapsed.value, 'ik-app--surface': surface.value }]
+  return ['ik-app--phone', { 'ik-app--surface': surface.value, 'ik-app--tabs-floating': tabsOn.value && props.phoneTabsStyle === 'floating' }]
+})
 const frameStyle = computed(() => {
   const width = props.contentMaxWidth
   if (width === undefined) return undefined
@@ -1290,7 +1280,13 @@ installSubmitShortcut()
   overflow: hidden;
 }
 
-.ik-app__focus > * {
+/* The frame (and the pull to refresh around it) draws no box of its own in
+   focus mode: the page is the pane's own flex item. */
+.ik-app__focus .ik-app__frame {
+  display: contents;
+}
+
+.ik-app__focus .ik-app__frame > * {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;

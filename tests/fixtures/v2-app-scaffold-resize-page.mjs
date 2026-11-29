@@ -1,0 +1,57 @@
+// The v2 AppScaffold with a page that holds what a user typed: a field on the
+// page and an open dialog (the kit's Modal) with a field in it, for
+// v2-app-scaffold-resize-browser.test.mjs. `window.show(props)` mounts it
+// afresh with those props (`focusMode`, `contentMode`, `authenticated`);
+// `window.state.mounts` counts how many times the page was set up.
+
+import { createApp, h, reactive, ref } from 'vue'
+import { createRouter, createWebHashHistory } from 'vue-router'
+import { AppScaffold, menuItem, Modal, navIcons } from '../../dist/v2.js'
+
+const state = reactive({ mounts: 0 })
+window.state = state
+
+const Page = {
+  setup() {
+    state.mounts += 1
+    const open = ref(true)
+    return () => h('div', { id: 'page' }, [
+      h('input', { id: 'page-field', 'aria-label': 'Page field' }),
+      h('div', { style: 'height: 1600px' }),
+      h(Modal, { show: open.value, 'onUpdate:show': (value) => { open.value = value }, title: 'Edit thing' }, {
+        default: () => h('div', [
+          h('input', { id: 'dialog-field', 'aria-label': 'Dialog field' }),
+          h('div', { style: 'height: 1200px' }),
+          h('textarea', { id: 'dialog-notes', 'aria-label': 'Notes' }),
+        ]),
+      }),
+    ])
+  },
+}
+
+const router = createRouter({
+  history: createWebHashHistory(),
+  routes: [{ path: '/', component: { render: () => null } }, { path: '/things', component: { render: () => null } }],
+})
+
+const nav = [menuItem('Things', '/things', navIcons.box)]
+
+let app
+window.show = async (props = {}) => {
+  app?.unmount()
+  state.mounts = 0
+  app = createApp({
+    render: () => h(AppScaffold, {
+      authenticated: true,
+      brandName: 'Testinator',
+      nav,
+      persistSidebar: false,
+      ...props,
+    }, { default: () => h(Page), public: () => h(Page) }),
+  })
+  app.use(router)
+  app.mount('#app')
+  await router.isReady()
+  await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+}
+window.ready = window.show()
