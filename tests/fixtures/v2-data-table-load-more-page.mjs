@@ -3,7 +3,8 @@
 // card), for v2-data-table-load-more-browser.test.mjs. `window.show({ rows,
 // pages, sticky })` mounts it afresh with `rows` rows a page (50) and
 // `pages` pages in all (3); `sticky: false` leaves the table in the page's
-// scroll. The pager counts its requests (`window.pager.requests`); a page
+// scroll; `hidden: true` mounts its card hidden (`display: none`) until
+// `state.hidden = false`; `loadMore` is the table's `loadMore`. The pager counts its requests (`window.pager.requests`); a page
 // asked for stays loading until `window.finish()` adds its rows, or
 // `window.fail()` fails it ("Could not be loaded"). Twelve columns: the
 // table scrolls sideways at any width.
@@ -29,7 +30,7 @@ const row = i => ({
   warranty: '2028-01-02',
 })
 
-const state = reactive({ rows: [], size: 50, pages: 3, sticky: true })
+const state = reactive({ rows: [], size: 50, pages: 3, sticky: true, hidden: false, loadMore: undefined })
 const pager = reactive({
   requests: 0,
   loaded: 1,
@@ -61,7 +62,7 @@ const Page = {
   render: () => h(PageShell, null, {
     default: () => [
       h(PageHeader, { title: 'Things' }, { actions: () => h(PageAction, { label: 'Add thing' }) }),
-      h(Card, { id: 'card' }, () => h(DataTable, {
+      h(Card, { id: 'card', style: state.hidden ? { display: 'none' } : undefined }, () => h(DataTable, {
         id: 'table',
         ariaLabel: 'Things',
         columns,
@@ -69,6 +70,7 @@ const Page = {
         rowKey: one => one.id,
         stickyHeader: state.sticky,
         pager,
+        loadMore: state.loadMore,
       })),
     ],
   }),
@@ -80,11 +82,13 @@ const nav = [
 ]
 
 let app
-window.show = async ({ rows = 50, pages = 3, sticky = true } = {}) => {
+window.show = async ({ rows = 50, pages = 3, sticky = true, hidden = false, loadMore = undefined } = {}) => {
   app?.unmount()
   state.size = rows
   state.pages = pages
   state.sticky = sticky
+  state.hidden = hidden
+  state.loadMore = loadMore
   state.rows = Array.from({ length: rows }, (_, i) => row(i))
   Object.assign(pager, { requests: 0, loaded: 1, loadingMore: false, loadMoreError: '' })
   app = createApp({

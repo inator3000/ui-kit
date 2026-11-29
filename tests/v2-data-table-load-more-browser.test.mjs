@@ -120,3 +120,31 @@ test('a table in the page\'s scroll asks as the page nears its end, not before',
   await settle()
   assert.equal(await requests(), 1, 'the page scrolled to its end asks for the next page')
 })
+
+test('a table mounted hidden, then shown, asks for the next page as its end nears, not only at the very end', { skip }, async () => {
+  await show({ hidden: true })
+  await page.evaluate(() => { window.state.hidden = false })
+  await settle()
+  assert.equal(await requests(), 0, 'shown: nothing asked for yet')
+  // 300px before the end: within the 600px look-ahead of the box's foot.
+  await page.evaluate(() => {
+    const table = document.querySelector('#table')
+    table.scrollTop = table.scrollHeight - table.clientHeight - 300
+  })
+  await settle()
+  assert.equal(await requests(), 1, 'the end within reach asks for the next page')
+})
+
+test('loadMore words the row and sets its look-ahead', { skip }, async () => {
+  await show({ loadMore: { loadingLabel: 'Laden…', aheadPx: 0 } })
+  await page.evaluate(() => {
+    const table = document.querySelector('#table')
+    table.scrollTop = table.scrollHeight - table.clientHeight - 300
+  })
+  await settle()
+  assert.equal(await requests(), 0, 'no look-ahead: 300px before the end asks for nothing')
+  await scrollTable('end')
+  await settle()
+  assert.equal(await requests(), 1)
+  assert.match((await shownMore())[0].text, /Laden…/)
+})
