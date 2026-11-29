@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 2.45.2 — 2026-11-29
+
+A patch release: a table fitted to the page ends one card gap above the
+window's foot, not with an empty band under it.
+
+### Fixed
+
+- v2 `DataTable` (`stickyHeader`) fitted to the page, with `PageShell`,
+  `AppScaffold` and `AutoLoadMore`: the table's card ended 76px above the
+  pane's foot on a desktop (the page's 48px bottom space, the pane's 12px
+  padding, and the gap above a load-more row that showed nothing) and
+  128px above a phone's tab bar (the page's 96px room for its floating
+  button on top). While the table is fitted, the page has nothing left to
+  scroll, so under the table's card there is only one card gap (16px): on
+  a desktop above the pane's foot, on a phone above the tab bar. On a
+  phone the page's floating button stands over the table's foot, and the
+  last rows scroll out from under it inside the table. A table too tall
+  to fit keeps the page's usual space below, as before.
+- v2 `AutoLoadMore`: past the last page, with nothing loading and no
+  error, the row is hidden and takes no room, so it no longer adds a gap
+  under a list's last card.
+
+### Upgrading
+
+- Nothing to change.
+
 ## 2.45.1 — 2026-11-29
 
 A patch release: a window resized across the phone breakpoint while a
