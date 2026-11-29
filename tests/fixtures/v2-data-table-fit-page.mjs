@@ -5,11 +5,14 @@
 // page in the AppScaffold (its pane scrolls; on a phone its tab bar floats
 // over the pane's foot). `state.above` and `state.below` change the blocks'
 // heights in place, `state.tableStyle` is the table's own `style`.
+// `state.aside` (px) sets the card in a row beside a side panel that tall;
+// `state.modal` opens a Modal holding a stickyHeader table of
+// `state.modalRows` rows (`#modal-table`).
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { AppScaffold, Card, DataTable, PageShell, menuItem, navIcons } from '../../dist/v2.js'
+import { AppScaffold, Card, DataTable, Modal, PageShell, menuItem, navIcons } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const keys = ['name', 'class', 'place', 'status', 'maker', 'model', 'part', 'power', 'link', 'price', 'bought', 'warranty']
@@ -30,21 +33,35 @@ const rows = Array.from({ length: 60 }, (_, i) => ({
   warranty: '2028-01-02',
 }))
 
-const state = reactive({ above: 200, below: 0, tableStyle: undefined })
+const state = reactive({ above: 200, below: 0, tableStyle: undefined, aside: 0, modal: false, modalRows: 14 })
 window.state = state
 
+const card = style => h(Card, { id: 'card', style }, () => h(DataTable, {
+  id: 'table',
+  ariaLabel: 'Things',
+  columns,
+  rows,
+  rowKey: row => row.id,
+  stickyHeader: true,
+  style: state.tableStyle,
+}))
 const content = () => [
   h('div', { id: 'above', style: { height: `${state.above}px`, background: 'var(--color-surface-1)' } }),
-  h(Card, { id: 'card' }, () => h(DataTable, {
-    id: 'table',
-    ariaLabel: 'Things',
-    columns,
-    rows,
+  state.aside
+    ? h('div', { style: { display: 'flex', gap: '16px', alignItems: 'flex-start' } }, [
+      card({ flex: '1 1 auto', minWidth: 0 }),
+      h('aside', { id: 'aside', style: { flex: 'none', width: '200px', height: `${state.aside}px`, background: 'var(--color-surface-1)' } }),
+    ])
+    : card(),
+  h('div', { id: 'below', style: { height: `${state.below}px` } }),
+  h(Modal, { show: state.modal, title: 'Pick a thing', 'onUpdate:show': (show) => { state.modal = show } }, () => h(DataTable, {
+    id: 'modal-table',
+    ariaLabel: 'Pick',
+    columns: columns.slice(0, 4),
+    rows: rows.slice(0, state.modalRows),
     rowKey: row => row.id,
     stickyHeader: true,
-    style: state.tableStyle,
   })),
-  h('div', { id: 'below', style: { height: `${state.below}px` } }),
 ]
 
 const Page = { render: () => h(PageShell, null, { default: content }) }
@@ -61,6 +78,9 @@ window.show = async ({ shell = false } = {}) => {
   state.above = 200
   state.below = 0
   state.tableStyle = undefined
+  state.aside = 0
+  state.modal = false
+  state.modalRows = 14
   window.scrollTo(0, 0)
   app = shell
     ? createApp({

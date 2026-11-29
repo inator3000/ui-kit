@@ -118,3 +118,51 @@ test('an app\'s own --ik-data-table-max-height still sets the box', { skip }, as
   await settle(desktop)
   assert.equal(Math.round((await read(desktop)).height), 300)
 })
+
+// Each frame's height of the table, for `frames` frames.
+const heights = (page, frames) => page.evaluate(frames => new Promise((resolve) => {
+  const seen = []
+  const step = () => {
+    seen.push(Math.round(document.querySelector('#table').getBoundingClientRect().height))
+    if (seen.length >= frames) resolve(seen)
+    else requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}), frames)
+
+// A side panel beside the table (a flex row) is not below it: its foot
+// does not move with the table's, and counting it made the box chase its
+// own height every frame.
+test('a table beside a side panel taller than the room settles on one height', { skip }, async () => {
+  await show(desktop, false)
+  for (const aside of [850, 1000]) {
+    await desktop.evaluate(aside => { window.state.above = 100; window.state.aside = aside }, aside)
+    await settle(desktop)
+    const seen = await heights(desktop, 30)
+    assert.equal(new Set(seen).size, 1, `aside ${aside}px: one height, not ${[...new Set(seen)].join(', ')}`)
+    const at = await read(desktop)
+    assert.ok(at.bottom <= at.innerHeight + 0.5, `aside ${aside}px: the table ends inside the window (${at.bottom})`)
+  }
+})
+
+// A dialog's body is a box of its own: the table in it is not fitted to
+// the page under the dialog. On a phone the dialog is a sheet from the
+// window's foot, which grows with its rows: fitted to the window, the
+// table kept the height it opened with.
+test('a table in a dialog is not cut to the page under it, as its rows grow', { skip }, async () => {
+  for (const page of [desktop, phone]) {
+    await show(page, false)
+    await page.evaluate(() => { window.state.modalRows = 3; window.state.modal = true })
+    await settle(page)
+    await page.evaluate(() => { window.state.modalRows = 10 })
+    await settle(page)
+    const at = await page.evaluate(() => {
+      const table = document.querySelector('#modal-table')
+      return { rows: table.querySelectorAll('tbody tr').length, hidden: table.scrollHeight - table.clientHeight, height: table.getBoundingClientRect().height }
+    })
+    assert.equal(at.rows, 10)
+    assert.ok(at.hidden <= 1, `${page === phone ? 'phone' : 'desktop'}: all 10 rows show, none scrolled away (${at.hidden}px hidden, ${at.height}px tall)`)
+    await page.evaluate(() => { window.state.modal = false })
+    await settle(page)
+  }
+})
