@@ -16,7 +16,11 @@
 // stand one card step (16px; the root's 14px) apart in one column as wide
 // as the pane. 48px under the last row, and a phone's safe area under
 // that; while a `PageAction` floats over the page (a phone), 96px, so the
-// last row scrolls out from under the button. The root's `paddingBottom`, `maxWidth` and
+// last row scrolls out from under the button. With a `DataTable` fitted to
+// the page (`stickyHeader`) the page has nothing left to scroll: one card
+// step under the last row, and on a phone with a floating `PageAction` 48px
+// at the end of the table's rows instead, so they scroll out from under the
+// button inside the table. The root's `paddingBottom`, `maxWidth` and
 // `contentClass` are not ported: the shell's geometry is its own.
 import { computed, provide, ref } from 'vue'
 import { PAGE_SHELL } from './pageShell'
