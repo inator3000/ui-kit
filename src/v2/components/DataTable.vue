@@ -125,14 +125,79 @@
 // The edge after the last held column shows only once the table is
 // scrolled sideways (a line and a shadow), and a fade on the right edge
 // says more columns are out of sight there until the end is reached.
-// `stickyHeader` makes the table its own scroll box on both axes, at most
-// a screen tall (`--ik-data-table-max-height`), so its header stays in
-// sight as the rows scroll up under it. The root's attributes (an `id`,
-// a `class`) land on the scrolling region.
+// `stickyHeader` makes the table its own scroll box on both axes, so its
+// header stays in sight as the rows scroll up under it. On a page (the
+// window, or the kit app's pane the page scrolls in) the box ends where the
+// page's visible part does, less what comes after it on the page (the card's
+// foot, a load-more row, the room a selection bar keeps, the page's own
+// bottom space and a phone's floating tab bar): the page has nothing left
+// to scroll and the box's foot, its horizontal scrollbar with it, is on
+// screen without a scroll. It is measured again as the window, the pane or
+// anything around the table changes size. With less than `FIT_MIN` left
+// (a tall header on a short window), or in a box of its own that scrolls
+// (a dialog's body), it stays at most a screen tall (`100dvh - 96px`,
+// `- 150px` on a phone) and the page scrolls to it as before; an app's
+// `--ik-data-table-max-height` sets the box itself. The root's attributes
+// (an `id`, a `class`) land on the scrolling region.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
 import Checkbox from './Checkbox.vue'
 import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort, type DataTableSortDirection } from './dataTable'
+
+// The least a box fitted to the page may be; with less room it stays a
+// screen tall and the page scrolls to it.
+const FIT_MIN = 240
+const SCROLLING = new Set(['auto', 'scroll', 'overlay'])
+// The kit app's panes a page scrolls in (AppScaffold's), as tall as the window less its bars.
+const PANES = '.ik-app__scroll, .ik-app-public'
+const px = (value: string) => Number.parseFloat(value) || 0
+
+/**
+ * Where the table's frame sits on its page: the pane the page scrolls in
+ * (`null`: the window), the boxes from the frame up to the page, and how far
+ * the page goes on below a box ending at `bottom` (what follows it at each
+ * level, each parent's padding and border below). `null` inside a box of its
+ * own that scrolls (a dialog's body): its height is its content's, no page's.
+ */
+function fitPlace(frame: HTMLElement): { pane: HTMLElement | null; watched: Element[]; after: (bottom: number) => number } | null {
+  const chain: HTMLElement[] = [frame]
+  let pane: HTMLElement | null = null
+  for (let parent = frame.parentElement; parent; parent = parent.parentElement) {
+    if (parent !== document.body && parent !== document.documentElement && SCROLLING.has(getComputedStyle(parent).overflowY)) {
+      if (parent.matches(PANES)) {
+        pane = parent
+        break
+      }
+      if (parent.scrollHeight - parent.clientHeight > 1) return null
+    }
+    chain.push(parent)
+  }
+  // The last box's parent is the pane (its padding below counts) or none.
+  const levels = pane ? chain : chain.slice(0, -1)
+  return {
+    pane,
+    watched: pane ? [...chain, pane] : chain,
+    after(bottom: number) {
+      let below = 0
+      let edge = bottom
+      for (const node of levels) {
+        const own = node === frame ? edge : node.getBoundingClientRect().bottom
+        let end = own + px(getComputedStyle(node).marginBottom)
+        for (let next = node.nextElementSibling; next; next = next.nextElementSibling) {
+          const style = getComputedStyle(next)
+          // A bar fixed to the window keeps its room with a spacer in the flow (SelectionBar's).
+          if (style.display === 'none' || style.position === 'fixed' || style.position === 'absolute') continue
+          end = Math.max(end, next.getBoundingClientRect().bottom + px(style.marginBottom))
+        }
+        const parent = node.parentElement
+        const parentStyle = parent ? getComputedStyle(parent) : null
+        below += end - own + (parentStyle ? px(parentStyle.paddingBottom) + px(parentStyle.borderBottomWidth) : 0)
+        edge = end
+      }
+      return below
+    },
+  }
+}
 
 const props = withDefaults(defineProps<{
   columns: readonly DataTableColumn[]
@@ -227,6 +292,11 @@ const bars = ref({ x: 0, y: 0 })
 // list's keys, a Tab) keeps that much clear above it, below the header.
 const headHeight = ref(0)
 let observer: ResizeObserver | null = null
+// The height the box fits the page with (`stickyHeader`), or none.
+const fitHeight = ref<number | null>(null)
+let fitObserver: ResizeObserver | null = null
+let fitWatched: Element[] = []
+let fitFrame = 0
 
 function onScroll() {
   const element = region.value
@@ -278,18 +348,77 @@ function observe() {
   }
 }
 
+// Fit the box to the page: where it starts in the page, how much of the
+// page shows, and what comes after it. Its own height never enters, so a
+// box that grows or shrinks with its rows lands on the same height.
+function fit() {
+  const element = region.value
+  const frame = element?.parentElement
+  const place = props.stickyHeader && element && frame ? fitPlace(frame) : null
+  if (!place || !element || !frame) {
+    if (fitHeight.value !== null) fitHeight.value = null
+    watchFit([])
+    return
+  }
+  watchFit(place.watched)
+  const box = element.getBoundingClientRect()
+  if (!box.height && !box.width) return
+  const { pane } = place
+  const top = pane
+    ? box.top - pane.getBoundingClientRect().top - pane.clientTop + pane.scrollTop
+    : box.top + window.scrollY
+  const shown = pane ? pane.clientHeight : window.innerHeight
+  const style = getComputedStyle(element)
+  const own = style.boxSizing === 'border-box'
+    ? 0
+    : ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((sum, key) => sum + px(style[key as 'paddingTop']), 0)
+  const room = Math.floor(shown - top - place.after(box.bottom)) - own
+  const next = room >= FIT_MIN ? room : null
+  if (fitHeight.value !== next) fitHeight.value = next
+}
+
+function fitSoon() {
+  if (fitFrame) return
+  fitFrame = requestAnimationFrame(() => {
+    fitFrame = 0
+    fit()
+  })
+}
+
+// Watch the boxes whose size moves the table's top or what follows it: each
+// one from the table's frame up to the page, and the pane. Only a new set is
+// observed again (observing reports every box once).
+function watchFit(boxes: Element[]) {
+  if (!fitObserver) return
+  if (boxes.length === fitWatched.length && boxes.every((box, at) => box === fitWatched[at])) return
+  fitObserver.disconnect()
+  fitWatched = boxes
+  for (const box of boxes) fitObserver.observe(box)
+}
+
 onMounted(() => {
   measure()
-  if (typeof ResizeObserver === 'undefined') return
-  observer = new ResizeObserver(() => measure())
-  observe()
+  if (typeof ResizeObserver !== 'undefined') {
+    observer = new ResizeObserver(() => measure())
+    observe()
+    fitObserver = new ResizeObserver(fitSoon)
+  }
+  fit()
+  window.addEventListener('resize', fitSoon)
 })
 
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  fitObserver?.disconnect()
+  fitObserver = null
+  if (fitFrame) cancelAnimationFrame(fitFrame)
+  window.removeEventListener('resize', fitSoon)
+})
 
 watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !!props.selection, props.pinShare, props.stickyHeader], () => void nextTick(() => {
   observe()
   measure()
+  fit()
 }))
 
 // A column's place among the held ones: the first (`lead`), one that
@@ -315,6 +444,7 @@ const frameStyle = computed(() => ({
   '--ik-data-table-bar-x': `${bars.value.x}px`,
   '--ik-data-table-bar-y': `${bars.value.y}px`,
   '--ik-data-table-head-height': `${headHeight.value}px`,
+  ...(fitHeight.value === null ? {} : { '--ik-data-table-fit-height': `${fitHeight.value}px` }),
 }))
 
 // A checkbox's click: was Shift held (a range)?
@@ -564,10 +694,12 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   opacity: 1;
 }
 
-/* Its own scroll box, at most a screen tall: the header holds at its top. */
+/* Its own scroll box, the header held at its top: as tall as the page has
+   room for (`--ik-data-table-fit-height`, measured), else at most a screen
+   tall; an app's `--ik-data-table-max-height` before either. */
 .ik-data-table--bounded {
-  --ik-data-table-max-height: calc(100dvh - 96px);
-  max-height: var(--ik-data-table-max-height);
+  --ik-data-table-screen-height: calc(100dvh - 96px);
+  max-height: var(--ik-data-table-max-height, var(--ik-data-table-fit-height, var(--ik-data-table-screen-height)));
   overflow: auto;
 }
 
@@ -583,7 +715,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 @media (max-width: 640px) {
   /* A phone's app bar above and tab bar below take their share. */
   .ik-data-table--bounded {
-    --ik-data-table-max-height: calc(100dvh - 150px);
+    --ik-data-table-screen-height: calc(100dvh - 150px);
   }
 }
 
