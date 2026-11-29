@@ -17,7 +17,7 @@ before(async () => {
 })
 after(closeBrowser)
 
-const show = (page, shell) => page.evaluate(shell => window.show({ shell }), shell)
+const show = (page, shell, options = {}) => page.evaluate(([shell, options]) => window.show({ shell, ...options }), [shell, options])
 const settle = page => page.evaluate(() => new Promise(resolve => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 150)))
 // Where the table's box ends, what the page may scroll, and where the
 // visible part of the page ends: the window's foot, or (in the app) the
@@ -171,16 +171,59 @@ test('a table in a wrapper that only clips sideways still ends inside the window
   }
 })
 
-// A box that scrolls up and down (a fixed height, a max-height, or
-// overflow-y: scroll) is a box of its own: the table in it keeps the
-// screen-tall box (100dvh - 96px), it is not fitted to the page.
-test('a table in a box that scrolls up and down keeps the screen-tall box', { skip }, async () => {
-  for (const wrap of [{ overflowY: 'auto', maxHeight: '500px' }, { overflowY: 'auto', height: '500px' }, { overflowY: 'scroll' }]) {
+// A box with a height of its own (a fixed height, a max-height, held by a
+// flex column) scrolls up and down: the table in it keeps the screen-tall
+// box (100dvh - 96px), it is not fitted to the page. The same box reached
+// by either history (the table mounted in it, or the height set after the
+// table fitted) ends at the same height.
+test('a table in a box that scrolls up and down keeps the screen-tall box, whatever came first', { skip }, async () => {
+  for (const wrap of [{ overflowY: 'auto', maxHeight: '500px' }, { overflowY: 'auto', height: '500px' }, { overflowY: 'scroll', height: '500px' }, { overflowY: 'auto', height: '668px' }]) {
+    await show(desktop, false, { wrap })
+    const mounted = await read(desktop)
+    assert.ok(Math.abs(mounted.height - (mounted.innerHeight - 96)) <= 1, `${JSON.stringify(wrap)} from mount: ${mounted.height}px, not the screen's ${mounted.innerHeight - 96}`)
     await show(desktop, false)
     await desktop.evaluate(wrap => { window.state.wrap = wrap }, wrap)
     await settle(desktop)
-    const at = await read(desktop)
-    assert.ok(Math.abs(at.height - (at.innerHeight - 96)) <= 1, `${JSON.stringify(wrap)}: ${at.height}px, not the screen's ${at.innerHeight - 96}`)
+    const later = await read(desktop)
+    assert.equal(Math.round(later.height), Math.round(mounted.height), `${JSON.stringify(wrap)} set after the fit`)
+  }
+})
+
+// Near the top of a page the room is more than the screen cap: a box whose
+// height lies between the capped and the fitted table must not flip the
+// table between the two every frame.
+test('near the top of the page a box between the two heights settles on one', { skip }, async () => {
+  for (const wrap of [{ overflowY: 'auto', maxHeight: '840px' }, { overflowY: 'auto', height: '840px' }]) {
+    await show(desktop, false, { wrap, above: 0 })
+    await settle(desktop)
+    const seen = await heights(desktop, 30)
+    assert.equal(new Set(seen).size, 1, `${JSON.stringify(wrap)}: one height, not ${[...new Set(seen)].join(', ')}`)
+  }
+})
+
+// A box that lets its height go grows with the page again: the table is
+// fitted, with no window resize.
+test('a box that stops scrolling up and down fits the table again', { skip }, async () => {
+  await show(desktop, false, { wrap: { overflowY: 'auto', height: '500px' } })
+  await desktop.evaluate(() => { window.state.wrap = { overflowY: 'auto' } })
+  await settle(desktop)
+  fits(await read(desktop), 'its height let go')
+})
+
+// Measuring whether a wrapper grows with the page stretches the table for
+// a moment: a page scrolled past it stays where it was.
+test('a page scrolled past the table does not move when the table measures again', { skip }, async () => {
+  for (const wrap of [{ overflowX: 'hidden' }, { overflowY: 'auto', height: '500px' }]) {
+    await show(desktop, false, { wrap })
+    await desktop.evaluate(() => { window.state.below = 3000 })
+    await settle(desktop)
+    await desktop.evaluate(() => window.scrollTo(0, 1500))
+    await settle(desktop)
+    const before = await desktop.evaluate(() => window.scrollY)
+    await desktop.evaluate(() => window.dispatchEvent(new Event('resize')))
+    await settle(desktop)
+    assert.equal(await desktop.evaluate(() => window.scrollY), before, `${JSON.stringify(wrap)}: the page stayed put`)
+    await desktop.evaluate(() => window.scrollTo(0, 0))
   }
 })
 

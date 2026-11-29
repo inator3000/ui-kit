@@ -7,8 +7,8 @@
 // heights in place, `state.tableStyle` is the table's own `style`.
 // `state.aside` (px) sets the card in a row beside a side panel that tall;
 // `state.modal` opens a Modal holding a stickyHeader table of
-// `state.modalRows` rows (`#modal-table`). `state.wrap` (a style) wraps the
-// card in a box (`#wrap`): `{ overflowX: 'hidden' }` clips it sideways only
+// `state.modalRows` rows (`#modal-table`). The card is in a box (`#wrap`)
+// styled by `state.wrap` (also `show({ wrap })`, set before the table mounts): `{ overflowX: 'hidden' }` clips it sideways only
 // (its overflow-y computes to `auto`), `{ overflowY: 'scroll' }` makes it a
 // scroll box. `state.hang` (px) hangs an absolutely placed block that tall
 // below the wrapper's foot inside it, as an open menu does.
@@ -56,12 +56,10 @@ const content = () => [
       card({ flex: '1 1 auto', minWidth: 0 }),
       h('aside', { id: 'aside', style: { flex: 'none', width: '200px', height: `${state.aside}px`, background: 'var(--color-surface-1)' } }),
     ])
-    : state.wrap
-      ? h('div', { id: 'wrap', style: { position: 'relative', ...state.wrap } }, [
-        card(),
-        state.hang ? h('div', { id: 'hang', style: { position: 'absolute', left: 0, top: '100%', width: '200px', height: `${state.hang}px` } }) : null,
-      ])
-      : card(),
+    : h('div', { id: 'wrap', style: { position: 'relative', ...state.wrap } }, [
+      card(),
+      state.hang ? h('div', { id: 'hang', style: { position: 'absolute', left: 0, top: '100%', width: '200px', height: `${state.hang}px` } }) : null,
+    ]),
   h('div', { id: 'below', style: { height: `${state.below}px` } }),
   h(Modal, { show: state.modal, title: 'Pick a thing', 'onUpdate:show': (show) => { state.modal = show } }, () => h(DataTable, {
     id: 'modal-table',
@@ -82,15 +80,15 @@ const nav = [
 ]
 
 let app
-window.show = async ({ shell = false } = {}) => {
+window.show = async ({ shell = false, wrap = null, above = 200 } = {}) => {
   app?.unmount()
-  state.above = 200
+  state.above = above
   state.below = 0
   state.tableStyle = undefined
   state.aside = 0
   state.modal = false
   state.modalRows = 14
-  state.wrap = null
+  state.wrap = wrap
   state.hang = 0
   window.scrollTo(0, 0)
   app = shell
