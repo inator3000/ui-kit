@@ -413,3 +413,36 @@ test('restartOnRefusedCursor: false leaves a refused cursor to the page', async 
   assert.deepEqual(calls, [null, 'next', 'next'])
   assert.deepEqual(pager.items.value, ['first'])
 })
+
+test('a new reset starts over again from a cursor refused after an earlier start over', async () => {
+  const { calls, pager } = refusingListing([refused(), refused()])
+
+  await pager.reset()
+  await pager.append()
+  // A new search: what was refused before it no longer counts.
+  await pager.reset()
+  const result = await pager.append()
+
+  assert.equal(result.status, 'applied')
+  assert.deepEqual(calls, [null, 'next 1', null, null, 'next 3', null])
+  assert.equal(pager.loadMoreError.value, null)
+  assert.deepEqual(pager.items.value, ['first 4'])
+})
+
+test('a list paged on after starting over starts over again when a later cursor is refused', async () => {
+  const { calls, pager } = refusingListing([
+    refused(),
+    { items: ['second'], next_cursor: 'next 2b', has_more: true },
+    refused(),
+  ])
+
+  await pager.reset()
+  await pager.append()
+  assert.equal((await pager.append()).status, 'applied')
+  const result = await pager.append()
+
+  assert.equal(result.status, 'applied')
+  assert.deepEqual(calls, [null, 'next 1', null, 'next 2', 'next 2b', null])
+  assert.equal(pager.loadMoreError.value, null)
+  assert.deepEqual(pager.items.value, ['first 3'])
+})
