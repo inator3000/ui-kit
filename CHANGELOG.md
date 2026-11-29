@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.44.1 — 2026-11-29
+
+A patch release: the mark a settings link puts on its setting shows its
+ring on all four sides.
+
+### Fixed
+
+- v2 `SettingsDialog`: the setting a settings link opens
+  (`#time-zone`, `settingsLink`) is marked for a moment with a wash and
+  a 2px ring. The ring was drawn around the row, and a row lies edge to
+  edge in its `SettingsGroup`'s frame, which clips what passes its
+  border (for its rounded corners): the ring lost its left and right
+  sides, and a first or last row its top or bottom too. It is drawn
+  inside the row now.
+
 ## 2.44.0 — 2026-11-29
 
 A minor release: a `stickyHeader` `DataTable` ends inside the window. Its

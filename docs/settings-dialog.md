@@ -307,7 +307,7 @@ brand wash and a 2px ring that fade; the wash stands still under reduced
 motion) and focuses
 its first control, or the row itself when it has none. The same on a phone,
 in the sheet. A new link while one is waiting wins. The ring is drawn
-inside the row (2.43.2): a row lies edge to edge in its group's frame,
+inside the row (2.44.1): a row lies edge to edge in its group's frame,
 which clips what passes its border, so a ring around it lost its sides.
 
 List a page's settings in its section's `anchors` so the dialog's search
