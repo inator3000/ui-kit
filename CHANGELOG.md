@@ -20,6 +20,11 @@ A minor release: a table's load-more can sit inside the table.
   table instead and drop that `AutoLoadMore` (thinginator3000's Things
   table). The keys over the rows load the next page as before:
   a move that brings the end into view asks for it.
+- v2 `DataTable` `loadMore` (`DataTableLoadMore`): the load-more row's
+  `label`, `loadingLabel`, `retryLabel` and `aheadPx`, as `AutoLoadMore`
+  takes them. The row measures again whenever the table's box changes
+  size, so a table mounted hidden and shown later asks for the next page
+  as its end nears, with no `check()` to call.
 
 ## 2.45.2 — 2026-11-29
 

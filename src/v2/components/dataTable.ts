@@ -2,6 +2,18 @@
 export type DataTableSortDirection = 'asc' | 'desc'
 
 /** The column a `DataTable` is sorted by, and which way. */
+/** A `DataTable`'s load-more row (`loadMore`): `AutoLoadMore`'s words and look-ahead. */
+export interface DataTableLoadMore {
+  /** The keyboard's button for the next page; "Load more". */
+  label?: string
+  /** What shows while a page loads; "Loading more…". */
+  loadingLabel?: string
+  /** The button after a failed page; "Try again". */
+  retryLabel?: string
+  /** How far below the box's foot the rows' end may be when the next page is asked for; 600. */
+  aheadPx?: number
+}
+
 export interface DataTableSort {
   key: string
   direction: DataTableSortDirection

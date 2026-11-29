@@ -93,7 +93,7 @@
         <tr>
           <td class="ik-data-table__more-cell" :colspan="span">
             <div class="ik-data-table__more-box">
-              <AutoLoadMore :pager="pager" />
+              <AutoLoadMore ref="more" :pager="pager" v-bind="loadMore" />
             </div>
           </td>
         </tr>
@@ -162,13 +162,15 @@
 // the card would load every page at once), and "Loading more…" or the
 // failure with "Try again" shows in that row, across the box's width and
 // held at its left while the table scrolls sideways. Past the last page
-// the row takes no room.
+// the row takes no room. `loadMore` words it (`AutoLoadMore`'s labels and
+// `aheadPx`); it measures again as the box changes size (a table shown
+// after it mounted hidden), so there is no `check()` to call.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
 import type { PageAutoLoadPager } from '../composables/usePageAutoLoad'
 import AutoLoadMore from './AutoLoadMore.vue'
 import Checkbox from './Checkbox.vue'
-import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort, type DataTableSortDirection } from './dataTable'
+import { isEmptyCell, nextSort, type DataTableColumn, type DataTableLoadMore, type DataTableSort, type DataTableSortDirection } from './dataTable'
 
 // The least a box fitted to the page may be; with less room it stays a
 // screen tall and the page scrolls to it.
@@ -326,6 +328,12 @@ const props = withDefaults(defineProps<{
    * `stickyHeader`), and says "Loading more…" or the failure with "Try again".
    */
   pager?: PageAutoLoadPager | null
+  /**
+   * The load-more row's words and look-ahead, as `AutoLoadMore` takes them:
+   * `label` ("Load more"), `loadingLabel` ("Loading more…"), `retryLabel`
+   * ("Try again"), `aheadPx` (600).
+   */
+  loadMore?: DataTableLoadMore
 }>(), {
   rowKey: undefined,
   value: undefined,
@@ -345,6 +353,7 @@ const props = withDefaults(defineProps<{
   selectAllLabel: 'Select all',
   thenByLabel: (direction: DataTableSortDirection) => `then by, ${direction === 'asc' ? 'ascending' : 'descending'}`,
   pager: null,
+  loadMore: undefined,
 })
 const emit = defineEmits<{ 'update:sort': [sort: DataTableSort] }>()
 defineSlots<{
@@ -354,6 +363,7 @@ defineSlots<{
 defineOptions({ inheritAttrs: false })
 
 const region = ref<HTMLElement | null>(null)
+const more = ref<{ check: () => void } | null>(null)
 const table = ref<HTMLElement | null>(null)
 const scrolls = ref(false)
 const scrolledX = ref(false)
@@ -400,6 +410,10 @@ function measure() {
   const y = Math.max(0, element.offsetWidth - element.clientWidth)
   if (bars.value.x !== x || bars.value.y !== y) bars.value = { x, y }
   if (boxWidth.value !== element.clientWidth) boxWidth.value = element.clientWidth
+  // The box changed size (shown after it mounted hidden, fitted to the
+  // page): the rows may scroll in it now, so the load-more row measures
+  // which box it scrolls in again, and asks if its end is within reach.
+  more.value?.check()
   const headTall = props.stickyHeader ? Math.ceil(table.value?.querySelector(':scope > thead')?.getBoundingClientRect().height ?? 0) : 0
   if (headHeight.value !== headTall) headHeight.value = headTall
   onScroll()
