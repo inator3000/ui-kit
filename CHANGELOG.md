@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 2.46.0 — 2026-11-29
+
+A minor release: a table's load-more can sit inside the table.
+
+### Added
+
+- v2 `DataTable` `pager` (what `AutoLoadMore` takes, `useCursorPager`'s
+  result fits): the list's load-more is a last row inside the table. The
+  next page is asked for as the rows' end nears the foot of the box they
+  scroll in (the table's own with `stickyHeader`), and "Loading more…", or
+  the failure with "Try again", shows in that row, across the box's width
+  and held at its left while the table scrolls sideways. Past the last
+  page the row takes no room. A fitted table's box is always on screen,
+  so an `AutoLoadMore` under its card asked for every page right after
+  opening, with "Loading more…" under the card; pass the pager to the
+  table instead and drop that `AutoLoadMore` (thinginator3000's Things
+  table). The keys over the rows load the next page as before:
+  a move that brings the end into view asks for it.
+
 ## 2.45.2 — 2026-11-29
 
 A patch release: a table fitted to the page ends one card gap above the
