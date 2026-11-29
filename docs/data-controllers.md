@@ -177,6 +177,14 @@ watch(filters, () => void monitorsPager.reset())
 The API adapter above is illustrative: keep the real endpoint signature and
 filter serialization in the application.
 
+Reset the pager whenever what the list finds changes (its query, filters or
+order), so that no cursor of the old listing is sent with the new one. A next
+page whose cursor the server still refuses (400 with backend-kit's
+`invalid_cursor` or a `cursor_*` code) starts the list over from its first
+page by itself, once; refused again, `loadMoreError` says so and `append()`
+("Try again") starts over rather than send that cursor again. Pass
+`restartOnRefusedCursor: false` to handle a refused cursor yourself.
+
 When an endpoint returns page-level metadata, pass the concrete page type as
 the second generic. The fetcher and every applied result retain that subtype:
 

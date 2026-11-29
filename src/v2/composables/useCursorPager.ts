@@ -8,7 +8,7 @@ import {
   type ComputedRef,
   type Ref,
 } from 'vue'
-import { isNetworkFailure, UNREACHABLE_MESSAGE } from '../api/errors'
+import { apiErrorCode, hasApiStatus, isNetworkFailure, UNREACHABLE_MESSAGE } from '../api/errors'
 
 export interface CursorPage<T> {
   items: readonly T[]
@@ -38,6 +38,15 @@ export interface CursorPagerOptions<
   ) => PromiseLike<TPage>
   mergeItems?: (current: readonly T[], incoming: readonly T[]) => readonly T[]
   errorMessage?: (error: unknown, phase: CursorPagerPhase) => string
+  /**
+   * A next page the server refuses its cursor for (400 with backend-kit's
+   * `invalid_cursor` or a `cursor_*` code: the cursor is of another listing,
+   * its query, sort or version) starts the list over from its first page,
+   * once; refused again, the error is shown, and "Try again" starts over
+   * rather than send that cursor again. Default `true`; `false` leaves the
+   * refused cursor in place, failed like any other next page.
+   */
+  restartOnRefusedCursor?: boolean
 }
 
 export type CursorPagerSkipReason = 'busy' | 'complete' | 'missing-cursor'
@@ -81,6 +90,13 @@ function defaultErrorMessage(error: unknown, phase: CursorPagerPhase): string {
   return phase === 'reset' ? 'Could not load items' : 'Could not load more items'
 }
 
+// backend-kit's `CURSOR_ERROR_CODES`: a cursor sent again is refused again.
+const REFUSED_CURSOR_CODE = /^(?:invalid_cursor|cursor_[a-z_]+)$/
+
+function isRefusedCursor(error: unknown): boolean {
+  return hasApiStatus(error, 400) && REFUSED_CURSOR_CODE.test(apiErrorCode(error) ?? '')
+}
+
 function repeatedCursorError(cursor: string | null): Error {
   const detail = cursor ? ` "${cursor}"` : ''
   return new Error(`Invalid cursor page: has_more requires a new next_cursor${detail}`)
@@ -102,6 +118,11 @@ export function useCursorPager<
   const seenCursors = new Set<string>()
   const mergeItems = options.mergeItems ?? defaultMergeItems<T>
   const formatError = options.errorMessage ?? defaultErrorMessage
+  const restartOnRefusedCursor = options.restartOnRefusedCursor ?? true
+  // The cursor the server last refused (never sent again), and whether the
+  // list has started over for one since a page was last added.
+  let refusedCursor: string | null = null
+  let restarted = false
 
   let generation = 0
   let resetController: AbortController | null = null
@@ -141,7 +162,13 @@ export function useCursorPager<
     return cursor
   }
 
-  async function reset(): Promise<CursorPagerResult<T, TPage>> {
+  function reset(): Promise<CursorPagerResult<T, TPage>> {
+    restarted = false
+    return firstPage()
+  }
+
+  async function firstPage(): Promise<CursorPagerResult<T, TPage>> {
+    refusedCursor = null
     const requestGeneration = invalidateRequests()
     const controller = new AbortController()
     resetController = controller
@@ -196,6 +223,8 @@ export function useCursorPager<
     if (!cursor) {
       return Promise.resolve({ status: 'skipped', reason: 'missing-cursor' })
     }
+    // Refused once, refused again: the next page is the first one.
+    if (cursor === refusedCursor) return firstPage()
 
     const requestGeneration = generation
     const controller = new AbortController()
@@ -228,10 +257,19 @@ export function useCursorPager<
           total.value = page.total
         }
         if (followingCursor) seenCursors.add(followingCursor)
+        restarted = false
         return { status: 'applied', page }
       })
-      .catch((error): CursorPagerResult<T, TPage> => {
+      .catch((error): CursorPagerResult<T, TPage> | Promise<CursorPagerResult<T, TPage>> => {
         if (requestGeneration !== generation) return { status: 'stale' }
+        if (restartOnRefusedCursor && isRefusedCursor(error)) {
+          refusedCursor = cursor
+          if (!restarted) {
+            restarted = true
+            loadingMore.value = false
+            return firstPage()
+          }
+        }
         loadMoreError.value = errorText(error, 'append')
         return { status: 'failed', error }
       })
@@ -249,6 +287,8 @@ export function useCursorPager<
 
   function clear(): void {
     invalidateRequests()
+    refusedCursor = null
+    restarted = false
     seenCursors.clear()
     items.value = []
     loaded.value = false

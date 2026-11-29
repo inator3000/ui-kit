@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- `useCursorPager`: a next page whose cursor the server refuses (400 with
+  backend-kit's `invalid_cursor` or a `cursor_*` code, a cursor of another
+  listing) starts the list over from its first page, once, instead of
+  showing an error that "Try again" could not get past: it sent the same
+  cursor again. Refused again, the error is shown and "Try again" starts
+  over. `restartOnRefusedCursor: false` keeps the old behaviour.
+
 ## 2.44.1 — 2026-11-29
 
 A patch release: the mark a settings link puts on its setting shows its

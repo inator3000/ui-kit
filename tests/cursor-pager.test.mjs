@@ -10,6 +10,7 @@ const vite = await createServer({
   logLevel: 'silent',
 })
 const { useCursorPager } = await vite.ssrLoadModule('/src/v2/composables/useCursorPager.ts')
+const { ApiError } = await vite.ssrLoadModule('/src/v2/api/error.ts')
 after(() => vite.close())
 
 const deferred = () => {
@@ -318,4 +319,97 @@ test('useCursorPager words a failed request without the browser\'s text', async 
   })
   await pager.reset()
   assert.equal(pager.loadError.value, 'Couldn’t reach the service. Check the connection and try again.')
+})
+
+// backend-kit's answer to a cursor of another listing: 400 with a `cursor_*` code.
+const refused = (code = 'cursor_query_mismatch', status = 400) => {
+  const detail = { code, message: 'The page cursor is invalid or belongs to another listing' }
+  return new ApiError(new Response(null, { status }), detail.message, { detail }, 'GET')
+}
+
+// A listing whose first page names a new cursor each time and whose next pages
+// are answered by `answers` in turn.
+const refusingListing = (answers) => {
+  const calls = []
+  let firsts = 0
+  const pager = useCursorPager({
+    fetchPage(cursor) {
+      calls.push(cursor)
+      if (cursor === null) {
+        firsts += 1
+        return Promise.resolve({ items: [`first ${firsts}`], next_cursor: `next ${firsts}`, has_more: true })
+      }
+      const answer = answers.shift()
+      return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)
+    },
+  })
+  return { calls, pager }
+}
+
+test('a page cursor the server refuses starts the list over from its first page', async () => {
+  const { calls, pager } = refusingListing([refused(), { items: ['second'], next_cursor: null, has_more: false }])
+
+  await pager.reset()
+  const result = await pager.append()
+
+  assert.equal(result.status, 'applied')
+  assert.deepEqual(calls, [null, 'next 1', null])
+  assert.deepEqual(pager.items.value, ['first 2'])
+  assert.equal(pager.loadMoreError.value, null)
+  assert.equal(pager.loadError.value, null)
+  assert.equal(pager.nextCursor.value, 'next 2')
+  assert.equal(pager.canAppend.value, true)
+
+  assert.equal((await pager.append()).status, 'applied')
+  assert.deepEqual(pager.items.value, ['first 2', 'second'])
+})
+
+test('a list refused its cursor again says so once, and Try again starts it over', async () => {
+  const { calls, pager } = refusingListing([refused(), refused('cursor_sort_mismatch')])
+
+  await pager.reset()
+  await pager.append()
+  const again = await pager.append()
+
+  // Started over once, not round and round.
+  assert.equal(again.status, 'failed')
+  assert.deepEqual(calls, [null, 'next 1', null, 'next 2'])
+  assert.equal(pager.loadMoreError.value, 'The page cursor is invalid or belongs to another listing')
+  assert.deepEqual(pager.items.value, ['first 2'])
+
+  // The refused cursor is never sent again: trying again is a first page.
+  await pager.append()
+  assert.deepEqual(calls, [null, 'next 1', null, 'next 2', null])
+  assert.deepEqual(pager.items.value, ['first 3'])
+  assert.equal(pager.loadMoreError.value, null)
+})
+
+test('a failure that is not a refused cursor keeps the list and its cursor', async () => {
+  for (const failure of [refused('query_invalid', 422), refused('internal', 500), refused('not_found', 400)]) {
+    const { calls, pager } = refusingListing([failure])
+    await pager.reset()
+    const result = await pager.append()
+    assert.equal(result.status, 'failed')
+    assert.deepEqual(calls, [null, 'next 1'])
+    assert.deepEqual(pager.items.value, ['first 1'])
+    assert.equal(pager.nextCursor.value, 'next 1')
+  }
+})
+
+test('restartOnRefusedCursor: false leaves a refused cursor to the page', async () => {
+  const calls = []
+  const pager = useCursorPager({
+    restartOnRefusedCursor: false,
+    fetchPage(cursor) {
+      calls.push(cursor)
+      return cursor === null
+        ? Promise.resolve({ items: ['first'], next_cursor: 'next', has_more: true })
+        : Promise.reject(refused())
+    },
+  })
+  await pager.reset()
+  assert.equal((await pager.append()).status, 'failed')
+  await pager.append()
+  assert.deepEqual(calls, [null, 'next', 'next'])
+  assert.deepEqual(pager.items.value, ['first'])
 })
