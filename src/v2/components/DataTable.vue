@@ -87,6 +87,17 @@
           </td>
         </tr>
       </tbody>
+      <!-- The next page of rows (`pager`): asked for as the rows' end nears
+           the box's foot, said in a last row of its own, held at the box's left. -->
+      <tbody v-if="pager" class="ik-data-table__more">
+        <tr>
+          <td class="ik-data-table__more-cell" :colspan="span">
+            <div class="ik-data-table__more-box">
+              <AutoLoadMore :pager="pager" />
+            </div>
+          </td>
+        </tr>
+      </tbody>
     </table>
   </div>
   </div>
@@ -143,8 +154,19 @@
 // `- 150px` on a phone) and the page scrolls to it as before; an app's
 // `--ik-data-table-max-height` sets the box itself. The root's attributes
 // (an `id`, a `class`) land on the scrolling region.
+//
+// `pager` (what `AutoLoadMore` takes) puts the list's load-more in a last
+// row inside the table, not under its card: the next page is asked for as
+// the rows' end nears the foot of the box they scroll in (the table's own
+// with `stickyHeader`; fitted, the box is always on screen, so a row under
+// the card would load every page at once), and "Loading more…" or the
+// failure with "Try again" shows in that row, across the box's width and
+// held at its left while the table scrolls sideways. Past the last page
+// the row takes no room.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
+import type { PageAutoLoadPager } from '../composables/usePageAutoLoad'
+import AutoLoadMore from './AutoLoadMore.vue'
 import Checkbox from './Checkbox.vue'
 import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort, type DataTableSortDirection } from './dataTable'
 
@@ -297,6 +319,13 @@ const props = withDefaults(defineProps<{
   selectAllLabel?: string
   /** What a later sort's header button tells a screen reader, by its direction. */
   thenByLabel?: (direction: DataTableSortDirection) => string
+  /**
+   * The rows' pager (`useCursorPager`'s result, or anything `AutoLoadMore`
+   * takes): a last row inside the table loads the next page as the rows'
+   * end nears the foot of the box they scroll in (the table's own with
+   * `stickyHeader`), and says "Loading more…" or the failure with "Try again".
+   */
+  pager?: PageAutoLoadPager | null
 }>(), {
   rowKey: undefined,
   value: undefined,
@@ -315,6 +344,7 @@ const props = withDefaults(defineProps<{
   pickLabel: 'Select',
   selectAllLabel: 'Select all',
   thenByLabel: (direction: DataTableSortDirection) => `then by, ${direction === 'asc' ? 'ascending' : 'descending'}`,
+  pager: null,
 })
 const emit = defineEmits<{ 'update:sort': [sort: DataTableSort] }>()
 defineSlots<{
@@ -336,6 +366,10 @@ const held = ref(Math.min(wanted.value, 1))
 const lefts = ref<number[]>([])
 // The scrollbars' room, kept clear of the fade.
 const bars = ref({ x: 0, y: 0 })
+// The box's inner width: the load-more row's content spans it, not the table's width.
+const boxWidth = ref(0)
+// The load-more row's one cell spans every column, the check column's too.
+const span = computed(() => props.columns.length + (props.selection ? 1 : 0))
 // The held header's height (`stickyHeader`): a row brought into view (a
 // list's keys, a Tab) keeps that much clear above it, below the header.
 const headHeight = ref(0)
@@ -365,6 +399,7 @@ function measure() {
   const x = Math.max(0, element.offsetHeight - element.clientHeight)
   const y = Math.max(0, element.offsetWidth - element.clientWidth)
   if (bars.value.x !== x || bars.value.y !== y) bars.value = { x, y }
+  if (boxWidth.value !== element.clientWidth) boxWidth.value = element.clientWidth
   const headTall = props.stickyHeader ? Math.ceil(table.value?.querySelector(':scope > thead')?.getBoundingClientRect().height ?? 0) : 0
   if (headHeight.value !== headTall) headHeight.value = headTall
   onScroll()
@@ -502,6 +537,7 @@ const frameStyle = computed(() => ({
   '--ik-data-table-bar-x': `${bars.value.x}px`,
   '--ik-data-table-bar-y': `${bars.value.y}px`,
   '--ik-data-table-head-height': `${headHeight.value}px`,
+  ...(boxWidth.value ? { '--ik-data-table-box-width': `${boxWidth.value}px` } : {}),
   ...(fitHeight.value === null ? {} : { '--ik-data-table-fit-height': `${fitHeight.value}px` }),
 }))
 
@@ -768,6 +804,28 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
    cell itself takes the focus. */
 .ik-data-table--bounded tbody * {
   scroll-margin-top: calc(var(--ik-data-table-head-height, 0px) + 4px);
+}
+
+/* The load-more row: nothing while idle past the last page (AutoLoadMore
+   hides itself), else a line above it and its words in the middle of the
+   box, held there while the table scrolls sideways. */
+.ik-data-table__more-cell {
+  padding: 0;
+  border: 0;
+  background: var(--ik-data-table-background);
+}
+
+.ik-data-table__more-cell:has(.ik-auto-load--shown) {
+  border-top: 1px solid var(--color-border);
+}
+
+.ik-data-table__more-box {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--ik-data-table-box-width, 100%);
+  max-width: 100vw;
+  padding: 0 12px;
 }
 
 @media (max-width: 640px) {
