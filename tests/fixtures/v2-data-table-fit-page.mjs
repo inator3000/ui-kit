@@ -11,13 +11,15 @@
 // styled by `state.wrap` (also `show({ wrap })`, set before the table mounts)
 // and classed by `state.wrapClass` (`wrap-668`: 668px tall, scrolling): `{ overflowX: 'hidden' }` clips it sideways only
 // (its overflow-y computes to `auto`), `{ overflowY: 'scroll' }` makes it a
-// scroll box. `state.hang` (px) hangs an absolutely placed block that tall
+// scroll box. In the app the page has a header with its action (a
+// floating button on a phone) and an idle load-more row after the card.
+// `state.hang` (px) hangs an absolutely placed block that tall
 // below the wrapper's foot inside it, as an open menu does.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
 import { NConfigProvider, darkTheme } from 'naive-ui'
 import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { AppScaffold, Card, DataTable, Modal, PageShell, menuItem, navIcons } from '../../dist/v2.js'
+import { AppScaffold, AutoLoadMore, Card, DataTable, Modal, PageAction, PageHeader, PageShell, menuItem, navIcons } from '../../dist/v2.js'
 
 const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const keys = ['name', 'class', 'place', 'status', 'maker', 'model', 'part', 'power', 'link', 'price', 'bought', 'warranty']
@@ -66,7 +68,7 @@ const content = () => [
       card(),
       state.hang ? h('div', { id: 'hang', style: { position: 'absolute', left: 0, top: '100%', width: '200px', height: `${state.hang}px` } }) : null,
     ]),
-  h('div', { id: 'below', style: { height: `${state.below}px` } }),
+  state.below ? h('div', { id: 'below', style: { height: `${state.below}px` } }) : null,
   h(Modal, { show: state.modal, title: 'Pick a thing', 'onUpdate:show': (show) => { state.modal = show } }, () => h(DataTable, {
     id: 'modal-table',
     ariaLabel: 'Pick',
@@ -77,7 +79,19 @@ const content = () => [
   })),
 ]
 
-const Page = { render: () => h(PageShell, null, { default: content }) }
+// In the app the page is laid out as thinginator's Things: a header with
+// the page's one action (a floating button on a phone), the table's card,
+// then the list's load-more row, idle past the last page.
+const pager = { hasMore: false, canAppend: false, loadingMore: false, loadMoreError: '', append() {} }
+const Page = {
+  render: () => h(PageShell, null, {
+    default: () => [
+      h(PageHeader, { title: 'Things' }, { actions: () => h(PageAction, { label: 'Add thing' }) }),
+      ...content(),
+      h(AutoLoadMore, { pager }),
+    ],
+  }),
+}
 const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/:rest(.*)*', component: Page }] })
 const nav = [
   menuItem('Dashboard', '/', navIcons.dashboard, { phoneTab: true }),

@@ -39,7 +39,8 @@ const read = page => page.evaluate(() => {
     pageScroll: scroller.scrollHeight - scroller.clientHeight,
     rowsScroll: table.scrollHeight - table.clientHeight,
     sideways: table.scrollWidth > table.clientWidth,
-    belowBottom: document.querySelector('#below').getBoundingClientRect().bottom,
+    belowBottom: document.querySelector('#below')?.getBoundingClientRect().bottom,
+    cardBottom: document.querySelector('#card').getBoundingClientRect().bottom,
   }
 })
 
@@ -71,6 +72,57 @@ test('on a 390px phone the table ends above the floating tab bar, with no page s
   fits(at, 'app 390×844')
   await show(phone, false)
   fits(await read(phone), 'page 390×844')
+})
+
+// Misaka 2026-11-29: the fitted table's card ended ~80px above the window's
+// foot, an empty band under it (the page's bottom space, the pane's
+// padding and the gap above an idle load-more row). The card now ends with
+// one card gap under it, as between two cards; on a phone just above the
+// tab bar by as much, the page's floating button over the table's foot and
+// the last rows scrolling out from under it inside the table.
+const fitTight = (at, what) => {
+  const gap = at.end - at.cardBottom
+  assert.ok(gap <= 24 && gap >= 8, `${what}: ${gap}px between the card's foot and the visible foot`)
+}
+
+test('in the app on a desktop the fitted table\'s card ends one card gap above the pane\'s foot', { skip }, async () => {
+  try {
+    for (const [width, height] of [[1280, 900], [1200, 720]]) {
+      await desktop.setViewportSize({ width, height })
+      await show(desktop, true)
+      const at = await read(desktop)
+      fits(at, `app ${width}×${height}`)
+      fitTight(at, `app ${width}×${height}`)
+    }
+  } finally {
+    await desktop.setViewportSize({ width: 1280, height: 900 })
+  }
+})
+
+test('on a phone the fitted table\'s card ends one card gap above the tab bar, its last row clear of the floating button', { skip }, async () => {
+  await show(phone, true)
+  const at = await read(phone)
+  fits(at, 'app 390×844')
+  fitTight(at, 'app 390×844')
+  const clear = await phone.evaluate(() => {
+    const table = document.querySelector('#table')
+    table.scrollTop = table.scrollHeight
+    const button = document.querySelector('.ik-page-action--floating')
+    const rows = table.querySelectorAll('tbody tr')
+    return { buttonTop: button?.getBoundingClientRect().top, lastBottom: rows[rows.length - 1].getBoundingClientRect().bottom }
+  })
+  assert.ok(clear.buttonTop !== undefined, 'the page\'s floating button is shown')
+  assert.ok(clear.lastBottom <= clear.buttonTop, `scrolled to the end, the last row (to ${clear.lastBottom}) is clear of the button (from ${clear.buttonTop})`)
+})
+
+test('a table too tall to fit keeps the page\'s bottom space under its card', { skip }, async () => {
+  await show(desktop, true, { above: 760 })
+  const end = await desktop.evaluate(() => {
+    const pane = document.querySelector('.ik-app__scroll')
+    pane.scrollTop = pane.scrollHeight
+    return pane.getBoundingClientRect().bottom - document.querySelector('#card').getBoundingClientRect().bottom
+  })
+  assert.ok(end >= 48, `scrolled to the page's end, ${end}px under the card`)
 })
 
 test('a window made shorter or taller refits the table to it', { skip }, async () => {
