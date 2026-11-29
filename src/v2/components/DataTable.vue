@@ -148,6 +148,8 @@ import { isEmptyCell, nextSort, type DataTableColumn, type DataTableSort, type D
 // screen tall and the page scrolls to it.
 const FIT_MIN = 240
 const SCROLLING = new Set(['auto', 'scroll', 'overlay'])
+// How much taller the frame is made for a moment to see if a box grows with it.
+const PROBE = 100_000
 // The kit app's panes a page scrolls in (AppScaffold's), as tall as the window less its bars.
 const PANES = '.ik-app__scroll, .ik-app-public'
 const px = (value: string) => Number.parseFloat(value) || 0
@@ -162,20 +164,21 @@ interface FitPlace {
 }
 
 /**
- * Does `box` scroll up and down: has it scrolled, or does its flow (not an
- * absolutely placed menu hanging below it) run past its foot? A box of its
- * content's height never does; a fixed-height one does once it is full.
+ * Does `box` grow with what is in it? The frame is made `PROBE` px taller
+ * for a moment and the box measured: one of its content's height (a
+ * wrapper that only clips sideways) grows by as much; one with a height or
+ * a max-height of its own, or held by its parent (a flex column), does not
+ * and scrolls instead. The answer is the same whatever height the table has
+ * now, so it never flips with the fit. Both reads are in one task, before
+ * any paint or scroll anchoring: nothing on screen moves.
  */
-function scrollsDown(box: HTMLElement, style: CSSStyleDeclaration): boolean {
-  if (box.scrollTop > 0) return true
-  const rect = box.getBoundingClientRect()
-  const foot = rect.top + box.clientTop + box.clientHeight - px(style.paddingBottom)
-  for (const child of box.children) {
-    const childStyle = getComputedStyle(child)
-    if (childStyle.display === 'none' || childStyle.position === 'absolute' || childStyle.position === 'fixed') continue
-    if (child.getBoundingClientRect().bottom + px(childStyle.marginBottom) > foot + 1) return true
-  }
-  return false
+function growsWithContent(box: HTMLElement, frame: HTMLElement): boolean {
+  const before = box.getBoundingClientRect().height
+  const was = frame.style.minHeight
+  frame.style.minHeight = `${frame.getBoundingClientRect().height + PROBE}px`
+  const after = box.getBoundingClientRect().height
+  frame.style.minHeight = was
+  return after - before >= PROBE - 1
 }
 
 /**
@@ -190,20 +193,20 @@ function fitPlace(frame: HTMLElement): FitPlace {
   const chain: HTMLElement[] = [frame]
   let pane: HTMLElement | null = null
   for (let parent = frame.parentElement; parent; parent = parent.parentElement) {
-    // Not fitted, but the boxes walked so far stay watched: a change in them
-    // (rows, a box that stops scrolling) measures again.
-    if (parent.localName === 'dialog') return { watched: chain }
+    // In a dialog for good: nothing to watch.
+    if (parent.localName === 'dialog') return { watched: [] }
     const style = getComputedStyle(parent)
     if (parent !== document.body && parent !== document.documentElement && SCROLLING.has(style.overflowY)) {
       if (parent.matches(PANES)) {
         pane = parent
         break
       }
-      // A box that scrolls up and down (`overflow-y: scroll`, or full: a
-      // fixed height, a max-height reached). One that only clips sideways
-      // (`overflow-x: hidden` computes overflow-y to `auto`) grows with the
-      // page and is walked past, as is one not full yet.
-      if (style.overflowY === 'scroll' || scrollsDown(parent, style)) return { watched: [...chain, parent] }
+      // A box with a height of its own scrolls up and down: not fitted, but
+      // it and the boxes below it stay watched, so a change (its height let
+      // go) measures again. One that only clips sideways (`overflow-x:
+      // hidden` computes overflow-y to `auto`) grows with the page and is
+      // walked past.
+      if (!growsWithContent(parent, frame)) return { watched: [...chain, parent] }
     }
     chain.push(parent)
   }
@@ -336,6 +339,7 @@ let observer: ResizeObserver | null = null
 // The height the box fits the page with (`stickyHeader`), or none.
 const fitHeight = ref<number | null>(null)
 let fitObserver: ResizeObserver | null = null
+let fitStyles: MutationObserver | null = null
 let fitWatched: Element[] = []
 let fitFrame = 0
 
@@ -426,14 +430,21 @@ function fitSoon() {
 }
 
 // Watch the boxes whose size moves the table's top or what follows it: each
-// one from the table's frame up to the page, and the pane. Only a new set is
-// observed again (observing reports every box once).
+// one from the table's frame up to the page, and the pane; and their
+// `style` and `class`, which may make one a box of its own (a height set)
+// without changing its size. Not the frame's: the table sets those itself.
+// Only a new set is observed again (observing reports every box once).
 function watchFit(boxes: Element[]) {
   if (!fitObserver) return
   if (boxes.length === fitWatched.length && boxes.every((box, at) => box === fitWatched[at])) return
   fitObserver.disconnect()
+  fitStyles?.disconnect()
   fitWatched = boxes
-  for (const box of boxes) fitObserver.observe(box)
+  const frame = region.value?.parentElement
+  for (const box of boxes) {
+    fitObserver.observe(box)
+    if (box !== frame) fitStyles?.observe(box, { attributes: true, attributeFilter: ['style', 'class'] })
+  }
 }
 
 onMounted(() => {
@@ -442,6 +453,7 @@ onMounted(() => {
     observer = new ResizeObserver(() => measure())
     observe()
     fitObserver = new ResizeObserver(fitSoon)
+    if (typeof MutationObserver !== 'undefined') fitStyles = new MutationObserver(fitSoon)
   }
   fit()
   window.addEventListener('resize', fitSoon)
@@ -451,6 +463,8 @@ onBeforeUnmount(() => {
   observer?.disconnect()
   fitObserver?.disconnect()
   fitObserver = null
+  fitStyles?.disconnect()
+  fitStyles = null
   if (fitFrame) cancelAnimationFrame(fitFrame)
   window.removeEventListener('resize', fitSoon)
 })
