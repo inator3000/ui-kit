@@ -152,6 +152,32 @@ const SCROLLING = new Set(['auto', 'scroll', 'overlay'])
 const PANES = '.ik-app__scroll, .ik-app-public'
 const px = (value: string) => Number.parseFloat(value) || 0
 
+interface FitPlace {
+  /** The boxes whose size changes the fit. */
+  watched: Element[]
+  /** The pane the page scrolls in; `null`, the window. */
+  pane?: HTMLElement | null
+  /** How far the page goes on below a box ending at `bottom`; none, not fitted. */
+  after?: (bottom: number) => number
+}
+
+/**
+ * Does `box` scroll up and down: has it scrolled, or does its flow (not an
+ * absolutely placed menu hanging below it) run past its foot? A box of its
+ * content's height never does; a fixed-height one does once it is full.
+ */
+function scrollsDown(box: HTMLElement, style: CSSStyleDeclaration): boolean {
+  if (box.scrollTop > 0) return true
+  const rect = box.getBoundingClientRect()
+  const foot = rect.top + box.clientTop + box.clientHeight - px(style.paddingBottom)
+  for (const child of box.children) {
+    const childStyle = getComputedStyle(child)
+    if (childStyle.display === 'none' || childStyle.position === 'absolute' || childStyle.position === 'fixed') continue
+    if (child.getBoundingClientRect().bottom + px(childStyle.marginBottom) > foot + 1) return true
+  }
+  return false
+}
+
 /**
  * Where the table's frame sits on its page: the pane the page scrolls in
  * (`null`: the window), the boxes from the frame up to the page, and how far
@@ -160,11 +186,13 @@ const px = (value: string) => Number.parseFloat(value) || 0
  * sheet that grows with its rows) or a box that scrolls up and down (now, or
  * once it reaches its `max-height`): its height is its content's, no page's.
  */
-function fitPlace(frame: HTMLElement): { pane: HTMLElement | null; watched: Element[]; after: (bottom: number) => number } | null {
+function fitPlace(frame: HTMLElement): FitPlace {
   const chain: HTMLElement[] = [frame]
   let pane: HTMLElement | null = null
   for (let parent = frame.parentElement; parent; parent = parent.parentElement) {
-    if (parent.localName === 'dialog') return null
+    // Not fitted, but the boxes walked so far stay watched: a change in them
+    // (rows, a box that stops scrolling) measures again.
+    if (parent.localName === 'dialog') return { watched: chain }
     const style = getComputedStyle(parent)
     if (parent !== document.body && parent !== document.documentElement && SCROLLING.has(style.overflowY)) {
       if (parent.matches(PANES)) {
@@ -174,7 +202,7 @@ function fitPlace(frame: HTMLElement): { pane: HTMLElement | null; watched: Elem
       // A box that scrolls up and down, now or once it reaches its cap. One
       // that only clips sideways (`overflow-x: hidden` computes overflow-y
       // to `auto`) grows with the page and is walked past.
-      if (style.overflowY === 'scroll' || style.maxHeight !== 'none' || parent.scrollHeight - parent.clientHeight > 1) return null
+      if (style.overflowY === 'scroll' || style.maxHeight !== 'none' || scrollsDown(parent, style)) return { watched: [...chain, parent] }
     }
     chain.push(parent)
   }
@@ -365,15 +393,14 @@ function fit() {
   const element = region.value
   const frame = element?.parentElement
   const place = props.stickyHeader && element && frame ? fitPlace(frame) : null
-  if (!place || !element || !frame) {
+  watchFit(place?.watched ?? [])
+  if (!place?.after || !element) {
     if (fitHeight.value !== null) fitHeight.value = null
-    watchFit([])
     return
   }
-  watchFit(place.watched)
   const box = element.getBoundingClientRect()
   if (!box.height && !box.width) return
-  const { pane } = place
+  const pane = place.pane ?? null
   const top = pane
     ? box.top - pane.getBoundingClientRect().top - pane.clientTop + pane.scrollTop
     : box.top + window.scrollY
