@@ -156,19 +156,25 @@ const px = (value: string) => Number.parseFloat(value) || 0
  * Where the table's frame sits on its page: the pane the page scrolls in
  * (`null`: the window), the boxes from the frame up to the page, and how far
  * the page goes on below a box ending at `bottom` (what follows it at each
- * level, each parent's padding and border below). `null` inside a box of its
- * own that scrolls or a dialog (a dialog's body, a sheet that grows with its
- * rows): its height is its content's, no page's, overflowing yet or not.
+ * level, each parent's padding and border below). `null` inside a dialog (a
+ * sheet that grows with its rows) or a box that scrolls up and down (now, or
+ * once it reaches its `max-height`): its height is its content's, no page's.
  */
 function fitPlace(frame: HTMLElement): { pane: HTMLElement | null; watched: Element[]; after: (bottom: number) => number } | null {
   const chain: HTMLElement[] = [frame]
   let pane: HTMLElement | null = null
   for (let parent = frame.parentElement; parent; parent = parent.parentElement) {
     if (parent.localName === 'dialog') return null
-    if (parent !== document.body && parent !== document.documentElement && SCROLLING.has(getComputedStyle(parent).overflowY)) {
-      if (!parent.matches(PANES)) return null
-      pane = parent
-      break
+    const style = getComputedStyle(parent)
+    if (parent !== document.body && parent !== document.documentElement && SCROLLING.has(style.overflowY)) {
+      if (parent.matches(PANES)) {
+        pane = parent
+        break
+      }
+      // A box that scrolls up and down, now or once it reaches its cap. One
+      // that only clips sideways (`overflow-x: hidden` computes overflow-y
+      // to `auto`) grows with the page and is walked past.
+      if (style.overflowY === 'scroll' || style.maxHeight !== 'none' || parent.scrollHeight - parent.clientHeight > 1) return null
     }
     chain.push(parent)
   }
