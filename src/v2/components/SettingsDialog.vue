@@ -1188,7 +1188,10 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
 }
 
 /* The setting a settings link opened: marked for a moment, a brand wash
-   that fades (`settingsLink`). Without motion the wash stands, then goes. */
+   and a ring that fade (`settingsLink`). The ring is drawn inside the
+   setting: a row lies edge to edge in its group's frame, which clips what
+   passes its border, and a ring around the row lost its sides there.
+   Without motion the wash stands, then goes. */
 .ik-settings-anchor--flash {
   border-radius: 10px;
   animation: ik-settings-anchor-flash 1.6s ease-out;
@@ -1197,11 +1200,11 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
 @keyframes ik-settings-anchor-flash {
   0%, 35% {
     background-color: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 18%, transparent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
   }
   100% {
     background-color: transparent;
-    box-shadow: 0 0 0 2px transparent;
+    box-shadow: inset 0 0 0 2px transparent;
   }
 }
 

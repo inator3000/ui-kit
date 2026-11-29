@@ -121,6 +121,54 @@ test('desktop: Preferences is a section in the Account group; a link to its Time
   await page.close()
 })
 
+// The mark is a wash and a ring. A row lies edge to edge in its group's
+// frame, and the frame clips what passes its border (for its rounded
+// corners): a ring drawn outside the row lost its two sides (thinginator's
+// Time zone, 2026-11-29). Held while it is fully drawn and read from the
+// screen, the ring shows on all four sides, each well apart from the wash
+// inside it.
+test('desktop: the mark rings the setting on all four sides, inside its group\'s frame', { skip }, async () => {
+  const page = await open('/settings/preferences#time-zone')
+  assert.equal(await focusedAnchor(page), 'time-zone')
+  // The dialog's entrance (its panel scaling in) is over: the row is where the screen draws it.
+  await page.waitForFunction(() => !document.getAnimations().some(one => one instanceof CSSTransition))
+  const box = await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      if (animation.animationName !== 'ik-settings-anchor-flash') continue
+      animation.pause()
+      animation.currentTime = 200
+    }
+    const { x, y, width, height } = document.querySelector('[data-settings-anchor="time-zone"]').getBoundingClientRect()
+    return { x, y, width, height }
+  })
+  const clip = { x: Math.floor(box.x), y: Math.floor(box.y), width: Math.ceil(box.width) + 1, height: Math.ceil(box.height) + 1 }
+  const png = await page.screenshot({ clip })
+  const left = box.x - clip.x
+  const top = box.y - clip.y
+  const middle = Math.round(top + box.height / 2)
+  const points = {
+    wash: [Math.round(left + 6), middle],
+    left: [Math.round(left + 1), middle],
+    right: [Math.round(left + box.width - 2), middle],
+    top: [Math.round(left + 24), Math.round(top + 1)],
+    bottom: [Math.round(left + 24), Math.round(top + box.height - 2)],
+  }
+  const colours = await page.evaluate(async ({ data, points }) => {
+    const image = new Image()
+    image.src = `data:image/png;base64,${data}`
+    await image.decode()
+    const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height })
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0)
+    return Object.fromEntries(Object.entries(points).map(([name, [x, y]]) => [name, [...context.getImageData(x, y, 1, 1).data.slice(0, 3)]]))
+  }, { data: png.toString('base64'), points })
+  const apart = (one, other) => Math.hypot(...one.map((value, index) => value - other[index]))
+  for (const side of ['left', 'right', 'top', 'bottom']) {
+    assert.ok(apart(colours[side], colours.wash) >= 40, `the ring shows on the ${side}: ${colours[side]} against the wash ${colours.wash}`)
+  }
+  await page.close()
+})
+
 test('desktop: the search finds a date and time setting under Preferences, a link to it', { skip }, async () => {
   const page = await open('/settings/account')
   await page.locator('.ik-settings-dialog__search input').fill('time zone')
