@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 2.44.0 — 2026-11-29
+
+A minor release: a `stickyHeader` `DataTable` ends inside the window. Its
+foot, and its horizontal scrollbar with it, are on screen without scrolling
+the page first.
+
+### Changed
+
+- v2 `DataTable` with `stickyHeader`: the table's box is now as tall as the
+  page has room for, not a fixed `100dvh - 96px` wherever it starts. It
+  measures where it starts in the page (the kit app's pane, or the window)
+  and what comes after it (the card's foot, a load-more row, the room a
+  `SelectionBar` keeps, the page's bottom space, a phone's floating tab bar),
+  so the page has nothing left to scroll and the rows scroll inside the
+  table. It measures again when the window, the pane or anything around the
+  table changes height (a filter row, a selection bar). With less than
+  240px of room (a tall header on a short window), or inside a box of its
+  own that scrolls (a dialog's body), it keeps the old screen-tall box and
+  the page scrolls to it. An app's `--ik-data-table-max-height` still sets
+  the box and now wins from an ancestor too.
+
 ## 2.43.1 — 2026-11-29
 
 A patch release: the global search no longer leaves the ring on the
