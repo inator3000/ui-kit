@@ -134,8 +134,8 @@
 // to scroll and the box's foot, its horizontal scrollbar with it, is on
 // screen without a scroll. It is measured again as the window, the pane or
 // anything around the table changes size. With less than `FIT_MIN` left
-// (a tall header on a short window), or in a box of its own that scrolls
-// (a dialog's body), it stays at most a screen tall (`100dvh - 96px`,
+// (a tall header on a short window), or in a dialog or another box of
+// its own that scrolls, it stays at most a screen tall (`100dvh - 96px`,
 // `- 150px` on a phone) and the page scrolls to it as before; an app's
 // `--ik-data-table-max-height` sets the box itself. The root's attributes
 // (an `id`, a `class`) land on the scrolling region.
@@ -157,18 +157,18 @@ const px = (value: string) => Number.parseFloat(value) || 0
  * (`null`: the window), the boxes from the frame up to the page, and how far
  * the page goes on below a box ending at `bottom` (what follows it at each
  * level, each parent's padding and border below). `null` inside a box of its
- * own that scrolls (a dialog's body): its height is its content's, no page's.
+ * own that scrolls or a dialog (a dialog's body, a sheet that grows with its
+ * rows): its height is its content's, no page's, overflowing yet or not.
  */
 function fitPlace(frame: HTMLElement): { pane: HTMLElement | null; watched: Element[]; after: (bottom: number) => number } | null {
   const chain: HTMLElement[] = [frame]
   let pane: HTMLElement | null = null
   for (let parent = frame.parentElement; parent; parent = parent.parentElement) {
+    if (parent.localName === 'dialog') return null
     if (parent !== document.body && parent !== document.documentElement && SCROLLING.has(getComputedStyle(parent).overflowY)) {
-      if (parent.matches(PANES)) {
-        pane = parent
-        break
-      }
-      if (parent.scrollHeight - parent.clientHeight > 1) return null
+      if (!parent.matches(PANES)) return null
+      pane = parent
+      break
     }
     chain.push(parent)
   }
@@ -187,7 +187,11 @@ function fitPlace(frame: HTMLElement): { pane: HTMLElement | null; watched: Elem
           const style = getComputedStyle(next)
           // A bar fixed to the window keeps its room with a spacer in the flow (SelectionBar's).
           if (style.display === 'none' || style.position === 'fixed' || style.position === 'absolute') continue
-          end = Math.max(end, next.getBoundingClientRect().bottom + px(style.marginBottom))
+          const box = next.getBoundingClientRect()
+          // Below the box only: one beside it (a side panel in a row) ends where it
+          // ends whatever the table's height, and counting it would chase that height.
+          if (box.top < own - 0.5) continue
+          end = Math.max(end, box.bottom + px(style.marginBottom))
         }
         const parent = node.parentElement
         const parentStyle = parent ? getComputedStyle(parent) : null

@@ -18,8 +18,8 @@ the page first.
   so the page has nothing left to scroll and the rows scroll inside the
   table. It measures again when the window, the pane or anything around the
   table changes height (a filter row, a selection bar). With less than
-  240px of room (a tall header on a short window), or inside a box of its
-  own that scrolls (a dialog's body), it keeps the old screen-tall box and
+  240px of room (a tall header on a short window), or inside a dialog or
+  another box of its own that scrolls, it keeps the old screen-tall box and
   the page scrolls to it. An app's `--ik-data-table-max-height` still sets
   the box and now wins from an ancestor too.
 
