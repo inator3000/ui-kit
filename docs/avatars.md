@@ -20,6 +20,8 @@ const account = computed(() => auth.user && { name: auth.user.username, avatar: 
 // Settings → Account.
 const avatar = useAvatarUpload({ api: transport, onChange: () => auth.refreshMe() })
 // <SettingsAccountPage :user :avatar="avatar" :avatar-url="auth.user?.avatar ?? null" @avatar-changed="toast" />
+// With single sign-on (backend-kit 2.24.0, `avatar_me_extra(..., oidc=sso)`): where the picture came from.
+// <SettingsAccountPage … :avatar-source="auth.user?.avatar_source ?? null" :avatar-sso-label="auth.user?.avatar_sso_label ?? null" />
 
 // Members: `avatar` on each row, and the page's `avatars`.
 // <SettingsMembersPage :routes :workspace-name avatars />
@@ -59,8 +61,16 @@ not the place: `AccountAvatar` is always round (its `shape` is ignored), and an 
 
 ## Behaviour
 
-- **Upload picture** (or **Change**) opens the file picker for JPEG, PNG, WebP and AVIF. Another type or a file
-  over 10 MB is refused under the buttons, before anything is sent.
+- On Settings → Account the avatar is the button (`AccountAvatarMenu`): a pencil on its lower right corner, and a
+  click on either, or Enter, Space or ArrowDown, opens a menu (a sheet on a phone): **Upload photo** and, with a
+  picture, **Remove photo**. A picture single sign-on brought (`avatarSource` `"sso"`) says "Photo synced from
+  <`avatarSsoLabel`>" under the e-mail ("single sign-on" without a label), which the button's `aria-describedby`
+  names too, and its **Remove photo** is shown off with "Synced from <label>. Change it there, or upload your own.":
+  the next sign-in would bring it back. An upload always replaces it; removing that upload brings the synced picture
+  back at the next sign-in. After an upload or a removal the page takes the picture as uploaded (or gone) until
+  `avatarSource` changes.
+- **Upload picture** (or **Change**; **Upload photo** in the account's menu) opens the file picker for JPEG, PNG,
+  WebP and AVIF. Another type or a file over 10 MB is refused beside the controls, before anything is sent.
 - `AvatarCropDialog` shows the file whole with a square over it: drag it, drag a corner (the opposite one stays),
   or use the arrows, + and − (Shift for bigger steps). It stays inside the picture and at least 32 of its pixels.
   The keys are not written in the dialog; the square's accessible name tells a screen reader. Pressing the square,
@@ -69,7 +79,7 @@ not the place: `AccountAvatar` is always round (its `shape` is ignored), and an 
   28), all round, at full brightness.
 - **Save picture** sends the file and the square as fractions of the upright picture (`crop_x/y/w/h`); the backend
   cuts, re-encodes and strips it. A refusal stays in the dialog.
-- **Remove** removes it at once; the initials stand in again.
+- **Remove** (**Remove photo**) asks first, then removes it; the initials stand in again.
 - A picture's URL changes with the picture, so the image cache never shows an old one.
 
 ## Workspace avatars

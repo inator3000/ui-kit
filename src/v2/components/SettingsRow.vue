@@ -1,6 +1,9 @@
 <template>
   <Row :interactive="false" class="ik-settings-row" :class="`ik-settings-row--${layout}`" :data-settings-anchor="anchor || undefined">
-    <template v-if="$slots.icon" #leading>
+    <template v-if="$slots.leading" #leading>
+      <span class="ik-settings-row__leading"><slot name="leading" /></span>
+    </template>
+    <template v-else-if="$slots.icon" #leading>
       <span class="ik-settings-row__icon" aria-hidden="true"><slot name="icon" /></span>
     </template>
     <div class="ik-settings-row__copy">
@@ -31,7 +34,9 @@
 <script setup lang="ts">
 // One setting and its control, as a `Row` that only shows (no button, no
 // hover underlay): the name in bold with its `description` under it and a
-// `#meta` line in the monospace, a 34px `#icon` tile before them, and the
+// `#meta` line in the monospace, a 34px `#icon` tile before them (hidden
+// from screen readers; `#leading` instead holds a control there, such as
+// the account's avatar with its menu), and the
 // control at the row's end (`inline`, the default: a toggle, a select, a
 // short action) or under the copy, as wide as the row (`stacked`: a form,
 // a wide input). `controlId` makes the name a `<label for>` of the
@@ -70,6 +75,8 @@ defineSlots<{
   control?(): unknown
   /** A glyph in a 34px tile before the name. */
   icon?(): unknown
+  /** A control before the name in the icon's place, seen by screen readers (the account's avatar menu). */
+  leading?(): unknown
   label?(): unknown
   description?(): unknown
   /** A line of figures under the description, in the monospace. */
@@ -103,6 +110,15 @@ defineSlots<{
 .ik-settings-row__icon:has(> .ik-avatar) {
   border-color: transparent;
   background: none;
+}
+
+.ik-settings-row__leading {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  min-height: 34px;
 }
 
 .ik-settings-row__icon svg {

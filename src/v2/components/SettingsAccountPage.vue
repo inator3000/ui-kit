@@ -4,9 +4,25 @@
       <template #description>Your profile and how you sign in.</template>
     </SettingsHeadParts>
     <SettingsGroup title="Profile">
-      <SettingsRow :label="user.name" :description="user.email">
-        <template #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" tone="brand" /></template>
-        <AvatarField v-if="avatar" :upload="avatar" :url="avatarUrl" @changed="url => emit('avatarChanged', url)" />
+      <SettingsRow :label="user.name">
+        <template v-if="avatar" #leading>
+          <AccountAvatarMenu
+            v-model:problem="avatarProblem"
+            :upload="avatar"
+            :name="user.name"
+            :url="avatarUrl"
+            :source="source"
+            :sso-label="avatarSsoLabel"
+            :described-by="synced ? syncedId : ''"
+            @changed="changed"
+          />
+        </template>
+        <template v-else #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" tone="brand" /></template>
+        <template v-if="user.email || synced || avatarProblem" #description>
+          <span v-if="user.email" class="ik-settings-account__line">{{ user.email }}</span>
+          <span v-if="synced" :id="syncedId" class="ik-settings-account__line ik-settings-account__synced">Photo synced from {{ ssoName }}</span>
+          <span v-if="avatarProblem" class="ik-settings-account__line ik-settings-account__problem" role="alert">{{ avatarProblem }}</span>
+        </template>
       </SettingsRow>
       <!-- The application's own rows (a display name, a language): in the profile. -->
       <slot name="rows" />
@@ -38,18 +54,25 @@
 // (`createSsoRoutes`) the page has the Single sign-on group under it:
 // linked identities, Link / Unlink and Remove password
 // (`AccountSignInMethods`). With `avatar` (a `useAvatarUpload()`), the
-// profile row offers to upload, change and remove the picture (`avatarUrl`,
-// backend-kit `avatars`); `avatarChanged` says the new URL or `null`.
+// avatar is a button that opens a menu to upload or remove the picture
+// (`AccountAvatarMenu`; `avatarUrl`, backend-kit `avatars`);
+// `avatarChanged` says the new URL or `null`. A picture single sign-on
+// brought (`avatarSource` "sso", backend-kit 2.24.0 `/auth/me`
+// `avatar_source`, with `avatarSsoLabel` its `avatar_sso_label`) says so
+// under the e-mail ("Photo synced from Authentik") and cannot be removed
+// here; an upload replaces it. After an upload or a removal the page takes
+// the picture as uploaded (or gone) until `avatarSource` changes.
 // Without a picture the initials stand in. The Preferences group (date
 // format, clock, first day of the week, time zone) is there unless
 // `preferences` is false: the account's with backend-kit 2.8.0+, this
 // browser's before. The application's own preferences (`#preferences`,
 // SettingsRows) are rows of that group, after the kit's; with
 // `preferences` false they are the group's only rows.
+import { computed, ref, useId, watch } from 'vue'
 import type { PasswordChange } from '../composables/usePasswordChange'
 import type { SsoRoutes } from '../credentials/sso'
 import AccountAvatar from '../avatars/AccountAvatar.vue'
-import AvatarField from '../avatars/AvatarField.vue'
+import AccountAvatarMenu from '../avatars/AccountAvatarMenu.vue'
 import type { AvatarUpload } from '../avatars/avatars'
 import AccountSignInMethods from './AccountSignInMethods.vue'
 import DateTimePreferencesGroup from '../datetime/DateTimePreferencesGroup.vue'
@@ -60,7 +83,7 @@ import SettingsHeadParts from './SettingsHeadParts.vue'
 import SettingsRow from './SettingsRow.vue'
 import '../styles/settings-list.css'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   user: { name: string; email?: string }
   password?: PasswordChange
   /** The password dialog's "Also revoke all API tokens" switch; false for an application without API tokens. */
@@ -74,8 +97,35 @@ withDefaults(defineProps<{
   avatar?: AvatarUpload
   /** The current picture's URL (`/auth/me`'s `avatar`). */
   avatarUrl?: string | null
+  /** Where the picture came from (`/auth/me`'s `avatar_source`, backend-kit 2.24.0 with `oidc=`): `sso` marks it and keeps Remove off. */
+  avatarSource?: 'upload' | 'sso' | null
+  /** The sign-in provider's name (`/auth/me`'s `avatar_sso_label`): "Photo synced from <it>". */
+  avatarSsoLabel?: string | null
   /** The kit's date and time rows in the Preferences group; with `#preferences` the group stays, holding only the application's rows. */
   preferences?: boolean
-}>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account', avatar: undefined, avatarUrl: null, preferences: true })
+}>(), { sso: undefined, password: undefined, offerTokenRevocation: true, revokesTokens: false, title: 'Account', avatar: undefined, avatarUrl: null, avatarSource: null, avatarSsoLabel: null, preferences: true })
 const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }]; avatarChanged: [url: string | null] }>()
+
+const avatarProblem = ref('')
+const syncedId = useId()
+// Set by an upload or a removal here, until the application says again.
+const changedSource = ref<'upload' | null | undefined>(undefined)
+watch(() => props.avatarSource, () => { changedSource.value = undefined })
+const source = computed(() => changedSource.value === undefined ? props.avatarSource : changedSource.value)
+const synced = computed(() => props.avatarUrl != null && source.value === 'sso')
+const ssoName = computed(() => props.avatarSsoLabel || 'single sign-on')
+
+function changed(url: string | null) {
+  changedSource.value = url ? 'upload' : null
+  emit('avatarChanged', url)
+}
 </script>
+
+<style>
+.ik-settings-account__line { display: block; }
+.ik-settings-account__synced { font-size: 12.5px; }
+.ik-settings-account__problem {
+  font-size: 12.5px;
+  color: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback)));
+}
+</style>

@@ -91,7 +91,7 @@ async function mountAccount(props) {
   return app
 }
 
-test('Account: Change and Change password are soft; Remove, Unlink and the password Remove are quiet and red', async () => {
+test('Account: Change password is soft; Unlink and the password Remove are quiet and red', async () => {
   mounted = await mountAccount({
     user: { name: 'misaka', email: 'misaka@example.com' },
     password: usePasswordChange({ api: transport }),
@@ -100,9 +100,6 @@ test('Account: Change and Change password are soft; Remove, Unlink and the passw
     sso,
   })
 
-  const profile = row('misaka')
-  assert.equal(look(control('Change', profile)), 'soft neutral')
-  assert.equal(look(control('Remove', profile)), 'quiet danger')
   assert.equal(look(control('Change password', row('Password', 0))), 'soft neutral')
 
   assert.equal(look(control('Unlink', row('Authentik'))), 'quiet danger')

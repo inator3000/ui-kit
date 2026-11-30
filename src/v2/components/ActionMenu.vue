@@ -10,6 +10,7 @@
       :disabled="disabled"
       :icon-only="!label"
       :aria-label="label ? undefined : ariaLabel"
+      :aria-describedby="describedBy || undefined"
       :title="title || undefined"
       aria-haspopup="menu"
       :aria-expanded="shown"
@@ -223,6 +224,11 @@ const props = withDefaults(defineProps<{
   align?: 'start' | 'end'
   /** `round`: the button on a full radius (a ⋮ on a disc), as `Button`'s `shape`. */
   shape?: 'default' | 'round'
+  /**
+   * The id of text that says more about the button (`aria-describedby`):
+   * why a row of its menu is off, for a screen reader on the button.
+   */
+  describedBy?: string
 }>(), {
   ariaLabel: 'Actions',
   label: '',
@@ -236,6 +242,7 @@ const props = withDefaults(defineProps<{
   submenu: 'flyout',
   align: 'end',
   shape: 'default',
+  describedBy: '',
 })
 const emit = defineEmits<{
   /** An item was chosen: its key, and the item itself. */

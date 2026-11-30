@@ -28,11 +28,11 @@
 // confirmed; Cancel keeps it and sends nothing. The
 // `AvatarUpload` (`useAvatarUpload`) sends both; `changed` says the new URL
 // or `null`.
-import { ref, shallowRef } from 'vue'
+import { ref } from 'vue'
 import Button from '../components/Button.vue'
-import { useConfirmAction } from '../confirm'
 import AvatarCropDialog from './AvatarCropDialog.vue'
-import { AVATAR_ACCEPT, avatarFileProblem, type AvatarUpload } from './avatars'
+import { useAvatarControls } from './avatarControls'
+import { AVATAR_ACCEPT, type AvatarUpload } from './avatars'
 
 const props = withDefaults(defineProps<{
   upload: AvatarUpload
@@ -47,50 +47,12 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ changed: [url: string | null] }>()
 
 const input = ref<HTMLInputElement | null>(null)
-const file = shallowRef<File | null>(null)
-const cropping = ref(false)
-const removing = ref(false)
-const problem = ref('')
-const confirm = useConfirmAction()
-
-function choose() {
-  problem.value = ''
-  input.value?.click()
-}
-
-function picked(event: Event) {
-  const target = event.target as HTMLInputElement
-  const chosen = target.files?.[0] ?? null
-  // The same file chosen again must still fire `change`.
-  target.value = ''
-  if (!chosen) return
-  const refusal = avatarFileProblem(chosen)
-  if (refusal) {
-    problem.value = refusal
-    return
-  }
-  file.value = chosen
-  cropping.value = true
-}
-
-async function remove() {
-  problem.value = ''
-  const workspace = props.kind === 'workspace'
-  const confirmed = await confirm({
-    title: workspace ? 'Remove the workspace’s avatar?' : 'Remove your avatar?',
-    content: workspace ? 'Its initial shows in its place until a new picture is uploaded.' : 'Your initials show in its place until you upload a new picture.',
-    confirmLabel: 'Remove',
-    tone: 'danger',
-  })
-  if (!confirmed) return
-  removing.value = true
-  try {
-    if (await props.upload.remove()) emit('changed', null)
-    else problem.value = props.upload.error.value ?? ''
-  } finally {
-    removing.value = false
-  }
-}
+const { file, cropping, removing, problem, choose, picked, remove } = useAvatarControls({
+  upload: () => props.upload,
+  kind: () => props.kind,
+  input,
+  changed: url => emit('changed', url),
+})
 
 </script>
 

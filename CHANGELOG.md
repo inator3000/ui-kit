@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 2.47.0 — 2026-11-30
+
+A minor release: Settings → Account's avatar carries its own controls and
+says when single sign-on brought it.
+
+### Added
+
+- v2 `SettingsAccountPage` `avatarSource` (`"upload"` | `"sso"` | null) and
+  `avatarSsoLabel`: `/auth/me`'s `avatar_source` and `avatar_sso_label`
+  (backend-kit 2.24.0, `avatar_me_extra(..., oidc=sso)`). A synced picture
+  says "Photo synced from <label>" under the e-mail, and Remove photo is
+  shown off with "Synced from <label>. Change it there, or upload your
+  own." An upload still replaces it.
+- v2 `AccountAvatarMenu`: the account's avatar as the button of a menu,
+  Upload photo and Remove photo, with a pencil on its corner (an
+  `ActionMenu`: the keyboard and a phone's sheet as every kit menu).
+- v2 `SettingsRow` `#leading`: a control in the icon's place, which screen
+  readers see (the `#icon` tile stays hidden from them).
+- v2 `ActionMenu` `describedBy`: the button's `aria-describedby`.
+
+### Changed
+
+- v2 `SettingsAccountPage` with `avatar`: the separate Change and Remove
+  buttons at the profile row's end are gone; the avatar opens the menu
+  above instead (it was not clear what they acted on). A refused file
+  or a failed removal shows under the e-mail. `avatarChanged` is
+  unchanged.
+
 ## 2.46.0 — 2026-11-29
 
 A minor release: a table's load-more can sit inside the table.

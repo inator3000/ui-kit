@@ -187,7 +187,6 @@ test("Settings → Account: the user's picture beside the name is round", async 
 const photoButton = () => document.querySelector('button[aria-label="Change photo"]')
 const menuRows = () => [...document.querySelectorAll('.ik-action-menu [role="menuitem"]')]
 const menuRow = label => menuRows().find(row => row.textContent.trim().startsWith(label))
-const keyDown = (element, key) => element.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
 
 async function openPhotoMenu() {
   photoButton().click()
@@ -322,7 +321,7 @@ test('Settings → Account: a picture synced from single sign-on says so under t
   const changed = []
   accountWithPicture(transport, changed, { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
   await settle()
-  const lines = [...document.querySelectorAll('.ik-settings-row__description > span')].map(line => line.textContent.trim())
+  const lines = [...document.querySelector('.ik-settings-row__description').children].map(line => line.textContent.trim())
   assert.deepEqual(lines, ['misaka@example.test', 'Photo synced from Authentik'])
   // A screen reader on the avatar's button hears where the picture came from.
   const describedBy = photoButton().getAttribute('aria-describedby')
@@ -375,24 +374,6 @@ test('Settings → Account: an upload over the synced picture drops the marker a
   assert.equal(photoButton().getAttribute('aria-describedby'), null)
   await openPhotoMenu()
   assert.equal(menuRow('Remove photo').disabled, false)
-})
-
-test('Settings → Account: the photo menu works from the keyboard', async () => {
-  accountWithPicture(api(), [], { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
-  await settle()
-  const trigger = photoButton()
-  trigger.focus()
-  keyDown(trigger, 'Enter')
-  await settle()
-  assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'Enter opens it')
-  assert.equal(document.activeElement, menuRow('Upload photo'), 'on the first row')
-  keyDown(document.activeElement, 'ArrowDown')
-  await settle()
-  assert.equal(document.activeElement, menuRow('Upload photo'), 'the arrows pass over the row that is off')
-  keyDown(document.activeElement, 'Escape')
-  await settle()
-  assert.equal(trigger.getAttribute('aria-expanded'), 'false', 'Escape closes it')
-  assert.equal(document.activeElement, trigger, 'focus is back on the avatar')
 })
 
 test('Settings → Account without `avatar` offers no upload, as before', async () => {

@@ -98,6 +98,7 @@ export { default as EntityAvatar } from './components/EntityAvatar.vue'
 export { default as AccountAvatar } from './avatars/AccountAvatar.vue'
 export { default as AccountIdentity } from './avatars/AccountIdentity.vue'
 export { default as AvatarCropDialog } from './avatars/AvatarCropDialog.vue'
+export { default as AccountAvatarMenu } from './avatars/AccountAvatarMenu.vue'
 export { default as AvatarField } from './avatars/AvatarField.vue'
 export { default as WorkspaceAvatar } from './avatars/WorkspaceAvatar.vue'
 export {
