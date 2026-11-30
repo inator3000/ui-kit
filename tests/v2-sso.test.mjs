@@ -88,6 +88,13 @@ test('an account outside the groups that may use the app is told so on the login
   assert.match(text(), /Your Authentik account is not in a group that may use this app\. Ask an admin\./)
 })
 
+test('a sign-in whose token named no groups is told an admin must check the settings', async () => {
+  await mountAt(SignInPage, '/login?sso_error=groups_missing', {
+    ...signIn, sso: { options: async () => ({ password_login: true, providers: [authentik] }) },
+  })
+  assert.match(text(), /Authentik did not say which groups you are in\. Ask an admin to check the single sign-on settings\./)
+})
+
 test('without reachable options the password form is the way in', async () => {
   await mountAt(SignInPage, '/login', {
     ...signIn, sso: { options: async () => { throw new Error('offline') } },

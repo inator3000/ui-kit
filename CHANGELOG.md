@@ -21,6 +21,10 @@
   and a refused link): "Your <provider> account is not in a group that may use
   this app. Ask an admin." — the code inator3000/backend-kit#166 (the same
   SSO round) answers for a single sign-on outside `OIDC_ALLOWED_GROUPS`.
+- `ssoSignInErrorMessage('groups_missing')`: "<provider> did not say which
+  groups you are in. Ask an admin to check the single sign-on settings." — the
+  backend kit refuses with it while `OIDC_ALLOWED_GROUPS` is set and the ID
+  token has no groups claim.
 
 ## 2.47.1 — 2026-11-30
 
