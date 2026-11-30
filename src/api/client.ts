@@ -9,6 +9,7 @@ import {
   type ApiTokenSet,
 } from './contracts'
 import { requestPathMatches } from './scope'
+import { absoluteHttpUrl } from '../v2/api/provider-sign-out'
 import {
   defaultApiStorage,
   enableBrowserSessionBroadcast,
@@ -1156,12 +1157,5 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
  */
 function providerLogoutUrl(answer: unknown): string | null {
   if (typeof answer !== 'object' || answer === null) return null
-  const value = (answer as { provider_logout_url?: unknown }).provider_logout_url
-  if (typeof value !== 'string') return null
-  try {
-    const url = new URL(value)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null
-  } catch {
-    return null
-  }
+  return absoluteHttpUrl((answer as { provider_logout_url?: unknown }).provider_logout_url)
 }

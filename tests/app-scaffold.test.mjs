@@ -227,6 +227,30 @@ test('a sign-out with no provider page, an unusable one, or no confirmation stay
   }
 })
 
+test('a sign-in while the server answers the sign-out is not sent to the provider', async () => {
+  const visits = []
+  const assign = globalThis.location.assign
+  globalThis.location.assign = url => visits.push(url)
+  try {
+    let answer
+    const context = await mountScaffold('/settings', {
+      signOut: () => {
+        context.live.authenticated = false
+        return new Promise(resolve => { answer = resolve })
+      },
+    })
+    clickMenu('Sign out')
+    await settle()
+    // Someone signs in on the login page before the server has answered.
+    context.live.authenticated = true
+    answer({ providerLogoutUrl: 'https://idp.test/application/o/app/end-session/' })
+    await settle()
+    assert.deepEqual(visits, [])
+  } finally {
+    globalThis.location.assign = assign
+  }
+})
+
 test('a sign-out that clears the session late still ends on the login page', async () => {
   // An app's beforeLogout hook can keep the session alive past the first
   // navigation; a guard then sends /login back home. The scaffold tries again.

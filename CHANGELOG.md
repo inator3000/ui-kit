@@ -12,12 +12,15 @@
   resolves to what it answered, and `AppScaffold` (v1 and v2) leaves for
   that page with `location.assign` once the server confirmed the sign-out,
   after opening the login page as before. A password session, an unconfirmed
-  sign-out, or a backend without it stay on the login page as before.
-  Nothing to change in an application that passes `signOut: auth.logout`.
+  sign-out, a sign-in that happened while the server was answering, or a
+  backend without it stay on the login page as before. An application gets
+  it by passing the kit auth store's `logout` as `signOut` (or a wrapper
+  that returns its result); an app store whose `logout` drops the result
+  signs out of the application only until it returns it.
 - `ssoSignInErrorMessage('not_allowed')` (the login page's `?sso_error=not_allowed`,
   and a refused link): "Your <provider> account is not in a group that may use
-  this app. Ask an admin." — the backend kit refuses a single sign-on outside
-  `OIDC_ALLOWED_GROUPS` with it.
+  this app. Ask an admin." — the code inator3000/backend-kit#166 (the same
+  SSO round) answers for a single sign-on outside `OIDC_ALLOWED_GROUPS`.
 
 ## 2.47.1 — 2026-11-30
 

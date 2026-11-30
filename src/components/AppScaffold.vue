@@ -85,7 +85,7 @@ import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import SoftButton from './SoftButton.vue'
 import { signOutReportKey } from './signOutReport'
-import { providerSignOutUrl } from '../api/provider-sign-out'
+import { providerSignOutUrl } from '../v2/api/provider-sign-out'
 import Toaster from '../v2/components/Toaster.vue'
 
 /** The menu key AppScaffold signs out on when it is given `signOut`. */
@@ -207,7 +207,11 @@ async function runSignOut() {
   signOutFailed.value = failed
   signingOut.value = false
   await openLoginPage()
-  if (providerUrl) globalThis.location.assign(providerUrl)
+  // Not once someone signed in again while the server was answering: that
+  // new session is not the one to sign out at the provider.
+  // Not once someone signed in again while the server was answering: that
+  // new session is not the one to sign out at the provider.
+  if (providerUrl && !props.authenticated) globalThis.location.assign(providerUrl)
 }
 
 async function openLoginPage() {

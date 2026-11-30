@@ -340,7 +340,7 @@ import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import Toaster from './Toaster.vue'
 import { signOutReportKey } from './auth/signOutReport'
-import { providerSignOutUrl } from '../../api/provider-sign-out'
+import { providerSignOutUrl } from '../api/provider-sign-out'
 import { confirmAction } from '../confirm'
 import { firstControl, openDialogs, useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -800,7 +800,11 @@ async function runSignOut() {
   signOutFailed.value = failed
   signingOut.value = false
   await openLoginPage()
-  if (providerUrl) globalThis.location.assign(providerUrl)
+  // Not once someone signed in again while the server was answering: that
+  // new session is not the one to sign out at the provider.
+  // Not once someone signed in again while the server was answering: that
+  // new session is not the one to sign out at the provider.
+  if (providerUrl && !props.authenticated) globalThis.location.assign(providerUrl)
 }
 
 async function openLoginPage() {
