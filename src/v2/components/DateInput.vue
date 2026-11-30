@@ -7,7 +7,7 @@
       type="date"
       :value="modelValue ?? ''"
       :min="min"
-      :max="max"
+      :max="max ?? LAST_FOUR_DIGIT_DAY"
       :disabled="disabled"
       :readonly="readonly"
       @input="onInput"
@@ -51,7 +51,10 @@
 // screen (`showPicker()`); Space on the focused input opens the browser's
 // where it does that. `clearable` adds an × while a
 // date is set. The placeholder shows while empty (the browser shows its format
-// mask only on focus here).
+// mask only on focus here). With no `max` the input's own is the last day of
+// year 9999: Chrome takes a year of up to six digits otherwise, so a date
+// typed straight through ("20271111") stayed in the year instead of moving on
+// to the month; the kit's calendar keeps the bounds as given.
 import { nextTick, ref, useAttrs, useTemplateRef } from 'vue'
 import { splitAttrs } from '../attrs'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
@@ -59,6 +62,8 @@ import DateCalendar from '../datetime/DateCalendar.vue'
 import '../styles/control.css'
 
 defineOptions({ inheritAttrs: false })
+
+const LAST_FOUR_DIGIT_DAY = '9999-12-31'
 
 withDefaults(defineProps<{
   modelValue?: string | null

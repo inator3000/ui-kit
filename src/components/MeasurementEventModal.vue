@@ -285,7 +285,7 @@ onBeforeUnmount(() => resizeObserver?.disconnect())
       </button>
 
       <div class="ak-measurement-event-meta">
-        <label><span>Date & time</span><input v-model="form.measured_at" class="ak-measurement-native-input ak-measurement-native-input--mono" type="datetime-local"></label>
+        <label><span>Date & time</span><input v-model="form.measured_at" class="ak-measurement-native-input ak-measurement-native-input--mono" type="datetime-local" max="9999-12-31T23:59"></label>
         <label><span>Source</span><input v-model="form.source" class="ak-measurement-native-input" placeholder="manual"></label>
       </div>
       <label><span>Notes</span><input v-model="form.notes" class="ak-measurement-native-input" placeholder="Optional context"></label>

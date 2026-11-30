@@ -689,7 +689,7 @@ onBeforeUnmount(() => {
             <div v-if="rangePreset === 'custom'" class="measurement-date-pickers">
               <input
                 :value="customPickerStart ?? ''"
-                :max="customPickerEnd ?? undefined"
+                :max="customPickerEnd ?? '9999-12-31'"
                 :aria-invalid="customRangeInvalid"
                 type="date"
                 aria-label="Chart range start date"
@@ -699,6 +699,7 @@ onBeforeUnmount(() => {
               <input
                 :value="customPickerEnd ?? ''"
                 :min="customPickerStart ?? undefined"
+                max="9999-12-31"
                 :aria-invalid="customRangeInvalid"
                 type="date"
                 aria-label="Chart range end date"
