@@ -58,10 +58,14 @@ const withScrollbars = () => (classic ??= launch([], { ignoreDefaultArgs: ['--hi
 // A device a page's options cannot emulate (a pointer that hovers but is
 // coarse: a stylus, a TV remote) is a Chromium started with those input
 // types; `launchArgs` on `openPage`, one browser per set of them.
+// `launchLocale` (a POSIX locale such as `sv_SE.UTF-8`) starts Chromium in
+// that locale: its date and time inputs take their field order from it, not
+// from the page's `locale` option or a `lang` attribute.
 const flagged = new Map()
-function browserWith(args) {
-  const key = args.join(' ')
-  if (!flagged.has(key)) flagged.set(key, launch(args))
+function browserWith(args, posixLocale) {
+  const key = `${args.join(' ')}|${posixLocale ?? ''}`
+  const env = posixLocale ? { ...process.env, LANG: posixLocale, LANGUAGE: posixLocale.split('.')[0], LC_ALL: posixLocale } : undefined
+  if (!flagged.has(key)) flagged.set(key, launch(args, env ? { env } : {}))
   return flagged.get(key)
 }
 
@@ -158,8 +162,8 @@ async function buildBundle(entry) {
 export async function openPage(entry, options = {}) {
   const script = await bundle(entry)
   const styles = readFileSync(new URL('../../dist/index.css', import.meta.url), 'utf8')
-  const { launchArgs, ...pageOptions } = options
-  const from = launchArgs ? await browserWith(launchArgs) : browser
+  const { launchArgs, launchLocale, ...pageOptions } = options
+  const from = launchArgs || launchLocale ? await browserWith(launchArgs ?? [], launchLocale) : browser
   const page = await from.newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
   const errors = []
   page.on('pageerror', error => errors.push(error))
