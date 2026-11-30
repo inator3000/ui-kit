@@ -62,3 +62,15 @@ test('the chart\'s custom range: an end date typed straight through into the emp
   assert.equal(await chart.$eval(end, input => input.value), '2027-11-11')
   await chart.close()
 })
+
+test('the chart\'s custom range with nothing measured yet: a start date typed straight through is that date', { skip }, async () => {
+  const chart = await openPage('../fixtures/measurement-explorer-page.mjs', swedish)
+  // No measurements: Custom opens with both ends empty, so the start has no end to stop at.
+  await chart.evaluate(() => window.show({ bare: true, pinned: false }))
+  await chart.getByRole('button', { name: 'Custom', exact: true }).click()
+  const start = 'input[aria-label="Chart range start date"]'
+  await chart.focus(start)
+  await chart.keyboard.type('20271111')
+  assert.equal(await chart.$eval(start, input => input.value), '2027-11-11')
+  await chart.close()
+})

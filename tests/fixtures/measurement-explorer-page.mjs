@@ -3,7 +3,8 @@
 // parameters, a blood-pressure group summarised as "113 mmHg / 77 mmHg / 60 bpm",
 // and a few more groups. `window.show({ pinned, source })` renders it with the
 // newest weigh-in pinned (a snapshot: "Back to latest", "Copy link") or not,
-// that weigh-in coming from `source`. The page is a padded grid, as an
+// that weigh-in coming from `source`; `bare: true` renders it with no
+// measurements at all. The page is a padded grid, as an
 // application's page shell is.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { MeasurementExplorer } from '../../dist/index.js'
@@ -48,12 +49,12 @@ const event = (id, groupId, measuredAt, definitions, values, source) => ({
   })),
 })
 
-const state = reactive({ pinned: true, source: 'xiaomi-scale', key: 0 })
+const state = reactive({ pinned: true, source: 'xiaomi-scale', bare: false, key: 0 })
 
 function repository() {
   return {
     groups,
-    events: [
+    events: state.bare ? [] : [
       event('body-1', 'body', '2026-06-30T07:02:00Z', body, bodyValues.map(value => value * 1.02), 'xiaomi-scale'),
       event('body-2', 'body', '2026-07-14T23:11:00Z', body, bodyValues, state.source),
       event('dimensions-1', 'dimensions', '2026-07-10T08:00:00Z', groups[1].members.map(m => m.definition), [71.5], 'manual'),
@@ -75,7 +76,7 @@ createApp({
 }).mount('#app')
 
 window.show = async (next) => {
-  Object.assign(state, { pinned: true, source: 'xiaomi-scale' }, next)
+  Object.assign(state, { pinned: true, source: 'xiaomi-scale', bare: false }, next)
   state.key += 1
   await nextTick()
   await nextTick()
