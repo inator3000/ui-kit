@@ -200,6 +200,8 @@ async function choosePhotoRow(label) {
   await settle()
 }
 
+const keyEscape = () => document.activeElement?.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+
 const SSO_HINT = 'Synced from Authentik. Change it there, or upload your own.'
 
 test('Settings → Account: the avatar opens a menu; Upload photo crops the chosen file and saves it; the new picture is reported', async () => {
@@ -374,6 +376,46 @@ test('Settings → Account: an upload over the synced picture drops the marker a
   assert.equal(photoButton().getAttribute('aria-describedby'), null)
   await openPhotoMenu()
   assert.equal(menuRow('Remove photo').disabled, false)
+})
+
+test('Settings → Account: after an upload or a removal, what the application says next about the picture counts again', async () => {
+  const transport = api()
+  const state = reactive({ url: '/api/avatars/u1/abcdef0123456789', source: 'sso' })
+  withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
+    user: { name: 'misaka', email: 'misaka@example.test' },
+    avatar: useAvatarUpload({ api: transport }),
+    avatarUrl: state.url,
+    avatarSource: state.source,
+    avatarSsoLabel: 'Authentik',
+  }))
+  await settle()
+  const marked = () => /Photo synced from Authentik/.test(document.querySelector('.ik-settings-row__description').textContent)
+  async function removeOff() {
+    await openPhotoMenu()
+    const off = menuRow('Remove photo').disabled
+    keyEscape()
+    await settle()
+    return off
+  }
+  // Removed here: the picture is gone and the page says nothing of single sign-on.
+  const confirm = answerConfirm(true)
+  try {
+    state.source = 'upload'
+    await settle()
+    await choosePhotoRow('Remove photo')
+  } finally {
+    confirm.restore()
+  }
+  state.url = null
+  await settle()
+  assert.equal(marked(), false)
+  // The next /auth/me: the provider's picture is back.
+  state.url = '/api/avatars/u1/0123456789abcdef'
+  state.source = 'sso'
+  await settle()
+  assert.equal(marked(), true, 'the marker is back')
+  assert.ok(photoButton().getAttribute('aria-describedby'), 'and describes the button')
+  assert.equal(await removeOff(), true, 'Remove photo is off again')
 })
 
 test('Settings → Account without `avatar` offers no upload, as before', async () => {

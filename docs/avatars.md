@@ -69,6 +69,11 @@ not the place: `AccountAvatar` is always round (its `shape` is ignored), and an 
   the next sign-in would bring it back. An upload always replaces it; removing that upload brings the synced picture
   back at the next sign-in. After an upload or a removal the page takes the picture as uploaded (or gone) until
   `avatarSource` changes.
+- `AccountAvatarMenu` on its own: `upload` (a `useAvatarUpload()`), `name` (the initials without a picture), `url`,
+  `source` and `ssoLabel` (as the page's `avatarSource` / `avatarSsoLabel`), `describedBy` (the id of the text that
+  says where the picture came from), `size` (34 by default). It shows no message of its own: a refused file or a
+  failed removal is `v-model:problem`, for the page to show beside it (Settings → Account puts it under the e-mail).
+  `changed` says the new URL or `null`.
 - **Upload picture** (or **Change**; **Upload photo** in the account's menu) opens the file picker for JPEG, PNG,
   WebP and AVIF. Another type or a file over 10 MB is refused beside the controls, before anything is sent.
 - `AvatarCropDialog` shows the file whole with a square over it: drag it, drag a corner (the opposite one stays),
@@ -101,7 +106,7 @@ const workspaceAvatar = useAvatarUpload({ api: transport, path: () => workspaceA
 // <SettingsDialog :workspaces="auth.workspaces" …> (SettingsWorkspace.avatar: the Workspace group's switcher)
 ```
 
-- `AvatarField kind="workspace"`: the same buttons and checks; the crop dialog's frame and previews are rounded
+- `AvatarField kind="workspace"`: Upload picture / Change / Remove and the same checks; the crop dialog's frame and previews are rounded
   squares and its title "Workspace picture".
 - The Picture row shows the picture (or the initials) and, with `canChangeAvatar` (true by default), Upload / Change /
   Remove. Without it the row only shows the picture and `reasons.avatar` ("Owners and editors can change it." by

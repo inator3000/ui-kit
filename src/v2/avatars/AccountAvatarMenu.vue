@@ -108,7 +108,6 @@ const options = computed<ActionMenuOption[]>(() => [
 /* The avatar is the button: no frame or fill of its own, the focus ring
    and the press round it. */
 .ik-avatar-menu .ik-action-menu__trigger.ik-button {
-  --ik-button-height: var(--ik-avatar-menu-trigger, 34px);
   width: auto;
   height: auto;
   padding: 0;
@@ -139,7 +138,7 @@ const options = computed<ActionMenuOption[]>(() => [
   border: 2px solid var(--color-surface-raised-card, #242427);
   border-radius: 999px;
   background: var(--color-brand, var(--color-text-muted));
-  color: var(--color-on-brand, #111);
+  color: var(--color-brand-fg, #1a1207);
   transition: transform .12s ease-out;
 }
 .ik-avatar-menu .ik-avatar-menu__badge svg {
