@@ -153,6 +153,7 @@ export function ssoSignInErrorMessage(code: string, provider = 'the sign-in prov
     case 'token_invalid': return `${provider}’s answer could not be verified. Ask an admin to check the single sign-on settings.`
     case 'not_linked': return `This ${provider} account is not linked to an account here. Sign in with your password and link it in Settings → Account, or ask an admin.`
     case 'account_disabled': return 'This account is disabled; ask an admin.'
+    case 'not_allowed': return `Your ${provider} account is not in a group that may use this app. Ask an admin.`
     case 'registration_unavailable': return `No account could be made for this ${provider} account. Ask an admin.`
     case 'not_configured': return 'Single sign-on is not set up on this instance.'
     case 'rate_limited': return 'Too many sign-in attempts. Wait a minute and try again.'

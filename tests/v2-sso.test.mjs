@@ -81,6 +81,13 @@ test('a refused callback says why on the login page', async () => {
   assert.match(text(), /This Authentik account is not linked to an account here/)
 })
 
+test('an account outside the groups that may use the app is told so on the login page', async () => {
+  await mountAt(SignInPage, '/login?sso_error=not_allowed', {
+    ...signIn, sso: { options: async () => ({ password_login: true, providers: [authentik] }) },
+  })
+  assert.match(text(), /Your Authentik account is not in a group that may use this app\. Ask an admin\./)
+})
+
 test('without reachable options the password form is the way in', async () => {
   await mountAt(SignInPage, '/login', {
     ...signIn, sso: { options: async () => { throw new Error('offline') } },

@@ -14,6 +14,10 @@
   after opening the login page as before. A password session, an unconfirmed
   sign-out, or a backend without it stay on the login page as before.
   Nothing to change in an application that passes `signOut: auth.logout`.
+- `ssoSignInErrorMessage('not_allowed')` (the login page's `?sso_error=not_allowed`,
+  and a refused link): "Your <provider> account is not in a group that may use
+  this app. Ask an admin." — the backend kit refuses a single sign-on outside
+  `OIDC_ALLOWED_GROUPS` with it.
 
 ## 2.47.1 — 2026-11-30
 
