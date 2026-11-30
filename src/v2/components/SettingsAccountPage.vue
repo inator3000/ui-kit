@@ -18,7 +18,7 @@
           />
           <!-- Remove photo's reason, for a screen reader on the avatar: the
                menu's keyboard passes over the row that is off. -->
-          <span v-if="synced" :id="syncedId" class="ik-settings-account__hidden">{{ syncedReason }}</span>
+          <span v-if="synced" :id="syncedId" class="ik-settings-list__sr">{{ syncedReason }}</span>
         </template>
         <template v-else #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" tone="brand" /></template>
         <template v-if="user.email || avatarProblem" #description>
@@ -127,14 +127,6 @@ function changed(url: string | null) {
 
 <style>
 .ik-settings-account__line { display: block; }
-.ik-settings-account__hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .ik-settings-account__problem {
   font-size: 12.5px;
   color: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback)));
