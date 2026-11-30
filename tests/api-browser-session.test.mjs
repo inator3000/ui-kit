@@ -1479,3 +1479,27 @@ test('cookie mode supports an explicitly configured trusted cross-origin API', a
     }
   }
 })
+
+test('logout answers the single sign-on provider\'s sign-out page when the server names one', async () => {
+  const page = 'https://idp.test/application/o/app/end-session/?client_id=app&post_logout_redirect_uri=https%3A%2F%2Fapp.test%2Flogin'
+  const answers = [
+    [{ ok: true, provider_logout_url: page }, page],
+    [{ ok: true }, null],
+    // Only an absolute http(s) URL is a page to leave for.
+    [{ ok: true, provider_logout_url: 'javascript:alert(1)' }, null],
+    [{ ok: true, provider_logout_url: '/end-session' }, null],
+    [{ ok: true, provider_logout_url: 7 }, null],
+  ]
+  for (const [index, [body, expected]] of answers.entries()) {
+    const client = createApiClient({
+      storageNamespace: `provider_logout_${index}`,
+      storage: storage(),
+      browserSession: true,
+      fetch: async () => json(body),
+    })
+    client.setTokensFromResponse({ access_token: 'memory-access' })
+    assert.deepEqual(await client.logout(), { providerLogoutUrl: expected })
+  }
+  const tokenClient = createApiClient({ storageNamespace: 'provider_logout_tokens', storage: storage(), fetch: async () => json({}) })
+  assert.deepEqual(await tokenClient.logout(), { providerLogoutUrl: null })
+})

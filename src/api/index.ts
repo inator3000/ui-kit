@@ -10,6 +10,7 @@ export {
   type ApiClient,
   type ApiClientOptions,
   type ApiCredentialState,
+  type ApiLogoutResult,
   type ApiQuery,
   type ApiQueryPrimitive,
   type ApiQueryValue,

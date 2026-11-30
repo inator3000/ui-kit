@@ -2,6 +2,7 @@ import {
   DEFAULT_SESSION_REQUEST_TIMEOUT_MS,
   type ApiBrowserSessionOptions,
   type ApiClient,
+  type ApiLogoutResult,
   type ApiClientOptions,
   type ApiCredentialState,
   type ApiRequestOptions,
@@ -38,6 +39,7 @@ export type {
   ApiClient,
   ApiClientOptions,
   ApiCredentialState,
+  ApiLogoutResult,
   ApiQuery,
   ApiQueryPrimitive,
   ApiQueryValue,
@@ -1042,17 +1044,18 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     if (json !== undefined) nextOptions.json = json
     return request<T>(path, nextOptions)
   }
-  const logout = async (): Promise<void> => {
+  const logout = async (): Promise<ApiLogoutResult> => {
     if (!browserSessionOptions) {
       clearTokens()
-      return
+      return { providerLogoutUrl: null }
     }
-    await request<unknown>(logoutPath, {
+    const answer = await request<unknown>(logoutPath, {
       method: 'POST',
       auth: false,
       refresh: false,
       workspace: false,
     })
+    return { providerLogoutUrl: providerLogoutUrl(answer) }
   }
   const revokeAll = async (): Promise<void> => {
     if (!browserSessionOptions) {
@@ -1143,5 +1146,22 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     restoreSession,
     logout,
     revokeAll,
+  }
+}
+
+/**
+ * The single sign-on provider's sign-out page from a `POST /auth/logout`
+ * answer (backend kit `provider_logout_url`): an absolute `https://` or
+ * `http://` URL, anything else is no page at all.
+ */
+function providerLogoutUrl(answer: unknown): string | null {
+  if (typeof answer !== 'object' || answer === null) return null
+  const value = (answer as { provider_logout_url?: unknown }).provider_logout_url
+  if (typeof value !== 'string') return null
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null
+  } catch {
+    return null
   }
 }

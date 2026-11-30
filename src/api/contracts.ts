@@ -126,6 +126,12 @@ export interface ApiRequestOptions extends Omit<RequestInit, 'body' | 'headers'>
   workspace?: boolean
 }
 
+/** What `ApiClient.logout` answers. */
+export interface ApiLogoutResult {
+  /** The single sign-on provider's sign-out page (`https://` or `http://`), or null. */
+  providerLogoutUrl: string | null
+}
+
 export interface ApiClient {
   request<T>(path: string, options?: ApiRequestOptions): Promise<T>
   get<T>(path: string, options?: ApiRequestOptions): Promise<T>
@@ -146,8 +152,13 @@ export interface ApiClient {
   refreshTokens(): Promise<boolean>
   /** Restore an access token before the initial session probe. */
   restoreSession(): Promise<boolean>
-  /** Clear local credentials and, in cookie mode, expire the server cookie. */
-  logout(): Promise<void>
+  /**
+   * Clear local credentials and, in cookie mode, expire the server cookie.
+   * A session that single sign-on started may also have to sign out at the
+   * provider: `providerLogoutUrl` is where the browser goes next (the
+   * backend kit's `provider_logout_url`), null when the sign-out is complete.
+   */
+  logout(): Promise<ApiLogoutResult>
   /** Revoke every server-side browser session owned by the authenticated user. */
   revokeAll(): Promise<void>
 }

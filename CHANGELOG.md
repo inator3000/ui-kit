@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Added
+
+- Signing out of a session that single sign-on started signs out at the
+  provider too (backend kit `provider_logout_url`, OpenID Connect
+  RP-Initiated Logout): `ApiClient.logout()` resolves to
+  `{ providerLogoutUrl }` (new type `ApiLogoutResult`; only an absolute
+  `https://`/`http://` URL, otherwise null), the auth store's `logout`
+  resolves to what it answered, and `AppScaffold` (v1 and v2) leaves for
+  that page with `location.assign` once the server confirmed the sign-out,
+  after opening the login page as before. A password session, an unconfirmed
+  sign-out, or a backend without it stay on the login page as before.
+  Nothing to change in an application that passes `signOut: auth.logout`.
+
 ## 2.47.1 — 2026-11-30
 
 A patch release: a date typed straight through, such as "20271111" in a

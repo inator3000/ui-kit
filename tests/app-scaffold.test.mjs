@@ -182,6 +182,51 @@ test('sign-out opens the login page before the server has answered', async () =>
   assert.ok(document.querySelector('[role="alert"]'), 'the unconfirmed sign-out is still reported')
 })
 
+// A session single sign-on started signs out at the provider too: once the
+// server confirmed, the browser leaves for the provider's sign-out page.
+async function signOutVisits(answer) {
+  const visits = []
+  const assign = globalThis.location.assign
+  globalThis.location.assign = url => visits.push(url)
+  try {
+    const context = await mountScaffold('/settings', {
+      signOut: async () => {
+        context.live.authenticated = false
+        return answer()
+      },
+    })
+    clickMenu('Sign out')
+    await settle()
+    return { visits, path: context.router.currentRoute.value.path }
+  } finally {
+    globalThis.location.assign = assign
+  }
+}
+
+test('a confirmed sign-out of a single sign-on session leaves for the provider\'s sign-out page', async () => {
+  const page = 'https://idp.test/application/o/app/end-session/?client_id=app'
+  const { visits, path } = await signOutVisits(() => ({ providerLogoutUrl: page }))
+  assert.equal(path, '/login', 'the login page opened first')
+  assert.deepEqual(visits, [page])
+  assert.equal(document.querySelector('[role="alert"]'), null)
+})
+
+test('a sign-out with no provider page, an unusable one, or no confirmation stays on the login page', async () => {
+  const answers = [
+    () => undefined,
+    () => ({ providerLogoutUrl: null }),
+    () => ({ providerLogoutUrl: 'javascript:alert(1)' }),
+    () => { throw new Error('503 Service Unavailable') },
+  ]
+  for (const answer of answers) {
+    const { visits, path } = await signOutVisits(answer)
+    assert.deepEqual(visits, [])
+    assert.equal(path, '/login')
+    mounted.unmount()
+    mounted = undefined
+  }
+})
+
 test('a sign-out that clears the session late still ends on the login page', async () => {
   // An app's beforeLogout hook can keep the session alive past the first
   // navigation; a guard then sends /login back home. The scaffold tries again.

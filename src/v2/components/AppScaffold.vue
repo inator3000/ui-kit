@@ -340,6 +340,7 @@ import InatorLogo from './InatorLogo.vue'
 import InlineNotice from './InlineNotice.vue'
 import Toaster from './Toaster.vue'
 import { signOutReportKey } from './auth/signOutReport'
+import { providerSignOutUrl } from '../../api/provider-sign-out'
 import { confirmAction } from '../confirm'
 import { firstControl, openDialogs, useDialog } from '../composables/useDialog'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -411,8 +412,11 @@ const props = withDefaults(defineProps<{
   expanded?: readonly string[]
   /**
    * Sign the user out when the `__logout` entry is chosen: the auth store's
-   * `logout`. Without it, `__logout` is emitted as `select` like any other
-   * action key.
+   * `logout`. When it resolves to `{ providerLogoutUrl }` (the auth store's
+   * `logout` over `ApiClient.logout`, for a session single sign-on started),
+   * the browser leaves for that sign-out page at the provider once the
+   * server confirmed. Without it, `__logout` is emitted as `select` like any
+   * other action key.
    */
   signOut?: () => unknown
   loginPath?: string
@@ -779,16 +783,24 @@ async function runSignOut() {
   // in. The second push covers a session cleared after the first navigation.
   // The outcome is read before navigating: a rejection while the login
   // page's chunk loads must not surface as an unhandled one.
-  let failed: Promise<boolean>
+  // A session single sign-on started also signs out at the provider: once
+  // the server confirmed, the browser leaves for the provider's sign-out
+  // page (`providerLogoutUrl`), which sends it back to the login page.
+  let outcome: Promise<{ failed: boolean, providerUrl: string | null }>
   try {
-    failed = Promise.resolve(props.signOut()).then(() => false, () => true)
+    outcome = Promise.resolve(props.signOut()).then(
+      value => ({ failed: false, providerUrl: providerSignOutUrl(value) }),
+      () => ({ failed: true, providerUrl: null }),
+    )
   } catch {
-    failed = Promise.resolve(true)
+    outcome = Promise.resolve({ failed: true, providerUrl: null })
   }
   await openLoginPage()
-  signOutFailed.value = await failed
+  const { failed, providerUrl } = await outcome
+  signOutFailed.value = failed
   signingOut.value = false
   await openLoginPage()
+  if (providerUrl) globalThis.location.assign(providerUrl)
 }
 
 async function openLoginPage() {

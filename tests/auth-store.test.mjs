@@ -421,3 +421,11 @@ test('overlapping updateUser calls in one session both apply, in the order they 
   assert.equal((await secondPending).locale, 'uk-UA')
   assert.equal(instance.user.value.locale, 'uk-UA')
 })
+
+test('logout resolves to what the session sign-out answered, the provider\'s page included', async () => {
+  const answer = { providerLogoutUrl: 'https://idp.test/end-session/' }
+  const { instance } = controller({ logoutSession: async () => answer })
+  await instance.bootstrap()
+  assert.deepEqual(await instance.logout(), answer)
+  assert.equal(instance.user.value, null)
+})

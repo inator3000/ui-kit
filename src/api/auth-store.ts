@@ -106,8 +106,12 @@ export interface AuthStoreControllerBase<User, WorkspaceId> {
     >>,
   ) => Promise<boolean | null>
   refreshUser: () => Promise<User>
-  /** Page-local state is cleared immediately; failed remote revocation can allow restoration after reload. */
-  logout: () => Promise<void>
+  /**
+   * Page-local state is cleared immediately; failed remote revocation can allow restoration after reload.
+   * Resolves to what `logoutSession` answered: `ApiClient.logout`'s
+   * `{ providerLogoutUrl }`, which AppScaffold's sign-out follows.
+   */
+  logout: () => Promise<unknown>
 }
 
 export interface AuthStoreController<User, WorkspaceId>
@@ -310,7 +314,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     session.clear()
     ready.value = true
     try {
-      await revocation
+      return await revocation
     } catch (error) {
       // A new login can complete while remote sign-out is still pending.
       if (!user.value) sessionError.value = resolveMessage(unavailableMessage, error)
@@ -343,7 +347,7 @@ export function createAuthStoreController<User, WorkspaceId>({
   return {
     ...controller,
     canLogoutEverywhere: true,
-    logoutEverywhere: () => performLogout(revokeAllSessions, messages.revokeUnavailable),
+    logoutEverywhere: async () => { await performLogout(revokeAllSessions, messages.revokeUnavailable) },
   }
 }
 

@@ -424,6 +424,16 @@ The session calls carry the names `createAuthStoreController` takes
 `transport.revokeAll`), so an application exports them in one destructuring
 instead of a line each.
 
+Signing out of a session that single sign-on started signs out at the
+provider too: `transport.logout()` resolves to `{ providerLogoutUrl }`, the
+backend kit's `provider_logout_url` (null for a password session, or when the
+provider has no sign-out page or `OIDC_LOGOUT_AT_PROVIDER=off`). The auth
+store's `logout` resolves to the same, and `AppScaffold` (v1 and v2), given
+`signOut: auth.logout`, opens the login page first and, once the server
+confirmed, sends the browser on to that page with `location.assign`. Pass the
+store's `logout` itself (or return its result from a wrapper); a wrapper that
+drops the result signs out of the application only.
+
 The context installs browser-cookie sessions, the canonical request scope,
 workspace propagation, and coordinated auth-expiry cleanup. Endpoint adapters
 and auth/application stores remain local.
