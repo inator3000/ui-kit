@@ -183,7 +183,27 @@ test("Settings → Account: the user's picture beside the name is round", async 
   assert.ok(avatars.every(one => one.classList.contains('ik-avatar--circle')), avatars.map(one => one.className).join(' | '))
 })
 
-test('Settings → Account: a chosen file is cropped in the dialog and saved; the new picture is reported', async () => {
+// The avatar is the button: its menu uploads or removes the picture.
+const photoButton = () => document.querySelector('button[aria-label="Change photo"]')
+const menuRows = () => [...document.querySelectorAll('.ik-action-menu [role="menuitem"]')]
+const menuRow = label => menuRows().find(row => row.textContent.trim().startsWith(label))
+const keyDown = (element, key) => element.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }))
+
+async function openPhotoMenu() {
+  photoButton().click()
+  await settle()
+  assert.equal(photoButton().getAttribute('aria-expanded'), 'true', 'the menu opened')
+}
+
+async function choosePhotoRow(label) {
+  await openPhotoMenu()
+  menuRow(label).click()
+  await settle()
+}
+
+const SSO_HINT = 'Synced from Authentik. Change it there, or upload your own.'
+
+test('Settings → Account: the avatar opens a menu; Upload photo crops the chosen file and saves it; the new picture is reported', async () => {
   const transport = api()
   const changed = []
   const upload = useAvatarUpload({ api: transport })
@@ -194,9 +214,15 @@ test('Settings → Account: a chosen file is cropped in the dialog and saved; th
     onAvatarChanged: url => changed.push(url),
   }))
   await settle()
-  assert.ok(button('Upload picture'), 'no picture: Upload picture')
-  assert.equal(button('Remove'), undefined)
+  assert.equal(button('Change'), undefined, 'no separate Change button')
+  assert.equal(button('Remove'), undefined, 'no separate Remove button')
+  assert.ok(photoButton().querySelector('.ik-avatar'), 'the avatar is the button')
+  assert.equal(photoButton().getAttribute('aria-haspopup'), 'menu')
+  await openPhotoMenu()
+  assert.deepEqual(menuRows().map(row => row.textContent.trim()), ['Upload photo'], 'no picture: nothing to remove')
   assert.equal(document.querySelector('input[type="file"]').getAttribute('accept'), 'image/jpeg,image/png,image/webp,image/avif')
+  menuRow('Upload photo').click()
+  await settle()
   choose(photo())
   await settle()
   await loadCropImage(300, 200)
@@ -211,14 +237,24 @@ test('Settings → Account: a chosen file is cropped in the dialog and saved; th
   assert.equal(dialog(), undefined, 'the dialog closed')
 })
 
-test('Settings → Account: a file of another type is refused under the buttons, no dialog', async () => {
+test('Settings → Account: Upload photo opens the file picker', async () => {
+  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka' }, avatar: useAvatarUpload({ api: api() }) }))
+  await settle()
+  let opened = 0
+  document.querySelector('input[type="file"]').addEventListener('click', event => { opened++; event.preventDefault() })
+  await choosePhotoRow('Upload photo')
+  assert.equal(opened, 1)
+})
+
+test('Settings → Account: a file of another type is refused beside the avatar, no dialog', async () => {
   const transport = api()
-  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka' }, avatar: useAvatarUpload({ api: transport }) }))
+  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' }, avatar: useAvatarUpload({ api: transport }) }))
   await settle()
   choose(photo('image/svg+xml'))
   await settle()
   assert.equal(dialog(), undefined)
-  assert.match(document.querySelector('[role="alert"]').textContent, /JPEG, PNG, WebP or AVIF/)
+  const alert = document.querySelector('.ik-settings-row [role="alert"]')
+  assert.match(alert.textContent, /JPEG, PNG, WebP or AVIF/)
   assert.equal(transport.requests.length, 0)
 })
 
@@ -230,25 +266,29 @@ function answerConfirm(answer) {
   return { asked, restore: () => { window.confirm = real } }
 }
 
-function accountWithPicture(transport, changed) {
+function accountWithPicture(transport, changed, props = {}) {
   withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
-    user: { name: 'misaka' },
+    user: { name: 'misaka', email: 'misaka@example.test' },
     avatar: useAvatarUpload({ api: transport }),
     avatarUrl: '/api/avatars/u1/abcdef0123456789',
     onAvatarChanged: url => changed.push(url),
+    ...props,
   }))
 }
 
-test('Settings → Account: with a picture it is shown, and Remove asks "Remove your avatar?" before it removes it', async () => {
+test('Settings → Account: with an uploaded picture, Remove photo asks "Remove your avatar?" before it removes it', async () => {
   const transport = api()
   const changed = []
-  accountWithPicture(transport, changed)
+  accountWithPicture(transport, changed, { avatarSource: 'upload' })
   await settle()
   assert.ok(document.querySelector('.ik-avatar img'), 'the picture')
-  assert.ok(button('Change'))
+  assert.doesNotMatch(document.querySelector('.ik-settings-row').textContent, /synced/i, 'no marker for an upload')
+  await openPhotoMenu()
+  assert.deepEqual(menuRows().map(row => row.textContent.trim()), ['Upload photo', 'Remove photo'])
+  assert.equal(menuRow('Remove photo').disabled, false)
   const confirm = answerConfirm(true)
   try {
-    button('Remove').click()
+    menuRow('Remove photo').click()
     await settle()
   } finally {
     confirm.restore()
@@ -259,28 +299,113 @@ test('Settings → Account: with a picture it is shown, and Remove asks "Remove 
   assert.deepEqual(changed, [null])
 })
 
-test('Settings → Account: Remove answered with Cancel keeps the picture and sends nothing', async () => {
+test('Settings → Account: Remove photo answered with Cancel keeps the picture and sends nothing', async () => {
   const transport = api()
   const changed = []
   accountWithPicture(transport, changed)
   await settle()
   const confirm = answerConfirm(false)
   try {
-    button('Remove').click()
-    await settle()
+    await choosePhotoRow('Remove photo')
   } finally {
     confirm.restore()
   }
   assert.equal(confirm.asked.length, 1)
   assert.equal(transport.requests.filter(r => r.method === 'DELETE').length, 0, 'no DELETE')
   assert.deepEqual(changed, [])
-  assert.ok(button('Remove'), 'Remove is still offered')
+  await openPhotoMenu()
+  assert.ok(menuRow('Remove photo'), 'Remove photo is still offered')
+})
+
+test('Settings → Account: a picture synced from single sign-on says so under the e-mail, and Remove photo is off with the reason', async () => {
+  const transport = api()
+  const changed = []
+  accountWithPicture(transport, changed, { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
+  await settle()
+  const lines = [...document.querySelectorAll('.ik-settings-row__description > span')].map(line => line.textContent.trim())
+  assert.deepEqual(lines, ['misaka@example.test', 'Photo synced from Authentik'])
+  // A screen reader on the avatar's button hears where the picture came from.
+  const describedBy = photoButton().getAttribute('aria-describedby')
+  assert.equal(document.getElementById(describedBy)?.textContent.trim(), 'Photo synced from Authentik')
+  await openPhotoMenu()
+  const remove = menuRow('Remove photo')
+  assert.ok(remove, 'Remove photo is shown, not hidden')
+  assert.equal(remove.disabled, true)
+  assert.ok(remove.textContent.includes(SSO_HINT), remove.textContent)
+  assert.equal(menuRow('Upload photo').disabled, false, 'an upload still replaces it')
+  const confirm = answerConfirm(true)
+  try {
+    remove.click()
+    await settle()
+  } finally {
+    confirm.restore()
+  }
+  assert.equal(confirm.asked.length, 0)
+  assert.equal(transport.requests.filter(r => r.method === 'DELETE').length, 0, 'nothing removed')
+  assert.deepEqual(changed, [])
+})
+
+test("Settings → Account: the provider's name is its sign-in button's label; without one, single sign-on", async () => {
+  accountWithPicture(api(), [], { avatarSource: 'sso', avatarSsoLabel: 'Company login' })
+  await settle()
+  assert.match(document.querySelector('.ik-settings-row__description').textContent, /Photo synced from Company login/)
+  mounted.unmount()
+  mounted = undefined
+  accountWithPicture(api(), [], { avatarSource: 'sso', avatarSsoLabel: null })
+  await settle()
+  assert.match(document.querySelector('.ik-settings-row__description').textContent, /Photo synced from single sign-on/)
+  await openPhotoMenu()
+  assert.ok(menuRow('Remove photo').textContent.includes('Synced from single sign-on. Change it there, or upload your own.'))
+})
+
+test('Settings → Account: an upload over the synced picture drops the marker and Remove photo works again', async () => {
+  const transport = api()
+  const changed = []
+  accountWithPicture(transport, changed, { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
+  await settle()
+  await choosePhotoRow('Upload photo')
+  choose(photo())
+  await settle()
+  await loadCropImage(300, 200)
+  button('Save picture', dialog()).click()
+  await settle()
+  assert.deepEqual(changed, ['/api/avatars/u1/abcdef0123456789'])
+  await leave()
+  assert.doesNotMatch(document.querySelector('.ik-settings-row').textContent, /synced/i)
+  assert.equal(photoButton().getAttribute('aria-describedby'), null)
+  await openPhotoMenu()
+  assert.equal(menuRow('Remove photo').disabled, false)
+})
+
+test('Settings → Account: the photo menu works from the keyboard', async () => {
+  accountWithPicture(api(), [], { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
+  await settle()
+  const trigger = photoButton()
+  trigger.focus()
+  keyDown(trigger, 'Enter')
+  await settle()
+  assert.equal(trigger.getAttribute('aria-expanded'), 'true', 'Enter opens it')
+  assert.equal(document.activeElement, menuRow('Upload photo'), 'on the first row')
+  keyDown(document.activeElement, 'ArrowDown')
+  await settle()
+  assert.equal(document.activeElement, menuRow('Upload photo'), 'the arrows pass over the row that is off')
+  keyDown(document.activeElement, 'Escape')
+  await settle()
+  assert.equal(trigger.getAttribute('aria-expanded'), 'false', 'Escape closes it')
+  assert.equal(document.activeElement, trigger, 'focus is back on the avatar')
 })
 
 test('Settings → Account without `avatar` offers no upload, as before', async () => {
+  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka' }, avatarUrl: '/api/avatars/u1/abcdef0123456789', avatarSource: 'sso', avatarSsoLabel: 'Authentik' }))
+  await settle()
+  assert.equal(photoButton(), null)
+  assert.equal(button('Upload picture'), undefined)
+  assert.match(document.querySelector('.ik-settings-row__description').textContent, /Photo synced from Authentik/)
+})
+
+test('Settings → Account without a picture shows the initials', async () => {
   withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka' } }))
   await settle()
-  assert.equal(button('Upload picture'), undefined)
   assert.equal(document.querySelector('.ik-avatar__initials').textContent, 'MI')
 })
 
