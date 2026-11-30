@@ -228,6 +228,33 @@ test('desktop: a screen that grows past the height keeps its width when the scro
   await page.close()
 })
 
+test('desktop: the menu\'s scrollbar shows under the pointer and hides when it leaves, also after a click on a section; a keyboard focus keeps it', { skip }, async () => {
+  const page = await open('/settings/account', DESKTOP, { scrollbars: true })
+  await settle(page)
+  // Shown is a visible thumb colour; hidden is a transparent one (the bar keeps its width).
+  const bar = () => page.evaluate(() => {
+    const thumb = getComputedStyle(document.querySelector('.ik-settings-dialog__nav')).scrollbarColor.split(/ (?![^(]*\))/)[0]
+    return thumb === 'transparent' || /^rgba\(.*,\s*0\)$/.test(thumb) ? 'hidden' : 'shown'
+  })
+  const hidden = 'hidden'
+  assert.equal(await bar(), hidden, 'hidden while the pointer is elsewhere')
+
+  const nav = await page.locator('.ik-settings-dialog__nav').boundingBox()
+  await page.mouse.move(nav.x + nav.width / 2, nav.y + nav.height / 2)
+  assert.notEqual(await bar(), hidden, 'shown under the pointer')
+
+  await page.locator('.ik-settings-dialog__nav .ik-settings-dialog__row').nth(1).click()
+  await settle(page)
+  const body = await page.locator('.ik-settings-dialog__body').boundingBox()
+  await page.mouse.move(body.x + body.width / 2, body.y + body.height / 2)
+  assert.equal(await bar(), hidden, 'hidden again once the pointer leaves, though a section was just clicked')
+
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement.matches('.ik-settings-dialog__nav :focus-visible')), true, 'Tab moves a visible focus along the menu')
+  assert.notEqual(await bar(), hidden, 'a keyboard focus in the menu keeps it shown')
+  await page.close()
+})
+
 test('desktop: the account menu lists New workspace and Manage workspaces under the workspaces', { skip }, async () => {
   const page = await open('/things')
   await openAccountMenu(page)
