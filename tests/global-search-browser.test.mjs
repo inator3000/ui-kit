@@ -61,6 +61,33 @@ test('"/" opens it with the focus in its field; typed into a page field it is a 
   assert.equal(await field().getAttribute('role'), 'combobox')
 })
 
+test('on a list\'s page with a search of its own, "/" opens the global search, not the page\'s; that one is a click or ↑ away', { skip }, async () => {
+  await page.evaluate(() => window.go('/list'))
+  await page.locator('#list-search').waitFor()
+  await openWithSlash()
+  assert.equal(await page.locator('#list-search').inputValue(), '', 'nothing typed into the page\'s search')
+  // The slash key on a Ukrainian or Russian layout (it types ".") opens the same one.
+  await page.keyboard.press('Escape')
+  await closed()
+  const dot = await page.evaluate(() => {
+    document.activeElement?.blur()
+    const event = new KeyboardEvent('keydown', { key: '.', code: 'Slash', bubbles: true, cancelable: true })
+    document.body.dispatchEvent(event)
+    return document.activeElement?.id || ''
+  })
+  assert.notEqual(dot, 'list-search', 'the slash key typing "." does not go to the page\'s search')
+  await dialog().waitFor()
+  await page.keyboard.press('Escape')
+  await closed()
+  // The page's search: ↑ from the list's first item, or a click.
+  await page.evaluate(() => document.activeElement?.blur())
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'list-search', '↑ from the first item')
+  await page.evaluate(() => window.go('/'))
+  await page.locator('#page-field').waitFor()
+})
+
 test('Ctrl K opens it from inside a page field, and a second Ctrl K closes it', { skip }, async () => {
   await page.locator('#page-field').click()
   await page.keyboard.press('Control+k')

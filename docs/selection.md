@@ -119,11 +119,9 @@ open:
 - `search`, the page's search field (an element, a component or a
   selector): ↓ in it goes into the list (the first item in view, unless its
   suggestions are open), ↑ from the list's first item (a grid's first row)
-  and Esc from an item come back to it (Esc leaves selection mode first),
-  "/" goes to it from anywhere outside a field: on such a page "/" is the
-  list's search, Ctrl K / ⌘ K the shell's global one. "/" is the shell's
-  key (`searchShortcut`): the slash key by its place too, where a layout
-  types "." there (Ukrainian, Russian).
+  and Esc from an item come back to it (Esc leaves selection mode first).
+  "/" stays the shell's on such a page too: it opens the global search, as
+  Ctrl K / ⌘ K does; the page's search is a click away.
 
 ### Keys and the selection
 

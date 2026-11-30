@@ -11,7 +11,7 @@
 // global-search-browser.test.mjs.
 import { createApp, h, ref } from 'vue'
 import { RouterView, createRouter, createWebHashHistory } from 'vue-router'
-import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource, searchShortcut, titleScore, useDiscardGuard } from '../../dist/v2.js'
+import { AppScaffold, Button, Modal, createApiSearchSource, menuItem, navSearchSource, searchShortcut, titleScore, useDiscardGuard, useListKeys } from '../../dist/v2.js'
 import { ApiError } from '../../dist/api.js'
 
 window.calls = []
@@ -92,7 +92,18 @@ const Page = {
     ])
   },
 }
-const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/:any(.*)*', component: Page }] })
+// A list's page with a search of its own (`useListKeys`'s `page.search`): "/" is still the shell's.
+const ListPage = {
+  setup() {
+    const root = ref(null)
+    useListKeys(root, { page: { search: '#list-search' } })
+    return () => h('div', { style: 'padding: 16px; display: grid; gap: 8px; width: 300px' }, [
+      h('input', { id: 'list-search', type: 'search', 'aria-label': 'Search things' }),
+      h('ul', { id: 'list', ref: root }, ['a', 'b', 'c'].map(key => h('li', { key }, h('a', { href: `#/list/${key}`, 'data-list-item': '', 'data-key': key }, key)))),
+    ])
+  },
+}
+const router = createRouter({ history: createWebHashHistory(), routes: [{ path: '/list', component: ListPage }, { path: '/:any(.*)*', component: Page }] })
 window.route = () => router.currentRoute.value.fullPath
 window.go = path => router.push(path)
 

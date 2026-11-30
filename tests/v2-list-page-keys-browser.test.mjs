@@ -7,7 +7,7 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage } from './supp
 // arrow only puts the focus on an item (the one worked on last if it is in
 // view, else the first item in view, with no scroll), the next one moves.
 // ↓ from the page's search goes into the results, ↑ from the first item
-// and Esc go back to it, "/" goes to it. A grid moves by its columns, a
+// and Esc go back to it; "/" is left to the shell (its global search). A grid moves by its columns, a
 // tree opens and closes; Space picks (entering selection), Shift with an
 // arrow picks the run. Back on the list, the item opened is where the keys
 // stand. The view scrolls only as far as the item needs; a click shows no ring.
@@ -155,10 +155,9 @@ test('a tree: → opens a node, then goes to its first child; ← goes to the pa
   assert.deepEqual(await page.evaluate(() => [...window.state.opened]), ['C'], 'Enter opens')
 })
 
-test('the search: "/" goes to it from anywhere, ↓ goes into the results, ↑ from the first item and Esc come back', { skip }, async () => {
+test('the search: ↓ goes into the results, ↑ from the first item and Esc come back; "/" is left to the shell', { skip }, async () => {
   await open('/grid')
-  assert.equal(await press('/'), 'search', '"/" from the page')
-  assert.equal(await page.inputValue('#search'), '', 'and is not typed')
+  await page.click('#search')
   await page.keyboard.type('t')
   assert.equal(await press('ArrowDown'), 't0', '↓ goes into the results')
   assert.equal(await press('ArrowRight'), 't1')
@@ -167,15 +166,13 @@ test('the search: "/" goes to it from anywhere, ↓ goes into the results, ↑ f
   assert.equal(await press('ArrowDown', 'ArrowDown', 'ArrowRight'), 't5')
   assert.equal(await press('Escape'), 'search', 'Esc from the results')
   assert.equal(await press('Tab', 'Tab', 'Tab', 'Tab'), 'before')
-  assert.equal(await press('/'), 'search', '"/" from a button')
-  // Rei #355 r1: the slash key on a Ukrainian or Russian layout types "." (as the shell's "/" takes it).
+  // "/" is the shell's global search on every page: the list leaves it alone.
   const slash = await page.evaluate(() => {
-    document.activeElement.blur()
-    const event = new KeyboardEvent('keydown', { key: '.', code: 'Slash', bubbles: true, cancelable: true })
-    document.body.dispatchEvent(event)
+    const event = new KeyboardEvent('keydown', { key: '/', code: 'Slash', bubbles: true, cancelable: true })
+    document.activeElement.dispatchEvent(event)
     return [document.activeElement.id, event.defaultPrevented]
   })
-  assert.deepEqual(slash, ['search', true], 'the slash key typing "." goes to the search too')
+  assert.deepEqual(slash, ['before', false], '"/" from a button does not go to the page\'s search')
   // The table too.
   await open('/table')
   await page.focus('#search')

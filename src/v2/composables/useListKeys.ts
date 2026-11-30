@@ -1,5 +1,4 @@
 import { getCurrentScope, onScopeDispose, readonly, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
-import { searchShortcut } from '../globalSearch'
 import '../styles/list-keys.css'
 
 /** How the items of a list lie: one under another, in a grid of columns, or a tree. */
@@ -15,8 +14,8 @@ export type ListKeysPage = {
   /**
    * The page's search: its field, an element (or component) holding it, or
    * a selector. ↓ in it goes into the list, ↑ from the list's first item and
-   * Esc from an item come back to it, "/" goes to it from anywhere on the
-   * page (not from a field, nor with a menu or a dialog open).
+   * Esc from an item come back to it. "/" is not the page's: it always opens
+   * the shell's global search.
    */
   search?: MaybeRefOrGetter<Host | string>
   /**
@@ -177,7 +176,7 @@ function writeMemory(name: string, key: string) {
   try { sessionStorage.setItem(MEMORY + name, key) } catch { /* storage off: the keys start in view */ }
 }
 
-// The page's lists, the last attached last: an arrow or "/" on the page goes to one of them.
+// The page's lists, the last attached last: an arrow on the page goes to one of them.
 type PageList = {
   root: () => HTMLElement | null
   search: () => HTMLElement | null
@@ -222,31 +221,17 @@ function onPageKeydown(event: KeyboardEvent) {
   }
 }
 
-// "/" by the shell's own rule (`searchShortcut`): the slash key by its place
-// too, where the layout types "." there (Ukrainian, Russian).
-function onSlash(event: KeyboardEvent) {
-  if (searchShortcut(event, popupOpen()) !== 'slash') return
-  const field = connected().reverse().map(list => list.search()).find(one => one && drawn(one))
-  if (!field) return
-  // Before the shell's "/" (the global search): on a list's page it is the list's search.
-  event.preventDefault()
-  field.focus()
-  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.select()
-}
-
 function enlist(list: PageList) {
   pageLists.add(list)
   if (listening || typeof window === 'undefined') return
   listening = true
   window.addEventListener('keydown', onPageKeydown)
-  window.addEventListener('keydown', onSlash, true)
 }
 function unlist(list: PageList) {
   pageLists.delete(list)
   if (pageLists.size || !listening) return
   listening = false
   window.removeEventListener('keydown', onPageKeydown)
-  window.removeEventListener('keydown', onSlash, true)
 }
 
 // Keyboard movement over a list's items, the same in every list (a card's

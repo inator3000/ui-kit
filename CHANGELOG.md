@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Fixed
+
+- v2 `SettingsDialog`: the menu's scrollbar (Account, Preferences,
+  Notifications…) hides again when the pointer leaves the menu, also after
+  a click on a section. A click left the focus in the menu, and the bar
+  stayed until the focus went elsewhere. A keyboard focus in the menu
+  (`:focus-visible`) still keeps it shown.
+
+### Changed
+
+- "/" always opens the shell's global search, also on a page whose list has
+  a search of its own (`useListKeys`'s `page.search`). It used to go to the
+  page's search there, and only Ctrl K / ⌘ K reached the global one. The
+  page's search is still a click away, ↑ from the list's first item and Esc
+  from an item go back to it, and ↓ from it goes into the list.
+
 ## 2.49.1 — 2026-11-30
 
 A patch release: Settings → Account no longer repeats under the e-mail what
