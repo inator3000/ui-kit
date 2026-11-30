@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.49.1 — 2026-11-30
+
+A patch release: Settings → Account no longer repeats under the e-mail what
+the avatar menu already says about a synced picture.
+
 ### Changed
 
 - v2 `SettingsAccountPage` no longer says "Photo synced from <label>" under
