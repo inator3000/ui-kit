@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 2.47.1 — 2026-11-30
+
+A patch release: a date typed straight through, such as "20271111" in a
+year-first locale, moves on from the year to the month and day.
+
+### Fixed
+
+- v2 `DateInput` with no `max`: Chrome (desktop and Android) takes a year of
+  up to six digits in a date field unless its `max` says otherwise, so
+  "20271111" stayed in the year ("202711-mm-dd") and never reached the month
+  and day. The field's own bound is now the last day of year 9999: after four
+  digits the year moves on, and the date comes out as 2027-11-11. A `max`
+  given to the `DateInput` still bounds the field, and the kit's calendar
+  keeps the `min` and `max` as given.
+- `MeasurementEventModal`'s date and time and `MeasurementExplorer`'s custom
+  range dates take a typed four-digit year the same way.
+
 ## 2.47.0 — 2026-11-30
 
 A minor release: Settings → Account's avatar carries its own controls and
