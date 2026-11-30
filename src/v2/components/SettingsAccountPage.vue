@@ -13,8 +13,12 @@
             :url="avatarUrl"
             :source="source"
             :sso-label="avatarSsoLabel"
+            :described-by="synced ? syncedId : ''"
             @changed="changed"
           />
+          <!-- Remove photo's reason, for a screen reader on the avatar: the
+               menu's keyboard passes over the row that is off. -->
+          <span v-if="synced" :id="syncedId" class="ik-settings-account__hidden">{{ syncedReason }}</span>
         </template>
         <template v-else #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" tone="brand" /></template>
         <template v-if="user.email || avatarProblem" #description>
@@ -39,11 +43,11 @@
 </template>
 
 <script setup lang="ts">
-// Settings → Account → Account: who is signed in (the avatar, the name,
-// the e-mail), the application's own profile rows (`#rows`), the password
-// (with `password`, a `usePasswordChange()`), and the application's danger
-// zone when it has one (`#danger`: delete the account). The password's
-// dialog offers "Also revoke all API tokens" (off until ticked; sent as
+// Settings → Account → Account: who is signed in (the avatar, the name, the
+// e-mail), the application's own profile rows (`#rows`), the password (with
+// `password`, a `usePasswordChange()`), and the application's danger zone
+// when it has one (`#danger`: delete the account). The password's dialog
+// offers "Also revoke all API tokens" (off until ticked; sent as
 // `revoke_api_tokens`, backend-kit 0.16.0+); an application without API
 // tokens turns it off with `offerTokenRevocation: false`; one whose backend
 // revokes them on every change (`token_revoked_on_password_change`) passes
@@ -58,15 +62,17 @@
 // brought (`avatarSource` "sso", backend-kit 2.24.0 `/auth/me`
 // `avatar_source`, with `avatarSsoLabel` its `avatar_sso_label`) cannot be
 // removed here: the menu's Remove photo is off and says where it came from
-// ("Synced from Authentik. …"); an upload replaces it. After an upload or a removal the page takes
-// the picture as uploaded (or gone) until `avatarSource` changes.
-// Without a picture the initials stand in. The Preferences group (date
-// format, clock, first day of the week, time zone) is there unless
-// `preferences` is false: the account's with backend-kit 2.8.0+, this
-// browser's before. The application's own preferences (`#preferences`,
-// SettingsRows) are rows of that group, after the kit's; with
-// `preferences` false they are the group's only rows.
-import { computed, ref, watch } from 'vue'
+// ("Synced from Authentik. …"), which the avatar's button also names for a
+// screen reader; an upload replaces it. Without `avatar` nothing marks it,
+// as nothing there removes it. After an upload or a removal the page takes
+// the picture as uploaded (or gone) until `avatarSource` changes. Without a
+// picture the initials stand in. The Preferences group (date format, clock,
+// first day of the week, time zone) is there unless `preferences` is false:
+// the account's with backend-kit 2.8.0+, this browser's before. The
+// application's own preferences (`#preferences`, SettingsRows) are rows of
+// that group, after the kit's; with `preferences` false they are the
+// group's only rows.
+import { computed, ref, useId, watch } from 'vue'
 import type { PasswordChange } from '../composables/usePasswordChange'
 import type { SsoRoutes } from '../credentials/sso'
 import AccountAvatar from '../avatars/AccountAvatar.vue'
@@ -109,6 +115,9 @@ const avatarProblem = ref('')
 const changedSource = ref<'upload' | null | undefined>(undefined)
 watch(() => props.avatarSource, () => { changedSource.value = undefined })
 const source = computed(() => changedSource.value === undefined ? props.avatarSource : changedSource.value)
+const syncedId = useId()
+const synced = computed(() => props.avatarUrl != null && source.value === 'sso')
+const syncedReason = computed(() => `Synced from ${props.avatarSsoLabel || 'single sign-on'}. Change it there, or upload your own.`)
 
 function changed(url: string | null) {
   changedSource.value = url ? 'upload' : null
@@ -118,6 +127,14 @@ function changed(url: string | null) {
 
 <style>
 .ik-settings-account__line { display: block; }
+.ik-settings-account__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .ik-settings-account__problem {
   font-size: 12.5px;
   color: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback)));

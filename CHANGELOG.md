@@ -7,8 +7,11 @@
 - v2 `SettingsAccountPage` no longer says "Photo synced from <label>" under
   the e-mail. The avatar menu already says it: for a synced picture, Remove
   photo is shown off with "Synced from <label>. Change it there, or upload
-  your own." `avatarSource` and `avatarSsoLabel` stay and still drive that
-  hint.
+  your own." The avatar's button keeps that text as its description for a
+  screen reader (a visually hidden copy), since the menu's keyboard passes
+  over the row that is off. Without `avatar` (no menu) nothing marks a
+  synced picture any more, as nothing there removes it. `avatarSource` and
+  `avatarSsoLabel` stay and still drive the hint.
 
 ## 2.49.0 — 2026-11-30
 

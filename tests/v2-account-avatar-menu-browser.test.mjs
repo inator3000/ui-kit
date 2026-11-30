@@ -43,6 +43,15 @@ test('a click on the avatar or on the pencil opens the menu; Remove photo is off
   }
 })
 
+test('the avatar’s button names the reason, which the keyboard cannot reach in the menu; nothing shows it under the e-mail', { skip }, async () => {
+  const describedBy = await page.locator(TRIGGER).getAttribute('aria-describedby')
+  assert.equal((await page.locator(`[id="${describedBy}"]`).textContent()).trim(), HINT)
+  const hidden = await box(`[id="${describedBy}"]`)
+  assert.ok(hidden.width <= 1 && hidden.height <= 1, JSON.stringify(hidden))
+  const description = page.locator('.ik-settings-row__description').first()
+  assert.equal((await description.innerText()).trim(), 'misaka.mikoto@tokiwadai.example.test')
+})
+
 test('from the keyboard: Tab reaches the avatar, Enter opens the menu on Upload photo, the arrows skip the row that is off, Escape returns', { skip }, async () => {
   await page.locator('body').click({ position: { x: 1, y: 1 } })
   let reached = false

@@ -322,6 +322,9 @@ test('Settings → Account: for a picture synced from single sign-on, Remove pho
   const changed = []
   accountWithPicture(transport, changed, { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
   await settle()
+  // The keyboard passes over the row that is off: a screen reader on the avatar's button hears the reason.
+  const describedBy = photoButton().getAttribute('aria-describedby')
+  assert.equal(document.getElementById(describedBy)?.textContent.trim(), SSO_HINT)
   await openPhotoMenu()
   const remove = menuRow('Remove photo')
   assert.ok(remove, 'Remove photo is shown, not hidden')
@@ -366,6 +369,7 @@ test('Settings → Account: after an upload over the synced picture, Remove phot
   await settle()
   assert.deepEqual(changed, ['/api/avatars/u1/abcdef0123456789'])
   await leave()
+  assert.equal(photoButton().getAttribute('aria-describedby'), null)
   await openPhotoMenu()
   assert.equal(menuRow('Remove photo').disabled, false)
 })
@@ -403,6 +407,7 @@ test('Settings → Account: after an upload or a removal, what the application s
   state.url = '/api/avatars/u1/0123456789abcdef'
   state.source = 'sso'
   await settle()
+  assert.ok(photoButton().getAttribute('aria-describedby'), 'the button names the reason again')
   assert.equal(await removeOff(), true, 'Remove photo is off again')
 })
 
