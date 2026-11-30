@@ -3,9 +3,8 @@ import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // Settings → Account: the avatar is the button of the photo menu (Upload
-// photo, Remove photo), with a pencil on its corner. A picture single
-// sign-on brought is marked under the e-mail, and Remove photo is shown off
-// with the reason. Misaka could not tell what the old Change / Remove
+// photo, Remove photo), with a pencil on its corner. For a picture single
+// sign-on brought, Remove photo is shown off with the reason. Misaka could not tell what the old Change / Remove
 // buttons at the row's end acted on.
 after(closeBrowser)
 
@@ -42,16 +41,6 @@ test('a click on the avatar or on the pencil opens the menu; Remove photo is off
     await page.keyboard.press('Escape')
     await menu.waitFor({ state: 'hidden' })
   }
-})
-
-test('the marker is under the e-mail, and describes the avatar’s button', { skip }, async () => {
-  const description = page.locator('.ik-settings-row__description').first()
-  assert.deepEqual(
-    (await description.locator(':scope > span').allTextContents()).map(text => text.trim()),
-    ['misaka.mikoto@tokiwadai.example.test', 'Photo synced from Authentik'],
-  )
-  const describedBy = await page.locator(TRIGGER).getAttribute('aria-describedby')
-  assert.equal((await page.locator(`[id="${describedBy}"]`).textContent()).trim(), 'Photo synced from Authentik')
 })
 
 test('from the keyboard: Tab reaches the avatar, Enter opens the menu on Upload photo, the arrows skip the row that is off, Escape returns', { skip }, async () => {

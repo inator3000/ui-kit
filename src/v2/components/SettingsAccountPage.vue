@@ -13,14 +13,12 @@
             :url="avatarUrl"
             :source="source"
             :sso-label="avatarSsoLabel"
-            :described-by="synced ? syncedId : ''"
             @changed="changed"
           />
         </template>
         <template v-else #icon><AccountAvatar :name="user.name" :url="avatarUrl" :size="34" tone="brand" /></template>
-        <template v-if="user.email || synced || avatarProblem" #description>
+        <template v-if="user.email || avatarProblem" #description>
           <span v-if="user.email" class="ik-settings-account__line">{{ user.email }}</span>
-          <span v-if="synced" :id="syncedId" class="ik-settings-account__line ik-settings-account__synced">Photo synced from {{ ssoName }}</span>
           <span v-if="avatarProblem" class="ik-settings-account__line ik-settings-account__problem" role="alert">{{ avatarProblem }}</span>
         </template>
       </SettingsRow>
@@ -58,9 +56,9 @@
 // (`AccountAvatarMenu`; `avatarUrl`, backend-kit `avatars`);
 // `avatarChanged` says the new URL or `null`. A picture single sign-on
 // brought (`avatarSource` "sso", backend-kit 2.24.0 `/auth/me`
-// `avatar_source`, with `avatarSsoLabel` its `avatar_sso_label`) says so
-// under the e-mail ("Photo synced from Authentik") and cannot be removed
-// here; an upload replaces it. After an upload or a removal the page takes
+// `avatar_source`, with `avatarSsoLabel` its `avatar_sso_label`) cannot be
+// removed here: the menu's Remove photo is off and says where it came from
+// ("Synced from Authentik. …"); an upload replaces it. After an upload or a removal the page takes
 // the picture as uploaded (or gone) until `avatarSource` changes.
 // Without a picture the initials stand in. The Preferences group (date
 // format, clock, first day of the week, time zone) is there unless
@@ -68,7 +66,7 @@
 // browser's before. The application's own preferences (`#preferences`,
 // SettingsRows) are rows of that group, after the kit's; with
 // `preferences` false they are the group's only rows.
-import { computed, ref, useId, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { PasswordChange } from '../composables/usePasswordChange'
 import type { SsoRoutes } from '../credentials/sso'
 import AccountAvatar from '../avatars/AccountAvatar.vue'
@@ -97,9 +95,9 @@ const props = withDefaults(defineProps<{
   avatar?: AvatarUpload
   /** The current picture's URL (`/auth/me`'s `avatar`). */
   avatarUrl?: string | null
-  /** Where the picture came from (`/auth/me`'s `avatar_source`, backend-kit 2.24.0 with `oidc=`): `sso` marks it and keeps Remove off. */
+  /** Where the picture came from (`/auth/me`'s `avatar_source`, backend-kit 2.24.0 with `oidc=`): `sso` keeps Remove off. */
   avatarSource?: 'upload' | 'sso' | null
-  /** The sign-in provider's name (`/auth/me`'s `avatar_sso_label`): "Photo synced from <it>". */
+  /** The sign-in provider's name (`/auth/me`'s `avatar_sso_label`): Remove photo's hint, "Synced from <it>". */
   avatarSsoLabel?: string | null
   /** The kit's date and time rows in the Preferences group; with `#preferences` the group stays, holding only the application's rows. */
   preferences?: boolean
@@ -107,13 +105,10 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{ passwordChanged: [event: { revokedApiTokens: boolean }]; avatarChanged: [url: string | null] }>()
 
 const avatarProblem = ref('')
-const syncedId = useId()
 // Set by an upload or a removal here, until the application says again.
 const changedSource = ref<'upload' | null | undefined>(undefined)
 watch(() => props.avatarSource, () => { changedSource.value = undefined })
 const source = computed(() => changedSource.value === undefined ? props.avatarSource : changedSource.value)
-const synced = computed(() => props.avatarUrl != null && source.value === 'sso')
-const ssoName = computed(() => props.avatarSsoLabel || 'single sign-on')
 
 function changed(url: string | null) {
   changedSource.value = url ? 'upload' : null
@@ -123,7 +118,6 @@ function changed(url: string | null) {
 
 <style>
 .ik-settings-account__line { display: block; }
-.ik-settings-account__synced { font-size: 12.5px; }
 .ik-settings-account__problem {
   font-size: 12.5px;
   color: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback)));

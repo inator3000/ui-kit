@@ -63,10 +63,9 @@ not the place: `AccountAvatar` is always round (its `shape` is ignored), and an 
 
 - On Settings → Account the avatar is the button (`AccountAvatarMenu`): a pencil on its lower right corner, and a
   click on either, or Enter, Space or ArrowDown, opens a menu (a sheet on a phone): **Upload photo** and, with a
-  picture, **Remove photo**. A picture single sign-on brought (`avatarSource` `"sso"`) says "Photo synced from
-  <`avatarSsoLabel`>" under the e-mail ("single sign-on" without a label), which the button's `aria-describedby`
-  names too, and its **Remove photo** is shown off with "Synced from <label>. Change it there, or upload your own.":
-  the next sign-in would bring it back. An upload always replaces it; removing that upload brings the synced picture
+  picture, **Remove photo**. For a picture single sign-on brought (`avatarSource` `"sso"`), **Remove photo** is shown
+  off with "Synced from <`avatarSsoLabel`>. Change it there, or upload your own." ("single sign-on" without a
+  label): the next sign-in would bring it back. Nothing else on the page marks it. An upload always replaces it; removing that upload brings the synced picture
   back at the next sign-in. After an upload or a removal the page takes the picture as uploaded (or gone) until
   `avatarSource` changes.
 - `AccountAvatarMenu` on its own: `upload` (a `useAvatarUpload()`), `name` (the initials without a picture), `url`,

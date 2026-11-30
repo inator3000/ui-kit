@@ -283,7 +283,6 @@ test('Settings → Account: with an uploaded picture, Remove photo asks "Remove 
   accountWithPicture(transport, changed, { avatarSource: 'upload' })
   await settle()
   assert.ok(document.querySelector('.ik-avatar img'), 'the picture')
-  assert.doesNotMatch(document.querySelector('.ik-settings-row').textContent, /synced/i, 'no marker for an upload')
   await openPhotoMenu()
   assert.deepEqual(menuRows().map(row => row.textContent.trim()), ['Upload photo', 'Remove photo'])
   assert.equal(menuRow('Remove photo').disabled, false)
@@ -318,16 +317,11 @@ test('Settings → Account: Remove photo answered with Cancel keeps the picture 
   assert.ok(menuRow('Remove photo'), 'Remove photo is still offered')
 })
 
-test('Settings → Account: a picture synced from single sign-on says so under the e-mail, and Remove photo is off with the reason', async () => {
+test('Settings → Account: for a picture synced from single sign-on, Remove photo is off with the reason', async () => {
   const transport = api()
   const changed = []
   accountWithPicture(transport, changed, { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
   await settle()
-  const lines = [...document.querySelector('.ik-settings-row__description').children].map(line => line.textContent.trim())
-  assert.deepEqual(lines, ['misaka@example.test', 'Photo synced from Authentik'])
-  // A screen reader on the avatar's button hears where the picture came from.
-  const describedBy = photoButton().getAttribute('aria-describedby')
-  assert.equal(document.getElementById(describedBy)?.textContent.trim(), 'Photo synced from Authentik')
   await openPhotoMenu()
   const remove = menuRow('Remove photo')
   assert.ok(remove, 'Remove photo is shown, not hidden')
@@ -349,17 +343,17 @@ test('Settings → Account: a picture synced from single sign-on says so under t
 test("Settings → Account: the provider's name is its sign-in button's label; without one, single sign-on", async () => {
   accountWithPicture(api(), [], { avatarSource: 'sso', avatarSsoLabel: 'Company login' })
   await settle()
-  assert.match(document.querySelector('.ik-settings-row__description').textContent, /Photo synced from Company login/)
+  await openPhotoMenu()
+  assert.ok(menuRow('Remove photo').textContent.includes('Synced from Company login. Change it there, or upload your own.'))
   mounted.unmount()
   mounted = undefined
   accountWithPicture(api(), [], { avatarSource: 'sso', avatarSsoLabel: null })
   await settle()
-  assert.match(document.querySelector('.ik-settings-row__description').textContent, /Photo synced from single sign-on/)
   await openPhotoMenu()
   assert.ok(menuRow('Remove photo').textContent.includes('Synced from single sign-on. Change it there, or upload your own.'))
 })
 
-test('Settings → Account: an upload over the synced picture drops the marker and Remove photo works again', async () => {
+test('Settings → Account: after an upload over the synced picture, Remove photo works again', async () => {
   const transport = api()
   const changed = []
   accountWithPicture(transport, changed, { avatarSource: 'sso', avatarSsoLabel: 'Authentik' })
@@ -372,8 +366,6 @@ test('Settings → Account: an upload over the synced picture drops the marker a
   await settle()
   assert.deepEqual(changed, ['/api/avatars/u1/abcdef0123456789'])
   await leave()
-  assert.doesNotMatch(document.querySelector('.ik-settings-row').textContent, /synced/i)
-  assert.equal(photoButton().getAttribute('aria-describedby'), null)
   await openPhotoMenu()
   assert.equal(menuRow('Remove photo').disabled, false)
 })
@@ -389,7 +381,6 @@ test('Settings → Account: after an upload or a removal, what the application s
     avatarSsoLabel: 'Authentik',
   }))
   await settle()
-  const marked = () => /Photo synced from Authentik/.test(document.querySelector('.ik-settings-row__description').textContent)
   async function removeOff() {
     await openPhotoMenu()
     const off = menuRow('Remove photo').disabled
@@ -397,7 +388,7 @@ test('Settings → Account: after an upload or a removal, what the application s
     await settle()
     return off
   }
-  // Removed here: the picture is gone and the page says nothing of single sign-on.
+  // Removed here: the picture is gone.
   const confirm = answerConfirm(true)
   try {
     state.source = 'upload'
@@ -408,13 +399,10 @@ test('Settings → Account: after an upload or a removal, what the application s
   }
   state.url = null
   await settle()
-  assert.equal(marked(), false)
   // The next /auth/me: the provider's picture is back.
   state.url = '/api/avatars/u1/0123456789abcdef'
   state.source = 'sso'
   await settle()
-  assert.equal(marked(), true, 'the marker is back')
-  assert.ok(photoButton().getAttribute('aria-describedby'), 'and describes the button')
   assert.equal(await removeOff(), true, 'Remove photo is off again')
 })
 
@@ -423,7 +411,6 @@ test('Settings → Account without `avatar` offers no upload, as before', async 
   await settle()
   assert.equal(photoButton(), null)
   assert.equal(button('Upload picture'), undefined)
-  assert.match(document.querySelector('.ik-settings-row__description').textContent, /Photo synced from Authentik/)
 })
 
 test('Settings → Account without a picture shows the initials', async () => {
