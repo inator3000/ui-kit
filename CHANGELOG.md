@@ -14,14 +14,14 @@ leaves, and "/" always opens the global search.
   a click on a section. A click left the focus in the menu, and the bar
   stayed until the focus went elsewhere. A keyboard focus in the menu
   (`:focus-visible`) still keeps it shown.
-
-### Changed
-
-- "/" always opens the shell's global search, also on a page whose list has
-  a search of its own (`useListKeys`'s `page.search`). It used to go to the
-  page's search there, and only Ctrl K / ⌘ K reached the global one. The
-  page's search is still a click away, ↑ from the list's first item and Esc
-  from an item go back to it, and ↓ from it goes into the list.
+- "/" always opens the shell's global search. On a page whose list has a
+  search of its own (`useListKeys`'s `page.search`), the list took "/"
+  first and focused that search instead, so on those pages "/" never
+  reached the global search, the one the sidebar's "Search /" hint names.
+  The page's search is still a click away, ↑ from the list's first item and
+  Esc from an item go back to it, and ↓ from it goes into the list. The one
+  app using `page.search` is thinginator (its Things page), whose comment
+  and test about "/" change with its repin.
 
 ## 2.49.1 — 2026-11-30
 
