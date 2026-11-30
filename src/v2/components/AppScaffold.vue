@@ -802,8 +802,6 @@ async function runSignOut() {
   await openLoginPage()
   // Not once someone signed in again while the server was answering: that
   // new session is not the one to sign out at the provider.
-  // Not once someone signed in again while the server was answering: that
-  // new session is not the one to sign out at the provider.
   if (providerUrl && !props.authenticated) globalThis.location.assign(providerUrl)
 }
 

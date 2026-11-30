@@ -4,6 +4,9 @@
 
 ## 2.48.0 — 2026-11-30
 
+A minor release: signing out of single sign-on signs out at the provider too;
+two new sign-in refusals are named.
+
 ### Added
 
 - Signing out of a session that single sign-on started signs out at the
