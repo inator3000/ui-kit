@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.49.2 — 2026-11-30
+
+A patch release: the Settings menu's scrollbar goes when the pointer
+leaves, and "/" always opens the global search.
+
 ### Fixed
 
 - v2 `SettingsDialog`: the menu's scrollbar (Account, Preferences,
