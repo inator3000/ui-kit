@@ -44,6 +44,15 @@ test('the registry draws what a kitchen shows: recipes, a coffee machine and wha
   assert.notEqual(icons.todo, icons.success)
 })
 
+test('a sound is drawn on and off, as two drawings a picker leaves out', () => {
+  assert.equal(typeof icons.sound, 'function')
+  assert.equal(typeof icons.muted, 'function')
+  assert.notEqual(icons.sound, icons.muted)
+  const all = pickerIcons()
+  assert.ok(!all.includes('sound'))
+  assert.ok(!all.includes('muted'))
+})
+
 test('a picker leaves out the controls of what runs: start, stop, skip, undo, refresh, on/off, link, the to-do ring', () => {
   const all = pickerIcons()
   for (const control of ['start', 'stop', 'skip', 'undo', 'refresh', 'onOff', 'link', 'todo']) assert.ok(!all.includes(control), control)

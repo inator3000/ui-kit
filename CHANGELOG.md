@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## 2.49.0 — 2026-11-30
+
+A minor release: two icons for a sound turned on and off.
+
+### Added
+
+- `icons.sound` (Lucide's `volume-2`, a speaker with its waves) and
+  `icons.muted` (`volume-x`, struck through): the two states of a sound
+  toggle, such as a scanner's beep (`<Icon name="sound" />`). They are
+  controls, so `pickerIcons()` leaves them out.
+
 ## 2.48.0 — 2026-11-30
 
 A minor release: signing out of single sign-on signs out at the provider too;

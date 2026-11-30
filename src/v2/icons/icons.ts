@@ -124,6 +124,8 @@ import {
   User,
   UserPlus,
   Users,
+  Volume2,
+  VolumeX,
   Wallet,
   Wrench,
   X,
@@ -353,6 +355,10 @@ export const icons = {
   // Switch a machine on or off; `power` is a thing's supply, a plug.
   onOff: glyph('power', Power),
   link: glyph('link', Link),
+  // A sound that plays, or one turned off (a scanner's beep): a speaker
+  // with its waves, or struck through with an x.
+  sound: glyph('volume-2', Volume2),
+  muted: glyph('volume-x', VolumeX),
 
   /* Records and their parts */
   camera: glyph('camera', Camera),
