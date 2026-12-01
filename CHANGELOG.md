@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 2.50.0 — 2026-12-01
+
+A minor release: an icon for a tree view.
+
+### Added
+
+- `icons.treeView` (Lucide's `list-tree`, rows nested under a row) beside
+  `rowsView`, `cardsView` and `tableView`: the Tree option of a view switch,
+  such as thinginator's Things (Rows · Cards · Tree), which borrowed the
+  `places` map pin until now. It is a control, so `pickerIcons()` leaves it
+  out.
+
 ## 2.49.2 — 2026-11-30
 
 A patch release: the Settings menu's scrollbar goes when the pointer

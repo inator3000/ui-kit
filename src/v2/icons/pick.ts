@@ -91,6 +91,7 @@ export const iconControls: ReadonlySet<IconName> = new Set<IconName>([
   'rowsView',
   'cardsView',
   'tableView',
+  'treeView',
   'edit',
   'editMode',
   'delete',

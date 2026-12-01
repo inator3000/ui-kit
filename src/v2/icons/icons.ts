@@ -75,6 +75,7 @@ import {
   Link,
   List,
   ListChecks,
+  ListTree,
   Lock,
   LogOut,
   Mail,
@@ -344,6 +345,8 @@ export const icons = {
   rowsView: list,
   cardsView: layoutGrid,
   tableView: glyph('table', Table),
+  // A view of things nested in each other (a thing's contents under it).
+  treeView: glyph('list-tree', ListTree),
   // Take the last step back (a drink marked by mistake).
   undo: glyph('undo-2', Undo2),
   // Start, stop or skip what runs: a drink, a cook's steps.

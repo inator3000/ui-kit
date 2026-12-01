@@ -153,3 +153,20 @@ test('v2: Classes has a glyph of its own, unlike the entries beside it, found by
   assert.equal(own.match(/<(rect|path|circle)\b/g).length, Shapes.length)
   assert.equal(v2.resolveNavIcon('Classes', '/classes'), v2.navIcons.classes)
 })
+
+// A view switch (thinginator's Things: Rows · Cards · Tree) draws each view
+// as what it shows: Tree is Lucide's `list-tree` — not the map pin of Places
+// it used to borrow — and differs from rows, cards and table. Like them it is
+// a control, so a picker does not offer it as a thing's own icon.
+test('v2: the tree view has a glyph of its own, unlike the other views and places, and is not offered by a picker', async () => {
+  const { icons } = await loadModule('/src/v2/icons/icons.ts')
+  assert.ok(icons.treeView, 'icons.treeView')
+  const own = await drawing(icons.treeView)
+  for (const other of ['rowsView', 'cardsView', 'tableView', 'places'])
+    assert.notEqual(own, await drawing(icons[other]), other)
+  const { ListTree } = await import('lucide')
+  assert.equal(own.match(/<(rect|path|circle|line)\b/g).length, ListTree.length)
+  const { pickerIcons, iconLabel } = await loadModule('/src/v2/icons/pick.ts')
+  assert.ok(!pickerIcons().includes('treeView'), 'a picker leaves treeView out')
+  assert.equal(iconLabel('treeView'), 'Tree view')
+})
