@@ -16,5 +16,12 @@ export type SegmentOption<T extends string | number | null = string | number | n
    * picker's `countDigits`; part of the radio's name ("Active, 61").
    */
   count?: number
+  /**
+   * Something there that wants attention (a view switch's "Upcoming 3": what
+   * is overdue): after the label in the tab bar's badge, a small pill with a
+   * white figure on the danger colour, there whichever segment is chosen;
+   * part of the radio's name ("Upcoming, 3"). `0`, `''` or none draws nothing.
+   */
+  badge?: number | string
   disabled?: boolean
 }

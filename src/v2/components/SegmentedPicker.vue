@@ -26,7 +26,7 @@
       :disabled="disabled || option.disabled"
       role="radio"
       :aria-checked="option.value === modelValue"
-      :aria-label="option.count !== undefined ? named(option) : iconsAlone && option.icon ? option.label : undefined"
+      :aria-label="option.count !== undefined || badgeOf(option) ? named(option) : iconsAlone && option.icon ? option.label : undefined"
       :title="iconsAlone && option.icon ? named(option) : undefined"
       :tabindex="tabIndex(option, index)"
       :data-segment-index="index"
@@ -42,6 +42,7 @@
         <span class="ik-segments__shown"><span class="ik-segments__label">{{ option.label }}</span><span class="ik-segments__count" aria-hidden="true">{{ option.count }}</span></span>
         <span class="ik-segments__shown ik-segments__kept" aria-hidden="true"><span>{{ option.label }}</span><span>{{ kept }}</span></span>
       </span>
+      <span v-if="badgeOf(option)" class="ik-segments__badge" aria-hidden="true">{{ badgeOf(option) }}</span>
     </button>
   </div>
 </template>
@@ -60,7 +61,9 @@
 // The radio is named "Active, 61". `iconOnly` shows a segment that has an
 // icon as that icon alone, on a 36px square (the label kept for screen
 // readers, and the segment named and titled by it); `'phone'` does so only
-// at a phone's width, a desktop keeps the words.
+// at a phone's width, a desktop keeps the words. A segment's `badge` (what
+// wants attention there) is the tab bar's badge after the label, or on the
+// icon's corner when the icon stands alone; the radio is named "Upcoming, 3".
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -96,8 +99,14 @@ const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 // Whether the icons stand alone now: the one condition for the layout and
 // for the segments' names and titles.
 const iconsAlone = computed(() => props.iconOnly === true || (props.iconOnly === 'phone' && phone.value))
-/** A segment's name: its label, and its count after a comma ("Active, 61"). */
-const named = (option: SegmentOption<T>) => option.count === undefined ? option.label : `${option.label}, ${option.count}`
+/** A segment's badge text now: trimmed; nothing at `0`, `''` or none. */
+function badgeOf(option: SegmentOption<T>) {
+  const text = option.badge === undefined || option.badge === 0 ? '' : String(option.badge).trim()
+  return text === '0' ? '' : text
+}
+/** A segment's name: its label, then its count and its badge, each after a comma ("Active, 61"). */
+const named = (option: SegmentOption<T>) =>
+  [option.label, option.count, badgeOf(option) || undefined].filter(part => part !== undefined).join(', ')
 const thumb = ref<{ left: string; width: string } | null>(null)
 // On while the thumb moves with a transition: only after it was placed
 // from a layout with a size. A picker measured at 0 (hidden) places the
@@ -358,6 +367,28 @@ function onKeydown(event: KeyboardEvent, index: number) {
   color: var(--color-text-muted);
 }
 
+/* The badge: the tab bar's (`.ik-app-tabs__badge`), a pill with a white
+   figure on the danger colour, after the label; the label gives way first. */
+.ik-segments__badge {
+  flex: none;
+  box-sizing: border-box;
+  min-width: 17px;
+  max-width: 34px;
+  height: 17px;
+  padding: 0 4px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--color-danger, #e5484d);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 17px;
+  text-align: center;
+  text-overflow: clip;
+  white-space: nowrap;
+}
+
 /* Icons alone (always, or on a phone: `iconsAlone`): each such segment a
    36px square, the picker as tall as a control beside it (no inset; the
    thumb is the chosen segment), the label and any count kept for screen
@@ -382,6 +413,13 @@ function onKeydown(event: KeyboardEvent, index: number) {
 .ik-segments--icon-only .ik-segments__option--icon .ik-segments__indicator {
   width: 16px;
   height: 16px;
+}
+
+/* An icon alone carries its badge on the corner, as the tab bar's icons do. */
+.ik-segments--icon-only .ik-segments__option--icon .ik-segments__badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
 }
 
 .ik-segments--icon-only .ik-segments__option--icon .ik-segments__label,

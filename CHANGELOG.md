@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## 2.51.0 — 2026-12-02
+
+A minor release: a segment can carry a badge.
+
+### Added
+
+- `SegmentOption.badge` (`number | string`): what wants attention behind a
+  segment, such as a view switch's "Upcoming 3" (what is overdue). It is the
+  tab bar's badge, a pill with a white figure on the danger colour, after
+  the label, there whichever segment is chosen; on the icon's corner when
+  the icon stands alone. It is part of the radio's name ("Upcoming, 3").
+  `0`, `''` or none draws nothing. Unlike `count`, which is a muted figure
+  of what a filter holds, a badge asks to be looked at.
+
 ## 2.50.0 — 2026-12-01
 
 A minor release: an icon for a tree view.
