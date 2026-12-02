@@ -1,6 +1,7 @@
 // v2 SegmentedPickers with badges, for v2-segment-badge-browser.test.mjs:
 // a view switch (Upcoming / Rules / History) whose badges are set by
-// `window.badges({ upcoming, rules })`, and one of icons alone.
+// `window.badges({ upcoming, rules })` (Upcoming's said as "N overdue",
+// Rules' as its figure), and one of icons alone.
 import { createApp, h, reactive, ref } from 'vue'
 import { SegmentedPicker, icons } from '../../dist/v2.js'
 
@@ -16,7 +17,7 @@ createApp({
     h(SegmentedPicker, {
       id: 'views', ariaLabel: 'View', modelValue: value.value, 'onUpdate:modelValue': (v) => { value.value = v },
       options: [
-        { value: 'upcoming', label: 'Upcoming', badge: badges.upcoming },
+        { value: 'upcoming', label: 'Upcoming', badge: badges.upcoming, badgeLabel: `${badges.upcoming} overdue` },
         { value: 'rules', label: 'Rules', badge: badges.rules },
         { value: 'history', label: 'History' },
       ],

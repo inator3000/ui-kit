@@ -20,8 +20,15 @@ export type SegmentOption<T extends string | number | null = string | number | n
    * Something there that wants attention (a view switch's "Upcoming 3": what
    * is overdue): after the label in the tab bar's badge, a small pill with a
    * white figure on the danger colour, there whichever segment is chosen;
-   * part of the radio's name ("Upcoming, 3"). `0`, `''` or none draws nothing.
+   * part of the radio's name, as `badgeLabel` says it. `0`, `''` or none
+   * draws nothing.
    */
   badge?: number | string
+  /**
+   * What the badge means, as the radio's name says it after the label
+   * ("Upcoming, 3 overdue"), so it is not heard as a `count`. The badge's
+   * figure by default.
+   */
+  badgeLabel?: string
   disabled?: boolean
 }

@@ -4,9 +4,10 @@ import { browserUnavailable as skip, closeBrowser, openDistPage } from './suppor
 
 // A segment can carry a badge: what wants attention behind it (a view
 // switch's "Upcoming 3", what is overdue). It is drawn as the tab bar's
-// badge, a filled pill with the figure, whichever segment is chosen; it is
-// part of the radio's accessible name ("Upcoming, 3"); at 0 or '' there is
-// none, and it follows the option as it changes.
+// badge, a filled pill with the figure, whichever segment is chosen; the
+// radio's accessible name says what it means ("Upcoming, 3 overdue", its
+// `badgeLabel`, else the figure); at 0, '0' or '' there is none, and it
+// follows the option as it changes.
 let page
 before(async () => {
   if (skip) return
@@ -39,19 +40,22 @@ test('a badge is a filled pill with its figure, on the chosen segment and on the
   }
 })
 
-test('a badge is part of the radio\'s name; a segment without one keeps its label alone', { skip }, async () => {
+test('the radio\'s name says what its badge means, else its figure; a segment without one keeps its label alone', { skip }, async () => {
   await page.evaluate(() => window.badges({ upcoming: 3, rules: 12 }))
   await page.waitForTimeout(30)
-  assert.equal(await page.getByRole('radio', { name: 'Upcoming, 3', exact: true }).count(), 1)
+  assert.equal(await page.getByRole('radio', { name: 'Upcoming, 3 overdue', exact: true }).count(), 1)
   assert.equal(await page.getByRole('radio', { name: 'Rules, 12', exact: true }).count(), 1)
   assert.equal(await page.getByRole('radio', { name: 'History', exact: true }).count(), 1)
 })
 
-test('a badge follows the option: none at 0 or an empty text, back when there is something again', { skip }, async () => {
-  await page.evaluate(() => window.badges({ upcoming: 0, rules: '' }))
-  await page.waitForTimeout(30)
-  assert.deepEqual(await shown(), [null, null, null])
-  assert.equal(await page.getByRole('radio', { name: 'Upcoming', exact: true }).count(), 1)
+test('a badge follows the option: none at 0, \'0\' or an empty text, back when there is something again', { skip }, async () => {
+  for (const none of [{ upcoming: 0, rules: '' }, { upcoming: '0', rules: ' ' }]) {
+    await page.evaluate(next => window.badges(next), none)
+    await page.waitForTimeout(30)
+    assert.deepEqual(await shown(), [null, null, null], JSON.stringify(none))
+    assert.equal(await page.getByRole('radio', { name: 'Upcoming', exact: true }).count(), 1)
+    assert.equal(await page.getByRole('radio', { name: 'Rules', exact: true }).count(), 1)
+  }
   await page.evaluate(() => window.badges({ upcoming: 1, rules: 0 }))
   await page.waitForTimeout(30)
   assert.deepEqual((await shown()).map(b => b?.text ?? null), ['1', null, null])
@@ -72,14 +76,19 @@ test('the chosen segment\'s raised fill still covers the whole segment with its 
   assert.ok(badge, 'the badge inside its segment')
 })
 
-test('an icon shown alone carries its badge on its corner, the square kept', { skip }, async () => {
+test('an icon shown alone carries its badge on the square\'s top right corner, inside it, the icon still centred', { skip }, async () => {
   const seen = await page.evaluate(() => {
     const radio = document.querySelector('#icons [role="radio"]')
-    const r = radio.getBoundingClientRect(), b = radio.querySelector('.ik-segments__badge').getBoundingClientRect()
-    return { width: r.width, height: r.height, name: radio.getAttribute('aria-label'), corner: b.right > r.right - 12 && b.top < r.top + 12 }
+    const box = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } }
+    return { square: box(radio), badge: box(radio.querySelector('.ik-segments__badge')), icon: box(radio.querySelector('.ik-segments__indicator')), name: radio.getAttribute('aria-label') }
   })
-  assert.equal(seen.width, 36)
-  assert.equal(seen.height, 36)
+  const { square, badge, icon } = seen
+  assert.equal(square.width, 36)
+  assert.equal(square.height, 36)
   assert.equal(seen.name, 'Rows, 4')
-  assert.ok(seen.corner, 'on the top right corner')
+  assert.ok(Math.abs(badge.top - square.top) <= 0.5 && Math.abs(badge.right - square.right) <= 0.5, `on the top right corner: badge ${JSON.stringify(badge)} square ${JSON.stringify(square)}`)
+  assert.ok(badge.bottom < square.top + square.height / 2, 'in the top half, not left in the flow')
+  const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2]
+  const [ix, iy] = centre(icon), [sx, sy] = centre(square)
+  assert.ok(Math.abs(ix - sx) <= 0.5 && Math.abs(iy - sy) <= 0.5, `the icon centred: ${ix},${iy} vs ${sx},${sy}`)
 })

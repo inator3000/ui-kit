@@ -63,7 +63,8 @@
 // readers, and the segment named and titled by it); `'phone'` does so only
 // at a phone's width, a desktop keeps the words. A segment's `badge` (what
 // wants attention there) is the tab bar's badge after the label, or on the
-// icon's corner when the icon stands alone; the radio is named "Upcoming, 3".
+// icon's corner, inside its square, when the icon stands alone; the radio
+// is named with what it means ("Upcoming, 3 overdue", `badgeLabel`).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { useMediaQuery } from '../composables/useMediaQuery'
@@ -104,9 +105,15 @@ function badgeOf(option: SegmentOption<T>) {
   const text = option.badge === undefined || option.badge === 0 ? '' : String(option.badge).trim()
   return text === '0' ? '' : text
 }
-/** A segment's name: its label, then its count and its badge, each after a comma ("Active, 61"). */
-const named = (option: SegmentOption<T>) =>
-  [option.label, option.count, badgeOf(option) || undefined].filter(part => part !== undefined).join(', ')
+/**
+ * A segment's name: its label, then its count and what its badge means
+ * (`badgeLabel`, else its figure), each after a comma ("Active, 61";
+ * "Upcoming, 3 overdue").
+ */
+const named = (option: SegmentOption<T>) => {
+  const badge = badgeOf(option) ? option.badgeLabel?.trim() || badgeOf(option) : undefined
+  return [option.label, option.count, badge].filter(part => part !== undefined).join(', ')
+}
 const thumb = ref<{ left: string; width: string } | null>(null)
 // On while the thumb moves with a transition: only after it was placed
 // from a layout with a size. A picker measured at 0 (hidden) places the
@@ -415,11 +422,14 @@ function onKeydown(event: KeyboardEvent, index: number) {
   height: 16px;
 }
 
-/* An icon alone carries its badge on the corner, as the tab bar's icons do. */
+/* An icon alone carries its badge on its top right corner, as the tab bar's
+   icons do, inside the square: nothing past the picker's box for a card or
+   a toolbar to clip (-1px: over the segment's transparent border, to its
+   outer corner). */
 .ik-segments--icon-only .ik-segments__option--icon .ik-segments__badge {
   position: absolute;
-  top: -3px;
-  right: -3px;
+  top: -1px;
+  right: -1px;
 }
 
 .ik-segments--icon-only .ik-segments__option--icon .ik-segments__label,
