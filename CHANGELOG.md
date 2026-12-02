@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 2.51.1 — 2026-12-02
+
+A patch release: a segment's badge in the theme's colour.
+
+### Fixed
+
+- A segment's `badge` is now the Filters button's count badge: the figure in
+  the theme's colour (`--color-brand`, on `--color-brand-fg`), the same
+  size, shape and type, after the label and on an icon's corner alike. The
+  danger-red pill clashed beside the Filters count on a page such as a view
+  switch next to Filters. Both draw from one rule, `.ik-count-badge`
+  (`styles/count-badge.css`), so they cannot drift apart; the
+  `.ik-filter-toolbar__count` and `.ik-segments__badge` classes stay on
+  their elements. The app bar's and navigation's badges are unchanged.
+
 ## 2.51.0 — 2026-12-02
 
 A minor release: a segment can carry a badge.

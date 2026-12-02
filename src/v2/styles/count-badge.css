@@ -1,0 +1,28 @@
+/* The count badge: a small pill with a figure in the theme's colour — the
+   Filters button's count of active filters, and a segment's badge (a view
+   switch's "Upcoming 3"). One rule for both, so a view switch beside the
+   Filters button cannot drift from it in colour, size or type.
+   `--corner`: the smaller one on an icon alone's top right corner; the
+   component places it and rings it in the colour behind it. */
+.ik-count-badge {
+  display: inline-grid;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-brand, var(--color-text-muted));
+  color: var(--color-brand-fg, #1a1207);
+  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.ik-count-badge--corner {
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+}

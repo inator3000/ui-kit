@@ -42,7 +42,7 @@
         <span class="ik-segments__shown"><span class="ik-segments__label">{{ option.label }}</span><span class="ik-segments__count" aria-hidden="true">{{ option.count }}</span></span>
         <span class="ik-segments__shown ik-segments__kept" aria-hidden="true"><span>{{ option.label }}</span><span>{{ kept }}</span></span>
       </span>
-      <span v-if="badgeOf(option)" class="ik-segments__badge" aria-hidden="true">{{ badgeOf(option) }}</span>
+      <span v-if="badgeOf(option)" class="ik-count-badge ik-segments__badge" :class="{ 'ik-count-badge--corner': iconsAlone && !!option.icon }" aria-hidden="true">{{ badgeOf(option) }}</span>
     </button>
   </div>
 </template>
@@ -62,11 +62,13 @@
 // icon as that icon alone, on a 36px square (the label kept for screen
 // readers, and the segment named and titled by it); `'phone'` does so only
 // at a phone's width, a desktop keeps the words. A segment's `badge` (what
-// wants attention there) is the tab bar's badge after the label, or on the
-// icon's corner, inside its square, when the icon stands alone; the radio
+// wants attention there) is the Filters button's count badge, in the
+// theme's colour, after the label, or on the icon's corner, inside its
+// square, when the icon stands alone; the radio
 // is named with what it means ("Upcoming, 3 overdue", `badgeLabel`).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
+import '../styles/count-badge.css'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import type { SegmentOption } from './segmentedPicker'
 
@@ -374,25 +376,13 @@ function onKeydown(event: KeyboardEvent, index: number) {
   color: var(--color-text-muted);
 }
 
-/* The badge: the tab bar's (`.ik-app-tabs__badge`), a pill with a white
-   figure on the danger colour, after the label; the label gives way first. */
+/* The badge: the Filters button's count (styles/count-badge.css), a pill
+   with the figure in the theme's colour, after the label; the label gives
+   way first. */
 .ik-segments__badge {
   flex: none;
-  box-sizing: border-box;
-  min-width: 17px;
   max-width: 34px;
-  height: 17px;
-  padding: 0 4px;
   overflow: hidden;
-  border-radius: 9px;
-  background: var(--color-danger, #e5484d);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 17px;
-  text-align: center;
-  text-overflow: clip;
   white-space: nowrap;
 }
 

@@ -30,10 +30,10 @@
       >
         <template #icon>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3-1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /></svg>
-          <span v-if="iconButton && activeCount > 0" class="ik-filter-toolbar__count ik-filter-toolbar__count--badge">{{ activeCount }}</span>
+          <span v-if="iconButton && activeCount > 0" class="ik-count-badge ik-count-badge--corner ik-filter-toolbar__count ik-filter-toolbar__count--badge">{{ activeCount }}</span>
         </template>
         {{ filterLabel }}
-        <span v-if="activeCount > 0" class="ik-filter-toolbar__count">{{ activeCount }}</span>
+        <span v-if="activeCount > 0" class="ik-count-badge ik-filter-toolbar__count">{{ activeCount }}</span>
       </Button>
       <div
         v-if="!sheet"
@@ -129,6 +129,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import Button from './Button.vue'
+import '../styles/count-badge.css'
 import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
 import SearchInput from './SearchInput.vue'
@@ -352,29 +353,13 @@ watch([showFilters, sheet], ([show, onSheet]) => {
   position: absolute;
   top: 1px;
   right: 1px;
-  min-width: 14px;
-  height: 14px;
   margin: 0;
-  padding: 0 3px;
   box-shadow: 0 0 0 2px var(--ik-card-background, var(--color-surface-1, #161618));
 }
 
+/* The count's look: styles/count-badge.css (a segment's badge the same). */
 .ik-filter-toolbar__count {
-  display: inline-grid;
-  box-sizing: border-box;
-  min-width: 16px;
-  height: 16px;
   margin-left: 2px;
-  padding: 0 4px;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--color-brand, var(--color-text-muted));
-  color: var(--color-brand-fg, #1a1207);
-  font-family: var(--ik-font-mono, 'JetBrains Mono', ui-monospace, Menlo, monospace);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  font-weight: 750;
-  line-height: 1;
   vertical-align: text-bottom;
 }
 

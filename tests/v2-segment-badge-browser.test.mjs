@@ -3,8 +3,9 @@ import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openDistPage } from './support/browser.mjs'
 
 // A segment can carry a badge: what wants attention behind it (a view
-// switch's "Upcoming 3", what is overdue). It is drawn as the tab bar's
-// badge, a filled pill with the figure, whichever segment is chosen; the
+// switch's "Upcoming 3", what is overdue). It is drawn as the Filters
+// button's count badge, a filled pill with the figure in the theme's
+// colour, whichever segment is chosen; the
 // radio's accessible name says what it means ("Upcoming, 3 overdue", its
 // `badgeLabel`, else the figure); at 0, '0' or '' there is none, and it
 // follows the option as it changes.
@@ -35,7 +36,7 @@ test('a badge is a filled pill with its figure, on the chosen segment and on the
     for (const badge of [upcoming, rules]) {
       assert.ok(badge.visible && badge.width >= badge.height - 0.5 && badge.height >= 14, `a pill: ${badge.width}x${badge.height}`)
       assert.notEqual(badge.background, 'rgba(0, 0, 0, 0)', 'filled')
-      assert.equal(badge.color, 'rgb(255, 255, 255)', 'a white figure')
+      assert.notEqual(badge.color, badge.background, 'a figure that reads on it')
     }
   }
 })
@@ -91,6 +92,24 @@ test('an icon shown alone carries its badge on the square\'s top right corner, i
   const centre = (r) => [r.left + r.width / 2, r.top + r.height / 2]
   const [ix, iy] = centre(icon), [sx, sy] = centre(square)
   assert.ok(Math.abs(ix - sx) <= 0.5 && Math.abs(iy - sy) <= 0.5, `the icon centred: ${ix},${iy} vs ${sx},${sy}`)
+})
+
+// Beside the Filters button on a page (Maintenance: Upcoming / Rules next to
+// Filters 2), a segment's badge is that button's count badge: the same
+// colours, size, shape and type, on words and on an icon's corner alike.
+const look = (selector, index = 0) => page.evaluate(([selector, index]) => {
+  const el = document.querySelectorAll(selector)[index], s = getComputedStyle(el), r = el.getBoundingClientRect()
+  return { background: s.backgroundColor, color: s.color, height: r.height, minWidth: s.minWidth, radius: s.borderTopLeftRadius, font: [s.fontFamily, s.fontSize, s.fontWeight].join(' ') }
+}, [selector, index])
+
+test('a segment\'s badge looks as the Filters button\'s count beside it, in the theme\'s colour', { skip }, async () => {
+  await page.evaluate(() => { window.badges({ upcoming: 3, rules: 2 }); window.choose('history') })
+  await page.waitForTimeout(50)
+  const filters = await look('#filters .ik-filter-toolbar__count')
+  assert.notEqual(filters.background, 'rgba(0, 0, 0, 0)', 'the Filters count is filled')
+  for (const index of [0, 1]) assert.deepEqual(await look('#views .ik-segments__badge', index), filters, `segment badge ${index}`)
+  assert.deepEqual([filters.background, filters.color], ['rgb(124, 92, 255)', 'rgb(11, 8, 32)'], 'the theme\'s brand colour (the fixture\'s #7c5cff on #0b0820)')
+  assert.deepEqual(await look('#icons .ik-segments__badge'), await look('#filters-icon .ik-filter-toolbar__count--badge'), 'on an icon\'s corner, the funnel\'s corner count')
 })
 
 test('a badgeLabel without a badge to show names nothing: the radio and its title keep the label alone', { skip }, async () => {
