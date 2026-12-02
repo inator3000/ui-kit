@@ -19,8 +19,8 @@ export type SegmentOption<T extends string | number | null = string | number | n
   /**
    * Something there that wants attention (a view switch's "Upcoming 3": what
    * is overdue): after the label in the Filters button's count badge, a
-   * small pill with the figure in the theme's colour, there whichever
-   * segment is chosen;
+   * small pill in the theme's colour (`--color-brand`) with its figure in
+   * `--color-brand-fg`, there whichever segment is chosen;
    * part of the radio's name, as `badgeLabel` says it. `0`, `''` or none
    * draws nothing.
    */

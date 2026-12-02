@@ -377,8 +377,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 /* The badge: the Filters button's count (styles/count-badge.css), a pill
-   with the figure in the theme's colour, after the label; the label gives
-   way first. */
+   in the theme's colour with its figure in `--color-brand-fg`, after the
+   label; the label gives way first. */
 .ik-segments__badge {
   flex: none;
   max-width: 34px;

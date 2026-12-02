@@ -4,8 +4,8 @@ import { browserUnavailable as skip, closeBrowser, openDistPage } from './suppor
 
 // A segment can carry a badge: what wants attention behind it (a view
 // switch's "Upcoming 3", what is overdue). It is drawn as the Filters
-// button's count badge, a filled pill with the figure in the theme's
-// colour, whichever segment is chosen; the
+// button's count badge, a pill filled in the theme's colour with its
+// figure in --color-brand-fg, whichever segment is chosen; the
 // radio's accessible name says what it means ("Upcoming, 3 overdue", its
 // `badgeLabel`, else the figure); at 0, '0' or '' there is none, and it
 // follows the option as it changes.
