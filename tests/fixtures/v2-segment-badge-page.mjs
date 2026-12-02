@@ -24,7 +24,7 @@ createApp({
     }),
     h(SegmentedPicker, {
       id: 'icons', ariaLabel: 'Layout', iconOnly: true, modelValue: 'rows',
-      options: [{ value: 'rows', label: 'Rows', icon: icons.rowsView, badge: 4 }, { value: 'cards', label: 'Cards', icon: icons.cardsView }],
+      options: [{ value: 'rows', label: 'Rows', icon: icons.rowsView, badge: 4 }, { value: 'cards', label: 'Cards', icon: icons.cardsView, badge: 0, badgeLabel: 'none overdue' }],
     }),
   ],
 }).mount(app)

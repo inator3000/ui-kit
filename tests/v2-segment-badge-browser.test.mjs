@@ -92,3 +92,11 @@ test('an icon shown alone carries its badge on the square\'s top right corner, i
   const [ix, iy] = centre(icon), [sx, sy] = centre(square)
   assert.ok(Math.abs(ix - sx) <= 0.5 && Math.abs(iy - sy) <= 0.5, `the icon centred: ${ix},${iy} vs ${sx},${sy}`)
 })
+
+test('a badgeLabel without a badge to show names nothing: the radio and its title keep the label alone', { skip }, async () => {
+  const cards = await page.evaluate(() => {
+    const radio = document.querySelectorAll('#icons [role="radio"]')[1]
+    return { name: radio.getAttribute('aria-label'), title: radio.getAttribute('title'), badge: !!radio.querySelector('.ik-segments__badge') }
+  })
+  assert.deepEqual(cards, { name: 'Cards', title: 'Cards', badge: false })
+})

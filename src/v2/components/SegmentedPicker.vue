@@ -425,11 +425,14 @@ function onKeydown(event: KeyboardEvent, index: number) {
 /* An icon alone carries its badge on its top right corner, as the tab bar's
    icons do, inside the square: nothing past the picker's box for a card or
    a toolbar to clip (-1px: over the segment's transparent border, to its
-   outer corner). */
+   outer corner). Like the tab bar's, it has a 2px ring in the colour behind
+   the picker (the card's it sits on, else the canvas), so the icon's edge
+   reads under it; where an ancestor clips, it clips only that ring. */
 .ik-segments--icon-only .ik-segments__option--icon .ik-segments__badge {
   position: absolute;
   top: -1px;
   right: -1px;
+  box-shadow: 0 0 0 2px var(--ik-card-background, var(--color-surface-0, #131316));
 }
 
 .ik-segments--icon-only .ik-segments__option--icon .ik-segments__label,

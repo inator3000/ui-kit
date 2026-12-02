@@ -11,13 +11,15 @@ A minor release: a segment can carry a badge.
 - `SegmentOption.badge` (`number | string`): what wants attention behind a
   segment, such as a view switch's "Upcoming 3" (what is overdue). It is the
   tab bar's badge, a pill with a white figure on the danger colour, after
-  the label, there whichever segment is chosen; on the top right corner of
-  the icon's square, inside it, when the icon stands alone. `0`, `'0'`,
-  `''` or none draws nothing.
-- `SegmentOption.badgeLabel`: what the badge means, as the radio's name says
-  it ("Upcoming, 3 overdue"), so a screen reader does not hear it as a
-  count. Without one the name has the badge's figure ("Upcoming, 3"). Unlike `count`, which is a muted figure
-  of what a filter holds, a badge asks to be looked at.
+  the label, there whichever segment is chosen. When the icon stands alone
+  it sits on the top right corner of the icon's square, inside it, with the
+  tab bar's 2px ring in the colour behind the picker. `0`, `'0'`, `''` or
+  none draws nothing. Unlike `count`, a muted figure of what a filter
+  holds, a badge asks to be looked at.
+- `SegmentOption.badgeLabel`: what the badge means, as the radio's name (and
+  an icon's title) says it: "Upcoming, 3 overdue", so a screen reader does
+  not hear it as a count. Without one the name has the badge's figure
+  ("Upcoming, 3").
 
 ## 2.50.0 — 2026-12-01
 
