@@ -130,3 +130,45 @@ test('a chip added or a narrower column measures again', { skip }, async () => {
   assert.equal((await read(page)).tabindex, '0', 'a narrower column makes it scroll')
   await page.close()
 })
+
+test('the row\'s bleed takes no press: a crumb\'s tap area reaching into the gap above keeps it; the chips keep theirs', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)
+  await settled(page, 50)
+  const hits = await page.evaluate(() => {
+    const crumb = document.getElementById('crumb').getBoundingClientRect()
+    const row = document.getElementById('row')
+    const chip = row.children[0].getBoundingClientRect()
+    const x = chip.left + 5
+    const at = y => document.elementFromPoint(x, y)?.closest('#crumb, #row > *, #row')?.id || document.elementFromPoint(x, y)?.closest('#row > *')?.dataset.index
+    return {
+      overlapping: row.getBoundingClientRect().top < crumb.bottom + 7,
+      gap: at(crumb.bottom + 5),
+      chip: at(chip.top + chip.height / 2),
+    }
+  })
+  assert.equal(hits.overlapping, true, 'the bleed reaches the crumb\'s tap area')
+  assert.equal(hits.gap, 'crumb', 'a press in the gap is the crumb\'s')
+  assert.equal(hits.chip, '0', 'a press on a chip is the chip\'s')
+  await page.close()
+})
+
+test('a finger swiping a chip sideways scrolls the row', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', { ...phone, hasTouch: true, isMobile: true })
+  await settled(page, 50)
+  const box = await page.locator('#row > :nth-child(3)').boundingBox()
+  let x = box.x + box.width / 2
+  const y = box.y + box.height / 2
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let i = 0; i < 8; i += 1) {
+    x -= 15
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+    await page.waitForTimeout(16)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
+  await page.waitForTimeout(300)
+  const seen = await read(page)
+  assert.ok(seen.row.scrollLeft > 20, `scrolled: ${seen.row.scrollLeft}`)
+  await page.close()
+})

@@ -23,6 +23,11 @@ const chip = (label, index) => {
 createApp({
   render: () => h('main', { style: 'padding: 16px' }, [
     h('div', { id: 'frame', style: { width: `${state.width}px` } }, [
+      // A crumb above the row whose tap area reaches 7px down into the gap.
+      h('a', { id: 'crumb', href: '#crumb', style: 'position: relative; display: inline-block; margin-bottom: 6px' }, [
+        'Home',
+        h('span', { style: 'position: absolute; inset: -7px -2px' }),
+      ]),
       h(ScrollRow, { id: 'row', label: 'About it' }, () => state.chips.map(chip)),
       h('p', { id: 'after', style: 'margin: 0' }, 'Next line'),
     ]),

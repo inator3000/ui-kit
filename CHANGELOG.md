@@ -19,7 +19,9 @@ thinginator's Thing header on a phone.
   themselves are not cut by the scroll. While it hides items the row is a
   keyboard stop (its arrows scroll it), and an item taking the focus is
   brought clear of the fade. `label` names it as a group. Items that fit
-  draw as a plain row with no fade and no stop.
+  draw as a plain row with no fade and no stop. The bleed takes no press
+  (a crumb's tap area above reaching into the gap keeps it); the items take
+  theirs, and a finger on one swipes the row.
 
 ## 2.55.0 — 2026-12-03
 

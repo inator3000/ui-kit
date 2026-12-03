@@ -116,7 +116,10 @@ onBeforeUnmount(() => {
 <style>
 /* The row bleeds 4px past its box on every side (a negative margin with the
    same padding), so its items' focus rings and the tap areas they draw past
-   themselves are not cut by the scroll's clip. */
+   themselves are not cut by the scroll's clip. The bleed takes no press: one
+   there is for what lies under it (the tap area of a crumb above reaching
+   into the gap), as without the row; the items take theirs, and a finger
+   on one still swipes the row. */
 .ik-scroll-row {
   --ik-scroll-row-fade: 24px;
   --ik-scroll-row-gap: 6px;
@@ -134,12 +137,14 @@ onBeforeUnmount(() => {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   white-space: nowrap;
+  pointer-events: none;
 }
 .ik-scroll-row::-webkit-scrollbar {
   display: none;
 }
 .ik-scroll-row > * {
   flex: none;
+  pointer-events: auto;
 }
 /* A side that hides items fades out. */
 .ik-scroll-row--before {
