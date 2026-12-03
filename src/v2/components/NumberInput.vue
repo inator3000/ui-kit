@@ -4,6 +4,9 @@
     <input
       ref="input"
       v-bind="inputAttrs"
+      :aria-labelledby="labelledBy"
+      :aria-describedby="describedBy"
+      :aria-invalid="invalid"
       class="ik-control__input"
       type="text"
       :inputmode="precision === 0 ? 'numeric' : 'decimal'"
@@ -37,9 +40,20 @@
 // `max` and `precision` when the field is left. Arrow keys step by `step`;
 // `stepper` adds − and + buttons (a quantity). A `prefix` or `suffix` (a
 // currency, a unit) sits inside the boundary.
-import { computed, ref, useAttrs, useSlots, useTemplateRef, watch } from 'vue'
+//
+// What cannot become such a number is not taken while typing: a letter, a
+// decimal point when `precision` is 0 (or a digit past `precision`), a
+// minus when `min` is not below zero, more whole digits than the bounds
+// have (between 1 and 500, a fourth digit). Deleting is always taken.
+// `clamp: false` keeps a number past `min` or `max` as typed when the field
+// is left, for a form that says why in its `Field`'s error rather than
+// changing the number behind the person's back; steps and arrows still
+// stop at the bounds. In a `Field`, as a `TextInput`, the caption names the
+// input and the error describes it (`aria-invalid` while there is one).
+import { computed, inject, ref, useAttrs, useSlots, useTemplateRef, watch } from 'vue'
 import { splitAttrs } from '../attrs'
 import { parseNumber } from '../number'
+import { FIELD } from './field'
 import '../styles/control.css'
 
 defineOptions({ inheritAttrs: false })
@@ -60,6 +74,8 @@ const props = withDefaults(defineProps<{
   decreaseLabel?: string
   increaseLabel?: string
   mono?: boolean
+  /** Leaving the field brings a number past `min` or `max` back to it. `false`: kept as typed, for the form to say why. */
+  clamp?: boolean
 }>(), {
   modelValue: null,
   min: Number.NEGATIVE_INFINITY,
@@ -75,15 +91,30 @@ const props = withDefaults(defineProps<{
   decreaseLabel: 'Decrease',
   increaseLabel: 'Increase',
   mono: false,
+  clamp: true,
 })
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const slots = useSlots()
 const input = useTemplateRef<HTMLInputElement>('input')
 
-function settle(value: number | null): number | null {
+// In a `Field`, the caption names the input (unless the application named
+// it) and the error describes it.
+const field = inject(FIELD, null)
+const labelledBy = computed(() => {
+  const own = inputAttrs.value['aria-labelledby']
+  if (own !== undefined) return own as string
+  return inputAttrs.value['aria-label'] ? undefined : field?.captionId
+})
+const invalid = computed(() => (inputAttrs.value['aria-invalid'] as 'true' | 'false' | boolean | undefined) ?? (field?.errorId.value ? 'true' : undefined))
+const describedBy = computed(() => {
+  const ids = [inputAttrs.value['aria-describedby'], field?.errorId.value].filter(Boolean)
+  return ids.length ? ids.join(' ') : undefined
+})
+
+function settle(value: number | null, bounded = true): number | null {
   if (value === null) return null
-  let next = Math.min(props.max, Math.max(props.min, value))
+  let next = bounded ? Math.min(props.max, Math.max(props.min, value)) : value
   if (props.precision !== undefined) next = Number(next.toFixed(props.precision))
   return next
 }
@@ -109,13 +140,42 @@ watch(() => props.modelValue, (value) => {
   if (parseNumber(text.value) !== value) text.value = format(value)
 })
 
+/** The most whole digits a number between `min` and `max` has; unbounded on either side, no limit. */
+const wholeDigits = computed(() =>
+  Number.isFinite(props.min) && Number.isFinite(props.max)
+    ? String(Math.trunc(Math.max(Math.abs(props.min), Math.abs(props.max)))).length
+    : Number.POSITIVE_INFINITY,
+)
+/** Whether `raw` can still become a number this field takes: a start of one, spaces between digits allowed. */
+function typable(raw: string): boolean {
+  const parts = /^(-?)(\d*)(?:([.,])(\d*))?$/.exec(raw.replace(/\s/g, ''))
+  if (!parts) return false
+  const [, minus, whole, point, fraction] = parts
+  if (minus && !(props.min < 0)) return false
+  if (point && props.precision === 0) return false
+  if (props.precision !== undefined && (fraction ?? '').length > props.precision) return false
+  return whole.length <= wholeDigits.value
+}
+
 function onInput(event: Event) {
-  text.value = (event.target as HTMLInputElement).value
+  const box = event.target as HTMLInputElement
+  // Refused: the text goes back as it was, the caret where the typing was.
+  // A deletion is always taken, so a number shown past the limits can
+  // still be edited down.
+  const deleting = (event as InputEvent).inputType?.startsWith('delete') ?? false
+  if (!deleting && !typable(box.value)) {
+    const caret = (box.selectionStart ?? box.value.length) - (box.value.length - text.value.length)
+    const at = Math.min(text.value.length, Math.max(0, caret))
+    box.value = text.value
+    box.setSelectionRange(at, at)
+    return
+  }
+  text.value = box.value
   emit('update:modelValue', parseNumber(text.value))
 }
 
 function commit() {
-  const settled = settle(parseNumber(text.value))
+  const settled = settle(parseNumber(text.value), props.clamp)
   text.value = format(settled)
   if (settled !== props.modelValue) emit('update:modelValue', settled)
 }

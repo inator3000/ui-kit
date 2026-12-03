@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Added
+
+- `NumberInput` `clamp` (default `true`). With `clamp: false`, leaving the
+  field keeps a number past `min` or `max` as typed, so the form can say
+  why in its `Field`'s error instead of quietly changing the number (Add
+  blank labels: 843 asked, 500 added). Steps, arrow keys and the stepper
+  still stop at the bounds.
+- A `NumberInput` in a `Field` is named by the caption and described by the
+  field's error, with `aria-invalid` while there is one, as a `TextInput`
+  already was.
+
+### Changed
+
+- A `NumberInput` does not take what cannot become its number while
+  typing or pasting: a letter, an exponent or a plus; a decimal point when
+  `precision` is 0 and a digit past `precision`; a minus when `min` is not
+  below zero; more whole digits than its bounds have (between 1 and 500, a
+  fourth digit). The text stays as it was. Deleting is always taken.
+  Before, `324324234` could be typed into a 1-to-500 field and stood there
+  until the field was left.
+
 ## 2.52.1 — 2026-12-03
 
 A patch release: a ComboBox's placeholder ends in an ellipsis.
