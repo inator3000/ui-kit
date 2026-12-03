@@ -59,8 +59,8 @@ window.show = async (props = {}) => {
     }, {
       default: () => h(Page),
       public: () => h(Page),
-      // `notice: true`: a demo's line in the #notice slot, saying where it is.
-      ...(notice ? { notice: ({ phone }) => h('span', { id: 'notice' }, phone ? 'on a phone' : 'in the sidebar') } : {}),
+      // `notice: true`: a demo's line in the #notice slot, saying where it is; 'empty': a slot rendering nothing.
+      ...(notice === 'empty' ? { notice: () => null } : notice ? { notice: ({ phone }) => h('span', { id: 'notice' }, phone ? 'on a phone' : 'in the sidebar') } : {}),
     }),
   })
   app.use(router)

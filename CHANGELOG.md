@@ -14,8 +14,8 @@ can start filled in.
   above the account: in the sidebar (slot props `collapsed` and `phone`), in
   the phone drawer, and at the top of the phone tab bar's More sheet, above
   the account card. Nothing is rendered without the slot, and a slot that
-  renders nothing takes no room. The line is muted text (4.5:1 on the
-  chrome). In More it holds at most three short lines, counted in the
+  renders nothing takes no room. The line is muted text, at least 4.5:1 (AA; measured
+  7.33:1 on the sidebar chrome, 6.48:1 in the drawer and More). In More it holds at most three short lines, counted in the
   sheet's reserve (beside a long list of pages the workspaces show a row
   fewer), so Settings and Sign out stay in view. An application no longer
   has to put such a line at the top of every page.

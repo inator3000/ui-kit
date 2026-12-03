@@ -1069,7 +1069,7 @@ installSubmitShortcut()
 .ik-app__notice {
   flex: none;
   padding: 6px 12px 2px 20px;
-  /* Meant to be read: the muted text (4.5:1 on the chrome), not the
+  /* Meant to be read: the muted text (at least 4.5:1 on the chrome), not the
      version line's quieter grey. */
   color: var(--color-text-muted);
   font-size: 12px;

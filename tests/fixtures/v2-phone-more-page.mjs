@@ -10,7 +10,7 @@
 // account and no workspaces, `?manage=0` passes no workspaceNav (no Manage
 // workspaces), `?split=auto` passes `phoneTabsMore: 'auto'`,
 // `?selection=1` puts a SelectionBar (3 selected) on the page, `?toggle=1`
-// a ToggleField (a form's switch box), `?notice=1` a `notice` slot (a demo's line), `?notice=empty` one that renders nothing, `?fab=1` the root (v1) FloatingActionButton,
+// a ToggleField (a form's switch box), `?notice=1` a `notice` slot (a demo's line), `?notice=empty` one that renders nothing, `?notice=long` five lines (past the three-line cap), `?fab=1` the root (v1) FloatingActionButton,
 // compact, as netruninator's stream page has it, `?action=1` a centre "+" (phoneAction). No `signOut`: Sign out is emitted as `select`, recorded with the
 // workspaces picked in `window.state`.
 import { createApp, h, reactive } from 'vue'
@@ -92,6 +92,8 @@ createApp({
     onSelectWorkspace: id => { state.picked.push(id); state.active = id },
   }, {
     default: () => h(Page),
-    ...(query.get('notice') === 'empty' ? { notice: () => null } : query.get('notice') ? { notice: ({ phone }) => h('span', { id: 'notice' }, phone ? 'Demo · resets hourly' : 'not a phone') } : {}),
+    ...(query.get('notice') === 'empty' ? { notice: () => null }
+      : query.get('notice') === 'long' ? { notice: () => h('span', { id: 'notice' }, Array.from({ length: 5 }, (_, i) => h('div', `Line ${i + 1} of a long notice that wraps`))) }
+      : query.get('notice') ? { notice: ({ phone }) => h('span', { id: 'notice' }, phone ? 'Demo · resets hourly' : 'not a phone') } : {}),
   }),
 }).use(router).mount('#app')

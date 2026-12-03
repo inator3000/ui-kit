@@ -70,6 +70,21 @@ test('the phone\'s ☰ opens the nav in a drawer that keeps the keyboard inside,
   assert.deepEqual(await focused(), { inDrawer: false, name: 'Open menu' })
 })
 
+test('desktop: a `notice` slot that renders nothing takes no room above the account', { skip }, async () => {
+  // The account sits at the sidebar's foot, so an empty box above it would
+  // shrink the nav rather than move it: measure the room between the two.
+  const accountTop = () => page.evaluate(() =>
+    document.querySelector('aside .ik-app-account').getBoundingClientRect().top
+      - document.querySelector('aside nav').getBoundingClientRect().bottom)
+  await show(DESKTOP, { account: { name: 'misaka' } })
+  const bare = await accountTop()
+  await show(DESKTOP, { account: { name: 'misaka' }, notice: 'empty' })
+  const empty = await accountTop()
+  assert.ok(Math.abs(empty - bare) < 0.5, `nothing between the nav and the account, as without the slot (${empty} vs ${bare})`)
+  await show(DESKTOP, { account: { name: 'misaka' }, notice: true })
+  assert.ok(await accountTop() > bare + 10, 'a real line sits between them')
+})
+
 test('phone without tabs: the `notice` slot is in the drawer above the account, told it is on a phone', { skip }, async () => {
   await show(PHONE, { notice: true, account: { name: 'misaka' } })
   await page.click('button[aria-label="Open menu"]')

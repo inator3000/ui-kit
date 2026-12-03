@@ -205,8 +205,8 @@ test('a group\'s first page marked a tab, the group keyed by its route: the tab 
 
 for (const style of ['floating', 'docked']) {
   for (const [width, height] of [[390, 844], [360, 740]]) {
-    for (const notice of ['', '&notice=1']) {
-    test(`20 workspaces, 12 more pages and a group (${style}, ${width}×${height}${notice ? ', a notice' : ''}): Sign out in view without scrolling the sheet`, { skip }, async () => {
+    for (const notice of ['', '&notice=1', '&notice=long']) {
+    test(`20 workspaces, 12 more pages and a group (${style}, ${width}×${height}${notice ? `, a ${notice.slice(8) === 'long' ? 'five-line' : 'one-line'} notice` : ''}): Sign out in view without scrolling the sheet`, { skip }, async () => {
       const page = await openRoutedPage(entry, `/?ws=20&pages=12&groups=1&style=${style}${notice}`, { ...phone, viewport: { width, height } })
       await openMore(page)
       const signOutInView = () => page.evaluate(s => {
