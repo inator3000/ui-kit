@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 2.52.1 — 2026-12-03
+
+A patch release: a ComboBox's placeholder ends in an ellipsis.
+
+### Fixed
+
+- A `ComboBox` placeholder longer than its field (a narrow `multiple` one
+  with nothing chosen, such as a class editor's "Any thing") is cut with an
+  ellipsis before the chevron. It was clipped mid-letter ("Any thin"),
+  unlike the one value's label and the chips, which were already cut with
+  an ellipsis.
+
 ## 2.52.0 — 2026-12-03
 
 A minor release: the time of the day's notices in Settings → Notifications.
