@@ -1,7 +1,8 @@
 /**
  * Every icon an application draws, by what it means: `icons.edit`,
  * `icons.storage`, `<Icon name="warning" />`. The drawings are Lucide's
- * (ISC, lucide.dev; `LICENSE-lucide.txt` beside this file), rendered here
+ * (ISC, lucide.dev; `LICENSE-lucide.txt` beside this file), or the kit's
+ * own in its hand where Lucide has none (`replace`, `battery`), rendered here
  * with Vue from the shapes the `lucide` package publishes, so the built kit
  * still needs nothing but Vue and an application imports no icon package of
  * its own. Add a meaning here, not an import in an application.
@@ -10,7 +11,7 @@
  * it fills the box its context sizes (a nav row's 18px, a button's icon slot)
  * and a layout does not move when the drawing changes.
  */
-import { h, type FunctionalComponent } from 'vue'
+import { h, type FunctionalComponent, type VNode } from 'vue'
 import {
   AlarmClock,
   Archive,
@@ -141,8 +142,9 @@ import {
  */
 export const ICON_STROKE_WIDTH = 1.75
 
-function glyph(name: string, shapes: IconNode): FunctionalComponent {
-  const component: FunctionalComponent = (_props, { attrs }) => h(
+/** The `<svg>` every glyph is: Lucide's 24-unit box, stroked in the current colour. */
+function svg(attrs: Record<string, unknown>, children: VNode[]): VNode {
+  return h(
     'svg',
     {
       xmlns: 'http://www.w3.org/2000/svg',
@@ -157,14 +159,73 @@ function glyph(name: string, shapes: IconNode): FunctionalComponent {
       ...(attrs['aria-label'] || attrs['aria-labelledby'] ? { role: 'img' } : { 'aria-hidden': 'true' }),
       ...attrs,
     },
-    // Unfilled on each shape too: a sheet's `svg { fill: currentColor }` (the
-    // kit's `Icon` has one, for Ionicons) would otherwise reach them.
-    shapes.map(([tag, attributes]) => h(tag, { fill: 'none', ...attributes })),
+    children,
   )
+}
+
+// Unfilled on each shape too: a sheet's `svg { fill: currentColor }` (the
+// kit's `Icon` has one, for Ionicons) would otherwise reach them.
+const outline = (shapes: IconNode): VNode[] => shapes.map(([tag, attributes]) => h(tag, { fill: 'none', ...attributes }))
+
+function glyph(name: string, shapes: IconNode): FunctionalComponent {
+  const component: FunctionalComponent = (_props, { attrs }) => svg(attrs, outline(shapes))
   component.displayName = name
   component.inheritAttrs = false
   return component
 }
+
+const BATTERY_SHELL: IconNode = [
+  ['rect', { x: '2', y: '7', width: '16', height: '10', rx: '2' }],
+  ['path', { d: 'M22 11v2' }],
+]
+/** The charge's widest bar, in the 24-unit box: 1 unit clear of the body's stroke at each end. */
+const BATTERY_BAR = 12
+
+/** The charge bar's width for `level`, or 0 for none. */
+function batteryFill(level: unknown): number {
+  const percent = typeof level === 'string' && level.trim() !== '' ? Number(level) : level
+  if (typeof percent !== 'number' || !(percent > 0)) return 0
+  return Math.round(Math.max(1.2, (BATTERY_BAR * Math.min(percent, 100)) / 100) * 100) / 100
+}
+
+/**
+ * A battery, drawn to its charge: `level` (0 to 100, a percentage) fills the
+ * body from the left, a sliver at the least above 0, the whole of it at 100
+ * and past; at 0, without a level, or with one that is not a number, the
+ * body is empty (the shell alone). A flatter body than Lucide's `battery`
+ * (16 by 10, its terminal 2 tall), so the charge reads at a status line's
+ * 12–16px. The colour is the context's, as every glyph's: an application
+ * tones a low one itself (amber, rose). `<Icon name="battery" :level="87" />`
+ * or `<icons.battery :level="87" />`.
+ */
+function batteryGlyph(): FunctionalComponent {
+  const component: FunctionalComponent = (_props, context) => {
+    const { level, ...attrs } = context.attrs
+    const fill = batteryFill(level)
+    const shapes = outline(BATTERY_SHELL)
+    // The one filled shape: the charge, a solid bar inside the body.
+    if (fill) shapes.push(h('rect', { x: '4', y: '9', width: String(fill), height: '6', rx: '0.75', fill: 'currentColor', stroke: 'none' }))
+    return svg(attrs, shapes)
+  }
+  component.displayName = 'battery'
+  component.inheritAttrs = false
+  return component
+}
+
+/**
+ * Replace: put another one where this one is (a card on a device's slot, a
+ * part in a machine). The kit's own drawing, in Lucide's hand: a card
+ * between two opposing arrows, one going out above and one coming in
+ * below, so it reads as a swap of that thing and not as `transactions`'
+ * ⇄ (no card) or a `refresh` (a closed loop).
+ */
+const REPLACE: IconNode = [
+  ['rect', { x: '5', y: '8.5', width: '14', height: '7', rx: '1.5' }],
+  ['path', { d: 'M5 4.5h13' }],
+  ['path', { d: 'm15.5 2 2.5 2.5-2.5 2.5' }],
+  ['path', { d: 'M19 19.5H6' }],
+  ['path', { d: 'm8.5 17-2.5 2.5 2.5 2.5' }],
+]
 
 const house = glyph('house', House)
 const plus = glyph('plus', Plus)
@@ -313,6 +374,8 @@ export const icons = {
      chevron of a row's way in. */
   move: glyph('forward', Forward),
   duplicate: glyph('copy', Copy),
+  // Put another one in its place: a card swapped out and in (a device's slot).
+  replace: glyph('replace', REPLACE),
   filter: funnel,
   options: glyph('sliders-horizontal', SlidersHorizontal),
   more: glyph('ellipsis-vertical', EllipsisVertical),
@@ -424,6 +487,8 @@ export const icons = {
   offline: glyph('cloud-off', CloudOff),
   // Not done yet: a to-do row's ring, `success` once it is.
   todo: glyph('circle', Circle),
+  // A device's charge: the body filled to `level` (0–100), empty without one.
+  battery: batteryGlyph(),
 } as const
 
 export type IconName = keyof typeof icons

@@ -2,12 +2,12 @@
   <header
     ref="header"
     class="ik-page-header"
-    :class="{ 'ik-page-header--eyebrow': eyebrow }"
-    :style="copyWidth === null ? undefined : { '--ik-page-header-copy': `${copyWidth}px` }"
+    :class="{ 'ik-page-header--eyebrow': eyebrow, 'ik-page-header--corner': corner }"
+    :style="headerStyle"
   >
     <div ref="copy" class="ik-page-header__copy">
       <p v-if="eyebrow" class="ik-page-header__eyebrow">{{ eyebrow }}</p>
-      <h1 class="ik-page-header__title"><slot name="title">{{ title }}</slot></h1>
+      <h1 ref="titleBox" class="ik-page-header__title" :class="{ 'ik-page-header__title--break': corner && longWord }"><slot name="title">{{ title }}</slot></h1>
       <p v-if="description || $slots.description || reserveDescription" class="ik-page-header__description">
         <slot name="description">
           <template v-if="description">{{ description }}</template>
@@ -18,7 +18,7 @@
         <slot name="meta" />
       </div>
     </div>
-    <div v-if="$slots.actions" class="ik-page-header__actions">
+    <div v-if="$slots.actions" ref="actionsBox" class="ik-page-header__actions">
       <PageHeaderActions :actions="$slots.actions" :menu="ActionMenu" />
     </div>
   </header>
@@ -81,11 +81,11 @@
 // a slot an application forwards keeps its place, so declare it last
 // there. A `Modal` (or another kit dialog) declared among the actions is
 // not part of the row: its buttons look as in any dialog.
-import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue'
 import ActionMenu from './ActionMenu.vue'
 import { PageHeaderActions } from './pageHeader'
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   title?: string
   /** Above the title in small capitals: the kind of thing the page is. */
   eyebrow?: string
@@ -96,11 +96,20 @@ withDefaults(defineProps<{
    * empty, so the header does not change height when it comes and goes.
    */
   reserveDescription?: boolean
+  /**
+   * Where `#actions` stand. `auto` (the default): beside the copy while it
+   * keeps its floor, under it, right-aligned, when they need more. `corner`:
+   * always at the top right, on the first line, at every width; the copy
+   * runs around them (the eyebrow and the title's first line beside them,
+   * cut or wrapped there, the rest under them across the whole width).
+   */
+  actionsPlacement?: 'auto' | 'corner'
 }>(), {
   title: '',
   eyebrow: '',
   description: '',
   reserveDescription: false,
+  actionsPlacement: 'auto',
 })
 
 defineSlots<{
@@ -116,8 +125,60 @@ defineSlots<{
 
 const header = useTemplateRef<HTMLElement>('header')
 const copy = useTemplateRef<HTMLElement>('copy')
+const actionsBox = useTemplateRef<HTMLElement>('actionsBox')
+const titleBox = useTemplateRef<HTMLElement>('titleBox')
 /** The copy's natural width in px, measured; null until it is (the floor is then 55%). */
 const copyWidth = ref<number | null>(null)
+/** The actions' width in px, measured for `corner`; null until it is. */
+const actionsWidth = ref<number | null>(null)
+/** In the corner: the title has a word longer than the whole line (an e-mail), so it breaks anywhere. */
+const longWord = ref(false)
+// In the corner once the actions' width is known: the copy keeps that much
+// clear beside its first line. Until then (a server, no observer) the
+// actions are placed as `auto` places them, never over the title.
+const corner = computed(() => props.actionsPlacement === 'corner' && actionsWidth.value !== null)
+const headerStyle = computed(() => {
+  const style: Record<string, string> = {}
+  if (copyWidth.value !== null) style['--ik-page-header-copy'] = `${copyWidth.value}px`
+  // The actions and the 16px column gap before them; nothing for an empty box (a lone PageAction on a phone).
+  if (corner.value) style['--ik-page-header-corner'] = actionsWidth.value ? `${actionsWidth.value + 16}px` : '0px'
+  return style
+})
+
+// The actions box is as wide as its content where it stands (beside the
+// copy, under it or in the corner), so one read serves every placement.
+// Beside the corner a title that breaks anywhere splits a word that would
+// fit whole under it ("Chameleon" at its "n"), so there the title breaks
+// only between words, unless one word is wider than the whole line: read
+// with breaks between words only, the title is then wider than its box.
+// From the observer the width lands on the next frame, as the copy's does:
+// the copy rewraps around it, a change of the observer's own making.
+let pendingActions: number | undefined
+function measureActions(deferred = false) {
+  if (props.actionsPlacement !== 'corner') return
+  const element = actionsBox.value
+  const width = element ? Math.ceil(element.getBoundingClientRect().width) : 0
+  const title = titleBox.value
+  if (title) {
+    const previous = title.style.overflowWrap
+    title.style.overflowWrap = 'normal'
+    longWord.value = title.scrollWidth > title.clientWidth + 1
+    title.style.overflowWrap = previous
+  }
+  if (pendingActions !== undefined) {
+    cancelAnimationFrame(pendingActions)
+    pendingActions = undefined
+  }
+  if (width === actionsWidth.value) return
+  if (!deferred) {
+    actionsWidth.value = width
+    return
+  }
+  pendingActions = requestAnimationFrame(() => {
+    pendingActions = undefined
+    actionsWidth.value = width
+  })
+}
 
 // The copy's max-content width: measured with the copy taken out of the
 // row's arithmetic for the length of one layout read (its own size, no
@@ -163,12 +224,18 @@ function observe() {
   if (!observer || !header.value) return
   observer.observe(header.value)
   for (const part of copy.value?.children ?? []) observer.observe(part)
+  // A control that changes its words ("Connect" to "Disconnect") changes the corner's width.
+  if (actionsBox.value && props.actionsPlacement === 'corner') observer.observe(actionsBox.value)
 }
 const fonts = typeof document !== 'undefined' ? document.fonts : undefined
 onMounted(() => {
   if (typeof ResizeObserver === 'undefined' || !header.value) return
-  observer = new ResizeObserver(() => measure(true))
+  observer = new ResizeObserver(() => {
+    measureActions(true)
+    measure(true)
+  })
   observe()
+  measureActions()
   measure()
   // The first measure may be in the fallback face: once more in the kit's own.
   fonts?.ready.then(() => { if (observer) measure() })
@@ -181,6 +248,7 @@ function onFonts() {
 onUpdated(() => {
   if (!observer) return
   observe()
+  measureActions()
   measure()
 })
 onBeforeUnmount(() => {
@@ -188,6 +256,8 @@ onBeforeUnmount(() => {
   observer = null
   if (pending !== undefined) cancelAnimationFrame(pending)
   pending = undefined
+  if (pendingActions !== undefined) cancelAnimationFrame(pendingActions)
+  pendingActions = undefined
   fonts?.removeEventListener?.('loadingdone', onFonts)
 })
 </script>
@@ -283,6 +353,47 @@ onBeforeUnmount(() => {
   gap: 8px;
   height: var(--ik-page-header-line);
   margin-left: auto;
+}
+
+/* `actionsPlacement="corner"`: the actions out of the flow at the top
+   right, on the first line as `auto` puts them; the copy takes the whole
+   width and keeps the corner clear beside its first line with a float as
+   wide as the actions and the 16px gap (measured), as tall as the line. The
+   eyebrow and the title's first line run beside it, the rest under it. */
+.ik-page-header--corner {
+  display: block;
+}
+
+.ik-page-header--corner > .ik-page-header__actions {
+  position: absolute;
+  top: 0;
+  right: 0;
+  margin-left: 0;
+}
+
+.ik-page-header--corner > .ik-page-header__copy {
+  min-width: 0;
+}
+
+.ik-page-header--corner > .ik-page-header__copy::before {
+  content: '';
+  float: right;
+  width: var(--ik-page-header-corner, 0px);
+  height: var(--ik-page-header-line);
+}
+
+/* Beside the actions the eyebrow is cut, one line, rather than wrapped. */
+.ik-page-header--corner .ik-page-header__eyebrow {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* A word that does not fit beside the actions goes on under them whole
+   ("Chameleon" not split at its "n"); a title with a word longer than the
+   whole line (an e-mail) still breaks anywhere (measured). */
+.ik-page-header--corner .ik-page-header__title:not(.ik-page-header__title--break) {
+  overflow-wrap: normal;
 }
 
 /* A PageAction alone, floating on a phone, leaves only its hidden anchor in

@@ -5,7 +5,7 @@
     :role="label ? 'img' : undefined"
     :aria-label="label || undefined"
     :aria-hidden="label ? undefined : 'true'"
-  ><component :is="icons[name]" v-if="name && icons[name]" /><slot v-else /></span>
+  ><component :is="icons[name]" v-if="name && icons[name]" v-bind="name === 'battery' && level !== undefined ? { level } : {}" /><slot v-else /></span>
 </template>
 
 <script setup lang="ts">
@@ -24,6 +24,11 @@ defineProps<{
   size?: number
   /** The glyph's name when it stands alone; a labelled icon is `role="img"`. */
   label?: string
+  /**
+   * The `battery`'s charge, 0 to 100: its body filled that far (empty
+   * without one). No other glyph has a level; it is ignored on them.
+   */
+  level?: number
 }>()
 </script>
 

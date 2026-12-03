@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+## 2.55.0 — 2026-12-03
+
+A minor release: what deviceinator's Chameleon page drew for itself. A
+battery glyph filled to its charge, a Replace glyph, and a page header that
+keeps its actions in the corner on a phone.
+
+### Added
+
+- `icons.battery`: a battery whose body fills from the left with `level`
+  (0 to 100), a sliver at the least above 0 and the whole body at 100 and
+  past it; without a level, at 0 or with no number it is the shell alone.
+  `<Icon name="battery" :level="87" />` (`Icon` has a new `level` prop,
+  passed to the battery only) or `<icons.battery :level="87" />`. Drawn in
+  the context's colour, so the application tones a low one (amber, rose).
+  A picker offers it.
+- `icons.replace`: put another one where this one is (a card on a device's
+  slot): a card between two opposing arrows, one going out above and one
+  coming in below. Unlike `transactions`' ⇄ (no card) and `refresh` (a
+  closed loop). An action, so a picker leaves it out.
+- `PageHeader` `actionsPlacement` (`'auto' | 'corner'`, default `'auto'`,
+  as before). With `corner` the actions stay at the top right, on the
+  first line, at every width, and never drop under the copy. The eyebrow
+  (cut on one line) and the title's first line run beside them, the rest of
+  the title, the description and `#meta` under them across the whole width.
+  There the title breaks between words, so a word that does not fit beside
+  the actions moves under them whole; a word wider than the whole line (an
+  e-mail) still breaks anywhere. A control that widens (Connect to
+  Disconnect) takes its room from the title on the next frame. On a phone
+  this replaces deviceinator's own absolute-positioned actions, float and
+  `ResizeObserver`.
+
+### Upgrading
+
+- Nothing to change. An application that drew its own battery or swap
+  glyph in an `Icon`'s slot can use `name="battery"` / `name="replace"`;
+  one that positioned its header actions itself on a phone can drop that
+  CSS for `actionsPlacement="corner"`.
+
 ## 2.54.0 — 2026-12-03
 
 A minor release: a notice slot above the account, and a sign-in page that

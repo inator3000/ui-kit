@@ -96,6 +96,7 @@ export const iconControls: ReadonlySet<IconName> = new Set<IconName>([
   'editMode',
   'delete',
   'duplicate',
+  'replace',
   'options',
   'done',
   'undo',
