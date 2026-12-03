@@ -131,6 +131,40 @@ test('NumberInput: what cannot become a number between min and max is not taken 
   assert.equal(value.value, 12345, 'a deletion is taken')
 })
 
+test('NumberInput: a refused key or paste leaves the text and the selection where they were', async () => {
+  const value = ref(123)
+  mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: 1, max: 500, precision: 0, 'aria-label': 'How many' }) })
+  await settle()
+  const input = document.querySelector('.ik-number input')
+  input.focus()
+  const before = (data, inputType = 'insertText', cancelable = true) => {
+    const event = new window.InputEvent('beforeinput', { bubbles: true, cancelable, inputType, data })
+    input.dispatchEvent(event)
+    return event
+  }
+  input.setSelectionRange(1, 1)
+  assert.equal(before('a').defaultPrevented, true, 'a letter is refused before it lands (the browser keeps its undo)')
+  input.setSelectionRange(0, 3)
+  assert.equal(before('4').defaultPrevented, false, 'a digit over the selection is taken')
+  input.setSelectionRange(0, 2)
+  assert.equal(before('x', 'insertFromPaste').defaultPrevented, true, 'a paste over a selection too')
+
+  // No say before (autofill, a drop): refused after the fact, the selection back where it was.
+  input.setSelectionRange(1, 1)
+  before('a', 'insertText', false)
+  input.value = '1a23'
+  input.setSelectionRange(2, 2)
+  input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertText', data: 'a' }))
+  assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['123', 1, 1], 'the caret where the key was')
+  input.setSelectionRange(0, 2)
+  before('x', 'insertFromPaste', false)
+  input.value = 'x3'
+  input.setSelectionRange(1, 1)
+  input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertFromPaste', data: 'x' }))
+  assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['123', 0, 2], 'the selection pasted over')
+  assert.equal(value.value, 123)
+})
+
 test('NumberInput: a minus where min is below zero; decimals up to the precision', async () => {
   const value = ref(null)
   mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: -40, max: 60, precision: 1, 'aria-label': 'Temperature' }) })
@@ -184,6 +218,16 @@ test('NumberInput in a Field: named by the caption, described by the error and i
   await settle()
   assert.equal(input.getAttribute('aria-describedby'), null, 'the error goes with it')
   assert.equal(input.getAttribute('aria-invalid'), null)
+})
+
+test('NumberInput in a Field: a name and a description of its own stay, the error after its own', async () => {
+  mounted = mount({ render: () => h('div', [h('p', { id: 'own' }, 'Per sheet'), h(Field, { label: 'How many', error: 'At most 500' }, () => h(NumberInput, { modelValue: 843, max: 500, 'aria-label': 'Blank labels', 'aria-describedby': 'own' }))]) })
+  await settle()
+  const input = document.querySelector('.ik-number input')
+  assert.equal(input.getAttribute('aria-label'), 'Blank labels')
+  assert.equal(input.getAttribute('aria-labelledby'), null, 'named by its own label, not the caption')
+  const text = (ids) => ids.split(' ').map(id => document.getElementById(id)?.textContent.trim() ?? `#${id}`).join(' | ')
+  assert.equal(text(input.getAttribute('aria-describedby')), 'Per sheet | At most 500')
 })
 
 test('NumberInput without a precision: a step keeps the decimals of the step, not float noise', async () => {

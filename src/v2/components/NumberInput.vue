@@ -18,6 +18,7 @@
       :aria-valuemin="min"
       :aria-valuemax="max"
       :aria-valuenow="modelValue ?? undefined"
+      @beforeinput="onBeforeInput"
       @input="onInput"
       @blur="commit"
       @keydown="onKeydown"
@@ -157,17 +158,33 @@ function typable(raw: string): boolean {
   return whole.length <= wholeDigits.value
 }
 
+// Where the text was selected before a change: a change refused after the
+// fact puts the selection back there.
+let before: [number, number] | null = null
+// A key or a paste that would make the text untypable is refused before it
+// lands: the text, the selection and the browser's undo stay as they were.
+function onBeforeInput(event: InputEvent) {
+  const box = event.target as HTMLInputElement
+  const start = box.selectionStart ?? box.value.length
+  const end = box.selectionEnd ?? start
+  before = [start, end]
+  if (!event.inputType.startsWith('insert') || event.data === null) return
+  if (!typable(box.value.slice(0, start) + event.data + box.value.slice(end))) event.preventDefault()
+}
+
 function onInput(event: Event) {
   const box = event.target as HTMLInputElement
-  // Refused: the text goes back as it was, the caret where the typing was.
-  // A deletion is always taken, so a number shown past the limits can
-  // still be edited down.
+  // Refused after the fact (autofill, a drop: no say before): the text goes
+  // back as it was, the selection too. A deletion is always taken, so a
+  // number shown past the limits can still be edited down.
   const deleting = (event as InputEvent).inputType?.startsWith('delete') ?? false
+  const selected = before
+  before = null
   if (!deleting && !typable(box.value)) {
-    const caret = (box.selectionStart ?? box.value.length) - (box.value.length - text.value.length)
-    const at = Math.min(text.value.length, Math.max(0, caret))
+    const end = text.value.length
+    const [start, stop] = selected ?? [end, end]
     box.value = text.value
-    box.setSelectionRange(at, at)
+    box.setSelectionRange(Math.min(start, end), Math.min(stop, end))
     return
   }
   text.value = box.value
