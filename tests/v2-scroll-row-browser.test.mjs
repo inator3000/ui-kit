@@ -128,6 +128,14 @@ test('a chip added or a narrower column measures again', { skip }, async () => {
   await page.evaluate(() => window.show({ width: 120 }))
   await settled(page, 100)
   assert.equal((await read(page)).tabindex, '0', 'a narrower column makes it scroll')
+  // At its end, a narrower column hides more at the end: no scroll event,
+  // the track's width the same; the row's own box says so.
+  await page.evaluate(() => window.show({ width: 358, chips: ['000-451', 'Owned', 'Home server', 'In list Network gear', 'Fills Disk of its NAS', '€84.89 inside'] }))
+  await settled(page, 50)
+  await page.evaluate(() => { const row = document.getElementById('row'); row.scrollLeft = row.scrollWidth })
+  assert.equal(await until(page, () => document.getElementById('row').className.includes('--after'), false), false, 'at the end')
+  await page.evaluate(() => window.show({ width: 300 }))
+  assert.equal(await until(page, () => document.getElementById('row').className.includes('--after'), true), true, 'narrowed at the end, the end fades')
   await page.close()
 })
 
@@ -265,21 +273,47 @@ for (const [edge, width, scrolled] of [['start', 358, 'end'], ['end', 300, 'star
   }
 }
 
-test('after a swipe (a press with no click), Tab onto a cut link chip still brings it clear of the fade', { skip }, async () => {
-  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', { ...phone, hasTouch: true, isMobile: true })
+test('after a press dragged off the row (no click, no cancel), Tab onto a cut link chip still brings it clear of the fade', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)
   // A column where the end edge cuts the link chip #c3.
   await page.evaluate(() => window.show({ width: 300 }))
   await settled(page, 50)
   const box = await page.locator('[data-index="1"]').boundingBox()
-  await swipe(page, box.x + box.width / 2, box.y + box.height / 2)
+  const off = await page.locator('#after').boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(off.x + 10, off.y + off.height / 2, { steps: 4 })
+  await page.mouse.up()
   await page.evaluate(() => { document.getElementById('row').scrollLeft = 0 })
   await settled(page, 50)
   const cut = await read(page)
   assert.ok(cut.items[3].right > cut.row.right, 'the end edge cuts it')
-  // The crumb above, the row, then the link chip.
-  for (let i = 0; i < 3; i += 1) await page.keyboard.press('Tab')
+  // On to the link chip (past the crumb and the row, wherever the press left the focus).
+  for (let i = 0; i < 4; i += 1) {
+    await page.keyboard.press('Tab')
+    if (await page.evaluate(() => document.activeElement?.dataset.index === '3')) break
+  }
   assert.equal(await page.evaluate(() => document.activeElement?.dataset.index), '3', 'the link chip has the focus')
   const seen = await read(page)
   assert.ok(seen.items[3].right <= seen.row.right - 20, `clear of the fade: ${JSON.stringify({ chip: seen.items[3], row: seen.row })}`)
   await page.close()
 })
+
+for (const [before, how] of [['a click on a chip', 'click'], ['a swipe', 'swipe']]) {
+  test(`after ${before}, focus() on a cut link chip reveals it`, { skip }, async () => {
+    const options = how === 'swipe' ? { ...phone, hasTouch: true, isMobile: true } : phone
+    const page = await openPage('../fixtures/v2-scroll-row-page.mjs', options)
+    await page.evaluate(() => window.show({ width: 300 }))
+    await settled(page, 50)
+    const box = await page.locator('[data-index="1"]').boundingBox()
+    if (how === 'click') await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+    else await swipe(page, box.x + box.width / 2, box.y + box.height / 2)
+    await page.evaluate(() => { document.getElementById('row').scrollLeft = 0 })
+    await settled(page, 50)
+    assert.ok((await read(page)).items[3].right > (await read(page)).row.right, 'the end edge cuts it')
+    await page.evaluate(() => document.querySelector('[data-index="3"]').focus())
+    const seen = await read(page)
+    assert.ok(seen.row.scrollLeft > 0 && seen.items[3].right <= seen.row.right - 20, `revealed: ${JSON.stringify({ chip: seen.items[3], row: seen.row })}`)
+    await page.close()
+  })
+}

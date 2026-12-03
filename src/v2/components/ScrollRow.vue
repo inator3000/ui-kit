@@ -10,6 +10,7 @@
     @wheel="onWheel"
     @pointerdown.capture="pressed = true"
     @click.capture="pressed = false"
+    @pointercancel.capture="pressed = false"
     @focusin="onFocusIn"
   >
     <div ref="track" class="ik-scroll-row__track">
@@ -56,7 +57,8 @@ function onWheel(event: WheelEvent) {
 // way down, a finger's only after it lifts: scrolling the row then would move
 // the item from under the pointer before the click, which would land beside
 // it and not follow the link. So a focus that comes with a press leaves the
-// row where it is; the press's click, or the next key, ends it.
+// row where it is; the press's click, a swipe (the browser cancels the
+// pointer as the row scrolls), or the next key ends it.
 let pressed = false
 function onKey() {
   pressed = false
