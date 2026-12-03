@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 2.53.0 — 2026-12-03
+
+A minor release: a NumberInput takes only what can become its number, and
+can keep one past its bounds for its Field's error.
+
 ### Added
 
 - `NumberInput` `clamp` (default `true`). With `clamp: false`, leaving the
