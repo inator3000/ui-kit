@@ -76,7 +76,7 @@
         <template #description>
           {{ quietNote }}
           <span class="ik-notification-prefs__zone">
-            {{ zoneText(prefs.quiet_hours.time_zone) }}<template v-if="zoneHref"> · <a :href="zoneHref" @click="followZone">{{ labels.zoneChange }}</a></template>
+            {{ zoneText(prefs.quiet_hours.time_zone) }}<template v-if="quietZoneHref"> · <a :href="quietZoneHref" @click="followZone">{{ labels.zoneChange }}</a></template>
           </span>
         </template>
         <Toggle :id="quietId" :key="revision" :model-value="quietOn" :disabled="saving" @update:model-value="toggleQuiet" />
@@ -184,7 +184,9 @@
 // quiet hours, "Times in <zone> · change in Preferences": the zone the
 // server says it uses (the account's Preferences zone), linked to the
 // Preferences' Time zone (`settingsLink('preferences', 'time-zone')` under
-// `settingsBasePath`; `zoneLink: null` leaves the link out).
+// `settingsBasePath`; `zoneLink: null` leaves the link out). Quiet hours'
+// line links there only from a server that holds them on that zone
+// (backend-kit ≥ 2.27, which answers `daily`, null or not).
 import { formatTime } from '../datetime/format'
 import { knownTimeZone } from '../datetime/preferences'
 import { computed, inject, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
@@ -375,6 +377,11 @@ const zoneHref = computed(() => {
   const to = props.zoneLink ?? settingsLink('preferences', 'time-zone', props.settingsBasePath)
   return router ? router.resolve(to).href : to
 })
+
+// Quiet hours are held on the Preferences zone from backend-kit 2.27, the
+// first to answer `daily` at all (null without daily notices); before it on
+// the zone saved with them, which Preferences does not change: no link then.
+const quietZoneHref = computed(() => (prefs.value && 'daily' in prefs.value ? zoneHref.value : null))
 
 // "Times in America/New York": the zone's name as people write it.
 function zoneText(zone: string): string {

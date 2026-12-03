@@ -19,7 +19,10 @@ A minor release: the time of the day's notices in Settings → Notifications.
 ### Changed
 
 - Quiet hours show the same zone line, with the zone the server holds them
-  by (`quiet_hours.time_zone`).
+  by (`quiet_hours.time_zone`). Its "change in Preferences" link shows only
+  from backend-kit ≥ 2.27 (which answers `daily`, null or not); repin both
+  kits together. An application without `preferences_model` passes
+  `zoneLink: null`.
 
 ## 2.51.1 — 2026-12-02
 

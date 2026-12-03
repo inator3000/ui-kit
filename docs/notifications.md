@@ -174,7 +174,11 @@ out (an application without Preferences). Quiet hours carry the same line,
 with the zone they are held by (`quiet_hours.time_zone`). Turning them on
 still sends the browser's zone, which an older server keeps; backend-kit
 ≥ 2.27 holds them on the Preferences zone and answers that one, so the line
-always says the zone that counts.
+always says the zone that counts. Its "change in Preferences" link shows only
+from a server that answers `daily` at all (backend-kit ≥ 2.27, `null` without
+daily notices): before it the window stays on the zone saved with it, which
+Preferences does not change. An application on 2.27 without
+`preferences_model` passes `zoneLink: null`.
 
 Where the application has ntfy, the preferences carry the caller's
 `ntfy: {url, token_set}` and the page adds an **ntfy app** group, all of it the

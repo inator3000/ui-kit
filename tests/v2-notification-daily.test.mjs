@@ -116,6 +116,21 @@ test('quiet hours name the zone the server holds them by, not the browser\'s', a
   assert.match(quiet.textContent, /Times in Pacific\/Chatham · change in Preferences/)
 })
 
+test('before backend-kit 2.27 (no daily field) quiet hours name their zone without a Preferences link', async () => {
+  const api = dailyApi({ quietZone: 'Europe/Kyiv' })
+  const get = api.get
+  api.get = async () => {
+    const { daily: _, ...older } = await get()
+    return older
+  }
+  mounted = mount(NotificationPreferences, { api })
+  await settle()
+  const quiet = document.querySelector('input[role="switch"]').closest('.ik-settings-row')
+  assert.match(quiet.textContent, /Times in Europe\/Kyiv/)
+  assert.equal(quiet.querySelector('a'), null)
+  assert.equal(dailySelect(), null)
+})
+
 test('the zone link follows the settings base path, or is left out', async () => {
   mounted = mount(NotificationPreferences, { api: dailyApi(), settingsBasePath: '/account' })
   await settle()
