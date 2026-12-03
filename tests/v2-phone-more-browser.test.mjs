@@ -22,6 +22,23 @@ async function openMore(page) {
 
 const inSheet = (page, role, name) => page.locator(`${sheet}[open]`).getByRole(role, { name, exact: true })
 
+test('a `notice` slot that renders nothing takes no room at the top of More', { skip }, async () => {
+  const top = async (query) => {
+    const page = await openRoutedPage(entry, `/${query}`, phone)
+    await openMore(page)
+    // Inside the sheet, so the sheet's own opening motion does not count.
+    const at = await page.evaluate(s => document.querySelector(`${s} .ik-more__card`).getBoundingClientRect().top
+      - document.querySelector(`${s} .ik-more`).getBoundingClientRect().top, sheet)
+    const shown = await page.locator(`${sheet}[open] .ik-more__notice`).isVisible().catch(() => false)
+    await page.close()
+    return { at, shown }
+  }
+  const bare = await top('')
+  const empty = await top('?notice=empty')
+  assert.equal(empty.shown, false, 'the empty line is not displayed')
+  assert.ok(Math.abs(empty.at - bare.at) < 0.5, `the account card starts where it does without the slot (${empty.at} vs ${bare.at})`)
+})
+
 test('the `notice` slot is a line at the top of More, above the account, told it is on a phone; none without it', { skip }, async () => {
   const page = await openRoutedPage(entry, '/?notice=1', phone)
   assert.equal(await page.locator('#notice').isVisible(), false, 'not on the page itself: More is closed')
@@ -188,8 +205,9 @@ test('a group\'s first page marked a tab, the group keyed by its route: the tab 
 
 for (const style of ['floating', 'docked']) {
   for (const [width, height] of [[390, 844], [360, 740]]) {
-    test(`20 workspaces, 12 more pages and a group (${style}, ${width}×${height}): Sign out in view without scrolling the sheet`, { skip }, async () => {
-      const page = await openRoutedPage(entry, `/?ws=20&pages=12&groups=1&style=${style}`, { ...phone, viewport: { width, height } })
+    for (const notice of ['', '&notice=1']) {
+    test(`20 workspaces, 12 more pages and a group (${style}, ${width}×${height}${notice ? ', a notice' : ''}): Sign out in view without scrolling the sheet`, { skip }, async () => {
+      const page = await openRoutedPage(entry, `/?ws=20&pages=12&groups=1&style=${style}${notice}`, { ...phone, viewport: { width, height } })
       await openMore(page)
       const signOutInView = () => page.evaluate(s => {
         const panel = document.querySelector(`${s} .ik-app-sheet__panel`)
@@ -212,6 +230,7 @@ for (const style of ['floating', 'docked']) {
       assert.deepEqual(await signOutInView(), inView, 'the workspaces and the group open')
       await page.close()
     })
+    }
   }
 }
 

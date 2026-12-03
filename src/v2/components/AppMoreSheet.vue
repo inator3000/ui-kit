@@ -246,10 +246,21 @@ function go(item: NavItem) {
 }
 
 .ik-more__notice {
+  /* At most three short lines: its height is counted in the reserve below,
+     so Settings and Sign out stay in view under it. */
+  max-height: var(--ik-more-notice-max);
+  overflow: hidden;
   padding: 0 16px 8px;
   color: var(--color-text-muted);
   font-size: 12px;
   line-height: 16px;
+}
+
+.ik-more:has(> .ik-more__notice:not(:empty)) {
+  --ik-more-notice: calc(var(--ik-more-notice-max) + var(--ik-more-card-gap));
+  /* The notice's room comes off the workspaces beside a long list of pages:
+     a row fewer, the half row still saying they scroll. */
+  --ik-more-ws-rows: 2.5;
 }
 
 .ik-more {
@@ -258,6 +269,9 @@ function go(item: NavItem) {
   --ik-more-profile-row: 56px;
   --ik-more-card-gap: 10px;
   --ik-more-padding: 2px;
+  /* The notice (AppScaffold #notice): none, or its most and the gap under it. */
+  --ik-more-notice-max: 56px;
+  --ik-more-notice: 0px;
   /* A row's inset and its lead: a page's icon, a workspace's badge. */
   --ik-more-row-inset: 14px;
   --ik-more-row-gap: 12px;
@@ -502,7 +516,8 @@ html[data-ik-tabs-floating] .ik-more {
     --ik-more-frame: calc(var(--ik-app-sheet-pad-top, 0px) + var(--ik-app-sheet-pad-bottom, 0px)
       + 2 * var(--ik-app-sheet-border, 0px) + var(--ik-app-sheet-grip, 0px));
     --ik-more-reserve: calc(var(--ik-more-frame) + 2 * var(--ik-more-padding) + var(--ik-more-profile-row)
-      + 3 * var(--ik-more-row) + 2 * var(--ik-more-card-gap) + var(--ik-more-ws-rows) * var(--ik-more-row));
+      + 3 * var(--ik-more-row) + 2 * var(--ik-more-card-gap) + var(--ik-more-ws-rows) * var(--ik-more-row)
+      + var(--ik-more-notice));
     max-height: clamp(
       calc(var(--ik-more-row) * 2.5),
       calc(round(down, var(--ik-app-sheet-max-height, 85dvh) - var(--ik-more-reserve) - var(--ik-more-row) / 2 - 1px, var(--ik-more-row)) + var(--ik-more-row) / 2),

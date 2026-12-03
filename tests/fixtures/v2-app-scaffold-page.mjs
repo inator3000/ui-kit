@@ -42,7 +42,7 @@ window.show = async (props = {}) => {
   state.selected = []
   state.workspaces = []
   state.signOuts = 0
-  const { signOut, wide, ...rest } = props
+  const { signOut, wide, notice, ...rest } = props
   app = createApp({
     render: () => h(AppScaffold, {
       authenticated: true,
@@ -56,7 +56,12 @@ window.show = async (props = {}) => {
       onSelect: (key) => { state.selected.push(key) },
       onSelectWorkspace: (id) => { state.workspaces.push(id) },
       ...rest,
-    }, { default: () => h(Page), public: () => h(Page) }),
+    }, {
+      default: () => h(Page),
+      public: () => h(Page),
+      // `notice: true`: a demo's line in the #notice slot, saying where it is.
+      ...(notice ? { notice: ({ phone }) => h('span', { id: 'notice' }, phone ? 'on a phone' : 'in the sidebar') } : {}),
+    }),
   })
   app.use(router)
   app.mount('#app')

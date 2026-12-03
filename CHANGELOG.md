@@ -13,8 +13,12 @@ can start filled in.
   demo's "resets hourly", a maintenance window) in small muted type directly
   above the account: in the sidebar (slot props `collapsed` and `phone`), in
   the phone drawer, and at the top of the phone tab bar's More sheet, above
-  the account card. Nothing is rendered without the slot. An application no
-  longer has to put such a line at the top of every page.
+  the account card. Nothing is rendered without the slot, and a slot that
+  renders nothing takes no room. The line is muted text (4.5:1 on the
+  chrome). In More it holds at most three short lines, counted in the
+  sheet's reserve (beside a long list of pages the workspaces show a row
+  fewer), so Settings and Sign out stay in view. An application no longer
+  has to put such a line at the top of every page.
 - `SignInPage` `initialCredentials` (`SignInForm` too): the form's starting
   values, such as a public demo's shared account, so the visitor only
   presses Sign in. They are filled in when they arrive while both fields

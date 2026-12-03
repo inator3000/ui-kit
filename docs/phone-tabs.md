@@ -62,6 +62,8 @@ A tab's badge rides its icon. More shows a dot while an entry inside it has a ba
 
 More opens a bottom sheet (`AppMoreSheet`, a native modal `<dialog>`):
 
+An application's `#notice` line (AppScaffold; a demo's "resets hourly"), when there is one, comes first, above the account, at most three short lines.
+
 1. The account on top. Its row folds the workspaces and `workspaceNav` (Manage workspaces) out
    under it. A long workspace list scrolls on its own and opens with the current one in view.
    As in the desktop account menu, the workspaces are listed when there are two or more, or when

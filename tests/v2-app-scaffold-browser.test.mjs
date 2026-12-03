@@ -70,6 +70,25 @@ test('the phone\'s ☰ opens the nav in a drawer that keeps the keyboard inside,
   assert.deepEqual(await focused(), { inDrawer: false, name: 'Open menu' })
 })
 
+test('phone without tabs: the `notice` slot is in the drawer above the account, told it is on a phone', { skip }, async () => {
+  await show(PHONE, { notice: true, account: { name: 'misaka' } })
+  await page.click('button[aria-label="Open menu"]')
+  await page.waitForTimeout(350)
+  const where = await page.evaluate(() => {
+    const drawer = document.querySelector('dialog[open]')
+    const line = drawer?.querySelector('#notice')
+    const account = drawer?.querySelector('.ik-app-account')
+    return {
+      text: line?.textContent,
+      beforeAccount: !!line && !!account && !!(line.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING),
+      outsideDrawer: document.querySelectorAll('#notice').length - (drawer?.querySelectorAll('#notice').length ?? 0),
+    }
+  })
+  assert.deepEqual(where, { text: 'on a phone', beforeAccount: true, outsideDrawer: 0 })
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(350)
+})
+
 test('a link chosen in the drawer takes the user there and closes the drawer, the current page\'s link too', { skip }, async () => {
   await show(PHONE)
   await page.click('button[aria-label="Open menu"]')
