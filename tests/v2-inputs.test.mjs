@@ -181,6 +181,19 @@ test('NumberInput: a refused key or paste leaves the text and the selection wher
   input.value = 'abc'
   input.dispatchEvent(new window.Event('input', { bubbles: true }))
   assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['123', 3, 3], 'not the refused key\'s caret')
+
+  // Nor does a key taken: its input uses up what was kept before it.
+  type(input, '12')
+  input.setSelectionRange(1, 1)
+  assert.equal(before('3').defaultPrevented, false)
+  input.value = '132'
+  input.setSelectionRange(2, 2)
+  input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertText', data: '3' }))
+  assert.equal(value.value, 132)
+  input.setSelectionRange(3, 3)
+  input.value = 'abc'
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['132', 3, 3], 'not the taken key\'s caret')
 })
 
 test('NumberInput: a minus where min is below zero; decimals up to the precision', async () => {
