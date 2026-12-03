@@ -114,7 +114,10 @@ test('a placeholder wider than a narrow field: cut with an ellipsis before the c
   assert.ok(input.right <= chevron.left + 1, `the input ends before the chevron: ${input.right} vs ${chevron.left}`)
   const cut = await page.evaluate(() => {
     const el = document.querySelector('#f-hint .ik-combo__input')
-    return { overflows: el.scrollWidth > el.clientWidth || el.placeholder.length * 6 > el.clientWidth, textOverflow: getComputedStyle(el).textOverflow }
+    // The placeholder's own width in the input's font (an input's scrollWidth leaves the placeholder out).
+    const context = document.createElement('canvas').getContext('2d')
+    context.font = getComputedStyle(el).font
+    return { overflows: context.measureText(el.placeholder).width > el.clientWidth, textOverflow: getComputedStyle(el).textOverflow }
   })
   assert.equal(cut.overflows, true, 'the placeholder is longer than the field')
   assert.equal(cut.textOverflow, 'ellipsis', 'and cut with an ellipsis')
