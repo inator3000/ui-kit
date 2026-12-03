@@ -157,6 +157,41 @@ test('when a control in the corner widens (Connect to Disconnect) the title give
   await page.close()
 })
 
+test('when a control widens inside the application\'s own component, the title still gives it the room', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-page-header-corner-page.mjs', phone)
+  // Short words, so the first line ends close to the room it has beside the actions.
+  const title = 'Chameleon in a box on a red shelf at the end of the hall by the door'
+  await page.evaluate(title => window.show({ title, own: true }), title)
+  await settled(page, 50)
+  const before = await read(page)
+  assert.ok(before.lines[0].right > before.actions.left - 16 - 30, `the first line fills its room: ${before.lines[0].right} of ${before.actions.left - 16}`)
+  // Only the button's component renders again: the header sees it by its size.
+  await page.evaluate(() => window.toggleOwn())
+  await settled(page, 100)
+  const after = await read(page)
+  assert.ok(after.actions.left < before.actions.left - 16, `wider: ${before.actions.left} → ${after.actions.left}`)
+  assert.ok(after.lines[0].right <= after.actions.left - 15.5, `the first line stops 16px before the wider actions: ${after.lines[0].right} vs ${after.actions.left}`)
+  for (const line of after.lines) assert.ok(!overlap(line, after.actions), 'clear of the wider actions')
+  await page.close()
+})
+
+test('resizing a corner header across a word longer than the line raises no ResizeObserver loop', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-page-header-corner-page.mjs', phone)
+  const title = 'front.door.badge.cloner.in.the.hallway@example.com'
+  await page.evaluate(title => window.show({ title, width: 900 }), title)
+  await settled(page, 50)
+  // The frame only: the header re-measures from its observer, not from a render.
+  for (const width of [360, 900, 360, 900, 360, 900, 360]) {
+    await page.evaluate(width => { document.querySelector('#frame').style.width = `${width}px` }, width)
+    await settled(page, 50)
+  }
+  assert.deepEqual(await page.evaluate(() => window.errors), [])
+  const seen = await read(page)
+  assert.ok(seen.lines.length > 1, 'the address wraps at 360')
+  for (const line of seen.lines) assert.ok(line.right <= seen.width + 0.5, 'within the header')
+  await page.close()
+})
+
 test('in the corner, a lone PageAction (floating on a phone) leaves the title the whole first line', { skip }, async () => {
   const page = await openPage('../fixtures/v2-page-header-corner-page.mjs', phone)
   await page.evaluate(title => window.show({ title, lone: true, eyebrow: '' }), long)

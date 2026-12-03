@@ -2,7 +2,8 @@
  * Every icon an application draws, by what it means: `icons.edit`,
  * `icons.storage`, `<Icon name="warning" />`. The drawings are Lucide's
  * (ISC, lucide.dev; `LICENSE-lucide.txt` beside this file), or the kit's
- * own in its hand where Lucide has none (`replace`, `battery`), rendered here
+ * own in its hand where Lucide's does not fit the meaning (`replace`, a
+ * swap and not a text's; `battery`, filled to a level), rendered here
  * with Vue from the shapes the `lucide` package publishes, so the built kit
  * still needs nothing but Vue and an application imports no icon package of
  * its own. Add a meaning here, not an import in an application.
@@ -220,11 +221,12 @@ function batteryGlyph(): FunctionalComponent {
  * ⇄ (no card) or a `refresh` (a closed loop).
  */
 const REPLACE: IconNode = [
-  ['rect', { x: '5', y: '8.5', width: '14', height: '7', rx: '1.5' }],
+  // Apart, as Lucide keeps its shapes: each arrowhead's round cap 0.75 clear of the card's stroke.
+  ['rect', { x: '5', y: '9', width: '14', height: '6', rx: '1.5' }],
   ['path', { d: 'M5 4.5h13' }],
-  ['path', { d: 'm15.5 2 2.5 2.5-2.5 2.5' }],
+  ['path', { d: 'm16 2.5 2 2-2 2' }],
   ['path', { d: 'M19 19.5H6' }],
-  ['path', { d: 'm8.5 17-2.5 2.5 2.5 2.5' }],
+  ['path', { d: 'm8 17.5-2 2 2 2' }],
 ]
 
 const house = glyph('house', House)

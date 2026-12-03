@@ -151,32 +151,38 @@ const headerStyle = computed(() => {
 // fit whole under it ("Chameleon" at its "n"), so there the title breaks
 // only between words, unless one word is wider than the whole line: read
 // with breaks between words only, the title is then wider than its box.
-// From the observer the width lands on the next frame, as the copy's does:
-// the copy rewraps around it, a change of the observer's own making.
+// From the observer both land on the next frame, as the copy's width does:
+// the title rewraps around them and the header changes height, a change of
+// the observer's own making.
 let pendingActions: number | undefined
 function measureActions(deferred = false) {
   if (props.actionsPlacement !== 'corner') return
   const element = actionsBox.value
   const width = element ? Math.ceil(element.getBoundingClientRect().width) : 0
   const title = titleBox.value
+  let long = false
   if (title) {
     const previous = title.style.overflowWrap
     title.style.overflowWrap = 'normal'
-    longWord.value = title.scrollWidth > title.clientWidth + 1
+    long = title.scrollWidth > title.clientWidth + 1
     title.style.overflowWrap = previous
   }
   if (pendingActions !== undefined) {
     cancelAnimationFrame(pendingActions)
     pendingActions = undefined
   }
-  if (width === actionsWidth.value) return
-  if (!deferred) {
+  if (width === actionsWidth.value && long === longWord.value) return
+  const land = () => {
     actionsWidth.value = width
+    longWord.value = long
+  }
+  if (!deferred) {
+    land()
     return
   }
   pendingActions = requestAnimationFrame(() => {
     pendingActions = undefined
-    actionsWidth.value = width
+    land()
   })
 }
 
