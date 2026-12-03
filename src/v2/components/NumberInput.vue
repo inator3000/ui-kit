@@ -168,8 +168,14 @@ function onBeforeInput(event: InputEvent) {
   const start = box.selectionStart ?? box.value.length
   const end = box.selectionEnd ?? start
   before = [start, end]
+  // A paste or a drop that carries its text in `dataTransfer` only: judged
+  // once it has landed.
   if (!event.inputType.startsWith('insert') || event.data === null) return
-  if (!typable(box.value.slice(0, start) + event.data + box.value.slice(end))) event.preventDefault()
+  if (typable(box.value.slice(0, start) + event.data + box.value.slice(end))) return
+  event.preventDefault()
+  // No input follows a refused key: nothing is kept for the next change.
+  // (One the browser would not let be refused is judged once it lands.)
+  if (event.defaultPrevented) before = null
 }
 
 function onInput(event: Event) {

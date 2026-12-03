@@ -139,6 +139,8 @@ test('NumberInput: a refused key or paste leaves the text and the selection wher
   input.focus()
   const before = (data, inputType = 'insertText', cancelable = true) => {
     const event = new window.InputEvent('beforeinput', { bubbles: true, cancelable, inputType, data })
+    // happy-dom reads a null `data` as '': a browser's paste from dataTransfer has null.
+    if (data === null) Object.defineProperty(event, 'data', { value: null })
     input.dispatchEvent(event)
     return event
   }
@@ -163,6 +165,22 @@ test('NumberInput: a refused key or paste leaves the text and the selection wher
   input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertFromPaste', data: 'x' }))
   assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['123', 0, 2], 'the selection pasted over')
   assert.equal(value.value, 123)
+
+  // A paste whose text is in dataTransfer only is judged once it lands, not refused unread.
+  input.setSelectionRange(3, 3)
+  assert.equal(before(null, 'insertFromPaste').defaultPrevented, false)
+  input.value = '1234'
+  input.dispatchEvent(new window.InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
+  assert.equal(input.value, '123', 'a fourth digit pasted is refused after the fact')
+
+  // A key refused before it lands leaves nothing for the next change: an
+  // autofill after it (no beforeinput of its own) puts the caret at the end.
+  input.setSelectionRange(1, 1)
+  assert.equal(before('a').defaultPrevented, true)
+  input.setSelectionRange(3, 3)
+  input.value = 'abc'
+  input.dispatchEvent(new window.Event('input', { bubbles: true }))
+  assert.deepEqual([input.value, input.selectionStart, input.selectionEnd], ['123', 3, 3], 'not the refused key\'s caret')
 })
 
 test('NumberInput: a minus where min is below zero; decimals up to the precision', async () => {
