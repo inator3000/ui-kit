@@ -238,6 +238,13 @@ for (const style of ['floating', 'docked']) {
         }, sheet)
         assert.ok(shown.length > 0, 'the five lines run past the cap')
         assert.deepEqual(shown, shown.map(() => false), 'no line past the cap is shown')
+        // The edge falls between two lines: none is cut through, so no part of a fourth line shows inside it.
+        const cut = await page.evaluate(s => {
+          const box = document.querySelector(`${s} .ik-more__notice`).getBoundingClientRect()
+          return [...document.querySelectorAll(`${s} #notice > div`)].map(line => line.getBoundingClientRect())
+            .filter(line => line.top < box.bottom - 0.5 && line.bottom > box.bottom + 0.5).length
+        }, sheet)
+        assert.equal(cut, 0, 'no line is cut by the notice\'s edge')
       }
       const profile = inSheet(page, 'button', 'misaka Home')
       await profile.click()

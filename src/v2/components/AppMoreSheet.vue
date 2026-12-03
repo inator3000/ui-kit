@@ -248,9 +248,11 @@ function go(item: NavItem) {
 .ik-more__notice {
   /* At most three short lines: its height is counted in the reserve below,
      so Settings and Sign out stay in view under it. */
+  /* No padding at its foot: the clip falls on a line's edge, not through
+     the fourth line (the card gap under it is the space). */
   max-height: var(--ik-more-notice-max);
   overflow: hidden;
-  padding: 0 16px 8px;
+  padding: 0 16px;
   color: var(--color-text-muted);
   font-size: 12px;
   line-height: 16px;
@@ -270,7 +272,7 @@ function go(item: NavItem) {
   --ik-more-card-gap: 10px;
   --ik-more-padding: 2px;
   /* The notice (AppScaffold #notice): none, or its most and the gap under it. */
-  --ik-more-notice-max: 56px;
+  --ik-more-notice-max: 48px; /* three 16px lines */
   --ik-more-notice: 0px;
   /* A row's inset and its lead: a page's icon, a workspace's badge. */
   --ik-more-row-inset: 14px;
