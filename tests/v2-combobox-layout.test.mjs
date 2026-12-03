@@ -105,6 +105,21 @@ test('a long single value: cut with an ellipsis inside the field, before the cle
   assert.equal(cut.textOverflow, 'ellipsis', 'and cut with an ellipsis')
 })
 
+test('a placeholder wider than a narrow field: cut with an ellipsis before the chevron, as a long value is', { skip }, async () => {
+  // Unbounded, it was clipped mid-letter ("Any thin") with nothing to say there was more.
+  const control = await rect('#f-hint .ik-combo')
+  const input = await rect('#f-hint .ik-combo__input')
+  const chevron = await rect('#f-hint .ik-combo__chevron')
+  near(control.height, 36, 'the control keeps its height')
+  assert.ok(input.right <= chevron.left + 1, `the input ends before the chevron: ${input.right} vs ${chevron.left}`)
+  const cut = await page.evaluate(() => {
+    const el = document.querySelector('#f-hint .ik-combo__input')
+    return { overflows: el.scrollWidth > el.clientWidth || el.placeholder.length * 6 > el.clientWidth, textOverflow: getComputedStyle(el).textOverflow }
+  })
+  assert.equal(cut.overflows, true, 'the placeholder is longer than the field')
+  assert.equal(cut.textOverflow, 'ellipsis', 'and cut with an ellipsis')
+})
+
 test('inside a scrolling Modal: the list is on top of the dialog, clickable, and follows the control on scroll', { skip }, async () => {
   await page.click('#open')
   await page.waitForTimeout(400)

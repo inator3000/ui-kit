@@ -23,6 +23,7 @@ createApp({
       h(Field, { id: 'f-page', label: 'Class' }, () => h(ComboBox, { id: 'page-combo', modelValue: page.value, 'onUpdate:modelValue': v => { page.value = v }, options, placeholder: 'Pick a class' })),
       h('div', { style: { width: '240px' } }, h(Field, { id: 'f-narrow', label: 'Narrow' }, () => h(ComboBox, { id: 'narrow-combo', modelValue: narrow.value, 'onUpdate:modelValue': v => { narrow.value = v }, options, multiple: true }))),
       h('div', { style: { width: '200px' } }, h(Field, { id: 'f-long', label: 'Long' }, () => h(ComboBox, { id: 'long-combo', modelValue: long.value, 'onUpdate:modelValue': v => { long.value = v }, options: [{ value: 'long', label: 'A label far too long for a field two hundred pixels wide' }], clearable: true }))),
+      h('div', { style: { width: '110px' } }, h(Field, { id: 'f-hint', label: 'Hint' }, () => h(ComboBox, { id: 'hint-combo', modelValue: [], options, multiple: true, placeholder: 'Any thing of any class' }))),
       h('button', { id: 'open', type: 'button', onClick: () => { open.value = true } }, 'Open'),
       h(Modal, { id: 'modal', show: open.value, 'onUpdate:show': v => { open.value = v }, title: 'Edit', size: 'compact' }, {
         default: () => h(FormStack, null, () => [

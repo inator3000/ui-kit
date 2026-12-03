@@ -667,6 +667,8 @@ defineExpose({ focus: () => input.value?.focus() })
   pointer-events: none;
 }
 
+/* A placeholder longer than the field is cut with an ellipsis, as the one
+   value's label is, not clipped mid-letter. */
 .ik-combo__input {
   flex: 1 1 60px;
   min-width: 60px;
@@ -677,6 +679,7 @@ defineExpose({ focus: () => input.value?.focus() })
   background: transparent;
   color: var(--color-text-strong);
   font: inherit;
+  text-overflow: ellipsis;
   outline: none;
 }
 
