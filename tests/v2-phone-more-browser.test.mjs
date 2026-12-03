@@ -222,6 +222,23 @@ for (const style of ['floating', 'docked']) {
       }, sheet)
       const inView = { scrolls: false, shown: true, hit: true }
       assert.deepEqual(await signOutInView(), inView, 'the workspaces folded')
+      if (notice === '&notice=long') {
+        // Past its three lines the notice is cut off at its own edge: no line
+        // shows below it, in the gap or over the account card.
+        const shown = await page.evaluate(s => {
+          const box = document.querySelector(`${s} .ik-more__notice`).getBoundingClientRect()
+          return [...document.querySelectorAll(`${s} #notice > div`)]
+            .map(line => line.getBoundingClientRect())
+            .filter(line => line.bottom > box.bottom + 3)
+            .map(line => {
+              // Just past the notice's edge, inside the line: the gap above the card, or the card.
+              const hit = document.elementFromPoint(line.left + 8, Math.max(line.top, box.bottom) + 2)
+              return !!hit?.closest('#notice')
+            })
+        }, sheet)
+        assert.ok(shown.length > 0, 'the five lines run past the cap')
+        assert.deepEqual(shown, shown.map(() => false), 'no line past the cap is shown')
+      }
       const profile = inSheet(page, 'button', 'misaka Home')
       await profile.click()
       assert.equal(await profile.getAttribute('aria-expanded'), 'true')
