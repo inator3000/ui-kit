@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage, settled } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, settled, until } from './support/browser.mjs'
 
 // A Thing's chips on a phone stay on one line: what does not fit scrolls
 // sideways with no scrollbar, a side hiding chips fades, every chip can be
@@ -13,7 +13,7 @@ const phone = { viewport: { width: 390, height: 844 } }
 const read = page => page.evaluate(() => {
   const row = document.getElementById('row')
   const box = row.getBoundingClientRect()
-  const items = [...row.children].map((item) => {
+  const items = [...row.querySelector('.ik-scroll-row__track').children].map((item) => {
     const r = item.getBoundingClientRect()
     return { index: Number(item.dataset.index), text: item.textContent.trim(), left: r.left, right: r.right, top: r.top, bottom: r.bottom }
   })
@@ -49,7 +49,7 @@ test('chips that do not fit stay on one line in their order, scroll sideways wit
   assert.equal(start.name, 'About it')
 
   await page.evaluate(() => { const row = document.getElementById('row'); row.scrollLeft = row.scrollWidth })
-  await settled(page, 50)
+  await until(page, () => document.getElementById('row').className.includes('--after'), false)
   const end = await read(page)
   const last = end.items.at(-1)
   assert.ok(last.right <= end.row.right + 0.5 && last.left >= end.row.left, 'scrolled to the end, the last chip is in view')
@@ -137,9 +137,12 @@ test('the row\'s bleed takes no press: a crumb\'s tap area reaching into the gap
   const hits = await page.evaluate(() => {
     const crumb = document.getElementById('crumb').getBoundingClientRect()
     const row = document.getElementById('row')
-    const chip = row.children[0].getBoundingClientRect()
+    const chip = row.querySelector('[data-index="0"]').getBoundingClientRect()
     const x = chip.left + 5
-    const at = y => document.elementFromPoint(x, y)?.closest('#crumb, #row > *, #row')?.id || document.elementFromPoint(x, y)?.closest('#row > *')?.dataset.index
+    const at = (y) => {
+      const hit = document.elementFromPoint(x, y)
+      return hit?.closest('#crumb')?.id ?? hit?.closest('[data-index]')?.dataset.index ?? hit?.id
+    }
     return {
       overlapping: row.getBoundingClientRect().top < crumb.bottom + 7,
       gap: at(crumb.bottom + 5),
@@ -155,7 +158,7 @@ test('the row\'s bleed takes no press: a crumb\'s tap area reaching into the gap
 test('a finger swiping a chip sideways scrolls the row', { skip }, async () => {
   const page = await openPage('../fixtures/v2-scroll-row-page.mjs', { ...phone, hasTouch: true, isMobile: true })
   await settled(page, 50)
-  const box = await page.locator('#row > :nth-child(3)').boundingBox()
+  const box = await page.locator('[data-index="2"]').boundingBox()
   let x = box.x + box.width / 2
   const y = box.y + box.height / 2
   const cdp = await page.context().newCDPSession(page)
@@ -170,5 +173,113 @@ test('a finger swiping a chip sideways scrolls the row', { skip }, async () => {
   await page.waitForTimeout(300)
   const seen = await read(page)
   assert.ok(seen.row.scrollLeft > 20, `scrolled: ${seen.row.scrollLeft}`)
+  await page.close()
+})
+
+/** A finger's swipe of 120px to the left from (x, y), as CDP touch events. */
+async function swipe(page, x, y) {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  for (let i = 0; i < 8; i += 1) {
+    x -= 15
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] })
+    await page.waitForTimeout(16)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await cdp.detach()
+  await page.waitForTimeout(300)
+}
+
+/** The middle of the gap between chips `a` and `a + 1`. */
+const gap = (page, a) => page.evaluate((a) => {
+  const left = document.querySelector(`[data-index="${a}"]`).getBoundingClientRect()
+  const right = document.querySelector(`[data-index="${a + 1}"]`).getBoundingClientRect()
+  return { x: (left.right + right.left) / 2, y: left.top + left.height / 2 }
+}, a)
+
+test('a swipe or a wheel that starts in a gap between chips scrolls the row too', { skip }, async () => {
+  const touch = await openPage('../fixtures/v2-scroll-row-page.mjs', { ...phone, hasTouch: true, isMobile: true })
+  await settled(touch, 50)
+  const at = await gap(touch, 1)
+  await swipe(touch, at.x, at.y)
+  assert.ok((await read(touch)).row.scrollLeft > 20, 'the swipe from a gap scrolled it')
+  await touch.close()
+
+  const mouse = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)
+  await settled(mouse, 50)
+  const there = await gap(mouse, 1)
+  await mouse.mouse.move(there.x, there.y)
+  await mouse.mouse.wheel(0, 120)
+  await settled(mouse, 100)
+  assert.ok((await read(mouse)).row.scrollLeft > 0, 'a wheel in a gap scrolled it')
+  await mouse.evaluate(() => { document.getElementById('row').scrollLeft = 0 })
+  await mouse.mouse.wheel(120, 0)
+  await settled(mouse, 100)
+  assert.ok((await read(mouse)).row.scrollLeft > 0, 'a sideways wheel (a trackpad) in a gap scrolled it')
+  await mouse.close()
+})
+
+test('a chip renamed so the row no longer fits fades and becomes a keyboard stop', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)
+  await page.evaluate(() => window.show({ chips: ['000-451', 'Owned', 'NAS'] }))
+  await settled(page, 50)
+  assert.equal((await read(page)).tabindex, null)
+  await page.evaluate(() => { document.querySelector('[data-index="2"] .ik-chip__label').textContent = 'Network attached storage for the family photos' })
+  assert.equal(await until(page, () => document.getElementById('row').getAttribute('tabindex'), '0'), '0', 'a stop')
+  assert.match((await read(page)).mask, /gradient/, 'the end fades')
+  await page.close()
+})
+
+for (const [edge, width, scrolled] of [['start', 358, 'end'], ['end', 300, 'start']]) {
+  for (const input of ['mouse', 'touch']) {
+    test(`a ${input} press on a link chip the ${edge} edge cuts follows the link`, { skip }, async () => {
+      const options = input === 'touch' ? { ...phone, hasTouch: true, isMobile: true } : phone
+      const page = await openPage('../fixtures/v2-scroll-row-page.mjs', options)
+      await page.evaluate(width => window.show({ width }), width)
+      await settled(page, 50)
+      // The row at its other end, so the link chip #c3 stands cut by this edge.
+      const at = await page.evaluate(([edge, scrolled]) => {
+        const row = document.getElementById('row')
+        const link = document.querySelector('[data-index="3"]')
+        if (scrolled === 'end') {
+          const box = row.getBoundingClientRect()
+          row.scrollLeft = link.getBoundingClientRect().right - box.left + row.scrollLeft - 60
+        }
+        else row.scrollLeft = 0
+        const view = row.getBoundingClientRect()
+        const chip = link.getBoundingClientRect()
+        const visibleLeft = Math.max(chip.left, view.left)
+        const visibleRight = Math.min(chip.right, view.right)
+        return {
+          cut: chip.left < view.left || chip.right > view.right,
+          x: edge === 'start' ? visibleLeft + 6 : visibleRight - 6,
+          y: chip.top + chip.height / 2,
+        }
+      }, [edge, scrolled])
+      assert.equal(at.cut, true, `the ${edge} edge cuts the chip`)
+      if (input === 'touch') await page.touchscreen.tap(at.x, at.y)
+      else await page.mouse.click(at.x, at.y)
+      assert.equal(await until(page, () => location.hash, '#c3'), '#c3', 'followed')
+      await page.close()
+    })
+  }
+}
+
+test('after a swipe (a press with no click), Tab onto a cut link chip still brings it clear of the fade', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', { ...phone, hasTouch: true, isMobile: true })
+  // A column where the end edge cuts the link chip #c3.
+  await page.evaluate(() => window.show({ width: 300 }))
+  await settled(page, 50)
+  const box = await page.locator('[data-index="1"]').boundingBox()
+  await swipe(page, box.x + box.width / 2, box.y + box.height / 2)
+  await page.evaluate(() => { document.getElementById('row').scrollLeft = 0 })
+  await settled(page, 50)
+  const cut = await read(page)
+  assert.ok(cut.items[3].right > cut.row.right, 'the end edge cuts it')
+  // The crumb above, the row, then the link chip.
+  for (let i = 0; i < 3; i += 1) await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement?.dataset.index), '3', 'the link chip has the focus')
+  const seen = await read(page)
+  assert.ok(seen.items[3].right <= seen.row.right - 20, `clear of the fade: ${JSON.stringify({ chip: seen.items[3], row: seen.row })}`)
   await page.close()
 })

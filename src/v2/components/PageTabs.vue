@@ -94,6 +94,7 @@ import { computed, nextTick, onBeforeUnmount, reactive, ref, useId, useTemplateR
 import { useReorderLists } from '../composables/useReorder'
 import Icon from './Icon.vue'
 import type { PageTab } from './pageTabs'
+import { revealedLeft, wheelAlong } from './scrollStrip'
 
 const props = withDefaults(defineProps<{
   /** The open tab's id. */
@@ -262,15 +263,7 @@ function reveal(behavior: ScrollBehavior, id: T | null = props.modelValue) {
   const element = list.value
   const tab = id === null ? null : document.getElementById(tabId(id))
   if (!element || !tab || !element.contains(tab)) return
-  const box = element.getBoundingClientRect()
-  const at = tab.getBoundingClientRect()
-  const left = at.left - box.left + element.scrollLeft
-  const right = left + at.width
-  const view = element.clientWidth
-  let to = element.scrollLeft
-  if (left - FADE < to) to = left - FADE
-  else if (right + FADE > to + view) to = Math.min(left - FADE, right + FADE - view)
-  to = Math.max(0, Math.min(to, element.scrollWidth - view))
+  const to = revealedLeft(element, tab, FADE)
   revealed = { from: element.scrollLeft, to }
   if (Math.abs(to - element.scrollLeft) >= 1) {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -295,15 +288,7 @@ const held = computed(() => reorder.dragging.value !== null)
 function onWheel(event: WheelEvent) {
   arrived()
   const element = list.value
-  if (!element || event.ctrlKey || event.shiftKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY)) return
-  const end = element.scrollWidth - element.clientWidth
-  if (end <= 1) return
-  const delta = event.deltaMode === 2
-    ? event.deltaY * element.clientWidth
-    : event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY
-  if ((delta < 0 && element.scrollLeft <= 0) || (delta > 0 && element.scrollLeft >= end - 1)) return
-  event.preventDefault()
-  element.scrollLeft += delta
+  if (element) wheelAlong(element, event)
 }
 
 // The strip's own box (narrower: the tools appearing, the window) keeps the

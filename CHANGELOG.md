@@ -12,16 +12,18 @@ thinginator's Thing header on a phone.
 - `ScrollRow`: a row of items (chips, tags, small buttons) that stays on
   one line. What does not fit scrolls sideways under a finger, a trackpad
   or a plain wheel (at its end the wheel scrolls the page), with no
-  scrollbar; a side that hides items fades out (24px,
-  `--ik-scroll-row-fade`). The items keep their order and their own width;
-  the gap is `--ik-scroll-row-gap` (6px). The row bleeds 4px past its box
-  (`--ik-scroll-row-bleed`) so focus rings and the tap areas items draw past
-  themselves are not cut by the scroll. While it hides items the row is a
-  keyboard stop (its arrows scroll it), and an item taking the focus is
-  brought clear of the fade. `label` names it as a group. Items that fit
-  draw as a plain row with no fade and no stop. The bleed takes no press
-  (a crumb's tap area above reaching into the gap keeps it); the items take
-  theirs, and a finger on one swipes the row.
+  scrollbar, from an item or from a gap between items; a side that hides
+  items fades out (24px, `--ik-scroll-row-fade`). The items keep their
+  order and their own width; the gap is `--ik-scroll-row-gap` (6px). The
+  row bleeds 4px past its box (`--ik-scroll-row-bleed`) so focus rings and
+  the tap areas items draw past themselves are not cut by the scroll; the
+  bleed takes no press (a crumb's tap area above reaching into the gap keeps
+  it). While it hides items the row is a keyboard stop (its arrows scroll
+  it), and an item the keyboard focuses is brought clear of the fade; a
+  press on a cut link or button follows it where it is. It measures again
+  as its box or its items change (added, removed, renamed, a face loading).
+  `label` names it as a group. Items that fit draw as a plain row with no
+  fade and no stop.
 
 ## 2.55.0 — 2026-12-03
 
