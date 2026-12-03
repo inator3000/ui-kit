@@ -97,6 +97,10 @@
           @toggle="toggle"
         />
       </nav>
+      <!-- The instance's own short line (a demo, maintenance): above the account. -->
+      <div v-if="$slots.notice" class="ik-app__notice">
+        <slot name="notice" :collapsed="collapsed" :phone="false" />
+      </div>
       <!-- The account chip has the sidebar's whole width: the bell is up beside Search. -->
       <AppAccount
         v-if="account"
@@ -214,7 +218,11 @@
       @action="actFromTabs"
       @toggle="toggle"
       @select-workspace="selectWorkspace"
-    />
+    >
+      <template v-if="$slots.notice" #notice>
+        <slot name="notice" :collapsed="false" :phone="true" />
+      </template>
+    </AppTabBar>
     <dialog
       v-if="layout === 'phone' && !tabsOn"
       ref="drawer"
@@ -250,6 +258,9 @@
             @toggle="toggle"
           />
         </nav>
+        <div v-if="$slots.notice" class="ik-app__notice">
+          <slot name="notice" :collapsed="false" :phone="true" />
+        </div>
         <AppAccount
           v-if="account"
           :account="account"
@@ -559,6 +570,13 @@ defineSlots<{
    * width. Icon-sized controls only; nothing renders without it.
    */
   actions?(props: { collapsed: boolean, phone: boolean }): unknown
+  /**
+   * The instance's own short line (a public demo, a maintenance window),
+   * small and muted, directly above the account: in the sidebar
+   * (`collapsed` as it is), in the phone drawer, and at the top of the
+   * phone's More sheet (`phone`). Nothing renders without it.
+   */
+  notice?(props: { collapsed: boolean, phone: boolean }): unknown
 }>()
 
 // Optional: a scaffold outside an application's router still renders.
@@ -1040,6 +1058,20 @@ installSubmitShortcut()
   gap: 4px;
   padding: 4px 6px 12px 20px;
   color: var(--ik-app-footer-color);
+}
+
+/* The instance's notice: a short line of small, muted type above the
+   account, as far in as the nav's entries. */
+.ik-app__notice:empty {
+  display: none;
+}
+
+.ik-app__notice {
+  flex: none;
+  padding: 6px 12px 2px 20px;
+  color: var(--ik-app-footer-color);
+  font-size: 12px;
+  line-height: 16px;
 }
 
 .ik-app__credits {

@@ -106,6 +106,84 @@ test('a sign-in sends what was typed and shows a refusal under the password, the
   assert.equal(router.currentRoute.value.fullPath, '/things', 'signed in: the next path')
 })
 
+test('initial credentials fill the form, also when they arrive later, and never over what was typed', async () => {
+  const { reactive } = await import('vue')
+  const sent = []
+  const live = reactive({ initial: null })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: Page }] })
+  await router.push('/login')
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(SignInPage, {
+      logoName: 'Testinator',
+      initialCredentials: live.initial,
+      login: async credentials => { sent.push(credentials); return true },
+    }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  assert.equal(field('Username').value, '', 'empty until they arrive')
+  live.initial = { username: 'demo', password: 'shared-secret' }
+  await settle()
+  assert.equal(field('Username').value, 'demo')
+  assert.equal(field('Password').value, 'shared-secret')
+  await submit()
+  assert.deepEqual(sent, [{ username: 'demo', password: 'shared-secret' }], 'Sign in alone sends them')
+
+  mounted.unmount()
+  mounted = undefined
+  live.initial = null
+  await mountPage(SignInPage, '/login', { login: async () => true })
+  assert.equal(field('Username').value, '', 'none without the prop')
+})
+
+test('typed values are kept when initial credentials arrive afterwards', async () => {
+  const { reactive } = await import('vue')
+  const live = reactive({ initial: null })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:rest(.*)*', component: Page }] })
+  await router.push('/login')
+  const root = document.createElement('div')
+  document.body.append(root)
+  const app = createApp({
+    render: () => h(SignInPage, { logoName: 'Testinator', initialCredentials: live.initial, login: async () => true }),
+  })
+  app.use(router)
+  app.mount(root)
+  await settle()
+  mounted = { unmount: () => { app.unmount(); root.remove() } }
+  type(field('Username'), 'misaka')
+  await settle()
+  live.initial = { username: 'demo', password: 'shared-secret' }
+  await settle()
+  assert.equal(field('Username').value, 'misaka')
+  assert.equal(field('Password').value, '')
+})
+
+test('the application\'s words for a failed sign-in come first; undefined keeps the kit\'s', async () => {
+  const refuse = () => { throw apiError(401, { code: 'invalid_credentials', message: 'Invalid credentials' }) }
+  await mountPage(SignInPage, '/login', {
+    login: refuse,
+    initialCredentials: { username: 'demo', password: 'shared-secret' },
+    errorMessage: failure => failure?.status === 401 ? 'The demo is being reset; try again in a minute.' : undefined,
+  })
+  await submit()
+  assert.match(notice() ?? '', /The demo is being reset; try again in a minute\./)
+  assert.equal(fieldError('Password'), undefined, 'not the wrong-password line')
+  mounted.unmount()
+  mounted = undefined
+
+  await mountPage(SignInPage, '/login', {
+    login: refuse,
+    initialCredentials: { username: 'demo', password: 'x' },
+    errorMessage: () => undefined,
+  })
+  await submit()
+  assert.equal(fieldError('Password'), 'Wrong password. Try again.')
+})
+
 test('the button is busy while the sign-in runs and a second submit is ignored', async () => {
   let release
   let calls = 0

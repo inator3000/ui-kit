@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 2.54.0 — 2026-12-03
+
+A minor release: a notice slot above the account, and a sign-in page that
+can start filled in.
+
+### Added
+
+- `AppScaffold` `#notice`: a short line of the instance's own (a public
+  demo's "resets hourly", a maintenance window) in small muted type directly
+  above the account: in the sidebar (slot props `collapsed` and `phone`), in
+  the phone drawer, and at the top of the phone tab bar's More sheet, above
+  the account card. Nothing is rendered without the slot. An application no
+  longer has to put such a line at the top of every page.
+- `SignInPage` `initialCredentials` (`SignInForm` too): the form's starting
+  values, such as a public demo's shared account, so the visitor only
+  presses Sign in. They are filled in when they arrive while both fields
+  are empty, never over what was typed.
+- `SignInPage` `errorMessage(failure)`: the application's words for a failed
+  sign-in, ahead of `signInError` (a string replaces the kit's words,
+  `undefined` keeps them), e.g. a demo's "being reset" for a refused shared
+  password.
+
 ## 2.53.0 — 2026-12-03
 
 A minor release: a NumberInput takes only what can become its number, and

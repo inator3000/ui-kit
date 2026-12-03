@@ -86,7 +86,9 @@
         @choose="choose"
         @pick="pickWorkspace"
         @toggle="emit('toggle', $event)"
-      />
+      >
+        <template v-if="$slots.notice" #notice><slot name="notice" /></template>
+      </AppMoreSheet>
     </div>
   </dialog>
 </template>

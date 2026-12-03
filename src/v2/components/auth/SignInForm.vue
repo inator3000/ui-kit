@@ -51,7 +51,7 @@
 // `error` is what `signInError` gives: `'wrong-password'` and
 // `'unknown-user'` put their words under their field; any other string is
 // the notice. Not ported: `submitLabel` (nobody passed it).
-import { computed, onMounted, ref, useTemplateRef } from 'vue'
+import { computed, onMounted, ref, useTemplateRef, watch } from 'vue'
 import Button from '../Button.vue'
 import Field from '../Field.vue'
 import FormStack from '../FormStack.vue'
@@ -65,10 +65,17 @@ const props = withDefaults(defineProps<{
   error?: string | null
   /** Focus the username when the form is shown. */
   autofocus?: boolean
+  /**
+   * Values the fields start with (a public demo's shared account), filled
+   * in when they arrive while both fields are still empty; never over what
+   * the user typed.
+   */
+  initialCredentials?: SignInCredentials | null
 }>(), {
   loading: false,
   error: null,
   autofocus: true,
+  initialCredentials: null,
 })
 
 const emit = defineEmits<{
@@ -81,6 +88,11 @@ const FIELD_ERRORS = ['wrong-password', 'unknown-user']
 
 const username = ref('')
 const password = ref('')
+watch(() => props.initialCredentials, (initial) => {
+  if (!initial || username.value || password.value) return
+  username.value = initial.username
+  password.value = initial.password
+}, { immediate: true })
 const first = useTemplateRef<{ focus: () => void }>('first')
 onMounted(() => {
   if (props.autofocus) first.value?.focus()

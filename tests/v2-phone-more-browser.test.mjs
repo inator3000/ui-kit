@@ -22,6 +22,27 @@ async function openMore(page) {
 
 const inSheet = (page, role, name) => page.locator(`${sheet}[open]`).getByRole(role, { name, exact: true })
 
+test('the `notice` slot is a line at the top of More, above the account, told it is on a phone; none without it', { skip }, async () => {
+  const page = await openRoutedPage(entry, '/?notice=1', phone)
+  assert.equal(await page.locator('#notice').isVisible(), false, 'not on the page itself: More is closed')
+  await openMore(page)
+  const line = page.locator(`${sheet}[open] #notice`)
+  assert.equal(await line.textContent(), 'Demo · resets hourly')
+  assert.equal(await line.isVisible(), true)
+  const above = await page.evaluate(s => {
+    const line = document.querySelector(`${s} #notice`).getBoundingClientRect()
+    const card = document.querySelector(`${s} .ik-more__card`).getBoundingClientRect()
+    return line.bottom <= card.top
+  }, sheet)
+  assert.equal(above, true, 'above the account card')
+  await page.close()
+
+  const plain = await openRoutedPage(entry, '/', phone)
+  await openMore(plain)
+  assert.equal(await plain.locator(`${sheet} .ik-more__notice`).count(), 0)
+  await plain.close()
+})
+
 test('Sign out in More asks first: Cancel signs nothing out, the answer Sign out does', { skip }, async () => {
   const page = await openRoutedPage(entry, '/', phone)
   await openMore(page)

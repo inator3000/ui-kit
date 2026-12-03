@@ -2,7 +2,7 @@
   <AuthPageTemplate v-bind="$attrs" :logo-name="logoName" mode="login">
     <template v-if="slots.background" #background><slot name="background" /></template>
     <SsoSignIn v-if="sso" :routes="sso" @password-login="enabled => passwordLogin = enabled" />
-    <SignInForm v-if="passwordLogin" :loading="loading" :error="error" :autofocus="autofocus" @submit="submit" />
+    <SignInForm v-if="passwordLogin" :loading="loading" :error="error" :autofocus="autofocus" :initial-credentials="initialCredentials" @submit="submit" />
     <div v-if="retrySession && savedSessionRetryAvailable" class="ik-auth__retry">
       <Button :loading="loading" @click="retry">Retry saved session</Button>
     </div>
@@ -65,6 +65,17 @@ const props = withDefaults(defineProps<{
   autofocus?: boolean
   /** backend-kit's single sign-on (`createSsoRoutes`): its button above the form. */
   sso?: Pick<SsoRoutes, 'options'>
+  /**
+   * The form's starting values (a public demo's shared account: the visitor
+   * only presses Sign in). Filled in when they arrive while the fields are
+   * empty, never over what was typed.
+   */
+  initialCredentials?: SignInCredentials | null
+  /**
+   * The application's words for a failed sign-in, before the kit's own
+   * (`signInError`): a string replaces them, `undefined` keeps them.
+   */
+  errorMessage?: (failure: unknown) => string | undefined
 }>(), {
   retrySession: undefined,
   sessionError: null,
@@ -73,6 +84,8 @@ const props = withDefaults(defineProps<{
   registerPath: undefined,
   autofocus: true,
   sso: undefined,
+  initialCredentials: null,
+  errorMessage: undefined,
 })
 
 defineSlots<{
@@ -95,7 +108,7 @@ const { authenticate, error, loading, retrySavedSession, savedSessionRetryAvaila
 
 const callbacks = {
   onAuthenticated: () => router.push(safeNextPath(route.query.next, { fallback: props.homePath })),
-  mapError: (failure: unknown) => signInError(failure),
+  mapError: (failure: unknown) => props.errorMessage?.(failure) ?? signInError(failure),
 }
 
 async function submit(credentials: SignInCredentials) {

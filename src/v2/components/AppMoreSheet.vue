@@ -1,6 +1,8 @@
 <template>
   <!-- A profile row that opens the workspaces, one grouped list, Sign out apart. -->
   <div class="ik-more">
+    <!-- The instance's notice (AppScaffold `notice`), above the account. -->
+    <div v-if="$slots.notice" class="ik-more__notice"><slot name="notice" /></div>
     <div class="ik-more__card">
       <button
         v-if="account"
@@ -239,6 +241,17 @@ function go(item: NavItem) {
 </script>
 
 <style>
+.ik-more__notice:empty {
+  display: none;
+}
+
+.ik-more__notice {
+  padding: 0 16px 8px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .ik-more {
   /* The sheet's measures, which the long lists' heights are worked out from. */
   --ik-more-row: 44px;

@@ -47,7 +47,7 @@ const bottomNav = [menuItem('Settings', '/settings', navIcons.settings), menuIte
 
 const SIGN_OUT_MESSAGE = /server sign-out could not be confirmed/
 
-async function mountScaffold(path, props = {}, { loginPage = LoginPage, slot } = {}) {
+async function mountScaffold(path, props = {}, { loginPage = LoginPage, slot, slots = {} } = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -74,6 +74,7 @@ async function mountScaffold(path, props = {}, { loginPage = LoginPage, slot } =
     }, {
       default: slot ?? (() => [h('div', { class: 'private' }, 'private'), h(RouterView)]),
       public: () => [h('section', { class: 'public' }, router.currentRoute.value.path), h(RouterView)],
+      ...slots,
     }),
   })
   app.use(router)
@@ -206,6 +207,31 @@ test('the collapsed sidebar is remembered across a reload, with an account at it
     mounted = undefined
   }
   localStorage.removeItem(key)
+})
+
+test('the `notice` slot is a line in the sidebar above the account, told when it is collapsed; none without it', async () => {
+  const seen = []
+  const notice = ({ collapsed, phone }) => {
+    seen.push({ collapsed, phone })
+    return h('span', { class: 'demo-line' }, collapsed ? 'Demo' : 'Demo · resets hourly')
+  }
+  await mountScaffold('/', { account: { name: 'misaka' }, persistSidebar: false }, { slots: { notice } })
+  const sidebar = document.querySelector('aside')
+  const line = sidebar.querySelector('.demo-line')
+  assert.ok(line, 'the notice is in the sidebar')
+  assert.equal(line.textContent, 'Demo · resets hourly')
+  const chip = [...sidebar.querySelectorAll('button')].find(button => button.textContent.includes('misaka'))
+  assert.ok(chip, 'the account chip is there')
+  assert.ok(line.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING, 'the account comes after the notice')
+  assert.ok(sidebar.querySelector('nav').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, 'the nav comes before it')
+  assert.deepEqual(seen.at(-1), { collapsed: false, phone: false })
+  click([...document.querySelectorAll('button')].find(button => accessibleName(button) === 'Collapse sidebar'))
+  await settle()
+  assert.equal(document.querySelector('aside .demo-line').textContent, 'Demo', 'collapsed: the slot is told so')
+  mounted.unmount()
+
+  await mountScaffold('/', { account: { name: 'misaka' }, persistSidebar: false })
+  assert.equal(document.querySelector('aside .ik-app__notice'), null, 'no notice without the slot')
 })
 
 test('a badge is part of the entry and follows its getter', async () => {
