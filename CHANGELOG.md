@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 2.52.0 — 2026-12-03
+
+A minor release: the time of the day's notices in Settings → Notifications.
+
+### Added
+
+- `NotificationPreferences` shows a **Time of the day's notices** row where
+  the server answers `daily` (backend-kit ≥ 2.27): a Select from 00:00 to
+  23:30 in half hours (an off-grid saved time stays listed), saved at once,
+  with the application's words (`labels.dailyDescription`) and the line
+  "Times in <zone> · change in Preferences", linked to
+  `settingsLink('preferences', 'time-zone')` (`settingsBasePath`, `zoneLink`).
+  `NotificationPrefs.daily` types the answer.
+
+### Changed
+
+- Quiet hours show the same zone line, with the zone the server holds them
+  by (`quiet_hours.time_zone`).
+
 ## 2.51.1 — 2026-12-02
 
 A patch release: a segment's badge in the theme's colour.

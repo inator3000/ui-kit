@@ -52,8 +52,33 @@
         </span>
       </SettingsRow>
     </SettingsGroup>
+    <SettingsGroup v-if="prefs.daily" :title="labels.daily" class="ik-notification-prefs__daily">
+      <SettingsRow :label="labels.dailyTime" :control-id="dailyId">
+        <template #description>
+          <template v-if="labels.dailyDescription">{{ labels.dailyDescription }}</template>
+          <span class="ik-notification-prefs__zone">
+            {{ zoneText(prefs.daily.time_zone) }}<template v-if="zoneHref"> · <a :href="zoneHref" @click="followZone">{{ labels.zoneChange }}</a></template>
+          </span>
+        </template>
+        <Select
+          :id="dailyId"
+          class="ik-notification-prefs__time"
+          :model-value="dailyAt"
+          :options="dailyTimes"
+          :disabled="saving"
+          :aria-label="labels.dailyTime"
+          @update:model-value="pickDaily"
+        />
+      </SettingsRow>
+    </SettingsGroup>
     <SettingsGroup :title="labels.quietHours">
-      <SettingsRow :label="labels.quietHours" :description="quietNote" :control-id="quietId">
+      <SettingsRow :label="labels.quietHours" :control-id="quietId">
+        <template #description>
+          {{ quietNote }}
+          <span class="ik-notification-prefs__zone">
+            {{ zoneText(prefs.quiet_hours.time_zone) }}<template v-if="zoneHref"> · <a :href="zoneHref" @click="followZone">{{ labels.zoneChange }}</a></template>
+          </span>
+        </template>
         <Toggle :id="quietId" :key="revision" :model-value="quietOn" :disabled="saving" @update:model-value="toggleQuiet" />
       </SettingsRow>
       <SettingsRow v-if="quietOn" :label="labels.between">
@@ -126,8 +151,8 @@
 <script setup lang="ts">
 // Settings → Notifications, the account's part: a table of the event types
 // against the channels this server delivers (a channel it lacks is not
-// offered), and quiet hours on the browser's zone, in which only the in-app
-// list is told anything. The table's first row heads its columns, App, Push
+// offered), and quiet hours on the zone the server holds them by, in
+// which only the in-app list is told anything. The table's first row heads its columns, App, Push
 // and ntfy (`channelInbox`, `channelPush`, `channelNtfy`; another channel
 // by the server's name), each with an ⓘ saying where it goes and an All box
 // for the column: on when every event has the channel, off when none does,
@@ -150,9 +175,21 @@
 // never held, so never named. The end and the next start are the server's
 // (`quiet_hours.active_until` / `next_start`, the rule its delivery worker
 // holds them by): at either the page asks for the preferences again.
+//
+// Where the application sends daily notices (the server answers `daily`,
+// backend-kit ≥ 2.27), a "Time of the day's notices" row picks their time,
+// 00:00 to 23:30 in half hours (a time saved off that grid stays listed),
+// and saves it at once. Its description is the application's
+// (`labels.dailyDescription`: what comes at that time). Under it, and under
+// quiet hours, "Times in <zone> · change in Preferences": the zone the
+// server says it uses (the account's Preferences zone), linked to the
+// Preferences' Time zone (`settingsLink('preferences', 'time-zone')` under
+// `settingsBasePath`; `zoneLink: null` leaves the link out).
 import { formatTime } from '../datetime/format'
 import { knownTimeZone } from '../datetime/preferences'
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { routerKey } from 'vue-router'
+import { settingsLink } from '../components/settingsDialog'
 import Button from '../components/Button.vue'
 import Checkbox from '../components/Checkbox.vue'
 import Icon from '../components/Icon.vue'
@@ -190,6 +227,12 @@ export interface NotificationPrefs {
    * `null` (or absent) when the application has no ntfy.
    */
   ntfy?: { url: string | null, token_set: boolean } | null
+  /**
+   * The time of the day's notices (`HH:MM[:SS]`, on `time_zone`, the
+   * account's Preferences zone). `null` (or absent): the application sends
+   * none, and the row is not shown. backend-kit ≥ 2.27.
+   */
+  daily?: { send_at: string, time_zone: string } | null
 }
 
 const props = withDefaults(defineProps<{
@@ -198,9 +241,15 @@ const props = withDefaults(defineProps<{
   labels?: Partial<typeof DEFAULT_LABELS>
   /** BCP 47 locale the quiet hours' end is written in. Default: the browser's. */
   locale?: string
+  /** The settings' base path the zone line links under. */
+  settingsBasePath?: string
+  /** Where "change in Preferences" goes; `null` leaves the link out. Default: the Preferences' Time zone. */
+  zoneLink?: string | null
 }>(), {
   basePath: '/notifications',
   labels: () => ({}),
+  settingsBasePath: '/settings',
+  zoneLink: undefined,
 })
 
 const DEFAULT_LABELS = {
@@ -219,6 +268,14 @@ const DEFAULT_LABELS = {
   channelPushHint: 'The browsers and phones listed under Devices.',
   channelNtfy: 'ntfy',
   channelNtfyHint: 'Your own ntfy topic, set below.',
+  /** The daily notices' group (only where the server answers `daily`). */
+  daily: 'Daily notices',
+  dailyTime: "Time of the day's notices",
+  /** The application's words for what comes at that time. */
+  dailyDescription: '',
+  /** The zone line under the daily time and quiet hours: `{zone}` the server's zone. */
+  zoneLine: 'Times in {zone}',
+  zoneChange: 'change in Preferences',
   quietHours: 'Quiet hours',
   /** Quiet hours' line, off and on alike (so the row keeps its height): what they hold back. */
   quietOff: 'Push waits until they end; the in-app list is never held.',
@@ -304,6 +361,37 @@ const times = Array.from({ length: 48 }, (_, index) => {
   const value = `${String(Math.floor(index / 2)).padStart(2, '0')}:${index % 2 ? '30' : '00'}`
   return { value, label: value }
 })
+const dailyId = useId()
+const dailyAt = computed(() => clock(prefs.value?.daily?.send_at ?? null))
+// The half hours, and a time saved off them (an older page's 07:15) in its place.
+const dailyTimes = computed(() => {
+  const at = dailyAt.value
+  if (!at || times.some(time => time.value === at)) return times
+  return [...times, { value: at, label: at }].sort((a, b) => a.value.localeCompare(b.value))
+})
+const router = inject(routerKey, null)
+const zoneHref = computed(() => {
+  if (props.zoneLink === null) return null
+  const to = props.zoneLink ?? settingsLink('preferences', 'time-zone', props.settingsBasePath)
+  return router ? router.resolve(to).href : to
+})
+
+// "Times in America/New York": the zone's name as people write it.
+function zoneText(zone: string): string {
+  return labels.value.zoneLine.replace('{zone}', zone.replaceAll('_', ' '))
+}
+
+// In an application the link opens Preferences without a reload; modified
+// and middle clicks are the browser's.
+function followZone(event: MouseEvent) {
+  if (!router || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  void router.push(props.zoneLink ?? settingsLink('preferences', 'time-zone', props.settingsBasePath))
+}
+
+function pickDaily(value: string | null) {
+  if (value && value !== dailyAt.value) void save({ daily: { send_at: value } })
+}
 
 const ntfyUrl = computed(() => prefs.value?.ntfy?.url ?? null)
 const ntfyDirty = computed(() => topicDraft.value.trim() !== (ntfyUrl.value ?? '') || tokenDraft.value !== '')
@@ -674,6 +762,11 @@ function setQuiet(change: { from?: string, to?: string }) {
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* The zone on a line of its own under the row's words. */
+.ik-notification-prefs__zone {
+  display: block;
 }
 
 /* A time is five characters: the two fields stay side by side on a phone. */

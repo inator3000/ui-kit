@@ -106,7 +106,7 @@ const inbox = useNotificationInbox({ api: transport, navigate: path => router.pu
 
 A table: one row per event type the server declares, one column per channel
 it delivers (`available`; Push only with VAPID keys), and quiet hours on the
-browser's zone (push waits; the in-app list is never held). Each change saves
+zone the server holds them by (push waits; the in-app list is never held). Each change saves
 at once with only that change; `saved` fires with the server's answer. A
 refused save draws the boxes again from the saved state and says so.
 
@@ -143,6 +143,38 @@ worker holds push and ntfy by), never from the page's own sums; with an older
 backend the line does not show. At that end, and at the next window's start
 (`next_start`), the open page reads the preferences again, so the line comes
 and goes on time.
+
+### The time of the day's notices
+
+Where the application sends daily notices (backend-kit ≥ 2.27 answers
+`daily: {send_at, time_zone}`; `null` or absent: no row), a **Daily notices**
+group (label `daily`) holds a **Time of the day's notices** row (`dailyTime`):
+a Select from 00:00 to 23:30 in half hours. A time saved off that grid (an
+older page's 07:15) stays listed, in its place, and chosen. Picking a time
+saves `{daily: {send_at: "06:30"}}` at once; a refused save puts the old time
+back and says so.
+
+The row's words are the application's, `labels.dailyDescription` (empty by
+default), what comes at that time:
+
+```vue
+<NotificationPreferences
+  :api="transport"
+  :labels="{ daily: 'Maintenance', dailyDescription: 'Due and overdue entries, and the digest, come at this time.' }"
+/>
+```
+
+Under them, on a line of its own: **Times in America/New York · change in
+Preferences** (`zoneLine` with `{zone}`, `zoneChange`). The zone is the one
+the server says it uses, the account's Preferences zone (`_` read as a
+space). The link is `settingsLink('preferences', 'time-zone')` under
+`settingsBasePath` (default `/settings`), followed by the router when there
+is one; `zoneLink` names another target, and `zoneLink: null` leaves the link
+out (an application without Preferences). Quiet hours carry the same line,
+with the zone they are held by (`quiet_hours.time_zone`). Turning them on
+still sends the browser's zone, which an older server keeps; backend-kit
+≥ 2.27 holds them on the Preferences zone and answers that one, so the line
+always says the zone that counts.
 
 Where the application has ntfy, the preferences carry the caller's
 `ntfy: {url, token_set}` and the page adds an **ntfy app** group, all of it the

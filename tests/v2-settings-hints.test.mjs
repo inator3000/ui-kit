@@ -59,7 +59,10 @@ test('Notifications: Quiet hours has the same line off and on, the one that says
     async get() { return state },
     async post() { return {} },
     async put(_path, body) {
+      // The server answers the zone it holds the window by (the account's
+      // Preferences zone), whatever zone the page sent.
       state = { ...structuredClone(state), ...body }
+      state.quiet_hours.time_zone = 'Europe/Kyiv'
       return state
     },
   }
