@@ -3,8 +3,7 @@
 // caption (a `FilterField` group, `label`), each named on its own
 // (`startAriaLabel`, `endAriaLabel`). The start cannot be after the end nor
 // the end before the start: each calendar stops at the other's day, and a
-// day typed past it is taken as that day. The
-// root's `FilterDateRange`, the same `v-model:start` / `v-model:end`: the
+// day typed past it is not taken. The root's `FilterDateRange`, the same `v-model:start` / `v-model:end`: the
 // local midnight of the day in milliseconds, or null. The calendar's first day
 // of the week and the field's date format are the page's preferences.
 import { computed, nextTick, useTemplateRef } from 'vue'
@@ -44,7 +43,9 @@ const fields = useTemplateRef<HTMLElement>('fields')
 // not taken), and a month and a day go through with the old year. So when
 // the last day typed in a field was not taken, the field goes back, once the
 // focus leaves the two fields, to the day it held when the focus came in: no
-// part of a refused day stays in the filter. Each field then shows its day.
+// part of a refused day stays in the filter (and if that turns the range
+// inside out against the other field, both go back). Each field then shows
+// its day.
 // Keys are YYYY-MM-DD, so they order as text.
 type End = 'start' | 'end'
 const model = { start, end }
@@ -67,10 +68,22 @@ function enter(event: FocusEvent) {
 
 function leave(event: FocusEvent) {
   if (fields.value?.contains(event.relatedTarget as Node | null)) return
-  for (const which of ['start', 'end'] as const) {
-    if (refused[which] && entered) model[which].value = entered[which]
-    refused[which] = false
+  if (entered) {
+    // The days to keep, worked out before any is set: a model reads the
+    // parent's value until it renders again.
+    const next = {
+      start: refused.start ? entered.start : start.value,
+      end: refused.end ? entered.end : end.value,
+    }
+    // The other field may have taken a day against the refused one's
+    // intermediate, which its restore now passes: then both go back to the
+    // days the focus came in on, which were in order.
+    const kept = next.start !== null && next.end !== null && next.start > next.end ? entered : next
+    if (kept.start !== start.value) start.value = kept.start
+    if (kept.end !== end.value) end.value = kept.end
   }
+  refused.start = false
+  refused.end = false
   entered = null
   void nextTick(() => {
     const inputs = fields.value?.querySelectorAll<HTMLInputElement>('input[type="date"]') ?? []

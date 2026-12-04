@@ -92,6 +92,27 @@ test('a day typed past the other end is not taken: the range never turns inside 
   }
 })
 
+test('moving between the two fields after a refused day still leaves the range in order', { skip }, async () => {
+  const page = await open()
+  const { from, to, range, typeInto, leave } = await typed(page)
+  const before = await range()
+  for (const [first, firstDigits, second, secondDigits, what] of [
+    // The start stays on Jan 05 2026 (its year refused), the end takes Nov 01
+    // against it; the start's restore to Dec 01 would pass the end.
+    [from, '01052027', to, '11012026', 'a refused start, then an end'],
+    // The end takes Dec 31 (its year 2025 refused), the start Dec 20 against
+    // it; the end's restore to Dec 09 would be before the start.
+    [to, '12312025', from, '12202026', 'a refused end, then a start'],
+  ]) {
+    await typeInto(first, firstDigits)
+    await typeInto(second, secondDigits) // focus moves inside the group
+    await leave()
+    const after = await range()
+    assert.ok(inOrder(after), `${what}: inside out after leaving: ${JSON.stringify(after)}`)
+    assert.deepEqual(after, before, `${what}: back to the days the focus came in on`)
+  }
+})
+
 test('a typed day may equal the other end: a one-day range', { skip }, async () => {
   const page = await open()
   const { from, to, range, day, typeInto, leave } = await typed(page)
