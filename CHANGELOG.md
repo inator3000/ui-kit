@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 2.60.0 — 2026-12-04
+
+A minor release: a v2 `Slider`, so movieinator's rating control can leave
+naive's `NSlider` (and with it `vFocusLabel`, `createInatorTheme` and its
+`NConfigProvider`).
+
+### Added
+
+- v2 `Slider` (+ `SliderMark`): a native range input in v2's look.
+  `v-model` a number or null (no value yet), `min`, `max`, `step`,
+  `disabled`, `marks` (ticks with optional labels under the thumb at their
+  values), `valueText`. The keyboard, a pointer and a finger move it as the
+  browser does; a `Field`'s caption names it.
+
+### Migrating
+
+- `NSlider` with `v-focus-label`: a v2 `Slider` in a `Field` (or with
+  `aria-label`), `v-model` instead of `:value` / `@update:value`. Drop
+  `:tooltip="false"` (it has none) and the `v-focus-label`. A null value
+  needs no stand-in: the slider shows it waiting in the middle, dimmed.
+
 ## 2.59.0 — 2026-12-04
 
 A minor release: v2's Filters button on its own, for a list with no search

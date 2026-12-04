@@ -78,6 +78,8 @@ export {
 } from './globalSearch'
 export { default as FilterToolbar } from './components/FilterToolbar.vue'
 export { default as FilterButton } from './components/FilterButton.vue'
+export { default as Slider } from './components/Slider.vue'
+export type { SliderMark } from './components/slider'
 export { default as FilterField } from './components/FilterField.vue'
 export { default as FilterColumn } from './components/FilterColumn.vue'
 export { default as SelectChip } from './components/SelectChip.vue'
