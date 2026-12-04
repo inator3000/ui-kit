@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 2.59.0 — 2026-12-04
+
+A minor release: v2's Filters button on its own, for a list with no search
+(the root's `FilterPopover` alone in a header: healthinator's condition
+activity, cheatinator's sessions).
+
+### Added
+
+- v2 `FilterButton`: `FilterToolbar`'s Filters button and its panel, on
+  their own, for a card's or a page header's `#actions`. The same funnel
+  with its count (or the framed button with `filterButton="label"`), the
+  popover on a desktop and the sheet on a phone, the same focus and Escape.
+  `v-model:show`, `reset`, `label`, `resetLabel`, `doneLabel`,
+  `activeCount`, `activeCountText`, `size`.
+
+### Changed
+
+- v2 `FilterToolbar` draws its Filters button with `FilterButton`; its
+  markup, classes and behaviour are unchanged.
+
+### Migrating
+
+- A root `FilterPopover` on its own: import `FilterButton` from
+  `@inator/ui-kit/v2` with the same fields in its slot. `v-model:show`,
+  `active-count`, `label`, `reset-label`, `done-label` and `@reset` stay.
+  `button-size` becomes `size` (v2's `small` · `toolbar` · `medium` ·
+  `large`); drop `width` (two `FilterColumn`s make it 640px), `placement`
+  and `mobile-sheet`. The button is the v2 funnel by default;
+  `filter-button="label"` keeps a button that says its label.
+- A `FilterPopover` inside a root `FilterToolbar`: the v2 `FilterToolbar`,
+  as before.
+
 ## 2.58.0 — 2026-12-04
 
 A minor release: six more root components in v2, so the applications using
