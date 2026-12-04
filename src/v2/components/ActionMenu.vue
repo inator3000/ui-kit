@@ -2,7 +2,7 @@
   <span ref="root" class="ik-action-menu" :class="{ 'ik-action-menu--open': shown, 'ik-action-menu--chevron': trailingChevron }" @focusout="onFocusout">
     <Button
       ref="trigger"
-      v-cut-title="label && !title ? '.ik-button__label' : false"
+      v-cut-title="label && !title ? (trailingChevron ? '.ik-action-menu__trigger-text' : '.ik-button__label') : false"
       class="ik-action-menu__trigger"
       :class="{ 'ik-action-menu__trigger--chevron': trailingChevron }"
       :variant="variant"

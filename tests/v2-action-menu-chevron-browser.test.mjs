@@ -32,6 +32,11 @@ test('a chevron trigger has its words then a chevron, and no ⋮', { skip }, asy
   assert.ok(r.wide.chevron.right <= r.wide.button.right, 'inside the button')
   assert.equal(r.wide.cut, false)
   assert.equal(r.wide.name, 'Session 12', 'the words name it')
+  // Words that fit need no tooltip (cutTitle's contract).
+  for (const id of ['wide', 'icon']) {
+    await page.locator(`#${id} .ik-action-menu__trigger`).hover()
+    assert.equal(await page.locator(`#${id} .ik-action-menu__trigger`).getAttribute('title'), null, `${id}: no tooltip when the words fit`)
+  }
   assert.ok(r.plain.icon, 'a plain labelled menu keeps its ⋮')
   assert.ok(r.icon.icon && r.icon.icon.right <= r.icon.text.left, 'an #icon still stands before the words')
 })
