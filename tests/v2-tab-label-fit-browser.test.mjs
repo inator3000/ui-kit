@@ -13,7 +13,7 @@ after(closeBrowser)
 
 const entry = '../fixtures/v2-tab-label-fit-page.mjs'
 
-async function measure(width, search = '', path = '/maintenance') {
+async function measure(width, search = '', path = '/maintenance', change) {
   const html = `<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>
     <script>history.replaceState(null, '', ${JSON.stringify(`${path}${search}`)})</script>`
   const page = await openDistPage(html, { entry, viewport: { width, height: 760 }, reducedMotion: 'reduce' })
@@ -21,6 +21,12 @@ async function measure(width, search = '', path = '/maintenance') {
   await page.evaluate(() => document.fonts.ready)
   await page.waitForTimeout(150)
   assert.ok(await page.evaluate(() => [...document.fonts].some(face => face.family === 'Inter' && face.status === 'loaded')), 'Inter has loaded')
+  if (change) {
+    await page.evaluate(change)
+    await page.waitForFunction(() => document.querySelector('.ik-app-tabs__tab--active .ik-app-tabs__label')?.textContent === 'Instandhaltung')
+    await page.evaluate(() => document.fonts.ready)
+    await page.waitForTimeout(150)
+  }
   const seen = await page.evaluate(() => {
     const box = element => element.getBoundingClientRect()
     const bar = document.querySelector('.ik-app-tabs')
@@ -100,6 +106,19 @@ test('labels too long for any size end in an ellipsis inside their padding, not 
   assertFits(seen, '320px, long words', { slotRoom: 6, pillRoom: 8 })
   const labelled = seen.slots.filter(slot => slot.size !== undefined)
   assert.ok(labelled[0].size >= 9, `the labels stop shrinking at a readable size (${labelled[0].size}px)`)
+})
+
+test('labels that change after the bar is up (another language) fit again', { skip }, async () => {
+  for (const width of [320, 390]) {
+    const seen = await measure(width, '', '/maintenance', () => window.lengthen())
+    const at = `${width}px, labels changed`
+    assert.ok(seen.slots.some(slot => slot.name === 'Instandhaltung'), `${at}: the new labels show`)
+    assertFits(seen, at, { slotRoom: 6, pillRoom: 8 })
+    // As if it had opened with them: the same slots, the same size, as much of each label shown.
+    const fresh = await measure(width, '?words=long')
+    const shape = ({ slots }) => slots.map(slot => `${slot.name} ${Math.round(slot.width)}px ${slot.size}px${slot.cut ? ' cut' : ''}`)
+    assert.deepEqual(shape(seen), shape(fresh), `${at}: laid out as when it opens with these labels`)
+  }
 })
 
 test('with the centre "+" the labels keep clear too, and the "+" keeps its slot', { skip }, async () => {

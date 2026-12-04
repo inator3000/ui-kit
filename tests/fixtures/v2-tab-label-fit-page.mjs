@@ -3,8 +3,9 @@
 // 38) and More. `?scale=1.3` raises the labels' size as a phone's own text
 // scaling does (the text grows, the layout does not); `?style=docked` docks
 // the bar; `?action=1` adds the centre "+" (Lists moves to More: five slots at most); `?words=long` gives every tab a
-// long label.
-import { createApp, h } from 'vue'
+// long label; `window.lengthen()` swaps the labels for those long ones
+// after mounting, as a change of language does.
+import { computed, createApp, h, ref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { AppScaffold, menuItem, navIcons } from '../../dist/v2.js'
 
@@ -17,14 +18,18 @@ if (scale !== 1) {
 }
 
 const tab = { phoneTab: true }
-const long = query.get('words') === 'long'
-const nav = [
+const words = ref(query.get('words') === 'long')
+window.lengthen = () => { words.value = true }
+const nav = computed(() => {
+  const long = words.value
+  return [
   menuItem(long ? 'Übersichtsseite' : 'Dashboard', '/', navIcons.dashboard, tab),
   menuItem(long ? 'Gegenstände' : 'Things', '/things', navIcons.inventory, tab),
   menuItem(long ? 'Einkaufslisten' : 'Lists', '/lists', navIcons.lists, query.get('action') ? {} : tab),
   menuItem(long ? 'Instandhaltung' : 'Maintenance', '/maintenance', navIcons.tasks, { badge: '38', ...tab }),
   menuItem('Labels', '/labels', navIcons.categories),
-]
+  ]
+})
 
 const router = createRouter({
   history: createWebHistory(),
@@ -35,7 +40,7 @@ createApp({
   render: () => h(AppScaffold, {
     authenticated: true,
     brandName: 'Kit',
-    nav,
+    nav: nav.value,
     bottomNav: [menuItem('Settings', '/settings', navIcons.settings)],
     account: { name: 'misaka' },
     persistSidebar: false,
