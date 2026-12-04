@@ -1,16 +1,5 @@
 <template>
   <span v-bind="rootAttrs" class="ik-control ik-control--mono ik-color" :class="{ 'ik-control--disabled': disabled }">
-    <span class="ik-color__swatch" :class="{ 'ik-color__swatch--empty': !modelValue }" :style="{ '--ik-color-value': modelValue ?? 'transparent' }">
-      <input
-        class="ik-color__picker"
-        type="color"
-        :value="modelValue ?? '#000000'"
-        :disabled="disabled"
-        :aria-label="pickerLabel"
-        :title="pickerLabel"
-        @input="pick"
-      >
-    </span>
     <input
       ref="input"
       v-bind="inputAttrs"
@@ -29,6 +18,17 @@
       @input="type"
       @blur="settle"
     >
+    <span class="ik-color__swatch" :class="{ 'ik-color__swatch--empty': !modelValue }" :style="{ '--ik-color-value': modelValue ?? 'transparent' }">
+      <input
+        class="ik-color__picker"
+        type="color"
+        :value="modelValue ?? '#000000'"
+        :disabled="disabled"
+        :aria-label="pickerLabel"
+        :title="pickerLabel"
+        @input="pick"
+      >
+    </span>
     <button
       v-if="clearable && modelValue && !disabled"
       type="button"
@@ -52,7 +52,10 @@
 // the focus leaves. `v-model` the colour as "#rrggbb", or null for none (the
 // swatch then shows a slash); `clearable` adds the × that sets null, and an
 // emptied code does the same. No alpha. In a `Field` the caption names the
-// code; the swatch is named `pickerLabel`.
+// code; the swatch is named `pickerLabel`. The code comes first in the DOM
+// (the swatch is drawn before it), so the `Field`'s `<label>` hands a click
+// on its caption, or anywhere in the box beside the swatch, to the code and
+// not to the hidden picker.
 import { computed, inject, ref, useAttrs, useTemplateRef, watch } from 'vue'
 import { splitAttrs } from '../attrs'
 import { FIELD } from './field'
@@ -145,6 +148,7 @@ function clear() {
 
 .ik-color__swatch {
   position: relative;
+  order: -1;
   display: inline-flex;
   flex: none;
   width: 20px;
