@@ -109,11 +109,23 @@ test('a press that moves a null slider sets its value once; a right-click or a d
   const middle = { x: thumbX(box, 0.5), y: box.y + box.height / 2 }
   await page.mouse.click(middle.x, middle.y, { button: 'right' })
   assert.equal((await values(page)).volume, null, 'a right-click')
-  await page.mouse.move(middle.x, box.y - 40)
-  await page.mouse.down()
-  await page.mouse.move(middle.x, middle.y, { steps: 4 })
-  await page.mouse.up()
+  // From the empty page beside the slider (not from another control).
+  const dragFromOutside = async () => {
+    await page.mouse.move(box.x + box.width + 60, middle.y)
+    await page.mouse.down()
+    await page.mouse.move(middle.x, middle.y, { steps: 4 })
+    await page.mouse.up()
+  }
+  await dragFromOutside()
   assert.equal((await values(page)).volume, null, 'a drag from outside let go over it')
+  // A touch on the slider that turned into a scroll ends in pointercancel,
+  // not a release on the slider: the drag after it is still from outside.
+  await page.locator('#volume').evaluate((input) => {
+    input.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerType: 'touch' }))
+    input.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, pointerType: 'touch' }))
+  })
+  await dragFromOutside()
+  assert.equal((await values(page)).volume, null, 'a drag from outside after a cancelled touch')
 })
 
 test('each mark stands under the thumb at its value, its label under the tick', { skip }, async () => {

@@ -21,6 +21,7 @@
       @input="onInput"
       @pointerdown="press"
       @pointerup="takeShown"
+      @pointercancel="release"
     >
     <span v-if="ticks.length" class="ik-slider__marks" aria-hidden="true">
       <span
@@ -127,6 +128,12 @@ let pressed = false
 
 function press(event: PointerEvent) {
   pressed = event.button === 0
+}
+
+// A press that ended elsewhere (a touch that turned into a scroll, under
+// `touch-action: pan-y`) is over: the next release is not its end.
+function release() {
+  pressed = false
 }
 
 function takeShown(event: PointerEvent) {
