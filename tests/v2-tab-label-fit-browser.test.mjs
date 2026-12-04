@@ -13,7 +13,7 @@ after(closeBrowser)
 
 const entry = '../fixtures/v2-tab-label-fit-page.mjs'
 
-async function measure(width, search = '', path = '/maintenance', change) {
+async function measure(width, search = '', path = '/maintenance', change, shows = 'Instandhaltung') {
   const html = `<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>
     <script>history.replaceState(null, '', ${JSON.stringify(`${path}${search}`)})</script>`
   const page = await openDistPage(html, { entry, viewport: { width, height: 760 }, reducedMotion: 'reduce' })
@@ -23,7 +23,7 @@ async function measure(width, search = '', path = '/maintenance', change) {
   assert.ok(await page.evaluate(() => [...document.fonts].some(face => face.family === 'Inter' && face.status === 'loaded')), 'Inter has loaded')
   if (change) {
     await page.evaluate(change)
-    await page.waitForFunction(() => document.querySelector('.ik-app-tabs__tab--active .ik-app-tabs__label')?.textContent === 'Instandhaltung')
+    await page.waitForFunction(text => [...document.querySelectorAll('.ik-app-tabs__label')].some(label => label.textContent === text), shows)
     await page.evaluate(() => document.fonts.ready)
     await page.waitForTimeout(150)
   }
@@ -113,12 +113,21 @@ test('labels that change after the bar is up (another language) fit again', { sk
     const seen = await measure(width, '', '/maintenance', () => window.lengthen())
     const at = `${width}px, labels changed`
     assert.ok(seen.slots.some(slot => slot.name === 'Instandhaltung'), `${at}: the new labels show`)
+    assert.ok(seen.slots.some(slot => slot.name === 'Weitere Seiten'), `${at}: More's new label shows`)
     assertFits(seen, at, { slotRoom: 6, pillRoom: 8 })
     // As if it had opened with them: the same slots, the same size, as much of each label shown.
     const fresh = await measure(width, '?words=long')
     const shape = ({ slots }) => slots.map(slot => `${slot.name} ${Math.round(slot.width)}px ${slot.size}px${slot.cut ? ' cut' : ''}`)
     assert.deepEqual(shape(seen), shape(fresh), `${at}: laid out as when it opens with these labels`)
   }
+})
+
+test('More\'s label changing alone fits again too', { skip }, async () => {
+  const seen = await measure(320, '', '/maintenance', () => window.renameMore(), 'Weitere Seiten')
+  assertFits(seen, '320px, More renamed', { slotRoom: 6, pillRoom: 8 })
+  const fresh = await measure(320, '?more=long')
+  const shape = ({ slots }) => slots.map(slot => `${slot.name} ${Math.round(slot.width)}px ${slot.size}px${slot.cut ? ' cut' : ''}`)
+  assert.deepEqual(shape(seen), shape(fresh), '320px, More renamed: laid out as when it opens with that label')
 })
 
 test('with the centre "+" the labels keep clear too, and the "+" keeps its slot', { skip }, async () => {

@@ -3,8 +3,9 @@
 // 38) and More. `?scale=1.3` raises the labels' size as a phone's own text
 // scaling does (the text grows, the layout does not); `?style=docked` docks
 // the bar; `?action=1` adds the centre "+" (Lists moves to More: five slots at most); `?words=long` gives every tab a
-// long label; `window.lengthen()` swaps the labels for those long ones
-// after mounting, as a change of language does.
+// long label, More too, `?more=long` More alone; `window.lengthen()` swaps the
+// labels for those long ones after mounting, as a change of language does,
+// `window.renameMore()` More's alone.
 import { computed, createApp, h, ref } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import { AppScaffold, menuItem, navIcons } from '../../dist/v2.js'
@@ -19,7 +20,9 @@ if (scale !== 1) {
 
 const tab = { phoneTab: true }
 const words = ref(query.get('words') === 'long')
-window.lengthen = () => { words.value = true }
+const moreWords = ref(query.get('more') === 'long' || words.value)
+window.lengthen = () => { words.value = true; moreWords.value = true }
+window.renameMore = () => { moreWords.value = true }
 const nav = computed(() => {
   const long = words.value
   return [
@@ -47,6 +50,7 @@ createApp({
     phoneTabs: true,
     phoneAction: query.get('action') ? menuItem('New thing', '/things/new', navIcons.add) : undefined,
     phoneTabsMore: 'always',
+    moreLabel: moreWords.value ? 'Weitere Seiten' : 'More',
     phoneTabsStyle: query.get('style') === 'docked' ? 'docked' : 'floating',
   }, { default: () => h('p', 'page') }),
 }).use(router).mount('#app')
