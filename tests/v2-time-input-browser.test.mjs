@@ -32,8 +32,40 @@ test('typed hour by minute inside the Modal, the time is "HH:mm"', { skip }, asy
   await slot.focus()
   await page.keyboard.type('09')
   await page.keyboard.press('ArrowUp')
-  const quarter = (await values(page)).slot
-  assert.ok(quarter === null || /^\d\d:(00|15|30|45)$/.test(quarter), `a quarter-hour step: ${quarter}`)
+  await page.keyboard.press('ArrowUp')
+  assert.equal((await values(page)).slot, '09:15', 'the minutes step by the quarter: 00, then 15')
+})
+
+test('a time typed past min or max, or off the step, becomes the nearest one allowed when the focus leaves', { skip }, async () => {
+  const page = await open()
+  const slot = page.getByLabel('Slot', { exact: true })
+  for (const [typed, kept] of [['0700', '08:00'], ['1930', '18:00'], ['0907', '09:00'], ['1408', '14:15']]) {
+    await slot.focus()
+    await page.keyboard.press('Home')
+    await page.keyboard.type(typed)
+    await page.locator('dialog[open]').evaluate(d => d.focus())
+    assert.equal((await values(page)).slot, kept, `${typed} → ${kept}`)
+    assert.equal(await slot.inputValue(), kept)
+  }
+  // 17:59 is past 17:58, whose nearest quarter (18:00) is past it too: the
+  // quarter before it.
+  const last = page.getByLabel('Last call', { exact: true })
+  await last.focus()
+  await page.keyboard.type('1759')
+  await page.locator('dialog[open]').evaluate(d => d.focus())
+  assert.equal((await values(page)).last, '17:45')
+})
+
+test('a time with seconds is shown and kept as "HH:mm"; focus() puts the caret in it; the browser\'s parts are dark', { skip }, async () => {
+  const page = await open()
+  await page.evaluate(() => { window.values.due = '09:30:15' })
+  const due = page.getByLabel('Due time', { exact: true })
+  assert.equal(await due.inputValue(), '09:30')
+  await page.evaluate(() => window.focusDue())
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'due', 'focus() as the other inputs')
+  await page.locator('dialog[open]').evaluate(d => d.focus())
+  assert.equal((await values(page)).due, '09:30', 'kept as HH:mm once the focus leaves')
+  assert.equal(await due.evaluate(el => getComputedStyle(el).colorScheme), 'dark')
 })
 
 test('clearable: × sets null; an unfinished time is none; disabled takes nothing', { skip }, async () => {

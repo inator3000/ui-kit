@@ -1,11 +1,11 @@
 <template>
-  <span v-bind="rootAttrs" class="ik-control ik-control--mono ik-time" :class="{ 'ik-control--disabled': disabled, 'ik-time--empty': !modelValue }">
+  <span v-bind="rootAttrs" class="ik-control ik-control--mono ik-time" :class="{ 'ik-control--disabled': disabled }">
     <input
       ref="input"
       v-bind="inputAttrs"
       class="ik-control__input ik-time__input"
       type="time"
-      :value="modelValue ?? ''"
+      :value="shown"
       :min="min"
       :max="max"
       :step="step * 60"
@@ -15,6 +15,7 @@
       :aria-describedby="describedBy"
       :aria-invalid="invalid"
       @input="onInput"
+      @blur="settle"
     >
     <button
       v-if="clearable && modelValue && !disabled && !readonly"
@@ -37,9 +38,12 @@
 // inside a v2 `Modal` (naive's `NTimePicker` panel rendered at the end of
 // `<body>`, inert behind the native `<dialog>`). `v-model` the time as
 // "HH:mm" (24-hour), or null for none; the field shows it in the browser's
-// own 12- or 24-hour way. `step` in minutes (1 by default; 15 for quarters),
-// `min` and `max` as "HH:mm", `clearable` adds × for null. In a `Field` the
-// caption names it and the error describes it.
+// own 12- or 24-hour way (a model with seconds is shown and kept as
+// "HH:mm"). `step` in minutes (1 by default; 15 for quarters), `min` and
+// `max` as "HH:mm": the arrows keep to them, and a time typed past them or
+// off the step becomes the nearest one allowed when the focus leaves.
+// `clearable` adds × for null. In a `Field` the caption names it and the
+// error describes it. `focus()` as the other v2 inputs.
 import { computed, inject, useAttrs, useTemplateRef } from 'vue'
 import { splitAttrs } from '../attrs'
 import { FIELD } from './field'
@@ -51,11 +55,11 @@ defineOptions({ inheritAttrs: false })
 const props = withDefaults(defineProps<{
   /** The time as "HH:mm", or null for none. */
   modelValue?: string | null
-  /** The earliest time, "HH:mm". */
+  /** The earliest time, "HH:mm"; a time typed before it becomes it when the focus leaves. */
   min?: string
-  /** The latest time, "HH:mm". */
+  /** The latest time, "HH:mm"; a time typed after it becomes it when the focus leaves. */
   max?: string
-  /** Minutes between times the arrows step through. */
+  /** Minutes between times (from `min`): the arrows step by it, and a typed time rounds to it when the focus leaves. */
   step?: number
   disabled?: boolean
   readonly?: boolean
@@ -88,11 +92,38 @@ const describedBy = computed(() => {
   return ids.length ? ids.join(' ') : undefined
 })
 
+/** "HH:mm" as minutes of the day; null for anything else. */
+function minutes(time: string | null | undefined): number | null {
+  const match = /^(\d{2}):(\d{2})/.exec(time ?? '')
+  return match ? Number(match[1]) * 60 + Number(match[2]) : null
+}
+const hhmm = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+
+// A model with seconds (a server's "09:30:00") is shown and kept as "HH:mm".
+const shown = computed(() => props.modelValue?.slice(0, 5) ?? '')
+
 // The field gives "HH:mm" (its step is whole minutes), or "" while a part
 // is missing: no time.
 function onInput(event: Event) {
-  emit('update:modelValue', (event.target as HTMLInputElement).value || null)
+  emit('update:modelValue', (event.target as HTMLInputElement).value.slice(0, 5) || null)
 }
+
+// The field lets a time past `min` or `max`, or off the step, be typed (the
+// browser only marks it invalid): leaving the field takes the nearest time
+// it allows, as a NumberInput keeps its number inside its bounds.
+function settle() {
+  const typed = minutes(props.modelValue)
+  if (typed === null) return
+  const low = minutes(props.min) ?? 0
+  const high = minutes(props.max) ?? 24 * 60 - 1
+  const step = Math.max(1, Math.round(props.step))
+  // Steps count from `min` (the browser's base), the nearest one inside the bounds.
+  let next = low + Math.round((Math.min(high, Math.max(low, typed)) - low) / step) * step
+  if (next > high) next -= step
+  if (next !== typed || props.modelValue !== hhmm(typed)) emit('update:modelValue', hhmm(next))
+}
+
+defineExpose({ focus: () => input.value?.focus() })
 
 function clear() {
   emit('update:modelValue', null)
@@ -102,14 +133,14 @@ function clear() {
 
 <style>
 .ik-time__input {
+  /* The browser's own parts (its clock button, the segment it lights, its
+     hour list, a phone's wheel) drawn in the dark, as DateInput's. */
+  color-scheme: dark;
   font-variant-numeric: tabular-nums;
 }
 
-/* The browser's clock button, in the muted colour, as the field's other
-   buttons. */
 .ik-time__input::-webkit-calendar-picker-indicator {
   opacity: .6;
-  filter: invert(.8);
   cursor: pointer;
 }
 </style>

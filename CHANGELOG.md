@@ -11,8 +11,10 @@ schedules can leave naive's `NTimePicker` (its panel was inert inside a v2
 ### Added
 
 - v2 `TimeInput`: the browser's own time field in a v2 control.
-  `v-model` "HH:mm" or null, `step` in minutes, `min`, `max`, `clearable`,
-  `disabled`, `readonly`; named by its `Field`, usable inside a `Modal`.
+  `v-model` "HH:mm" or null, `step` in minutes, `min`, `max` (a time typed
+  past them or off the step becomes the nearest allowed when the focus
+  leaves), `clearable`, `disabled`, `readonly`, `focus()`; named by its
+  `Field`, usable inside a `Modal`.
 
 ### Migrating
 
