@@ -81,6 +81,18 @@ test('Reset emits reset and is disabled at zero; label and the other words come 
   assert.equal(reset.disabled, true)
 })
 
+test('size sets the button\'s size, the toolbar\'s large (36px) by default', async () => {
+  const state = reactive({ show: false, active: 0, resets: 0 })
+  mounted = mountInHeader(state)
+  await settle()
+  assert.ok(button().classList.contains('ik-button--large'), 'large by default')
+  mounted.unmount()
+  mounted = mountInHeader(state, { size: 'small' })
+  await settle()
+  assert.ok(button().classList.contains('ik-button--small'), 'small when asked')
+  assert.ok(!button().classList.contains('ik-button--large'))
+})
+
 test('on a phone the panel is a sheet titled by the label, with Reset and Done', async () => {
   window.happyDOM.setViewport({ width: 390, height: 844 })
   const state = reactive({ show: false, active: 1, resets: 0 })
