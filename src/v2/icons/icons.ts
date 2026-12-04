@@ -63,6 +63,7 @@ import {
   Gift,
   GitBranch,
   Globe,
+  Grid3x3,
   GripVertical,
   Hammer,
   History,
@@ -79,12 +80,15 @@ import {
   ListChecks,
   ListTree,
   Lock,
+  LockOpen,
   LogOut,
+  Magnet,
   Mail,
   MapPin,
   Menu,
   Milk,
   Monitor,
+  MonitorSmartphone,
   NotebookPen,
   NotepadText,
   PackageOpen,
@@ -96,6 +100,7 @@ import {
   Plus,
   Power,
   Puzzle,
+  Redo2,
   RefreshCw,
   ScanLine,
   Search,
@@ -105,7 +110,6 @@ import {
   Shapes,
   ShelvingUnit,
   ShieldCheck,
-  MonitorSmartphone,
   ShieldUser,
   Shirt,
   ShoppingBasket,
@@ -133,6 +137,8 @@ import {
   Wrench,
   X,
   Zap,
+  ZoomIn,
+  ZoomOut,
   type IconNode,
 } from 'lucide'
 
@@ -414,6 +420,14 @@ export const icons = {
   treeView: glyph('list-tree', ListTree),
   // Take the last step back (a drink marked by mistake).
   undo: glyph('undo-2', Undo2),
+  // Take back the step undone (a designer's Redo, beside Undo).
+  redo: glyph('redo-2', Redo2),
+  // A designer's toggles: snap to the grid and to the other parts, show the
+  // grid, zoom in and out.
+  snap: glyph('magnet', Magnet),
+  grid: glyph('grid-3x3', Grid3x3),
+  zoomIn: glyph('zoom-in', ZoomIn),
+  zoomOut: glyph('zoom-out', ZoomOut),
   // Start, stop or skip what runs: a drink, a cook's steps.
   start: glyph('play', Play),
   stop: glyph('square', Square),
@@ -447,6 +461,8 @@ export const icons = {
   favourite: star,
   flag: glyph('flag', Flag),
   lock: glyph('lock', Lock),
+  // Unlocked, free to move or change (the other side of `lock`).
+  unlock: glyph('lock-open', LockOpen),
   // A step's or a plan's alarm.
   timer: glyph('alarm-clock', AlarmClock),
   // An entry of what was done, written afterwards (a cook logged).

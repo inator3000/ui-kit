@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 2.65.0 — 2026-12-04
+
+A minor release: the icons dashinator's free-page designer still drew with
+`@vicons/ionicons5` (ui-kit#421).
+
+### Added
+
+- `icons.redo`, `snap`, `grid`, `zoomIn`, `zoomOut` and `unlock` (Lucide's
+  `redo-2`, `magnet`, `grid-3x3`, `zoom-in`, `zoom-out`, `lock-open`).
+  Controls: `pickerIcons()` leaves them out.
+
+### Migrating
+
+- `ArrowRedoOutline`, `MagnetOutline`, `GridOutline`, `RemoveOutline` (zoom
+  out; zoom in may move from `add` to `zoomIn`) and `LockOpenOutline`:
+  `<Icon name="redo" />` and the rest; drop `@vicons/ionicons5` and its
+  `biome-ignore` lines.
+
 ## 2.64.0 — 2026-12-04
 
 A minor release: a v2 `TimeInput`, so todoinator's task dialog and
