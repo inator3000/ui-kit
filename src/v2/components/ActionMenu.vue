@@ -1,9 +1,10 @@
 <template>
-  <span ref="root" class="ik-action-menu" :class="{ 'ik-action-menu--open': shown }" @focusout="onFocusout">
+  <span ref="root" class="ik-action-menu" :class="{ 'ik-action-menu--open': shown, 'ik-action-menu--chevron': trailingChevron }" @focusout="onFocusout">
     <Button
       ref="trigger"
       v-cut-title="label && !title ? '.ik-button__label' : false"
       class="ik-action-menu__trigger"
+      :class="{ 'ik-action-menu__trigger--chevron': trailingChevron }"
       :variant="variant"
       :size="size"
       :shape="shape"
@@ -18,12 +19,16 @@
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
-      <template #icon>
+      <template v-if="!trailingChevron || $slots.icon" #icon>
         <slot name="icon">
           <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="3" r="1.5" fill="currentColor" /><circle cx="8" cy="8" r="1.5" fill="currentColor" /><circle cx="8" cy="13" r="1.5" fill="currentColor" /></svg>
         </slot>
       </template>
-      {{ label }}
+      <template v-if="trailingChevron">
+        <span class="ik-action-menu__trigger-text">{{ label }}</span>
+        <span class="ik-action-menu__trigger-chevron" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </template>
+      <template v-else>{{ label }}</template>
     </Button>
     <div
       v-if="!sheet"
@@ -195,6 +200,13 @@ const props = withDefaults(defineProps<{
   /** Words on the button instead of the ⋮ alone; the `#icon` then stands before them. */
   label?: string
   /**
+   * A labelled trigger that opens a choice ("Session 12 ⌄", "Tracker · Misaka
+   * ⌄"): a chevron after the words instead of the ⋮ before them (an `#icon`
+   * still stands before them when given). The words are cut with "…" and the
+   * chevron stays; the whole label is then the button's tooltip.
+   */
+  chevron?: boolean
+  /**
    * The button's tooltip ("Add page" on a + alone): on the button, not on
    * the menu's rows. Without it a label cut short says itself whole there.
    */
@@ -232,6 +244,7 @@ const props = withDefaults(defineProps<{
 }>(), {
   ariaLabel: 'Actions',
   label: '',
+  chevron: false,
   title: '',
   variant: undefined,
   size: 'medium',
@@ -254,6 +267,8 @@ defineSlots<{
   icon?(): unknown
 }>()
 
+// A chevron after the words: only on a labelled trigger (a ⋮ alone has none).
+const trailingChevron = computed(() => props.chevron && Boolean(props.label))
 const menuId = useId()
 const titleId = useId()
 const root = useTemplateRef<HTMLElement>('root')
@@ -684,6 +699,42 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 
 .ik-action-menu__list[data-modality="pointer"] .ik-action-menu__item:focus-visible:not(:hover) {
   background: transparent;
+}
+
+/* A chevron trigger may be narrower than its words: never past its box. */
+.ik-action-menu--chevron {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* A labelled trigger with a chevron after its words: the words cut with "…"
+   on one line, the chevron kept at the end (the button's label box, which
+   may shrink, is a row, so the text and not the chevron gives way). */
+.ik-action-menu__trigger--chevron .ik-button__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ik-action-menu__trigger-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ik-action-menu__trigger-chevron {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-inline-end: -2px;
+  color: var(--color-text-muted, #a0a0a8);
+}
+
+.ik-action-menu__trigger-chevron svg {
+  width: 100%;
+  height: 100%;
 }
 
 /* A submenu's row: a chevron at its end, in the muted colour. */

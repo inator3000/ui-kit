@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 2.62.0 — 2026-12-04
+
+A minor release: a v2 `ActionMenu` trigger with a chevron after its words,
+for the pickers cheatinator drew through the root's `#trigger`.
+
+### Added
+
+- v2 `ActionMenu` `chevron`: on a labelled trigger, a chevron after the
+  words instead of the ⋮ before them (an `#icon` still stands before them).
+  The words are cut with "…" when the row is narrow, the chevron stays, and
+  the whole label is the tooltip.
+
+### Migrating
+
+- A root `ActionMenu` with a custom `#trigger` that is a labelled button
+  with a trailing ⌄: a v2 `ActionMenu` with `label`, `chevron`, `size` and
+  `aria-label`; drop the `#trigger` and its own ⌄ and ellipsis styles.
+
 ## 2.61.0 — 2026-12-04
 
 A minor release: v2's `BatchRunner`, for the account lists of steaminator
