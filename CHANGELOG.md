@@ -14,7 +14,8 @@ naive's `NSlider` (and with it `vFocusLabel`, `createInatorTheme` and its
   `v-model` a number or null (no value yet), `min`, `max`, `step`,
   `disabled`, `marks` (ticks with optional labels under the thumb at their
   values), `valueText`. The keyboard, a pointer and a finger move it as the
-  browser does; a `Field`'s caption names it.
+  browser does (a press on the waiting thumb of a null slider sets a value
+  too); a `Field`'s caption names it, its error makes it invalid.
 
 ### Migrating
 

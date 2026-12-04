@@ -16,8 +16,11 @@
       :disabled="disabled"
       :aria-labelledby="labelledBy"
       :aria-describedby="describedBy"
+      :aria-invalid="invalid"
       :aria-valuetext="valueText"
       @input="onInput"
+      @change="onInput"
+      @pointerup="takeShown"
     >
     <span v-if="ticks.length" class="ik-slider__marks" aria-hidden="true">
       <span
@@ -50,6 +53,7 @@
 // under the track (the slider is then 52px tall).
 import { computed, inject, useAttrs } from 'vue'
 import { splitAttrs } from '../attrs'
+import '../styles/tokens.css'
 import { FIELD } from './field'
 import type { SliderMark } from './slider'
 
@@ -85,6 +89,7 @@ const labelledBy = computed(() => {
   if (own !== undefined) return own as string
   return inputAttrs.value['aria-label'] ? undefined : field?.captionId
 })
+const invalid = computed(() => (inputAttrs.value['aria-invalid'] as 'true' | 'false' | boolean | undefined) ?? (field?.errorId.value ? 'true' : undefined))
 const describedBy = computed(() => {
   const ids = [inputAttrs.value['aria-describedby'], field?.errorId.value].filter(Boolean)
   return ids.length ? ids.join(' ') : undefined
@@ -92,8 +97,8 @@ const describedBy = computed(() => {
 
 const span = computed(() => props.max - props.min)
 const percent = (value: number) => (span.value > 0 ? ((Math.min(props.max, Math.max(props.min, value)) - props.min) / span.value) * 100 : 0)
-// No value yet: the thumb waits in the middle.
-const shown = computed(() => props.modelValue ?? props.min + span.value / 2)
+// No value yet: the thumb waits in the middle, on a step.
+const shown = computed(() => props.modelValue ?? props.min + Math.round(span.value / 2 / props.step) * props.step)
 const fill = computed(() => (props.modelValue === null ? 0 : percent(props.modelValue)))
 const valueText = computed(() => {
   if (props.modelValue === null) return 'Not set'
@@ -104,7 +109,13 @@ const labelled = computed(() => ticks.value.some(mark => mark.label))
 
 function onInput(event: Event) {
   const value = Number((event.target as HTMLInputElement).value)
-  if (Number.isFinite(value)) emit('update:modelValue', value)
+  if (Number.isFinite(value) && value !== props.modelValue) emit('update:modelValue', value)
+}
+
+// A press or a tap on the waiting thumb (no value yet) moves nothing, so
+// the browser sends no input: the press itself takes the value shown.
+function takeShown(event: PointerEvent) {
+  if (props.modelValue === null && !props.disabled) onInput(event)
 }
 </script>
 
@@ -139,13 +150,13 @@ function onInput(event: Event) {
   padding: 0;
   background: transparent;
   cursor: pointer;
-  /* The fill ends under the thumb's centre, which travels the track less
-     half a thumb at each end. */
   touch-action: pan-y;
 }
 
 .ik-slider__input:focus { outline: none; }
 
+/* The fill ends under the thumb's centre, which travels the track less half
+   a thumb at each end. */
 .ik-slider__input::-webkit-slider-runnable-track {
   height: var(--ik-slider-track);
   border-radius: 999px;
@@ -189,6 +200,11 @@ function onInput(event: Event) {
 .ik-slider__input:focus-visible::-moz-range-thumb {
   outline: 2px solid color-mix(in srgb, var(--ik-slider-color) 70%, transparent);
   outline-offset: 2px;
+}
+
+/* In a Field with an error: the danger colour, as every v2 control. */
+.ik-slider:has(> .ik-slider__input[aria-invalid="true"]) {
+  --ik-slider-color: var(--color-danger, var(--color-error, var(--ik-tone-danger-fallback)));
 }
 
 /* No value yet: the thumb waits in the middle, dimmed, the track unfilled. */

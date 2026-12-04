@@ -51,6 +51,12 @@ test('the Field\'s error describes the slider and is not part of its name', { sk
   assert.equal(await page.getByRole('slider', { name: 'Rating', exact: true }).count(), 1, 'the name is the caption alone')
   const described = await rating.getAttribute('aria-describedby')
   assert.ok(described && described === await error.getAttribute('id'), 'described by the error')
+  assert.equal(await rating.getAttribute('aria-invalid'), 'true', 'and invalid')
+  const colour = () => page.locator('#rating').evaluate(el => getComputedStyle(el.closest('.ik-slider')).getPropertyValue('--ik-slider-color').trim())
+  const danger = await colour()
+  await page.keyboard.press('End')
+  assert.equal(await rating.getAttribute('aria-invalid'), null, 'valid again without the error')
+  assert.notEqual(await colour(), danger, 'drawn in the danger colour only while invalid')
 })
 
 // Where the thumb's centre is at a value: it travels the input's width less
@@ -78,6 +84,17 @@ test('with no value yet the thumb waits in the middle, says Not set, and the fir
   await page.keyboard.press('ArrowRight')
   assert.equal((await values(page)).volume, 51)
   assert.equal(await volume.getAttribute('aria-valuetext'), null, 'then it says the number')
+})
+
+test('with no value yet, a press or a tap on the waiting thumb takes the value there', { skip }, async () => {
+  for (const options of [{}, { hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } }]) {
+    const page = await open(options)
+    const box = await page.locator('#volume').boundingBox()
+    const at = { x: thumbX(box, 0.5), y: box.y + box.height / 2 }
+    if (options.hasTouch) await page.touchscreen.tap(at.x, at.y)
+    else await page.mouse.click(at.x, at.y)
+    assert.equal((await values(page)).volume, 50, options.hasTouch ? 'a tap' : 'a click')
+  }
 })
 
 test('each mark stands under the thumb at its value, its label under the tick', { skip }, async () => {
