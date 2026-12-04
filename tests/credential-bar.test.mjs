@@ -1,14 +1,15 @@
 import assert from './support/assert.mjs'
-import test, { after, before } from 'node:test'
+import test, { after, before, describe } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // Where a credential bar breaks its row is layout, so these run in Chromium
-// against the built package.
+// against the built package: the root's bar and v2's (2.58.0), each.
 let page
-before(async () => {
-  if (!skip) page = await openPage('../fixtures/credential-bar-page.mjs')
-})
 after(closeBrowser)
+const FIXTURES = [
+  { name: 'root', fixture: '../fixtures/credential-bar-page.mjs' },
+  { name: 'v2', fixture: '../fixtures/v2-credential-bar-page.mjs' },
+]
 
 // mailinator3000's account page: a long login pushes "Proxy" to the row's end.
 const MAIL = [
@@ -92,79 +93,87 @@ async function splits(bar, pairs) {
   ))
 }
 
-test('a label never ends one line while its value starts the next', { skip }, async () => {
-  assert.deepEqual(await splits({ items: MAIL }, pairsOf(MAIL)), [])
-})
+for (const { name, fixture } of FIXTURES) {
+  describe(`${name} CredentialBar`, () => {
+    before(async () => {
+      if (!skip) page = await openPage(fixture)
+    })
 
-test('the same holds between plain children and for the trailing label', { skip }, async () => {
-  const pairs = [...pairsOf(STEAM.items), { label: 'Bans', value: ['Community', 'Game'] }]
-  assert.deepEqual(await splits(STEAM, pairs), [])
-})
+    test('a label never ends one line while its value starts the next', { skip }, async () => {
+      assert.deepEqual(await splits({ items: MAIL }, pairsOf(MAIL)), [])
+    })
 
-// One wide control after the label: the label alone would fit the row's end.
-const CHECKED = {
-  items: [{ label: 'Login', value: 'steam_account_login' }],
-  trailingLabel: 'Bans',
-  trailing: [{ text: 'VAC, Community, Game' }, { text: 'checked 2026-10-06' }],
-}
+    test('the same holds between plain children and for the trailing label', { skip }, async () => {
+      const pairs = [...pairsOf(STEAM.items), { label: 'Bans', value: ['Community', 'Game'] }]
+      assert.deepEqual(await splits(STEAM, pairs), [])
+    })
 
-test('the trailing label never ends one line while its content starts below', { skip }, async () => {
-  const content = ['VAC, Community, Game', 'checked 2026-10-06']
-  assert.deepEqual(await splits(CHECKED, [{ label: 'Bans', value: content }]), [])
-})
+    // One wide control after the label: the label alone would fit the row's end.
+    const CHECKED = {
+      items: [{ label: 'Login', value: 'steam_account_login' }],
+      trailingLabel: 'Bans',
+      trailing: [{ text: 'VAC, Community, Game' }, { text: 'checked 2026-10-06' }],
+    }
 
-test('trailing content still wraps among itself when the bar is narrow', { skip }, async () => {
-  const second = [{ label: 'Bans', value: 'checked 2026-10-06' }]
-  const first = [{ label: 'Bans', value: 'VAC, Community, Game' }]
-  const top = async (width, pairs) => (await layout(width, CHECKED, pairs)).pairs[0].valueBox.top
+    test('the trailing label never ends one line while its content starts below', { skip }, async () => {
+      const content = ['VAC, Community, Game', 'checked 2026-10-06']
+      assert.deepEqual(await splits(CHECKED, [{ label: 'Bans', value: content }]), [])
+    })
 
-  assert.equal(await top(1200, second), await top(1200, first), 'one row when there is room')
-  assert.ok(await top(260, second) > await top(260, first), 'the second control moves below the first')
-})
+    test('trailing content still wraps among itself when the bar is narrow', { skip }, async () => {
+      const second = [{ label: 'Bans', value: 'checked 2026-10-06' }]
+      const first = [{ label: 'Bans', value: 'VAC, Community, Game' }]
+      const top = async (width, pairs) => (await layout(width, CHECKED, pairs)).pairs[0].valueBox.top
 
-test('labelled trailing content stays inside the bar while it wraps', { skip }, async () => {
-  const pairs = CHECKED.trailing.map(({ text }) => ({ label: 'Bans', value: text }))
-  // From the width where the label and the widest control fit side by side:
-  // below it something has to stick out. A phone's bar (358 px) is inside.
-  const outside = []
-  for (let width = 240; width <= 1200; width += STEP) {
-    const { bar, pairs: measured } = await layout(width, CHECKED, pairs)
-    const right = Math.max(...measured.map(({ valueBox }) => valueBox.right))
-    if (right > bar.right + 0.5) outside.push(`${width}px: ${Math.round(right - bar.right)}px past the edge`)
-  }
-  assert.deepEqual(outside, [])
-})
+      assert.equal(await top(1200, second), await top(1200, first), 'one row when there is room')
+      assert.ok(await top(260, second) > await top(260, first), 'the second control moves below the first')
+    })
 
-test('a value wider than the bar is cut off beside its whole label', { skip }, async () => {
-  const pairs = pairsOf(MAIL)
-  const roomy = (await layout(1600, { items: MAIL }, pairs)).pairs[0]
-  const { bar, pairs: [login] } = await layout(300, { items: MAIL }, pairs)
+    test('labelled trailing content stays inside the bar while it wraps', { skip }, async () => {
+      const pairs = CHECKED.trailing.map(({ text }) => ({ label: 'Bans', value: text }))
+      // From the width where the label and the widest control fit side by side:
+      // below it something has to stick out. A phone's bar (358 px) is inside.
+      const outside = []
+      for (let width = 240; width <= 1200; width += STEP) {
+        const { bar, pairs: measured } = await layout(width, CHECKED, pairs)
+        const right = Math.max(...measured.map(({ valueBox }) => valueBox.right))
+        if (right > bar.right + 0.5) outside.push(`${width}px: ${Math.round(right - bar.right)}px past the edge`)
+      }
+      assert.deepEqual(outside, [])
+    })
 
-  assert.ok(sameLine(login.labelBox, login.valueBox), 'the login stays beside "Login:"')
-  assert.equal(login.labelBox.width, roomy.labelBox.width, 'the label is whole')
-  assert.ok(login.labelBox.left >= bar.left && login.valueBox.right <= bar.right, 'nothing leaves the bar')
-  assert.ok(login.valueBox.width < roomy.valueBox.width, 'the value is the part that gives way')
-  assert.ok(login.valueBox.width > 150, `the value keeps the rest of the row (${login.valueBox.width}px)`)
-})
+    test('a value wider than the bar is cut off beside its whole label', { skip }, async () => {
+      const pairs = pairsOf(MAIL)
+      const roomy = (await layout(1600, { items: MAIL }, pairs)).pairs[0]
+      const { bar, pairs: [login] } = await layout(300, { items: MAIL }, pairs)
 
-test('items that fit share one row, evenly spaced, with plain children in their place', { skip }, async () => {
-  const pairs = pairsOf(STEAM.items)
-  const { pairs: measured } = await layout(1600, { items: STEAM.items }, pairs)
-  const boxes = measured.flatMap(({ labelBox, valueBox }) => [labelBox, valueBox])
+      assert.ok(sameLine(login.labelBox, login.valueBox), 'the login stays beside "Login:"')
+      assert.equal(login.labelBox.width, roomy.labelBox.width, 'the label is whole')
+      assert.ok(login.labelBox.left >= bar.left && login.valueBox.right <= bar.right, 'nothing leaves the bar')
+      assert.ok(login.valueBox.width < roomy.valueBox.width, 'the value is the part that gives way')
+      assert.ok(login.valueBox.width > 150, `the value keeps the rest of the row (${login.valueBox.width}px)`)
+    })
 
-  for (const box of boxes) assert.ok(sameLine(box, boxes[0]), 'one row')
-  const [login, password, twoFa, rCode] = measured
-  const gap = login.valueBox.left - login.labelBox.right
-  assert.ok(gap > 0, 'a label does not touch its value')
-  assert.equal(password.labelBox.left - login.valueBox.right, gap, 'between items as inside one')
-  assert.equal(password.valueBox.left - password.labelBox.right, gap)
-  // "24s" sits between the 2FA code and the next label, one gap from each.
-  const countdown = (await layout(1600, { items: STEAM.items }, [{ label: '2FA', value: '24s' }])).pairs[0]
-  const plain = await page.evaluate(() => {
-    const { left, right } = document.querySelector('[data-plain="24s"]').getBoundingClientRect()
-    return { left, right }
+    test('items that fit share one row, evenly spaced, with plain children in their place', { skip }, async () => {
+      const pairs = pairsOf(STEAM.items)
+      const { pairs: measured } = await layout(1600, { items: STEAM.items }, pairs)
+      const boxes = measured.flatMap(({ labelBox, valueBox }) => [labelBox, valueBox])
+
+      for (const box of boxes) assert.ok(sameLine(box, boxes[0]), 'one row')
+      const [login, password, twoFa, rCode] = measured
+      const gap = login.valueBox.left - login.labelBox.right
+      assert.ok(gap > 0, 'a label does not touch its value')
+      assert.equal(password.labelBox.left - login.valueBox.right, gap, 'between items as inside one')
+      assert.equal(password.valueBox.left - password.labelBox.right, gap)
+      // "24s" sits between the 2FA code and the next label, one gap from each.
+      const countdown = (await layout(1600, { items: STEAM.items }, [{ label: '2FA', value: '24s' }])).pairs[0]
+      const plain = await page.evaluate(() => {
+        const { left, right } = document.querySelector('[data-plain="24s"]').getBoundingClientRect()
+        return { left, right }
+      })
+      assert.equal(plain.left - countdown.valueBox.right, gap)
+      assert.equal(rCode.labelBox.left - plain.right, gap)
+      assert.ok(twoFa.valueBox.right < plain.left)
+    })
   })
-  assert.equal(plain.left - countdown.valueBox.right, gap)
-  assert.equal(rCode.labelBox.left - plain.right, gap)
-  assert.ok(twoFa.valueBox.right < plain.left)
-})
+}

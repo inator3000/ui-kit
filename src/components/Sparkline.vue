@@ -40,6 +40,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { sparklineGeometry } from '../v2/components/sparkline'
 
 const props = withDefaults(defineProps<{
   values: number[]
@@ -64,50 +65,20 @@ const props = withDefaults(defineProps<{
   ariaLabel: '',
 })
 
-const viewWidth = computed(() => Number.isFinite(props.width) && props.width > 0 ? props.width : 110)
-const viewHeight = computed(() => Number.isFinite(props.height) && props.height > 0 ? props.height : 28)
-const safeStrokeWidth = computed(() => Number.isFinite(props.strokeWidth) && props.strokeWidth > 0 ? props.strokeWidth : 1.5)
-const endpointRadius = computed(() => Math.max(2, safeStrokeWidth.value * 1.45))
-const finiteValues = computed(() => props.values.filter(value => Number.isFinite(value)))
-
-const points = computed<[number, number][]>(() => {
-  const values = finiteValues.value
-  if (values.length === 0) return []
-
-  const padding = Math.max(endpointRadius.value, safeStrokeWidth.value)
-  const drawableWidth = Math.max(0, viewWidth.value - padding * 2)
-  const drawableHeight = Math.max(0, viewHeight.value - padding * 2)
-  const min = Math.min(...values, ...(props.includeZero ? [0] : []))
-  const max = Math.max(...values, ...(props.includeZero ? [0] : []))
-  const range = max - min
-
-  if (values.length === 1) {
-    const y = viewHeight.value / 2
-    return [[padding, y], [viewWidth.value - padding, y]]
-  }
-
-  return values.map((value, index) => {
-    const x = padding + (drawableWidth * index) / (values.length - 1)
-    const y = range === 0
-      ? viewHeight.value / 2
-      : padding + drawableHeight - ((value - min) / range) * drawableHeight
-    return [x, y]
-  })
-})
-
-const linePath = computed(() => points.value
-  .map(([x, y], index) => `${index === 0 ? 'M' : 'L'}${x.toFixed(2)},${y.toFixed(2)}`)
-  .join(' '))
-
-const areaPath = computed(() => {
-  if (!linePath.value || points.value.length === 0) return ''
-  const first = points.value[0]
-  const last = points.value.at(-1)
-  if (!first || !last) return ''
-  return `${linePath.value} L${last[0].toFixed(2)},${viewHeight.value} L${first[0].toFixed(2)},${viewHeight.value} Z`
-})
-
-const lastPoint = computed<[number, number] | null>(() => points.value.at(-1) ?? null)
+// The geometry is v2's (`src/v2/components/sparkline.ts`), one copy for both.
+const geometry = computed(() => sparklineGeometry(props.values, {
+  width: props.width,
+  height: props.height,
+  strokeWidth: props.strokeWidth,
+  includeZero: props.includeZero,
+}))
+const viewWidth = computed(() => geometry.value.viewWidth)
+const viewHeight = computed(() => geometry.value.viewHeight)
+const safeStrokeWidth = computed(() => geometry.value.strokeWidth)
+const endpointRadius = computed(() => geometry.value.endpointRadius)
+const linePath = computed(() => geometry.value.linePath)
+const areaPath = computed(() => geometry.value.areaPath)
+const lastPoint = computed(() => geometry.value.lastPoint)
 </script>
 
 <style>

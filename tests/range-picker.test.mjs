@@ -8,6 +8,11 @@ import { accessibleName, button, closeDom, dialog, loadModule, mount, settle } f
 import { useBuiltStyles } from './support/styles.mjs'
 
 const { RangePicker, useRangePicker } = await loadModule('/dist/index.js')
+// v2's RangePicker (2.58.0) shows and selects as the root's; each is checked.
+const PICKERS = [
+  { name: 'root', RangePicker },
+  { name: 'v2', RangePicker: (await loadModule('/dist/v2.js')).RangePicker },
+]
 const { reactive } = await import('vue')
 useBuiltStyles()
 after(closeDom)
@@ -112,73 +117,77 @@ test('without a working storage, or without a key, the range still works', () =>
   assert.deepEqual(storage.writes, [], 'no key, nothing stored')
 })
 
-function renderPicker(props = {}) {
-  const ranges = []
-  const state = useRangePicker(null, ['today', '7d', '30d'], '30d')
-  mounted = mount(RangePicker, {
-    range: { ...state, select: value => { ranges.push(value); state.select(value) } },
-    ariaLabel: 'Reporting period',
-    ...props,
+for (const picker of PICKERS) {
+  function renderPicker(props = {}) {
+    const { RangePicker } = picker
+    const ranges = []
+    const state = useRangePicker(null, ['today', '7d', '30d'], '30d')
+    mounted = mount(RangePicker, {
+      range: { ...state, select: value => { ranges.push(value); state.select(value) } },
+      ariaLabel: 'Reporting period',
+      ...props,
+    })
+    return ranges
+  }
+
+  const radiogroup = () => document.querySelector('[role="radiogroup"]')
+  const chip = () => [...document.querySelectorAll('button')].find(b => accessibleName(b).startsWith('Reporting period:'))
+
+  test(`${picker.name}: in auto mode a desktop gets segments and a click selects the range`, async () => {
+    const ranges = renderPicker()
+    await settle()
+    assert.ok(radiogroup(), 'segments on a desktop')
+    assert.equal(chip(), undefined)
+    assert.equal(accessibleName(radiogroup()), 'Reporting period')
+    button('30d', radiogroup()).click()
+    await settle()
+    assert.deepEqual(ranges, [], 'the checked segment again selects nothing')
+    button('Today', radiogroup()).click()
+    await settle()
+    assert.deepEqual(ranges, ['today'])
+    assert.equal(radiogroup().querySelector('[aria-checked="true"]').textContent.trim(), 'Today')
   })
-  return ranges
+
+  test(`${picker.name}: in auto mode a phone gets the chip, and its sheet selects the range`, async () => {
+    window.happyDOM.setViewport(PHONE)
+    const ranges = renderPicker()
+    await settle()
+    assert.equal(radiogroup(), null, 'no segments on a phone')
+    const trigger = chip()
+    assert.equal(accessibleName(trigger), 'Reporting period: 30d')
+    trigger.click()
+    await settle()
+    await new Promise(resolve => setTimeout(resolve, 350))
+    // The root's sheet is a naive dialog (role="dialog"), v2's a native <dialog>.
+    const sheet = dialog() ?? document.querySelector('dialog[open]')
+    assert.equal(accessibleName(sheet), 'Reporting period')
+    assert.deepEqual([...sheet.querySelectorAll('button')].map(b => b.textContent.trim()), ['Today', 'Last 7 days', 'Last 30 days', 'Cancel'])
+    button('Last 7 days', sheet).click()
+    await settle()
+    assert.deepEqual(ranges, ['7d'])
+    assert.equal(chip().textContent.trim(), '7d')
+  })
+
+  test(`${picker.name}: a fixed mode keeps its form at every width`, async () => {
+    renderPicker({ mode: 'chip' })
+    await settle()
+    assert.ok(chip(), 'a chip on a desktop')
+    mounted.unmount()
+    window.happyDOM.setViewport(PHONE)
+    renderPicker({ mode: 'segmented' })
+    await settle()
+    assert.ok(radiogroup(), 'segments on a phone')
+  })
+
+  // A store keeps the state in its reactive state, which unwraps the refs
+  // inside it: the picker still reads the range and selects through it.
+  test(`${picker.name}: a range kept in a store's reactive state still shows and selects`, async () => {
+    const store = reactive({ period: useRangePicker(null, ['today', '7d', '30d'], '7d') })
+    mounted = mount(picker.RangePicker, { range: store.period, ariaLabel: 'Reporting period' })
+    await settle()
+    assert.equal(radiogroup().querySelector('[aria-checked="true"]').textContent.trim(), '7d')
+    button('30d', radiogroup()).click()
+    await settle()
+    assert.equal(radiogroup().querySelector('[aria-checked="true"]').textContent.trim(), '30d')
+  })
 }
-
-const radiogroup = () => document.querySelector('[role="radiogroup"]')
-const chip = () => [...document.querySelectorAll('button')].find(b => accessibleName(b).startsWith('Reporting period:'))
-
-test('in auto mode a desktop gets segments and a click selects the range', async () => {
-  const ranges = renderPicker()
-  await settle()
-  assert.ok(radiogroup(), 'segments on a desktop')
-  assert.equal(chip(), undefined)
-  assert.equal(accessibleName(radiogroup()), 'Reporting period')
-  button('30d', radiogroup()).click()
-  await settle()
-  assert.deepEqual(ranges, [], 'the checked segment again selects nothing')
-  button('Today', radiogroup()).click()
-  await settle()
-  assert.deepEqual(ranges, ['today'])
-  assert.equal(radiogroup().querySelector('[aria-checked="true"]').textContent.trim(), 'Today')
-})
-
-test('in auto mode a phone gets the chip, and its sheet selects the range', async () => {
-  window.happyDOM.setViewport(PHONE)
-  const ranges = renderPicker()
-  await settle()
-  assert.equal(radiogroup(), null, 'no segments on a phone')
-  const trigger = chip()
-  assert.equal(accessibleName(trigger), 'Reporting period: 30d')
-  trigger.click()
-  await settle()
-  await new Promise(resolve => setTimeout(resolve, 350))
-  const sheet = dialog()
-  assert.equal(accessibleName(sheet), 'Reporting period')
-  assert.deepEqual([...sheet.querySelectorAll('button')].map(b => b.textContent.trim()), ['Today', 'Last 7 days', 'Last 30 days', 'Cancel'])
-  button('Last 7 days', sheet).click()
-  await settle()
-  assert.deepEqual(ranges, ['7d'])
-  assert.equal(chip().textContent.trim(), '7d')
-})
-
-test('a fixed mode keeps its form at every width', async () => {
-  renderPicker({ mode: 'chip' })
-  await settle()
-  assert.ok(chip(), 'a chip on a desktop')
-  mounted.unmount()
-  window.happyDOM.setViewport(PHONE)
-  renderPicker({ mode: 'segmented' })
-  await settle()
-  assert.ok(radiogroup(), 'segments on a phone')
-})
-
-// A store keeps the state in its reactive state, which unwraps the refs
-// inside it: the picker still reads the range and selects through it.
-test('a range kept in a store\'s reactive state still shows and selects', async () => {
-  const store = reactive({ period: useRangePicker(null, ['today', '7d', '30d'], '7d') })
-  mounted = mount(RangePicker, { range: store.period, ariaLabel: 'Reporting period' })
-  await settle()
-  assert.equal(radiogroup().querySelector('[aria-checked="true"]').textContent.trim(), '7d')
-  button('30d', radiogroup()).click()
-  await settle()
-  assert.equal(radiogroup().querySelector('[aria-checked="true"]').textContent.trim(), '30d')
-})

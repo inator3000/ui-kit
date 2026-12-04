@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+## 2.58.0 — 2026-12-04
+
+A minor release: six more root components in v2, so the applications using
+them can leave the root entry (`CopyButton` and `CredentialBar` in
+dashinator, netruninator, steaminator, cheatinator and mailinator;
+`FilterDateRange` in fitnessinator, healthinator and moneyinator;
+`LoadFailure`, `Sparkline` and `RangePicker` in one each).
+
+### Added
+
+- v2 `CopyButton` on the v2 `Button`: the same value, mask, label and
+  toasts; `variant` ghost (default) · quiet · soft, the v2 Button's sizes.
+- v2 `CredentialBar` and `CredentialBarItem`: the same props, slots and
+  wrapping, framed as a v2 field, the values v2 `CopyButton`s.
+- v2 `LoadFailure`: an error `InlineNotice` with a soft "Try again" `Button`.
+- v2 `Sparkline`: the same props and drawing; the geometry is one module for
+  both layers (the root's draws exactly as before).
+- v2 `FilterDateRange`: two v2 `DateInput`s under one caption, the same
+  millisecond `v-model:start` / `v-model:end`.
+- v2 `RangePicker`: v2 segments on a desktop, a v2 chip with a sheet on a
+  phone, over the same `useRangePicker` state.
+
+### Migrating
+
+- `CopyButton`: import it from `@inator/ui-kit/v2`. `size="tiny"` becomes
+  the default (`small`); `size="medium"` stays; `:quaternary="false"` becomes
+  `variant="quiet"` (a frame) or `"soft"`. `mono` text is the kit's
+  monospace without the 1px letter spacing. A style on
+  `.inator-copy-button__value` targets `.ik-copy-button__value`.
+- `CredentialBar`, `CredentialBarItem`: import them from
+  `@inator/ui-kit/v2`, the same props and slots. The frame is v2's (10px
+  corners, the border token, surface 1). Styles on `.inator-credential-bar*`
+  target `.ik-credential-bar*`.
+- `LoadFailure`: import it from `@inator/ui-kit/v2`, nothing else changes.
+- `Sparkline`: import it from `@inator/ui-kit/v2`, the same props.
+  `--inator-sparkline-endpoint-opacity` is `--ik-sparkline-endpoint-opacity`.
+- `FilterDateRange`: import it from `@inator/ui-kit/v2`, the same models and
+  labels. The fields are v2 date inputs (the browser's own field and the
+  kit's calendar); drop `first-day-of-week` and `input-readonly`.
+- `RangePicker`: import it from `@inator/ui-kit/v2`, the same props; the
+  state still comes from `useRangePicker` (v2 since 2.57.0).
+
 ## 2.57.0 — 2026-12-04
 
 A minor release: the root's relative time, eyebrow, single-flight action and
