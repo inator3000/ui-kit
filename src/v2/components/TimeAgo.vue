@@ -57,6 +57,6 @@ span.ik-time-ago { cursor: default; }
 
 .ik-time-ago--muted {
   color: var(--color-text-muted, #a0a0a8);
-  font-size: var(--inator-font-body, 13px);
+  font-size: 13px;
 }
 </style>
