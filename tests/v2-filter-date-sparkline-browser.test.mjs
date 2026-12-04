@@ -40,6 +40,46 @@ test('a picked day is its local midnight in milliseconds, and each end bounds th
   assert.equal(await from.getAttribute('max'), '2026-12-09', 'the start cannot be after the end')
 })
 
+test('a day typed past the other end is not taken: the range never turns inside out', { skip }, async () => {
+  const page = await open()
+  const from = page.getByLabel('Created from', { exact: true })
+  const to = page.getByLabel('Created to', { exact: true })
+  await from.fill('2026-12-01')
+  await to.fill('2026-12-09')
+  const day = (y, m, d) => page.evaluate(([y, m, d]) => new Date(y, m, d).getTime(), [y, m, d])
+  const range = () => page.evaluate(() => ({ ...window.range }))
+  const keyOf = time => page.evaluate((time) => {
+    const d = new Date(time)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }, time)
+  // Typed, not filled: digit by digit as a person does it (en-US: mm dd
+  // yyyy), the range read after every key.
+  const typeInto = async (field, digits) => {
+    await field.focus()
+    const seen = []
+    for (const key of digits) {
+      await page.keyboard.type(key)
+      seen.push(await range())
+    }
+    return seen
+  }
+  // An unfinished day is no day (null); a range with one end open is not inside out.
+  const inOrder = r => r.start === null || r.end === null || r.start <= r.end
+  for (const r of await typeInto(from, '12202026')) assert.ok(inOrder(r), `start after end: ${JSON.stringify(r)}`)
+  assert.equal((await range()).end, await day(2026, 11, 9), 'the end stays')
+  await page.locator('body').click({ position: { x: 5, y: 700 } })
+  assert.equal(await from.inputValue(), await keyOf((await range()).start), 'once focus leaves, the field shows the start taken, not Dec 20')
+  for (const r of await typeInto(to, '11012026')) assert.ok(inOrder(r), `end before start: ${JSON.stringify(r)}`)
+  await page.locator('body').click({ position: { x: 5, y: 700 } })
+  const endNow = (await range()).end
+  assert.equal(await to.inputValue(), endNow === null ? '' : await keyOf(endNow), 'the end field shows the end taken, not Nov 1')
+  // A day in range is typed through: the year passes 0002 … 0202 on the way,
+  // and the filter jumps to none of those.
+  const ends = (await typeInto(to, '12152026')).map(r => r.end)
+  assert.ok(ends.every(end => end === null || end >= Date.UTC(1000, 0, 1)), 'no year still being typed reaches the filter')
+  assert.equal(ends.at(-1), await day(2026, 11, 15))
+})
+
 test('days already set show in their fields, and clearing one sets it to null', { skip }, async () => {
   const page = await open()
   const preset = page.locator('#preset')

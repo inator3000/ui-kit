@@ -20,7 +20,9 @@ dashinator, netruninator, steaminator, cheatinator and mailinator;
 - v2 `Sparkline`: the same props and drawing; the geometry is one module for
   both layers (the root's draws exactly as before).
 - v2 `FilterDateRange`: two v2 `DateInput`s under one caption, the same
-  millisecond `v-model:start` / `v-model:end`.
+  millisecond `v-model:start` / `v-model:end`. A typed day past the other
+  end, or a year still being typed, is not taken: the range never turns
+  inside out.
 - v2 `RangePicker`: v2 segments on a desktop, a v2 chip with a sheet on a
   phone, over the same `useRangePicker` state.
 
