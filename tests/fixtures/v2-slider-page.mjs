@@ -8,7 +8,9 @@ import { Field, Slider } from '../../dist/v2.js'
 
 document.head.append(Object.assign(document.createElement('meta'), { name: 'viewport', content: 'width=device-width, initial-scale=1' }))
 const values = reactive({ rating: 7, volume: null, locked: 30 })
+const emits = reactive({ volume: 0 })
 window.values = values
+window.emits = emits
 
 createApp({
   render: () => h('div', { style: 'width: 400px; padding: 24px; display: grid; gap: 16px' }, [
@@ -26,7 +28,7 @@ createApp({
       id: 'volume',
       'aria-label': 'Volume',
       modelValue: values.volume,
-      'onUpdate:modelValue': (value) => { values.volume = value },
+      'onUpdate:modelValue': (value) => { values.volume = value; emits.volume += 1 },
     }),
     h(Slider, { id: 'locked', 'aria-label': 'Locked', modelValue: values.locked, disabled: true }),
   ]),

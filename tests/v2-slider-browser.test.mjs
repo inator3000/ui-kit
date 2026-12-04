@@ -94,7 +94,26 @@ test('with no value yet, a press or a tap on the waiting thumb takes the value t
     if (options.hasTouch) await page.touchscreen.tap(at.x, at.y)
     else await page.mouse.click(at.x, at.y)
     assert.equal((await values(page)).volume, 50, options.hasTouch ? 'a tap' : 'a click')
+    assert.equal(await page.evaluate(() => window.emits.volume), 1, 'once')
   }
+})
+
+test('a press that moves a null slider sets its value once; a right-click or a drag from outside sets nothing', { skip }, async () => {
+  let page = await open()
+  let box = await page.locator('#volume').boundingBox()
+  await page.mouse.click(thumbX(box, 0.8), box.y + box.height / 2)
+  assert.equal((await values(page)).volume, 80)
+  assert.equal(await page.evaluate(() => window.emits.volume), 1, 'one value for one press')
+  page = await open()
+  box = await page.locator('#volume').boundingBox()
+  const middle = { x: thumbX(box, 0.5), y: box.y + box.height / 2 }
+  await page.mouse.click(middle.x, middle.y, { button: 'right' })
+  assert.equal((await values(page)).volume, null, 'a right-click')
+  await page.mouse.move(middle.x, box.y - 40)
+  await page.mouse.down()
+  await page.mouse.move(middle.x, middle.y, { steps: 4 })
+  await page.mouse.up()
+  assert.equal((await values(page)).volume, null, 'a drag from outside let go over it')
 })
 
 test('each mark stands under the thumb at its value, its label under the tick', { skip }, async () => {

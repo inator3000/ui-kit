@@ -19,7 +19,7 @@
       :aria-invalid="invalid"
       :aria-valuetext="valueText"
       @input="onInput"
-      @change="onInput"
+      @pointerdown="press"
       @pointerup="takeShown"
     >
     <span v-if="ticks.length" class="ik-slider__marks" aria-hidden="true">
@@ -97,8 +97,9 @@ const describedBy = computed(() => {
 
 const span = computed(() => props.max - props.min)
 const percent = (value: number) => (span.value > 0 ? ((Math.min(props.max, Math.max(props.min, value)) - props.min) / span.value) * 100 : 0)
-// No value yet: the thumb waits in the middle, on a step.
-const shown = computed(() => props.modelValue ?? props.min + Math.round(span.value / 2 / props.step) * props.step)
+// No value yet: the thumb waits in the middle (the browser puts it on a
+// step: 5.5 of 1–10 by 1 shows and sends 6).
+const shown = computed(() => props.modelValue ?? props.min + span.value / 2)
 const fill = computed(() => (props.modelValue === null ? 0 : percent(props.modelValue)))
 const valueText = computed(() => {
   if (props.modelValue === null) return 'Not set'
@@ -107,15 +108,31 @@ const valueText = computed(() => {
 const ticks = computed<SliderMark[]>(() => props.marks.map(mark => (typeof mark === 'number' ? { value: mark } : mark)))
 const labelled = computed(() => ticks.value.some(mark => mark.label))
 
+function take(input: HTMLInputElement) {
+  const value = Number(input.value)
+  if (Number.isFinite(value)) emit('update:modelValue', value)
+}
+
 function onInput(event: Event) {
-  const value = Number((event.target as HTMLInputElement).value)
-  if (Number.isFinite(value) && value !== props.modelValue) emit('update:modelValue', value)
+  take(event.target as HTMLInputElement)
 }
 
 // A press or a tap on the waiting thumb (no value yet) moves nothing, so
-// the browser sends no input: the press itself takes the value shown.
+// the browser sends no input: such a press itself takes the value shown.
+// Only a primary press that began on the slider, as a native range input
+// reacts to (not a right-click, nor a drag from outside let go over it). A
+// press that moved the thumb has set a value by then (the input came first
+// and the page has rendered it), so it is not taken twice.
+let pressed = false
+
+function press(event: PointerEvent) {
+  pressed = event.button === 0
+}
+
 function takeShown(event: PointerEvent) {
-  if (props.modelValue === null && !props.disabled) onInput(event)
+  const began = pressed
+  pressed = false
+  if (began && props.modelValue === null) take(event.target as HTMLInputElement)
 }
 </script>
 
