@@ -38,21 +38,40 @@ const fields = useTemplateRef<HTMLElement>('fields')
 
 // The calendars stop at the other day, but a day can also be typed (the
 // root's naive fields could not be): one past the other day is not taken,
-// so the range never turns inside out. A year is typed a digit at a time and
-// passes 0002, 0020 and 0202 on the way to 2026: a day before the year 1000
-// is a year still being typed and is not taken either, so the page's filter
-// never jumps to it. Once the focus leaves the fields, each shows its day
-// again. Keys are YYYY-MM-DD, so they order as text.
-function commit(which: 'start' | 'end', key: string | null) {
-  if (key !== null && key < '1000') return
-  const other = which === 'start' ? keyOf(end.value) : keyOf(start.value)
-  if (key !== null && other !== null && (which === 'start' ? key > other : key < other)) return
-  if (which === 'start') start.value = timeOf(key)
-  else end.value = timeOf(key)
+// so the range never turns inside out. A field is typed a segment at a time
+// and sends a whole day after each: a year passes 0002, 0020 and 0202 on the
+// way to 2026 (a day before the year 1000 is a year still being typed and is
+// not taken), and a month and a day go through with the old year. So when
+// the last day typed in a field was not taken, the field goes back, once the
+// focus leaves the two fields, to the day it held when the focus came in: no
+// part of a refused day stays in the filter. Each field then shows its day.
+// Keys are YYYY-MM-DD, so they order as text.
+type End = 'start' | 'end'
+const model = { start, end }
+let entered: Record<End, number | null> | null = null
+const refused: Record<End, boolean> = { start: false, end: false }
+
+function commit(which: End, key: string | null) {
+  const other = keyOf(model[which === 'start' ? 'end' : 'start'].value)
+  const past = key !== null && (key < '1000' || (other !== null && (which === 'start' ? key > other : key < other)))
+  refused[which] = past
+  if (!past) model[which].value = timeOf(key)
 }
 
-function showModel(event: FocusEvent) {
+function enter(event: FocusEvent) {
   if (fields.value?.contains(event.relatedTarget as Node | null)) return
+  entered = { start: start.value, end: end.value }
+  refused.start = false
+  refused.end = false
+}
+
+function leave(event: FocusEvent) {
+  if (fields.value?.contains(event.relatedTarget as Node | null)) return
+  for (const which of ['start', 'end'] as const) {
+    if (refused[which] && entered) model[which].value = entered[which]
+    refused[which] = false
+  }
+  entered = null
   void nextTick(() => {
     const inputs = fields.value?.querySelectorAll<HTMLInputElement>('input[type="date"]') ?? []
     ;[startKey.value, endKey.value].forEach((key, index) => {
@@ -68,7 +87,7 @@ const endKey = computed({ get: () => keyOf(end.value), set: key => commit('end',
 
 <template>
   <FilterField class="ik-filter-date-range" :label="label" group>
-    <div ref="fields" class="ik-filter-date-range__fields" @focusout="showModel">
+    <div ref="fields" class="ik-filter-date-range__fields" @focusin="enter" @focusout="leave">
       <DateInput
         v-model="startKey"
         :aria-label="startAriaLabel"

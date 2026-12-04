@@ -40,20 +40,18 @@ test('a picked day is its local midnight in milliseconds, and each end bounds th
   assert.equal(await from.getAttribute('max'), '2026-12-09', 'the start cannot be after the end')
 })
 
-test('a day typed past the other end is not taken: the range never turns inside out', { skip }, async () => {
-  const page = await open()
+// Typed, not filled: digit by digit as a person does it (en-US: mm dd
+// yyyy); a field sends a whole day after each segment, and the range is
+// read after every key.
+async function typed(page) {
   const from = page.getByLabel('Created from', { exact: true })
   const to = page.getByLabel('Created to', { exact: true })
-  await from.fill('2026-12-01')
-  await to.fill('2026-12-09')
-  const day = (y, m, d) => page.evaluate(([y, m, d]) => new Date(y, m, d).getTime(), [y, m, d])
   const range = () => page.evaluate(() => ({ ...window.range }))
-  const keyOf = time => page.evaluate((time) => {
+  const day = (y, m, d) => page.evaluate(([y, m, d]) => new Date(y, m, d).getTime(), [y, m, d])
+  const keyOf = time => (time === null ? '' : page.evaluate((time) => {
     const d = new Date(time)
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  }, time)
-  // Typed, not filled: digit by digit as a person does it (en-US: mm dd
-  // yyyy), the range read after every key.
+  }, time))
   const typeInto = async (field, digits) => {
     await field.focus()
     const seen = []
@@ -63,21 +61,57 @@ test('a day typed past the other end is not taken: the range never turns inside 
     }
     return seen
   }
-  // An unfinished day is no day (null); a range with one end open is not inside out.
-  const inOrder = r => r.start === null || r.end === null || r.start <= r.end
-  for (const r of await typeInto(from, '12202026')) assert.ok(inOrder(r), `start after end: ${JSON.stringify(r)}`)
-  assert.equal((await range()).end, await day(2026, 11, 9), 'the end stays')
-  await page.locator('body').click({ position: { x: 5, y: 700 } })
-  assert.equal(await from.inputValue(), await keyOf((await range()).start), 'once focus leaves, the field shows the start taken, not Dec 20')
-  for (const r of await typeInto(to, '11012026')) assert.ok(inOrder(r), `end before start: ${JSON.stringify(r)}`)
-  await page.locator('body').click({ position: { x: 5, y: 700 } })
-  const endNow = (await range()).end
-  assert.equal(await to.inputValue(), endNow === null ? '' : await keyOf(endNow), 'the end field shows the end taken, not Nov 1')
-  // A day in range is typed through: the year passes 0002 … 0202 on the way,
-  // and the filter jumps to none of those.
-  const ends = (await typeInto(to, '12152026')).map(r => r.end)
-  assert.ok(ends.every(end => end === null || end >= Date.UTC(1000, 0, 1)), 'no year still being typed reaches the filter')
-  assert.equal(ends.at(-1), await day(2026, 11, 15))
+  const leave = () => page.locator('body').click({ position: { x: 5, y: 700 } })
+  await from.fill('2026-12-01')
+  await to.fill('2026-12-09')
+  await leave()
+  return { from, to, range, day, keyOf, typeInto, leave }
+}
+
+// An unfinished day is no day (null); a range with one end open is not inside out.
+const inOrder = r => r.start === null || r.end === null || r.start <= r.end
+
+test('a day typed past the other end is not taken: the range never turns inside out, and none of it stays', { skip }, async () => {
+  const page = await open()
+  const { from, to, range, keyOf, typeInto, leave } = await typed(page)
+  const before = await range()
+  for (const [field, digits, what] of [
+    [from, '12202026', 'a start after the end'],
+    [to, '11012026', 'an end before the start'],
+    // Its month and day are in range on the way (Jan 01, Jan 05 2026), its
+    // year is not: none of it may stay.
+    [from, '01052027', 'a start whose month and day passed on the way'],
+    // Each step is Dec 01 again or refused, so the model never moves: the
+    // field alone shows Dec 10 until the focus leaves.
+    [from, '12102026', 'a start the model never followed'],
+  ]) {
+    for (const r of await typeInto(field, digits)) assert.ok(inOrder(r), `${what}: inside out at ${JSON.stringify(r)}`)
+    await leave()
+    assert.deepEqual(await range(), before, `${what}: the range is as before typing`)
+    assert.equal(await field.inputValue(), await keyOf(before[field === from ? 'start' : 'end']), `${what}: the field shows its day again`)
+  }
+})
+
+test('a typed day may equal the other end: a one-day range', { skip }, async () => {
+  const page = await open()
+  const { from, to, range, day, typeInto, leave } = await typed(page)
+  await typeInto(from, '12092026')
+  await leave()
+  assert.deepEqual(await range(), { start: await day(2026, 11, 9), end: await day(2026, 11, 9) }, 'start on the end day')
+  await from.fill('2026-12-01')
+  await typeInto(to, '12012026')
+  await leave()
+  assert.deepEqual(await range(), { start: await day(2026, 11, 1), end: await day(2026, 11, 1) }, 'end on the start day')
+})
+
+test('a day in range is typed through, and no half-typed year reaches the filter', { skip }, async () => {
+  const page = await open()
+  const { from, range, day, typeInto, leave } = await typed(page)
+  // The start: its years on the way (0002, 0020, 0202) are all before the end.
+  const starts = (await typeInto(from, '11202026')).map(r => r.start)
+  assert.ok(starts.every(start => start === null || start >= Date.UTC(1000, 0, 1)), 'no year before 1000 in the filter')
+  await leave()
+  assert.equal((await range()).start, await day(2026, 10, 20))
 })
 
 test('days already set show in their fields, and clearing one sets it to null', { skip }, async () => {

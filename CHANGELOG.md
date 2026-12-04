@@ -22,7 +22,8 @@ dashinator, netruninator, steaminator, cheatinator and mailinator;
 - v2 `FilterDateRange`: two v2 `DateInput`s under one caption, the same
   millisecond `v-model:start` / `v-model:end`. A typed day past the other
   end, or a year still being typed, is not taken: the range never turns
-  inside out.
+  inside out, and a refused day leaves nothing of itself (the field goes
+  back to the day it held when the focus came in).
 - v2 `RangePicker`: v2 segments on a desktop, a v2 chip with a sheet on a
   phone, over the same `useRangePicker` state.
 
