@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 2.64.0 — 2026-12-04
+
+A minor release: a v2 `TimeInput`, so todoinator's task dialog and
+schedules can leave naive's `NTimePicker` (its panel was inert inside a v2
+`Modal`).
+
+### Added
+
+- v2 `TimeInput`: the browser's own time field in a v2 control.
+  `v-model` "HH:mm" or null, `step` in minutes, `min`, `max`, `clearable`,
+  `disabled`, `readonly`; named by its `Field`, usable inside a `Modal`.
+
+### Migrating
+
+- `NTimePicker` with `format="HH:mm"`: a v2 `TimeInput` with `v-model`.
+  The model is the "HH:mm" text, not naive's timestamp: convert where the
+  application kept milliseconds. The field's 12- or 24-hour display is the
+  browser's.
+
 ## 2.63.0 — 2026-12-04
 
 A minor release: a v2 `ColorInput`, so cheatinator's marker editor can be a
