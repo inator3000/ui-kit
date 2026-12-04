@@ -104,6 +104,14 @@ test('a press that moves a null slider sets its value once; a right-click or a d
   await page.mouse.click(thumbX(box, 0.8), box.y + box.height / 2)
   assert.equal((await values(page)).volume, 80)
   assert.equal(await page.evaluate(() => window.emits.volume), 1, 'one value for one press')
+  // That press is over: when the page sets the slider back to no value, a
+  // drag from the empty page let go over it is still not a press on it.
+  await page.evaluate(() => { window.values.volume = null })
+  await page.mouse.move(box.x + box.width + 60, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(thumbX(box, 0.5), box.y + box.height / 2, { steps: 4 })
+  await page.mouse.up()
+  assert.equal((await values(page)).volume, null, 'a drag from outside after a press that set a value')
   page = await open()
   box = await page.locator('#volume').boundingBox()
   const middle = { x: thumbX(box, 0.5), y: box.y + box.height / 2 }
