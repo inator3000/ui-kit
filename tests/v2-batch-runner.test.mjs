@@ -1,13 +1,14 @@
 import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { accessibleName, button, closeDom, loadModule, mount, settle } from './support/dom.mjs'
+import { withClipboard } from './support/clipboard.mjs'
 
 // v2's BatchRunner (2.61.0) on v2 controls: how many are picked, the action
 // (a named, filterable ComboBox; the root's naive groups become headings),
 // Run only with an action and a selection, Cancel while it runs, the
 // progress and the last outcome. Its result helpers and select-by-login
 // dialog are batch-runner-toasts.test.mjs, shared with the root's.
-const { BatchRunner } = await loadModule('/dist/v2.js')
+const { BatchRunner, Toaster, clearToasts, toasts } = await loadModule('/dist/v2.js')
 const { h, ref } = await import('vue')
 after(closeDom)
 
@@ -106,4 +107,33 @@ test('Run needs an action and a selection; while running it is Cancel and the pr
   assert.match(runner().textContent, /0 ok/)
   assert.match(runner().textContent, /1 failed/)
   assert.match(runner().querySelector('.ik-batch-runner__last').textContent, /bob\s*Banned/)
+})
+
+// Without the clipboard API (a plain-HTTP LAN origin, steaminator's), Copy
+// failed falls back to the document's copy command and says it copied only
+// when that worked.
+test('Copy failed without the clipboard API falls back to the copy command, and says so only when it worked', async () => {
+  const results = [{ account_id: 2, login: 'bob', type: 'fail' }, { account_id: 3, login: 'ann', type: 'fail' }]
+  const had = Object.getOwnPropertyDescriptor(document, 'execCommand')
+  for (const works of [true, false]) {
+    clearToasts()
+    const copied = []
+    Object.defineProperty(document, 'execCommand', {
+      configurable: true,
+      value: (command) => { copied.push([command, document.querySelector('textarea[readonly]')?.value]); return works },
+    })
+    mounted = mount({ render: () => [h(Toaster), h(BatchRunner, { items, actions, selected: [], action: null, results, progress: { current: 2, total: 2, succeeded: 0, failed: 2 } })] })
+    await settle()
+    await withClipboard(async () => {
+      button('Copy failed').click()
+      await settle()
+    }, { refuse: true })
+    assert.deepEqual(copied, [['copy', 'ann\nbob']], 'the logins, through the copy command')
+    assert.deepEqual(toasts.map(t => [t.tone, t.text]), [works ? ['success', 'Failed logins (2) copied'] : ['error', 'Copy failed']])
+    assert.equal(document.querySelector('textarea[readonly]'), null, 'the helper field is gone')
+    mounted.unmount()
+    mounted = undefined
+  }
+  if (had) Object.defineProperty(document, 'execCommand', had)
+  else delete document.execCommand
 })

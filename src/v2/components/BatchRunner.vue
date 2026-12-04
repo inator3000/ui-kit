@@ -287,6 +287,30 @@ async function applySelectByLogin() {
   }
 }
 
+// The clipboard API needs a secure origin; an application served over plain
+// HTTP on a LAN (steaminator) has none, so the copy falls back to the
+// document's own copy command, and says it worked only when it did.
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const area = document.createElement('textarea')
+    area.value = text
+    area.setAttribute('readonly', '')
+    area.style.cssText = 'position: fixed; inset: 0 auto auto 0; opacity: 0'
+    document.body.append(area)
+    area.select()
+    try {
+      return document.execCommand('copy')
+    } catch {
+      return false
+    } finally {
+      area.remove()
+    }
+  }
+}
+
 async function copyFailedLogins() {
   const logins = props.results
     .filter(result => result.type === 'fail')
@@ -297,12 +321,8 @@ async function copyFailedLogins() {
     toast.info('No failed results')
     return
   }
-  try {
-    await navigator.clipboard.writeText(logins.join('\n'))
-    toast.success(`Failed logins (${logins.length}) copied`)
-  } catch {
-    toast.error('Copy failed')
-  }
+  if (await copyText(logins.join('\n'))) toast.success(`Failed logins (${logins.length}) copied`)
+  else toast.error('Copy failed')
 }
 
 function selectFromResults(type: 'success' | 'fail') {
@@ -320,10 +340,18 @@ function selectFromResults(type: 'success' | 'fail') {
 </script>
 
 <style>
+/* A card of its own, as the root's runner was: the v2 card's frame,
+   corners and surface, its parts 12px apart inside a 12px × 16px inset. */
 .ik-batch-runner {
   display: grid;
   gap: 12px;
+  box-sizing: border-box;
   min-width: 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border, #2a2a2e);
+  border-radius: 14px;
+  background: var(--color-surface-1, #18181c);
+  color: var(--color-text);
 }
 
 .ik-batch-runner__toolbar {

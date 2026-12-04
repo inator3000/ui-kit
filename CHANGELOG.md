@@ -13,7 +13,9 @@ and mailinator.
   `BatchRunnerResult`, `batchRunnerOptions`): the root's runner on v2
   controls. The same props, events, `#selection-actions` and toasts; the
   action a filterable `ComboBox`, the concurrency a stepper `NumberInput`,
-  the progress a v2 `Progress`, Select by login a v2 `Modal`.
+  the progress a v2 `Progress`, Select by login a v2 `Modal`. A card of its
+  own, as the root's. Copy failed falls back to the copy command without
+  the clipboard API (plain HTTP) and says it copied only when it did.
 
 ### Migrating
 

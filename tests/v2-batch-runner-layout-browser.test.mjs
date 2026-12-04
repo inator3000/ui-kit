@@ -27,8 +27,24 @@ const measure = page => page.evaluate(() => {
       return box(row).right - Math.max(...sameLine.map(b => b.right))
     })(),
     rowWidth: box(runner.querySelector('.ik-batch-runner__execution')).width,
-    frameWidth: box(document.querySelector('#frame')).width,
+    // The runner's content box: its width less its frame and inset.
+    contentWidth: (() => { const st = getComputedStyle(runner); return runner.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) })(),
   }
+})
+
+test('it is a card of its own, as the root\'s runner was, its parts inside the inset', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-batch-runner-page.mjs', { viewport: { width: 1280, height: 800 } })
+  const frame = await page.evaluate(() => {
+    const runner = document.querySelector('.ik-batch-runner')
+    const s = getComputedStyle(runner)
+    const box = runner.getBoundingClientRect()
+    const chip = runner.querySelector('.ik-chip').getBoundingClientRect()
+    return { border: `${s.borderTopWidth} ${s.borderTopStyle}`, radius: s.borderTopLeftRadius, background: s.backgroundColor, left: chip.left - box.left, top: chip.top - box.top }
+  })
+  assert.equal(frame.border, '1px solid')
+  assert.equal(frame.radius, '14px')
+  assert.notEqual(frame.background, 'rgba(0, 0, 0, 0)', 'on the card surface')
+  assert.ok(frame.left >= 16 && frame.top >= 12, `its parts inside the inset: ${frame.left}, ${frame.top}`)
 })
 
 test('on a desktop the toolbar is one row', { skip }, async () => {
@@ -45,7 +61,7 @@ for (const width of [390, 360]) {
     const m = await measure(page)
     assert.equal(m.pageOverflow, 0, 'no sideways scroll')
     assert.deepEqual(m.outside, [], 'no control past the frame')
-    assert.ok(m.rowWidth >= m.frameWidth - 24 - 1, `the controls take the whole width: ${m.rowWidth} of ${m.frameWidth}`)
+    assert.ok(m.rowWidth >= m.contentWidth - 1, `the controls take the card's whole width: ${m.rowWidth} of ${m.contentWidth}`)
     assert.ok(m.actionLineSlack < 1, `the action field fills its line: ${m.actionLineSlack}px left`)
   })
 }
