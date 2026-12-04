@@ -45,6 +45,12 @@ test('it is a card of its own, as the root\'s runner was, its parts inside the i
   assert.equal(frame.radius, '14px')
   assert.notEqual(frame.background, 'rgba(0, 0, 0, 0)', 'on the card surface')
   assert.ok(frame.left >= 16 && frame.top >= 12, `its parts inside the inset: ${frame.left}, ${frame.top}`)
+  // A view that sets the card tokens sets the runner's frame too.
+  const tinted = await page.evaluate(() => {
+    const s = getComputedStyle(document.querySelector('#tinted .ik-batch-runner'))
+    return [s.backgroundColor, s.borderTopLeftRadius, s.borderTopColor]
+  })
+  assert.deepEqual(tinted, ['rgb(40, 20, 60)', '6px', 'rgb(200, 0, 0)'])
 })
 
 test('on a desktop the toolbar is one row', { skip }, async () => {

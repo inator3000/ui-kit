@@ -341,16 +341,17 @@ function selectFromResults(type: 'success' | 'fail') {
 
 <style>
 /* A card of its own, as the root's runner was: the v2 card's frame,
-   corners and surface, its parts 12px apart inside a 12px × 16px inset. */
+   corners and surface (its tokens, so a view that sets them sets this too),
+   its parts 12px apart inside a 12px × 16px inset. */
 .ik-batch-runner {
   display: grid;
   gap: 12px;
   box-sizing: border-box;
   min-width: 0;
   padding: 12px 16px;
-  border: 1px solid var(--color-border, #2a2a2e);
-  border-radius: 14px;
-  background: var(--color-surface-1, #18181c);
+  border: 1px solid var(--ik-card-border, var(--color-border, #2a2a2e));
+  border-radius: var(--ik-card-radius, 14px);
+  background: var(--ik-card-background, var(--color-surface-1, #18181c));
   color: var(--color-text);
 }
 

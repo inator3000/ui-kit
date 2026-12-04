@@ -12,6 +12,8 @@ const results = [
   { account_id: 1, login: items[0].login, type: 'success' },
   { account_id: 2, login: items[1].login, type: 'fail', error: 'Steam Guard code was rejected by the server' },
 ]
+// A second runner in a view that sets the card tokens (its own surface).
+const tinted = '--ik-card-background: rgb(40, 20, 60); --ik-card-radius: 6px; --ik-card-border: rgb(200, 0, 0)'
 createApp({
   render: () => h('div', { id: 'frame', style: 'padding: 12px; box-sizing: border-box' }, [
     h(BatchRunner, {
@@ -28,5 +30,6 @@ createApp({
       progress: { current: 2, total: 3, succeeded: 1, failed: 1 },
       lastResult: results[1],
     }, { 'selection-actions': () => h(Button, { size: 'small', variant: 'quiet' }, () => 'Select all') }),
+    h('div', { id: 'tinted', style: tinted }, h(BatchRunner, { items, selected: [], action: null, actions: [] })),
   ]),
 }).mount('#app')

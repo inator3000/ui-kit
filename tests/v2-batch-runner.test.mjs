@@ -134,6 +134,23 @@ test('Copy failed without the clipboard API falls back to the copy command, and 
     mounted.unmount()
     mounted = undefined
   }
+  // No clipboard API at all (not only a refused write): the same fallback.
+  clearToasts()
+  const copied = []
+  Object.defineProperty(document, 'execCommand', { configurable: true, value: (command) => { copied.push([command, document.querySelector('textarea[readonly]')?.value]); return true } })
+  const clipboard = Object.getOwnPropertyDescriptor(globalThis.navigator, 'clipboard')
+  Object.defineProperty(globalThis.navigator, 'clipboard', { configurable: true, value: undefined })
+  try {
+    mounted = mount({ render: () => [h(Toaster), h(BatchRunner, { items, actions, selected: [], action: null, results, progress: { current: 2, total: 2, succeeded: 0, failed: 2 } })] })
+    await settle()
+    button('Copy failed').click()
+    await settle()
+    assert.deepEqual(copied, [['copy', 'ann\nbob']], 'without navigator.clipboard')
+    assert.deepEqual(toasts.map(t => [t.tone, t.text]), [['success', 'Failed logins (2) copied']])
+  } finally {
+    if (clipboard) Object.defineProperty(globalThis.navigator, 'clipboard', clipboard)
+    else delete globalThis.navigator.clipboard
+  }
   if (had) Object.defineProperty(document, 'execCommand', had)
   else delete document.execCommand
 })
