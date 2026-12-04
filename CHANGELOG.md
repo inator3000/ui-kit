@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 2.57.0 — 2026-12-04
+
+A minor release: the root's relative time, eyebrow, single-flight action and
+remembered range, from `@inator/ui-kit/v2`, so an application can leave the
+root entry without them (nine applications import `TimeAgo` or
+`useAsyncAction` from the root, six `Eyebrow`).
+
+### Added
+
+- `TimeAgo` in v2: the root's relative time ("3h ago", "in 2d") with the
+  same props, on a native `<time>` whose `datetime` is the moment and whose
+  `title` (the browser's tooltip) is the full date and time with seconds in
+  the page's format. `muted` is the muted colour at 13px. No naive tooltip.
+- `Eyebrow` in v2: the small spaced capitals over a heading or a figure, the
+  same props (`as`, `tone`) and look, on `ik-eyebrow`.
+- `useAsyncAction` (+ `AsyncActionHandler`, `AsyncActionRunner`,
+  `AsyncActionState`), `timeAgo`, `useNowTick`, `useRangePicker`,
+  `rangeOption` (+ `RangeOption`, `RangePickerSource`, `RangePickerState`)
+  from v2: moved under `src/v2/composables/` unchanged; the root re-exports
+  them, so both layers share one clock.
+
+### Migrating
+
+- `useAsyncAction`, `timeAgo`, `useNowTick`, `useRangePicker` and their
+  types: import them from `@inator/ui-kit/v2`. Nothing else changes.
+- `TimeAgo`: import it from `@inator/ui-kit/v2`, the same props. The
+  tooltip is the browser's own `title` (after its usual delay) instead of
+  naive's popover; the words, the placeholder and the muted look are the
+  same.
+- `Eyebrow`: import it from `@inator/ui-kit/v2`, the same props and look.
+  A style that targeted `.inator-eyebrow` targets `.ik-eyebrow`.
+
 ## 2.56.1 — 2026-12-04
 
 A patch release: a phone tab's label keeps clear of its pill.

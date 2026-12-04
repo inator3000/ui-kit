@@ -216,6 +216,8 @@ export { default as ActionMenu } from './components/ActionMenu.vue'
 export type { ActionMenuOption, ActionMenuItem, ActionMenuDivider, ActionMenuGroup } from './components/actionMenu'
 export { default as DashboardHeader } from './components/DashboardHeader.vue'
 export { default as MetricCard } from './components/MetricCard.vue'
+export { default as Eyebrow } from './components/Eyebrow.vue'
+export { default as TimeAgo } from './components/TimeAgo.vue'
 export { default as MetricGrid } from './components/MetricGrid.vue'
 export { default as RankedBarRow } from './components/RankedBarRow.vue'
 export type { MetricTone, MetricValueSize } from './components/metric'
@@ -551,6 +553,12 @@ export type {
 } from './composables/useCursorPager'
 export { usePolling } from './composables/usePolling'
 export type { Polling, PollingOptions } from './composables/usePolling'
+export { useAsyncAction } from './composables/useAsyncAction'
+export type { AsyncActionHandler, AsyncActionRunner, AsyncActionState } from './composables/useAsyncAction'
+export { useNowTick } from './composables/useNowTick'
+export { timeAgo } from './composables/useTimeAgo'
+export { rangeOption, useRangePicker } from './composables/useRangePicker'
+export type { RangeOption, RangePickerSource, RangePickerState } from './composables/useRangePicker'
 export {
   REORDER_DEAD_ZONE_PX,
   REORDER_DURATION_MS,
