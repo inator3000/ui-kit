@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 2.63.0 — 2026-12-04
+
+A minor release: a v2 `ColorInput`, so cheatinator's marker editor can be a
+v2 `Modal` (naive's colour picker was inert inside one).
+
+### Added
+
+- v2 `ColorInput`: a colour as "#rrggbb" or null. A swatch that is the
+  browser's own colour picker, usable inside a `Modal`, and the code typed
+  beside it (short or long, any case, taken once whole). `clearable`,
+  `pickerLabel`, `clearLabel`, `placeholder`, `disabled`.
+
+### Migrating
+
+- `NColorPicker` with `:show-alpha="false"`, `:modes="['hex']"` and
+  `clearable`: a v2 `ColorInput` with `v-model` and `clearable`, in its
+  `Field`. The picker is the browser's (its own look on each system), not
+  naive's panel.
+
 ## 2.62.0 — 2026-12-04
 
 A minor release: a v2 `ActionMenu` trigger with a chevron after its words,

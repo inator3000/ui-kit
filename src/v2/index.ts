@@ -79,6 +79,7 @@ export {
 export { default as FilterToolbar } from './components/FilterToolbar.vue'
 export { default as FilterButton } from './components/FilterButton.vue'
 export { default as Slider } from './components/Slider.vue'
+export { default as ColorInput } from './components/ColorInput.vue'
 export type { SliderMark } from './components/slider'
 export { default as BatchRunner } from './components/BatchRunner.vue'
 export { batchRunnerOptions } from './components/batchRunner'
