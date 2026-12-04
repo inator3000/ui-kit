@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 2.61.0 — 2026-12-04
+
+A minor release: v2's `BatchRunner`, for the account lists of steaminator
+and mailinator.
+
+### Added
+
+- v2 `BatchRunner` (+ `BatchRunnerAction`, `BatchRunnerProgress`,
+  `BatchRunnerResult`, `batchRunnerOptions`): the root's runner on v2
+  controls. The same props, events, `#selection-actions` and toasts; the
+  action a filterable `ComboBox`, the concurrency a stepper `NumberInput`,
+  the progress a v2 `Progress`, Select by login a v2 `Modal`.
+
+### Migrating
+
+- `BatchRunner`: import it from `@inator/ui-kit/v2`, the same bindings.
+  `actions` may stay in naive's shape (a group `{ type: 'group', label,
+  children }` becomes a heading in the list) or move to v2 `SelectOption`s
+  with `group`. The types `AccountBatchResult`, `BatchRunnerProgress` and
+  `BatchRunnerActionOption` are `BatchRunnerResult`, `BatchRunnerProgress`
+  and `BatchRunnerAction` from v2. Visible: v2 controls and look (a
+  ComboBox for the action, v2 buttons, the v2 progress bar).
+
 ## 2.60.0 — 2026-12-04
 
 A minor release: a v2 `Slider`, so movieinator's rating control can leave
