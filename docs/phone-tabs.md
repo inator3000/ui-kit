@@ -93,8 +93,13 @@ Sign out in More asks first (the kit's confirm sheet). The words are props: `sig
   9px less than its 24px, and their press, current-page and focus pills 3px further in on one
   3px less.
 
-The bar hides while the on-screen keyboard is up. Labels shrink together to fit their slots, so
-"Maintenance" stays whole at 360px. Page changes fade in (`PageShell`), except with reduced motion.
+The bar hides while the on-screen keyboard is up. Every label keeps `--ik-app-tabs-label-pad`
+clear on both sides inside its slot and the current tab's pill (10px floating, clear of the pill's
+curve; 4px docked; 2.56.1). The slots are equal while every label fits its share; a longer label
+("Maintenance") widens its own slot, and so its pill, and the others share the rest. Only when the
+labels cannot all fit (a 320px phone with the phone's text scaling up) do they shrink, every one by
+the same ratio, down to 9px, past which they end in an ellipsis inside their padding. An icon (44px)
+or the centre "+" is a slot's least. Page changes fade in (`PageShell`), except with reduced motion.
 
 ## Desktop account menu
 

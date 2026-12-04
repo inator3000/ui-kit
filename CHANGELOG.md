@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 2.56.1 — 2026-12-04
+
+A patch release: a phone tab's label keeps clear of its pill.
+
+### Fixed
+
+- `AppTabBar` (the phone tab bar): a label no longer touches or crosses its
+  slot or the current tab's pill. On a 320–412px phone thinginator's
+  "Maintenance" (current, with a badge) filled its pill edge to edge, 1–3px
+  from it, and at 320px every label had shrunk to 9.2px. Each label now keeps
+  `--ik-app-tabs-label-pad` on both sides (10px floating, clear of the
+  pill's curve; 4px docked). The slots stay equal while every label fits its
+  share; a longer one widens its own slot and pill, the others sharing the
+  rest, so the labels keep their 10px at 320px. Only when they cannot all fit
+  (a phone's larger text) do they shrink, all by one ratio, to 9px at the
+  least, then end in an ellipsis inside their padding. An icon or the centre
+  "+" is a slot's least (44px for a tab). The bar fits again when its labels
+  change.
+
 ## 2.56.0 — 2026-12-03
 
 A minor release: one line of chips that scrolls rather than wraps, for

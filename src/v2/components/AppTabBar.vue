@@ -281,27 +281,77 @@ function placeIndicator() {
 }
 watch(() => [props.current, sheetOpen.value], () => nextTick(placeIndicator))
 
-// A phone's own text scaling (or a wider fallback font) can make a label
-// outgrow its equal slot: shrink every label by the one ratio that fits the
-// widest, so the row keeps one size and nothing runs past its tab.
+// Every label keeps `--ik-app-tabs-label-pad` clear on both sides inside its
+// slot, and so inside the current tab's pill, which is the slot. The slots
+// are equal while every label fits its share; a label that does not widens
+// its slot to the label and its padding ("Maintenance" next to "Lists"), and
+// the other slots share what is left. Only when all of them together do not
+// fit the bar (a narrow phone, the phone's own text scaling, a wider fallback
+// font) do the labels shrink, every one by the same ratio, so the row keeps
+// one size; under LABEL_FLOOR they stop shrinking and end in an ellipsis,
+// still inside their padding. An icon or the centre "+" is a slot's least.
+const LABEL_FLOOR = 9
+
+function textWidth(label: HTMLElement) {
+  const range = document.createRange()
+  range.selectNodeContents(label)
+  return Math.max(range.getBoundingClientRect().width, label.scrollWidth)
+}
+
 function fitLabels() {
-  const labels = bar.value ? [...bar.value.querySelectorAll<HTMLElement>('.ik-app-tabs__label')] : []
-  for (const label of labels) label.style.fontSize = ''
-  // A few passes: letter spacing and hinting do not scale exactly with the size.
-  for (let pass = 0; pass < 4; pass += 1) {
-    let ratio = 1
-    for (const label of labels) {
-      if (label.scrollWidth > label.clientWidth && label.clientWidth > 0) {
-        ratio = Math.min(ratio, label.clientWidth / label.scrollWidth)
-      }
+  const nav = bar.value
+  if (!nav) return
+  const tabs = [...nav.querySelectorAll<HTMLElement>('.ik-app-tabs__tab')]
+  const labels = tabs.map(tab => tab.querySelector<HTMLElement>('.ik-app-tabs__label'))
+  for (const tab of tabs) tab.style.minWidth = ''
+  for (const label of labels) if (label) label.style.fontSize = ''
+  const room = tabs.reduce((sum, tab) => sum + tab.getBoundingClientRect().width, 0)
+  const first = labels.find(label => !!label)
+  if (!room || !first) return
+  const pad = parseFloat(getComputedStyle(nav).getPropertyValue('--ik-app-tabs-label-pad')) || 0
+  const least = tabs.map((tab, i) => Math.max(0, ...[...tab.children]
+    .filter(child => child !== labels[i])
+    .map(child => (child as HTMLElement).offsetWidth)))
+  const needs = (scale: number, widths: number[]) => tabs.map((_, i) => Math.max(least[i]!,
+    labels[i] ? Math.ceil(widths[i]! * scale + 2 * pad) : 0))
+  const sum = (values: number[]) => values.reduce((total, value) => total + value, 0)
+  const base = parseFloat(getComputedStyle(first).fontSize)
+  let widths = labels.map(label => (label ? textWidth(label) : 0))
+  if (sum(needs(1, widths)) > room) {
+    // The largest shared ratio that fits; then a few passes, as letter
+    // spacing and hinting do not scale exactly with the size.
+    let low = Math.min(1, LABEL_FLOOR / base), high = 1
+    for (let step = 0; step < 12; step += 1) {
+      const mid = (low + high) / 2
+      if (sum(needs(mid, widths)) <= room) low = mid
+      else high = mid
     }
-    if (ratio >= 1) return
-    for (const label of labels) {
-      const size = parseFloat(getComputedStyle(label).fontSize)
-      label.style.fontSize = `${Math.floor(size * ratio * 0.97 * 10) / 10}px`
+    let size = Math.max(LABEL_FLOOR, Math.floor(base * low * 10) / 10)
+    for (let pass = 0; pass < 6; pass += 1) {
+      for (const label of labels) if (label) label.style.fontSize = `${size}px`
+      widths = labels.map(label => (label ? textWidth(label) : 0))
+      if (size <= LABEL_FLOOR || sum(needs(1, widths)) <= room) break
+      size = Math.max(LABEL_FLOOR, Math.round((size - 0.1) * 10) / 10)
     }
   }
+  const wanted = needs(1, widths)
+  // At the floor and still too wide: the slots give up what their labels
+  // ask past their icons, each its share, and the labels end in an ellipsis
+  // inside their padding.
+  const over = sum(wanted) - room
+  const spare = sum(wanted.map((want, i) => want - least[i]!))
+  const keep = over > 0 && spare > 0 ? Math.max(0, 1 - over / spare) : 1
+  tabs.forEach((tab, i) => {
+    const width = least[i]! + (wanted[i]! - least[i]!) * keep
+    tab.style.minWidth = `${Math.floor(width * 100) / 100}px`
+  })
 }
+
+// New labels (another language, another set of tabs) fit again.
+watch(() => [props.moreLabel, ...props.tabs.map(tab => tab.label)].join('\n'), () => nextTick(() => {
+  fitLabels()
+  placeIndicator()
+}))
 
 onMounted(() => {
   measureKeyboard()
@@ -347,6 +397,8 @@ defineExpose({ openSheet: () => { sheetOpen.value = true } })
 
 <style>
 .ik-app-tabs {
+  /* The least room either side of a label inside its slot (and its pill). */
+  --ik-app-tabs-label-pad: 4px;
   display: flex;
   flex: none;
   align-items: stretch;
@@ -412,7 +464,8 @@ defineExpose({ openSheet: () => { sheetOpen.value = true } })
 }
 
 .ik-app-tabs__label {
-  max-width: 100%;
+  box-sizing: border-box;
+  max-width: calc(100% - 2 * var(--ik-app-tabs-label-pad, 4px));
   overflow: hidden;
   font-size: 11px;
   font-weight: 500;
@@ -508,6 +561,8 @@ html[data-ik-tabs-floating] {
 }
 
 .ik-app-tabs.ik-app-tabs--floating {
+  /* Clear of the pill's 24px curve at the label's baseline, with air. */
+  --ik-app-tabs-label-pad: 10px;
   position: absolute;
   right: calc(var(--ik-app-tabs-inset, 20px) + env(safe-area-inset-right, 0px));
   bottom: max(10px, calc(var(--ik-app-safe-bottom, env(safe-area-inset-bottom, 0px)) - 6px));
@@ -524,7 +579,7 @@ html[data-ik-tabs-floating] {
 }
 
 .ik-app-tabs--floating .ik-app-tabs__tab {
-  /* Equal slots, as Telegram's. */
+  /* Equal slots, as Telegram's, while every label fits its share (fitLabels). */
   flex: 1 1 0;
   height: 48px;
   border-radius: 24px;
@@ -577,7 +632,6 @@ html[data-ik-tabs-floating] {
   background: transparent;
 }
 
-/* "Maintenance" whole in a 67px slot (a 360px phone). */
 .ik-app-tabs--floating .ik-app-tabs__label {
   font-size: 10px;
   font-weight: 600;
