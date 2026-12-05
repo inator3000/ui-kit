@@ -115,17 +115,28 @@ export function useMeasurementRange(options: UseMeasurementRangeOptions) {
     })
   }
 
-  function updateCustomStart(event: Event) {
-    customPickerStart.value = (event.target as HTMLInputElement).value || null
+  // By value (a v2 DateInput's model) or by a native date input's event.
+  function setCustomStart(value: string | null) {
+    customPickerStart.value = value || null
     commitCustomRange()
+  }
+
+  function setCustomEnd(value: string | null) {
+    customPickerEnd.value = value || null
+    commitCustomRange()
+  }
+
+  function updateCustomStart(event: Event) {
+    setCustomStart((event.target as HTMLInputElement).value)
   }
 
   function updateCustomEnd(event: Event) {
-    customPickerEnd.value = (event.target as HTMLInputElement).value || null
-    commitCustomRange()
+    setCustomEnd((event.target as HTMLInputElement).value)
   }
 
   return {
+    setCustomStart,
+    setCustomEnd,
     applyRange,
     chooseRangePreset,
     customPickerEnd,

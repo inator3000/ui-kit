@@ -5,18 +5,22 @@ All relational identifiers exposed by the shared measurement components use
 decimal precision, targets, and sort order remain numbers.
 
 ```ts
+import type { EntityId } from '@inator/ui-kit/api'
 import {
   MeasurementEventModal,
   MeasurementExplorer,
-  type EntityId,
   type MeasurementEventDraft,
   type MeasurementRepository,
-} from '@inator/ui-kit'
+} from '@inator/ui-kit/v2/measurements' // and '@inator/ui-kit/v2/measurements.css' once
 
 const selectedGroupId: EntityId | null = route.query.group_id?.toString() ?? null
 const selectedEventId: EntityId | null = route.query.event_id?.toString() ?? null
 const selectedDefinitionId: EntityId | null = route.query.definition_id?.toString() ?? null
 ```
+
+The v2 components (2.69.0, 2.70.0) take the same props and events as the
+root's (`@inator/ui-kit`, styles in `style/measurements.css`), which stay
+until the last application has moved.
 
 `MeasurementDefinition.id`, `MeasurementGroup.id`, `MeasurementEvent.id`,
 `MeasurementValue.id`, and every corresponding `*_id` are `EntityId`. Consumers

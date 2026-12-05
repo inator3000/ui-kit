@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 2.70.0 — 2026-12-05
+
+A minor release: the measurement explorer on v2, the second and last of
+the Measurement family (owner decision 2026-12-05), so healthinator and
+fitnessinator can leave the root's explorer and naive-ui with it.
+
+### Added
+
+- v2 `MeasurementExplorer` from `@inator/ui-kit/v2/measurements` (styles in
+  `v2/measurements.css`): the root's explorer with the same props, events
+  and model. Its naive parts are v2: the range a `SegmentedPicker` with two
+  `DateInput`s for a custom one, the actions `Button`s with the kit's
+  icons, a deletion asked in the kit's confirm dialog
+  (`useConfirmAction`), the whole history a wide `Modal`, a load in
+  progress the kit's `Loading` over the panel.
+- `useMeasurementRange` (the shared range model) also sets a custom range
+  by value: `setCustomStart`, `setCustomEnd`.
+
+### Migrating
+
+- `import { MeasurementExplorer } from '@inator/ui-kit/v2/measurements'`
+  with `@inator/ui-kit/v2/measurements.css`: the same bindings. A page with
+  no `AppScaffold` mounts a v2 `ConfirmHost` for the delete question
+  (without one it is the browser's `confirm()`). An application's own
+  rules on the root's `.measurement-*` classes move to `.ik-measurement-*`.
+  Visible changes: the range is the v2 segmented control and date fields,
+  Delete asks in a dialog instead of a popover by the button, View all opens
+  a dialog (a phone's sheet) instead of a side drawer, and the v2 buttons
+  and tokens throughout.
+- Then `style/measurements.css` and the root `MeasurementExplorer` /
+  `MeasurementEventModal` imports go; with them the last naive-ui of the
+  measurement pages.
+
 ## 2.69.0 — 2026-12-05
 
 A minor release: the first of the Measurement family on v2 (owner decision

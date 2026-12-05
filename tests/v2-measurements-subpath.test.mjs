@@ -29,7 +29,8 @@ test('v2.css, style.css and core.css leave the v2 measurement styles out; v2/mea
   assert.doesNotMatch(own, /\.ik-modal\b|\.ik-button\b|\.ik-control\b/)
 })
 
-test('the subpath\'s module exports the dialog', async () => {
+test('the subpath\'s module exports the dialog and the explorer', async () => {
   const module = await import(new URL(pkg.exports['./v2/measurements'].import, root))
   assert.equal(typeof module.MeasurementEventModal, 'object')
+  assert.equal(typeof module.MeasurementExplorer, 'object')
 })

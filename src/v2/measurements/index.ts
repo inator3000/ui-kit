@@ -4,6 +4,7 @@
 // draw it (healthinator's measurements, fitnessinator's body page), and the
 // others load none of it. Its parts are the v2 components (`v2.css`).
 export { default as MeasurementEventModal } from './MeasurementEventModal.vue'
+export { default as MeasurementExplorer } from './MeasurementExplorer.vue'
 export type {
   MeasurementDateRange,
   MeasurementDateRangePreset,
