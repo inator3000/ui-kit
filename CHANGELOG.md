@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 2.71.0 — 2026-12-05
+
+A minor release: a v2 `DataTable` column that gives way (ui-kit#434).
+
+### Added
+
+- `DataTableColumn` `fill`: the column takes what the other columns leave
+  of the box, and its cells end in "…" on one line (the whole text their
+  tooltip) instead of widening the table, so the table fits its box and
+  does not scroll sideways (mailinator's lists of a name, a chip and a row
+  menu on a phone). Without it the table keeps its own width, as before.
+
+### Migrating
+
+- mailinator's `.mail-list-table .ik-data-table__lead { width: 100% }` and
+  `.mail-list-key { width: 0; min-width: 100%; … }` (the workaround on the
+  kit's internal class): `fill: true` on the name column; drop both rules.
+
 ## 2.70.0 — 2026-12-05
 
 A minor release: the measurement explorer on v2, the second and last of

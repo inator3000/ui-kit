@@ -34,7 +34,7 @@
             :key="column.key"
             scope="col"
             class="ik-data-table__head"
-            :class="[{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__head--then': thenOf(column) !== undefined }, heldClass(at)]"
+            :class="[{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__head--then': thenOf(column) !== undefined, 'ik-data-table__head--fill': column.fill }, heldClass(at)]"
             :style="cellStyle(column, at)"
             :aria-sort="ariaSort(column)"
           >
@@ -72,11 +72,16 @@
             v-for="(column, at) in columns"
             :key="column.key"
             class="ik-data-table__cell"
-            :class="[{ 'ik-data-table__cell--end': column.align === 'end' }, heldClass(at)]"
+            :class="[{ 'ik-data-table__cell--end': column.align === 'end', 'ik-data-table__cell--fill': column.fill }, heldClass(at)]"
             :style="cellStyle(null, at)"
           >
+            <!-- A column that gives way: its content in a block of no width of its own, cut with "…". -->
+            <span v-if="column.fill" v-cut-title class="ik-data-table__fill">
+              <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
+              <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
+            </span>
             <!-- A pinned column's content is capped in a block of its own: a cell's max-width does nothing in a table. -->
-            <span v-if="at > 0 && at < wanted" class="ik-data-table__fit">
+            <span v-else-if="at > 0 && at < wanted" class="ik-data-table__fit">
               <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
               <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
             </span>
@@ -167,6 +172,7 @@
 // after it mounted hidden), so there is no `check()` to call.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
+import { vCutTitle } from '../cutTitle'
 import type { PageAutoLoadPager } from '../composables/usePageAutoLoad'
 import AutoLoadMore from './AutoLoadMore.vue'
 import Checkbox from './Checkbox.vue'
@@ -594,6 +600,23 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 </script>
 
 <style>
+/* A column that gives way (`fill`): it takes the box's spare width, and its
+   content, a block of no width of its own as wide as the cell, ends in "…"
+   on one line instead of widening the table. */
+.ik-data-table__head--fill,
+.ik-data-table__cell--fill {
+  width: 100%;
+}
+
+.ik-data-table__fill {
+  display: block;
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .ik-data-table {
   /* The check column's width, read by the first column held beside it. */
   --ik-data-table-check-width: 36px;

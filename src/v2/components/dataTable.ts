@@ -33,6 +33,13 @@ export interface DataTableColumn {
   align?: 'start' | 'end'
   /** The column's least width, a CSS length (`8rem`); the table scrolls sideways past the screen. */
   minWidth?: string
+  /**
+   * The column gives way (2.71.0, ui-kit#434): it takes what the other
+   * columns leave of the box, and its cells end in "…" on one line (whole
+   * in their tooltip) instead of widening the table, so a phone's list of a
+   * name, a chip and a row menu fits its card with no sideways scroll.
+   */
+  fill?: boolean
 }
 
 /** A cell's value counts as empty, shown as the table's `emptyMark`. */
