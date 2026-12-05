@@ -22,6 +22,16 @@ const read = page => page.evaluate(() => {
     scrolls: region.scrollWidth > region.clientWidth + 1,
     cut: name ? name.scrollWidth > name.clientWidth : null,
     nameText: name?.textContent.trim() ?? null,
+    nameWidth: name ? name.getBoundingClientRect().width : null,
+    // The Type column: its cell's content box and the chip in it.
+    typeSpare: (() => {
+      const chip = document.querySelector('.ik-data-table tbody tr .ik-chip')
+      const cell = chip?.closest('td')
+      if (!cell) return null
+      const style = getComputedStyle(cell)
+      const inner = cell.getBoundingClientRect().width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      return inner - chip.getBoundingClientRect().width
+    })(),
   }
 })
 
@@ -50,6 +60,26 @@ test('wide enough, a fill column shows the whole name; the other columns keep th
   const r = await read(page)
   assert.equal(r.cut, false)
   assert.equal(r.scrolls, false)
+  // The spare width went to the fill column: the Type cell is as wide as its chip.
+  assert.ok(r.typeSpare !== null && Math.abs(r.typeSpare) <= 1, `Type cell has ${r.typeSpare}px beside its chip`)
+  await page.close()
+})
+
+// Rei r1 on #438: with the other columns alone wider than the box the table
+// must scroll anyway, and the fill column collapsed to its padding, so the
+// row lost its name. It keeps a floor: its `minWidth`, else min(8rem, 40vw).
+test('other columns wider than the box: the table scrolls and the fill column keeps its floor', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-data-table-fill-page.mjs', { viewport: { width: 390, height: 800 } })
+  await page.evaluate(() => { window.state.note = true })
+  await page.waitForTimeout(200)
+  let r = await read(page)
+  assert.equal(r.scrolls, true, 'a wider row than the box still scrolls')
+  assert.ok(r.nameWidth >= 127, `the name keeps the default floor (8rem at 390px), got ${r.nameWidth}px`)
+  assert.equal(r.cut, true)
+  await page.evaluate(() => { window.state.minWidth = '10rem' })
+  await page.waitForTimeout(200)
+  r = await read(page)
+  assert.ok(r.nameWidth >= 159, `the name keeps its minWidth (10rem), got ${r.nameWidth}px`)
   await page.close()
 })
 

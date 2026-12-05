@@ -76,7 +76,7 @@
             :style="cellStyle(null, at)"
           >
             <!-- A column that gives way: its content in a block of no width of its own, cut with "…". -->
-            <span v-if="column.fill" v-cut-title class="ik-data-table__fill">
+            <span v-if="column.fill" v-cut-title class="ik-data-table__fill" :style="fillStyle(column)">
               <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
               <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
             </span>
@@ -553,6 +553,11 @@ function cellStyle(column: DataTableColumn | null, at: number): Record<string, s
   return Object.keys(style).length ? style : undefined
 }
 
+// A fill column's floor: its `minWidth`, else the stylesheet's default.
+function fillStyle(column: DataTableColumn): Record<string, string> | undefined {
+  return column.minWidth ? { '--ik-data-table-fill-floor': column.minWidth } : undefined
+}
+
 const frameStyle = computed(() => ({
   '--ik-data-table-bar-x': `${bars.value.x}px`,
   '--ik-data-table-bar-y': `${bars.value.y}px`,
@@ -602,7 +607,10 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 <style>
 /* A column that gives way (`fill`): it takes the box's spare width, and its
    content, a block of no width of its own as wide as the cell, ends in "…"
-   on one line instead of widening the table. */
+   on one line instead of widening the table. It gives way down to a floor
+   (the column's `minWidth`, else min(8rem, 40vw)): when the other columns
+   alone are wider than the box, the table scrolls sideways as before and the
+   fill column still shows enough of each row's name. */
 .ik-data-table__head--fill,
 .ik-data-table__cell--fill {
   width: 100%;
@@ -611,7 +619,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 .ik-data-table__fill {
   display: block;
   width: 0;
-  min-width: 100%;
+  min-width: max(100%, var(--ik-data-table-fill-floor, min(8rem, 40vw)));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

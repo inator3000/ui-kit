@@ -38,6 +38,9 @@ export interface DataTableColumn {
    * columns leave of the box, and its cells end in "…" on one line (whole
    * in their tooltip) instead of widening the table, so a phone's list of a
    * name, a chip and a row menu fits its card with no sideways scroll.
+   * It gives way down to a floor, its `minWidth` (else min(8rem, 40vw)):
+   * when the other columns alone are wider than the box, the table still
+   * scrolls sideways and this column keeps its floor.
    */
   fill?: boolean
 }

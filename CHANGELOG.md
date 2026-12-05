@@ -13,6 +13,10 @@ A minor release: a v2 `DataTable` column that gives way (ui-kit#434).
   tooltip) instead of widening the table, so the table fits its box and
   does not scroll sideways (mailinator's lists of a name, a chip and a row
   menu on a phone). Without it the table keeps its own width, as before.
+  It gives way down to a floor, the column's `minWidth` (else
+  `min(8rem, 40vw)`): only when the other columns fit does the sideways
+  scroll go; when they alone are wider than the box the table scrolls as
+  before and the fill column keeps its floor, so each row stays named.
 
 ### Migrating
 
