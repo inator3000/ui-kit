@@ -185,7 +185,7 @@ test('trigger: a click on it closes the open lightDismiss panel when the click m
   await page.click('#open-d')
   await settle(page)
   assert.equal((await state(page)).d, true, 'opened')
-  assert.notEqual(await page.evaluate(() => document.activeElement?.id), 'open-d', 'the click left no focus on the opener')
+  assert.notEqual((await state(page)).dClickFocus, 'open-d', 'the click left no focus on the opener')
   await page.click('#trigger-d', { position: { x: 2, y: 2 } })
   await settle(page)
   assert.equal((await state(page)).d, true, 'a press in the trigger, beside its button, is not outside')
@@ -204,6 +204,14 @@ test('trigger: a click on it closes the open lightDismiss panel when the click m
   await settle(page)
   assert.equal((await state(page)).d, false)
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'open-d', 'focus back on the trigger\'s button')
+  // Opened from the trigger's other button, which took the focus: the focus goes back to that one.
+  await page.focus('#more-d')
+  await page.keyboard.press('Enter')
+  await settle(page)
+  assert.equal((await state(page)).d, true)
+  await page.click('#panel-d .ik-floating-panel__close')
+  await settle(page)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'more-d', 'focus back on what had it in the trigger')
   // A trigger that is the button itself: toggled by its clicks, the focus back on it.
   await page.click('#open-e')
   await settle(page)

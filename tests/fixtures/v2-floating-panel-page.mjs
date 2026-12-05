@@ -4,7 +4,8 @@
 // C's `lightDismiss`, A's and B's phone mode, the presses on the surface.
 // D is a `lightDismiss` panel toggled by a button that a click does not
 // focus (as Safari and Firefox on macOS leave a clicked button), named to it
-// as its `trigger`. E's trigger is its button itself, which no click focuses.
+// as its `trigger` (`dClickFocus`: what had the focus as its button was
+// clicked). E's trigger is its button itself, which no click focuses.
 import { createApp, h, reactive, ref } from 'vue'
 import { Button, ComboBox, FloatingPanel, installInputModality } from '../../dist/v2.js'
 
@@ -12,7 +13,7 @@ import { Button, ComboBox, FloatingPanel, installInputModality } from '../../dis
 installInputModality()
 
 const state = reactive({
-  a: false, b: false, c: false, d: false, e: false,
+  a: false, b: false, c: false, d: false, e: false, dClickFocus: null,
   bPosition: null, bSize: null,
   phone: 'sheet', presses: 0, pick: null,
 })
@@ -28,7 +29,9 @@ createApp({
     h('button', { id: 'open-c', type: 'button', onClick: () => { state.c = true } }, 'Filters'),
     // A press here never moves the focus: the click alone toggles D.
     h('span', { id: 'trigger-d', ref: triggerD, style: 'display: inline-block; padding: 8px' }, [
-      h('button', { id: 'open-d', type: 'button', onMousedown: event => event.preventDefault(), onClick: () => { state.d = !state.d } }, 'Items'),
+      h('button', { id: 'open-d', type: 'button', onMousedown: event => event.preventDefault(), onClick: () => { state.dClickFocus = document.activeElement?.id ?? null; state.d = !state.d } }, 'Items'),
+      // A second button in the same trigger (an "options" chevron): taking the focus, it is the one given it back.
+      h('button', { id: 'more-d', type: 'button', onClick: () => { state.d = !state.d } }, 'More'),
     ]),
     h('button', { id: 'open-e', ref: triggerE, type: 'button', onMousedown: event => event.preventDefault(), onClick: () => { state.e = !state.e } }, 'Players'),
     h('div', { id: 'surface', ref: surface, style: 'position: relative; margin-top: 16px; width: 900px; height: 560px; background: #222' }, [
