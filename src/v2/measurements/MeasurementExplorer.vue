@@ -13,7 +13,6 @@
 // `AppScaffold` has one), the whole history a `Modal` (a phone's sheet),
 // and the loading state the kit's `Loading` over the panel.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import type { EntityId } from '../../types'
 import type {
   MeasurementDateRange,
   MeasurementDefinition,
@@ -23,18 +22,18 @@ import type {
   MeasurementMissingTarget,
   MeasurementRepository,
   MeasurementViewLinkPayload,
-} from '../../components/measurementTypes'
+} from './measurementTypes'
 import {
   canonicalMeasurementTimeZone,
   latestMeasurementSnapshot,
   measurementEventsInDateRange,
   measurementEventChartTimestamp,
   measurementEventsForGroup,
-} from '../../components/measurementModel'
-import { buildMeasurementChart } from '../../components/measurementChart'
-import { useMeasurementChartInteraction } from '../../components/measurementChartInteraction'
-import { measurementMemberComparison } from '../../components/measurementComparison'
-import { useMeasurementExplorerLayout } from '../../components/measurementExplorerLayout'
+} from './measurementModel'
+import { buildMeasurementChart } from './measurementChart'
+import { useMeasurementChartInteraction } from './measurementChartInteraction'
+import { measurementMemberComparison } from './measurementComparison'
+import { useMeasurementExplorerLayout } from './measurementExplorerLayout'
 import {
   buildMeasurementHistory,
   formatMeasurementValue,
@@ -46,8 +45,11 @@ import {
   measurementEventPrecisionLabel,
   measurementGroupSummary,
   visibleMeasurementEventValues,
-} from '../../components/measurementHistory'
-import { useMeasurementRange } from '../../components/measurementRange'
+} from './measurementHistory'
+import { useMeasurementRange } from './measurementRange'
+
+/** An entity's id (the root's `EntityId`; v2 says `string`). */
+type EntityId = string
 import Button from '../components/Button.vue'
 import DateInput from '../components/DateInput.vue'
 import Icon from '../components/Icon.vue'
@@ -1013,7 +1015,7 @@ async function requestDelete(event: MeasurementEvent) {
 .ik-measurement-history__view-all:focus-visible { border-radius: 7px; outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 60%, transparent); outline-offset: 2px; }
 .ik-measurement-history-drawer { display: grid; gap: 22px; }
 .ik-measurement-history-month { display: grid; gap: 6px; }
-.ik-measurement-history-month > header { position: sticky; top: 0; z-index: 1; padding: 5px 0 7px; color: var(--color-text-muted); background: var(--color-surface-1); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.ik-measurement-history-month > header { position: sticky; top: 0; z-index: 1; padding: 5px 0 7px; color: var(--color-text-muted); background: var(--color-surface-raised); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .ik-measurement-history__empty, .ik-measurement-repository-empty { color: var(--color-text-muted); padding: 32px; text-align: center; }
 .ik-measurement-explorer--compact { gap: 10px; }
 .ik-measurement-explorer--compact .ik-measurement-panel__header { min-height: 82px; padding: 13px 16px; }

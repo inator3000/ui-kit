@@ -149,6 +149,13 @@ test('View all opens the whole history in a dialog, by month, each row with its 
   await dialog.waitFor({ state: 'visible', timeout: 3000 })
   const months = await dialog.locator('.ik-measurement-history-month > header').allTextContents()
   assert.deepEqual(months.map(m => m.trim()), ['July 2026', 'June 2026'])
+  // A month's sticky header is painted as the dialog it sits in, not as a darker strip (Rei r1 on #437).
+  const paint = await dialog.locator('.ik-measurement-history-month > header').first().evaluate((header) => {
+    let under = header.parentElement
+    while (under && ['rgba(0, 0, 0, 0)', 'transparent'].includes(getComputedStyle(under).backgroundColor)) under = under.parentElement
+    return { header: getComputedStyle(header).backgroundColor, under: under && getComputedStyle(under).backgroundColor }
+  })
+  assert.equal(paint.header, paint.under)
   assert.equal(await dialog.getByRole('button', { name: 'Copy link to measurement event' }).count(), 2)
   // Every value, not the first four.
   assert.equal(await dialog.locator('.ik-measurement-history-row').first().locator('.ik-measurement-history-values > span').count(), 10)
