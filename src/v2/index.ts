@@ -18,6 +18,20 @@ export { default as Modal } from './components/Modal.vue'
 export { default as ModalFooter } from './components/ModalFooter.vue'
 export { default as FloatingPanel } from './components/FloatingPanel.vue'
 export type { FloatingPanelPhone, FloatingPanelPosition, FloatingPanelSize } from './components/floatingPanel'
+export { default as MeasurementEventModal } from './measurements/MeasurementEventModal.vue'
+export type {
+  MeasurementDateRange,
+  MeasurementDateRangePreset,
+  MeasurementDefinition,
+  MeasurementEvent,
+  MeasurementEventDraft,
+  MeasurementGroup,
+  MeasurementGroupMember,
+  MeasurementMissingTarget,
+  MeasurementRepository,
+  MeasurementValue,
+  MeasurementViewLinkPayload,
+} from '../components/measurementTypes'
 export { default as ConfirmDialog } from './components/ConfirmDialog.vue'
 export { default as ConfirmHost } from './components/ConfirmHost.vue'
 export { useConfirmAction } from './confirm'

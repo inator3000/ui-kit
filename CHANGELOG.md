@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 2.69.0 — 2026-12-05
+
+A minor release: the first of the Measurement family on v2 (owner decision
+2026-12-05: the measurement explorer moves into the kit as a shared v2
+module, for healthinator and fitnessinator), the dialog that logs an
+event.
+
+### Added
+
+- v2 `MeasurementEventModal` and the `Measurement*` types from `/v2`: the
+  root's "Log measurement event" on the v2 `Modal`, with the same props,
+  events and rules (a decimal comma read as a point, other text refused
+  under its field with Log disabled, optional parameters behind "Add more
+  parameters" unless the group's `entry_visible_optional_keys` names them,
+  a save in flight cannot be left). The group is a tab row of chips in a
+  `ScrollRow`; each value a `Field` + `TextInput` with its unit as the
+  suffix; the date and time a `DateInput` and a `TimeInput`.
+- `icons.body` (Lucide `person-standing`) and `icons.temperature`
+  (`thermometer`): the body-dimensions and temperature groups' icons.
+
+### Migrating
+
+- `import { MeasurementEventModal, type MeasurementRepository, … } from
+  '@inator/ui-kit/v2'` instead of the root: the same bindings. Visible
+  changes: the v2 dialog (title, fields, buttons), the group chips scroll
+  with a fade instead of ‹ › buttons, optional parameters say "Optional"
+  instead of a star on the required ones, and the date and the time are two
+  fields. Keep the root `MeasurementExplorer` until its v2 release.
+
 ## 2.68.0 — 2026-12-05
 
 A minor release: a v2 `FloatingPanel` (owner decision 2026-12-05), one

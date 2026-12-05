@@ -133,6 +133,7 @@ import {
   Paperclip,
   Pause,
   Pencil,
+  PersonStanding,
   Pin,
   PinOff,
   Play,
@@ -170,6 +171,7 @@ import {
   Tags,
   Telescope,
   TextCursorInput,
+  Thermometer,
   Ticket,
   Trash,
   TrendingUp,
@@ -677,6 +679,10 @@ export const icons = {
   telescope: glyph('telescope', Telescope),
   // A console, a command line.
   terminal: glyph('square-terminal', SquareTerminal),
+  // A body measured (its dimensions): a person standing (2.69.0, the measurement dialog).
+  body: glyph('person-standing', PersonStanding),
+  // A temperature taken.
+  temperature: glyph('thermometer', Thermometer),
   /* States */
   // Failed, refused: the other side of `success`.
   failed: glyph('circle-x', CircleX),

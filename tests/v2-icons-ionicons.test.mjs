@@ -20,7 +20,7 @@ afterEach(async () => {
 
 const NAV = ['map', 'photos', 'timeline', 'tree', 'pools']
 const CONTROLS = ['minus', 'collapse', 'maximize', 'minimize', 'external', 'share', 'copy', 'merge', 'pause', 'repeat', 'locate', 'doneAll', 'previous', 'addPerson', 'removePerson', 'import', 'live']
-const THINGS = ['time', 'attachment', 'folderOpen', 'chart', 'trend', 'records', 'newspaper', 'mic', 'heart', 'hearted', 'heartOff', 'favourited', 'heartRate', 'pulse', 'lab', 'medical', 'weight', 'workout', 'walk', 'bluetooth', 'chip', 'gauge', 'cash', 'building', 'earth', 'church', 'shield', 'night', 'telescope', 'terminal', 'failed', 'alert', 'blocked']
+const THINGS = ['time', 'attachment', 'folderOpen', 'chart', 'trend', 'records', 'newspaper', 'mic', 'heart', 'hearted', 'heartOff', 'favourited', 'heartRate', 'pulse', 'lab', 'medical', 'weight', 'workout', 'walk', 'bluetooth', 'chip', 'gauge', 'cash', 'building', 'earth', 'church', 'shield', 'night', 'telescope', 'terminal', 'failed', 'alert', 'blocked', 'body', 'temperature']
 // A new name that is another name's drawing by design.
 const SHARES = { copy: 'duplicate', duplicate: 'copy', addPerson: 'registration', time: 'timeline', timeline: 'time' }
 
