@@ -47,7 +47,11 @@
 // the bar takes its place, and its actions are what can be done then. A `Modal` is
 // a `<dialog>` on the top layer, so the button is under its backdrop and
 // inert while one is open: the root's `floatingHidden` is not ported, nor
-// `floatingCompact` and `collapseAfter`.
+// `collapseAfter`. `compact` is the root's `floatingCompact`: the phone's
+// button is folded to its icon from the start and stays so, for a page that
+// scrolls inside a list of its own (a live stream in a fixed-height pane)
+// rather than the page, whose scrolling it cannot see (ui-kit#223). The
+// desktop's button keeps its label.
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, onScopeDispose, ref, useSlots, watch } from 'vue'
 import type { RouteLocationRaw } from 'vue-router'
 import Button from './Button.vue'
@@ -57,17 +61,24 @@ import { PAGE_SHELL } from './pageShell'
 
 defineOptions({ inheritAttrs: false })
 
-withDefaults(defineProps<{
+const props = withDefaults(defineProps<{
   /** The words on the button, and its name when it has folded to its icon. */
   label: string
   disabled?: boolean
   loading?: boolean
   /** A link to this route with the action's look; inert while `disabled` or `loading`. */
   to?: RouteLocationRaw
+  /**
+   * On a phone, folded to its icon from the start, however far the page has
+   * scrolled (a page whose rows scroll in a pane of their own); needs an
+   * `#icon`. The desktop's button keeps its label.
+   */
+  compact?: boolean
 }>(), {
   disabled: false,
   loading: false,
   to: undefined,
+  compact: false,
 })
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 const slots = useSlots()
@@ -83,7 +94,7 @@ const FOLD_AFTER = 96
 const isPhone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 const anchor = ref<HTMLElement | null>(null)
 const scrolled = ref(false)
-const folded = computed(() => scrolled.value && !!slots.icon)
+const folded = computed(() => (props.compact || scrolled.value) && !!slots.icon)
 
 // The page scrolls in the window, or in a pane of the application's frame:
 // the nearest ancestor that scrolls, found from where the action stands.

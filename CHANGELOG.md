@@ -2,6 +2,63 @@
 
 ## Unreleased
 
+## 2.66.0 — 2026-12-05
+
+A minor release: three gaps the fleet's v2 migration reported (ui-kit#223,
+ui-kit#431, cookinator's change sheet).
+
+### Added
+
+- v2 `PageAction` `compact` (ui-kit#223; the root's `floatingCompact`): on
+  a phone the floating button is folded to its icon (a 42px square, named
+  and titled by its label) from the start, however far the page has
+  scrolled, for a page whose rows scroll in a pane of their own (a live
+  stream in a fixed-height list) and never the page. Needs an `#icon`; the
+  desktop's button keeps its label.
+- `useRowSelection` `locked` (ui-kit#431; the root `selectionColumn`'s
+  `disabled`): a ref or getter, true while a bulk action over the picked
+  rows runs. Nothing picks or lets go (`pick`, `pickAll` do nothing), a
+  `DataTable`'s check boxes, the header's too, are drawn disabled, and the
+  picks stay picked and counted: `allPicked` and `pickable` are as they
+  were, so the header box and a `SelectionBar` still say "all" (Clear, not
+  Select all). Returned as `locked`.
+
+### Fixed
+
+- v2 `ComboBox`: an option without a `group` after grouped ones was drawn
+  under the last group's heading, as one of its options. A line now ends
+  the group and the option stands under no heading; the arrows step over
+  the line. A group whose name comes again after another gets its heading
+  again without a duplicate key.
+
+### Migrating
+
+- netruninator's `FloatingActionButton` `floating-compact` (StreamView):
+  the page's v2 `PageAction` with `compact` and its `#icon`; drop the root
+  button and the page's `--ik-page-bottom: 84px` (a `PageShell` leaves the
+  floating button's room).
+- A list whose bulk action locked the check column with `canPick` (or the
+  root `selectionColumn`'s `disabled: () => busy`):
+  `useRowSelection(rows, rows, canPick, { locked: busy })`, the `canPick`
+  back to "no action applies to this row", and the `SelectionBar`'s
+  `:busy="busy"` as before.
+- An ungrouped option listed first to keep it out of a group (cookinator's
+  ChangeSheet "Something else"): it may go back to its place after the
+  groups.
+- naive `NTooltip` on a control (an icon button's name on hover): no v2
+  twin by design. A v2 control's tooltip is its native `title` (as v2's
+  own icon buttons, `CardAction` and the folded `PageAction` do): put the
+  words in `title` (and `aria-label` on an icon-only `Button`), drop
+  `NTooltip`. A tip on something that is not a control (a figure, a chip
+  with more to say), or one that must open on a touch screen: `InfoTip`
+  with the thing in `#trigger`. Neither covers a tooltip a touch screen
+  must not show: `title` never shows on touch.
+- naive `NVirtualList` (a long live buffer drawn as it scrolls): no v2
+  twin. It is unthemed and needs no `NConfigProvider`, so an application
+  may keep it while `createInatorTheme`, `NConfigProvider` and every other
+  naive import go; a `DataTable` with `loadMore` or `AutoLoadMore` is for a
+  paged list, not a stream of thousands of rows.
+
 ## 2.65.0 — 2026-12-04
 
 A minor release: the icons dashinator's free-page designer still drew with

@@ -24,6 +24,15 @@ export type RowSelectionOptions = {
   search?: MaybeRefOrGetter<unknown>
   /** @deprecated The words of `loadedOf` ("8 loaded of 214"); a bar with `matchAll` says "Select all 214" instead. */
   loadedOfText?: (loaded: number, total: number) => string
+  /**
+   * True while a bulk action over the picked rows runs (a ref, a computed or
+   * a getter): what is picked stays picked and counted, and nothing picks or
+   * lets go (`pick`, `pickAll` do nothing; a `DataTable`'s boxes are drawn
+   * disabled). Unlike `canPick`, which says no action applies to a row, it
+   * leaves `pickable` and `allPicked` as they were, so the header box and a
+   * `SelectionBar`'s Select all / Clear still say what is picked.
+   */
+  locked?: MaybeRefOrGetter<boolean | null | undefined>
 }
 
 /**
@@ -63,6 +72,7 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
   // all picked: what a new search keeps.
   let byHand = new Set<string>()
   const searchNow = () => (options.search === undefined ? undefined : toValue(options.search))
+  const locked = computed(() => !!toValue(options.locked))
 
   const pickable = computed(() => found.value.filter(canPick))
   const pickedItems = computed(() => found.value.filter(item => picked.value.has(item.id)))
@@ -108,7 +118,7 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
   }, { flush: 'sync' })
 
   function pick(item: T, on: boolean, range = false) {
-    if (!canPick(item)) return
+    if (locked.value || !canPick(item)) return
     const next = new Set(picked.value)
     const ids = shown.value.filter(canPick).map(one => one.id)
     const from = anchor ? ids.indexOf(anchor) : -1
@@ -126,6 +136,7 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
     picked.value = next
   }
   function pickAll(on: boolean) {
+    if (locked.value) return
     all.value = on && !!options.matchAll && partial.value
     excluded.value = new Set()
     picked.value = new Set(on ? pickable.value.map(item => item.id) : [])
@@ -153,6 +164,7 @@ export function useRowSelection<T extends { id: string }>(found: Readonly<Ref<T[
     count,
     allCount,
     scope,
+    locked,
   }
 }
 

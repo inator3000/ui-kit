@@ -101,6 +101,7 @@
     >
       <template v-for="(entry, index) in entries" :key="entry.key">
         <div v-if="entry.kind === 'group'" class="ik-popup__group ik-combo__group">{{ entry.label }}</div>
+        <div v-else-if="entry.kind === 'divider'" class="ik-combo__divider" aria-hidden="true" />
         <div
           v-else-if="entry.kind === 'option'"
           :id="optionId(index)"
@@ -173,6 +174,7 @@ defineOptions({ inheritAttrs: false })
 
 type Entry =
   | { kind: 'group'; key: string; label: string }
+  | { kind: 'divider'; key: string }
   | { kind: 'option'; key: string; option: SelectOption<T> }
   | { kind: 'create'; key: string; label: string }
 
@@ -337,7 +339,12 @@ const entries = computed<Entry[]>(() => {
   for (const option of shown) {
     if (option.group && option.group !== group) {
       group = option.group
-      out.push({ kind: 'group', key: `group:${group}`, label: group })
+      out.push({ kind: 'group', key: `group:${out.length}:${group}`, label: group })
+    } else if (!option.group && group !== undefined) {
+      // An option without a group after grouped ones is not the last
+      // group's: a line ends that group and an unheaded run starts.
+      group = undefined
+      out.push({ kind: 'divider', key: `divider:${out.length}` })
     }
     out.push({ kind: 'option', key: `option:${String(option.value)}`, option })
   }
@@ -349,7 +356,7 @@ const entries = computed<Entry[]>(() => {
 })
 const selectable = (index: number) => {
   const entry = entries.value[index]
-  return Boolean(entry && entry.kind !== 'group' && !(entry.kind === 'option' && entry.option.disabled))
+  return Boolean(entry && entry.kind !== 'group' && entry.kind !== 'divider' && !(entry.kind === 'option' && entry.option.disabled))
 }
 
 // Whether the control shows at all: inside the viewport and inside every
@@ -596,7 +603,7 @@ function onKeydown(event: KeyboardEvent) {
     case 'Enter': {
       if (!open.value) return
       const entry = entries.value[active.value]
-      if (!entry || entry.kind === 'group') return
+      if (!entry || entry.kind === 'group' || entry.kind === 'divider') return
       event.preventDefault()
       if (entry.kind === 'option') choose(entry.option)
       else create(entry.label)
@@ -855,6 +862,13 @@ defineExpose({ focus: () => input.value?.focus() })
 
 .ik-combo__list::backdrop {
   background: transparent;
+}
+
+/* The end of a group before options of none: the menu's line. */
+.ik-combo__divider {
+  height: 1px;
+  margin: 6px 4px;
+  background: var(--inator-popup-divider, rgba(255, 255, 255, .16));
 }
 
 

@@ -24,7 +24,7 @@
             <Checkbox
               :model-value="selection.allPicked.value"
               :indeterminate="selection.somePicked.value"
-              :disabled="!selection.pickable.value.length"
+              :disabled="!selection.pickable.value.length || !!selection.locked?.value"
               :aria-label="selectAllLabel"
               @update:model-value="selection.pickAll($event)"
             />
@@ -63,7 +63,7 @@
           <td v-if="selection" class="ik-data-table__check" @click.capture="shift = $event.shiftKey" @mousedown="$event.shiftKey && $event.preventDefault()">
             <Checkbox
               :model-value="selection.picked.value.has(idOf(row))"
-              :disabled="!selection.canPick(row)"
+              :disabled="!selection.canPick(row) || !!selection.locked?.value"
               :aria-label="`${pickLabel} ${nameOf(row)}`"
               @update:model-value="selection.pick(row, $event, shift)"
             />
