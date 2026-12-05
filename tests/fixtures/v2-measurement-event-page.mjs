@@ -3,7 +3,7 @@
 // `window.setShown(show, saving, groupId)` shows or hides it, saving or not, on
 // a group (weight by default); `window.submitted` lists the drafts it emitted.
 import { createApp, h, nextTick, reactive } from 'vue'
-import { MeasurementEventModal } from '../../dist/v2.js'
+import { MeasurementEventModal } from '../../dist/v2-measurements.js'
 
 const definition = {
   id: 'weight', key: 'weight', name: 'Weight', value_type: 'quantity', canonical_unit: 'kg', display_unit: 'kg',

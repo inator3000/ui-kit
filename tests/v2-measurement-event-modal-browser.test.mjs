@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openDistPage } from './support/browser.mjs'
 
 // The v2 "Log measurement event" (2.69.0; owner decision 2026-12-05: the
 // Measurement family moves into the kit's v2): the same dialog as the
@@ -13,7 +13,10 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 let page
 before(async () => {
   if (skip) return
-  page = await openPage('../fixtures/v2-measurement-event-page.mjs')
+  // As an application loads it: the kit's sheet and the subpath's own.
+  page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><link rel="stylesheet" href="v2-measurements.css"><body style="margin:0"><div id="app"></div>', {
+    entry: '../fixtures/v2-measurement-event-page.mjs',
+  })
 })
 after(closeBrowser)
 

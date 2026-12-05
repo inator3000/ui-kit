@@ -8,7 +8,9 @@ import { resolve } from 'path'
 // writes `core.css` (everything else) and `measurements.css` (only the
 // explorer and its event dialog) from two CSS-only passes; see
 // scripts/build-css-sheets.mjs.
-const MEASUREMENT_COMPONENTS = /[\\/]Measurement(Explorer|EventModal)\.vue$/
+// The root's two (src/components), not the v2 ones (src/v2/measurements, their own sheet).
+const MEASUREMENT_COMPONENTS = /[\\/]src[\\/]components[\\/]Measurement(Explorer|EventModal)\.vue$/
+const V2_MEASUREMENT_COMPONENTS = /[\\/]src[\\/]v2[\\/]measurements[\\/][^\\/]+\.vue$/
 const MEASUREMENT_ENTRY = 'virtual:inator-measurement-styles'
 const MEASUREMENT_STYLES = '\0inator-measurement-styles'
 const STUB = '\0inator-stub-component'
@@ -67,7 +69,10 @@ const cssSheets: Record<string, { entry: string, stub: (id: string) => boolean }
   // The clean layer's own sheet (src/v2); it is appended to index.css and
   // core.css as well, after the legacy rules, so a legacy composite that
   // takes a v2 primitive is styled in an application that loads only those.
-  'css-v2': { entry: resolve(__dirname, 'src/v2/index.ts'), stub: () => false },
+  'css-v2': { entry: resolve(__dirname, 'src/v2/index.ts'), stub: id => V2_MEASUREMENT_COMPONENTS.test(id) },
+  // @inator/ui-kit/v2/measurements' own sheet, v2-measurements.css: its
+  // components only (the v2 parts they are made of are in v2.css).
+  'css-v2-measurements': { entry: resolve(__dirname, 'src/v2/measurements/index.ts'), stub: id => !V2_MEASUREMENT_COMPONENTS.test(id) },
   // @inator/ui-kit/codes' own sheet, codes.css: its components only (the
   // kit's Button and Select it shows are in index.css and v2.css already).
   'css-codes': { entry: resolve(__dirname, 'src/codes/index.ts'), stub: id => !CODES_COMPONENTS.test(id) },
@@ -106,6 +111,7 @@ export default defineConfig(({ mode }) => {
         entry: {
           index: resolve(__dirname, 'src/index.ts'),
           v2: resolve(__dirname, 'src/v2/index.ts'),
+          'v2-measurements': resolve(__dirname, 'src/v2/measurements/index.ts'),
           api: resolve(__dirname, 'src/api/index.ts'),
           runtime: resolve(__dirname, 'src/runtime/index.ts'),
           vite: resolve(__dirname, 'src/vite/index.ts'),

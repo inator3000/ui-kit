@@ -11,7 +11,11 @@ event.
 
 ### Added
 
-- v2 `MeasurementEventModal` and the `Measurement*` types from `/v2`: the
+- `@inator/ui-kit/v2/measurements` (and its sheet,
+  `@inator/ui-kit/v2/measurements.css`): the v2 Measurement family, a
+  subpath and a sheet of their own as the root's `style/measurements.css`,
+  so `v2.css` carries none of it.
+- v2 `MeasurementEventModal` and the `Measurement*` types from it: the
   root's "Log measurement event" on the v2 `Modal`, with the same props,
   events and rules (a decimal comma read as a point, other text refused
   under its field with Log disabled, optional parameters behind "Add more
@@ -25,7 +29,9 @@ event.
 ### Migrating
 
 - `import { MeasurementEventModal, type MeasurementRepository, … } from
-  '@inator/ui-kit/v2'` instead of the root: the same bindings. Visible
+  '@inator/ui-kit/v2/measurements'` instead of the root, and
+  `import '@inator/ui-kit/v2/measurements.css'` once (beside `v2.css`)
+  instead of `style/measurements.css`: the same bindings. Visible
   changes: the v2 dialog (title, fields, buttons), the group chips scroll
   with a fade instead of ‹ › buttons, optional parameters say "Optional"
   instead of a star on the required ones, and the date and the time are two

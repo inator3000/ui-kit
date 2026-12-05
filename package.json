@@ -41,6 +41,11 @@
       "types": "./dist/v2/index.d.ts"
     },
     "./v2.css": "./dist/v2.css",
+    "./v2/measurements": {
+      "import": "./dist/v2-measurements.js",
+      "types": "./dist/v2/measurements/index.d.ts"
+    },
+    "./v2/measurements.css": "./dist/v2-measurements.css",
     "./code-editor": {
       "import": "./dist/code-editor.js",
       "types": "./dist/codeEditor/index.d.ts"
