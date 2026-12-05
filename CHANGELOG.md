@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 2.75.0 — 2026-12-05
+
+A minor release: a v2 `AutoComplete`, free text with suggestions
+(ui-kit#442; moneyinator's Merchant on naive `NAutoComplete` until now,
+which kept its transaction dialog off the v2 `Modal`).
+
+### Added
+
+- `AutoComplete` (+ `AutoCompleteOption`): `v-model` is the typed text;
+  `options` (strings or `{ label, value }`) list under it in the kit's
+  list panel on the top layer (it opens inside a v2 `Modal`); `search`
+  says each typed change; the arrows light a suggestion and Enter or a
+  press picks it (`update:modelValue` with its value, then
+  `select(value, option)`); Enter with none lit stays the form's. Escape
+  shuts the list only; leaving the field, a press outside or the field
+  scrolled out of sight shut it too. `loading` (`aria-busy`, a turning
+  mark), `clearable`, `placeholder`, `disabled`, `readonly`, `listLabel`.
+
+### Migrating
+
+- naive `<NAutoComplete v-model:value="form.merchant_name"
+  :options="merchantSuggestions" placeholder="free text"
+  @select="onMerchantSelect" />` → `<AutoComplete
+  v-model="form.merchant_name" :options="merchantSuggestions"
+  placeholder="free text" @select="onMerchantSelect" />` in its `Field`
+  (`select`'s first argument is the value, as naive's). The dialog around
+  it can then be a v2 `Modal`.
+
 ## 2.74.0 — 2026-12-05
 
 A minor release: v2 `DataTable` rows that open (ui-kit#444; steaminator's
