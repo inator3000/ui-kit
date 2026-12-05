@@ -415,3 +415,43 @@ test('SegmentedPicker: radios for the keyboard; arrows move the choice past a di
   assert.equal(value.value, 'gone', 'a disabled segment takes no click')
   assert.ok(document.querySelector('.ik-segments__option:last-child .ik-segments__dot'), 'a tone draws a dot')
 })
+
+// ui-kit#233 (fitnessinator's Default rest, healthinator's optional
+// Intensity: naive NInputNumber `clearable`): an × back to empty in one press.
+test('NumberInput clearable: an × while there is a number (0 too), one press back to null, focus kept; none while empty, disabled or read-only', async () => {
+  const value = ref(0)
+  const disabled = ref(false)
+  const readonly = ref(false)
+  mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, min: 0, max: 10, precision: 0, clearable: true, clearLabel: 'Clear intensity', disabled: disabled.value, readonly: readonly.value, 'aria-label': 'Intensity' }) })
+  await settle()
+  const input = document.querySelector('.ik-number input')
+  const clear = () => document.querySelector('.ik-number button[aria-label="Clear intensity"]')
+  assert.ok(clear(), 'an × for 0')
+  assert.equal(clear().getAttribute('tabindex'), '-1', 'out of the tab order, as the steppers')
+  clear().click()
+  await nextTick()
+  assert.equal(value.value, null)
+  assert.equal(input.value, '')
+  assert.equal(document.activeElement, input, 'the focus in the field')
+  assert.equal(clear(), null, 'no × while empty')
+  input.dispatchEvent(new window.Event('blur'))
+  await nextTick()
+  assert.equal(value.value, null, 'left empty: still null, not min')
+  value.value = 7
+  await nextTick()
+  assert.ok(clear(), 'an × for a number set by the page')
+  disabled.value = true
+  await nextTick()
+  assert.equal(clear(), null, 'none while disabled')
+  disabled.value = false
+  readonly.value = true
+  await nextTick()
+  assert.equal(clear(), null, 'none while read-only')
+})
+
+test('NumberInput without clearable has no ×', async () => {
+  const value = ref(3)
+  mounted = mount({ render: () => h(NumberInput, { modelValue: value.value, 'onUpdate:modelValue': v => { value.value = v }, 'aria-label': 'Rest' }) })
+  await settle()
+  assert.equal(document.querySelectorAll('.ik-number button').length, 0)
+})

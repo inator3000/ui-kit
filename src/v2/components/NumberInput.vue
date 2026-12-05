@@ -24,6 +24,16 @@
       @keydown="onKeydown"
     >
     <span v-if="suffix || slots.suffix" class="ik-control__affix ik-control__affix--suffix" aria-hidden="true"><slot name="suffix">{{ suffix }}</slot></span>
+    <button
+      v-if="clearable && text !== '' && !disabled && !readonly"
+      type="button"
+      class="ik-control__button ik-number__clear"
+      :aria-label="clearLabel"
+      tabindex="-1"
+      @click="clear"
+    >
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+    </button>
     <template v-if="stepper">
       <button type="button" class="ik-control__button" :disabled="disabled || readonly || atMin" :aria-label="decreaseLabel" tabindex="-1" @click="adjust(-1)">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
@@ -51,6 +61,8 @@
 // changing the number behind the person's back; steps and arrows still
 // stop at the bounds. In a `Field`, as a `TextInput`, the caption names the
 // input and the error describes it (`aria-invalid` while there is one).
+// `clearable` (2.73.0, ui-kit#233) adds an × while there is a number (0
+// included): one press back to empty, `null`, the focus left in the field.
 import { computed, inject, ref, useAttrs, useSlots, useTemplateRef, watch } from 'vue'
 import { splitAttrs } from '../attrs'
 import { parseNumber } from '../number'
@@ -77,6 +89,10 @@ const props = withDefaults(defineProps<{
   mono?: boolean
   /** Leaving the field brings a number past `min` or `max` back to it. `false`: kept as typed, for the form to say why. */
   clamp?: boolean
+  /** An × while there is a number: back to empty (`null`) in one press (2.73.0). */
+  clearable?: boolean
+  /** The ×'s name for a screen reader. */
+  clearLabel?: string
 }>(), {
   modelValue: null,
   min: Number.NEGATIVE_INFINITY,
@@ -93,6 +109,8 @@ const props = withDefaults(defineProps<{
   increaseLabel: 'Increase',
   mono: false,
   clamp: true,
+  clearable: false,
+  clearLabel: 'Clear',
 })
 const emit = defineEmits<{ 'update:modelValue': [value: number | null] }>()
 const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
@@ -195,6 +213,13 @@ function onInput(event: Event) {
   }
   text.value = box.value
   emit('update:modelValue', parseNumber(text.value))
+}
+
+// The ×: empty at once, the focus left in the field for the next number.
+function clear() {
+  text.value = ''
+  if (props.modelValue !== null) emit('update:modelValue', null)
+  input.value?.focus()
 }
 
 function commit() {

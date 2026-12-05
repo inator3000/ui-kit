@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 2.73.0 — 2026-12-05
+
+A minor release: v2 `NumberInput` `clearable` (ui-kit#233; owner decision
+2026-12-05 12:16 for fitnessinator's Default rest and healthinator's
+Intensity, the last naive `NInputNumber clearable`s).
+
+### Added
+
+- `NumberInput` `clearable`: an × while there is a number, 0 included (a
+  number typed but not yet left too), after the suffix and before the
+  steppers, out of the tab order as they are. One press empties the field
+  to `null` and leaves the focus in it; leaving it empty keeps `null`
+  (never `min`). No × while empty, disabled or read-only. `clearLabel`
+  names it ("Clear").
+
+### Migrating
+
+- naive `<NInputNumber v-model:value="rest" clearable :min="0" />` →
+  `<NumberInput v-model="rest" clearable :min="0" />` in its `Field`
+  (fitnessinator TemplateEditor Default rest; healthinator
+  MedicationEffectModal and MedicationLogModal Intensity, 0–10). Name the ×
+  with `clear-label` where "Clear" is not enough ("Clear intensity").
+
 ## 2.72.0 — 2026-12-05
 
 A minor release: a v2 toast that holds live content (owner decision
