@@ -119,3 +119,32 @@ test('a plain toast stays a plain line: no card, its ×', { skip }, async () => 
   assert.deepEqual(plain, { card: false, text: 'Saved', close: true })
   await page.evaluate(() => window.fixture.clearToasts())
 })
+
+// Rei r1 on #445: a wrapped text is fitted to its longest line; an update
+// that keeps its number of lines must fit it again (the column's resize
+// observer refits only when the lines change).
+test('update on a wrapping text fits it again to its new longest line, the same number of lines', { skip }, async () => {
+  await page.evaluate(() => {
+    window.fixture.clearToasts()
+    window.plain = window.fixture.showToast('error', 'Invite revoked, but the invite list could not be refreshed.', { duration: 0 })
+  })
+  await page.waitForTimeout(400)
+  const fit = () => page.evaluate(() => {
+    const text = document.querySelector('.ik-toast__text')
+    const range = document.createRange()
+    range.selectNodeContents(text)
+    const lines = [...range.getClientRects()]
+    const tops = new Set(lines.map(line => Math.round(line.top)))
+    const longest = Math.max(...lines.map(line => line.right)) - Math.min(...lines.map(line => line.left))
+    return { lines: tops.size, longest, box: text.getBoundingClientRect().width }
+  })
+  const first = await fit()
+  assert.equal(first.lines, 2, `two lines to start: ${JSON.stringify(first)}`)
+  await page.evaluate(() => window.plain.update({ text: 'Invite revoked, but the list of invites was not refreshed.' }))
+  await page.waitForTimeout(300)
+  const next = await fit()
+  assert.equal(next.lines, 2, `still two lines: ${JSON.stringify(next)}`)
+  assert.ok(Math.abs(next.longest - first.longest) > 4, `the longest line changed: ${JSON.stringify({ first, next })}`)
+  assert.ok(next.box - next.longest <= 2, `the box ends where the words do: ${JSON.stringify(next)}`)
+  await page.evaluate(() => window.fixture.clearToasts())
+})
