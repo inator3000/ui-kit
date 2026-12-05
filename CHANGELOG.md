@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 2.76.0 — 2026-12-05
+
+A minor release: `useDialog` is exported from `@inator/ui-kit/v2`.
+
+### Added
+
+- `useDialog` (and its `DialogOptions` type) is public. It is what every
+  kit dialog (`Modal`, `ConfirmDialog`, `PhotoViewer`, `SettingsDialog`, the
+  sheets) is built on, but an application that drew a dialog of its own
+  (healthinator's full-screen ECG viewer) could not reach it, and would have
+  had to copy it to get the dialog stack: the page inert and not
+  overscrolling, Escape and a backdrop click as `dismiss` (the owner
+  decides), a browser close while still wanted shown again, a kit dialog
+  opened from it standing over it, and the focus back on the opener.
+  Nothing changes for the kit's own dialogs.
+
 ## 2.75.0 — 2026-12-05
 
 A minor release: a v2 `AutoComplete`, free text with suggestions

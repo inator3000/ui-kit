@@ -251,6 +251,8 @@ export { useToast, showToast, dismissToast, updateToast, clearToasts, toasts, TO
 export type { Toast, ToastAction, ToastApi, ToastHandle, ToastOptions, ToastTone, ToastUpdate } from './toast'
 export { IK_MOBILE_BREAKPOINT } from './constants'
 export { useMediaQuery } from './composables/useMediaQuery'
+export { useDialog } from './composables/useDialog'
+export type { DialogOptions } from './composables/useDialog'
 export { installInputModality, MODALITY_ATTRIBUTE } from './modality'
 export { installSubmitShortcut, submitShortcutAction } from './submitShortcut'
 export type { InputModality } from './modality'
