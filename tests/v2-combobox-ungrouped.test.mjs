@@ -61,3 +61,15 @@ test('ungrouped options first, then groups: no line before the first heading', a
   await settle()
   assert.deepEqual(list(), ['Something else', '# Ingredients', 'Salt', '# Steps', 'Boil', 'Bake'])
 })
+
+test('creatable: what is typed after a group is under no heading either (Rei r1 on #432)', async () => {
+  mounted = mount({ render: () => h(ComboBox, { modelValue: null, options: options.slice(0, 3), creatable: true, 'aria-label': 'Change' }) })
+  await settle()
+  press()
+  await settle()
+  input().value = 'Bo'
+  input().dispatchEvent(new window.Event('input', { bubbles: true }))
+  await settle()
+  const rows = [...document.querySelector('.ik-combo__list').children].map(el => (el.classList.contains('ik-combo__divider') ? '---' : el.className.includes('group') ? 'group' : el.className.includes('create') ? 'create' : 'option'))
+  assert.deepEqual(rows.slice(-2), ['---', 'create'], rows.join(','))
+})

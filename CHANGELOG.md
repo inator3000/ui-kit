@@ -21,14 +21,16 @@ ui-kit#431, cookinator's change sheet).
   `DataTable`'s check boxes, the header's too, are drawn disabled, and the
   picks stay picked and counted: `allPicked` and `pickable` are as they
   were, so the header box and a `SelectionBar` still say "all" (Clear, not
-  Select all). Returned as `locked`.
+  Select all). Returned as `locked`. A settings list's selection mode
+  (`useSelectionMode`) stays as it is meanwhile: Select, Done and Esc
+  neither leave it nor drop the picks.
 
 ### Fixed
 
 - v2 `ComboBox`: an option without a `group` after grouped ones was drawn
   under the last group's heading, as one of its options. A line now ends
   the group and the option stands under no heading; the arrows step over
-  the line. A group whose name comes again after another gets its heading
+  the line. So does a `creatable` "Create …" row after a group. A group whose name comes again after another gets its heading
   again without a duplicate key.
 
 ### Migrating

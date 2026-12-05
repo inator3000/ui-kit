@@ -350,6 +350,8 @@ const entries = computed<Entry[]>(() => {
   }
   const typed = query.value.trim()
   if (props.creatable && typed && !props.options.some(option => option.label.toLocaleLowerCase() === typed.toLocaleLowerCase()) && !values.value.some(value => String(value).toLocaleLowerCase() === typed.toLocaleLowerCase())) {
+    // What is typed belongs to no group either.
+    if (group !== undefined) out.push({ kind: 'divider', key: `divider:${out.length}` })
     out.push({ kind: 'create', key: 'create', label: typed })
   }
   return out

@@ -24,7 +24,9 @@ const CLICK_LAG = 1000
 // a shift-click on a row, or a long press on a phone) enters it; in it a
 // click or Enter/Space on a row picks it, a shift-click the run since the
 // last one; out of it they open the row's details (`openRow`). Picking a
-// row enters it; leaving it (Done, Esc) drops what was picked. A row that
+// row enters it; leaving it (Done, Esc) drops what was picked, except while
+// the selection is `locked` (a bulk action runs): then Select, Done and Esc
+// do nothing. A row that
 // cannot be picked does nothing in selection mode. A click inside a
 // checkbox cell (`checkSelector`) is left to the checkbox.
 //
@@ -41,7 +43,10 @@ export function useSelectionMode<T extends { id: string }>(sel: RowSelection<T>,
   const selecting = ref(false)
   // A checkbox's click: was Shift held (a range)?
   const shift = ref(false)
+  // While the selection is `locked` (a bulk action runs) the mode stays as
+  // it is: leaving it would drop the picks the action is working on.
   function toggleSelecting() {
+    if (sel.locked?.value) return
     selecting.value = !selecting.value
     if (!selecting.value) sel.pickAll(false)
   }
