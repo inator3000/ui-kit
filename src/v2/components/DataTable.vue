@@ -29,6 +29,7 @@
               @update:model-value="selection.pickAll($event)"
             />
           </th>
+          <th v-if="expands" scope="col" class="ik-data-table__check ik-data-table__expand"><span class="ik-data-table__hidden">{{ expandHeader }}</span></th>
           <th
             v-for="(column, at) in columns"
             :key="column.key"
@@ -53,9 +54,8 @@
         </tr>
       </thead>
       <tbody>
+        <template v-for="(row, index) in rows" :key="keyOf(row, index)">
         <tr
-          v-for="(row, index) in rows"
-          :key="keyOf(row, index)"
           class="ik-data-table__row"
           :class="{ 'ik-data-table__row--picked': selection?.picked.value.has(idOf(row)) }"
           v-bind="rowAttrs?.(row, index)"
@@ -67,6 +67,20 @@
               :aria-label="`${pickLabel} ${nameOf(row)}`"
               @update:model-value="selection.pick(row, $event, shift)"
             />
+          </td>
+          <td v-if="expands" class="ik-data-table__check ik-data-table__expand">
+            <button
+              v-if="canExpand(row)"
+              type="button"
+              class="ik-data-table__disclose"
+              :class="{ 'ik-data-table__disclose--open': isExpanded(row, index) }"
+              :aria-expanded="isExpanded(row, index)"
+              :aria-controls="isExpanded(row, index) ? detailId(row, index) : undefined"
+              :aria-label="`${expandLabel} ${nameOf(row)}`"
+              @click="toggleExpanded(row, index)"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
           </td>
           <td
             v-for="(column, at) in columns"
@@ -91,6 +105,16 @@
             </template>
           </td>
         </tr>
+        <!-- An expanded row's detail: one cell across the row, its content
+             held at the box's left and as wide as the box, as the load-more row. -->
+        <tr v-if="expands && canExpand(row) && isExpanded(row, index)" :id="detailId(row, index)" class="ik-data-table__detail">
+          <td class="ik-data-table__detail-cell" :colspan="span">
+            <div class="ik-data-table__detail-box">
+              <slot name="expand" :row="row" :index="index" />
+            </div>
+          </td>
+        </tr>
+        </template>
       </tbody>
       <!-- The next page of rows (`pager`): asked for as the rows' end nears
            the box's foot, said in a last row of its own, held at the box's left. -->
@@ -170,7 +194,7 @@
 // the row takes no room. `loadMore` words it (`AutoLoadMore`'s labels and
 // `aheadPx`); it measures again as the box changes size (a table shown
 // after it mounted hidden), so there is no `check()` to call.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
 import { vCutTitle } from '../cutTitle'
 import type { PageAutoLoadPager } from '../composables/usePageAutoLoad'
@@ -340,6 +364,20 @@ const props = withDefaults(defineProps<{
    * ("Try again"), `aheadPx` (600).
    */
   loadMore?: DataTableLoadMore
+  /**
+   * With an `expand` slot (2.74.0, ui-kit#444): which rows open (all by
+   * default). A row that does not has no disclosure button.
+   */
+  expandable?: (row: T) => boolean
+  /**
+   * The open rows by key (`rowKey`, else the index), for `v-model:expanded`;
+   * unset, the table keeps them itself.
+   */
+  expanded?: readonly (string | number)[]
+  /** The first words of a row's disclosure button's name ("Details for Lamp"). */
+  expandLabel?: string
+  /** The disclosure column's header, for a screen reader (not shown). */
+  expandHeader?: string
 }>(), {
   rowKey: undefined,
   value: undefined,
@@ -360,11 +398,40 @@ const props = withDefaults(defineProps<{
   thenByLabel: (direction: DataTableSortDirection) => `then by, ${direction === 'asc' ? 'ascending' : 'descending'}`,
   pager: null,
   loadMore: undefined,
+  expandable: undefined,
+  expanded: undefined,
+  expandLabel: 'Details for',
+  expandHeader: 'Details',
 })
-const emit = defineEmits<{ 'update:sort': [sort: DataTableSort] }>()
-defineSlots<{
+const emit = defineEmits<{ 'update:sort': [sort: DataTableSort]; 'update:expanded': [keys: (string | number)[]] }>()
+const slots = defineSlots<{
   cell?: (scope: { row: T; column: DataTableColumn; value: unknown }) => unknown
+  /** An expanded row's detail (2.74.0): drawn in a full-width row under it. */
+  expand?: (scope: { row: T; index: number }) => unknown
 }>()
+
+// Rows that open (an `expand` slot): a disclosure column after the check
+// column, a detail row under each open one. The open keys are the page's
+// (`v-model:expanded`) or the table's own.
+const expands = computed(() => !!slots.expand)
+const ownExpanded = ref<(string | number)[]>([])
+const openKeys = computed(() => props.expanded ?? ownExpanded.value)
+const tableId = useId()
+function canExpand(row: T): boolean {
+  return !props.expandable || props.expandable(row)
+}
+function isExpanded(row: T, index: number): boolean {
+  return openKeys.value.includes(keyOf(row, index))
+}
+function detailId(row: T, index: number): string {
+  return `${tableId}-detail-${String(keyOf(row, index)).replace(/\s+/g, '-')}`
+}
+function toggleExpanded(row: T, index: number) {
+  const key = keyOf(row, index)
+  const next = isExpanded(row, index) ? openKeys.value.filter(one => one !== key) : [...openKeys.value, key]
+  ownExpanded.value = next
+  emit('update:expanded', next)
+}
 
 defineOptions({ inheritAttrs: false })
 
@@ -384,8 +451,10 @@ const lefts = ref<number[]>([])
 const bars = ref({ x: 0, y: 0 })
 // The box's inner width: the load-more row's content spans it, not the table's width.
 const boxWidth = ref(0)
-// The load-more row's one cell spans every column, the check column's too.
-const span = computed(() => props.columns.length + (props.selection ? 1 : 0))
+// The columns before the record's own: the check column, the disclosure column.
+const leading = computed(() => (props.selection ? 1 : 0) + (expands.value ? 1 : 0))
+// The load-more and detail rows' one cell spans every column, the leading ones too.
+const span = computed(() => props.columns.length + leading.value)
 // The held header's height (`stickyHeader`): a row brought into view (a
 // list's keys, a Tab) keeps that much clear above it, below the header.
 const headHeight = ref(0)
@@ -425,8 +494,9 @@ function measure() {
   onScroll()
   const want = wanted.value
   const heads = table.value ? [...table.value.querySelectorAll<HTMLElement>(':scope > thead > tr > th')] : []
-  const first = props.selection ? 1 : 0
-  let left = first && heads[0] ? heads[0].getBoundingClientRect().width : 0
+  const first = leading.value
+  let left = 0
+  for (let at = 0; at < first; at++) left += heads[at]?.getBoundingClientRect().width ?? 0
   const out: number[] = []
   for (let at = 0; at < want; at++) {
     const width = heads[at + first]?.getBoundingClientRect().width ?? 0
@@ -528,7 +598,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', fitSoon)
 })
 
-watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), !!props.selection, props.pinShare, props.stickyHeader], () => void nextTick(() => {
+watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), leading.value, props.pinShare, props.stickyHeader], () => void nextTick(() => {
   observe()
   measure()
   fit()
@@ -549,7 +619,7 @@ function cellStyle(column: DataTableColumn | null, at: number): Record<string, s
   const style: Record<string, string> = {}
   if (column?.minWidth) style.minWidth = column.minWidth
   const left = lefts.value[at]
-  if (at < held.value && left !== undefined && (at > 0 || props.selection)) style.left = `${left}px`
+  if (at < held.value && left !== undefined && (at > 0 || leading.value > 0)) style.left = `${left}px`
   return Object.keys(style).length ? style : undefined
 }
 
@@ -797,6 +867,88 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   left: var(--ik-data-table-check-width);
 }
 
+/* The check and the disclosure columns both (2.74.0): the second holds beside the first. */
+.ik-data-table--sticky .ik-data-table__check + .ik-data-table__check {
+  left: var(--ik-data-table-check-width);
+}
+
+.ik-data-table--sticky .ik-data-table__check + .ik-data-table__check + .ik-data-table__lead {
+  left: calc(2 * var(--ik-data-table-check-width));
+}
+
+/* A row's disclosure (2.74.0): a quiet 24px chevron that turns down while the row is open. */
+.ik-data-table__disclose {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.ik-data-table__disclose svg {
+  width: 14px;
+  height: 14px;
+  transition: transform .15s ease;
+}
+
+.ik-data-table__disclose--open svg {
+  transform: rotate(90deg);
+}
+
+.ik-data-table__disclose--open {
+  color: var(--color-text-strong);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-data-table__disclose:hover {
+    background: rgba(255, 255, 255, .06);
+    color: var(--color-text-strong);
+  }
+}
+
+.ik-data-table__disclose:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 0;
+}
+
+.ik-data-table__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* An open row's detail: one cell across, its content held at the box's
+   left and as wide as the box, so it stays in view while the row scrolls. */
+.ik-data-table__detail-cell {
+  padding: 0;
+  border-bottom: 1px solid var(--color-border);
+  background: color-mix(in srgb, var(--color-text-strong, #e2e3e5) 2.5%, var(--ik-data-table-background));
+  white-space: normal;
+}
+
+.ik-data-table__detail:last-child .ik-data-table__detail-cell {
+  border-bottom: 0;
+}
+
+.ik-data-table__detail-box {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: var(--ik-data-table-box-width, 100%);
+  max-width: 100vw;
+  padding: 10px 12px 12px calc(var(--ik-data-table-check-width) + 12px);
+}
+
 /* The held columns' edge: none at rest, a line and a shadow once the
    table is scrolled sideways and columns pass under it. */
 .ik-data-table--sticky .ik-data-table__edge {
@@ -901,6 +1053,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 
 @media (prefers-reduced-motion: reduce) {
   .ik-data-table__arrow,
+  .ik-data-table__disclose svg,
   .ik-data-table--sticky .ik-data-table__edge,
   .ik-data-table-frame::after {
     transition: none;

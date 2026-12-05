@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 2.74.0 — 2026-12-05
+
+A minor release: v2 `DataTable` rows that open (ui-kit#444; steaminator's
+Pipeline → Live results, the last naive `NDataTable` there).
+
+### Added
+
+- `DataTable` `expand` slot (`{ row, index }`): a disclosure column after
+  the check column, a chevron button per row ("Details for <row>",
+  `expandLabel`; the column's hidden header `expandHeader`, "Details") with
+  `aria-expanded` and, while open, `aria-controls` naming the detail row
+  under it. The detail is one cell across the row whose content is held at
+  the box's left and as wide as the box, so a phone's wide row scrolls
+  under it while it stays in view. `expandable(row)`: which rows open (all
+  by default). `expanded` + `update:expanded` (`v-model:expanded`, keys by
+  `rowKey`, else the index): the page holds the open rows; unset, the
+  table does. With `selection` too, the first column holds beside both
+  leading columns.
+
+### Migrating
+
+- naive `{ type: 'expand', renderExpand: row => … }` in the columns →
+  drop the column; pass the same render as the `expand` slot
+  (`#expand="{ row }"`) and `expandable` where naive had `expandable`.
+  naive's `expanded-row-keys` → `v-model:expanded`. The chevron sits in
+  its own first column (after the check column), not in the column's
+  place (a visible change); the detail spans the box, not the table.
+
 ## 2.73.0 — 2026-12-05
 
 A minor release: v2 `NumberInput` `clearable` (ui-kit#233; owner decision
