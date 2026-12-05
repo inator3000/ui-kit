@@ -426,6 +426,12 @@ function isExpanded(row: T, index: number): boolean {
 function detailId(row: T, index: number): string {
   return `${tableId}-detail-${String(keyOf(row, index)).replace(/\s+/g, '-')}`
 }
+// Without a `rowKey` the table's own open rows are indexes: new rows (a
+// re-sort, a filter) would open whatever record lands there, so they close.
+watch(() => props.rows, () => {
+  if (!props.rowKey && ownExpanded.value.length) ownExpanded.value = []
+})
+
 function toggleExpanded(row: T, index: number) {
   const key = keyOf(row, index)
   const next = isExpanded(row, index) ? openKeys.value.filter(one => one !== key) : [...openKeys.value, key]
@@ -632,6 +638,8 @@ const frameStyle = computed(() => ({
   '--ik-data-table-bar-x': `${bars.value.x}px`,
   '--ik-data-table-bar-y': `${bars.value.y}px`,
   '--ik-data-table-head-height': `${headHeight.value}px`,
+  // How many leading columns (check, disclosure): an open row's detail starts under the record's first column.
+  '--ik-data-table-leading': String(leading.value),
   ...(boxWidth.value ? { '--ik-data-table-box-width': `${boxWidth.value}px` } : {}),
   ...(fitHeight.value === null ? {} : { '--ik-data-table-fit-height': `${fitHeight.value}px` }),
 }))
@@ -946,7 +954,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   box-sizing: border-box;
   width: var(--ik-data-table-box-width, 100%);
   max-width: 100vw;
-  padding: 10px 12px 12px calc(var(--ik-data-table-check-width) + 12px);
+  padding: 10px 12px 12px calc(var(--ik-data-table-leading, 1) * var(--ik-data-table-check-width) + 12px);
 }
 
 /* The held columns' edge: none at rest, a line and a shadow once the

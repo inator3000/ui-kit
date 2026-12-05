@@ -6,14 +6,15 @@
 import { computed, createApp, h, reactive } from 'vue'
 import { Card, DataTable, useRowSelection } from '../../dist/v2.js'
 
-const state = reactive({ width: 900, controlled: false, open: [], select: false, wide: false, told: [] })
+const state = reactive({ width: 900, controlled: false, open: [], select: false, wide: false, told: [], custom: false, keyless: false, order: 'asc' })
 window.state = state
-const rows = [
+const base = [
   { id: 'a', name: 'trader_01', sold: 3, items: ['AK-47 | Redline', 'Glock-18 | Fade', 'AWP | Asiimov'] },
   { id: 'b', name: 'trader_02', sold: 0, items: [] },
   { id: 'c', name: 'trader_03', sold: 1, items: ['M4A4 | Howl'] },
 ]
-const all = computed(() => rows)
+// `state.order`: 'desc' hands the rows back the other way (a server re-sort).
+const all = computed(() => (state.order === 'asc' ? base : [...base].reverse()))
 const selection = useRowSelection(all, all)
 
 createApp({
@@ -24,13 +25,14 @@ createApp({
       { key: 'sold', label: 'Sold', align: 'end' },
       ...(state.wide ? [{ key: 'note', label: 'Note' }] : []),
     ],
-    rows,
-    rowKey: row => row.id,
+    rows: all.value,
+    rowKey: state.keyless ? undefined : row => row.id,
     value: (row, column) => (column.key === 'note' ? 'A note far wider than a phone, held on one line in its cell' : row[column.key]),
     selection: state.select ? selection : null,
     expandable: row => row.items.length > 0,
     ...(state.controlled ? { expanded: state.open } : {}),
     'onUpdate:expanded': (keys) => { state.told.push(keys); if (state.controlled) state.open = keys },
+    ...(state.custom ? { expandHeader: 'Items', expandLabel: 'Items of' } : {}),
   }, {
     cell: ({ row, column, value }) => (column.key === 'note' ? h('span', { style: { whiteSpace: 'nowrap' } }, value) : String(value)),
     expand: ({ row }) => h('ul', { class: 'items' }, row.items.map(item => h('li', item))),

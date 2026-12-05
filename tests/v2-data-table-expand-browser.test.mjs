@@ -101,6 +101,58 @@ test('on a phone the open detail stays in view, as wide as the box, while the ro
   await page.close()
 })
 
+// Rei r1 on #447: the detail's content starts under the record's first
+// column's text, however many leading columns there are.
+test('the detail starts under the first column\'s text, with the disclosure column alone or beside a check column', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-data-table-expand-page.mjs')
+  await page.getByRole('button', { name: 'Details for trader_01' }).click()
+  for (const select of [false, true]) {
+    await page.evaluate(s => { window.state.select = s }, select)
+    await settle(page)
+    const at = await page.evaluate(() => {
+      const box = document.querySelector('.ik-data-table__detail-box')
+      const lead = document.querySelector('tbody .ik-data-table__lead')
+      const left = (element) => element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft)
+      return { detail: left(box), lead: left(lead) }
+    })
+    assert.ok(Math.abs(at.detail - at.lead) <= 1, `select ${select}: ${JSON.stringify(at)}`)
+  }
+  await page.close()
+})
+
+test('the disclosure column\'s header is named for a screen reader; the names can be the page\'s', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-data-table-expand-page.mjs')
+  await settle(page)
+  const header = () => page.evaluate(() => document.querySelector('th.ik-data-table__expand').textContent.trim())
+  assert.equal(await header(), 'Details')
+  await page.evaluate(() => { window.state.custom = true })
+  await settle(page)
+  assert.equal(await header(), 'Items')
+  assert.equal(await page.getByRole('button', { name: 'Items of trader_01' }).count(), 1)
+  await page.close()
+})
+
+test('reduced motion: the chevron turns without a transition', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-data-table-expand-page.mjs', { reducedMotion: 'reduce' })
+  await settle(page)
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.ik-data-table__disclose svg')).transitionDuration), '0s')
+  await page.close()
+})
+
+test('without a rowKey the table\'s own open rows close when the rows change (a re-sort)', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-data-table-expand-page.mjs')
+  await page.evaluate(() => { window.state.keyless = true })
+  await settle(page)
+  await page.getByRole('button', { name: 'Details for trader_01' }).click()
+  await settle(page)
+  assert.equal((await read(page)).length, 4)
+  await page.evaluate(() => { window.state.order = 'desc' })
+  await settle(page)
+  const rows = await read(page)
+  assert.deepEqual(rows.map(row => row.detail ? 'detail' : row.name), ['trader_03', 'trader_02', 'trader_01'], 'nothing opened that the user did not open')
+  await page.close()
+})
+
 test('without an expand slot the table draws no disclosure column', { skip }, async () => {
   const page = await openPage('../fixtures/v2-data-table-fill-page.mjs')
   await settle(page)

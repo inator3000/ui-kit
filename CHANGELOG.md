@@ -18,8 +18,9 @@ Pipeline → Live results, the last naive `NDataTable` there).
   under it while it stays in view. `expandable(row)`: which rows open (all
   by default). `expanded` + `update:expanded` (`v-model:expanded`, keys by
   `rowKey`, else the index): the page holds the open rows; unset, the
-  table does. With `selection` too, the first column holds beside both
-  leading columns.
+  table does; without a `rowKey` its own close when `rows` changes. The
+  detail's content starts under the record's first column. With
+  `selection` too, the first column holds beside both leading columns.
 
 ### Migrating
 
