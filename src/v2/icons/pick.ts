@@ -115,6 +115,23 @@ export const iconControls: ReadonlySet<IconName> = new Set<IconName>([
   'sound',
   'muted',
   'todo',
+  'minus',
+  'collapse',
+  'maximize',
+  'minimize',
+  'external',
+  'share',
+  'copy',
+  'merge',
+  'pause',
+  'repeat',
+  'locate',
+  'doneAll',
+  'previous',
+  'addPerson',
+  'removePerson',
+  'import',
+  'live',
 ])
 
 /**

@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 2.67.0 — 2026-12-05
+
+A minor release: every icon the applications still drew with
+`@vicons/ionicons5` (125 glyphs over ten applications), so they can drop
+the package; movieinator's `minus` among them.
+
+### Added
+
+- `navIcons` (and `icons`) `map`, `photos`, `timeline`, `tree`, `pools`:
+  menu entries familyinator and steaminator drew with Ionicons, each drawn
+  unlike every other entry.
+- `icons`: the controls `minus`, `collapse`, `maximize`, `minimize`,
+  `external`, `share`, `copy`, `merge`, `pause`, `repeat`, `locate`,
+  `doneAll`, `previous`, `addPerson`, `removePerson`, `import`, `live`
+  (a picker leaves them out); the things and states `time`, `attachment`,
+  `folderOpen`, `chart`, `trend`, `records`, `newspaper`, `mic`, `heart`,
+  `hearted`, `heartOff`, `favourited`, `heartRate`, `pulse`, `lab`,
+  `medical`, `weight`, `workout`, `walk`, `bluetooth`, `chip`, `gauge`,
+  `cash`, `building`, `earth`, `church`, `shield`, `night`, `telescope`,
+  `terminal`, `failed`, `alert`, `blocked`. Lucide's drawings; `copy`,
+  `addPerson` and `time` share `duplicate`'s, `registration`'s and
+  `timeline`'s.
+- The first filled glyphs: `hearted` and `favourited`, the "on" state of
+  `heart` and `favourite`, their shapes painted in the current colour.
+
+### Migrating
+
+- Each `@vicons/ionicons5` import → the kit's name (`docs/v2.md`, Icons,
+  has the whole list): `<Icon><AddOutline /></Icon>` → `<Icon name="add" />`,
+  `#icon` → `<icons.add />`, a table of components → `icons.add`, a menu →
+  `navIcons.map`. Filled and outline pairs: `Heart`/`HeartOutline` →
+  `hearted`/`heart`, `Star`/`StarOutline` → `favourited`/`favourite`.
+  `RemoveOutline` → `minus` (or `zoomOut` in a zoom pair, 2.65.0).
+  `ArrowBackOutline` → `previous` (an arrow; `back` is the chevron).
+- Then drop `@vicons/ionicons5` from the application's `package.json` and
+  add the kit's `lint/biome.json` to its `lint` script (see Icons) so a new
+  import fails CI. A few drawings differ from the Ionicons ones (Lucide's
+  hand): name them under "Visible changes".
+
 ## 2.66.0 — 2026-12-05
 
 A minor release: three gaps the fleet's v2 migration reported (ui-kit#223,

@@ -14,84 +14,124 @@
  */
 import { h, type FunctionalComponent, type VNode } from 'vue'
 import {
+  Activity,
   AlarmClock,
   Archive,
   ArrowDown,
+  ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
   ArrowUp,
   ArrowUpDown,
+  Ban,
+  Banknote,
   Bean,
   Bell,
   Bike,
   Blocks,
+  Bluetooth,
   Book,
   BookOpen,
   Box,
   Briefcase,
+  Building2,
   Calendar,
   Camera,
   Car,
   ChartColumn,
+  ChartLine,
   ChartNoAxesColumn,
   Check,
+  CheckCheck,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
+  Church,
   Circle,
+  CircleAlert,
   CircleCheck,
   CircleQuestionMark,
   CircleUser,
+  CircleX,
+  Clock,
   CloudOff,
   CloudUpload,
   Coffee,
   CookingPot,
   Copy,
+  Cpu,
   Download,
   Droplet,
+  Dumbbell,
+  Earth,
   Ellipsis,
   EllipsisVertical,
+  ExternalLink,
   Eye,
   EyeOff,
   FileText,
   Film,
   Flag,
   Flame,
+  FlaskConical,
   Folder,
+  FolderOpen,
+  Footprints,
   Forward,
   Funnel,
+  GalleryVerticalEnd,
+  Gauge,
   Gift,
   GitBranch,
+  GitMerge,
   Globe,
   Grid3x3,
   GripVertical,
   Hammer,
+  Heart,
+  HeartOff,
+  HeartPulse,
   History,
   House,
   Image,
+  Images,
+  Import,
   Info,
   KeyRound,
   Laptop,
   Layers,
   LayoutGrid,
   Leaf,
+  LibraryBig,
   Link,
   List,
   ListChecks,
   ListTree,
+  LocateFixed,
   Lock,
   LockOpen,
   LogOut,
   Magnet,
   Mail,
+  Map,
   MapPin,
+  Maximize2,
   Menu,
+  Mic,
   Milk,
+  Minimize2,
+  Minus,
   Monitor,
   MonitorSmartphone,
+  Moon,
+  Network,
+  Newspaper,
   NotebookPen,
   NotepadText,
   PackageOpen,
+  Paperclip,
+  Pause,
   Pencil,
   Pin,
   PinOff,
@@ -100,15 +140,19 @@ import {
   Plus,
   Power,
   Puzzle,
+  Radio,
   Redo2,
   RefreshCw,
+  Repeat,
   ScanLine,
   Search,
   Server,
   Settings,
   Settings2,
   Shapes,
+  Share,
   ShelvingUnit,
+  Shield,
   ShieldCheck,
   ShieldUser,
   Shirt,
@@ -118,22 +162,28 @@ import {
   SlidersVertical,
   Smartphone,
   Square,
+  SquareTerminal,
   Star,
+  Stethoscope,
   Table,
   Tag,
   Tags,
+  Telescope,
   TextCursorInput,
   Ticket,
   Trash,
+  TrendingUp,
   TriangleExclamationPoint,
   Truck,
   Undo2,
   User,
+  UserMinus,
   UserPlus,
   Users,
   Volume2,
   VolumeX,
   Wallet,
+  Weight,
   Wrench,
   X,
   Zap,
@@ -176,6 +226,16 @@ const outline = (shapes: IconNode): VNode[] => shapes.map(([tag, attributes]) =>
 
 function glyph(name: string, shapes: IconNode): FunctionalComponent {
   const component: FunctionalComponent = (_props, { attrs }) => svg(attrs, outline(shapes))
+  component.displayName = name
+  component.inheritAttrs = false
+  return component
+}
+
+// Filled: each shape painted in the current colour as well as stroked, the
+// state "on" of an outline meaning (`hearted` of `heart`, `favourited` of
+// `favourite`), so the two read apart at a glance and at 12px.
+function filledGlyph(name: string, shapes: IconNode): FunctionalComponent {
+  const component: FunctionalComponent = (_props, { attrs }) => svg(attrs, shapes.map(([tag, attributes]) => h(tag, { ...attributes, fill: 'currentColor' })))
   component.displayName = name
   component.inheritAttrs = false
   return component
@@ -256,6 +316,9 @@ const archive = glyph('archive', Archive)
 const cloudUpload = glyph('cloud-upload', CloudUpload)
 const chevronDown = glyph('chevron-down', ChevronDown)
 const funnel = glyph('funnel', Funnel)
+const copy = glyph('copy', Copy)
+const clock = glyph('clock', Clock)
+const userPlus = glyph('user-plus', UserPlus)
 
 /**
  * The entries a navigation menu draws from (`menuItem`, `resolveNavIcon`):
@@ -342,7 +405,19 @@ export const navIcons = {
   members: people,
   // The instance's accounts, an admin's to manage: not a workspace's members.
   users: glyph('shield-user', ShieldUser),
-  registration: glyph('user-plus', UserPlus),
+  registration: userPlus,
+
+  /* 2.67.0: the menus' entries the applications still drew with Ionicons */
+  // A map of the places (familyinator's Map): the folded sheet, not a pin.
+  map: glyph('map', Map),
+  // A collection of photos (familyinator's Photos): two frames, not `photo`'s one.
+  photos: glyph('images', Images),
+  // What happened when, in order (familyinator's Timeline).
+  timeline: clock,
+  // A family tree, or any tree of things linked to each other (familyinator's Tree).
+  tree: glyph('network', Network),
+  // Things held as a stack, drawn from in turn (steaminator's farm Pools).
+  pools: glyph('gallery-vertical-end', GalleryVerticalEnd),
 } as const
 
 export type NavIconName = keyof typeof navIcons
@@ -381,7 +456,7 @@ export const icons = {
      mail's Forward, not two arrows that read as a swap. Not `forward`, the
      chevron of a row's way in. */
   move: glyph('forward', Forward),
-  duplicate: glyph('copy', Copy),
+  duplicate: copy,
   // Put another one in its place: a card swapped out and in (a device's slot).
   replace: glyph('replace', REPLACE),
   filter: funnel,
@@ -507,6 +582,108 @@ export const icons = {
   todo: glyph('circle', Circle),
   // A device's charge: the body filled to `level` (0–100), empty without one.
   battery: batteryGlyph(),
+
+  /* 2.67.0: every meaning the applications still drew with Ionicons (@vicons/ionicons5) */
+  /* Actions */
+  // Take one off, the other side of `add` (a stepper's −, a count down).
+  minus: glyph('minus', Minus),
+  // Fold a section shut, the other side of `expand`.
+  collapse: glyph('chevron-up', ChevronUp),
+  // Fill the screen or the window with it; `minimize` gives the room back.
+  maximize: glyph('maximize-2', Maximize2),
+  minimize: glyph('minimize-2', Minimize2),
+  // Open it elsewhere (another tab, another application).
+  external: glyph('external-link', ExternalLink),
+  // Hand it to another application (the system's share sheet).
+  share: glyph('share', Share),
+  // Copy it (to the clipboard, or a copy of a record): `duplicate`'s drawing.
+  copy,
+  // Make two records one (two people found to be the same).
+  merge: glyph('git-merge', GitMerge),
+  // Hold what runs, to go on later (`start` goes on).
+  pause: glyph('pause', Pause),
+  // Do it again on a schedule, or once more (a workout, a task that recurs).
+  repeat: glyph('repeat', Repeat),
+  // Go to where it, or the user, is on a map.
+  locate: glyph('locate-fixed', LocateFixed),
+  // Mark all of them done or read.
+  doneAll: glyph('check-check', CheckCheck),
+  // Back to where the page came from ("← All envelopes"): the other side of `next`. Not `back`, the chevron of the previous photo.
+  previous: glyph('arrow-left', ArrowLeft),
+  // Add a person (a relative, a member): `registration`'s drawing.
+  addPerson: userPlus,
+  // Take a person off (out of a family, a list).
+  removePerson: glyph('user-minus', UserMinus),
+  // Bring records in from a file or another service.
+  import: glyph('import', Import),
+  // Go live, listen to a stream as it comes (a live feed's start).
+  live: glyph('radio', Radio),
+  /* Records and their parts */
+  // A time of day, how long ago: a clock (`timeline`'s drawing).
+  time: clock,
+  // A file attached to a record.
+  attachment: glyph('paperclip', Paperclip),
+  // An open folder: the one shown, or its contents.
+  folderOpen: glyph('folder-open', FolderOpen),
+  // A value over time, as a line.
+  chart: glyph('chart-line', ChartLine),
+  // Growing: an investment, a rising value.
+  trend: glyph('trending-up', TrendingUp),
+  // Bound records on a shelf (a church's books, an archive's volumes).
+  records: glyph('library-big', LibraryBig),
+  newspaper: glyph('newspaper', Newspaper),
+  // Something spoken or recorded (an interview).
+  mic: glyph('mic', Mic),
+  /* Kinds of things */
+  // Loved, close (a spouse, close family), or liked; `hearted` the same, filled.
+  heart: glyph('heart', Heart),
+  hearted: filledGlyph('heart-filled', Heart),
+  // No longer liked, or not close.
+  heartOff: glyph('heart-off', HeartOff),
+  // `favourite`, filled: one starred, beside the ones that are not.
+  favourited: filledGlyph('star-filled', Star),
+  // A heart's rate, a pulse measured.
+  heartRate: glyph('heart-pulse', HeartPulse),
+  // Vital signs, a reading that moves.
+  pulse: glyph('activity', Activity),
+  // A lab, a lab test or its report.
+  lab: glyph('flask-conical', FlaskConical),
+  // A medical matter: a condition, a visit.
+  medical: glyph('stethoscope', Stethoscope),
+  // A weight measured, a body scale.
+  weight: glyph('weight', Weight),
+  // Strength training, a workout.
+  workout: glyph('dumbbell', Dumbbell),
+  // Walking or running (a treadmill).
+  walk: glyph('footprints', Footprints),
+  bluetooth: glyph('bluetooth', Bluetooth),
+  // A device's board, any hardware.
+  chip: glyph('cpu', Cpu),
+  // A meter, a speed or a level read.
+  gauge: glyph('gauge', Gauge),
+  // Money in hand or in a wallet's balance.
+  cash: glyph('banknote', Banknote),
+  // A building, a company.
+  building: glyph('building-2', Building2),
+  // A country, the world.
+  earth: glyph('earth', Earth),
+  // A church, a parish.
+  church: glyph('church', Church),
+  // Protection, the military.
+  shield: glyph('shield', Shield),
+  // Night, sleep, a dark theme.
+  night: glyph('moon', Moon),
+  // Looking far, exploring.
+  telescope: glyph('telescope', Telescope),
+  // A console, a command line.
+  terminal: glyph('square-terminal', SquareTerminal),
+  /* States */
+  // Failed, refused: the other side of `success`.
+  failed: glyph('circle-x', CircleX),
+  // Needs a look (a conflict, a record to check): milder than `warning`'s triangle.
+  alert: glyph('circle-alert', CircleAlert),
+  // Not allowed, blocked.
+  blocked: glyph('ban', Ban),
 } as const
 
 export type IconName = keyof typeof icons

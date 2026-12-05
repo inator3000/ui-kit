@@ -51,7 +51,10 @@ test('an Icon by name is 1em of its text, or size px', { skip }, async () => {
   assert.equal(await page.locator('#slotted svg').getAttribute('viewBox'), '0 0 512 512')
 })
 
-test('every glyph is a stroke in the current colour, its shapes unfilled inside an Icon', { skip }, async () => {
+// The "on" state of an outline meaning (2.67.0): its shapes painted in, still stroked.
+const FILLED = new Set(['hearted', 'favourited'])
+
+test('every glyph is a stroke in the current colour, its shapes unfilled inside an Icon (the filled "on" ones painted in)', { skip }, async () => {
   const drawn = await page.$$eval('#every [data-name]', (icons) => icons.map((icon) => {
     const svg = icon.querySelector('svg')
     const shapes = [...svg.children]
@@ -66,7 +69,10 @@ test('every glyph is a stroke in the current colour, its shapes unfilled inside 
     }
   }))
   assert.ok(drawn.length > 80, `${drawn.length} glyphs`)
-  assert.deepEqual(drawn.filter((glyph) => !glyph.shapes || glyph.filled || !glyph.outlined || !glyph.stroke), [])
+  assert.deepEqual(drawn.filter((glyph) => !FILLED.has(glyph.name) && (!glyph.shapes || glyph.filled || !glyph.outlined || !glyph.stroke)), [])
+  const painted = drawn.filter((glyph) => FILLED.has(glyph.name))
+  assert.equal(painted.length, FILLED.size)
+  assert.deepEqual(painted.filter((glyph) => !glyph.shapes || glyph.outlined || !glyph.stroke), [], 'painted in and stroked')
 })
 
 test('a glyph is decorative unless named, then an image', { skip }, async () => {
