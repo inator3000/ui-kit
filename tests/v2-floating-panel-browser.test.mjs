@@ -204,6 +204,17 @@ test('trigger: a click on it closes the open lightDismiss panel when the click m
   await settle(page)
   assert.equal((await state(page)).d, false)
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'open-d', 'focus back on the trigger\'s button')
+  // A trigger that is the button itself: toggled by its clicks, the focus back on it.
+  await page.click('#open-e')
+  await settle(page)
+  await page.click('#open-e')
+  await settle(page)
+  assert.equal((await state(page)).e, false, 'its second click closed it')
+  await page.click('#open-e')
+  await settle(page)
+  await page.click('#panel-e .ik-floating-panel__close')
+  await settle(page)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'open-e', 'focus back on the trigger')
   await page.close()
 })
 

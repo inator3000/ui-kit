@@ -4,7 +4,7 @@
 // C's `lightDismiss`, A's and B's phone mode, the presses on the surface.
 // D is a `lightDismiss` panel toggled by a button that a click does not
 // focus (as Safari and Firefox on macOS leave a clicked button), named to it
-// as its `trigger`.
+// as its `trigger`. E's trigger is its button itself, which no click focuses.
 import { createApp, h, reactive, ref } from 'vue'
 import { Button, ComboBox, FloatingPanel, installInputModality } from '../../dist/v2.js'
 
@@ -12,13 +12,14 @@ import { Button, ComboBox, FloatingPanel, installInputModality } from '../../dis
 installInputModality()
 
 const state = reactive({
-  a: false, b: false, c: false, d: false,
+  a: false, b: false, c: false, d: false, e: false,
   bPosition: null, bSize: null,
   phone: 'sheet', presses: 0, pick: null,
 })
 window.state = state
 const surface = ref(null)
 const triggerD = ref(null)
+const triggerE = ref(null)
 
 createApp({
   render: () => h('div', { style: 'padding: 20px' }, [
@@ -29,6 +30,7 @@ createApp({
     h('span', { id: 'trigger-d', ref: triggerD, style: 'display: inline-block; padding: 8px' }, [
       h('button', { id: 'open-d', type: 'button', onMousedown: event => event.preventDefault(), onClick: () => { state.d = !state.d } }, 'Items'),
     ]),
+    h('button', { id: 'open-e', ref: triggerE, type: 'button', onMousedown: event => event.preventDefault(), onClick: () => { state.e = !state.e } }, 'Players'),
     h('div', { id: 'surface', ref: surface, style: 'position: relative; margin-top: 16px; width: 900px; height: 560px; background: #222' }, [
       h('button', { id: 'behind', type: 'button', style: 'position: absolute; left: 20px; top: 20px', onClick: () => { state.presses += 1 } }, 'On the map'),
     ]),
@@ -61,6 +63,12 @@ createApp({
       show: state.d, 'onUpdate:show': v => { state.d = v },
     }, {
       default: () => h('p', 'Item filters'),
+    }),
+    h(FloatingPanel, {
+      id: 'panel-e', title: 'Players', width: 300, lightDismiss: true, trigger: triggerE.value,
+      show: state.e, 'onUpdate:show': v => { state.e = v },
+    }, {
+      default: () => h('p', 'Players'),
     }),
   ]),
 }).mount('#app')
