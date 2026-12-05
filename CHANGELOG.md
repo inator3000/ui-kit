@@ -30,8 +30,9 @@ ui-kit#431, cookinator's change sheet).
 - v2 `ComboBox`: an option without a `group` after grouped ones was drawn
   under the last group's heading, as one of its options. A line now ends
   the group and the option stands under no heading; the arrows step over
-  the line. So does a `creatable` "Create …" row after a group. A group whose name comes again after another gets its heading
-  again without a duplicate key.
+  the line. So does a `creatable` "Create …" row after a group. A group
+  whose name comes again after another gets its heading again without a
+  duplicate key.
 
 ### Migrating
 
