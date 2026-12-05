@@ -104,7 +104,7 @@
 //
 // It does not close on its own: the ×, Escape with the focus in it, or the
 // page (`v-model:show`). `lightDismiss` also closes it on a press outside it
-// (not on what opened it, nor in a dialog it opened). On open the focus goes
+// (not on what opened it, nor on the top layer: a modal dialog or popover). On open the focus goes
 // to its × (`focusOnOpen`), and back to what had it once it closes with the
 // focus inside. Its parts: the title and a `subtitle`, `#actions` on the
 // title's line before the ×, a body that scrolls past the room there is, a
@@ -128,6 +128,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, useSlots, us
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import Modal from './Modal.vue'
+import { lastInputModality, returnFocus, returnsQuietly, type InputModality } from '../modality'
 import {
   clampFloatingPanel,
   FLOATING_PANEL_MARGIN,
@@ -386,10 +387,15 @@ function closed() {
   const focusInside = !!active && !!panelElement && panelElement.contains(active)
   const target = opener
   opener = null
+  // As it came: unringed when a pointer opened it and no key moved the focus in it since.
+  const quiet = returnsQuietly(openedBy, active)
   if (focusInside || !active || active === document.body) {
-    void nextTick(() => { if (target?.isConnected) target.focus({ preventScroll: true }) })
+    void nextTick(() => { if (target?.isConnected) returnFocus(target, quiet) })
   }
 }
+
+// What opened it, a pointer or the keyboard: the focus goes back the same way.
+let openedBy: InputModality | null = null
 
 // The element, kept for the close: by then the template ref is gone.
 let panelElement: HTMLElement | null = null
@@ -401,6 +407,7 @@ watch(show, (open, was) => {
     if (asSheet.value) return
     const active = document.activeElement
     opener = active instanceof HTMLElement && active !== document.body ? active : null
+    openedBy = lastInputModality()
     void opened()
   } else if (was) {
     stack.close()
@@ -439,16 +446,18 @@ function close() {
   show.value = false
 }
 
-// What a press may land on and still be the panel's: itself, a dialog or
-// popover it opened (a v2 `Modal`, `ComboBox`, `ActionMenu` stay inside its
-// element), and what opened it, which toggles it itself.
+// What a press may land on and still be the panel's: itself, what opened it
+// (which toggles it itself), and what is on the top layer over the page (an
+// open modal dialog or popover: a v2 `Modal`, a `ComboBox` list, an
+// `ActionMenu` it opened). Another floating panel or any other non-modal
+// `role="dialog"` on the page is the page: a press there dismisses it.
 function onPointerdownOutside(event: PointerEvent) {
   if (!props.lightDismiss || !show.value) return
   const target = event.target instanceof Node ? event.target : null
   if (!target || panel.value?.contains(target)) return
   const element = target instanceof Element ? target : target.parentElement
   if (opener?.contains(target)) return
-  if (element?.closest('dialog[open], [popover]:popover-open, [role="dialog"], [role="alertdialog"]')) return
+  if (element?.closest(':is(dialog:modal, :popover-open):not(.ik-floating-panel)')) return
   close()
 }
 

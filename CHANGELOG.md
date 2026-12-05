@@ -29,8 +29,10 @@ windows), so both can leave naive-ui there.
     `v-model:size`, remembered with the place.
   - Closes on the ×, Escape with the focus in it (unless an open list,
     menu or dialog in it takes the Escape), or with `lightDismiss` a press
-    outside it (not on its opener, nor in a dialog or popover). Focus on
-    its × when it opens (`focusOnOpen`), back on the opener when it closes.
+    outside it (not on its opener, nor on the top layer: an open modal
+    dialog or popover; another floating panel is outside). Focus on its ×
+    when it opens (`focusOnOpen`), back on the opener when it closes, as it
+    came (unringed after a pointer).
   - On a phone the v2 `Modal`'s sheet with the same parts
     (`phone="sheet"`, the default), or the window (`phone="window"`).
   - Types `FloatingPanelPosition`, `FloatingPanelSize`,

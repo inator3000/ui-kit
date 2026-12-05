@@ -3,7 +3,10 @@
 // are open (`a`, `b`, `c`), B's position and size as the page holds them,
 // C's `lightDismiss`, A's and B's phone mode, the presses on the surface.
 import { createApp, h, reactive, ref } from 'vue'
-import { Button, ComboBox, FloatingPanel } from '../../dist/v2.js'
+import { Button, ComboBox, FloatingPanel, installInputModality } from '../../dist/v2.js'
+
+// The input modality as the frames keep it: rings off after a pointer.
+installInputModality()
 
 const state = reactive({
   a: false, b: false, c: false,
@@ -40,6 +43,10 @@ createApp({
     h(FloatingPanel, {
       id: 'panel-c', title: 'Filters', width: 300, lightDismiss: true,
       show: state.c, 'onUpdate:show': v => { state.c = v },
-    }, { default: () => h('p', 'Filters') }),
+    }, {
+      // A trigger whose open list leaves the Escape to whoever listens
+      // (it stops nothing): the panel must not take that Escape.
+      default: () => [h('p', 'Filters'), h('button', { id: 'c-menu', type: 'button', 'aria-expanded': 'true' }, 'Sort')],
+    }),
   ]),
 }).mount('#app')

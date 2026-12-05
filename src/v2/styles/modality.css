@@ -17,7 +17,7 @@
 }
 
 /* The rings drawn with a box-shadow. */
-:root[data-inator-modality="pointer"] :is(.ik-toggle, .ik-modal__close, .ik-sheet__cancel):focus-visible {
+:root[data-inator-modality="pointer"] :is(.ik-toggle, .ik-modal__close, .ik-sheet__cancel, .ik-floating-panel__heading, .ik-floating-panel__close, .ik-floating-panel__grip):focus-visible {
   box-shadow: none !important;
 }
 

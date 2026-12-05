@@ -214,3 +214,94 @@ test('on a phone: the Modal sheet with its title; phone="window" keeps the windo
   assert.deepEqual(win, { window: true, dialog: false })
   await page.close()
 })
+
+// Rei r1 on #435: every panel is a role="dialog", so a press in another
+// open panel never light-dismissed; only the top layer (an open modal
+// dialog, a popover) is exempt now.
+test('lightDismiss: a press in another open panel dismisses it', { skip }, async () => {
+  const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs')
+  await page.evaluate(() => localStorage.clear())
+  await page.click('#open-a')
+  await page.click('#open-c')
+  await settle(page)
+  await page.click('#panel-a .ik-floating-panel__body')
+  await settle(page)
+  const now = await state(page)
+  assert.equal(now.c, false, 'the light one closed')
+  assert.equal(now.a, true)
+  await page.close()
+})
+
+test('Escape on a trigger whose list is open is the list\'s, even when it stops nothing', { skip }, async () => {
+  const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs')
+  await page.click('#open-c')
+  await settle(page)
+  await page.focus('#c-menu')
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.equal((await state(page)).c, true, 'the panel stays')
+  await page.close()
+})
+
+test('the window shrinking moves it back inside: 12px from the new edge', { skip }, async () => {
+  const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs', '/', { viewport: { width: 1280, height: 800 } })
+  await page.click('#open-c')
+  await settle(page)
+  const header = await box(page, '#panel-c .ik-floating-panel__header')
+  await page.mouse.move(header.x + 40, header.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(header.x + 40 + 1200, header.y + 10, { steps: 4 })
+  await page.mouse.up()
+  await settle(page)
+  assert.ok(Math.abs((await box(page, '#panel-c')).right - 1268) <= 1, 'at the right edge')
+  await page.setViewportSize({ width: 820, height: 800 })
+  await settle(page)
+  const right = (await box(page, '#panel-c')).right
+  assert.ok(Math.abs(right - 808) <= 1, `12px inside the new edge, at ${right}`)
+  await page.close()
+})
+
+test('--ik-floating-panel-bottom keeps it above a covered foot', { skip }, async () => {
+  const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs', '/', { viewport: { width: 1280, height: 800 } })
+  await page.evaluate(() => document.documentElement.style.setProperty('--ik-floating-panel-bottom', '100px'))
+  await page.click('#open-c')
+  await settle(page)
+  const header = await box(page, '#panel-c .ik-floating-panel__header')
+  await page.mouse.move(header.x + 40, header.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(header.x + 40, header.y + 10 + 900, { steps: 4 })
+  await page.mouse.up()
+  await settle(page)
+  const bottom = (await box(page, '#panel-c')).bottom
+  assert.ok(Math.abs(bottom - (800 - 112)) <= 1, `100px inset + 12px, its foot at ${bottom}`)
+  await page.close()
+})
+
+test('a pointer: no ring on its heading, × or grip for a Shift; the focus goes back to the opener unringed', { skip }, async () => {
+  const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs')
+  await page.evaluate(() => localStorage.clear())
+  await page.click('#open-b')
+  await settle(page)
+  const shadow = sel => page.evaluate(s => getComputedStyle(document.querySelector(s)).boxShadow, sel)
+  for (const part of ['.ik-floating-panel__heading', '.ik-floating-panel__close', '.ik-floating-panel__grip']) {
+    const sel = `#panel-b ${part}`
+    const target = await box(page, sel)
+    // A press that focuses it, released off it: no click (the × would close).
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(5, 5)
+    await page.mouse.up()
+    await page.evaluate(s => document.querySelector(s).focus(), sel)
+    await page.keyboard.press('Shift')
+    assert.equal(await page.evaluate(s => document.activeElement === document.querySelector(s) && document.activeElement.matches(':focus-visible'), sel), true, `${part} focused and :focus-visible`)
+    assert.equal(await shadow(sel), 'none', `${part}: no box-shadow ring under a pointer`)
+  }
+  await page.mouse.click(5, 5)
+  await page.click('#open-a')
+  await settle(page)
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'open-a')
+  assert.equal(await page.evaluate(() => document.activeElement.matches(':focus-visible')), false, 'opened by a pointer: back unringed')
+  await page.close()
+})
