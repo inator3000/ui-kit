@@ -28,7 +28,16 @@ event.
 - The chosen group's chip is scrolled into view as the dialog opens (as
   the root did), clear of the group row's fade.
 - v2 `ScrollRow` exposes `reveal(element)` (through a template ref): it
-  scrolls an item into view clear of the fades, as a focused item comes.
+  scrolls an item into view clear of the fades, as a focused item comes;
+  an element outside the row moves nothing.
+
+### Fixed
+
+- v2 `ScrollRow`: a focused element inside a wrapper wider than the row
+  (the row's one item a `tablist` of chips, as the measurement dialog's
+  groups) stayed out of view, the row aiming at the wrapper's start. The
+  focused element's outermost box that still fits the row comes clear of
+  the fades now.
 
 ### Changed
 

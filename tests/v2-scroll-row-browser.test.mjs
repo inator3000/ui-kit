@@ -317,3 +317,22 @@ for (const [before, how] of [['a click on a chip', 'click'], ['a swipe', 'swipe'
     await page.close()
   })
 }
+
+// 2.69.0 (Rei r3 on #436): `reveal(element)` is public; an element outside the row moves nothing.
+test('reveal: a cut item comes 24px clear of the fade; an element outside the row moves nothing', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)
+  await settled(page, 50)
+  await page.evaluate(() => window.reveal('[data-index="4"]'))
+  await settled(page, 100)
+  const shown = await read(page)
+  const item = shown.items[4]
+  const atEnd = shown.row.scrollLeft >= shown.row.scrollWidth - shown.row.clientWidth - 1
+  assert.ok(shown.row.scrollLeft > 0, 'the row scrolled to it')
+  assert.ok(item.right <= shown.row.right - 23.5 || atEnd, `clear of the fade: ${JSON.stringify({ item, row: shown.row })}`)
+  assert.ok(item.left >= shown.row.left + 23.5, 'clear of the start fade too')
+  const before = shown.row.scrollLeft
+  await page.evaluate(() => window.reveal('#after'))
+  await settled(page, 100)
+  assert.equal((await read(page)).row.scrollLeft, before, 'outside the row: nothing moves')
+  await page.close()
+})

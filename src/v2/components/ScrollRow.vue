@@ -66,13 +66,17 @@ function onKey() {
 // The keyboard's focus on an item (Tab, Shift+Tab onto a link chip): the row
 // scrolls it into view clear of the fades, where the browser's own scroll
 // stops it at the edge.
+// The item is the focused element's outermost box that still fits the
+// row: a link chip as a whole, but the chip itself when the row's one item
+// is a wrapper wider than the row (a tablist of chips).
 function onFocusIn(event: FocusEvent) {
+  const element = row.value
   const items = track.value
   const target = event.target as HTMLElement | null
-  if (pressed || !items || !target || target === row.value) return
-  let item: HTMLElement | null = target
-  while (item && item.parentElement !== items) item = item.parentElement
-  if (item) reveal(item)
+  if (pressed || !element || !items || !target || target === element || !items.contains(target)) return
+  let item: HTMLElement = target
+  while (item.parentElement && item.parentElement !== items && item.parentElement.getBoundingClientRect().width <= element.clientWidth) item = item.parentElement
+  reveal(item)
 }
 
 /**

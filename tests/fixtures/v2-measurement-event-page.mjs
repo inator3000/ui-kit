@@ -29,9 +29,10 @@ repository.groups.push({
   members: [bloodPressure('systolic', 'Systolic', true, 0), bloodPressure('diastolic', 'Diastolic', true, 1),
     bloodPressure('pulse', 'Pulse', false, 2)],
 })
-// `window.addGroups(n)`: n more one-field groups, so a phone's group row scrolls.
+// `window.addGroups(n)`: n more one-field groups (once each), so a phone's group row scrolls.
 window.addGroups = (count) => {
   for (let index = 1; index <= count; index += 1) {
+    if (repository.groups.some(group => group.id === `extra-${index}`)) continue
     repository.groups.push({
       id: `extra-${index}`, key: `extra_${index}`, name: `Extra group ${index}`, kind: 'panel', chart_mode: 'primary',
       origin: 'system', sort_order: 1 + index,

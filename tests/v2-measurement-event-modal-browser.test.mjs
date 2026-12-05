@@ -186,3 +186,28 @@ test('on a phone with more groups than fit, it opens with the chosen group\'s ch
   }
   await page.evaluate(() => window.setShown(false))
 })
+
+// Rei r3 on #436: the row's one item is the tablist, wider than the row; a
+// chip reached with Tab must still come into view, clear of the fades.
+test('on a phone, a group chip reached with Tab comes into view clear of the fades', { skip }, async () => {
+  await page.evaluate(() => window.addGroups(4))
+  await open(390, 844, false, null)
+  await page.focus('.ik-measurement-event__group')
+  for (const name of ['BP', 'Extra group 1', 'Extra group 2', 'Extra group 3', 'Extra group 4']) {
+    await page.keyboard.press('Tab')
+    await page.waitForTimeout(80)
+    const seen = await page.evaluate(() => {
+      const element = document.querySelector('.ik-measurement-event__groups')
+      const row = element.getBoundingClientRect()
+      const chip = document.activeElement
+      const box = chip.getBoundingClientRect()
+      return {
+        name: chip.textContent.trim(), left: box.left - row.left, right: row.right - box.right,
+        atStart: element.scrollLeft <= 0, atEnd: element.scrollLeft >= element.scrollWidth - element.clientWidth - 1,
+      }
+    })
+    assert.match(seen.name, new RegExp(name))
+    assert.ok((seen.left >= 23.5 || seen.atStart) && (seen.right >= 23.5 || seen.atEnd), `${name} clear of the fades: ${JSON.stringify(seen)}`)
+  }
+  await page.evaluate(() => window.setShown(false))
+})
