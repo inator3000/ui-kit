@@ -1,0 +1,45 @@
+// A live surface (a map) with a button on it and three v2 FloatingPanels
+// over it, for v2-floating-panel-browser.test.mjs. `window.state`: which
+// are open (`a`, `b`, `c`), B's position and size as the page holds them,
+// C's `lightDismiss`, A's and B's phone mode, the presses on the surface.
+import { createApp, h, reactive, ref } from 'vue'
+import { Button, ComboBox, FloatingPanel } from '../../dist/v2.js'
+
+const state = reactive({
+  a: false, b: false, c: false,
+  bPosition: null, bSize: null,
+  phone: 'sheet', presses: 0, pick: null,
+})
+window.state = state
+const surface = ref(null)
+
+createApp({
+  render: () => h('div', { style: 'padding: 20px' }, [
+    h('button', { id: 'open-a', type: 'button', onClick: () => { state.a = !state.a } }, 'Place'),
+    h('button', { id: 'open-b', type: 'button', onClick: () => { state.b = true } }, 'Tree view'),
+    h('button', { id: 'open-c', type: 'button', onClick: () => { state.c = true } }, 'Filters'),
+    h('div', { id: 'surface', ref: surface, style: 'position: relative; margin-top: 16px; width: 900px; height: 560px; background: #222' }, [
+      h('button', { id: 'behind', type: 'button', style: 'position: absolute; left: 20px; top: 20px', onClick: () => { state.presses += 1 } }, 'On the map'),
+    ]),
+    h(FloatingPanel, {
+      id: 'panel-a', title: 'Lviv', subtitle: 'A city', width: 380, surface: surface.value, remember: 'test-place',
+      phone: state.phone, show: state.a, 'onUpdate:show': v => { state.a = v },
+    }, {
+      default: () => h('p', 'The selected place'),
+      footer: () => h(Button, { variant: 'primary' }, { default: () => 'Open place' }),
+    }),
+    h(FloatingPanel, {
+      id: 'panel-b', title: 'Tree view', width: 520, surface: surface.value, resizable: true, minWidth: 300, minHeight: 200, maxWidth: 700,
+      phone: state.phone, show: state.b, 'onUpdate:show': v => { state.b = v },
+      position: state.bPosition, 'onUpdate:position': v => { state.bPosition = v },
+      size: state.bSize, 'onUpdate:size': v => { state.bSize = v },
+    }, {
+      actions: () => h(Button, { id: 'follow', size: 'small', variant: 'ghost' }, { default: () => 'Follow' }),
+      default: () => h(ComboBox, { 'aria-label': 'Generations', modelValue: state.pick, 'onUpdate:modelValue': v => { state.pick = v }, options: [{ value: 2, label: 'Two' }, { value: 3, label: 'Three' }] }),
+    }),
+    h(FloatingPanel, {
+      id: 'panel-c', title: 'Filters', width: 300, lightDismiss: true,
+      show: state.c, 'onUpdate:show': v => { state.c = v },
+    }, { default: () => h('p', 'Filters') }),
+  ]),
+}).mount('#app')

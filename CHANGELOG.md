@@ -2,6 +2,64 @@
 
 ## Unreleased
 
+## 2.68.0 — 2026-12-05
+
+A minor release: a v2 `FloatingPanel` (owner decision 2026-12-05), one
+non-modal window for familyinator's map and tree panels (the root
+`FloatingPanel`) and cheatinator's radar windows (its own draggable
+windows), so both can leave naive-ui there.
+
+### Added
+
+- v2 `FloatingPanel`: a window over a page that stays live behind it
+  (`role="dialog"`, `aria-modal="false"`), framed and raised as the kit's
+  popups, under the top layer so a v2 list, menu or `Modal` it opens draws
+  above it. `v-model:show`; `title`, `subtitle`, `#actions` before the ×,
+  the body (scrolls past the room), `#footer`.
+  - Drags by its header (not its buttons) or by the arrow keys on its
+    heading (12px, 32 with Shift); stays 12px inside `surface` (the window
+    by default) as it or the window resizes; a surface with a tab bar over
+    its foot sets `--ik-floating-panel-bottom`.
+  - Opens centred, at `v-model:position` (px from the surface's left top),
+    or where it was left (`remember`, a key stored in `localStorage`).
+  - Several open at once: a press or the focus in one brings it in front
+    (`ik-floating-panel--front`); `raise()` and `focus()` exposed.
+  - `resizable`: a grip at its right foot (pointer, or arrow keys on it)
+    between `minWidth`/`minHeight` and `maxWidth`/`maxHeight`,
+    `v-model:size`, remembered with the place.
+  - Closes on the ×, Escape with the focus in it (unless an open list,
+    menu or dialog in it takes the Escape), or with `lightDismiss` a press
+    outside it (not on its opener, nor in a dialog or popover). Focus on
+    its × when it opens (`focusOnOpen`), back on the opener when it closes.
+  - On a phone the v2 `Modal`'s sheet with the same parts
+    (`phone="sheet"`, the default), or the window (`phone="window"`).
+  - Types `FloatingPanelPosition`, `FloatingPanelSize`,
+    `FloatingPanelPhone`.
+
+### Migrating
+
+- Root `FloatingPanel` (familyinator's Map place panel and Tree view):
+  v2 `FloatingPanel` with the same `v-model:show`, `title`, `subtitle`,
+  `width`, `surface`, `close-label`, `phone`, default slot and `#footer`.
+  The root closed on any press outside it: add `light-dismiss` to keep
+  that (the Map's place panel), or leave it off so the page behind can be
+  used with it open (the Tree view's settings, applied while you watch).
+  The root centred again on every open; add `remember="…"` to open where
+  it was left. Visible change: the v2 frame (raised surface, 15px title,
+  a v2 ×) instead of the root glass; on a phone a v2 `Modal` sheet
+  instead of naive's drawer.
+- An application's own draggable window (cheatinator's
+  `useDraggableFloatingPanel`: the radar preferences, a player's details,
+  the player ESP, the item filter): a v2 `FloatingPanel` with
+  `:surface` the radar surface, `v-model:position` where the page holds
+  the places (a cascade of several windows) or `remember` where it does
+  not, `resizable` with its bounds and `v-model:size` for the ESP window,
+  `#actions` for the header's buttons (Follow), `phone="window"` to keep
+  windows on a phone, and `light-dismiss` for the popover-like ones. The
+  stack order is the kit's (a press brings a window in front), so the
+  page's `stackIndex`/`focus` bookkeeping goes. Delete the composable and
+  its geometry helpers.
+
 ## 2.67.0 — 2026-12-05
 
 A minor release: every icon the applications still drew with
