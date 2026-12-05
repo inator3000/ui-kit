@@ -277,7 +277,7 @@ test('--ik-floating-panel-bottom keeps it above a covered foot', { skip }, async
   await page.close()
 })
 
-test('a pointer: no ring on its heading, × or grip for a Shift; the focus goes back to the opener unringed', { skip }, async () => {
+test('a pointer: no ring on its heading, × or grip for a Shift; the focus goes back to the opener as it came (unringed after a pointer, ringed after a key)', { skip }, async () => {
   const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs')
   await page.evaluate(() => localStorage.clear())
   await page.click('#open-b')
@@ -303,5 +303,13 @@ test('a pointer: no ring on its heading, × or grip for a Shift; the focus goes 
   await settle(page)
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'open-a')
   assert.equal(await page.evaluate(() => document.activeElement.matches(':focus-visible')), false, 'opened by a pointer: back unringed')
+  // Opened from the keyboard: the focus goes back ringed.
+  await page.focus('#open-a')
+  await page.keyboard.press('Enter')
+  await settle(page)
+  assert.equal((await state(page)).a, true)
+  await page.keyboard.press('Escape')
+  await settle(page)
+  assert.deepEqual(await page.evaluate(() => ({ id: document.activeElement?.id, ringed: document.activeElement.matches(':focus-visible') })), { id: 'open-a', ringed: true }, 'opened by the keyboard: back ringed')
   await page.close()
 })
