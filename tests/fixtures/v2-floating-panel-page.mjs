@@ -2,6 +2,9 @@
 // over it, for v2-floating-panel-browser.test.mjs. `window.state`: which
 // are open (`a`, `b`, `c`), B's position and size as the page holds them,
 // C's `lightDismiss`, A's and B's phone mode, the presses on the surface.
+// D is a `lightDismiss` panel toggled by a button that a click does not
+// focus (as Safari and Firefox on macOS leave a clicked button), named to it
+// as its `trigger`.
 import { createApp, h, reactive, ref } from 'vue'
 import { Button, ComboBox, FloatingPanel, installInputModality } from '../../dist/v2.js'
 
@@ -9,18 +12,23 @@ import { Button, ComboBox, FloatingPanel, installInputModality } from '../../dis
 installInputModality()
 
 const state = reactive({
-  a: false, b: false, c: false,
+  a: false, b: false, c: false, d: false,
   bPosition: null, bSize: null,
   phone: 'sheet', presses: 0, pick: null,
 })
 window.state = state
 const surface = ref(null)
+const triggerD = ref(null)
 
 createApp({
   render: () => h('div', { style: 'padding: 20px' }, [
     h('button', { id: 'open-a', type: 'button', onClick: () => { state.a = !state.a } }, 'Place'),
     h('button', { id: 'open-b', type: 'button', onClick: () => { state.b = true } }, 'Tree view'),
     h('button', { id: 'open-c', type: 'button', onClick: () => { state.c = true } }, 'Filters'),
+    // A press here never moves the focus: the click alone toggles D.
+    h('span', { id: 'trigger-d', ref: triggerD, style: 'display: inline-block; padding: 8px' }, [
+      h('button', { id: 'open-d', type: 'button', onMousedown: event => event.preventDefault(), onClick: () => { state.d = !state.d } }, 'Items'),
+    ]),
     h('div', { id: 'surface', ref: surface, style: 'position: relative; margin-top: 16px; width: 900px; height: 560px; background: #222' }, [
       h('button', { id: 'behind', type: 'button', style: 'position: absolute; left: 20px; top: 20px', onClick: () => { state.presses += 1 } }, 'On the map'),
     ]),
@@ -47,6 +55,12 @@ createApp({
       // A trigger whose open list leaves the Escape to whoever listens
       // (it stops nothing): the panel must not take that Escape.
       default: () => [h('p', 'Filters'), h('button', { id: 'c-menu', type: 'button', 'aria-expanded': 'true' }, 'Sort')],
+    }),
+    h(FloatingPanel, {
+      id: 'panel-d', title: 'Items', width: 300, lightDismiss: true, trigger: triggerD.value,
+      show: state.d, 'onUpdate:show': v => { state.d = v },
+    }, {
+      default: () => h('p', 'Item filters'),
     }),
   ]),
 }).mount('#app')

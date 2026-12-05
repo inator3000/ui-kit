@@ -177,6 +177,36 @@ test('× closes it; a press outside closes only a lightDismiss one, and not a pr
   await page.close()
 })
 
+// Safari and Firefox on macOS do not focus a clicked button, so the panel
+// cannot learn its opener from the focus: a press on the opener counted as
+// a press outside, closed it, and the click opened it again at once.
+test('trigger: a click on it closes the open lightDismiss panel when the click moves no focus; the focus goes back to it from the ×', { skip }, async () => {
+  const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs')
+  await page.click('#open-d')
+  await settle(page)
+  assert.equal((await state(page)).d, true, 'opened')
+  assert.notEqual(await page.evaluate(() => document.activeElement?.id), 'open-d', 'the click left no focus on the opener')
+  await page.click('#trigger-d', { position: { x: 2, y: 2 } })
+  await settle(page)
+  assert.equal((await state(page)).d, true, 'a press in the trigger, beside its button, is not outside')
+  await page.click('#open-d')
+  await settle(page)
+  assert.equal((await state(page)).d, false, 'the second click closed it and it stayed closed')
+  await page.click('#open-d')
+  await settle(page)
+  assert.equal((await state(page)).d, true, 'and the next opens it')
+  await page.click('#behind')
+  await settle(page)
+  assert.equal((await state(page)).d, false, 'a press elsewhere still dismisses it')
+  await page.click('#open-d')
+  await settle(page)
+  await page.click('#panel-d .ik-floating-panel__close')
+  await settle(page)
+  assert.equal((await state(page)).d, false)
+  assert.equal(await page.evaluate(() => document.activeElement?.id), 'open-d', 'focus back on the trigger\'s button')
+  await page.close()
+})
+
 test('a v2 ComboBox in it opens its list and picks; Escape in the list closes the list, not the panel', { skip }, async () => {
   const page = await openRoutedPage('../fixtures/v2-floating-panel-page.mjs')
   await page.click('#open-b')

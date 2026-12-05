@@ -106,7 +106,15 @@
 // page (`v-model:show`). `lightDismiss` also closes it on a press outside it
 // (not on what opened it, nor on the top layer: a modal dialog or popover). On open the focus goes
 // to its × (`focusOnOpen`), and back to what had it once it closes with the
-// focus inside. Its parts: the title and a `subtitle`, `#actions` on the
+// focus inside.
+//
+// What opened it is the element with the focus when it opens, unless the
+// page names its `trigger`. Name it for a button that toggles it with
+// `lightDismiss`: Safari and Firefox on macOS do not focus a clicked
+// button, so without it a press on that button is a press outside, which
+// closes it, and the click opens it again. A press in the `trigger` is never
+// outside, and the focus goes back to it (or the first thing in it that
+// takes the focus). Its parts: the title and a `subtitle`, `#actions` on the
 // title's line before the ×, a body that scrolls past the room there is, a
 // `#footer` that does not.
 //
@@ -165,6 +173,12 @@ const props = withDefaults(defineProps<{
   maxHeight?: number
   /** Close on a press outside it. */
   lightDismiss?: boolean
+  /**
+   * What opens it (its button, or an element holding it): a press there is
+   * not outside it, and the focus goes back there. The focused element when
+   * it opens without one, which a click does not make it everywhere.
+   */
+  trigger?: HTMLElement | null
   closable?: boolean
   /** Put the focus on its × when it opens. */
   focusOnOpen?: boolean
@@ -189,6 +203,7 @@ const props = withDefaults(defineProps<{
   maxWidth: Number.POSITIVE_INFINITY,
   maxHeight: Number.POSITIVE_INFINITY,
   lightDismiss: false,
+  trigger: null,
   closable: true,
   focusOnOpen: true,
   phone: 'sheet',
@@ -394,6 +409,14 @@ function closed() {
   }
 }
 
+// The trigger itself when it takes the focus, else the first thing in it that does.
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+function focusableIn(trigger: HTMLElement | null): HTMLElement | null {
+  if (!trigger) return null
+  if (trigger.matches(FOCUSABLE)) return trigger
+  return trigger.querySelector<HTMLElement>(FOCUSABLE)
+}
+
 // What opened it, a pointer or the keyboard: the focus goes back the same way.
 let openedBy: InputModality | null = null
 
@@ -407,6 +430,9 @@ watch(show, (open, was) => {
     if (asSheet.value) return
     const active = document.activeElement
     opener = active instanceof HTMLElement && active !== document.body ? active : null
+    // A named trigger opened it, whatever still had the focus (a click on
+    // it may have left the focus where it was).
+    if (props.trigger && !(opener && props.trigger.contains(opener))) opener = focusableIn(props.trigger)
     openedBy = lastInputModality()
     void opened()
   } else if (was) {
@@ -456,7 +482,7 @@ function onPointerdownOutside(event: PointerEvent) {
   const target = event.target instanceof Node ? event.target : null
   if (!target || panel.value?.contains(target)) return
   const element = target instanceof Element ? target : target.parentElement
-  if (opener?.contains(target)) return
+  if (opener?.contains(target) || props.trigger?.contains(target)) return
   if (element?.closest(':is(dialog:modal, :popover-open):not(.ik-floating-panel)')) return
   close()
 }

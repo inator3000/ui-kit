@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 2.77.0 — 2026-12-05
+
+A minor release: v2 `FloatingPanel` takes the element that opens it.
+
+### Added
+
+- `FloatingPanel` `trigger` (an element, or `null`): what opens it, a
+  button or an element holding one. A press in it is never a press outside
+  (`lightDismiss`), and the focus goes back to it (or the first thing in it
+  that takes the focus) when the panel closes. Without it the opener is,
+  as before, the element with the focus when it opens. Safari and Firefox
+  on macOS do not focus a clicked button, so a button toggling a
+  `lightDismiss` panel had no opener there: its press closed the panel and
+  its click opened it again at once (cheatinator's radar windows worked
+  around it with `useWindowTrigger`, which can go). Nothing changes for a
+  panel without a `trigger`.
+
 ## 2.76.0 — 2026-12-05
 
 A minor release: `useDialog` is exported from `@inator/ui-kit/v2`.
