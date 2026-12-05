@@ -27,6 +27,8 @@ event.
   (`thermometer`): the body-dimensions and temperature groups' icons.
 - The chosen group's chip is scrolled into view as the dialog opens (as
   the root did), clear of the group row's fade.
+- v2 `ScrollRow` exposes `reveal(element)` (through a template ref): it
+  scrolls an item into view clear of the fades, as a focused item comes.
 
 ### Changed
 

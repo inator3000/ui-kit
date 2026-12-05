@@ -67,17 +67,28 @@ function onKey() {
 // scrolls it into view clear of the fades, where the browser's own scroll
 // stops it at the edge.
 function onFocusIn(event: FocusEvent) {
-  const element = row.value
   const items = track.value
   const target = event.target as HTMLElement | null
-  if (pressed || !element || !items || !target || target === element) return
+  if (pressed || !items || !target || target === row.value) return
   let item: HTMLElement | null = target
   while (item && item.parentElement !== items) item = item.parentElement
-  if (!item) return
+  if (item) reveal(item)
+}
+
+/**
+ * Scrolls `item` (an element in the row) into view clear of the fades, as
+ * a focused one comes (2.69.0): a dialog opening on a chosen chip that the
+ * focus does not land on.
+ */
+function reveal(item: Element) {
+  const element = row.value
+  if (!element || !element.contains(item)) return
   const to = revealedLeft(element, item, FADE)
   if (Math.abs(to - element.scrollLeft) >= 1) element.scrollLeft = to
   measure()
 }
+
+defineExpose({ reveal })
 
 // The row's box (the window, the page's column) and its track's (an item
 // added, removed or renamed, a face loading) measure again.

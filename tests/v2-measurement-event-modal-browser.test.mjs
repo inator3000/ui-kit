@@ -171,13 +171,18 @@ test('on a phone with more groups than fit, it opens with the chosen group\'s ch
   for (const groupId of ['extra-4', 'extra-2']) {
     await open(390, 844, false, groupId)
     const seen = await page.evaluate(() => {
-      const row = document.querySelector('.ik-measurement-event__groups').getBoundingClientRect()
+      const element = document.querySelector('.ik-measurement-event__groups')
+      const row = element.getBoundingClientRect()
       const chip = document.querySelector('.ik-measurement-event__group[aria-selected="true"]')
       const box = chip.getBoundingClientRect()
-      return { name: chip.textContent.trim(), left: box.left - row.left, right: row.right - box.right }
+      return {
+        name: chip.textContent.trim(), left: box.left - row.left, right: row.right - box.right,
+        atStart: element.scrollLeft <= 0, atEnd: element.scrollLeft >= element.scrollWidth - element.clientWidth - 1,
+      }
     })
     assert.match(seen.name, new RegExp(`Extra group ${groupId.slice(-1)}`))
-    assert.ok(seen.left >= 0 && seen.right >= 0, `the chip within its row: ${JSON.stringify(seen)}`)
+    // Clear of the row's 24px fades, unless the row cannot scroll further that way.
+    assert.ok((seen.left >= 23.5 || seen.atStart) && (seen.right >= 23.5 || seen.atEnd), `the chip clear of the fades: ${JSON.stringify(seen)}`)
   }
   await page.evaluate(() => window.setShown(false))
 })

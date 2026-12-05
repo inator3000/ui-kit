@@ -9,7 +9,7 @@
   >
     <div v-if="groups.length" class="ik-measurement-event">
       <Field label="Group" group>
-        <ScrollRow class="ik-measurement-event__groups">
+        <ScrollRow ref="groupRow" class="ik-measurement-event__groups">
           <div ref="tabs" role="tablist" aria-label="Measurement group" class="ik-measurement-event__tabs">
             <button
               v-for="item in groups"
@@ -125,7 +125,6 @@ import Icon from '../components/Icon.vue'
 import Modal from '../components/Modal.vue'
 import ModalFooter from '../components/ModalFooter.vue'
 import ScrollRow from '../components/ScrollRow.vue'
-import { revealedLeft } from '../components/scrollStrip'
 import TextInput from '../components/TextInput.vue'
 import TimeInput from '../components/TimeInput.vue'
 import type { IconName } from '../icons/icons'
@@ -277,13 +276,10 @@ function groupPresentation(item: MeasurementGroup): { label: string; icon: IconN
 // focus lands on the dialog's first field, not on the chip, so the row would
 // not bring it out from under its fade by itself.
 const tabs = useTemplateRef<HTMLElement>('tabs')
+const groupRow = useTemplateRef<InstanceType<typeof ScrollRow>>('groupRow')
 function revealChosenGroup() {
-  const list = tabs.value
-  const row = list?.closest<HTMLElement>('.ik-scroll-row')
-  const chosen = list?.querySelector<HTMLElement>('[aria-selected="true"]')
-  if (!row || !chosen) return
-  // 24: the row's fade (ScrollRow's --ik-scroll-row-fade); its scroll event redraws the fades.
-  row.scrollLeft = revealedLeft(row, chosen, 24)
+  const chosen = tabs.value?.querySelector('[aria-selected="true"]')
+  if (chosen) groupRow.value?.reveal(chosen)
 }
 
 watch(() => props.show, async (shown) => {
