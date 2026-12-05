@@ -56,7 +56,7 @@ test('a time typed past min or max, or off the step, becomes the nearest one all
   assert.equal((await values(page)).last, '17:45')
 })
 
-test('a time with seconds is shown and kept as "HH:mm"; focus() puts the caret in it; the browser\'s parts are dark', { skip }, async () => {
+test('a time with seconds is shown as "HH:mm" and an edit sends "HH:mm"; focus() puts the caret in it; the browser\'s parts are dark', { skip }, async () => {
   const page = await open()
   await page.evaluate(() => { window.values.due = '09:30:15' })
   const due = page.getByLabel('Due time', { exact: true })
@@ -64,8 +64,31 @@ test('a time with seconds is shown and kept as "HH:mm"; focus() puts the caret i
   await page.evaluate(() => window.focusDue())
   assert.equal(await page.evaluate(() => document.activeElement?.id), 'due', 'focus() as the other inputs')
   await page.locator('dialog[open]').evaluate(d => d.focus())
-  assert.equal((await values(page)).due, '09:30', 'kept as HH:mm once the focus leaves')
+  assert.equal((await values(page)).due, '09:30:15', 'passing through changes nothing')
+  await page.evaluate(() => window.focusDue())
+  await page.keyboard.press('Home')
+  await page.keyboard.type('10')
+  assert.equal((await values(page)).due, '10:30', 'an edit sends HH:mm')
   assert.equal(await due.evaluate(el => getComputedStyle(el).colorScheme), 'dark')
+})
+
+test('only a typed time is moved: passing through, a read-only field and an overnight range are left as they are', { skip }, async () => {
+  const page = await open()
+  // Tab through the read-only field whose time is before its earliest.
+  await page.getByLabel('Early', { exact: true }).focus()
+  await page.keyboard.press('Tab')
+  assert.equal((await values(page)).early, '07:00', 'a read-only time is shown as it is')
+  // An editable field passed through without typing keeps its model too.
+  await page.evaluate(() => { window.values.slot = '07:00' })
+  await page.getByLabel('Slot', { exact: true }).focus()
+  await page.locator('dialog[open]').evaluate(d => d.focus())
+  assert.equal((await values(page)).slot, '07:00', 'nothing typed, nothing moved')
+  // 23:30 is inside 22:00–02:00 overnight: not pulled to either end.
+  const night = page.getByLabel('Night shift', { exact: true })
+  await night.focus()
+  await page.keyboard.type('2330')
+  await page.locator('dialog[open]').evaluate(d => d.focus())
+  assert.equal((await values(page)).night, '23:30')
 })
 
 test('clearable: × sets null; an unfinished time is none; disabled takes nothing', { skip }, async () => {

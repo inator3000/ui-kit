@@ -104,18 +104,28 @@ const shown = computed(() => props.modelValue?.slice(0, 5) ?? '')
 
 // The field gives "HH:mm" (its step is whole minutes), or "" while a part
 // is missing: no time.
+// Whether a time was typed since the field was last left: leaving settles
+// only that (a read-only or disabled field is never typed in).
+let edited = false
+
 function onInput(event: Event) {
+  edited = true
   emit('update:modelValue', (event.target as HTMLInputElement).value.slice(0, 5) || null)
 }
 
 // The field lets a time past `min` or `max`, or off the step, be typed (the
-// browser only marks it invalid): leaving the field takes the nearest time
-// it allows, as a NumberInput keeps its number inside its bounds.
+// browser only marks it invalid): leaving the field after typing takes the
+// nearest time it allows, as a NumberInput keeps its number inside its
+// bounds. A time only passed through (Tab, a read-only field) is left as it
+// is. An overnight range (`min` after `max`, 22:00–02:00) is the browser's
+// to judge; nothing is moved.
 function settle() {
-  const typed = minutes(props.modelValue)
+  const typed = edited ? minutes(props.modelValue) : null
+  edited = false
   if (typed === null) return
   const low = minutes(props.min) ?? 0
   const high = minutes(props.max) ?? 24 * 60 - 1
+  if (low > high) return
   const step = Math.max(1, Math.round(props.step))
   // Steps count from `min` (the browser's base), the nearest one inside the bounds.
   let next = low + Math.round((Math.min(high, Math.max(low, typed)) - low) / step) * step

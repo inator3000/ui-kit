@@ -5,7 +5,7 @@
 import { createApp, h, reactive, ref } from 'vue'
 import { Field, Modal, TimeInput } from '../../dist/v2.js'
 
-const values = reactive({ due: '09:30', slot: null, off: '07:00', last: null })
+const values = reactive({ due: '09:30', slot: null, off: '07:00', last: null, early: '07:00', night: null })
 window.values = values
 // `focus()`, as a dialog calls it on its first field.
 const due = ref(null)
@@ -29,6 +29,10 @@ createApp({
       max: '18:00',
     })),
     h(Field, { label: 'Locked' }, () => h(TimeInput, { id: 'off', modelValue: values.off, clearable: true, disabled: true })),
+    // A read-only time before its earliest (a rule's, shown as it is).
+    h(Field, { label: 'Early' }, () => h(TimeInput, { id: 'early', modelValue: values.early, 'onUpdate:modelValue': (value) => { values.early = value }, min: '08:00', readonly: true })),
+    // An overnight range.
+    h(Field, { label: 'Night shift' }, () => h(TimeInput, { id: 'night', modelValue: values.night, 'onUpdate:modelValue': (value) => { values.night = value }, min: '22:00', max: '02:00' })),
     // A latest time off the quarter step: the nearest quarter may pass it.
     h(Field, { label: 'Last call' }, () => h(TimeInput, {
       id: 'last',
