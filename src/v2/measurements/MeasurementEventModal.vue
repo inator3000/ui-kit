@@ -10,7 +10,7 @@
     <div v-if="groups.length" class="ik-measurement-event">
       <Field label="Group" group>
         <ScrollRow class="ik-measurement-event__groups">
-          <div role="tablist" aria-label="Measurement group" class="ik-measurement-event__tabs">
+          <div ref="tabs" role="tablist" aria-label="Measurement group" class="ik-measurement-event__tabs">
             <button
               v-for="item in groups"
               :key="item.id"
@@ -111,11 +111,13 @@
 // date and the time (now by default), the source and notes. Emits the draft
 // (`MeasurementEventDraft`, ids as given) on Log; the page saves it, passes
 // `saving` meanwhile (the dialog cannot be left), and closes it.
-import { computed, reactive, ref, watch } from 'vue'
-import type { EntityId } from '../../types'
-import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from '../../components/measurementTypes'
-import { measurementGroupVisibleOptionalKeys } from '../../components/measurementModel'
-import { parseDecimalInput } from '../../runtime/decimals'
+import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
+import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
+import { measurementGroupVisibleOptionalKeys } from './measurementModel'
+import { parseDecimalInput } from '../runtime/decimals'
+
+/** An entity's id (the root's `EntityId`; v2 says `string`). */
+type EntityId = string
 import Button from '../components/Button.vue'
 import DateInput from '../components/DateInput.vue'
 import Field from '../components/Field.vue'
@@ -123,6 +125,7 @@ import Icon from '../components/Icon.vue'
 import Modal from '../components/Modal.vue'
 import ModalFooter from '../components/ModalFooter.vue'
 import ScrollRow from '../components/ScrollRow.vue'
+import { revealedLeft } from '../components/scrollStrip'
 import TextInput from '../components/TextInput.vue'
 import TimeInput from '../components/TimeInput.vue'
 import type { IconName } from '../icons/icons'
@@ -270,8 +273,24 @@ function groupPresentation(item: MeasurementGroup): { label: string; icon: IconN
   return groupPresentations[item.key] ?? { label: item.name, icon: 'options' }
 }
 
-watch(() => props.show, (shown) => {
-  if (shown) reset()
+// The chosen group's chip in view as it opens (the root scrolled it in): the
+// focus lands on the dialog's first field, not on the chip, so the row would
+// not bring it out from under its fade by itself.
+const tabs = useTemplateRef<HTMLElement>('tabs')
+function revealChosenGroup() {
+  const list = tabs.value
+  const row = list?.closest<HTMLElement>('.ik-scroll-row')
+  const chosen = list?.querySelector<HTMLElement>('[aria-selected="true"]')
+  if (!row || !chosen) return
+  // 24: the row's fade (ScrollRow's --ik-scroll-row-fade); its scroll event redraws the fades.
+  row.scrollLeft = revealedLeft(row, chosen, 24)
+}
+
+watch(() => props.show, async (shown) => {
+  if (!shown) return
+  reset()
+  await nextTick()
+  requestAnimationFrame(revealChosenGroup)
 }, { immediate: true })
 
 watch(groups, (items) => {

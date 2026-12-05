@@ -16,4 +16,4 @@ export type {
   MeasurementRepository,
   MeasurementValue,
   MeasurementViewLinkPayload,
-} from '../../components/measurementTypes'
+} from './measurementTypes'

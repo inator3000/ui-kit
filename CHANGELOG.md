@@ -25,6 +25,17 @@ event.
   suffix; the date and time a `DateInput` and a `TimeInput`.
 - `icons.body` (Lucide `person-standing`) and `icons.temperature`
   (`thermometer`): the body-dimensions and temperature groups' icons.
+- The chosen group's chip is scrolled into view as the dialog opens (as
+  the root did), clear of the group row's fade.
+
+### Changed
+
+- The measurement model (`measurementTypes`, `…Model`, `…Chart`,
+  `…ChartInteraction`, `…Comparison`, `…ExplorerLayout`, `…History`,
+  `…Range`) and `parseDecimalInput` moved into the clean layer
+  (`src/v2/measurements`, `src/v2/runtime/decimals`); the root modules
+  re-export them, so the root and v2 families share one model and v2
+  imports nothing from the root. No export changed.
 
 ### Migrating
 

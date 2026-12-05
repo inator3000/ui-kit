@@ -9,13 +9,13 @@ const definition = {
   id: 'weight', key: 'weight', name: 'Weight', value_type: 'quantity', canonical_unit: 'kg', display_unit: 'kg',
   decimals: 1, origin: 'system', hidden: false, editable: true,
 }
-const repository = {
+const repository = reactive({
   groups: [{
     id: 'weight-group', key: 'weight', name: 'Weight', kind: 'panel', chart_mode: 'primary', origin: 'system',
     sort_order: 0, members: [{ sort_order: 0, is_primary: true, required: true, chart_axis: 'left', definition }],
   }],
   events: [],
-}
+})
 const bloodPressure = (key, name, required, order) => ({
   sort_order: order, is_primary: order === 0, required, chart_axis: 'left',
   definition: {
@@ -29,6 +29,16 @@ repository.groups.push({
   members: [bloodPressure('systolic', 'Systolic', true, 0), bloodPressure('diastolic', 'Diastolic', true, 1),
     bloodPressure('pulse', 'Pulse', false, 2)],
 })
+// `window.addGroups(n)`: n more one-field groups, so a phone's group row scrolls.
+window.addGroups = (count) => {
+  for (let index = 1; index <= count; index += 1) {
+    repository.groups.push({
+      id: `extra-${index}`, key: `extra_${index}`, name: `Extra group ${index}`, kind: 'panel', chart_mode: 'primary',
+      origin: 'system', sort_order: 1 + index,
+      members: [{ sort_order: 0, is_primary: true, required: true, chart_axis: 'left', definition: { ...definition, id: `extra-${index}-value`, key: `extra_${index}_value`, name: `Extra ${index}` } }],
+    })
+  }
+}
 const state = reactive({ show: false, saving: false, groupId: null })
 window.submitted = []
 

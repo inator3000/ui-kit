@@ -4,12 +4,12 @@ import test from 'node:test'
 import ts from 'typescript'
 
 const componentModule = name => readFile(
-  new URL(`../src/components/${name}.ts`, import.meta.url),
+  new URL(`../src/v2/measurements/${name}.ts`, import.meta.url),
   'utf8',
 )
 
 async function measurementModel() {
-  const source = await readFile(new URL('../src/components/measurementModel.ts', import.meta.url), 'utf8')
+  const source = await readFile(new URL('../src/v2/measurements/measurementModel.ts', import.meta.url), 'utf8')
   const { outputText } = ts.transpileModule(source, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   })

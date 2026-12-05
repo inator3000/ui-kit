@@ -162,3 +162,22 @@ test('choosing another group clears what was typed; Cancel closes', { skip }, as
   await page.waitForTimeout(300)
   assert.equal(await page.evaluate(() => window.isShown()), false)
 })
+
+// Rei r1 on #436: the root scrolled the chosen group's chip into view as it
+// opened; on a phone with more groups than fit, the port left the row at its
+// start and the chosen group sat hidden under the fade.
+test('on a phone with more groups than fit, it opens with the chosen group\'s chip in view', { skip }, async () => {
+  await page.evaluate(() => window.addGroups(4))
+  for (const groupId of ['extra-4', 'extra-2']) {
+    await open(390, 844, false, groupId)
+    const seen = await page.evaluate(() => {
+      const row = document.querySelector('.ik-measurement-event__groups').getBoundingClientRect()
+      const chip = document.querySelector('.ik-measurement-event__group[aria-selected="true"]')
+      const box = chip.getBoundingClientRect()
+      return { name: chip.textContent.trim(), left: box.left - row.left, right: row.right - box.right }
+    })
+    assert.match(seen.name, new RegExp(`Extra group ${groupId.slice(-1)}`))
+    assert.ok(seen.left >= 0 && seen.right >= 0, `the chip within its row: ${JSON.stringify(seen)}`)
+  }
+  await page.evaluate(() => window.setShown(false))
+})
