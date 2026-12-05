@@ -89,6 +89,18 @@ test('only a typed time is moved: passing through, a read-only field and an over
   await page.keyboard.type('2330')
   await page.locator('dialog[open]').evaluate(d => d.focus())
   assert.equal((await values(page)).night, '23:30')
+  // A field typed in and left once is not typed in the next time: a model set
+  // past its bounds from outside, then passed through, stays.
+  const slot = page.getByLabel('Slot', { exact: true })
+  await slot.focus()
+  await page.keyboard.press('Home')
+  await page.keyboard.type('1000')
+  await page.locator('dialog[open]').evaluate(d => d.focus())
+  assert.equal((await values(page)).slot, '10:00')
+  await page.evaluate(() => { window.values.slot = '07:00' })
+  await slot.focus()
+  await page.locator('dialog[open]').evaluate(d => d.focus())
+  assert.equal((await values(page)).slot, '07:00', 'a time set from outside and passed through stays')
 })
 
 test('clearable: × sets null; an unfinished time is none; disabled takes nothing', { skip }, async () => {

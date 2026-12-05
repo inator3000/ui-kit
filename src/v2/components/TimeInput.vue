@@ -38,8 +38,8 @@
 // inside a v2 `Modal` (naive's `NTimePicker` panel rendered at the end of
 // `<body>`, inert behind the native `<dialog>`). `v-model` the time as
 // "HH:mm" (24-hour), or null for none; the field shows it in the browser's
-// own 12- or 24-hour way (a model with seconds is shown and kept as
-// "HH:mm"). `step` in minutes (1 by default; 15 for quarters), `min` and
+// own 12- or 24-hour way (a model with seconds is shown as "HH:mm" and kept
+// as given until edited; an edit sends "HH:mm"). `step` in minutes (1 by default; 15 for quarters), `min` and
 // `max` as "HH:mm": the arrows keep to them, and a time typed past them or
 // off the step becomes the nearest one allowed when the focus leaves.
 // `clearable` adds × for null. In a `Field` the caption names it and the
@@ -99,7 +99,8 @@ function minutes(time: string | null | undefined): number | null {
 }
 const hhmm = (total: number) => `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 
-// A model with seconds (a server's "09:30:00") is shown and kept as "HH:mm".
+// A model with seconds (a server's "09:30:00") is shown as "HH:mm"; it is
+// kept as given until edited, and an edit sends "HH:mm".
 const shown = computed(() => props.modelValue?.slice(0, 5) ?? '')
 
 // The field gives "HH:mm" (its step is whole minutes), or "" while a part
