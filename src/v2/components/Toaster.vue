@@ -6,16 +6,23 @@
         v-for="toast in toasts"
         :key="toast.id"
         class="ik-toast"
-        :class="`ik-toast--${toast.tone}`"
+        :class="[`ik-toast--${toast.tone}`, { 'ik-toast--card': toast.title !== undefined || !!toast.content }]"
         :data-toast-id="toast.id"
         :role="toast.tone === 'error' || toast.tone === 'warning' ? 'alert' : 'status'"
         @focusin="onToastFocusin($event, toast.id)"
         @focusout="onToastFocusout($event, toast.id)"
       >
         <span class="ik-toast__mark" aria-hidden="true" />
-        <span class="ik-toast__text">{{ toast.text }}</span>
+        <span v-if="toast.title === undefined && !toast.content" class="ik-toast__text">{{ toast.text }}</span>
+        <!-- A card (a title, live content): the title, the text as its detail, then the content. -->
+        <div v-else class="ik-toast__body">
+          <strong v-if="toast.title" class="ik-toast__title">{{ toast.title }}</strong>
+          <span v-if="toast.text" class="ik-toast__detail">{{ toast.text }}</span>
+          <!-- Redrawn as what it reads changes; not read out on each change. -->
+          <div v-if="toast.content" class="ik-toast__content" aria-live="off"><ToastContent :render="toast.content" /></div>
+        </div>
         <button v-if="toast.action" type="button" class="ik-toast__action" @click="runToastAction(toast.id)">{{ toast.action.label }}</button>
-        <button type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissToast(toast.id)">
+        <button v-if="toast.closable !== false" type="button" class="ik-toast__close" :aria-label="dismissLabel" @click="dismissToast(toast.id)">
           <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none" /></svg>
         </button>
       </div>
@@ -28,7 +35,14 @@
 // Module state, once per page, not per instance (a `<script setup>` runs
 // for each `Toaster`): the `Toaster`s standing, in the order they were set
 // up. The first draws; see below.
-import { shallowReactive } from 'vue'
+import { defineComponent, shallowReactive, type PropType, type VNodeChild } from 'vue'
+
+// A toast's `content`: its render function drawn as a component of its
+// own, so what it reads (a reading's reactive state) redraws it alone.
+const ToastContent = defineComponent({
+  props: { render: { type: Function as PropType<() => VNodeChild>, required: true } },
+  setup: props => () => props.render(),
+})
 
 const columns = shallowReactive<number[]>([])
 let nextColumn = 1
@@ -115,6 +129,9 @@ watch(() => toasts.length, (count, before) => {
     nextTick(fitTexts)
   }
 })
+
+// A standing toast's text changed (its handle's `update`): fitted again.
+watch(() => toasts.map(toast => toast.text).join('\n'), () => nextTick(fitTexts))
 
 // A text that wraps keeps the full width its words did not fill, and the
 // × stands at that edge, away from them. Once a toast stands, its text is
@@ -324,6 +341,44 @@ onBeforeUnmount(lower)
   flex: 1 1 auto;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+/* A card (2.72.0: a title, live content): one fixed width, so a reading
+   that changes while it stands does not move its edges; its × at the top. */
+.ik-toast--card {
+  align-items: flex-start;
+  width: min(360px, calc(100vw - 24px));
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+
+.ik-toast__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-top: 4px;
+  overflow-wrap: anywhere;
+}
+
+.ik-toast__title {
+  color: var(--color-text-strong);
+  font-weight: 600;
+}
+
+.ik-toast__detail {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.ik-toast__content {
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.ik-toast--card .ik-toast__action {
+  margin-top: 0;
 }
 
 .ik-toast__close {

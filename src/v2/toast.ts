@@ -4,7 +4,7 @@
 // no scaffold mounts one at its root). The queue is the module's own, so a
 // toast needs no provider between it and the component that shows it, and
 // two `Toaster`s on a page draw one column (the first registered).
-import { readonly, shallowReactive } from 'vue'
+import { readonly, shallowReactive, type VNodeChild } from 'vue'
 
 export type ToastTone = 'info' | 'success' | 'warning' | 'error'
 
@@ -30,6 +30,23 @@ export interface ToastOptions {
    */
   duration?: number
   action?: ToastAction
+  /**
+   * A heading over the text (2.72.0): "Body measurement", with the text
+   * under it as its detail ("Xiaomi scale"). A toast with a title or
+   * `content` is a card of a fixed width, so content that changes while it
+   * stands does not make it jump.
+   */
+  title?: string
+  /**
+   * What the toast draws under its text (2.72.0): a render function
+   * (`() => h(ScaleReading, { state })`), drawn again whenever what it reads
+   * changes, so a reading can update live while the toast stands. Not read
+   * out on each change (its subtree is `aria-live="off"`); the title and the
+   * text are, as they change through the handle's `update`.
+   */
+  content?: () => VNodeChild
+  /** Whether it has its × (default true): false while something is under way that must not be dismissed. */
+  closable?: boolean
 }
 
 export interface Toast {
@@ -38,11 +55,32 @@ export interface Toast {
   text: string
   duration: number
   action?: ToastAction
+  title?: string
+  content?: () => VNodeChild
+  /** False: no ×. Absent: it has one. */
+  closable?: boolean
+}
+
+/**
+ * What changes on a standing toast (2.72.0): any of its tone, title, text,
+ * content and ×; a `duration` starts its timer again from now (0: it stands
+ * until dismissed). A measurement under way, then "Measurement complete" in
+ * the success tone, closable, gone after 7s.
+ */
+export interface ToastUpdate {
+  tone?: ToastTone
+  text?: string
+  title?: string
+  content?: () => VNodeChild
+  closable?: boolean
+  duration?: number
 }
 
 export interface ToastHandle {
   readonly id: number
   dismiss(): void
+  /** Changes the toast while it stands; nothing once it is gone. */
+  update(patch: ToastUpdate): void
 }
 
 export const TOAST_DURATION: Record<ToastTone, number> = {
@@ -57,6 +95,8 @@ export const TOAST_ACTION_DURATION = 8000
 
 const queue = shallowReactive<Toast[]>([])
 const timers = new Map<number, ReturnType<typeof setTimeout>>()
+// The toasts the user is on (`holdToast`): no timer runs until released.
+const heldIds = new Set<number>()
 let nextId = 1
 
 /** The toasts standing now, oldest first; what a `Toaster` draws. */
@@ -70,6 +110,7 @@ export function dismissToast(id: number): void {
   const timer = timers.get(id)
   if (timer) clearTimeout(timer)
   timers.delete(id)
+  heldIds.delete(id)
   const at = queue.findIndex(toast => toast.id === id)
   if (at >= 0) queue.splice(at, 1)
 }
@@ -84,9 +125,11 @@ export function holdToast(id: number): void {
   const timer = timers.get(id)
   if (timer) clearTimeout(timer)
   timers.delete(id)
+  if (queue.some(toast => toast.id === id)) heldIds.add(id)
 }
 
 export function releaseToast(id: number): void {
+  heldIds.delete(id)
   if (timers.has(id)) return
   const toast = queue.find(toast => toast.id === id)
   if (toast) startTimer(toast)
@@ -96,10 +139,39 @@ export function showToast(tone: ToastTone, text: string, options: ToastOptions =
   const id = nextId++
   const fallback = TOAST_DURATION[tone]
   const duration = options.duration ?? (options.action ? Math.max(fallback, TOAST_ACTION_DURATION) : fallback)
-  const toast: Toast = options.action ? { id, tone, text, duration, action: options.action } : { id, tone, text, duration }
+  const toast: Toast = { id, tone, text, duration }
+  if (options.action) toast.action = options.action
+  if (options.title !== undefined) toast.title = options.title
+  if (options.content) toast.content = options.content
+  if (options.closable === false) toast.closable = false
   queue.push(toast)
   startTimer(toast)
-  return { id, dismiss: () => dismissToast(id) }
+  return { id, dismiss: () => dismissToast(id), update: patch => updateToast(id, patch) }
+}
+
+/**
+ * Changes a standing toast (`ToastHandle.update`): the toast is replaced by
+ * one with the same id, so it keeps its place and draws no second entrance.
+ * A `duration` starts its timer again from now; without one the running
+ * timer goes on (or, held under the focus, waits for its release).
+ */
+export function updateToast(id: number, patch: ToastUpdate): void {
+  const at = queue.findIndex(toast => toast.id === id)
+  if (at < 0) return
+  const next: Toast = { ...queue[at] }
+  if (patch.tone !== undefined) next.tone = patch.tone
+  if (patch.text !== undefined) next.text = patch.text
+  if (patch.title !== undefined) next.title = patch.title
+  if (patch.content !== undefined) next.content = patch.content
+  if (patch.closable !== undefined) next.closable = patch.closable
+  if (patch.duration !== undefined) next.duration = patch.duration
+  queue.splice(at, 1, next)
+  if (patch.duration === undefined) return
+  const timer = timers.get(id)
+  if (timer) clearTimeout(timer)
+  timers.delete(id)
+  // Under the user's focus it waits: the release starts the new duration.
+  if (!heldIds.has(id)) startTimer(next)
 }
 
 /** The toast's action pressed: it goes, then the action runs. */
@@ -124,6 +196,7 @@ export function useToast() {
     warning: (text: string, options?: ToastOptions) => showToast('warning', text, options),
     error: (text: string, options?: ToastOptions) => showToast('error', text, options),
     dismiss: dismissToast,
+    update: updateToast,
   }
 }
 

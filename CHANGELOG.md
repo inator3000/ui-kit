@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+## 2.72.0 — 2026-12-05
+
+A minor release: a v2 toast that holds live content (owner decision
+2026-12-05 12:16; fitnessinator's body measurement on naive
+`useNotification` until now).
+
+### Added
+
+- `ToastOptions` `title`, `content` and `closable`: a toast with a title or
+  content is a card of one width (`min(360px, 100vw − 24px)`): the title,
+  the text under it as its detail, then `content`, a render function drawn
+  as a component of its own, so what it reads (a reading's reactive state)
+  redraws it in place while it stands. The content's subtree is
+  `aria-live="off"`: a weight that ticks is not read out each time; the
+  title and the text still are. `closable: false` draws no ×.
+- `ToastHandle.update(patch)` (and `updateToast(id, patch)`,
+  `useToast().update`): a standing toast's `tone`, `title`, `text`,
+  `content`, `closable` and `duration` change in place, with no second
+  entrance. A `duration` starts its timer again from then; while the focus
+  is in the toast it waits and starts on the release. Nothing once the
+  toast is gone. `ToastUpdate` is its type.
+
+### Migrating
+
+- naive `useNotification().create({ type, title, description, content:
+  () => h(Card, { state }), duration: 0, closable: false })` (fitnessinator
+  `BodyMeasurementNotifier`) → `const handle = useToast().show(type,
+  description, { title, content: () => h(Card, { state }), duration: 0,
+  closable: false })`; where it set `handle.type`, `handle.title`,
+  `handle.closable` and `handle.duration` → `handle.update({ tone, title,
+  closable: true, duration: 7000 })`; `handle.destroy()` →
+  `handle.dismiss()`. The card's own spacing may drop the notification
+  body's; the toast stands in the top centre column, not a corner (a
+  visible change).
+
 ## 2.71.0 — 2026-12-05
 
 A minor release: a v2 `DataTable` column that gives way (ui-kit#434).
