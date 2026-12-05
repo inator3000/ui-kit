@@ -36,6 +36,10 @@ the package; movieinator's `minus` among them.
   `hearted`/`heart`, `Star`/`StarOutline` → `favourited`/`favourite`.
   `RemoveOutline` → `minus` (or `zoomOut` in a zoom pair, 2.65.0).
   `ArrowBackOutline` → `previous` (an arrow; `back` is the chevron).
+  `ChevronUpOutline`/`ChevronDownOutline` by meaning: a section folded or
+  unfolded → `collapse`/`expand`; a "Move … up/down" button (healthinator's
+  file, section and result reorder) → `up`/`down` (the kit's arrows: a
+  visible change).
 - Then drop `@vicons/ionicons5` from the application's `package.json` and
   add the kit's `lint/biome.json` to its `lint` script (see Icons) so a new
   import fails CI. A few drawings differ from the Ionicons ones (Lucide's
