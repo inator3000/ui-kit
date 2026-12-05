@@ -6,7 +6,7 @@
 import { computed, createApp, h, reactive } from 'vue'
 import { Card, DataTable, useRowSelection } from '../../dist/v2.js'
 
-const state = reactive({ width: 900, controlled: false, open: [], select: false, wide: false, told: [], custom: false, keyless: false, order: 'asc' })
+const state = reactive({ width: 900, controlled: false, open: [], select: false, wide: false, told: [], custom: false, keyless: false, order: 'asc', more: false })
 window.state = state
 const base = [
   { id: 'a', name: 'trader_01', sold: 3, items: ['AK-47 | Redline', 'Glock-18 | Fade', 'AWP | Asiimov'] },
@@ -14,7 +14,12 @@ const base = [
   { id: 'c', name: 'trader_03', sold: 1, items: ['M4A4 | Howl'] },
 ]
 // `state.order`: 'desc' hands the rows back the other way (a server re-sort).
-const all = computed(() => (state.order === 'asc' ? base : [...base].reverse()))
+// `state.more`: a next page appended (the same rows first, as `pager` does).
+const extra = { id: 'd', name: 'trader_04', sold: 2, items: ['P250 | Asiimov'] }
+const all = computed(() => {
+  const rows = state.order === 'asc' ? base : [...base].reverse()
+  return state.more ? [...rows, extra] : rows
+})
 const selection = useRowSelection(all, all)
 
 createApp({

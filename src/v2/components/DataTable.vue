@@ -426,10 +426,14 @@ function isExpanded(row: T, index: number): boolean {
 function detailId(row: T, index: number): string {
   return `${tableId}-detail-${String(keyOf(row, index)).replace(/\s+/g, '-')}`
 }
-// Without a `rowKey` the table's own open rows are indexes: new rows (a
-// re-sort, a filter) would open whatever record lands there, so they close.
-watch(() => props.rows, () => {
-  if (!props.rowKey && ownExpanded.value.length) ownExpanded.value = []
+// Without a `rowKey` the table's own open rows are indexes: an index stays
+// open only while the same row is there (a page appended by `pager` keeps
+// it); a re-sort or a filter would open whatever record lands there, so
+// those close.
+watch(() => props.rows, (next, prev) => {
+  if (props.rowKey || !ownExpanded.value.length) return
+  const kept = ownExpanded.value.filter(key => typeof key === 'number' && prev?.[key] !== undefined && next[key] === prev[key])
+  if (kept.length !== ownExpanded.value.length) ownExpanded.value = kept
 })
 
 function toggleExpanded(row: T, index: number) {

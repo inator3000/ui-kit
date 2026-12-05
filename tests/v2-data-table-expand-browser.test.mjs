@@ -153,6 +153,18 @@ test('without a rowKey the table\'s own open rows close when the rows change (a 
   await page.close()
 })
 
+test('without a rowKey an open row stays open while the next page is appended', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-data-table-expand-page.mjs')
+  await page.evaluate(() => { window.state.keyless = true })
+  await settle(page)
+  await page.getByRole('button', { name: 'Details for trader_01' }).click()
+  await settle(page)
+  await page.evaluate(() => { window.state.more = true })
+  await settle(page)
+  assert.deepEqual((await read(page)).map(row => row.detail ? 'detail' : row.name), ['trader_01', 'detail', 'trader_02', 'trader_03', 'trader_04'])
+  await page.close()
+})
+
 test('without an expand slot the table draws no disclosure column', { skip }, async () => {
   const page = await openPage('../fixtures/v2-data-table-fill-page.mjs')
   await settle(page)
