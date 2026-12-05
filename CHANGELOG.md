@@ -36,8 +36,8 @@ event.
 - v2 `ScrollRow`: a focused element inside a wrapper wider than the row
   (the row's one item a `tablist` of chips, as the measurement dialog's
   groups) stayed out of view, the row aiming at the wrapper's start. The
-  focused element's outermost box that still fits the row comes clear of
-  the fades now.
+  focused element's outermost box that still fits the room between the
+  fades comes clear of them now.
 
 ### Changed
 

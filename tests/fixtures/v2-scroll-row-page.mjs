@@ -9,6 +9,8 @@ installInputModality()
 const state = reactive({
   width: 358,
   chips: ['000-451', 'Owned', 'Home server', 'In list Network gear', 'Fills Disk of its NAS', '€84.89 inside'],
+  // `wrapper`: a width; three buttons in a box of that width after the second chip.
+  wrapper: null,
 })
 // `window.reveal(selector)`: the row's `reveal` on that element.
 const rowRef = ref(null)
@@ -34,7 +36,14 @@ createApp({
         'Home',
         h('span', { style: 'position: absolute; inset: -7px -2px' }),
       ]),
-      h(ScrollRow, { id: 'row', ref: rowRef, label: 'About it' }, () => state.chips.map(chip)),
+      h(ScrollRow, { id: 'row', ref: rowRef, label: 'About it' }, () => {
+        const items = state.chips.map(chip)
+        if (state.wrapper) {
+          items.splice(2, 0, h('span', { class: 'wrapper', style: { display: 'inline-flex', gap: '4px', width: `${state.wrapper}px` } },
+            ['One', 'Two', 'Three'].map(label => h('button', { type: 'button', class: 'wrapped', style: { flex: '1 1 0' } }, label))))
+        }
+        return items
+      }),
       h('p', { id: 'after', style: 'margin: 0' }, 'Next line'),
     ]),
   ]),

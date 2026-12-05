@@ -336,3 +336,29 @@ test('reveal: a cut item comes 24px clear of the fade; an element outside the ro
   assert.equal((await read(page)).row.scrollLeft, before, 'outside the row: nothing moves')
   await page.close()
 })
+
+// Rei r4 on #436: a wrapper narrower than the row but wider than the room
+// between its fades is not an item that fits: its focused button comes clear.
+test('a focused button in a wrapper wider than the room between the fades comes clear of them', { skip }, async () => {
+  const page = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)
+  for (const width of [300, 330, 350, 360, 380]) {
+    await page.evaluate(w => window.show({ wrapper: w }), width)
+    await settled(page, 50)
+    await page.evaluate(() => { document.getElementById('row').scrollLeft = 0 })
+    for (const label of ['One', 'Two', 'Three']) {
+      await page.focus(`.wrapped:nth-child(${['One', 'Two', 'Three'].indexOf(label) + 1})`)
+      await settled(page, 50)
+      const seen = await page.evaluate(() => {
+        const row = document.getElementById('row')
+        const box = row.getBoundingClientRect()
+        const focused = document.activeElement.getBoundingClientRect()
+        return {
+          left: focused.left - box.left, right: box.right - focused.right,
+          atStart: row.scrollLeft <= 0, atEnd: row.scrollLeft >= row.scrollWidth - row.clientWidth - 1,
+        }
+      })
+      assert.ok((seen.left >= 23.5 || seen.atStart) && (seen.right >= 23.5 || seen.atEnd), `${width}px wrapper, ${label}: ${JSON.stringify(seen)}`)
+    }
+  }
+  await page.close()
+})

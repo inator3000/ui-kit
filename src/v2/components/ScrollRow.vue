@@ -67,15 +67,16 @@ function onKey() {
 // scrolls it into view clear of the fades, where the browser's own scroll
 // stops it at the edge.
 // The item is the focused element's outermost box that still fits the
-// row: a link chip as a whole, but the chip itself when the row's one item
-// is a wrapper wider than the row (a tablist of chips).
+// room between the fades: a link chip as a whole, but the chip itself when
+// it sits in a wrapper wider than that room (a tablist of chips).
 function onFocusIn(event: FocusEvent) {
   const element = row.value
   const items = track.value
   const target = event.target as HTMLElement | null
-  if (pressed || !element || !items || !target || target === element || !items.contains(target)) return
+  if (pressed || !element || !items || !target || target === element) return
+  const room = element.clientWidth - 2 * FADE
   let item: HTMLElement = target
-  while (item.parentElement && item.parentElement !== items && item.parentElement.getBoundingClientRect().width <= element.clientWidth) item = item.parentElement
+  while (item.parentElement && item.parentElement !== items && item.parentElement.getBoundingClientRect().width <= room) item = item.parentElement
   reveal(item)
 }
 
