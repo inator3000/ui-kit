@@ -60,6 +60,8 @@ test('under (hover: none) and (pointer: coarse) the hint is not drawn', { skip }
   })
   assert.deepEqual(place.sheet, place.bare, 'a sheet\'s actions sit as with no meta')
   assert.equal(place.card.right, 0, 'a card\'s actions stay at the right edge')
+  const words = await touch.evaluate(() => document.getElementById('words').getBoundingClientRect().width)
+  assert.ok(words > 0, 'a meta with words of its own beside the hint keeps them')
   await touch.close()
 })
 

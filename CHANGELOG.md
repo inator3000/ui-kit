@@ -15,7 +15,8 @@ A minor release: the last v1 leftover in use gets its v2 twin.
   drawn; a mouse, a trackpad or a stylus that hovers keeps it. Class
   `ik-keyboard-hint`. Alone in a `ModalFooter`'s `#meta`, the meta is not
   drawn either there: no empty row over a sheet's actions, a card's actions
-  stay at the right (other words of the meta go in an element of their own).
+  stay at the right. Other words of the meta go in an element of their
+  own (a `<span>`): bare text beside the hint is hidden with it.
 
   ```vue
   <template #meta><KeyboardHint><kbd>Esc</kbd> close</KeyboardHint></template>
