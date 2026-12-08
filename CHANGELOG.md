@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 3.2.0 — 2026-12-08
+
+A minor release: the last v1 leftover in use gets its v2 twin.
+
+### Added
+
+- v2 `KeyboardHint`: a keyboard-only hint ("↵ save · Esc close") with the
+  keys as `<kbd>` caps in GlobalSearch's look (a 2px bottom edge, the
+  monospace, muted), sized to a `ModalFooter`'s `#meta`. Under
+  `(hover: none) and (pointer: coarse)` (a phone, a tablet) it is not
+  drawn; a mouse, a trackpad or a stylus that hovers keeps it. Class
+  `ik-keyboard-hint`.
+
+  ```vue
+  <template #meta><KeyboardHint><kbd>Esc</kbd> close</KeyboardHint></template>
+  ```
+
+### Deprecated
+
+- The base class `.inator-keyboard-hint` (in `style/core.css`): use
+  `KeyboardHint`. It still hides on a touch screen; the next major removes
+  it.
+
 ## 3.1.0 — 2026-12-08
 
 ### Added

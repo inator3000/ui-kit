@@ -227,6 +227,7 @@ export type { ActionMenuOption, ActionMenuItem, ActionMenuDivider, ActionMenuGro
 export { default as DashboardHeader } from './components/DashboardHeader.vue'
 export { default as MetricCard } from './components/MetricCard.vue'
 export { default as Eyebrow } from './components/Eyebrow.vue'
+export { default as KeyboardHint } from './components/KeyboardHint.vue'
 export { default as TimeAgo } from './components/TimeAgo.vue'
 export { default as Sparkline } from './components/Sparkline.vue'
 export { default as CopyButton } from './components/CopyButton.vue'

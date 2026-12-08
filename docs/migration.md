@@ -1282,8 +1282,10 @@ to the viewport meta, so the page itself shrinks above the keyboard:
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 ```
 
-Keyboard-only hints ("esc to close") go in a `.inator-keyboard-hint`
-element: it is hidden on touch screens without a mouse.
+Keyboard-only hints ("esc to close") go in a v2 `KeyboardHint`
+(`<KeyboardHint><kbd>Esc</kbd> close</KeyboardHint>`, 3.1.0): it is hidden
+on touch screens without a mouse. The base class `.inator-keyboard-hint`
+did the same and is deprecated (removed in the next major).
 
 ## 11. Grouped histories and ranked breakdowns
 
