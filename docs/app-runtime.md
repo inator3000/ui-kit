@@ -68,8 +68,7 @@ listener is registered, so the lifecycle prints what it does not recover with
 ## Scroll position on back and forward
 
 Under `AppScaffold` the window does not scroll: a page scrolls in the shell's
-content element (`.ak-app-mobile-content-scroll` on the phone,
-`.ak-app-desktop-content-scroll` beside the desktop sidebar), which
+pane (`.ik-app__scroll`, on a phone and beside the desktop sidebar), which
 vue-router's `scrollBehavior` and the browser's own restoration never reach.
 `installInatorRouterLifecycle` therefore installs `installScrollRestoration`,
 and every application that installs the lifecycle gets it without a line of

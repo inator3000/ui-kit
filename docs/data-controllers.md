@@ -294,8 +294,8 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
 
 - The look-ahead counts from the bottom of the box the list scrolls in: the
   nearest ancestor with `overflow-y` auto or scroll whose content is taller
-  than it (the kit's app layouts scroll their content area: naive's layout
-  scrollbar on desktops, `.ak-app-mobile-content-scroll` on phones), else
+  than it (`AppScaffold` scrolls its pane, `.ik-app__scroll`, on a phone and
+  a desktop), else
   the viewport. A wrapper that grows with the list (one with only
   `overflow-x: hidden`, whose `overflow-y` CSS computes to auto) is passed
   over. The box is looked up again after every page, as the list grows into
