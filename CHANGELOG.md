@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Docs
+
+- 3.0.0 "Migrating to 3.0", step 2, and docs/v2.md "To check an
+  application": the grep matches the root's name in quotes, so a test's
+  `vi.mock('@inator/ui-kit', …)`, `vi.importActual` and `import('…')` are
+  found too (the old one matched `from '@inator/ui-kit'` only), and it reads
+  all of `frontend/` (not only `src/`).
+
 ## 3.2.0 — 2026-12-08
 
 A minor release: the last v1 leftover in use gets its v2 twin.
@@ -102,8 +110,15 @@ For each application (ONE PR each):
 
 1. `npm install --save-exact @inator/ui-kit@3.0.0` in `frontend/` and commit
    `package.json` and `package-lock.json`.
-2. Prove nothing imports the removed paths; this prints nothing:
-   `grep -rnE "from '@inator/ui-kit'|@inator/ui-kit/style(\.css|/measurements\.css)|ui-kit/dist/(index|measurements)\." frontend/src frontend/tests frontend/*.ts frontend/index.html .ci`
+2. Prove nothing imports the removed paths; from the application's root
+   this prints nothing:
+   `grep -rnE --exclude-dir=node_modules --exclude-dir=dist "[\"']@inator/ui-kit[\"']([^:]|$)|@inator/ui-kit/style(\.css|/measurements\.css)|ui-kit/dist/(index|measurements)\." frontend .ci`
+   It matches the root's name in quotes, whatever calls it (not the
+   dependency's `"@inator/ui-kit":` in package.json): an `import`,
+   and also a test's `vi.mock('@inator/ui-kit', …)`, `vi.importActual` or
+   `import('@inator/ui-kit')` type (moneyinator had 4 such mocks; the first
+   version of this step matched `from '…'` only and missed them). Rewrite a
+   root mock as a mock of `/v2`, the module the code under test imports.
    Imports of `/v2`, `/v2.css`, `/v2/measurements(.css)`, `/api`,
    `/runtime`, `/vite`, `/code-editor`, `/data-format`, `/codes(.css)` and
    `/style/core.css` stay as they are.
