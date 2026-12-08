@@ -4,10 +4,10 @@
 // `fixture.withHeader` puts a CardHeader above the first day. A tall block
 // after the card lets the page scroll.
 import { createApp, h, reactive } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { Button, Card, CardHeader, CardRows, DateGroupHeader, PageShell, Row } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 const fixture = reactive({ sticky: false, withHeader: false })
 window.fixture = fixture
@@ -19,7 +19,7 @@ const days = [
 ]
 
 createApp({
-  render: () => h('div', { style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+  render: () => h('div', { style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     h(PageShell, null, () => [
       h(Card, { id: 'history' }, () => [
         fixture.withHeader ? h(CardHeader, { id: 'card-header', title: 'History' }) : null,

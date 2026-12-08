@@ -1,19 +1,18 @@
 import { computed } from 'vue'
 import {
-  DateTimeFormatSettings,
   formatDate,
   formatDateTime,
   formatDayHeading,
   formatMonth,
   formatTime,
-  useDateTimeFormat,
+  useDateTimePreferences,
   type DateFormat,
   type DateTimeInput,
   type FormatDateTimeOptions,
   type TimeFormat,
-} from '../../src'
+} from '../../src/v2'
 
-const { time, date } = useDateTimeFormat()
+const { time, date } = useDateTimePreferences()
 time.value = '24h'
 date.value = 'dotted'
 // @ts-expect-error a time format is one of auto, 24h and 12h
@@ -32,4 +31,4 @@ const texts: string[] = [
 ]
 const shown = computed(() => formatDateTime(value))
 const formats: [TimeFormat, DateFormat] = [time.value, date.value]
-void [texts, shown, formats, DateTimeFormatSettings]
+void [texts, shown, formats]

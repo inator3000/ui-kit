@@ -2,6 +2,84 @@
 
 ## Unreleased
 
+## 3.0.0 — 2026-12-08
+
+A major release: the root entry (v1) is removed. `@inator/ui-kit/v2` stays
+the entry it was, so an application on v2 changes no import; every
+application already is (0 imports of the root, 2026-12-08).
+
+### Removed
+
+- The root entry `@inator/ui-kit` (`dist/index.js`, its 336 names) and the
+  code only it reached: 166 source files under `src/components`,
+  `src/composables`, `src/layout`, `src/directives`, `src/theme.ts`,
+  `src/constants.ts` and `src/index.ts`, found by the import graph from the
+  kept entries (`/v2`, `/v2/measurements`, `/api`, `/runtime`, `/vite`,
+  `/code-editor`, `/data-format`, `/codes` and `style/core.css`). v2 reached
+  one of them, a types shim (`components/credentialTypes.ts`); `/api` now
+  imports those types from `src/v2/credentials/types.ts`. 276 of the root's
+  names have a same-named export in `/v2`, `/api` or `/runtime` (a
+  component's props can differ: v2 `DashboardHeader` has no `range`); the
+  other 60 have their v2 twin under another name or are not ported, as the
+  Status table in docs/v2.md says (`PageCard` → `Card` + `CardContent`,
+  `ModalCard` → `Modal`, `ActionButton`/`SoftButton` → `Button`,
+  `FormField` → `Field`, `FormSelect` → `Select`, `ResponsiveDrawer` →
+  `Modal` sheet, `createInatorTheme`/`inatorBrandCssVars` → `AppScaffold`
+  `brand`, …).
+- `@inator/ui-kit/style.css` (`dist/index.css`) and
+  `@inator/ui-kit/style/measurements.css` (`dist/measurements.css`): the
+  root components' rules. `style/core.css` stays (the tokens, fonts and base
+  rules, then v2.css); `v2.css`, `v2/measurements.css` and `codes.css` stay.
+- From core.css: every rule of a root component and of naive-ui (`.n-*`:
+  the menu entries, the data-table look, naive's close button and confirm
+  dialog, the checkbox and switch drawn in naive's geometry). The base rules
+  applications use stay: the `--color-*`/`--inator-*` tokens, the fonts,
+  `inator-glass`, `inator-tertiary-link` and `inator-keyboard-hint` (hidden
+  on a touch screen, as the root `ModalFooter` did; moneyinator and
+  movieinator put it in a v2 `ModalFooter`). v2's `AppTabBar` drops the
+  selectors that placed the root `FloatingActionButton`.
+- The `naive-ui` and `@vicons/ionicons5` peer dependencies (optional since
+  1.45.0) and the dev dependencies only the root needed (`naive-ui`,
+  `@vicons/ionicons5`, `@css-render/vue3-ssr`).
+- `package.json` `main` and `types` (they named the root).
+
+### Sizes
+
+- `style/core.css`: 417,804 → 274,386 bytes (gzip 64,459 → 43,676).
+  `v2.css` 268,171 → 267,897.
+- The package: 2,112,234 → 1,770,070 bytes packed, 8.11 → 6.13 MB
+  unpacked, 2,523 → 1,799 files. An application's JavaScript does not
+  change: no application imported the root.
+
+### Migrating to 3.0
+
+For each application (ONE PR each):
+
+1. `npm install --save-exact @inator/ui-kit@3.0.0` in `frontend/` and commit
+   `package.json` and `package-lock.json`.
+2. Prove nothing imports the removed paths; this prints nothing:
+   `grep -rnE "from '@inator/ui-kit'|@inator/ui-kit/style(\.css|/measurements\.css)|ui-kit/dist/(index|measurements)\." frontend/src frontend/tests frontend/*.ts frontend/index.html .ci`
+   Imports of `/v2`, `/v2.css`, `/v2/measurements(.css)`, `/api`,
+   `/runtime`, `/vite`, `/code-editor`, `/data-format`, `/codes(.css)` and
+   `/style/core.css` stay as they are.
+3. A test that reads the kit's stylesheet reads core.css:
+   `require.resolve('@inator/ui-kit/style.css')` →
+   `require.resolve('@inator/ui-kit/style/core.css')` (steaminator
+   `tests/components/farm-pool-form.spec.ts`);
+   `node_modules/@inator/ui-kit/dist/index.css` →
+   `node_modules/@inator/ui-kit/dist/core.css` (familyinator
+   `tests/components/timeline-upcoming.spec.ts`). core.css carries v2.css,
+   so a v2 component's rules are there.
+4. `naive-ui` and `@vicons/ionicons5` are no longer peers: an application
+   that still lists either removes it (none did on 2026-12-08).
+5. Optional, when the file is touched: an application's own CSS rules that
+   target a root class (`.inator-tone-chip`, `.ak-soft-button`,
+   `.inator-section-header__*`, `.ak-page-header__title`,
+   `.inator-metric-card`, `.ak-masked*`, `.inator-ranked-bar-row__*`) match
+   nothing since the page moved to v2 and can go.
+6. Build, the app's affected specs, deploy as usual. No visible change is
+   expected: core.css lost only rules no v2 page renders.
+
 ## 2.77.0 — 2026-12-05
 
 A minor release: v2 `FloatingPanel` takes the element that opens it.

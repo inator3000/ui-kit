@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { CubeOutline, HardwareChipOutline, PricetagOutline, StarOutline, TvOutline } from '@vicons/ionicons5'
-import { Card, CardRows, Icon, Row, RowTile, ToneChip } from '@inator/ui-kit/v2'
+import { Card, CardRows, Icon, Row, RowTile, ToneChip, icons } from '@inator/ui-kit/v2'
 
 // The six tones with the dot (a state's light), compact ones with a glyph
 // (a tag, a cover), one in a colour of its own (a class's), and compact
@@ -21,11 +20,11 @@ import { Card, CardRows, Icon, Row, RowTile, ToneChip } from '@inator/ui-kit/v2'
       <ToneChip compact>Built-in</ToneChip>
       <ToneChip tone="brand" compact>Place</ToneChip>
       <ToneChip compact>
-        <template #leading><Icon :size="12"><PricetagOutline /></Icon></template>
+        <template #leading><Icon :size="12"><icons.tag /></Icon></template>
         homelab
       </ToneChip>
       <ToneChip tone="brand" compact>
-        <template #leading><Icon :size="12"><StarOutline /></Icon></template>
+        <template #leading><Icon :size="12"><icons.favourite /></Icon></template>
         Cover
       </ToneChip>
       <ToneChip color="#7c6cff" compact>Server</ToneChip>
@@ -34,17 +33,17 @@ import { Card, CardRows, Icon, Row, RowTile, ToneChip } from '@inator/ui-kit/v2'
     <Card>
       <CardRows>
         <Row>
-          <template #leading><RowTile><HardwareChipOutline /></RowTile></template>
+          <template #leading><RowTile><icons.chip /></RowTile></template>
           Proxmox host
           <template #trailing><ToneChip tone="warning" compact>wanted</ToneChip></template>
         </Row>
         <Row>
-          <template #leading><RowTile><CubeOutline /></RowTile></template>
+          <template #leading><RowTile><icons.inventory /></RowTile></template>
           Spare PSU
           <template #trailing><ToneChip tone="warning" compact>due in 3 days</ToneChip></template>
         </Row>
         <Row>
-          <template #leading><RowTile><TvOutline /></RowTile></template>
+          <template #leading><RowTile><icons.monitor /></RowTile></template>
           Monitor arm
           <template #trailing><ToneChip compact>here now</ToneChip></template>
         </Row>

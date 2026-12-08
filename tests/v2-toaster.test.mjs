@@ -217,7 +217,7 @@ test('a × tapped or clicked hands focus on to nothing: the next toast expires o
 // either path re-fits here: the case goes red only with both the observer
 // and the font listeners gone.
 test('a text that wraps ends where its words do: the box is its longest line, the toast shrinks to it, the × stands next to the words; in Inter, and again when the column changes width', { skip }, async () => {
-  const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
+  const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
   try {
     await kit.evaluate(() => { window.fixture.toaster.value = true })
     await kit.evaluate(() => { window.fixture.showToast('error', 'Invite revoked, but the invite list could not be refreshed.', { duration: 0 }) })
@@ -288,7 +288,7 @@ test('a text that wraps ends where its words do: the box is its longest line, th
 // held until the fallback fit has been read (served from dist/ it would
 // arrive within the tick), as a slow network holds it for a user.
 test('a text fitted in a fallback face is fitted again when its face loads, even when the swap keeps the line count', { skip }, async () => {
-  const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
+  const kit = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-toaster-page.mjs' })
   try {
     let releaseFace
     const faceHeld = new Promise((resolve) => { releaseFace = resolve })

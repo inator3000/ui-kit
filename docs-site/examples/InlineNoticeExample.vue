@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { AlertCircleOutline, InformationCircleOutline } from '@vicons/ionicons5'
-import { Button, InlineNotice } from '@inator/ui-kit/v2'
+import { Button, InlineNotice, icons } from '@inator/ui-kit/v2'
 
 // The four tones; one with an action beside the words; one with a title
 // and a glyph; one with a glyph and an action both.
@@ -21,11 +20,11 @@ const showAll = ref(false)
       </template>
     </InlineNotice>
     <InlineNotice tone="info" title="Already imported">
-      <template #icon><InformationCircleOutline /></template>
+      <template #icon><icons.info /></template>
       This export was imported on 3 May; importing it again adds nothing.
     </InlineNotice>
     <InlineNotice tone="error">
-      <template #icon><AlertCircleOutline /></template>
+      <template #icon><icons.alert /></template>
       Could not load the accounts.
       <template #actions>
         <Button size="small">Retry</Button>

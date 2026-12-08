@@ -12,7 +12,7 @@ import { browserUnavailable as skip, closeBrowser, openDistPage } from './suppor
 after(closeBrowser)
 
 async function open(options = {}) {
-  const page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body>', { entry: '../fixtures/text-input-limit-page.mjs', ...options })
+  const page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body>', { entry: '../fixtures/text-input-limit-page.mjs', ...options })
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin: 'https://kit.test' })
   await page.waitForSelector('#name')
   return page

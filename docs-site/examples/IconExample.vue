@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { AddOutline, ChevronForwardOutline, CubeOutline, ShieldCheckmarkOutline } from '@vicons/ionicons5'
-import { Button, Icon } from '@inator/ui-kit/v2'
+import { Button, Icon, icons } from '@inator/ui-kit/v2'
 
 // In the text at the text's size, at a set size beside a name, named when
 // it stands alone, and inside a Button.
@@ -9,15 +8,15 @@ import { Button, Icon } from '@inator/ui-kit/v2'
 <template>
   <div class="ex-icons">
     <p>
-      Garage <Icon :size="12"><ChevronForwardOutline /></Icon> Shelf B <Icon :size="12"><ChevronForwardOutline /></Icon> Box of cables
+      Garage <Icon :size="12"><icons.forward /></Icon> Shelf B <Icon :size="12"><icons.forward /></Icon> Box of cables
     </p>
     <p class="ex-icons__row">
-      <Icon :size="16"><CubeOutline /></Icon>
+      <Icon :size="16"><icons.inventory /></Icon>
       <span>Sony A7 III</span>
-      <Icon :size="16" label="Under warranty" class="ex-icons__ok"><ShieldCheckmarkOutline /></Icon>
+      <Icon :size="16" label="Under warranty" class="ex-icons__ok"><icons.warranty /></Icon>
     </p>
-    <p>Mid-sentence it is 1em of the text: <Icon><CubeOutline /></Icon> like a letter.</p>
-    <Button variant="soft"><Icon :size="16"><AddOutline /></Icon> Add a thing</Button>
+    <p>Mid-sentence it is 1em of the text: <Icon><icons.inventory /></Icon> like a letter.</p>
+    <Button variant="soft"><Icon :size="16"><icons.add /></Icon> Add a thing</Button>
   </div>
 </template>
 

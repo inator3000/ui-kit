@@ -104,18 +104,25 @@ jobs:
           test "${#package_archives[@]}" -eq 1
           mv "${package_archives[0]}" "$RUNNER_TEMP/inator-ui-kit.tgz"
           tar -tzf "$RUNNER_TEMP/inator-ui-kit.tgz" > "$RUNNER_TEMP/inator-ui-kit-files.txt"
-          grep -qx 'package/dist/index.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/v2.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/v2-measurements.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/api.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/runtime.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/vite.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
-          grep -qx 'package/dist/index.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/v2.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/core.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
-          grep -qx 'package/dist/measurements.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/v2-measurements.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/codes.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          # 3.0.0 removed the root entry and its sheets (`!` is exempt from set -e).
+          if grep -qxE 'package/dist/index\.(js|css|d\.ts)' "$RUNNER_TEMP/inator-ui-kit-files.txt"; then
+            echo "The archive still carries the removed root entry"
+            exit 1
+          fi
           grep -qx 'package/dist/Inter-Variable.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/JetBrainsMono-Variable.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/Inter-Variable-Cyrillic.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/JetBrainsMono-Variable-Cyrillic.woff2' "$RUNNER_TEMP/inator-ui-kit-files.txt"
-          grep -qx 'package/dist/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/v2/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/api/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/runtime/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/vite/index.d.ts' "$RUNNER_TEMP/inator-ui-kit-files.txt"

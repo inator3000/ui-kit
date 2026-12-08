@@ -2,8 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// Cut-out product photos (transparent PNGs) in the v2 photo stack and the
-// root's gallery: every
+// Cut-out product photos (transparent PNGs) in the v2 photo stack: every
 // frame shows the whole photo, never cropped (all four corner markers in
 // sight), and round the object only the frame's own ground: the card's
 // surface in the gallery's cover and tiles, the stage's dark ground in the
@@ -69,15 +68,6 @@ test('phone gallery: the three small 4:3 tiles under the cover are not cropped e
   await touch.evaluate((shapes) => window.gallery(shapes), [WIDE, TALL, WIDE, SQUARE])
   assertWhole(await inspect(touch, '#gallery .ik-photo-gallery__hero'), 'the cover')
   assertWhole(await inspect(touch, '#gallery .ik-photo-thumb'), 'a phone tile')
-})
-
-test('the root gallery the same: its cover and tiles whole on their surface, on a desktop and a phone', { skip }, async () => {
-  await page.evaluate((shapes) => window.gallery(shapes), [SQUARE, TALL, WIDE])
-  assertWhole(await inspect(page, '#root-gallery .inator-photo-gallery__hero'), 'the root cover')
-  assertWhole(await inspect(page, '#root-gallery .inator-photo-thumb'), 'a root tile')
-  await touch.evaluate((shapes) => window.gallery(shapes), [WIDE, TALL, WIDE, SQUARE])
-  assertWhole(await inspect(touch, '#root-gallery .inator-photo-gallery__hero'), 'the root phone cover')
-  assertWhole(await inspect(touch, '#root-gallery .inator-photo-thumb'), 'a root phone tile')
 })
 
 test('the viewer shows the whole cut-out on the stage\'s dark ground, and its filmstrip thumb whole', { skip }, async () => {

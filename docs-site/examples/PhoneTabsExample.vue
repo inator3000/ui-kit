@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { AddOutline } from '@vicons/ionicons5'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -14,6 +13,7 @@ import {
   menuItem,
   navIcons,
   useToast,
+  icons,
 } from '@inator/ui-kit/v2'
 
 // The phone tab bar as a floating glass pill, with Thinginator's nav: four
@@ -135,7 +135,7 @@ function onSelectWorkspace(id: string | number) {
       <PageHeader title="Things" description="128 things in 14 places · 3 wanted">
         <template #actions>
           <PageAction label="Add thing" @click="toast.info('Add thing')">
-            <template #icon><AddOutline /></template>
+            <template #icon><icons.add /></template>
           </PageAction>
         </template>
       </PageHeader>
@@ -154,7 +154,7 @@ function onSelectWorkspace(id: string | number) {
       <PageHeader title="Lists" description="4 lists">
         <template #actions>
           <PageAction label="New list" @click="toast.info('New list')">
-            <template #icon><AddOutline /></template>
+            <template #icon><icons.add /></template>
           </PageAction>
         </template>
       </PageHeader>

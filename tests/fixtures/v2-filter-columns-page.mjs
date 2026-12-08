@@ -4,10 +4,10 @@
 // From/To date pairs and a price pair (`#bought-from` … `#price-to`), as
 // thinginator's Things filters. `fixture.showFilters` opens it.
 import { createApp, h, nextTick, reactive } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { Card, CardContent, FilterColumn, FilterField, FilterToolbar, Select } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 // `fixture.columns`: 1 leaves the second column out (one behind a `v-if`).
 const fixture = reactive({ search: '', showFilters: false, columns: 2 })
 window.fixture = fixture
@@ -21,7 +21,7 @@ const pair = (id, label, type = 'text') => h(FilterField, { label, group: true }
 const check = (id, text) => h('label', { style: 'display: flex; gap: 6px; align-items: center' }, [h('input', { id, type: 'checkbox' }), text])
 
 createApp({
-  render: () => h('div', { id: 'frame', style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)', padding: '16px', boxSizing: 'border-box' } }, [
+  render: () => h('div', { id: 'frame', style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)', padding: '16px', boxSizing: 'border-box' } }, [
     h(Card, { id: 'toolbar-card' }, () => h(CardContent, null, () => h(FilterToolbar, {
       id: 'toolbar',
       search: fixture.search,

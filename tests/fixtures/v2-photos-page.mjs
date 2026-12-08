@@ -7,10 +7,10 @@
 // `window.state.emitted` holds what the viewer emitted; `window.state.busy`
 // is the viewer's `busy`.
 import { createApp, h, nextTick, reactive } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { EntityAvatar, FileDropzone, PhotoGallery, PhotoViewer } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#8b9ef7', primaryHover: '#a5b4fa', primaryPressed: '#6f82e6' })
+const theme = brandCssVars({ primary: '#8b9ef7', primaryHover: '#a5b4fa', primaryPressed: '#6f82e6' })
 const HUES = [30, 200, 140, 280, 340, 60]
 
 /** A JPEG data URL of the given size: a gradient, its number, and a bright corner where a film stamps its date. */
@@ -59,7 +59,7 @@ const state = reactive({ items: [], index: null, actions: [], emitted: [], files
 window.state = state
 
 createApp({
-  render: () => h('div', { id: 'frame', style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
+  render: () => h('div', { id: 'frame', style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
     h('button', { id: 'opener', type: 'button', onClick: () => { state.index = 0 } }, 'Open'),
     h(PhotoViewer, {
       items: state.items,

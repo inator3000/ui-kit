@@ -4,13 +4,13 @@
 // past the card's top-right corner, to see what the card clips. A tall block
 // after them lets the page scroll.
 import { createApp, h } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { Card, CardContent, CardHeader, PageShell } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 createApp({
-  render: () => h('div', { style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+  render: () => h('div', { style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     h(PageShell, null, () => [
       h(Card, { id: 'recipe' }, () => [
         h(CardHeader, { title: 'Bread' }),

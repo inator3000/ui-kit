@@ -18,9 +18,8 @@ const selectedEventId: EntityId | null = route.query.event_id?.toString() ?? nul
 const selectedDefinitionId: EntityId | null = route.query.definition_id?.toString() ?? null
 ```
 
-The v2 components (2.69.0, 2.70.0) take the same props and events as the
-root's (`@inator/ui-kit`, styles in `style/measurements.css`), which stay
-until the last application has moved.
+The v2 components (2.69.0, 2.70.0) took over the root's props and events;
+3.0.0 removed the root's (and `style/measurements.css`).
 
 `MeasurementDefinition.id`, `MeasurementGroup.id`, `MeasurementEvent.id`,
 `MeasurementValue.id`, and every corresponding `*_id` are `EntityId`. Consumers

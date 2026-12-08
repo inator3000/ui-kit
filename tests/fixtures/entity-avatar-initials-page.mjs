@@ -1,6 +1,6 @@
-// The root's EntityAvatar and the v2 one with initials, for
+// The v2 EntityAvatar with initials, for
 // entity-avatar-initials-browser.test.mjs: white letters on black, each
-// avatar alone in a `[data-avatar]` cell (`data-kit` root or v2,
+// avatar alone in a `[data-avatar]` cell (`data-kit` v2,
 // `data-size`, `data-name`), and every cell once more a fraction of a
 // pixel to the right (`data-shift`), since where the frame falls on the
 // device's pixels decides how its letters round. Under each avatar, at the
@@ -8,7 +8,6 @@
 // in a box of the same size and border: where this browser puts centred
 // letters, rounding and all.
 import { createApp, h } from 'vue'
-import { EntityAvatar as RootAvatar } from '../../dist/index.js'
 import { EntityAvatar } from '../../dist/v2.js'
 
 const sizes = [24, 30, 36, 40]
@@ -27,11 +26,11 @@ const app = document.createElement('div')
 app.style.cssText = 'display:flex;flex-wrap:wrap;align-items:start;width:1200px;--color-surface-1:#000'
 document.body.append(app)
 createApp({
-  render: () => [RootAvatar, EntityAvatar].flatMap((Avatar, index) => sizes.flatMap(size => names.flatMap(name => shifts.map(shift => h(
+  render: () => [EntityAvatar].flatMap(Avatar => sizes.flatMap(size => names.flatMap(name => shifts.map(shift => h(
     'div',
     {
       'data-avatar': '',
-      'data-kit': index ? 'v2' : 'root',
+      'data-kit': 'v2',
       'data-size': size,
       'data-name': name,
       'data-shift': shift,

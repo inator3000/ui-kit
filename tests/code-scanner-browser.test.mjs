@@ -15,7 +15,7 @@ const reach = async (page, read, expected, options) => assert.deepEqual(await un
 const LINK = 'https://things.test/a/000-042?workspace=7'
 
 async function scanner(options = {}) {
-  const page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><link rel="stylesheet" href="codes.css"><body style="margin:0"><div id="app"></div>', {
+  const page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><link rel="stylesheet" href="codes.css"><body style="margin:0"><div id="app"></div>', {
     entry: '../fixtures/code-scanner-page.mjs',
   })
   await page.evaluate(options => window.setup(options), options)

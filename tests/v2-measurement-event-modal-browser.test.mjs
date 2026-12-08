@@ -14,7 +14,7 @@ let page
 before(async () => {
   if (skip) return
   // As an application loads it: the kit's sheet and the subpath's own.
-  page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><link rel="stylesheet" href="v2-measurements.css"><body style="margin:0"><div id="app"></div>', {
+  page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><link rel="stylesheet" href="v2-measurements.css"><body style="margin:0"><div id="app"></div>', {
     entry: '../fixtures/v2-measurement-event-page.mjs',
   })
 })

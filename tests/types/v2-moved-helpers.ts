@@ -1,47 +1,16 @@
-// 2.57.0: the helpers moved to /v2 are the root's, so an application swapping
-// the import keeps its code and its annotations.
+// The helpers moved to /v2 in 2.57.0 type an application's code and its
+// annotations.
 import { h } from 'vue'
-import {
-  timeAgo as rootTimeAgo,
-  useAsyncAction as rootAsyncAction,
-  useNowTick as rootNowTick,
-  useRangePicker as rootRangePicker,
-  type AsyncActionState as RootAsyncActionState,
-  type RangeOption as RootRangeOption,
-  type RangePickerState as RootRangePickerState,
-} from '../../src'
 import {
   Eyebrow,
   TimeAgo,
   timeAgo,
   useAsyncAction,
-  useNowTick,
   useRangePicker,
-  type AsyncActionState,
-  type RangeOption,
   type RangePickerSource,
-  type RangePickerState,
 } from '../../src/v2'
 
-type Equal<Left, Right> =
-  (<Value>() => Value extends Left ? 1 : 2) extends
-  (<Value>() => Value extends Right ? 1 : 2)
-    ? true
-    : false
-
-type Expect<Value extends true> = Value
-
 type Period = 'today' | '7d' | '30d'
-
-export type Checks = [
-  Expect<Equal<typeof useAsyncAction, typeof rootAsyncAction>>,
-  Expect<Equal<AsyncActionState<[number], string>, RootAsyncActionState<[number], string>>>,
-  Expect<Equal<typeof timeAgo, typeof rootTimeAgo>>,
-  Expect<Equal<typeof useNowTick, typeof rootNowTick>>,
-  Expect<Equal<typeof useRangePicker, typeof rootRangePicker>>,
-  Expect<Equal<RangeOption<Period>, RootRangeOption<Period>>>,
-  Expect<Equal<RangePickerState<Period>, RootRangePickerState<Period>>>,
-]
 
 const save = useAsyncAction(async (id: number) => `saved ${id}`)
 const result: Promise<string> = save.run(1)

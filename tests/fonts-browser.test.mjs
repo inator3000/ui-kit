@@ -14,7 +14,7 @@ const WEIGHT = 'Олександрович'
 let page
 before(async () => {
   if (skip) return
-  page = await openDistPage(`<!doctype html><link rel="stylesheet" href="index.css">
+  page = await openDistPage(`<!doctype html><link rel="stylesheet" href="core.css">
     <style>span { display: block; width: max-content; white-space: nowrap }</style><body>
     <span id="ua" style="font: 500 16px Inter, monospace">${SAMPLE}</span>
     <span id="ub" style="font: 500 16px Inter, serif">${SAMPLE}</span>

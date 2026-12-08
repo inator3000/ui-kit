@@ -6,8 +6,7 @@ import test, { after, afterEach } from 'node:test'
 import { button, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 import { useBuiltStyles } from './support/styles.mjs'
 
-const { useCursorPager, usePageAutoLoad } = await loadModule('/src/composables/index.ts')
-const { default: AutoLoadMore } = await loadModule('/src/components/AutoLoadMore.vue')
+const { AutoLoadMore, useCursorPager, usePageAutoLoad } = await loadModule('/dist/v2.js')
 // vue after dom.mjs: it reads the document globals when it is evaluated.
 const { computed, h, shallowRef } = await import('vue')
 useBuiltStyles()

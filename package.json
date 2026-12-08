@@ -1,6 +1,6 @@
 {
   "name": "@inator/ui-kit",
-  "version": "2.77.0",
+  "version": "3.0.0",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
   "private": false,
@@ -11,16 +11,9 @@
   "type": "module",
   "sideEffects": [
     "**/*.css",
-    "./src/styles/index.ts",
-    "./dist/styles/index.js"
+    "./src/styles/index.ts"
   ],
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
   "exports": {
-    ".": {
-      "import": "./dist/index.js",
-      "types": "./dist/index.d.ts"
-    },
     "./api": {
       "import": "./dist/api.js",
       "types": "./dist/api/index.d.ts"
@@ -33,9 +26,7 @@
       "import": "./dist/vite.js",
       "types": "./dist/vite/index.d.ts"
     },
-    "./style.css": "./dist/index.css",
     "./style/core.css": "./dist/core.css",
-    "./style/measurements.css": "./dist/measurements.css",
     "./v2": {
       "import": "./dist/v2.js",
       "types": "./dist/v2/index.d.ts"
@@ -82,11 +73,9 @@
     "@codemirror/language": "^6.13.1",
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
-    "@css-render/vue3-ssr": "^0.15.14",
     "@lezer/highlight": "^1.2.5",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^26.6.6",
-    "@vicons/ionicons5": "^0.13.0",
     "@vitejs/plugin-vue": "^6.0.10",
     "@vue/language-core": "^3.3.14",
     "@vue/tsconfig": "^0.9.0",
@@ -94,7 +83,6 @@
     "jsqr": "^1.4.0",
     "lean-qr": "^2.7.4",
     "lucide": "^1.73.0",
-    "naive-ui": "^2.45.3",
     "playwright-core": "1.65.0",
     "typescript": "~5.9.3",
     "vite": "^8.3.7",
@@ -110,24 +98,16 @@
     "@codemirror/state": ">=6.7.6 <7",
     "@codemirror/view": ">=6.43.15 <7",
     "@lezer/highlight": ">=1.2.5 <2",
-    "@vicons/ionicons5": ">=0.13 <1",
     "jsqr": ">=1.4 <2",
     "lean-qr": ">=2.7 <3",
-    "naive-ui": ">=2.44 <3",
     "vue": ">=3.5 <4",
     "vue-router": ">=4.6 <6"
   },
   "peerDependenciesMeta": {
-    "@vicons/ionicons5": {
-      "optional": true
-    },
     "jsqr": {
       "optional": true
     },
     "lean-qr": {
-      "optional": true
-    },
-    "naive-ui": {
       "optional": true
     }
   },

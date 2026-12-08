@@ -12,7 +12,7 @@ after(closeBrowser)
 let page
 before(async () => {
   if (skip) return
-  page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', {
+  page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>', {
     entry: '../fixtures/v2-icon-picker-page.mjs',
   })
   await page.evaluate(() => document.fonts.ready)
@@ -195,7 +195,7 @@ test('IconGlyph in a card header: a name fills the 17px box, an emoji is 14px in
 })
 
 test('opened by a finger, focus goes to the chosen icon and not the search, so no keyboard covers the grid', { skip }, async () => {
-  const phone = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', {
+  const phone = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>', {
     entry: '../fixtures/v2-icon-picker-page.mjs',
     hasTouch: true,
     isMobile: true,

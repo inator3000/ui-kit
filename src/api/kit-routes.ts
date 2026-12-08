@@ -4,7 +4,7 @@ import type {
   InviteStatus,
   TokenCreatePayload,
   TokenRevealMeta,
-} from '../components/credentialTypes'
+} from '../v2/credentials/types'
 import { ACCOUNT_PREFERENCES_PATH, connectAccountPreferences, type AccountDateTimePreferences } from '../v2/datetime/preferences'
 import type {
   KitAdminSettings,

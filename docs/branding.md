@@ -1,5 +1,11 @@
 # Branding & layout guide — *inator3000 projects
 
+> **3.0.0:** this guide was written for the root entry (`@inator/ui-kit`),
+> which 3.0.0 removed together with `style.css` and naive-ui. The tokens,
+> fonts, glass and brand colours it describes still hold (they are in
+> `style/core.css`); for components read [v2.md](v2.md) (its Status table
+> maps every root name to its v2 one) and CHANGELOG "Migrating to 3.0".
+
 How the inator3000 apps share their look-and-feel through
 `@inator/ui-kit` while keeping distinct names and brand colors.
 Everything in here is opt-in once you import anything from the kit;
@@ -198,7 +204,7 @@ footer placement.
 
 ```vue
 <script setup lang="ts">
-import { AuthBackdrop, AuthPageTemplate, SignInForm } from '@inator/ui-kit'
+import { AuthBackdrop, AuthPageTemplate, SignInForm } from '@inator/ui-kit/v2'
 import SteamBackdropArt from '@/components/auth/SteamBackdropArt.vue'
 </script>
 
@@ -395,7 +401,7 @@ modal, and token migration rules.
 For ad-hoc responsive logic in your own components: `useMediaQuery`.
 
 ```ts
-import { useMediaQuery } from '@inator/ui-kit'
+import { useMediaQuery } from '@inator/ui-kit/v2'
 const isNarrow = useMediaQuery('(max-width: 640px)')
 ```
 
@@ -853,7 +859,7 @@ any per-project styling.
 
 ```vue
 <script setup lang="ts">
-import { AuthPageTemplate, SignInForm } from '@inator/ui-kit'
+import { AuthPageTemplate, SignInForm } from '@inator/ui-kit/v2'
 
 async function onSubmit({ username, password }) {
   await auth.login(username, password)
@@ -975,8 +981,11 @@ Drop-in management UI for long-lived API tokens. Backend side lives in
 <script setup lang="ts">
 import { ref } from 'vue'
 import {
-  TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal,
-} from '@inator/ui-kit'
+  TokenList,
+  CreateTokenModal,
+  TokenRevealModal,
+  RevokeTokenModal,
+} from '@inator/ui-kit/v2'
 
 interface Token {
   id: string
@@ -1067,8 +1076,11 @@ above so "use an invite" always leads to the same flow.
 ```vue
 <script setup lang="ts">
 import {
-  InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal,
-} from '@inator/ui-kit'
+  InviteList,
+  GenerateInviteModal,
+  InviteRevealModal,
+  RevokeInviteModal,
+} from '@inator/ui-kit/v2'
 
 const baseUrl = computed(() => window.location.origin)
 </script>

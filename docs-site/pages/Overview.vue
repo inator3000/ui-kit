@@ -11,13 +11,14 @@
     a test holds the line. The root may use v2 inside a legacy composite. v2 never imports the root.
   </p>
   <p>
-    <strong>Visible layers.</strong> v2 classes are <code>ik-*</code>, tokens <code>--ik-*</code>;
-    the root keeps <code>inator-*</code> and <code>ak-*</code>. Colours (<code>--color-*</code>)
-    are shared, so a brand set once colours both.
+    <strong>Visible layers.</strong> v2 classes are <code>ik-*</code>, tokens <code>--ik-*</code>.
+    Colours (<code>--color-*</code>) and the base rules live in <code>style/core.css</code>; a brand
+    set once colours every component.
   </p>
   <p>
-    <strong>Stylesheets.</strong> <code>@inator/ui-kit/v2.css</code> holds only v2;
-    <code>style.css</code> and <code>style/core.css</code> include it after the legacy rules.
+    <strong>Stylesheets.</strong> <code>@inator/ui-kit/v2.css</code> holds the components;
+    <code>style/core.css</code> holds the tokens, fonts and base rules, then includes v2.css. Since
+    3.0.0 there is no root entry and no <code>style.css</code>.
   </p>
   <p>
     <strong>No shims.</strong> A v2 component renders no legacy class, takes no legacy prop and
@@ -33,6 +34,6 @@
   </p>
   <h2>Using it</h2>
   <pre class="ex__code"><code>import { Card, CardHeader, CardContent } from '@inator/ui-kit/v2'
-import '@inator/ui-kit/v2.css'   // or style.css, which includes it</code></pre>
+import '@inator/ui-kit/style/core.css'   // tokens, fonts, base rules, then v2.css</code></pre>
   <p>Pick a brand at the top left: every component here renders in that application's colours.</p>
 </template>

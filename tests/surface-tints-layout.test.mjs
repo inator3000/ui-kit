@@ -4,9 +4,8 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 
 // A tint is a tint of the surface under it. A primary button at rest is the
 // brand at 12% over whatever it sits on: on a modal (raised) or on the
-// canvas it is that surface tinted, not a card-coloured patch. And the root
-// and the v2 ToggleField, the same switch box in a form, paint the same
-// fill. What the eye gets is the composite, so it is composited in the page
+// canvas it is that surface tinted, not a card-coloured patch. And the v2
+// ToggleField, a switch box in a form, paints a fill on a card. What the eye gets is the composite, so it is composited in the page
 // with a canvas, as the browser paints it. Layout, so Chromium.
 let page
 before(async () => {
@@ -45,7 +44,7 @@ async function paint(id) {
 
 const close = (a, b, message) => assert.ok(a.every((value, i) => Math.abs(value - b[i]) <= 1), `${message}: ${a} vs ${b}`)
 
-for (const kind of ['v2', 'root']) {
+for (const kind of ['v2']) {
   test(`a ${kind} primary button is the brand at 12% over the surface it sits on`, { skip }, async () => {
     const card = await paint(`card-${kind}`)
     const raised = await paint(`raised-${kind}`)
@@ -58,12 +57,10 @@ for (const kind of ['v2', 'root']) {
   })
 }
 
-test('the root and the v2 ToggleField paint the same box on a card', { skip }, async () => {
-  const [root, v2] = await page.evaluate(() => ['.inator-toggle-field', '.ik-toggle-field'].map((selector) => {
-    const style = getComputedStyle(document.querySelector(selector))
+test('the v2 ToggleField paints a box on a card', { skip }, async () => {
+  const v2 = await page.evaluate(() => {
+    const style = getComputedStyle(document.querySelector('.ik-toggle-field'))
     return { background: style.backgroundColor, border: style.borderTopColor }
-  }))
-  assert.equal(root.background, v2.background, 'the same fill')
-  assert.equal(root.border, v2.border, 'the same frame')
+  })
   assert.notEqual(v2.background, 'rgba(0, 0, 0, 0)', 'a fill, not none')
 })

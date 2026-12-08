@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { AddOutline, EllipsisVerticalOutline } from '@vicons/ionicons5'
-import { Button, Card, CardContent, CardHeader, PageAction, PageHeader, PageShell } from '@inator/ui-kit/v2'
+import { Button, Card, CardContent, CardHeader, PageAction, PageHeader, PageShell, icons } from '@inator/ui-kit/v2'
 
 // A whole page: the shell's margins, the header with a ⋮ and the page's
 // primary action, the cards one step under it. At a phone's width the
@@ -12,10 +11,10 @@ import { Button, Card, CardContent, CardHeader, PageAction, PageHeader, PageShel
     <PageHeader title="Things" description="128 things in 14 places · 3 wanted">
       <template #actions>
         <Button icon-only aria-label="More actions">
-          <template #icon><EllipsisVerticalOutline /></template>
+          <template #icon><icons.more /></template>
         </Button>
         <PageAction label="Add thing">
-          <template #icon><AddOutline /></template>
+          <template #icon><icons.add /></template>
         </PageAction>
       </template>
     </PageHeader>

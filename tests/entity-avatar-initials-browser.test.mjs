@@ -3,8 +3,8 @@ import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openDistPage } from './support/browser.mjs'
 import { measure } from './support/avatar-ink.mjs'
 
-// An avatar's initials stand in the middle of its frame, in the root's
-// EntityAvatar and the v2 one. They were tracked .02em apart, and Chromium
+// An avatar's initials stand in the middle of its frame (the v2
+// EntityAvatar). They were tracked .02em apart, and Chromium
 // set that space after the last letter too, so the letters sat left of the
 // middle: "KI" in thinginator's rows looked pushed left, and centred once
 // the page was zoomed in (Misaka). How far from the exact middle centred
@@ -20,13 +20,13 @@ const mean = values => values.reduce((sum, value) => sum + value, 0) / values.le
 
 for (const deviceScaleFactor of [1, 1.25, 1.5, 2]) {
   test(`at a pixel ratio of ${deviceScaleFactor} the initials stand where the browser centres them`, { skip }, async () => {
-    const page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body>', {
+    const page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body>', {
       entry: '../fixtures/entity-avatar-initials-page.mjs',
       deviceScaleFactor,
     })
     const cells = await measure(page)
     await page.close()
-    for (const kit of ['root', 'v2']) {
+    for (const kit of ['v2']) {
       const ours = cells.filter(cell => cell.kit === kit)
       const off = ours.map(cell => Math.round((cell.avatar.diff - cell.centred.diff) * 100) / 100)
       // Rounding to the device's pixels can hide a shift in one avatar or

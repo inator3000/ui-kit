@@ -8,7 +8,7 @@ import { accessibleName, closeDom, loadModule, mount, settle } from './support/d
 
 const { createApp, h } = await import('vue')
 const { createMemoryHistory, createRouter } = await import('vue-router')
-const { AddOutline } = await import('@vicons/ionicons5')
+const { AddOutline } = await import('./support/glyphs.mjs')
 const { CardAction } = await loadModule('/dist/v2.js')
 after(closeDom)
 

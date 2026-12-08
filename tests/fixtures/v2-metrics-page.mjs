@@ -6,10 +6,10 @@
 // before the name, 30 of 120 as a link.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { Card, CardContent, CardHeader, MetricCard, MetricGrid, PageHeader, PageShell, RankedBarRow } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
 const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
 
@@ -38,7 +38,7 @@ function cards() {
 }
 
 createApp({
-  render: () => h('div', { id: 'frame', style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+  render: () => h('div', { id: 'frame', style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     h(PageShell, { id: 'page' }, () => [
       h(PageHeader, { id: 'header', title: 'Dashboard' }),
       h(MetricGrid, { id: 'grid', columns: state.columns, min: state.min }, () => cards()),

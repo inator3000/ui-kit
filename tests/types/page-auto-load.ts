@@ -5,7 +5,7 @@ import {
   usePageAutoLoad,
   type PageAutoLoad,
   type PageAutoLoadPager,
-} from '../../src'
+} from '../../src/v2'
 
 interface Title {
   id: string

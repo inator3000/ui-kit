@@ -10,7 +10,7 @@ const vite = await createServer({
   logLevel: 'silent',
 })
 const { effectScope } = await import('vue')
-const { useNowTick } = await vite.ssrLoadModule('/src/composables/useNowTick.ts')
+const { useNowTick } = await vite.ssrLoadModule('/src/v2/composables/useNowTick.ts')
 after(() => vite.close())
 
 /** Mounts one consumer of the shared clock; `stop()` unmounts it. */

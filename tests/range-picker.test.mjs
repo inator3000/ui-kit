@@ -7,11 +7,9 @@ import test, { after, afterEach, beforeEach } from 'node:test'
 import { accessibleName, button, closeDom, dialog, loadModule, mount, settle } from './support/dom.mjs'
 import { useBuiltStyles } from './support/styles.mjs'
 
-const { RangePicker, useRangePicker } = await loadModule('/dist/index.js')
-// v2's RangePicker (2.58.0) shows and selects as the root's; each is checked.
+const { RangePicker, useRangePicker } = await loadModule('/dist/v2.js')
 const PICKERS = [
-  { name: 'root', RangePicker },
-  { name: 'v2', RangePicker: (await loadModule('/dist/v2.js')).RangePicker },
+  { name: 'v2', RangePicker },
 ]
 const { reactive } = await import('vue')
 useBuiltStyles()
@@ -158,7 +156,7 @@ for (const picker of PICKERS) {
     trigger.click()
     await settle()
     await new Promise(resolve => setTimeout(resolve, 350))
-    // The root's sheet is a naive dialog (role="dialog"), v2's a native <dialog>.
+    // The sheet is a native <dialog>.
     const sheet = dialog() ?? document.querySelector('dialog[open]')
     assert.equal(accessibleName(sheet), 'Reporting period')
     assert.deepEqual([...sheet.querySelectorAll('button')].map(b => b.textContent.trim()), ['Today', 'Last 7 days', 'Last 30 days', 'Cancel'])

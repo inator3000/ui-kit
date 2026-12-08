@@ -1,15 +1,14 @@
 <script setup lang="ts">
-import { BuildOutline, CreateOutline } from '@vicons/ionicons5'
-import { Card, CardAction, CardContent, CardHeader } from '@inator/ui-kit/v2'
+import { Card, CardAction, CardContent, CardHeader, icons } from '@inator/ui-kit/v2'
 </script>
 
 <template>
   <div class="stack">
     <Card>
       <CardHeader title="Maintenance" badge="€42 spent">
-        <template #icon><BuildOutline /></template>
+        <template #icon><icons.tools /></template>
         <template #actions>
-          <CardAction label="Add maintenance"><CreateOutline /></CardAction>
+          <CardAction label="Add maintenance"><icons.edit /></CardAction>
         </template>
       </CardHeader>
       <CardContent><p class="text">An icon before the title, a badge beside it.</p></CardContent>

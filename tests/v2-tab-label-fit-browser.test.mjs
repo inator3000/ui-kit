@@ -14,7 +14,7 @@ after(closeBrowser)
 const entry = '../fixtures/v2-tab-label-fit-page.mjs'
 
 async function measure(width, search = '', path = '/maintenance', change, shows = 'Instandhaltung') {
-  const html = `<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>
+  const html = `<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>
     <script>history.replaceState(null, '', ${JSON.stringify(`${path}${search}`)})</script>`
   const page = await openDistPage(html, { entry, viewport: { width, height: 760 }, reducedMotion: 'reduce' })
   await page.waitForSelector('.ik-app-tabs .ik-app-tabs__badge')

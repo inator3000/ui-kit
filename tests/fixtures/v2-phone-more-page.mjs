@@ -10,13 +10,12 @@
 // account and no workspaces, `?manage=0` passes no workspaceNav (no Manage
 // workspaces), `?split=auto` passes `phoneTabsMore: 'auto'`,
 // `?selection=1` puts a SelectionBar (3 selected) on the page, `?toggle=1`
-// a ToggleField (a form's switch box), `?notice=1` a `notice` slot (a demo's line), `?notice=empty` one that renders nothing, `?notice=long` five lines (past the three-line cap), `?fab=1` the root (v1) FloatingActionButton,
-// compact, as netruninator's stream page has it, `?action=1` a centre "+" (phoneAction). No `signOut`: Sign out is emitted as `select`, recorded with the
+// a ToggleField (a form's switch box), `?notice=1` a `notice` slot (a demo's line), `?notice=empty` one that renders nothing, `?notice=long` five lines (past the three-line cap),
+// `?action=1` a centre "+" (phoneAction). No `signOut`: Sign out is emitted as `select`, recorded with the
 // workspaces picked in `window.state`.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory, useRoute } from 'vue-router'
 import { AppScaffold, SelectionBar, ToggleField, menuGroup, menuItem, navIcons } from '../../dist/v2.js'
-import { FloatingActionButton } from '../../dist/index.js'
 
 const query = new URLSearchParams(location.search)
 const count = (key, fallback) => Number(query.get(key) ?? fallback)
@@ -59,7 +58,6 @@ const Page = {
       h('p', { id: 'page-path' }, route.path),
       query.get('selection') ? h(SelectionBar, { count: 3 }) : null,
       query.get('toggle') ? h(ToggleField, { label: 'It is a place', modelValue: false }) : null,
-      query.get('fab') ? h(FloatingActionButton, { label: 'Connect', compact: true }, { icon: () => '+' }) : null,
     ]
   },
 }

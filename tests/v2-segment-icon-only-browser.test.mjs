@@ -11,7 +11,7 @@ import { browserUnavailable as skip, closeBrowser, openDistPage } from './suppor
 let page
 before(async () => {
   if (skip) return
-  page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body>', { entry: '../fixtures/v2-segment-icon-only-page.mjs' })
+  page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body>', { entry: '../fixtures/v2-segment-icon-only-page.mjs' })
   await page.waitForSelector('#mixed')
 })
 after(closeBrowser)

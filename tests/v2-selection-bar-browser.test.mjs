@@ -405,7 +405,7 @@ const phoneWords = (page, actions) => page.evaluate(async (actions) => {
 
 // In the kit's own face (Inter), as an application shows it, not the test browser's fallback.
 const openInKitFace = async (options) => {
-  const page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-selection-bar-page.mjs', ...options })
+  const page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>', { entry: '../fixtures/v2-selection-bar-page.mjs', ...options })
   await page.evaluate(() => document.fonts.ready)
   return page
 }

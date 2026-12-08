@@ -1,12 +1,15 @@
-import { h } from 'vue'
-import { DownloadOutline, TrashOutline } from '@vicons/ionicons5'
+import { defineComponent, h } from 'vue'
 import {
   PhotoBackdrop,
   PhotoViewer,
   type PhotoViewerAction,
   type PhotoViewerConfirm,
   type PhotoViewerItem,
-} from '../../src'
+} from '../../src/v2'
+
+// An application's own SVG icon components.
+const DownloadOutline = defineComponent({ name: 'DownloadOutline', render: () => h('svg', { viewBox: '0 0 512 512' }) })
+const TrashOutline = defineComponent({ name: 'TrashOutline', render: () => h('svg', { viewBox: '0 0 512 512' }) })
 
 // An application maps its media onto the viewer's items and hands in its
 // actions; the viewer emits the chosen action for the item on screen.

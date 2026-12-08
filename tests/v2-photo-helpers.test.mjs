@@ -6,9 +6,8 @@ import { closeDom, loadModule, settle } from './support/dom.mjs'
 // stops at 1× and 6× and a pan never brings the photo's edge inside the
 // frame; `matchesAccept` reads an `<input accept>` list; `formatBytes`
 // steps by 1024 and carries on what is shown; `PHOTO_ACCEPT` names the
-// four photo types. The root exports the same functions (one module).
+// four photo types.
 const v2 = await loadModule('/dist/v2.js')
-const root = await loadModule('/dist/index.js')
 const { usePhotoZoom, PHOTO_ZOOM_MAX, matchesAccept, formatBytes, PHOTO_ACCEPT } = v2
 const { ref } = await import('vue')
 after(closeDom)
@@ -100,14 +99,4 @@ test('formatBytes steps by 1024, keeps one fraction digit above bytes, carries w
   assert.equal(formatBytes(null), '—')
   assert.equal(formatBytes(-1, { empty: 'n/a' }), 'n/a')
   assert.equal(formatBytes(Number.NaN), '—')
-})
-
-test('the root exports the clean layer\'s helpers, not copies: one drag tracker, one decode cache', () => {
-  assert.equal(root.PHOTO_ACCEPT, v2.PHOTO_ACCEPT)
-  assert.equal(root.isOutsideFileDrag, v2.isOutsideFileDrag)
-  assert.equal(root.trackInPageDrags, v2.trackInPageDrags)
-  assert.equal(root.formatBytes, v2.formatBytes)
-  assert.equal(root.createAuthedImages, v2.createAuthedImages)
-  assert.equal(root.useAuthedImage, v2.useAuthedImage)
-  assert.equal(root.useOwnedObjectUrl, v2.useOwnedObjectUrl)
 })

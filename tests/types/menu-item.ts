@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { menuItem, type MenuBadge } from '../../src'
+import { menuItem, type MenuBadge } from '../../src/v2'
 
 // Every app's existing menuItem calls, unchanged, type-check against the kit's.
 const plain = [menuItem('Dashboard', '/'), menuItem('Custom', '/x', null), menuItem('Sign out', '__logout')]

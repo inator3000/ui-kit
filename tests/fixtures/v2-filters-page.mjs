@@ -12,12 +12,12 @@
 // (#modal-button), for Escape on the tip under a native dialog.
 import { createApp, h, nextTick, reactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import {
   AutoLoadMore, Card, CardContent, CardRows, FilterField, FilterToolbar, InfoTip, Modal, PageHeader, PageShell, Row, Select, SelectChip, ToneChip, Button,
 } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
 
 const fixture = reactive({
@@ -69,7 +69,7 @@ const sortOptions = [
 const activeCount = () => fixture.activeCount ?? [fixture.status, fixture.place, fixture.tag].filter(value => value !== null && value !== '').length
 
 createApp({
-  render: () => h('div', { id: 'frame', style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+  render: () => h('div', { id: 'frame', style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     h(PageShell, { id: 'page' }, () => [
       h(PageHeader, { id: 'header', title: 'Things' }),
       h('p', { id: 'prose', style: 'margin: 0; font-size: 14px' }, [

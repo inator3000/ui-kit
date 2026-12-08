@@ -5,12 +5,9 @@ import { withClipboard } from './support/clipboard.mjs'
 
 // What BatchRunner says after its result helpers and its select-by-login
 // dialog: v2 toasts, shown by the application's `Toaster`, no provider.
-// The root's BatchRunner and v2's (2.61.0) say the same; each is checked.
-const root = await loadModule('/dist/index.js')
 const v2 = await loadModule('/dist/v2.js')
 const { Toaster, clearToasts, toasts, TOAST_DURATION } = v2
 const ENTRIES = [
-  { name: 'root', BatchRunner: root.BatchRunner, logins: '.inator-batch-runner__login-input textarea' },
   { name: 'v2', BatchRunner: v2.BatchRunner, logins: 'textarea.ik-batch-runner__logins, .ik-batch-runner__logins textarea' },
 ]
 const { h, ref } = await import('vue')
@@ -59,7 +56,7 @@ const results = [
 const finished = { results, progress: { current: 3, total: 3, succeeded: 1, failed: 2 } }
 
 // Open: the field is on the page and not in a closed dialog (v2's Modal keeps
-// a closed native <dialog> in the page; the root's removes its card).
+// a closed native <dialog> in the page).
 const isOpen = field => Boolean(field) && field.closest('dialog')?.open !== false
 
 async function pasteLogins(entry, text) {

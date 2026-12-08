@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { AddOutline } from '@vicons/ionicons5'
-import { Card, CardAction, CardContent, CardHeader, SectionHeader } from '@inator/ui-kit/v2'
+import { Card, CardAction, CardContent, CardHeader, SectionHeader, icons } from '@inator/ui-kit/v2'
 </script>
 
 <template>
   <div class="group">
     <SectionHeader title="Parts & slots" hint="3 installed" size="sm">
       <template #actions>
-        <CardAction label="Add class"><AddOutline /></CardAction>
+        <CardAction label="Add class"><icons.add /></CardAction>
       </template>
     </SectionHeader>
     <Card>

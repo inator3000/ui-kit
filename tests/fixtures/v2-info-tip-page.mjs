@@ -5,10 +5,10 @@
 // examples 400px wide (#ref-tip, `width`, `window.fixture.width`), long enough to be capped and
 // scroll on a phone. For v2-info-tip-layout.test.mjs.
 import { createApp, h, reactive } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { Card, CardContent, CardHeader, InfoTip, Modal } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const fixture = reactive({ modal: false, width: 400 })
 window.fixture = fixture
 // The reference card's tip (on the top layer, a child of its InfoTip).
@@ -48,7 +48,7 @@ const card = (id) => h(Card, null, () => [
 ])
 
 createApp({
-  render: () => h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', background: 'var(--color-surface-0)', color: 'var(--color-text)', maxWidth: '640px' } }, [
+  render: () => h('div', { style: { ...theme, padding: '16px', background: 'var(--color-surface-0)', color: 'var(--color-text)', maxWidth: '640px' } }, [
     h('p', null, [
       'Search ',
       h(InfoTip, { id: 'ref-tip', width: fixture.width, 'aria-label': 'Search syntax' }, {

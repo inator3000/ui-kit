@@ -1,5 +1,5 @@
 import { h } from 'vue'
-import { TokenList, type ActionMenuOption, type TokenListItem } from '../../src'
+import { TokenList, type ActionMenuOption, type TokenListItem } from '../../src/v2'
 
 const narrow: ActionMenuOption = { key: 'narrow', label: 'Restrict' }
 

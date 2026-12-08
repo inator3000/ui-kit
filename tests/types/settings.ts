@@ -3,7 +3,6 @@ import {
   InviteSettingsPanel,
   PasswordChangeButton,
   TokenSettingsPanel,
-  createApiClient,
   useInviteManager,
   usePasswordChange,
   useTokenManager,
@@ -17,7 +16,8 @@ import {
   type TokenSettingsLoadResult,
   type TokenSettingsRevokeResult,
   type TokenScopeOption,
-} from '../../src'
+} from '../../src/v2'
+import { createApiClient } from '../../src/api'
 
 const tokenManager = useTokenManager({
   list: async () => [],

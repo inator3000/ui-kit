@@ -1,16 +1,14 @@
-// AppScaffold under a history router with the router lifecycle, for
+// The v2 AppScaffold under a history router with the router lifecycle
+// (from @inator/ui-kit/runtime, the same module as v2's), for
 // scroll-restore-browser.test.mjs: a long list whose rows arrive after
 // `state.delay` ms (as an API answer does) and link to a long detail page.
-// `?shell=v2` renders the v2 AppScaffold and its lifecycle export instead.
 import { createApp, defineComponent, h, onMounted, reactive, ref } from 'vue'
 import { createRouter, createWebHistory, RouterLink, RouterView } from 'vue-router'
-import { AppScaffold, menuItem } from '../../dist/index.js'
 import { installInatorRouterLifecycle } from '../../dist/runtime.js'
-import * as v2 from '../../dist/v2.js'
+import { AppScaffold, menuItem } from '../../dist/v2.js'
 
 const query = new URLSearchParams(window.location.search)
 const delay = Number(query.get('delay') ?? 0)
-const onV2 = query.get('shell') === 'v2'
 const state = reactive({ delay, route: '' })
 window.state = state
 
@@ -55,7 +53,7 @@ const router = createRouter({
 window.router = router
 router.afterEach((to) => { state.route = to.fullPath })
 
-;(onV2 ? v2.installInatorRouterLifecycle : installInatorRouterLifecycle)({
+installInatorRouterLifecycle({
   router,
   bootstrap: () => {},
   isAuthenticated: () => true,
@@ -63,17 +61,10 @@ router.afterEach((to) => { state.route = to.fullPath })
 })
 
 createApp({
-  render: () => onV2
-    ? h(v2.AppScaffold, {
-        authenticated: true,
-        brandName: 'Testinator',
-        nav: [v2.menuItem('List', '/list')],
-        persistSidebar: false,
-      }, { default: () => h(RouterView) })
-    : h(AppScaffold, {
-        authenticated: true,
-        brandName: 'Testinator',
-        menuOptions: [menuItem('List', '/list')],
-        'onMenu-select': (key) => { void router.push(key) },
-      }, { default: () => h(RouterView) }),
+  render: () => h(AppScaffold, {
+    authenticated: true,
+    brandName: 'Testinator',
+    nav: [menuItem('List', '/list')],
+    persistSidebar: false,
+  }, { default: () => h(RouterView) }),
 }).use(router).mount('#app')

@@ -5,7 +5,7 @@ import assert from './support/assert.mjs'
 import test, { after, beforeEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 
-const { createAuthedImages, useAuthedImage, useOwnedObjectUrl } = await loadModule('/src/composables/useAuthedImage.ts')
+const { createAuthedImages, useAuthedImage, useOwnedObjectUrl } = await loadModule('/src/v2/composables/useAuthedImage.ts')
 const { effectScope, ref } = await import('vue')
 after(closeDom)
 

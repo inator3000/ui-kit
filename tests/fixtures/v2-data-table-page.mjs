@@ -1,11 +1,10 @@
 // A v2 DataTable in a Card, eight columns wide, with a ColumnPicker above it,
 // for v2-data-table-browser.test.mjs. `window.state` holds the shown keys.
 import { createApp, h, reactive } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars, Frame } from '../support/brand.mjs'
 import { Card, ColumnPicker, DataTable } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const state = reactive({ keys: ['name', 'class', 'place', 'status', 'qty', 'server.ram', 'server.motherboard', 'maker'] })
 window.state = state
 
@@ -33,8 +32,8 @@ const rows = Array.from({ length: 6 }, (_, i) => ({
 }))
 
 createApp({
-  render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
-    h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)' } }, [
+  render: () => h(Frame, null, () =>
+    h('div', { style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)' } }, [
       h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' } }, [
         h(ColumnPicker, { modelValue: state.keys, options, 'onUpdate:modelValue': (keys) => { state.keys = keys } }),
       ]),

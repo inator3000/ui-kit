@@ -7,7 +7,7 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // level (what floats over the page), and is the brand at 12% over that, as a
 // primary button is over the surface it sits on; disabled, the disabled grey
 // at 10% over it. Opaque, so nothing under it shows through. The v2
-// PageAction and the root FloatingActionButton alike. Layout, so Chromium.
+// PageAction. Layout, so Chromium.
 let page
 before(async () => {
   if (skip) return
@@ -42,7 +42,7 @@ async function paint(selector) {
 
 const close = (a, b, message) => assert.ok(a.every((value, i) => Math.abs(value - b[i]) <= 1), `${message}: ${a} vs ${b}`)
 
-for (const [kind, selector] of [['v2 PageAction', '.ik-page-action--floating'], ['root FloatingActionButton', '.ak-floating-action']]) {
+for (const [kind, selector] of [['v2 PageAction', '.ik-page-action--floating']]) {
   test(`a floating ${kind} is opaque: the brand at 12% over the raised level, the disabled grey when disabled`, { skip }, async () => {
     await page.evaluate(() => window.setDisabled(false))
     await page.waitForTimeout(300)

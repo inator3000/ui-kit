@@ -6,8 +6,8 @@ of application endpoints, filters, permissions, or response adapters:
 - `useScopedLoader` (with `useRequestGate`) for data that belongs to a
   workspace or a route id;
 - `useCursorPager` for reset/append cursor pagination, with `AutoLoadMore` to
-  load its next page as the page scroll nears the end of a list and
-  `useTableAutoLoad` to load it as a table nears its end;
+  load its next page as the page scroll nears the end of a list (a v2
+  `DataTable` loads its own, see v2.md);
 - `useTokenManager` and `useInviteManager` for credential list and modal state.
 
 Every network method is injected by the application. The supplied request
@@ -30,7 +30,7 @@ latest request wins, a response for a scope the user has left is dropped,
 when the scope changes, and unmount drops whatever is still in flight.
 
 ```ts
-import { useScopedLoader } from '@inator/ui-kit'
+import { useScopedLoader } from '@inator/ui-kit/v2'
 import { requestFailureMessage } from '@inator/ui-kit/api'
 
 const domains = ref<Domain[]>([])
@@ -111,7 +111,7 @@ It returns `{ running, refresh, stop, start }`. `refresh()` runs now unless a
 run is in flight and restarts the interval after it.
 
 ```ts
-import { usePolling } from '@inator/ui-kit'
+import { usePolling } from '@inator/ui-kit/v2'
 
 const { running } = usePolling(load, { intervalMs: 30_000 })
 ```
@@ -144,7 +144,8 @@ while appending pages whose count is `null` or omitted.
 Create one pager per independently filtered list:
 
 ```ts
-import { requestFailureMessage, useCursorPager } from '@inator/ui-kit'
+import { useCursorPager } from '@inator/ui-kit/v2'
+import { requestFailureMessage } from '@inator/ui-kit/api'
 
 const monitorsPager = useCursorPager<CertMonitor>({
   fetchPage: (cursor, { signal }) => api.listMonitors(
@@ -229,49 +230,6 @@ Each method resolves to a discriminated result with `applied`, `failed`,
 `stale`, or `skipped` status. UI normally binds the exposed state; use the
 result when an application also needs a toast or telemetry.
 
-### Loading the next page as a table nears its end
-
-A height-bounded `NDataTable` (`:max-height` from `useTableHeight`) fed by a
-pager loads its next page with `useTableAutoLoad`, instead of a scroll
-handler of its own:
-
-```vue
-<script setup lang="ts">
-import { useTemplateRef } from 'vue'
-import { NDataTable } from 'naive-ui'
-import { useCursorPager, useTableAutoLoad, useTableHeight } from '@inator/ui-kit'
-
-const pager = useCursorPager<Domain>({ fetchPage: (cursor, { signal }) => api.listDomains({ cursor }, { signal }) })
-const tableHeight = useTableHeight(330)
-const tableBox = useTemplateRef<HTMLElement>('tableBox')
-// rows: the rows the table shows, when the app hides some (deleted ones).
-const autoLoad = useTableAutoLoad(pager, { container: tableBox, aheadPx: 400, rows: () => shownDomains.value })
-</script>
-
-<template>
-  <div ref="tableBox">
-    <NDataTable :data="shownDomains" :max-height="tableHeight" virtual-scroll @scroll="autoLoad.onScroll" ... />
-  </div>
-</template>
-```
-
-- The next page is asked for when the table body is scrolled within `aheadPx`
-  (default 400, `TABLE_AUTO_LOAD_AHEAD_PX`) of its last row.
-- It is also asked for without a scroll, while the rows do not reach that
-  far: after the first page and every later one, whenever the shown rows
-  change (a delete that removes rows locally), and when the pager becomes
-  ready again. A tall screen keeps loading until the table is full.
-- It never asks while a page loads, past the last page, or after a failed
-  page: show `pager.loadMoreError` with a "Try again" that calls
-  `pager.append()`; auto-load resumes once that page loads.
-- `container` is required: it is how the table is measured when nothing
-  scrolled. `check()` measures on demand.
-- A table that is mounted hidden (`v-show`, a collapsed card, a tab rendered
-  with `display-directive="show"`) has no height and loads nothing past the
-  first page; call `check()` when it is shown.
-- Scrolling back to the top for a new search stays with the application
-  (`DataTableInst.scrollTo({ top: 0 })`).
-
 ### Loading the next page as the page scroll nears the end
 
 A list that grows with the page itself (a card grid, a feed) puts
@@ -282,7 +240,7 @@ is no scroll handler to write:
 
 ```vue
 <script setup lang="ts">
-import { AutoLoadMore, useCursorPager } from '@inator/ui-kit'
+import { AutoLoadMore, useCursorPager } from '@inator/ui-kit/v2'
 
 const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.listTitles({ cursor }, { signal }) })
 </script>
@@ -341,7 +299,7 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
   the viewport. A wrapper that grows with the list (one with only
   `overflow-x: hidden`, whose `overflow-y` CSS computes to auto) is passed
   over. The box is looked up again after every page, as the list grows into
-  its scrolling. A height-bounded table uses `useTableAutoLoad` above.
+  its scrolling.
 - A list that is mounted hidden (`display: none`) loads nothing past its
   first page; call `check()` on the component (or on `usePageAutoLoad`'s
   result) when it is shown. `usePageAutoLoad(pager, { aheadPx })` is the
@@ -358,7 +316,8 @@ adapter: `createKitRoutes` from `@inator/ui-kit/api` is the three calls of
 each manager, typed by the kit.
 
 ```ts
-import { requestFailureMessage, useInviteManager, useTokenManager } from '@inator/ui-kit'
+import { useInviteManager, useTokenManager } from '@inator/ui-kit/v2'
+import { requestFailureMessage } from '@inator/ui-kit/api'
 import { createKitRoutes } from '@inator/ui-kit/api'
 
 const kit = createKitRoutes<User>(apiContext.transport)
@@ -390,11 +349,8 @@ needs. The managers require normalized shared list items, so
 endpoint-specific fields stay in the adapter:
 
 ```ts
-import {
-  requestFailureMessage,
-  useTokenManager,
-  type TokenListItem,
-} from '@inator/ui-kit'
+import { useTokenManager, type TokenListItem } from '@inator/ui-kit/v2'
+import { requestFailureMessage } from '@inator/ui-kit/api'
 
 function toTokenListItem(token: ApiToken): TokenListItem {
   return {

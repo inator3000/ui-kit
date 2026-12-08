@@ -5,9 +5,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { button, closeDom, loadModule, mount, settle } from './support/dom.mjs'
 
-// The root's and v2's (2.58.0) LoadFailure behave the same; each is checked.
 const ENTRIES = [
-  { name: 'root', LoadFailure: (await loadModule('/src/components/LoadFailure.vue')).default },
   { name: 'v2', LoadFailure: (await loadModule('/dist/v2.js')).LoadFailure },
 ]
 after(closeDom)

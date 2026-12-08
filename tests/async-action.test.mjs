@@ -9,7 +9,7 @@ const vite = await createServer({
   appType: 'custom',
   logLevel: 'silent',
 })
-const { useAsyncAction } = await vite.ssrLoadModule('/src/composables/useAsyncAction.ts')
+const { useAsyncAction } = await vite.ssrLoadModule('/src/v2/composables/useAsyncAction.ts')
 after(() => vite.close())
 
 const deferred = () => {

@@ -4,7 +4,7 @@ import { closeDom, loadModule } from './support/dom.mjs'
 
 // The built package, as an application imports it.
 const { createApiClient, createKitRoutes } = await loadModule('/dist/api.js')
-const { useInviteManager, useTokenManager } = await loadModule('/dist/index.js')
+const { useInviteManager, useTokenManager } = await loadModule('/dist/v2.js')
 after(closeDom)
 
 const WORKSPACE = '0199a000-0000-7000-8000-000000000001'

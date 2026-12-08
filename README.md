@@ -12,28 +12,33 @@ Route only the `@inator` scope to Gitea in the consuming project's `.npmrc`:
 ```
 
 ```bash
-npm install --save-exact @inator/ui-kit@1.2.0
+npm install --save-exact @inator/ui-kit@3.0.0
 ```
 
 After the release is published, applications should pin the exact immutable version and commit their lockfile,
 so local, CI, and production builds use the same reviewed package.
 
-`vue` and `vue-router` (4.6 or later, 5 included) are required peers. `naive-ui` and `@vicons/ionicons5`
-are optional peers: the root entry (`@inator/ui-kit`) needs both installed,
-while an application that imports only `@inator/ui-kit/v2`, `/api`,
-`/runtime` and the stylesheets may leave them out (see
-[docs/v2.md](docs/v2.md), "Leaving naive-ui").
+`vue` and `vue-router` (4.6 or later, 5 included) are required peers. Since
+3.0.0 the kit has no `naive-ui` or `@vicons/ionicons5` peer: the root entry
+(`@inator/ui-kit`) and `style.css` are gone, and an application imports
+the subpaths below. Moving from 2.x: CHANGELOG 3.0.0, "Migrating to 3.0".
 
-Version 1.0.0 establishes the stable compatibility baseline without changing
-the runtime API or dependencies from 0.14.0. See
-[docs/releases.md](docs/releases.md) for the compatibility policy and release gates.
+See [docs/releases.md](docs/releases.md) for the compatibility policy and release gates.
 
 ## Use
 
 ```ts
-import { AppScaffold, PageHeader, PageShell } from '@inator/ui-kit'
-import '@inator/ui-kit/style.css'
+import { AppScaffold, Card, CardContent, PageHeader } from '@inator/ui-kit/v2'
+import { createApiClient } from '@inator/ui-kit/api'
+import { installInatorRouterLifecycle } from '@inator/ui-kit/runtime'
+import '@inator/ui-kit/style/core.css' // tokens, fonts, base rules, then v2.css
 ```
+
+The entries: `/v2` (components and composables; its sheet `/v2.css`),
+`/v2/measurements` (+ `/v2/measurements.css`), `/api`, `/runtime`, `/vite`,
+`/code-editor`, `/data-format`, `/codes` (+ `/codes.css`) and
+`/style/core.css`. [docs/v2.md](docs/v2.md) is the component guide; its
+Status table maps every former root name to its v2 one.
 
 See [docs/branding.md](docs/branding.md) for layout and branding conventions,
 [docs/api-client.md](docs/api-client.md) for the shared transport/session
@@ -51,7 +56,6 @@ lifecycle also returns back/forward to the page's scroll offset). See
 routes. See [docs/avatars.md](docs/avatars.md) for account avatars (`AvatarField`,
 `AccountAvatar`, `provideAccountAvatars`) over the backend kit's `avatars` module.
 
-Use [docs/migration.md](docs/migration.md) as the canonical checklist when
-moving another Inator frontend onto the shared shell, page surfaces, modals,
-theme, auth pages, API client, or Settings primitives. Update that guide when a
-new cross-application pattern is added to ui-kit.
+[docs/migration.md](docs/migration.md) and [docs/branding.md](docs/branding.md)
+were written for the root entry (removed in 3.0.0); their tokens, fonts and
+glass rules still hold, their components are in docs/v2.md.

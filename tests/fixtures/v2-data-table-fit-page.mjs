@@ -17,11 +17,10 @@
 // below the wrapper's foot inside it, as an open menu does.
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHashHistory } from 'vue-router'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars, Frame } from '../support/brand.mjs'
 import { AppScaffold, AutoLoadMore, Card, DataTable, Modal, PageAction, PageHeader, PageShell, menuItem, navIcons } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const keys = ['name', 'class', 'place', 'status', 'maker', 'model', 'part', 'power', 'link', 'price', 'bought', 'warranty']
 const columns = keys.map(key => ({ key, label: key[0].toUpperCase() + key.slice(1) }))
 const rows = Array.from({ length: 60 }, (_, i) => ({
@@ -125,8 +124,8 @@ window.show = async ({ shell = false, wrap = null, above = 200 } = {}) => {
       }, { default: () => h(Page) }),
     }).use(router)
     : createApp({
-      render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
-        h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', background: 'var(--color-surface-0)' } }, content())),
+      render: () => h(Frame, null, () =>
+        h('div', { style: { ...theme, padding: '16px', background: 'var(--color-surface-0)' } }, content())),
     })
   app.mount('#app')
   if (shell) await router.isReady()

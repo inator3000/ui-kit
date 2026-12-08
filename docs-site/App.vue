@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { createInatorTheme, inatorBrandCssVars } from '@inator/ui-kit'
 import { ConfirmHost } from '@inator/ui-kit/v2'
 import { brands } from './brands'
 import Overview from './pages/Overview.vue'
@@ -23,7 +21,6 @@ import EquipmentPage from './pages/EquipmentPage.vue'
 import SettingsPage from './pages/SettingsPage.vue'
 import AuthPage from './pages/AuthPage.vue'
 import ShellPage from './pages/ShellPage.vue'
-import StatusPage from './pages/StatusPage.vue'
 import PhoneTabsPage from './pages/PhoneTabsPage.vue'
 import PhoneTabsExample from './examples/PhoneTabsExample.vue'
 
@@ -52,7 +49,6 @@ const pages = [
   { id: 'auth', title: 'Auth', component: AuthPage, group: 'v2 components' },
   { id: 'shell', title: 'AppScaffold, NotFoundPage', component: ShellPage, group: 'v2 components' },
   { id: 'phone-tabs', title: 'Phone tab bar', component: PhoneTabsPage, group: 'v2 components' },
-  { id: 'status', title: 'Migration status', component: StatusPage, group: 'Root (legacy)' },
 ]
 const current = ref(location.hash.slice(1) || 'overview')
 // On a phone the nav folds into a bar; a chosen page closes it.
@@ -65,10 +61,13 @@ const fullScreen = computed(() => current.value.split('?')[0] === 'phone-tabs/fu
 
 const brandId = ref(localStorage.getItem('inator-docs-brand') ?? 'thinginator')
 const brand = computed(() => brands.find(b => b.id === brandId.value) ?? brands[0])
-const theme = computed(() => createInatorTheme({ primary: brand.value.primary, primaryHover: brand.value.primaryHover, primaryPressed: brand.value.primaryPressed }))
 watchEffect(() => {
   localStorage.setItem('inator-docs-brand', brandId.value)
-  for (const [name, value] of Object.entries(inatorBrandCssVars(theme.value))) document.documentElement.style.setProperty(name, value)
+  // The brand's colours, as the v2 AppScaffold sets them from `brand`.
+  const root = document.documentElement.style
+  root.setProperty('--color-brand', brand.value.primary)
+  root.setProperty('--color-brand-hover', brand.value.primaryHover)
+  root.setProperty('--color-brand-pressed', brand.value.primaryPressed)
 })
 const groups = computed(() => {
   const seen = new Map<string, typeof pages>()
@@ -78,7 +77,6 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <n-config-provider :theme="darkTheme" :theme-overrides="theme">
     <PhoneTabsExample v-if="fullScreen" />
     <div v-else class="docs" :class="{ 'docs--menu-open': menuOpen }">
       <aside class="docs__nav">
@@ -123,7 +121,6 @@ const groups = computed(() => {
       </main>
     </div>
     <ConfirmHost />
-  </n-config-provider>
 </template>
 
 <style>

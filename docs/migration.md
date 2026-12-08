@@ -1,5 +1,11 @@
 # Inator frontend migration guide
 
+> **3.0.0:** this guide was written for the root entry (`@inator/ui-kit`),
+> which 3.0.0 removed together with `style.css` and naive-ui. The tokens,
+> fonts, glass and brand colours it describes still hold (they are in
+> `style/core.css`); for components read [v2.md](v2.md) (its Status table
+> maps every root name to its v2 one) and CHANGELOG "Migrating to 3.0".
+
 This is the canonical playbook for moving an existing Inator frontend onto
 `@inator/ui-kit`. It documents the patterns already shared by Moneyinator and
 Healthinator and should be updated whenever another cross-application primitive

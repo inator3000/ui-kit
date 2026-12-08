@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { AddOutline, DocumentTextOutline, EllipsisVerticalOutline } from '@vicons/ionicons5'
-import { Card, CardAction, CardHeader, CardRows, Row, RowTile } from '@inator/ui-kit/v2'
+import { Card, CardAction, CardHeader, CardRows, Row, RowTile, icons } from '@inator/ui-kit/v2'
 
 const documents = [
   { id: 'a', name: 'invoice-2024-05.pdf', meta: 'Receipt · 125 B · 3 Nov 2026' },
@@ -13,18 +12,18 @@ const documents = [
   <Card>
     <CardHeader title="Documents" hint="3">
       <template #actions>
-        <CardAction label="Add a document"><AddOutline /></CardAction>
+        <CardAction label="Add a document"><icons.add /></CardAction>
       </template>
     </CardHeader>
     <CardRows>
       <Row v-for="doc in documents" :key="doc.id">
         <template #leading>
-          <RowTile><DocumentTextOutline /></RowTile>
+          <RowTile><icons.document /></RowTile>
         </template>
         <span class="name">{{ doc.name }}</span>
         <span class="meta">{{ doc.meta }}</span>
         <template #actions>
-          <CardAction :label="`${doc.name} actions`"><EllipsisVerticalOutline /></CardAction>
+          <CardAction :label="`${doc.name} actions`"><icons.more /></CardAction>
         </template>
       </Row>
     </CardRows>

@@ -6,17 +6,12 @@ import { renderToString } from 'vue/server-renderer'
 
 after(closeDom)
 
-const root = {
-  ...(await loadModule('/src/components/menuHelper.ts')),
-  ...(await loadModule('/src/components/navIcons.ts')),
-}
 const v2 = {
   ...(await loadModule('/src/v2/shell/nav.ts')),
   ...(await loadModule('/src/v2/shell/navIcons.ts')),
 }
 
 for (const [entry, kit] of [
-  ['the root', root],
   ['v2', v2],
 ]) {
   test(`${entry}: a Lists entry finds its icon by its key or by its label`, () => {
@@ -38,7 +33,6 @@ async function drawing(icon) {
 }
 
 for (const [entry, kit] of [
-  ['the root', root],
   ['v2', v2],
 ]) {
   // Every menu draws from these, so no two items of one menu look alike
@@ -64,7 +58,7 @@ for (const [entry, kit] of [
     assert.equal(kit.resolveNavIcon('Dashboard', '/'), kit.navIcons.dashboard)
   })
 
-  // menuItem looks its icon up with resolveNavIcon (the root's wraps it to render).
+  // menuItem looks its icon up with resolveNavIcon.
   test(`${entry}: a menu item named as an entry gets that entry's icon, by its label or by its key`, () => {
     for (const [key, icon] of Object.entries(kit.navIcons)) {
       // A lookup lower-cases the label and the key: newWorkspace is asked for by its own icon.

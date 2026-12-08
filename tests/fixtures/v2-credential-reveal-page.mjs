@@ -5,10 +5,10 @@
 // is 'token', 'invite', 'invite-once' (`shownOnce`, a server that keeps
 // only the code's hash) or null.
 import { createApp, h, reactive } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { InviteRevealModal, TokenRevealModal } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 const fixture = reactive({
   shown: null,
@@ -18,7 +18,7 @@ const fixture = reactive({
 window.fixture = fixture
 
 createApp({
-  render: () => h('div', { style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+  render: () => h('div', { style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     fixture.shown === 'token'
       ? h(TokenRevealModal, { token: fixture.token, meta: { name: 'cli', expires: '2027-11-10' }, baseUrl: 'https://cookinator.misaka.ai', onClose: () => { fixture.shown = null } })
       : null,

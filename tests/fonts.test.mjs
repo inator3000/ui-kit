@@ -4,7 +4,7 @@ import test from 'node:test'
 
 const root = new URL('../', import.meta.url)
 
-test('shared fonts are external package assets referenced by the stylesheet', async () => {
+test('shared fonts are external package assets referenced by core.css', async () => {
   const [
     css,
     javascript,
@@ -13,8 +13,8 @@ test('shared fonts are external package assets referenced by the stylesheet', as
     builtJetBrainsMono,
     sourceJetBrainsMono,
   ] = await Promise.all([
-    readFile(new URL('dist/index.css', root), 'utf8'),
-    readFile(new URL('dist/index.js', root), 'utf8'),
+    readFile(new URL('dist/core.css', root), 'utf8'),
+    readFile(new URL('dist/v2.js', root), 'utf8'),
     readFile(new URL('dist/Inter-Variable.woff2', root)),
     readFile(new URL('src/assets/fonts/Inter-Variable.woff2', root)),
     readFile(new URL('dist/JetBrainsMono-Variable.woff2', root)),
@@ -48,7 +48,7 @@ for (const [family, file] of [['Inter', 'Inter-Variable'], ['JetBrains Mono', 'J
     // Without a Cyrillic face the browser takes і ї є ґ from system-ui: on a
     // desktop with no 500 (DejaVu Sans, Segoe UI) a 500 name reads as 400.
     const [css, built, source] = await Promise.all([
-      readFile(new URL('dist/index.css', root), 'utf8'),
+      readFile(new URL('dist/core.css', root), 'utf8'),
       readFile(new URL(`dist/${file}-Cyrillic.woff2`, root)),
       readFile(new URL(`src/assets/fonts/${file}-Cyrillic.woff2`, root)),
     ])

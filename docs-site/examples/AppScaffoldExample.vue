@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { AddOutline } from '@vicons/ionicons5'
 import { ref } from 'vue'
 import {
   AppScaffold,
@@ -17,6 +16,7 @@ import {
   navSearchSource,
   useNotificationInbox,
   useToast,
+  icons,
 } from '@inator/ui-kit/v2'
 
 // An application's frame: Search and the notification bell at the sidebar's
@@ -119,7 +119,7 @@ function onSelectWorkspace(id: string | number) {
         <PageHeader title="Things" description="128 things in 14 places · 3 wanted">
           <template #actions>
             <PageAction label="Add thing">
-              <template #icon><AddOutline /></template>
+              <template #icon><icons.add /></template>
             </PageAction>
           </template>
         </PageHeader>

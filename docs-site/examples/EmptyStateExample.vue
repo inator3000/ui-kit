@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { CubeOutline } from '@vicons/ionicons5'
-import { Button, Card, EmptyState } from '@inator/ui-kit/v2'
+import { Button, Card, EmptyState, icons } from '@inator/ui-kit/v2'
 
 // A page's one card when there is nothing yet (with the one thing to do),
 // the same with an icon and a second way out, a page that cannot show what
@@ -24,7 +23,7 @@ import { Button, Card, EmptyState } from '@inator/ui-kit/v2'
         title="No thing has 000-123 yet"
         description="The label may belong to something not added here yet."
       >
-        <template #icon><CubeOutline /></template>
+        <template #icon><icons.inventory /></template>
         <template #actions>
           <Button>All things</Button>
           <Button variant="primary">Create a thing with this number</Button>

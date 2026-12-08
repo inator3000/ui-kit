@@ -13,9 +13,10 @@ the package follows Semantic Versioning:
 - Major releases may remove or incompatibly change public contracts, or narrow
   supported peer dependency ranges, and must include migration instructions.
 
-The public contract is the package's declared exports (`@inator/ui-kit`,
-`/api`, `/runtime`, `/vite`, `/code-editor`, `/data-format`, `/codes`, `/codes.css`, `/style.css`,
-`/style/core.css`, and `/style/measurements.css`), exported TypeScript types, documented components
+The public contract is the package's declared exports (`/v2`, `/v2.css`,
+`/v2/measurements`, `/v2/measurements.css`, `/api`, `/runtime`, `/vite`,
+`/code-editor`, `/data-format`, `/codes`, `/codes.css` and `/style/core.css`;
+3.0.0 removed the root entry, `/style.css` and `/style/measurements.css`), exported TypeScript types, documented components
 and their props/events/slots, composables, helpers, and documented CSS tokens.
 Internal DOM structure, undocumented selectors and symbols, and deep imports
 into `src` or `dist` are not supported interfaces even when included in the

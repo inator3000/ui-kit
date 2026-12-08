@@ -16,7 +16,7 @@ import {
   useInviteManager,
   usePasswordChange,
   useTokenManager,
-} from '@inator/ui-kit'
+} from '@inator/ui-kit/v2'
 ```
 
 Since 1.39.0 the same components exist on the clean layer,

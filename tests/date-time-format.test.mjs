@@ -25,8 +25,8 @@ const storage = memoryStorage({ 'inator.timeFormat': '25h', 'inator.dateFormat':
 Object.defineProperty(globalThis, 'localStorage', { value: storage, configurable: true, writable: true })
 
 const {
-  formatDate, formatDateTime, formatDayHeading, formatMonth, formatTime, useDateTimeFormat, dateTimeFormatPreference,
-} = await import('../dist/index.js')
+  formatDate, formatDateTime, formatDayHeading, formatMonth, formatTime, useDateTimePreferences: useDateTimeFormat, dateTimeFormatPreference,
+} = await import('../dist/v2.js')
 
 const en = { locale: 'en-US', timeZone: 'UTC' }
 const afternoon = '2026-10-24T15:05:07Z'

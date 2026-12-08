@@ -1,4 +1,4 @@
-import { useInviteManager, useTokenManager } from '../../src'
+import { useInviteManager, useTokenManager } from '../../src/v2'
 import { createApiClient, createKitRoutes, type KitApiToken, type KitAuthUser } from '../../src/api'
 
 const api = createApiClient({ storageNamespace: 'types' })

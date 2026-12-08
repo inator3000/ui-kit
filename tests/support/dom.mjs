@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url'
 import { Window } from 'happy-dom'
 
 const window = new Window({ url: 'http://localhost/' })
-// Vue and naive-ui read these globals when their modules are evaluated, so
-// they must exist before either is imported.
+// Vue reads these globals when its modules are evaluated, so they must
+// exist before it is imported.
 for (const key of Object.getOwnPropertyNames(window)) {
   if (key in globalThis) continue
   Object.defineProperty(globalThis, key, { value: window[key], configurable: true, writable: true })
@@ -37,9 +37,6 @@ const vite = await createServer({
   appType: 'custom',
   logLevel: 'silent',
   plugins: [{ ...plugin, load: forClient(plugin.load), transform: forClient(plugin.transform) }],
-  // Node 22 imports the CommonJS entries of naive-ui and vueuc and cannot
-  // detect their named exports; let Vite load their ES module builds instead.
-  ssr: { noExternal: ['naive-ui', 'vueuc'] },
 })
 
 const { createApp, h, nextTick } = await import('vue')

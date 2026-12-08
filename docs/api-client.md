@@ -15,7 +15,7 @@ import {
   requestFailureMessage,
   withQuery,
   type EntityId,
-} from '@inator/ui-kit'
+} from '@inator/ui-kit/api'
 
 export const workspaceStore = createWorkspaceStore({
   storageNamespace: 'healthinator',

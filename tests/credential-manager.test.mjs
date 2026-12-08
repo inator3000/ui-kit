@@ -12,7 +12,7 @@ const vite = await createServer({
 const {
   useInviteManager,
   useTokenManager,
-} = await vite.ssrLoadModule('/src/composables/useCredentialManager.ts')
+} = await vite.ssrLoadModule('/src/v2/composables/useCredentialManager.ts')
 after(() => vite.close())
 
 const deferred = () => {

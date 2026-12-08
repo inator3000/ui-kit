@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { CreateOutline, LocationOutline } from '@vicons/ionicons5'
-import { ActionMenu, Button, Icon, PageHeader, ToneChip } from '@inator/ui-kit/v2'
+import { ActionMenu, Button, Icon, PageHeader, ToneChip, icons } from '@inator/ui-kit/v2'
 
 // Four headers: an eyebrow over an editor's name with its Save and ⋮; a
 // Thing's name with where it lives and its chips under it, icon actions on
@@ -23,7 +22,7 @@ const thingMenu = [{ key: 'print', label: 'Print label' }, { key: 'delete', labe
 
     <PageHeader title="Nikon D750">
       <template #meta>
-        <span class="ex-path"><Icon :size="14"><LocationOutline /></Icon> Office › Shelf B</span>
+        <span class="ex-path"><Icon :size="14"><icons.places /></Icon> Office › Shelf B</span>
         <ToneChip tone="success" dot compact>Active</ToneChip>
         <ToneChip tone="brand" compact>Camera</ToneChip>
       </template>
@@ -32,7 +31,7 @@ const thingMenu = [{ key: 'print', label: 'Print label' }, { key: 'delete', labe
           <template #icon><Icon name="move" /></template>
         </Button>
         <Button icon-only aria-label="Edit">
-          <template #icon><CreateOutline /></template>
+          <template #icon><icons.edit /></template>
         </Button>
         <ActionMenu :options="thingMenu" aria-label="Thing actions" />
       </template>

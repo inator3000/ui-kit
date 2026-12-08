@@ -3,11 +3,10 @@ import test, { after, before, describe } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // Where a credential bar breaks its row is layout, so these run in Chromium
-// against the built package: the root's bar and v2's (2.58.0), each.
+// against the built package (v2's bar, 2.58.0).
 let page
 after(closeBrowser)
 const FIXTURES = [
-  { name: 'root', fixture: '../fixtures/credential-bar-page.mjs' },
   { name: 'v2', fixture: '../fixtures/v2-credential-bar-page.mjs' },
 ]
 

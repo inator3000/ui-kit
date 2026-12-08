@@ -8,12 +8,11 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage } from './supp
 // window, so vue-router's saved position never applied, and the list's rows
 // arrive after the page renders. The router lifecycle now returns a
 // back/forward to the entry's offset once the page is tall enough, and a new
-// page starts at the top; on the phone (390px) and the desktop (1280px). The
-// v2 AppScaffold's pane (`ik-app__scroll`) is found the same way: its
-// lifecycle is the root's, moved under v2.
+// page starts at the top; on the phone (390px) and the desktop (1280px), in
+// the v2 AppScaffold's pane (`ik-app__scroll`).
 after(closeBrowser)
 
-const SCROLL_ROOT = '.ak-app-mobile-content-scroll, .ak-app-desktop-content-scroll, .ik-app__scroll'
+const SCROLL_ROOT = '.ik-app__scroll'
 
 /** The offset of the element the page scrolls in. */
 const offset = page => page.evaluate((selector) => {
@@ -39,8 +38,8 @@ async function openVisibleRow(page) {
   return id
 }
 
-for (const [shell, [width, height]] of ['root', 'v2'].flatMap(shell => [[390, 844], [1280, 800]].map(size => [shell, size]))) {
-  const on = path => (shell === 'v2' ? `${path}${path.includes('?') ? '&' : '?'}shell=v2` : path)
+for (const [shell, [width, height]] of [[390, 844], [1280, 800]].map(size => ['v2', size])) {
+  const on = path => path
   test(`${shell} shell, ${width}px: back returns the list to its offset, the detail opened at the top, forward returns to the detail's`, { skip }, async () => {
     const page = await openRoutedPage('../fixtures/scroll-restore-page.mjs', on('/list'), { viewport: { width, height } })
     await page.waitForSelector('#list')

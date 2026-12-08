@@ -318,7 +318,7 @@ save })` itself after loading `/auth/me`, and `disconnectAccountPreferences()` o
 kit's auth store already does the latter.
 
 ```ts
-import { formatDate, formatDateTime } from '@inator/ui-kit'
+import { formatDate, formatDateTime } from '@inator/ui-kit/v2'
 
 const takenAt = computed(() => formatDateTime(reading.measured_at))
 const dueOn = computed(() => formatDate(task.due_on, { empty: 'no date' }))

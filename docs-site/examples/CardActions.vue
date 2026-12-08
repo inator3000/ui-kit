@@ -1,15 +1,13 @@
 <script setup lang="ts">
-import { AddOutline, CreateOutline } from '@vicons/ionicons5'
-import { CardAction } from '@inator/ui-kit'
-import { Card, CardContent, CardHeader } from '@inator/ui-kit/v2'
+import { Card, CardContent, CardHeader, icons, CardAction } from '@inator/ui-kit/v2'
 </script>
 
 <template>
   <Card>
     <CardHeader title="Notes & tags">
       <template #actions>
-        <CardAction label="Add a tag" :icon="AddOutline" />
-        <CardAction label="Edit notes" :icon="CreateOutline" />
+        <CardAction label="Add a tag"><icons.add /></CardAction>
+        <CardAction label="Edit notes"><icons.edit /></CardAction>
       </template>
     </CardHeader>
     <CardContent>

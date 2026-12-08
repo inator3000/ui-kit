@@ -1,7 +1,6 @@
 <script setup lang="ts">
-import { ArrowDownOutline, ArrowUpOutline, DocumentTextOutline, ReorderTwoOutline } from '@vicons/ionicons5'
 import { ref } from 'vue'
-import { Button, Card, CardContent, CardRows, Row, RowTile, useReorder } from '@inator/ui-kit/v2'
+import { Button, Card, CardContent, CardRows, Row, RowTile, useReorder, icons } from '@inator/ui-kit/v2'
 
 // Two lists in the application's own order: rows dragged by their handle
 // (Move up and down beside it, the keyboard's way), tiles dragged whole.
@@ -39,16 +38,16 @@ const tileOrder = useReorder({
         <CardRows>
           <Row v-for="(doc, index) in docs" :key="doc" v-bind="rows.item(index)">
             <template #leading>
-              <RowTile><DocumentTextOutline /></RowTile>
+              <RowTile><icons.document /></RowTile>
             </template>
             <span class="name">{{ doc }}</span>
             <template #trailing>
-              <span class="ik-reorder-handle handle" role="img" :aria-label="`Drag ${doc} to move it`"><ReorderTwoOutline /></span>
+              <span class="ik-reorder-handle handle" role="img" :aria-label="`Drag ${doc} to move it`"><icons.drag /></span>
               <Button icon-only size="small" variant="quiet" :disabled="index === 0" :aria-label="`Move ${doc} up`" @click="rows.move(index, index - 1)">
-                <template #icon><ArrowUpOutline /></template>
+                <template #icon><icons.up /></template>
               </Button>
               <Button icon-only size="small" variant="quiet" :disabled="index === docs.length - 1" :aria-label="`Move ${doc} down`" @click="rows.move(index, index + 1)">
-                <template #icon><ArrowDownOutline /></template>
+                <template #icon><icons.down /></template>
               </Button>
             </template>
           </Row>

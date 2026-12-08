@@ -3,18 +3,17 @@
 // compact one with a title and a line only; and an app's icon (a plus in an
 // `Icon`) in a full and a compact one.
 import { createApp, h } from 'vue'
-import { AddOutline } from '@vicons/ionicons5'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { AddOutline } from '../support/glyphs.mjs'
+import { brandCssVars, Frame } from '../support/brand.mjs'
 import { Button, Card, EmptyState, Icon } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
 
 createApp({
-  render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
-    h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', display: 'grid', gap: '14px', alignContent: 'start', width: '372px' } }, [
+  render: () => h(Frame, null, () =>
+    h('div', { style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', display: 'grid', gap: '14px', alignContent: 'start', width: '372px' } }, [
       h(Card, { id: 'plain' }, () => h(EmptyState, { id: 'plain-state', title: 'No things yet', description: 'Start with a place (Garage, Office) and put things inside it, or add a thing on its own.' }, {
         actions: () => h(Button, { id: 'plain-button', variant: 'primary' }, () => 'Add thing'),
       })),

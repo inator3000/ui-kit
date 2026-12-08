@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { AddOutline, ChevronForwardOutline } from '@vicons/ionicons5'
-import { Card, CardHeader, CardRows, Row, RowTile } from '@inator/ui-kit/v2'
+import { Card, CardHeader, CardRows, Row, RowTile, icons } from '@inator/ui-kit/v2'
 
 // Rows as links open in a new tab on a modified or middle click; the last
 // row adds something, with a dashed tile.
@@ -21,12 +20,12 @@ const things = [
         <span class="name">{{ thing.name }}</span>
         <span class="meta">{{ thing.meta }}</span>
         <template #trailing>
-          <span class="chevron"><ChevronForwardOutline /></span>
+          <span class="chevron"><icons.forward /></span>
         </template>
       </Row>
       <Row>
         <template #leading>
-          <RowTile dashed><AddOutline /></RowTile>
+          <RowTile dashed><icons.add /></RowTile>
         </template>
         <span class="add">Add inside</span>
       </Row>

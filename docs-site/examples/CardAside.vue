@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { CreateOutline } from '@vicons/ionicons5'
-import { CardAction } from '@inator/ui-kit'
-import { Card, CardContent, CardHeader } from '@inator/ui-kit/v2'
+import { Card, CardContent, CardHeader, icons, CardAction } from '@inator/ui-kit/v2'
 </script>
 
 <template>
@@ -17,7 +15,7 @@ import { Card, CardContent, CardHeader } from '@inator/ui-kit/v2'
     <Card>
       <CardHeader title="This week" aside="8 drinks">
         <template #actions>
-          <CardAction label="Edit" :icon="CreateOutline" />
+          <CardAction label="Edit"><icons.edit /></CardAction>
         </template>
       </CardHeader>
       <CardContent>

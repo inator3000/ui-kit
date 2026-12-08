@@ -3,19 +3,18 @@
 // in a column too narrow for both, one with a title, and one with an icon
 // and an action both; and one with an app's icon (a plus in an `Icon`).
 import { createApp, h } from 'vue'
-import { AddOutline } from '@vicons/ionicons5'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { AddOutline } from '../support/glyphs.mjs'
+import { brandCssVars, Frame } from '../support/brand.mjs'
 import { Button, Icon, InlineNotice } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
 const words = (id, copy) => h('span', { id: `${id}-text` }, copy)
 
 createApp({
-  render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
-    h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', display: 'grid', gap: '14px', alignContent: 'start', justifyItems: 'start', width: '372px' } }, [
+  render: () => h(Frame, null, () =>
+    h('div', { style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', display: 'grid', gap: '14px', alignContent: 'start', justifyItems: 'start', width: '372px' } }, [
       h(InlineNotice, { id: 'one', tone: 'error', style: { width: '100%' } }, () => words('one', 'Could not save the thing.')),
       h(InlineNotice, { id: 'two', tone: 'warning', style: { width: '100%' } }, () => words('two', 'The slot takes a Display; this is a Server. It can still go in, and the page says so until it is moved.')),
       h(InlineNotice, { id: 'icon', tone: 'info', style: { width: '100%' } }, {

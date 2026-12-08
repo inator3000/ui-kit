@@ -1,6 +1,6 @@
 // The token and invite records backend-kit's `/tokens` and `/invites` routes
 // return, and what the dialogs send. Moved from the root's
-// `components/credentialTypes.ts` unchanged, but for the token id: the root
+// `components/credentialTypes.ts` (removed in 3.0.0) unchanged, but for the token id: the root
 // typed it `EntityId`, which is `string`; v2 says `string`.
 export type TokenStatus = 'active' | 'expired' | 'revoked'
 

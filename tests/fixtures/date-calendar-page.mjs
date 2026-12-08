@@ -4,10 +4,10 @@
 // theme one calendar has another day of this month picked (today is only
 // marked) and one has today picked. The brand is thinginator3000's.
 import { createApp, h } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { DateCalendar, todayKey } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const today = todayKey()
 const other = `${today.slice(0, 8)}${today.slice(8) === '15' ? '16' : '15'}`
 
@@ -39,5 +39,5 @@ const scheme = (name, vars) => h('section', {
 
 window.calendarToday = today
 createApp({
-  render: () => h('div', { style: inatorBrandCssVars(theme) }, [scheme('dark', {}), scheme('light', light)]),
+  render: () => h('div', { style: theme }, [scheme('dark', {}), scheme('light', light)]),
 }).mount('#app')

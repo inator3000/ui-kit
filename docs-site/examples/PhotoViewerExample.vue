@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { DownloadOutline, StarOutline, TrashOutline } from '@vicons/ionicons5'
 import {
-  Card, CardAction, CardContent, CardHeader, Icon, PhotoThumb, PhotoViewer, ToneChip, type PhotoViewerAction, type PhotoViewerItem,
+  Card,
+  CardAction,
+  CardContent,
+  CardHeader,
+  Icon,
+  PhotoThumb,
+  PhotoViewer,
+  ToneChip,
+  type PhotoViewerAction,
+  type PhotoViewerItem,
+  icons,
 } from '@inator/ui-kit/v2'
 import { samplePhotos, type SamplePhoto } from './photoSamples'
 
@@ -31,12 +40,12 @@ const items = computed<PhotoViewerItem[]>(() => photos.value.map((photo, index) 
 })))
 
 const actions = computed<PhotoViewerAction[]>(() => [
-  { key: 'cover', label: 'Set as cover', icon: StarOutline, hidden: !open.value || open.value.id === coverId.value },
-  { key: 'download', label: 'Download', icon: DownloadOutline },
+  { key: 'cover', label: 'Set as cover', icon: icons.favourite, hidden: !open.value || open.value.id === coverId.value },
+  { key: 'download', label: 'Download', icon: icons.download },
   {
     key: 'delete',
     label: 'Delete',
-    icon: TrashOutline,
+    icon: icons.delete,
     tone: 'danger',
     confirm: { title: 'Delete this photo?', text: 'It is removed from the server shelf for good.', confirmLabel: 'Delete' },
   },
@@ -93,7 +102,7 @@ async function onAction(key: string, item: PhotoViewerItem) {
     >
       <template #info="{ item }">
         <ToneChip v-if="item.id === coverId" tone="brand" compact>
-          <template #leading><Icon :size="12"><StarOutline /></Icon></template>
+          <template #leading><Icon :size="12"><icons.favourite /></Icon></template>
           Cover
         </ToneChip>
       </template>

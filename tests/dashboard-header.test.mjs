@@ -6,7 +6,7 @@ after(closeDom)
 
 // The header's date and greeting helpers (they import the kit's date
 // formatter, so Vite resolves the module as the build does).
-const dashboardHeaderModel = () => loadModule('/src/components/dashboardHeader.ts')
+const dashboardHeaderModel = () => loadModule('/src/v2/components/dashboardHeader.ts')
 
 test('dashboard greeting follows the canonical local-time day parts', async () => {
   const model = await dashboardHeaderModel()
@@ -36,7 +36,7 @@ test('dashboard date includes the canonical local date and ISO week', async () =
 
 test('the dashboard date follows the page date format', async () => {
   const model = await dashboardHeaderModel()
-  const { useDateTimeFormat } = await loadModule('/src/composables/useDateTimeFormat.ts')
+  const { useDateTimePreferences: useDateTimeFormat } = await loadModule('/src/v2/datetime/preferences.ts')
   const { date } = useDateTimeFormat()
   try {
     date.value = 'dotted'

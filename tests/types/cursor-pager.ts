@@ -4,7 +4,7 @@ import {
   type CursorPager,
   type CursorPagerOptions,
   type CursorPagerResult,
-} from '../../src'
+} from '../../src/v2'
 
 interface Item {
   id: string

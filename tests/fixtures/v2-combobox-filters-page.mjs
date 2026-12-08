@@ -4,10 +4,10 @@
 // toolbar's panel on the top layer below the card's bottom edge; without it
 // the toolbar stands on the page. `fixture.tag` is the ComboBox's value.
 import { createApp, h, reactive } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { Card, CardContent, ComboBox, FilterField, FilterToolbar, PageShell, Select } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 const fixture = reactive({ inCard: true, search: '', showFilters: false, tag: null, status: null })
 window.fixture = fixture
@@ -30,7 +30,7 @@ const toolbar = () => h(FilterToolbar, {
 ])
 
 createApp({
-  render: () => h('div', { style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+  render: () => h('div', { style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     h(PageShell, null, () => [
       fixture.inCard ? h(Card, { id: 'card' }, () => h(CardContent, null, toolbar)) : h('div', { id: 'bare' }, [toolbar()]),
     ]),

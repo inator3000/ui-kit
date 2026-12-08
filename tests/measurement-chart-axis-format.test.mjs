@@ -6,8 +6,8 @@ import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule } from './support/dom.mjs'
 
-const { buildMeasurementChart } = await loadModule('/src/components/measurementChart.ts')
-const { useDateTimeFormat } = await loadModule('/src/composables/useDateTimeFormat.ts')
+const { buildMeasurementChart } = await loadModule('/src/v2/measurements/measurementChart.ts')
+const { useDateTimePreferences: useDateTimeFormat } = await loadModule('/src/v2/datetime/preferences.ts')
 after(closeDom)
 
 const preference = useDateTimeFormat()

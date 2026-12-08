@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { CreateOutline, DownloadOutline, TrashOutline } from '@vicons/ionicons5'
-import { ActionMenu, Card, CardHeader, CardRows, PageHeader, Row, type ActionMenuOption } from '@inator/ui-kit/v2'
+import { ActionMenu, Card, CardHeader, CardRows, PageHeader, Row, type ActionMenuOption, icons } from '@inator/ui-kit/v2'
 
 // Three menus: a ⋮ in a page header (thinginator's Things: Import and
 // Export), a quiet small one at each row's end with icons, a submenu
@@ -19,7 +18,7 @@ const pageMenu: ActionMenuOption[] = [
 ]
 
 const thingMenu = (name: string): ActionMenuOption[] => [
-  { key: 'edit', label: 'Edit', icon: CreateOutline },
+  { key: 'edit', label: 'Edit', icon: icons.edit },
   { key: 'move', label: 'Move to' },
   { key: 'duplicate', label: 'Duplicate', disabled: name === 'Rail kit' },
   {
@@ -41,7 +40,7 @@ const thingMenu = (name: string): ActionMenuOption[] => [
   },
   { type: 'divider', key: 'd' },
   { key: 'class', label: 'Open its class', to: '/classes/camera' },
-  { key: 'delete', label: 'Delete', tone: 'danger', icon: TrashOutline, onSelect: () => { said.value = `${name} would be deleted` } },
+  { key: 'delete', label: 'Delete', tone: 'danger', icon: icons.delete, onSelect: () => { said.value = `${name} would be deleted` } },
 ]
 </script>
 
@@ -67,7 +66,7 @@ const thingMenu = (name: string): ActionMenuOption[] => [
 
     <div class="ex-menus__row">
       <ActionMenu :options="pageMenu" label="Export" @select="note">
-        <template #icon><DownloadOutline /></template>
+        <template #icon><icons.download /></template>
       </ActionMenu>
       <span class="ex-menus__said">{{ said || 'Nothing chosen yet.' }}</span>
     </div>

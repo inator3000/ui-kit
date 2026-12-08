@@ -1,7 +1,7 @@
 // Opens a page of the built package in headless Chromium, for the few
 // contracts that need a layout engine (what wraps, what is cut off): happy-dom
 // in ./dom.mjs has none. Vite bundles a fixture entry together with
-// dist/index.js, and the page gets dist/index.css, as an application does.
+// the built entries (dist/v2.js, ...), and the page gets dist/core.css, as an application does.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
@@ -161,7 +161,7 @@ async function buildBundle(entry) {
  */
 export async function openPage(entry, options = {}) {
   const script = await bundle(entry)
-  const styles = readFileSync(new URL('../../dist/index.css', import.meta.url), 'utf8')
+  const styles = readFileSync(new URL('../../dist/core.css', import.meta.url), 'utf8')
   const { launchArgs, launchLocale, ...pageOptions } = options
   const from = launchArgs || launchLocale ? await browserWith(launchArgs ?? [], launchLocale) : browser
   const page = await from.newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
@@ -179,7 +179,7 @@ const contentTypes = { css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
 /**
  * Open `html` at https://kit.test/, where every other path is served from
  * dist/ as an application serves the package's assets: `<link
- * rel="stylesheet" href="index.css">` then loads the fonts by their relative
+ * rel="stylesheet" href="core.css">` then loads the fonts by their relative
  * URLs, which an inline sheet on about:blank cannot. `options.entry` (a
  * path relative to this directory, as for `openPage`) is bundled and run on
  * the page once it has loaded, for a fixture that must measure in the
@@ -218,7 +218,7 @@ export async function openDistPage(html, options = {}) {
 export async function openRoutedPage(entry, path = '/', options = {}) {
   const { scrollbars, ...pageOptions } = options
   const script = await bundle(entry)
-  const styles = readFileSync(new URL('../../dist/index.css', import.meta.url), 'utf8')
+  const styles = readFileSync(new URL('../../dist/core.css', import.meta.url), 'utf8')
   const html = `<!doctype html><style>${styles}</style><body style="margin:0"><div id="app"></div><script>${script.replaceAll('</script', '<\\/script')}</script>`
   const page = await (scrollbars ? await withScrollbars() : browser).newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
   const errors = []

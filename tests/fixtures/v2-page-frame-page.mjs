@@ -10,11 +10,11 @@
 // component of their own, so `window.setWords()` changes them without the
 // header rendering again (what a component in `#title` does).
 import { createApp, defineComponent, h, nextTick, reactive, ref } from 'vue'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
-import { AddOutline } from '@vicons/ionicons5'
+import { brandCssVars } from '../support/brand.mjs'
+import { AddOutline } from '../support/glyphs.mjs'
 import { Button, Card, CardAction, CardContent, DashboardHeader, Icon, PageAction, PageHeader, PageShell, ToneChip } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
 
 const defaults = {
@@ -73,7 +73,7 @@ function header() {
 }
 
 createApp({
-  render: () => h('div', { id: 'frame', style: { ...inatorBrandCssVars(theme), minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
+  render: () => h('div', { id: 'frame', style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     h(PageShell, { id: 'page' }, () => [
       header(),
       h(Card, { id: 'card' }, () => h(CardContent, () => 'The first card')),

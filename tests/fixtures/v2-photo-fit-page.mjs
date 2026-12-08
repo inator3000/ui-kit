@@ -3,16 +3,14 @@
 // (green, blue, magenta, cyan), so a screenshot tells whether the whole
 // photo is shown (all four markers) and what is drawn round the object
 // (the frame's own surface, or a smudge). `window.gallery(shapes)` fills a
-// v2 PhotoGallery (#gallery) and the root's (#root-gallery, under naive's
-// dark theme as an application has it) in 640px columns;
+// v2 PhotoGallery (#gallery) in a 640px column;
 // `window.show(shapes, index)` opens a v2 PhotoViewer on them and resolves
 // once the photo has painted.
 import { createApp, h, nextTick, reactive } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { PhotoGallery as RootPhotoGallery, createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
 import { PhotoGallery, PhotoViewer } from '../../dist/v2.js'
+import { Frame, brandCssVars } from '../support/brand.mjs'
 
-const theme = createInatorTheme({ primary: '#8b9ef7', primaryHover: '#a5b4fa', primaryPressed: '#6f82e6' })
+const theme = brandCssVars({ primary: '#8b9ef7', primaryHover: '#a5b4fa', primaryPressed: '#6f82e6' })
 
 const OBJECT = [255, 136, 0]
 const MARKERS = [[0, 255, 0], [0, 0, 255], [255, 0, 255], [0, 255, 255]]
@@ -39,9 +37,8 @@ const state = reactive({ gallery: [], items: [], index: null })
 window.state = state
 
 createApp({
-  render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () => h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
+  render: () => h(Frame, null, () => h('div', { style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
     h('div', { style: 'max-width: 640px' }, h(PhotoGallery, { id: 'gallery', label: 'Lamp', photos: state.gallery })),
-    h('div', { style: 'max-width: 640px; margin-top: 16px' }, h(RootPhotoGallery, { id: 'root-gallery', label: 'Lamp', photos: state.gallery })),
     h(PhotoViewer, {
       items: state.items,
       index: state.index,
@@ -67,7 +64,7 @@ window.gallery = async (shapes) => {
     return { id: `g${index}`, thumbnailUrl: url, originalUrl: url, name: `lamp-${index}.png` }
   })
   await nextTick()
-  await decoded('#gallery img, #root-gallery img')
+  await decoded('#gallery img')
   await frames()
 }
 

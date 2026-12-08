@@ -11,11 +11,10 @@
 // columns of at least 300px from about 630px up (as an app's dashboard is),
 // so the aside wraps at other widths too.
 import { createApp, h } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars, Frame } from '../support/brand.mjs'
 import { Card, CardContent, CardHeader } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 const text = (id, copy) => h(CardContent, null, () => h('p', { id: `${id}-text`, style: { margin: 0, lineHeight: '20px' } }, copy))
 const today = '1 drink today · 0.1 L water · ★ 5.0'
@@ -26,8 +25,8 @@ const flood = 'a hint far longer than any phone\'s or desktop\'s line could hold
 const card = (id, header, copy = 'Espresso · 08:12') => h(Card, { id }, () => [h(CardHeader, header), text(id, copy)])
 
 createApp({
-  render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
-    h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)' } }, [
+  render: () => h(Frame, null, () =>
+    h('div', { style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)' } }, [
       h('div', { style: { display: 'grid', gap: '14px', alignContent: 'start' } }, [
         card('today', { title: 'Today', hint: 'Mon 9 Nov', aside: today }),
         card('long', { title: jacket, hint: 'Mon 9 Nov', aside: '3 wears · 2 washes' }, 'Worn on the trip.'),

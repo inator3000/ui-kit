@@ -6,12 +6,11 @@
 // element that renders nothing; and cards with an element of the app's own
 // beside a part, which does render.
 import { createApp, h } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { AddOutline, CreateOutline, DocumentTextOutline } from '@vicons/ionicons5'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { AddOutline, CreateOutline, DocumentTextOutline } from '../support/glyphs.mjs'
+import { brandCssVars, Frame } from '../support/brand.mjs'
 import { Card, CardAction, CardContent, CardEmpty, CardHeader, CardRows, Icon, Modal, Row, RowTile } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 
 const row = id => h(Row, { id }, {
   leading: () => h(RowTile, null, () => h(DocumentTextOutline)),
@@ -25,8 +24,8 @@ const modal = () => h(Modal, { show: false, title: 'Add maintenance' }, () => 'F
 const text = (id, copy) => h(CardContent, { id: `${id}-content` }, () => h('p', { id: `${id}-text`, style: { margin: 0, lineHeight: '20px' } }, copy))
 
 createApp({
-  render: () => h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
-    h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', display: 'grid', gap: '14px', alignContent: 'start', width: '372px' } }, [
+  render: () => h(Frame, null, () =>
+    h('div', { style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)', display: 'grid', gap: '14px', alignContent: 'start', width: '372px' } }, [
       h(Card, { id: 'kv' }, () => [
         h(CardHeader, { title: 'Purchase & warranty' }, {
           actions: () => h(CardAction, { id: 'kv-edit', label: 'Edit purchase' }, () => h(CreateOutline)),

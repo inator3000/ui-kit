@@ -1,25 +1,13 @@
-// The types an application imports from the root entry (their runtime counterparts
-// are checked in tests/exports.test.mjs). This file compiles only while every
-// name below is exported there.
+// The types an application imports from the published entries (/v2, /api,
+// /runtime; their runtime counterparts are checked in tests/exports.test.mjs).
+// This file compiles only while every name below is exported there. 3.0.0
+// removed the root entry; the names it re-exported are listed where they live.
 export type {
-  AccountBatchResult,
   ActionMenuOption,
-  ActionMenuTrigger,
-  ApiAccessToken,
-  ApiBrowserSessionOptions,
-  ApiCredentialState,
-  ApiSessionOptions,
-  ApiTokenSet,
   AsyncActionHandler,
   AsyncActionRunner,
   AsyncActionState,
-  AuthSessionController,
-  AuthSessionControllerOptions,
-  AuthSessionLoadResult,
-  BatchActionBarHelper,
-  BatchRunnerActionOption,
   BatchRunnerProgress,
-  BatchRunnerResultPresentation,
   ConfirmAction,
   ConfirmActionOptions,
   ConfirmActionTone,
@@ -42,10 +30,6 @@ export type {
   CursorPagerResult,
   CursorPagerSkipReason,
   FloatingPanelPhone,
-  FormSelectOption,
-  FormSelectValue,
-  InatorApiContext,
-  InatorApiContextOptions,
   InviteCreatePayload,
   InviteListItem,
   InviteManager,
@@ -59,12 +43,6 @@ export type {
   RangeOption,
   RangePickerSource,
   RangePickerState,
-  RequestPathMatcher,
-  RequestScope,
-  RequestScopeOptions,
-  RequestScopeResolver,
-  ResponsiveDrawerHeightPreset,
-  ResponsiveDrawerPlacement,
   SelectChipOption,
   TokenCreatePayload,
   TokenListItem,
@@ -78,6 +56,28 @@ export type {
   TokenStatus,
   Polling,
   PollingOptions,
+  SignInCredentials,
+  SignUpDetails,
+} from '../../src/v2'
+
+export type {
+  ApiAccessToken,
+  ApiBrowserSessionOptions,
+  ApiCredentialState,
+  ApiSessionOptions,
+  ApiTokenSet,
+  AuthSessionController,
+  AuthSessionControllerOptions,
+  AuthSessionLoadResult,
+  InatorApiContext,
+  InatorApiContextOptions,
+  RequestPathMatcher,
+  RequestScope,
+  RequestScopeOptions,
+  RequestScopeResolver,
+} from '../../src/api'
+
+export type {
   FormatBytesOptions,
   LocalDateKey,
   LocalDayRange,
@@ -85,12 +85,10 @@ export type {
   StoredChoiceValue,
   CursorCollection,
   CollectCursorPagesOptions,
-  SignInCredentials,
-  SignUpDetails,
-} from '../../src/index'
+} from '../../src/runtime'
 
 // The page type of a cursor pager defaults to CursorPage<T>.
-import type { CursorPage, CursorPager, CursorPagerOptions, CursorPagerResult } from '../../src/index'
+import type { CursorPage, CursorPager, CursorPagerOptions, CursorPagerResult } from '../../src/v2'
 export type CursorPagerDefaults = [
   CursorPagerOptions<string>,
   CursorPagerResult<string>,

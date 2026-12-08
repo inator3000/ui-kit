@@ -7,11 +7,10 @@
 // the same array. `state.selecting` gives the table a `selection` (its
 // checkbox column).
 import { computed, createApp, h, reactive, shallowRef } from 'vue'
-import { NConfigProvider, darkTheme } from 'naive-ui'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars, Frame } from '../support/brand.mjs'
 import { Card, ColumnPicker, DataTable, pinnedOrder, useRowSelection } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const options = [
   { key: 'name', label: 'Name', locked: true, held: true },
   { key: 'class', label: 'Class' },
@@ -54,8 +53,8 @@ const columns = computed(() => shown.value.keys.map(key => ({ key, label: option
 
 createApp({
   render: () => {
-    return h(NConfigProvider, { theme: darkTheme, themeOverrides: theme }, () =>
-      h('div', { style: { ...inatorBrandCssVars(theme), padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)' } }, [
+    return h(Frame, null, () =>
+      h('div', { style: { ...theme, padding: '16px', minHeight: '100vh', boxSizing: 'border-box', background: 'var(--color-surface-0)' } }, [
         h('div', { style: { display: 'flex', justifyContent: 'flex-end', marginBottom: '8px' } }, [
           h(ColumnPicker, {
             modelValue: state.keys,

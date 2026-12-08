@@ -6,12 +6,9 @@ import { withClipboard } from './support/clipboard.mjs'
 // CopyButton says "<label> copied" or "Copy failed" through the v2 toasts:
 // the queue is the module's own, so the button needs no provider above it,
 // and one `Toaster` at the application's root shows it.
-// The root's and v2's (2.58.0) CopyButton say the same; each is checked.
-const root = await loadModule('/dist/index.js')
 const v2 = await loadModule('/dist/v2.js')
 const { Toaster, clearToasts, toasts, TOAST_DURATION } = v2
 const ENTRIES = [
-  { name: 'root', CopyButton: root.CopyButton, selector: '.inator-copy-button' },
   { name: 'v2', CopyButton: v2.CopyButton, selector: '.ik-copy-button' },
 ]
 const { h } = await import('vue')

@@ -11,7 +11,7 @@ after(closeBrowser)
 let page
 before(async () => {
   if (skip) return
-  page = await openDistPage('<!doctype html><link rel="stylesheet" href="index.css"><body style="margin:0"><div id="app"></div>', {
+  page = await openDistPage('<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>', {
     entry: '../fixtures/v2-icons-page.mjs',
   })
   await page.evaluate(() => document.fonts.ready)

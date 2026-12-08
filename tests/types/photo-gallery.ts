@@ -3,13 +3,13 @@ import {
   PHOTO_ACCEPT,
   PhotoGallery,
   createAuthedImages,
-  createInatorApiContext,
   useAuthedImage,
   useOwnedObjectUrl,
   type AuthedImages,
   type PhotoGalleryPhoto,
   type PhotoGalleryUpload,
-} from '../../src'
+} from '../../src/v2'
+import { createInatorApiContext } from '../../src/api'
 
 // An application loads its images through its own transport and maps its
 // API's photos onto the gallery's.

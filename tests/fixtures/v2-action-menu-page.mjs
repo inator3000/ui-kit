@@ -10,10 +10,10 @@
 // `window.fixture.log` records the selections.
 import { createApp, h, ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { createInatorTheme, inatorBrandCssVars } from '../../dist/index.js'
+import { brandCssVars } from '../support/brand.mjs'
 import { ActionMenu, Button, Card, CardRows, ConfirmDialog, PageHeader, Row } from '../../dist/v2.js'
 
-const theme = createInatorTheme({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
+const theme = brandCssVars({ primary: '#ff7a1a', primaryHover: '#ff9a4d', primaryPressed: '#e85d04' })
 const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:any(.*)*', component: { render: () => null } }] })
 const glyph = () => h('svg', { viewBox: '0 0 16 16', fill: 'currentColor' }, [h('circle', { cx: 8, cy: 8, r: 7 })])
 
@@ -57,7 +57,7 @@ createApp({
     window.fixture = { log, tall, confirm }
     const note = (key) => { log.value = [...log.value, key] }
     const menu = long.map(option => (option.key === 'delete' ? { ...option, onSelect: () => { confirm.value = true } } : option))
-    return () => h('div', { style: { ...inatorBrandCssVars(theme), minHeight: '100vh', padding: '16px', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
+    return () => h('div', { style: { ...theme, minHeight: '100vh', padding: '16px', boxSizing: 'border-box', background: 'var(--color-surface-0)', color: 'var(--color-text)' } }, [
       h(PageHeader, { id: 'header', title: 'Things' }, {
         actions: () => [
           h(Button, { id: 'other' }, () => 'Other'),

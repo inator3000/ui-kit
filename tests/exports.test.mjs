@@ -5,8 +5,7 @@
 import assert from './support/assert.mjs'
 import test from 'node:test'
 
-const [root, api, runtime, vite, v2] = await Promise.all([
-  import('../dist/index.js'),
+const [api, runtime, vite, v2] = await Promise.all([
   import('../dist/api.js'),
   import('../dist/runtime.js'),
   import('../dist/vite.js'),
@@ -18,19 +17,16 @@ function assertExports(entry, names, label) {
   assert.deepEqual(missing, [], `${label} lacks ${missing.join(', ')}`)
 }
 
-test('components, composables and the breakpoint are root exports', () => {
-  assertExports(root, [
-    'Eyebrow', 'MetricGrid', 'MetricCard', 'EmptyState', 'ToneChip', 'CredentialBar', 'CredentialBarItem',
-    'CredentialStrip', 'CredentialStripItem', 'EntityAvatar', 'Sparkline', 'DateGroupHeader', 'RankedBarRow',
-    'ActionMenu', 'ResponsiveDrawer', 'FloatingPanel', 'InteractiveRow', 'FilterDateRange', 'ResponsivePageAction', 'LoadingState',
-    'ToggleField', 'FormSelect', 'FormStack', 'NumberStepper', 'CardAction', 'PhotoGallery', 'PhotoViewer', 'PhotoBackdrop', 'PHOTO_ACCEPT', 'InlineNotice', 'LoadFailure', 'NotFoundPage', 'DashboardHeader', 'SelectChip', 'RangePicker', 'BatchRunnerCore',
-    'TokenSettingsPanel', 'InviteSettingsPanel', 'DateTimeFormatSettings',
-    'useDateTimeFormat', 'formatDate', 'formatTime', 'formatDateTime', 'formatMonth', 'formatDayHeading',
-    'useAsyncAction', 'useConfirmAction', 'useCursorPager', 'useCredentialManager', 'useInviteManager',
-    'useTokenManager', 'usePolling', 'createAuthedImages', 'useAuthedImage', 'useOwnedObjectUrl', 'useStoredChoice', 'useRangePicker', 'activeMenuKey', 'inatorBrandCssVars', 'createInatorTheme',
-    'SignInPage', 'SignUpPage', 'SignInForm', 'SignUpForm', 'AuthPageTemplate',
-  ], 'the root entry')
-  assert.equal(root.INATOR_MOBILE_BREAKPOINT, 767)
+// 3.0.0 removed the root entry (the v1 components, naive-ui's theme) and its
+// stylesheets: an application imports `@inator/ui-kit/v2` and the subpaths.
+// The package resolves itself by name, as an application resolves it.
+test('the package has no root entry and no style.css: importing them fails as an unexported path', async () => {
+  await assert.rejects(import('@inator/ui-kit'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
+  for (const sheet of ['@inator/ui-kit/style.css', '@inator/ui-kit/style/measurements.css']) {
+    assert.throws(() => import.meta.resolve(sheet), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' }, sheet)
+  }
+  assert.match(import.meta.resolve('@inator/ui-kit/v2'), /\/dist\/v2\.js$/)
+  assert.match(import.meta.resolve('@inator/ui-kit/style/core.css'), /\/dist\/core\.css$/)
 })
 
 const RUNTIME = [
@@ -41,22 +37,19 @@ const RUNTIME = [
   'installScrollRestoration', 'INATOR_SCROLL_ROOT_SELECTOR',
 ]
 
-test('the application runtime is exported from the root and from /runtime', () => {
+test('the application runtime is exported from /runtime', () => {
   assertExports(runtime, RUNTIME, '/runtime')
-  assertExports(root, RUNTIME, 'the root entry')
 })
 
-// An application on v2 alone (no root import, so no naive-ui) loads, pages,
-// polls and remembers through /v2; the root keeps exporting the same helpers.
+// An application on v2 loads, pages, polls and remembers through /v2.
 const DATA_HELPERS = [
   'useScopedLoader', 'useRequestGate', 'useCursorPager', 'usePolling', 'useStoredChoice', 'readStoredChoice',
   'writeStoredChoice', 'localDateKey', 'parseLocalDate', 'addLocalDays', 'addLocalYears', 'localDayRange', 'createLatestRequestGate',
   'createAbortableRequestGate',
 ]
 
-test('the data helpers are exported from /v2 and from the root', () => {
+test('the data helpers are exported from /v2', () => {
   assertExports(v2, [...DATA_HELPERS, 'Card', 'CardContent', 'SectionHeader'], '/v2')
-  assertExports(root, DATA_HELPERS, 'the root entry')
 })
 
 const API = [
@@ -67,9 +60,8 @@ const API = [
   'retryAfterSeconds',
 ]
 
-test('the API client is exported from the root and from /api', () => {
+test('the API client is exported from /api', () => {
   assertExports(api, API, '/api')
-  assertExports(root, API, 'the root entry')
 })
 
 test('the Vite build plugin is exported from /vite', () => {
