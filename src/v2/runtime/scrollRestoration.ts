@@ -2,13 +2,11 @@ import type { Router } from 'vue-router'
 import { isModalRoute } from '../shell/modalRoute'
 
 /**
- * The elements AppScaffold's pages scroll in: the root scaffold's phone
- * content and desktop content beside the sidebar, and the v2 scaffold's pane
- * (`ik-app__scroll`, on either). The window itself does not scroll under
- * either scaffold. The root's class names are only looked for here, not
- * rendered: the root scaffold keeps them until no application renders it.
+ * The element AppScaffold's pages scroll in: its pane (`ik-app__scroll`, on a
+ * phone and a desktop). The window itself does not scroll under the
+ * scaffold. (Until 3.0.0 it also named the removed root scaffold's two.)
  */
-export const INATOR_SCROLL_ROOT_SELECTOR = '.ak-app-mobile-content-scroll, .ak-app-desktop-content-scroll, .ik-app__scroll'
+export const INATOR_SCROLL_ROOT_SELECTOR = '.ik-app__scroll'
 
 export interface ScrollRestorationOptions {
   /** The browser window; `null` turns scroll restoration off. */

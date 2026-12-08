@@ -380,9 +380,8 @@ To let the user decide on each change instead, set `offer-token-revocation`.
 The dialog then shows an "Also revoke all API tokens" switch under the fields,
 off by default, in `ToggleField`'s framed row as wide as the fields, with the
 line "Scripts and integrations that use them stop working." under the label.
-The switch is a native checkbox with `role="switch"` drawn as naive's
-`NSwitch` (the kit's `.inator-switch`), so the button adds nothing of naive's
-to an application's bundle, and the whole row is its label. On,
+The switch is the v2 `ToggleField` (a native checkbox with `role="switch"`), and
+the whole row is its label. On,
 the request also carries `revoke_api_tokens: true`, and backend kit deletes
 every API token of the account in the transaction that stores the new
 password. The default description is then just "Other devices will be signed

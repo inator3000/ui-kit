@@ -57,14 +57,14 @@ export function usePullToRefreshGesture(
   function isInteractiveTarget(target: EventTarget | null): boolean {
     if (!(target instanceof HTMLElement)) return false
     return Boolean(
-      target.closest('input, textarea, select, button, [contenteditable="true"], .n-slider'),
+      target.closest('input, textarea, select, button, [contenteditable="true"]'),
     )
   }
 
   function findNestedScrollableTarget(target: EventTarget | null): HTMLElement | null {
     if (!(target instanceof HTMLElement)) return null
 
-    const explicitIgnore = target.closest('[data-pull-refresh-ignore], .n-data-table, .n-scrollbar')
+    const explicitIgnore = target.closest('[data-pull-refresh-ignore]')
     if (explicitIgnore instanceof HTMLElement) return explicitIgnore
 
     const boundary = options.scrollTarget() ?? options.root.value
