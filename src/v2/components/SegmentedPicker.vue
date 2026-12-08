@@ -5,7 +5,7 @@
     :class="{
       'ik-segments--settled': settled,
       'ik-segments--small': size === 'small',
-      'ik-segments--crowded': options.length >= 4,
+      'ik-segments--crowded': perRow >= 4,
       'ik-segments--fit-content': fit === 'content',
       'ik-segments--disabled': disabled,
       'ik-segments--icon-only': iconsAlone,
@@ -464,6 +464,8 @@ function onKeydown(event: KeyboardEvent, index: number) {
   border-radius: 9px;
 }
 
+/* Four or more segments to a row on a narrow phone: a little denser. A
+   picker on more rows counts the segments of a row, not all of them. */
 @media (max-width: 520px) {
   .ik-segments--crowded .ik-segments__option {
     gap: 4px;

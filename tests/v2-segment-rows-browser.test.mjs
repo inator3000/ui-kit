@@ -104,6 +104,11 @@ test('phoneColumns: three to a row up to 767px, one row above it, the thumb on t
     assert.deepEqual(rows(one), expected, `phone at ${width}`)
     assertThumbOnChosen(one, `phone at ${width}`)
   }
+  // Three to a row read as three segments do, not at the density for four or more to a row.
+  await at(390)
+  const face = id => page.evaluate(id => getComputedStyle(document.querySelector(`#${id} [role="radio"]`)).fontSize, id)
+  assert.equal(await face('phone'), '13px', 'phoneColumns 3 at 390: the medium size\'s 13px')
+  assert.equal(await face('small'), '12.5px', 'small, two to a row, at 390: the small size\'s 12.5px')
 })
 
 test('with reduced motion the thumb goes to the other row without a slide', { skip }, async () => {

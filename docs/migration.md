@@ -814,15 +814,18 @@ Segments share the width equally by default. When labels differ in length
 and one of them would be cut off on a phone (five statuses at 390px, one of
 them "Watching"), pass `fit="content"`: each segment is as wide as its label
 and the segments share the rest. Do not override the picker's
-`grid-template-columns` or read its `--inator-segment-count` from the app.
+`grid-template-columns` or read its `--ik-segment-count` from the app.
 Wrap it in `<FormField group>` so the label renders as a semantic
 `fieldset`/`legend`; ordinary single controls keep the default label mode.
 A group spaces itself: its caption sits as far above the first control as a
 plain field's label (6px), the controls inside one group (a picker, a search,
 its results, Done) sit 10px apart, and an error stays 6px under the last one.
 Do not add padding to the `legend` or a gap to the `fieldset` in the app.
-Where a row has no room for every segment (a dashboard's range on a phone),
-`SelectChip` shows the current option as a chip that opens `ActionMenu` (an
+Where a row has no room for every segment, either wrap the segments in
+order onto more rows with `phoneColumns` (up to 767px) or `columns` (any
+width): a date's six qualifiers are two rows of three on a phone with
+`phoneColumns: 3`, the thumb on the chosen one's row (3.1.0). Or, for one
+chip in the row's place (a dashboard's range on a phone), `SelectChip` shows the current option as a chip that opens `ActionMenu` (an
 action sheet on phones); it takes the same values with an optional longer
 `menuLabel` per option. A range (a reporting period, a chart's window) is
 `useRangePicker` with `RangePicker`, which renders both and remembers the
