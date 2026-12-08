@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 3.1.0 — 2026-12-08
+
+### Added
+
+- v2 `SegmentedPicker` `columns` and `phoneColumns`: segments to a row, the
+  rest on more rows in order (`phoneColumns` up to 767px, `columns` or one
+  row above it). A date's six qualifiers go two rows of three on a phone
+  with `phoneColumns: 3`, with no `grid-template-columns` of the
+  application's own over the picker's grid (not a supported selector).
+
+### Fixed
+
+- v2 `SegmentedPicker`: the thumb is the chosen segment's box across and
+  down. It was measured across only and pinned to the picker's top and
+  bottom, so on two rows (familyinator's date qualifier on a phone,
+  «Between» chosen) it raised a segment of each row; now it raises the
+  chosen one alone and slides to another row too (no slide with reduced
+  motion). One row looks as before.
+
 ## 3.0.0 — 2026-12-08
 
 A major release: the root entry (v1) is removed. `@inator/ui-kit/v2` stays

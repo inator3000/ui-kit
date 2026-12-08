@@ -10,7 +10,7 @@
       'ik-segments--disabled': disabled,
       'ik-segments--icon-only': iconsAlone,
     }"
-    :style="{ '--ik-segment-count': String(Math.max(options.length, 1)) }"
+    :style="{ '--ik-segment-count': String(Math.max(options.length, 1)), '--ik-segment-columns': String(perRow) }"
     role="radiogroup"
     :aria-label="ariaLabel"
     :aria-disabled="disabled || undefined"
@@ -48,9 +48,10 @@
 </template>
 
 <script setup lang="ts" generic="T extends string | number | null">
-// One choice among a few, all shown: a row of segments, the chosen one
-// raised on a thumb that slides to it (measured from the chosen segment, so
-// it follows `fit: content` widths too; no slide on first show, nor when a
+// One choice among a few, all shown: a row of segments (or rows of
+// `columns`, `phoneColumns` on a phone), the chosen one raised on a thumb
+// that slides to it (measured from the chosen segment across and down, so
+// it follows `fit: content` widths and another row too; no slide on first show, nor when a
 // picker mounted hidden, in a closed Modal or a tab, gets its size). A
 // radiogroup for the keyboard (arrows move the choice). `fit`: `equal`
 // gives every segment the same width, `content` each its label's width;
@@ -87,6 +88,16 @@ const props = withDefaults(defineProps<{
    * (`'phone'`, up to 767px).
    */
   iconOnly?: boolean | 'phone'
+  /**
+   * Segments to a row, the rest wrapping onto more rows in order: six
+   * choices three to a row are two rows. All on one row by default.
+   */
+  columns?: number
+  /**
+   * Segments to a row at a phone's width (up to 767px), `columns` (or one
+   * row) above it: a choice that fits a desktop's row but not a phone's.
+   */
+  phoneColumns?: number
 }>(), {
   disabled: false,
   ariaLabel: 'Choose an option',
@@ -102,6 +113,13 @@ const phone = useMediaQuery(`(max-width: ${IK_MOBILE_BREAKPOINT}px)`)
 // Whether the icons stand alone now: the one condition for the layout and
 // for the segments' names and titles.
 const iconsAlone = computed(() => props.iconOnly === true || (props.iconOnly === 'phone' && phone.value))
+// Segments to a row now: `phoneColumns` on a phone, else `columns`, else all
+// of them; a whole number from one to all.
+const perRow = computed(() => {
+  const count = Math.max(props.options.length, 1)
+  const wanted = (phone.value ? props.phoneColumns : undefined) ?? props.columns ?? count
+  return Number.isFinite(wanted) ? Math.min(Math.max(Math.floor(wanted), 1), count) : count
+})
 /** A segment's badge text now: trimmed; nothing at `0`, `''` or none. */
 function badgeOf(option: SegmentOption<T>) {
   const text = option.badge === undefined || option.badge === 0 ? '' : String(option.badge).trim()
@@ -116,14 +134,14 @@ const named = (option: SegmentOption<T>) => {
   const badge = badgeOf(option) ? option.badgeLabel?.trim() || badgeOf(option) : undefined
   return [option.label, option.count, badge].filter(part => part !== undefined).join(', ')
 }
-const thumb = ref<{ left: string; width: string } | null>(null)
+const thumb = ref<{ left: string; top: string; width: string; height: string } | null>(null)
 // On while the thumb moves with a transition: only after it was placed
 // from a layout with a size. A picker measured at 0 (hidden) places the
 // thumb again without a slide once it is shown, and goes back to that
 // state when hidden again.
 const settled = ref(false)
 
-/** The thumb under the chosen segment: its place, from the layout. Whether that layout had a size. */
+/** The thumb under the chosen segment: its box, from the layout (across and down: on its row). Whether that layout had a size. */
 function placeThumb() {
   const element = root.value
   const active = element?.querySelector<HTMLElement>('.ik-segments__option--active')
@@ -131,7 +149,12 @@ function placeThumb() {
     thumb.value = null
     return false
   }
-  thumb.value = { left: `${active.offsetLeft}px`, width: `${active.offsetWidth}px` }
+  thumb.value = {
+    left: `${active.offsetLeft}px`,
+    top: `${active.offsetTop}px`,
+    width: `${active.offsetWidth}px`,
+    height: `${active.offsetHeight}px`,
+  }
   return active.offsetWidth > 0
 }
 /** Places the thumb; the first place with a size lands without a slide, from then on the thumb moves. */
@@ -149,7 +172,7 @@ onMounted(() => {
   }
 })
 onBeforeUnmount(() => observer?.disconnect())
-watch(() => [props.modelValue, props.options, props.fit, props.size, iconsAlone.value], () => { void nextTick(placeThumb) }, { deep: true })
+watch(() => [props.modelValue, props.options, props.fit, props.size, iconsAlone.value, perRow.value], () => { void nextTick(placeThumb) }, { deep: true })
 
 // What a counted segment keeps room for: as many zeros (the kit's Inter has
 // no tabular figures; a zero is as wide as any) as `countDigits`.
@@ -197,7 +220,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
      any later overlay still covers the whole picker, labels included. */
   isolation: isolate;
   display: grid;
-  grid-template-columns: repeat(var(--ik-segment-count), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--ik-segment-columns, var(--ik-segment-count)), minmax(0, 1fr));
   gap: 4px;
   box-sizing: border-box;
   width: 100%;
@@ -208,7 +231,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .ik-segments--fit-content {
-  grid-template-columns: repeat(var(--ik-segment-count), auto);
+  grid-template-columns: repeat(var(--ik-segment-columns, var(--ik-segment-count)), auto);
   width: auto;
 }
 
@@ -267,11 +290,11 @@ function onKeydown(event: KeyboardEvent, index: number) {
   color: var(--ik-segment-tone, var(--color-text-strong));
 }
 
-/* The thumb: the raised look, under the chosen segment (the segments paint over it), sliding to it. */
+/* The thumb: the raised look, under the chosen segment (the segments paint
+   over it), its box the segment's (placeThumb), sliding to it, to another
+   row too. */
 .ik-segments__thumb {
   position: absolute;
-  top: 4px;
-  bottom: 4px;
   z-index: 0;
   box-sizing: border-box;
   border: 1px solid var(--color-border);
@@ -281,12 +304,14 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .ik-segments--settled .ik-segments__thumb {
-  transition: left .18s cubic-bezier(.32, .72, 0, 1), width .18s cubic-bezier(.32, .72, 0, 1);
+  transition:
+    left .18s cubic-bezier(.32, .72, 0, 1),
+    top .18s cubic-bezier(.32, .72, 0, 1),
+    width .18s cubic-bezier(.32, .72, 0, 1),
+    height .18s cubic-bezier(.32, .72, 0, 1);
 }
 
 .ik-segments--small .ik-segments__thumb {
-  top: 3px;
-  bottom: 3px;
   border-radius: 6px;
 }
 
@@ -391,7 +416,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
    thumb is the chosen segment), the label and any count kept for screen
    readers only, and in the segment's title. */
 .ik-segments--icon-only {
-  grid-template-columns: repeat(var(--ik-segment-count), auto);
+  grid-template-columns: repeat(var(--ik-segment-columns, var(--ik-segment-count)), auto);
   gap: 0;
   width: auto;
   padding: 0;
@@ -436,8 +461,6 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .ik-segments--icon-only .ik-segments__thumb {
-  top: 0;
-  bottom: 0;
   border-radius: 9px;
 }
 

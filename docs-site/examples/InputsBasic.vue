@@ -11,6 +11,16 @@ const currency = ref<string | null>('EUR')
 const bought = ref<string | null>(null)
 const quantity = ref<number | null>(1)
 const status = ref<'owned' | 'wanted' | 'gone'>('owned')
+// Six choices do not fit a phone's row: three to a row there (`phoneColumns`), one row above.
+const qualifier = ref('between')
+const qualifiers = [
+  { value: 'exact', label: 'Exact' },
+  { value: 'about', label: 'About' },
+  { value: 'before', label: 'Before' },
+  { value: 'after', label: 'After' },
+  { value: 'between', label: 'Between' },
+  { value: 'range', label: 'From–to' },
+]
 const place = ref(false)
 const searchable = ref(true)
 const keep = ref(true)
@@ -44,6 +54,9 @@ const notes = ref('')
     </Field>
     <Field label="Status" group>
       <SegmentedPicker v-model="status" :options="[{ value: 'owned', label: 'Owned' }, { value: 'wanted', label: 'Wanted', tone: '#f5c451' }, { value: 'gone', label: 'Gone' }]" aria-label="Status" />
+    </Field>
+    <Field label="Date qualifier" hint="phoneColumns: 3 — two rows of three on a phone" group>
+      <SegmentedPicker v-model="qualifier" :options="qualifiers" :phone-columns="3" aria-label="Date qualifier" />
     </Field>
     <ToggleField v-model="place" label="It is a place" description="A room, shelf or box: it shows under Places." />
     <Field label="Found by search" hint="A bare Toggle, named by its aria-label" group>
