@@ -5,10 +5,11 @@
 ### Docs
 
 - 3.0.0 "Migrating to 3.0", step 2, and docs/v2.md "To check an
-  application": the grep matches the root's name in quotes, so a test's
-  `vi.mock('@inator/ui-kit', …)`, `vi.importActual` and `import('…')` are
-  found too (the old one matched `from '@inator/ui-kit'` only), and it reads
-  all of `frontend/` (not only `src/`).
+  application": the grep matches the root's name after `from`, `import` or
+  `(`, so a test's `vi.mock('@inator/ui-kit', …)`, `vi.importActual` and
+  `import('…')` are found too (the old one matched `from '@inator/ui-kit'`
+  only), and it reads all of `frontend/` (not only `src/`). Bundler config
+  naming the package (`inline`, `noExternal`) is not matched.
 
 ## 3.2.0 — 2026-12-08
 
@@ -112,13 +113,15 @@ For each application (ONE PR each):
    `package.json` and `package-lock.json`.
 2. Prove nothing imports the removed paths; from the application's root
    this prints nothing:
-   `grep -rnE --exclude-dir=node_modules --exclude-dir=dist "[\"']@inator/ui-kit[\"']([^:]|$)|@inator/ui-kit/style(\.css|/measurements\.css)|ui-kit/dist/(index|measurements)\." frontend .ci`
-   It matches the root's name in quotes, whatever calls it (not the
-   dependency's `"@inator/ui-kit":` in package.json): an `import`,
-   and also a test's `vi.mock('@inator/ui-kit', …)`, `vi.importActual` or
-   `import('@inator/ui-kit')` type (moneyinator had 4 such mocks; the first
-   version of this step matched `from '…'` only and missed them). Rewrite a
-   root mock as a mock of `/v2`, the module the code under test imports.
+   `grep -rnE --exclude-dir=node_modules --exclude-dir=dist "(from|import|\()\s*[\"']@inator/ui-kit[\"']|@inator/ui-kit/style(\.css|/measurements\.css)|ui-kit/dist/(index|measurements)\." frontend .ci`
+   It matches the root's name after `from`, `import` or `(`: an import of
+   any form, and also a test's `vi.mock('@inator/ui-kit', …)`,
+   `vi.importActual` or `import('@inator/ui-kit')` type (moneyinator had 4
+   such mocks; the first version of this step matched `from '…'` only and
+   missed them). Rewrite a root mock as a mock of `/v2`, the module the code
+   under test imports. The package's name in a list in bundler config
+   (`test.server.deps.inline`, `ssr.noExternal`, `optimizeDeps`) and in
+   package.json is not matched and stays: it covers every subpath.
    Imports of `/v2`, `/v2.css`, `/v2/measurements(.css)`, `/api`,
    `/runtime`, `/vite`, `/code-editor`, `/data-format`, `/codes(.css)` and
    `/style/core.css` stay as they are.
