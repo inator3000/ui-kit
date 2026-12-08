@@ -13,7 +13,9 @@ A minor release: the last v1 leftover in use gets its v2 twin.
   monospace, muted), sized to a `ModalFooter`'s `#meta`. Under
   `(hover: none) and (pointer: coarse)` (a phone, a tablet) it is not
   drawn; a mouse, a trackpad or a stylus that hovers keeps it. Class
-  `ik-keyboard-hint`.
+  `ik-keyboard-hint`. Alone in a `ModalFooter`'s `#meta`, the meta is not
+  drawn either there: no empty row over a sheet's actions, a card's actions
+  stay at the right (other words of the meta go in an element of their own).
 
   ```vue
   <template #meta><KeyboardHint><kbd>Esc</kbd> close</KeyboardHint></template>

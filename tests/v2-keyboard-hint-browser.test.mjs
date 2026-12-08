@@ -5,7 +5,9 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // v2's KeyboardHint (3.1.0): "↵ save · Esc close" in a dialog's footer is
 // for a keyboard, so a touch screen (no pointer that hovers, only a coarse
 // one) does not draw it; a mouse does, and so does a coarse pointer that
-// hovers (a stylus). The keys are caps as GlobalSearch draws them. The
+// hovers (a stylus). Where it is not drawn, a ModalFooter's meta that held
+// only it is not either: no empty row over a sheet's actions, a card's
+// actions still at the right. The keys are caps as GlobalSearch draws them. The
 // class it replaces has keyboard-hint-browser.test.mjs.
 after(closeBrowser)
 
@@ -44,10 +46,20 @@ test('with a fine pointer the hint is there, its keys drawn as caps', { skip }, 
 })
 
 test('under (hover: none) and (pointer: coarse) the hint is not drawn', { skip }, async () => {
-  const touch = await openPage(page, { viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true, launchArgs: blink(HOVER_NONE, COARSE) })
+  const touch = await openPage(page, { viewport: { width: 800, height: 800 }, hasTouch: true, isMobile: true, launchArgs: blink(HOVER_NONE, COARSE) })
   const state = await seen(touch)
   assert.deepEqual(state.media, [true, true], 'a touch screen: no hover, coarse')
   assert.equal(state.hint, false, 'KeyboardHint is hidden')
+  const place = await touch.evaluate(() => {
+    const offset = id => {
+      const footer = document.querySelector(`#${id} .ik-modal-footer`).getBoundingClientRect()
+      const acts = document.querySelector(`#${id} .ik-modal-footer__actions`).getBoundingClientRect()
+      return { top: acts.top - footer.top, right: footer.right - acts.right, height: footer.height }
+    }
+    return { card: offset('card'), sheet: offset('sheet'), bare: offset('bare') }
+  })
+  assert.deepEqual(place.sheet, place.bare, 'a sheet\'s actions sit as with no meta')
+  assert.equal(place.card.right, 0, 'a card\'s actions stay at the right edge')
   await touch.close()
 })
 

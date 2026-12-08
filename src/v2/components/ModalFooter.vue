@@ -14,7 +14,9 @@
 // something to say (`<template v-if="busy" #meta>`): without it nothing is
 // drawn there and the actions keep their place. A `Button` there (another
 // way out, such as "Import from a file") is one of the actions: their type
-// and height at the left edge, a row of its own over them on a phone.
+// and height at the left edge, a row of its own over them on a phone. A
+// `KeyboardHint` alone in it is not drawn on a touch screen, and then
+// neither is the meta: the actions keep their place, as with no meta.
 import { useSlots } from 'vue'
 
 const slots = useSlots()
@@ -92,6 +94,18 @@ const slots = useSlots()
 /* Stacked over the actions, a meta button spans the row as they do. */
 .ik-modal--sheet .ik-modal-footer__meta > .ik-button {
   width: 100%;
+}
+
+/* A touch screen draws no KeyboardHint; a meta holding only one is not
+   there either (no empty row on a sheet, the actions stay at the right). */
+@media (hover: none) and (pointer: coarse) {
+  .ik-modal-footer__meta:has(> .ik-keyboard-hint:only-child) {
+    display: none;
+  }
+
+  .ik-modal-footer--split:has(> .ik-modal-footer__meta > .ik-keyboard-hint:only-child) {
+    justify-content: flex-end;
+  }
 }
 
 @media (max-width: 520px) {

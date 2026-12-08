@@ -7,7 +7,9 @@
 // as `<kbd>` caps, the words between them. It means nothing without a
 // keyboard, so a screen that has no pointer that hovers, only a coarse one
 // (a phone, a tablet), does not draw it; a mouse, a trackpad, or a stylus
-// that hovers keeps it. Its place is a `ModalFooter`'s `#meta`:
+// that hovers keeps it. Its place is a `ModalFooter`'s `#meta`, alone
+// there, so the footer draws no meta either when it is not drawn (put any
+// other words of the meta in an element of their own, e.g. a `<span>`):
 //
 //   <template #meta><KeyboardHint><kbd>Esc</kbd> close</KeyboardHint></template>
 //
