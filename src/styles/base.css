@@ -196,7 +196,7 @@ h2 {
   scrollbar-color: #333 transparent;
 }
 
-/* Deprecated since 3.1.0, removed in the next major: use v2 `KeyboardHint`
+/* Deprecated since 3.2.0, removed in the next major: use v2 `KeyboardHint`
    (`<KeyboardHint><kbd>Esc</kbd> close</KeyboardHint>`), which hides itself
    on the same screens. A keyboard-only hint ("esc to close") means nothing
    without a keyboard, so a touch screen hides it; the root ModalFooter

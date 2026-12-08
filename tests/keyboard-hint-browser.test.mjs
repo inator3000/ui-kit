@@ -5,7 +5,7 @@ import { browserUnavailable as skip, closeBrowser, openDistPage } from './suppor
 // "esc to close" in a dialog's footer is for a keyboard: core.css hides an
 // `inator-keyboard-hint` on a touch screen and keeps it with a mouse.
 // moneyinator's and movieinator's v2 dialogs rely on it; the rule lived in
-// the root ModalFooter, which 3.0.0 removed. Deprecated by 3.1.0 (v2
+// the root ModalFooter, which 3.0.0 removed. Deprecated by 3.2.0 (v2
 // KeyboardHint, v2-keyboard-hint-browser.test.mjs), kept until the next
 // major.
 after(closeBrowser)

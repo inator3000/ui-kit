@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// v2's KeyboardHint (3.1.0): "↵ save · Esc close" in a dialog's footer is
+// v2's KeyboardHint (3.2.0): "↵ save · Esc close" in a dialog's footer is
 // for a keyboard, so a touch screen (no pointer that hovers, only a coarse
 // one) does not draw it; a mouse does, and so does a coarse pointer that
 // hovers (a stylus). Where it is not drawn, a ModalFooter's meta that held

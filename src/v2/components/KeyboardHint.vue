@@ -16,7 +16,7 @@
 //
 // The caps are GlobalSearch's (a 2px bottom edge, the monospace, muted),
 // sized to a footer's line. Replaces the base class `inator-keyboard-hint`
-// (3.1.0; that class goes in the next major).
+// (3.2.0; that class goes in the next major).
 defineSlots<{
   /** The keys as `<kbd>` elements and the words they do. */
   default?(): unknown
