@@ -115,7 +115,7 @@ test('interactive makes the card a button that emits click; to makes it a link t
   assert.equal(mounted.router.currentRoute.value.path, '/classes/camera')
 })
 
-// Rei's r1: the slots were rendered by a prop-less functional component
+// The slots were rendered by a prop-less functional component
 // inside the card, which Vue did not update when the parent passed new
 // slot functions, so a figure fed from a plain object (a `computed` of
 // cards, as fitnessinator's and healthinator's dashboards build) kept its
@@ -230,7 +230,7 @@ test('with to the whole row is a link that follows its route', async () => {
   assert.equal(row().getAttribute('href'), '/classes/camera')
   assert.ok(row().classList.contains('ik-ranked-bar--link'))
   assert.equal(rail().getAttribute('role'), 'meter', 'the meter is inside the link')
-  // Rei's r1: named from its content, the link read "Tripod 30 30" (the
+  // Named from its content, the link read "Tripod 30 30" (the
   // meter's text, then the figure); it is named by the label and the figure.
   const label = row().querySelector('.ik-ranked-bar__label')
   const figure = row().querySelector('.ik-ranked-bar__value')

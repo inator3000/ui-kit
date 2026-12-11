@@ -45,7 +45,7 @@ const tokens = [
 ]
 window.tokens = tokens
 const invites = [
-  { id: 'i1', code: '', hint: 'M2QD', note: 'rei', status: 'unused', created: at(1), expires: at(-6) },
+  { id: 'i1', code: '', hint: 'M2QD', note: 'sam', status: 'unused', created: at(1), expires: at(-6) },
 ]
 const refused = message => Object.assign(new Error(message), { status: 400 })
 
@@ -97,7 +97,7 @@ function pages(section) {
   if (section === 'invites') return h(SettingsInvitesPage, { manager: inviteManager, codePrefix: 'THING' })
   if (section === 'account') {
     return h(SettingsAccountPage, {
-      user: { name: 'misaka', email: 'misaka@example.test' },
+      user: { name: 'jordan', email: 'jordan@example.test' },
       password,
       offerTokenRevocation: state.offerTokens,
       revokesTokens: state.revokesTokens,
@@ -131,7 +131,7 @@ createApp({
     authenticated: true,
     brandName: 'Testinator',
     nav: [menuItem('Dashboard', '/', navIcons.dashboard)],
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     persistSidebar: false,
     pullToRefresh: false,
   }, {

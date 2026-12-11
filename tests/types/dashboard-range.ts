@@ -37,7 +37,7 @@ const source: RangePickerSource<Period> = store.period
 h(RangePicker<Period>, { range: reactive({ p: useRangePicker('p', ['1y', '2y'], '1y') }).p })
 
 // The v2 header is the greeting (its range is a SegmentedPicker in `actions`).
-const plain = h(DashboardHeader, { username: 'misaka' })
+const plain = h(DashboardHeader, { username: 'jordan' })
 
 const chip = h(SelectChip<Period>, {
   modelValue: chosen,

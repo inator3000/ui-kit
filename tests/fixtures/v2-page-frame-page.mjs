@@ -26,7 +26,7 @@ const defaults = {
   pageAction: false,
   icon: true,
   dashboard: false,
-  username: 'misaka',
+  username: 'jordan',
   tall: false,
   words: false,
 }

@@ -16,8 +16,8 @@ export function matchesAccept(file: File, accept: string) {
 
 // A drag that starts inside the page — an image nudged with the mouse, say —
 // can carry that image as a file too (Chrome does), so a drop zone that only
-// looked for files took a photo of the page for a new upload (thinginator,
-// Misaka 17830). Drop zones take files dragged in from outside the page only.
+// looked for files took a photo of the page for a new upload (thinginator).
+// Drop zones take files dragged in from outside the page only.
 let inPage = false
 let tracking = false
 

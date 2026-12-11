@@ -65,7 +65,7 @@ test('wide enough, a fill column shows the whole name; the other columns keep th
   await page.close()
 })
 
-// Rei r1 on #438: with the other columns alone wider than the box the table
+// With the other columns alone wider than the box the table
 // must scroll anyway, and the fill column collapsed to its padding, so the
 // row lost its name. It keeps a floor: its `minWidth`, else min(8rem, 40vw).
 test('other columns wider than the box: the table scrolls and the fill column keeps its floor', { skip }, async () => {

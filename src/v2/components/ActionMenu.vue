@@ -200,7 +200,7 @@ const props = withDefaults(defineProps<{
   /** Words on the button instead of the ⋮ alone; the `#icon` then stands before them. */
   label?: string
   /**
-   * A labelled trigger that opens a choice ("Session 12 ⌄", "Tracker · Misaka
+   * A labelled trigger that opens a choice ("Session 12 ⌄", "Tracker · Jordan
    * ⌄"): a chevron after the words instead of the ⋮ before them (an `#icon`
    * still stands before them when given). The words are cut with "…" and the
    * chevron stays; the whole label is then the button's tooltip.

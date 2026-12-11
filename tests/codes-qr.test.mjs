@@ -12,7 +12,7 @@ const read = (text, options) => {
 
 test('a link, a long link and text in any script decode back as they were', () => {
   for (const text of [
-    'https://thinginator3000.misaka.ai/a/000-001?workspace=3',
+    'https://thinginator.example.org/a/000-001?workspace=3',
     `https://things.test/things/${'0f8e2c1a-9b7d-4e3f-8a6b-5c4d3e2f1a0b'}?workspace=12&from=label`,
     'Коробка з кабелями — 3',
     '000-042',

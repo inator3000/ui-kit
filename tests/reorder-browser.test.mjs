@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, settled, slowMotion, until } from './support/browser.mjs'
 
-// useReorder (thinginator3000, Misaka 2026-11-15): a list's cards were
+// useReorder (thinginator3000): a list's cards were
 // dragged by the browser's own drag and drop, which carried the link's text
 // or a stray image, showed no slot and slid nothing aside. These drive a
 // real mouse, a real finger and the keyboard in Chromium over a column of

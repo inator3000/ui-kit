@@ -318,7 +318,7 @@ for (const [before, how] of [['a click on a chip', 'click'], ['a swipe', 'swipe'
   })
 }
 
-// 2.69.0 (Rei r3 on #436): `reveal(element)` is public; an element outside the row moves nothing.
+// 2.69.0: `reveal(element)` is public; an element outside the row moves nothing.
 test('reveal: a cut item comes 24px clear of the fade; an element outside the row moves nothing', { skip }, async () => {
   const page = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)
   await settled(page, 50)
@@ -337,7 +337,7 @@ test('reveal: a cut item comes 24px clear of the fade; an element outside the ro
   await page.close()
 })
 
-// Rei r4 on #436: a wrapper narrower than the row but wider than the room
+// A wrapper narrower than the row but wider than the room
 // between its fades is not an item that fits: its focused button comes clear.
 test('a focused button in a wrapper wider than the room between the fades comes clear of them', { skip }, async () => {
   const page = await openPage('../fixtures/v2-scroll-row-page.mjs', phone)

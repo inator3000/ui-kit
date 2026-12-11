@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { closeDom, loadModule } from './support/dom.mjs'
 
-// ui-kit#431 (Rei r1 on #432): while a bulk action runs (`locked`), the
+// ui-kit#431: while a bulk action runs (`locked`), the
 // settings lists' selection mode stays as it is: Select, Done and Esc
 // (`toggleSelecting`) neither leave it nor drop the picks the action is
 // working on. Unlocked, Done leaves it and drops them, as before.

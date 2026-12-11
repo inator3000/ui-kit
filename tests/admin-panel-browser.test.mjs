@@ -11,7 +11,7 @@ after(closeBrowser)
 for (const width of [390, 1280]) {
   test(`at ${width}px the account rows keep their chips and menu inside the card`, { skip }, async () => {
     const page = await openPage('../fixtures/admin-panel-page.mjs', { viewport: { width, height: 900 } })
-    await page.waitForSelector('[data-admin-user="rei"]')
+    await page.waitForSelector('[data-admin-user="sam"]')
     const layout = await page.evaluate(() => {
       const box = node => node.getBoundingClientRect()
       const rows = [...document.querySelectorAll('[data-admin-user]')].map((row) => {
@@ -41,7 +41,7 @@ for (const width of [390, 1280]) {
       assert.ok(row.inside, `${row.user}: chips and ⋮ inside the card: ${JSON.stringify(row)}`)
       assert.ok(row.nameFits, `${row.user}: the name stops before the chips: ${JSON.stringify(row)}`)
     }
-    assert.equal(layout.rows.find(row => row.user === 'misaka').parts, 2, 'misaka: the admin chip and ⋮')
+    assert.equal(layout.rows.find(row => row.user === 'jordan').parts, 2, 'jordan: the admin chip and ⋮')
     if (width === 390) assert.ok(layout.rows.find(row => row.user.startsWith('a-rather')).nameClipped, 'the long name is cut, not wrapped out')
     assert.equal(layout.masked, 'THING-••••-••••-K7Q2')
     assert.equal(layout.maskedClipped, false, 'the masked code stands whole')

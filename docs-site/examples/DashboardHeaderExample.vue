@@ -16,7 +16,7 @@ const periods = [
 
 <template>
   <div class="ex-dash">
-    <DashboardHeader username="misaka">
+    <DashboardHeader username="jordan">
       <template #meta>
         <ToneChip tone="warning" dot compact>3 overdue</ToneChip>
         <ToneChip tone="brand" compact>7 added this week</ToneChip>

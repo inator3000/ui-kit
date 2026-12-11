@@ -163,7 +163,7 @@ test('choosing another group clears what was typed; Cancel closes', { skip }, as
   assert.equal(await page.evaluate(() => window.isShown()), false)
 })
 
-// Rei r1 on #436: the root scrolled the chosen group's chip into view as it
+// The root scrolled the chosen group's chip into view as it
 // opened; on a phone with more groups than fit, the port left the row at its
 // start and the chosen group sat hidden under the fade.
 test('on a phone with more groups than fit, it opens with the chosen group\'s chip in view', { skip }, async () => {
@@ -187,7 +187,7 @@ test('on a phone with more groups than fit, it opens with the chosen group\'s ch
   await page.evaluate(() => window.setShown(false))
 })
 
-// Rei r3 on #436: the row's one item is the tablist, wider than the row; a
+// The row's one item is the tablist, wider than the row; a
 // chip reached with Tab must still come into view, clear of the fades.
 test('on a phone, a group chip reached with Tab comes into view clear of the fades', { skip }, async () => {
   await page.evaluate(() => window.addGroups(4))

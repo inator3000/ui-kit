@@ -1,5 +1,5 @@
 // The date and time format preference (ui-kit#129): Health's times read
-// "3:05 PM" in an English browser, and Misaka wants 15:05 and a date such as
+// "3:05 PM" in an English browser, and a user wants 15:05 and a date such as
 // 24.10.2026 without changing the browser's language. Every combination of
 // the two formats, a `YYYY-MM-DD` day that stays a calendar day, midnight
 // and noon, and that Auto writes exactly what the kit wrote before.
@@ -95,7 +95,7 @@ test('12h and 24h override the locale, Auto keeps it', () => {
   assert.match(formatTime(afternoon, { ...de, preference: { time: '12h', date: 'auto' } }), /^0?3:05\sPM$/)
 })
 
-// Rei r2: 24h is zero-padded in every locale (en-GB, uk-UA and de-DE wrote
+// 24h is zero-padded in every locale (en-GB, uk-UA and de-DE wrote
 // 0:05 / 9:05 with a numeric hour), and a chosen hour cycle keeps the date
 // formatDate writes (de-DE turned 24.10.2026 into "24. Okt. 2026").
 test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', () => {
@@ -123,7 +123,7 @@ test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', 
     formatDateTime(afternoon, { locale: 'ja-JP', timeZone: 'UTC', preference: { date: 'auto', time: '24h' } }),
     '2026/10/24 15:05',
   )
-  // Rei r3: only the time changes; the date, the words joining it to the
+  // Only the time changes; the date, the words joining it to the
   // time (uk-UA "р., ") and their order (vi-VN puts the time first) stay the
   // locale's.
   // Spaces compared as spaces: ICU writes some as U+00A0 or U+202F.
@@ -136,7 +136,7 @@ test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', 
   assert.equal(at24('ko-KR', { weekday: true }), '2026년 10월 24일 (토) 15:05')
   assert.equal(at24('vi-VN'), '15:05 24 thg 10, 2026')
   assert.equal(at24('en-US', { weekday: true }), 'Sat, Oct 24, 2026, 15:05')
-  // Rei r4: a zone name's closing bracket stays once.
+  // A zone name's closing bracket stays once.
   assert.equal(at24('zh-TW', { timeZoneName: true }), '2026年10月24日 15:05 [UTC]')
   assert.equal(at24('bs', { timeZoneName: true }), '24. okt 2026. u 15:05 (UTC)')
   assert.equal(at24('en-US', { timeZoneName: true }), 'Oct 24, 2026, 15:05 UTC')
@@ -149,7 +149,7 @@ test('24h is 00:05 and 09:05 in every locale; Auto dates stay the locale date', 
   )
 })
 
-// Rei r5: the literals around the locale's time (fr-CA's closing " s", a
+// The literals around the locale's time (fr-CA's closing " s", a
 // zone name's brackets) give way to the chosen time's own, so nothing is
 // doubled or cut off.
 test('a chosen hour cycle swaps only the time inside the locale line, its own literals included', () => {

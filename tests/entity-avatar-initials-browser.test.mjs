@@ -7,7 +7,7 @@ import { measure } from './support/avatar-ink.mjs'
 // EntityAvatar). They were tracked .02em apart, and Chromium
 // set that space after the last letter too, so the letters sat left of the
 // middle: "KI" in thinginator's rows looked pushed left, and centred once
-// the page was zoomed in (Misaka). How far from the exact middle centred
+// the page was zoomed in. How far from the exact middle centred
 // letters are drawn depends on the letters and on the machine's font
 // rendering (hinting moves them by more than the tracking did), so each
 // avatar is held to the same letters in the same type centred by the

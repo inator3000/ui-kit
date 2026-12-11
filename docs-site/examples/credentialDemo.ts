@@ -35,8 +35,8 @@ export function tokenServer(seed?: TokenListItem[]) {
 
 export function inviteServer(seed?: InviteListItem[]) {
   let invites: InviteListItem[] = seed ?? [
-    { code: 'WI-7HX9-AS', note: 'rei', status: 'unused', created: daysAgo(1), expires: daysAhead(6) },
-    { code: 'WI-2KQ4-MS', note: 'misaka', status: 'redeemed', created: daysAgo(20), expires: daysAgo(13), redeemed_as: 'misaka' },
+    { code: 'WI-7HX9-AS', note: 'sam', status: 'unused', created: daysAgo(1), expires: daysAhead(6) },
+    { code: 'WI-2KQ4-MS', note: 'jordan', status: 'redeemed', created: daysAgo(20), expires: daysAgo(13), redeemed_as: 'jordan' },
     { code: 'WI-9ZZ1-00', note: '', status: 'expired', created: daysAgo(60), expires: daysAgo(30) },
   ]
   return {
@@ -60,8 +60,8 @@ export function inviteServer(seed?: InviteListItem[]) {
 // The last admin cannot lose the role; the settings save as they change.
 export function adminServer(seed?: KitAdminUser[]) {
   const users: KitAdminUser[] = seed ?? [
-    { id: 'u1', username: 'misaka', created: daysAgo(70), last_seen: daysAgo(0), is_admin: true, disabled: false },
-    { id: 'u2', username: 'rei', created: daysAgo(40), last_seen: daysAgo(4), is_admin: false, disabled: false },
+    { id: 'u1', username: 'jordan', created: daysAgo(70), last_seen: daysAgo(0), is_admin: true, disabled: false },
+    { id: 'u2', username: 'sam', created: daysAgo(40), last_seen: daysAgo(4), is_admin: false, disabled: false },
     { id: 'u3', username: 'shinji', created: daysAgo(25), last_seen: null, is_admin: false, disabled: true },
   ]
   const find = (id: string) => users.find(user => user.id === id)!
@@ -144,7 +144,7 @@ export function manyInvites(count = 100): InviteListItem[] {
 export function manyUsers(count = 100): KitAdminUser[] {
   const random = seeded(3)
   return [
-    { id: 'u1', username: 'misaka', created: daysAgo(900), last_seen: daysAgo(0), is_admin: true, disabled: false },
+    { id: 'u1', username: 'jordan', created: daysAgo(900), last_seen: daysAgo(0), is_admin: true, disabled: false },
     ...Array.from({ length: count - 1 }, (_, i) => {
       const age = Math.floor(random() * 900)
       const name = longName(random, i)

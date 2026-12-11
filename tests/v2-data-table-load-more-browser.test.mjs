@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// thinginator3000's Things table (Misaka 2026-11-29): with the table its
+// thinginator3000's Things table: with the table its
 // own scroll box, fitted to the page, the list's load-more row sat under
 // the table's card, always on screen, so opening the page walked every
 // page in a row with "Loading more…" under the card. A DataTable given the

@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from './support/browser.mjs'
 
-// Misaka's items 21 and 23: moving to another workspace (the account menu,
+// Moving to another workspace (the account menu,
 // a new one, an accepted invite, a deleted one) happens in place: no page
 // reload, the page and Settings' screen mount again and show the new
 // workspace's data, a component watching `useWorkspaceScope()` hears of it, and
@@ -63,7 +63,7 @@ test('an invite link: "Join Office as editor?" over the page; Accept joins, clos
   const page = await openRoutedPage(entry, '/join/good')
   await page.waitForSelector('dialog[open]')
   assert.equal(await text(page, 'dialog[open] h2, dialog[open] [id$="-title"]'), 'Join Office as editor?')
-  assert.match(await text(page, 'dialog[open] .ik-join-workspace__text'), /^rei invited you to Office\./)
+  assert.match(await text(page, 'dialog[open] .ik-join-workspace__text'), /^sam invited you to Office\./)
   assert.deepEqual(await page.locator('dialog[open] .ik-modal-footer button').allTextContents().then(all => all.map(one => one.trim())), ['Decline', 'Accept'])
   assert.equal(await text(page, '#page-workspace'), 'Home', 'the page is under it')
   await page.locator('dialog[open] .ik-modal-footer button', { hasText: 'Accept' }).click()

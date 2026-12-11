@@ -67,7 +67,7 @@ const Screen = {
 }
 
 const invites = {
-  good: { status: 'open', workspace: 'Office', role: 'editor', invitedBy: 'rei' },
+  good: { status: 'open', workspace: 'Office', role: 'editor', invitedBy: 'sam' },
   member: { status: 'member', workspace: 'Home' },
   gone: { status: 'unavailable' },
 }
@@ -116,7 +116,7 @@ createApp({
     authenticated: true,
     nav: [menuItem('Dashboard', '/', navIcons.dashboard)],
     bottomNav: [menuItem('Settings', '/settings', navIcons.settings)],
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     workspaces: state.workspaces,
     activeWorkspace: state.active,
     brandName: 'Kit',

@@ -20,10 +20,10 @@ window.fixture = fixture
 createApp({
   render: () => h('div', { style: { ...theme, minHeight: '100vh', background: 'var(--color-surface-0)' } }, [
     fixture.shown === 'token'
-      ? h(TokenRevealModal, { token: fixture.token, meta: { name: 'cli', expires: '2027-11-10' }, baseUrl: 'https://cookinator.misaka.ai', onClose: () => { fixture.shown = null } })
+      ? h(TokenRevealModal, { token: fixture.token, meta: { name: 'cli', expires: '2027-11-10' }, baseUrl: 'https://cookinator.example.org', onClose: () => { fixture.shown = null } })
       : null,
     fixture.shown === 'invite' || fixture.shown === 'invite-once'
-      ? h(InviteRevealModal, { code: fixture.code, meta: { note: 'rei', expiresIn: '7d' }, baseUrl: 'https://cookinator.misaka.ai', shownOnce: fixture.shown === 'invite-once', onClose: () => { fixture.shown = null } })
+      ? h(InviteRevealModal, { code: fixture.code, meta: { note: 'sam', expiresIn: '7d' }, baseUrl: 'https://cookinator.example.org', shownOnce: fixture.shown === 'invite-once', onClose: () => { fixture.shown = null } })
       : null,
   ]),
 }).mount('#app')

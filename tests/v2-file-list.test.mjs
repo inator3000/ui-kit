@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 
-// The v2 FileList (thinginator's Thing form, Misaka 2026-11-26): a form's
+// The v2 FileList (thinginator's Thing form): a form's
 // files, picked a moment ago or saved long since, as one kind of row: a
 // square picture of a photo (a picked one's own, a saved one's thumbnail;
 // the document glyph for anything else), its name, its type and size (or

@@ -111,7 +111,7 @@ function methods(overrides = {}) {
 }
 
 const linked = {
-  id: 'id-1', provider: 'authentik', label: 'Authentik', email: 'misaka@idp.test',
+  id: 'id-1', provider: 'authentik', label: 'Authentik', email: 'jordan@idp.test',
   created_at: '2026-11-20T10:00:00Z', last_login_at: null, can_unlink: true,
 }
 
@@ -146,7 +146,7 @@ test('linking asks for the password, then leaves for the provider', async () => 
   const location = globalThis.location
   globalThis.location = { ...location, assign: url => visited.push(url) }
   try {
-    await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+    await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: routes })
     button('Link').click()
     await settle()
     assert.ok(dialog(), 'a password dialog')
@@ -160,8 +160,8 @@ test('linking asks for the password, then leaves for the provider', async () => 
 
 test('a wrong password keeps the dialog open with the refusal', async () => {
   const routes = accountRoutes(methods({ identities: [linked], linkable: [] }))
-  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
-  assert.match(text(), /Linked as misaka@idp\.test/)
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: routes })
+  assert.match(text(), /Linked as jordan@idp\.test/)
   button('Unlink').click()
   await settle()
   await confirmWith('wrong')
@@ -173,7 +173,7 @@ test('the last way in cannot be unlinked', async () => {
   const routes = accountRoutes(methods({
     password_login_instance: false, identities: [{ ...linked, can_unlink: false }], linkable: [],
   }))
-  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: routes })
   assert.equal(button('Unlink').disabled, true)
   assert.match(text(), /your only way in/)
 })
@@ -185,7 +185,7 @@ test('an account without a password sees its methods without the buttons', async
   const routes = accountRoutes(methods({
     has_password: false, identities: [{ ...linked, can_unlink: true }], linkable: [other],
   }))
-  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: routes })
   assert.match(text(), /No password: you sign in with Authentik/)
   assert.match(text(), /Other/)
   assert.equal(button('Unlink'), undefined)
@@ -197,21 +197,21 @@ test('an account without a password sees its methods without the buttons', async
 // enabled, too: the account page then has nothing to say about it.
 test('with no provider and nothing linked the account page has no single sign-on group', async () => {
   const routes = accountRoutes(methods({ identities: [], linkable: [] }))
-  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: routes })
   assert.doesNotMatch(text(), /Single sign-on/)
   assert.equal(button('Remove'), undefined)
 })
 
 test('the password cannot be removed until single sign-on is linked', async () => {
   const routes = accountRoutes(methods())
-  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: routes })
   assert.equal(button('Remove').disabled, true)
   assert.match(text(), /Link single sign-on to be able to remove the password/)
 })
 
 test('removing the password asks for it and leaves single sign-on as the way in', async () => {
   const routes = accountRoutes(methods({ identities: [linked], linkable: [], can_remove_password: true }))
-  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: routes })
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: routes })
   button('Remove').click()
   await settle()
   assert.match(text(dialog()), /ask an admin for a reset code/)
@@ -222,7 +222,7 @@ test('removing the password asks for it and leaves single sign-on as the way in'
 
 test('a link that came back refused says why on the account page', async () => {
   await mountAt(SettingsAccountPage, '/settings/account?sso_link=identity_in_use', {
-    user: { name: 'misaka' }, sso: accountRoutes(methods()),
+    user: { name: 'jordan' }, sso: accountRoutes(methods()),
   })
   assert.match(text(), /That Authentik account is already linked to another account here/)
 })
@@ -231,7 +231,7 @@ test('a link that came back refused says why on the account page', async () => {
 // linked or linkable, but the returning user still reads why.
 test('a refused link is told even with nothing left to link', async () => {
   await mountAt(SettingsAccountPage, '/settings/account?sso_link=identity_in_use', {
-    user: { name: 'misaka' }, sso: accountRoutes(methods({ identities: [], linkable: [] })),
+    user: { name: 'jordan' }, sso: accountRoutes(methods({ identities: [], linkable: [] })),
   })
   assert.match(text(), /already linked to another account here/)
 })
@@ -243,7 +243,7 @@ test('an answer that is not the single sign-on payload counts as a failed load',
   await mountAt(SignInPage, '/login', { ...signIn, sso: createSsoRoutes(api) })
   assert.ok(document.querySelector('input[name="password"]'), 'the password form stays')
   mounted.unmount()
-  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: createSsoRoutes(api) })
+  await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: createSsoRoutes(api) })
   assert.match(text(), /Couldn’t load your sign-in methods/)
   assert.match(text(), /The server answered, but not with your sign-in methods\./)
   mounted.unmount()
@@ -263,7 +263,7 @@ test('a link or test answer that is not its payload is a refusal, not a navigati
   const location = globalThis.location
   globalThis.location = { ...location, assign: url => visited.push(url) }
   try {
-    await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'misaka' }, sso: createSsoRoutes(api) })
+    await mountAt(SettingsAccountPage, '/settings/account', { user: { name: 'jordan' }, sso: createSsoRoutes(api) })
     button('Link').click()
     await settle()
     await confirmWith('right')

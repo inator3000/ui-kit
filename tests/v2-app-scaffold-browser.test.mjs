@@ -76,17 +76,17 @@ test('desktop: a `notice` slot that renders nothing takes no room above the acco
   const accountTop = () => page.evaluate(() =>
     document.querySelector('aside .ik-app-account').getBoundingClientRect().top
       - document.querySelector('aside nav').getBoundingClientRect().bottom)
-  await show(DESKTOP, { account: { name: 'misaka' } })
+  await show(DESKTOP, { account: { name: 'jordan' } })
   const bare = await accountTop()
-  await show(DESKTOP, { account: { name: 'misaka' }, notice: 'empty' })
+  await show(DESKTOP, { account: { name: 'jordan' }, notice: 'empty' })
   const empty = await accountTop()
   assert.ok(Math.abs(empty - bare) < 0.5, `nothing between the nav and the account, as without the slot (${empty} vs ${bare})`)
-  await show(DESKTOP, { account: { name: 'misaka' }, notice: true })
+  await show(DESKTOP, { account: { name: 'jordan' }, notice: true })
   assert.ok(await accountTop() > bare + 10, 'a real line sits between them')
 })
 
 test('phone without tabs: the `notice` slot is in the drawer above the account, told it is on a phone', { skip }, async () => {
-  await show(PHONE, { notice: true, account: { name: 'misaka' } })
+  await show(PHONE, { notice: true, account: { name: 'jordan' } })
   await page.click('button[aria-label="Open menu"]')
   await page.waitForTimeout(350)
   const where = await page.evaluate(() => {
@@ -236,8 +236,8 @@ test('phone: the drawer\'s rows are the sidebar\'s, 40px and 4px apart, the 18px
   await page.waitForTimeout(350)
 })
 
-// The collapse toggle is a small button beside the credits (Misaka's
-// choice, 1.50.0), not a row of its own: at their right end, centred on
+// The collapse toggle is a small button beside the credits (a
+// choice of 1.50.0), not a row of its own: at their right end, centred on
 // them, inside the sidebar; collapsed, a » centred under the bottom nav.
 const foot = () => page.evaluate(() => {
   const rect = element => element && element.getBoundingClientRect().toJSON()
@@ -274,7 +274,7 @@ test('desktop: the collapse toggle is a 28px button at the credits\' right end; 
   assert.ok(g.toggle.top >= g.lastNav.bottom, 'still under the bottom nav')
 })
 
-// The « is as quiet as the version line beside it (Misaka, 1.51.3: it was
+// The « is as quiet as the version line beside it (1.51.3: it was
 // the muted text colour, brighter than the credits), in the collapsed
 // sidebar too, and brightens under the pointer.
 test('desktop: the collapse button\'s glyph is the version line\'s colour, collapsed too; hovered it brightens', { skip }, async (t) => {

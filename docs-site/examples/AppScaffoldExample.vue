@@ -45,15 +45,15 @@ const bottomNav = [
 ]
 
 // Plain data, as an auth store and a workspace store hold it.
-const account = { name: 'misaka', subtitle: 'misaka.eth · owner' }
+const account = { name: 'jordan', subtitle: 'jordan.eth · owner' }
 // The bell's notifications, served from memory as backend-kit's routes would.
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 const rows = [
   { id: 'n1', event: 'loan.due', title: 'Drill is due back today', body: 'Lent to Kuroko on 10 November.', url: '/lists/lent', workspace_id: '1', created_at: ago(12), read_at: null },
-  { id: 'n2', event: 'place.moved', title: '4 things moved to Garage', body: 'Moved by Rei from the hall shelf.', url: '/places', workspace_id: '1', created_at: ago(95), read_at: null },
+  { id: 'n2', event: 'place.moved', title: '4 things moved to Garage', body: 'Moved by Sam from the hall shelf.', url: '/places', workspace_id: '1', created_at: ago(95), read_at: null },
   { id: 'n3', event: 'wanted.found', title: 'Bosch GSR 18V-55 cordless drill driver with two batteries and the charging case was added to Wanted', body: 'Label printer, in Office, on the second shelf from the window.', url: '/lists/wanted', workspace_id: '1', created_at: ago(60 * 3), read_at: null },
   { id: 'n4', event: 'loan.due', title: 'Ladder is a week overdue', body: 'Lent to Kuroko on 2 November.', url: '/lists/lent', workspace_id: '2', created_at: ago(60 * 5), read_at: null },
-  { id: 'n5', event: 'invite.accepted', title: 'Rei joined Home', body: '', url: null, workspace_id: '1', created_at: ago(60 * 30), read_at: ago(60 * 29) },
+  { id: 'n5', event: 'invite.accepted', title: 'Sam joined Home', body: '', url: null, workspace_id: '1', created_at: ago(60 * 30), read_at: ago(60 * 29) },
   { id: 'n6', event: 'place.moved', title: 'Camping box moved to Attic', body: 'Moved by you.', url: '/places', workspace_id: '1', created_at: ago(60 * 50), read_at: ago(60 * 49) },
 ]
 const inbox = useNotificationInbox({

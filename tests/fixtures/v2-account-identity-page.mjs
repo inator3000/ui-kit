@@ -5,11 +5,11 @@ import { createApp, h } from 'vue'
 import { AccountIdentity } from '../../dist/v2.js'
 
 const people = [
-  ['active', { name: 'misaka', you: true }],
+  ['active', { name: 'jordan', you: true }],
   ['disabled', { name: 'shinji', state: 'disabled' }],
   ['pending', { name: 'toji', state: 'pending' }],
   ['long', { name: 'kaworu_nagisa_the_fifth_child_long_username', state: 'disabled', you: true }],
-  ['sub', { name: 'asuka', sub: 'Editor · joined 4 d ago' }],
+  ['sub', { name: 'casey', sub: 'Editor · joined 4 d ago' }],
 ]
 
 createApp({

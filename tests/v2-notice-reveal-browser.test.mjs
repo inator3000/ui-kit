@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
 
-// A save that fails says so where the user is (Misaka, item 8: "the error
+// A save that fails says so where the user is ("the error
 // isn't focused, it just appears at the bottom"): a `reveal` notice is an
 // alert, scrolled into view and focused as it appears and when its words
 // change; one without `reveal` leaves the page where it was. The kit's own

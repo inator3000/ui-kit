@@ -74,7 +74,7 @@ test('a new search, Clear and leaving selection end Select all; rows picked one 
   assert.equal(sel.count.value, 0)
 })
 
-// Rei #337 r1: a new search drops what Select all picked, also when the
+// A new search drops what Select all picked, also when the
 // rows change in the same tick as the search (a filter on the client, a
 // cached page); only the rows picked one by one and still found stay.
 test('a new search drops the rows Select all picked and keeps those picked one by one', async () => {
@@ -103,7 +103,7 @@ test('rows of a new search that come in the same tick are not picked by the Sele
   assert.equal(sel.count.value, 0)
 })
 
-// Rei #337 r2: the search as the page builds it (a new object on each read)
+// The search as the page builds it (a new object on each read)
 // does not end "all" when a page is appended under the same search.
 test('a page appended under Select all, with the search passed as an object, keeps all', async () => {
   const q = ref('drill')
@@ -121,7 +121,7 @@ test('a page appended under Select all, with the search passed as an object, kee
   assert.deepEqual(sel.scope.value, { kind: 'ids', ids: [] })
 })
 
-// Rei #337 r2: a row the page lets go of (setting `picked`) is no longer one
+// A row the page lets go of (setting `picked`) is no longer one
 // picked by hand: a later Select all and a new search do not bring it back.
 test('a row the page let go of does not come back after Select all and a new search', async () => {
   const found = ref(rows(8))

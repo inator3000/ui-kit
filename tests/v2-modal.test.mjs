@@ -120,8 +120,8 @@ test('opens as a modal dialog on the top layer, focuses the first control, and t
   near(corner.y, corner.pressY, 'origin y on the corner press, past the panel\'s height')
 })
 
-// Two openings that a placement made only right after `showModal()` missed
-// (Rei, #155 r1): a body rendered with the open flag (the `show` watcher
+// Two openings that a placement made only right after `showModal()` missed:
+// a body rendered with the open flag (the `show` watcher
 // runs `enter()` before the slot re-renders, so the first control is not
 // there yet), and a reopen inside the 220ms leave (the element is still
 // open, so `showModal()` does not run again, and focus stayed on the ×
@@ -438,7 +438,7 @@ test('a busy dialog does not close: not on Escape, not on the backdrop, not on t
 
 // Escape grants no user activation, so after a few of them in a row Chromium
 // closes the element itself, whatever `cancel` said: the dialog must come
-// straight back and keep its rule (Rei, #150 r1).
+// straight back and keep its rule.
 test('Escape pressed again and again with no click between: a dirty dialog keeps asking, a busy one stays', { skip }, async () => {
   // On a fresh page: which of these Escapes Chromium honours comes from its
   // close-watcher accounting (one more prevented `cancel` per user
@@ -524,7 +524,7 @@ test('Escape pressed again and again with no click between: a dirty dialog keeps
 // (an Escape 50ms after the one that opened it, with the one before taken
 // as the answer): `showModal()` puts focus on the ×, the answer is not
 // taken (the held-Escape rule: not before the transition is over), and the
-// question stays. Cancel must hold the focus, as on any open (Rei, after
+// question stays. Cancel must hold the focus, as on any open (after
 // #155: the placement moved to `shown`, which the re-show does not call).
 test('the browser closing the question just asked again: it stays, Cancel focused, not the ×', { skip }, async () => {
   // The second Escape must land inside the question's 220ms, or it is an

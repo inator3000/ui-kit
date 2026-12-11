@@ -20,7 +20,7 @@ const nodes = [
   h(CopyButton, { value: 'tok_123', label: 'Token', mask: true, size: 'medium', mono: true }),
   h(CopyButton, { value: null, variant: 'quiet' }),
   h(CredentialBar, { ariaLabel: 'Account', trailingLabel: 'Bans' }, {
-    default: () => h(CredentialBarItem, { label: 'Login', value: 'misaka', secret: false, emptyText: '—' }),
+    default: () => h(CredentialBarItem, { label: 'Login', value: 'jordan', secret: false, emptyText: '—' }),
     trailing: () => 'Community',
   }),
   h(LoadFailure, { message: 'Load failed', retrying: true, retryLabel: 'Reload', onRetry: () => {} }),

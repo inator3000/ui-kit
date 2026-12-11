@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 
-// The sort direction is one arrow, not an Asc/Desc pair (Misaka, item 15):
+// The sort direction is one arrow, not an Asc/Desc pair:
 // ↑ while ascending, ↓ while descending; its name and title say the way it
 // sorts now, and a press asks for the other way.
 const { SortDirectionButton } = await loadModule('/dist/v2.js')

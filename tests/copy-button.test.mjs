@@ -69,10 +69,10 @@ for (const entry of ENTRIES) {
   })
 
   test(`${entry.name}: it is named and titled by what it copies, masked for a secret, and off without a value`, async () => {
-    const plain = await renderButton(entry, { value: 'misaka', label: 'Login' })
-    assert.equal(plain.getAttribute('aria-label'), 'Copy Login: misaka')
-    assert.equal(plain.getAttribute('title'), 'Copy Login: misaka')
-    assert.equal(plain.textContent.trim(), 'misaka')
+    const plain = await renderButton(entry, { value: 'jordan', label: 'Login' })
+    assert.equal(plain.getAttribute('aria-label'), 'Copy Login: jordan')
+    assert.equal(plain.getAttribute('title'), 'Copy Login: jordan')
+    assert.equal(plain.textContent.trim(), 'jordan')
     mounted.unmount()
     const secret = await renderButton(entry, { value: 'hunter2', label: 'Password', mask: true })
     assert.equal(secret.textContent.trim(), '****')

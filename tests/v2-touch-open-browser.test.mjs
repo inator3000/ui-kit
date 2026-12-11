@@ -189,7 +189,7 @@ test('the mouse still opens the list as it goes down, and a press outside shuts 
 
 // A finger is wider than the chevron's 16px glyph: Chromium's touch
 // adjustment moves a tap whose contact covers the chevron and the input
-// onto the input, which only opens. Misaka on a phone: with the Classes
+// onto the input, which only opens. On a phone, with the Classes
 // list open, a tap on ▾ left it open. A finger's contact, 30px across.
 const fingerTap = async ({ x, y }) => {
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, radiusX: 15, radiusY: 15 }] })

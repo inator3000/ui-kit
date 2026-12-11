@@ -35,7 +35,7 @@ async function reset(patch = {}) {
 test('Tab comes into the grid once, on the item the keys last stood on, and leaves it with the next Tab', { skip }, async () => {
   await reset()
   assert.deepEqual(await tabbable('#grid [data-list-item]'), ['t0'], 'one item in the Tab order')
-  // Rei #337 r1: a screen reader is told which keys move inside (no composite role).
+  // A screen reader is told which keys move inside (no composite role).
   assert.equal(await page.getAttribute('[data-key="t3"]', 'aria-keyshortcuts'), 'ArrowUp ArrowDown ArrowLeft ArrowRight Home End PageUp PageDown')
   assert.equal(await page.getAttribute('#rows .ik-row__main', 'aria-keyshortcuts'), 'ArrowUp ArrowDown Home End PageUp PageDown')
   assert.equal(await press('Tab'), 't0')

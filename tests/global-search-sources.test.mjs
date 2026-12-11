@@ -3,7 +3,7 @@
 // second tab's (another box) alone. One id per source, the same on every
 // request, within the route's 1..64 of A-Za-z0-9_-.
 //
-// navSearchSource on the empty field (Misaka, steaminator 2026-11-27): the
+// navSearchSource on the empty field (steaminator): the
 // search dialog opening on every page of the menu buried the recents and
 // cluttered it. By default All lists no page until there is text; the
 // Pages scope still lists them all, and a typed name still finds one.

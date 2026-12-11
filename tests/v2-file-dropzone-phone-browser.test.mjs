@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// The v2 FileDropzone on a phone (Misaka, thinginator's Add thing on a
+// The v2 FileDropzone on a phone (thinginator's Add thing on a
 // phone): nothing is dragged in there, so the target says nothing of a
 // drop, and with `camera` a second target opens the camera, whose photo is
 // taken as a picked file is. A desktop keeps its words and has no camera.

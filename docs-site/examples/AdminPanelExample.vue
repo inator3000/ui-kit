@@ -9,8 +9,8 @@ import type { KitAdminSettings, KitAdminUser } from '@inator/ui-kit/v2'
 // The settings save on change. The invite below is kept only as a hash:
 // its masked code, no Copy, revoked by id.
 const users: KitAdminUser[] = [
-  { id: 'u1', username: 'misaka', created: '2026-09-01T10:00:00Z', last_seen: new Date().toISOString(), is_admin: true, disabled: false },
-  { id: 'u2', username: 'rei', created: '2026-10-02T10:00:00Z', last_seen: '2026-11-10T08:00:00Z', is_admin: false, disabled: false },
+  { id: 'u1', username: 'jordan', created: '2026-09-01T10:00:00Z', last_seen: new Date().toISOString(), is_admin: true, disabled: false },
+  { id: 'u2', username: 'sam', created: '2026-10-02T10:00:00Z', last_seen: '2026-11-10T08:00:00Z', is_admin: false, disabled: false },
   { id: 'u3', username: 'shinji', created: '2026-10-20T10:00:00Z', last_seen: null, is_admin: false, disabled: true },
 ]
 const find = (id: string) => users.find(user => user.id === id)!
@@ -36,7 +36,7 @@ const settingsRoutes = {
 }
 
 const invites = [
-  { id: 'i1', code: '', hint: 'K7Q2', note: 'for Asuka', status: 'unused' as const, created: '2026-11-12T09:00:00Z', expires: '2026-11-19T09:00:00Z', redeemed_at: null, redeemed_as: null },
+  { id: 'i1', code: '', hint: 'K7Q2', note: 'for Casey', status: 'unused' as const, created: '2026-11-12T09:00:00Z', expires: '2026-11-19T09:00:00Z', redeemed_at: null, redeemed_as: null },
 ]
 </script>
 

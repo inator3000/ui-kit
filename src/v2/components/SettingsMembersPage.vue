@@ -106,7 +106,7 @@
       <form :id="`${uid}-invite`" @submit.prevent="invite">
         <FormStack>
           <Field label="Username" description="Someone with an account here.">
-            <TextInput v-model="inviteName" placeholder="asuka" :maxlength="64" />
+            <TextInput v-model="inviteName" placeholder="casey" :maxlength="64" />
           </Field>
           <Field label="Role">
             <SegmentedPicker v-model="inviteRole" :options="roles.map(({ value, label }) => ({ value, label }))" aria-label="Role" fit="equal" />

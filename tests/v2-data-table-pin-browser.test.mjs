@@ -2,8 +2,8 @@ import assert from './support/assert.mjs'
 import test, { after, before, beforeEach } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// thinginator3000's Things table, twelve columns wide (Misaka 2026-11-26,
-// variant A with pins from Columns): the edge after the held columns shows
+// thinginator3000's Things table, twelve columns wide
+// (variant A with pins from Columns): the edge after the held columns shows
 // only once the table is scrolled sideways; a fade on the right says more
 // columns are out of sight; the header stays in sight as the rows scroll
 // up under it; Name and up to two pinned columns stay at the left, pinned
@@ -277,7 +277,7 @@ test('a column dragged above the pinned ones lands first among the rest, unpinne
   await setPins(desktop, [])
 })
 
-// Rei ui-kit#354 r1: a table that fits its box keeps its width when new
+// A table that fits its box keeps its width when new
 // rows come; its columns still widen or narrow, and the held ones must
 // follow them, the `columns` array given to it staying the same.
 test('new rows in a table that fits its box move the held columns with the columns they follow', { skip }, async () => {

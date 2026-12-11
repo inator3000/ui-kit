@@ -18,12 +18,12 @@ const password = usePasswordChange({
 </script>
 
 <template>
-  <AccountSettingsCard username="asuka" secondary="asuka@example.test" avatar-src="">
+  <AccountSettingsCard username="casey" secondary="casey@example.test" avatar-src="">
     <template #meta>member since 2024 · owner</template>
     <template #actions>
       <PasswordChangeButton
         :manager="password"
-        username="asuka"
+        username="casey"
         offer-token-revocation
         @changed="({ revokedApiTokens }) => toast.success(revokedApiTokens ? 'Password changed. Other devices were signed out and API tokens revoked.' : 'Password changed. Other devices were signed out.')"
       />

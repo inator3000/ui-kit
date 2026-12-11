@@ -214,7 +214,7 @@ test('on a phone, actions wider than 45% stay on the line of a short title; a lo
   near(middle(g.iconButton), middle(g.title), 'on a desktop, beside the title as before')
 })
 
-// Rei's r1: the copy's natural width changed without the header resizing
+// The copy's natural width changed without the header resizing
 // or rendering (a title's words set by a child component of their own; the
 // kit's font arriving and widening the glyphs), and the floor stayed
 // stale: a long title wrapped beside the actions instead of dropping them.
@@ -232,7 +232,7 @@ test('on a phone, a title whose words change inside a child component still drop
   await page.evaluate(() => window.setWords('Things'))
   g = await geometry()
   near(middle(g.iconButton), middle(g.title), 'short again: back on the line')
-  // Rei's r2: the width measured in the observer's callback re-rendered the
+  // The width measured in the observer's callback re-rendered the
   // header in the same frame, a change of the observer's own making that
   // Chromium reports as an error on the window (once per drop or rise).
   assert.deepEqual(await page.evaluate(() => window.observerErrors), [], 'the observer never changes what it observes within its own frame')
@@ -317,7 +317,7 @@ test('the page action\'s icon is centred: folded in its square, beside its label
   assert.deepEqual(off, [], 'every icon centred within 0.5px')
 })
 
-// Rei's r1 on #169: the floating action left its hidden anchor in the actions
+// The floating action left its hidden anchor in the actions
 // box, and the box with its 16px column gap took that from the title.
 test('a PageAction alone leaves no actions box on a phone: the copy has the whole width', { skip }, async () => {
   await show(PHONE, { pageAction: true })
@@ -341,7 +341,7 @@ test('without an icon the floating button keeps its label when the page scrolls'
 })
 
 test('a dashboard\'s greeting takes at most two lines on a phone and a long login ends in "…" on one', { skip }, async () => {
-  for (const username of ['misaka', LOGIN_64]) {
+  for (const username of ['jordan', LOGIN_64]) {
     await show(PHONE, { dashboard: true, username, actions: 'icons' })
     const g = await geometry()
     assert.ok(g.title.height <= 2 * 28 + 1, `${username}: ${g.title.height / 28} lines`)

@@ -30,7 +30,7 @@ createApp({
     nav,
     ...(query.get('search') === '0' ? {} : { search: [navSearchSource(nav)] }),
     searchNamespace: 'home-height',
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     persistSidebar: false,
   }, { default: () => h('p', 'Page') }),
 }).use(router).mount('#app')

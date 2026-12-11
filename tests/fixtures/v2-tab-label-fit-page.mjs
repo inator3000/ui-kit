@@ -45,7 +45,7 @@ createApp({
     brandName: 'Kit',
     nav: nav.value,
     bottomNav: [menuItem('Settings', '/settings', navIcons.settings)],
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     persistSidebar: false,
     phoneTabs: true,
     phoneAction: query.get('action') ? menuItem('New thing', '/things/new', navIcons.add) : undefined,

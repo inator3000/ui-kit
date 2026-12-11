@@ -7,9 +7,9 @@ import { createApp, h } from 'vue'
 import { AdminUsersPanel, InviteList } from '../../dist/v2.js'
 
 const users = [
-  { id: 'u1', username: 'misaka', created: '2026-11-01T00:00:00Z', last_seen: '2026-11-13T00:00:00Z', is_admin: true, disabled: false },
+  { id: 'u1', username: 'jordan', created: '2026-11-01T00:00:00Z', last_seen: '2026-11-13T00:00:00Z', is_admin: true, disabled: false },
   { id: 'u2', username: 'a-rather-long-username-that-will-not-fit-a-phone', created: '2026-11-02T00:00:00Z', last_seen: null, is_admin: true, disabled: true },
-  { id: 'u3', username: 'rei', created: '2026-11-03T00:00:00Z', last_seen: '2026-11-12T00:00:00Z', is_admin: false, disabled: false },
+  { id: 'u3', username: 'sam', created: '2026-11-03T00:00:00Z', last_seen: '2026-11-12T00:00:00Z', is_admin: false, disabled: false },
 ]
 const routes = {
   users: async () => users.map(user => ({ ...user })),

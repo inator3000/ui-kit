@@ -10,7 +10,7 @@ import { browserUnavailable as skip, closeBrowser, openPage, until } from './sup
 // on to the month after them. An application's own `max` still decides.
 // The measurement chart's custom range (a DateInput pair) takes a typed
 // date the same way.
-// A Chromium in a locale whose date input reads year, month, day, as Misaka's does.
+// A Chromium in a locale whose date input reads year, month, day (Swedish).
 const swedish = { launchLocale: 'sv_SE.UTF-8' }
 let page
 before(async () => {

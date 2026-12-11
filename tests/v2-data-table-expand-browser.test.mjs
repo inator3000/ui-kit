@@ -101,7 +101,7 @@ test('on a phone the open detail stays in view, as wide as the box, while the ro
   await page.close()
 })
 
-// Rei r1 on #447: the detail's content starts under the record's first
+// The detail's content starts under the record's first
 // column's text, however many leading columns there are.
 test('the detail starts under the first column\'s text, with the disclosure column alone or beside a check column', { skip }, async () => {
   const page = await openPage('../fixtures/v2-data-table-expand-page.mjs')

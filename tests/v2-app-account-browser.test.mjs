@@ -20,7 +20,7 @@ after(closeBrowser)
 
 const DESKTOP = { width: 1280, height: 720 }
 const PHONE = { width: 390, height: 800 }
-const ACCOUNT = { name: 'misaka', subtitle: 'misaka.eth · owner' }
+const ACCOUNT = { name: 'jordan', subtitle: 'jordan.eth · owner' }
 const WORKSPACES = [{ id: 1, name: 'Home' }, { id: 2, name: 'Office' }, { id: 3, name: "Parents' house" }]
 
 async function show(viewport, props = {}) {
@@ -91,7 +91,7 @@ const settle = (ms = 250) => page.waitForTimeout(ms)
 
 test('desktop: the account block names the workspace and the user, and opens a menu of the user, the workspaces and Settings and Sign out', { skip }, async () => {
   await show(DESKTOP, withAccount())
-  assert.equal((await menu()).name, 'Home misaka')
+  assert.equal((await menu()).name, 'Home jordan')
   // The bottom entries are in the menu now, not rows in the nav.
   assert.equal(await page.locator('.ik-app__sidebar nav a[href="#/settings"]').count(), 0)
 
@@ -101,8 +101,8 @@ test('desktop: the account block names the workspace and the user, and opens a m
   assert.equal(m.open, true)
   assert.equal(m.expanded, 'true')
   assert.equal(m.label, 'Account')
-  assert.match(m.header, /misaka/)
-  assert.match(m.header, /misaka\.eth · owner/)
+  assert.match(m.header, /jordan/)
+  assert.match(m.header, /jordan\.eth · owner/)
   assert.doesNotMatch(m.header, /Home/, 'the workspace is said once, on the block and in its list')
   assert.deepEqual(m.headings, ['Workspaces'])
   assert.deepEqual(m.items.map(item => item.name), ['Home', 'Office', "Parents' house", 'Settings', 'Sign out'])
@@ -173,7 +173,7 @@ test('a workspace chosen is reported with its id and closes the menu; the one in
 
 test('with one workspace the menu has no workspace list; with none, the block is the user', { skip }, async () => {
   await show(DESKTOP, withAccount({ workspaces: [{ id: 'w1', name: 'Home' }], activeWorkspace: 'w1' }))
-  assert.equal((await menu()).name, 'Home misaka')
+  assert.equal((await menu()).name, 'Home jordan')
   await page.click(block())
   await settle()
   let m = await menu()
@@ -181,7 +181,7 @@ test('with one workspace the menu has no workspace list; with none, the block is
   assert.deepEqual(m.items.map(item => item.name), ['Settings', 'Sign out'])
 
   await show(DESKTOP, { account: ACCOUNT })
-  assert.equal((await menu()).name, 'misaka misaka.eth · owner')
+  assert.equal((await menu()).name, 'jordan jordan.eth · owner')
   await page.click(block())
   await settle()
   m = await menu()
@@ -193,7 +193,7 @@ test('a badge on a bottom entry stays: at its row\'s end in the menu, and a dot 
   await show(DESKTOP, withAccount({ bottomNav }))
   const dot = () => page.locator(`${block()} .ik-app-account__dot`).count()
   assert.equal(await dot(), 1, 'the closed block says something waits')
-  assert.equal((await menu()).name, 'Home misaka Settings 2', 'and says what, to a screen reader')
+  assert.equal((await menu()).name, 'Home jordan Settings 2', 'and says what, to a screen reader')
   await page.click(block())
   await settle()
   assert.deepEqual((await menu()).items.slice(3).map(item => item.name), ['Settings 2', 'Sign out'])
@@ -202,7 +202,7 @@ test('a badge on a bottom entry stays: at its row\'s end in the menu, and a dot 
   const group = { label: 'More', key: 'more', icon: null, badge: '5', children: [{ label: 'Help', key: '/help', icon: null }] }
   await show(DESKTOP, withAccount({ bottomNav: [group] }))
   assert.equal(await dot(), 0, 'no row with a count, no dot')
-  assert.equal((await menu()).name, 'Home misaka')
+  assert.equal((await menu()).name, 'Home jordan')
 
   await show(DESKTOP, withAccount())
   assert.equal(await dot(), 0, 'no badge, no dot')
@@ -380,7 +380,7 @@ test('collapsed: the account is its badge, which opens the same menu beside the 
   await settle(100)
   const b = await menu()
   assert.ok(b.button.width <= 40, `the badge alone (${b.button.width}px)`)
-  assert.equal(b.name, 'Home misaka', 'still named by the workspace and the user')
+  assert.equal(b.name, 'Home jordan', 'still named by the workspace and the user')
   await page.click(block())
   await settle()
   const m = await menu()
@@ -435,7 +435,7 @@ test('without `account`, the bottom nav is rows at the foot of the nav, as befor
   assert.equal(await page.locator('dialog[open] a[href="#/settings"]').count(), 1)
 })
 
-// A long workspace list in the desktop menu (Misaka has twenty): the list
+// A long workspace list in the desktop menu (an account can have twenty): the list
 // scrolls on its own, a cut row under the last whole one saying there is
 // more, and the rows after it never leave the panel.
 const MANY = Array.from({ length: 20 }, (_, i) => ({ id: i + 1, name: `Workspace ${i + 1}` }))

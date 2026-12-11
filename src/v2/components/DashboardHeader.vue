@@ -17,7 +17,7 @@
 
 <script setup lang="ts">
 // The dashboard's header: a `PageHeader` whose title is the greeting for
-// the hour and the login ("Good afternoon, misaka"), whose description is
+// the hour and the login ("Good afternoon, jordan"), whose description is
 // the day ("Sat, October 24, 2026 · week 43", in the kit's monospace with
 // even digits), kept current by the minute. The login is in the brand
 // colour and stays on one line: a long one ends in "…" (the whole of it is

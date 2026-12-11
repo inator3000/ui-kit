@@ -3,7 +3,7 @@ import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, settled } from './support/browser.mjs'
 import { contrast } from './support/contrast.mjs'
 
-// DateCalendar's hover in a dark and in a light theme (Misaka 2026-11-25):
+// DateCalendar's hover in a dark and in a light theme:
 // in 2.16.0 a day under the pointer took --color-surface-raised, which in
 // the kit's dark theme is a step *darker* than the popup (surface-2), so on
 // near-black the hover was barely there. A hovered day, month, year, the

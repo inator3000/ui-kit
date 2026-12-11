@@ -34,7 +34,7 @@ let rows = [
   { id: 'a', event: 'maintenance.due', title: 'Boiler service is due', body: 'Every year.', url: '/things/a', workspace_id: '1', created_at: ago(12), read_at: null },
   { id: 'b', event: 'maintenance.due', title: 'Ladder check is overdue', body: 'Every month.', url: '/things/b', workspace_id: '2', created_at: ago(120), read_at: null },
   { id: 'c', event: 'maintenance.due', title: 'Filter change', body: '', url: '/things/c', workspace_id: '1', created_at: ago(180), read_at: null },
-  { id: 'd', event: 'maintenance.done', title: 'Gutters cleaned', body: 'By Rei.', url: '/things/d', workspace_id: '1', created_at: ago(60 * 30), read_at: ago(60 * 29) },
+  { id: 'd', event: 'maintenance.done', title: 'Gutters cleaned', body: 'By Sam.', url: '/things/d', workspace_id: '1', created_at: ago(60 * 30), read_at: ago(60 * 29) },
 ]
 // `?empty=1`: an inbox with no notifications at all.
 if (query.get('empty') === '1') rows = []
@@ -82,7 +82,7 @@ createApp({
     nav,
     search: [navSearchSource(nav)],
     searchNamespace: 'notification-panel',
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     workspaces: [{ id: '1', name: 'Home' }, { id: '2', name: 'Office' }],
     activeWorkspace: '1',
     persistSidebar: false,

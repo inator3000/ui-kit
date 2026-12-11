@@ -40,8 +40,8 @@
 // with its eye, a failure that is not about a field as an error
 // `InlineNotice` over the button, and Sign in as a 40px primary `Button`
 // as wide as the form, 14px apart (`FormStack`): the root's form, 160px.
-// The floating label is the auth forms' alone (Misaka kept the root's look
-// for them); every other v2 form has the caption over the control. Enter in either field
+// The floating label is the auth forms' alone (they keep the root's
+// look); every other v2 form has the caption over the control. Enter in either field
 // submits. The button is disabled until both are filled and within
 // bounds (64 characters, 72 UTF-8 bytes: what inator-backend-kit takes),
 // and busy ("Signing in…", a spinner, inert) while `loading`; a submit

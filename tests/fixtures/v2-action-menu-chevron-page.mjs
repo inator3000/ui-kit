@@ -10,7 +10,7 @@ const dot = () => h('svg', { viewBox: '0 0 16 16' }, h('circle', { cx: 8, cy: 8,
 createApp({
   render: () => h('div', { style: 'padding: 16px; display: grid; gap: 12px; justify-items: start' }, [
     h('div', { id: 'wide', style: 'display: flex; width: 600px' }, h(ActionMenu, { options, label: 'Session 12', chevron: true, size: 'small', ariaLabel: 'Choose an active session' })),
-    h('div', { id: 'narrow', style: 'display: flex; width: 180px' }, h(ActionMenu, { options, label: 'Tracker · Misaka the very long player name', chevron: true, size: 'large', ariaLabel: 'Tracker' })),
+    h('div', { id: 'narrow', style: 'display: flex; width: 180px' }, h(ActionMenu, { options, label: 'Tracker · Jordan the very long player name', chevron: true, size: 'large', ariaLabel: 'Tracker' })),
     h('div', { id: 'icon', style: 'display: flex; width: 600px' }, h(ActionMenu, { options, label: 'Pinned', chevron: true }, { icon: dot })),
     h('div', { id: 'plain', style: 'display: flex; width: 600px' }, h(ActionMenu, { options, label: 'More' })),
   ]),

@@ -42,7 +42,7 @@ test('a count changing within its reserved digits leaves every segment\'s width 
   }
 })
 
-// The look (Misaka's "Active 61 · Revoked 7 · All 68"): the count in the
+// The look ("Active 61 · Revoked 7 · All 68"): the count in the
 // label's face, 4px after it, the two centred together in the segment
 // whatever room is kept for more digits, and the pressed fill exactly the
 // segment's.

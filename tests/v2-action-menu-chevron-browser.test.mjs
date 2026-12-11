@@ -49,5 +49,5 @@ test('in a narrow row the words are cut with "…", the chevron stays, and the l
   assert.equal(r.narrow.ellipsis, 'ellipsis')
   assert.ok(r.narrow.chevron.width >= 12 && r.narrow.chevron.right <= r.narrow.button.right, 'the chevron whole, inside the button')
   await page.locator('#narrow .ik-action-menu__trigger').hover()
-  assert.equal(await page.locator('#narrow .ik-action-menu__trigger').getAttribute('title'), 'Tracker · Misaka the very long player name')
+  assert.equal(await page.locator('#narrow .ik-action-menu__trigger').getAttribute('title'), 'Tracker · Jordan the very long player name')
 })

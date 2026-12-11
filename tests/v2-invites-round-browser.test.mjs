@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, until } from './support/browser.mjs'
 
-// Misaka's invites round (items 26, 27, 25): a revoked invite reads
+// The invites round: a revoked invite reads
 // "revoked", and one deleted after it expired leaves the list instead of
 // showing in All as "expired today"; the Generate dialog asks for no
 // lifetime (the server's INVITE_TTL_DAYS) and reads the settings again each
@@ -26,7 +26,7 @@ test('in All a revoked invite reads revoked, and one deleted after it expired is
   await page.getByRole('radio', { name: /^All/ }).click()
   await page.waitForTimeout(150)
   const rows = await rowsOf()
-  assert.deepEqual(rows.map(row => row.note), ['rei', 'kaji', 'toji'], 'gendo, deleted after it expired, is not listed')
+  assert.deepEqual(rows.map(row => row.note), ['sam', 'kaji', 'toji'], 'gendo, deleted after it expired, is not listed')
   const kaji = rows.find(row => row.note === 'kaji')
   assert.match(kaji.state, /^revoked /)
   assert.match(kaji.title, /^Revoked /)

@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// thinginator3000's Things table (Misaka 2026-11-29): a `stickyHeader` table
+// thinginator3000's Things table: a `stickyHeader` table
 // under a page's header and search card ran its foot, and its horizontal
 // scrollbar, past the bottom of the window, so the page had to be scrolled
 // first to reach them. The table's box now ends inside the window, or the
@@ -74,7 +74,7 @@ test('on a 390px phone the table ends above the floating tab bar, with no page s
   fits(await read(phone), 'page 390×844')
 })
 
-// Misaka 2026-11-29: the fitted table's card ended ~80px above the window's
+// The fitted table's card ended ~80px above the window's
 // foot, an empty band under it (the page's bottom space, the pane's
 // padding and the gap above an idle load-more row). The card now ends with
 // one card gap under it, as between two cards; on a phone just above the

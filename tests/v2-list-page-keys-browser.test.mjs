@@ -218,7 +218,7 @@ test('Space picks and enters selection; Shift with an arrow picks the run and gi
 
 test('a Shift run begun out of selection mode keeps its start while the tiles are drawn anew: back to it, only it stays picked', { skip }, async () => {
   await open('/grid')
-  // Rei #355 r2: the first Shift move starts selection, the tiles become buttons under the focus.
+  // The first Shift move starts selection, the tiles become buttons under the focus.
   await press('ArrowDown', 'Shift+ArrowRight', 'Shift+ArrowRight')
   assert.deepEqual(await picked(), ['t0', 't1', 't2'])
   assert.equal(await press('Shift+ArrowLeft', 'Shift+ArrowLeft'), 't0')
@@ -227,7 +227,7 @@ test('a Shift run begun out of selection mode keeps its start while the tiles ar
 
 test('Shift with arrows picks the run from where it began: onto a picked tile it keeps the run\'s start, back over it gives back only what it picked', { skip }, async () => {
   await open('/grid')
-  // t2 and t6 picked one by one, t3–t5 not (Rei #355 r1).
+  // t2 and t6 picked one by one, t3–t5 not.
   await press('ArrowDown', 'ArrowRight', 'ArrowRight', ' ', 'ArrowDown', ' ')
   assert.deepEqual(await picked(), ['t2', 't6'])
   await press('ArrowUp')

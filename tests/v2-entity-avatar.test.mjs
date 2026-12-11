@@ -44,17 +44,17 @@ test('without an image the initials stand in: first and last word, two letters o
 })
 
 test('an image is shown decorative inside the named frame, and gives way to the initials when it fails; a new src tries again', async () => {
-  const { props, root } = await avatar({ name: 'Misaka Mikoto', src: '/api/users/misaka/avatar', alt: 'Misaka' })
+  const { props, root } = await avatar({ name: 'Misaka Mikoto', src: '/api/users/jordan/avatar', alt: 'Jordan' })
   const image = root().querySelector('img')
-  assert.equal(image.getAttribute('src'), '/api/users/misaka/avatar')
+  assert.equal(image.getAttribute('src'), '/api/users/jordan/avatar')
   assert.equal(image.getAttribute('alt'), '')
   assert.equal(image.getAttribute('aria-hidden'), 'true')
-  assert.equal(root().getAttribute('aria-label'), 'Misaka')
+  assert.equal(root().getAttribute('aria-label'), 'Jordan')
   image.dispatchEvent(new window.Event('error'))
   await settle()
   assert.equal(root().querySelector('img'), null)
   assert.equal(root().querySelector('.ik-avatar__initials').textContent, 'MM')
-  props.src = '/api/users/misaka/avatar?v=2'
+  props.src = '/api/users/jordan/avatar?v=2'
   await settle()
   assert.ok(root().querySelector('img'), 'a new src is tried')
 })
@@ -77,7 +77,7 @@ test('size sets the box and the letters; shape, tone and color are classes and a
 })
 
 test("the avatar's kind decides its shape: a person is round, a workspace a rounded square, whatever shape is asked", async () => {
-  const { props, root } = await avatar({ name: 'Misaka', kind: 'user', shape: 'rounded' })
+  const { props, root } = await avatar({ name: 'Jordan', kind: 'user', shape: 'rounded' })
   assert.ok(root().classList.contains('ik-avatar--circle'))
   assert.ok(!root().classList.contains('ik-avatar--rounded'))
   props.kind = 'workspace'

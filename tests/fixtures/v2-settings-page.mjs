@@ -19,7 +19,7 @@ createApp({
   setup() {
     const server = {
       tokens: [token(1, 'deploy bot', 'active'), token(2, 'old script', 'expired')],
-      invites: [invite('INV-A', 'rei', 'unused')],
+      invites: [invite('INV-A', 'sam', 'unused')],
       deleted: [],
       posts: [],
     }
@@ -53,9 +53,9 @@ createApp({
     window.fixture = { server, tokens, invites, password, copied }
     return () => h(PageShell, null, () => [
       h(Toaster),
-      h(AccountSettingsCard, { username: 'asuka', secondary: 'asuka@example.test' }, {
+      h(AccountSettingsCard, { username: 'casey', secondary: 'casey@example.test' }, {
         actions: () => [
-          h(PasswordChangeButton, { id: 'password', manager: password, username: 'asuka', offerTokenRevocation: true }),
+          h(PasswordChangeButton, { id: 'password', manager: password, username: 'casey', offerTokenRevocation: true }),
           h(Button, { id: 'sign-out' }, () => 'Sign out everywhere'),
         ],
       }),

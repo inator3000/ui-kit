@@ -211,7 +211,7 @@ test('a row\'s bar is as long as value is of max on an 8px rail; name, rail and 
   near(half.value.right, half.right, 'the figure on its right')
 })
 
-// Rei's r1: the tone tokens were resolved on the root, so a `--color-brand`
+// The tone tokens were resolved on the root, so a `--color-brand`
 // set below it (the fixture's, on `#frame`, as `inatorBrandCssVars` on a
 // wrapper or an application's scoped override) never reached a figure or a
 // bar: both came out muted. A tone is resolved on the element that shows it.

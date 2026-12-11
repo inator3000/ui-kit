@@ -77,12 +77,12 @@ const transport: PasswordTransport = client
 const password = usePasswordChange({ api: client })
 const button = h(PasswordChangeButton, {
   manager: password,
-  username: 'asuka',
+  username: 'casey',
   offerTokenRevocation: true,
   onChanged: (change: PasswordChanged) => change.revokedApiTokens satisfies boolean,
 })
 
 const section = h(SettingsSection, { title: 'Preferences', description: 'Display.', padded: true, busy: false }, () => h(SettingsRow, { label: 'Week', controlId: 'week', layout: 'stacked' }))
-const account = h(AccountSettingsCard, { username: 'asuka', secondary: 'a@example.test', avatarSrc: '' })
+const account = h(AccountSettingsCard, { username: 'casey', secondary: 'a@example.test', avatarSrc: '' })
 
 void [tokenPanel, invitePanel, list, transport, button, section, account]

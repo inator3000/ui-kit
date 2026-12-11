@@ -11,7 +11,7 @@ window.state = state
 Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { state.copied = text } } })
 
 const invites = [
-  { id: 'i1', code: '', hint: 'M2QD', note: 'rei', status: 'unused', created: at(1), expires: at(-6), revoked_at: null },
+  { id: 'i1', code: '', hint: 'M2QD', note: 'sam', status: 'unused', created: at(1), expires: at(-6), revoked_at: null },
   { id: 'i2', code: '', hint: 'K7Q2', note: 'kaji', status: 'revoked', created: at(3), expires: at(-4), revoked_at: at(1) },
   { id: 'i3', code: '', hint: 'HX9A', note: 'gendo', status: 'revoked', created: at(20), expires: at(10), revoked_at: at(2) },
   { id: 'i4', code: '', hint: 'ZZ11', note: 'toji', status: 'expired', created: at(20), expires: at(3), revoked_at: null },

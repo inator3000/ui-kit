@@ -49,7 +49,7 @@ createApp({
     nav,
     search: [navSearchSource(nav)],
     searchNamespace: 'phone-bar',
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     persistSidebar: false,
     phoneTabs: tabs,
     phoneTabsMore: query.get('more') === '0' ? 'auto' : 'always',

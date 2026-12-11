@@ -23,8 +23,8 @@ afterEach(async () => {
   await settle()
 })
 
-const MISAKA = { id: 'u1', username: 'misaka', created: null, last_seen: null, is_admin: true, disabled: false }
-const REI = { id: 'u2', username: 'rei', created: null, last_seen: null, is_admin: false, disabled: false }
+const JORDAN = { id: 'u1', username: 'jordan', created: null, last_seen: null, is_admin: true, disabled: false }
+const SAM = { id: 'u2', username: 'sam', created: null, last_seen: null, is_admin: false, disabled: false }
 
 function serve(users) {
   const calls = []
@@ -59,20 +59,20 @@ function ownList(routes, expose) {
 const state = options => options.filter(option => option.type !== 'divider').map(option => [option.label, option.disabled ? option.reason ?? '' : null])
 
 test('an app\'s own users list gets the panel\'s row menu: every action is there; your own row\'s disable, delete and reset code are off with backend-kit\'s words', async () => {
-  const { routes } = serve([MISAKA, REI])
+  const { routes } = serve([JORDAN, SAM])
   let actions
   mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1', canDelete: true }); return () => null } })
   await settle()
 
   const OWN = 'That’s you: another admin can do this'
-  assert.deepEqual(state(actions.menu(MISAKA)), [
+  assert.deepEqual(state(actions.menu(JORDAN)), [
     ['Remove admin', null],
     ['Reset password', 'Your own password: change it under Account → Change password'],
     ['Disable', OWN],
     ['Delete', OWN],
   ])
-  assert.deepEqual(state(actions.menu(REI)), [['Make admin', null], ['Reset password', null], ['Disable', null], ['Delete', null]])
-  assert.deepEqual(state(actions.menu({ ...REI, disabled: true })), [
+  assert.deepEqual(state(actions.menu(SAM)), [['Make admin', null], ['Reset password', null], ['Disable', null], ['Delete', null]])
+  assert.deepEqual(state(actions.menu({ ...SAM, disabled: true })), [
     ['Make admin', 'Enable the account first'],
     ['Reset password', 'Enable the account first'],
     ['Enable', null],
@@ -81,23 +81,23 @@ test('an app\'s own users list gets the panel\'s row menu: every action is there
 })
 
 test('the row\'s own flags and reasons come first: the server\'s words over the kit\'s, a flag the server leaves on stays on', async () => {
-  const { routes } = serve([MISAKA, REI])
+  const { routes } = serve([JORDAN, SAM])
   let actions
   mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1' }); return () => null } })
   await settle()
 
   const last = 'The instance’s last admin: make another account an admin first'
-  assert.deepEqual(state(actions.menu({ ...MISAKA, can_change_admin: false, can_disable: false, can_reset_password: false, reasons: { change_admin: last, disable: last, reset_password: 'Not yours to reset' } })), [
+  assert.deepEqual(state(actions.menu({ ...JORDAN, can_change_admin: false, can_disable: false, can_reset_password: false, reasons: { change_admin: last, disable: last, reset_password: 'Not yours to reset' } })), [
     ['Remove admin', last],
     ['Reset password', 'Not yours to reset'],
     ['Disable', last],
   ])
-  assert.deepEqual(state(actions.menu({ ...REI, can_disable: false })), [['Make admin', null], ['Reset password', null], ['Disable', 'Not allowed']])
+  assert.deepEqual(state(actions.menu({ ...SAM, can_disable: false })), [['Make admin', null], ['Reset password', null], ['Disable', 'Not allowed']])
   // A disabled account: the server's flag decides; the kit's "Enable the account first" is only for a row without one.
-  assert.deepEqual(state(actions.menu({ ...REI, disabled: true, can_change_admin: true, can_reset_password: true, can_disable: true })), [['Make admin', null], ['Reset password', null], ['Enable', null]])
-  assert.deepEqual(state(actions.menu({ ...REI, disabled: true })), [['Make admin', 'Enable the account first'], ['Reset password', 'Enable the account first'], ['Enable', null]])
+  assert.deepEqual(state(actions.menu({ ...SAM, disabled: true, can_change_admin: true, can_reset_password: true, can_disable: true })), [['Make admin', null], ['Reset password', null], ['Enable', null]])
+  assert.deepEqual(state(actions.menu({ ...SAM, disabled: true })), [['Make admin', 'Enable the account first'], ['Reset password', 'Enable the account first'], ['Enable', null]])
   // Your own row stays guarded even when an older server leaves its flags on.
-  assert.deepEqual(state(actions.menu({ ...MISAKA, can_change_admin: true, can_reset_password: true, can_disable: true })), [
+  assert.deepEqual(state(actions.menu({ ...JORDAN, can_change_admin: true, can_reset_password: true, can_disable: true })), [
     ['Remove admin', null],
     ['Reset password', 'Your own password: change it under Account → Change password'],
     ['Disable', 'That’s you: another admin can do this'],
@@ -105,20 +105,20 @@ test('the row\'s own flags and reasons come first: the server\'s words over the 
 })
 
 test('your own row\'s disable and delete chosen anyway (an app\'s own list) ask nothing and say why', async () => {
-  const { routes, calls } = serve([MISAKA, REI])
+  const { routes, calls } = serve([JORDAN, SAM])
   let actions
   mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1', canDelete: true }); return () => null } })
   await settle()
-  await actions.act('disable', MISAKA)
-  await actions.act('delete', MISAKA)
+  await actions.act('disable', JORDAN)
+  await actions.act('delete', JORDAN)
   await settle()
   assert.deepEqual(calls, [])
   assert.deepEqual(v2.toasts.map(toast => toast.text), ['That’s you: another admin can do this', 'That’s you: another admin can do this'])
 })
 
 test('a chosen action runs over the routes, asks first where the panel asks, and the list hears of it', async () => {
-  const { routes, calls } = serve([MISAKA, REI])
-  const rows = reactive([{ ...MISAKA }, { ...REI }])
+  const { routes, calls } = serve([JORDAN, SAM])
+  const rows = reactive([{ ...JORDAN }, { ...SAM }])
   const heard = []
   const asked = []
   const confirm = window.confirm
@@ -135,23 +135,23 @@ test('a chosen action runs over the routes, asks first where the panel asks, and
 
   assert.deepEqual(calls, [['disable', 'u2'], ['remove', 'u2']])
   assert.equal(asked.length, 2)
-  assert.match(asked[0], /Disable rei\?/)
-  assert.match(asked[1], /Delete rei\?/)
+  assert.match(asked[0], /Disable sam\?/)
+  assert.match(asked[1], /Delete sam\?/)
   assert.deepEqual(heard, [['changed', 'u2', true], ['removed', 'u2']])
 })
 
 test('a reset code from the app\'s list is shown once, as a link to the reset page and bare', async () => {
-  const { routes, calls } = serve([MISAKA, REI])
+  const { routes, calls } = serve([JORDAN, SAM])
   let actions
   mounted = mount(ownList(routes, one => { actions = one }))
   await settle()
   assert.equal(document.querySelector('[data-reset-code]'), null, 'nothing before a reset')
 
-  await actions.act('reset', REI)
+  await actions.act('reset', SAM)
   await settle()
 
   assert.deepEqual(calls, [['passwordReset', 'u2']])
-  assert.match(document.body.textContent, /Password reset for rei/)
+  assert.match(document.body.textContent, /Password reset for sam/)
   assert.equal(document.querySelector('[data-reset-link]')?.textContent, 'https://thing.example/reset-password?code=once-only')
   assert.equal(document.querySelector('[data-reset-code]')?.textContent, 'once-only')
   actions.reset.value = null
@@ -160,16 +160,16 @@ test('a reset code from the app\'s list is shown once, as a link to the reset pa
 })
 
 test('a reset code is never asked for on your own account: it points to Account → Change password', async () => {
-  const { routes, calls } = serve([MISAKA, REI])
+  const { routes, calls } = serve([JORDAN, SAM])
   let actions
   mounted = mount({ setup() { actions = useAdminUserActions({ routes, currentUserId: 'u1' }); return () => null } })
   await settle()
   // A stale menu, or an app that draws its own: the action itself refuses.
-  await actions.act('reset', MISAKA)
+  await actions.act('reset', JORDAN)
   await settle()
 
   assert.deepEqual(calls, [])
   assert.equal(actions.reset.value, null)
-  await actions.act('reset', REI)
+  await actions.act('reset', SAM)
   assert.deepEqual(calls, [['passwordReset', 'u2']])
 })

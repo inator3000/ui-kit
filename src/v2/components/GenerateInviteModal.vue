@@ -3,7 +3,7 @@
     <form :id="formId" novalidate @submit.prevent="submit">
       <FormStack>
         <Field label="For" optional>
-          <TextInput v-model="note" placeholder="e.g. asuka" :maxlength="128" :disabled="loading" name="invite-note" />
+          <TextInput v-model="note" placeholder="e.g. casey" :maxlength="128" :disabled="loading" name="invite-note" />
           <span class="ik-credential-form__help">just a note for yourself — the recipient picks their own username on signup.</span>
         </Field>
 

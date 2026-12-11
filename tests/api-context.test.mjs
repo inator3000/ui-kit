@@ -86,7 +86,7 @@ test('a successful browser refresh continues to the authenticated user probe', a
         })
       }
       if (input.endsWith('/auth/me')) {
-        return new Response(JSON.stringify({ id: '7', username: 'misaka', is_admin: true }), {
+        return new Response(JSON.stringify({ id: '7', username: 'jordan', is_admin: true }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         })
@@ -98,7 +98,7 @@ test('a successful browser refresh continues to the authenticated user probe', a
   assert.equal(await context.transport.restoreSession(), true)
   const user = await context.transport.get('/auth/me')
 
-  assert.equal(user.username, 'misaka')
+  assert.equal(user.username, 'jordan')
   assert.deepEqual(requests.map(request => request.input), [
     '/api/auth/refresh',
     '/api/auth/me',

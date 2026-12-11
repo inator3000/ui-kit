@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// A v2 DataTable wider than its box (thinginator's Things table, Misaka:
+// A v2 DataTable wider than its box (thinginator's Things table:
 // "desktop and phone 390: the same table, scrolls sideways, the name held"):
 // it scrolls inside its Card, never the page, and its first column stays at
 // the left edge as it does; the ColumnPicker's panel fits a phone's screen.
@@ -59,7 +59,7 @@ test('on a phone the Columns panel stays inside the screen and reaches its far e
   assert.equal(await phone.locator('.ik-column-picker__panel').evaluate(el => el.matches(':popover-open')), false)
 })
 
-// Rei #236: a table that fits its box is no extra Tab stop in front of its
+// A table that fits its box is no extra Tab stop in front of its
 // header buttons; one that scrolls is, so the keyboard reaches its hidden columns.
 test('the table region is a Tab stop only while it scrolls sideways', { skip }, async () => {
   const card = desktop.locator('#card')
@@ -93,7 +93,7 @@ test('every sorted header shows its arrow: the first sort full, each later one f
   assert.equal(place.opacity, 0, 'an unsorted header shows none')
 })
 
-// thinginator3000 (Misaka 2026-11-20): a column in the Columns panel moved
+// thinginator3000: a column in the Columns panel moved
 // one place a press of ↑ or ↓; across eight it took seven. Each shown
 // column has a grip (⋮⋮) a mouse or a finger drags it by, the arrows
 // staying the keyboard's way.

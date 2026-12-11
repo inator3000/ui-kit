@@ -3,7 +3,7 @@ import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 import { contrast } from './support/contrast.mjs'
 
-// DateCalendar's days, in a dark and in a light theme (Misaka 2026-11-25):
+// DateCalendar's days, in a dark and in a light theme:
 // - the days of the months either side are the month's day colour at about
 //   40%, still readable (2:1 or more on the surface) but clearly weaker;
 // - hover, keyboard focus, today and picked look different from each other

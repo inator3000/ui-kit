@@ -1,6 +1,6 @@
 // The screens of v2-settings-groups-page.mjs: the kit's pages over pretend
 // routes, and the application's own Devices page. General has the
-// application's "Default currency" row in its `#rows`; Members has rei,
+// application's "Default currency" row in its `#rows`; Members has sam,
 // whose `can_remove` is false with its reason; `window.calls` is what the
 // routes were asked.
 import { h } from 'vue'
@@ -11,10 +11,10 @@ window.calls = calls
 const day = 86_400_000
 const at = days => new Date(Date.now() - days * day).toISOString()
 const members = [
-  { id: 'm1', username: 'misaka', role: 'owner', joined: at(400), last_seen: at(0), you: true, can_remove: false, reasons: { remove: 'That’s you: leave from General' } },
-  { id: 'm2', username: 'rei', role: 'owner', joined: at(300), last_seen: at(2), can_remove: false, can_change_role: false, reasons: { remove: 'The last other owner stays', change_role: 'Only rei can step down' } },
+  { id: 'm1', username: 'jordan', role: 'owner', joined: at(400), last_seen: at(0), you: true, can_remove: false, reasons: { remove: 'That’s you: leave from General' } },
+  { id: 'm2', username: 'sam', role: 'owner', joined: at(300), last_seen: at(2), can_remove: false, can_change_role: false, reasons: { remove: 'The last other owner stays', change_role: 'Only sam can step down' } },
   { id: 'm3', username: 'shinji', role: 'viewer', joined: at(20), last_seen: null },
-  { id: 'm4', username: 'asuka', role: 'editor', joined: at(60), last_seen: at(5) },
+  { id: 'm4', username: 'casey', role: 'editor', joined: at(60), last_seen: at(5) },
   { id: 'm5', username: 'kaworu', role: 'viewer', joined: at(90), last_seen: at(40) },
 ]
 // Office's people are others; `window.memberDelay[workspace]` holds a
@@ -45,25 +45,25 @@ const memberRoutesFor = (workspace) => {
   }
   return routesByWorkspace.get(workspace)
 }
-// Users: the server refuses to disable rei (`409`, its message), shinji goes.
-// misaka (you) comes with backend-kit 2.3.0's flags and reasons for one's own
+// Users: the server refuses to disable sam (`409`, its message), shinji goes.
+// jordan (you) comes with backend-kit 2.3.0's flags and reasons for one's own
 // row; kaworu is disabled and comes without flags (an older backend).
 const OWN = 'That’s you: another admin can do this'
 const userRoutes = {
   users: async () => [
     {
-      id: 'u1', username: 'misaka', created: at(900), last_seen: at(0), is_admin: true, disabled: false,
+      id: 'u1', username: 'jordan', created: at(900), last_seen: at(0), is_admin: true, disabled: false,
       can_disable: false, can_delete: false, can_change_admin: false, can_reset_password: false,
       reasons: { disable: OWN, delete: OWN, change_admin: OWN, reset_password: 'Your own password: change it under Account → Change password' },
     },
-    { id: 'u2', username: 'rei', created: at(600), last_seen: at(1), is_admin: false, disabled: false },
+    { id: 'u2', username: 'sam', created: at(600), last_seen: at(1), is_admin: false, disabled: false },
     { id: 'u3', username: 'shinji', created: at(300), last_seen: at(4), is_admin: false, disabled: false },
     { id: 'u4', username: 'kaworu', created: at(200), last_seen: at(90), is_admin: false, disabled: true },
   ],
   setAdmin: async user => user,
   disable: async (user) => {
     calls.push(['disable', user.id])
-    if (user.id === 'u2') throw Object.assign(new Error('rei owns data here'), { status: 409 })
+    if (user.id === 'u2') throw Object.assign(new Error('sam owns data here'), { status: 409 })
     return { ...user, disabled: true }
   },
   enable: async user => user,
@@ -83,7 +83,7 @@ const tokenManager = useTokenManager({
 })
 const removeToken = async (token) => { calls.push(['removeToken', token.id]); tokens.splice(tokens.findIndex(one => one.id === token.id), 1) }
 const invites = [
-  { id: 'i1', code: '', hint: 'M2QD', note: 'rei', status: 'unused', created: at(1), expires: at(-6) },
+  { id: 'i1', code: '', hint: 'M2QD', note: 'sam', status: 'unused', created: at(1), expires: at(-6) },
   { id: 'i2', code: '', hint: 'K7Q2', note: '', status: 'expired', created: at(20), expires: at(3) },
   { id: 'i3', code: '', hint: 'HX9A', note: 'shinji', status: 'redeemed', created: at(40), expires: at(30), redeemed_as: 'shinji', redeemed_at: at(35) },
 ]
@@ -98,7 +98,7 @@ export function pages(section, state) {
   if (section === 'tokens') return h(SettingsTokensPage, { manager: tokenManager, remove: removeToken })
   if (section === 'invites') return h(SettingsInvitesPage, { manager: inviteManager, codePrefix: 'THING' })
   if (section === 'devices') return [h(SettingsGroup, { title: 'Devices', description: `What is plugged in at ${name}.` }), h('p', { id: 'devices' }, 'The workspace’s devices.')]
-  if (section === 'account') return h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' } })
+  if (section === 'account') return h(SettingsAccountPage, { user: { name: 'jordan', email: 'jordan@example.test' } })
   if (section === 'general') {
     return h(SettingsGeneralPage, { workspace: { id: state.workspace, name }, rename: async name => calls.push(['rename', name]), remove: state.removable ? async () => calls.push(['remove']) : undefined, canRename: state.canRename !== false, reasons: { rename: 'The workspace’s owners change it.' } }, {
       rows: () => h(SettingsRow, { label: 'Default currency', description: `The application’s own row for ${name}.` }, () => h('span', { id: 'currency' }, 'EUR')),

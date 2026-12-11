@@ -122,7 +122,7 @@ const App = {
       searchNamespace: 'fixture',
       activeWorkspace: workspace.value,
       workspaces: [{ id: 'w1', name: 'Home' }, { id: 'w2', name: 'Work' }],
-      account: { name: 'misaka' },
+      account: { name: 'jordan' },
     }, { default: () => h(RouterView), public: () => h('p', 'signed out') })
   },
 }

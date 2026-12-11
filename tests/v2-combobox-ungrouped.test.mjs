@@ -62,7 +62,7 @@ test('ungrouped options first, then groups: no line before the first heading', a
   assert.deepEqual(list(), ['Something else', '# Ingredients', 'Salt', '# Steps', 'Boil', 'Bake'])
 })
 
-test('creatable: what is typed after a group is under no heading either (Rei r1 on #432)', async () => {
+test('creatable: what is typed after a group is under no heading either', async () => {
   mounted = mount({ render: () => h(ComboBox, { modelValue: null, options: options.slice(0, 3), creatable: true, 'aria-label': 'Change' }) })
   await settle()
   press()

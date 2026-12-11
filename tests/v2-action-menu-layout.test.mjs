@@ -150,7 +150,7 @@ test('the keyboard: ArrowDown opens with the first item focused, Escape closes a
   assert.equal((await active()).text, 'Export', 'and focus moved on past the button, to the next control on the page')
 })
 
-// Rei's r1: a ConfirmDialog opened in a choice's `onSelect` records the
+// A ConfirmDialog opened in a choice's `onSelect` records the
 // focused element as its opener and returns focus there when it closes.
 // That must be the button, in the popover and in the sheet alike: the
 // sheet's own `close()` came after its leave transition, after the

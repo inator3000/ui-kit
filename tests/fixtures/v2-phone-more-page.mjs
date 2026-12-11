@@ -77,7 +77,7 @@ createApp({
       menuItem('Sign out', '__logout', navIcons.logout),
     ],
     workspaceNav: query.get('manage') === '0' ? [] : [menuItem('Manage workspaces', '/settings/workspaces', navIcons.workspaces)],
-    account: withAccount ? { name: 'misaka' } : undefined,
+    account: withAccount ? { name: 'jordan' } : undefined,
     workspaces: withAccount ? workspaces : [],
     activeWorkspace: state.active,
     persistSidebar: false,

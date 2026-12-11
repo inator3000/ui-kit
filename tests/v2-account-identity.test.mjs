@@ -35,16 +35,16 @@ function spoken(node) {
 }
 
 test('active: the avatar with the initials, the name, "you" for your own, no state chip', async () => {
-  const root = await identity({ name: 'misaka', you: true })
-  assert.equal(root.querySelector('.ik-avatar__initials')?.textContent, 'MI')
-  assert.match(root.textContent, /misaka\s*you/)
+  const root = await identity({ name: 'jordan', you: true })
+  assert.equal(root.querySelector('.ik-avatar__initials')?.textContent, 'JO')
+  assert.match(root.textContent, /jordan\s*you/)
   assert.deepEqual(chips(root), [])
 })
 
 test('the avatar is hidden from a screen reader: the name is said once', async () => {
-  const root = await identity({ name: 'rei' })
+  const root = await identity({ name: 'sam' })
   assert.ok(root.querySelector('.ik-avatar'), 'the avatar is drawn')
-  assert.equal(spoken(root).replace(/\s+/g, ' ').trim(), 'rei')
+  assert.equal(spoken(root).replace(/\s+/g, ' ').trim(), 'sam')
 })
 
 test('disabled: a Disabled chip after the name, the avatar still there', async () => {
@@ -86,7 +86,7 @@ test('the labels are the page\'s words', async () => {
 })
 
 test('a sub-line under the name; avatar: false leaves the avatar out', async () => {
-  const root = await identity({ name: 'asuka', sub: 'Editor · joined 4 d ago', avatar: false })
+  const root = await identity({ name: 'casey', sub: 'Editor · joined 4 d ago', avatar: false })
   assert.equal(root.querySelector('.ik-avatar'), null)
-  assert.match(root.textContent, /asuka\s*Editor · joined 4 d ago/)
+  assert.match(root.textContent, /casey\s*Editor · joined 4 d ago/)
 })

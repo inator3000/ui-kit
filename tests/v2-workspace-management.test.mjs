@@ -112,7 +112,7 @@ test("the workspace routes name their workspace in the path, escaped, and send n
 
 test("the members page's routes map the server's members, flags and reasons", async () => {
   const member = {
-    user_id: 'u1', username: 'rei', role: 'editor', joined_at: '2026-11-01T00:00:00Z', last_seen: null,
+    user_id: 'u1', username: 'sam', role: 'editor', joined_at: '2026-11-01T00:00:00Z', last_seen: null,
     avatar: null, you: false, personal_owner: false, can_remove: false, can_change_role: true,
     reasons: { remove: 'Only owners remove members', change_role: null },
   }
@@ -125,7 +125,7 @@ test("the members page's routes map the server's members, flags and reasons", as
 
   const [one] = await routes.members()
   assert.deepEqual(one, {
-    id: 'u1', username: 'rei', role: 'editor', joined: '2026-11-01T00:00:00Z', last_seen: null, avatar: null,
+    id: 'u1', username: 'sam', role: 'editor', joined: '2026-11-01T00:00:00Z', last_seen: null, avatar: null,
     you: false, can_remove: false, can_change_role: true, reasons: { remove: 'Only owners remove members' },
   })
   assert.equal((await routes.setRole(one, 'viewer')).role, 'viewer')
@@ -334,7 +334,7 @@ function joining({ preview, accept, workspaces = [], refresh, switchTo }) {
   return { calls, closed }
 }
 
-const PREVIEW = { workspace_name: 'Lab', role: 'editor', invited_by: 'misaka', expires_at: '2026-12-04T10:00:00Z', already_member: false }
+const PREVIEW = { workspace_name: 'Lab', role: 'editor', invited_by: 'jordan', expires_at: '2026-12-04T10:00:00Z', already_member: false }
 
 test('Join: Accept joins, reads the workspaces again and switches to the new one', async () => {
   const { calls, closed } = joining({
@@ -343,7 +343,7 @@ test('Join: Accept joins, reads the workspaces again and switches to the new one
     refresh: known => { known.value = [{ id: 'w5', name: 'Lab' }] },
   })
   await settle()
-  assert.match(dialog().textContent, /misaka invited you to Lab/)
+  assert.match(dialog().textContent, /jordan invited you to Lab/)
 
   button('Accept').click()
   await settle()

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A strip of a service's credentials, each a label and a value copied with
-// one press (`CredentialBarItem`s in the default slot): "Login: misaka
+// one press (`CredentialBarItem`s in the default slot): "Login: jordan
 // Password: ****". The items wrap as a row; `#trailing` (a status, a link)
 // ends the row, after `trailingLabel` when given, which stays beside it. A
 // named group (`ariaLabel`, "Credentials"). The root's `CredentialBar`, the

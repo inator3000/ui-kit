@@ -263,7 +263,7 @@ async function revokeOne(row: Row) {
   if (result.status !== 'applied' && props.manager.revokeError.value) toast.error(props.manager.revokeError.value)
   return result.status === 'applied'
 }
-// An invite in a question: by its note ("invite for rei"), else by its masked code.
+// An invite in a question: by its note ("invite for sam"), else by its masked code.
 const named = (invite: InviteListItem) => (invite.note ? `invite for ${invite.note}` : `invite ${maskedOf(invite)}`)
 async function drop(row: Row, how: 'revoke' | 'delete') {
   const ok = await confirm(how === 'revoke'

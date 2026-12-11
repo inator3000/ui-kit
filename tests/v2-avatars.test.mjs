@@ -173,7 +173,7 @@ test("a person's picture is round even where a rounded frame is asked", async ()
 test("Settings → Account: the user's picture beside the name is round", async () => {
   const transport = api()
   withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
-    user: { name: 'misaka' },
+    user: { name: 'jordan' },
     avatar: useAvatarUpload({ api: transport }),
     avatarUrl: '/api/avatars/u1/abcdef0123456789',
   }))
@@ -209,7 +209,7 @@ test('Settings → Account: the avatar opens a menu; Upload photo crops the chos
   const changed = []
   const upload = useAvatarUpload({ api: transport })
   withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
-    user: { name: 'misaka' },
+    user: { name: 'jordan' },
     avatar: upload,
     avatarUrl: null,
     onAvatarChanged: url => changed.push(url),
@@ -239,7 +239,7 @@ test('Settings → Account: the avatar opens a menu; Upload photo crops the chos
 })
 
 test('Settings → Account: Upload photo opens the file picker', async () => {
-  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka' }, avatar: useAvatarUpload({ api: api() }) }))
+  withImages(null, () => h(SettingsAccountPage, { user: { name: 'jordan' }, avatar: useAvatarUpload({ api: api() }) }))
   await settle()
   let opened = 0
   document.querySelector('input[type="file"]').addEventListener('click', event => { opened++; event.preventDefault() })
@@ -249,7 +249,7 @@ test('Settings → Account: Upload photo opens the file picker', async () => {
 
 test('Settings → Account: a file of another type is refused beside the avatar, no dialog', async () => {
   const transport = api()
-  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' }, avatar: useAvatarUpload({ api: transport }) }))
+  withImages(null, () => h(SettingsAccountPage, { user: { name: 'jordan', email: 'jordan@example.test' }, avatar: useAvatarUpload({ api: transport }) }))
   await settle()
   choose(photo('image/svg+xml'))
   await settle()
@@ -269,7 +269,7 @@ function answerConfirm(answer) {
 
 function accountWithPicture(transport, changed, props = {}) {
   withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
-    user: { name: 'misaka', email: 'misaka@example.test' },
+    user: { name: 'jordan', email: 'jordan@example.test' },
     avatar: useAvatarUpload({ api: transport }),
     avatarUrl: '/api/avatars/u1/abcdef0123456789',
     onAvatarChanged: url => changed.push(url),
@@ -378,7 +378,7 @@ test('Settings → Account: after an upload or a removal, what the application s
   const transport = api()
   const state = reactive({ url: '/api/avatars/u1/abcdef0123456789', source: 'sso' })
   withImages(createAuthedImages(transport), () => h(SettingsAccountPage, {
-    user: { name: 'misaka', email: 'misaka@example.test' },
+    user: { name: 'jordan', email: 'jordan@example.test' },
     avatar: useAvatarUpload({ api: transport }),
     avatarUrl: state.url,
     avatarSource: state.source,
@@ -412,20 +412,20 @@ test('Settings → Account: after an upload or a removal, what the application s
 })
 
 test('Settings → Account without `avatar` offers no upload, as before', async () => {
-  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka' }, avatarUrl: '/api/avatars/u1/abcdef0123456789', avatarSource: 'sso', avatarSsoLabel: 'Authentik' }))
+  withImages(null, () => h(SettingsAccountPage, { user: { name: 'jordan' }, avatarUrl: '/api/avatars/u1/abcdef0123456789', avatarSource: 'sso', avatarSsoLabel: 'Authentik' }))
   await settle()
   assert.equal(photoButton(), null)
   assert.equal(button('Upload picture'), undefined)
 })
 
 test('Settings → Account without a picture shows the initials', async () => {
-  withImages(null, () => h(SettingsAccountPage, { user: { name: 'misaka' } }))
+  withImages(null, () => h(SettingsAccountPage, { user: { name: 'jordan' } }))
   await settle()
-  assert.equal(document.querySelector('.ik-avatar__initials').textContent, 'MI')
+  assert.equal(document.querySelector('.ik-avatar__initials').textContent, 'JO')
 })
 
 const MEMBERS = [
-  { id: 'u1', username: 'misaka', role: 'owner', joined: null, last_seen: null, you: true, avatar: '/api/avatars/u1/abcdef0123456789' },
+  { id: 'u1', username: 'jordan', role: 'owner', joined: null, last_seen: null, you: true, avatar: '/api/avatars/u1/abcdef0123456789' },
   { id: 'u2', username: 'kuroko', role: 'editor', joined: null, last_seen: null, avatar: null },
 ]
 
@@ -436,7 +436,7 @@ test('Members: with `avatars` each name has its picture or its initials; without
   await settle()
   const rows = [...document.querySelectorAll('.ik-settings-people-table__name')]
   const byName = Object.fromEntries(rows.map(row => [row.querySelector('.ik-account-identity__name').textContent, row]))
-  assert.equal(byName.misaka.querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
+  assert.equal(byName.jordan.querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
   assert.equal(byName.kuroko.querySelector('.ik-avatar__initials').textContent, 'KU')
   mounted.unmount()
   withImages(null, () => h(SettingsMembersPage, { routes, workspaceName: 'Home' }))
@@ -451,7 +451,7 @@ test('Users: every account has its avatar; a disabled one says Disabled beside i
   const transport = api()
   const routes = {
     users: async () => [
-      { id: 'u1', username: 'misaka', created: null, last_seen: null, is_admin: true, disabled: false, avatar: '/api/avatars/u1/abcdef0123456789' },
+      { id: 'u1', username: 'jordan', created: null, last_seen: null, is_admin: true, disabled: false, avatar: '/api/avatars/u1/abcdef0123456789' },
       { id: 'u2', username: 'kuroko', created: null, last_seen: null, is_admin: false, disabled: true },
     ],
     setAdmin: async u => u, disable: async u => u, enable: async u => u, passwordReset: async () => ({ code: 'c', expires: '' }), remove: async () => {},
@@ -464,33 +464,33 @@ test('Users: every account has its avatar; a disabled one says Disabled beside i
   await settle()
   const rows = [...document.querySelectorAll('.ik-settings-people-table__name')]
   const byName = Object.fromEntries(rows.map(row => [row.querySelector('.ik-account-identity__name').textContent, row]))
-  assert.deepEqual(Object.keys(byName).sort(), ['kuroko', 'misaka'])
-  assert.equal(byName.misaka.querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
-  assert.match(byName.misaka.textContent, /misaka\s*you/)
+  assert.deepEqual(Object.keys(byName).sort(), ['jordan', 'kuroko'])
+  assert.equal(byName.jordan.querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
+  assert.match(byName.jordan.textContent, /jordan\s*you/)
   assert.equal(byName.kuroko.querySelector('.ik-avatar__initials').textContent, 'KU')
   assert.deepEqual([...byName.kuroko.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim()), ['Disabled'])
-  assert.deepEqual([...byName.misaka.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim()), [])
+  assert.deepEqual([...byName.jordan.querySelectorAll('.ik-chip')].map(chip => chip.textContent.trim()), [])
 })
 
 test("until the account's picture has loaded the shell shows its own brand initial, not two letters", async () => {
   const never = { request: () => new Promise(() => {}) }
-  withImages(createAuthedImages(never), () => h(AppAccount, { account: { name: 'misaka', avatar: '/api/avatars/u1/abcdef0123456789' } }), provideForSource)
+  withImages(createAuthedImages(never), () => h(AppAccount, { account: { name: 'jordan', avatar: '/api/avatars/u1/abcdef0123456789' } }), provideForSource)
   await settle()
   const initials = [...document.querySelectorAll('.ik-app-account__avatar .ik-avatar__initials')].map(one => one.textContent)
   assert.ok(initials.length >= 1)
-  assert.ok(initials.every(text => text === 'M'), initials.join(','))
+  assert.ok(initials.every(text => text === 'J'), initials.join(','))
 })
 
 test("the account menu shows the user's picture instead of the initial", async () => {
   const transport = api()
-  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'misaka', avatar: '/api/avatars/u1/abcdef0123456789' } }), provideForSource)
+  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'jordan', avatar: '/api/avatars/u1/abcdef0123456789' } }), provideForSource)
   await settle()
   const pictures = [...document.querySelectorAll('.ik-app-account__avatar .ik-avatar img')]
   assert.ok(pictures.length >= 1, 'in the block (no workspace) and the menu header')
   assert.ok(pictures.every(img => img.getAttribute('src').startsWith('blob:')))
   mounted.unmount()
-  withImages(null, () => h(AppAccount, { account: { name: 'misaka' } }), provideForSource)
+  withImages(null, () => h(AppAccount, { account: { name: 'jordan' } }), provideForSource)
   await settle()
   assert.equal(document.querySelector('.ik-app-account__avatar .ik-avatar'), null)
-  assert.equal(document.querySelector('.ik-app-account__avatar').textContent.trim(), 'M')
+  assert.equal(document.querySelector('.ik-app-account__avatar').textContent.trim(), 'J')
 })

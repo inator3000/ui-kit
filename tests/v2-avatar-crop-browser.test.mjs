@@ -5,11 +5,11 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // The v2 AvatarCropDialog in a browser (fixtures/v2-avatar-crop-page.mjs).
 // The square moves with the arrows and grows and shrinks with + and −,
 // also after the mouse has been on the picture: a press there kept the
-// square from taking the focus back, and the keys did nothing (Misaka on
+// square from taking the focus back, and the keys did nothing (on
 // thinginator). Nothing about the keys is written under the picture; a
 // screen reader hears them in the square's name. The previews show the
 // picture at full brightness, the dimming only round the square: it once
-// spread over the whole dialog body (Misaka: "the preview looks dimmed").
+// spread over the whole dialog body ("the preview looks dimmed").
 // The dimming darkens without a tint: it was a warm brown. Every preview is
 // round, as a person's picture is everywhere.
 after(closeBrowser)

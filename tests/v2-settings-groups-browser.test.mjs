@@ -218,8 +218,8 @@ test('desktop: Users\' Disable N reports what went: a refused row stays picked, 
     return read
   }
   try {
-    assert.deepEqual(await disable(['u2', 'u3']), { success: ['1 of 2 disabled'], picked: ['u2'] }, 'shinji went; rei, refused, stays picked')
-    assert.deepEqual(await disable([]), { success: [], picked: ['u2'] }, 'every row refused: no success, rei still picked')
+    assert.deepEqual(await disable(['u2', 'u3']), { success: ['1 of 2 disabled'], picked: ['u2'] }, 'shinji went; sam, refused, stays picked')
+    assert.deepEqual(await disable([]), { success: [], picked: ['u2'] }, 'every row refused: no success, sam still picked')
   } finally {
     await page.close()
   }
@@ -244,22 +244,22 @@ test('desktop: Users: All / Admins / Disabled with counts that follow the search
   await page.click('dialog[open] .ik-segments__option:has-text("Disabled")')
   await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
   const disabled = await rowIds(page)
-  await page.fill('dialog[open] .ik-settings-list__search input', 'i')
+  await page.fill('dialog[open] .ik-settings-list__search input', 'a')
   await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
   const searched = await segments(page)
   await page.close()
   assert.deepEqual(counts, ['All, 4', 'Admins, 1', 'Disabled, 1'])
   assert.deepEqual([...all].sort(), ['u1', 'u2', 'u3', 'u4'], 'All is the first filter and shows everyone')
   assert.deepEqual(rows, {
-    u1: { avatar: 'MI', chips: [], role: 'Admin' },
-    u2: { avatar: 'RE', chips: [], role: 'User' },
+    u1: { avatar: 'JO', chips: [], role: 'Admin' },
+    u2: { avatar: 'SA', chips: [], role: 'User' },
     u3: { avatar: 'SH', chips: [], role: 'User' },
     u4: { avatar: 'KA', chips: ['Disabled'], role: 'User' },
   })
   assert.deepEqual(headers, ['Name', 'Role', 'Joined', 'Last seen', 'Actions'], 'Members\' columns')
   assert.deepEqual(admins, ['u1'])
   assert.deepEqual(disabled, ['u4'])
-  assert.deepEqual(searched, ['All, 3', 'Admins, 1', 'Disabled, 0'], 'misaka, rei, shinji')
+  assert.deepEqual(searched, ['All, 3', 'Admins, 1', 'Disabled, 1'], 'jordan, sam, kaworu')
 })
 
 // A row's ⋮ holds every action, as Members' does: one that cannot be done
@@ -349,7 +349,7 @@ test('desktop: Members: All / Owners / Editors / Viewers, backend-kit\'s workspa
   await page.close()
   assert.deepEqual(counts, ['All, 5', 'Owners, 2', 'Editors, 1', 'Viewers, 2'])
   assert.deepEqual(chips, { m1: 'Owner', m2: 'Owner', m3: 'Viewer', m4: 'Editor', m5: 'Viewer' })
-  assert.deepEqual(searched, ['All, 3', 'Owners, 1', 'Editors, 1', 'Viewers, 1'], 'misaka, asuka, kaworu')
+  assert.deepEqual(searched, ['All, 4', 'Owners, 2', 'Editors, 1', 'Viewers, 1'], 'jordan, casey, sam, kaworu')
   assert.deepEqual(viewers, ['m5'])
   assert.deepEqual(offered, ['Owner', 'Editor', 'Viewer'])
 })
@@ -465,7 +465,7 @@ test('desktop: Invites: Active / Expired / Used / All with counts; a used one ca
   assert.equal(label, 'Remove 2')
 })
 
-// A single row's question names the row, as Members' does ("Remove rei from
+// A single row's question names the row, as Members' does ("Remove sam from
 // Office?"): a token by its name, an invite by its note, else by its masked
 // code. "Revoke this token?" over a list of a hundred did not say which.
 test('desktop: a single row\'s confirm names it — a token by its name, an invite by its note or else its masked code', { skip }, async () => {
@@ -490,7 +490,7 @@ test('desktop: a single row\'s confirm names it — a token by its name, an invi
   const calls = await page.evaluate(() => [...window.calls])
   await page.close()
   assert.equal(token, 'Revoke backup server?')
-  assert.equal(noted, 'Revoke invite for rei?')
+  assert.equal(noted, 'Revoke invite for sam?')
   assert.equal(bare, 'Delete invite THING-••••-••••-K7Q2?')
   assert.deepEqual(calls, [], 'Escape sends nothing')
 })
@@ -623,7 +623,7 @@ test('desktop: the sidebar\'s account block cuts a long workspace name and its m
   await page.close()
   assert.deepEqual(menu, { panelScrolls: false, listScrolls: false, inside: true })
   assert.deepEqual(block, { cut: true, text: LONG, ellipsis: 'ellipsis' })
-  assert.equal(title, `${LONG} · misaka`, 'the block says the whole name in its tooltip')
+  assert.equal(title, `${LONG} · jordan`, 'the block says the whole name in its tooltip')
   assert.deepEqual(row, { cut: true, text: LONG, ellipsis: 'ellipsis' })
 })
 

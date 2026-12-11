@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
-// A press shows on every Button look and tone (Misaka: "some have it, some
+// A press shows on every Button look and tone ("some have it, some
 // don't"): held down, the button's fill or frame is not what it is under the
 // pointer alone, and it sinks a little, unless motion is reduced; a round
 // button and a round ActionMenu ⋮ are round, fill and focus ring included.

@@ -264,7 +264,7 @@ test('on a phone: the Modal sheet with its title; phone="window" keeps the windo
   await page.close()
 })
 
-// Rei r1 on #435: every panel is a role="dialog", so a press in another
+// Every panel is a role="dialog", so a press in another
 // open panel never light-dismissed; only the top layer (an open modal
 // dialog, a popover) is exempt now.
 test('lightDismiss: a press in another open panel dismisses it', { skip }, async () => {

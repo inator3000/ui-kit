@@ -480,7 +480,7 @@ test('on a touch screen a finger hits each tool 44px square, each one only itsel
   await touch.close()
 })
 
-// A side with pages out of view shows a chevron (Misaka, 2026-11-18: on a
+// A side with pages out of view shows a chevron (on a
 // phone the cut last tab and the faint fade did not say there were more).
 const chevrons = (target = page) => target.evaluate(() => Object.fromEntries(['Previous pages', 'More pages'].map((label) => {
   const button = document.querySelector(`[aria-label="${label}"]`)
@@ -577,7 +577,7 @@ test('while a tab is dragged the chevrons step aside, and come back once it is d
 
 // The tablist reaches 3px past the strip at each end (room for a focus ring);
 // a chevron's backdrop covers that too, so no sliver of a tab's name shows
-// on the outer side of the chevron (Misaka, 2026-11-18: "› r" at the edge).
+// on the outer side of the chevron ("› r" at the edge).
 test('nothing of the tabs shows past a chevron at the edge of the strip', { skip }, async () => {
   await page.evaluate(() => window.reset())
   await settled(page, 0)

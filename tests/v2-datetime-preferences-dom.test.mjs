@@ -27,7 +27,7 @@ afterEach(async () => {
 const groupTitles = () => [...document.querySelectorAll('.ik-settings-group')].map(group => group.querySelector('h2, h3, [class*="title"]')?.textContent.trim())
 
 test('Settings → Account has a Preferences group, unless the application turns it off', async () => {
-  mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
+  mounted = mount(SettingsAccountPage, { user: { name: 'jordan' } })
   await settle()
   assert.ok(groupTitles().includes('Preferences'), groupTitles().join(', '))
   const rows = [...document.querySelectorAll('.ik-datetime-prefs .ik-settings-row')].map(row => row.textContent)
@@ -35,7 +35,7 @@ test('Settings → Account has a Preferences group, unless the application turns
   assert.ok(rows.some(text => text.includes('First day of the week')))
   assert.ok(rows.some(text => text.includes('Time zone')))
   mounted.unmount()
-  mounted = mount(SettingsAccountPage, { user: { name: 'misaka' }, preferences: false })
+  mounted = mount(SettingsAccountPage, { user: { name: 'jordan' }, preferences: false })
   await settle()
   assert.ok(!groupTitles().includes('Preferences'))
 })
@@ -46,14 +46,14 @@ test('Settings → Account has a Preferences group, unless the application turns
 test("an application's own preference rows sit in the Preferences group, after the kit's", async () => {
   const sound = () => h(SettingsRow, { label: 'Scanner sound', controlId: 'sound' }, () => h(Toggle, { id: 'sound' }))
   const preferenceGroups = () => [...document.querySelectorAll('.ik-settings-group')].filter(group => group.textContent.includes('Preferences'))
-  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'misaka' } }, { preferences: sound }) })
+  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'jordan' } }, { preferences: sound }) })
   await settle()
   assert.equal(groupTitles().filter(title => title === 'Preferences').length, 1, groupTitles().join(', '))
   const labels = [...document.querySelectorAll('.ik-datetime-prefs .ik-settings-row')].map(row => row.textContent)
   assert.ok(labels.at(-1).includes('Scanner sound'), labels.join(' | '))
   assert.ok(labels.some(text => text.includes('Time zone')))
   mounted.unmount()
-  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'misaka' }, preferences: false }, { preferences: sound }) })
+  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'jordan' }, preferences: false }, { preferences: sound }) })
   await settle()
   assert.equal(groupTitles().filter(title => title === 'Preferences').length, 1, groupTitles().join(', '))
   const group = preferenceGroups().at(-1)
@@ -67,7 +67,7 @@ test("a refused date or time save is told under the kit's rows, above the applic
   const account = { date_format: 'auto', clock: 'auto', week_start: 'auto', time_zone: null, detected_time_zone: 'UTC', detected_locale: 'en-US' }
   await connectAccountPreferences({ preferences: account, save: async () => { throw new Error('503') }, timeZone: 'UTC', locale: 'en-US' })
   const sound = () => h(SettingsRow, { label: 'Scanner sound', controlId: 'sound' }, () => h(Toggle, { id: 'sound' }))
-  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'misaka' } }, { preferences: sound }) })
+  mounted = mount({ render: () => h(SettingsAccountPage, { user: { name: 'jordan' } }, { preferences: sound }) })
   await settle()
   useDateTimePreferences().date.value = 'iso'
   await settle(); await settle()
@@ -82,14 +82,14 @@ test("a refused date or time save is told under the kit's rows, above the applic
 
 test('the Preferences group has no line under its heading, signed in or not; an application can still give one', async () => {
   const prefsDescription = () => document.querySelector('.ik-datetime-prefs .ik-settings-group__description')?.textContent.trim()
-  mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
+  mounted = mount(SettingsAccountPage, { user: { name: 'jordan' } })
   await settle()
   assert.equal(prefsDescription(), undefined)
   mounted.unmount()
   const account = { date_format: 'auto', clock: 'auto', week_start: 'auto', time_zone: null, detected_time_zone: 'UTC', detected_locale: 'en-US' }
   await connectAccountPreferences({ preferences: account, save: async patch => ({ ...account, ...patch }), timeZone: 'UTC', locale: 'en-US' })
   assert.equal(useDateTimePreferences().signedIn.value, true)
-  mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
+  mounted = mount(SettingsAccountPage, { user: { name: 'jordan' } })
   await settle()
   assert.equal(prefsDescription(), undefined)
   assert.ok(!document.querySelector('.ik-datetime-prefs').textContent.includes('How dates and times are written'))
@@ -128,7 +128,7 @@ test('on Auto a row\'s hint says what Auto is here and where it comes from', asy
 })
 
 test('picking a date format there changes how the page writes dates', async () => {
-  mounted = mount(SettingsAccountPage, { user: { name: 'misaka' } })
+  mounted = mount(SettingsAccountPage, { user: { name: 'jordan' } })
   await settle()
   const select = document.querySelector('.ik-datetime-prefs select')
   const iso = [...select.options].findIndex(option => /^\d{4}-\d{2}-\d{2}$/.test(option.textContent.trim()))

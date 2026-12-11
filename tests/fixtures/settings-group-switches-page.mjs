@@ -20,7 +20,7 @@ const on = ref(true)
 createApp({
   render: () => h('div', { style: 'max-width: 620px; margin: 0 auto; padding: 16px' }, [
     h(SettingsGroup, { title: 'Profile' }, () => [
-      h(SettingsRow, { label: 'misaka', id: 'row-plain' }),
+      h(SettingsRow, { label: 'jordan', id: 'row-plain' }),
       h(PushNotificationsRow, { push, test: true, id: 'row-push' }),
       h(SettingsRow, { label: 'Daily digest', description: 'Once a day.', controlId: 'digest', id: 'row-switch' }, () => h(Toggle, { id: 'digest', modelValue: on.value, 'onUpdate:modelValue': v => { on.value = v } })),
       h(InlineNotice, { tone: 'info', id: 'notice' }, () => 'Turn on notifications on this device to get the digest here.'),

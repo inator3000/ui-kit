@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openRoutedPage } from './support/browser.mjs'
 
-// healthinator topic 245, 2026-10-24 (ui-kit #131): in the phone PWA a swipe
+// healthinator (ui-kit #131): in the phone PWA a swipe
 // back to the Labs list landed at the top instead of where the reader was.
 // Under AppScaffold the page scrolls in the shell's content element, not the
 // window, so vue-router's saved position never applied, and the list's rows

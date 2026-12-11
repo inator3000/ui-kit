@@ -3,8 +3,8 @@ import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openDistPage, openPage } from './support/browser.mjs'
 import { contrast } from './support/contrast.mjs'
 
-// The multiselect bar is a surface of its own, not part of the page
-// (Misaka 17/19): raised, framed, shadowed, inset from its column and
+// The multiselect bar is a surface of its own, not part of the page:
+// raised, framed, shadowed, inset from its column and
 // narrower than the card under it; fixed 16px above the window's bottom
 // however short the list (it does not ride up to the last row) or long
 // (it stays there while the page scrolls, and leaves room for the last
@@ -70,7 +70,7 @@ test('on a phone it keeps 8px from the screen edges and the window bottom', { sk
 
 test('on a phone the floating PageAction steps aside while the bar stands, and comes back after', { skip }, async () => {
   // Both are fixed to the bottom edge; the bar would cover the button and
-  // leave its lower edge tappable under it (Rei #253).
+  // leave its lower edge tappable under it.
   const page = await openPage('../fixtures/v2-selection-bar-shell-page.mjs', { viewport: { width: 390, height: 844 }, hasTouch: true })
   const fab = () => page.locator('.ik-page-action--floating').count()
   // The shell's 96px of room for the button goes with it; the bar keeps its own.
@@ -133,7 +133,7 @@ test('a paged search: Select all names how many the whole search finds, with no 
   await page.close()
 })
 
-// Variant B (Misaka, topic 1144): on a desktop one row as wide as what it
+// Variant B: on a desktop one row as wide as what it
 // holds; the actions borderless, a destructive one red at rest after a
 // rule; ✕ for Done; nothing moves while rows are picked; on a phone the
 // icon-over-word grid with room between the words; a focus ring that can

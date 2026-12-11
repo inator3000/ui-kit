@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after, afterEach } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 
-// Columns pins (thinginator3000, Misaka 2026-11-26): with `pinned` each
+// Columns pins (thinginator3000): with `pinned` each
 // shown column has a pin toggle; a pinned one is listed first (after the
 // held Name, which has none), at most `maxPinned` of them, each part moving
 // inside itself; a picker without `pinned` has no toggles, as before.

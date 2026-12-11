@@ -76,7 +76,7 @@ test('with no account yet the sign-up page asks for the setup code and says the 
   assert.match(document.body.textContent, /becomes the admin/)
 
   type(field('Setup code'), 'operator-secret')
-  type(field('Username'), 'misaka')
+  type(field('Username'), 'jordan')
   type(field('Password'), 'a-long-enough-password')
   await settle()
   await submit()

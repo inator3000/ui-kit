@@ -85,7 +85,7 @@ const withArt = (source: string) => `${source.trim()}\n\n<!-- DemoAuthArt.vue --
   </table>
 
   <h2>Examples</h2>
-  <Example title="SignInPage" description="The login page on a pretend store: rei / hunter22 signs in after a second (the button busy meanwhile), a wrong password lands under the password, the username “locked” gets the server's own words as a notice. Enter submits." :code="withArt(SignInSource)" width="full">
+  <Example title="SignInPage" description="The login page on a pretend store: sam / hunter22 signs in after a second (the button busy meanwhile), a wrong password lands under the password, the username “locked” gets the server's own words as a notice. Enter submits." :code="withArt(SignInSource)" width="full">
     <SignInExample />
   </Example>
   <Example title="SignUpPage with the strength meter" description="Create account stays off until the password has 6 characters; the meter under it climbs as it gets stronger. The username “taken” and the invite “USED” are refused on their fields." :code="withArt(SignUpSource)" width="full">

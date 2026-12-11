@@ -114,7 +114,7 @@ const App = {
       searchNamespace: 'hints',
       activeWorkspace: 'w1',
       workspaces: [{ id: 'w1', name: 'Home' }],
-      account: { name: 'misaka' },
+      account: { name: 'jordan' },
     }, { default: () => h(RouterView) })
   },
 }

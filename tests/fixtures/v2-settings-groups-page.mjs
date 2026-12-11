@@ -51,7 +51,7 @@ createApp({
     authenticated: true,
     brandName: 'Testinator',
     nav: [menuItem('Dashboard', '/', navIcons.dashboard)],
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     workspaces: workspaces.value,
     activeWorkspace: state.workspace,
     persistSidebar: false,

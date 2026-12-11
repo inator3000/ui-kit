@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { ApiError, AuthBackdrop, SignInPage, type SignInCredentials } from '@inator/ui-kit/v2'
 import DemoAuthArt from './DemoAuthArt.vue'
 
-// A pretend auth store: "rei" / "hunter22" signs in after a second; any
+// A pretend auth store: "sam" / "hunter22" signs in after a second; any
 // other password is refused as the backend kit refuses it; the username
 // "locked" gets a refusal in the server's own words. The page maps each
 // (signInError) and opens `?next=` or home on success.
@@ -34,7 +34,7 @@ async function login({ username, password }: SignInCredentials) {
         <AuthBackdrop><DemoAuthArt art="field" /></AuthBackdrop>
       </template>
     </SignInPage>
-    <p class="auth-demo__note">{{ signedIn ? `Signed in as ${signedIn}.` : 'Try rei / hunter22, a wrong password, or the username “locked”.' }}</p>
+    <p class="auth-demo__note">{{ signedIn ? `Signed in as ${signedIn}.` : 'Try sam / hunter22, a wrong password, or the username “locked”.' }}</p>
   </div>
 </template>
 

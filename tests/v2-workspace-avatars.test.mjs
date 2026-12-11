@@ -223,13 +223,13 @@ const WORKSPACES = [
 
 test("the account block shows the workspace's picture on its badge; one without keeps its initial", async () => {
   const transport = api()
-  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'misaka' }, workspaces: WORKSPACES, activeWorkspace: 'w1' }))
+  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'jordan' }, workspaces: WORKSPACES, activeWorkspace: 'w1' }))
   await settle()
   const badge = document.querySelector('.ik-app-account__block .ik-app-account__badge')
   assert.equal(badge.querySelector('.ik-avatar img')?.getAttribute('src')?.startsWith('blob:'), true)
   assert.ok(badge.querySelector('.ik-avatar').classList.contains('ik-avatar--rounded'))
   mounted.unmount()
-  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'misaka' }, workspaces: WORKSPACES, activeWorkspace: 'w2' }))
+  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'jordan' }, workspaces: WORKSPACES, activeWorkspace: 'w2' }))
   await settle()
   const plain = document.querySelector('.ik-app-account__block .ik-app-account__badge')
   assert.equal(plain.querySelector('.ik-avatar'), null)
@@ -238,7 +238,7 @@ test("the account block shows the workspace's picture on its badge; one without 
 
 test("the account menu's workspaces each show their picture, or their initial", async () => {
   const transport = api()
-  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'misaka' }, workspaces: WORKSPACES, activeWorkspace: 'w2' }))
+  withImages(createAuthedImages(transport), () => h(AppAccount, { account: { name: 'jordan' }, workspaces: WORKSPACES, activeWorkspace: 'w2' }))
   await settle()
   document.querySelector('.ik-app-account__block').click()
   await settle()
@@ -252,7 +252,7 @@ test("the account menu's workspaces each show their picture, or their initial", 
 test("the phone's More sheet: each workspace row shows its picture, or its initial", async () => {
   const transport = api()
   withImages(createAuthedImages(transport), () => h(AppMoreSheet, {
-    overflow: [], workspaceNav: [], bottomNav: [], account: { name: 'misaka' },
+    overflow: [], workspaceNav: [], bottomNav: [], account: { name: 'jordan' },
     workspaces: WORKSPACES, activeWorkspace: 'w2', workspacesLabel: 'Workspaces', expanded: [], open: true,
   }))
   await settle()

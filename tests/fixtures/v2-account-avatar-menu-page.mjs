@@ -15,7 +15,7 @@ const Root = defineComponent({
     const avatar = useAvatarUpload({ api })
     return () => h('div', { style: 'padding:16px;max-width:720px;background:var(--color-bg,#111);color:var(--color-text,#eee);font:14px/20px system-ui' },
       h(SettingsAccountPage, {
-        user: { name: 'misaka', email: 'misaka.mikoto@tokiwadai.example.test' },
+        user: { name: 'jordan', email: 'misaka.mikoto@tokiwadai.example.test' },
         avatar,
         avatarUrl: '/api/avatars/u1/abcdef0123456789',
         avatarSource: 'sso',

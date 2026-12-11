@@ -51,12 +51,12 @@ test('the eyebrow, the description and the meta row are there when given', async
 test('the title and description slots replace the props\' words; a description slot alone renders the line', async () => {
   mounted = mount({
     render: () => h(PageHeader, { title: 'ignored' }, {
-      title: () => ['Good morning, ', h('span', { id: 'name' }, 'misaka')],
+      title: () => ['Good morning, ', h('span', { id: 'name' }, 'jordan')],
       description: () => h('time', { id: 'date' }, 'Sat, October 24, 2026'),
     }),
   })
   await settle()
-  assert.equal(header().querySelector('h1').textContent.trim(), 'Good morning, misaka')
+  assert.equal(header().querySelector('h1').textContent.trim(), 'Good morning, jordan')
   assert.ok(header().querySelector('h1 #name'), 'the slot\'s markup is inside the h1')
   assert.ok(part('description').querySelector('#date'), 'the description slot renders without a description prop')
 })

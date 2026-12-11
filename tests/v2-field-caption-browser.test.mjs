@@ -6,7 +6,7 @@ import { browserUnavailable as skip, closeBrowser, openDistPage, settled } from 
 // thinginator's maintenance form swaps "Due on · optional" for "Done on"
 // when its State goes from Planned to Done, and on Windows at 125% (and at
 // 150% browser zoom) Cost, Currency, Cancel and Save jumped by a pixel
-// (Misaka). The 11px "optional" took the caption's line-height, and where
+// The 11px "optional" took the caption's line-height, and where
 // Chromium rounds font metrics to device pixels its line stood 0.2px out of
 // the caption's, so the field grew and the dialog re-centred. Layout, the
 // kit's fonts and a real fractional screen, so Chromium started at each

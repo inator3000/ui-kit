@@ -49,7 +49,7 @@
 
 <script setup lang="ts">
 // A form's files as rows, the same row for a file picked a moment ago and
-// for one saved long since (thinginator's Thing form, Misaka 2026-11-26):
+// for one saved long since (thinginator's Thing form):
 // a 48px square picture of it (a photo's own, cropped to fill; the
 // document glyph for anything else), its name in bold over its type and
 // size in the monospace, or the application's word for it (`meta`: an

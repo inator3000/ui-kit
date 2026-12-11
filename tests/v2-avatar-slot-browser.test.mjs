@@ -5,7 +5,7 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // An avatar in one of the kit's icon places is drawn as itself: round for a
 // person, a rounded square for a workspace. Settings → Account's Profile
 // row showed the user's round avatar inside the icon tile's rounded-square
-// frame (Misaka): the tile had been hidden under the rounded-square avatar
+// frame: the tile had been hidden under the rounded-square avatar
 // people had before they became round. An ordinary icon keeps its tile.
 after(closeBrowser)
 

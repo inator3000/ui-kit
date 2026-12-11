@@ -72,7 +72,7 @@ function screen({ section }) {
   return [
     h(SettingsGroup, { title: 'Profile' }, () => [
       h(SettingsRow, { label: 'Name' }, {
-        default: () => h(TextInput, { id: 'name', modelValue: 'misaka', ariaLabel: 'Name' }),
+        default: () => h(TextInput, { id: 'name', modelValue: 'jordan', ariaLabel: 'Name' }),
         description: () => ['Times in UTC · ', h('a', { id: 'hint-link', href: '/settings/preferences#time-zone', onClick: (event) => { event.preventDefault(); router.push('/settings/preferences#time-zone') } }, 'change in Preferences')],
       }),
     ]),
@@ -86,7 +86,7 @@ createApp({
     brandName: 'Testinator',
     nav: [menuItem('Dashboard', '/', navIcons.dashboard)],
     bottomNav: [menuItem('Settings', '/settings/account', navIcons.settings)],
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     persistSidebar: false,
   }, {
     default: () => [h(PageRouterView), h(SettingsDialog, { sections, searchable: true }, { default: screen })],

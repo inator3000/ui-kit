@@ -25,7 +25,7 @@ const TOKEN_PATH = `/api/tokens/${encodeURIComponent(TOKEN.id)}`
 
 const INVITE = {
   code: 'welcome/2026 #1',
-  note: 'for rei',
+  note: 'for sam',
   status: 'unused',
   created: '2026-10-06T12:00:00Z',
   expires: '2026-10-13T12:00:00Z',
@@ -71,7 +71,7 @@ function application(answers) {
 const sent = requests => requests.map(({ call, workspace, body }) => ({ call, workspace, ...(body ? { body } : {}) }))
 
 test('me asks /auth/me for the signed-in user, outside any workspace', async () => {
-  const user = { id: 7, username: 'asuka', is_admin: true, avatar_url: '/a.png' }
+  const user = { id: 7, username: 'casey', is_admin: true, avatar_url: '/a.png' }
   const { kit, requests } = application({ 'GET /api/auth/me': user })
 
   assert.deepEqual(await kit.me(), user)
@@ -120,18 +120,18 @@ test('invites are listed, created and revoked outside any workspace, with the co
   })
 
   assert.deepEqual(await kit.invites.list(), [INVITE])
-  const created = await kit.invites.create({ note: ' for rei ' })
+  const created = await kit.invites.create({ note: ' for sam ' })
   await kit.invites.revoke(INVITE)
 
   assert.deepEqual(created, {
     item: INVITE,
     // The note as the backend stored it (trimmed), not as it was typed, and
     // when the code stops working as the server set it (INVITE_TTL_DAYS).
-    reveal: { code: INVITE.code, meta: { note: 'for rei', expires: '2026-10-13T12:00:00Z' } },
+    reveal: { code: INVITE.code, meta: { note: 'for sam', expires: '2026-10-13T12:00:00Z' } },
   })
   assert.deepEqual(sent(requests), [
     { call: 'GET /api/invites', workspace: null },
-    { call: 'POST /api/invites', workspace: null, body: { note: ' for rei ' } },
+    { call: 'POST /api/invites', workspace: null, body: { note: ' for sam ' } },
     { call: `DELETE ${path}`, workspace: null },
   ])
 })
@@ -154,7 +154,7 @@ test('every request is given up with the caller’s signal', async () => {
   await kit.tokens.create({ name: 'deploy', expiresIn: '90d' }, context)
   await kit.tokens.revoke(TOKEN, context)
   await kit.invites.list(context)
-  await kit.invites.create({ note: 'for rei' }, context)
+  await kit.invites.create({ note: 'for sam' }, context)
   await kit.invites.revoke(INVITE, context)
   controller.abort()
 
@@ -193,7 +193,7 @@ const HASHED_INVITE = {
   id: '0199a000-0000-7000-8000-0000000000aa',
   code: null,
   hint: 'M2QD',
-  note: 'for rei',
+  note: 'for sam',
   status: 'unused',
   created: '2026-11-13T12:00:00Z',
   expires: '2026-11-20T12:00:00Z',
@@ -209,7 +209,7 @@ test('a hashed invite is listed without a code, revealed once and revoked by its
   })
 
   const [listed] = await kit.invites.list()
-  const created = await kit.invites.create({ note: 'for rei' })
+  const created = await kit.invites.create({ note: 'for sam' })
   await kit.invites.revoke(listed)
 
   assert.equal(listed.code, '')
@@ -224,7 +224,7 @@ test('a hashed invite is listed without a code, revealed once and revoked by its
 })
 
 test('the admin routes reach /admin outside any workspace with the bodies backend-kit reads', async () => {
-  const user = { id: 'u/1', username: 'rei', created: null, last_seen: null, is_admin: false, disabled: false }
+  const user = { id: 'u/1', username: 'sam', created: null, last_seen: null, is_admin: false, disabled: false }
   const path = `/api/admin/users/${encodeURIComponent(user.id)}`
   const settings = { registration_mode: 'invite', invite_creators: 'all' }
   const { kit, requests } = application({

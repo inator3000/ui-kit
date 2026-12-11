@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { closeDom, loadModule, settle } from './support/dom.mjs'
 
-// A list's sort as one control (thinginator #292, Misaka 22:36): a group
+// A list's sort as one control (thinginator #292): a group
 // named Sort holding the field's chip and the direction's arrow, where a
 // "Sort" caption, a chip and a loose arrow stood apart. Choosing a field and
 // pressing the arrow each ask for their own value; a manual order has no arrow.

@@ -153,7 +153,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   <Example title="InviteSettingsPanel" description="New invite reveals the code and its share link, each with a Copy that toasts; the row's ⋮ copies or revokes an unused invite." :code="withDemo(InviteSettingsSource)" width="full">
     <InviteSettingsExample />
   </Example>
-  <Example title="AdminUsersPanel, AdminInviteSettings and a hashed invite" description="Settings → Instance on a pretend backend-kit: the ⋮ on each account (try removing misaka's admin role: you are asked, then refused as the last admin), the registration settings saving on change, and an invite whose code the server keeps only as a hash." :code="AdminPanelSource" width="full">
+  <Example title="AdminUsersPanel, AdminInviteSettings and a hashed invite" description="Settings → Instance on a pretend backend-kit: the ⋮ on each account (try removing jordan's admin role: you are asked, then refused as the last admin), the registration settings saving on change, and an invite whose code the server keeps only as a hash." :code="AdminPanelSource" width="full">
     <AdminPanelExample />
   </Example>
   <h2>AdminSsoSettings</h2>

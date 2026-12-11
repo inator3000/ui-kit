@@ -110,7 +110,7 @@ test('a page chosen in More is gone to, and More marks it as the current page', 
 test('a workspace picked in More is selected, and More closes', { skip }, async () => {
   const page = await openRoutedPage(entry, '/', phone)
   await openMore(page)
-  await inSheet(page, 'button', 'misaka Home').click()
+  await inSheet(page, 'button', 'jordan Home').click()
   await inSheet(page, 'radio', 'Office').click()
   assert.deepEqual(await until(page, () => [...window.state.picked], [2]), [2])
   assert.equal(await until(page, s => document.querySelector(s).open, false, { arg: sheet }), false, 'More closed')
@@ -122,7 +122,7 @@ test('a workspace picked in More is selected, and More closes', { skip }, async 
 test('one workspace and Manage workspaces: the fold lists that workspace, checked, over Manage', { skip }, async () => {
   const page = await openRoutedPage(entry, '/?ws=1', phone)
   await openMore(page)
-  const profile = inSheet(page, 'button', 'misaka Home')
+  const profile = inSheet(page, 'button', 'jordan Home')
   await profile.click()
   assert.equal(await profile.getAttribute('aria-expanded'), 'true')
   const home = inSheet(page, 'radio', 'Home')
@@ -140,7 +140,7 @@ test('one workspace and Manage workspaces: the fold lists that workspace, checke
 test('one workspace and no Manage workspaces: the fold lists no workspaces', { skip }, async () => {
   const page = await openRoutedPage(entry, '/?ws=1&manage=0', phone)
   await openMore(page)
-  const profile = inSheet(page, 'button', 'misaka Home')
+  const profile = inSheet(page, 'button', 'jordan Home')
   await profile.click()
   assert.equal(await profile.getAttribute('aria-expanded'), 'true')
   assert.equal(await page.locator(`${sheet}[open] [role="radio"], ${sheet}[open] [role="radiogroup"]`).count(), 0)
@@ -246,7 +246,7 @@ for (const style of ['floating', 'docked']) {
         }, sheet)
         assert.equal(cut, 0, 'no line is cut by the notice\'s edge')
       }
-      const profile = inSheet(page, 'button', 'misaka Home')
+      const profile = inSheet(page, 'button', 'jordan Home')
       await profile.click()
       assert.equal(await profile.getAttribute('aria-expanded'), 'true')
       assert.deepEqual(await signOutInView(), inView, 'the workspaces open')

@@ -15,7 +15,7 @@ const glyph = () => h('svg', { viewBox: '0 0 16 16' }, h('circle', { cx: 8, cy: 
 
 const Page = {
   render: () => h('div', { style: 'padding:16px;max-width:640px' }, [
-    h('div', { 'data-place': 'account-page' }, h(SettingsAccountPage, { user: { name: 'misaka', email: 'misaka@example.test' } })),
+    h('div', { 'data-place': 'account-page' }, h(SettingsAccountPage, { user: { name: 'jordan', email: 'jordan@example.test' } })),
     h(SettingsGroup, { title: 'Rows' }, () => [
       h('div', { 'data-place': 'icon-row' }, h(SettingsRow, { label: 'Language' }, { icon: glyph })),
       h('div', { 'data-place': 'workspace-row' }, h(SettingsRow, { label: 'Home' }, {
@@ -24,8 +24,8 @@ const Page = {
     ]),
     h('div', { 'data-place': 'avatar-tile' }, h(RowTile, null, () => h(EntityAvatar, { name: 'Kaworu', size: 36, kind: 'user' }))),
     h('div', { 'data-place': 'plus-tile' }, h(RowTile, null, () => '+')),
-    h('div', { 'data-place': 'card' }, h(AccountSettingsCard, { username: 'misaka' }, {
-      avatar: () => h(EntityAvatar, { name: 'misaka', size: 56, kind: 'user', tone: 'brand' }),
+    h('div', { 'data-place': 'card' }, h(AccountSettingsCard, { username: 'jordan' }, {
+      avatar: () => h(EntityAvatar, { name: 'jordan', size: 56, kind: 'user', tone: 'brand' }),
     })),
   ]),
 }
@@ -38,7 +38,7 @@ createApp({
     authenticated: true,
     brandName: 'Thing',
     nav,
-    account: { name: 'misaka', avatar: '/api/avatars/u1/abcdef0123456789' },
+    account: { name: 'jordan', avatar: '/api/avatars/u1/abcdef0123456789' },
     persistSidebar: false,
   }, { default: () => h(Page) }),
 }).use(router).mount('#app')

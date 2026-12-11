@@ -181,7 +181,7 @@ test('kit.me() connects the account\'s preferences; a backend without them leave
   const server = fakeAccount({ ...AUTO, clock: '12h', time_zone: 'Asia/Tokyo' })
   const patched = []
   const transport = {
-    get: async () => ({ id: 1, username: 'misaka', is_admin: false, preferences: { ...server.account } }),
+    get: async () => ({ id: 1, username: 'jordan', is_admin: false, preferences: { ...server.account } }),
     post: async () => ({}),
     delete: async () => undefined,
     patch: async (path, body) => {
@@ -197,7 +197,7 @@ test('kit.me() connects the account\'s preferences; a backend without them leave
   assert.ok(patched.every(path => path === '/auth/preferences'))
   disconnectAccountPreferences()
 
-  const older = createKitRoutes({ ...transport, get: async () => ({ id: 1, username: 'misaka', is_admin: false }) })
+  const older = createKitRoutes({ ...transport, get: async () => ({ id: 1, username: 'jordan', is_admin: false }) })
   await older.me()
   await settle()
   assert.equal(useDateTimePreferences().signedIn.value, false)

@@ -613,7 +613,7 @@ test('a 200-character text without spaces scrolls nothing sideways; "Nothing fou
   assert.match(await page.locator('.ik-gsearch__empty').textContent(), /^Nothing found for “q+”\.$/)
 })
 
-// Misaka's steaminator: with more results than the panel holds, the panel's
+// steaminator: with more results than the panel holds, the panel's
 // column shrank every row in it, the scope chips' too, and their row (a
 // scroller) cut the chips at its border. Read from the pixels: each chip's
 // top and bottom border lines are drawn inside its row.

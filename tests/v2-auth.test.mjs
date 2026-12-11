@@ -154,11 +154,11 @@ test('typed values are kept when initial credentials arrive afterwards', async (
   app.mount(root)
   await settle()
   mounted = { unmount: () => { app.unmount(); root.remove() } }
-  type(field('Username'), 'misaka')
+  type(field('Username'), 'jordan')
   await settle()
   live.initial = { username: 'demo', password: 'shared-secret' }
   await settle()
-  assert.equal(field('Username').value, 'misaka')
+  assert.equal(field('Username').value, 'jordan')
   assert.equal(field('Password').value, '')
 })
 
@@ -212,7 +212,7 @@ test('a short password keeps Create account off while the meter climbs; the serv
     register: async (details) => { sent.push(details); throw apiError(422, { code: 'password_policy_violation', message: 'Too weak' }) },
   })
   assert.equal(field('Invite code').value, 'WI-AAAA-BBBB-CCCC', 'the invite from the link')
-  type(field('Username'), 'rei')
+  type(field('Username'), 'sam')
   assert.equal(meter(), null, 'no meter before a password')
 
   type(field('Password'), 'Ab1')
@@ -237,7 +237,7 @@ test('a short password keeps Create account off while the meter climbs; the serv
   assert.equal(accessibleName(meter()), 'Password strength')
 
   await submit()
-  assert.deepEqual(sent, [{ invite: 'WI-AAAA-BBBB-CCCC', username: 'rei', email: '', password: 'Abcdefgh-12' }])
+  assert.deepEqual(sent, [{ invite: 'WI-AAAA-BBBB-CCCC', username: 'sam', email: '', password: 'Abcdefgh-12' }])
   assert.equal(fieldError('Password'), 'Pick something stronger — at least 6 characters.')
   assert.equal(description('Password'), 'Pick something stronger — at least 6 characters.')
 })
@@ -261,7 +261,7 @@ test('the eye shows the password and hides it again', async () => {
 test('an account created without a session opens the login page and says so', async () => {
   const router = await mountPage(SignUpPage, '/register', { register: async () => false, homePath: '/things' })
   type(field('Invite code'), 'WI-1')
-  type(field('Username'), 'rei')
+  type(field('Username'), 'sam')
   type(field('Password'), 'long-enough')
   await settle()
   await submit()

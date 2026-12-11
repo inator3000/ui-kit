@@ -64,7 +64,7 @@ function assertOneFramedPerRow() {
 const authentik = { slug: 'authentik', label: 'Authentik', start_url: '/api/auth/oidc/authentik/start' }
 const github = { slug: 'github', label: 'GitHub', start_url: '/api/auth/oidc/github/start' }
 const linked = {
-  id: 'id-1', provider: 'authentik', label: 'Authentik', email: 'misaka@idp.test',
+  id: 'id-1', provider: 'authentik', label: 'Authentik', email: 'jordan@idp.test',
   created_at: '2026-11-20T10:00:00Z', last_login_at: null, can_unlink: true,
 }
 const sso = {
@@ -93,7 +93,7 @@ async function mountAccount(props) {
 
 test('Account: Change password is soft; Unlink and the password Remove are quiet and red', async () => {
   mounted = await mountAccount({
-    user: { name: 'misaka', email: 'misaka@example.com' },
+    user: { name: 'jordan', email: 'jordan@example.com' },
     password: usePasswordChange({ api: transport }),
     avatar: useAvatarUpload({ api: transport }),
     avatarUrl: '/api/avatars/u1/abcdef0123456789',
@@ -109,7 +109,7 @@ test('Account: Change password is soft; Unlink and the password Remove are quiet
 })
 
 test('Account: Unlink still asks for the password before it acts', async () => {
-  mounted = await mountAccount({ user: { name: 'misaka' }, sso })
+  mounted = await mountAccount({ user: { name: 'jordan' }, sso })
   control('Unlink', row('Authentik')).click()
   await settle()
   assert.match(words(document.querySelector('dialog[open]')), /Unlink Authentik/)

@@ -87,7 +87,7 @@ const workspaces = [{ id: 'home', name: 'Home' }, { id: 'office', name: 'Office'
 function screen({ section, sub, open }) {
   if (section === 'account') {
     return h(SettingsGroup, { title: 'Profile' }, () => [
-      h(SettingsRow, { label: 'Name', controlId: 'name' }, () => h(TextInput, { id: 'name', modelValue: 'misaka' })),
+      h(SettingsRow, { label: 'Name', controlId: 'name' }, () => h(TextInput, { id: 'name', modelValue: 'jordan' })),
     ])
   }
   if (section === 'workspaces' && sub) {
@@ -135,7 +135,7 @@ const app = createApp({
     bottomNav: [menuItem('Settings', tabs ? '/settings' : '/settings/account', navIcons.settings), menuItem('Sign out', '__logout', navIcons.logout)],
     ...(tabs ? { phoneTabs: true, phoneTabsMore: 'always', phoneTabsStyle: 'floating' } : {}),
     workspaceNav: [menuItem('New workspace', 'new-workspace', null), menuItem('Manage workspaces', '/settings/workspaces', null)],
-    account: { name: 'misaka' },
+    account: { name: 'jordan' },
     workspaces,
     activeWorkspace: 'home',
     persistSidebar: false,

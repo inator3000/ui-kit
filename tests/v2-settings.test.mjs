@@ -115,7 +115,7 @@ test('a SettingsRow shows a conditional control once it is there and drops its b
 
 test('the AccountSettingsCard shows who is signed in, the initials where there is no picture, and the actions', async () => {
   mounted = mount({
-    render: () => h(AccountSettingsCard, { username: 'Asuka Langley', secondary: 'asuka@example.test' }, {
+    render: () => h(AccountSettingsCard, { username: 'Casey Langley', secondary: 'casey@example.test' }, {
       meta: () => 'member since 2024',
       actions: () => h('button', { type: 'button' }, 'Sign out'),
     }),
@@ -124,9 +124,9 @@ test('the AccountSettingsCard shows who is signed in, the initials where there i
   const card = document.querySelector('.ik-account')
   assert.equal(card.getAttribute('aria-label'), 'Account')
   assert.equal(text('.ik-account__caption'), 'Signed in as')
-  assert.equal(text('.ik-account__username'), 'Asuka Langley')
-  assert.equal(text('.ik-account__secondary'), 'asuka@example.test')
-  assert.equal(text('.ik-avatar__initials'), 'AL')
+  assert.equal(text('.ik-account__username'), 'Casey Langley')
+  assert.equal(text('.ik-account__secondary'), 'casey@example.test')
+  assert.equal(text('.ik-avatar__initials'), 'CL')
   assert.ok(document.querySelector('.ik-account .ik-avatar').classList.contains('ik-avatar--circle'), "a person's picture is round")
   assert.equal(text('.ik-account__meta'), 'member since 2024')
   assert.ok(button('Sign out', card))
@@ -436,16 +436,16 @@ test('an invite is generated and revealed with its share link; copying the code 
   button('New invite').click()
   await settle()
   const dialog = openDialog()
-  type(dialog.querySelector('input[name="invite-note"]'), 'rei')
+  type(dialog.querySelector('input[name="invite-note"]'), 'sam')
   await settle()
   button('Generate invite', dialog).click()
   await settle()
-  assert.deepEqual(server.payloads, [{ note: 'rei' }])
+  assert.deepEqual(server.payloads, [{ note: 'sam' }])
 
   const reveal = openDialog()
   assert.equal(reveal.querySelector('[data-invite-code]').textContent, 'INV-1')
   assert.equal(reveal.querySelector('[data-invite-link]').textContent, 'https://app.example.test/register?invite=INV-1')
-  assert.match(text('.ik-modal__subtitle'), /for rei · expires in 7 days/)
+  assert.match(text('.ik-modal__subtitle'), /for sam · expires in 7 days/)
   const written = await withClipboard(async () => {
     button('Copy', reveal).click()
     await settle()
@@ -470,12 +470,12 @@ test('an invite is generated and revealed with its share link; copying the code 
 
 test('revoking an invite asks first and marks the row revoked; a redeemed invite offers only the copy', async () => {
   const { server } = await renderInvitePanel([
-    invite('INV-A', 'rei', 'unused', { expires: '2099-01-01' }),
-    invite('INV-B', '', 'redeemed', { redeemed_as: 'misaka' }),
+    invite('INV-A', 'sam', 'unused', { expires: '2099-01-01' }),
+    invite('INV-B', '', 'redeemed', { redeemed_as: 'jordan' }),
   ])
   assert.equal(text('.ik-card__hint'), '2')
   assert.equal(text('[data-invite-code="INV-B"] .ik-credential-row__name'), 'unassigned')
-  assert.equal(text('[data-invite-code="INV-B"] .ik-invite-row__redeemed'), '→ misaka')
+  assert.equal(text('[data-invite-code="INV-B"] .ik-invite-row__redeemed'), '→ jordan')
   assert.deepEqual((await openRowMenu('[data-invite-code="INV-B"]')).map(i => i.textContent.trim()), ['Copy code'])
   document.body.click()
   await settle()
@@ -505,7 +505,7 @@ function renderPasswordButton(answer, props = {}) {
     },
   }
   const manager = usePasswordChange({ api })
-  mounted = mount({ render: () => h(PasswordChangeButton, { manager, username: 'asuka', onChanged: change => changes.push(change), ...props }) })
+  mounted = mount({ render: () => h(PasswordChangeButton, { manager, username: 'casey', onChanged: change => changes.push(change), ...props }) })
   return { posts, changes, manager }
 }
 

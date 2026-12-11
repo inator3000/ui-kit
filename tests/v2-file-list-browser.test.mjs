@@ -2,8 +2,8 @@ import assert from './support/assert.mjs'
 import test, { after, before } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, settled, until } from './support/browser.mjs'
 
-// The v2 FileList in Chromium (thinginator's Thing form Photos, Misaka
-// 2026-11-26): every photo, picked or saved, is one row with a square
+// The v2 FileList in Chromium (thinginator's Thing form
+// Photos): every photo, picked or saved, is one row with a square
 // picture of it, cropped to fill (a wide one is not squeezed); a mouse drags
 // a row by its handle, a finger on the handle at once; on a touch screen the
 // handle is a 44px target; the compact FileDropzone under it is one row.

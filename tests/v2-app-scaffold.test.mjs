@@ -188,7 +188,7 @@ test('the collapsed sidebar keeps every entry named, and its button opens it aga
 test('the collapsed sidebar is remembered across a reload, with an account at its foot as without', async () => {
   const key = 'test:sidebar-collapsed'
   const toggle = () => [...document.querySelectorAll('button')].find(button => /sidebar$/.test(accessibleName(button)))
-  for (const props of [{}, { account: { name: 'misaka' } }]) {
+  for (const props of [{}, { account: { name: 'jordan' } }]) {
     localStorage.removeItem(key)
     const options = { ...props, persistSidebar: true, sidebarStorageKey: key }
     await mountScaffold('/', options)
@@ -215,12 +215,12 @@ test('the `notice` slot is a line in the sidebar above the account, told when it
     seen.push({ collapsed, phone })
     return h('span', { class: 'demo-line' }, collapsed ? 'Demo' : 'Demo · resets hourly')
   }
-  await mountScaffold('/', { account: { name: 'misaka' }, persistSidebar: false }, { slots: { notice } })
+  await mountScaffold('/', { account: { name: 'jordan' }, persistSidebar: false }, { slots: { notice } })
   const sidebar = document.querySelector('aside')
   const line = sidebar.querySelector('.demo-line')
   assert.ok(line, 'the notice is in the sidebar')
   assert.equal(line.textContent, 'Demo · resets hourly')
-  const chip = [...sidebar.querySelectorAll('button')].find(button => button.textContent.includes('misaka'))
+  const chip = [...sidebar.querySelectorAll('button')].find(button => button.textContent.includes('jordan'))
   assert.ok(chip, 'the account chip is there')
   assert.ok(line.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING, 'the account comes after the notice')
   assert.ok(sidebar.querySelector('nav').compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING, 'the nav comes before it')
@@ -230,7 +230,7 @@ test('the `notice` slot is a line in the sidebar above the account, told when it
   assert.equal(document.querySelector('aside .demo-line').textContent, 'Demo', 'collapsed: the slot is told so')
   mounted.unmount()
 
-  await mountScaffold('/', { account: { name: 'misaka' }, persistSidebar: false })
+  await mountScaffold('/', { account: { name: 'jordan' }, persistSidebar: false })
   assert.equal(document.querySelector('aside .ik-app__notice'), null, 'no notice without the slot')
 })
 

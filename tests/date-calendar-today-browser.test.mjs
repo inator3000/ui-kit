@@ -4,7 +4,7 @@ import { browserUnavailable as skip, closeBrowser, openPage, settled } from './s
 import { contrast } from './support/contrast.mjs'
 
 // DateInput's calendar marked today with a 1px line in the border's grey,
-// next to the picked day's orange fill barely there (Misaka 2026-11-25).
+// next to the picked day's orange fill barely there.
 // Today is a 2px ring in the brand, at least 3:1 on the popup's surface in
 // a dark and in a light theme, with a bold number and no fill, so the
 // picked day stays the one that stands out. Today picked is filled as any

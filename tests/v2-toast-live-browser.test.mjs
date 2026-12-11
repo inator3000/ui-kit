@@ -120,7 +120,7 @@ test('a plain toast stays a plain line: no card, its ×', { skip }, async () => 
   await page.evaluate(() => window.fixture.clearToasts())
 })
 
-// Rei r1 on #445: a wrapped text is fitted to its longest line; an update
+// A wrapped text is fitted to its longest line; an update
 // that keeps its number of lines must fit it again (the column's resize
 // observer refits only when the lines change).
 test('update on a wrapping text fits it again to its new longest line, the same number of lines', { skip }, async () => {

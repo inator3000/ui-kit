@@ -4,7 +4,7 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 
 // Settings → Account: the avatar is the button of the photo menu (Upload
 // photo, Remove photo), with a pencil on its corner. For a picture single
-// sign-on brought, Remove photo is shown off with the reason. Misaka could not tell what the old Change / Remove
+// sign-on brought, Remove photo is shown off with the reason. Nobody could tell what the old Change / Remove
 // buttons at the row's end acted on.
 after(closeBrowser)
 

@@ -99,7 +99,7 @@ passwordChange.revokeApiTokens.value = true
 
 const passwordButton = h(PasswordChangeButton, {
   manager: passwordChange,
-  username: 'asuka',
+  username: 'casey',
   description: 'Other devices will be signed out.',
   revokesTokens: true,
   offerTokenRevocation: true,
@@ -111,7 +111,7 @@ const passwordButton = h(PasswordChangeButton, {
 // A listener may also read what the change did.
 const passwordButtonWithOutcome = h(PasswordChangeButton, {
   manager: passwordChange,
-  username: 'asuka',
+  username: 'casey',
   onChanged: (change: PasswordChanged) => change.revokedApiTokens satisfies boolean,
 })
 

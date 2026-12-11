@@ -94,7 +94,7 @@ test('Invites: a refused generate is said in the dialog, which stays open', { sk
 
 for (const [what, path, row, title] of [
   ['API tokens', '/settings/tokens', 't1', 'Revoke backup server?'],
-  ['Invites', '/settings/invites', 'i1', 'Revoke invite for rei?'],
+  ['Invites', '/settings/invites', 'i1', 'Revoke invite for sam?'],
 ]) {
   test(`${what}: a refused revoke says why in a toast and the row stays`, { skip }, async () => {
     const page = await open(path, () => { window.server.failRevoke = 'The server is read-only' })

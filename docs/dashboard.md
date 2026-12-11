@@ -59,7 +59,7 @@ for ranges outside a dashboard header.
   opens the kit's action sheet titled `range-label`, one row per option
   (`menuLabel ?? label`), the current one in the brand color with a check
   mark. At 390px "Good evening," keeps the first line beside the chip and the
-  username takes the second; at 430px "Good evening, misaka" is one line.
+  username takes the second; at 430px "Good evening, jordan" is one line.
 - `range-label` names both controls (the chip reads "Reporting period: 30d")
   and defaults to `Range`. Choosing the current range selects nothing, on
   either width.

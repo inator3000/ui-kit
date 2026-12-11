@@ -53,12 +53,12 @@ const name = () => document.querySelector('.ik-dashboard-header__name')
 const description = () => document.querySelector('.ik-page-header__description')
 
 test('the title is the greeting and the login, the login named in full for a tooltip; the description is today', async () => {
-  mounted = mount(DashboardHeader, { username: ' misaka ' })
+  mounted = mount(DashboardHeader, { username: ' jordan ' })
   await settle()
   const now = new Date()
-  assert.equal(title().textContent.replace(/\s+/g, ' ').trim(), `${dashboardGreeting(now)}, misaka`)
-  assert.equal(name().textContent, 'misaka', 'trimmed')
-  assert.equal(name().getAttribute('title'), 'misaka')
+  assert.equal(title().textContent.replace(/\s+/g, ' ').trim(), `${dashboardGreeting(now)}, jordan`)
+  assert.equal(name().textContent, 'jordan', 'trimmed')
+  assert.equal(name().getAttribute('title'), 'jordan')
   assert.equal(description().textContent.trim(), dashboardDateLabel(now, 'en-US'))
   assert.ok(description().querySelector('.ik-dashboard-header__date'), 'the date in its own span')
 })
@@ -74,7 +74,7 @@ test('without a login the greeting stands alone; the locale orders the date', as
 
 test('the description slot replaces the date; meta and actions pass through to the header', async () => {
   mounted = mount({
-    render: () => h(DashboardHeader, { username: 'misaka' }, {
+    render: () => h(DashboardHeader, { username: 'jordan' }, {
       description: () => h('span', { id: 'own-date' }, 'Saturday'),
       meta: () => h('span', { id: 'chip' }, '3 due'),
       actions: () => h('button', { type: 'button', id: 'add' }, 'Add'),
