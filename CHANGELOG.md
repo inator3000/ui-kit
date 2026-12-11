@@ -3673,7 +3673,7 @@ change; no backend-kit change.
 ### Changed
 
 - v2 `PageTabs` chevrons: a plain chevron over the edge fade, without the
-  bordered round face (the pick of the prototypes). The button stays
+  bordered round face (chosen from the prototypes). The button stays
   the hit, 49px wide inside the strip (44px tall on a touch screen) with
   no visible chrome, so it takes nothing of a tool's touch reach; the fade
   is solid a little further (58%). A mouse over it turns the chevron the
@@ -3958,8 +3958,8 @@ A minor release for thinginator's public list: its dialog's
 
 ## 1.71.0 — 2026-11-16
 
-A minor release for the selection bar's variant B (approved),
-adopted by thinginator. No backend-kit change.
+A minor release for the selection bar's variant B, adopted by
+thinginator. No backend-kit change.
 
 ### Changed
 
@@ -4054,7 +4054,7 @@ in is a small dialog over the app. No backend-kit change.
 
 ## 1.68.0 — 2026-11-15
 
-A minor release for a batch of list fixes. The browser half of
+A minor release. The browser half of
 backend-kit 1.12.0. Lists and controls: a multiselect bar of its own
 (`SelectionBar`), a sort direction as one arrow, an icon-only Filters
 button, a press on every Button, round buttons, and `DataTable` rows a
@@ -5005,7 +5005,7 @@ card's title (thinginator's Class → Fields → (i)), and roomier v2 nav rows
 
 ## 1.50.0 — 2026-11-11
 
-A minor release: the v2 shell's new sidebar (the pick, "D2 with A's
+A minor release: the v2 shell's new sidebar (chosen from the prototypes: "D2 with A's
 rows"): an account menu with the workspaces at the sidebar's foot,
 compact rounded nav rows, and a small collapse button beside the credits.
 Only thinginator renders the v2 `AppScaffold`; nothing changes for an
