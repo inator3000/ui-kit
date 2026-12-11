@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 3.2.1 — 2026-12-11
+
+A patch release that prepares the kit for publishing its source: a licence,
+the third-party notices, and fixtures without anyone's real name. No API
+change.
+
+### Added
+
+- `LICENSE`: MIT. `package.json` (and the lockfile's root entry) say
+  `"license": "MIT"`.
+- `THIRD_PARTY_NOTICES.md` (in the package too): the Inter and JetBrains Mono
+  fonts (SIL Open Font License 1.1, their licence texts now beside them in
+  `src/assets/fonts/`) and the Lucide icons (ISC; the Feather-derived glyphs
+  also MIT).
+
+### Changed
+
+- The placeholders of the invite note (`GenerateInviteModal`) and of the
+  member's name (`SettingsMembersPage`) suggest `casey` instead of a
+  maintainer's name.
+- README: installing names the `@inator` scope's registry generically
+  (`<REGISTRY_URL>`, to be filled in once the public registry is chosen).
+
+### Tests and docs
+
+- Examples, docs-site pages and tests use neutral account names (`jordan`,
+  `casey`, `sam`; same length and order as the old ones) and no production
+  host names; comments keep their reasons without naming who asked or which
+  review round found them.
+
 ### Docs
 
 - 3.0.0 "Migrating to 3.0", step 2, and docs/v2.md "To check an

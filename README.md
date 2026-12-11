@@ -4,11 +4,13 @@ Shared Vue UI primitives for the Inator3000 application family.
 
 ## Install
 
-Route only the `@inator` scope to Gitea in the consuming project's `.npmrc`:
+The kit is published as an npm package in the `@inator` scope. Route that scope to
+the registry that hosts it in the consuming project's `.npmrc`:
 
 ```ini
-@inator:registry=https://gitea.misaka.ai/api/packages/inator3000/npm/
-//gitea.misaka.ai/api/packages/inator3000/npm/:_authToken=${REGISTRY_PASSWORD}
+# TODO(kit-registry): the public registry is not decided yet; until then the
+# packages are on the maintainers' private registry. Replace the placeholder.
+@inator:registry=<REGISTRY_URL>
 ```
 
 ```bash
@@ -59,3 +61,8 @@ routes. See [docs/avatars.md](docs/avatars.md) for account avatars (`AvatarField
 [docs/migration.md](docs/migration.md) and [docs/branding.md](docs/branding.md)
 were written for the root entry (removed in 3.0.0); their tokens, fonts and
 glass rules still hold, their components are in docs/v2.md.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The bundled fonts and icons keep their own licences:
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

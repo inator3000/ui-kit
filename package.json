@@ -1,8 +1,9 @@
 {
   "name": "@inator/ui-kit",
-  "version": "3.2.0",
+  "version": "3.2.1",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
+  "license": "MIT",
   "private": false,
   "repository": {
     "type": "git",
@@ -52,6 +53,7 @@
     "./codes.css": "./dist/codes.css"
   },
   "files": [
+    "THIRD_PARTY_NOTICES.md",
     "dist",
     "src",
     "docs",
