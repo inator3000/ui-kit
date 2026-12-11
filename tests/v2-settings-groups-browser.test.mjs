@@ -244,7 +244,7 @@ test('desktop: Users: All / Admins / Disabled with counts that follow the search
   await page.click('dialog[open] .ik-segments__option:has-text("Disabled")')
   await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
   const disabled = await rowIds(page)
-  await page.fill('dialog[open] .ik-settings-list__search input', 'a')
+  await page.fill('dialog[open] .ik-settings-list__search input', 'n')
   await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 100)))
   const searched = await segments(page)
   await page.close()
@@ -259,7 +259,7 @@ test('desktop: Users: All / Admins / Disabled with counts that follow the search
   assert.deepEqual(headers, ['Name', 'Role', 'Joined', 'Last seen', 'Actions'], 'Members\' columns')
   assert.deepEqual(admins, ['u1'])
   assert.deepEqual(disabled, ['u4'])
-  assert.deepEqual(searched, ['All, 3', 'Admins, 1', 'Disabled, 1'], 'jordan, sam, kaworu')
+  assert.deepEqual(searched, ['All, 2', 'Admins, 1', 'Disabled, 0'], 'jordan, shinji')
 })
 
 // A row's ⋮ holds every action, as Members' does: one that cannot be done

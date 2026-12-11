@@ -23,7 +23,8 @@ change.
   member's name (`SettingsMembersPage`) suggest `casey` instead of a
   maintainer's name.
 - README: installing names the `@inator` scope's registry generically
-  (`<REGISTRY_URL>`, to be filled in once the public registry is chosen).
+  (`<registry-host>` placeholders with the token line, to be filled in once
+  the public registry is chosen).
 
 ### Tests and docs
 

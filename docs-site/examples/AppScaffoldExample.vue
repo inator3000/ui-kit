@@ -45,7 +45,7 @@ const bottomNav = [
 ]
 
 // Plain data, as an auth store and a workspace store hold it.
-const account = { name: 'jordan', subtitle: 'jordan.eth · owner' }
+const account = { name: 'jordan', subtitle: 'jordan.test · owner' }
 // The bell's notifications, served from memory as backend-kit's routes would.
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString()
 const rows = [

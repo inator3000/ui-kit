@@ -20,7 +20,7 @@ after(closeBrowser)
 
 const DESKTOP = { width: 1280, height: 720 }
 const PHONE = { width: 390, height: 800 }
-const ACCOUNT = { name: 'jordan', subtitle: 'jordan.eth · owner' }
+const ACCOUNT = { name: 'jordan', subtitle: 'jordan.test · owner' }
 const WORKSPACES = [{ id: 1, name: 'Home' }, { id: 2, name: 'Office' }, { id: 3, name: "Parents' house" }]
 
 async function show(viewport, props = {}) {
@@ -102,7 +102,7 @@ test('desktop: the account block names the workspace and the user, and opens a m
   assert.equal(m.expanded, 'true')
   assert.equal(m.label, 'Account')
   assert.match(m.header, /jordan/)
-  assert.match(m.header, /jordan\.eth · owner/)
+  assert.match(m.header, /jordan\.test · owner/)
   assert.doesNotMatch(m.header, /Home/, 'the workspace is said once, on the block and in its list')
   assert.deepEqual(m.headings, ['Workspaces'])
   assert.deepEqual(m.items.map(item => item.name), ['Home', 'Office', "Parents' house", 'Settings', 'Sign out'])
@@ -181,7 +181,7 @@ test('with one workspace the menu has no workspace list; with none, the block is
   assert.deepEqual(m.items.map(item => item.name), ['Settings', 'Sign out'])
 
   await show(DESKTOP, { account: ACCOUNT })
-  assert.equal((await menu()).name, 'jordan jordan.eth · owner')
+  assert.equal((await menu()).name, 'jordan jordan.test · owner')
   await page.click(block())
   await settle()
   m = await menu()

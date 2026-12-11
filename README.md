@@ -9,8 +9,9 @@ the registry that hosts it in the consuming project's `.npmrc`:
 
 ```ini
 # TODO(kit-registry): the public registry is not decided yet; until then the
-# packages are on the maintainers' private registry. Replace the placeholder.
-@inator:registry=<REGISTRY_URL>
+# packages are on the maintainers' private registry, which needs the token.
+@inator:registry=https://<registry-host>/<path-to-npm-registry>/
+//<registry-host>/<path-to-npm-registry>/:_authToken=${REGISTRY_PASSWORD}
 ```
 
 ```bash

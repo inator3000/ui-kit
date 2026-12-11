@@ -51,7 +51,7 @@ const bottomNav = [
   menuItem('Settings', '/settings', navIcons.settings),
   menuItem('Sign out', '__logout', navIcons.logout),
 ]
-const account = { name: 'jordan', subtitle: 'jordan.eth · owner' }
+const account = { name: 'jordan', subtitle: 'jordan.test · owner' }
 // `?ws=20` fills the list with that many
 // workspaces, to see how a long one scrolls.
 const WORKSPACE_NAMES = ['Home', 'Office', "Parents' house", 'Garage', 'Summer cottage', 'Workshop',
