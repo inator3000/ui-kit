@@ -5005,8 +5005,8 @@ card's title (thinginator's Class → Fields → (i)), and roomier v2 nav rows
 
 ## 1.50.0 — 2026-11-11
 
-A minor release: the v2 shell's new sidebar (chosen from the prototypes: "D2 with A's
-rows"): an account menu with the workspaces at the sidebar's foot,
+A minor release: the v2 shell's new sidebar (chosen from the
+prototypes: "D2 with A's rows"): an account menu with the workspaces at the sidebar's foot,
 compact rounded nav rows, and a small collapse button beside the credits.
 Only thinginator renders the v2 `AppScaffold`; nothing changes for an
 application until it passes `account`, apart from the rows' look and the
