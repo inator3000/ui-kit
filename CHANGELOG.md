@@ -12,6 +12,9 @@
   entry imported) and publishes it. A release no longer spends about 15
   minutes there on Chromium and the suite twice, and a runner difference in
   a layout test can no longer hold back a release that is green on Gitea.
+  Its header and docs/releases.md now say that the mirror waits for the tag
+  run's own `release-ready (push)` (no run on main sets it), so the `npm`
+  reviewer is a second check.
 
 ## 3.3.0 — 2026-12-12
 

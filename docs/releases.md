@@ -92,7 +92,8 @@ that directory exists, and the workflow's first job also requires
 Every check runs on Gitea: the type-checks, the tests (browser tests in the
 full Chromium, and again with vue-router 4.6), the audit gate and the SBOM.
 The mirror pushes a publishable tag to GitHub only after `release-ready` is
-green on its commit (below), so the GitHub workflow runs no tests of its own.
+green on its commit, after the tag run (below), so the GitHub workflow runs no
+tests of its own.
 It checks that the tag is `v<package.json version>` on main, builds (npm
 provenance states that this workflow built the package from this commit),
 packs, checks the archive's files, name, version and `repository.url`, and
@@ -106,13 +107,14 @@ integrity. Stable versions get `latest`, prereleases `beta`.
 The audit gate (ci-kit's, with its dated exceptions) runs only on Gitea. The
 mirror (`.gitea/workflows/mirror-github.yml`) pushes main and the tags to
 GitHub after every push to main and every tag, nothing else, and it holds a
-`v*` tag until the commit's `release-ready` status is green; GitHub then
-starts the run. That status is usually already green from the main run on the
-same commit, so the mirror does not wait for the tag run, the only run that
-publishes to the Gitea registry. The `npm` environment's required reviewer is
-the real gate: approve its deployment only when the tag's own Gitea run
-(Actions, ref `refs/tags/v<version>`) has finished green, its publish step
-included. A version on npm can never be published again, so a release whose
+`v*` tag until the commit's `release-ready (push)` status is green; GitHub
+then starts the run. Only the tag's own Gitea run sets that status (pull
+requests set `release-ready (pull_request)`, and main has no run of its own),
+and only once its `package` job, the publish to the Gitea registry included,
+is green. So the mirror waits for the tag run. The `npm` environment's
+required reviewer is a second check: approve its deployment only when the
+tag's own Gitea run (Actions, ref `refs/tags/v<version>`) has finished green,
+its publish step included. A version on npm can never be published again, so a release whose
 Gitea run fails gets a new patch version.
 
 A push of more than three tags at once starts no GitHub run (the mirror's
