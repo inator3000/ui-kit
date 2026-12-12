@@ -120,8 +120,8 @@ The `npm` environment admits only `v*` tags and has no required reviewer
 (Settings → Environments → npm) as a second check; it then approves the
 deployment only when the tag's own Gitea run (Actions, ref
 `refs/tags/v<version>`) has finished green, its publish step included. A
-version on npm can never be published again,
-so a release whose Gitea run fails gets a new patch version.
+version on npm can never be published again, so a release whose Gitea run
+fails gets a new patch version.
 
 A push of more than three tags at once starts no GitHub run (the mirror's
 first sync); then run the workflow by hand (Actions → Publish to npm → Run
@@ -148,5 +148,6 @@ the first version needs one manual step:
 5. Within 2 days (a trusted publisher that has not published by then
    expires), run the workflow from the tag `v3.3.0`: the mirror pushes it
    once the commit's `release-ready` is green and GitHub starts the run (by
-   hand if it did not, as above). Approve the `npm` deployment once the tag's
-   own Gitea run is green, then deprecate 0.0.0.
+   hand if it did not, as above). If a reviewer is configured, approve the
+   `npm` deployment once the tag's own Gitea run is green (3.3.0 ran without
+   one); then deprecate 0.0.0.
