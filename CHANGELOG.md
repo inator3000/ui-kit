@@ -13,8 +13,9 @@
   minutes there on Chromium and the suite twice, and a runner difference in
   a layout test can no longer hold back a release that is green on Gitea.
   Its header and docs/releases.md now say that the mirror waits for the tag
-  run's own `release-ready (push)` (no run on main sets it), so the `npm`
-  reviewer is a second check.
+  run's own `release-ready (push)` (no run on main sets it): that hold is the
+  gate. The `npm` environment admits only `v*` tags and has no required
+  reviewer; one can be added as a second check.
 
 ### Fixed
 

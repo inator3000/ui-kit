@@ -104,7 +104,8 @@ trusted publishing (OIDC, `id-token: write`; there is no npm token), refuses a
 version npm already has, and checks that npm serves the archive's SHA-512
 integrity. npm serves a new version only after processing it (about 3
 minutes for 3.3.0), so the check waits up to 10 minutes; if it times out, the
-version is published all the same and its integrity is checked by hand. Stable versions get `latest`, prereleases `beta`.
+version is published all the same and its integrity is checked by hand.
+Stable versions get `latest`, prereleases `beta`.
 
 The audit gate (ci-kit's, with its dated exceptions) runs only on Gitea. The
 mirror (`.gitea/workflows/mirror-github.yml`) pushes main and the tags to
@@ -113,10 +114,13 @@ GitHub after every push to main and every tag, nothing else, and it holds a
 then starts the run. Only the tag's own Gitea run sets that status (pull
 requests set `release-ready (pull_request)`, and main has no run of its own),
 and only once its `package` job, the publish to the Gitea registry included,
-is green. So the mirror waits for the tag run. The `npm` environment's
-required reviewer is a second check: approve its deployment only when the
-tag's own Gitea run (Actions, ref `refs/tags/v<version>`) has finished green,
-its publish step included. A version on npm can never be published again,
+is green. So the mirror waits for the tag run, and that hold is the gate.
+The `npm` environment admits only `v*` tags and has no required reviewer
+(3.3.0 published without an approval). A reviewer can be added there
+(Settings → Environments → npm) as a second check; it then approves the
+deployment only when the tag's own Gitea run (Actions, ref
+`refs/tags/v<version>`) has finished green, its publish step included. A
+version on npm can never be published again,
 so a release whose Gitea run fails gets a new patch version.
 
 A push of more than three tags at once starts no GitHub run (the mirror's
@@ -132,8 +136,8 @@ the first version needs one manual step:
 
 1. The GitHub repository is public (npm makes no provenance from a private
    one, and `--provenance` then fails) and the mirror has pushed main.
-2. On GitHub: Settings → Environments → New environment `npm`, with a
-   required reviewer.
+2. On GitHub: Settings → Environments → New environment `npm`, limited to
+   `v*` tags (a required reviewer is optional, see above).
 3. The npm account that owns the `@inator3000` scope publishes a placeholder
    `@inator3000/ui-kit@0.0.0` by hand, which creates the package.
 4. On npmjs.com, the package's Settings → Trusted publishing → GitHub Actions:
