@@ -99,20 +99,21 @@ trusted publishing (OIDC, `id-token: write`; there is no npm token), refuses a
 version npm already has, and checks that npm serves the archive's SHA-512
 integrity. Stable versions get `latest`, prereleases `beta`.
 
-The audit gate (ci-kit's, with its dated exceptions) runs only on Gitea, and
-nothing on GitHub waits for the Gitea tag run. The `npm` environment has a
-required reviewer for that: approve its deployment only after the Gitea tag
-run's `release-ready` is green for the same commit. A version on npm can
-never be published again, so a release whose Gitea run fails gets a new patch
-version instead.
+The audit gate (ci-kit's, with its dated exceptions) runs only on Gitea. The
+mirror (`.gitea/workflows/mirror-github.yml`) pushes main and the tags to
+GitHub after every push to main and every tag, nothing else, and it holds a
+`v*` tag until the Gitea tag run's `release-ready` is green on its commit, so
+GitHub sees only a tag that passed every gate; GitHub then starts the run. The
+`npm` environment's required reviewer is the second check: approve its
+deployment only when that `release-ready` is green for the same commit. A
+version on npm can never be published again, so a release whose Gitea run
+fails gets a new patch version.
 
-The mirror (`.gitea/workflows/mirror-github.yml`) pushes main and the tags to
-GitHub after every push to main and every tag, and GitHub starts the run. A
-push of more than three tags at once starts none; then run the workflow by
-hand (Actions → Publish to npm → Run workflow, with the tag under "Use workflow
-from"). `package.json`'s `repository.url` must stay
-`git+https://github.com/inator3000/ui-kit.git`, or npm refuses the
-provenance.
+A push of more than three tags at once starts no GitHub run (the mirror's
+first sync); then run the workflow by hand (Actions → Publish to npm → Run
+workflow, with the tag under "Use workflow from"). `package.json`'s
+`repository.url` must stay `git+https://github.com/inator3000/ui-kit.git`, or
+npm refuses the provenance.
 
 ### The first release under the new name (3.3.0)
 
@@ -131,5 +132,7 @@ the first version needs one manual step:
    actions (a new trusted publisher allows only `npm stage publish` unless
    that is ticked).
 5. Within 2 days (a trusted publisher that has not published by then
-   expires), run the workflow by hand from the tag `v3.3.0`, approve the `npm`
-   deployment once the Gitea tag run is green, and deprecate 0.0.0.
+   expires), run the workflow from the tag `v3.3.0`: the mirror pushes it
+   once its Gitea `release-ready` is green and GitHub starts the run (by hand
+   if it did not, as above). Approve the `npm` deployment, then deprecate
+   0.0.0.

@@ -6,9 +6,9 @@
 # 2026-12-12); the `if` on the first job keeps it so should that change.
 # The Gitea workflow (.gitea/workflows/publish.yml) runs the same gates plus
 # ci-kit's npm audit gate and publishes the same version to the maintainers'
-# registry. Nothing here waits for it: the `npm` environment's required
-# reviewer approves the publish job only once the Gitea tag run's
-# `release-ready` is green for the same commit (docs/releases.md).
+# registry. The mirror (.gitea/workflows/mirror-github.yml) holds a v* tag
+# until that run's `release-ready` is green on its commit; the `npm`
+# environment's required reviewer is the second check (docs/releases.md).
 #
 # A `v*` tag pushed by the mirror starts it. GitHub starts no run for a push
 # of more than three tags at once (a mirror's first sync), so a tag can also
