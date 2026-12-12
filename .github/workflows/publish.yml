@@ -62,7 +62,7 @@ jobs:
               exit 1
               ;;
           esac
-          git fetch --no-tags origin main:refs/remotes/origin/main
+          # fetch-depth 0 brought origin/main with the tag.
           if ! git merge-base --is-ancestor HEAD origin/main; then
             echo "Release tags must point to a commit from main" >&2
             exit 1
