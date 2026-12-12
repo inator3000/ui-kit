@@ -102,12 +102,14 @@ integrity. Stable versions get `latest`, prereleases `beta`.
 The audit gate (ci-kit's, with its dated exceptions) runs only on Gitea. The
 mirror (`.gitea/workflows/mirror-github.yml`) pushes main and the tags to
 GitHub after every push to main and every tag, nothing else, and it holds a
-`v*` tag until the Gitea tag run's `release-ready` is green on its commit, so
-GitHub sees only a tag that passed every gate; GitHub then starts the run. The
-`npm` environment's required reviewer is the second check: approve its
-deployment only when that `release-ready` is green for the same commit. A
-version on npm can never be published again, so a release whose Gitea run
-fails gets a new patch version.
+`v*` tag until the commit's `release-ready` status is green; GitHub then
+starts the run. That status is usually already green from the main run on the
+same commit, so the mirror does not wait for the tag run, the only run that
+publishes to the Gitea registry. The `npm` environment's required reviewer is
+the real gate: approve its deployment only when the tag's own Gitea run
+(Actions, ref `refs/tags/v<version>`) has finished green, its publish step
+included. A version on npm can never be published again, so a release whose
+Gitea run fails gets a new patch version.
 
 A push of more than three tags at once starts no GitHub run (the mirror's
 first sync); then run the workflow by hand (Actions → Publish to npm → Run
@@ -133,6 +135,6 @@ the first version needs one manual step:
    that is ticked).
 5. Within 2 days (a trusted publisher that has not published by then
    expires), run the workflow from the tag `v3.3.0`: the mirror pushes it
-   once its Gitea `release-ready` is green and GitHub starts the run (by hand
-   if it did not, as above). Approve the `npm` deployment, then deprecate
-   0.0.0.
+   once the commit's `release-ready` is green and GitHub starts the run (by
+   hand if it did not, as above). Approve the `npm` deployment once the tag's
+   own Gitea run is green, then deprecate 0.0.0.
