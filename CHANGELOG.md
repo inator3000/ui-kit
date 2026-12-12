@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Changed
+
+- `.github/workflows/publish.yml` no longer type-checks or runs the tests
+  (browser tests, and again with vue-router 4.6): they all run on Gitea, and
+  the mirror pushes a `v*` tag to GitHub only after its commit's
+  `release-ready` is green. The GitHub job builds from the tag, checks the
+  archive (files, name, version, `repository.url`, an install with every
+  entry imported) and publishes it. A release no longer spends about 15
+  minutes there on Chromium and the suite twice, and a runner difference in
+  a layout test can no longer hold back a release that is green on Gitea.
+
 ## 3.3.0 — 2026-12-12
 
 The package is renamed `@inator3000/ui-kit` (the `@inator` scope on npm

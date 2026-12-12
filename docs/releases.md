@@ -89,11 +89,15 @@ Gitea Actions does not run that file: it reads `.gitea/workflows` only while
 that directory exists, and the workflow's first job also requires
 `github.server_url` to be `https://github.com`.
 
-The GitHub workflow checks that the tag is `v<package.json version>` on main,
-type-checks, builds, packs, checks the archive's files, name, version and
-`repository.url`, installs the archive in an empty project and imports every
-entry, and runs the tests (browser tests in the full Chromium, and again with
-vue-router 4.6). Its `publish` job, in the `npm` environment, publishes that
+Every check runs on Gitea: the type-checks, the tests (browser tests in the
+full Chromium, and again with vue-router 4.6), the audit gate and the SBOM.
+The mirror pushes a publishable tag to GitHub only after `release-ready` is
+green on its commit (below), so the GitHub workflow runs no tests of its own.
+It checks that the tag is `v<package.json version>` on main, builds (npm
+provenance states that this workflow built the package from this commit),
+packs, checks the archive's files, name, version and `repository.url`, and
+installs the archive in an empty project and imports every entry. Its
+`publish` job, in the `npm` environment, publishes that
 same archive with `npm publish --provenance --access public` through npm
 trusted publishing (OIDC, `id-token: write`; there is no npm token), refuses a
 version npm already has, and checks that npm serves the archive's SHA-512
