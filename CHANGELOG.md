@@ -27,6 +27,17 @@ entries and their exports are those of 3.2.1.
   (OIDC, in the `npm` environment; no npm token). It refuses a tag that is
   not `v<version>` on main and a version npm already has. Gitea does not run
   it (it reads `.gitea/workflows` only, and the job is limited to github.com).
+  The job also runs the tests (browser tests, and again with vue-router 4.6).
+  A `v*` tag reaches GitHub only once its Gitea `release-ready` is green (the
+  mirror below), and the `npm` environment's reviewer is a second check
+  (docs/releases.md, with the first release's steps).
+- `.gitea/workflows/mirror-github.yml`: after each push to main and each tag,
+  pushes main (plain) and the tags (forced; deletions followed) to
+  github.com/inator3000/ui-kit, nothing else (no other branch, no
+  `refs/pull/*`), with the organisation's `XGITHUB_MIRROR_TOKEN` secret. A `v*`
+  tag whose commit has `.github/workflows` waits for its Gitea tag run's
+  `release-ready`. Without the secret, or without the GitHub repository, it
+  leaves a notice and pushes nothing.
 - README "Install": `npm install --save-exact @inator3000/ui-kit` from npm, no
   registry setting or token; the source link. docs/releases.md "Publishing to
   npm".
