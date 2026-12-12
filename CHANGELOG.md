@@ -2,6 +2,58 @@
 
 ## Unreleased
 
+## 3.3.0 — 2026-12-12
+
+The package is renamed `@inator3000/ui-kit` (the `@inator` scope on npm
+belongs to someone else) and is published on npm from GitHub. The code, the
+entries and their exports are those of 3.2.1.
+
+### Changed
+
+- The package name is `@inator3000/ui-kit`. Versions up to 3.2.1 stay on the
+  maintainers' registry as `@inator/ui-kit`; an application keeps its pinned
+  `@inator/ui-kit` until it moves.
+- `package.json`'s `repository` is github.com/inator3000/ui-kit (npm checks
+  provenance against it), with a `homepage`.
+- `scripts/v2-status.mjs` counts imports from either name, so it still reads an
+  application that has not moved.
+
+### Added
+
+- `.github/workflows/publish.yml`: on the GitHub mirror, a `v*` tag (or a run
+  by hand from a tag) is type-checked, built, packed, installed into an empty
+  project with every entry imported, and published to npm with
+  `npm publish --provenance --access public` through npm trusted publishing
+  (OIDC, in the `npm` environment; no npm token). It refuses a tag that is
+  not `v<version>` on main and a version npm already has. Gitea does not run
+  it (it reads `.gitea/workflows` only, and the job is limited to github.com).
+- README "Install": `npm install --save-exact @inator3000/ui-kit` from npm, no
+  registry setting or token; the source link. docs/releases.md "Publishing to
+  npm".
+
+### Moving from `@inator/ui-kit`
+
+Rename the package everywhere the application names it; nothing else changes.
+
+1. `package.json`: replace the dependency `"@inator/ui-kit": "<old>"` with
+   `"@inator3000/ui-kit": "3.3.0"` (exact), and every script path
+   `node_modules/@inator/ui-kit/...` (biome's `--config-path=node_modules/@inator3000/ui-kit/lint`).
+   Drop the `@inator:registry` line and its token from `.npmrc` and CI once no
+   other `@inator/` package is installed; then `npm install` and commit the
+   lockfile.
+2. Every specifier `@inator/ui-kit/...` → `@inator3000/ui-kit/...`: `import` and
+   `import type`, dynamic `import()`, `typeof import('…')`, `vi.mock('…')`,
+   CSS `@import` and side-effect `import '…/style/core.css'`,
+   `require.resolve('…')`, and paths into `node_modules/@inator/ui-kit/dist/…`.
+3. The name written as a pattern, which a plain text search for
+   `@inator/ui-kit` misses: `/@inator\/ui-kit/` (vitest
+   `test.server.deps.inline`) and `node_modules[\\/]@inator[\\/]ui-kit[\\/]`
+   (the build's chunk groups, `rolldownOptions.output.codeSplitting.groups`).
+   Missing the chunk pattern moves the kit into the vendor chunk, and
+   `inatorBundleBudget` fails the build.
+4. Check: `grep -rnE --exclude-dir=node_modules --exclude-dir=dist "@inator(/|\\\\/|\\[)" .`
+   finds nothing; type check, build, lint and the kit's specs pass.
+
 ## 3.2.1 — 2026-12-11
 
 A patch release that prepares the kit for publishing its source: a licence,
