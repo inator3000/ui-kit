@@ -7,8 +7,9 @@
   "private": false,
   "repository": {
     "type": "git",
-    "url": "https://gitea.misaka.ai/inator3000/ui-kit.git"
+    "url": "git+https://github.com/inator3000/ui-kit.git"
   },
+  "homepage": "https://github.com/inator3000/ui-kit#readme",
   "type": "module",
   "sideEffects": [
     "**/*.css",

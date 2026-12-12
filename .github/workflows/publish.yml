@@ -1,0 +1,229 @@
+# Publishes @inator3000/ui-kit to npm from the GitHub mirror, with npm trusted
+# publishing (OIDC; no npm token is stored anywhere) and provenance.
+#
+# GitHub only. Gitea Actions reads .gitea/workflows and ignores this
+# directory while that one exists (checked on Gitea 28.4 with a probe branch,
+# 2026-12-12); the `if` on the first job keeps it so should that change.
+# The Gitea workflow (.gitea/workflows/publish.yml) runs the full gates and
+# publishes the same version to the maintainers' registry.
+#
+# A `v*` tag pushed by the mirror starts it. GitHub starts no run for a push
+# of more than three tags at once (a mirror's first sync), so a tag can also
+# be published by hand: Actions → "Publish to npm" → Run workflow, with the
+# tag chosen under "Use workflow from".
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: ${{ github.server_url == 'https://github.com' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # actions/checkout v7.0.1
+      - name: Check out the tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # actions/setup-node v7.2.0; no dependency cache in a release job.
+      - name: Set up Node.js 22.23.4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 22.23.4
+          package-manager-cache: false
+
+      - name: Verify the tag, its commit and the package version
+        shell: bash
+        env:
+          RELEASE_REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          case "$RELEASE_REF" in
+            refs/tags/v*) tag_version="${RELEASE_REF#refs/tags/v}" ;;
+            *)
+              echo "Publish runs from a v* tag, got $RELEASE_REF" >&2
+              exit 1
+              ;;
+          esac
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Release tags must point to a commit from main" >&2
+            exit 1
+          fi
+          package_name="$(node -p "require('./package.json').name")"
+          package_version="$(node -p "require('./package.json').version")"
+          if [ "$package_name" != "@inator3000/ui-kit" ]; then
+            echo "package.json names $package_name, not @inator3000/ui-kit" >&2
+            exit 1
+          fi
+          if [ "$package_version" != "$tag_version" ]; then
+            echo "Tag v$tag_version does not match package version $package_version" >&2
+            exit 1
+          fi
+          case "$package_version" in
+            *-dev.*) echo "Development snapshots are not publishable" >&2; exit 1 ;;
+          esac
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Type-check public type contracts
+        run: npm run typecheck:contracts
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack and check the archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/package"
+          mkdir -p "$out"
+          npm pack --silent --ignore-scripts --pack-destination "$out" > /dev/null
+          mapfile -t archives < <(find "$out" -maxdepth 1 -type f -name '*.tgz' -print)
+          test "${#archives[@]}" -eq 1
+          mv "${archives[0]}" "$out/ui-kit.tgz"
+          tar -tzf "$out/ui-kit.tgz" > "$RUNNER_TEMP/files.txt"
+          for file in \
+            dist/v2.js dist/v2.css dist/v2/index.d.ts \
+            dist/v2-measurements.js dist/v2-measurements.css \
+            dist/api.js dist/api/index.d.ts \
+            dist/runtime.js dist/runtime/index.d.ts \
+            dist/vite.js dist/vite/index.d.ts \
+            dist/core.css dist/codes.css \
+            dist/Inter-Variable.woff2 dist/Inter-Variable-Cyrillic.woff2 \
+            dist/JetBrainsMono-Variable.woff2 dist/JetBrainsMono-Variable-Cyrillic.woff2 \
+            lint/biome.json LICENSE THIRD_PARTY_NOTICES.md README.md
+          do
+            grep -qx "package/$file" "$RUNNER_TEMP/files.txt" || {
+              echo "The archive lacks $file" >&2
+              exit 1
+            }
+          done
+          tar -xOzf "$out/ui-kit.tgz" package/package.json > "$RUNNER_TEMP/packed-package.json"
+          node -e '
+            const packed = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))
+            const source = require("./package.json")
+            for (const key of ["name", "version"]) {
+              if (packed[key] !== source[key]) throw new Error(`archive ${key} ${packed[key]} != ${source[key]}`)
+            }
+            if (packed.repository?.url !== "git+https://github.com/inator3000/ui-kit.git") {
+              throw new Error("npm provenance needs repository.url to name this GitHub repository")
+            }
+          ' "$RUNNER_TEMP/packed-package.json"
+          (cd "$out" && sha256sum ui-kit.tgz > SHA256SUMS)
+
+      # A consumer's install: the archive with the peers npm adds by itself,
+      # plus the optional ones /codes needs; every entry must import in Node.
+      - name: Install the archive and import every entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          smoke="$(mktemp -d "${RUNNER_TEMP:?}/smoke.XXXXXX")"
+          cd "$smoke"
+          printf '{"private":true,"type":"module"}\n' > package.json
+          npm install --no-audit --no-fund --ignore-scripts \
+            "$RUNNER_TEMP/package/ui-kit.tgz" 'lean-qr@>=2.7 <3' 'jsqr@>=1.4 <2'
+          cat > smoke.mjs <<'EOF'
+          const entries = ['api', 'runtime', 'vite', 'data-format', 'codes', 'code-editor', 'v2', 'v2/measurements']
+          for (const entry of entries) {
+            const module = await import(`@inator3000/ui-kit/${entry}`)
+            if (Object.keys(module).length === 0) throw new Error(`@inator3000/ui-kit/${entry} exports nothing`)
+          }
+          console.log(`imported ${entries.length} entries`)
+          EOF
+          node smoke.mjs
+
+      # actions/upload-artifact v7.0.2
+      - name: Keep the archive for the publish job
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ui-kit-package
+          path: |
+            ${{ runner.temp }}/package/ui-kit.tgz
+            ${{ runner.temp }}/package/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 30
+
+  # The environment lets the repository require a reviewer before anything
+  # reaches npm (Settings → Environments → npm). npm's trusted publisher for
+  # the package names this workflow file and this environment.
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # actions/download-artifact v8.0.2
+      - name: Fetch the tested archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ui-kit-package
+          path: ${{ runner.temp }}/package
+
+      # Trusted publishing needs npm 11.5.1 or later; Node 24 brings it.
+      # actions/setup-node v7.2.0
+      - name: Set up Node.js 24.22.2
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: 24.22.2
+          package-manager-cache: false
+
+      - name: Publish with provenance
+        shell: bash
+        working-directory: ${{ runner.temp }}/package
+        run: |
+          set -euo pipefail
+          sha256sum --check --quiet SHA256SUMS
+          node -e '
+            const [major, minor, patch] = process.argv[1].split(".").map(Number)
+            if (major < 11 || (major === 11 && (minor < 5 || (minor === 5 && patch < 1)))) {
+              throw new Error(`npm ${process.argv[1]} cannot use trusted publishing (11.5.1 or later)`)
+            }
+          ' "$(npm --version)"
+          version="$(tar -xOzf ui-kit.tgz package/package.json | node -p 'JSON.parse(require("fs").readFileSync(0, "utf8")).version')"
+          case "$version" in
+            *-*) dist_tag="beta" ;;
+            *) dist_tag="latest" ;;
+          esac
+          if npm view "@inator3000/ui-kit@$version" version --registry https://registry.npmjs.org/ 2>/dev/null | grep -q .; then
+            echo "@inator3000/ui-kit@$version is already on npm; a version is never overwritten" >&2
+            exit 1
+          fi
+          npm publish ./ui-kit.tgz \
+            --provenance \
+            --access public \
+            --tag "$dist_tag" \
+            --ignore-scripts \
+            --registry https://registry.npmjs.org/
+          expected="sha512-$(openssl dgst -sha512 -binary ui-kit.tgz | base64 -w0)"
+          for attempt in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            published="$(npm view "@inator3000/ui-kit@$version" dist.integrity --registry https://registry.npmjs.org/ 2>/dev/null || true)"
+            [ -n "$published" ] && break
+            sleep 10
+          done
+          if [ "$published" != "$expected" ]; then
+            echo "npm serves ${published:-nothing} for $version, the tested archive is $expected" >&2
+            exit 1
+          fi
+          echo "Published @inator3000/ui-kit@$version ($dist_tag), $published"

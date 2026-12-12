@@ -78,3 +78,30 @@ archive, inventory, SBOM, and checksum artifacts. Only then create the release
 record for the verified tag (mark RC records as prereleases), and report its
 exact commit and package version. Consumer bumps and production smoke checks
 belong to subsequent application PRs, not the kit preparation PR.
+
+## Publishing to npm
+
+From 3.3.0 the package is `@inator3000/ui-kit` (up to 3.2.1 it was
+`@inator/ui-kit`, on the maintainers' registry only). The repository is
+mirrored to [github.com/inator3000/ui-kit](https://github.com/inator3000/ui-kit),
+and `.github/workflows/publish.yml` publishes each `v*` tag to npm from there.
+Gitea Actions does not run that file: it reads `.gitea/workflows` only while
+that directory exists, and the workflow's first job also requires
+`github.server_url` to be `https://github.com`.
+
+The GitHub workflow checks that the tag is `v<package.json version>` on main,
+type-checks, builds, packs, checks the archive's files, name, version and
+`repository.url`, installs the archive in an empty project and imports every
+entry. Its `publish` job, in the `npm` environment, publishes that same archive
+with `npm publish --provenance --access public` through npm trusted publishing
+(OIDC, `id-token: write`; there is no npm token), refuses a version npm already
+has, and checks that npm serves the archive's SHA-512 integrity. Stable versions
+get `latest`, prereleases `beta`.
+
+The mirror pushes the tag and GitHub starts the run. A push of more than three
+tags at once starts none (a mirror's first sync); then run the workflow by hand
+(Actions → Publish to npm → Run workflow, with the tag under "Use workflow
+from"). npm's trusted publisher for the package names this repository, the
+workflow file `publish.yml` and the environment `npm`; `package.json`'s
+`repository.url` must stay `git+https://github.com/inator3000/ui-kit.git`, or
+npm refuses the provenance.

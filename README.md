@@ -1,29 +1,30 @@
-# @inator/ui-kit
+# @inator3000/ui-kit
 
 Shared Vue UI primitives for the Inator3000 application family.
 
 ## Install
 
-The kit is published as an npm package in the `@inator` scope. Route that scope to
-the registry that hosts it in the consuming project's `.npmrc`:
-
-```ini
-# TODO(kit-registry): the public registry is not decided yet; until then the
-# packages are on the maintainers' private registry, which needs the token.
-@inator:registry=https://<registry-host>/<path-to-npm-registry>/
-//<registry-host>/<path-to-npm-registry>/:_authToken=${REGISTRY_PASSWORD}
-```
+The kit is published on npm as
+[`@inator3000/ui-kit`](https://www.npmjs.com/package/@inator3000/ui-kit), from
+the source at [github.com/inator3000/ui-kit](https://github.com/inator3000/ui-kit).
+No registry configuration or token is needed:
 
 ```bash
-npm install --save-exact @inator/ui-kit@3.0.0
+npm install --save-exact @inator3000/ui-kit
 ```
 
-After the release is published, applications should pin the exact immutable version and commit their lockfile,
-so local, CI, and production builds use the same reviewed package.
+Pin the exact version and commit the lockfile, so local, CI and production
+builds use the same reviewed package. Every release on npm is built and
+published by the repository's GitHub Actions workflow with
+[npm provenance](https://docs.npmjs.com/generating-provenance-statements):
+`npm audit signatures` checks it after an install.
+
+Versions up to 3.2.1 were published as `@inator/ui-kit` on the maintainers'
+own registry only. Moving from that name: CHANGELOG 3.3.0.
 
 `vue` and `vue-router` (4.6 or later, 5 included) are required peers. Since
 3.0.0 the kit has no `naive-ui` or `@vicons/ionicons5` peer: the root entry
-(`@inator/ui-kit`) and `style.css` are gone, and an application imports
+(`@inator3000/ui-kit`) and `style.css` are gone, and an application imports
 the subpaths below. Moving from 2.x: CHANGELOG 3.0.0, "Migrating to 3.0".
 
 See [docs/releases.md](docs/releases.md) for the compatibility policy and release gates.
@@ -31,10 +32,10 @@ See [docs/releases.md](docs/releases.md) for the compatibility policy and releas
 ## Use
 
 ```ts
-import { AppScaffold, Card, CardContent, PageHeader } from '@inator/ui-kit/v2'
-import { createApiClient } from '@inator/ui-kit/api'
-import { installInatorRouterLifecycle } from '@inator/ui-kit/runtime'
-import '@inator/ui-kit/style/core.css' // tokens, fonts, base rules, then v2.css
+import { AppScaffold, Card, CardContent, PageHeader } from '@inator3000/ui-kit/v2'
+import { createApiClient } from '@inator3000/ui-kit/api'
+import { installInatorRouterLifecycle } from '@inator3000/ui-kit/runtime'
+import '@inator3000/ui-kit/style/core.css' // tokens, fonts, base rules, then v2.css
 ```
 
 The entries: `/v2` (components and composables; its sheet `/v2.css`),
@@ -67,3 +68,8 @@ glass rules still hold, their components are in docs/v2.md.
 
 MIT, see [LICENSE](LICENSE). The bundled fonts and icons keep their own licences:
 see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## Source
+
+[github.com/inator3000/ui-kit](https://github.com/inator3000/ui-kit). Releases
+and their notes: [CHANGELOG.md](CHANGELOG.md).
