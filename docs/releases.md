@@ -114,8 +114,8 @@ and only once its `package` job, the publish to the Gitea registry included,
 is green. So the mirror waits for the tag run. The `npm` environment's
 required reviewer is a second check: approve its deployment only when the
 tag's own Gitea run (Actions, ref `refs/tags/v<version>`) has finished green,
-its publish step included. A version on npm can never be published again, so a release whose
-Gitea run fails gets a new patch version.
+its publish step included. A version on npm can never be published again,
+so a release whose Gitea run fails gets a new patch version.
 
 A push of more than three tags at once starts no GitHub run (the mirror's
 first sync); then run the workflow by hand (Actions → Publish to npm → Run
