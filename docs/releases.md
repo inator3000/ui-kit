@@ -92,16 +92,44 @@ that directory exists, and the workflow's first job also requires
 The GitHub workflow checks that the tag is `v<package.json version>` on main,
 type-checks, builds, packs, checks the archive's files, name, version and
 `repository.url`, installs the archive in an empty project and imports every
-entry. Its `publish` job, in the `npm` environment, publishes that same archive
-with `npm publish --provenance --access public` through npm trusted publishing
-(OIDC, `id-token: write`; there is no npm token), refuses a version npm already
-has, and checks that npm serves the archive's SHA-512 integrity. Stable versions
-get `latest`, prereleases `beta`.
+entry, and runs the tests (browser tests in the full Chromium, and again with
+vue-router 4.6). Its `publish` job, in the `npm` environment, publishes that
+same archive with `npm publish --provenance --access public` through npm
+trusted publishing (OIDC, `id-token: write`; there is no npm token), refuses a
+version npm already has, and checks that npm serves the archive's SHA-512
+integrity. Stable versions get `latest`, prereleases `beta`.
 
-The mirror pushes the tag and GitHub starts the run. A push of more than three
-tags at once starts none (a mirror's first sync); then run the workflow by hand
-(Actions → Publish to npm → Run workflow, with the tag under "Use workflow
-from"). npm's trusted publisher for the package names this repository, the
-workflow file `publish.yml` and the environment `npm`; `package.json`'s
-`repository.url` must stay `git+https://github.com/inator3000/ui-kit.git`, or
-npm refuses the provenance.
+The audit gate (ci-kit's, with its dated exceptions) runs only on Gitea, and
+nothing on GitHub waits for the Gitea tag run. The `npm` environment has a
+required reviewer for that: approve its deployment only after the Gitea tag
+run's `release-ready` is green for the same commit. A version on npm can
+never be published again, so a release whose Gitea run fails gets a new patch
+version instead.
+
+The mirror (`.gitea/workflows/mirror-github.yml`) pushes main and the tags to
+GitHub after every push to main and every tag, and GitHub starts the run. A
+push of more than three tags at once starts none; then run the workflow by
+hand (Actions → Publish to npm → Run workflow, with the tag under "Use workflow
+from"). `package.json`'s `repository.url` must stay
+`git+https://github.com/inator3000/ui-kit.git`, or npm refuses the
+provenance.
+
+### The first release under the new name (3.3.0)
+
+npm sets up a trusted publisher only for a package that already exists, so
+the first version needs one manual step:
+
+1. The GitHub repository is public (npm makes no provenance from a private
+   one, and `--provenance` then fails) and the mirror has pushed main.
+2. On GitHub: Settings → Environments → New environment `npm`, with a
+   required reviewer.
+3. The npm account that owns the `@inator3000` scope publishes a placeholder
+   `@inator3000/ui-kit@0.0.0` by hand, which creates the package.
+4. On npmjs.com, the package's Settings → Trusted publishing → GitHub Actions:
+   organization `inator3000`, repository `ui-kit`, workflow filename
+   `publish.yml`, environment `npm`, with "npm publish" among the allowed
+   actions (a new trusted publisher allows only `npm stage publish` unless
+   that is ticked).
+5. Within 2 days (a trusted publisher that has not published by then
+   expires), run the workflow by hand from the tag `v3.3.0`, approve the `npm`
+   deployment once the Gitea tag run is green, and deprecate 0.0.0.

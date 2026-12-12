@@ -4,8 +4,11 @@
 # GitHub only. Gitea Actions reads .gitea/workflows and ignores this
 # directory while that one exists (checked on Gitea 28.4 with a probe branch,
 # 2026-12-12); the `if` on the first job keeps it so should that change.
-# The Gitea workflow (.gitea/workflows/publish.yml) runs the full gates and
-# publishes the same version to the maintainers' registry.
+# The Gitea workflow (.gitea/workflows/publish.yml) runs the same gates plus
+# ci-kit's npm audit gate and publishes the same version to the maintainers'
+# registry. Nothing here waits for it: the `npm` environment's required
+# reviewer approves the publish job only once the Gitea tag run's
+# `release-ready` is green for the same commit (docs/releases.md).
 #
 # A `v*` tag pushed by the mirror starts it. GitHub starts no run for a push
 # of more than three tags at once (a mirror's first sync), so a tag can also
@@ -30,7 +33,7 @@ jobs:
   package:
     if: ${{ github.server_url == 'https://github.com' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       # actions/checkout v7.0.1
       - name: Check out the tag
@@ -150,6 +153,26 @@ jobs:
           console.log(`imported ${entries.length} entries`)
           EOF
           node smoke.mjs
+
+      # The layout and accessibility-tree tests run in the full Chromium, with
+      # the system libraries it needs. It is downloaded without a pinned
+      # digest, so only after the archive above is packed and its checksum
+      # recorded.
+      - name: Install Chromium for the layout tests
+        run: node_modules/.bin/playwright-core install --with-deps chromium
+
+      - name: Test
+        run: node --test tests/*.test.mjs
+
+      # The lowest vue-router the peer range allows, against the same dist;
+      # --ignore-scripts keeps `prepare` from rebuilding it.
+      - name: Test against the lowest vue-router peer (4.6)
+        run: |
+          set -euo pipefail
+          npm install --no-save --ignore-scripts --no-audit --no-fund vue-router@4.6.4
+          test "$(node -p 'require("vue-router/package.json").version')" = 4.6.4
+          npm run typecheck:contracts
+          node --test tests/*.test.mjs
 
       # actions/upload-artifact v7.0.2
       - name: Keep the archive for the publish job
