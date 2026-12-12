@@ -16,6 +16,15 @@
   run's own `release-ready (push)` (no run on main sets it), so the `npm`
   reviewer is a second check.
 
+### Fixed
+
+- The GitHub `publish` job waits up to 10 minutes (a deadline, not 12 tries
+  10 s apart) for npm to serve the new version before comparing its
+  integrity with the packed archive. npm served 3.3.0 about 3 minutes after
+  `npm publish`, so the 3.3.0 run (GitHub run 49005202610) went red with the
+  package already out. A timeout now says that the version is published and
+  the registry has not served it yet.
+
 ## 3.3.0 — 2026-12-12
 
 The package is renamed `@inator3000/ui-kit` (the `@inator` scope on npm

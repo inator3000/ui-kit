@@ -102,7 +102,9 @@ installs the archive in an empty project and imports every entry. Its
 same archive with `npm publish --provenance --access public` through npm
 trusted publishing (OIDC, `id-token: write`; there is no npm token), refuses a
 version npm already has, and checks that npm serves the archive's SHA-512
-integrity. Stable versions get `latest`, prereleases `beta`.
+integrity. npm serves a new version only after processing it (about 3
+minutes for 3.3.0), so the check waits up to 10 minutes; if it times out, the
+version is published all the same and its integrity is checked by hand. Stable versions get `latest`, prereleases `beta`.
 
 The audit gate (ci-kit's, with its dated exceptions) runs only on Gitea. The
 mirror (`.gitea/workflows/mirror-github.yml`) pushes main and the tags to
