@@ -2,7 +2,7 @@ import { readonly, ref, type Ref } from 'vue'
 import { apiErrorCode } from '../api/errors'
 
 // The page half of the kits' Web Push: registers the service worker that
-// `inatorPushServiceWorker()` (`@inator/ui-kit/vite`) writes, asks for the
+// `inatorPushServiceWorker()` (`@inator3000/ui-kit/vite`) writes, asks for the
 // permission, subscribes the browser with the backend's VAPID key and hands
 // the subscription to the backend kit's routes (`inator_backend_kit.push`).
 

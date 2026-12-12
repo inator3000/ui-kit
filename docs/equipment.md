@@ -9,8 +9,8 @@ is the server contract) and reproduce fitnessinator3000's equipment page, so
 every application shows the same page.
 
 ```ts
-import { createEquipmentClient } from '@inator/ui-kit/api'
-import { EquipmentPage } from '@inator/ui-kit/v2'
+import { createEquipmentClient } from '@inator3000/ui-kit/api'
+import { EquipmentPage } from '@inator3000/ui-kit/v2'
 
 const equipment = createEquipmentClient(api)          // api: the app's ApiClient
 // createEquipmentClient(api, { basePath: '/devices' }) if mounted elsewhere

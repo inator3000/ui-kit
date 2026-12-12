@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card, CardAction, CardHeader, CardRows, Row, RowTile, icons } from '@inator/ui-kit/v2'
+import { Card, CardAction, CardHeader, CardRows, Row, RowTile, icons } from '@inator3000/ui-kit/v2'
 
 const documents = [
   { id: 'a', name: 'invoice-2024-05.pdf', meta: 'Receipt · 125 B · 3 Nov 2026' },

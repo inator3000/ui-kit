@@ -28,7 +28,7 @@ import SectionHeaderExampleSource from '../examples/SectionHeaderExample.vue?raw
     A surface, a header and content, each carrying its share of one vertical step. Compose what the
     card needs; an empty part costs nothing.
   </p>
-  <pre class="ex__code"><code>import { Card, CardHeader, CardContent, SectionHeader } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { Card, CardHeader, CardContent, SectionHeader } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

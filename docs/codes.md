@@ -1,6 +1,6 @@
 # QR codes and the camera scanner
 
-`@inator/ui-kit/codes` draws QR codes in the browser and reads codes from a
+`@inator3000/ui-kit/codes` draws QR codes in the browser and reads codes from a
 camera. Nothing leaves the page: the codes are made by
 [lean-qr](https://github.com/davidje13/lean-qr) (MIT) from the text alone, and
 read by the browser's own `BarcodeDetector` where it has one that reads QR
@@ -15,8 +15,8 @@ npm install lean-qr jsqr
 ```
 
 ```ts
-import '@inator/ui-kit/codes.css'
-import { CodeScanner, QrCode, qrPng, qrSvg } from '@inator/ui-kit/codes'
+import '@inator3000/ui-kit/codes.css'
+import { CodeScanner, QrCode, qrPng, qrSvg } from '@inator3000/ui-kit/codes'
 ```
 
 jsQR is loaded on the first look at a picture, and only where the browser

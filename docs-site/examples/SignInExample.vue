@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ApiError, AuthBackdrop, SignInPage, type SignInCredentials } from '@inator/ui-kit/v2'
+import { ApiError, AuthBackdrop, SignInPage, type SignInCredentials } from '@inator3000/ui-kit/v2'
 import DemoAuthArt from './DemoAuthArt.vue'
 
 // A pretend auth store: "sam" / "hunter22" signs in after a second; any

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EquipmentStatus, type EquipmentState } from '@inator/ui-kit/v2'
+import { EquipmentStatus, type EquipmentState } from '@inator3000/ui-kit/v2'
 
 // The chip for every health, and a stale one: the word is the provider's
 // (`status`), the colour the health's; a state older than the freshness

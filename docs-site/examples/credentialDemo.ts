@@ -1,4 +1,4 @@
-import type { InviteListItem, KitAdminSettings, KitAdminUser, TokenListItem } from '@inator/ui-kit/v2'
+import type { InviteListItem, KitAdminSettings, KitAdminUser, TokenListItem } from '@inator3000/ui-kit/v2'
 
 // A pretend backend for the token, invite and admin examples: the lists in
 // memory, each request answered after a moment, as backend-kit's

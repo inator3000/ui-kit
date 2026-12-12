@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Field, FileDropzone, FormStack, PHOTO_ACCEPT } from '@inator/ui-kit/v2'
+import { Field, FileDropzone, FormStack, PHOTO_ACCEPT } from '@inator3000/ui-kit/v2'
 
 // Two dropzones as the forms use them: one file (an export ZIP, thinginator's
 // import) and many (the documents of a record, with the picked files listed

@@ -1,4 +1,4 @@
-import type { SsoAdminSettings, SsoAdminTest, SsoRoutes } from '@inator/ui-kit/v2'
+import type { SsoAdminSettings, SsoAdminTest, SsoRoutes } from '@inator3000/ui-kit/v2'
 
 // A pretend backend-kit `/admin/sso` in one of the states an admin meets:
 // nothing configured, configured but not tested, and a provider that answers

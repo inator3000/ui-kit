@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watchEffect } from 'vue'
-import { ConfirmHost } from '@inator/ui-kit/v2'
+import { ConfirmHost } from '@inator3000/ui-kit/v2'
 import { brands } from './brands'
 import Overview from './pages/Overview.vue'
 import PagePage from './pages/PagePage.vue'

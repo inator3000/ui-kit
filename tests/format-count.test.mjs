@@ -49,7 +49,7 @@ test('formatCount keeps the empty text without a unit for a missing count', () =
   assert.equal(formatCount(null, { unit: ['event', 'events'] }), '—')
 })
 
-test('formatCount is also exported from @inator/ui-kit/runtime', () => {
+test('formatCount is also exported from @inator3000/ui-kit/runtime', () => {
   assert.equal(runtime.formatCount(1234, { locale: 'en-US' }), '1,234')
 })
 
@@ -109,6 +109,6 @@ test('formatDuration shows a dash, or the given text, for a missing duration', (
   assert.equal(formatDuration(null, { empty: 'n/a' }), 'n/a')
 })
 
-test('formatDuration is also exported from @inator/ui-kit/runtime', () => {
+test('formatDuration is also exported from @inator3000/ui-kit/runtime', () => {
   assert.equal(runtime.formatDuration(222, { locale: 'en-US' }), '3h 42m')
 })

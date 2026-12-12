@@ -1,4 +1,4 @@
-// `@inator/ui-kit/vite` (kits audit 2026-10-12, X8): five applications copied a
+// `@inator3000/ui-kit/vite` (kits audit 2026-10-12, X8): five applications copied a
 // chunk-size guard with the number from .ci/frontend-tooling.json typed in a
 // second time. The plugin reads that file's budget and fails the build.
 import assert from './support/assert.mjs'

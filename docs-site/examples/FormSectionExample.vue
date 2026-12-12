@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, Field, FormGrid, FormSection, FormStack, TextInput } from '@inator/ui-kit/v2'
+import { Button, Field, FormGrid, FormSection, FormStack, TextInput } from '@inator3000/ui-kit/v2'
 
 // Two sections of a long form: one with an action on its band and an ×,
 // one that every record has. Press the ×: the section folds to a line with

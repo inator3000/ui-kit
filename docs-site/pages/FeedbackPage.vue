@@ -15,7 +15,7 @@ import IconSource from '../examples/IconExample.vue?raw'
     the text. The three naive pieces an application still reached for once its forms and dialogs
     were on v2 (<code>useMessage</code>, <code>n-progress</code>, <code>n-icon</code>).
   </p>
-  <pre class="ex__code"><code>import { Icon, Progress, Toaster, useToast } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { Icon, Progress, Toaster, useToast } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

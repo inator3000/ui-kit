@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, Select, SettingsRow, SettingsSection, Toggle, useToast } from '@inator/ui-kit/v2'
+import { Button, Select, SettingsRow, SettingsSection, Toggle, useToast } from '@inator3000/ui-kit/v2'
 
 // A Settings page's own blocks after the shared ones: a section of rows
 // (each setting with its control at the row's end) and a padded section

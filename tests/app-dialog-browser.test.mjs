@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage, settled } from './support/browser.mjs'
 
-// `useDialog` from `@inator/ui-kit/v2` (2.76.0): an application that draws
+// `useDialog` from `@inator3000/ui-kit/v2` (2.76.0): an application that draws
 // its own dialog (healthinator's full-screen ECG viewer) gets what the kit's
 // dialogs get. It opens on the top layer with the page inert and not
 // overscrolling, Escape asks its owner (`dismiss`) instead of closing it,

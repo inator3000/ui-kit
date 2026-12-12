@@ -29,7 +29,7 @@ const withArt = (source: string) => `${source.trim()}\n\n<!-- DemoAuthArt.vue --
   SignInPage, SignUpPage, AuthPageTemplate, AuthBackdrop, SignInForm, SignUpForm, PasswordStrengthMeter,
   InatorLogo, BrandFooter,
   useAuthPageController, signInError, registrationError, safeNextPath, passwordStrength,
-} from '@inator/ui-kit/v2'</code></pre>
+} from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

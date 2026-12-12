@@ -21,7 +21,7 @@ import DiscardGuardSource from '../examples/DiscardGuardExample.vue?raw'
     inside it is no way out: its <code>cancel</code> bubbles up to the dialog, and only the
     dialog's own <code>cancel</code> (Escape) counts.
   </p>
-  <pre class="ex__code"><code>import { Modal, ModalFooter, ConfirmDialog, ConfirmHost, useConfirmAction, useDiscardGuard } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { Modal, ModalFooter, ConfirmDialog, ConfirmHost, useConfirmAction, useDiscardGuard } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

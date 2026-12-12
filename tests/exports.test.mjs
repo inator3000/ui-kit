@@ -18,15 +18,15 @@ function assertExports(entry, names, label) {
 }
 
 // 3.0.0 removed the root entry (the v1 components, naive-ui's theme) and its
-// stylesheets: an application imports `@inator/ui-kit/v2` and the subpaths.
+// stylesheets: an application imports `@inator3000/ui-kit/v2` and the subpaths.
 // The package resolves itself by name, as an application resolves it.
 test('the package has no root entry and no style.css: importing them fails as an unexported path', async () => {
-  await assert.rejects(import('@inator/ui-kit'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
-  for (const sheet of ['@inator/ui-kit/style.css', '@inator/ui-kit/style/measurements.css']) {
+  await assert.rejects(import('@inator3000/ui-kit'), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' })
+  for (const sheet of ['@inator3000/ui-kit/style.css', '@inator3000/ui-kit/style/measurements.css']) {
     assert.throws(() => import.meta.resolve(sheet), { code: 'ERR_PACKAGE_PATH_NOT_EXPORTED' }, sheet)
   }
-  assert.match(import.meta.resolve('@inator/ui-kit/v2'), /\/dist\/v2\.js$/)
-  assert.match(import.meta.resolve('@inator/ui-kit/style/core.css'), /\/dist\/core\.css$/)
+  assert.match(import.meta.resolve('@inator3000/ui-kit/v2'), /\/dist\/v2\.js$/)
+  assert.match(import.meta.resolve('@inator3000/ui-kit/style/core.css'), /\/dist\/core\.css$/)
 })
 
 const RUNTIME = [

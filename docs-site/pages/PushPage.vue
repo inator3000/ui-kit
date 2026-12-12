@@ -11,8 +11,8 @@ import PushRowSource from '../examples/PushRowExample.vue?raw'
     replaces and withdraws notifications by tag; the service worker from <code>inatorPushServiceWorker()</code>
     shows and closes them. Wiring and platform limits: <code>docs/push.md</code>.
   </p>
-  <pre class="ex__code"><code>import { PushDeviceList, PushNotificationsRow, usePushNotifications, registerPushServiceWorker } from '@inator/ui-kit/v2'
-import { inatorPushServiceWorker } from '@inator/ui-kit/vite'</code></pre>
+  <pre class="ex__code"><code>import { PushDeviceList, PushNotificationsRow, usePushNotifications, registerPushServiceWorker } from '@inator3000/ui-kit/v2'
+import { inatorPushServiceWorker } from '@inator3000/ui-kit/vite'</code></pre>
 
   <h2>Parts</h2>
   <table>

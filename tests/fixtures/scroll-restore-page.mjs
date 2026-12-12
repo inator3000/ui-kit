@@ -1,5 +1,5 @@
 // The v2 AppScaffold under a history router with the router lifecycle
-// (from @inator/ui-kit/runtime, the same module as v2's), for
+// (from @inator3000/ui-kit/runtime, the same module as v2's), for
 // scroll-restore-browser.test.mjs: a long list whose rows arrive after
 // `state.delay` ms (as an API answer does) and link to a long detail page.
 import { createApp, defineComponent, h, onMounted, reactive, ref } from 'vue'

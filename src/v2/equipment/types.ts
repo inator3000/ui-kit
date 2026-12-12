@@ -2,7 +2,7 @@
 // its docs/equipment.md), and the client the v2 Equipment components call. v2
 // does not reach the network itself: an application passes an
 // `EquipmentClient`, usually `createEquipmentClient(client)` from
-// `@inator/ui-kit/api`.
+// `@inator3000/ui-kit/api`.
 
 export type EquipmentId = string
 

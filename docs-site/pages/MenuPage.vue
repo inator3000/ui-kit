@@ -13,7 +13,7 @@ import ActionMenuSource from '../examples/ActionMenuExample.vue?raw'
     with a popover of the kit's list panel, and on a phone an action sheet on a native
     <code>&lt;dialog&gt;</code>.
   </p>
-  <pre class="ex__code"><code>import { ActionMenu, type ActionMenuOption } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { ActionMenu, type ActionMenuOption } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

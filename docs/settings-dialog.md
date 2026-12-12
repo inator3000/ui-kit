@@ -1,6 +1,6 @@
 # SettingsDialog: settings as a routed dialog
 
-`@inator/ui-kit/v2` since 1.53.0. The application's settings open as a dialog
+`@inator3000/ui-kit/v2` since 1.53.0. The application's settings open as a dialog
 over the page the user is on, as Claude's do, and every screen of it is a URL
 (`/settings/workspaces/7`): a reload, a link opened in a new tab, a deep link
 and the browser's back all work, and the page under it stays mounted.
@@ -12,7 +12,7 @@ Three parts: the route, the page view and the dialog.
 ```ts
 // router.ts
 import { createRouter, createWebHistory } from 'vue-router'
-import { installModalRoutes, modalRoute } from '@inator/ui-kit/v2'
+import { installModalRoutes, modalRoute } from '@inator3000/ui-kit/v2'
 
 export const router = createRouter({
   history: createWebHistory(),

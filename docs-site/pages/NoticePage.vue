@@ -16,7 +16,7 @@ import EmptyStateSource from '../examples/EmptyStateExample.vue?raw'
     state of a page with nothing on it yet. The three root components every application still
     imported once its cards, rows and forms were on v2.
   </p>
-  <pre class="ex__code"><code>import { EmptyState, InlineNotice, ToneChip } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { EmptyState, InlineNotice, ToneChip } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

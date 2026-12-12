@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card, CardHeader, CardRows, Icon, InfoTip, Row, ToneChip, icons } from '@inator/ui-kit/v2'
+import { Card, CardHeader, CardRows, Icon, InfoTip, Row, ToneChip, icons } from '@inator3000/ui-kit/v2'
 
 // A chip at a row's end with what a Thing's contents cost (thinginator's
 // ContentsValueChip): hovering it opens the breakdown, a tap does on a

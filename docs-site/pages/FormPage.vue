@@ -19,7 +19,7 @@ import FloatingFieldExampleSource from '../examples/FloatingFieldExample.vue?raw
     picker, which work inside a <code>Modal</code> and as the system's on a phone; on a desktop
     where the browser hands the list over (Chromium), the select's list is the kit's.
   </p>
-  <pre class="ex__code"><code>import { TextInput, TextArea, NumberInput, DateInput, Select, Toggle, ToggleField, Checkbox, RadioGroup, Radio, SegmentedPicker, Field, FormStack, FormGrid, Button } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { TextInput, TextArea, NumberInput, DateInput, Select, Toggle, ToggleField, Checkbox, RadioGroup, Radio, SegmentedPicker, Field, FormStack, FormGrid, Button } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Controls</h2>
   <table>

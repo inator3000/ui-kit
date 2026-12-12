@@ -30,8 +30,8 @@ const withDemo = (source: string) => `${source.trim()}\n\n// equipmentDemo.ts\n$
     add/configure wizard rendered from each provider's settings form, connection tests and diagnostics. The
     browser half of the backend kit's <code>equipment</code> module. Wiring and behaviour: <code>docs/equipment.md</code>.
   </p>
-  <pre class="ex__code"><code>import { createEquipmentClient } from '@inator/ui-kit/api'
-import { EquipmentPage } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { createEquipmentClient } from '@inator3000/ui-kit/api'
+import { EquipmentPage } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <p>

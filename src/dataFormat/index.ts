@@ -1,4 +1,4 @@
-// @inator/ui-kit/data-format: data written as YAML or JSON text, read and
+// @inator3000/ui-kit/data-format: data written as YAML or JSON text, read and
 // written back, for a field where a person edits a definition as text (the
 // CodeEditor's `language`). It loads js-yaml: import it lazily, where the
 // field shows, as the CodeEditor itself.

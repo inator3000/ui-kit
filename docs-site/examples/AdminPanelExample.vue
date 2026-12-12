@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { AdminInviteSettings, AdminUsersPanel, InviteList } from '@inator/ui-kit/v2'
-import type { KitAdminSettings, KitAdminUser } from '@inator/ui-kit/v2'
+import { AdminInviteSettings, AdminUsersPanel, InviteList } from '@inator3000/ui-kit/v2'
+import type { KitAdminSettings, KitAdminUser } from '@inator3000/ui-kit/v2'
 
 // Settings → Instance over a pretend backend-kit `/admin`: in an application
 // the routes are `createKitRoutes(api).admin`. The ⋮ makes or removes an

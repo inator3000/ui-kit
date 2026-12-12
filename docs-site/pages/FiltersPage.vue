@@ -15,7 +15,7 @@ import InfoTipSource from '../examples/InfoTipExample.vue?raw'
     under a thing in the page that a touch screen can open too. The five root components every
     list page still imported once its frame, cards and rows were on v2.
   </p>
-  <pre class="ex__code"><code>import { FilterToolbar, FilterField, SelectChip, AutoLoadMore, InfoTip, type SelectChipOption } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { FilterToolbar, FilterField, SelectChip, AutoLoadMore, InfoTip, type SelectChipOption } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

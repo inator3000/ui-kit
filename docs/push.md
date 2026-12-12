@@ -12,7 +12,7 @@ shows, replaces and withdraws notifications by tag.
 
    ```ts
    // vite.config.ts
-   import { inatorPushServiceWorker } from '@inator/ui-kit/vite'
+   import { inatorPushServiceWorker } from '@inator3000/ui-kit/vite'
    plugins: [vue(), inatorPushServiceWorker({ icon: '/icon-192.png', badge: '/badge-72.png' })]
    ```
 
@@ -28,7 +28,7 @@ shows, replaces and withdraws notifications by tag.
 
    ```ts
    // main.ts
-   import { registerPushServiceWorker } from '@inator/ui-kit/v2'
+   import { registerPushServiceWorker } from '@inator3000/ui-kit/v2'
    void registerPushServiceWorker({ navigate: path => router.push(path) })
    ```
 
@@ -38,7 +38,7 @@ shows, replaces and withdraws notifications by tag.
 
    ```vue
    <script setup lang="ts">
-   import { PushNotificationsRow, usePushNotifications } from '@inator/ui-kit/v2'
+   import { PushNotificationsRow, usePushNotifications } from '@inator3000/ui-kit/v2'
    import { api } from '@/api'
    const push = usePushNotifications({ api: api.transport, basePath: '/push', devices: true })
    </script>

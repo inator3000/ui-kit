@@ -17,7 +17,7 @@ import PickerPartsExampleSource from '../examples/PickerPartsExample.vue?raw'
     <code>selected</code>, a <code>Loading</code> line. A picker dialog is a
     <code>Modal tall</code> holding them.
   </p>
-  <pre class="ex__code"><code>import { FormSection, SearchInput, ListSection, Loading, Row } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { FormSection, SearchInput, ListSection, Loading, Row } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { DashboardHeader, SegmentedPicker, ToneChip } from '@inator/ui-kit/v2'
+import { DashboardHeader, SegmentedPicker, ToneChip } from '@inator3000/ui-kit/v2'
 
 // The greeting for the hour and the login, the day under it; a reporting
 // period as a small SegmentedPicker in the actions, chips in the meta row.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, EquipmentDiagnosticsModal, type Equipment } from '@inator/ui-kit/v2'
+import { Button, EquipmentDiagnosticsModal, type Equipment } from '@inator3000/ui-kit/v2'
 import { demoClient, seeded } from './equipmentDemo'
 
 // The diagnostics dialog on its own: the device's state and freshness, its

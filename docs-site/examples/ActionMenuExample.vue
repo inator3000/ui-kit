@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ActionMenu, Card, CardHeader, CardRows, PageHeader, Row, type ActionMenuOption, icons } from '@inator/ui-kit/v2'
+import { ActionMenu, Card, CardHeader, CardRows, PageHeader, Row, type ActionMenuOption, icons } from '@inator3000/ui-kit/v2'
 
 // Three menus: a ⋮ in a page header (thinginator's Things: Import and
 // Export), a quiet small one at each row's end with icons, a submenu

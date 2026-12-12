@@ -1,13 +1,13 @@
 # Branding & layout guide — *inator3000 projects
 
-> **3.0.0:** this guide was written for the root entry (`@inator/ui-kit`),
+> **3.0.0:** this guide was written for the root entry (`@inator3000/ui-kit`),
 > which 3.0.0 removed together with `style.css` and naive-ui. The tokens,
 > fonts, glass and brand colours it describes still hold (they are in
 > `style/core.css`); for components read [v2.md](v2.md) (its Status table
 > maps every root name to its v2 one) and CHANGELOG "Migrating to 3.0".
 
 How the inator3000 apps share their look-and-feel through
-`@inator/ui-kit` while keeping distinct names and brand colors.
+`@inator3000/ui-kit` while keeping distinct names and brand colors.
 Everything in here is opt-in once you import anything from the kit;
 nothing else needs to be configured per-project.
 
@@ -17,8 +17,8 @@ nothing else needs to be configured per-project.
 <script setup lang="ts">
 import {
   AppScaffold, createInatorTheme, menuItem,
-} from '@inator/ui-kit'
-import '@inator/ui-kit/style.css'
+} from '@inator3000/ui-kit'
+import '@inator3000/ui-kit/style.css'
 
 const themeOverrides = createInatorTheme({
   primary: '#fbbf24',
@@ -174,7 +174,7 @@ not copies of their values: a copied hex stays behind when the scale moves.
 | `supColor` | string  | `"#f2c97d"`                      | Superscript color — keep default unless brand clashes |
 
 Renders in **JetBrains Mono Bold 700**. The font is self-hosted by
-`@inator/ui-kit/style.css` (see Fonts); no `<link>` in `index.html` required.
+`@inator3000/ui-kit/style.css` (see Fonts); no `<link>` in `index.html` required.
 
 ## Footer — `BrandFooter`
 
@@ -204,7 +204,7 @@ footer placement.
 
 ```vue
 <script setup lang="ts">
-import { AuthBackdrop, AuthPageTemplate, SignInForm } from '@inator/ui-kit/v2'
+import { AuthBackdrop, AuthPageTemplate, SignInForm } from '@inator3000/ui-kit/v2'
 import SteamBackdropArt from '@/components/auth/SteamBackdropArt.vue'
 </script>
 
@@ -275,7 +275,7 @@ brand name, and route content.
 
 ```vue
 <script setup lang="ts">
-import { AppScaffold, createInatorTheme } from '@inator/ui-kit'
+import { AppScaffold, createInatorTheme } from '@inator3000/ui-kit'
 
 const themeOverrides = createInatorTheme({
   primary: '#fb7185',
@@ -401,7 +401,7 @@ modal, and token migration rules.
 For ad-hoc responsive logic in your own components: `useMediaQuery`.
 
 ```ts
-import { useMediaQuery } from '@inator/ui-kit/v2'
+import { useMediaQuery } from '@inator3000/ui-kit/v2'
 const isNarrow = useMediaQuery('(max-width: 640px)')
 ```
 
@@ -541,7 +541,7 @@ colour.
 ## Fonts — self-hosted
 
 ui-kit ships **two variable fonts**, registered globally by
-`@inator/ui-kit/style.css`. No Google Fonts `<link>` is needed in
+`@inator3000/ui-kit/style.css`. No Google Fonts `<link>` is needed in
 `index.html`.
 
 | Font                 | File                                    | Size   | Subset (`unicode-range`)                                                                        |
@@ -669,7 +669,7 @@ Converting the glyph to a path makes it deterministic.
 
 ### Generate `public/favicon.svg`
 
-Run this from the app root after installing `@inator/ui-kit`. Change only
+Run this from the app root after installing `@inator3000/ui-kit`. Change only
 `LETTER` and `BRAND`; the script reads ui-kit's bundled variable font,
 selects weight 700, applies the same cap-height scale used by every project,
 centres the actual glyph outline, and writes two purpose-specific SVGs:
@@ -691,7 +691,7 @@ if len(letter) != 1:
     raise SystemExit('LETTER must contain exactly one character')
 
 font_path = Path(
-    'node_modules/@inator/ui-kit/src/assets/fonts/'
+    'node_modules/@inator3000/ui-kit/src/assets/fonts/'
     'JetBrainsMono-Variable.woff2'
 )
 font = TTFont(font_path)
@@ -859,7 +859,7 @@ any per-project styling.
 
 ```vue
 <script setup lang="ts">
-import { AuthPageTemplate, SignInForm } from '@inator/ui-kit/v2'
+import { AuthPageTemplate, SignInForm } from '@inator3000/ui-kit/v2'
 
 async function onSubmit({ username, password }) {
   await auth.login(username, password)
@@ -985,7 +985,7 @@ import {
   CreateTokenModal,
   TokenRevealModal,
   RevokeTokenModal,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 
 interface Token {
   id: string
@@ -1080,7 +1080,7 @@ import {
   GenerateInviteModal,
   InviteRevealModal,
   RevokeInviteModal,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 
 const baseUrl = computed(() => window.location.origin)
 </script>

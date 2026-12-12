@@ -14,7 +14,7 @@ import {
   navIcons,
   useToast,
   icons,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 
 // The phone tab bar as a floating glass pill, with Thinginator's nav: four
 // tabs and More (Classes,

@@ -1,7 +1,7 @@
 <template>
   <h1>v2: the clean layer</h1>
   <p class="lead">
-    <code>@inator/ui-kit/v2</code> is the kit rewritten one component at a time: each owns its
+    <code>@inator3000/ui-kit/v2</code> is the kit rewritten one component at a time: each owns its
     geometry, nothing is assembled or aligned by the application, and nothing in it leans on the
     legacy root.
   </p>
@@ -16,7 +16,7 @@
     set once colours every component.
   </p>
   <p>
-    <strong>Stylesheets.</strong> <code>@inator/ui-kit/v2.css</code> holds the components;
+    <strong>Stylesheets.</strong> <code>@inator3000/ui-kit/v2.css</code> holds the components;
     <code>style/core.css</code> holds the tokens, fonts and base rules, then includes v2.css. Since
     3.0.0 there is no root entry and no <code>style.css</code>.
   </p>
@@ -33,7 +33,7 @@
     seen reads as dirt.
   </p>
   <h2>Using it</h2>
-  <pre class="ex__code"><code>import { Card, CardHeader, CardContent } from '@inator/ui-kit/v2'
-import '@inator/ui-kit/style/core.css'   // tokens, fonts, base rules, then v2.css</code></pre>
+  <pre class="ex__code"><code>import { Card, CardHeader, CardContent } from '@inator3000/ui-kit/v2'
+import '@inator3000/ui-kit/style/core.css'   // tokens, fonts, base rules, then v2.css</code></pre>
   <p>Pick a brand at the top left: every component here renders in that application's colours.</p>
 </template>

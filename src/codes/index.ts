@@ -1,4 +1,4 @@
-// @inator/ui-kit/codes: QR codes drawn locally (lean-qr) and a camera scanner
+// @inator3000/ui-kit/codes: QR codes drawn locally (lean-qr) and a camera scanner
 // (the browser's BarcodeDetector, jsQR where there is none). An entry of its
 // own, so an application loads them, and the two libraries, only where it
 // shows one; lean-qr and jsqr are the application's to install.

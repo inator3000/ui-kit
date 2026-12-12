@@ -11,7 +11,7 @@ import AppScaffoldSource from '../examples/AppScaffoldExample.vue?raw'
     the public pages without it, the sign-out and the toasts. The root's <code>AppScaffold</code> on
     native elements, without naive-ui; with it, an application imports its whole frame from v2.
   </p>
-  <pre class="ex__code"><code>import { AppScaffold, NotFoundPage, menuItem, menuGroup, menuDivider, navIcons, installInatorRouterLifecycle } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { AppScaffold, NotFoundPage, menuItem, menuGroup, menuDivider, navIcons, installInatorRouterLifecycle } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

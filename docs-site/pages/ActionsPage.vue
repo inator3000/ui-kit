@@ -12,7 +12,7 @@ import CardEmptySource from '../examples/CardEmptyExample.vue?raw'
     The two things a card does besides show: an action in its header or on a row, and the one
     row an empty card offers to fill it.
   </p>
-  <pre class="ex__code"><code>import { CardAction, CardEmpty } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { CardAction, CardEmpty } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

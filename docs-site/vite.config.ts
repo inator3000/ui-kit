@@ -12,7 +12,7 @@ export default defineConfig({
   plugins: [vue()],
   resolve: {
     alias: {
-      '@inator/ui-kit/v2': resolve(__dirname, '../src/v2/index.ts'),
+      '@inator3000/ui-kit/v2': resolve(__dirname, '../src/v2/index.ts'),
     },
   },
   build: {

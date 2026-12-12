@@ -191,7 +191,7 @@ jobs:
           chmod 600 "$npm_config"
           export NPM_CONFIG_USERCONFIG="$npm_config"
           printf '%s\n' \
-            "@inator:registry=$NPM_REGISTRY" \
+            "@inator3000:registry=$NPM_REGISTRY" \
             "//gitea.misaka.ai/api/packages/inator3000/npm/:_authToken=$REGISTRY_PASSWORD" \
             > "$npm_config"
           unset REGISTRY_PASSWORD
@@ -203,7 +203,7 @@ jobs:
           esac
           versions_error="$(mktemp "${RUNNER_TEMP:?}/inator-ui-kit-versions.XXXXXX")"
           if published_versions="$(
-            npm view "@inator/ui-kit" versions \
+            npm view "@inator3000/ui-kit" versions \
               --json \
               --registry "$NPM_REGISTRY" \
               2>"$versions_error"
@@ -235,7 +235,7 @@ jobs:
             --tag "$dist_tag"
           verify_dir="$(mktemp -d "${RUNNER_TEMP:?}/inator-ui-kit-registry.XXXXXX")"
           registry_archive_name="$(
-            npm pack "@inator/ui-kit@$package_version" \
+            npm pack "@inator3000/ui-kit@$package_version" \
               --silent \
               --ignore-scripts \
               --registry "$NPM_REGISTRY" \
@@ -250,11 +250,11 @@ jobs:
             "$verify_dir/source/package" \
             "$verify_dir/registry/package"
           registry_version="$(
-            npm view "@inator/ui-kit@$package_version" version \
+            npm view "@inator3000/ui-kit@$package_version" version \
               --registry "$NPM_REGISTRY"
           )"
           registry_integrity="$(
-            npm view "@inator/ui-kit@$package_version" dist.integrity \
+            npm view "@inator3000/ui-kit@$package_version" dist.integrity \
               --registry "$NPM_REGISTRY"
           )"
           test "$registry_version" = "$package_version"

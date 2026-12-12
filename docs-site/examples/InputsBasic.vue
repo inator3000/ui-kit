@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Checkbox, DateInput, Field, FormGrid, FormStack, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '@inator/ui-kit/v2'
+import { Checkbox, DateInput, Field, FormGrid, FormStack, NumberInput, Radio, RadioGroup, SegmentedPicker, Select, TextArea, TextInput, Toggle, ToggleField } from '@inator3000/ui-kit/v2'
 
 // Every control, each in a Field. Type a name over 20 characters to see
 // the error; hover a field to see nothing happen.

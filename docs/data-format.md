@@ -1,13 +1,13 @@
 # Data as YAML or JSON text
 
-`@inator/ui-kit/data-format` reads and writes the data a person edits as text
+`@inator3000/ui-kit/data-format` reads and writes the data a person edits as text
 (a dashboard definition, a recipe): YAML or JSON, the same data whichever way
 it goes. The [CodeEditor](code-editor.md) shows the text (`language="yaml"`);
 this entry reads it. It loads `js-yaml` (a dependency of the kit): import it
 lazily, where the field shows, as the CodeEditor.
 
 ```ts
-const { parseData, stringifyData, convertData } = await import('@inator/ui-kit/data-format')
+const { parseData, stringifyData, convertData } = await import('@inator3000/ui-kit/data-format')
 
 text.value = stringifyData(definition, 'yaml')
 const parsed = parseData(text.value, 'yaml')

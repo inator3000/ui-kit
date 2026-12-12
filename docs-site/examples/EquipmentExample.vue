@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EquipmentPage } from '@inator/ui-kit/v2'
+import { EquipmentPage } from '@inator3000/ui-kit/v2'
 import { demoClient } from './equipmentDemo'
 
 // The page with nothing on it yet, on the in-memory stand-in for the backend

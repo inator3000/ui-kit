@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Toaster, useToast } from '@inator/ui-kit/v2'
+import { Button, Toaster, useToast } from '@inator3000/ui-kit/v2'
 
 // An application on no scaffold mounts one Toaster at its root (AppScaffold
 // renders one); it is here so the example stands on its own. Every button

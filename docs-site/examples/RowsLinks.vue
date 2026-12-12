@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card, CardHeader, CardRows, Row, RowTile, icons } from '@inator/ui-kit/v2'
+import { Card, CardHeader, CardRows, Row, RowTile, icons } from '@inator3000/ui-kit/v2'
 
 // Rows as links open in a new tab on a modified or middle click; the last
 // row adds something, with a dashed tile.

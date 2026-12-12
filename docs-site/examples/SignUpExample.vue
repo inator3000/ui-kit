@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ApiError, AuthBackdrop, SignUpPage, type SignUpDetails } from '@inator/ui-kit/v2'
+import { ApiError, AuthBackdrop, SignUpPage, type SignUpDetails } from '@inator3000/ui-kit/v2'
 import DemoAuthArt from './DemoAuthArt.vue'
 
 // A pretend registration: the username "taken" is refused as the backend

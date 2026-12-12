@@ -13,7 +13,7 @@ import RankedBarRowSource from '../examples/RankedBarRowExample.vue?raw'
     across as fit, and a ranking of names by how much of the top one each has. The three root
     components every dashboard still imported once its header, cards and rows were on v2.
   </p>
-  <pre class="ex__code"><code>import { MetricCard, MetricGrid, RankedBarRow } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { MetricCard, MetricGrid, RankedBarRow } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

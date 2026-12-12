@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { EquipmentPage, Toaster } from '@inator/ui-kit/v2'
+import { EquipmentPage, Toaster } from '@inator3000/ui-kit/v2'
 import { demoClient, seeded } from './equipmentDemo'
 
 // The page with devices on it: a coffee machine online, a treadmill whose

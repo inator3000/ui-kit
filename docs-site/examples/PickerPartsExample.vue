@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ListSection, Loading, Row, RowTile, SearchInput } from '@inator/ui-kit/v2'
+import { ListSection, Loading, Row, RowTile, SearchInput } from '@inator3000/ui-kit/v2'
 
 // A picker's parts in the open, outside a dialog: the search, a group of
 // rows with the chosen one ringed, a group with nothing left in it (its

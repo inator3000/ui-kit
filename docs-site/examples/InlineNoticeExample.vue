@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, InlineNotice, icons } from '@inator/ui-kit/v2'
+import { Button, InlineNotice, icons } from '@inator3000/ui-kit/v2'
 
 // The four tones; one with an action beside the words; one with a title
 // and a glyph; one with a glyph and an action both.

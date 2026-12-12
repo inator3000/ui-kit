@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, DateInput, Field, FormGrid, FormStack, Modal, ModalFooter, NumberInput, Select, TextInput } from '@inator/ui-kit/v2'
+import { Button, DateInput, Field, FormGrid, FormStack, Modal, ModalFooter, NumberInput, Select, TextInput } from '@inator3000/ui-kit/v2'
 
 // A form dialog: the fields in a stack, two side by side in a grid, Cancel
 // and Save in the footer. `dirty` while something is typed, so closing asks;

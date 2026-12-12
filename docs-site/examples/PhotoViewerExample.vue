@@ -12,7 +12,7 @@ import {
   type PhotoViewerAction,
   type PhotoViewerItem,
   icons,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 import { samplePhotos, type SamplePhoto } from './photoSamples'
 
 // A Thing's Photos card (thinginator): the photos as tiles in the content,

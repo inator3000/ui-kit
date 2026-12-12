@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, Icon, SelectionBar, icons } from '@inator/ui-kit/v2'
+import { Button, Icon, SelectionBar, icons } from '@inator3000/ui-kit/v2'
 
 const selecting = ref(false)
 const count = ref(1)

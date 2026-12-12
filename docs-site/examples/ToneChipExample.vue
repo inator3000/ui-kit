@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card, CardRows, Icon, Row, RowTile, ToneChip, icons } from '@inator/ui-kit/v2'
+import { Card, CardRows, Icon, Row, RowTile, ToneChip, icons } from '@inator3000/ui-kit/v2'
 
 // The six tones with the dot (a state's light), compact ones with a glyph
 // (a tag, a cover), one in a colour of its own (a class's), and compact

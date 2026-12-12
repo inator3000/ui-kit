@@ -26,7 +26,7 @@ import EntityAvatarSource from '../examples/EntityAvatarExample.vue?raw'
   PhotoViewer, PhotoGallery, PhotoThumb, PhotoBackdrop, FileDropzone, EntityAvatar,
   createAuthedImages, useAuthedImage, useOwnedObjectUrl, PHOTO_ACCEPT, matchesAccept, isOutsideFileDrag, trackInPageDrags, formatBytes,
   type PhotoViewerItem, type PhotoViewerAction, type PhotoGalleryPhoto, type PhotoGalleryUpload, type AuthedImages,
-} from '@inator/ui-kit/v2'</code></pre>
+} from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

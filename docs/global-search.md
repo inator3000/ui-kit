@@ -18,7 +18,7 @@
   shifted. The trigger's hint stays "/".
 
 ```ts
-import { createApiSearchSource, navSearchSource } from '@inator/ui-kit/v2'
+import { createApiSearchSource, navSearchSource } from '@inator3000/ui-kit/v2'
 
 const search = [
   // GET /api/search of the backend kit (inator_backend_kit.search), one group per provider

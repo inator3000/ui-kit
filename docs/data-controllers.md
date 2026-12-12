@@ -1,6 +1,6 @@
 # Shared data lifecycle controllers
 
-`@inator/ui-kit` owns two repeated frontend lifecycles without taking ownership
+`@inator3000/ui-kit` owns two repeated frontend lifecycles without taking ownership
 of application endpoints, filters, permissions, or response adapters:
 
 - `useScopedLoader` (with `useRequestGate`) for data that belongs to a
@@ -16,7 +16,7 @@ supports cancellation. Generation checks still prevent a response from an
 older request from changing current state when cancellation is unavailable.
 
 `useScopedLoader`, `useRequestGate`, `useCursorPager` (with `AutoLoadMore`)
-and `usePolling` are exported from `@inator/ui-kit/v2` too, the same modules:
+and `usePolling` are exported from `@inator3000/ui-kit/v2` too, the same modules:
 an application on v2 imports them from there and needs no root import for
 them (docs/v2.md, "Leaving naive-ui").
 
@@ -30,8 +30,8 @@ latest request wins, a response for a scope the user has left is dropped,
 when the scope changes, and unmount drops whatever is still in flight.
 
 ```ts
-import { useScopedLoader } from '@inator/ui-kit/v2'
-import { requestFailureMessage } from '@inator/ui-kit/api'
+import { useScopedLoader } from '@inator3000/ui-kit/v2'
+import { requestFailureMessage } from '@inator3000/ui-kit/api'
 
 const domains = ref<Domain[]>([])
 const list = useScopedLoader({
@@ -111,7 +111,7 @@ It returns `{ running, refresh, stop, start }`. `refresh()` runs now unless a
 run is in flight and restarts the interval after it.
 
 ```ts
-import { usePolling } from '@inator/ui-kit/v2'
+import { usePolling } from '@inator3000/ui-kit/v2'
 
 const { running } = usePolling(load, { intervalMs: 30_000 })
 ```
@@ -144,8 +144,8 @@ while appending pages whose count is `null` or omitted.
 Create one pager per independently filtered list:
 
 ```ts
-import { useCursorPager } from '@inator/ui-kit/v2'
-import { requestFailureMessage } from '@inator/ui-kit/api'
+import { useCursorPager } from '@inator3000/ui-kit/v2'
+import { requestFailureMessage } from '@inator3000/ui-kit/api'
 
 const monitorsPager = useCursorPager<CertMonitor>({
   fetchPage: (cursor, { signal }) => api.listMonitors(
@@ -240,7 +240,7 @@ is no scroll handler to write:
 
 ```vue
 <script setup lang="ts">
-import { AutoLoadMore, useCursorPager } from '@inator/ui-kit/v2'
+import { AutoLoadMore, useCursorPager } from '@inator3000/ui-kit/v2'
 
 const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.listTitles({ cursor }, { signal }) })
 </script>
@@ -312,13 +312,13 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
 
 The typed managers compose directly with the shared credential components.
 An application on backend-kit's `/tokens` and `/invites` routes needs no
-adapter: `createKitRoutes` from `@inator/ui-kit/api` is the three calls of
+adapter: `createKitRoutes` from `@inator3000/ui-kit/api` is the three calls of
 each manager, typed by the kit.
 
 ```ts
-import { useInviteManager, useTokenManager } from '@inator/ui-kit/v2'
-import { requestFailureMessage } from '@inator/ui-kit/api'
-import { createKitRoutes } from '@inator/ui-kit/api'
+import { useInviteManager, useTokenManager } from '@inator3000/ui-kit/v2'
+import { requestFailureMessage } from '@inator3000/ui-kit/api'
+import { createKitRoutes } from '@inator3000/ui-kit/api'
 
 const kit = createKitRoutes<User>(apiContext.transport)
 const tokenManager = useTokenManager({
@@ -349,8 +349,8 @@ needs. The managers require normalized shared list items, so
 endpoint-specific fields stay in the adapter:
 
 ```ts
-import { useTokenManager, type TokenListItem } from '@inator/ui-kit/v2'
-import { requestFailureMessage } from '@inator/ui-kit/api'
+import { useTokenManager, type TokenListItem } from '@inator3000/ui-kit/v2'
+import { requestFailureMessage } from '@inator3000/ui-kit/api'
 
 function toTokenListItem(token: ApiToken): TokenListItem {
   return {

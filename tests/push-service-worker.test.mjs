@@ -1,5 +1,5 @@
 // The push service worker an application gets from `inatorPushServiceWorker()`
-// (`@inator/ui-kit/vite`): the script the plugin writes is run here against a
+// (`@inator3000/ui-kit/vite`): the script the plugin writes is run here against a
 // fake service-worker global, with the backend kit's messages
 // (`inator_backend_kit.push`: `{"type": "show" | "withdraw", ...}`).
 import assert from './support/assert.mjs'

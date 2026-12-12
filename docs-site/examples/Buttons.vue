@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button } from '@inator/ui-kit/v2'
+import { Button } from '@inator3000/ui-kit/v2'
 
 // The four looks and two tones, at the three sizes (quiet framed for an
 // action in a row or a card, ghost frameless for a trigger in a heading or a

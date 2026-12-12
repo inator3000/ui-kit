@@ -2,8 +2,8 @@
 
 `createApiClient` provides the transport and session behavior shared by inator
 frontends without defining any application endpoints. Apps keep their own API
-types and thin domain methods. It is exported from both `@inator/ui-kit` and
-the transport-only `@inator/ui-kit/api` entry point.
+types and thin domain methods. It is exported from both `@inator3000/ui-kit` and
+the transport-only `@inator3000/ui-kit/api` entry point.
 
 ```ts
 import {
@@ -15,7 +15,7 @@ import {
   requestFailureMessage,
   withQuery,
   type EntityId,
-} from '@inator/ui-kit/api'
+} from '@inator3000/ui-kit/api'
 
 export const workspaceStore = createWorkspaceStore({
   storageNamespace: 'healthinator',
@@ -491,7 +491,7 @@ openEventStream(transport.request, '/cert/stream', (data, frame) => {
 ```
 
 ```ts
-import { openEventStream } from '@inator/ui-kit/api'
+import { openEventStream } from '@inator3000/ui-kit/api'
 
 const stream = openEventStream(transport.request, `/jobs/${id}/events`, onEvent, {
   reconnect: true,
@@ -540,7 +540,7 @@ onBeforeUnmount(() => stream.abort())
   them" for a 401 or `revoked: true`, the failure's message otherwise.
 
 ```ts
-import { eventStreamEndMessage, openEventStream, type EventStreamError } from '@inator/ui-kit/api'
+import { eventStreamEndMessage, openEventStream, type EventStreamError } from '@inator3000/ui-kit/api'
 
 const stream = openEventStream(request, '/coffee/events', (data, frame) => {
   if (frame === null) return showEnded(eventStreamEndMessage(data as EventStreamError))
@@ -611,7 +611,7 @@ with the same response models, so the client for them is here, not in each
 application's `api/client.ts`:
 
 ```ts
-import { createKitRoutes, type KitAuthUser } from '@inator/ui-kit/api'
+import { createKitRoutes, type KitAuthUser } from '@inator3000/ui-kit/api'
 
 interface User extends KitAuthUser {
   avatar_url: string | null

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { MetricCard, MetricGrid } from '@inator/ui-kit/v2'
+import { MetricCard, MetricGrid } from '@inator3000/ui-kit/v2'
 
 // A dashboard's row of counts (thinginator's: four, the third in the brand
 // tone, each with a meta line, each a link to its page); a row of three

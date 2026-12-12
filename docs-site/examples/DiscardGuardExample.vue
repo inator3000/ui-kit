@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, ConfirmHost, TextInput, useConfirmAction, useDiscardGuard } from '@inator/ui-kit/v2'
+import { Button, ConfirmHost, TextInput, useConfirmAction, useDiscardGuard } from '@inator3000/ui-kit/v2'
 
 // A full-page editor: with `route: true` the router leaving the page asks
 // too; here Cancel asks. Under `AppScaffold` the scaffold's ConfirmHost

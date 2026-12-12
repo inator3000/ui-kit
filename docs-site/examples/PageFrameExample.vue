@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Card, CardContent, CardHeader, PageAction, PageHeader, PageShell, icons } from '@inator/ui-kit/v2'
+import { Button, Card, CardContent, CardHeader, PageAction, PageHeader, PageShell, icons } from '@inator3000/ui-kit/v2'
 
 // A whole page: the shell's margins, the header with a ⋮ and the page's
 // primary action, the cards one step under it. At a phone's width the

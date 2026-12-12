@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, CardRows, Modal, Row, RowTile } from '@inator/ui-kit/v2'
+import { Button, CardRows, Modal, Row, RowTile } from '@inator3000/ui-kit/v2'
 
 // A picker: a question, then rows edge to edge on the dialog's inset. `tall`
 // keeps one height while a list filters, so it does not jump as one types.

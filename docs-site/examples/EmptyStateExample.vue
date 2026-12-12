@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Card, EmptyState, icons } from '@inator/ui-kit/v2'
+import { Button, Card, EmptyState, icons } from '@inator3000/ui-kit/v2'
 
 // A page's one card when there is nothing yet (with the one thing to do),
 // the same with an icon and a second way out, a page that cannot show what

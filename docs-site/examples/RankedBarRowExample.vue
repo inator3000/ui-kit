@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card, CardContent, CardHeader, Icon, RankedBarRow, icons } from '@inator/ui-kit/v2'
+import { Card, CardContent, CardHeader, Icon, RankedBarRow, icons } from '@inator3000/ui-kit/v2'
 
 // A card of classes ranked by how many things, each row a link to its
 // class (thinginator's dashboard); and a card of what was spent, the

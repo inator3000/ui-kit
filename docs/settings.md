@@ -1,6 +1,6 @@
 # Settings UI primitives
 
-`@inator/ui-kit` provides presentation primitives and injected lifecycle
+`@inator3000/ui-kit` provides presentation primitives and injected lifecycle
 controllers for consistent Settings pages. They do not define a settings
 table, endpoint path, permission model, or storage model. Domain settings
 remain typed and owned by each app.
@@ -16,11 +16,11 @@ import {
   useInviteManager,
   usePasswordChange,
   useTokenManager,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 ```
 
 Since 1.39.0 the same components exist on the clean layer,
-`@inator/ui-kit/v2` (`SettingsSection`, `SettingsRow`, `AccountSettingsCard`,
+`@inator3000/ui-kit/v2` (`SettingsSection`, `SettingsRow`, `AccountSettingsCard`,
 `PasswordChangeButton`, `TokenSettingsPanel`, `InviteSettingsPanel`, the
 lists, dialogs and chips), on the v2 `Card`, `Row`, `Modal` and controls; the
 composables below are exported from both entries and are one module. The
@@ -278,7 +278,7 @@ The provider's allowed redirect URI is below. Build the routes once and pass
 them as `sso`:
 
 ```ts
-import { createSsoRoutes } from '@inator/ui-kit/v2'
+import { createSsoRoutes } from '@inator3000/ui-kit/v2'
 export const sso = createSsoRoutes(transport)   // instance-wide, no workspace
 ```
 

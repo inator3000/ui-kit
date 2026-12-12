@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { EquipmentConfigForm, FormStack } from '@inator/ui-kit/v2'
+import { EquipmentConfigForm, FormStack } from '@inator3000/ui-kit/v2'
 import { coffeeProvider } from './equipmentDemo'
 
 // A provider's settings as a form, from its manifest's fields, for a saved

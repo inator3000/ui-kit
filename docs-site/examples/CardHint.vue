@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Card, CardContent, CardHeader } from '@inator/ui-kit/v2'
+import { Card, CardContent, CardHeader } from '@inator3000/ui-kit/v2'
 </script>
 
 <template>

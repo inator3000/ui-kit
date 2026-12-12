@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Field, FormStack, TextInput } from '@inator/ui-kit/v2'
+import { Field, FormStack, TextInput } from '@inator3000/ui-kit/v2'
 
 // The floating shape, as the auth forms use it: the caption inside the
 // empty box, rising to its top edge on focus or once there is a value. The

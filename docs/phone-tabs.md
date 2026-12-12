@@ -16,7 +16,7 @@ the same either way (sidebar, account menu).
 ```
 
 ```ts
-import { menuItem, navIcons } from '@inator/ui-kit/v2'
+import { menuItem, navIcons } from '@inator3000/ui-kit/v2'
 
 const tab = { phoneTab: true }
 const nav = [

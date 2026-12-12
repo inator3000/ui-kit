@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { installInputModality, installModalRoutes, modalRoute } from '@inator/ui-kit/v2'
+import { installInputModality, installModalRoutes, modalRoute } from '@inator3000/ui-kit/v2'
 // The kit's shared tokens, fonts and base rules, as an application gets them
 // from style/core.css; the v2 sheet follows from the components themselves.
 import '../src/styles'

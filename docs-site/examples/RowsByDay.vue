@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Card, CardHeader, CardRows, DateGroupHeader, Row } from '@inator/ui-kit/v2'
+import { Button, Card, CardHeader, CardRows, DateGroupHeader, Row } from '@inator3000/ui-kit/v2'
 
 const days = [
   { key: 'today', title: 'Today', items: [{ id: 1, name: 'Flat white', meta: '08:12 · Office' }, { id: 2, name: 'Espresso', meta: '11:40 · Office' }] },

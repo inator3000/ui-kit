@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { InviteSettingsPanel, useInviteManager, useToast } from '@inator/ui-kit/v2'
+import { InviteSettingsPanel, useInviteManager, useToast } from '@inator3000/ui-kit/v2'
 import { inviteServer } from './credentialDemo'
 
 // The invite panel over the pretend server: New invite takes a note and an

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ActionMenu, Button, Icon, PageHeader, ToneChip, icons } from '@inator/ui-kit/v2'
+import { ActionMenu, Button, Icon, PageHeader, ToneChip, icons } from '@inator3000/ui-kit/v2'
 
 // Four headers: an eyebrow over an editor's name with its Save and ⋮; a
 // Thing's name with where it lives and its chips under it, icon actions on

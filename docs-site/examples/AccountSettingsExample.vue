@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AccountSettingsCard, Button, PasswordChangeButton, usePasswordChange, useToast } from '@inator/ui-kit/v2'
+import { AccountSettingsCard, Button, PasswordChangeButton, usePasswordChange, useToast } from '@inator3000/ui-kit/v2'
 
 // The account card with Change password in its actions, over a pretend
 // `POST /auth/password` that refuses "wrong" as the current password and

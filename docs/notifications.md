@@ -15,7 +15,7 @@ and `PushNotificationsRow` (docs/push.md).
 ```vue
 <!-- AppBell.vue: rendered only signed in (the shell's private branch) -->
 <script setup lang="ts">
-import { NotificationBell, useNotificationInbox } from '@inator/ui-kit/v2'
+import { NotificationBell, useNotificationInbox } from '@inator3000/ui-kit/v2'
 const inbox = useNotificationInbox({ api: transport, navigate: path => router.push(path) })
 </script>
 <template>

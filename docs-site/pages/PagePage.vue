@@ -16,7 +16,7 @@ import DashboardHeaderSource from '../examples/DashboardHeaderExample.vue?raw'
     greeting. The four root components every page still imported once its cards, rows, forms and
     notices were on v2.
   </p>
-  <pre class="ex__code"><code>import { DashboardHeader, PageAction, PageHeader, PageShell } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { DashboardHeader, PageAction, PageHeader, PageShell } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

@@ -19,7 +19,7 @@ import SelectionBarSource from '../examples/SelectionBarExample.vue?raw'
     inset, with no line between them. A row is one button, or one link; its actions show on hover
     with a mouse and always on a touch screen.
   </p>
-  <pre class="ex__code"><code>import { CardRows, DateGroupHeader, Row, RowTile } from '@inator/ui-kit/v2'</code></pre>
+  <pre class="ex__code"><code>import { CardRows, DateGroupHeader, Row, RowTile } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

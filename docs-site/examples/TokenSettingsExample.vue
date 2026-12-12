@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
-import { TokenSettingsPanel, useTokenManager, useToast } from '@inator/ui-kit/v2'
+import { TokenSettingsPanel, useTokenManager, useToast } from '@inator3000/ui-kit/v2'
 import { tokenServer } from './credentialDemo'
 
 // The token panel over the pretend server: Create token asks for a name

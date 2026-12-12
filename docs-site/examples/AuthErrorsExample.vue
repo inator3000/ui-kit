@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ApiError, AuthPageTemplate, SegmentedPicker, SignInForm, signInError } from '@inator/ui-kit/v2'
+import { ApiError, AuthPageTemplate, SegmentedPicker, SignInForm, signInError } from '@inator3000/ui-kit/v2'
 
 // What the form shows for each answer `signInError` maps: a refusal under
 // its field, anything else as an error notice over the button.

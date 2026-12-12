@@ -40,7 +40,7 @@ const withDemo = (source: string) => `${source.trim()}\n\n// credentialDemo.ts\n
   TokenList, CreateTokenModal, TokenRevealModal, RevokeTokenModal, MaskedToken, TokenStatusChip,
   InviteList, GenerateInviteModal, InviteRevealModal, RevokeInviteModal, InviteCodeChip, InviteStatusChip,
   useTokenManager, useInviteManager, usePasswordChange, requestFailureMessage,
-} from '@inator/ui-kit/v2'</code></pre>
+} from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>
   <table>

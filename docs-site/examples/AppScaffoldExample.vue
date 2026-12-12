@@ -17,7 +17,7 @@ import {
   useNotificationInbox,
   useToast,
   icons,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 
 // An application's frame: Search and the notification bell at the sidebar's
 // top (four unread, one of them from the Office workspace), the nav (a badge

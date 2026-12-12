@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import test from 'node:test'
 import { convertData, lineAt, locateKey, parseData, stringifyData } from '../dist/data-format.js'
 
-// @inator/ui-kit/data-format: a definition edited as YAML or JSON text, read
+// @inator3000/ui-kit/data-format: a definition edited as YAML or JSON text, read
 // back as the same data whichever way it went, with where reading stopped.
 
 const PAGE = {

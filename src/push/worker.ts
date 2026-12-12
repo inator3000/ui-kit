@@ -1,5 +1,5 @@
 // The service-worker half of the kits' Web Push (inator-backend-kit
-// `inator_backend_kit.push`). `inatorPushServiceWorker()` (`@inator/ui-kit/vite`)
+// `inator_backend_kit.push`). `inatorPushServiceWorker()` (`@inator3000/ui-kit/vite`)
 // writes `installInatorPushHandlers` into the application's `/sw.js` by its
 // source text, so the function must stay self-contained: it refers to nothing
 // outside its own body but its two arguments.

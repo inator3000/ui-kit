@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { AdminSsoSettings } from '@inator/ui-kit/v2'
+import { AdminSsoSettings } from '@inator3000/ui-kit/v2'
 import { ssoServer, type SsoDemoState } from './ssoDemo'
 
 // Settings → Registration → Single sign-on over a pretend backend-kit

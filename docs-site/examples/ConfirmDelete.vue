@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, ConfirmDialog } from '@inator/ui-kit/v2'
+import { Button, ConfirmDialog } from '@inator3000/ui-kit/v2'
 
 // A question with two answers. `tone="danger"` colours the confirm button
 // red; focus starts on Cancel, so Enter never deletes by accident.

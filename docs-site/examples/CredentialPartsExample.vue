@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { InviteCodeChip, InviteStatusChip, MaskedToken, TokenStatusChip } from '@inator/ui-kit/v2'
+import { InviteCodeChip, InviteStatusChip, MaskedToken, TokenStatusChip } from '@inator3000/ui-kit/v2'
 
 // The small parts the lists are built from, on their own.
 </script>

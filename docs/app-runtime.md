@@ -1,11 +1,11 @@
 # Application runtime helpers
 
-`@inator/ui-kit/runtime` contains app-neutral browser lifecycle helpers shared
+`@inator3000/ui-kit/runtime` contains app-neutral browser lifecycle helpers shared
 by Inator frontends. Domain routes, stores, API adapters, titles, and menu
 configuration remain application-owned. Nothing here imports naive-ui. The
 day helpers (`localDateKey`, `parseLocalDate`, `addLocalDays`,
 `localDayRange`), the stored choices and the latest and abortable request
-gates are exported from `@inator/ui-kit/v2` as well.
+gates are exported from `@inator3000/ui-kit/v2` as well.
 
 ```ts
 import {
@@ -13,7 +13,7 @@ import {
   createLatestRequestGate,
   installInatorRouterLifecycle,
   safeNextPath,
-} from '@inator/ui-kit/runtime'
+} from '@inator3000/ui-kit/runtime'
 ```
 
 The runtime entry point currently owns:
@@ -91,7 +91,7 @@ its pages itself); an object passes `installScrollRestoration`'s options:
 application not on `AppScaffold`; the default is the shell's content, else the
 document) and `timeout` (the wait for a page that is still loading, in
 milliseconds). An application that has no lifecycle calls
-`installScrollRestoration(router)` itself, from `@inator/ui-kit/runtime`.
+`installScrollRestoration(router)` itself, from `@inator3000/ui-kit/runtime`.
 It expects vue-router's history (`createWebHistory`), whose entries carry
 their position; under a memory history it does nothing.
 
@@ -101,7 +101,7 @@ their position; under a memory history it does nothing.
 locale, the same as `value.toLocaleString()`: `1234567` → `1,234,567` in
 en-US, `1.234.567` in de-DE. `null`, `undefined`, `NaN` and infinities print
 `empty` (default `—`). Pass `locale` only when the product fixes one. It is
-exported from both `@inator/ui-kit` and `@inator/ui-kit/runtime`; use it for
+exported from both `@inator3000/ui-kit` and `@inator3000/ui-kit/runtime`; use it for
 counters, table cells and chip text instead of an app-local `NumberFormat`.
 `MetricCard` applies it to a numeric `value` (see `docs/dashboard.md`).
 
@@ -187,7 +187,7 @@ passed to `new Date()` is read as UTC midnight, which is yesterday evening there
   `end` is before `start`. A 23- or 25-hour day stays whole.
 
 ```ts
-import { localDateKey, localDayRange } from '@inator/ui-kit/runtime'
+import { localDateKey, localDayRange } from '@inator3000/ui-kit/runtime'
 
 const range = localDayRange(dateRange.value[0], dateRange.value[1])
 if (range) await api.listEvents({ since: range.since, until: range.until })
@@ -235,7 +235,7 @@ is the card that offers it. `dateTimeFormatPreference()` reads it once.
 
 The preference has four parts: the date format (Auto / Named / Dotted / ISO), the clock
 (Auto / 24h / 12h), the first day of the week (Auto / Mon / Sun / Sat) and the time zone
-(`null` is the browser's, else an IANA name). `@inator/ui-kit/v2` exports
+(`null` is the browser's, else an IANA name). `@inator3000/ui-kit/v2` exports
 `useDateTimePreferences()` (writable refs `date`, `time`, `weekStart`, `timeZone`, plus
 `signedIn`, `saving`, `error`), `dateTimePreferences()` (one read), `firstDayOfWeek()` and
 `preferredTimeZone()`. Every v2 date goes through the one formatter (`formatDate`,
@@ -317,7 +317,7 @@ save })` itself after loading `/auth/me`, and `disconnectAccountPreferences()` o
 kit's auth store already does the latter.
 
 ```ts
-import { formatDate, formatDateTime } from '@inator/ui-kit/v2'
+import { formatDate, formatDateTime } from '@inator3000/ui-kit/v2'
 
 const takenAt = computed(() => formatDateTime(reading.measured_at))
 const dueOn = computed(() => formatDate(task.due_on, { empty: 'no date' }))
@@ -364,7 +364,7 @@ logs: there is no `localStorage` on the server or in node tests, and sandboxed
 browsers or a full quota throw on access.
 
 ```ts
-import { readStoredChoice, writeStoredChoice } from '@inator/ui-kit/runtime'
+import { readStoredChoice, writeStoredChoice } from '@inator3000/ui-kit/runtime'
 
 const horizon = readStoredChoice('todoinator_timeline_horizon_days', [1, 30, 365], 30)
 writeStoredChoice('todoinator_timeline_horizon_days', 365)
@@ -391,7 +391,7 @@ it instead of an app-local `createObjectURL` / `click` / `revokeObjectURL`
 sequence.
 
 ```ts
-import { downloadBlob } from '@inator/ui-kit/runtime'
+import { downloadBlob } from '@inator3000/ui-kit/runtime'
 
 const { blob, filename } = await api.exportAccounts(ids)
 downloadBlob(blob, filename ?? 'accounts.zip')
@@ -400,7 +400,7 @@ downloadBlob(blob, filename ?? 'accounts.zip')
 API bootstrap wiring stays in the `api` subpath:
 
 ```ts
-import { createInatorApiContext } from '@inator/ui-kit/api'
+import { createInatorApiContext } from '@inator3000/ui-kit/api'
 
 export const {
   transport,
@@ -449,13 +449,13 @@ controllers. The main package re-exports these helpers for compatibility.
 
 The ci-kit bundle budget reads its limits from the application's
 `.ci/frontend-tooling.json` and runs in CI. `inatorBundleBudget` from
-`@inator/ui-kit/vite` fails a local `vite build` on the same per-chunk number,
+`@inator3000/ui-kit/vite` fails a local `vite build` on the same per-chunk number,
 so it is written once:
 
 ```ts
 // frontend/vite.config.ts
 import tooling from '../.ci/frontend-tooling.json'
-import { inatorBundleBudget } from '@inator/ui-kit/vite'
+import { inatorBundleBudget } from '@inator3000/ui-kit/vite'
 
 export default defineConfig({
   plugins: [vue(), inatorBundleBudget(tooling)],

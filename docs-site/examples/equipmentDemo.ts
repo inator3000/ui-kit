@@ -5,11 +5,11 @@ import type {
   EquipmentDiagnosticEvent,
   EquipmentProviderManifest,
   EquipmentState,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 
 // An in-memory stand-in for the backend kit's equipment routes, shared by
 // the Equipment examples so each can be tried without a server. An
-// application passes `createEquipmentClient(api)` from `@inator/ui-kit/api`
+// application passes `createEquipmentClient(api)` from `@inator3000/ui-kit/api`
 // instead. Secrets are kept here and never in an answer, as the server does.
 
 const field = (key: string, label: string, extra: Partial<EquipmentConfigField> = {}): EquipmentConfigField => ({

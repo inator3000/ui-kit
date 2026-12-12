@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, Icon, icons } from '@inator/ui-kit/v2'
+import { Button, Icon, icons } from '@inator3000/ui-kit/v2'
 
 // In the text at the text's size, at a set size beside a name, named when
 // it stands alone, and inside a Button.

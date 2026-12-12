@@ -1,4 +1,4 @@
-// Money kept a raw-src alias for @inator/ui-kit because its entry was one
+// Money kept a raw-src alias for @inator3000/ui-kit because its entry was one
 // module: an application that used three components shipped all ninety, +76 kB
 // gzip of initial JavaScript (wave 3 of the kits fixes, 2026-10-12). The
 // package ships one module per source file and says which files have side

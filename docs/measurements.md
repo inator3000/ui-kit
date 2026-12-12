@@ -5,13 +5,13 @@ All relational identifiers exposed by the shared measurement components use
 decimal precision, targets, and sort order remain numbers.
 
 ```ts
-import type { EntityId } from '@inator/ui-kit/api'
+import type { EntityId } from '@inator3000/ui-kit/api'
 import {
   MeasurementEventModal,
   MeasurementExplorer,
   type MeasurementEventDraft,
   type MeasurementRepository,
-} from '@inator/ui-kit/v2/measurements' // and '@inator/ui-kit/v2/measurements.css' once
+} from '@inator3000/ui-kit/v2/measurements' // and '@inator3000/ui-kit/v2/measurements.css' once
 
 const selectedGroupId: EntityId | null = route.query.group_id?.toString() ?? null
 const selectedEventId: EntityId | null = route.query.event_id?.toString() ?? null

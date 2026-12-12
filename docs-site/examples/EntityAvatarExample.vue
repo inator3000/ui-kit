@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { Card, CardRows, EntityAvatar, Row } from '@inator/ui-kit/v2'
+import { Card, CardRows, EntityAvatar, Row } from '@inator3000/ui-kit/v2'
 import { samplePhotos } from './photoSamples'
 
 // Avatars as the applications draw them: a Thing's cover thumbnail in a

@@ -3,7 +3,7 @@ import test from 'node:test'
 import jsQR from 'jsqr'
 import { qrMatrix, qrPixels, qrSvg } from '../dist/codes.js'
 
-// The QR codes of @inator/ui-kit/codes decode back to the text they were
+// The QR codes of @inator3000/ui-kit/codes decode back to the text they were
 // made of, read by a decoder that is not the one that made them.
 const read = (text, options) => {
   const { data, width, height } = qrPixels(qrMatrix(text), options)

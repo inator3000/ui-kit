@@ -1,6 +1,6 @@
 # CodeEditor
 
-`@inator/ui-kit/code-editor` is a code field on CodeMirror 6: line numbers,
+`@inator3000/ui-kit/code-editor` is a code field on CodeMirror 6: line numbers,
 each object and array folded from the gutter, matching brackets, and the
 syntax in the kit's dark tokens. Its language is JSON or YAML; a YAML block
 folds by its indentation.
@@ -12,7 +12,7 @@ one. Load it lazily:
 import { defineAsyncComponent } from 'vue'
 
 const CodeEditor = defineAsyncComponent(() =>
-  import('@inator/ui-kit/code-editor').then((module) => module.CodeEditor),
+  import('@inator3000/ui-kit/code-editor').then((module) => module.CodeEditor),
 )
 ```
 

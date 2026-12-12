@@ -5,7 +5,7 @@ import {
   SettingsMembersPage, SettingsRegistrationPage, SettingsRow, SettingsTokensPage, SettingsUsersPage, ToneChip, navIcons,
   settingsSections, useInviteManager, useModalRoute, usePasswordChange, useTokenManager, useToast,
   type SettingsDialogSection, type SettingsMember, type SettingsMemberRoutes,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 import { adminServer, inviteServer, manyInvites, manyTokens, manyUsers, tokenServer } from './credentialDemo'
 import { ssoDemoStates, ssoServer, type SsoDemoState } from './ssoDemo'
 

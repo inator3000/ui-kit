@@ -30,7 +30,7 @@ timeline horizon) makes the range with `useRangePicker` and gives it to the
 header; it does not place a picker itself. One line per application:
 
 ```ts
-import { useRangePicker } from '@inator/ui-kit/v2'
+import { useRangePicker } from '@inator3000/ui-kit/v2'
 
 const period = useRangePicker('steaminator.dashboard.period', ['today', '7d', '30d'], '30d')
 // the first request already uses the stored period

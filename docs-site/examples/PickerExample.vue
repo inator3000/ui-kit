@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, ListSection, Loading, Modal, ModalFooter, Row, RowTile, SearchInput } from '@inator/ui-kit/v2'
+import { Button, ListSection, Loading, Modal, ModalFooter, Row, RowTile, SearchInput } from '@inator3000/ui-kit/v2'
 
 // A picker: a search over two groups of rows, one of them the choice, the
 // footer's primary installs it. `tall` keeps the dialog one height while

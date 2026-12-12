@@ -5,7 +5,7 @@ import { tags } from '@lezer/highlight'
 // YAML for the code field: keys, strings, numbers, true, false and null in
 // the colours JSON has, comments, anchors, tags and block-scalar marks of
 // their own, and each block folded by its indentation. Only what the field
-// draws: reading the text is @inator/ui-kit/data-format's. A word is drawn
+// draws: reading the text is @inator3000/ui-kit/data-format's. A word is drawn
 // as data-format reads it: `1.10`, `no` and `~` as text.
 
 type State = {

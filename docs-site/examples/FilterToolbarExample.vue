@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import {
   AutoLoadMore, Card, CardContent, CardRows, ComboBox, FilterField, FilterToolbar, Row, Select, SelectChip, type SelectChipOption,
-} from '@inator/ui-kit/v2'
+} from '@inator3000/ui-kit/v2'
 
 // A list page's toolbar (thinginator's Things): the search, three filters
 // in the panel (a status, a place, a tag), and the list's own controls

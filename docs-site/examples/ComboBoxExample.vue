@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ComboBox, Field, FormStack } from '@inator/ui-kit/v2'
+import { ComboBox, Field, FormStack } from '@inator3000/ui-kit/v2'
 
 // One choice typed into, several as chips, and tags that can be made up.
 const classes = [

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { AuthBackdrop, AuthPageTemplate, SegmentedPicker, SignInForm, type AuthBackdropArt } from '@inator/ui-kit/v2'
+import { AuthBackdrop, AuthPageTemplate, SegmentedPicker, SignInForm, type AuthBackdropArt } from '@inator3000/ui-kit/v2'
 import DemoAuthArt from './DemoAuthArt.vue'
 
 // The frame is the kit's, the art the application's: `field` tilts a

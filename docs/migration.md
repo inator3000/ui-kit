@@ -1,13 +1,13 @@
 # Inator frontend migration guide
 
-> **3.0.0:** this guide was written for the root entry (`@inator/ui-kit`),
+> **3.0.0:** this guide was written for the root entry (`@inator3000/ui-kit`),
 > which 3.0.0 removed together with `style.css` and naive-ui. The tokens,
 > fonts, glass and brand colours it describes still hold (they are in
 > `style/core.css`); for components read [v2.md](v2.md) (its Status table
 > maps every root name to its v2 one) and CHANGELOG "Migrating to 3.0".
 
 This is the canonical playbook for moving an existing Inator frontend onto
-`@inator/ui-kit`. It documents the patterns already shared by Moneyinator and
+`@inator3000/ui-kit`. It documents the patterns already shared by Moneyinator and
 Healthinator and should be updated whenever another cross-application primitive
 is extracted.
 
@@ -21,14 +21,14 @@ purpose-specific internal layouts.
 Use an exact immutable snapshot, not `latest`, `dev`, `^`, or `~`:
 
 ```bash
-npm install --save-exact @inator/ui-kit@0.2.0-dev.YYYYMMDDHHMMSS
+npm install --save-exact @inator3000/ui-kit@0.2.0-dev.YYYYMMDDHHMMSS
 ```
 
 Commit both `package.json` and the lockfile. Import the shared stylesheet once,
 normally in `App.vue` or the frontend entry point:
 
 ```ts
-import '@inator/ui-kit/style.css'
+import '@inator3000/ui-kit/style.css'
 ```
 
 Do not copy compiled ui-kit CSS into the app.
@@ -40,8 +40,8 @@ smaller, 3 kB gzip). An application that uses them imports both, `core.css`
 first:
 
 ```ts
-import '@inator/ui-kit/style/core.css'
-import '@inator/ui-kit/style/measurements.css' // only with MeasurementExplorer
+import '@inator3000/ui-kit/style/core.css'
+import '@inator3000/ui-kit/style/measurements.css' // only with MeasurementExplorer
 ```
 
 Together the two carry exactly the rules of `style.css`. An application that
@@ -117,7 +117,7 @@ markup with `AppScaffold`:
 
 ```vue
 <script setup lang="ts">
-import { AppScaffold, createInatorTheme } from '@inator/ui-kit'
+import { AppScaffold, createInatorTheme } from '@inator3000/ui-kit'
 import { dateEnUS, enUS } from 'naive-ui'
 
 const themeOverrides = createInatorTheme({
@@ -182,7 +182,7 @@ application's ring as an outline and it follows; one drawn with a box-shadow
 needs `:root[data-inator-modality="pointer"] .my-thing:focus-visible {
 box-shadow: none }`. Text fields keep their ring on a click. An application
 that renders its own frame calls `installInputModality()` from
-`@inator/ui-kit/v2` once, and `installSubmitShortcut()` for Ctrl/⌘+Enter
+`@inator3000/ui-kit/v2` once, and `installSubmitShortcut()` for Ctrl/⌘+Enter
 (1.61.0).
 
 Pass `menu-expanded-keys` through `AppScaffold` when an application has menu
@@ -530,7 +530,7 @@ selection. Keep timezone conversion and URL serialization in the application.
 
 ## 8. Modals and fields
 
-The clean layer has its own dialog: `Modal` from `@inator/ui-kit/v2`, a native
+The clean layer has its own dialog: `Modal` from `@inator3000/ui-kit/v2`, a native
 `<dialog>` (the page behind it inert, focus kept by the browser), with
 `ConfirmDialog`, `ModalFooter`, `Button`, `Field`, `FormStack` and `FormGrid`
 beside it; see `docs/v2.md`. Use it for a dialog whose controls are native
@@ -579,7 +579,7 @@ template): pass the name there, without the directive.
 
 ```vue
 <script setup lang="ts">
-import { vFocusLabel } from '@inator/ui-kit'
+import { vFocusLabel } from '@inator3000/ui-kit'
 </script>
 
 <template>
@@ -709,7 +709,7 @@ can be retried.
 
 ```vue
 <script setup lang="ts">
-import { ActionButton, ModalCard, useAsyncAction } from '@inator/ui-kit'
+import { ActionButton, ModalCard, useAsyncAction } from '@inator3000/ui-kit'
 import { ref } from 'vue'
 
 const show = ref(false)
@@ -1627,12 +1627,12 @@ invite". `SignUpPage` fills the invite from `?invite=`, opens `home-path` when
 the new account is signed in, and otherwise `login-path?next=<home-path>` with
 `created-message` as a notice; its failures go through `registrationError`. It
 links "already have one? sign in" to `login-path`. The notice is a v2 warning
-toast (`useToast` from `@inator/ui-kit/v2`), shown by the `Toaster` that
+toast (`useToast` from `@inator3000/ui-kit/v2`), shown by the `Toaster` that
 `AppScaffold` renders on its public branch; an application on no scaffold
 mounts one `Toaster` at its root, outside any branch that hides its public
 pages. Neither page needs a `NMessageProvider`.
 
-Use `signInError` and `registrationError` from `@inator/ui-kit/api` as
+Use `signInError` and `registrationError` from `@inator3000/ui-kit/api` as
 `mapError` for `SignInForm` and `SignUpForm`. They read the error codes of
 inator-backend-kit ≥ 0.23 (`invalid_credentials`, `username_taken`,
 `username_or_email_taken`, `username_invalid`, `password_policy_violation`,
@@ -1680,7 +1680,7 @@ differences are not yet a safe shared primitive.
 ## 15. Migration checklist
 
 - [ ] Pin an exact ui-kit snapshot and commit the lockfile.
-- [ ] Import `@inator/ui-kit/style.css` once.
+- [ ] Import `@inator3000/ui-kit/style.css` once.
 - [ ] Replace provider/layout/logo/footer duplication with `AppScaffold`.
 - [ ] Replace hand-written theme overrides with `createInatorTheme`.
 - [ ] Use `PageShell` on every authenticated route.

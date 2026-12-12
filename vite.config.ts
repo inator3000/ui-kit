@@ -53,10 +53,10 @@ const cssSheets: Record<string, { entry: string, stub: (id: string) => boolean }
   'css-core': { entry: resolve(__dirname, 'src/styles/index.ts'), stub: () => false },
   // The v2 components' sheet (src/v2).
   'css-v2': { entry: resolve(__dirname, 'src/v2/index.ts'), stub: id => V2_MEASUREMENT_COMPONENTS.test(id) },
-  // @inator/ui-kit/v2/measurements' own sheet, v2-measurements.css: its
+  // @inator3000/ui-kit/v2/measurements' own sheet, v2-measurements.css: its
   // components only (the v2 parts they are made of are in v2.css).
   'css-v2-measurements': { entry: resolve(__dirname, 'src/v2/measurements/index.ts'), stub: id => !V2_MEASUREMENT_COMPONENTS.test(id) },
-  // @inator/ui-kit/codes' own sheet, codes.css: its components only (the
+  // @inator3000/ui-kit/codes' own sheet, codes.css: its components only (the
   // kit's Button and Select it shows are in v2.css already).
   'css-codes': { entry: resolve(__dirname, 'src/codes/index.ts'), stub: id => !CODES_COMPONENTS.test(id) },
 }

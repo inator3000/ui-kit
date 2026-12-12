@@ -10,7 +10,7 @@ Thinginator3000 runs on them (thinginator3000 #337), and these components with t
 
 ```ts
 // The root component: every AccountAvatar loads through the API's credentials.
-import { createAuthedImages, provideAccountAvatars } from '@inator/ui-kit/v2'
+import { createAuthedImages, provideAccountAvatars } from '@inator3000/ui-kit/v2'
 const images = createAuthedImages(transport)
 provideAccountAvatars(images)
 
@@ -94,7 +94,7 @@ A workspace has a picture too (backend-kit 2.7.0, `inator_backend_kit.workspace_
 corners wherever it is shown, its initials without one.
 
 ```ts
-import { useAvatarUpload, workspaceAvatarPath } from '@inator/ui-kit/v2'
+import { useAvatarUpload, workspaceAvatarPath } from '@inator3000/ui-kit/v2'
 
 // Settings → Workspace → General: the Picture row, before Name. Set up once beside the dialog, so the path is a
 // getter, read at each request: after a switch Upload and Remove act on the workspace in use, not the first one.

@@ -2,7 +2,7 @@ import assert from './support/assert.mjs'
 import { access, readFile } from 'node:fs/promises'
 import test from 'node:test'
 
-// The v2 Measurement family is published as @inator/ui-kit/v2/measurements
+// The v2 Measurement family is published as @inator3000/ui-kit/v2/measurements
 // with its own sheet, v2/measurements.css (2.69.0): an application that
 // draws no measurements loads none of them with v2.css, one that does gets
 // them from the subpath's sheet. The subpath's module loads and exports the

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // How far an application (or this kit's own root) is on v2: which components
-// it imports from `@inator/ui-kit` and which from `@inator/ui-kit/v2`, by
-// file. usage: node scripts/v2-status.mjs <dir>... (default: an app's src)
+// it imports from `@inator3000/ui-kit` and which from `@inator3000/ui-kit/v2`
+// (or from `@inator/ui-kit`, the name up to 3.2.1), by file.
+// usage: node scripts/v2-status.mjs <dir>... (default: an app's src)
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
@@ -22,7 +23,7 @@ async function files(dir) {
   return found
 }
 
-const IMPORT = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]@inator\/ui-kit(\/v2)?['"]/g
+const IMPORT = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*['"]@inator(?:3000)?\/ui-kit(\/v2)?['"]/g
 
 for (const root of roots) {
   const legacy = new Map()

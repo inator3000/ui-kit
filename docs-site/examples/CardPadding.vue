@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Card, CardContent, Field, FormStack, SearchInput, TextInput } from '@inator/ui-kit/v2'
+import { Card, CardContent, Field, FormStack, SearchInput, TextInput } from '@inator3000/ui-kit/v2'
 
 const query = ref('')
 const name = ref('Server')

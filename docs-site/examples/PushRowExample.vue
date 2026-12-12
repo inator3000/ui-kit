@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, readonly, ref } from 'vue'
-import { PushDeviceList, PushNotificationsRow, SegmentedPicker, SettingsGroup, type PushDevice, type PushNotifications, type PushSupport } from '@inator/ui-kit/v2'
+import { PushDeviceList, PushNotificationsRow, SegmentedPicker, SettingsGroup, type PushDevice, type PushNotifications, type PushSupport } from '@inator3000/ui-kit/v2'
 
 // The row on a stand-in for usePushNotifications, so each state can be seen
 // without a backend: an application passes `usePushNotifications({ api, devices: true })`.

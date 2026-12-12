@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { EquipmentCards, type Equipment } from '@inator/ui-kit/v2'
+import { EquipmentCards, type Equipment } from '@inator3000/ui-kit/v2'
 import { seeded } from './equipmentDemo'
 
 // The cards on their own: the page decides what each action does, so here

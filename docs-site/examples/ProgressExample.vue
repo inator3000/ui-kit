@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue'
-import { Button, Progress } from '@inator/ui-kit/v2'
+import { Button, Progress } from '@inator3000/ui-kit/v2'
 
 // A job of 240 items ticking along with the sheen, a fixed value, and a
 // job of unknown length.

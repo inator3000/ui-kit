@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { EquipmentEmptyState } from '@inator/ui-kit/v2'
+import { EquipmentEmptyState } from '@inator3000/ui-kit/v2'
 import { providers } from './equipmentDemo'
 
 // The empty state on its own: the kinds are the installed providers'

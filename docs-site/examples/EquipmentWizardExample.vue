@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, EquipmentWizard, type Equipment } from '@inator/ui-kit/v2'
+import { Button, EquipmentWizard, type Equipment } from '@inator3000/ui-kit/v2'
 import { demoClient, providers, seeded } from './equipmentDemo'
 
 // The wizard on its own, over the in-memory client: Add chooses a provider

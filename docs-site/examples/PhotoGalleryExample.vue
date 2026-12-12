@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { PhotoGallery, type PhotoGalleryPhoto, type PhotoGalleryUpload } from '@inator/ui-kit/v2'
+import { PhotoGallery, type PhotoGalleryPhoto, type PhotoGalleryUpload } from '@inator3000/ui-kit/v2'
 import { samplePhotos } from './photoSamples'
 
 // A recipe's photos (cookinator): the gallery card with the cover large

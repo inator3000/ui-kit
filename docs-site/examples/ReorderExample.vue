@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { Button, Card, CardContent, CardRows, Row, RowTile, useReorder, icons } from '@inator/ui-kit/v2'
+import { Button, Card, CardContent, CardRows, Row, RowTile, useReorder, icons } from '@inator3000/ui-kit/v2'
 
 // Two lists in the application's own order: rows dragged by their handle
 // (Move up and down beside it, the keyboard's way), tiles dragged whole.
