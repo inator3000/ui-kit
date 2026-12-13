@@ -2,6 +2,39 @@
 
 ## Unreleased
 
+## 3.4.0 — 2026-12-13
+
+A minor release: a page open at an address the server refuses says which
+address works instead of "the service is unavailable", with a button that
+opens it. It reads inator-backend-kit 2.31.0's coded `origin_not_allowed`;
+with an older backend nothing changes. The GitHub publish job also stops
+re-running the Gitea gates (Changed) and waits longer for npm (Fixed). No
+migration.
+
+### Added
+
+- `SignInPage`: when the auth store's restore or retry, or the page's own
+  sign-in, meets a 403 `origin_not_allowed`, a warning above the form says
+  "This page is open at {location.origin}, but the app's address is
+  {expected_origin}.", a primary "Open {expected_origin}" button opens the
+  same path, query and hash there, and a line tells the admin what to set:
+  `BROWSER_SESSION_PUBLIC_ORIGIN` or `BROWSER_SESSION_ALLOWED_ORIGINS` for a
+  configured address, the reverse proxy's host and scheme
+  (`FORWARDED_ALLOW_IPS`) for one the server derived from the request. The
+  form shows no error of its own then, and "Retry saved session" is hidden:
+  retrying from the wrong address cannot work. The words come from the new
+  `originMessages` prop, English by default.
+- `createAuthStoreController`: the message `originNotAllowed` (a string or a
+  function of the error) is the `sessionError` for such a refusal, before
+  `restoreUnavailable`, `authenticateUnavailable` and `retryRejected`, and
+  `originRefusal` holds `{ origin, expectedOrigin, source }` until a session
+  loads.
+- `originRefusal(error)`, `originRefusalMessage`, `originRefusalTarget`,
+  `ORIGIN_NOT_ALLOWED`, `DEFAULT_ORIGIN_REFUSAL_MESSAGES` and the types
+  `OriginRefusal` and `OriginRefusalMessages`, from `@inator3000/ui-kit/api`
+  and `/v2`. Only an exact http(s) origin is taken as the address.
+- `signInError` and `registrationError` give the plain line for that refusal.
+
 ### Changed
 
 - `.github/workflows/publish.yml` no longer type-checks or runs the tests
