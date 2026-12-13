@@ -280,7 +280,9 @@ The form shows no error of its own then, and "Retry saved session" is hidden.
 An application in another language passes `originMessages` (`mismatch(here,
 expected)`, `open(expected)`, `configuredHint`, `requestHint`) to the page and
 `originNotAllowed` to the store. `originRefusal(error)` reads the refusal from
-any `ApiError` (only an exact http(s) origin counts as an address), and
+any `ApiError` (only an exact http(s) origin counts as an address),
+`originRefusalTarget(refusal)` gives the link to the same page at a configured
+address (`undefined` for a request-derived one), and
 `signInError` / `registrationError` give the plain line. An older backend's
 plain `{"detail": "Origin not allowed"}` is not recognised and reads as
 before.

@@ -146,9 +146,7 @@ const refusalLine = computed(() =>
 // behind a reverse proxy (an internal host, or http for an https page):
 // nothing a browser should open, so that case gets the proxy hint only.
 const refusalTarget = computed(() =>
-  refusal.value
-    && refusal.value.source === 'configured'
-    && refusal.value.expectedOrigin !== currentPageOrigin()
+  refusal.value && refusal.value.expectedOrigin !== currentPageOrigin()
     ? originRefusalTarget(refusal.value)
     : undefined,
 )

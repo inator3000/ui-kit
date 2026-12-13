@@ -80,12 +80,18 @@ export function currentPageOrigin(): string {
   return typeof location === 'undefined' ? '' : location.origin
 }
 
-/** The same page at the app's address: the path, query and hash are kept. */
+/**
+ * The same page at the app's configured address: the path, query and hash
+ * are kept. `undefined` for an address the server derived from the request:
+ * that is the hop behind a reverse proxy (an internal host, or http for an
+ * https page), nothing a browser should open.
+ */
 export function originRefusalTarget(
   refusal: OriginRefusal,
   here: Pick<Location, 'pathname' | 'search' | 'hash'> | undefined =
     typeof location === 'undefined' ? undefined : location,
-): string {
+): string | undefined {
+  if (refusal.source !== 'configured') return undefined
   if (!here) return `${refusal.expectedOrigin}/`
   return `${refusal.expectedOrigin}${here.pathname}${here.search}${here.hash}`
 }

@@ -518,3 +518,16 @@ test('an application\'s originNotAllowed words replace the default; other failur
   assert.equal(await instance.retrySession(), false)
   assert.equal(instance.sessionError.value, messages.restoreUnavailable)
 })
+
+test('originRefusalTarget links only to a configured address, keeping the page', async () => {
+  const { originRefusalTarget } = await import('../dist/api.js')
+  const here = { pathname: '/people/7', search: '?tab=notes', hash: '#n2' }
+  assert.equal(
+    originRefusalTarget({ origin: null, expectedOrigin: 'https://family.example', source: 'configured' }, here),
+    'https://family.example/people/7?tab=notes#n2',
+  )
+  assert.equal(
+    originRefusalTarget({ origin: null, expectedOrigin: 'http://backend:8000', source: 'request' }, here),
+    undefined,
+  )
+})

@@ -34,7 +34,9 @@ migration.
 - `originRefusal(error)`, `originRefusalMessage`, `originRefusalTarget`,
   `ORIGIN_NOT_ALLOWED`, `DEFAULT_ORIGIN_REFUSAL_MESSAGES` and the types
   `OriginRefusal` and `OriginRefusalMessages`, from `@inator3000/ui-kit/api`
-  and `/v2`. Only an exact http(s) origin is taken as the address.
+  and `/v2`. Only an exact http(s) origin is taken as the address, and
+  `originRefusalTarget` links only to a configured one (`undefined` for a
+  request-derived address).
 - `signInError` and `registrationError` give the plain line for that refusal.
 
 ### Changed
