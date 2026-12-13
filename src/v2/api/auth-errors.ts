@@ -5,6 +5,7 @@ import {
   requestFailureMessage,
   type RequestFailureMessageOptions,
 } from './errors'
+import { originRefusal, originRefusalMessage } from './origin-refusal'
 
 export interface AuthFormErrorOptions extends RequestFailureMessageOptions {
   /** Text when a failure has nothing better to show. */
@@ -37,10 +38,14 @@ function tooManyAttempts(error: unknown): string {
  * for bad credentials, a wait for a rate limit, and otherwise the message
  * `requestFailureMessage` gives. Reads the codes inator-backend-kit ≥ 0.23
  * sends (`invalid_credentials`, `login_rate_limited`); an older backend's
- * plain 401 still counts as bad credentials.
+ * plain 401 still counts as bad credentials. A page open at an address the
+ * server refuses (`origin_not_allowed`, backend-kit ≥ 2.31) names the app's
+ * address.
  */
 export function signInError(error: unknown, options: AuthFormErrorOptions = {}): string {
   const { fallback = 'Sign-in failed.', ...messages } = options
+  const refusal = originRefusal(error)
+  if (refusal) return originRefusalMessage(refusal)
   const code = apiErrorCode(error)
   if (code === 'invalid_credentials') return 'wrong-password'
   if (code === 'login_rate_limited') return tooManyAttempts(error)
@@ -66,6 +71,8 @@ const LEGACY_REGISTRATION_DETAILS: Record<string, string> = {
  */
 export function registrationError(error: unknown, options: AuthFormErrorOptions = {}): string {
   const { fallback = 'Registration failed.', ...messages } = options
+  const refusal = originRefusal(error)
+  if (refusal) return originRefusalMessage(refusal)
   switch (apiErrorCode(error)) {
     case 'username_taken':
     case 'username_or_email_taken':

@@ -2,8 +2,15 @@
   <AuthPageTemplate v-bind="$attrs" :logo-name="logoName" mode="login">
     <template v-if="slots.background" #background><slot name="background" /></template>
     <SsoSignIn v-if="sso" :routes="sso" @password-login="enabled => passwordLogin = enabled" />
-    <SignInForm v-if="passwordLogin" :loading="loading" :error="error" :autofocus="autofocus" :initial-credentials="initialCredentials" @submit="submit" />
-    <div v-if="retrySession && savedSessionRetryAvailable" class="ik-auth__retry">
+    <div v-if="refusal" class="ik-auth__origin" data-ik-origin-refusal>
+      <InlineNotice tone="warning" :message="refusalLine" />
+      <Button v-if="refusalTarget" class="ik-auth__origin-open" variant="primary" size="large" :href="refusalTarget">
+        {{ refusalWords.open(refusal.expectedOrigin) }}
+      </Button>
+      <p class="ik-auth__origin-hint">{{ refusal.source === 'request' ? refusalWords.requestHint : refusalWords.configuredHint }}</p>
+    </div>
+    <SignInForm v-if="passwordLogin" :loading="loading" :error="refusal ? null : error" :autofocus="autofocus && !refusal" :initial-credentials="initialCredentials" @submit="submit" />
+    <div v-if="retrySession && savedSessionRetryAvailable && !refusal" class="ik-auth__retry">
       <Button :loading="loading" @click="retry">Retry saved session</Button>
     </div>
     <template v-if="slots.footer || (registerPath && passwordLogin)" #footer>
@@ -30,11 +37,31 @@
 // form goes while an admin has switched password sign-in off, and with it
 // the "use an invite" line (registering takes a password).
 //
+// The page opened at an address the server refuses (backend-kit's
+// `origin_not_allowed`, met by the auth store's restore or retry or by a
+// sign-in): a warning above the form says so in one plain line ("This page
+// is open at …, but the app's address is …"), a primary "Open …" button
+// opens the same path at that address, and a small line tells an admin
+// which setting to change; the form shows no error of its own then, and
+// "Retry saved session" is gone (a retry from here cannot work). The words
+// come from `originMessages` (an application's own language).
+//
 // Not ported: `submitLabel`, `errorOptions`, `#brand` (nobody passed them).
-import { inject, ref, useSlots } from 'vue'
+import { computed, inject, ref, useSlots } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { signInError } from '../../api/auth-errors'
 import { useAuthPageController, type AuthPageSessionRequest } from '../../api/auth-page'
+import {
+  DEFAULT_ORIGIN_REFUSAL_MESSAGES,
+  clearOriginRefusal,
+  currentPageOrigin,
+  originRefusalMessage,
+  originRefusalTarget,
+  pageOriginRefusal,
+  reportOriginRefusal,
+  type OriginRefusalMessages,
+} from '../../api/origin-refusal'
+import InlineNotice from '../InlineNotice.vue'
 import { safeNextPath } from '../../runtime/navigation'
 import Button from '../Button.vue'
 import AuthPageTemplate from './AuthPageTemplate.vue'
@@ -76,6 +103,8 @@ const props = withDefaults(defineProps<{
    * (`signInError`): a string replaces them, `undefined` keeps them.
    */
   errorMessage?: (failure: unknown) => string | undefined
+  /** The words for a page open at an address the server refuses; English by default. */
+  originMessages?: Partial<OriginRefusalMessages>
 }>(), {
   retrySession: undefined,
   sessionError: null,
@@ -86,6 +115,7 @@ const props = withDefaults(defineProps<{
   sso: undefined,
   initialCredentials: null,
   errorMessage: undefined,
+  originMessages: undefined,
 })
 
 defineSlots<{
@@ -106,9 +136,26 @@ const { authenticate, error, loading, retrySavedSession, savedSessionRetryAvaila
   hasCredentials: () => props.hasCredentials(),
 })
 
+const refusal = pageOriginRefusal
+const refusalWords = computed(() => ({ ...DEFAULT_ORIGIN_REFUSAL_MESSAGES, ...props.originMessages }))
+const refusalLine = computed(() =>
+  refusal.value ? originRefusalMessage(refusal.value, currentPageOrigin(), refusalWords.value.mismatch) : '',
+)
+// No button to the address the page is already at.
+const refusalTarget = computed(() =>
+  refusal.value && refusal.value.expectedOrigin !== currentPageOrigin()
+    ? originRefusalTarget(refusal.value)
+    : undefined,
+)
+
 const callbacks = {
-  onAuthenticated: () => router.push(safeNextPath(route.query.next, { fallback: props.homePath })),
-  mapError: (failure: unknown) => props.errorMessage?.(failure) ?? signInError(failure),
+  onAuthenticated: () => {
+    clearOriginRefusal()
+    return router.push(safeNextPath(route.query.next, { fallback: props.homePath }))
+  },
+  // The warning above the form says it: no error under the form as well.
+  mapError: (failure: unknown) =>
+    reportOriginRefusal(failure) ? null : props.errorMessage?.(failure) ?? signInError(failure),
 }
 
 async function submit(credentials: SignInCredentials) {
@@ -121,6 +168,22 @@ async function retry() {
 </script>
 
 <style>
+.ik-auth__origin {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.ik-auth__origin-open {
+  align-self: stretch;
+}
+.ik-auth__origin-hint {
+  margin: 0;
+  color: var(--color-text-dim, var(--color-text-muted));
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
 .ik-auth__retry {
   display: flex;
   justify-content: center;

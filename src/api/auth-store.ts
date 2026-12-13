@@ -1,6 +1,14 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, ref, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 
 import { disconnectAccountPreferences } from '../v2/datetime/preferences'
+import {
+  clearOriginRefusal,
+  originRefusal as readOriginRefusal,
+  originRefusalMessage,
+  pageOriginRefusal,
+  reportOriginRefusal,
+  type OriginRefusal,
+} from '../v2/api/origin-refusal'
 import {
   createSessionController,
   type AuthSessionController,
@@ -16,6 +24,13 @@ export interface AuthStoreMessages {
   authenticateRejected: AuthStoreMessage
   logoutUnavailable: AuthStoreMessage
   revokeUnavailable: AuthStoreMessage
+  /**
+   * The session could not be loaded because the page is open at an address
+   * the server refuses (backend-kit's `origin_not_allowed`): shown instead
+   * of `restoreUnavailable`, `authenticateUnavailable` or `retryRejected`.
+   * By default "This page is open at …, but the app's address is …".
+   */
+  originNotAllowed?: AuthStoreMessage
 }
 
 export const DEFAULT_AUTH_STORE_MESSAGES: AuthStoreMessages = {
@@ -25,6 +40,10 @@ export const DEFAULT_AUTH_STORE_MESSAGES: AuthStoreMessages = {
   authenticateRejected: null,
   logoutUnavailable: 'Local session cleared, but server sign-out could not be confirmed. Reloading may restore the session. Retry when connected.',
   revokeUnavailable: 'Local session cleared, but signing out other sessions could not be confirmed. Reloading may restore the session. Retry when connected.',
+  originNotAllowed: (error) => {
+    const refusal = readOriginRefusal(error)
+    return refusal ? originRefusalMessage(refusal) : null
+  },
 }
 
 export type AuthStoreMessagesWithoutRevoke = Omit<AuthStoreMessages, 'revokeUnavailable'>
@@ -76,6 +95,11 @@ export interface AuthStoreControllerBase<User, WorkspaceId> {
   activeWorkspaceId: Ref<WorkspaceId | null>
   ready: Ref<boolean>
   sessionError: Ref<string | null>
+  /**
+   * The page is open at an address the server refuses: the address it
+   * named. `SignInPage` reads the same state and offers to open it.
+   */
+  originRefusal: Readonly<ShallowRef<OriginRefusal | null>>
   isAuthenticated: ComputedRef<boolean>
   session: AuthSessionController<User>
   applyUser: (user: User | null) => void
@@ -237,10 +261,19 @@ export function createAuthStoreController<User, WorkspaceId>({
     if (result.status === 'stale') return null
     if (result.status === 'authenticated') {
       sessionError.value = null
+      clearOriginRefusal()
       ready.value = true
       return true
     }
-    if (result.status === 'unavailable') {
+    if (result.error && reportOriginRefusal(result.error)) {
+      // Retrying from this address cannot work: say which one does.
+      sessionError.value = resolveMessage(
+        messages.originNotAllowed === undefined
+          ? DEFAULT_AUTH_STORE_MESSAGES.originNotAllowed!
+          : messages.originNotAllowed,
+        result.error,
+      )
+    } else if (result.status === 'unavailable') {
       sessionError.value = resolveMessage(unavailableMessage, result.error)
     } else if (result.status === 'anonymous') {
       sessionError.value = result.error
@@ -327,6 +360,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     activeWorkspaceId,
     ready,
     sessionError,
+    originRefusal: pageOriginRefusal,
     isAuthenticated,
     session,
     applyUser,

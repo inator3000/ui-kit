@@ -248,6 +248,41 @@ if (auth.sessionError.value) {
 }
 ```
 
+### A page open at an address the server refuses
+
+inator-backend-kit ≥ 2.31 answers a browser-session request from an origin it
+does not take sign-ins from with a 403 `origin_not_allowed` that names the
+app's address (`expected_origin`) and whether it is configured or derived from
+the request (`source`). Restoring a session there cannot work, so the store
+does not call it an unavailable service: `sessionError` becomes
+`messages.originNotAllowed` ("This page is open at http://127.0.0.1:9100, but
+the app's address is http://localhost:9100." by default, before the
+application's own `restoreUnavailable`, `authenticateUnavailable` or
+`retryRejected`), and `originRefusal` holds `{ origin, expectedOrigin,
+source }`. A session that loads clears it.
+
+`SignInPage` reads the same state (one per page, since a page has one origin)
+and records what its own sign-in meets. Above the form it shows the line as a
+warning, a primary "Open http://localhost:9100" button to the same path,
+query and hash at that address (not when the page is already there), and a
+line for the admin:
+
+- `configured`: "To use this address instead, set
+  BROWSER_SESSION_PUBLIC_ORIGIN in .env and restart; to keep both, add it to
+  BROWSER_SESSION_ALLOWED_ORIGINS.";
+- `request`: "If the app is behind a reverse proxy, the proxy must pass the
+  original host and scheme (FORWARDED_ALLOW_IPS), or set
+  BROWSER_SESSION_PUBLIC_ORIGIN in .env and restart."
+
+The form shows no error of its own then, and "Retry saved session" is hidden.
+An application in another language passes `originMessages` (`mismatch(here,
+expected)`, `open(expected)`, `configuredHint`, `requestHint`) to the page and
+`originNotAllowed` to the store. `originRefusal(error)` reads the refusal from
+any `ApiError` (only an exact http(s) origin counts as an address), and
+`signInError` / `registrationError` give the plain line. An older backend's
+plain `{"detail": "Origin not allowed"}` is not recognised and reads as
+before.
+
 `createAuthStoreController` composes that session behavior with workspace
 selection and logout without depending on Pinia. Its established
 `AuthStoreMessages`, `AuthStoreControllerOptions`, and `AuthStoreController`

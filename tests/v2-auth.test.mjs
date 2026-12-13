@@ -268,3 +268,116 @@ test('an account created without a session opens the login page and says so', as
   assert.equal(router.currentRoute.value.fullPath, '/login?next=/things')
   assert.deepEqual(toasts.map(toast => [toast.tone, toast.text]), [['warning', 'Account created. Sign in to continue.']])
 })
+
+// backend-kit ≥ 2.31's 403 for a page open at an address it does not take
+// sign-ins from.
+function originRefused(params = {}) {
+  return apiError(403, {
+    code: 'origin_not_allowed',
+    message: 'Origin not allowed',
+    params: { origin: 'http://localhost', expected_origin: 'https://family.example', source: 'configured', ...params },
+  })
+}
+const originWarning = () => document.querySelector('[data-ik-origin-refusal]')
+const openButton = () => originWarning()?.querySelector('a')
+const retryButton = () => [...document.querySelectorAll('button')].find(button => button.textContent.trim() === 'Retry saved session')
+
+test('a sign-in refused for the page\'s address says which address works and opens it with the path kept', async () => {
+  window.happyDOM.setURL('http://localhost/login?next=%2Fthings#top')
+  let answer = () => { throw originRefused() }
+  const router = await mountPage(SignInPage, '/login?next=/things', {
+    login: async () => answer(),
+    initialCredentials: { username: 'alice', password: 'hunter22' },
+  })
+  assert.equal(originWarning(), null, 'nothing before a refusal')
+
+  await submit()
+  assert.equal(
+    originWarning().querySelector('.ik-notice').textContent.replace(/\s+/g, ' ').trim(),
+    'This page is open at http://localhost, but the app’s address is https://family.example.',
+  )
+  assert.equal(openButton().textContent.trim(), 'Open https://family.example')
+  assert.equal(openButton().getAttribute('href'), 'https://family.example/login?next=%2Fthings#top')
+  assert.match(originWarning().textContent, /set BROWSER_SESSION_PUBLIC_ORIGIN in \.env and restart/)
+  assert.match(originWarning().textContent, /BROWSER_SESSION_ALLOWED_ORIGINS/)
+  assert.doesNotMatch(document.body.textContent, /unavailable|Sign-in failed/)
+  assert.equal(document.querySelectorAll('.ik-notice').length, 1, 'no second error under the form')
+
+  // The admin added this address: the next sign-in goes through and the warning goes.
+  answer = () => true
+  await submit()
+  assert.equal(router.currentRoute.value.fullPath, '/things')
+  assert.equal(originWarning(), null)
+  window.happyDOM.setURL('http://localhost/')
+})
+
+test('an address the server derived from the request points the admin at the proxy', async () => {
+  let answer = () => { throw originRefused({ source: 'request', expected_origin: 'http://backend:8000' }) }
+  await mountPage(SignInPage, '/login', {
+    login: async () => answer(),
+    initialCredentials: { username: 'alice', password: 'hunter22' },
+  })
+  await submit()
+  assert.match(originWarning().textContent, /reverse proxy.*original host and scheme \(FORWARDED_ALLOW_IPS\)/)
+  assert.doesNotMatch(originWarning().textContent, /BROWSER_SESSION_ALLOWED_ORIGINS/)
+  assert.equal(openButton().getAttribute('href'), 'http://backend:8000/')
+
+  answer = () => true
+  await submit()
+  assert.equal(originWarning(), null)
+})
+
+test('the store\'s refused restore hides Retry saved session; the words are the application\'s own', async () => {
+  const { createAuthStoreController } = await loadModule('/dist/api.js')
+  let refuse = true
+  const store = createAuthStoreController({
+    loadUser: async () => ({ id: 'user-1' }),
+    hasCredentials: () => true,
+    restoreSession: async () => { if (refuse) throw originRefused({ expected_origin: 'http://192.168.31.101:9100' }); return true },
+    clearCredentials: () => {},
+    logoutSession: async () => {},
+    workspace: { sync: () => null, clear: () => {}, setActiveWorkspace: id => id },
+    messages: { restoreUnavailable: 'The service is unavailable.' },
+  })
+  await store.bootstrap()
+  await mountPage(SignInPage, '/login', {
+    login: async () => true,
+    retrySession: store.retrySession,
+    sessionError: store.sessionError.value,
+    hasCredentials: () => true,
+    originMessages: {
+      mismatch: (here, expected) => `Сторінку відкрито за адресою ${here}, а адреса застосунку — ${expected}.`,
+      open: expected => `Відкрити ${expected}`,
+      configuredHint: 'Змініть BROWSER_SESSION_PUBLIC_ORIGIN у .env.',
+    },
+  })
+  assert.equal(
+    originWarning().querySelector('.ik-notice').textContent.trim(),
+    'Сторінку відкрито за адресою http://localhost, а адреса застосунку — http://192.168.31.101:9100.',
+  )
+  assert.equal(openButton().textContent.trim(), 'Відкрити http://192.168.31.101:9100')
+  assert.match(originWarning().textContent, /Змініть BROWSER_SESSION_PUBLIC_ORIGIN у \.env\./)
+  assert.equal(retryButton(), undefined, 'a retry from this address cannot work')
+  assert.doesNotMatch(document.body.textContent, /unavailable/)
+
+  refuse = false
+  assert.equal(await store.retrySession(), true)
+  await settle()
+  assert.equal(originWarning(), null)
+})
+
+test('other refusals are untouched: a plain 403 and an address that is not an origin show the server\'s words', async () => {
+  let answer = () => { throw apiError(403, 'Origin not allowed') }
+  await mountPage(SignInPage, '/login', {
+    login: async () => answer(),
+    initialCredentials: { username: 'alice', password: 'hunter22' },
+  })
+  await submit()
+  assert.equal(originWarning(), null)
+  assert.equal(notice(), 'Origin not allowed')
+
+  answer = () => { throw originRefused({ expected_origin: 'javascript:alert(1)' }) }
+  await submit()
+  assert.equal(originWarning(), null, 'never a link to something that is not an http(s) origin')
+  assert.equal(notice(), 'Origin not allowed')
+})

@@ -1,7 +1,7 @@
 import assert from './support/assert.mjs'
 import test from 'node:test'
 
-import { createAuthStoreController, createInatorApiContext } from '../dist/api.js'
+import { ApiError, createAuthStoreController, createInatorApiContext } from '../dist/api.js'
 
 const messages = {
   restoreUnavailable: 'restore unavailable',
@@ -428,4 +428,93 @@ test('logout resolves to what the session sign-out answered, the provider\'s pag
   await instance.bootstrap()
   assert.deepEqual(await instance.logout(), answer)
   assert.equal(instance.user.value, null)
+})
+
+// backend-kit ≥ 2.31's answer to a browser-session request from an origin it
+// does not take sign-ins from.
+function originRefused(params = {}) {
+  const body = {
+    detail: {
+      code: 'origin_not_allowed',
+      message: 'Origin not allowed',
+      params: {
+        origin: 'http://127.0.0.1:9100',
+        expected_origin: 'http://localhost:9100',
+        source: 'configured',
+        ...params,
+      },
+    },
+  }
+  return new ApiError(new Response(JSON.stringify(body), { status: 403 }), 'Origin not allowed', body, 'POST')
+}
+
+/** Run `body` with `location` at `origin`, as in a browser. */
+async function atOrigin(origin, body) {
+  const had = Object.getOwnPropertyDescriptor(globalThis, 'location')
+  Object.defineProperty(globalThis, 'location', {
+    value: new URL(`${origin}/login`), configurable: true, writable: true,
+  })
+  try {
+    return await body()
+  } finally {
+    if (had) Object.defineProperty(globalThis, 'location', had)
+    else delete globalThis.location
+  }
+}
+
+test('a restore refused for the page\'s origin names the app\'s address instead of an unavailable service', async () => {
+  await atOrigin('http://127.0.0.1:9100', async () => {
+    let refused = true
+    const { instance } = controller({
+      // The application's own words for an unavailable service stay for that case.
+      restoreSession: async () => {
+        if (refused) throw originRefused()
+        return true
+      },
+    })
+
+    await instance.bootstrap()
+    assert.equal(
+      instance.sessionError.value,
+      'This page is open at http://127.0.0.1:9100, but the app’s address is http://localhost:9100.',
+    )
+    assert.deepEqual(instance.originRefusal.value, {
+      origin: 'http://127.0.0.1:9100',
+      expectedOrigin: 'http://localhost:9100',
+      source: 'configured',
+    })
+
+    assert.equal(await instance.retrySession(), false)
+    assert.match(instance.sessionError.value, /app’s address is http:\/\/localhost:9100/)
+
+    refused = false
+    assert.equal(await instance.retrySession(), true)
+    assert.equal(instance.sessionError.value, null)
+    assert.equal(instance.originRefusal.value, null, 'a session that loads clears it')
+  })
+})
+
+test('an application\'s originNotAllowed words replace the default; other failures keep theirs', async () => {
+  let failure = originRefused({ source: 'request', expected_origin: 'http://backend:8000' })
+  const { instance } = controller({
+    restoreSession: async () => { throw failure },
+    messages: {
+      ...messages,
+      originNotAllowed: error => `Відкрийте ${error.body.detail.params.expected_origin}`,
+    },
+  })
+
+  await instance.bootstrap()
+  assert.equal(instance.sessionError.value, 'Відкрийте http://backend:8000')
+  assert.equal(instance.originRefusal.value?.source, 'request')
+
+  // A 403 without the code, from an older backend, is an unavailable service as before.
+  failure = new ApiError(
+    new Response(JSON.stringify({ detail: 'Origin not allowed' }), { status: 403 }),
+    'Origin not allowed',
+    { detail: 'Origin not allowed' },
+    'POST',
+  )
+  assert.equal(await instance.retrySession(), false)
+  assert.equal(instance.sessionError.value, messages.restoreUnavailable)
 })

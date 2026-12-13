@@ -504,6 +504,15 @@ export type {
   AuthPageSessionRequest,
 } from './api/auth-page'
 export { registrationError, retryAfterSeconds, signInError } from './api/auth-errors'
+export {
+  DEFAULT_ORIGIN_REFUSAL_MESSAGES,
+  ORIGIN_NOT_ALLOWED,
+  originRefusal,
+  originRefusalMessage,
+  originRefusalTarget,
+  type OriginRefusal,
+  type OriginRefusalMessages,
+} from './api/origin-refusal'
 export type { AuthFormErrorOptions } from './api/auth-errors'
 export { firstQueryValue, safeNextPath } from './runtime/navigation'
 export type { QueryValue, SafeNextPathOptions } from './runtime/navigation'
