@@ -16,11 +16,13 @@ migration.
 - `SignInPage`: when the auth store's restore or retry, or the page's own
   sign-in, meets a 403 `origin_not_allowed`, a warning above the form says
   "This page is open at {location.origin}, but the app's address is
-  {expected_origin}.", a primary "Open {expected_origin}" button opens the
-  same path, query and hash there, and a line tells the admin what to set:
+  {expected_origin}.", for a configured address a primary "Open
+  {expected_origin}" button opens the same path, query and hash there, and a
+  line tells the admin what to set:
   `BROWSER_SESSION_PUBLIC_ORIGIN` or `BROWSER_SESSION_ALLOWED_ORIGINS` for a
   configured address, the reverse proxy's host and scheme
-  (`FORWARDED_ALLOW_IPS`) for one the server derived from the request. The
+  (`FORWARDED_ALLOW_IPS`) for one the server derived from the request (no
+  button then: that is the hop behind the proxy, not an address to open). The
   form shows no error of its own then, and "Retry saved session" is hidden:
   retrying from the wrong address cannot work. The words come from the new
   `originMessages` prop, English by default.

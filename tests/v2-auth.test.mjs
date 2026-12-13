@@ -311,7 +311,7 @@ test('a sign-in refused for the page\'s address says which address works and ope
   window.happyDOM.setURL('http://localhost/')
 })
 
-test('an address the server derived from the request points the admin at the proxy', async () => {
+test('an address the server derived from the request points the admin at the proxy and offers no link', async () => {
   let answer = () => { throw originRefused({ source: 'request', expected_origin: 'http://backend:8000' }) }
   await mountPage(SignInPage, '/login', {
     login: async () => answer(),
@@ -320,7 +320,8 @@ test('an address the server derived from the request points the admin at the pro
   await submit()
   assert.match(originWarning().textContent, /reverse proxy.*original host and scheme \(FORWARDED_ALLOW_IPS\)/)
   assert.doesNotMatch(originWarning().textContent, /BROWSER_SESSION_ALLOWED_ORIGINS/)
-  assert.equal(openButton().getAttribute('href'), 'http://backend:8000/')
+  // The hop behind the proxy is nothing a browser should open.
+  assert.equal(openButton(), null)
 
   answer = () => true
   await submit()

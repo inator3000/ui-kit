@@ -41,7 +41,7 @@
 // `origin_not_allowed`, met by the auth store's restore or retry or by a
 // sign-in): a warning above the form says so in one plain line ("This page
 // is open at …, but the app's address is …"), a primary "Open …" button
-// opens the same path at that address, and a small line tells an admin
+// opens the same path at a configured address, and a small line tells an admin
 // which setting to change; the form shows no error of its own then, and
 // "Retry saved session" is gone (a retry from here cannot work). The words
 // come from `originMessages` (an application's own language).
@@ -141,9 +141,14 @@ const refusalWords = computed(() => ({ ...DEFAULT_ORIGIN_REFUSAL_MESSAGES, ...pr
 const refusalLine = computed(() =>
   refusal.value ? originRefusalMessage(refusal.value, currentPageOrigin(), refusalWords.value.mismatch) : '',
 )
-// No button to the address the page is already at.
+// A button only to a configured address, and not to the one the page is
+// already at. An address the server derived from the request is the hop
+// behind a reverse proxy (an internal host, or http for an https page):
+// nothing a browser should open, so that case gets the proxy hint only.
 const refusalTarget = computed(() =>
-  refusal.value && refusal.value.expectedOrigin !== currentPageOrigin()
+  refusal.value
+    && refusal.value.source === 'configured'
+    && refusal.value.expectedOrigin !== currentPageOrigin()
     ? originRefusalTarget(refusal.value)
     : undefined,
 )

@@ -263,9 +263,11 @@ source }`. A session that loads clears it.
 
 `SignInPage` reads the same state (one per page, since a page has one origin)
 and records what its own sign-in meets. Above the form it shows the line as a
-warning, a primary "Open http://localhost:9100" button to the same path,
-query and hash at that address (not when the page is already there), and a
-line for the admin:
+warning; for a configured address, a primary "Open http://localhost:9100"
+button to the same path, query and hash there (not when the page is already
+there); and a line for the admin. An address derived from the request is the
+hop behind a reverse proxy, nothing a browser should open, so it gets no
+button:
 
 - `configured`: "To use this address instead, set
   BROWSER_SESSION_PUBLIC_ORIGIN in .env and restart; to keep both, add it to
