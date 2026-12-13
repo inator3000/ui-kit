@@ -43,9 +43,10 @@ function storage() {
  * the bytes with `Authorization: Bearer <token>`, 401 without. Records what
  * reached the network.
  */
-function signedIn(token) {
+function signedIn(token, { make = createInatorApiContext, images } = {}) {
   const requests = []
-  const context = createInatorApiContext({
+  const context = make({
+    images,
     storageNamespace: `avatars-${token}`,
     storage: storage(),
     workspaceStorage: storage(),
@@ -153,4 +154,26 @@ test("an app's own images pass a picture on another site through as well", async
   // The API's own address, absolute, still goes through the transport.
   await assert.rejects(images.objectUrl('http://localhost/api/avatars/u1/0123456789abcdef'))
   assert.equal(asked.length, 1)
+})
+
+test("the context's cache size is its images option: past it the oldest picture is released", async () => {
+  signedIn('small-cache-token', { images: { maxCached: 1 } })
+  render(() => [
+    h(AccountAvatar, { name: 'Misaka Mikoto', url: '/api/avatars/u1/0123456789abcdef' }),
+    h(AccountAvatar, { name: 'Kuroko Shirai', url: '/api/avatars/u2/0123456789abcdef' }),
+  ])
+  await settle()
+  assert.deepEqual(revoked, ['blob:avatar-0'])
+})
+
+test('a context made from another copy of the kit (a bundler that splits the entries) is still the avatars\' default', async () => {
+  // Node's own loader: a second instance of every dist module, beside the one
+  // the components above were loaded from.
+  const other = await import(new URL('../dist/api.js', import.meta.url))
+  assert.notEqual(other.createInatorApiContext, createInatorApiContext)
+  const { requests } = signedIn('other-copy-token', { make: other.createInatorApiContext })
+  render(() => h(AccountAvatar, { name: 'Misaka Mikoto', url: '/api/avatars/u1/0123456789abcdef' }))
+  await settle()
+  assert.deepEqual(requests.map(r => r.authorization), ['Bearer other-copy-token'])
+  assert.deepEqual(pictures(), ['blob:avatar-0'])
 })

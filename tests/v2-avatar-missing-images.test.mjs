@@ -30,6 +30,23 @@ function capturingErrors() {
   return { errors, restore: () => { console.error = original } }
 }
 
+// First: the once-per-page error must not have been spent yet.
+test('a production build shows the initials without a word on the console', async () => {
+  const captured = capturingErrors()
+  const mode = process.env.NODE_ENV
+  process.env.NODE_ENV = 'production'
+  try {
+    render(() => h(AccountAvatar, { name: 'Misaka Mikoto', url: '/api/avatars/u1/0123456789abcdef' }))
+    await settle()
+  } finally {
+    if (mode === undefined) delete process.env.NODE_ENV
+    else process.env.NODE_ENV = mode
+    captured.restore()
+  }
+  assert.equal(document.querySelector('.ik-avatar img'), null)
+  assert.deepEqual(captured.errors, [])
+})
+
 test('an API picture with no images shows the initials and names the fix once', async () => {
   const captured = capturingErrors()
   try {
