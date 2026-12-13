@@ -2,7 +2,9 @@
 
 ## Unreleased
 
-Account and workspace pictures work in every application that makes its
+## 3.5.0 — 2026-12-13
+
+A minor release. Account and workspace pictures work in every application that makes its
 transport with `createInatorApiContext`, with no wiring: until now
 `AccountAvatar` and `WorkspaceAvatar` needed `provideAccountAvatars(...)`,
 and 12 of 14 applications lacked it, so every uploaded picture was a 401.
