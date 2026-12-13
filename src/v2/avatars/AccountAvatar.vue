@@ -5,12 +5,11 @@
 <script setup lang="ts">
 // A person's avatar: their picture (`url`, the API's avatar URL: backend-kit
 // `/api/avatars/<id>/<version>`) loaded through the images
-// `provideAccountAvatars` gave, or the initials of `name` until it has
+// `provideAccountAvatars` gave (by default the API context's), or the initials of `name` until it has
 // loaded, without one, or when it fails. The frame is `EntityAvatar`'s, and
 // always round: a person's avatar is (`kind="user"`).
-import { useAuthedImage } from '../composables/useAuthedImage'
 import EntityAvatar from '../components/EntityAvatar.vue'
-import { useAccountAvatarImages } from './avatars'
+import { useAvatarSource } from './avatars'
 
 const props = withDefaults(defineProps<{
   name: string
@@ -22,5 +21,5 @@ const props = withDefaults(defineProps<{
   tone?: 'neutral' | 'brand'
 }>(), { url: null, alt: '', size: 36, shape: 'circle', tone: 'neutral' })
 
-const src = useAuthedImage(useAccountAvatarImages(), () => props.url)
+const src = useAvatarSource(() => props.url)
 </script>

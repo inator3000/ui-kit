@@ -15,6 +15,12 @@ import {
   createWorkspaceStore,
   type WorkspaceStore,
 } from './workspace'
+import {
+  createAuthedImages,
+  type AuthedImages,
+  type AuthedImagesOptions,
+} from '../v2/composables/useAuthedImage'
+import { setDefaultAccountAvatarImages } from '../v2/avatars/defaultImages'
 
 type CanonicalClientOption =
   | 'storageNamespace'
@@ -38,12 +44,22 @@ export interface InatorApiContextOptions
   authExpiry?: false | Omit<AuthExpiryOptions, 'clearTokens'>
   /** Clear app-owned historical or cached auth state together with the client. */
   onClearCredentials?: () => void
+  /** Options for the context's `images` (the base URL is the client's). */
+  images?: Omit<AuthedImagesOptions, 'baseUrl'>
 }
 
 export interface InatorApiContext {
   readonly transport: ApiClient
   readonly workspaceStore: WorkspaceStore
-  /** Clear the client's credentials, the workspace and `onClearCredentials` state. */
+  /**
+   * The API's images loaded through `transport` (`createAuthedImages`), shared
+   * by photos and avatars and released with the credentials. They are also
+   * what `AccountAvatar` and `WorkspaceAvatar` load through when no
+   * `provideAccountAvatars` is above them; with several contexts in a page,
+   * the most recently made one's.
+   */
+  readonly images: AuthedImages
+  /** Clear the client's credentials, the workspace, `images` and `onClearCredentials` state. */
   clearTokens(): void
   // The transport's session calls under the names createAuthStoreController
   // takes, so an application exports them with one destructuring.
@@ -69,6 +85,7 @@ export function createInatorApiContext({
   workspaceStorage,
   authExpiry = {},
   onClearCredentials,
+  images: imageOptions,
   ...clientOptions
 }: InatorApiContextOptions): InatorApiContext {
   const workspaceStore = providedWorkspaceStore ?? createWorkspaceStore({
@@ -81,9 +98,11 @@ export function createInatorApiContext({
       ? requestedScope
       : createRequestScope(requestedScope)
 
+  let images: AuthedImages | undefined
   const clearOwnedState = (clearClientTokens: () => void) => {
     clearClientTokens()
     workspaceStore.clear()
+    images?.clear()
     onClearCredentials?.()
   }
 
@@ -106,9 +125,16 @@ export function createInatorApiContext({
     },
   })
 
+  images = createAuthedImages(transport, {
+    ...imageOptions,
+    baseUrl: clientOptions.baseUrl ?? '/api',
+  })
+  setDefaultAccountAvatarImages(images)
+
   return {
     transport,
     workspaceStore,
+    images,
     clearTokens: () => clearOwnedState(transport.clearTokens),
     request: transport.request,
     hasCredentials: transport.hasCredentials,

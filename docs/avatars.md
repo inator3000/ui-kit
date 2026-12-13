@@ -8,11 +8,25 @@ Thinginator3000 runs on them (thinginator3000 #337), and these components with t
 
 ## Wiring
 
+The pictures are served only with the API's credentials, which an `<img>` cannot send, so `AccountAvatar` and
+`WorkspaceAvatar` load them through authed images. An application that makes its transport with
+`createInatorApiContext` needs no wiring for that: the context's `images` are the default, and its `clearTokens` (and
+auth expiry) release them. Which images an avatar uses:
+
+1. those `provideAccountAvatars(images)` gave above it (`null` loads none);
+2. else those of the most recently made `createInatorApiContext` (with several contexts in one page, as in tests,
+   the last one's);
+3. else none: an API picture (under the page's `/api/`) shows the initials, and in development and tests
+   `console.error` says once what is missing. Any other URL is used as it is.
+
+A picture on another site (an absolute URL on another origin than the API's, such as a single sign-on provider's
+picture in `avatar_url`) is shown as it is, with or without images: the API's credentials never go there, and the
+transport would refuse to send them.
+
 ```ts
-// The root component: every AccountAvatar loads through the API's credentials.
-import { createAuthedImages, provideAccountAvatars } from '@inator3000/ui-kit/v2'
-const images = createAuthedImages(transport)
-provideAccountAvatars(images)
+// Nothing to wire for the pictures: createInatorApiContext's images are the default.
+// To use other images (another transport, a test double), in the root component:
+// provideAccountAvatars(createAuthedImages(otherTransport))
 
 // The shell: the picture in the account block and its menu.
 const account = computed(() => auth.user && { name: auth.user.username, avatar: auth.user.avatar })
@@ -114,6 +128,6 @@ const workspaceAvatar = useAvatarUpload({ api: transport, path: () => workspaceA
   default): a viewer's change is refused by the server anyway (403 `workspace_read_only`). Without `avatar` there is
   no Picture row, as before.
 - `useAvatarUpload`'s `path` takes a string, a ref or a getter; a ref or a getter is read when each request is made.
-- `WorkspaceAvatar` (`name`, `url`, `size`, `tone`): a bare workspace avatar, loaded through `provideAccountAvatars`'
-  images, always a rounded square.
+- `WorkspaceAvatar` (`name`, `url`, `size`, `tone`): a bare workspace avatar, loaded through the same images as
+  `AccountAvatar` (see Wiring), always a rounded square.
 - A picture's URL changes with the picture; `avatarChanged` (or `onChange`) says the new one, `null` once removed.

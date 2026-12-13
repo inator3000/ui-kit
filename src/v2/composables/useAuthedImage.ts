@@ -16,7 +16,11 @@ export interface ImageTransport {
 export interface AuthedImages {
   /** The bytes of an image URL the API handed out, fetched with the API's credentials. */
   blob(url: string): Promise<Blob>
-  /** A cached object URL for an image URL; the oldest are released past `maxCached`. */
+  /**
+   * A cached object URL for an image URL; the oldest are released past
+   * `maxCached`. An image on another site (an SSO account's picture) is
+   * answered with its URL as it is: the API's credentials never go there.
+   */
   objectUrl(url: string): Promise<string>
   /** Forget and release every cached image (sign-out, another workspace). */
   clear(): void
@@ -44,6 +48,16 @@ export function createAuthedImages(
 ): AuthedImages {
   const prefix = baseUrl.replace(/\/+$/, '')
   const cache = new Map<string, Promise<string>>()
+  const page = typeof location === 'undefined' ? undefined : location.href
+  const apiOrigin = originOf(prefix || '/', page)
+
+  // An absolute URL on another origin than the API's: an <img> shows it
+  // without credentials, and the transport would refuse to send them there.
+  function offSite(url: string) {
+    if (!/^([a-z][a-z\d+.-]*:|\/\/)/i.test(url)) return false
+    const origin = originOf(url, page)
+    return origin === null || origin !== apiOrigin
+  }
 
   function release(url: string) {
     const entry = cache.get(url)
@@ -57,6 +71,7 @@ export function createAuthedImages(
   }
 
   function objectUrl(url: string) {
+    if (offSite(url)) return Promise.resolve(url)
     const cached = cache.get(url)
     if (cached) {
       // Most recently used goes last.
@@ -83,6 +98,14 @@ export function createAuthedImages(
     clear() {
       for (const url of [...cache.keys()]) release(url)
     },
+  }
+}
+
+function originOf(url: string, base: string | undefined): string | null {
+  try {
+    return new URL(url, base).origin
+  } catch {
+    return null
   }
 }
 

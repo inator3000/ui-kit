@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+Account and workspace pictures work in every application that makes its
+transport with `createInatorApiContext`, with no wiring: until now
+`AccountAvatar` and `WorkspaceAvatar` needed `provideAccountAvatars(...)`,
+and 12 of 14 applications lacked it, so every uploaded picture was a 401.
+
+### Added
+
+- `createInatorApiContext(...).images`: `createAuthedImages(transport, {
+  baseUrl })` on the context's own transport (cache size: the new
+  `images: { maxCached }` option). `clearTokens` and auth expiry release it.
+- It is the default `AccountAvatar` and `WorkspaceAvatar` load through
+  (`useAccountAvatarImages()`): `provideAccountAvatars(x)` above them still
+  wins (`null` loads none), else the most recently made context's images
+  (with several contexts in one page, as in tests, the last one's).
+- With no images at all, an avatar given an API picture (under the page's
+  `/api/`) shows the initials instead of an `<img>` that can only answer 401,
+  and in development and tests (`process.env.NODE_ENV` not `production`)
+  `console.error` says once what is missing.
+
+### Changed
+
+- `createAuthedImages(...).objectUrl` answers an image on another site (an
+  absolute URL off the API's origin, such as a single sign-on provider's
+  picture in `avatar_url`) with its URL as it is, instead of asking the
+  transport, which refused to send credentials there. The API's credentials
+  never go there.
+
+### Migration
+
+None required. Applications may drop their
+`provideAccountAvatars(createAuthedImages(...))` and any wrapper that passed
+off-site picture URLs through; `context.images` is the shared cache, so an
+application's own `createAuthedImages(transport)` for photos can become
+`context.images` (with `images: { maxCached }` for another cache size). Keep
+an explicit `provideAccountAvatars` only to load pictures through other
+images.
+
 ## 3.4.0 — 2026-12-13
 
 A minor release: a page open at an address the server refuses says which

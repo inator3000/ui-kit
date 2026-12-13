@@ -1,7 +1,8 @@
 import { inject, provide, readonly, shallowRef, toValue, type InjectionKey, type MaybeRefOrGetter, type Ref } from 'vue'
 import { requestFailureMessage } from '../api/errors'
-import type { AuthedImages } from '../composables/useAuthedImage'
+import { useAuthedImage, type AuthedImages } from '../composables/useAuthedImage'
 import { PHOTO_ACCEPT } from '../photos/files'
+import { defaultAccountAvatarImages } from './defaultImages'
 
 /** The backend kit's avatar route (`inator_backend_kit.avatars`), relative to the API base URL. */
 export const AVATAR_PATH = '/auth/avatar'
@@ -24,18 +25,78 @@ export const AVATAR_MIN_SIDE = 32
 const avatarImagesKey: InjectionKey<AuthedImages | null> = Symbol('ik-account-avatars')
 
 /**
- * Where every `AccountAvatar` under this component loads its picture from:
- * the application's `createAuthedImages(transport)` (the avatars are served
- * only with the API's credentials, which an `<img>` cannot send). Call it once
- * in the root component's setup. Without it, a URL is used as it is.
+ * Where every `AccountAvatar` and `WorkspaceAvatar` under this component
+ * loads its picture from (the avatars are served only with the API's
+ * credentials, which an `<img>` cannot send).
+ *
+ * Not needed by an application that makes its transport with
+ * `createInatorApiContext`: the context's own `images` are the default. Call
+ * it to use other images (in the root component's setup), or with `null` to
+ * load none: then an API picture shows the initials.
  */
 export function provideAccountAvatars(images: AuthedImages | null) {
   provide(avatarImagesKey, images)
 }
 
-/** The images `provideAccountAvatars` gave, or `null`. */
+/**
+ * The images avatars load through: those `provideAccountAvatars` gave, else
+ * those of the most recently made `createInatorApiContext`, else `null`.
+ */
 export function useAccountAvatarImages(): AuthedImages | null {
-  return inject(avatarImagesKey, null)
+  const provided = inject(avatarImagesKey, undefined)
+  return provided === undefined ? defaultAccountAvatarImages() : provided
+}
+
+// Whether this page runs a development build or tests. Bundlers replace
+// `process.env.NODE_ENV` in dependencies ("production" in a production
+// build); where nothing replaced it and there is no `process`, it is
+// neither.
+declare const process: { env: Record<string, string | undefined> }
+function inDevelopment(): boolean {
+  try {
+    return process.env.NODE_ENV !== 'production'
+  } catch {
+    return false
+  }
+}
+
+/** An address under the page's own `/api/`: a picture backend-kit serves only with the API's credentials. */
+function isApiPicture(url: string): boolean {
+  const base = typeof location === 'undefined' ? undefined : location.href
+  try {
+    const parsed = new URL(url, base)
+    if (base && parsed.origin !== new URL(base).origin) return false
+    return parsed.pathname.startsWith('/api/')
+  } catch {
+    return url.startsWith('/api/')
+  }
+}
+
+let reportedMissingImages = false
+function reportMissingImages(url: string) {
+  if (reportedMissingImages || !inDevelopment()) return
+  reportedMissingImages = true
+  console.error(
+    `[inator-ui-kit] An avatar has nothing to load ${url} through, so it shows the initials: `
+    + 'make the API transport with createInatorApiContext (its images are the default), '
+    + 'or call provideAccountAvatars(createAuthedImages(transport)) in the root component.',
+  )
+}
+
+/**
+ * `AccountAvatar`'s and `WorkspaceAvatar`'s `src` for a picture URL: loaded
+ * through `useAccountAvatarImages()`. With no images, an API picture would
+ * only answer 401 to an `<img>`, so it is left out (the initials stand); any
+ * other URL is used as it is.
+ */
+export function useAvatarSource(url: MaybeRefOrGetter<string | null | undefined>): Ref<string> {
+  const images = useAccountAvatarImages()
+  return useAuthedImage(images, () => {
+    const next = toValue(url)
+    if (images || !next || !isApiPicture(next)) return next
+    reportMissingImages(next)
+    return null
+  })
 }
 
 // -- the crop square ---------------------------------------------------------------

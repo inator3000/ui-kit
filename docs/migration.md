@@ -979,11 +979,12 @@ the photo's own `alt`), `title` defaults to "Photos", and `readonly` drops
 adding, Set as cover and Delete.
 
 Images that the API serves only with its credentials load through the
-application's transport: `const images = createAuthedImages(transport)` (from
-`createInatorApiContext`; `baseUrl` defaults to `/api`, so the URLs the API
-hands out are not prefixed twice). Thumbnails are cached as object URLs, the
+application's transport: `createInatorApiContext(...).images` (or
+`createAuthedImages(transport)` for another transport; `baseUrl` defaults to
+`/api`, so the URLs the API hands out are not prefixed twice). Thumbnails are cached as object URLs, the
 viewer's original is held only while it is shown, and `images.clear()` drops
-the cache, so call it where the credentials are cleared. Without `images` the
+the cache (the context's `clearTokens` does that for its own `images`), so
+call it where the credentials are cleared. Without `images` the
 URLs are used as they are. The same loader serves other authenticated images
 through `useAuthedImage(images, url)` (cached) and
 `useOwnedObjectUrl(images, url)` (one large file, released when the URL

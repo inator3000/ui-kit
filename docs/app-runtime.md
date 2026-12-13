@@ -405,6 +405,7 @@ import { createInatorApiContext } from '@inator3000/ui-kit/api'
 export const {
   transport,
   workspaceStore,
+  images,
   clearTokens,
   request,
   hasCredentials,
@@ -436,6 +437,15 @@ drops the result signs out of the application only.
 The context installs browser-cookie sessions, the canonical request scope,
 workspace propagation, and coordinated auth-expiry cleanup. Endpoint adapters
 and auth/application stores remain local.
+
+`images` is `createAuthedImages(transport, { baseUrl })`: the API's images
+(photos, account and workspace pictures) loaded with its credentials, cached as
+object URLs and released by `clearTokens` and on auth expiry. Pass it to
+`PhotoGallery`, `PhotoViewer` and `useAuthedImage`; its cache size is the
+context's `images: { maxCached }` option. It is also what `AccountAvatar` and
+`WorkspaceAvatar` load through when no `provideAccountAvatars` is above them
+(the most recently made context's), so an application need not wire its
+avatars (see [Account avatars](avatars.md)).
 
 `NotFoundPage` is exported by the main package because it is a visual
 primitive. Register it as each application's catch-all route and keep the route
