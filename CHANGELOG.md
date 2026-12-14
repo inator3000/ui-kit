@@ -16,7 +16,10 @@ No API change.
   footer's version and names then looked thinner and duller there than on
   pages without such a chip. The sidebar now has its own layer on every
   page (`will-change: opacity`), on its opaque background, so its text is
-  drawn the same everywhere.
+  drawn the same everywhere. That holds while nothing inside the sidebar
+  draws past its background (a brand name wider than the sidebar, a
+  child's overflow): then the whole sidebar's text is greyscale on every
+  page.
 
 ### Tests and docs
 

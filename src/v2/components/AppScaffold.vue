@@ -906,7 +906,9 @@ installSubmitShortcut()
    such a page than on the others. A layer of its own from the start, on its
    opaque background, draws the text the same on every page. `opacity`, as
    `transform` would drop subpixel text and `filter` or `transform` would
-   make the sidebar the containing block of the fixed menus inside it. */
+   make the sidebar the containing block of the fixed menus inside it.
+   Nothing inside the sidebar may draw past its background: then the whole
+   layer, and so the whole sidebar's text, is greyscale on every page. */
 .ik-app__sidebar {
   position: relative;
   z-index: 20;
