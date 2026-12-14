@@ -898,10 +898,19 @@ installSubmitShortcut()
   flex-direction: column;
 }
 
-/* The sidebar. */
+/* The sidebar. It is painted over the pane (its menus open over the page),
+   so Chromium moved it onto a layer of its own whenever the page had a
+   frosted chip with a colour filter (`backdrop-filter: blur() saturate()`),
+   and on that layer its text lost its subpixel antialiasing: on an LCD
+   desktop the nav, the account and the footer's names looked duller on
+   such a page than on the others. A layer of its own from the start, on its
+   opaque background, draws the text the same on every page. `opacity`, as
+   `transform` would drop subpixel text and `filter` or `transform` would
+   make the sidebar the containing block of the fixed menus inside it. */
 .ik-app__sidebar {
   position: relative;
   z-index: 20;
+  will-change: opacity;
   display: flex;
   flex-direction: column;
   min-width: 0;

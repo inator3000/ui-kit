@@ -60,11 +60,14 @@ const withScrollbars = () => (classic ??= launch([], { ignoreDefaultArgs: ['--hi
 // types; `launchArgs` on `openPage`, one browser per set of them.
 // `launchLocale` (a POSIX locale such as `sv_SE.UTF-8`) starts Chromium in
 // that locale: its date and time inputs take their field order from it, not
-// from the page's `locale` option or a `lang` attribute.
+// from the page's `locale` option or a `lang` attribute. `launchEnv` adds
+// variables to Chromium's environment, such as a `FONTCONFIG_FILE` that
+// draws text as a desktop does (subpixel, on its LCD's stripes).
 const flagged = new Map()
-function browserWith(args, posixLocale) {
-  const key = `${args.join(' ')}|${posixLocale ?? ''}`
-  const env = posixLocale ? { ...process.env, LANG: posixLocale, LANGUAGE: posixLocale.split('.')[0], LC_ALL: posixLocale } : undefined
+function browserWith(args, posixLocale, extraEnv) {
+  const key = `${args.join(' ')}|${posixLocale ?? ''}|${JSON.stringify(extraEnv ?? {})}`
+  const locale = posixLocale ? { LANG: posixLocale, LANGUAGE: posixLocale.split('.')[0], LC_ALL: posixLocale } : {}
+  const env = posixLocale || extraEnv ? { ...process.env, ...locale, ...extraEnv } : undefined
   if (!flagged.has(key)) flagged.set(key, launch(args, env ? { env } : {}))
   return flagged.get(key)
 }
@@ -162,8 +165,8 @@ async function buildBundle(entry) {
 export async function openPage(entry, options = {}) {
   const script = await bundle(entry)
   const styles = readFileSync(new URL('../../dist/core.css', import.meta.url), 'utf8')
-  const { launchArgs, launchLocale, ...pageOptions } = options
-  const from = launchArgs || launchLocale ? await browserWith(launchArgs ?? [], launchLocale) : browser
+  const { launchArgs, launchLocale, launchEnv, ...pageOptions } = options
+  const from = launchArgs || launchLocale || launchEnv ? await browserWith(launchArgs ?? [], launchLocale, launchEnv) : browser
   const page = await from.newPage({ viewport: { width: 1280, height: 720 }, ...pageOptions })
   const errors = []
   page.on('pageerror', error => errors.push(error))

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 3.5.1 — 2026-12-14
+
+A patch release: the desktop sidebar's text looks the same on every page.
+No API change.
+
+### Fixed
+
+- `AppScaffold`: on a page with a frosted chip whose `backdrop-filter` has a
+  colour filter in it (`blur(6px) saturate(120%)`), Chromium moved the
+  sidebar onto a layer of its own where its text lost subpixel
+  antialiasing. On an LCD desktop the nav, the account block and the
+  footer's version and names then looked thinner and duller there than on
+  pages without such a chip. The sidebar now has its own layer on every
+  page (`will-change: opacity`), on its opaque background, so its text is
+  drawn the same everywhere.
+
+### Tests and docs
+
+- `sidebar-text-browser.test.mjs`: the sidebar is drawn pixel for pixel the
+  same with and without frosted chips on the page, in a Chromium that draws
+  subpixel text (`tests/fixtures/subpixel-fonts.conf`). `openPage` takes
+  `launchEnv` for such a browser.
+
 ## 3.5.0 — 2026-12-13
 
 A minor release. Account and workspace pictures work in every application that makes its
