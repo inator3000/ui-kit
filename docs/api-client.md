@@ -724,8 +724,8 @@ the latest bootstrap payload and is the only call that records a last pick (a
 default that `sync` applies is not one). `clear()` removes the tab's selection
 and the last pick, as a sign-out must. A session that ended without a sign-out
 calls `clear({ keepLastPicked: true })`: the pick then waits for the same `id`
-to sign in again, and another account never gets it. When `sync` was given no
-`id`, the pick is removed there too. `createAuthStoreController` and
+to sign in again, and another account never gets it. Without an `id` in what
+`sync` is given, no pick is kept. `createAuthStoreController` and
 `createInatorApiContext` make the right call by themselves; an application
 that wraps `clear` or `sync` passes the options and the `id` through.
 

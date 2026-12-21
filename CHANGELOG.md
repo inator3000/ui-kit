@@ -17,7 +17,7 @@ A minor release: a new tab opens on the workspace the user picked last.
 - Signing out (`logout`, `logoutEverywhere`) forgets the pick. An expired
   session keeps it for the same user's next sign-in, and another account does
   not get it. That needs the user's `id` in what `sync` is given, as
-  `/auth/me` sends it; without one the pick is forgotten with the session.
+  `/auth/me` sends it; without one no pick is kept.
 - An application that wraps the store's `sync` or `clear` should pass the
   payload's `id` and the `clear` options through.
 

@@ -111,16 +111,20 @@ test('a last pick kept over an expired session is only for the account that made
   assert.equal(tab().store.sync(account('ann')), shared.id)
 })
 
-test('a last pick with no known account does not outlive its session', () => {
+test('a pick is not kept for later tabs when the account is not known', () => {
   const { local, tab } = browser()
   const { store } = tab()
   const { id: _id, ...anonymousPayload } = account('ann')
   store.sync(anonymousPayload)
-  store.setActiveWorkspace(shared.id)
-  assert.equal(tab().store.sync(anonymousPayload), shared.id)
-
-  store.clear({ keepLastPicked: true })
+  assert.equal(store.setActiveWorkspace(shared.id), shared.id)
   assert.equal(local.values.size, 0)
+  // The browser was closed and the session ended: no clear() ran.
+  assert.equal(tab().store.sync(anonymousPayload), personal.id)
+
+  const known = tab()
+  known.store.sync(account('ann'))
+  known.store.setActiveWorkspace(shared.id)
+  assert.equal(tab().store.sync(anonymousPayload), personal.id)
 })
 
 test('a browser that denies or fills localStorage still switches workspaces', () => {

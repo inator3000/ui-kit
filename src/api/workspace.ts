@@ -17,7 +17,7 @@ export interface WorkspaceAccess {
 export interface WorkspaceBootstrap {
   /**
    * The signed-in user's id, as `/auth/me` sends it: whose last pick this is.
-   * Without it a last pick is forgotten whenever its session ends.
+   * Without it no last pick is kept, and a new tab opens on the default.
    */
   id?: string | number | null
   workspaces: readonly WorkspaceAccess[]
@@ -110,10 +110,13 @@ export function createWorkspaceStore(options: WorkspaceStoreOptions): WorkspaceS
 
   const persistLastPicked = (id: EntityId | null) => {
     try {
-      if (id) lastPickedStorage.setItem(lastPickedKey, id)
-      else lastPickedStorage.removeItem(lastPickedKey)
-      if (id && userId) lastPickedStorage.setItem(lastPickedUserKey, userId)
-      else lastPickedStorage.removeItem(lastPickedUserKey)
+      if (id && userId) {
+        lastPickedStorage.setItem(lastPickedUserKey, userId)
+        lastPickedStorage.setItem(lastPickedKey, id)
+      } else {
+        lastPickedStorage.removeItem(lastPickedKey)
+        lastPickedStorage.removeItem(lastPickedUserKey)
+      }
     } catch {
       // A full storage must not stop the switch in this tab.
     }
@@ -142,7 +145,7 @@ export function createWorkspaceStore(options: WorkspaceStoreOptions): WorkspaceS
       if (storedWorkspaceId && availableIds.has(storedWorkspaceId)) {
         return persistActive(storedWorkspaceId)
       }
-      const lastPickedId = lastPickedStorage.getItem(lastPickedUserKey) === userId
+      const lastPickedId = userId && lastPickedStorage.getItem(lastPickedUserKey) === userId
         ? lastPickedStorage.getItem(lastPickedKey)
         : null
       if (lastPickedId && availableIds.has(lastPickedId)) return persistActive(lastPickedId)
@@ -158,7 +161,7 @@ export function createWorkspaceStore(options: WorkspaceStoreOptions): WorkspaceS
       return persistActive(id)
     },
     clear({ keepLastPicked = false } = {}) {
-      if (!keepLastPicked || !lastPickedStorage.getItem(lastPickedUserKey)) persistLastPicked(null)
+      if (!keepLastPicked) persistLastPicked(null)
       userId = null
       workspaceRows = []
       defaultWorkspaceId = null
