@@ -127,6 +127,13 @@ test('a pick is not kept for later tabs when the account is not known', () => {
   assert.equal(tab().store.sync(anonymousPayload), personal.id)
 })
 
+test('a stored pick with no owner is nobody\'s', () => {
+  const { id: _id, ...anonymousPayload } = account('ann')
+  for (const payload of [anonymousPayload, account('ann')]) {
+    assert.equal(browser(storage({ [LAST]: shared.id })).tab().store.sync(payload), personal.id)
+  }
+})
+
 test('a browser that denies or fills localStorage still switches workspaces', () => {
   const descriptor = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
   Object.defineProperty(globalThis, 'localStorage', {
