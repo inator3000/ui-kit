@@ -700,23 +700,34 @@ Routes backend-kit does not mount everywhere (token scopes, a profile
 ## Workspace context
 
 `createWorkspaceStore` keeps the selected workspace in `sessionStorage`, so
-different tabs can use different workspaces without changing the JWT. After
+different tabs can use different workspaces without changing the JWT. The
+user's last pick is also kept in `localStorage`, for tabs opened later. After
 `/auth/me`, reconcile the server-provided memberships before loading domain
 data:
 
 ```ts
 const user = await api.me()
 workspaceStore.sync({
+  id: user.id,
   workspaces: user.workspaces,
   default_workspace_id: user.default_workspace_id,
 })
 ```
 
-The store preserves a still-valid tab selection. Otherwise it chooses the
-server default, then the only available workspace, or leaves the selection
-empty when an explicit choice is required. `setActiveWorkspace` rejects IDs
-that are absent from the latest bootstrap payload, and `clear` removes all
-tab-local workspace state on logout.
+`sync` takes the first of these the user is still a member of: the tab's own
+selection, the workspace the user picked last in any tab, the server default,
+the only available workspace. Otherwise it leaves the selection empty, for an
+explicit choice. Tabs already open never follow another tab's pick.
+
+`setActiveWorkspace` is the user's pick: it rejects IDs that are absent from
+the latest bootstrap payload and is the only call that records a last pick (a
+default that `sync` applies is not one). `clear()` removes the tab's selection
+and the last pick, as a sign-out must. A session that ended without a sign-out
+calls `clear({ keepLastPicked: true })`: the pick then waits for the same `id`
+to sign in again, and another account never gets it. When `sync` was given no
+`id`, the pick is removed there too. `createAuthStoreController` and
+`createInatorApiContext` make the right call by themselves; an application
+that wraps `clear` or `sync` passes the options and the `id` through.
 
 When configured with a workspace store, the API client adds
 `X-Workspace-ID` to scoped authenticated requests. It never adds the header to

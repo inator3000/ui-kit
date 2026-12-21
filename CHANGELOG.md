@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 3.6.0 — 2026-12-21
+
+A minor release: a new tab opens on the workspace the user picked last.
+
+### Changed
+
+- `createWorkspaceStore`: a tab with no selection of its own opens on the
+  last workspace the user picked in this browser, if they are still a member
+  of it, before the server's `default_workspace_id`. Tabs already open keep
+  their own workspace. The pick is kept in `localStorage`
+  (`<namespace>_last_workspace_id`, and whose it is in
+  `<namespace>_last_workspace_user_id`); only `setActiveWorkspace` writes it.
+- Signing out (`logout`, `logoutEverywhere`) forgets the pick. An expired
+  session keeps it for the same user's next sign-in, and another account does
+  not get it. That needs the user's `id` in what `sync` is given, as
+  `/auth/me` sends it; without one the pick is forgotten with the session.
+- An application that wraps the store's `sync` or `clear` should pass the
+  payload's `id` and the `clear` options through.
+
+### Added
+
+- `WorkspaceStoreOptions.lastPickedStorage` and
+  `InatorApiContextOptions.workspaceLastPickedStorage`: the storage of the
+  last pick.
+- `WorkspaceStore.clear({ keepLastPicked: true })` (`WorkspaceClearOptions`)
+  and the optional `WorkspaceBootstrap.id`.
+
 ## 3.5.1 — 2026-12-14
 
 A patch release: the desktop sidebar's text looks the same on every page.

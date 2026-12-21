@@ -40,6 +40,8 @@ export interface InatorApiContextOptions
   workspaceStore?: WorkspaceStore
   /** Session storage override used only when the context creates the store. */
   workspaceStorage?: ApiStorage
+  /** Local storage override for the last pick, used only when the context creates the store. */
+  workspaceLastPickedStorage?: ApiStorage
   /** Set false to clear expired state without browser navigation. */
   authExpiry?: false | Omit<AuthExpiryOptions, 'clearTokens'>
   /** Clear app-owned historical or cached auth state together with the client. */
@@ -59,7 +61,11 @@ export interface InatorApiContext {
    * the most recently made one's.
    */
   readonly images: AuthedImages
-  /** Clear the client's credentials, the workspace, `images` and `onClearCredentials` state. */
+  /**
+   * Clear the client's credentials, the workspace, `images` and
+   * `onClearCredentials` state. The user's last picked workspace stays for
+   * their next sign-in; `workspaceStore.clear()` forgets it.
+   */
   clearTokens(): void
   // The transport's session calls under the names createAuthStoreController
   // takes, so an application exports them with one destructuring.
@@ -83,6 +89,7 @@ export function createInatorApiContext({
   requestScope: requestedScope,
   workspaceStore: providedWorkspaceStore,
   workspaceStorage,
+  workspaceLastPickedStorage,
   authExpiry = {},
   onClearCredentials,
   images: imageOptions,
@@ -91,6 +98,7 @@ export function createInatorApiContext({
   const workspaceStore = providedWorkspaceStore ?? createWorkspaceStore({
     storageNamespace,
     storage: workspaceStorage,
+    lastPickedStorage: workspaceLastPickedStorage,
   })
   const requestScope = requestedScope === false
     ? false
@@ -101,7 +109,9 @@ export function createInatorApiContext({
   let images: AuthedImages | undefined
   const clearOwnedState = (clearClientTokens: () => void) => {
     clearClientTokens()
-    workspaceStore.clear()
+    // Credentials also go when a session expires; only a sign-out
+    // (createAuthStoreController's) forgets the last pick.
+    workspaceStore.clear({ keepLastPicked: true })
     images?.clear()
     onClearCredentials?.()
   }

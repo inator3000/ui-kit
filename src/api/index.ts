@@ -86,6 +86,7 @@ export {
   type WorkspaceKind,
   type WorkspaceProvider,
   type WorkspaceRole,
+  type WorkspaceClearOptions,
   type WorkspaceStore,
   type WorkspaceStoreOptions,
 } from './workspace'

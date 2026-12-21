@@ -14,6 +14,7 @@ import {
   type AuthSessionController,
   type AuthSessionLoadResult,
 } from '../auth'
+import type { WorkspaceClearOptions } from './workspace'
 
 export type AuthStoreMessage = string | null | ((error: unknown) => string | null)
 
@@ -50,7 +51,8 @@ export type AuthStoreMessagesWithoutRevoke = Omit<AuthStoreMessages, 'revokeUnav
 
 export interface AuthWorkspaceAdapter<User, WorkspaceId> {
   sync: (user: User) => WorkspaceId | null
-  clear: () => void
+  /** `keepLastPicked` when the session ended without a sign-out (`WorkspaceStore.clear`). */
+  clear: (options?: WorkspaceClearOptions) => void
   setActiveWorkspace: (id: WorkspaceId | null) => WorkspaceId | null
 }
 
@@ -198,6 +200,7 @@ export function createAuthStoreController<User, WorkspaceId>({
   // Changes on every session transition, but not on a guarded update, so an
   // update's result applies only to the session it was started in.
   let sessionEpoch = 0
+  let signingOut = false
 
   const setUser = (nextUser: User | null) => {
     const previousUser = user.value
@@ -206,7 +209,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     if (nextUser) {
       activeWorkspaceId.value = workspace.sync(nextUser)
     } else {
-      workspace.clear()
+      workspace.clear({ keepLastPicked: !signingOut })
       activeWorkspaceId.value = null
       // Signed out: dates go back to this browser's own preference.
       disconnectAccountPreferences()
@@ -344,7 +347,12 @@ export function createAuthStoreController<User, WorkspaceId>({
     } catch (error) {
       revocation = Promise.reject(error)
     }
-    session.clear()
+    signingOut = true
+    try {
+      session.clear()
+    } finally {
+      signingOut = false
+    }
     ready.value = true
     try {
       return await revocation
