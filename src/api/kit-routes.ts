@@ -121,7 +121,8 @@ export interface KitAdminRoutes {
   disable: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<KitAdminUser>
   enable: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<KitAdminUser>
   setAdmin: (user: Pick<KitAdminUser, 'id'>, isAdmin: boolean, context?: KitRouteContext) => Promise<KitAdminUser>
-  passwordReset: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<KitPasswordReset>
+  /** `revokeApiTokens` sends `revoke_api_tokens`: using the code also deletes the account's API tokens (backend-kit 2.34.0; an older one ignores it). */
+  passwordReset: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext & { revokeApiTokens?: boolean }) => Promise<KitPasswordReset>
   remove: (user: Pick<KitAdminUser, 'id'>, context?: KitRouteContext) => Promise<unknown>
   settings: (context?: KitRouteContext) => Promise<KitAdminSettings>
   updateSettings: (changes: Partial<KitAdminSettings>, context?: KitRouteContext) => Promise<KitAdminSettings>
@@ -244,8 +245,8 @@ export function createKitRoutes<
       disable: (user, { signal } = {}) => api.post<KitAdminUser>(`${userPath(user)}/disable`, undefined, { signal, ...instance }),
       enable: (user, { signal } = {}) => api.post<KitAdminUser>(`${userPath(user)}/enable`, undefined, { signal, ...instance }),
       setAdmin: (user, isAdmin, { signal } = {}) => patch<KitAdminUser>(userPath(user), { is_admin: isAdmin }, signal),
-      passwordReset: (user, { signal } = {}) => (
-        api.post<KitPasswordReset>(`${userPath(user)}/password-reset`, undefined, { signal, ...instance })
+      passwordReset: (user, { signal, revokeApiTokens } = {}) => (
+        api.post<KitPasswordReset>(`${userPath(user)}/password-reset`, revokeApiTokens ? { revoke_api_tokens: true } : undefined, { signal, ...instance })
       ),
       remove: (user, { signal } = {}) => api.delete(userPath(user), { signal, ...instance }),
       settings: ({ signal } = {}) => api.get<KitAdminSettings>('/admin/settings', { signal, ...instance }),

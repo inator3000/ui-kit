@@ -42,7 +42,8 @@ export interface AdminUserRoutes {
   disable: (user: Pick<KitAdminUser, 'id'>) => Promise<KitAdminUser>
   enable: (user: Pick<KitAdminUser, 'id'>) => Promise<KitAdminUser>
   setAdmin: (user: Pick<KitAdminUser, 'id'>, isAdmin: boolean) => Promise<KitAdminUser>
-  passwordReset: (user: Pick<KitAdminUser, 'id'>) => Promise<KitPasswordReset>
+  /** With `revokeApiTokens` the account's API tokens go too once the code is used. */
+  passwordReset: (user: Pick<KitAdminUser, 'id'>, options?: { revokeApiTokens?: boolean }) => Promise<KitPasswordReset>
   remove: (user: Pick<KitAdminUser, 'id'>) => Promise<unknown>
 }
 

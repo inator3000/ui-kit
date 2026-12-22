@@ -101,6 +101,7 @@
       </span>
       <Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" />
     </footer>
+    <PasswordResetAskModal :user="resetFor" :busy="busy !== null" @close="resetFor = null" @create="createReset" />
     <PasswordResetRevealModal :reset="reset" :base-url="baseUrl" :reset-path="resetPath" @close="reset = null" />
   </section>
 </template>
@@ -141,6 +142,7 @@ import Button from './Button.vue'
 import Checkbox from './Checkbox.vue'
 import EmptyState from './EmptyState.vue'
 import Loading from './Loading.vue'
+import PasswordResetAskModal from './PasswordResetAskModal.vue'
 import PasswordResetRevealModal from './PasswordResetRevealModal.vue'
 import SearchInput from './SearchInput.vue'
 import SegmentedPicker from './SegmentedPicker.vue'
@@ -160,8 +162,14 @@ const props = withDefaults(defineProps<{
   /** The reset page's origin; empty shows the code alone. */
   baseUrl?: string
   resetPath?: string
+  /**
+   * A reset asks first, with an "Also revoke all API tokens" switch, off by
+   * default. Needs backend-kit 2.34.0 or newer and an application with API
+   * tokens.
+   */
+  offerTokenRevocation?: boolean
   title?: string
-}>(), { currentUserId: null, canDelete: false, baseUrl: '', resetPath: '/reset-password', title: 'Users' })
+}>(), { currentUserId: null, canDelete: false, baseUrl: '', resetPath: '/reset-password', offerTokenRevocation: false, title: 'Users' })
 
 const phone = useMediaQuery('(max-width: 767px)')
 const scroll = useTemplateRef<HTMLElement>('scroll')
@@ -191,12 +199,13 @@ const actions = useAdminUserActions({
   routes: () => props.routes,
   currentUserId: () => props.currentUserId,
   canDelete: () => props.canDelete,
+  offerTokenRevocation: () => props.offerTokenRevocation,
   changed: updated => { users.value = users.value.map(user => (user.id === updated.id ? { ...user, ...updated } : user)) },
   removed: gone => { users.value = users.value.filter(user => user.id !== gone.id) },
 })
 
-// Its refs at the top, for the template (the reset shown once, the row a request is out for).
-const { reset, busy } = actions
+// Its refs at the top, for the template (the reset asked about and shown once, the row a request is out for).
+const { reset, resetFor, createReset, busy } = actions
 
 const l = useSettingsList({
   all: users,

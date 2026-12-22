@@ -237,6 +237,14 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   `ActionMenu` and `act(key, user)` for its `select` (the same questions, toasts
   and refusals); its `reset` goes to `<PasswordResetRevealModal :reset
   :base-url @close="actions.reset.value = null" />`, the panel's own reveal.
+- `offerTokenRevocation` (`AdminUsersPanel`, `SettingsUsersPage`, 3.7.0; off by
+  default) asks before a reset code is made, with the switch the user's own
+  password change has: "Also revoke all API tokens", off. On, the request sends
+  `revoke_api_tokens` and using the code deletes the account's API tokens too.
+  Needs backend-kit 2.34.0 or newer and an application with API tokens. A list
+  of its own passes it to `useAdminUserActions` and adds `<PasswordResetAskModal
+  :user="actions.resetFor.value" :busy="actions.busy.value !== null"
+  @close="actions.resetFor.value = null" @create="actions.createReset" />`.
 - Every action is in the menu. One that cannot be done is off with its reason
   under its label, as on Members. Your own row (no reset code, disable or
   delete, in backend-kit's words) is off whatever its flags say, since an older

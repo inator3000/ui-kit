@@ -348,6 +348,7 @@ export { default as InviteSettingsPanel } from './components/InviteSettingsPanel
 export { default as AdminUsersPanel } from './components/AdminUsersPanel.vue'
 export { default as AdminInviteSettings } from './components/AdminInviteSettings.vue'
 // The users panel's row menu and reset reveal, for an application's own users list.
+export { default as PasswordResetAskModal } from './components/PasswordResetAskModal.vue'
 export { default as PasswordResetRevealModal } from './components/PasswordResetRevealModal.vue'
 export { useAdminUserActions } from './composables/useAdminUserActions'
 export type { AdminPasswordReveal, AdminUserActions, AdminUserActionsOptions } from './composables/useAdminUserActions'

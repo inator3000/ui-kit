@@ -33,6 +33,7 @@
     </CardRows>
   </Card>
 
+  <PasswordResetAskModal :user="resetFor" :busy="busy !== null" @close="resetFor = null" @create="createReset" />
   <PasswordResetRevealModal :reset="reset" :base-url="baseUrl" :reset-path="resetPath" @close="reset = null" />
 </template>
 
@@ -63,6 +64,7 @@ import CardEmpty from './CardEmpty.vue'
 import CardHeader from './CardHeader.vue'
 import CardRows from './CardRows.vue'
 import Loading from './Loading.vue'
+import PasswordResetAskModal from './PasswordResetAskModal.vue'
 import PasswordResetRevealModal from './PasswordResetRevealModal.vue'
 import Row from './Row.vue'
 import ToneChip from './ToneChip.vue'
@@ -77,6 +79,12 @@ const props = withDefaults(defineProps<{
   /** The origin of the reset page; empty shows the code alone. */
   baseUrl?: string
   resetPath?: string
+  /**
+   * A reset asks first, with an "Also revoke all API tokens" switch, off by
+   * default. Needs backend-kit 2.34.0 or newer and an application with API
+   * tokens.
+   */
+  offerTokenRevocation?: boolean
   title?: string
   subtitle?: string
   loadingLabel?: string
@@ -86,6 +94,7 @@ const props = withDefaults(defineProps<{
   canDelete: false,
   baseUrl: '',
   resetPath: '/reset-password',
+  offerTokenRevocation: false,
   title: 'Users',
   subtitle: 'Everyone with an account on this instance.',
   loadingLabel: 'Loading users',
@@ -98,10 +107,11 @@ const users = ref<KitAdminUser[]>([])
 const loading = ref(false)
 const loadError = ref('')
 // The row menu and what it runs, shared with an application's own users list.
-const { busy, reset, menu, act } = useAdminUserActions({
+const { busy, reset, resetFor, createReset, menu, act } = useAdminUserActions({
   routes: () => props.routes,
   currentUserId: () => props.currentUserId,
   canDelete: () => props.canDelete,
+  offerTokenRevocation: () => props.offerTokenRevocation,
   changed: (updated) => {
     users.value = users.value.map(user => user.id === updated.id ? updated : user)
     emit('changed', updated)

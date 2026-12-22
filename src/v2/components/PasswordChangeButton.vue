@@ -11,7 +11,7 @@
     <template #default>
       <form :id="formId" :key="opened" class="ik-password-change" novalidate @submit.prevent="submit">
         <FormStack>
-          <p v-if="shownDescription" class="ik-password-change__description">{{ shownDescription }}</p>
+          <p v-if="shownDescription" class="ik-password-change__description ik-credential-form__about">{{ shownDescription }}</p>
           <Field :label="currentLabel">
             <TextInput
               v-model="manager.currentPassword.value"
@@ -103,6 +103,7 @@
 // with it; the toast is the application's. Attributes land on the button.
 import { computed, shallowRef, useId } from 'vue'
 import type { PasswordChange, PasswordChanged, PasswordChangeResult } from '../composables/usePasswordChange'
+import { REVOKE_TOKENS_DESCRIPTION, REVOKE_TOKENS_LABEL } from '../credentials/revokeTokens'
 import Button from './Button.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
@@ -111,6 +112,7 @@ import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
 import TextInput from './TextInput.vue'
 import ToggleField from './ToggleField.vue'
+import '../styles/credential-form.css'
 
 // Two roots (the button and its dialog): attributes belong on the button.
 defineOptions({ inheritAttrs: false })
@@ -162,8 +164,8 @@ const props = withDefaults(defineProps<{
   description: undefined,
   revokesTokens: false,
   offerTokenRevocation: false,
-  revokeTokensLabel: 'Also revoke all API tokens',
-  revokeTokensDescription: 'Scripts and integrations that use them stop working.',
+  revokeTokensLabel: REVOKE_TOKENS_LABEL,
+  revokeTokensDescription: REVOKE_TOKENS_DESCRIPTION,
   currentLabel: 'Current password',
   newLabel: 'New password',
   confirmLabel: 'Confirm new password',
@@ -223,12 +225,3 @@ async function submit(): Promise<void> {
   }
 }
 </script>
-
-<style>
-.ik-password-change__description {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  line-height: 1.45;
-}
-</style>

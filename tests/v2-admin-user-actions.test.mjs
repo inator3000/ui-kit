@@ -12,7 +12,7 @@ import { closeDom, loadModule, mount, settle } from './support/dom.mjs'
 const { h, reactive } = await import('vue')
 
 const v2 = await loadModule('/dist/v2.js')
-const { useAdminUserActions, PasswordResetRevealModal, clearToasts } = v2
+const { useAdminUserActions, AdminUsersPanel, PasswordResetRevealModal, SettingsUsersPage, clearToasts } = v2
 after(closeDom)
 
 let mounted
@@ -36,7 +36,7 @@ function serve(users) {
       setAdmin: async (user, isAdmin) => (calls.push(['setAdmin', user.id, isAdmin]), update(user.id, { is_admin: isAdmin })),
       disable: async user => (calls.push(['disable', user.id]), update(user.id, { disabled: true })),
       enable: async user => (calls.push(['enable', user.id]), update(user.id, { disabled: false })),
-      passwordReset: async user => (calls.push(['passwordReset', user.id]), { code: 'once-only', expires: '2099-01-01T00:00:00Z' }),
+      passwordReset: async (user, options) => (calls.push(['passwordReset', user.id, ...(options ? [options] : [])]), { code: 'once-only', expires: '2099-01-01T00:00:00Z' }),
       remove: async user => calls.push(['remove', user.id]),
     },
   }
@@ -172,4 +172,68 @@ test('a reset code is never asked for on your own account: it points to Account 
   assert.equal(actions.reset.value, null)
   await actions.act('reset', SAM)
   assert.deepEqual(calls, [['passwordReset', 'u2']])
+})
+
+for (const [name, page] of [['SettingsUsersPage', SettingsUsersPage], ['AdminUsersPanel', AdminUsersPanel]]) {
+  test(`${name}: a reset asks whether the API tokens go too, off by default, and says so to the server only when ticked`, async () => {
+    const { routes, calls } = serve([JORDAN, SAM])
+    mounted = mount(page, { routes, currentUserId: 'u1', baseUrl: 'https://thing.example', offerTokenRevocation: true })
+    await settle()
+    const ask = async () => {
+      document.querySelector('[aria-label="Actions for sam"]').click()
+      await settle()
+      const choice = [...document.querySelectorAll('[role="menuitem"]')].find(one => !one.disabled && one.textContent.trim() === 'Reset password')
+      assert.ok(choice)
+      choice.click()
+      const opened = () => [...document.querySelectorAll('dialog')].find(one => one.open && one.textContent.includes('Reset sam’s password'))
+      for (let turn = 0; turn < 20 && !opened(); turn += 1) await settle()
+      return opened()
+    }
+    const press = async (dialog, label) => {
+      [...dialog.querySelectorAll('button')].find(one => one.textContent.trim() === label).click()
+      await settle()
+    }
+
+    let dialog = await ask()
+    assert.deepEqual(calls, [], 'nothing is made before the answer')
+    let tokens = dialog.querySelector('input[role="switch"]')
+    assert.match(dialog.textContent, /Also revoke all API tokens\s*Scripts and integrations that use them stop working\./)
+    assert.equal(tokens.checked, false)
+    tokens.click()
+    await press(dialog, 'Cancel')
+    assert.deepEqual(calls, [])
+
+    dialog = await ask()
+    tokens = dialog.querySelector('input[role="switch"]')
+    assert.equal(tokens.checked, false, 'off again')
+    await press(dialog, 'Create reset link')
+    assert.deepEqual(calls, [['passwordReset', 'u2']])
+    assert.equal(document.querySelector('[data-reset-code]')?.textContent, 'once-only')
+    await press([...document.querySelectorAll('dialog')].find(one => one.open), 'Done')
+
+    dialog = await ask()
+    dialog.querySelector('input[role="switch"]').click()
+    await settle()
+    await press(dialog, 'Create reset link')
+    assert.deepEqual(calls.at(-1), ['passwordReset', 'u2', { revokeApiTokens: true }])
+  })
+}
+
+test('a reset code that could not be made leaves the question open, with its answer', async () => {
+  const { routes } = serve([JORDAN, SAM])
+  routes.passwordReset = async () => { throw new Error('offline') }
+  mounted = mount(SettingsUsersPage, { routes, currentUserId: 'u1', offerTokenRevocation: true })
+  await settle()
+  document.querySelector('[aria-label="Actions for sam"]').click()
+  await settle()
+  ;[...document.querySelectorAll('[role="menuitem"]')].find(one => !one.disabled && one.textContent.trim() === 'Reset password').click()
+  await settle()
+  const dialog = [...document.querySelectorAll('dialog')].find(one => one.open)
+  dialog.querySelector('input[role="switch"]').click()
+  await settle()
+  ;[...dialog.querySelectorAll('button')].find(one => one.textContent.trim() === 'Create reset link').click()
+  await settle()
+  assert.equal(dialog.isConnected && dialog.open, true)
+  assert.equal(dialog.querySelector('input[role="switch"]').checked, true)
+  assert.equal(document.querySelector('[data-reset-code]'), null)
 })

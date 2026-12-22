@@ -12,6 +12,13 @@ export interface AdminUserActionsOptions {
   currentUserId?: MaybeRefOrGetter<string | number | null | undefined>
   /** Offer Delete: only when the application has a deletion policy. */
   canDelete?: MaybeRefOrGetter<boolean | undefined>
+  /**
+   * Ask before a reset code is made, with the "Also revoke all API tokens"
+   * switch (off): the account is in `resetFor` for `PasswordResetAskModal`,
+   * whose `create` goes to `createReset`. Needs backend-kit 2.34.0 or newer
+   * and an application with API tokens. Off by default: the code is made at once.
+   */
+  offerTokenRevocation?: MaybeRefOrGetter<boolean | undefined>
   /** After a change, with the account as the server answered it. */
   changed?: (user: KitAdminUser) => void
   /** After a delete. */
@@ -43,7 +50,8 @@ const DISABLED_ACCOUNT_REASON = 'Enable the account first'
  * asking first before disabling, deleting or removing your own admin role,
  * and runs none of those your own row has off. A refusal is a toast with
  * the server's words. A reset's code lands in `reset` for
- * `PasswordResetRevealModal` to show once; `busy` is the id of the account
+ * `PasswordResetRevealModal` to show once (with `offerTokenRevocation`,
+ * `PasswordResetAskModal` asks first); `busy` is the id of the account
  * a request is out for.
  */
 export function useAdminUserActions(options: AdminUserActionsOptions) {
@@ -51,6 +59,7 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
   const confirm = useConfirmAction()
   const busy = ref<string | null>(null)
   const reset = ref<AdminPasswordReveal | null>(null)
+  const resetFor = ref<KitAdminUser | null>(null)
 
   function isSelf(user: Pick<KitAdminUser, 'id'>): boolean {
     const id = toValue(options.currentUserId)
@@ -98,6 +107,20 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
     }
   }
 
+  async function makeReset(user: KitAdminUser, revokeApiTokens = false) {
+    await run(user, 'Couldn’t create a reset code', async () => {
+      const routes = toValue(options.routes)
+      const made = await (revokeApiTokens ? routes.passwordReset(user, { revokeApiTokens }) : routes.passwordReset(user))
+      resetFor.value = null
+      reset.value = { ...made, username: user.username }
+    })
+  }
+
+  /** Makes the code asked about in `resetFor`; refused, the question stays. */
+  async function createReset(revokeApiTokens: boolean) {
+    if (resetFor.value) await makeReset(resetFor.value, revokeApiTokens)
+  }
+
   async function act(key: string | number, user: KitAdminUser) {
     const routes = toValue(options.routes)
     // Off on your own row (the menu says why); an app's own list that asks anyway is told the same.
@@ -126,9 +149,8 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
         toast.error(OWN_PASSWORD_RESET_REASON)
         return
       }
-      await run(user, 'Couldn’t create a reset code', async () => {
-        reset.value = { ...(await routes.passwordReset(user)), username: user.username }
-      })
+      if (toValue(options.offerTokenRevocation)) resetFor.value = user
+      else await makeReset(user)
     } else if (key === 'disable') {
       const ok = await confirm({
         title: `Disable ${user.username}?`,
@@ -162,7 +184,7 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
     }
   }
 
-  return { busy, reset, isSelf, menu, act }
+  return { busy, reset, resetFor, createReset, isSelf, menu, act }
 }
 
 export type AdminUserActions = ReturnType<typeof useAdminUserActions>

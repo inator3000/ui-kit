@@ -125,7 +125,7 @@ const currencies = [
           <SettingsRow label="Garage door" description="ESPHome · last seen 3 d ago"><ToneChip compact>Offline</ToneChip></SettingsRow>
         </SettingsGroup>
       </template>
-      <SettingsUsersPage v-else-if="section === 'users'" :routes="instance" current-user-id="u1" can-delete base-url="https://things.example.test" />
+      <SettingsUsersPage v-else-if="section === 'users'" :routes="instance" current-user-id="u1" can-delete offer-token-revocation base-url="https://things.example.test" />
       <SettingsRegistrationPage v-else-if="section === 'registration'" :key="ssoState" :routes="instance" :sso="sso" />
     </template>
   </SettingsDialog>

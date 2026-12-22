@@ -283,3 +283,20 @@ test('sessions are listed and signed out outside any workspace, the id escaped i
     { call: 'POST /api/auth/sessions/revoke-others', workspace: null },
   ])
 })
+
+test('a password reset sends revoke_api_tokens only when asked to', async () => {
+  const bodies = []
+  const api = createApiClient({
+    baseUrl: '/api',
+    storageNamespace: 'reset_tokens',
+    storage: { getItem: () => null, setItem() {}, removeItem() {} },
+    fetch: async (_url, init) => {
+      bodies.push(init.body === undefined || init.body === null ? null : JSON.parse(init.body))
+      return new Response(JSON.stringify({ code: 'c', expires: '2099-01-01T00:00:00Z' }), { headers: { 'Content-Type': 'application/json' } })
+    },
+  })
+  const kit = createKitRoutes(api)
+  await kit.admin.passwordReset({ id: 'u2' })
+  await kit.admin.passwordReset({ id: 'u2' }, { revokeApiTokens: true })
+  assert.deepEqual(bodies, [null, { revoke_api_tokens: true }])
+})
