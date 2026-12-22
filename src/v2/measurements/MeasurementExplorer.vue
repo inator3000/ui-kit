@@ -921,7 +921,7 @@ async function requestDelete(event: MeasurementEvent) {
 .ik-measurement-group-card strong { display: block; min-width: 0; overflow: hidden; font-size: 16px; }
 .ik-measurement-group-card strong span { white-space: nowrap; }
 .ik-measurement-group-card:hover, .ik-measurement-member:hover { border-color: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 45%, transparent); transform: translateY(-1px); }
-.ik-measurement-group-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 70%, transparent); outline-offset: 2px; }
+.ik-measurement-group-card:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent); outline-offset: 2px; }
 .ik-measurement-group-card--active { border-color: var(--color-brand, var(--color-text-muted)); background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 10%, transparent); }
 .ik-measurement-panel { min-width: 0; border: 1px solid var(--color-border); border-radius: 18px; background: var(--color-surface-1); overflow: hidden; }
 .ik-measurement-panel__header { min-height: 109px; padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid var(--color-divider, var(--color-border)); }
@@ -939,7 +939,7 @@ async function requestDelete(event: MeasurementEvent) {
 .ik-measurement-selection__mode > span { color: var(--color-brand, var(--color-text-muted)); font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 .ik-measurement-selection__mode button { appearance: none; flex: none; min-height: 24px; margin: -4px; border: 0; border-radius: 5px; padding: 4px; color: var(--color-text-muted); background: transparent; cursor: pointer; font: inherit; font-size: 12px; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px; }
 .ik-measurement-selection__mode button:hover { color: var(--color-text-strong); }
-.ik-measurement-selection__mode button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 65%, transparent); outline-offset: 1px; }
+.ik-measurement-selection__mode button:focus-visible { outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent); outline-offset: 1px; }
 .ik-measurement-members { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 0; background: var(--color-surface-inset, var(--color-surface-2)); border-bottom: 1px solid var(--color-divider, var(--color-border)); }
 .ik-measurement-member { min-width: 0; min-height: 92px; overflow: hidden; border: 0; background: var(--color-surface-inset, var(--color-surface-2)); padding: 14px 16px; display: grid; gap: 4px; box-shadow: inset -1px -1px var(--color-divider, var(--color-border)); transform: none; }
 .ik-measurement-member > span {
@@ -968,7 +968,7 @@ async function requestDelete(event: MeasurementEvent) {
 .ik-measurement-member small.ik-measurement-member__comparison--away-from-target { color: var(--color-danger, #ff8fa1); }
 .ik-measurement-member--missing { opacity: .62; }
 .ik-measurement-member--active { box-shadow: inset -1px -1px var(--color-divider, var(--color-border)), inset 0 -2px var(--measurement-member-active-color, var(--color-brand, var(--color-text-muted))); background: color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--color-text-muted))) 7%, var(--color-surface-inset, var(--color-surface-2))); }
-.ik-measurement-member:focus-visible { outline: 2px solid color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--color-text-muted))) 72%, transparent); outline-offset: -3px; }
+.ik-measurement-member:focus-visible { outline: 2px solid color-mix(in srgb, var(--measurement-member-active-color, var(--color-brand, var(--color-text-muted))) 80%, transparent); outline-offset: -3px; }
 .ik-measurement-chart-card { padding: 18px 20px 8px; border-bottom: 1px solid var(--color-divider, var(--color-border)); }
 .ik-measurement-chart-title { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 8px; }
 .ik-measurement-chart-title > div:first-child { display: grid; gap: 4px; }
@@ -985,7 +985,7 @@ async function requestDelete(event: MeasurementEvent) {
 .ik-measurement-target-label { color: var(--color-text); }
 .ik-measurement-target-label i { opacity: .45; box-shadow: 0 0 0 1px currentColor; }
 .ik-measurement-chart { display: block; width: 100%; min-height: 225px; outline: none; touch-action: pan-y; }
-.ik-measurement-chart:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 75%, transparent); }
+.ik-measurement-chart:focus-visible { border-radius: 8px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent); }
 /* Off after a click, as every ring (src/v2/styles/modality.css). */
 :root[data-inator-modality="pointer"] .ik-measurement-chart:focus-visible { box-shadow: none !important; }
 .ik-measurement-grid-line { stroke: var(--color-divider, var(--color-border)); stroke-width: 1; }
@@ -1012,7 +1012,7 @@ async function requestDelete(event: MeasurementEvent) {
 .ik-measurement-history-actions { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .ik-measurement-history__view-all { width: 100%; min-height: 38px; border: 0; border-top: 1px solid var(--color-divider, var(--color-border)); padding: 10px 0 0; color: var(--color-brand, var(--color-text-muted)); background: transparent; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; text-align: center; }
 .ik-measurement-history__view-all:hover { color: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 76%, white); }
-.ik-measurement-history__view-all:focus-visible { border-radius: 7px; outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 60%, transparent); outline-offset: 2px; }
+.ik-measurement-history__view-all:focus-visible { border-radius: 7px; outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent); outline-offset: 2px; }
 .ik-measurement-history-drawer { display: grid; gap: 22px; }
 .ik-measurement-history-month { display: grid; gap: 6px; }
 .ik-measurement-history-month > header { position: sticky; top: 0; z-index: 1; padding: 5px 0 7px; color: var(--color-text-muted); background: var(--color-surface-raised); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }

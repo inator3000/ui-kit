@@ -210,7 +210,7 @@ const emit = defineEmits<{
 /* The ring an outline on the inset, so a pointer's focus drops it with the
    kit's other rings (modality.css), which also drops this fill. */
 .ik-sort-chip .ik-sort-chip__field .ik-select-chip__button:focus-visible::before {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: -2px;
 }
 .ik-sort-chip__divider {

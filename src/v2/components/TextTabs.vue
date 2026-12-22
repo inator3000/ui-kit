@@ -148,7 +148,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .ik-text-tabs__tab:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #f5a524) 62%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #f5a524) 80%, transparent);
   outline-offset: 2px;
   border-radius: 4px;
 }

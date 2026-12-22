@@ -53,7 +53,7 @@ onMounted(async () => {
 
 .ik-brand-footer a { text-decoration: none; }
 .ik-brand-footer a:focus-visible {
-  outline: 2px solid color-mix(in srgb, currentColor 45%, transparent);
+  outline: 2px solid color-mix(in srgb, currentColor 80%, transparent);
   outline-offset: 2px;
   border-radius: 3px;
 }

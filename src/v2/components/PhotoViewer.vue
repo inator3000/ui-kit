@@ -1096,7 +1096,7 @@ const stageLabel = computed(() => {
 }
 
 .ik-photo-viewer__stage:focus-visible .ik-photo-viewer__fit {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #fff) 45%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #fff) 80%, transparent);
   outline-offset: 4px;
 }
 
@@ -1168,7 +1168,7 @@ const stageLabel = computed(() => {
 }
 
 .ik-photo-viewer__nav:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #fff) 45%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #fff) 80%, transparent);
   outline-offset: 2px;
 }
 

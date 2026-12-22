@@ -419,7 +419,7 @@ onBeforeUnmount(lower)
 }
 
 .ik-toast__action:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 2px;
 }
 
@@ -440,7 +440,7 @@ onBeforeUnmount(lower)
 }
 
 .ik-toast__close:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 2px;
 }
 

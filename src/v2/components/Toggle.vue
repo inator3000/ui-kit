@@ -81,7 +81,7 @@ const attrs = useAttrs()
 
 .ik-toggle:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ik-toggle-color) 45%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--ik-toggle-color) 80%, transparent);
 }
 
 .ik-toggle:disabled {

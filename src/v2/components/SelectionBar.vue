@@ -400,7 +400,7 @@ onScopeDispose(() => unregister?.())
 
 /* The focus ring in the bar at 70% of its colour (3:1 on the raised surface, not the page's 40%). */
 .ik-selection-bar .ik-button:focus-visible {
-  outline-color: color-mix(in srgb, var(--ik-button-focus) 70%, transparent);
+  outline-color: color-mix(in srgb, var(--ik-button-focus) 80%, transparent);
 }
 
 /* Stacked (a phone, or a column too narrow for the one row): the count,

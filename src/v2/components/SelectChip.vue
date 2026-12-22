@@ -363,7 +363,7 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 }
 
 .ik-select-chip__button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 2px;
 }
 
@@ -437,7 +437,7 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 .ik-select-chip__option:focus-visible {
   outline: none;
   background: rgba(255, 255, 255, .07);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {

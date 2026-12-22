@@ -98,7 +98,7 @@ const off = computed(() => props.disabled || Boolean(group?.disabled.value))
 }
 
 .ik-radio__input:focus-visible + .ik-radio__dot {
-  outline: 2px solid color-mix(in srgb, var(--ik-radio-color) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ik-radio-color) 80%, transparent);
   outline-offset: 2px;
 }
 

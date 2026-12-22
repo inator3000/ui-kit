@@ -217,7 +217,7 @@ function activate(event: MouseEvent) {
 }
 
 .ik-ranked-bar--link:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 6px;
   border-radius: 5px;
 }

@@ -322,7 +322,7 @@ function onKeydown(event: KeyboardEvent, index: number) {
 }
 
 .ik-segments__option:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--ik-segment-tone, var(--color-brand, var(--color-text-muted))) 62%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ik-segment-tone, var(--color-brand, var(--color-text-muted))) 80%, transparent);
   outline-offset: -2px;
 }
 

@@ -210,7 +210,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .ik-file-list__handle:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 60%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 0;
 }
 
@@ -258,7 +258,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 .ik-file-list__thumb--open:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 60%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 1px;
 }
 

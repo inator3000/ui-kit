@@ -58,7 +58,7 @@ const src = useAuthedImage(() => props.images, () => props.url)
 }
 
 .ik-photo-viewer__thumb:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, #fff) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, #fff) 80%, transparent);
   outline-offset: 2px;
 }
 

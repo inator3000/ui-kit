@@ -1021,7 +1021,7 @@ useKeyboardInset(panel, computed(() => show.value && phone.value))
   outline: none;
   background: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
   color: var(--color-text-strong);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
 }
 
 /* One column no wider than the pane: a long unbroken name in it is cut or

@@ -338,7 +338,7 @@ watch(groups, (items) => {
 }
 
 .ik-measurement-event__group:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 68%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 2px;
 }
 

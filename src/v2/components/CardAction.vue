@@ -97,7 +97,7 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 }
 
 .ik-action:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 2px;
 }
 

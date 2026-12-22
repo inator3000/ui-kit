@@ -193,7 +193,7 @@ button.ik-row__main:disabled {
 
 button.ik-row__main:focus-visible,
 a.ik-row__main:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 3px;
   border-radius: 5px;
 }

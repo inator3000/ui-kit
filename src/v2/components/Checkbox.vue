@@ -125,7 +125,7 @@ defineExpose({ focus: () => input.value?.focus() })
 }
 
 .ik-check__input:focus-visible + .ik-check__box {
-  outline: 2px solid color-mix(in srgb, var(--ik-check-color) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ik-check-color) 80%, transparent);
   outline-offset: 2px;
 }
 

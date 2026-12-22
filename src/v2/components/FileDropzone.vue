@@ -264,7 +264,7 @@ function removeFile(index: number) {
 }
 
 .ik-dropzone__target:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 45%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 2px;
 }
 

@@ -242,7 +242,7 @@ function onClick(event: MouseEvent) {
 
 .ik-info-tip__trigger:focus-visible {
   border-radius: 6px;
-  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
   outline-offset: 2px;
 }
 

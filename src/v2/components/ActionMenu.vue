@@ -670,7 +670,7 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 .ik-action-menu__item:focus-visible {
   outline: none;
   background: rgba(255, 255, 255, .07);
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 40%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -688,7 +688,7 @@ watch(() => props.disabled, (disabled) => { if (disabled) close() })
 }
 
 .ik-action-menu__item--danger:focus-visible {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 40%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-danger, var(--color-error, #ff8fa1)) 80%, transparent);
 }
 
 /* Opened by a pointer: the row focus landed on is neither ringed nor lit

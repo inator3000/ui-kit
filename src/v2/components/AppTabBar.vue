@@ -440,8 +440,10 @@ defineExpose({ openSheet: () => { sheetOpen.value = true } })
   border-radius: 10px;
 }
 
+/* The brand a little towards the strong text: an 11px label in the plain
+   brand is under 4.5:1 on its own pill with most brands. */
 .ik-app-tabs__tab--active {
-  color: var(--color-brand, var(--color-text-strong));
+  color: color-mix(in srgb, var(--color-brand, var(--color-text-strong)) 74%, var(--color-text-strong));
 }
 
 .ik-app-tabs__icon {
@@ -487,7 +489,8 @@ defineExpose({ openSheet: () => { sheetOpen.value = true } })
   overflow: hidden;
   border: 2px solid var(--ik-app-chrome);
   border-radius: 9px;
-  background: var(--color-danger, #e5484d);
+  /* The default red is a shade under the dot's: the white figure at 4.5:1. */
+  background: var(--color-danger, #d83a40);
   color: #fff;
   font-size: 10px;
   font-weight: 600;
@@ -598,7 +601,7 @@ html[data-ik-tabs-floating] {
   left: 0;
   z-index: 0;
   border-radius: 24px;
-  background: color-mix(in srgb, var(--color-brand, #888) 20%, rgba(255, 255, 255, .07));
+  background: color-mix(in srgb, var(--color-brand, #888) 14%, rgba(255, 255, 255, .02));
   pointer-events: none;
 }
 

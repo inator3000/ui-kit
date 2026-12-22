@@ -217,12 +217,12 @@ function takeShown(event: PointerEvent) {
 }
 
 .ik-slider__input:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid color-mix(in srgb, var(--ik-slider-color) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ik-slider-color) 80%, transparent);
   outline-offset: 2px;
 }
 
 .ik-slider__input:focus-visible::-moz-range-thumb {
-  outline: 2px solid color-mix(in srgb, var(--ik-slider-color) 70%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ik-slider-color) 80%, transparent);
   outline-offset: 2px;
 }
 

@@ -662,7 +662,7 @@ defineExpose({
 }
 
 .ik-floating-panel__heading:focus-visible {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 60%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
 }
 
 .ik-floating-panel__title {
@@ -718,7 +718,7 @@ defineExpose({
 
 .ik-floating-panel__close:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
 }
 
 .ik-floating-panel__close:focus-visible,
@@ -769,7 +769,7 @@ defineExpose({
 }
 
 .ik-floating-panel__grip:focus-visible {
-  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 60%, transparent);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
 }
 
 .ik-floating-panel-enter-active,

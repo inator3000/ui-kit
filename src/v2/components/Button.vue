@@ -259,7 +259,7 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
 }
 
 .ik-button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--ik-button-focus) 40%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--ik-button-focus) 80%, transparent);
   outline-offset: 2px;
 }
 
