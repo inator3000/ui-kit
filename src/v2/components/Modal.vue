@@ -16,6 +16,7 @@
     :aria-labelledby="hasTitle ? titleId : undefined"
     :aria-busy="busy || undefined"
     @cancel="onCancel"
+    @keydown="onKeydown"
     @close="onClose"
     @pointerdown="onPointerdown"
     @click="onClick"
@@ -288,6 +289,19 @@ function onCancel(event: Event) {
     return
   }
   dialogCancel(event)
+}
+
+// Escape in a search field with text in it: Chromium and Safari erase the
+// text and leave the dialog open, so the next Escape finds a clean form and
+// closes it without a question. Here it is the dialog's Escape at once, the
+// text kept. One the field used itself (its list of suggestions) is prevented.
+function onKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return
+  const target = event.target
+  if (!(target instanceof HTMLInputElement) || target.type !== 'search' || !target.value) return
+  if (target.closest('dialog') !== dialog.value) return
+  event.preventDefault()
+  if (props.closeOnEsc && !event.repeat) void requestClose()
 }
 
 function onClick(event: MouseEvent) {
@@ -571,7 +585,7 @@ onBeforeUnmount(() => contentWatch?.disconnect())
   outline: none;
   background: color-mix(in srgb, var(--color-text-strong) 9%, transparent);
   color: var(--color-text-strong);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 55%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 80%, transparent);
 }
 
 .ik-modal__body {
