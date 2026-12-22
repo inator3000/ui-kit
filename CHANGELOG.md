@@ -2,6 +2,44 @@
 
 ## Unreleased
 
+## 3.7.0 — 2026-12-22
+
+A minor release: tabs on plain http no longer sign each other out, an admin's
+password reset can revoke API tokens, and accessibility fixes.
+
+### Added
+
+- `offerTokenRevocation` on `SettingsUsersPage`, `AdminUsersPanel` and
+  `useAdminUserActions`, off by default: Reset password asks before the code is
+  made, with the "Also revoke all API tokens" switch the user's own password
+  change has, off. On, the request sends `revoke_api_tokens`. Needs backend-kit
+  2.34.0 or newer and an application with API tokens.
+- `PasswordResetAskModal`, that question for an application's own users list,
+  with `resetFor` and `createReset` from `useAdminUserActions`.
+- `revokeApiTokens` in `createKitRoutes(...).admin.passwordReset(user, …)`.
+
+### Fixed
+
+- `createApiClient` with `browserSession`: on plain http (an installation on a
+  LAN), where browsers have no Web Locks, tabs that refreshed together sent the
+  same cookie, and the server signed all of them out; often when a browser
+  restored its tabs. They now take turns through `localStorage`
+  (docs/api-client.md). With Web Locks nothing changes.
+- `Modal`: Escape in a search field with text in it no longer erases the text.
+  It closes the dialog as Escape does elsewhere in it: with `dirty`, only after
+  the question. Outside a dialog Escape still clears the field.
+- Contrast (WCAG AA): the current tab's label and a tab's badge in the phone
+  bar, the words of an empty field ("Pick a date", "No class"), and the focus
+  rings, with every application's brand. An application's own `--color-danger`
+  still colours the badge: a light one leaves its white figure hard to read.
+- `NumberInput` without a `min` or `max` no longer says `aria-valuemin` or
+  `aria-valuemax` "Infinity".
+- `DateInput` in a `Field` is named by the caption alone, not by the calendar
+  button's name too, and is described by the field's error.
+- The rows of the Members, Users, API tokens and Invites tables no longer carry
+  `aria-expanded`, which a plain table's row does not support: they are
+  described as "Press Enter for details" or "Details shown".
+
 ## 3.6.0 — 2026-12-21
 
 A minor release: a new tab opens on the workspace the user picked last.
