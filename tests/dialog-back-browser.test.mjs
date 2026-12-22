@@ -13,6 +13,16 @@ const entry = '../fixtures/dialog-back-page.mjs'
 
 const back = page => page.evaluate(() => { history.back() })
 const forward = page => page.evaluate(() => { history.forward() })
+/**
+ * Answers the question that is up. It takes an answer once it is in (220 ms
+ * after it opens, `DIALOG_TRANSITION_MS`), so the page's own later timer is
+ * waited for: a loaded machine runs both late, but in order.
+ */
+async function answer(page, name) {
+  await page.waitForSelector('dialog.ik-confirm--open')
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)))
+  await page.locator('dialog.ik-confirm--open').getByRole('button', { name, exact: true }).click()
+}
 const read = page => page.evaluate(() => ({
   route: window.state.route,
   path: location.pathname + location.search,
@@ -53,13 +63,13 @@ for (const [name, options] of [['desktop', {}], ['phone', { viewport: { width: 3
     await page.fill('#text', 'typed by hand')
     await back(page)
     await becomes(page, { ...ITEM, dialogs: ['Edit item', 'Discard changes?'] }, 'asks over the form')
-    await page.getByRole('button', { name: 'Keep editing' }).click()
+    await answer(page, 'Keep editing')
     await becomes(page, { ...ITEM, dialogs: ['Edit item'] }, 'stays')
     assert.equal(await page.inputValue('#text'), 'typed by hand')
 
     // Discarded: the form goes, the page stays, and Back is the page's again.
     await back(page)
-    await page.getByRole('button', { name: 'Discard', exact: true }).click()
+    await answer(page, 'Discard')
     await becomes(page, { ...ITEM, dialogs: [] }, 'closes the form only')
     await back(page)
     await becomes(page, { route: '/list', path: '/list', position: 1, dialogs: [] }, 'the next Back leaves')
@@ -113,7 +123,7 @@ test('two quick presses leave the page and its history where they were', { skip 
     assert.deepEqual({ route: now.route, path: now.path, position: now.position }, { route: '/items/1?tab=files', path: '/items/1?tab=files', position: 3 }, `${gap} ms apart`)
     assert.ok(now.dialogs.includes('Edit item'))
     assert.equal(await page.inputValue('#text'), 'typed')
-    if (now.dialogs.includes('Discard changes?')) await page.getByRole('button', { name: 'Keep editing' }).click()
+    if (now.dialogs.includes('Discard changes?')) await answer(page, 'Keep editing')
     await settled(page, 300)
   }
 })
@@ -169,7 +179,7 @@ test('a dialog at an address of its own goes with its entry', { skip }, async (t
   await page.fill('#edit-text', 'typed')
   await back(page)
   await becomes(page, { ...edit, dialogs: ['Edit at an address', 'Discard changes?'] })
-  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await answer(page, 'Discard')
   await becomes(page, { ...ITEM, dialogs: [] }, 'its entry is left, not doubled')
   await back(page)
   await becomes(page, { route: '/list', path: '/list', position: 1, dialogs: [] })
@@ -187,11 +197,11 @@ test('a dialog that opens before its own entry is pushed asks too, once, and goe
   await page.fill('#text', 'typed')
   await back(page)
   await becomes(page, { ...two, dialogs: ['Edit item', 'Discard changes?'] })
-  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await answer(page, 'Keep editing')
   await becomes(page, { ...two, dialogs: ['Edit item'] })
   assert.equal(await page.inputValue('#text'), 'typed')
   await back(page)
-  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await answer(page, 'Discard')
   await becomes(page, { ...ITEM, dialogs: [] }, 'closed with its entry, not asked again')
 
   await openBoth()
@@ -228,6 +238,6 @@ test('a guarded page does not ask for its own changes when Back closes a dialog'
   await back(page)
   // The router holds the address at the list until the page's question is answered.
   await becomes(page, { route: '/items/1', path: '/list', position: 1, dialogs: ['Discard changes?'] }, 'without a dialog the page asks')
-  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await answer(page, 'Keep editing')
   await becomes(page, { ...ITEM, dialogs: [] })
 })
