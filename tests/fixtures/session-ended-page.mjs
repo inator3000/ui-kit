@@ -4,16 +4,25 @@
 // full-page editor with a SessionEndedNotice of its own; /login signs in.
 import { createApp, defineComponent, h, reactive, ref } from 'vue'
 import { createRouter, createWebHistory, RouterView } from 'vue-router'
-import { createInatorApiContext, requestFailureMessage } from '../../dist/api.js'
+import { createAuthStoreController, createInatorApiContext, requestFailureMessage } from '../../dist/api.js'
 import { Modal, SessionEndedNotice } from '../../dist/v2.js'
 
 const context = createInatorApiContext({ storageNamespace: 'testinator' })
-const login = async () => {
-  context.setTokensFromResponse(await context.request('/auth/login', { method: 'POST', json: {}, auth: false, workspace: false }))
-}
+const auth = createAuthStoreController({
+  loadUser: () => context.request('/auth/me'),
+  hasCredentials: context.hasCredentials,
+  restoreSession: context.restoreSession,
+  clearCredentials: context.clearTokens,
+  logoutSession: context.logoutSession,
+  revokeAllSessions: context.revokeAllSessions,
+  workspace: context.workspaceStore,
+})
+const login = (username = 'aunt') => auth.authenticate(
+  () => context.request('/auth/login', { method: 'POST', json: { username }, auth: false, workspace: false }),
+  context.setTokensFromResponse,
+)
 window.login = login
 window.api = context
-context.workspaceStore.sync({ workspaces: [{ id: 'w1', name: 'Family' }], default_workspace_id: 'w1' })
 
 const state = reactive({ show: false, text: '', busy: false, failure: '', saved: [] })
 window.state = state
@@ -30,6 +39,8 @@ async function save() {
     state.busy = false
   }
 }
+// The verb methods go the same way as `request`.
+window.put = () => context.transport.put('/items/1', { text: 'by put' }).then(() => 'ok', error => error.name)
 window.poll = () => context.request('/items').then(() => 'ok', error => error.name)
 
 const input = () => h('input', { id: 'text', value: state.text, onInput: (event) => { state.text = event.target.value } })

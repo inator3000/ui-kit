@@ -203,9 +203,12 @@ persists a complete access/refresh pair.
 While a changed form is open (a `Modal` with `dirty`, or a mounted
 `SessionEndedNotice` with `active`) the redirect waits: the form says that the
 session ended and links to sign-in in another tab, the failed request rejects
-with its 401, and the workspace and the page stay. Once another tab has signed
-in, the same Save works. Closing the form goes to sign-in, unless the session
-is back.
+with its 401, and the workspace and the page stay. Nothing is sent for the page
+until `/auth/me` names the same account again (its `id`, as the auth store had
+it); then the same Save works. If another account signed in, the form says that
+it cannot be saved as yours. Closing the form goes to sign-in, unless the
+session is back. A user without an `id`, and an application that calls
+`handleAuthExpiry` itself without `whoIsBack`, go to sign-in at once.
 
 `handleAuthExpiry` performs one hard redirect for concurrent expiry failures
 outside the login route. On the login route itself it clears credentials and

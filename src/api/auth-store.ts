@@ -1,5 +1,6 @@
 import { computed, ref, type ComputedRef, type Ref, type ShallowRef } from 'vue'
 
+import { noteSessionUser } from '../v2/session/sessionEnded'
 import { disconnectAccountPreferences } from '../v2/datetime/preferences'
 import {
   clearOriginRefusal,
@@ -206,6 +207,7 @@ export function createAuthStoreController<User, WorkspaceId>({
     const previousUser = user.value
     const previousWorkspaceId = activeWorkspaceId.value
     user.value = nextUser
+    noteSessionUser(nextUser)
     if (nextUser) {
       activeWorkspaceId.value = workspace.sync(nextUser)
     } else {

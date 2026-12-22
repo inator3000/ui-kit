@@ -1,7 +1,7 @@
 <template>
-  <InlineNotice v-if="active && session" class="ik-session-ended" :tone="session.restored ? 'success' : 'warning'">
-    {{ session.restored ? restoredMessage : message }}
-    <template v-if="!session.restored" #actions>
+  <InlineNotice v-if="active && session" class="ik-session-ended" :tone="session.signedIn === 'same' ? 'success' : 'warning'">
+    {{ { none: message, same: restoredMessage, other: otherAccountMessage }[session.signedIn] }}
+    <template v-if="session.signedIn === 'none'" #actions>
       <Button size="small" variant="soft" :href="session.signInUrl" new-tab>{{ signInLabel }}</Button>
     </template>
   </InlineNotice>
@@ -10,7 +10,8 @@
 <script setup lang="ts">
 // The session ended while a changed form is open: what the form says instead
 // of losing what was typed to the sign-in page. "Sign in" opens another tab;
-// back from it, the words say that Save works again. Nothing is drawn until
+// back from it, the words say that Save works again, or, signed in as another
+// account, that this form cannot be saved so. Nothing is drawn until
 // that happens. While `active` (the form is open and changed) the page is
 // kept: `createInatorApiContext`'s redirect to sign-in waits until the form
 // is closed or saved (`session/sessionEnded`).
@@ -27,10 +28,12 @@ const props = withDefaults(defineProps<{
   active: boolean
   message?: string
   restoredMessage?: string
+  otherAccountMessage?: string
   signInLabel?: string
 }>(), {
   message: 'Your session has ended, so this is not saved yet. What you typed stays here: sign in in another tab, then save again.',
   restoredMessage: 'You are signed in again. Save once more.',
+  otherAccountMessage: 'Another account is signed in now, so this cannot be saved as yours. What you typed stays here: copy it, or sign in as yourself in another tab.',
   signInLabel: 'Sign in',
 })
 

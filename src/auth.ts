@@ -1,13 +1,17 @@
 import { isAuthenticationFailure } from './api/errors'
 import { warnDeprecated } from './deprecation'
-import { keepPageForForms } from './v2/session/sessionEnded'
+import { keepPageForForms, type SessionReturn } from './v2/session/sessionEnded'
 
 export interface AuthExpiryOptions {
   clearTokens: () => void
   loginPath?: string
   preserveLocation?: boolean
-  /** Whether the session is back, another tab having signed in: asked before a redirect that waited for a form. */
-  restoreSession?: () => Promise<boolean>
+  /**
+   * Who is signed in now, another tab having signed in. With it the redirect
+   * waits while a changed form is open (`createInatorApiContext` gives it);
+   * without it the page goes to sign-in at once.
+   */
+  whoIsBack?: () => Promise<SessionReturn>
 }
 
 export type AuthSessionLoadResult<User> =
@@ -50,6 +54,11 @@ export interface AuthSessionController<User> {
   invalidate: () => void
   /** Supersede pending loads, remove credentials, and apply an anonymous user. */
   clear: () => void
+}
+
+function signInUrl(loginPath: string, preserveLocation: boolean): string {
+  const { pathname, search, hash } = window.location
+  return preserveLocation ? `${loginPath}?next=${encodeURIComponent(`${pathname}${search}${hash}`)}` : loginPath
 }
 
 let redirectInFlight: Promise<never> | null = null
@@ -169,16 +178,15 @@ export function handleAuthExpiry({
   clearTokens,
   loginPath = '/login',
   preserveLocation = true,
-  restoreSession,
+  whoIsBack,
 }: AuthExpiryOptions): Promise<void> {
   // A changed form is open: it says that the session ended, and the page
   // stays until it is closed. What the page knows (the workspace the form
   // saves to) stays with it. The request that found out fails as a 401.
-  if (!redirectInFlight && typeof window !== 'undefined' && window.location.pathname !== loginPath) {
-    const { pathname, search, hash } = window.location
+  if (whoIsBack && !redirectInFlight && typeof window !== 'undefined' && window.location.pathname !== loginPath) {
     const kept = keepPageForForms({
-      signInUrl: `${loginPath}?next=${encodeURIComponent(`${pathname}${search}${hash}`)}`,
-      restore: restoreSession,
+      signInUrl: signInUrl(loginPath, preserveLocation),
+      whoIsBack,
       leave: () => { void handleAuthExpiry({ clearTokens, loginPath, preserveLocation }) },
     })
     if (kept) return Promise.resolve()
@@ -192,11 +200,9 @@ export function handleAuthExpiry({
     return Promise.resolve()
   }
 
-  const currentLocation = `${window.location.pathname}${window.location.search}${window.location.hash}`
-  const next = preserveLocation ? `?next=${encodeURIComponent(currentLocation)}` : ''
   redirectInFlight = new Promise<never>(() => {})
   try {
-    window.location.replace(`${loginPath}${next}`)
+    window.location.replace(signInUrl(loginPath, preserveLocation))
   } catch (error) {
     redirectInFlight = null
     throw error

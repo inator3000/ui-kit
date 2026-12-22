@@ -24,7 +24,7 @@
         :value="query"
         :placeholder="placeholderShown"
         :disabled="disabled"
-        :aria-expanded="open"
+        :aria-expanded="open && entries.length > 0"
         :aria-controls="listId"
         :aria-activedescendant="open && active >= 0 ? optionId(active) : undefined"
         aria-autocomplete="list"

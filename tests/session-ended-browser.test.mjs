@@ -15,7 +15,7 @@ async function open(t, path) {
   t.after(() => context.close())
   const styles = readFileSync(new URL('../dist/core.css', import.meta.url), 'utf8')
   const html = `<!doctype html><style>${styles}</style><body style="margin:0"><div id="app"></div><script>${script.replaceAll('</script', '<\\/script')}</script>`
-  const server = { session: 0, token: null, saves: [] }
+  const server = { session: 0, token: null, user: null, saves: [] }
   await context.route('https://kit.test/**', async (route) => {
     const request = route.request()
     const { pathname } = new URL(request.url())
@@ -26,10 +26,17 @@ async function open(t, path) {
       server.token = `token-${server.session}`
       return json(200, { access_token: server.token, token_type: 'bearer' })
     }
-    if (pathname === '/api/auth/login') return issue()
+    if (pathname === '/api/auth/login') {
+      server.user = request.postDataJSON().username
+      return issue()
+    }
     if (pathname === '/api/auth/refresh') return server.token ? issue() : json(401, { detail: 'Not authenticated' })
     if (!server.token || request.headers().authorization !== `Bearer ${server.token}`) return json(401, { detail: 'Not authenticated' })
-    if (request.method() === 'PUT') server.saves.push(request.postDataJSON())
+    if (pathname === '/api/auth/me') {
+      const own = server.user === 'aunt' ? 'w1' : 'w2'
+      return json(200, { id: server.user, workspaces: [{ id: own, name: own, kind: 'shared', role: 'owner' }], default_workspace_id: own })
+    }
+    if (request.method() === 'PUT') server.saves.push([server.user, request.headers()['x-workspace-id'], request.postDataJSON()])
     return json(200, { ok: true })
   })
   const page = await context.newPage()
@@ -70,7 +77,7 @@ for (const [what, path, prepare] of [
 
     await page.click('#save')
     await until(page, () => window.state.saved.length, 1)
-    assert.deepEqual(server.saves, [{ text: 'a long story' }])
+    assert.deepEqual(server.saves, [['aunt', 'w1', { text: 'a long story' }]])
     await page.waitForTimeout(200)
     assert.equal(new URL(page.url()).pathname, path, 'the page stays')
     assert.equal(await notice(page), null)
@@ -96,4 +103,32 @@ test('closing the form instead goes to sign-in; with no form open the page goes 
   await page.evaluate(() => { void window.poll() })
   await page.waitForSelector('#login')
   assert.equal(page.asked, undefined)
+})
+
+test('another account signed in in the other tab: the form says so, and nothing is saved as it', { skip }, async (t) => {
+  const { context, page, server } = await open(t, '/items')
+  await page.click('#open')
+  await page.fill('#text', 'a long story')
+  server.token = null
+  await page.click('#save')
+  await page.waitForSelector('.ik-session-ended')
+  const other = await context.newPage()
+  await other.goto('https://kit.test/login')
+  await other.evaluate(() => window.login('uncle'))
+  // Save at once, before the page has had the focus back.
+  await page.evaluate(() => document.querySelector('#save').click())
+  const OTHER = 'Another account is signed in now, so this cannot be saved as yours. What you typed stays here: copy it, or sign in as yourself in another tab.'
+  assert.equal(await until(page, () => document.querySelector('.ik-session-ended .ik-notice__text')?.textContent.trim() ?? null, OTHER), OTHER)
+  assert.equal(await until(page, () => window.state.busy, false), false)
+  assert.equal(await page.evaluate(() => window.put()), 'ApiError')
+  assert.deepEqual(server.saves, [])
+  assert.equal(await page.evaluate(() => window.state.text), 'a long story')
+
+  // The first account again: the form is its own.
+  await other.evaluate(() => window.login('aunt'))
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  assert.equal(await until(page, () => document.querySelector('.ik-session-ended .ik-notice__text')?.textContent.trim() ?? null, RESTORED), RESTORED)
+  await page.evaluate(() => document.querySelector('#save').click())
+  await until(page, () => window.state.saved.length, 1)
+  assert.deepEqual(server.saves, [['aunt', 'w1', { text: 'a long story' }]])
 })

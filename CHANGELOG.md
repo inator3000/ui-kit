@@ -30,7 +30,8 @@
   Back and Forward go where they went before (docs/app-runtime.md).
 - A session that ends while a changed form is open no longer sends the page to
   sign-in: the form says so and keeps the text, and the same Save works after
-  a sign-in in another tab. Closing the form goes to sign-in
+  a sign-in in another tab. As another account it does not, and the form says
+  so: nothing is sent meanwhile. Closing the form goes to sign-in
   (docs/api-client.md).
 
 ### Fixed
