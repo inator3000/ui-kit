@@ -48,8 +48,8 @@
 // `useCursorPager`'s result fits); `check()` measures again now (a list
 // shown after it mounted hidden). `manual` is for a list in the middle of a
 // page: nothing loads by itself, the button always shows, at the start of the
-// row (under the rows' text), and the spinner comes after it, so it does not
-// move. `subject` says to a screen reader which list the button belongs to
+// row (under the rows' text), and the spinner or the error comes after it, so
+// it does not move. `subject` says to a screen reader which list the button belongs to
 // where a page has several ("Show more: events here").
 import { computed, toValue } from 'vue'
 import { usePageAutoLoad, type PageAutoLoadPager } from '../composables/usePageAutoLoad'
@@ -131,7 +131,8 @@ defineExpose({
   justify-content: flex-start;
 }
 
-.ik-auto-load--manual .ik-auto-load__loading {
+.ik-auto-load--manual .ik-auto-load__loading,
+.ik-auto-load--manual .ik-auto-load__error {
   order: 1;
 }
 

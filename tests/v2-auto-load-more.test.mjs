@@ -156,4 +156,10 @@ test('manual: nothing loads by itself, the button shows and says which list it i
   props.manual = false
   await settle()
   assert.equal(state.appends, 2, 'without manual the row in view asks again')
+
+  props.manual = true
+  state.loading = false
+  await settle()
+  assert.equal(state.appends, 2, 'and with it again it stops asking')
+  assert.equal(more.classList.contains('ik-auto-load__button--quiet'), false)
 })
