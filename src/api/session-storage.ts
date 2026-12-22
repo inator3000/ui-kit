@@ -40,6 +40,11 @@ export function readSharedBrowserSessionMarker(key: string): string | null {
   return browserSessionMarkers.get(key) ?? null
 }
 
+/** Another tab's marker, come by another way than its broadcast: known here, not sent on. */
+export function receiveSharedBrowserSessionMarker(key: string, marker: string): void {
+  browserSessionMarkers.set(key, marker)
+}
+
 export function writeSharedBrowserSessionMarker(key: string, marker: string): void {
   browserSessionMarkers.set(key, marker)
   browserSessionChannels.get(key)?.postMessage(marker)

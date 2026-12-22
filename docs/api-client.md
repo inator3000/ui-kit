@@ -112,7 +112,7 @@ Cookie mode has the following invariants:
 - login/register/refresh parsing requires only `access_token`;
 - the access token exists only in the client instance's memory;
 - neither access nor refresh tokens are written to `localStorage`;
-- no browser-session marker or other auth state is written to Web Storage;
+- no browser-session marker or other auth state is kept in Web Storage;
   opaque `present`/`absent` revisions stay in memory and are propagated to
   other open tabs through `BroadcastChannel`;
 - access/refresh tokens left in `localStorage` by the legacy client are
@@ -140,7 +140,8 @@ Cookie mode has the following invariants:
 
 On plain http, as on a LAN, tabs take turns through `localStorage`: each writes
 a claim (`<namespace>:inator-browser-session:<origin>:turn:<id>`, a queue number
-and a time, nothing secret) and removes it when its turn is over. Every cookie
+and a time, nothing secret) and removes it when its turn is over; with others
+waiting it leaves its opaque revision there for the next one to read and remove. Every cookie
 mutation there starts about 0.1 s later, the time the claims need to reach the
 other tabs. A tab closed or reloaded in its turn gives it up at once; after a
 crash the others wait up to 10 s. Without usable storage tabs do not take turns.

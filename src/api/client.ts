@@ -14,6 +14,7 @@ import {
   defaultApiStorage,
   enableBrowserSessionBroadcast,
   readSharedBrowserSessionMarker,
+  receiveSharedBrowserSessionMarker,
   writeSharedBrowserSessionMarker,
 } from './session-storage'
 import { tabTurnsAvailable, takeTabTurn } from './tab-turns'
@@ -425,13 +426,20 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         activeCookieMutationSequence = previousSequence
       }
     }
-    const execute = () => (
-      browserLockManager
-        ? browserLockManager.request(browserLockName, run)
-        : browserTabTurns
-          ? takeTabTurn(browserLockName, run)
-          : run()
-    )
+    const execute = () => {
+      if (browserLockManager) return browserLockManager.request(browserLockName, run)
+      if (!browserTabTurns) return run()
+      const known = readBrowserSessionMarkerRaw()
+      return takeTabTurn(browserLockName, {
+        leave: readBrowserSessionMarkerRaw,
+        // Anything heard while waiting is as new or newer (a sign-out).
+        take: (marker) => {
+          if (readBrowserSessionMarkerRaw() === known) {
+            receiveSharedBrowserSessionMarker(browserSessionCoordinationKey, marker)
+          }
+        },
+      }, run)
+    }
     const result = cookieMutationTail.then(execute, execute)
     cookieMutationTail = result.then(() => undefined, () => undefined)
     return result

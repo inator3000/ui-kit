@@ -74,6 +74,23 @@ test('tabs on plain http that refresh together all stay signed in', { skip }, as
   assert.deepEqual(await claims(tabs[0]), [])
 })
 
+test('a tab that waited knows the session was renewed however late the broadcast comes', { skip }, async (t) => {
+  const { state, tab } = await serve(t, { delay: () => 400 })
+  const late = () => {
+    const listen = BroadcastChannel.prototype.addEventListener
+    BroadcastChannel.prototype.addEventListener = function (type, run) {
+      return listen.call(this, type, event => setTimeout(run, 200, { data: event.data }))
+    }
+  }
+  const tabs = [await tab(late), await tab(late), await tab(late)]
+  // The second and third are at the server when the first one's broadcast arrives.
+  const slow = tabs.map(refresh)
+  assert.deepEqual(await Promise.all(slow), [true, true, true])
+  assert.equal(state.ended, false)
+  assert.equal(state.refreshes.length, 3)
+  assert.deepEqual(await claims(tabs[0]), [])
+})
+
 test('two clients of one page take turns too', { skip }, async (t) => {
   const { state, tab } = await serve(t)
   const page = await tab()

@@ -16,9 +16,12 @@
 //   nothing rests on them: the tabs that wait rewrite their claims, and the
 //   `storage` event of that is not throttled. It wakes the one whose turn it
 //   is, and has the one that holds the turn renew its claim.
+// - What a tab did in its turn may reach the next one (over a
+//   BroadcastChannel) later than the turn does. So with others waiting it
+//   leaves a note in its claim's place, and the next tab reads it first.
 // - No usable storage: the work runs at once, as it did without turns.
 //
-// Nothing secret is written, and nothing stays once the turn is over.
+// Nothing secret is written, and nothing stays once the last turn is over.
 
 const SETTLE_MS = 100
 const POLL_MS = 100
@@ -27,7 +30,8 @@ const RENEW_MS = 2_000
 /** How long a claim whose time is up is watched for a sign of life first: a computer that slept wakes with old ones. */
 const WATCH_MS = 1_000
 
-type Claim = { ticket: number, held: boolean, at: number }
+/** With a `note` the turn is over: the claim only carries it to the next tab. */
+type Claim = { ticket: number, held: boolean, at: number, note?: string }
 type Seen = { raw: string, since: number }
 
 /** Monotonic: a clock set anew in the meantime changes no wait. */
@@ -37,8 +41,9 @@ function parseClaim(raw: string | null): Claim | null {
   try {
     const claim: unknown = JSON.parse(raw ?? '')
     if (typeof claim !== 'object' || claim === null) return null
-    const { ticket, held, at } = claim as Partial<Claim>
-    return typeof ticket === 'number' && typeof held === 'boolean' && typeof at === 'number' ? { ticket, held, at } : null
+    const { ticket, held, at, note } = claim as Partial<Claim>
+    if (typeof ticket !== 'number' || typeof held !== 'boolean' || typeof at !== 'number') return null
+    return typeof note === 'string' ? { ticket, held, at, note } : { ticket, held, at }
   } catch {
     return null
   }
@@ -61,10 +66,17 @@ export function tabTurnsAvailable(): boolean {
 // each finds the others' claims to be other tabs'.
 const pageTails = new Map<string, Promise<void>>()
 
+export interface TabHandover {
+  /** What the next tab must know before its turn, asked as this one's ends. */
+  leave: () => string | null
+  /** What the tab before left, told before the work runs. */
+  take: (note: string) => void
+}
+
 /** Runs `work` once no other tab of this origin runs work under `name`. */
-export function takeTabTurn<T>(name: string, work: () => Promise<T>): Promise<T> {
+export function takeTabTurn<T>(name: string, handover: TabHandover, work: () => Promise<T>): Promise<T> {
   const run = async () => {
-    const release = await claimTurn(name)
+    const release = await claimTurn(name, handover)
     try {
       return await work()
     } finally {
@@ -76,13 +88,14 @@ export function takeTabTurn<T>(name: string, work: () => Promise<T>): Promise<T>
   return result
 }
 
-async function claimTurn(name: string): Promise<() => void> {
+async function claimTurn(name: string, handover: TabHandover): Promise<() => void> {
   const storage = pageStorage()
   if (!storage) return () => {}
   const prefix = `${name}:turn:`
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   const key = prefix + id
   const seen = new Map<string, Seen>()
+  const notes = new Map<string, { at: number, note: string }>()
   let ticket = 0
   let held = false
   let settledFrom = 0
@@ -111,6 +124,11 @@ async function claimTurn(name: string): Promise<() => void> {
         seen.set(other, last)
       }
       const claim = parseClaim(raw)
+      if (claim?.note !== undefined) {
+        if (Math.abs(Date.now() - claim.at) > LEASE_MS) storage.removeItem(other)
+        else notes.set(other, { at: claim.at, note: claim.note })
+        continue
+      }
       const still = now - last.since
       const age = claim ? Date.now() - claim.at : Infinity
       // By the clock it is long over (or from the future: the clock was set
@@ -151,6 +169,9 @@ async function claimTurn(name: string): Promise<() => void> {
     if (!before) {
       held = true
       write()
+      const [latest] = [...notes.values()].sort((a, b) => b.at - a.at)
+      for (const read of notes.keys()) storage.removeItem(read)
+      if (latest) handover.take(latest.note)
       return true
     }
     // Shows the others this tab still waits, and wakes the one before it. Not
@@ -181,11 +202,23 @@ async function claimTurn(name: string): Promise<() => void> {
       // Nothing to take away.
     }
   }
+  /** In one write: whoever sees the turn end sees the note. */
+  const leaveNote = (): boolean => {
+    try {
+      const note = held ? handover.leave() : null
+      if (note === null || !others().length) return false
+      storage.setItem(key, JSON.stringify({ ticket, held: false, at: Date.now(), note } satisfies Claim))
+      setTimeout(withdraw, LEASE_MS)
+      return true
+    } catch {
+      return false
+    }
+  }
   const release = () => {
     clearInterval(timer)
     window.removeEventListener('storage', onStorage)
     window.removeEventListener('pagehide', withdraw)
-    withdraw()
+    if (!leaveNote()) withdraw()
   }
   window.addEventListener('storage', onStorage)
   window.addEventListener('pagehide', withdraw)
