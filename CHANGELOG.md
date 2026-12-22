@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+## 3.7.1 — 2026-12-22
+
+A patch release: the keyboard keeps its place in the admin's users list.
+
+### Fixed
+
+- `SettingsUsersPage`, `AdminUsersPanel` and `useAdminUserActions`: an action
+  on an account (Make admin, Enable, a reset code made and closed, a request
+  refused) gives the focus back to the row's ⋮. The button is off while the
+  request is out, and the focus was left on the page's body, so the next Tab
+  started from the top. Focus moved elsewhere in the meantime stays there.
+
+### Upgrading
+
+- Nothing to change.
+
 ## 3.7.0 — 2026-12-22
 
 A minor release: tabs on plain http no longer sign each other out, an admin's
