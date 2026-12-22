@@ -7,7 +7,11 @@ import { createRouter, createWebHistory, RouterView } from 'vue-router'
 import { createAuthStoreController, createInatorApiContext, requestFailureMessage } from '../../dist/api.js'
 import { Modal, SessionEndedNotice } from '../../dist/v2.js'
 
-const context = createInatorApiContext({ storageNamespace: 'testinator' })
+const context = createInatorApiContext({
+  storageNamespace: 'testinator',
+  // Kept past the redirect, for the test to read.
+  onClearCredentials: () => { sessionStorage.setItem('cleared', '1') },
+})
 const auth = createAuthStoreController({
   loadUser: () => context.request('/auth/me'),
   hasCredentials: context.hasCredentials,
@@ -41,6 +45,7 @@ async function save() {
 }
 // The verb methods go the same way as `request`.
 window.put = () => context.transport.put('/items/1', { text: 'by put' }).then(() => 'ok', error => error.name)
+window.publicPage = () => context.request('/public', { auth: false, workspace: false }).then(() => 'ok', error => error.name)
 window.poll = () => context.request('/items').then(() => 'ok', error => error.name)
 
 const input = () => h('input', { id: 'text', value: state.text, onInput: (event) => { state.text = event.target.value } })

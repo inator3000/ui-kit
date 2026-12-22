@@ -10,7 +10,7 @@ import { browserUnavailable as skip, closeBrowser, openContext, until } from './
 // goes to sign-in as before. Two tabs of one Chromium, one cookie session.
 after(closeBrowser)
 
-async function open(t, path) {
+async function open(t, path, user = 'aunt') {
   const { context, script } = await openContext('../fixtures/session-ended-page.mjs', [])
   t.after(() => context.close())
   const styles = readFileSync(new URL('../dist/core.css', import.meta.url), 'utf8')
@@ -31,10 +31,11 @@ async function open(t, path) {
       return issue()
     }
     if (pathname === '/api/auth/refresh') return server.token ? issue() : json(401, { detail: 'Not authenticated' })
+    if (pathname === '/api/public') return json(200, {})
     if (!server.token || request.headers().authorization !== `Bearer ${server.token}`) return json(401, { detail: 'Not authenticated' })
     if (pathname === '/api/auth/me') {
       const own = server.user === 'aunt' ? 'w1' : 'w2'
-      return json(200, { id: server.user, workspaces: [{ id: own, name: own, kind: 'shared', role: 'owner' }], default_workspace_id: own })
+      return json(200, { ...(server.user === 'ghost' ? {} : { id: server.user }), workspaces: [{ id: own, name: own, kind: 'shared', role: 'owner' }], default_workspace_id: own })
     }
     if (request.method() === 'PUT') server.saves.push([server.user, request.headers()['x-workspace-id'], request.postDataJSON()])
     return json(200, { ok: true })
@@ -43,7 +44,7 @@ async function open(t, path) {
   page.on('pageerror', error => t.diagnostic(String(error)))
   page.on('dialog', async (dialog) => { page.asked = (page.asked ?? 0) + 1; await dialog.dismiss() })
   await page.goto(`https://kit.test${path}`)
-  await page.evaluate(() => window.login())
+  await page.evaluate(user => window.login(user), user)
   return { context, page, server }
 }
 const notice = page => page.evaluate(() => document.querySelector('.ik-session-ended .ik-notice__text')?.textContent.trim() ?? null)
@@ -121,6 +122,7 @@ test('another account signed in in the other tab: the form says so, and nothing 
   assert.equal(await until(page, () => document.querySelector('.ik-session-ended .ik-notice__text')?.textContent.trim() ?? null, OTHER), OTHER)
   assert.equal(await until(page, () => window.state.busy, false), false)
   assert.equal(await page.evaluate(() => window.put()), 'ApiError')
+  assert.equal(await page.evaluate(() => window.publicPage()), 'ok', 'what needs no session is not held')
   assert.deepEqual(server.saves, [])
   assert.equal(await page.evaluate(() => window.state.text), 'a long story')
 
@@ -131,4 +133,35 @@ test('another account signed in in the other tab: the form says so, and nothing 
   await page.evaluate(() => document.querySelector('#save').click())
   await until(page, () => window.state.saved.length, 1)
   assert.deepEqual(server.saves, [['aunt', 'w1', { text: 'a long story' }]])
+})
+
+test('another account signed in: closing the form goes to sign-in and clears what the page knew', { skip }, async (t) => {
+  const { context, page, server } = await open(t, '/items')
+  await page.click('#open')
+  await page.fill('#text', 'never mind')
+  server.token = null
+  await page.click('#save')
+  await page.waitForSelector('.ik-session-ended')
+  const other = await context.newPage()
+  await other.goto('https://kit.test/login')
+  await other.evaluate(() => window.login('uncle'))
+  await page.bringToFront()
+  await page.evaluate(() => { sessionStorage.removeItem('cleared'); window.dispatchEvent(new Event('focus')) })
+  await page.waitForFunction(() => document.querySelector('.ik-session-ended')?.textContent.includes('Another account'))
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await page.waitForSelector('#login')
+  assert.equal(await page.evaluate(() => sessionStorage.getItem('cleared')), '1')
+})
+
+test('a user the server gives no id cannot be told from another: the page goes to sign-in at once', { skip }, async (t) => {
+  const { page, server } = await open(t, '/items', 'ghost')
+  await page.click('#open')
+  await page.fill('#text', 'typed')
+  // The browser asks for the changed form, as it did before; leaving is accepted here.
+  page.removeAllListeners('dialog')
+  page.on('dialog', dialog => dialog.accept())
+  server.token = null
+  await page.evaluate(() => { void window.poll() })
+  await page.waitForSelector('#login')
 })

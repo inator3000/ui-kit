@@ -7,6 +7,7 @@ import {
   handleAuthExpiry,
   isAuthFailure,
 } from '../dist/api.js'
+import { holdSessionForm, sessionEnded } from '../dist/v2/session/sessionEnded.js'
 
 const setWindow = (pathname, {
   search = '',
@@ -316,6 +317,30 @@ test('auth expiry resolves in non-browser environments', async () => {
   })
 
   assert.equal(clearCalls, 1)
+})
+
+test('auth expiry waits for a changed form only where it can ask who is back, and keeps preserveLocation', async () => {
+  const replacements = []
+  setWindow('/settings', { replace: location => replacements.push(location) })
+  Object.assign(globalThis.window, { addEventListener() {}, removeEventListener() {} })
+  globalThis.document = { visibilityState: 'visible', addEventListener() {}, removeEventListener() {} }
+  const release = holdSessionForm()
+  let clearCalls = 0
+  await handleAuthExpiry({ clearTokens: () => { clearCalls += 1 }, preserveLocation: false, whoIsBack: async () => 'same' })
+  assert.equal(sessionEnded.value.signInUrl, '/login')
+  assert.deepEqual([clearCalls, replacements], [0, []], 'the page is kept')
+  release()
+  for (let i = 0; i < 20 && sessionEnded.value; i += 1) await new Promise(resolve => setTimeout(resolve, 5))
+  assert.equal(sessionEnded.value, null)
+  assert.deepEqual(replacements, [], 'the same account is back')
+
+  // An application that calls it itself: at once, a form or not. Refused by the browser, so it can be tried again.
+  const again = holdSessionForm()
+  globalThis.window.location.replace = (location) => { replacements.push(location); throw new Error('refused') }
+  assert.throws(() => handleAuthExpiry({ clearTokens: () => { clearCalls += 1 }, preserveLocation: false }), /refused/)
+  assert.deepEqual([clearCalls, replacements], [1, ['/login']])
+  again()
+  delete globalThis.document
 })
 
 test('auth expiry shares one pending hard redirect away from the login route', async () => {

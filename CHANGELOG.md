@@ -40,8 +40,9 @@ and pickers say what went wrong, and an invitation survives registration.
   phone sheet, the `PhotoViewer`, the global search. A `Modal` with `dirty`
   asks "Discard changes?" first and keeps what was typed; one that is `busy`,
   or that has neither an × nor Escape, stays, and so does the page. Before,
-  Back left the page and the text was gone without a question. Of nested dialogs the top one closes. No history entry is added, so the next
-  Back and Forward go where they went before (docs/app-runtime.md).
+  Back left the page and the text was gone without a question. Of nested
+  dialogs the top one closes. No history entry is added, so the next Back and
+  Forward go where they went before (docs/app-runtime.md).
 - A session that ends while a changed form is open no longer sends the page to
   sign-in: the form says so and keeps the text, and the same Save works after
   a sign-in in another tab. As another account it does not, and the form says
@@ -61,6 +62,9 @@ and pickers say what went wrong, and an invitation survives registration.
 
 - Nothing to change. A test that goes Back with a dialog open and expects the
   page before it now finds the dialog closed instead.
+- Component tests in happy-dom or jsdom, since 3.7.0: these have no Web Locks,
+  so a sign-in takes about 0.1 s more there. Wait for its result, or stub
+  `navigator.locks` (docs/api-client.md).
 - An application's own `onBeforeRouteLeave` still runs before the dialog is
   asked: let it through when only a dialog is open, or use `useDiscardGuard`
   with `route: true`, which does.

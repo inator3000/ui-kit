@@ -146,6 +146,9 @@ waiting it leaves its opaque revision there for the next one to read and remove
 mutation there starts about 0.1 s later, the time the claims need to reach the
 other tabs. A tab closed or reloaded in its turn gives it up at once; after a
 crash the others wait up to 10 s. Without usable storage tabs do not take turns.
+happy-dom and jsdom have no Web Locks either, so a sign-in in a component test
+takes about 0.1 s more: wait for its result, or give `navigator.locks` a stub
+that runs the work it is given.
 
 Manual logout requests server-cookie revocation and immediately clears local
 state. Start the request first (revoke-all may need the bearer), then clear the
