@@ -1,7 +1,7 @@
 import http from 'node:http'
 import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openContext } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openContext, until } from './support/browser.mjs'
 
 // On plain http (an installation on a LAN) a browser offers no Web Locks,
 // and a server that rotates its refresh cookie strictly ends the session when
@@ -61,6 +61,8 @@ async function serve(t, { delay = () => 40, contextOptions } = {}) {
 const refresh = page => page.evaluate(() => window.api.refreshTokens())
 const signedIn = page => page.evaluate(() => window.api.restoreSession().then(() => Boolean(window.api.getAccessToken())))
 const claims = page => page.evaluate(() => Object.keys(localStorage))
+// What another tab removed is gone here a moment later: each tab is a process of its own.
+const claimsLeft = page => until(page, () => Object.keys(localStorage), [])
 const started = async (state, count) => {
   const deadline = Date.now() + 10_000
   while (state.refreshes.length < count && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 10))
@@ -77,7 +79,7 @@ test('tabs on plain http that refresh together all stay signed in', { skip }, as
   assert.equal(state.ended, false)
   // Each sent the cookie the one before it was given.
   assert.deepEqual(state.refreshes.map(one => one.token), state.refreshes.map((_, index) => index + 1))
-  assert.deepEqual(await claims(tabs[0]), [])
+  assert.deepEqual(await claimsLeft(tabs[0]), [])
 })
 
 test('a tab that waited knows the session was renewed however late the broadcast comes', { skip }, async (t) => {
@@ -94,7 +96,7 @@ test('a tab that waited knows the session was renewed however late the broadcast
   assert.deepEqual(await Promise.all(slow), [true, true, true])
   assert.equal(state.ended, false)
   assert.equal(state.refreshes.length, 3)
-  assert.deepEqual(await claims(tabs[0]), [])
+  assert.deepEqual(await claimsLeft(tabs[0]), [])
 })
 
 test('a tab taken for gone while it waited queues anew behind the others', { skip }, async (t) => {
@@ -162,7 +164,7 @@ test('a tab closed or reloaded in its turn holds nobody up', { skip }, async (t)
   await started(state, 1)
   assert.equal((await claims(second)).length, 1)
   await first.goto('about:blank')
-  assert.deepEqual(await claims(second), [])
+  assert.deepEqual(await claimsLeft(second), [])
 })
 
 test('a tab that crashed in its turn is given up after its lease', { skip }, async (t) => {
@@ -180,7 +182,7 @@ test('a tab that crashed in its turn is given up after its lease', { skip }, asy
   const waited = Date.now() - from
   assert.equal(state.refreshes.length, 2)
   assert.ok(waited > 5_000 && waited < 15_000, `waited ${waited} ms`)
-  assert.deepEqual(await claims(second), [])
+  assert.deepEqual(await claimsLeft(second), [])
 
   // One left from yesterday costs a moment.
   await second.evaluate(name => localStorage.setItem(name, JSON.stringify({ ticket: 7, held: true, at: Date.now() - 86_400_000 })), key)
