@@ -123,11 +123,15 @@ test('with an observer the button is kept for the keyboard: quiet until focused,
 test('manual: nothing loads by itself, the button shows and says which list it is', async () => {
   // An observer that reports the row in view at once, as for a short list.
   savedObserver = globalThis.IntersectionObserver
+  const watching = new Set()
   class InView {
     constructor(report) { this.report = report }
-    observe(target) { this.report([{ isIntersecting: true, target }], this) }
+    observe(target) {
+      watching.add(this)
+      this.report([{ isIntersecting: true, target }], this)
+    }
     unobserve() {}
-    disconnect() {}
+    disconnect() { watching.delete(this) }
   }
   globalThis.IntersectionObserver = InView
   window.IntersectionObserver = InView
@@ -161,5 +165,6 @@ test('manual: nothing loads by itself, the button shows and says which list it i
   state.loading = false
   await settle()
   assert.equal(state.appends, 2, 'and with it again it stops asking')
+  assert.equal(watching.size, 0, 'on a scroll too: nothing watches the row')
   assert.equal(more.classList.contains('ik-auto-load__button--quiet'), false)
 })
