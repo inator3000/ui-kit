@@ -21,6 +21,14 @@ import DiscardGuardSource from '../examples/DiscardGuardExample.vue?raw'
     inside it is no way out: its <code>cancel</code> bubbles up to the dialog, and only the
     dialog's own <code>cancel</code> (Escape) counts.
   </p>
+  <p>
+    The browser's Back, and Android's back gesture, go the same way: they close the top
+    dialog (a <code>Modal</code>, a question, a sheet, the <code>PhotoViewer</code>), a
+    changed form after its question, and the page stays. Nothing to set up under the
+    application's router, and no history entry is added. A dialog the address opened
+    (<code>?edit=1</code>, pushed) goes with its entry. <code>router.back()</code> from the
+    application's own code is not stopped.
+  </p>
   <pre class="ex__code"><code>import { Modal, ModalFooter, ConfirmDialog, ConfirmHost, useConfirmAction, useDiscardGuard } from '@inator3000/ui-kit/v2'</code></pre>
 
   <h2>Parts</h2>

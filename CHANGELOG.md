@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Changed
+
+- The browser's Back, and Android's back gesture, close the open dialog and
+  leave the page where it is: a `Modal`, a `ConfirmDialog` (its Cancel), a
+  phone sheet, the `PhotoViewer`, the global search. A `Modal` with `dirty`
+  asks "Discard changes?" first and keeps what was typed; one that is `busy`
+  stays. Before, Back left the page and the text was gone without a question.
+  Of nested dialogs the top one closes. No history entry is added, so the next
+  Back and Forward go where they went before (docs/app-runtime.md).
+
+### Fixed
+
+- `installInatorRouterLifecycle`: a refused navigation ("Keep editing") no
+  longer leaves the other page's title in the tab.
+
 ## 3.7.1 — 2026-12-22
 
 A patch release: the keyboard keeps its place in the admin's users list.

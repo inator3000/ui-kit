@@ -1,7 +1,9 @@
-import { onBeforeUnmount, onMounted, ref, shallowReactive, shallowReadonly, watch, type Ref } from 'vue'
+import { inject, onBeforeUnmount, onMounted, ref, shallowReactive, shallowReadonly, watch, type Ref } from 'vue'
+import { routerKey, type Router } from 'vue-router'
 import { rememberFocus, restoreFocus } from './focusReturn'
 import { focusQuietly, lastInputModality, returnsQuietly, type InputModality } from '../modality'
 import { submittedByShortcut } from '../submitShortcut'
+import { useDialogBack, type DialogBackEntry } from '../shell/dialogBack'
 
 /** How long the panel's enter and leave transitions run (Modal.vue, ConfirmDialog.vue). */
 export const DIALOG_TRANSITION_MS = 220
@@ -92,6 +94,13 @@ export type DialogOptions = {
    */
   returnFocus?: () => boolean
   /**
+   * The browser's Back while the dialog is the top one: `dismiss`, as for
+   * Escape, and the page stays (`shell/dialogBack`). A dialog that can lose
+   * something says when (`guarded`) and asks (`confirm`); `dismiss` replaces
+   * the way out. `false`: the router's own business (a modal route).
+   */
+  back?: false | Partial<Pick<DialogBackEntry, 'dismiss' | 'guarded' | 'confirm'>>
+  /**
    * The panel that scales in: it grows from the point of the pointer press
    * that opened it (the button, a row), as the root's naive modals did, when
    * that press was within the last second; from its centre otherwise.
@@ -163,6 +172,24 @@ export function useDialog(options: DialogOptions) {
     typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : DIALOG_TRANSITION_MS
   )
 
+  // Under the application's router, if it has one; none is no warning.
+  const watchBack = useDialogBack(options.back === false ? undefined : inject(routerKey, undefined) as Router | undefined)
+  let stopBack: (() => void) | null = null
+  function followBack() {
+    if (options.back === false) return
+    stopBack?.()
+    stopBack = watchBack({
+      isOpen: () => options.show() && Boolean(options.dialog.value?.isConnected),
+      dismiss: options.back?.dismiss ?? (() => options.dismiss()),
+      guarded: options.back?.guarded ?? (() => false),
+      confirm: options.back?.confirm ?? (() => Promise.resolve(true)),
+    })
+  }
+  function unfollowBack() {
+    stopBack?.()
+    stopBack = null
+  }
+
   // Where focus was as it opened (the row's ⋮), to come back to or near (`focusReturn`).
   let opener: ReturnType<typeof rememberFocus> = null
   // What opened it, a pointer or the keyboard: the focus goes back as it came.
@@ -178,6 +205,7 @@ export function useDialog(options: DialogOptions) {
       element.showModal()
     }
     noteShown(element)
+    followBack()
     options.shown?.()
     const panel = options.panel?.value
     if (panel) panel.style.transformOrigin = originFor(panel, element)
@@ -197,6 +225,7 @@ export function useDialog(options: DialogOptions) {
     const element = options.dialog.value
     clearTimeout(enterTimer)
     open.value = false
+    unfollowBack()
     // Not open (mounted closed, or closed by the browser already): nothing leaves.
     if (!element?.open) return
     clearTimeout(leaveTimer)
@@ -238,6 +267,7 @@ export function useDialog(options: DialogOptions) {
     const element = options.dialog.value
     if (element?.open) element.close()
     noteClosed(element)
+    unfollowBack()
   })
 
   /** Escape: the browser's `cancel`; prevented, the owner decides. Only the

@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, toValue, type MaybeRefOrGetter } from 'vue'
 import { onBeforeRouteLeave, onBeforeRouteUpdate, useRoute, useRouter, type RouteLocationNormalizedLoaded, type Router } from 'vue-router'
 import { confirmAction } from '../confirm'
+import { backIsForDialog } from '../shell/dialogBack'
 import { isModalRoute } from '../shell/modalRoute'
 
 /** The words of the "Discard changes?" question; each one has a default. */
@@ -76,21 +77,23 @@ export function useDiscardGuard(options: DiscardGuardOptions): DiscardGuard {
 
   if (options.route) {
     // A modal route (a SettingsDialog) opens over the page: nothing is left.
-    onBeforeRouteLeave(to => isModalRoute(to) || confirmDiscard())
-    onBeforeRouteUpdate((to, from) => to.path === from.path || confirmDiscard())
+    // Nor by the browser's Back with a dialog open: it closes the dialog.
+    const guardRouter = useRouter() as Router | undefined
+    onBeforeRouteLeave(to => isModalRoute(to) || backIsForDialog(guardRouter, to) || confirmDiscard())
+    onBeforeRouteUpdate((to, from) => to.path === from.path || backIsForDialog(guardRouter, to) || confirmDiscard())
     // With the dialog open the route is the dialog's, so the router runs no
     // leave guard of the page under it: a navigation from the dialog to
     // another page (a link in it) asks here. Back to this page (closing the
     // dialog) or to another screen of it leaves nothing. Inside
     // `PageRouterView`, `useRoute()` is this page's route.
-    const router = useRouter() as Router | undefined
+    const router = guardRouter
     const page = useRoute() as RouteLocationNormalizedLoaded | undefined
     let removeGuard: (() => void) | undefined
     onMounted(() => {
       // The page's path as the guard runs: a reused page (`/edit/a` → `/edit/b`)
       // is the same instance on another path.
       removeGuard = router?.beforeEach((to, from) => (
-        !isModalRoute(from) || isModalRoute(to) || to.path === page?.path || confirmDiscard()
+        !isModalRoute(from) || isModalRoute(to) || to.path === page?.path || backIsForDialog(router, to) || confirmDiscard()
       ))
     })
     onBeforeUnmount(() => removeGuard?.())

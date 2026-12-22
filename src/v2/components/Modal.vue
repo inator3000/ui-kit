@@ -93,8 +93,9 @@
 // everything fits, no line cuts the card (its pixel is kept, so nothing moves).
 // 22px inset throughout (18 on the sheet, 16 under 640px); the title 18px
 // from the top. Escape, the ×, a click outside, a swipe and `requestClose`
-// (the Cancel button) all go the same way: never while `busy`, and with
-// `dirty` only once "Discard changes?" is answered. A file input's picker
+// (the Cancel button) and the browser's Back all go the same way: never while
+// `busy`, and with `dirty` only once "Discard changes?" is answered. Back
+// closes the dialog and leaves the page where it is (`shell/dialogBack`). A file input's picker
 // dismissed inside it (its `cancel` bubbles to the dialog) is not an
 // Escape: the form stays. Focus goes to the first
 // control of the body (not the footer: a Delete must not take it); the
@@ -253,6 +254,17 @@ const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogCli
   panel,
   show: () => props.show,
   dismiss: () => { void requestClose() },
+  // The browser's Back, and Android's back gesture: as Escape, or as the ×
+  // for a dialog Escape does not close. One with neither stays, and the page
+  // with it. `dirty` asks.
+  back: {
+    dismiss: () => { if (props.closeOnEsc || props.closable) void requestClose() },
+    guarded: () => props.dirty || props.busy || !(props.closeOnEsc || props.closable),
+    confirm: async () => {
+      if (props.busy || !(props.closeOnEsc || props.closable)) return false
+      return !props.dirty || (await ask() && !props.busy)
+    },
+  },
   // Shown again after the browser closed it. With the question still up, it
   // goes back on top (showing the form again put it under the form) and
   // nothing else: the Escape was for the question. Otherwise focus returns

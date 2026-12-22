@@ -95,6 +95,30 @@ milliseconds). An application that has no lifecycle calls
 It expects vue-router's history (`createWebHistory`), whose entries carry
 their position; under a memory history it does nothing.
 
+## Back with a dialog open
+
+Every kit dialog under the application's router takes the browser's Back:
+`Modal`, `ConfirmDialog`, the sheets of a phone, `PhotoViewer`, the global
+search. Nothing to set up. The router refuses the navigation and puts the
+history back, and the dialog does what it does on Escape: a clean one closes,
+one with `dirty` asks "Discard changes?", one that is `busy` stays.
+
+- Of dialogs opened over each other, the top one answers.
+- A dialog adds no history entry, so none is left over. On the application's
+  first page there is therefore no navigation to refuse: Back leaves the
+  application, after the browser's "Leave site?" for a changed form. Chrome
+  on Android sends its back gesture to the dialog itself, there too.
+- A query the page pushes while a dialog is open (a step) is Back's as usual.
+- A dialog the address opened (`router.push({ query: { edit: '1' } })`)
+  goes with its entry.
+- `router.back()` and `router.go()` called by the application are not stopped.
+  `history.back()` is taken for the browser's button: use the router's.
+- A page's own `useDiscardGuard({ route: true })` does not ask when Back
+  closes a dialog over it. An `onBeforeRouteLeave` of the application's still
+  runs first.
+- `SettingsDialog` and other modal routes are pages of the history already:
+  Back works as before.
+
 ## Counts
 
 `formatCount(value, { empty, locale })` prints a count grouped for the reader's

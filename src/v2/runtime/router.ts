@@ -88,9 +88,10 @@ export function installInatorRouterLifecycle({
     return true
   })
 
-  const removeAfter = router.afterEach((to) => {
+  const removeAfter = router.afterEach((to, _from, failure) => {
     navigation.target = null
-    if (!titleDocument) return
+    // Refused ("Keep editing", a Back that closed a dialog): the page and its title stay.
+    if (!titleDocument || failure) return
     const title = pageTitle(to)
     titleDocument.title = title ? `${title} - ${appTitle}` : appTitle
   })

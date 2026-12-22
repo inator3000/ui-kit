@@ -527,6 +527,8 @@ const { open: entered, onClose, onPointerdown, onClick } = useDialog({
   panel,
   show: () => show.value,
   dismiss: close,
+  // A route of its own: Back is the router's.
+  back: false,
   closedByBrowser() {
     const action = requested ?? backOrClose
     requested = null
