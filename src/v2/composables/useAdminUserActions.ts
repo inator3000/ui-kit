@@ -1,7 +1,8 @@
-import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { nextTick, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { ActionMenuOption } from '../components/actionMenu'
 import type { AdminUserRoutes, KitAdminUser, KitPasswordReset } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
+import { lastInputModality, returnFocus, returnsQuietly } from '../modality'
 import { useConfirmAction } from '../confirm'
 import { useToast } from '../toast'
 import type { SettingsRowReasons, SettingsUserFlags } from '../settings/types'
@@ -61,16 +62,28 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
   const reset = ref<AdminPasswordReveal | null>(null)
   const resetFor = ref<KitAdminUser | null>(null)
 
-  // The row's ⋮ is off while the code is made and lets go of the focus, so the
-  // dialog showing the code opens over nothing and cannot give it back: closed,
-  // it goes to the ⋮ it was asked from, unless something else has it by then.
-  let askedFrom: HTMLElement | null = null
+  // The row's ⋮ is off while its request is out, and lets go of the focus. Once
+  // the request is answered the ⋮ has it again, or once the dialog showing a
+  // reset's code is closed: that one opened over nothing and has nowhere to
+  // give it back to. Unless something else has the focus by then.
+  let afterReset: (() => void) | null = null
   watch(reset, (shown) => {
-    if (shown || !askedFrom) return
-    const active = document.activeElement
-    if ((!active || active === document.body) && askedFrom.isConnected) askedFrom.focus()
-    askedFrom = null
+    if (shown) return
+    afterReset?.()
+    afterReset = null
   }, { flush: 'post' })
+
+  /** What gives the focus back to what has it now (the ⋮ just chosen from), ringed or not as `returnsQuietly` has it. */
+  function focusReturner(): () => void {
+    const from = document.activeElement
+    if (!(from instanceof HTMLElement) || from === document.body) return () => {}
+    const quiet = returnsQuietly(lastInputModality(), from)
+    return () => {
+      const active = document.activeElement
+      if ((active && active !== document.body) || !from.isConnected) return
+      returnFocus(from, quiet && lastInputModality() !== 'keyboard')
+    }
+  }
 
   function isSelf(user: Pick<KitAdminUser, 'id'>): boolean {
     const id = toValue(options.currentUserId)
@@ -133,6 +146,18 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
   }
 
   async function act(key: string | number, user: KitAdminUser) {
+    const giveBack = focusReturner()
+    await perform(key, user)
+    if (key === 'reset' && (reset.value || resetFor.value)) {
+      afterReset = giveBack
+      return
+    }
+    // The ⋮ is on again with the next render.
+    await nextTick()
+    giveBack()
+  }
+
+  async function perform(key: string | number, user: KitAdminUser) {
     const routes = toValue(options.routes)
     // Off on your own row (the menu says why); an app's own list that asks anyway is told the same.
     if (isSelf(user) && (key === 'disable' || key === 'enable' || key === 'delete')) {
@@ -160,8 +185,6 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
         toast.error(OWN_PASSWORD_RESET_REASON)
         return
       }
-      const from = document.activeElement
-      askedFrom = from instanceof HTMLElement && from !== document.body ? from : null
       if (toValue(options.offerTokenRevocation)) resetFor.value = user
       else await makeReset(user)
     } else if (key === 'disable') {

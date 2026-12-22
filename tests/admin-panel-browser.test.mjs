@@ -1,6 +1,6 @@
 import assert from './support/assert.mjs'
 import test, { after } from 'node:test'
-import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
+import { browserUnavailable as skip, closeBrowser, openPage, settled } from './support/browser.mjs'
 
 // Settings → Admin on a phone and a desktop: every account row keeps its
 // chips and its ⋮ inside the card, a long name gives way (ellipsis) instead
@@ -48,19 +48,76 @@ for (const width of [390, 1280]) {
   })
 }
 
-test('a reset code closed has the focus back on the ⋮ it was asked from', { skip }, async () => {
+// The row's ⋮ is off while its request is out, and the browser takes the focus off it.
+async function openRowMenu(row, panel = {}) {
   const page = await openPage('../fixtures/admin-panel-page.mjs', { viewport: { width: 1280, height: 900 } })
-  const more = page.locator('[data-admin-user="sam"] .ik-action-menu__trigger')
+  await page.evaluate(options => Object.assign(window.adminPanel, options), panel)
+  const more = page.locator(`[data-admin-user="${row}"] .ik-action-menu__trigger`)
   await more.focus()
   await page.keyboard.press('Enter')
-  await page.getByRole('menuitem', { name: 'Reset password' }).press('Enter')
+  return { page, more, choose: name => page.getByRole('menuitem', { name }).press('Enter') }
+}
+const LONG_NAME = 'a-rather-long-username-that-will-not-fit-a-phone'
+const focused = more => more.evaluate(button => document.activeElement === button)
+
+for (const askTokens of [false, true]) {
+  test(`a reset code closed has the focus back on the ⋮ it was asked from${askTokens ? ', the API tokens asked about first' : ''}`, { skip }, async () => {
+    const { page, more, choose } = await openRowMenu('sam', { askTokens })
+    await choose('Reset password')
+    if (askTokens) await page.getByRole('button', { name: 'Create' }).press('Enter')
+    await page.waitForSelector('dialog[open] [data-reset-code]')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('[data-reset-code]', { state: 'detached' })
+    await settled(page, 60)
+    const back = await focused(more)
+    await page.close()
+    assert.equal(back, true)
+  })
+}
+
+for (const [what, row, action, panel] of [
+  ['an account made an admin', 'sam', 'Make admin', {}],
+  ['an account enabled', LONG_NAME, /^Enable/, {}],
+  ['a reset refused', 'sam', 'Reset password', { refuse: true }],
+]) {
+  test(`${what} has the focus back on the row's ⋮`, { skip }, async () => {
+    const { page, more, choose } = await openRowMenu(row, panel)
+    await choose(action)
+    await page.waitForSelector(`[data-admin-user="${row}"] .ik-action-menu__trigger:disabled`)
+    await page.waitForSelector(`[data-admin-user="${row}"] .ik-action-menu__trigger:enabled`)
+    await settled(page, 60)
+    const back = await focused(more)
+    await page.close()
+    assert.equal(back, true)
+  })
+}
+
+test('focus moved elsewhere while a row is busy, or as a reset code closes, stays there', { skip }, async () => {
+  const { page, more, choose } = await openRowMenu('sam')
+  const other = page.locator('[data-admin-user="jordan"] .ik-action-menu__trigger')
+  await choose('Make admin')
+  await page.waitForSelector('[data-admin-user="sam"] .ik-action-menu__trigger:disabled')
+  await other.focus()
+  await page.waitForSelector('[data-admin-user="sam"] .ik-action-menu__trigger:enabled')
+  await settled(page, 60)
+  const whileBusy = await focused(other)
+
+  await more.focus()
+  await page.keyboard.press('Enter')
+  await choose('Reset password')
   await page.waitForSelector('dialog[open] [data-reset-code]')
+  // The application's own control takes the focus the moment the dialog is gone.
+  await other.evaluate((button) => {
+    new MutationObserver((_, observer) => {
+      if (document.querySelector('[data-reset-code]')) return
+      observer.disconnect()
+      button.focus()
+    }).observe(document.body, { childList: true, subtree: true })
+  })
   await page.keyboard.press('Escape')
   await page.waitForSelector('[data-reset-code]', { state: 'detached' })
-  const back = await more.evaluate(async (button) => {
-    await new Promise(resolve => setTimeout(resolve, 60))
-    return document.activeElement === button
-  })
+  await settled(page, 60)
+  const afterCode = await focused(other)
   await page.close()
-  assert.equal(back, true)
+  assert.deepEqual({ whileBusy, afterCode }, { whileBusy: true, afterCode: true })
 })
