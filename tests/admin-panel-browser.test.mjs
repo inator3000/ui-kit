@@ -47,3 +47,20 @@ for (const width of [390, 1280]) {
     assert.equal(layout.maskedClipped, false, 'the masked code stands whole')
   })
 }
+
+test('a reset code closed has the focus back on the ⋮ it was asked from', { skip }, async () => {
+  const page = await openPage('../fixtures/admin-panel-page.mjs', { viewport: { width: 1280, height: 900 } })
+  const more = page.locator('[data-admin-user="sam"] .ik-action-menu__trigger')
+  await more.focus()
+  await page.keyboard.press('Enter')
+  await page.getByRole('menuitem', { name: 'Reset password' }).press('Enter')
+  await page.waitForSelector('dialog[open] [data-reset-code]')
+  await page.keyboard.press('Escape')
+  await page.waitForSelector('[data-reset-code]', { state: 'detached' })
+  const back = await more.evaluate(async (button) => {
+    await new Promise(resolve => setTimeout(resolve, 60))
+    return document.activeElement === button
+  })
+  await page.close()
+  assert.equal(back, true)
+})

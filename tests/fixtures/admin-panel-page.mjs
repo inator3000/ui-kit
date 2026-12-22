@@ -16,7 +16,8 @@ const routes = {
   setAdmin: async user => user,
   disable: async user => user,
   enable: async user => user,
-  passwordReset: async () => ({ code: 'reset', expires: '2099-01-01T00:00:00Z' }),
+  // Long enough for the browser to take the focus off the ⋮ that is off meanwhile.
+  passwordReset: () => new Promise(resolve => setTimeout(resolve, 80, { code: 'reset', expires: '2099-01-01T00:00:00Z' })),
   remove: async () => {},
 }
 const invites = [

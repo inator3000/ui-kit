@@ -1,4 +1,4 @@
-import { ref, toValue, type MaybeRefOrGetter } from 'vue'
+import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import type { ActionMenuOption } from '../components/actionMenu'
 import type { AdminUserRoutes, KitAdminUser, KitPasswordReset } from '../credentials/admin'
 import { requestFailureMessage } from '../api/errors'
@@ -60,6 +60,17 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
   const busy = ref<string | null>(null)
   const reset = ref<AdminPasswordReveal | null>(null)
   const resetFor = ref<KitAdminUser | null>(null)
+
+  // The row's ⋮ is off while the code is made and lets go of the focus, so the
+  // dialog showing the code opens over nothing and cannot give it back: closed,
+  // it goes to the ⋮ it was asked from, unless something else has it by then.
+  let askedFrom: HTMLElement | null = null
+  watch(reset, (shown) => {
+    if (shown || !askedFrom) return
+    const active = document.activeElement
+    if ((!active || active === document.body) && askedFrom.isConnected) askedFrom.focus()
+    askedFrom = null
+  }, { flush: 'post' })
 
   function isSelf(user: Pick<KitAdminUser, 'id'>): boolean {
     const id = toValue(options.currentUserId)
@@ -149,6 +160,8 @@ export function useAdminUserActions(options: AdminUserActionsOptions) {
         toast.error(OWN_PASSWORD_RESET_REASON)
         return
       }
+      const from = document.activeElement
+      askedFrom = from instanceof HTMLElement && from !== document.body ? from : null
       if (toValue(options.offerTokenRevocation)) resetFor.value = user
       else await makeReset(user)
     } else if (key === 'disable') {
