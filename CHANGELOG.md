@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 3.8.0 — 2026-12-22
+
+A minor release: Back closes the open dialog and keeps a changed form, forms
+and pickers say what went wrong, and an invitation survives registration.
+
 ### Added
 
 - `useRecordSearch`: a search box over the server's records with the states
@@ -50,6 +55,14 @@
   `listbox`; "Nothing found" is announced.
 - `installInatorRouterLifecycle`: a refused navigation ("Keep editing") no
   longer leaves the other page's title in the tab.
+
+### Upgrading
+
+- Nothing to change. A test that goes Back with a dialog open and expects the
+  page before it now finds the dialog closed instead.
+- An application's own `onBeforeRouteLeave` still runs before the dialog is
+  asked: let it through when only a dialog is open, or use `useDiscardGuard`
+  with `route: true`, which does.
 
 ## 3.7.1 — 2026-12-22
 
