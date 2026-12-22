@@ -176,6 +176,16 @@ export async function openPage(entry, options = {}) {
   return page
 }
 
+/**
+ * A context of the full Chromium started with `launchArgs`, for a test that
+ * brings a server and several tabs of its own, and `entry` bundled as a script
+ * to serve them.
+ */
+export async function openContext(entry, launchArgs, options = {}) {
+  const [from, script] = await Promise.all([browserWith(launchArgs), bundle(entry)])
+  return { context: await from.newContext(options), script }
+}
+
 const distFiles = new URL('../../dist/', import.meta.url)
 const contentTypes = { css: 'text/css; charset=utf-8', woff2: 'font/woff2' }
 

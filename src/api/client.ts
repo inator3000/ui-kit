@@ -16,6 +16,7 @@ import {
   readSharedBrowserSessionMarker,
   writeSharedBrowserSessionMarker,
 } from './session-storage'
+import { tabTurnsAvailable, takeTabTurn } from './tab-turns'
 import {
   ApiError,
   absoluteOrigin,
@@ -200,6 +201,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         locks?: BrowserLockManager
       }).locks
     : undefined
+  // Plain http is no secure context and has no Web Locks: the tabs take turns
+  // through localStorage there.
+  const browserTabTurns = browserCrossTab && !browserLockManager && tabTurnsAvailable()
   const browserLockName = `${namespace}:inator-browser-session:${trustedOrigin ?? 'same-origin'}`
   const responseAuthenticationExchange = new WeakMap<object, {
     id: number
@@ -424,7 +428,9 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     const execute = () => (
       browserLockManager
         ? browserLockManager.request(browserLockName, run)
-        : run()
+        : browserTabTurns
+          ? takeTabTurn(browserLockName, run)
+          : run()
     )
     const result = cookieMutationTail.then(execute, execute)
     cookieMutationTail = result.then(() => undefined, () => undefined)

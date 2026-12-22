@@ -123,7 +123,9 @@ Cookie mode has the following invariants:
 - same-origin API and auth calls use `credentials: 'include'`;
 - normal refresh sends no JSON body and rotates the HttpOnly cookie;
 - login, registration, refresh, logout, and revoke-all cookie mutations are
-  serialized within a tab and, where Web Locks are available, across tabs;
+  serialized within a tab and across tabs: through Web Locks, or, on plain
+  http (no secure context, so no Web Locks), through short-lived claims in
+  `localStorage` (below);
 - logout immediately publishes an in-memory revision before its network
   request and invalidates older queued authentication responses in every open
   tab. Durability across a full reload comes from the server-side family revoke
@@ -135,6 +137,13 @@ Cookie mode has the following invariants:
 - cookie credentials are included only for the configured API origin.
   Absolute cross-origin API bases remain explicit and still depend on the
   backend's exact trusted-Origin/CORS policy.
+
+On plain http, as on a LAN, tabs take turns through `localStorage`: each writes
+a claim (`<namespace>:inator-browser-session:<origin>:turn:<id>`, a queue number
+and a time, nothing secret) and removes it when its turn is over. Every cookie
+mutation there starts about 0.1 s later, the time the claims need to reach the
+other tabs. A tab closed or reloaded in its turn gives it up at once; after a
+crash the others wait up to 10 s. Without usable storage tabs do not take turns.
 
 Manual logout requests server-cookie revocation and immediately clears local
 state. Start the request first (revoke-all may need the bearer), then clear the

@@ -43,7 +43,7 @@ export interface ApiBrowserSessionOptions {
   authenticationPaths?: readonly RequestPathMatcher[]
   /** Maps login/register/refresh output to the in-memory access token. */
   parseTokens?: (payload: unknown) => ApiAccessToken
-  /** Coordinate cookie mutations through Web Locks and state through BroadcastChannel. */
+  /** Coordinate cookie mutations through Web Locks (on plain http, which has none, through `localStorage`) and state through BroadcastChannel. */
   crossTab?: boolean
 }
 
