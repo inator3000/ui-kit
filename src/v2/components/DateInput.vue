@@ -10,6 +10,9 @@
       :max="max ?? LAST_FOUR_DIGIT_DAY"
       :disabled="disabled"
       :readonly="readonly"
+      :aria-labelledby="labelledBy"
+      :aria-describedby="describedBy"
+      :aria-invalid="invalid"
       @input="onInput"
       @change="onInput"
     >
@@ -54,11 +57,13 @@
 // mask only on focus here). With no `max` the input's own is the last day of
 // year 9999: Chrome takes a year of up to six digits otherwise, so a date
 // typed straight through ("20271111") stayed in the year instead of moving on
-// to the month; the kit's calendar keeps the bounds as given.
-import { nextTick, ref, useAttrs, useTemplateRef } from 'vue'
+// to the month; the kit's calendar keeps the bounds as given. In a `Field`
+// the caption names the input and the error describes it, as a `TextInput`.
+import { computed, inject, nextTick, ref, useAttrs, useTemplateRef } from 'vue'
 import { splitAttrs } from '../attrs'
 import { useAnchoredPopover } from '../composables/useAnchoredPopover'
 import DateCalendar from '../datetime/DateCalendar.vue'
+import { FIELD } from './field'
 import '../styles/control.css'
 
 defineOptions({ inheritAttrs: false })
@@ -89,6 +94,20 @@ withDefaults(defineProps<{
 const emit = defineEmits<{ 'update:modelValue': [value: string | null] }>()
 const { root: rootAttrs, input: inputAttrs } = splitAttrs(useAttrs())
 const input = useTemplateRef<HTMLInputElement>('input')
+
+// In a `Field`, the caption names the input (unless the application named
+// it), not the whole label with the button's name in it, and the error describes it.
+const field = inject(FIELD, null)
+const labelledBy = computed(() => {
+  const own = inputAttrs.value['aria-labelledby']
+  if (own !== undefined) return own as string
+  return inputAttrs.value['aria-label'] ? undefined : field?.captionId
+})
+const invalid = computed(() => (inputAttrs.value['aria-invalid'] as 'true' | 'false' | boolean | undefined) ?? (field?.errorId.value ? 'true' : undefined))
+const describedBy = computed(() => {
+  const ids = [inputAttrs.value['aria-describedby'], field?.errorId.value].filter(Boolean)
+  return ids.length ? ids.join(' ') : undefined
+})
 const root = useTemplateRef<HTMLElement>('root')
 const popover = useTemplateRef<HTMLElement>('popover')
 const calendar = useTemplateRef<InstanceType<typeof DateCalendar>>('calendar')

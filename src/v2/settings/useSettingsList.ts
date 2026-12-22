@@ -1,6 +1,12 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch, type Ref } from 'vue'
 import { useRowSelection } from './useRowSelection'
 
+/**
+ * What a screen reader says after a row that opens its details with Enter or
+ * a click: a plain table's row takes no `aria-expanded` (only a grid's does).
+ */
+export const rowDetailsNote = (open: boolean) => (open ? 'Details shown' : 'Press Enter for details')
+
 /** Whether the element is at least `min` wide (a column that only fits a wide list). */
 export function useWide(element: Readonly<Ref<HTMLElement | null>>, min: number) {
   const wide = ref(true)

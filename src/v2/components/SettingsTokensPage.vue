@@ -54,7 +54,7 @@
               :class="{ 'ik-settings-list-table__row--on': l.sel.picked.value.has(item.id), 'ik-settings-list-table__row--open': open === item.id }"
               :data-row-id="item.id"
               tabindex="0"
-              :aria-expanded="selecting ? undefined : open === item.id"
+              :aria-description="selecting ? undefined : rowDetailsNote(open === item.id)"
               :aria-controls="open === item.id ? detailId(item) : undefined"
               @mousedown="$event.shiftKey && $event.preventDefault()"
               @click="onRow($event, item)"
@@ -155,7 +155,7 @@ import { useConfirmAction } from '../confirm'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption, TokenWorkspaceOption } from '../credentials/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
-import { useSettingsList } from '../settings/useSettingsList'
+import { rowDetailsNote, useSettingsList } from '../settings/useSettingsList'
 import { ago, daysUntil, exact, fullDate, momentAndRelative, relative, shortDay } from '../settings/when'
 import { useToast } from '../toast'
 import ActionMenu from './ActionMenu.vue'

@@ -46,7 +46,7 @@
               :class="{ 'ik-settings-list-table__row--on': l.sel.picked.value.has(item.id), 'ik-settings-list-table__row--open': open === item.id }"
               :data-row-id="item.id"
               tabindex="0"
-              :aria-expanded="selecting ? undefined : open === item.id"
+              :aria-description="selecting ? undefined : rowDetailsNote(open === item.id)"
               :aria-controls="open === item.id ? detailId(item) : undefined"
               @mousedown="$event.shiftKey && $event.preventDefault()"
               @click="onRow($event, item)"
@@ -133,7 +133,7 @@ import { useMediaQuery } from '../composables/useMediaQuery'
 import type { AdminUserRoutes, KitAdminUser } from '../credentials/admin'
 import type { SettingsUserFlags } from '../settings/types'
 import { useSelectionMode } from '../settings/useSelectionMode'
-import { useSettingsList, useWide } from '../settings/useSettingsList'
+import { rowDetailsNote, useSettingsList, useWide } from '../settings/useSettingsList'
 import { ago, exact, fullDate } from '../settings/when'
 import { useToast } from '../toast'
 import ActionMenu from './ActionMenu.vue'
