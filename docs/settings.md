@@ -235,7 +235,10 @@ const reloadInviteSettings = async () => { inviteSettings.value = await kit.invi
   and paging) keeps the panel's row menu: `useAdminUserActions({ routes,
   currentUserId, canDelete, changed, removed })` gives `menu(user)` for a row's
   `ActionMenu` and `act(key, user)` for its `select` (the same questions, toasts
-  and refusals); its `reset` goes to `<PasswordResetRevealModal :reset
+  and refusals). `act` gives the focus back to the ⋮ it was called from once the
+  request is answered, or for a reset once the code's dialog is closed, unless
+  something else has it (3.7.1); a ⋮ that is off while `busy` names its row must
+  be on again when `busy` clears. Its `reset` goes to `<PasswordResetRevealModal :reset
   :base-url @close="actions.reset.value = null" />`, the panel's own reveal.
 - `offerTokenRevocation` (`AdminUsersPanel`, `SettingsUsersPage`, 3.7.0; off by
   default) asks before a reset code is made, with the switch the user's own

@@ -59,6 +59,8 @@ async function openRowMenu(row, panel = {}) {
 }
 const LONG_NAME = 'a-rather-long-username-that-will-not-fit-a-phone'
 const focused = more => more.evaluate(button => document.activeElement === button)
+// Focused, with the ring the keyboard leaves on it.
+const ringed = more => more.evaluate(button => document.activeElement === button && button.matches(':focus-visible'))
 
 for (const askTokens of [false, true]) {
   test(`a reset code closed has the focus back on the ⋮ it was asked from${askTokens ? ', the API tokens asked about first' : ''}`, { skip }, async () => {
@@ -69,7 +71,7 @@ for (const askTokens of [false, true]) {
     await page.keyboard.press('Escape')
     await page.waitForSelector('[data-reset-code]', { state: 'detached' })
     await settled(page, 60)
-    const back = await focused(more)
+    const back = await ringed(more)
     await page.close()
     assert.equal(back, true)
   })
@@ -86,7 +88,7 @@ for (const [what, row, action, panel] of [
     await page.waitForSelector(`[data-admin-user="${row}"] .ik-action-menu__trigger:disabled`)
     await page.waitForSelector(`[data-admin-user="${row}"] .ik-action-menu__trigger:enabled`)
     await settled(page, 60)
-    const back = await focused(more)
+    const back = await ringed(more)
     await page.close()
     assert.equal(back, true)
   })

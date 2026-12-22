@@ -53,7 +53,9 @@ const DISABLED_ACCOUNT_REASON = 'Enable the account first'
  * the server's words. A reset's code lands in `reset` for
  * `PasswordResetRevealModal` to show once (with `offerTokenRevocation`,
  * `PasswordResetAskModal` asks first); `busy` is the id of the account
- * a request is out for.
+ * a request is out for. The ⋮ `act` was called from gets the focus back
+ * once the request is answered or the code's dialog is closed, unless
+ * something else has it; it must be on again when `busy` clears.
  */
 export function useAdminUserActions(options: AdminUserActionsOptions) {
   const toast = useToast()

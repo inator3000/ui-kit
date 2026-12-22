@@ -7,7 +7,9 @@
 // which is off meanwhile. `window.adminPanel` turns the API tokens question
 // on (`askTokens`) and has the actions refused (`refuse`).
 import { createApp, h, reactive } from 'vue'
-import { AdminUsersPanel, InviteList } from '../../dist/v2.js'
+import { AdminUsersPanel, installInputModality, InviteList } from '../../dist/v2.js'
+
+installInputModality()
 
 const users = [
   { id: 'u1', username: 'jordan', created: '2026-11-01T00:00:00Z', last_seen: '2026-11-13T00:00:00Z', is_admin: true, disabled: false },
