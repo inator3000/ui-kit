@@ -25,10 +25,11 @@ and pickers say what went wrong, and an invitation survives registration.
   without one, is kept from sign-in to registration (`?next=`, this origin
   only), through a reload and a refused code, and opens right after the first
   sign-in. Both pages say that the visitor came with an invitation and that
-  the account takes a code of its own (`invitationText` for other words). The
-  workspace's code or link in the account's field is recognised by its looks
-  and the difference explained; the server is not asked. An application with
-  its own `#footer` on these pages keeps `next` in its links itself.
+  the account takes a code of its own, unless registration is open
+  (`invitationText` for other words). The workspace's code or link in the
+  account's field is recognised by its looks and the difference explained; the
+  server is not asked. An application with its own `#footer` on these pages
+  keeps `next` in its links itself.
 - `SessionEndedNotice`, for a full-page editor: the session ended, sign in in
   another tab, save again. Every `Modal` with `dirty` has it built in.
 
@@ -38,8 +39,8 @@ and pickers say what went wrong, and an invitation survives registration.
   leave the page where it is: a `Modal`, a `ConfirmDialog` (its Cancel), a
   phone sheet, the `PhotoViewer`, the global search. A `Modal` with `dirty`
   asks "Discard changes?" first and keeps what was typed; one that is `busy`,
-  or that has neither an × nor Escape, stays, and so does the page. Before, Back left the page and the text was gone without a question.
-  Of nested dialogs the top one closes. No history entry is added, so the next
+  or that has neither an × nor Escape, stays, and so does the page. Before,
+  Back left the page and the text was gone without a question. Of nested dialogs the top one closes. No history entry is added, so the next
   Back and Forward go where they went before (docs/app-runtime.md).
 - A session that ends while a changed form is open no longer sends the page to
   sign-in: the form says so and keeps the text, and the same Save works after

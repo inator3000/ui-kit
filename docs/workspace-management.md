@@ -41,7 +41,7 @@ active workspace (the workspace is in the path):
   `roleHints`, `linkFor`, `@created`): role, lifetime (1/7/30 days), note; the
   link (`workspaceInviteLink(code)`: `<origin>/join/<code>`) shown once with Copy.
   Someone without an account follows it too: `SignInPage` and `SignUpPage` keep
-  `?next=/join/<code>`, say that the account takes a code of its own, and open
+  `?next=/join/<code>`, say that the account takes a code of its own (unless registration is open), and open
   the invitation after the first sign-in. The account's code and the
   workspace's stay two codes.
 - `SettingsMemberInvitesPage` (`routes`, `workspaceId`, `workspaceName`,

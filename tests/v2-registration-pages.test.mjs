@@ -261,3 +261,32 @@ test('open registration asks for no code, and closed says only that', async () =
   await mountPage(SignUpPage, `/register?next=${NEXT}`, { register: async () => true, registration: async () => ({ mode: 'closed', invite_code_prefix: 'WI' }) })
   assert.equal(invitation(), null)
 })
+
+test('sign-in offers an account only where one can be made, and leaves the word to an address the server refuses', async () => {
+  const at = `/login?next=${NEXT}`
+  const login = async () => true
+  const offers = () => /account/.test(invitation() ?? '')
+  await mountPage(SignInPage, at, { login, registerPath: '/register' })
+  assert.equal(offers(), true)
+  mounted.unmount()
+  await mountPage(SignInPage, at, { login })
+  assert.ok(invitation(), 'named all the same')
+  assert.equal(offers(), false, 'no registration here')
+  mounted.unmount()
+  await mountPage(SignInPage, at, {
+    login,
+    registerPath: '/register',
+    sso: { options: async () => ({ password_login: false, providers: [{ id: 'sso', name: 'SSO', start_url: '/api/auth/sso/start' }] }) },
+  })
+  assert.ok(invitation())
+  assert.equal(offers(), false, 'password sign-in is off, and registering with it')
+  mounted.unmount()
+
+  const body = { detail: { code: 'origin_not_allowed', message: 'No', params: { expected_origin: 'https://family.example', source: 'configured' } } }
+  await mountPage(SignInPage, at, { login: async () => { throw new ApiError(new Response(JSON.stringify(body), { status: 403 }), 'No', body, 'POST') }, registerPath: '/register' })
+  await type(field('Username'), 'aunt')
+  await type(field('Password'), 'a-long-password')
+  await submit()
+  assert.ok(document.querySelector('[data-ik-origin-refusal]'))
+  assert.equal(invitation(), null)
+})
