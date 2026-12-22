@@ -3,12 +3,12 @@
 // text changes (a 40ms wait, `loading` meanwhile). For
 // v2-autocomplete-browser.test.mjs. `window.state`: the text, what was told
 // (`searches`, `selects`), the form's submits, `modal` (the same field in a
-// v2 Modal instead of the page).
+// v2 Modal instead of the page), `held` (the answer waits for `answer()`).
 import { createApp, h, reactive } from 'vue'
 import { AutoComplete, Field, Modal } from '../../dist/v2.js'
 
 const merchants = ['Silpo', 'Sil Market', 'ATB', 'Novus', 'Auchan']
-const state = reactive({ text: '', options: [], loading: false, searches: [], selects: [], submits: 0, modal: false })
+const state = reactive({ text: '', options: [], loading: false, searches: [], selects: [], submits: 0, modal: false, held: false })
 window.state = state
 let timer
 function search(text) {
@@ -16,10 +16,12 @@ function search(text) {
   clearTimeout(timer)
   if (!text) { state.options = []; state.loading = false; return }
   state.loading = true
-  timer = setTimeout(() => {
+  const found = () => {
     state.options = merchants.filter(name => name.toLowerCase().includes(text.toLowerCase())).map(name => ({ label: name, value: name }))
     state.loading = false
-  }, 40)
+  }
+  if (state.held) window.answer = found
+  else timer = setTimeout(found, 40)
 }
 const field = () => h(Field, { label: 'Merchant' }, () => h(AutoComplete, {
   id: 'merchant',

@@ -105,10 +105,13 @@ test('in a v2 Modal: the list opens over it and takes a press; Escape shuts the 
 test('loading: aria-busy and a turning mark; clearable: an × back to empty', { skip }, async () => {
   const page = await openPage('../fixtures/v2-autocomplete-page.mjs')
   const input = page.getByRole('combobox', { name: 'Merchant' })
+  // The search is out until the test answers it, however slow the machine.
+  await page.evaluate(() => { window.state.held = true })
   await input.click()
   await page.keyboard.type('n')
   assert.equal(await input.getAttribute('aria-busy'), 'true')
   assert.equal(await page.locator('.ik-autocomplete__busy').count(), 1)
+  await page.evaluate(() => window.answer())
   await settle(page)
   assert.equal(await input.getAttribute('aria-busy'), null)
   await page.getByRole('button', { name: 'Clear' }).click()
