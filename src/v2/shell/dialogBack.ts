@@ -33,6 +33,8 @@ export interface DialogBackEntry {
   guarded: () => boolean
   /** Asks, and resolves whether it may go; closes nothing. */
   confirm: () => Promise<boolean>
+  /** Closes with no question: it was answered, or there is nothing to lose. */
+  close: () => void
 }
 
 interface OpenDialog extends DialogBackEntry {
@@ -178,6 +180,7 @@ function install(router: Router): BackState | undefined {
     if (failure) return
     const before = state.position
     state.position = positionOf(router)
+    if (popped) closeLeft(state)
     const moved = state.position !== before && state.position !== null && before !== null
     if (!moved || to.path !== from.path) return
     state.entered = performance.now()
@@ -192,19 +195,21 @@ function install(router: Router): BackState | undefined {
   return state
 }
 
+/** The dialogs whose entry the Back left close with it, those the application did not close itself. */
+function closeLeft(state: BackState) {
+  const left = state.open.filter(dialog => dialog.byEntry && dialog.position !== null
+    && state.position !== null && dialog.position > state.position)
+  if (left.length) void nextTick(() => left.forEach((dialog) => { if (dialog.isOpen()) dialog.close() }))
+}
+
 async function close(state: BackState, dialog: OpenDialog, delta: number) {
   if (!dialog.isOpen()) return
   if (!dialog.byEntry) {
     dialog.dismiss()
     return
   }
-  if (!await dialog.confirm() || !dialog.isOpen()) return
-  // Its entry goes, and the dialog with it; one that stays all the same is closed.
-  const remove = state.router.afterEach(() => {
-    remove()
-    void nextTick(() => { if (dialog.isOpen()) dialog.dismiss() })
-  })
-  state.router.go(delta)
+  // Its entry goes, and the dialog with it.
+  if (await dialog.confirm() && dialog.isOpen()) state.router.go(delta)
 }
 
 /** Whether the Back now being asked about is an open dialog's: a page's own guard has nothing to ask then. */

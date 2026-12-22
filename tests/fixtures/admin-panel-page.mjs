@@ -5,7 +5,9 @@
 // (`THING-••••-••••-K7Q2`). The list answers at once, a row's action after
 // 80 ms: long enough for the browser to take the focus off the row's ⋮,
 // which is off meanwhile. `window.adminPanel` turns the API tokens question
-// on (`askTokens`) and has the actions refused (`refuse`).
+// on (`askTokens`), has the actions refused (`refuse`) and holds their
+// answers (`hold`) until `window.answerHeld()`, for a test that looks at the
+// row meanwhile: 80 ms go by unseen on a loaded machine.
 import { createApp, h, reactive } from 'vue'
 import { AdminUsersPanel, installInputModality, InviteList } from '../../dist/v2.js'
 
@@ -16,9 +18,13 @@ const users = [
   { id: 'u2', username: 'a-rather-long-username-that-will-not-fit-a-phone', created: '2026-11-02T00:00:00Z', last_seen: null, is_admin: true, disabled: true },
   { id: 'u3', username: 'sam', created: '2026-11-03T00:00:00Z', last_seen: '2026-11-12T00:00:00Z', is_admin: false, disabled: false },
 ]
-const panel = window.adminPanel = reactive({ askTokens: false, refuse: false })
+const panel = window.adminPanel = reactive({ askTokens: false, refuse: false, hold: false })
+const held = []
+window.answerHeld = () => { held.splice(0).forEach(send => send()) }
 const answer = value => new Promise((resolve, reject) => {
-  setTimeout(() => (panel.refuse ? reject(new Error('refused')) : resolve(value)), 80)
+  const send = () => (panel.refuse ? reject(new Error('refused')) : resolve(value))
+  if (panel.hold) held.push(send)
+  else setTimeout(send, 80)
 })
 const routes = {
   users: async () => users.map(user => ({ ...user })),

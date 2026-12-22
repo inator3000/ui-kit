@@ -7,8 +7,8 @@
 - The browser's Back, and Android's back gesture, close the open dialog and
   leave the page where it is: a `Modal`, a `ConfirmDialog` (its Cancel), a
   phone sheet, the `PhotoViewer`, the global search. A `Modal` with `dirty`
-  asks "Discard changes?" first and keeps what was typed; one that is `busy`
-  stays. Before, Back left the page and the text was gone without a question.
+  asks "Discard changes?" first and keeps what was typed; one that is `busy`,
+  or that has neither an × nor Escape, stays, and so does the page. Before, Back left the page and the text was gone without a question.
   Of nested dialogs the top one closes. No history entry is added, so the next
   Back and Forward go where they went before (docs/app-runtime.md).
 

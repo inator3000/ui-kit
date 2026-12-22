@@ -175,6 +175,30 @@ test('a dialog at an address of its own goes with its entry', { skip }, async (t
   await becomes(page, { route: '/list', path: '/list', position: 1, dialogs: [] })
 })
 
+test('a dialog that opens before its own entry is pushed asks too, once, and goes with the entry', { skip }, async (t) => {
+  const page = await openItem(t)
+  const two = { route: '/items/1?two=1', path: '/items/1?two=1', position: 3 }
+  const openBoth = async () => {
+    await page.click('#open-then-query')
+    await until(page, () => window.state.route, two.route)
+    await settled(page, 100)
+  }
+  await openBoth()
+  await page.fill('#text', 'typed')
+  await back(page)
+  await becomes(page, { ...two, dialogs: ['Edit item', 'Discard changes?'] })
+  await page.getByRole('button', { name: 'Keep editing' }).click()
+  await becomes(page, { ...two, dialogs: ['Edit item'] })
+  assert.equal(await page.inputValue('#text'), 'typed')
+  await back(page)
+  await page.getByRole('button', { name: 'Discard', exact: true }).click()
+  await becomes(page, { ...ITEM, dialogs: [] }, 'closed with its entry, not asked again')
+
+  await openBoth()
+  await back(page)
+  await becomes(page, { ...ITEM, dialogs: [] }, 'clean: closed with its entry')
+})
+
 test('while it saves, and with no way to close it, the dialog stays', { skip }, async (t) => {
   const page = await openItem(t)
   await page.click('#open')

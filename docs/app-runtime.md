@@ -101,7 +101,8 @@ Every kit dialog under the application's router takes the browser's Back:
 `Modal`, `ConfirmDialog`, the sheets of a phone, `PhotoViewer`, the global
 search. Nothing to set up. The router refuses the navigation and puts the
 history back, and the dialog does what it does on Escape: a clean one closes,
-one with `dirty` asks "Discard changes?", one that is `busy` stays.
+one with `dirty` asks "Discard changes?", one that is `busy` stays. One that
+cannot be closed (no × and no Escape) stays too, and so does the page.
 
 - Of dialogs opened over each other, the top one answers.
 - A dialog adds no history entry, so none is left over. On the application's

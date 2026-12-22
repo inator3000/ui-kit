@@ -99,7 +99,7 @@ export type DialogOptions = {
    * something says when (`guarded`) and asks (`confirm`); `dismiss` replaces
    * the way out. `false`: the router's own business (a modal route).
    */
-  back?: false | Partial<Pick<DialogBackEntry, 'dismiss' | 'guarded' | 'confirm'>>
+  back?: false | Partial<Pick<DialogBackEntry, 'dismiss' | 'guarded' | 'confirm' | 'close'>>
   /**
    * The panel that scales in: it grows from the point of the pointer press
    * that opened it (the button, a row), as the root's naive modals did, when
@@ -183,6 +183,7 @@ export function useDialog(options: DialogOptions) {
       dismiss: options.back?.dismiss ?? (() => options.dismiss()),
       guarded: options.back?.guarded ?? (() => false),
       confirm: options.back?.confirm ?? (() => Promise.resolve(true)),
+      close: options.back?.close ?? (() => options.dismiss()),
     })
   }
   function unfollowBack() {

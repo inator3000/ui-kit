@@ -83,9 +83,10 @@ for (const [what, row, action, panel] of [
   ['a reset refused', 'sam', 'Reset password', { refuse: true }],
 ]) {
   test(`${what} has the focus back on the row's ⋮`, { skip }, async () => {
-    const { page, more, choose } = await openRowMenu(row, panel)
+    const { page, more, choose } = await openRowMenu(row, { ...panel, hold: true })
     await choose(action)
     await page.waitForSelector(`[data-admin-user="${row}"] .ik-action-menu__trigger:disabled`)
+    await page.evaluate(() => window.answerHeld())
     await page.waitForSelector(`[data-admin-user="${row}"] .ik-action-menu__trigger:enabled`)
     await settled(page, 60)
     const back = await ringed(more)
@@ -95,11 +96,12 @@ for (const [what, row, action, panel] of [
 }
 
 test('focus moved elsewhere while a row is busy, or as a reset code closes, stays there', { skip }, async () => {
-  const { page, more, choose } = await openRowMenu('sam')
+  const { page, more, choose } = await openRowMenu('sam', { hold: true })
   const other = page.locator('[data-admin-user="jordan"] .ik-action-menu__trigger')
   await choose('Make admin')
   await page.waitForSelector('[data-admin-user="sam"] .ik-action-menu__trigger:disabled')
   await other.focus()
+  await page.evaluate(() => { window.adminPanel.hold = false; window.answerHeld() })
   await page.waitForSelector('[data-admin-user="sam"] .ik-action-menu__trigger:enabled')
   await settled(page, 60)
   const whileBusy = await focused(other)

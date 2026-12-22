@@ -264,6 +264,7 @@ const { open, onCancel: dialogCancel, onClose, onPointerdown, onClick: dialogCli
       if (props.busy || !(props.closeOnEsc || props.closable)) return false
       return !props.dirty || (await ask() && !props.busy)
     },
+    close: () => emit('update:show', false),
   },
   // Shown again after the browser closed it. With the question still up, it
   // goes back on top (showing the form again put it under the form) and

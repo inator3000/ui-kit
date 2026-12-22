@@ -41,6 +41,8 @@ const Item = defineComponent({
       h('h1', { id: 'item' }, 'Item'),
       h('button', { id: 'open', onClick: () => { form.value = true } }, 'Edit'),
       h('button', { id: 'open-query', onClick: () => { void router.push({ query: { ...route.query, edit: '1' } }) } }, 'Edit at an address'),
+      // The dialog first, its address once it has loaded: one press.
+      h('button', { id: 'open-then-query', onClick: () => { form.value = true; setTimeout(() => { void router.push({ query: { two: '1' } }) }, 300) } }, 'Edit, then its address'),
       h('button', { id: 'tab', onClick: () => { void router.push({ query: { tab: 'files' } }) } }, 'Files'),
       h('button', { id: 'delete', onClick: () => { asked.value = true } }, 'Delete'),
       h(ActionMenu, { id: 'menu', 'aria-label': 'Actions', options: [{ key: 'a', label: 'Copy' }] }),
