@@ -200,6 +200,13 @@ default cross-tab coordination can be disabled only for constrained runtimes
 with `browserSession: { crossTab: false }`. Legacy mode still requires and
 persists a complete access/refresh pair.
 
+While a changed form is open (a `Modal` with `dirty`, or a mounted
+`SessionEndedNotice` with `active`) the redirect waits: the form says that the
+session ended and links to sign-in in another tab, the failed request rejects
+with its 401, and the workspace and the page stay. Once another tab has signed
+in, the same Save works. Closing the form goes to sign-in, unless the session
+is back.
+
 `handleAuthExpiry` performs one hard redirect for concurrent expiry failures
 outside the login route. On the login route itself it clears credentials and
 resolves normally, allowing `/auth/me` or similar session probes to return

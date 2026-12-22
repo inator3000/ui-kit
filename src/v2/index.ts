@@ -136,6 +136,8 @@ export type {
   PhotoViewerConfirm,
   PhotoViewerItem,
 } from './photos/types'
+export { refusedFilesMessage } from './photos/refused'
+export type { RefusedFile } from './photos/refused'
 export { PHOTO_ACCEPT, matchesAccept, isOutsideFileDrag, trackInPageDrags } from './photos/files'
 export { PHOTO_ZOOM_MAX, usePhotoZoom } from './photos/photoZoom'
 export type { PhotoZoom } from './photos/photoZoom'
@@ -217,6 +219,10 @@ export type { AnchoredPopover, AnchoredPopoverOptions, PopoverAlign } from './co
 export { default as ListSection } from './components/ListSection.vue'
 export { default as Loading } from './components/Loading.vue'
 export { default as InlineNotice } from './components/InlineNotice.vue'
+export { default as RecordChangedNotice } from './components/RecordChangedNotice.vue'
+export { RECORD_CHANGED_CODE, recordChange } from './api/record-change'
+export type { RecordChange } from './api/record-change'
+export { default as SessionEndedNotice } from './components/SessionEndedNotice.vue'
 export { default as ToneChip } from './components/ToneChip.vue'
 export { default as EmptyState } from './components/EmptyState.vue'
 export { default as PageShell } from './components/PageShell.vue'
@@ -570,6 +576,14 @@ export type {
   ScopedGate,
   ScopedLatestRequestGate,
 } from './composables/useRequestGate'
+export { useRecordSearch } from './composables/useRecordSearch'
+export type {
+  RecordSearch,
+  RecordSearchAnswer,
+  RecordSearchOptions,
+  RecordSearchRequest,
+  RecordSearchStatus,
+} from './composables/useRecordSearch'
 export { useScopedLoader } from './composables/useScopedLoader'
 export type { ScopedLoader, ScopedLoaderOptions, ScopedLoaderRequest } from './composables/useScopedLoader'
 export { useCursorPager } from './composables/useCursorPager'

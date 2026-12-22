@@ -8,7 +8,7 @@
       <div class="ik-settings-list__tools-row" role="toolbar" aria-label="Search, filter and select">
         <SearchInput v-model="l.query.value" class="ik-settings-list__search" size="small" placeholder="Search users" aria-label="Search users" clearable />
         <SettingsListTools ref="selectTools" :selecting="selecting" :count="l.sel.pickedItems.value.length" :empty="!l.sel.pickable.value.length" @toggle="toggleSelecting" @clear="l.sel.pickAll(false)">
-          <SegmentedPicker v-model="l.segment.value" class="ik-settings-list__status" :options="l.segments.value" :count-digits="l.digits.value" size="small" fit="content" aria-label="Role and status" />
+          <SegmentedPicker v-model="l.segment.value" class="ik-settings-list__status" :options="segments" :count-digits="l.digits.value" size="small" fit="content" aria-label="Role and status" />
           <template #bulk>
             <Button size="small" variant="soft" :disabled="!toDisable.length" @click="bulk('disable')"><span class="ik-settings-list__twin" data-label="Disable 888">Disable {{ toDisable.length }}</span></Button>
             <Button v-if="canDelete" size="small" variant="primary" tone="danger" :disabled="!toDelete.length" @click="bulk('delete')"><span class="ik-settings-list__twin" data-label="Delete 888">Delete {{ toDelete.length }}</span></Button>
@@ -18,6 +18,9 @@
     </div>
 
     <div ref="scroll" class="ik-settings-list__scroll">
+      <InlineNotice v-if="loadError" class="ik-settings-list__notice" tone="error" :message="loadError">
+        <template #actions><Button size="small" :loading="loading" @click="load">Try again</Button></template>
+      </InlineNotice>
       <table class="ik-settings-list-table ik-settings-people-table">
         <caption class="ik-settings-list__sr">Users, {{ l.sortKey.value ? `by ${columns.find(c => c.sort === l.sortKey.value)?.label.toLowerCase()}` : 'newest first' }}</caption>
         <colgroup>
@@ -89,8 +92,8 @@
           </template>
         </tbody>
       </table>
-      <Loading v-if="loading" class="ik-settings-list__empty" compact label="Loading users" />
-      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No users match '${l.query.value.trim()}'` : l.segment.value === 'admins' ? 'No admins' : l.segment.value === 'disabled' ? 'No disabled users' : 'No users'" />
+      <Loading v-if="loading && !loadError" class="ik-settings-list__empty" compact label="Loading users" />
+      <EmptyState v-else-if="!l.found.value.length && !loadError" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No users match '${l.query.value.trim()}'` : l.segment.value === 'admins' ? 'No admins' : l.segment.value === 'disabled' ? 'No disabled users' : 'No users'" />
       <AutoLoadMore class="ik-settings-list__more" :pager="l.pager" :ahead-px="120" :label="`Load ${l.nextBatch.value} more`" />
     </div>
     <span class="ik-settings-list__sr" role="status">{{ l.loaded.value }}</span>
@@ -141,6 +144,7 @@ import AutoLoadMore from './AutoLoadMore.vue'
 import Button from './Button.vue'
 import Checkbox from './Checkbox.vue'
 import EmptyState from './EmptyState.vue'
+import InlineNotice from './InlineNotice.vue'
 import Loading from './Loading.vue'
 import PasswordResetAskModal from './PasswordResetAskModal.vue'
 import PasswordResetRevealModal from './PasswordResetRevealModal.vue'
@@ -179,6 +183,7 @@ const confirm = useConfirmAction()
 
 const users = ref<Account[]>([])
 const loading = ref(true)
+const loadError = ref('')
 // Only the latest request's answer is shown, as on Members.
 let request = 0
 async function load() {
@@ -186,15 +191,17 @@ async function load() {
   loading.value = true
   try {
     const list = await props.routes.users()
-    if (mine === request) users.value = list
+    if (mine !== request) return
+    users.value = list
+    loadError.value = ''
   } catch (error) {
-    if (mine === request) toast.error(requestFailureMessage(error, 'Couldn’t load users'))
+    if (mine === request) loadError.value = requestFailureMessage(error, 'The users could not be loaded')
   } finally {
     if (mine === request) loading.value = false
   }
 }
 onMounted(load)
-watch(() => props.routes, () => { users.value = []; void load() })
+watch(() => props.routes, () => { loadError.value = ''; users.value = []; void load() })
 const actions = useAdminUserActions({
   routes: () => props.routes,
   currentUserId: () => props.currentUserId,
@@ -226,6 +233,10 @@ const l = useSettingsList({
   // A row some bulk action applies to: not yours, and Disable or Delete not off for it.
   canPick: item => !actions.isSelf(item) && (item.can_disable !== false || (props.canDelete && item.can_delete !== false)),
 })
+// Nothing is counted while the list could not be read: "All 0" would say there are none.
+const segments = computed(() => (loadError.value && !users.value.length
+  ? l.segments.value.map(({ value, label }) => ({ value, label }))
+  : l.segments.value))
 
 const roleOf = (item: Account) => (item.is_admin ? 'Admin' : 'User')
 

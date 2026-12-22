@@ -28,6 +28,8 @@
       </button>
     </div>
 
+    <InlineNotice v-if="refusedWords" class="ik-dropzone__refused" tone="warning" :message="refusedWords" />
+
     <FileList
       v-if="listed && modelValue.length"
       class="ik-dropzone__files"
@@ -67,7 +69,10 @@
 // Only files of `accept`'s kinds are taken (a MIME type, `type/*` or an
 // extension); without `multiple` the first replaces what was there. A drag
 // that started inside the page (an image nudged with the mouse) is not an
-// upload (`isOutsideFileDrag`).
+// upload (`isOutsideFileDrag`). The files not taken are named under the
+// target until the next ones are chosen (`refusedMessage`: other words, or
+// `null` for an application that says it itself), and `refuse` tells the
+// application which they were and why.
 // On a phone (the kit's 767px rule, as `PhotoGallery`'s) nothing is dragged
 // in, so the words say nothing of a drop: `phoneTitle` ("Choose a file",
 // "Choose files" with `multiple`) instead of `title`, and no `activeTitle`.
@@ -81,10 +86,12 @@
 import { computed, ref } from 'vue'
 import Button from './Button.vue'
 import FileList from './FileList.vue'
+import InlineNotice from './InlineNotice.vue'
 import type { FileListItem } from './fileList'
 import { useMediaQuery } from '../composables/useMediaQuery'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { isOutsideFileDrag, matchesAccept, trackInPageDrags } from '../photos/files'
+import { refusedFilesMessage, type RefusedFile } from '../photos/refused'
 import { PhotoCameraGlyph } from '../photos/icons'
 
 const props = withDefaults(defineProps<{
@@ -113,6 +120,12 @@ const props = withDefaults(defineProps<{
   compact?: boolean
   /** With `multiple`, the listed files can be put in another order (a handle, Alt+↑ / Alt+↓). */
   reorderable?: boolean
+  /**
+   * The words for files that were not taken: a function of them, or `null`
+   * for none (the application shows its own, from `refuse`). By default the
+   * kit names them and what is taken (`refusedFilesMessage`).
+   */
+  refusedMessage?: ((refused: RefusedFile[]) => string) | null
 }>(), {
   accept: '',
   multiple: false,
@@ -127,10 +140,13 @@ const props = withDefaults(defineProps<{
   listed: true,
   compact: false,
   reorderable: false,
+  refusedMessage: undefined,
 })
 
 const emit = defineEmits<{
   'update:modelValue': [value: File[]]
+  /** The files chosen or dropped that were not taken, and why. */
+  refuse: [refused: RefusedFile[]]
 }>()
 
 const input = ref<HTMLInputElement | null>(null)
@@ -147,8 +163,21 @@ const shownTitle = computed(() => {
 
 trackInPageDrags()
 
+const refusedWords = ref('')
+
 function addFiles(files: File[]) {
-  const accepted = files.filter((file) => matchesAccept(file, props.accept))
+  if (!files.length) return
+  const accepted: File[] = []
+  const refused: RefusedFile[] = []
+  for (const file of files) {
+    if (!matchesAccept(file, props.accept)) refused.push({ file, reason: 'type' })
+    else if (accepted.length && !props.multiple) refused.push({ file, reason: 'count' })
+    else accepted.push(file)
+  }
+  refusedWords.value = !refused.length || props.refusedMessage === null
+    ? ''
+    : props.refusedMessage?.(refused) ?? refusedFilesMessage(refused, props.accept)
+  if (refused.length) emit('refuse', refused)
   if (!accepted.length) return
   emit('update:modelValue', props.multiple ? [...props.modelValue, ...accepted] : [accepted[0]!])
 }

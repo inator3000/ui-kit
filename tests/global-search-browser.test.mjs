@@ -522,6 +522,21 @@ const inField = () => page.evaluate(() => {
   return one?.classList.contains('ik-gsearch__input') ? [one.value, one.selectionStart, one.selectionEnd] : one?.textContent ?? null
 })
 
+test('with nothing found the results are no empty listbox: the field says it is closed and the words are a status', { skip }, async () => {
+  const list = () => page.evaluate(() => ({
+    listboxes: [...document.querySelectorAll('.ik-gsearch [role="listbox"]')].map(one => one.querySelectorAll('[role="option"]').length > 0),
+    expanded: document.querySelector('.ik-gsearch__input').getAttribute('aria-expanded'),
+    said: document.querySelector('.ik-gsearch__empty[role="status"]')?.textContent.trim() ?? null,
+  }))
+  await openWithSlash()
+  await field().fill('zzzz')
+  await settled('zzzz')
+  assert.deepEqual(await list(), { listboxes: [], expanded: 'false', said: 'Nothing found for “zzzz”.' })
+  await field().fill('ssd')
+  await settled('ssd')
+  assert.deepEqual(await list(), { listboxes: [true], expanded: 'true', said: null })
+})
+
 test('with no completions Tab in the field takes the next scope and Shift+Tab the one before, both wrapping; the focus and caret stay in the field', { skip }, async () => {
   await openWithSlash()
   await page.keyboard.type('ssd')

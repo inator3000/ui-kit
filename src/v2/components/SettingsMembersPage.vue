@@ -9,7 +9,7 @@
       <div class="ik-settings-list__tools-row" role="toolbar" aria-label="Search, filter and select">
         <SearchInput v-model="l.query.value" class="ik-settings-list__search" size="small" placeholder="Search members" aria-label="Search members" clearable />
         <SettingsListTools ref="selectTools" :selecting="selecting" :count="l.sel.pickedItems.value.length" :empty="!l.sel.pickable.value.length" @toggle="toggleSelecting" @clear="l.sel.pickAll(false)">
-          <SegmentedPicker v-model="l.segment.value" class="ik-settings-list__status" :options="l.segments.value" :count-digits="l.digits.value" size="small" fit="content" aria-label="Role" />
+          <SegmentedPicker v-model="l.segment.value" class="ik-settings-list__status" :options="segments" :count-digits="l.digits.value" size="small" fit="content" aria-label="Role" />
           <template #bulk>
             <Button size="small" variant="primary" tone="danger" :disabled="!l.sel.pickedItems.value.length" @click="removePicked"><span class="ik-settings-list__twin" data-label="Remove 888">Remove {{ l.sel.pickedItems.value.length }}</span></Button>
           </template>
@@ -18,6 +18,9 @@
     </div>
 
     <div ref="scroll" class="ik-settings-list__scroll">
+      <InlineNotice v-if="loadError" class="ik-settings-list__notice" tone="error" :message="loadError">
+        <template #actions><Button size="small" :loading="loading" @click="load">Try again</Button></template>
+      </InlineNotice>
       <table class="ik-settings-list-table ik-settings-people-table">
         <caption class="ik-settings-list__sr">Members of {{ workspaceName }}, {{ l.sortKey.value ? `by ${columns.find(c => c.sort === l.sortKey.value)?.label.toLowerCase()}` : 'newest first' }}</caption>
         <colgroup>
@@ -89,8 +92,8 @@
           </template>
         </tbody>
       </table>
-      <Loading v-if="loading" class="ik-settings-list__empty" compact label="Loading members" />
-      <EmptyState v-else-if="!l.found.value.length" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No members match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? 'members' : (l.segments.value.find(one => one.value === l.segment.value)?.label ?? '').toLowerCase()}`" />
+      <Loading v-if="loading && !loadError" class="ik-settings-list__empty" compact label="Loading members" />
+      <EmptyState v-else-if="!l.found.value.length && !loadError" class="ik-settings-list__empty" compact :title="l.query.value.trim() ? `No members match '${l.query.value.trim()}'` : `No ${l.segment.value === 'all' ? 'members' : (l.segments.value.find(one => one.value === l.segment.value)?.label ?? '').toLowerCase()}`" />
       <AutoLoadMore class="ik-settings-list__more" :pager="l.pager" :ahead-px="120" :label="`Load ${l.nextBatch.value} more`" />
     </div>
     <span class="ik-settings-list__sr" role="status">{{ l.loaded.value }}</span>
@@ -154,6 +157,7 @@ import Checkbox from './Checkbox.vue'
 import EmptyState from './EmptyState.vue'
 import Field from './Field.vue'
 import FormStack from './FormStack.vue'
+import InlineNotice from './InlineNotice.vue'
 import Loading from './Loading.vue'
 import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
@@ -192,6 +196,7 @@ const confirm = useConfirmAction()
 
 const members = ref<SettingsMember[]>([])
 const loading = ref(true)
+const loadError = ref('')
 const busy = ref<string | null>(null)
 // Only the latest request's answer is shown: after a switch A → B, A's late
 // answer would put A's people under B's name and send them to B's routes.
@@ -201,16 +206,18 @@ async function load() {
   loading.value = true
   try {
     const list = await props.routes.members()
-    if (mine === request) members.value = list
+    if (mine !== request) return
+    members.value = list
+    loadError.value = ''
   } catch (error) {
-    if (mine === request) toast.error(requestFailureMessage(error, 'Couldn’t load the members'))
+    if (mine === request) loadError.value = requestFailureMessage(error, 'The members could not be loaded')
   } finally {
     if (mine === request) loading.value = false
   }
 }
 onMounted(load)
 // Another workspace: its list from empty, not the last one's rows while it loads.
-watch(() => props.routes, () => { members.value = []; l.query.value = ''; l.sel.pickAll(false); open.value = null; void load() })
+watch(() => props.routes, () => { loadError.value = ''; members.value = []; l.query.value = ''; l.sel.pickAll(false); open.value = null; void load() })
 watch(members, value => emit('changed', value))
 
 const roleLabel = (role: string) => props.roles.find(one => one.value === role)?.label ?? role
@@ -235,6 +242,10 @@ const l = useSettingsList({
   created: item => item.joined ?? '',
   canPick: item => item.can_remove !== false,
 })
+// Nothing is counted while the list could not be read: "All 0" would say there are none.
+const segments = computed(() => (loadError.value && !members.value.length
+  ? l.segments.value.map(({ value, label }) => ({ value, label }))
+  : l.segments.value))
 
 function menu(item: SettingsMember): ActionMenuOption[] {
   const roleOff = item.can_change_role === false

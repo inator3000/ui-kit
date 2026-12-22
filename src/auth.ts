@@ -1,10 +1,13 @@
 import { isAuthenticationFailure } from './api/errors'
 import { warnDeprecated } from './deprecation'
+import { keepPageForForms } from './v2/session/sessionEnded'
 
 export interface AuthExpiryOptions {
   clearTokens: () => void
   loginPath?: string
   preserveLocation?: boolean
+  /** Whether the session is back, another tab having signed in: asked before a redirect that waited for a form. */
+  restoreSession?: () => Promise<boolean>
 }
 
 export type AuthSessionLoadResult<User> =
@@ -158,12 +161,29 @@ export function createSessionController<User>({
  * Calls made from the login route resolve normally so public session probes
  * can handle their 401 response. Once a hard redirect starts elsewhere, all
  * callers remain pending on the same promise until navigation resets the app.
+ *
+ * With a changed form open (`Modal` with `dirty`, `SessionEndedNotice`) the
+ * redirect waits until the form is closed, and callers get their 401.
  */
 export function handleAuthExpiry({
   clearTokens,
   loginPath = '/login',
   preserveLocation = true,
+  restoreSession,
 }: AuthExpiryOptions): Promise<void> {
+  // A changed form is open: it says that the session ended, and the page
+  // stays until it is closed. What the page knows (the workspace the form
+  // saves to) stays with it. The request that found out fails as a 401.
+  if (!redirectInFlight && typeof window !== 'undefined' && window.location.pathname !== loginPath) {
+    const { pathname, search, hash } = window.location
+    const kept = keepPageForForms({
+      signInUrl: `${loginPath}?next=${encodeURIComponent(`${pathname}${search}${hash}`)}`,
+      restore: restoreSession,
+      leave: () => { void handleAuthExpiry({ clearTokens, loginPath, preserveLocation }) },
+    })
+    if (kept) return Promise.resolve()
+  }
+
   clearTokens()
 
   if (redirectInFlight) return redirectInFlight

@@ -4,7 +4,8 @@ import { browserUnavailable as skip, closeBrowser, openRoutedPage, until } from 
 
 // The kit's settings pages say what failed where it failed, from their
 // manager's errors: API tokens and Invites that could not load say so in a
-// notice with Try again (not "No active tokens"), a refused create is said
+// notice with Try again (not "No active tokens"), and so do Members and Users
+// (which said "No members" under a toast, for good), a refused create is said
 // in its dialog, which stays open with what was typed, a refused revoke in
 // a toast. API tokens ask for no password, even with the old
 // `requireCurrentPassword`, and send none. Account's password dialog offers "Also
@@ -36,9 +37,12 @@ const toasts = page => page.evaluate(() => [...document.querySelectorAll('.ik-to
 for (const [what, path, key, message, rows] of [
   ['API tokens', '/settings/tokens', 'tokens', 'The tokens could not be loaded', ['t1', 't2']],
   ['Invites', '/settings/invites', 'invites', 'The invites could not be loaded', ['i1']],
+  ['Members', '/settings/members', 'members', 'The members could not be loaded', ['m1']],
+  ['Users', '/settings/users', 'users', 'The users could not be loaded', ['u1']],
 ]) {
   test(`${what} that could not load say so in a notice with Try again, not an empty list; Try again loads them`, { skip }, async () => {
     const page = await open(path, ([key, message]) => { window.server.failLoad[key] = message }, [key, message])
+    const counted = await page.evaluate(() => [...document.querySelectorAll('dialog[open] .ik-settings-list__status [role="radio"]')].map(one => one.textContent.trim()))
     const failed = { notice: await until(page, () => document.querySelector('dialog[open] .ik-settings-list .ik-notice') !== null, true) && await notice(page), empty: await emptyTitle(page), rows: await rowIds(page) }
     await page.evaluate(key => { window.server.failLoad[key] = '' }, key)
     await page.click('dialog[open] .ik-settings-list .ik-notice__actions button')
@@ -46,6 +50,7 @@ for (const [what, path, key, message, rows] of [
     const after = await notice(page)
     await page.close()
     assert.deepEqual(failed, { notice: { text: message, role: 'alert', retry: 'Try again' }, empty: null, rows: [] })
+    if (key === 'members' || key === 'users') assert.equal(counted.some(words => /\d/.test(words)), false, `counts nobody: ${counted}`)
     assert.deepEqual(loaded, rows, 'Try again: the rows')
     assert.equal(after, null, 'the notice goes once they load')
   })

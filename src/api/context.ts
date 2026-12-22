@@ -129,6 +129,7 @@ export function createInatorApiContext({
         return
       }
       return handleAuthExpiry({
+        restoreSession: () => transport.restoreSession(),
         ...authExpiry,
         clearTokens: clearState,
       })

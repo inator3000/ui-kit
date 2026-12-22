@@ -63,6 +63,7 @@
       <div ref="body" class="ik-modal__body">
         <slot :request-close="requestClose" />
       </div>
+      <SessionEndedNotice class="ik-modal__session" :active="show && dirty" />
       <footer v-if="slots.footer" ref="footer" class="ik-modal__footer" :class="{ 'ik-modal__footer--divided': scrolls }">
         <slot name="footer" :request-close="requestClose" />
       </footer>
@@ -113,6 +114,7 @@ import { useSwipeToClose } from '../composables/useSwipeToClose'
 import { IK_MOBILE_BREAKPOINT } from '../constants'
 import { leavePageHeader } from './pageHeader'
 import ConfirmDialog from './ConfirmDialog.vue'
+import SessionEndedNotice from './SessionEndedNotice.vue'
 
 // Opened from a page header's ⋮ or button, still not the header's row.
 leavePageHeader()
@@ -616,6 +618,12 @@ onBeforeUnmount(() => contentWatch?.disconnect())
 
 .ik-modal__body:has(+ .ik-modal__footer) {
   padding-bottom: 22px;
+}
+
+/* Between the body and the footer, so it is seen wherever the body is scrolled to. */
+.ik-modal__session {
+  flex: none;
+  margin: 4px var(--ik-modal-inset) 8px;
 }
 
 /* Rows in the body run edge to edge, their text on the inset. */

@@ -91,6 +91,40 @@ Pass several sources as an array (`invalidateOn: [routeId, workspaceId]`), not
 as a getter that builds a new array: such a getter changes on every
 re-evaluation.
 
+## Searching for a record
+
+`useRecordSearch({ search, suggest?, query?, delay?, minLength?, active?, restartOn?, errorMessage? })`
+is a search box over the server's records, for a picker or a "find the
+person" field. It waits for a pause in typing (200 ms), asks, and drops an
+answer that comes late.
+
+```ts
+const { query, status, items, error, retry } = useRecordSearch({
+  search: (q, { signal }) => api.people({ q, limit: 8 }, { signal }),
+  active: () => props.show,
+})
+```
+
+| `status` | When | Show |
+|---|---|---|
+| `idle` | nothing typed | `items`, the suggestions, if `suggest` is given |
+| `searching` | from the first letter until the answer | the last `items`, or a `Loading` |
+| `failed` | the request failed | `LoadFailure` with `error` and `retry` |
+| `none` | the server found nothing | "Nobody by that name yet" |
+| `found` | | `items` |
+
+- `search` and `suggest` answer an array or a page (`{ items }`).
+- An emptied box, a closed dialog (`active`) and an unmounted owner cancel the
+  request (`signal`); `active` turning off empties the box too.
+- `restartOn` searches again at once when another choice changes, such as
+  people or sources.
+- `query` takes the application's own ref, for a `ComboBox`'s `@search`.
+- Rows the application filters out of `items` itself (the ones already
+  chosen) do not change `status`.
+
+A list page with a cursor, its query in the address, stays with
+`useCursorPager`.
+
 ## Polling
 
 `usePolling(task, { intervalMs, immediate, pauseWhenHidden, enabled })` runs

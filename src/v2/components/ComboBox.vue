@@ -93,7 +93,7 @@
       ref="list"
       class="ik-popup ik-combo__list"
       :class="{ 'ik-combo__list--open': open }"
-      role="listbox"
+      :role="entries.length ? 'listbox' : undefined"
       :aria-multiselectable="multiple || undefined"
       popover="manual"
       @pointerdown.prevent
@@ -129,8 +129,8 @@
           <span class="ik-combo__option-label">{{ createText.replace('{query}', entry.label) }}</span>
         </div>
       </template>
-      <div v-if="loading" class="ik-combo__note">{{ loadingText }}</div>
-      <div v-else-if="!entries.length" class="ik-combo__note">{{ emptyText }}</div>
+      <div v-if="loading" class="ik-combo__note" role="status">{{ loadingText }}</div>
+      <div v-else-if="!entries.length" class="ik-combo__note" role="status">{{ emptyText }}</div>
     </div>
   </span>
 </template>

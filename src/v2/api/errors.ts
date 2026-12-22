@@ -1,3 +1,4 @@
+import { sessionEnded } from '../session/sessionEnded'
 import { ApiError } from './error'
 
 export interface RequestFailureMessageOptions {
@@ -47,6 +48,8 @@ export const ROLE_REFUSAL_MESSAGE = DEFAULT_ROLE_REFUSAL_MESSAGE
 // change or an editor at an owner-only route, on a read too) and
 // `workspace_role_invalid` (a role the server does not know).
 const ROLE_REFUSAL_CODES = new Set(['workspace_read_only', 'workspace_role_invalid'])
+
+const SIGNED_OUT_MESSAGE = 'You are signed out.'
 
 /** What a request that never reached the server reads as. */
 export const UNREACHABLE_MESSAGE = DEFAULT_UNREACHABLE_MESSAGE
@@ -158,6 +161,8 @@ export function requestFailureMessage(
     return options.serviceUnavailable ?? DEFAULT_SERVICE_UNAVAILABLE_MESSAGE
   }
   if (isWorkspaceRoleRefusal(error)) return options.roleRefusal || DEFAULT_ROLE_REFUSAL_MESSAGE
+  // The form that is open says the rest (`SessionEndedNotice`).
+  if (sessionEnded.value && isAuthenticationFailure(error)) return SIGNED_OUT_MESSAGE
   if (error instanceof ApiError) return error.detail || fallback
   if (isTimeoutFailure(error)) return options.timeout ?? DEFAULT_TIMEOUT_MESSAGE
   if (isAbortFailure(error)) return fallback

@@ -142,3 +142,39 @@ test('the files are listed with their type and size, and each has a named remove
   assert.deepEqual(props.modelValue.map(entry => entry.name), ['b.pdf'])
   assert.equal(rows().length, 1)
 })
+
+// A HEIC photo or a .txt left the dialog as it was, with no word of why.
+const refusal = () => document.querySelector('.ik-dropzone__refused')
+test('files that are not taken are named, with what is; the application is told which and why', async () => {
+  const told = []
+  const { props } = await dropzone({ multiple: true, accept: 'image/jpeg,image/png,.webp', onRefuse: refused => told.push(refused.map(one => [one.file.name, one.reason])) })
+  await pick([file('IMG_1.HEIC', ''), file('a.jpg'), file('notes.txt', 'text/plain')])
+  assert.deepEqual(props.modelValue.map(one => one.name), ['a.jpg'], 'the others are added')
+  assert.deepEqual(told, [[['IMG_1.HEIC', 'type'], ['notes.txt', 'type']]])
+  assert.equal(refusal().getAttribute('role'), 'alert')
+  assert.equal(refusal().textContent.trim(), 'IMG_1.HEIC and notes.txt were not added. HEIC photos are not supported: export them as JPEG first.')
+  await pick([file('notes.txt', 'text/plain')])
+  assert.equal(refusal().textContent.trim(), 'notes.txt was not added. Only JPEG, PNG or WEBP can be added here.')
+  await pick([file('b.jpg')])
+  assert.equal(refusal(), null, 'the next files taken clear it')
+  assert.equal(told.length, 2)
+})
+
+test('one file of several is taken without multiple, and the rest are said to be left out', async () => {
+  const told = []
+  const { props } = await dropzone({ onRefuse: refused => told.push(refused.map(one => [one.file.name, one.reason])) })
+  await pick([file('a.jpg'), file('b.jpg'), file('c.jpg')])
+  assert.deepEqual(props.modelValue.map(one => one.name), ['a.jpg'])
+  assert.deepEqual(told, [[['b.jpg', 'count'], ['c.jpg', 'count']]])
+  assert.equal(refusal().textContent.trim(), 'Only one file can be added here: the other 2 were left out.')
+})
+
+test('an application says it in its own words, or shows them itself', async () => {
+  const { props } = await dropzone({ accept: '.ged', refusedMessage: refused => `Not a GEDCOM: ${refused[0].file.name}` })
+  await pick([file('tree.pdf', 'application/pdf')])
+  assert.equal(refusal().textContent.trim(), 'Not a GEDCOM: tree.pdf')
+  props.refusedMessage = null
+  await settle()
+  await pick([file('tree.pdf', 'application/pdf')])
+  assert.equal(refusal(), null)
+})

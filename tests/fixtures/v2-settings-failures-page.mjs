@@ -13,13 +13,16 @@
 import { createApp, h, reactive } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 import {
+  ApiError,
   AppScaffold,
   PageRouterView,
   SettingsAccountPage,
   SettingsDialog,
   SettingsGeneralPage,
   SettingsInvitesPage,
+  SettingsMembersPage,
   SettingsTokensPage,
+  SettingsUsersPage,
   installModalRoutes,
   menuItem,
   modalRoute,
@@ -32,7 +35,7 @@ import {
 
 const state = reactive({ offerTokens: true, revokesTokens: false, tokenPassword: undefined, changed: [] })
 window.state = state
-const server = reactive({ failLoad: { tokens: '', invites: '' }, failCreate: '', failRevoke: '', failRemove: '' })
+const server = reactive({ failLoad: { tokens: '', invites: '', members: '', users: '' }, failCreate: '', failRevoke: '', failRemove: '' })
 window.server = server
 const calls = []
 window.calls = calls
@@ -112,7 +115,25 @@ function pages(section) {
       leaveConsequences: ['API tokens that act in Home stop working.'],
     })
   }
+  if (section === 'members') return h(SettingsMembersPage, { routes: memberRoutes, workspaceName: 'Home' })
+  if (section === 'users') return h(SettingsUsersPage, { routes: userRoutes })
   return h('p', section)
+}
+// As the kit's client throws a refusal: the server's words.
+const answered = message => new ApiError(new Response('', { status: 400 }), message, null, 'GET')
+const memberRoutes = {
+  members: async () => {
+    if (server.failLoad.members) throw answered(server.failLoad.members)
+    return [{ id: 'm1', username: 'jordan', role: 'owner', joined: at(3), last_seen: at(1), you: true }]
+  },
+  setRole: async member => member,
+  remove: async () => {},
+}
+const userRoutes = {
+  users: async () => {
+    if (server.failLoad.users) throw answered(server.failLoad.users)
+    return [{ id: 'u1', username: 'jordan', is_admin: true, disabled: false, created: at(3), last_seen: at(1) }]
+  },
 }
 
 const router = createRouter({
@@ -125,7 +146,7 @@ const router = createRouter({
 installModalRoutes(router)
 window.router = router
 
-const sections = [settingsSections.account, settingsSections.tokens, settingsSections.invites, settingsSections.general]
+const sections = [settingsSections.members, settingsSections.users, settingsSections.account, settingsSections.tokens, settingsSections.invites, settingsSections.general]
 createApp({
   render: () => h(AppScaffold, {
     authenticated: true,

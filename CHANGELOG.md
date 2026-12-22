@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+### Added
+
+- `useRecordSearch`: a search box over the server's records with the states
+  `idle`, `searching`, `failed`, `none` and `found`. It waits for a pause in
+  typing, drops late answers, cancels when the box is emptied or its dialog
+  closed, and can ask again (`retry`). So "nobody found" is said only when the
+  server said it (docs/data-controllers.md).
+- `RecordChangedNotice` and `recordChange(error)`: a save refused because
+  someone else changed the record (backend-kit 2.35.0's 409 `record_changed`)
+  says who and when, keeps what was typed and offers the newer version.
+- `FileDropzone` names the files it did not take and what it takes, and for an
+  iPhone's HEIC photo says to export it as JPEG. `@refuse` gives the
+  application the files with a reason (`type`, or `count` without `multiple`).
+  `refusedMessage` gives other words, or `null` for none.
+- `SessionEndedNotice`, for a full-page editor: the session ended, sign in in
+  another tab, save again. Every `Modal` with `dirty` has it built in.
+
 ### Changed
 
 - The browser's Back, and Android's back gesture, close the open dialog and
@@ -11,9 +28,17 @@
   or that has neither an × nor Escape, stays, and so does the page. Before, Back left the page and the text was gone without a question.
   Of nested dialogs the top one closes. No history entry is added, so the next
   Back and Forward go where they went before (docs/app-runtime.md).
+- A session that ends while a changed form is open no longer sends the page to
+  sign-in: the form says so and keeps the text, and the same Save works after
+  a sign-in in another tab. Closing the form goes to sign-in
+  (docs/api-client.md).
 
 ### Fixed
 
+- `SettingsMembersPage` and `SettingsUsersPage` that could not load say so with
+  "Try again". They said "No members" and "All 0" under a toast, for good.
+- The global search and a `ComboBox` with nothing to choose are no empty
+  `listbox`; "Nothing found" is announced.
 - `installInatorRouterLifecycle`: a refused navigation ("Keep editing") no
   longer leaves the other page's title in the tab.
 

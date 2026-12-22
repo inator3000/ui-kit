@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import Example from '../components/Example.vue'
+import RecordSearchExample from '../examples/RecordSearchExample.vue'
+import RecordSearchSource from '../examples/RecordSearchExample.vue?raw'
 import Buttons from '../examples/Buttons.vue'
 import ButtonsSource from '../examples/Buttons.vue?raw'
 import InputsBasic from '../examples/InputsBasic.vue'
@@ -74,5 +76,8 @@ import FloatingFieldExampleSource from '../examples/FloatingFieldExample.vue?raw
   </Example>
   <Example title="Buttons" description="Looks, tones and sizes." :code="ButtonsSource" width="full">
     <Buttons />
+  </Example>
+  <Example title="useRecordSearch" description="A search on the server: searching, failed with a retry, nobody found, found. An answer that comes late is dropped, an emptied box cancels." :code="RecordSearchSource">
+    <RecordSearchExample />
   </Example>
 </template>

@@ -24,7 +24,7 @@
           :type="painter ? 'text' : 'search'"
           role="combobox"
           aria-autocomplete="list"
-          aria-expanded="true"
+          :aria-expanded="hasRows"
           :aria-controls="listId"
           :aria-activedescendant="shownActiveId"
           :aria-label="label"
@@ -82,8 +82,8 @@
           :id="listId"
           ref="results"
           class="ik-gsearch__results"
-          role="listbox"
-          :aria-label="resultsLabel"
+          :role="hasRows ? 'listbox' : undefined"
+          :aria-label="hasRows ? resultsLabel : undefined"
           :aria-busy="busy"
           :style="held ? { minHeight: `${held}px` } : undefined"
         >
@@ -134,7 +134,7 @@
             <p v-if="group.error" class="ik-gsearch__note ik-gsearch__note--warn">{{ group.error === 'timeout' ? `${group.label} took too long.` : `Couldn’t search ${group.label.toLowerCase()}.` }}</p>
           </div>
           <!-- While loading with nothing to show it holds its place, unseen: the area never collapses. -->
-          <p v-if="!shown.length" class="ik-gsearch__empty" :class="{ 'ik-gsearch__empty--held': busy }" :aria-hidden="busy || undefined">{{ query.text ? `Nothing found for “${query.text}”.` : emptyLabel }}</p>
+          <p v-if="!shown.length" role="status" class="ik-gsearch__empty" :class="{ 'ik-gsearch__empty--held': busy }" :aria-hidden="busy || undefined">{{ query.text ? `Nothing found for “${query.text}”.` : emptyLabel }}</p>
         </div>
         <aside v-if="layout === 'preview' && !phone" class="ik-gsearch__preview" aria-live="polite">
           <slot name="preview" :hit="activeHit">
@@ -357,6 +357,8 @@ const rows = computed(() => shown.value.flatMap(group => group.rows).filter(row 
 // only when there is nothing else.
 const firstPick = (list: readonly Row[]) => Math.max(0, list.findIndex(row => row.kind !== 'suggest'))
 const activeRow = computed(() => rows.value[active.value])
+// A list with nothing to choose is no listbox: only the words why.
+const hasRows = computed(() => shown.value.some(group => group.rows.length > 0))
 const activeId = computed(() => activeRow.value?.id)
 const showsActive = computed(() => !busy.value || chosen.value !== null)
 const shownActiveId = computed(() => (showsActive.value ? activeId.value : undefined))
