@@ -16,6 +16,12 @@ async function serve(t, { delay = () => 40, contextOptions } = {}) {
   const { context, script } = await openContext('../fixtures/tab-turns-page.mjs', launchArgs, contextOptions)
   const state = { current: 1, ended: false, refreshes: [] }
   const server = http.createServer(async (request, response) => {
+    if (request.url === '/api/auth/logout') {
+      state.ended = true
+      response.statusCode = 204
+      response.end()
+      return
+    }
     if (request.url !== '/api/auth/refresh') {
       response.setHeader('Content-Type', 'text/html; charset=utf-8')
       if (request.url === '/start') response.setHeader('Set-Cookie', 'rt=1; HttpOnly; Path=/')
@@ -89,6 +95,56 @@ test('a tab that waited knows the session was renewed however late the broadcast
   assert.equal(state.ended, false)
   assert.equal(state.refreshes.length, 3)
   assert.deepEqual(await claims(tabs[0]), [])
+})
+
+test('a tab taken for gone while it waited queues anew behind the others', { skip }, async (t) => {
+  const { state, tab } = await serve(t, { delay: count => (count === 1 ? 2_500 : 40) })
+  const [first, stalled, behind] = [await tab(), await tab(), await tab()]
+  const done = []
+  const run = async (page, name) => { if (await refresh(page)) done.push(name) }
+  const queued = count => first.waitForFunction(wanted => localStorage.length === wanted, count, { polling: 20 })
+
+  const all = [run(first, 'first')]
+  await started(state, 1)
+  all.push(run(stalled, 'stalled'))
+  await queued(2)
+  all.push(run(behind, 'behind'))
+  await queued(3)
+  // What the others do with a claim that showed no life for a whole lease.
+  await first.evaluate(() => {
+    const [key] = Object.entries(localStorage).map(([name, raw]) => [name, JSON.parse(raw)]).filter(([, claim]) => !claim.held).sort(([, a], [, b]) => a.ticket - b.ticket)[0]
+    localStorage.removeItem(key)
+  })
+  await Promise.all(all)
+  assert.deepEqual(done, ['first', 'behind', 'stalled'])
+  assert.deepEqual(state.refreshes.map(one => one.token), [1, 2, 3])
+  assert.equal(state.ended, false)
+})
+
+test('a sign-out heard while waiting outweighs what the tab before leaves', { skip }, async (t) => {
+  const { state, tab } = await serve(t, { delay: count => (count === 4 ? 1_500 : 0) })
+  // It hears of the sign-out only after its turn, so its note still says signed in.
+  const deaf = () => {
+    window.deaf = false
+    const listen = BroadcastChannel.prototype.addEventListener
+    BroadcastChannel.prototype.addEventListener = function (type, run) {
+      return listen.call(this, type, (event) => { if (!window.deaf) run(event) })
+    }
+  }
+  const [holder, waiting, leaving] = [await tab(deaf), await tab(), await tab()]
+  for (const page of [holder, waiting, leaving]) assert.equal(await refresh(page), true)
+
+  await holder.evaluate(() => { window.deaf = true })
+  const held = refresh(holder)
+  await started(state, 4)
+  const waited = refresh(waiting)
+  await holder.waitForFunction(() => localStorage.length === 2, null, { polling: 20 })
+  const signedOut = leaving.evaluate(() => window.api.logout())
+  await Promise.all([held, signedOut])
+
+  assert.equal(await waited, false)
+  assert.equal(await waiting.evaluate(() => window.api.getCredentialState()), 'absent')
+  assert.equal(state.refreshes.length, 4, 'and asks for no new session')
 })
 
 test('two clients of one page take turns too', { skip }, async (t) => {

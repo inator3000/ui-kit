@@ -30,7 +30,8 @@ password reset can revoke API tokens, and accessibility fixes.
   the question. Outside a dialog Escape still clears the field.
 - Contrast (WCAG AA): the current tab's label and a tab's badge in the phone
   bar, the words of an empty field ("Pick a date", "No class"), and the focus
-  rings, with every application's brand. An application's own `--color-danger`
+  rings, with every application's brand. The current tab's pill in the
+  floating bar is a shade quieter for it. An application's own `--color-danger`
   still colours the badge: a light one leaves its white figure hard to read.
 - `NumberInput` without a `min` or `max` no longer says `aria-valuemin` or
   `aria-valuemax` "Infinity".

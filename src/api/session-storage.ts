@@ -15,7 +15,8 @@ export function defaultApiStorage(): ApiStorage {
   }
 }
 
-// Browser-session coordination deliberately lives outside Web Storage. The
+// Browser-session coordination deliberately lives outside Web Storage (but for
+// the turns tabs take on plain http: `tab-turns.ts`). The
 // in-memory map keeps clients in the same JavaScript realm coherent, while a
 // BroadcastChannel carries revisions between tabs. A full reload starts from
 // `unknown` and proves the HttpOnly cookie through `/auth/refresh`.

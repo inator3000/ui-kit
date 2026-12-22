@@ -21,7 +21,8 @@
 //   leaves a note in its claim's place, and the next tab reads it first.
 // - No usable storage: the work runs at once, as it did without turns.
 //
-// Nothing secret is written, and nothing stays once the last turn is over.
+// Nothing secret is written. A claim goes with its turn; a note that nobody
+// is left to read goes `LEASE_MS` later, or, its page closed, with the next turn.
 
 const SETTLE_MS = 100
 const POLL_MS = 100

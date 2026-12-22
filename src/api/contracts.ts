@@ -73,7 +73,9 @@ export interface ApiClientOptions {
    * Prefix used for local token keys. `healthinator` produces
    * `healthinator_access_token` and `healthinator_refresh_token`.
    * Browser-session mode uses it only to delete keys left by legacy clients;
-   * current credentials and cross-tab state never enter Web Storage.
+   * current credentials never enter Web Storage. On plain http, where tabs
+   * take turns through `localStorage`, their short-lived claims carry it too,
+   * and with them the session's opaque revision (docs/api-client.md).
    */
   storageNamespace: string
   storage?: ApiStorage

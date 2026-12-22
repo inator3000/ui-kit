@@ -141,7 +141,8 @@ Cookie mode has the following invariants:
 On plain http, as on a LAN, tabs take turns through `localStorage`: each writes
 a claim (`<namespace>:inator-browser-session:<origin>:turn:<id>`, a queue number
 and a time, nothing secret) and removes it when its turn is over; with others
-waiting it leaves its opaque revision there for the next one to read and remove. Every cookie
+waiting it leaves its opaque revision there for the next one to read and remove
+(unread, it goes 10 s later or with the next turn). Every cookie
 mutation there starts about 0.1 s later, the time the claims need to reach the
 other tabs. A tab closed or reloaded in its turn gives it up at once; after a
 crash the others wait up to 10 s. Without usable storage tabs do not take turns.
