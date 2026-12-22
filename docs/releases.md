@@ -15,7 +15,7 @@ the package follows Semantic Versioning:
 
 The public contract is the package's declared exports (`/v2`, `/v2.css`,
 `/v2/measurements`, `/v2/measurements.css`, `/api`, `/runtime`, `/vite`,
-`/code-editor`, `/data-format`, `/codes`, `/codes.css` and `/style/core.css`;
+`/code-editor`, `/data-format`, `/codes`, `/codes.css`, `/style/core.css` and `/testing/web-locks`;
 3.0.0 removed the root entry, `/style.css` and `/style/measurements.css`), exported TypeScript types, documented components
 and their props/events/slots, composables, helpers, and documented CSS tokens.
 Internal DOM structure, undocumented selectors and symbols, and deep imports

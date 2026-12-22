@@ -147,8 +147,11 @@ mutation there starts about 0.1 s later, the time the claims need to reach the
 other tabs. A tab closed or reloaded in its turn gives it up at once; after a
 crash the others wait up to 10 s. Without usable storage tabs do not take turns.
 happy-dom and jsdom have no Web Locks either, so a sign-in in a component test
-takes about 0.1 s more: wait for its result, or give `navigator.locks` a stub
-that runs the work it is given.
+takes about 0.1 s more. A setup file from the kit gives the page a stand-in:
+`setupFiles: ['@inator3000/ui-kit/testing/web-locks']` in `vitest.config.ts`. It
+hands a name to one holder at a time, in the order they asked, does not simulate
+modes and options (`shared`, `ifAvailable`, `steal`, `signal`), and leaves real
+Web Locks alone.
 
 Manual logout requests server-cookie revocation and immediately clears local
 state. Start the request first (revoke-all may need the bearer), then clear the

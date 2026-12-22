@@ -307,6 +307,12 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
   focus stays on it from page to page), and a status that says
   "Loading more…" while a page loads. Without `IntersectionObserver` the
   button is always shown and nothing loads by itself.
+- `manual` loads nothing by itself: the button always shows, at the start of
+  the row, and a press asks for the next page. Use it for a list in the middle
+  of a page, where a scroll past the list is no request for more. Where a page
+  has several, `subject` says to a screen reader which one a button belongs
+  to: `<AutoLoadMore :pager="events" manual label="Show more" subject="events
+  here" />` is read "Show more: events here".
 - `label`, `loading-label` and `retry-label` change the texts. `pager` and
   `ahead-px` are followed when they change: a different list shown in the
   same place (`:pager="searching ? searchPager : libraryPager"`) is checked
@@ -339,8 +345,8 @@ const pager = useCursorPager<Title>({ fetchPage: (cursor, { signal }) => api.lis
   result) when it is shown. `usePageAutoLoad(pager, { aheadPx })` is the
   composable under the component, for an application that draws the row
   itself: bind its `sentinel` to the element after the last item, show a
-  button that calls `loadNext()` at least while `paused` is true; `pager`
-  and `aheadPx` may be refs or getters.
+  button that calls `loadNext()` at least while `paused` is true (always with
+  `manual: true`); `pager`, `aheadPx` and `manual` may be refs or getters.
 
 ## Token and invite managers
 

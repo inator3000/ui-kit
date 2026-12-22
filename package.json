@@ -1,6 +1,6 @@
 {
   "name": "@inator3000/ui-kit",
-  "version": "3.8.0",
+  "version": "3.9.0",
   "description": "Shared Vue UI primitives for the Inator3000 family",
   "author": "Inator3000",
   "license": "MIT",
@@ -13,7 +13,9 @@
   "type": "module",
   "sideEffects": [
     "**/*.css",
-    "./src/styles/index.ts"
+    "./src/styles/index.ts",
+    "./src/testing/webLocks.ts",
+    "./dist/testing-web-locks.js"
   ],
   "exports": {
     "./api": {
@@ -51,7 +53,11 @@
       "import": "./dist/codes.js",
       "types": "./dist/codes/index.d.ts"
     },
-    "./codes.css": "./dist/codes.css"
+    "./codes.css": "./dist/codes.css",
+    "./testing/web-locks": {
+      "import": "./dist/testing-web-locks.js",
+      "types": "./dist/testing/webLocks.d.ts"
+    }
   },
   "files": [
     "THIRD_PARTY_NOTICES.md",

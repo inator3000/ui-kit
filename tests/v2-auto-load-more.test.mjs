@@ -119,3 +119,41 @@ test('with an observer the button is kept for the keyboard: quiet until focused,
   await settle()
   assert.equal(state.appends, before + 1, 'a press loads')
 })
+
+test('manual: nothing loads by itself, the button shows and says which list it is', async () => {
+  // An observer that reports the row in view at once, as for a short list.
+  savedObserver = globalThis.IntersectionObserver
+  class InView {
+    constructor(report) { this.report = report }
+    observe(target) { this.report([{ isIntersecting: true, target }], this) }
+    unobserve() {}
+    disconnect() {}
+  }
+  globalThis.IntersectionObserver = InView
+  window.IntersectionObserver = InView
+  const state = reactive({ hasMore: true, loading: false, error: null, appends: 0 })
+  const props = reactive({ manual: true, label: 'Show more', subject: 'events here' })
+  mounted = mountMore(pagerOf(state), props)
+  await settle()
+  assert.equal(state.appends, 0, 'nothing loads by itself')
+  const more = document.querySelector('.ik-auto-load__button')
+  assert.equal(more.textContent.trim(), 'Show more')
+  assert.equal(more.getAttribute('aria-label'), 'Show more: events here')
+  assert.equal(more.classList.contains('ik-auto-load__button--quiet'), false, 'shown at rest')
+
+  more.click()
+  await settle()
+  assert.equal(state.appends, 1)
+  state.loading = false
+  await settle()
+  assert.equal(state.appends, 1, 'nor does the next page follow the last one')
+
+  state.error = 'The server is away'
+  await settle()
+  assert.equal(more.getAttribute('aria-label'), 'Try again: events here')
+  state.error = null
+
+  props.manual = false
+  await settle()
+  assert.equal(state.appends, 2, 'without manual the row in view asks again')
+})

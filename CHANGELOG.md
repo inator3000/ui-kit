@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 3.9.0 — 2026-12-22
+
+A minor release: a "Show more" button for lists in the middle of a page, and
+Web Locks for component tests.
+
+### Added
+
+- `AutoLoadMore`: `manual` loads a page only when the button is pressed, and
+  the button always shows. `subject` says to a screen reader which list the
+  button belongs to, where a page has several. `usePageAutoLoad` takes
+  `manual` too (docs/data-controllers.md).
+- `@inator3000/ui-kit/testing/web-locks`: a setup file for component tests in
+  happy-dom or jsdom, which have no Web Locks. With it a sign-in is sent at
+  once, as over https (docs/api-client.md).
+
+### Upgrading
+
+- Nothing to change. An application with its own stub of `navigator.locks` for
+  its tests can delete it: `setupFiles: ['@inator3000/ui-kit/testing/web-locks']`
+  in `vitest.config.ts`.
+
 ## 3.8.0 — 2026-12-22
 
 A minor release: Back closes the open dialog and keeps a changed form, forms

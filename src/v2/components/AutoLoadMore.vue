@@ -2,7 +2,7 @@
   <div
     :ref="bindSentinel"
     class="ik-auto-load"
-    :class="{ 'ik-auto-load--shown': shown }"
+    :class="{ 'ik-auto-load--shown': shown, 'ik-auto-load--manual': manual }"
   >
     <span v-if="loadingMore" class="ik-auto-load__loading" aria-hidden="true">
       <span class="ik-auto-load__spinner" />
@@ -18,8 +18,9 @@
       variant="soft"
       size="small"
       :aria-disabled="loadingMore || undefined"
+      :aria-label="subject ? `${buttonText}: ${subject}` : undefined"
       @click="load"
-    >{{ error ? retryLabel : label }}</Button>
+    >{{ buttonText }}</Button>
     <span class="ik-auto-load__status" role="status">{{ loadingMore ? loadingLabel : '' }}</span>
   </div>
 </template>
@@ -45,7 +46,11 @@
 // flex or grid column included. The pager is anything with `hasMore`, `canAppend`,
 // `loadingMore`, `loadMoreError` and `append()` (the root's
 // `useCursorPager`'s result fits); `check()` measures again now (a list
-// shown after it mounted hidden).
+// shown after it mounted hidden). `manual` is for a list in the middle of a
+// page: nothing loads by itself, the button always shows, at the start of the
+// row (under the rows' text), and the spinner comes after it, so it does not
+// move. `subject` says to a screen reader which list the button belongs to
+// where a page has several ("Show more: events here").
 import { computed, toValue } from 'vue'
 import { usePageAutoLoad, type PageAutoLoadPager } from '../composables/usePageAutoLoad'
 import Button from './Button.vue'
@@ -57,18 +62,27 @@ const props = withDefaults(defineProps<{
   label?: string
   loadingLabel?: string
   retryLabel?: string
+  /** Load a page only when the button is pressed. */
+  manual?: boolean
+  /** Which list it is, said after the button's words by a screen reader. */
+  subject?: string
 }>(), {
   aheadPx: undefined,
   label: 'Load more',
   loadingLabel: 'Loading more…',
   retryLabel: 'Try again',
+  subject: undefined,
 })
 
-const { sentinel, supported, check, paused, loadNext } = usePageAutoLoad(() => props.pager, { aheadPx: () => props.aheadPx })
+const { sentinel, supported, check, paused, loadNext } = usePageAutoLoad(() => props.pager, {
+  aheadPx: () => props.aheadPx,
+  manual: () => props.manual,
+})
 
 const hasMore = computed(() => toValue(props.pager.hasMore))
 const loadingMore = computed(() => toValue(props.pager.loadingMore))
 const error = computed(() => toValue(props.pager.loadMoreError) || '')
+const buttonText = computed(() => error.value ? props.retryLabel : props.label)
 const shown = computed(() => hasMore.value || loadingMore.value || !!error.value)
 // With an observer the button only shows when the keyboard reaches it: the
 // next page comes by scrolling. Without one, after a failed page and while
@@ -111,6 +125,14 @@ defineExpose({
 
 .ik-auto-load--shown {
   min-height: 48px;
+}
+
+.ik-auto-load--manual {
+  justify-content: flex-start;
+}
+
+.ik-auto-load--manual .ik-auto-load__loading {
+  order: 1;
 }
 
 .ik-auto-load__loading {

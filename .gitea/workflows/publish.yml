@@ -109,6 +109,7 @@ jobs:
           grep -qx 'package/dist/api.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/runtime.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/vite.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
+          grep -qx 'package/dist/testing-web-locks.js' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/v2.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/core.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"
           grep -qx 'package/dist/v2-measurements.css' "$RUNNER_TEMP/inator-ui-kit-files.txt"

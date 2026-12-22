@@ -45,12 +45,19 @@ export interface PageAutoLoadOptions {
    * is followed.
    */
   aheadPx?: MaybeRefOrGetter<number | undefined>
+  /**
+   * Load nothing by itself: the next page comes with `loadNext()` only. For a
+   * list in the middle of a page, where a scroll past it is no request for
+   * more. `supported` is `false` meanwhile, so the button shows. A ref or
+   * getter is followed.
+   */
+  manual?: MaybeRefOrGetter<boolean | undefined>
 }
 
 export interface PageAutoLoad {
   /** Bind to the element right after the last item (`ref="sentinel"`). */
   sentinel: ShallowRef<HTMLElement | null>
-  /** `false` without `IntersectionObserver`: show a "Load more" button instead. */
+  /** `false` without `IntersectionObserver` and with `manual`: show a "Load more" button instead. */
   supported: Readonly<ShallowRef<boolean>>
   /** Measure again now and ask for the next page if the sentinel is within reach. */
   check: () => void
@@ -203,16 +210,23 @@ export function usePageAutoLoad(
   // rootMargin is fixed per observer: a new look-ahead needs a new one.
   watch(aheadPx, () => { if (observer) connect() })
 
-  onMounted(() => {
-    if (typeof IntersectionObserver === 'undefined') return
+  const manual = () => toValue(options.manual) ?? false
+  function start(): void {
+    if (manual() || typeof IntersectionObserver === 'undefined') return
     supported.value = true
     connect()
-  })
-
-  onBeforeUnmount(() => {
+  }
+  function stop(): void {
     observer?.disconnect()
     observer = null
+    supported.value = false
+  }
+  onMounted(() => {
+    start()
+    watch(manual, (now) => { if (now) stop(); else start() }, { flush: 'post' })
   })
+
+  onBeforeUnmount(stop)
 
   return { sentinel, supported, check, paused, loadNext }
 }

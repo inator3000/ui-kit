@@ -40,8 +40,8 @@ import '@inator3000/ui-kit/style/core.css' // tokens, fonts, base rules, then v2
 
 The entries: `/v2` (components and composables; its sheet `/v2.css`),
 `/v2/measurements` (+ `/v2/measurements.css`), `/api`, `/runtime`, `/vite`,
-`/code-editor`, `/data-format`, `/codes` (+ `/codes.css`) and
-`/style/core.css`. [docs/v2.md](docs/v2.md) is the component guide; its
+`/code-editor`, `/data-format`, `/codes` (+ `/codes.css`),
+`/style/core.css` and, for component tests, `/testing/web-locks`. [docs/v2.md](docs/v2.md) is the component guide; its
 Status table maps every former root name to its v2 one.
 
 See [docs/branding.md](docs/branding.md) for layout and branding conventions,

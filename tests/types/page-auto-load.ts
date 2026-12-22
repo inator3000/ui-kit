@@ -34,6 +34,7 @@ const numbered: PageAutoLoadPager = {
 usePageAutoLoad(numbered)
 // The pager and the look-ahead may be getters or refs.
 usePageAutoLoad(() => numbered, { aheadPx: shallowRef(800) })
+usePageAutoLoad(numbered, { manual: () => true })
 
 // @ts-expect-error a pager without append cannot load anything.
 usePageAutoLoad({ hasMore: true, canAppend: true, loadingMore: false, loadMoreError: null })

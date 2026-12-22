@@ -100,6 +100,7 @@ export default defineConfig(({ mode }) => {
           'code-editor': resolve(__dirname, 'src/codeEditor/index.ts'),
           'data-format': resolve(__dirname, 'src/dataFormat/index.ts'),
           codes: resolve(__dirname, 'src/codes/index.ts'),
+          'testing-web-locks': resolve(__dirname, 'src/testing/webLocks.ts'),
         },
         formats: ['es'],
         fileName: (_format, entryName) => `${entryName}.js`,
