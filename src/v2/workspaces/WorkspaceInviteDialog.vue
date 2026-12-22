@@ -3,7 +3,8 @@
     <FormStack v-if="link">
       <p class="ik-workspace-invite__text">
         Send this link to the person you invite. Signed in to their account, they open it to join
-        {{ workspaceName }}. It is shown only now.
+        {{ workspaceName }}. Someone without an account needs an account code from this server's
+        admin too. The link is shown only now.
       </p>
       <Field label="Link">
         <TextInput :model-value="link" readonly mono aria-label="Invite link" />

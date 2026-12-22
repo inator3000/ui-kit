@@ -1,6 +1,9 @@
 <template>
   <AuthPageTemplate v-bind="$attrs" :logo-name="logoName" mode="login">
     <template v-if="slots.background" #background><slot name="background" /></template>
+    <InlineNotice v-if="invited && !refusal" class="ik-auth__invitation" tone="info">
+      {{ registerPath && passwordLogin ? invitationText : 'You opened an invitation. Sign in to see it.' }}
+    </InlineNotice>
     <SsoSignIn v-if="sso" :routes="sso" @password-login="enabled => passwordLogin = enabled" />
     <div v-if="refusal" class="ik-auth__origin" data-ik-origin-refusal>
       <InlineNotice tone="warning" :message="refusalLine" />
@@ -14,7 +17,7 @@
       <Button :loading="loading" @click="retry">Retry saved session</Button>
     </div>
     <template v-if="slots.footer || (registerPath && passwordLogin)" #footer>
-      <slot name="footer">no account? <RouterLink :to="registerPath!">use an invite</RouterLink></slot>
+      <slot name="footer">no account? <RouterLink :to="registerTo">use an invite</RouterLink></slot>
     </template>
   </AuthPageTemplate>
 </template>
@@ -31,6 +34,11 @@
 // `sessionError` is the notice at first too, except right after an
 // `AppScaffold` sign-out, which reports it itself. Attributes
 // (`description`, `eyebrow`, `title`) go to the template.
+//
+// The link to `registerPath` keeps `?next=`, so what the visitor came for
+// opens after a registration too. When that is a workspace's invitation
+// (`/join/<code>`), a line above the form says so, and that a new account may
+// take a code of its own (`invitationText`).
 //
 // With `sso` (`createSsoRoutes`, backend-kit's single sign-on) the form
 // has the provider's "Sign in with …" button above it (`SsoSignIn`), and the
@@ -63,6 +71,7 @@ import {
 } from '../../api/origin-refusal'
 import InlineNotice from '../InlineNotice.vue'
 import { safeNextPath } from '../../runtime/navigation'
+import { invitationCode, nextPathOf } from '../../workspaces/invitation'
 import Button from '../Button.vue'
 import AuthPageTemplate from './AuthPageTemplate.vue'
 import type { SignInCredentials } from './authPages'
@@ -88,6 +97,8 @@ const props = withDefaults(defineProps<{
   homePath?: string
   /** The footer's "use an invite" link; the `#footer` slot replaces the line. */
   registerPath?: string
+  /** What a visitor who came with a workspace's invitation is told; for an application's own language. */
+  invitationText?: string
   /** Focus the username when the page is shown. */
   autofocus?: boolean
   /** backend-kit's single sign-on (`createSsoRoutes`): its button above the form. */
@@ -111,6 +122,7 @@ const props = withDefaults(defineProps<{
   hasCredentials: () => false,
   homePath: '/',
   registerPath: undefined,
+  invitationText: 'You opened an invitation. Sign in to see it, or create an account first: that may take a code of its own, from this server’s admin.',
   autofocus: true,
   sso: undefined,
   initialCredentials: null,
@@ -134,6 +146,13 @@ const { authenticate, error, loading, retrySavedSession, savedSessionRetryAvaila
   initialError: signOutReported?.value ? null : props.sessionError,
   sessionError: () => props.sessionError,
   hasCredentials: () => props.hasCredentials(),
+})
+
+const next = computed(() => nextPathOf(route.query.next))
+const invited = computed(() => invitationCode(next.value) !== null)
+const registerTo = computed(() => {
+  const { path, query, hash } = router.resolve(props.registerPath ?? '/')
+  return { path, hash, query: next.value ? { ...query, next: next.value } : query }
 })
 
 const refusal = pageOriginRefusal
@@ -171,6 +190,9 @@ async function retry() {
 </script>
 
 <style>
+.ik-auth__invitation {
+  margin-bottom: 16px;
+}
 .ik-auth__origin {
   display: flex;
   flex-direction: column;

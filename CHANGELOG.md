@@ -16,6 +16,14 @@
   iPhone's HEIC photo says to export it as JPEG. `@refuse` gives the
   application the files with a reason (`type`, or `count` without `multiple`).
   `refusedMessage` gives other words, or `null` for none.
+- A workspace invitation survives creating an account. Its link, opened
+  without one, is kept from sign-in to registration (`?next=`, this origin
+  only), through a reload and a refused code, and opens right after the first
+  sign-in. Both pages say that the visitor came with an invitation and that
+  the account takes a code of its own (`invitationText` for other words). The
+  workspace's code or link in the account's field is recognised by its looks
+  and the difference explained; the server is not asked. An application with
+  its own `#footer` on these pages keeps `next` in its links itself.
 - `SessionEndedNotice`, for a full-page editor: the session ended, sign in in
   another tab, save again. Every `Modal` with `dirty` has it built in.
 

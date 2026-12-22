@@ -96,7 +96,10 @@
 // under their field (in place of its help line); any other string is the
 // notice. `showInvite: false` drops the invite (open registration, where
 // the details carry `invite: ''`); `inviteLabel` and `badInviteMessage`
-// rename it ("Setup code" for the first account). Not ported: `showEmail`,
+// rename it ("Setup code" for the first account). A workspace's code or link
+// in it is told by its looks and the difference explained under the field;
+// the invitation the visitor came with (`invitation`), or any `/join/` link,
+// is not sent. Not ported: `showEmail`,
 // `requireEmail`, `emailHint`, `minPasswordLength`, `submitLabel` (nobody
 // passed them but `show-email`, which was the default): an optional email
 // is every application's form.
@@ -107,6 +110,7 @@ import Field from '../Field.vue'
 import FormStack from '../FormStack.vue'
 import InlineNotice from '../InlineNotice.vue'
 import TextInput from '../TextInput.vue'
+import { workspaceCodeIn } from '../../workspaces/invitation'
 import type { SignUpDetails } from './authPages'
 import PasswordStrengthMeter from './PasswordStrengthMeter.vue'
 
@@ -128,6 +132,12 @@ const props = withDefaults(defineProps<{
   inviteLabel?: string
   /** Under the invite field for a `'bad-invite'` error. */
   badInviteMessage?: string
+  /** The code of the workspace invitation the visitor came with, if any. */
+  invitation?: string | null
+  /** Under the invite field when a workspace's code or link is in it; by default the kit explains the difference. */
+  workspaceCodeMessage?: string
+  /** `false`: the field takes no invite but a code of any look (the first account's setup code), and nothing is explained. */
+  explainWorkspaceCode?: boolean
 }>(), {
   loading: false,
   error: null,
@@ -138,6 +148,9 @@ const props = withDefaults(defineProps<{
   showInvite: true,
   inviteLabel: 'Invite code',
   badInviteMessage: 'That invite code doesn\'t exist or has been used already.',
+  invitation: null,
+  workspaceCodeMessage: undefined,
+  explainWorkspaceCode: true,
 })
 
 const emit = defineEmits<{
@@ -177,7 +190,13 @@ const id = useId()
 const showInviteHint = computed(() => Boolean(props.inviteHint) && !inviteError.value)
 const showPasswordHelp = computed(() => Boolean(password.value) && passwordShort.value && !passwordError.value)
 
+const workspaceCode = computed(() => (
+  props.showInvite && props.explainWorkspaceCode ? workspaceCodeIn(invite.value, props.invitation) : null
+))
 const inviteError = computed(() => {
+  if (workspaceCode.value) {
+    return props.workspaceCodeMessage ?? `This opens a workspace, it does not make an account. Ask this server’s admin for an account code; ${props.invitation ? 'your invitation opens once you have one.' : 'open the invitation’s link when you have one.'}`
+  }
   if (inviteTooLong.value) return `Invite code must be at most ${INVITE_MAX} characters.`
   if (props.error === 'bad-invite') return props.badInviteMessage
   return undefined
@@ -203,6 +222,7 @@ const canSubmit = computed(() =>
   Boolean((invite.value || !props.showInvite) && username.value)
   && !passwordShort.value
   && !inviteTooLong.value
+  && workspaceCode.value !== 'sure'
   && !usernameTooLong.value
   && !emailTooLong.value
   && !passwordTooLong.value,

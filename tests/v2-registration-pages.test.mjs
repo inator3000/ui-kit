@@ -11,6 +11,7 @@ import { closeDom, loadModule, settle, type } from './support/dom.mjs'
 const { createApp, h } = await import('vue')
 const { createMemoryHistory, createRouter } = await import('vue-router')
 const { default: SignUpPage } = await loadModule('/src/v2/components/auth/SignUpPage.vue')
+const { default: SignInPage } = await loadModule('/src/v2/components/auth/SignInPage.vue')
 const { default: ResetPasswordPage } = await loadModule('/src/v2/components/auth/ResetPasswordPage.vue')
 const { ApiError } = await loadModule('/src/api/transport.ts')
 const { default: Toaster } = await loadModule('/src/v2/components/Toaster.vue')
@@ -154,4 +155,109 @@ test('a used code and a weak password each say so; without a link the page asks 
   await submit()
   assert.match(document.body.textContent, /Choose a stronger password/)
   assert.doesNotMatch(document.body.textContent, /used already, has expired/)
+})
+
+// A relative opened the link of a workspace's invitation without an account:
+// sign-in did not mention it, "use an invite" forgot it, and its code in the
+// account's field "doesn't exist". The invitation is in the address (`next`)
+// from sign-in to the first page of the new account.
+const CODE = 'Zk3v_9QeXb2LrTn-5sWcYh8MdUa0PfGi'
+const NEXT = `/join/${CODE}`
+const invitation = () => document.querySelector('.ik-auth__invitation')?.textContent.replace(/\s+/g, ' ').trim() ?? null
+const footer = () => document.querySelector('a[href*="/register"], a[href*="/login"]')
+const fillIn = async (invite) => {
+  await type(field('Account code'), invite)
+  await type(field('Username'), 'aunt')
+  await type(field('Password'), 'a-long-password')
+}
+
+test('an invitation survives creating an account: named on both pages, kept by a refused code and a fresh load, opened after', async () => {
+  let router = await mountPage(SignInPage, `/login?next=${NEXT}`, { login: async () => true, registerPath: '/register' })
+  assert.equal(invitation(), 'You opened an invitation. Sign in to see it, or create an account first: that may take a code of its own, from this server’s admin.')
+  footer().click()
+  await settle()
+  assert.equal(router.currentRoute.value.path, '/register')
+  assert.equal(router.currentRoute.value.query.next, NEXT)
+  const address = router.currentRoute.value.fullPath
+  mounted.unmount()
+
+  // As a reload: nothing but the address.
+  const sent = []
+  router = await mountPage(SignUpPage, address, {
+    registration: async () => ({ mode: 'invite', invite_code_prefix: 'FAMILY' }),
+    register: async (details) => {
+      sent.push(details.invite)
+      if (details.invite !== 'FAMILY-AAAA-BBBB-CCCC') throw refusal(400, 'invite_code_invalid')
+      return true
+    },
+  })
+  assert.equal(invitation(), 'Your invitation opens right after you create an account. The account takes a code of its own, from this server’s admin.')
+  assert.equal(new URL(footer().href, 'https://x.test').searchParams.get('next'), NEXT, 'and back to sign-in')
+  await fillIn('FAMILY-WRNG-WRNG-WRNG')
+  await submit()
+  assert.ok(document.body.textContent.includes('That account code doesn’t exist'))
+  assert.equal(router.currentRoute.value.fullPath, address)
+  await type(field('Account code'), 'FAMILY-AAAA-BBBB-CCCC')
+  await submit()
+  assert.deepEqual(sent, ['FAMILY-WRNG-WRNG-WRNG', 'FAMILY-AAAA-BBBB-CCCC'])
+  assert.equal(router.currentRoute.value.fullPath, NEXT)
+})
+
+test('an account made without a session signs in with the invitation still ahead', async () => {
+  const router = await mountPage(SignUpPage, `/register?next=${NEXT}`, { register: async () => false })
+  await fillIn('WI-AAAA-BBBB-CCCC')
+  await submit()
+  assert.equal(router.currentRoute.value.path, '/login')
+  assert.equal(router.currentRoute.value.query.next, NEXT)
+})
+
+test('the invitation itself in the account\'s field is explained and not sent', async () => {
+  const sent = []
+  await mountPage(SignUpPage, `/register?next=${NEXT}`, { register: async (details) => { sent.push(details.invite); return true } })
+  for (const typed of [CODE, `https://family.example/join/${CODE}`]) {
+    await fillIn(typed)
+    assert.ok(document.body.textContent.includes('This opens a workspace, it does not make an account. Ask this server’s admin for an account code; your invitation opens once you have one.'), typed)
+    await submit()
+  }
+  assert.deepEqual(sent, [])
+  await type(field('Account code'), 'WI-AAAA-BBBB-CCCC')
+  assert.ok(!document.body.textContent.includes('This opens a workspace'))
+})
+
+test('a code only shaped like a workspace\'s is explained, and left to the server; a setup code is not', async () => {
+  const other = 'A'.repeat(32)
+  const sent = []
+  const register = async (details) => { sent.push(details.invite); throw refusal(400, 'invite_code_invalid') }
+  await mountPage(SignUpPage, '/register', { register })
+  await type(field('Invite code'), other)
+  await type(field('Username'), 'aunt')
+  await type(field('Password'), 'a-long-password')
+  assert.ok(document.body.textContent.includes('open the invitation’s link when you have one.'))
+  await submit()
+  assert.deepEqual(sent, [other])
+  mounted.unmount()
+  await mountPage(SignUpPage, '/register', { register, registration: async () => ({ mode: 'bootstrap', invite_code_prefix: 'WI' }) })
+  await type(field('Setup code'), other)
+  assert.ok(!document.body.textContent.includes('This opens a workspace'))
+})
+
+test('only a page of this application is gone to, and one that is no invitation is not called one', async () => {
+  for (const [next, opened, said] of [['https://evil.example/join/x', '/', null], ['//evil.example/x', '/', null], ['/people/7?tab=notes', '/people/7?tab=notes', null]]) {
+    const router = await mountPage(SignUpPage, `/register?next=${encodeURIComponent(next)}`, { register: async () => true })
+    assert.equal(invitation(), said)
+    await type(field('Invite code'), 'WI-AAAA-BBBB-CCCC')
+    await type(field('Username'), 'aunt')
+    await type(field('Password'), 'a-long-password')
+    await submit()
+    assert.equal(router.currentRoute.value.fullPath, opened, next)
+    mounted.unmount()
+  }
+})
+
+test('open registration asks for no code, and closed says only that', async () => {
+  await mountPage(SignUpPage, `/register?next=${NEXT}`, { register: async () => true, registration: async () => ({ mode: 'open', invite_code_prefix: 'WI' }) })
+  assert.equal(invitation(), 'Your invitation opens right after you create an account.')
+  mounted.unmount()
+  await mountPage(SignUpPage, `/register?next=${NEXT}`, { register: async () => true, registration: async () => ({ mode: 'closed', invite_code_prefix: 'WI' }) })
+  assert.equal(invitation(), null)
 })
