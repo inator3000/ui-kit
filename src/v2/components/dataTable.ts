@@ -43,6 +43,15 @@ export interface DataTableColumn {
    * scrolls sideways and this column keeps its floor.
    */
   fill?: boolean
+  /**
+   * The column's width is the reader's (3.10.0): by itself it takes the width
+   * the others leave spare, up to what its longest content needs, and its
+   * header's right edge is dragged to another (`widths`). Its cells end in "…"
+   * on one line. `minWidth` (px or rem) is the least it can be made, 8rem
+   * unless more. Goes before `fill`. A table whose columns are all resizable
+   * has none to trade width with: they are drawn as plain ones.
+   */
+  resizable?: boolean
 }
 
 /** A cell's value counts as empty, shown as the table's `emptyMark`. */

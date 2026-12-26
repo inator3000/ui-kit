@@ -62,6 +62,10 @@
           <span v-else class="ik-column-picker__tool ik-column-picker__tool--spacer" aria-hidden="true" />
         </li>
       </ol>
+      <button v-if="resetLabel" type="button" class="ik-popup__option ik-column-picker__reset" @click="onReset">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6.5h6a3 3 0 0 1 0 6H6M6 4L3.5 6.5 6 9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        <span>{{ resetLabel }}</span>
+      </button>
       <h3 class="ik-popup__group">{{ addLabel }}</h3>
       <input
         ref="search"
@@ -157,6 +161,12 @@ const props = withDefaults(defineProps<{
   pinLabel?: string
   /** What a pin toggle says once `maxPinned` are pinned. */
   pinLimitLabel?: (max: number) => string
+  /**
+   * The words of a button under the shown columns that emits `reset`
+   * ("Reset width", while a `DataTable` column has one set by hand); left
+   * out, there is none.
+   */
+  resetLabel?: string
 }>(), {
   label: 'Columns',
   shownLabel: 'Shown',
@@ -169,8 +179,9 @@ const props = withDefaults(defineProps<{
   maxPinned: 2,
   pinLabel: 'Pin',
   pinLimitLabel: (max: number) => `At most ${max} pinned`,
+  resetLabel: '',
 })
-const emit = defineEmits<{ 'update:modelValue': [keys: string[]]; 'update:pinned': [keys: string[]] }>()
+const emit = defineEmits<{ 'update:modelValue': [keys: string[]]; 'update:pinned': [keys: string[]]; reset: [] }>()
 
 const panelId = useId()
 const root = useTemplateRef<HTMLElement>('root')
@@ -191,6 +202,11 @@ const ordered = computed(() => pinnedOrder(props.modelValue, props.pinned ?? [],
 const isPinned = (key: string) => ordered.value.pinned.includes(key)
 const pinFull = (key: string) => !isPinned(key) && ordered.value.pinned.length >= props.maxPinned
 const boundsOf = (index: number) => pinnedBounds(index, ordered.value.held, ordered.value.pinned.length, ordered.value.keys.length)
+// The button goes with what it reset: the focus stays in the panel.
+function onReset() {
+  emit('reset')
+  search.value?.focus({ preventScroll: true })
+}
 function clampedMove(index: number, by: number): string[] {
   const [low, high] = boundsOf(index)
   const to = Math.max(low, Math.min(high, index + by))
@@ -344,7 +360,8 @@ function add(option: ColumnPickerOption) {
     color: var(--color-text-strong);
   }
 
-  .ik-column-picker__add:hover {
+  .ik-column-picker__add:hover,
+  .ik-column-picker__reset:hover {
     background: rgba(255, 255, 255, .07);
   }
 }
@@ -512,7 +529,8 @@ function add(option: ColumnPickerOption) {
   outline-offset: -1px;
 }
 
-.ik-column-picker__add {
+.ik-column-picker__add,
+.ik-column-picker__reset {
   width: 100%;
   border: 0;
   color: inherit;
@@ -520,14 +538,16 @@ function add(option: ColumnPickerOption) {
   text-align: start;
 }
 
-.ik-column-picker__add svg {
+.ik-column-picker__add svg,
+.ik-column-picker__reset svg {
   width: 14px;
   height: 14px;
   flex: none;
   color: var(--color-text-muted);
 }
 
-.ik-column-picker__add:focus-visible {
+.ik-column-picker__add:focus-visible,
+.ik-column-picker__reset:focus-visible {
   background: rgba(255, 255, 255, .07);
   outline: none;
 }

@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+## 3.10.0 — 2026-12-26
+
+A minor release: a table's column that takes the spare width by itself and is
+dragged wider.
+
+### Added
+
+- `DataTable`: a column with `resizable` takes the width the other columns
+  leave spare, up to what its longest content needs, before any of it goes to
+  columns of dashes. Its header's right edge is dragged with a mouse, a pen or
+  a finger; a double click fits the longest content. The edge is a Tab stop
+  that says its value: the arrows move it (Shift for more), Enter fits, Escape
+  puts it back. The widths set by hand are `v-model:widths` (px by column key)
+  for the application to keep; one too wide for the window is capped there, not
+  changed. The next page of rows moves no column. `resizeLabel` and
+  `widthText` word it for a screen reader.
+- `ColumnPicker`: `resetLabel` ("Reset width") puts a button under the shown
+  columns that emits `reset`.
+
+### Upgrading
+
+- Nothing to change: without `resizable` a table is drawn as before.
+
 ## 3.9.1 — 2026-12-26
 
 A patch release: the kit's own form dialogs no longer drop what was typed

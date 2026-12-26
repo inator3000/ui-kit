@@ -35,9 +35,10 @@
             :key="column.key"
             scope="col"
             class="ik-data-table__head"
-            :class="[{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__head--then': thenOf(column) !== undefined, 'ik-data-table__head--fill': column.fill }, heldClass(at)]"
+            :class="[{ 'ik-data-table__head--end': column.align === 'end', 'ik-data-table__head--sorted': sort?.key === column.key, 'ik-data-table__head--then': thenOf(column) !== undefined, 'ik-data-table__head--fill': column.fill && !sized[at], 'ik-data-table__head--sized': sized[at] }, heldClass(at)]"
             :style="cellStyle(column, at)"
             :aria-sort="ariaSort(column)"
+            :aria-labelledby="sized[at] ? `${tableId}-head-${at}` : undefined"
           >
             <button
               v-if="column.sortable"
@@ -46,10 +47,29 @@
               :aria-description="thenSays(column)"
               @click="emit('update:sort', nextSort(sort, column))"
             >
-              <span>{{ column.label }}</span>
+              <span :id="sized[at] ? `${tableId}-head-${at}` : undefined">{{ column.label }}</span>
               <svg class="ik-data-table__arrow" :class="{ 'ik-data-table__arrow--desc': directionOf(column) === 'desc' }" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4.5 7L8 3.5 11.5 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </button>
-            <span v-else class="ik-data-table__label">{{ column.label }}</span>
+            <span v-else :id="sized[at] ? `${tableId}-head-${at}` : undefined" class="ik-data-table__label">{{ column.label }}</span>
+            <!-- The column's right edge, dragged or moved with the arrows; its value (aria-valuenow) is set with the width. -->
+            <span
+              v-if="sized[at]"
+              class="ik-data-table__resize"
+              role="separator"
+              tabindex="0"
+              aria-orientation="vertical"
+              :aria-label="resizeLabel(column.label)"
+              @pointerdown="widths.onDown($event, column.key)"
+              @pointermove="widths.onMove"
+              @pointerup="widths.onUp"
+              @pointercancel="widths.onCancel"
+              @lostpointercapture="widths.onCancel"
+              @mousedown.stop.prevent
+              @touchstart.stop.passive
+              @click.stop.prevent
+              @focus="widths.onFocus(column.key)"
+              @keydown="widths.onKey($event, column.key)"
+            />
           </th>
         </tr>
       </thead>
@@ -86,11 +106,16 @@
             v-for="(column, at) in columns"
             :key="column.key"
             class="ik-data-table__cell"
-            :class="[{ 'ik-data-table__cell--end': column.align === 'end', 'ik-data-table__cell--fill': column.fill }, heldClass(at)]"
+            :class="[{ 'ik-data-table__cell--end': column.align === 'end', 'ik-data-table__cell--fill': column.fill && !sized[at], 'ik-data-table__cell--sized': sized[at] }, heldClass(at)]"
             :style="cellStyle(null, at)"
           >
+            <!-- A column of a set width: its content cut at it with "…", whole in the tooltip, the content's own cut parts too. -->
+            <span v-if="sized[at]" v-cut-title-within class="ik-data-table__sized">
+              <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
+              <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
+            </span>
             <!-- A column that gives way: its content in a block of no width of its own, cut with "…". -->
-            <span v-if="column.fill" v-cut-title class="ik-data-table__fill" :style="fillStyle(column)">
+            <span v-else-if="column.fill" v-cut-title class="ik-data-table__fill" :style="fillStyle(column)">
               <span v-if="isEmptyCell(valueOf(row, column))" class="ik-data-table__empty">{{ emptyMark }}</span>
               <slot v-else name="cell" :row="row" :column="column" :value="valueOf(row, column)">{{ valueOf(row, column) }}</slot>
             </span>
@@ -184,6 +209,17 @@
 // `--ik-data-table-max-height` sets the box itself. The root's attributes
 // (an `id`, a `class`) land on the scrolling region.
 //
+// A `resizable` column takes the width the others leave spare, up to what its
+// longest content needs, before any of it goes to them, and its header's
+// right edge is dragged (a mouse, a pen, a finger) or moved with the arrows
+// to another width; a double click or Enter there fits the longest content,
+// Escape puts back the width it had. A width set by hand is in `widths`
+// (`v-model:widths`, px by column key; the table's own without it): the page
+// keeps it, and takes the key out to go back to automatic. It is capped by
+// the box, not changed: the columns that scroll keep a part of it, and a
+// wider window shows the whole width again. The next page of rows moves no
+// column for it (`dataTableWidths.ts`).
+//
 // `pager` (what `AutoLoadMore` takes) puts the list's load-more in a last
 // row inside the table, not under its card: the next page is asked for as
 // the rows' end nears the foot of the box they scroll in (the table's own
@@ -196,10 +232,11 @@
 // after it mounted hidden), so there is no `check()` to call.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { RowSelection } from '../settings/useRowSelection'
-import { vCutTitle } from '../cutTitle'
+import { vCutTitle, vCutTitleWithin } from '../cutTitle'
 import type { PageAutoLoadPager } from '../composables/usePageAutoLoad'
 import AutoLoadMore from './AutoLoadMore.vue'
 import Checkbox from './Checkbox.vue'
+import { createColumnWidths, sizedColumns } from './dataTableWidths'
 import { isEmptyCell, nextSort, type DataTableColumn, type DataTableLoadMore, type DataTableSort, type DataTableSortDirection } from './dataTable'
 
 // The least a box fitted to the page may be; with less room it stays a
@@ -378,6 +415,16 @@ const props = withDefaults(defineProps<{
   expandLabel?: string
   /** The disclosure column's header, for a screen reader (not shown). */
   expandHeader?: string
+  /**
+   * The widths set by hand of the `resizable` columns, px by column key, for
+   * `v-model:widths`; a column not in it has its automatic width. Unset, the
+   * table keeps them itself.
+   */
+  widths?: Readonly<Record<string, number>>
+  /** The name of a `resizable` column's edge for a screen reader ("Name column width"). */
+  resizeLabel?: (label: string) => string
+  /** The edge's value as a screen reader says it ("320 pixels"). */
+  widthText?: (px: number) => string
 }>(), {
   rowKey: undefined,
   value: undefined,
@@ -402,8 +449,11 @@ const props = withDefaults(defineProps<{
   expanded: undefined,
   expandLabel: 'Details for',
   expandHeader: 'Details',
+  widths: undefined,
+  resizeLabel: (label: string) => `${label} column width`,
+  widthText: (px: number) => `${px} pixels`,
 })
-const emit = defineEmits<{ 'update:sort': [sort: DataTableSort]; 'update:expanded': [keys: (string | number)[]] }>()
+const emit = defineEmits<{ 'update:sort': [sort: DataTableSort]; 'update:expanded': [keys: (string | number)[]]; 'update:widths': [widths: Record<string, number>] }>()
 const slots = defineSlots<{
   cell?: (scope: { row: T; column: DataTableColumn; value: unknown }) => unknown
   /** An expanded row's detail (2.74.0): drawn in a full-width row under it. */
@@ -468,6 +518,23 @@ const span = computed(() => props.columns.length + leading.value)
 // The held header's height (`stickyHeader`): a row brought into view (a
 // list's keys, a Tab) keeps that much clear above it, below the header.
 const headHeight = ref(0)
+// The `resizable` columns' widths, and which columns have one.
+const sized = computed(() => sizedColumns(props.columns))
+const ownWidths = ref<Record<string, number>>({})
+const widths = createColumnWidths({
+  region: () => region.value,
+  table: () => table.value,
+  columns: () => props.columns,
+  leading: () => leading.value,
+  held: () => held.value,
+  pinShare: () => props.pinShare,
+  widths: () => props.widths ?? ownWidths.value,
+  change(next) {
+    ownWidths.value = next
+    emit('update:widths', next)
+  },
+  say: px => props.widthText(px),
+})
 let observer: ResizeObserver | null = null
 // The height the box fits the page with (`stickyHeader`), or none.
 const fitHeight = ref<number | null>(null)
@@ -508,12 +575,16 @@ function measure() {
   let left = 0
   for (let at = 0; at < first; at++) left += heads[at]?.getBoundingClientRect().width ?? 0
   const out: number[] = []
+  let taken = left
   for (let at = 0; at < want; at++) {
     const width = heads[at + first]?.getBoundingClientRect().width ?? 0
     // A held column that would take the held ones past their share scrolls with the rest.
-    if (at > 0 && left + width > element.clientWidth * props.pinShare) break
+    // One made wider counts as it is by itself, so widening it lets no other go.
+    const counted = widths.holdWidth(at) ?? width
+    if (at > 0 && taken + counted > element.clientWidth * props.pinShare) break
     out.push(left)
     left += width
+    taken += counted
   }
   if (held.value !== out.length) held.value = out.length
   if (out.join() !== lefts.value.join()) lefts.value = out
@@ -587,9 +658,15 @@ function watchFit(boxes: Element[]) {
 }
 
 onMounted(() => {
+  widths.rowsNow(rowKeys())
   measure()
+  // Text set in a font still on its way is measured again in it.
+  if (document.fonts?.status === 'loading') void document.fonts.ready.then(() => { if (table.value) widths.start() })
   if (typeof ResizeObserver !== 'undefined') {
-    observer = new ResizeObserver(() => measure())
+    observer = new ResizeObserver(() => {
+      widths.resized()
+      measure()
+    })
     observe()
     fitObserver = new ResizeObserver(fitSoon)
     if (typeof MutationObserver !== 'undefined') fitStyles = new MutationObserver(fitSoon)
@@ -599,6 +676,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  widths.stop()
   observer?.disconnect()
   fitObserver?.disconnect()
   fitObserver = null
@@ -607,6 +685,12 @@ onBeforeUnmount(() => {
   if (fitFrame) cancelAnimationFrame(fitFrame)
   window.removeEventListener('resize', fitSoon)
 })
+
+// Without a `rowKey` a row is itself: an index would call other rows the same.
+const rowKeys = (): unknown[] => props.rowKey ? props.rows.map(keyOf) : [...props.rows]
+watch(rowKeys, next => widths.rowsNow(next), { flush: 'post' })
+watch(() => props.columns.map(column => `${column.key}\t${column.resizable ? 1 : 0}\t${column.minWidth ?? ''}`).join('\n') + leading.value, () => widths.start(), { flush: 'post' })
+watch([() => props.widths ?? ownWidths.value, held], () => widths.apply(), { flush: 'post' })
 
 watch(() => [wanted.value, props.columns.map(column => column.key).join('\n'), leading.value, props.pinShare, props.stickyHeader], () => void nextTick(() => {
   observe()
@@ -627,7 +711,10 @@ function heldClass(at: number): Record<string, boolean> {
 
 function cellStyle(column: DataTableColumn | null, at: number): Record<string, string> | undefined {
   const style: Record<string, string> = {}
-  if (column?.minWidth) style.minWidth = column.minWidth
+  if (column && sized.value[at]) {
+    // Set on the table's element (dataTableWidths.ts); before it is, the column is as wide as its header.
+    style.width = style.minWidth = `var(--ik-data-table-width-${at})`
+  } else if (column?.minWidth) style.minWidth = column.minWidth
   const left = lefts.value[at]
   if (at < held.value && left !== undefined && (at > 0 || leading.value > 0)) style.left = `${left}px`
   return Object.keys(style).length ? style : undefined
@@ -833,6 +920,109 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   color: var(--color-text-dim);
 }
 
+/* A `resizable` column: the header sets its width, the cells' content takes
+   it and is cut there. The block reaches over the cell's own padding, so a
+   link's focus ring in it is not cut. */
+.ik-data-table__head--sized {
+  box-sizing: border-box;
+  position: relative;
+}
+
+.ik-data-table__sized {
+  display: block;
+  box-sizing: border-box;
+  width: 0;
+  min-width: calc(100% + 16px);
+  margin: -6px -8px;
+  padding: 6px 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The header's right edge: a quiet line while the mouse is over the header,
+   the brand's over the edge itself, dragged or focused. Nothing at rest. */
+.ik-data-table__resize {
+  position: absolute;
+  top: 0;
+  right: -5px;
+  bottom: 0;
+  z-index: 1;
+  width: 13px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ik-data-table__head:last-child .ik-data-table__resize {
+  right: 0;
+}
+
+.ik-data-table__resize::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 5px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: transparent;
+  transition: background-color .15s ease;
+}
+
+.ik-data-table__head:last-child .ik-data-table__resize::after {
+  right: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ik-data-table__head--sized:hover .ik-data-table__resize::after {
+    background: var(--color-border);
+  }
+
+  .ik-data-table__head--sized .ik-data-table__resize:hover::after {
+    background: var(--color-brand);
+  }
+}
+
+.ik-data-table__head--sized .ik-data-table__resize--dragged::after,
+.ik-data-table__head--sized .ik-data-table__resize:focus-visible::after {
+  background: var(--color-brand);
+}
+
+.ik-data-table__resize:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+/* A finger's edge: wider, inside its own header, clear of the next one's button. */
+@media (any-pointer: coarse) {
+  .ik-data-table__resize {
+    width: 33px;
+  }
+}
+
+/* Every column at its content's width, for the moment it is measured. */
+.ik-data-table__table--measuring {
+  width: max-content;
+}
+
+.ik-data-table__table--measuring .ik-data-table__head--sized {
+  width: auto !important;
+  min-width: 0 !important;
+}
+
+.ik-data-table__table--measuring .ik-data-table__sized {
+  width: max-content;
+  min-width: 0;
+}
+
+.ik-data-table__table--measuring :is(.ik-data-table__more-box, .ik-data-table__detail-box) {
+  width: 0;
+}
+
 .ik-data-table__check {
   box-sizing: border-box;
   width: var(--ik-data-table-check-width);
@@ -864,6 +1054,11 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   max-width: min(18rem, 55vw);
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ik-data-table--sticky :is(.ik-data-table__head--sized, .ik-data-table__cell--sized) {
+  max-width: none;
+  overflow: visible;
 }
 
 /* A pinned column after the first: its content capped, so the held ones leave the rest room. */
@@ -1067,6 +1262,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   .ik-data-table__arrow,
   .ik-data-table__disclose svg,
   .ik-data-table--sticky .ik-data-table__edge,
+  .ik-data-table__resize::after,
   .ik-data-table-frame::after {
     transition: none;
   }

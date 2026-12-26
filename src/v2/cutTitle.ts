@@ -14,6 +14,28 @@ export const isCut = (element: Element | null | undefined): boolean => !!element
 
 type CutTitle = string | boolean | undefined
 
+/**
+ * For a box whose content is an application's own (a `DataTable` cell's
+ * slot): the tooltip is the text of what is cut in it, the box itself or the
+ * first part of its content that ends in "…" on its own.
+ */
+export const vCutTitleWithin: ObjectDirective<HTMLElement, undefined> = {
+  mounted(element) {
+    element.addEventListener('pointerenter', onEnterWithin)
+  },
+  beforeUnmount(element) {
+    element.removeEventListener('pointerenter', onEnterWithin)
+  },
+}
+
+function onEnterWithin(event: Event) {
+  const element = event.currentTarget as HTMLElement
+  // Text hidden for a screen reader alone is a pixel wide: no cut of the eye's.
+  const cut = [element, ...element.querySelectorAll('*')].find(part => part.clientWidth > 1 && isCut(part) && part.textContent?.trim())
+  if (cut) element.title = cut.textContent?.trim() ?? ''
+  else element.removeAttribute('title')
+}
+
 const values = new WeakMap<HTMLElement, CutTitle>()
 // The tooltip it last set: turned off, it takes away only that one, not a
 // title the element has been given since (an `ActionMenu`'s own `title`).
