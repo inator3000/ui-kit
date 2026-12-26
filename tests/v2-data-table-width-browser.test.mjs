@@ -54,8 +54,8 @@ async function drag(page, by, { steps = 8, drop = true } = {}) {
   await page.waitForTimeout(80)
 }
 
-test('the spare width goes to the resizable column first: long names read whole, and the table still fits', { skip }, async () => {
-  const list = { names: [...long, 'Lamp'], place: 'Garage › Shelf 3 › Box of filament', box: '1160px' }
+test('the spare width goes to the resizable column first: long names read whole beside a path that folds, and the table still fits', { skip }, async () => {
+  const list = { names: [...long, 'Lamp'], place: 'Garage › Shelf 3 by the window › Box 7', box: '1000px' }
   // From no rows at all: a page added to others would keep the width it has.
   await show(desktop, { names: [] })
   await show(desktop, list)

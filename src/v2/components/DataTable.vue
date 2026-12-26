@@ -1004,9 +1004,10 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   }
 }
 
-/* Every column at its content's width, for the moment it is measured. */
+/* For the moment it is measured: a resizable column as wide as its longest
+   content, the others at their least. */
 .ik-data-table__table--measuring {
-  width: max-content;
+  width: 0;
 }
 
 .ik-data-table__table--measuring .ik-data-table__head--sized {

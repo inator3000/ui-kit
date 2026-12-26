@@ -80,7 +80,7 @@ export function createColumnWidths(host: ColumnWidthsTable) {
   const rem = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const headsOf = (table: HTMLElement) => [...table.querySelectorAll<HTMLElement>(':scope > thead > tr > th')]
 
-  /** Every column at its content's own width, for a moment: read before anything is painted. */
+  /** The resizable columns at their content's width, the others at their least, for a moment: read before anything is painted. */
   function measured(): number[] | null {
     const region = host.region()
     const table = host.table()
@@ -160,10 +160,25 @@ export function createColumnWidths(host: ColumnWidthsTable) {
     apply()
   }
 
-  /** The box may have changed size. */
+  /**
+   * A cell's own content that shortens once it is drawn (a long path folding
+   * its middle) leaves more to a resizable column still short of its content.
+   * Only ever less, so the two never chase each other.
+   */
+  function settle() {
+    const first = host.leading()
+    const user = host.widths()
+    if (!plan().some(one => user[one.key] === undefined && one.width < (needs?.[one.at + first] ?? 0))) return
+    const now = measured()
+    const isSized = sized()
+    if (needs && now) needs = needs.map((need, index) => (isSized[index - first] ? need : Math.min(need, now[index] ?? need)))
+  }
+
+  /** The box, or a column in it, may have changed size. */
   function resized() {
-    if (!needs || window.innerWidth !== windowWidth) start()
-    else apply()
+    if (!needs || window.innerWidth !== windowWidth) return start()
+    if (!drag) settle()
+    apply()
   }
 
   /** The rows as they are now: their keys, or themselves. */
