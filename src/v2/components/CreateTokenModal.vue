@@ -5,6 +5,7 @@
     subtitle="long-lived bearer credential"
     size="compact"
     :busy="loading"
+    :dirty="dirty"
     @update:show="onShow"
   >
     <form :id="formId" class="ik-credential-form" novalidate @submit.prevent="submit">
@@ -133,6 +134,10 @@ const scopeHelp = computed(() => props.scopeOptions.find(([value]) => value === 
 const expiryOptions = computed<SegmentOption<string>[]>(() => props.presetExpiries.map(([value, label]) => ({ value, label })))
 const workspace = ref<string | null>(props.workspaces.some(one => one.id === props.activeWorkspace) ? props.activeWorkspace : props.workspaces[0]?.id ?? null)
 const workspaceOptions = computed<SelectOption<string>[]>(() => props.workspaces.map(one => ({ value: one.id, label: one.name })))
+
+const picked = () => JSON.stringify([name.value.trim(), expiry.value, scope.value, workspace.value])
+const opened = picked()
+const dirty = computed(() => picked() !== opened)
 
 const nameError = ref('')
 const nameInput = ref<{ focus: () => void }>()

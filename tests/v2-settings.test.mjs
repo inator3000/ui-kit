@@ -590,6 +590,9 @@ test('a refused password change stays open with the server\'s words, and a reope
 
   button('Cancel', dialog).click()
   await leave()
+  assert.equal(manager.currentPassword.value, 'old', 'kept until the question is answered')
+  button('Discard').click()
+  await leave()
   assert.equal(openDialog(), undefined)
   assert.equal(manager.currentPassword.value, '', 'forgotten on cancel')
   assert.equal(manager.error.value, null)

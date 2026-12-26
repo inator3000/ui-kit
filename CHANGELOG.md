@@ -4,7 +4,7 @@
 
 ## 3.9.1 — 2026-12-26
 
-A patch release: "Log measurement event" no longer drops typed values
+A patch release: the kit's own form dialogs no longer drop what was typed
 without a question.
 
 ### Fixed
@@ -12,6 +12,9 @@ without a question.
 - `MeasurementEventModal` asks "Discard changes?" before it closes with
   something typed or the date or time changed: on Escape, ×, a click outside,
   a swipe, Cancel, Back and a reload. Untouched, it closes at once as before.
+- So do Change password, New API token, Generate invite, a workspace's Invite
+  (`WorkspaceInviteDialog`, until its link is made) and Settings → Members'
+  Invite, which also stays open while its request is out.
 
 ### Upgrading
 

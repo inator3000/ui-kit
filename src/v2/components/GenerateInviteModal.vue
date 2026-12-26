@@ -1,5 +1,5 @@
 <template>
-  <Modal :show="show" title="Generate invite" subtitle="single-use code · self-hosted access" size="compact" :busy="loading" @update:show="onShow">
+  <Modal :show="show" title="Generate invite" subtitle="single-use code · self-hosted access" size="compact" :busy="loading" :dirty="!!note.trim()" @update:show="onShow">
     <form :id="formId" novalidate @submit.prevent="submit">
       <FormStack>
         <Field label="For" optional>

@@ -6,6 +6,7 @@
     :title="title"
     size="compact"
     :busy="manager.submitting.value"
+    :dirty="dirty"
     @update:show="onShow"
   >
     <template #default>
@@ -194,6 +195,10 @@ const shownDescription = computed(() => {
 })
 
 const revealName = (label: string) => props.revealLabel.replace('{label}', label)
+
+const dirty = computed(() => Boolean(
+  props.manager.currentPassword.value || props.manager.newPassword.value || props.manager.confirmPassword.value,
+) || props.manager.revokeApiTokens.value)
 
 const formId = `ik-password-change-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 const open = shallowRef(false)

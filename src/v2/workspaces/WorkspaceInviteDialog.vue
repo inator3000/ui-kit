@@ -1,5 +1,5 @@
 <template>
-  <Modal :show="show" :title="link ? 'Invite link' : `Invite to ${workspaceName}`" size="compact" :busy="busy" @update:show="value => emit('update:show', value)">
+  <Modal :show="show" :title="link ? 'Invite link' : `Invite to ${workspaceName}`" size="compact" :busy="busy" :dirty="dirty" @update:show="value => emit('update:show', value)">
     <FormStack v-if="link">
       <p class="ik-workspace-invite__text">
         Send this link to the person you invite. Signed in to their account, they open it to join
@@ -86,6 +86,8 @@ const note = ref('')
 const busy = ref(false)
 const failure = ref('')
 const link = ref('')
+// Once the link is made there is nothing left to lose but the link, which the dialog says.
+const dirty = computed(() => !link.value && (role.value !== 'editor' || days.value !== 7 || !!note.value.trim()))
 watch(() => props.show, (open) => {
   if (!open) return
   role.value = 'editor'

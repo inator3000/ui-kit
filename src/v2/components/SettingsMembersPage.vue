@@ -105,7 +105,7 @@
       <Loading v-if="l.pager.loadingMore" class="ik-settings-list__loading" compact aria-hidden="true" />
     </footer>
 
-    <Modal v-if="inviting" :show="true" size="compact" :title="`Invite to ${workspaceName}`" @update:show="inviting = false">
+    <Modal v-if="inviting" :show="true" size="compact" :title="`Invite to ${workspaceName}`" :busy="sendingInvite" :dirty="!!inviteName.trim() || inviteRole !== defaultRole" @update:show="closeInvite">
       <form :id="`${uid}-invite`" @submit.prevent="invite">
         <FormStack>
           <Field label="Username" description="Someone with an account here.">
@@ -307,7 +307,13 @@ async function removePicked() {
 
 const inviting = ref(false)
 const inviteName = ref('')
-const inviteRole = ref(props.roles.at(-1)?.value ?? 'viewer')
+const defaultRole = computed(() => props.roles.at(-1)?.value ?? 'viewer')
+const inviteRole = ref(defaultRole.value)
+function closeInvite() {
+  inviting.value = false
+  inviteName.value = ''
+  inviteRole.value = defaultRole.value
+}
 // While the request is out, Invite (the form's default button) sends nothing more.
 const sendingInvite = ref(false)
 async function invite() {
@@ -318,8 +324,7 @@ async function invite() {
     const added = await props.routes.invite(name, inviteRole.value)
     members.value = [added, ...members.value]
     toast.success(`${name} invited to ${props.workspaceName}`)
-    inviting.value = false
-    inviteName.value = ''
+    closeInvite()
   } catch (error) {
     toast.error(requestFailureMessage(error, 'Couldn’t invite them'))
   } finally {

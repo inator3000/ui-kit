@@ -170,6 +170,8 @@ const settled = () => page.evaluate(() => new Promise(resolve => setTimeout(reso
 for (const [name, change] of [
   ['a typed value', dialog => dialog.getByRole('textbox', { name: /Weight/ }).fill('80,5')],
   ['a note', dialog => dialog.getByRole('textbox', { name: 'Notes' }).fill('after a run')],
+  ['another source', dialog => dialog.getByRole('textbox', { name: 'Source' }).fill('clinic')],
+  ['another date', dialog => dialog.locator('input[type="date"]').fill('2026-01-05')],
   ['another time', dialog => dialog.locator('input[type="time"]').fill('06:15')],
 ]) {
   test(`with ${name}, Escape and Cancel ask before it is thrown away`, { skip }, async () => {
