@@ -941,7 +941,8 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
 }
 
 /* The header's right edge: a quiet line while the mouse is over the header,
-   the brand's over the edge itself, dragged or focused. Nothing at rest. */
+   the brand's over the edge itself or dragged. Nothing at rest, nor after a
+   drag; the keyboard's focus has the ring. */
 .ik-data-table__resize {
   position: absolute;
   top: 0;
@@ -986,8 +987,7 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   }
 }
 
-.ik-data-table__head--sized .ik-data-table__resize--dragged::after,
-.ik-data-table__head--sized .ik-data-table__resize:focus-visible::after {
+.ik-data-table__head--sized .ik-data-table__resize--dragged::after {
   background: var(--color-brand);
 }
 

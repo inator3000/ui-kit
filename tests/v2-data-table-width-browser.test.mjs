@@ -248,6 +248,9 @@ test('nothing new shows at rest; a line does under the mouse', { skip }, async (
   await desktop.locator('th').first().hover()
   assert.notEqual(await line(), 'rgba(0, 0, 0, 0)')
   assert.equal(await edge(desktop).evaluate(el => getComputedStyle(el).cursor), 'col-resize')
+  await drag(desktop, -60)
+  await desktop.mouse.move(5, 700)
+  assert.equal(await line(), 'rgba(0, 0, 0, 0)', 'gone again after a drag')
 })
 
 test('on a phone a finger drags the edge: the page and the table stay, and the name never fills the screen', { skip }, async () => {
