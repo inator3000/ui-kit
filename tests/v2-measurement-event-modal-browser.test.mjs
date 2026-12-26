@@ -163,6 +163,49 @@ test('choosing another group clears what was typed; Cancel closes', { skip }, as
   assert.equal(await page.evaluate(() => window.isShown()), false)
 })
 
+const isShown = () => page.evaluate(() => window.isShown())
+// A question takes an answer once it is in, 220 ms after it opens: the page's own later timer.
+const settled = () => page.evaluate(() => new Promise(resolve => setTimeout(resolve, 300)))
+
+for (const [name, change] of [
+  ['a typed value', dialog => dialog.getByRole('textbox', { name: /Weight/ }).fill('80,5')],
+  ['a note', dialog => dialog.getByRole('textbox', { name: 'Notes' }).fill('after a run')],
+  ['another time', dialog => dialog.locator('input[type="time"]').fill('06:15')],
+]) {
+  test(`with ${name}, Escape and Cancel ask before it is thrown away`, { skip }, async () => {
+    const dialog = await open(1280, 800)
+    await change(dialog)
+    const question = page.getByRole('dialog', { name: 'Discard changes?' })
+    for (const leave of [
+      () => page.keyboard.press('Escape'),
+      () => dialog.getByRole('button', { name: 'Cancel' }).click(),
+    ]) {
+      await leave()
+      await question.waitFor({ state: 'visible', timeout: 2000 })
+      await settled()
+      await question.getByRole('button', { name: 'Keep editing' }).click()
+      await question.waitFor({ state: 'hidden', timeout: 2000 })
+      await settled()
+      assert.equal(await isShown(), true, 'still open with what was typed')
+    }
+    await page.keyboard.press('Escape')
+    await question.waitFor({ state: 'visible', timeout: 2000 })
+    await settled()
+    await question.getByRole('button', { name: 'Discard' }).click()
+    await page.waitForFunction(() => !window.isShown(), null, { timeout: 2000 })
+  })
+}
+
+test('untouched, or with only another group chosen, Escape closes it at once', { skip }, async () => {
+  for (const choose of [false, true]) {
+    const dialog = await open(1280, 800)
+    if (choose) await dialog.getByRole('tab', { name: 'BP' }).click()
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(300)
+    assert.equal(await isShown(), false)
+  }
+})
+
 // The root scrolled the chosen group's chip into view as it
 // opened; on a phone with more groups than fit, the port left the row at its
 // start and the chosen group sat hidden under the fade.

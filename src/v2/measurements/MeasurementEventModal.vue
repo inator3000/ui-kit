@@ -4,6 +4,7 @@
     title="Log measurement event"
     size="compact"
     :busy="saving"
+    :dirty="dirty"
     class="ik-measurement-event-modal"
     @update:show="emit('update:show', $event)"
   >
@@ -88,9 +89,9 @@
     </div>
     <p v-else class="ik-measurement-event__empty">No visible measurement groups are available.</p>
 
-    <template #footer>
+    <template #footer="{ requestClose }">
       <ModalFooter>
-        <Button :disabled="saving" @click="close">Cancel</Button>
+        <Button :disabled="saving" @click="requestClose">Cancel</Button>
         <Button variant="primary" :loading="saving" :disabled="!canSubmit" @click="submit">
           <template #icon><Icon name="add" /></template>
           Log
@@ -110,7 +111,8 @@
 // parameters" unless `metadata.entry_visible_optional_keys` names them, the
 // date and the time (now by default), the source and notes. Emits the draft
 // (`MeasurementEventDraft`, ids as given) on Log; the page saves it, passes
-// `saving` meanwhile (the dialog cannot be left), and closes it.
+// `saving` meanwhile (the dialog cannot be left), and closes it. Left with
+// something typed or the date or time changed, it asks "Discard changes?".
 import { computed, nextTick, reactive, ref, useTemplateRef, watch } from 'vue'
 import type { MeasurementEventDraft, MeasurementGroup, MeasurementRepository } from './measurementTypes'
 import { measurementGroupVisibleOptionalKeys } from './measurementModel'
@@ -243,17 +245,21 @@ function reset() {
   form.time = `${pad(now.getHours())}:${pad(now.getMinutes())}`
   form.source = 'manual'
   form.notes = ''
+  opened.value = formText()
   showOptional.value = false
 }
+
+// What the form held as it opened; the group alone is a choice of view.
+const opened = ref('')
+function formText() {
+  return JSON.stringify([form.date, form.time, form.source, form.notes])
+}
+const dirty = computed(() => Object.values(values).some(hasText) || formText() !== opened.value)
 
 function selectGroup(id: EntityId) {
   groupId.value = id
   resetValues()
   showOptional.value = false
-}
-
-function close() {
-  emit('update:show', false)
 }
 
 function submit() {

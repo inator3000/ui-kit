@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## 3.9.1 — 2026-12-26
+
+A patch release: "Log measurement event" no longer drops typed values
+without a question.
+
+### Fixed
+
+- `MeasurementEventModal` asks "Discard changes?" before it closes with
+  something typed or the date or time changed: on Escape, ×, a click outside,
+  a swipe, Cancel, Back and a reload. Untouched, it closes at once as before.
+
+### Upgrading
+
+- Nothing to change.
+
 ## 3.9.0 — 2026-12-22
 
 A minor release: a "Show more" button for lists in the middle of a page, and

@@ -41,6 +41,8 @@ keeps the chart unavailable until the host clears `initialDefinitionId`; the
 strings in `MeasurementEventDraft.group_id` and each value's `definition_id`.
 Its value fields read a decimal comma as well as a point (`80,5` is 80.5) and
 refuse text that is not one number with a field error, with Log disabled.
+Left with something typed or the date or time changed, it asks "Discard
+changes?" as a `Modal` with `dirty` does.
 
 ## Date ranges, links, and embedded charts
 
