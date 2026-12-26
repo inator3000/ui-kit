@@ -76,6 +76,15 @@ const dialogs = {
       'another time to expire': () => pick('Expires after', '1 day'),
     },
   },
+  'Select by login': {
+    async open() {
+      const items = [{ id: 1, login: 'anna' }, { id: 2, login: 'boris' }]
+      mounted = mount(v2.BatchRunner, { items, selected: [1], action: null, actions: [], showSelectByLogin: true })
+      await settle()
+      document.querySelector('button[aria-label="Paste logins"]').click()
+    },
+    field: 'textarea',
+  },
   'a member\'s invite': {
     async open() {
       const routes = { list: async () => [], invite: () => answer, setRole: async () => {}, remove: async () => {} }

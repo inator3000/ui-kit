@@ -117,6 +117,7 @@
       title="Select by login"
       size="narrow"
       :busy="resolving || controlsDisabled"
+      :dirty="(loginText ?? '') !== openedLogins"
     >
       <Field label="Account logins" hint="One per line; login:password is also accepted">
         <TextArea
@@ -127,9 +128,9 @@
           :disabled="resolving || controlsDisabled"
         />
       </Field>
-      <template #footer>
+      <template #footer="{ requestClose }">
         <ModalFooter>
-          <Button :disabled="resolving || controlsDisabled" @click="loginDialog = false">Cancel</Button>
+          <Button :disabled="resolving || controlsDisabled" @click="requestClose">Cancel</Button>
           <Button variant="primary" :loading="resolving" :disabled="controlsDisabled" @click="applySelectByLogin">Select matching</Button>
         </ModalFooter>
       </template>
@@ -251,6 +252,8 @@ function updateAction(value: unknown) {
 
 const loginDialog = ref(false)
 const loginText = ref('')
+// The list as the dialog opened with it: the picked rows' logins.
+const openedLogins = ref('')
 const resolving = ref(false)
 
 function openSelectByLogin() {
@@ -260,6 +263,7 @@ function openSelectByLogin() {
     .filter(item => picked.has(keyOf(item)))
     .map(loginOf)
     .join('\n')
+  openedLogins.value = loginText.value
   loginDialog.value = true
 }
 

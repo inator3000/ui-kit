@@ -13,8 +13,9 @@ without a question.
   something typed or the date or time changed: on Escape, ×, a click outside,
   a swipe, Cancel, Back and a reload. Untouched, it closes at once as before.
 - So do Change password, New API token, Generate invite, a workspace's Invite
-  (`WorkspaceInviteDialog`, until its link is made) and Settings → Members'
-  Invite, which also stays open while its request is out.
+  (`WorkspaceInviteDialog`, until its link is made), Settings → Members'
+  Invite, which also stays open while its request is out, and `BatchRunner`'s
+  "Select by login" once its list is edited.
 
 ### Upgrading
 
