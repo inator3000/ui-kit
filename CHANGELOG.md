@@ -16,8 +16,9 @@ dragged wider.
   that says its value: the arrows move it (Shift for more), Enter fits, Escape
   puts it back. The widths set by hand are `v-model:widths` (px by column key)
   for the application to keep; one too wide for the window is capped there, not
-  changed. The next page of rows moves no column. `resizeLabel` and
-  `widthText` word it for a screen reader.
+  changed. With room to spare the next page of rows moves no column; with
+  none a short column still grows, to 18rem at most, for longer content.
+  `resizeLabel` and `widthText` word it for a screen reader.
 - `ColumnPicker`: `resetLabel` ("Reset width") puts a button under the shown
   columns that emits `reset`.
 

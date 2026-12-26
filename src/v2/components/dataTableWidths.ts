@@ -1,3 +1,4 @@
+import { focusQuietly } from '../modality'
 import type { DataTableColumn } from './dataTable'
 
 // The widths of a `DataTable`'s `resizable` columns: worked out from what the
@@ -8,9 +9,10 @@ import type { DataTableColumn } from './dataTable'
 //
 // What each column needs is measured once, as the table opens, and again only
 // when it starts over (other columns, a sort or a search with other rows, a
-// window of another width). A next page added below is not measured into it,
-// nor is the scrollbar it brings: the columns stay where they are while the
-// reader scrolls.
+// window of another width). With room to spare a next page added below is not
+// measured into it, nor is the scrollbar it brings: the columns stay where
+// they are while the reader scrolls. With none, a column narrower than the 18rem
+// it may have still grows to that for longer content, as it always did.
 
 /** The least a column can be made, in rem (its `minWidth`, when larger). */
 const LEAST_REM = 8
@@ -80,7 +82,7 @@ export function createColumnWidths(host: ColumnWidthsTable) {
   const rem = () => Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const headsOf = (table: HTMLElement) => [...table.querySelectorAll<HTMLElement>(':scope > thead > tr > th')]
 
-  /** The resizable columns at their content's width, the others at their least, for a moment: read before anything is painted. */
+  /** Every column at its content's own width, for a moment: read before anything is painted. */
   function measured(): number[] | null {
     const region = host.region()
     const table = host.table()
@@ -245,11 +247,11 @@ export function createColumnWidths(host: ColumnWidthsTable) {
     if (drag || !event.isPrimary || event.button !== 0) return
     const width = planOf(key)?.width
     if (width === undefined) return
-    // No text selection, no focus moved by the browser; the edge takes the focus itself.
+    // No text selection, no focus moved by the browser; the edge takes the focus itself, unringed.
     event.preventDefault()
     const handle = event.currentTarget as HTMLElement
     handle.setPointerCapture(event.pointerId)
-    handle.focus({ preventScroll: true })
+    focusQuietly(handle)
     drag = { key, pointer: event.pointerId, x: event.clientX, width, moved: false, handle }
     window.addEventListener('keydown', onDragKey, true)
   }

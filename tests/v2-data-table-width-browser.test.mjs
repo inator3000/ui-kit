@@ -92,6 +92,16 @@ test('the next page of rows moves no column, with longer names or a scrollbar', 
   }
 })
 
+test('with no room to spare a short column still grows for a longer page, to 18rem and no further', { skip }, async () => {
+  await desktop.setViewportSize({ width: 800, height: 800 })
+  await show(desktop, { keys: wide, names: [] })
+  await show(desktop, { keys: wide, names: ['Lamp', 'Vise'] })
+  assert.ok(await nameWidth(desktop) < 288)
+  await desktop.evaluate(more => { window.state.names = [...window.state.names, ...more] }, long)
+  await desktop.waitForTimeout(120)
+  assert.equal(await nameWidth(desktop), 288)
+})
+
 test('other rows (a sort, a search) are measured again', { skip }, async () => {
   await show(desktop, { names: ['Lamp', 'Vise'] })
   const was = await nameWidth(desktop)
@@ -226,7 +236,9 @@ test('a width set by hand stays through other rows and columns, and Reset width 
   await desktop.waitForTimeout(80)
   assert.equal(await nameWidth(desktop), own)
   assert.equal(await desktop.getByRole('button', { name: 'Reset width' }).count(), 0)
+  assert.equal(await desktop.evaluate(() => document.activeElement.type), 'search', 'the button gone, the focus is still in the panel')
   await desktop.keyboard.press('Escape')
+  assert.equal(await desktop.getByRole('button', { name: 'Columns' }).getAttribute('aria-expanded'), 'false', 'and Escape closes it')
 })
 
 test('a cut name is whole in its tooltip, one that fits has none', { skip }, async () => {
@@ -251,6 +263,11 @@ test('nothing new shows at rest; a line does under the mouse', { skip }, async (
   await drag(desktop, -60)
   await desktop.mouse.move(5, 700)
   assert.equal(await line(), 'rgba(0, 0, 0, 0)', 'gone again after a drag')
+  const ring = () => edge(desktop).evaluate(el => [el === document.activeElement, getComputedStyle(el).outlineStyle])
+  assert.deepEqual(await ring(), [true, 'none'], 'nor a focus ring')
+  await desktop.keyboard.press('Shift+Tab')
+  await desktop.keyboard.press('Tab')
+  assert.deepEqual(await ring(), [true, 'solid'], 'the keyboard has one')
 })
 
 test('on a phone a finger drags the edge: the page and the table stay, and the name never fills the screen', { skip }, async () => {
@@ -278,12 +295,14 @@ test('on a phone a finger drags the edge: the page and the table stay, and the n
   assert.ok(table - await nameWidth(phone) >= 90, 'the other columns keep a part')
 })
 
-test('200 rows follow a drag without being drawn again', { skip }, async () => {
+test('200 rows follow a drag without being drawn or measured again', { skip }, async () => {
   await show(desktop, { names: Array.from({ length: 200 }, (_, i) => (i % 2 ? 'Nut' : `${long[i % 40]} ${i}`)) })
   const changed = desktop.evaluate(() => new Promise((resolve) => {
     let count = 0
     const seen = new MutationObserver((list) => { count += list.length })
     seen.observe(document.querySelector('#table tbody'), { subtree: true, childList: true, attributes: true, characterData: true })
+    // Measuring lays the whole table out twice more, marked by a class on it.
+    seen.observe(document.querySelector('#table table'), { attributeFilter: ['class'] })
     setTimeout(() => { seen.disconnect(); resolve(count) }, 900)
   }))
   await drag(desktop, -200, { steps: 20 })

@@ -217,8 +217,8 @@
 // (`v-model:widths`, px by column key; the table's own without it): the page
 // keeps it, and takes the key out to go back to automatic. It is capped by
 // the box, not changed: the columns that scroll keep a part of it, and a
-// wider window shows the whole width again. The next page of rows moves no
-// column for it (`dataTableWidths.ts`).
+// wider window shows the whole width again. With room to spare the next page of
+// rows moves no column (`dataTableWidths.ts`).
 //
 // `pager` (what `AutoLoadMore` takes) puts the list's load-more in a last
 // row inside the table, not under its card: the next page is asked for as
@@ -1004,10 +1004,9 @@ function ariaSort(column: DataTableColumn): 'ascending' | 'descending' | undefin
   }
 }
 
-/* For the moment it is measured: a resizable column as wide as its longest
-   content, the others at their least. */
+/* Every column at its content's width, for the moment it is measured. */
 .ik-data-table__table--measuring {
-  width: 0;
+  width: max-content;
 }
 
 .ik-data-table__table--measuring .ik-data-table__head--sized {
