@@ -309,6 +309,15 @@ function follow(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
   color: var(--color-brand, var(--color-text-muted));
 }
 
+/* The label at 4.5:1 or more on that tint, over every surface: a darker brand
+   (todoinator's clay, deviceinator's red) is lightened as far as it takes, any
+   other stays the brand itself. */
+@supports (color: oklch(from red l c h)) {
+  .ik-button--primary {
+    color: oklch(from var(--color-brand, var(--color-text-muted)) max(l, .705) c h);
+  }
+}
+
 /* Disabled, red or not: grey, so "Revoke 0" does not look like it would revoke. */
 .ik-button--primary:is(:disabled, [aria-disabled="true"]),
 .ik-button--primary.ik-button--danger:is(:disabled, [aria-disabled="true"]) {

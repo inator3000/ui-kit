@@ -77,6 +77,39 @@ test('the focus ring of a button and the edge of a field in hand show on every s
   }
 })
 
+test('the main button reads on every surface with every brand, and a brand that already does keeps its colour', { skip }, async () => {
+  for (const [app, brand] of Object.entries(BRANDS)) {
+    const found = await page.evaluate((colour) => {
+      document.documentElement.style.setProperty('--color-brand', colour)
+      const button = document.querySelector('#save')
+      button.style.transition = 'none'
+      const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      // The colours as painted, whatever space they compute in.
+      const painted = (...layers) => {
+        for (const layer of layers) {
+          pixel.fillStyle = layer
+          pixel.fillRect(0, 0, 1, 1)
+        }
+        return [...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3)
+      }
+      const { color, backgroundColor } = getComputedStyle(button)
+      return {
+        text: painted(color),
+        brand: painted(colour),
+        fills: ['0', '1', 'raised', '2', 'raised-card'].map((name) => {
+          document.querySelector('main').style.background = `var(--color-surface-${name})`
+          return painted(getComputedStyle(document.querySelector('main')).backgroundColor, backgroundColor)
+        }),
+      }
+    }, brand)
+    for (const fill of found.fills) {
+      const got = ratio(found.text, fill)
+      assert.ok(got >= 4.5, `${app} on ${fill}: ${got.toFixed(2)}:1`)
+    }
+    if (found.fills.every(fill => ratio(found.brand, fill) >= 4.5)) assert.deepEqual(found.text, found.brand, app)
+  }
+})
+
 for (const style of ['floating', 'docked']) {
   test(`the current tab's label and a tab's badge are readable in the ${style} phone bar with every brand`, { skip }, async () => {
     const html = `<!doctype html><link rel="stylesheet" href="core.css"><body style="margin:0"><div id="app"></div>
