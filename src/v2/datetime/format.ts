@@ -377,6 +377,22 @@ export interface ZoneDayRange {
 
 const DAY_MS = 86_400_000
 
+// `Date.UTC` with the years below 100 as they are (a year still being typed).
+function utcOf(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): number {
+  const at = new Date(0)
+  at.setUTCFullYear(year, month - 1, day)
+  return at.setUTCHours(hour, minute, second)
+}
+
+// A zone's offset at a moment: what its clock reads there, minus UTC.
+function zoneOffset(at: number, timeZone: string | undefined): number {
+  const parts = formatter('en-US', {
+    timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+  }).formatToParts(new Date(at))
+  const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(item => item.type === type)?.value ?? 0)
+  return utcOf(part('year'), part('month'), part('day'), part('hour'), part('minute'), part('second')) - Math.floor(at / 1000) * 1000
+}
+
 // The instant the day `key` begins on `timeZone`'s clock: its midnight, or
 // the first moment after it where a zone skips midnight.
 function zoneMidnight(key: string, timeZone: string | undefined): number | null {
@@ -386,14 +402,7 @@ function zoneMidnight(key: string, timeZone: string | undefined): number | null 
   const wall = Date.UTC(year, month - 1, day)
   const back = new Date(wall)
   if (back.getUTCFullYear() !== year || back.getUTCMonth() !== month - 1 || back.getUTCDate() !== day) return null
-  // The zone's offset at a moment: what its clock reads there, minus UTC.
-  const offset = (at: number) => {
-    const parts = formatter('en-US', {
-      timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
-    }).formatToParts(new Date(at))
-    const part = (type: Intl.DateTimeFormatPartTypes) => Number(parts.find(item => item.type === type)?.value ?? 0)
-    return Date.UTC(part('year'), part('month') - 1, part('day'), part('hour'), part('minute'), part('second')) - Math.floor(at / 1000) * 1000
-  }
+  const offset = (at: number) => zoneOffset(at, timeZone)
   // The offsets either side of the day cover a clock change on it.
   const candidates = [wall - DAY_MS, wall, wall + DAY_MS].map(near => wall - offset(near))
   const reading = (at: number) => at + offset(at)
@@ -420,6 +429,37 @@ export function dayRange(start: string, end: string = start, timeZone?: string):
   const until = next ? zoneMidnight(next, zone) : null
   if (since === null || until === null || zoneMidnight(end, zone) === null || until <= since) return null
   return { since: new Date(since).toISOString(), until: new Date(until).toISOString() }
+}
+
+const TIME_KEY = /^([01]\d|2[0-3]):([0-5]\d)$/
+
+/**
+ * The time of day at `at` on the page's zone's clock, as `HH:mm`: what a
+ * `TimeInput` beside a `DateInput` on `todayKey(at)` shows for a moment.
+ */
+export function timeKey(at: number | Date = Date.now(), timeZone?: string): string {
+  const time = new Date(Number(at) + zoneOffset(Number(at), timeZone ?? preferredTimeZone()))
+  return `${pad(time.getUTCHours())}:${pad(time.getUTCMinutes())}`
+}
+
+/**
+ * The moment a typed day (`yyyy-MM-dd`) and time (`HH:mm`) name on the page's
+ * zone's clock (the chosen one, else the browser's; `timeZone` overrides it),
+ * the way back from `todayKey(at)` and `timeKey(at)`. A time the clock goes
+ * through twice is the first of the two; one it skips is as much later, as
+ * `new Date(y, m, d, h, min)` has it. No day or no time gives `null`.
+ */
+export function zoneInstant(day: string, time: string, timeZone?: string): string | null {
+  const clock = TIME_KEY.exec(time)
+  if (!DATE_KEY.test(day) || !clock) return null
+  const [year, month, date] = day.split('-').map(Number)
+  const wall = utcOf(year, month, date, Number(clock[1]), Number(clock[2]))
+  if (new Date(wall).getUTCMonth() !== month - 1 || new Date(wall).getUTCDate() !== date) return null
+  const zone = timeZone ?? preferredTimeZone()
+  // The offsets either side cover a clock change near the time.
+  const [before, after] = [wall - DAY_MS, wall + DAY_MS].map(near => wall - zoneOffset(near, zone))
+  const exact = [before, after].filter(at => at + zoneOffset(at, zone) === wall)
+  return new Date(exact.length ? Math.min(...exact) : before).toISOString()
 }
 
 export interface FormatShortDayOptions extends DateTimeFormatBaseOptions {

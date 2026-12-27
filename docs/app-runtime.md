@@ -276,6 +276,8 @@ on the same clock (the zone's midnights; a 23- or 25-hour day stays whole), for 
 instants; an explicit IANA `timeZone` wins over the preference. The runtime's `localDateKey()` / `localDayRange()` stay on the device's clock. Use
 `todayKey()` for a `yyyy-MM-dd` parameter (a default due day) and `dayRange(todayKey())` for
 today's instants, where "today" must agree with the dates the page shows.
+A form that asks for a day and a time shows a moment as `todayKey(at)` and `timeKey(at)` and reads the
+fields back with `zoneInstant(day, time)`, on the same clock (3.12.0).
 #### The server's "today": `X-Timezone` (2.40.0, backend-kit 2.19.0)
 
 Every request the kit's API client sends to the application's API (`createApiClient`, so

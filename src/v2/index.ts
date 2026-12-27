@@ -158,7 +158,9 @@ export {
   formatShortDay,
   formatTime,
   dayRange,
+  timeKey,
   todayKey,
+  zoneInstant,
 } from './datetime/format'
 export type {
   CalendarParts,

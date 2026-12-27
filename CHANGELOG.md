@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+## 3.12.0 — 2026-12-27
+
+A minor release: a typed day and time in the zone chosen in Preferences.
+
+### Added
+
+- `zoneInstant(day, time)` from `/v2`: the moment a `DateInput`'s day and a
+  `TimeInput`'s time name on the page's zone's clock (Preferences', else the
+  browser's), for a form that until now read them on the device's clock. A
+  repeated hour is its first pass, a skipped one as much later.
+- `timeKey(at)`: a moment's `HH:mm` on that clock, beside `todayKey(at)` for its
+  day.
+
+### Upgrading
+
+- Nothing to change.
+
 ## 3.11.0 — 2026-12-27
 
 A minor release: an Equipment page for someone who may only look, and two

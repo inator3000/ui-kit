@@ -7,7 +7,7 @@ const { h } = await import('vue')
 // Settings → Account has a Preferences group out of the box, and what is
 // picked there is what the page writes; the kit's calendar starts its week
 // on the chosen day.
-const { SettingsAccountPage, SettingsRow, Toggle, DateCalendar, DateTimePreferencesGroup, useDateTimePreferences, connectAccountPreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey, dayRange } = await loadModule('/dist/v2.js')
+const { SettingsAccountPage, SettingsRow, Toggle, DateCalendar, DateTimePreferencesGroup, useDateTimePreferences, connectAccountPreferences, disconnectAccountPreferences, formatDateTime, formatDayHeading, todayKey, dayRange, timeKey, zoneInstant } = await loadModule('/dist/v2.js')
 after(closeDom)
 
 let mounted
@@ -262,5 +262,28 @@ test('dayRange is the chosen zone\'s midnights, as todayKey\'s day; a 25-hour da
   assert.deepEqual(dayRange('2026-11-25', '2026-11-25', 'UTC'), { since: '2026-11-25T00:00:00.000Z', until: '2026-11-26T00:00:00.000Z' })
   assert.equal(dayRange('2026-11-25', '2026-11-24'), null)
   assert.equal(dayRange('2026-02-30'), null)
+  prefs.timeZone.value = null
+})
+
+test('a typed day and time are the chosen zone\'s, there and back', () => {
+  const prefs = useDateTimePreferences()
+  prefs.timeZone.value = 'America/Los_Angeles'
+  assert.equal(zoneInstant('2026-12-25', '15:30'), '2026-12-25T23:30:00.000Z')
+  assert.equal(zoneInstant('2026-07-25', '15:30'), '2026-07-25T22:30:00.000Z')
+  const at = Date.parse('2026-12-26T01:15:00Z')
+  assert.deepEqual([todayKey(at), timeKey(at)], ['2026-12-25', '17:15'])
+  assert.equal(timeKey(new Date(at)), '17:15')
+  // The clocks go back at 02:00 on 1 November and forward at 02:00 on 8 March:
+  // the first 01:30 of the two, and 02:30, which there is not, an hour later.
+  assert.equal(zoneInstant('2026-11-01', '01:30'), '2026-11-01T08:30:00.000Z')
+  assert.equal(zoneInstant('2026-03-08', '02:30'), '2026-03-08T10:30:00.000Z')
+  // An explicit zone wins, one with half an hour too.
+  assert.equal(zoneInstant('2026-12-25', '00:10', 'Asia/Kolkata'), '2026-12-24T18:40:00.000Z')
+  assert.equal(timeKey(Date.parse('2026-12-24T18:40:00Z'), 'Asia/Kolkata'), '00:10')
+  // A year on its way to 2026 is that year; a day or time there is not is null.
+  assert.equal(zoneInstant('0020-12-25', '10:00', 'UTC'), '0020-12-25T10:00:00.000Z')
+  for (const [day, time] of [['', '10:00'], ['2026-12-25', ''], ['2026-02-30', '10:00'], ['2026-12-25', '24:00'], ['2026-12-25', '9:5']]) {
+    assert.equal(zoneInstant(day, time), null, `${day} ${time}`)
+  }
   prefs.timeZone.value = null
 })
