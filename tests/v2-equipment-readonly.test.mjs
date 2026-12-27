@@ -1,5 +1,5 @@
 import assert from './support/assert.mjs'
-import test, { after, before } from 'node:test'
+import test, { after, beforeEach } from 'node:test'
 import { browserUnavailable as skip, closeBrowser, openPage } from './support/browser.mjs'
 
 // The Equipment page of someone who may only look (a workspace's viewer): it
@@ -7,8 +7,10 @@ import { browserUnavailable as skip, closeBrowser, openPage } from './support/br
 // refuse. And what the page says when a request fails, and when an untouched
 // Configure is closed (fixtures/v2-equipment-readonly.mjs).
 let page
-before(async () => {
+// A page of its own for each test: a toast outlives the page that showed it.
+beforeEach(async () => {
   if (skip) return
+  await page?.close()
   page = await openPage('../fixtures/v2-equipment-readonly.mjs')
 })
 after(closeBrowser)
@@ -40,6 +42,10 @@ test('who may only look sees the state and the diagnostics, and no action', { sk
   assert.equal(await dialog.getByRole('button', { name: 'Test connection' }).count(), 0)
   await page.keyboard.press('Escape')
   await settle()
+  // Nor does an application's own Add button get the form open.
+  await page.evaluate(() => window.fixture.openWizard())
+  await settle()
+  assert.equal(await dialog.count(), 0)
 })
 
 test('an empty page does not ask someone who may only look to add anything', { skip }, async () => {
@@ -57,6 +63,52 @@ test('equipment that cannot be loaded says why in plain words', { skip }, async 
   await open({ failing: 'broken' })
   assert.match(await alert.textContent(), /temporarily unavailable/)
   assert.doesNotMatch(await alert.textContent(), /relation/)
+  await open({ failing: 'proxy' })
+  assert.match(await alert.textContent(), /temporarily unavailable/)
+  assert.doesNotMatch(await alert.textContent(), /nginx/)
+})
+
+const said = async () => page.evaluate(() => document.body.innerText)
+const UNREACHED = /Check the connection and try again/
+const ways = {
+  "a card's Test connection": () => button('Test connection').click(),
+  Delete: async () => {
+    await button('Delete').click()
+    await settle()
+    await page.locator('dialog.ik-confirm[open]').getByRole('button', { name: 'Delete' }).click()
+  },
+  "the form's Save": async () => {
+    await button('Configure').click()
+    await settle()
+    await page.locator('dialog[open] [data-equipment-save]').click()
+  },
+  "the form's Test connection": async () => {
+    await button('Configure').click()
+    await settle()
+    await page.locator('dialog[open] [data-equipment-test]').click()
+  },
+  'the diagnostics': () => button('View Walking pad diagnostics').click(),
+}
+for (const [name, act] of Object.entries(ways)) {
+  test(`a request that never reached the server says so: ${name}`, { skip }, async () => {
+    await open({})
+    await page.evaluate(() => window.fixture.fail('network'))
+    await act()
+    await settle()
+    assert.match(await said(), UNREACHED)
+    assert.doesNotMatch(await said(), /Failed to fetch/)
+  })
+}
+
+test("the diagnostics' Test connection says so too", { skip }, async () => {
+  await open({})
+  await button('View Walking pad diagnostics').click()
+  await settle()
+  await page.evaluate(() => window.fixture.fail('network'))
+  await page.locator('dialog[open] [data-equipment-test]').click()
+  await settle()
+  assert.match(await said(), UNREACHED)
+  assert.doesNotMatch(await said(), /Failed to fetch/)
 })
 
 test('a connection test the device refused keeps the reason', { skip }, async () => {

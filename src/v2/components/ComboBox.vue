@@ -724,17 +724,18 @@ defineExpose({ focus: () => input.value?.focus() })
   text-overflow: ellipsis;
 }
 
-/* A finger's target as high as the chip; the margins give the chip back the
-   20px it is drawn in, as the unseen copies measure it. */
+/* A finger's target as high as the chip, from the label's end to the chip's
+   edge; the margins give the chip back the 20px it is drawn in, as the unseen
+   copies measure it. */
 .ik-combo__chip-remove {
   appearance: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 28px;
+  width: 26px;
   height: 28px;
-  margin: 0 -4px;
+  margin: 0 -4px 0 -2px;
   padding: 0;
   border: 0;
   border-radius: 5px;
