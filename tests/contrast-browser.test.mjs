@@ -77,12 +77,16 @@ test('the focus ring of a button and the edge of a field in hand show on every s
   }
 })
 
-test('the main button reads on every surface with every brand, and a brand that already does keeps its colour', { skip }, async () => {
+for (const [what, selector, surfaces] of [
+  ['the main button', '#save', ['0', '1', 'raised', '2', 'raised-card']],
+  // The column picker's popup.
+  ['a column\'s badge', '#badge', ['2']],
+]) test(`${what} reads with every brand, and a brand that already does keeps its colour`, { skip }, async () => {
   for (const [app, brand] of Object.entries(BRANDS)) {
-    const found = await page.evaluate((colour) => {
+    const found = await page.evaluate(([colour, chosen, names]) => {
       document.documentElement.style.setProperty('--color-brand', colour)
-      const button = document.querySelector('#save')
-      button.style.transition = 'none'
+      const element = document.querySelector(chosen)
+      element.style.transition = 'none'
       const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
       // The colours as painted, whatever space they compute in.
       const painted = (...layers) => {
@@ -92,16 +96,16 @@ test('the main button reads on every surface with every brand, and a brand that 
         }
         return [...pixel.getImageData(0, 0, 1, 1).data].slice(0, 3)
       }
-      const { color, backgroundColor } = getComputedStyle(button)
+      const { color, backgroundColor } = getComputedStyle(element)
       return {
         text: painted(color),
         brand: painted(colour),
-        fills: ['0', '1', 'raised', '2', 'raised-card'].map((name) => {
+        fills: names.map((name) => {
           document.querySelector('main').style.background = `var(--color-surface-${name})`
           return painted(getComputedStyle(document.querySelector('main')).backgroundColor, backgroundColor)
         }),
       }
-    }, brand)
+    }, [brand, selector, surfaces])
     for (const fill of found.fills) {
       const got = ratio(found.text, fill)
       assert.ok(got >= 4.5, `${app} on ${fill}: ${got.toFixed(2)}:1`)
