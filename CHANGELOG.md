@@ -19,6 +19,8 @@ places where it said something confusing.
 - Equipment that cannot be loaded, tested, saved or deleted because the server
   is down or was never reached says so in the kit's words, not "Failed to
   fetch". A 502 or 503 with the application's own reason keeps that reason.
+- `ComboBox`: a chip's × is a 28px target instead of 20px; the chip is as wide
+  as before.
 - Configure no longer asks "Discard changes?" when nothing was changed and the
   application's own part of the form had filled in a default.
 

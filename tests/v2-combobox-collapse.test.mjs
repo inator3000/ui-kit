@@ -221,3 +221,22 @@ test('with wrapChips the chips wrap onto more lines, the control growing', { ski
   assert.ok(wrapped.lines > 1, `wrapped: ${wrapped.lines} lines`)
   assert.ok(wrapped.height > await textHeight(), 'taller than one line')
 })
+
+test('a chip’s × is a target a finger hits, and leaves the chip as wide as its label and glyph', { skip }, async () => {
+  await page.evaluate(() => { window.fixture.wrapped.value = window.fixture.all.slice(0, 2) })
+  await page.waitForTimeout(100)
+  const { chip, label, remove, hit } = await page.evaluate(() => {
+    const chip = document.querySelector('#f-wrap .ik-combo__chip')
+    const remove = chip.querySelector('.ik-combo__chip-remove')
+    remove.scrollIntoView({ block: 'center' })
+    const rect = element => element.getBoundingClientRect().toJSON()
+    const box = rect(remove)
+    return {
+      chip: rect(chip), label: rect(chip.querySelector('.ik-combo__chip-label')), remove: box,
+      hit: remove.contains(document.elementFromPoint(box.right - 1, box.bottom - 2)),
+    }
+  })
+  assert.ok(remove.width >= 24 && remove.height >= 24, `the × is ${remove.width}×${remove.height}`)
+  assert.equal(hit, true, 'its corner is the button too')
+  assert.ok(Math.abs(chip.width - (label.width + 35)) <= 1, `the chip is ${chip.width} wide over a label of ${label.width}`)
+})
