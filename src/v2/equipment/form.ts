@@ -3,6 +3,7 @@
 // from the server: its field starts empty, an empty one is left out of the
 // request (the server keeps the stored value), and removing a stored one is
 // its own choice (`clearSecrets`).
+import { equipmentFailure } from './failure'
 import type {
   Equipment,
   EquipmentConfigField,
@@ -142,7 +143,7 @@ export function equipmentErrorFields(error: unknown): EquipmentErrorFields {
   }
   const message = typeof detail?.message === 'string'
     ? detail.message
-    : error instanceof Error && error.message ? error.message : null
+    : equipmentFailure(error, '') || null
   return { message, fields, code: typeof detail?.code === 'string' ? detail.code : null }
 }
 

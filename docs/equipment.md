@@ -54,12 +54,12 @@ two stream methods are optional, and without them the page polls.
 
 | Component | Props | Events · slots |
 | --- | --- | --- |
-| `EquipmentPage` | `client`, `appName`, `addLabel` ("Add equipment"), `showAdd`, `emptyTitle`, `emptyText`, `note`, `meta(item)`, `hasDiagnostics(item)`, `choiceBlocked(manifest)`, `choiceAction(manifest)`, `draftProblems(manifest, draft)`, `canChangeSecrets` | slots `icon`, `chips`, `extra` (to the cards), `wizard-before-fields`, `wizard-extra` (into the form); exposes `openWizard()` and `controller` |
-| `EquipmentCards` | `equipment`, `testing`, `meta(item)`, `hasDiagnostics(item)` | `diagnostics`, `test`, `configure`, `remove` · slots `icon`, `chips`, `extra` |
-| `EquipmentEmptyState` | `eyebrow`, `title`, `text`, `kinds`, `addLabel`, `disabled` | `add` · slot `icon`. Lays itself out by its own width (an inline-size container: the glyph goes above the words under 560px), so it takes its parent's width: give it a block or a stretched parent, as `EquipmentPage` and `PageShell` do, not one that sizes it to its content. |
+| `EquipmentPage` | `client`, `appName`, `addLabel` ("Add equipment"), `showAdd`, `emptyTitle`, `emptyText`, `note`, `meta(item)`, `hasDiagnostics(item)`, `choiceBlocked(manifest)`, `choiceAction(manifest)`, `draftProblems(manifest, draft)`, `canChangeSecrets`, `readonly` | slots `icon`, `chips`, `extra` (to the cards), `wizard-before-fields`, `wizard-extra` (into the form); exposes `openWizard()` and `controller` |
+| `EquipmentCards` | `equipment`, `testing`, `meta(item)`, `hasDiagnostics(item)`, `readonly` | `diagnostics`, `test`, `configure`, `remove` · slots `icon`, `chips`, `extra` |
+| `EquipmentEmptyState` | `eyebrow`, `title`, `text`, `kinds`, `addLabel`, `disabled`, `readonly` | `add` · slot `icon`. Lays itself out by its own width (an inline-size container: the glyph goes above the words under 560px), so it takes its parent's width: give it a block or a stretched parent, as `EquipmentPage` and `PageShell` do, not one that sizes it to its content. |
 | `EquipmentWizard` | `show`, `providers`, `equipment` (null adds), `create`, `update`, `testDraft`, `appName`, `choiceBlocked`, `choiceAction`, `draftProblems`, `canChangeSecrets` | `update:show`, `saved` · slots `icon`, `before-fields`, `extra` |
 | `EquipmentConfigForm` | `fields`, `storedSecrets`, `errors`, `disabled`, `secrets`, `v-model:values`, `v-model:clear-secrets` | |
-| `EquipmentDiagnosticsModal` | `show`, `equipment`, `client`, `note` | `update:show`, `tested` |
+| `EquipmentDiagnosticsModal` | `show`, `equipment`, `client`, `note`, `readonly` | `update:show`, `tested` |
 | `EquipmentStatus` | `state` | |
 
 Composables: `useEquipment(client, { live, pollSeconds })` (providers,
@@ -69,6 +69,12 @@ equipment, live state, create/update/remove/test) and
 `equipmentDraft`, `equipmentConfigPayload`, `equipmentClearedSecrets`,
 `equipmentDraftProblems`, `equipmentErrorFields`, `equipmentTone`,
 `capabilityLabel`, `equipmentGlyph`. The wire types are exported as well.
+
+### A person who may only look
+
+`readonly` on `EquipmentPage` is for a workspace's viewer, whose changes the
+server refuses: the cards keep their state and diagnostics, and nothing offers
+to add, test, configure or delete. An empty page says "No equipment yet".
 
 ### An application's own settings
 

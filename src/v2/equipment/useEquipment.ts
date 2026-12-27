@@ -5,6 +5,7 @@
 // leaves out some it has (added or deleted elsewhere), re-reads the list.
 // Without it, `pollSeconds` re-reads the list.
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef } from 'vue'
+import { equipmentFailure } from './failure'
 import type {
   Equipment,
   EquipmentClient,
@@ -23,10 +24,6 @@ export interface UseEquipmentOptions {
   live?: boolean
   /** Without a status stream, re-read the list this often; 0 never. Default 15. */
   pollSeconds?: number
-}
-
-function failure(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
 }
 
 export function useEquipment(client: EquipmentClient, options: UseEquipmentOptions = {}) {
@@ -90,7 +87,7 @@ export function useEquipment(client: EquipmentClient, options: UseEquipmentOptio
       equipment.value = rows
       error.value = null
     } catch (problem) {
-      error.value = failure(problem, 'Equipment could not be loaded')
+      error.value = equipmentFailure(problem, 'Equipment could not be loaded')
     }
   }
 
@@ -105,7 +102,7 @@ export function useEquipment(client: EquipmentClient, options: UseEquipmentOptio
       loaded.value = true
       startLive()
     } catch (problem) {
-      error.value = failure(problem, 'Equipment could not be loaded')
+      error.value = equipmentFailure(problem, 'Equipment could not be loaded')
     } finally {
       loading.value = false
     }

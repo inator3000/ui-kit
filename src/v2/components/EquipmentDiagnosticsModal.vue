@@ -115,7 +115,7 @@
       <ModalFooter>
         <template #meta><span>{{ note }}</span></template>
         <Button @click="requestClose">Close</Button>
-        <Button v-if="equipment?.can_test" :loading="testing" :disabled="!diagnostics" data-equipment-test @click="test">
+        <Button v-if="equipment?.can_test && !readonly" :loading="testing" :disabled="!diagnostics" data-equipment-test @click="test">
           Test connection
         </Button>
         <Button variant="primary" :loading="refreshing" :disabled="!diagnostics" @click="refresh">Refresh live state</Button>
@@ -138,6 +138,7 @@ import EquipmentStatus from './EquipmentStatus.vue'
 import Loading from './Loading.vue'
 import Modal from './Modal.vue'
 import ModalFooter from './ModalFooter.vue'
+import { equipmentFailure } from '../equipment/failure'
 import { humanize } from '../equipment/form'
 import type { Equipment, EquipmentClient, EquipmentConnectionTest } from '../equipment/types'
 import { useEquipmentDiagnostics } from '../equipment/useEquipmentDiagnostics'
@@ -148,8 +149,11 @@ const props = withDefaults(defineProps<{
   client: EquipmentClient
   /** The footer's note at the left. */
   note?: string
+  /** Only to look at: no Test connection. */
+  readonly?: boolean
 }>(), {
   note: 'Live refresh only reads device state; it sends no commands.',
+  readonly: false,
 })
 
 const emit = defineEmits<{
@@ -216,7 +220,7 @@ async function test() {
       emit('tested', result)
     }
   } catch (problem) {
-    error.value = problem instanceof Error && problem.message ? problem.message : 'The connection could not be tested'
+    error.value = equipmentFailure(problem, 'The connection could not be tested')
   }
 }
 </script>

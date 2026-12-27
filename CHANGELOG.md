@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 3.11.0 — 2026-12-27
+
+A minor release: an Equipment page for someone who may only look, and two
+places where it said something confusing.
+
+### Added
+
+- `EquipmentPage`, `EquipmentCards`, `EquipmentEmptyState`,
+  `EquipmentDiagnosticsModal`: `readonly` leaves out Add, Test connection,
+  Configure and Delete, for a viewer the server would refuse. State and
+  diagnostics stay.
+
+### Fixed
+
+- Equipment that cannot be loaded, tested, saved or deleted because the server
+  is down or was never reached says so in the kit's words, not "Failed to
+  fetch". A 502 or 503 with the application's own reason keeps that reason.
+- Configure no longer asks "Discard changes?" when nothing was changed and the
+  application's own part of the form had filled in a default.
+
+### Upgrading
+
+- Nothing to change.
+
 ## 3.10.0 — 2026-12-26
 
 A minor release: a table's column that takes the spare width by itself and is

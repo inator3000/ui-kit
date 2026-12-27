@@ -7,13 +7,13 @@
         <span class="ik-equipment-empty__icon"><slot name="icon"><EquipmentDeviceGlyph /></slot></span>
       </div>
       <div class="ik-equipment-empty__content">
-        <div class="ik-equipment-empty__eyebrow">{{ eyebrow }}</div>
-        <h2 class="ik-equipment-empty__title">{{ title }}</h2>
-        <p class="ik-equipment-empty__text">{{ text }}</p>
-        <div v-if="kinds.length" class="ik-equipment-empty__kinds">
+        <div v-if="!readonly" class="ik-equipment-empty__eyebrow">{{ eyebrow }}</div>
+        <h2 class="ik-equipment-empty__title">{{ readonly ? 'No equipment yet' : title }}</h2>
+        <p v-if="!readonly" class="ik-equipment-empty__text">{{ text }}</p>
+        <div v-if="kinds.length && !readonly" class="ik-equipment-empty__kinds">
           <span v-for="kind in kinds" :key="kind">{{ kind }}</span>
         </div>
-        <Button variant="primary" :disabled="disabled" @click="emit('add')">
+        <Button v-if="!readonly" variant="primary" :disabled="disabled" @click="emit('add')">
           <template #icon><EquipmentPlusGlyph /></template>
           {{ addLabel }}
         </Button>
@@ -43,6 +43,8 @@ withDefaults(defineProps<{
   kinds?: string[]
   addLabel?: string
   disabled?: boolean
+  /** Only to look at: it says there is none, and offers nothing. */
+  readonly?: boolean
 }>(), {
   eyebrow: 'No equipment yet',
   title: 'Connect your equipment',
@@ -50,6 +52,7 @@ withDefaults(defineProps<{
   kinds: () => [],
   addLabel: 'Add equipment',
   disabled: false,
+  readonly: false,
 })
 
 const emit = defineEmits<{ add: [] }>()

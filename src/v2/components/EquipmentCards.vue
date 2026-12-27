@@ -34,7 +34,7 @@
             <EquipmentPulseGlyph />
           </CardAction>
           <CardAction
-            v-if="item.can_test"
+            v-if="item.can_test && !readonly"
             :label="testing[item.id] ? 'Testing connection…' : 'Test connection'"
             :disabled="testing[item.id]"
             :aria-busy="testing[item.id] || undefined"
@@ -43,10 +43,10 @@
           >
             <EquipmentRefreshGlyph />
           </CardAction>
-          <CardAction label="Configure" :disabled="!item.provider_available" @click="emit('configure', item)">
+          <CardAction v-if="!readonly" label="Configure" :disabled="!item.provider_available" @click="emit('configure', item)">
             <EquipmentSettingsGlyph />
           </CardAction>
-          <CardAction label="Delete" class="ik-equipment-card__delete" @click="emit('remove', item)">
+          <CardAction v-if="!readonly" label="Delete" class="ik-equipment-card__delete" @click="emit('remove', item)">
             <EquipmentTrashGlyph />
           </CardAction>
         </div>
@@ -94,10 +94,13 @@ const props = withDefaults(defineProps<{
   meta?: (item: Equipment) => string
   /** False for equipment without a diagnostics view (a gateway): no diagnostics action. */
   hasDiagnostics?: (item: Equipment) => boolean
+  /** Only to look at: no test, configure or delete action. */
+  readonly?: boolean
 }>(), {
   testing: () => ({}),
   meta: undefined,
   hasDiagnostics: undefined,
+  readonly: false,
 })
 
 const emit = defineEmits<{

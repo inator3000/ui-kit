@@ -4,6 +4,7 @@
 // events; the feed keeps the newest `maxEvents`, newest first. "Clear view"
 // hides what is there now; what arrives later shows.
 import { computed, getCurrentScope, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
+import { equipmentFailure } from './failure'
 import type {
   EquipmentClient,
   EquipmentConnectionTest,
@@ -18,10 +19,6 @@ export type EquipmentStreamState = 'connecting' | 'live' | 'disconnected' | 'pol
 export interface UseEquipmentDiagnosticsOptions {
   maxEvents?: number
   pollSeconds?: number
-}
-
-function failure(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback
 }
 
 export function useEquipmentDiagnostics(
@@ -97,7 +94,7 @@ export function useEquipmentDiagnostics(
       const frame = await client.diagnostics(id, { after: diagnostics.value?.latest_event_id ?? null })
       if (current === generation) apply(frame)
     } catch (problem) {
-      if (current === generation) error.value = failure(problem, 'Diagnostics could not be read')
+      if (current === generation) error.value = equipmentFailure(problem, 'Diagnostics could not be read')
     }
   }
 
@@ -115,7 +112,7 @@ export function useEquipmentDiagnostics(
       apply(snapshot)
       follow(id, current)
     } catch (problem) {
-      if (current === generation) error.value = failure(problem, 'Diagnostics could not be read')
+      if (current === generation) error.value = equipmentFailure(problem, 'Diagnostics could not be read')
     } finally {
       if (current === generation) loading.value = false
     }
@@ -139,7 +136,7 @@ export function useEquipmentDiagnostics(
         error.value = null
       }
     } catch (problem) {
-      if (current === generation) error.value = failure(problem, 'Diagnostics could not be read')
+      if (current === generation) error.value = equipmentFailure(problem, 'Diagnostics could not be read')
     } finally {
       refreshing.value = false
     }

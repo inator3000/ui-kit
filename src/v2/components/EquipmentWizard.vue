@@ -106,7 +106,7 @@
 // settings as typed before anything is saved (a stored secret left empty is
 // the stored one); Save sends them. A refusal lands on its fields, the
 // rest of the message above the buttons. Leaving with changes asks first.
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Button from './Button.vue'
 import EquipmentConfigForm from './EquipmentConfigForm.vue'
 import Field from './Field.vue'
@@ -218,6 +218,10 @@ function start(chosen: EquipmentProviderManifest, equipment: Equipment | null) {
   manifest.value = chosen
   draft.value = equipmentDraft(chosen, equipment)
   initial.value = JSON.stringify(draft.value)
+  // What the application's slots fill in as they appear (a first transport, a
+  // device name) is how the form opens, not a change this person made.
+  const opened = draft.value
+  void nextTick(() => { if (draft.value === opened) initial.value = JSON.stringify(opened) })
   fieldErrors.value = {}
   formError.value = null
   testResult.value = null

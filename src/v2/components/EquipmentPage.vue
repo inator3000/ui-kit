@@ -1,6 +1,6 @@
 <template>
   <div class="ik-equipment-page">
-    <div v-if="showAdd && equipment.length" class="ik-equipment-page__toolbar">
+    <div v-if="showAdd && !readonly && equipment.length" class="ik-equipment-page__toolbar">
       <Button variant="primary" data-equipment-add @click="openWizard()">
         <template #icon><EquipmentPlusGlyph /></template>
         {{ addLabel }}
@@ -19,6 +19,7 @@
         :testing="testing"
         :meta="meta"
         :has-diagnostics="hasDiagnostics"
+        :readonly="readonly"
         @diagnostics="openDiagnostics"
         @test="testCard"
         @configure="openWizard"
@@ -35,6 +36,7 @@
         :kinds="providers.map(manifest => manifest.label)"
         :add-label="addLabel"
         :disabled="!providers.length"
+        :readonly="readonly"
         @add="openWizard()"
       />
       <p v-if="note" class="ik-equipment-page__note">{{ note }}</p>
@@ -62,6 +64,7 @@
       v-model:show="diagnosticsOpen"
       :equipment="diagnosticsTarget"
       :client="client"
+      :readonly="readonly"
       @tested="onTested"
     />
 
@@ -94,6 +97,7 @@ import EquipmentEmptyState from './EquipmentEmptyState.vue'
 import EquipmentWizard from './EquipmentWizard.vue'
 import Loading from './Loading.vue'
 import { EquipmentPlusGlyph } from '../equipment/icons'
+import { equipmentFailure } from '../equipment/failure'
 import type { EquipmentDraft } from '../equipment/form'
 import type { Equipment, EquipmentClient, EquipmentConnectionTest, EquipmentProviderManifest } from '../equipment/types'
 import { useEquipment } from '../equipment/useEquipment'
@@ -118,12 +122,18 @@ const props = withDefaults(defineProps<{
   choiceAction?: (manifest: EquipmentProviderManifest) => string
   draftProblems?: (manifest: EquipmentProviderManifest, draft: EquipmentDraft) => Record<string, string>
   canChangeSecrets?: boolean
+  /**
+   * This person may only look (a workspace's viewer): the cards keep their
+   * state and diagnostics, and nothing offers to add, test, configure or delete.
+   */
+  readonly?: boolean
 }>(), {
   hasDiagnostics: undefined,
   choiceBlocked: undefined,
   choiceAction: undefined,
   draftProblems: undefined,
   canChangeSecrets: true,
+  readonly: false,
   appName: '',
   addLabel: 'Add equipment',
   showAdd: true,
@@ -147,6 +157,7 @@ const removing = ref<Equipment | null>(null)
 onMounted(() => { void load() })
 
 function openWizard(item: Equipment | null = null) {
+  if (props.readonly) return
   editing.value = item
   wizardOpen.value = true
 }
@@ -169,7 +180,7 @@ async function testCard(item: Equipment) {
   try {
     report(await test(item.id), item.name)
   } catch (problem) {
-    showToast('error', problem instanceof Error && problem.message ? problem.message : 'The connection could not be tested')
+    showToast('error', equipmentFailure(problem, 'The connection could not be tested'))
   }
 }
 
@@ -189,7 +200,7 @@ async function confirmRemove() {
     await remove(item.id)
     showToast('success', `${item.name} deleted`)
   } catch (problem) {
-    showToast('error', problem instanceof Error && problem.message ? problem.message : 'The equipment could not be deleted')
+    showToast('error', equipmentFailure(problem, 'The equipment could not be deleted'))
   }
 }
 
