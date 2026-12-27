@@ -1,4 +1,4 @@
-import type { Ref } from 'vue'
+import { hasInjectionContext, watch, type Ref } from 'vue'
 import type {
   InviteCreatePayload,
   InviteListItem,
@@ -12,6 +12,7 @@ import {
   type CredentialManager,
   type CredentialManagerOptions,
 } from '../credentials/manager'
+import { useWorkspaceScope } from '../shell/workspaceScope'
 
 export {
   useCredentialManager,
@@ -59,6 +60,12 @@ export type InviteManager = Omit<
   invites: Readonly<Ref<readonly InviteListItem[]>>
 }
 
+/**
+ * The tokens an application's routes list. Called in a component under the
+ * AppScaffold (the application's Settings), it forgets them the moment the
+ * workspace in use changes, with whatever was still under way: a list is the
+ * workspace's own, and the page loads the new one.
+ */
 export function useTokenManager(options: TokenManagerOptions): TokenManager {
   const { items, ...manager } = useCredentialManager<
     TokenListItem,
@@ -69,6 +76,8 @@ export function useTokenManager(options: TokenManagerOptions): TokenManager {
     key: token => token.id,
     markRevoked: (token): TokenListItem => ({ ...token, status: 'revoked' }),
   })
+  // `sync`: nothing is drawn with the old workspace's rows in between.
+  if (hasInjectionContext()) watch(useWorkspaceScope(), manager.clear, { flush: 'sync' })
   return { ...manager, tokens: items }
 }
 

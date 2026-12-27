@@ -12,7 +12,8 @@ import { button, closeDom, loadModule, mount, settle, type } from './support/dom
 const { default: SettingsTokensPage } = await loadModule('/src/v2/components/SettingsTokensPage.vue')
 const { default: CreateTokenModal } = await loadModule('/src/v2/components/CreateTokenModal.vue')
 const { useTokenManager } = await loadModule('/src/v2/composables/useCredentialManager.ts')
-const { h } = await import('vue')
+const { defineComponent, h, nextTick, ref } = await import('vue')
+const { provideWorkspaceScope, WorkspaceScoped } = await loadModule('/src/v2/shell/workspaceScope.ts')
 after(closeDom)
 
 let mounted
@@ -173,4 +174,119 @@ test('the search finds a token by its workspace', async () => {
   type(document.querySelector('input[aria-label="Search name or ID"]'), 'lab')
   await settle()
   assert.deepEqual([...document.querySelectorAll('.ik-settings-list-table__row')].map(one => one.dataset.rowId), ['2'])
+})
+
+// An application whose Settings stay mounted: one manager for all that time,
+// under the scaffold's workspace, and a server that lists the workspace's own
+// tokens. The page comes and goes (`show`) and is drawn anew on a switch.
+function settingsApp({ tokensOf, props = () => ({}), scoped = true }) {
+  const active = ref('w-home'), show = ref(true), asked = []
+  let manager
+  const Settings = defineComponent({
+    setup() {
+      manager = useTokenManager({
+        list: ({ signal }) => {
+          const call = { workspace: active.value, signal }
+          asked.push(call)
+          return new Promise((resolve, reject) => {
+            call.answer = () => resolve(tokensOf(call.workspace))
+            call.fail = () => reject(new Error('down'))
+          })
+        },
+        create: async () => { throw new Error('unused') },
+        revoke: async () => {},
+      })
+      const tokensPage = () => (show.value ? h(SettingsTokensPage, { manager, ...props(active.value) }) : null)
+      return () => (scoped ? h(WorkspaceScoped, null, { default: tokensPage }) : tokensPage())
+    },
+  })
+  mounted = mount(defineComponent({
+    setup() {
+      if (scoped) provideWorkspaceScope(() => active.value)
+      return () => h(Settings)
+    },
+  }), {})
+  return { active, show, asked, answer: async (at = asked.length - 1) => { asked[at].answer(); await settle() } }
+}
+const names = () => [...document.querySelectorAll('.ik-settings-list-table__row')].map(tr => tr.dataset.rowId)
+const own = workspace => [token(workspace === 'w-home' ? '1' : '2', workspace)]
+
+test('after a switch with the page closed it shows the new workspace, never the old one', async () => {
+  const app = settingsApp({ tokensOf: own })
+  await settle()
+  await app.answer()
+  assert.deepEqual(names(), ['1'])
+  app.show.value = false
+  await settle()
+  app.active.value = 'w-lab'
+  await settle()
+  app.show.value = true
+  await nextTick()
+  assert.deepEqual(names(), [])
+  assert.match(document.body.textContent, /Loading tokens/)
+  await settle()
+  assert.deepEqual(app.asked.map(call => call.workspace), ['w-home', 'w-lab'])
+  await app.answer()
+  assert.deepEqual(names(), ['2'])
+})
+
+test('a switch with the page open loads the new workspace once, and a late answer for the old one is dropped', async () => {
+  const app = settingsApp({ tokensOf: own })
+  await settle()
+  app.active.value = 'w-lab'
+  await settle()
+  assert.deepEqual(app.asked.map(call => call.workspace), ['w-home', 'w-lab'])
+  await app.answer(1)
+  await app.answer(0)
+  assert.deepEqual(names(), ['2'])
+})
+
+test('a new workspace whose tokens cannot be loaded says so and shows no row of the old one', async () => {
+  const app = settingsApp({ tokensOf: own })
+  await settle()
+  await app.answer()
+  app.active.value = 'w-lab'
+  await settle()
+  app.asked[1].fail()
+  await settle()
+  assert.deepEqual(names(), [])
+  assert.match(document.body.textContent, /down/)
+})
+
+test('opened again in the same workspace the page keeps its rows and reads them anew', async () => {
+  let last4 = '0001'
+  const app = settingsApp({ tokensOf: () => [token('1', 'w-home', { last4 })] })
+  await settle()
+  await app.answer()
+  app.show.value = false
+  await settle()
+  last4 = '0009'
+  app.show.value = true
+  await settle()
+  assert.deepEqual(names(), ['1'])
+  await app.answer()
+  assert.match(row('1').textContent, /0009/)
+})
+
+test('a list of every workspace stays whole across a switch', async () => {
+  const every = [token('1', 'w-home'), token('2', 'w-lab')]
+  const app = settingsApp({ tokensOf: () => every, props: activeWorkspace => ({ workspaces: WORKSPACES, activeWorkspace }) })
+  await settle()
+  await app.answer()
+  app.active.value = 'w-lab'
+  await settle()
+  await app.answer()
+  assert.deepEqual(names().sort(), ['1', '2'])
+  assert.equal(cell('1'), 'Home')
+})
+
+test('without a scaffold the page follows its activeWorkspace', async () => {
+  const app = settingsApp({ tokensOf: own, props: activeWorkspace => ({ activeWorkspace }), scoped: false })
+  await settle()
+  await app.answer()
+  app.active.value = 'w-lab'
+  await settle()
+  assert.deepEqual(names(), [])
+  await app.answer()
+  assert.deepEqual(names(), ['2'])
 })

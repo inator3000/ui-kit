@@ -157,6 +157,7 @@ import type { CredentialExpiryPreset, TokenListItem, TokenScopeOption, TokenWork
 import { useSelectionMode } from '../settings/useSelectionMode'
 import { rowDetailsNote, useSettingsList } from '../settings/useSettingsList'
 import { ago, daysUntil, exact, fullDate, momentAndRelative, relative, shortDay } from '../settings/when'
+import { useWorkspaceScope } from '../shell/workspaceScope'
 import { useToast } from '../toast'
 import ActionMenu from './ActionMenu.vue'
 import type { ActionMenuOption } from './actionMenu'
@@ -207,7 +208,7 @@ const props = withDefaults(defineProps<{
    * a token minted for another workspace on the next load and cannot revoke it.
    */
   workspaces?: readonly TokenWorkspaceOption[]
-  /** The workspace the create dialog preselects: the one the user is in. */
+  /** The workspace the create dialog preselects: the one the user is in. Outside an AppScaffold a change loads the list again. */
   activeWorkspace?: string | null
   /** The "Unused N+ days" chip's days; 0 shows no chip. */
   idleDays?: number
@@ -232,7 +233,18 @@ const slots = defineSlots<{
 const phone = useMediaQuery('(max-width: 767px)')
 const toast = useToast()
 const confirm = useConfirmAction()
-onMounted(() => { if (!props.manager.tokens.value.length) void props.manager.load() })
+// Read anew every time the page opens: the manager outlives it, and tokens are
+// made and revoked elsewhere. In another workspace the old rows go first: under
+// the scaffold the manager drops them itself and the page is drawn anew; drawn
+// where it stays, it follows the scope or, without one, `activeWorkspace`.
+const scope = useWorkspaceScope()
+onMounted(() => void props.manager.load())
+watch(() => scope.value || String(props.activeWorkspace ?? ''), () => {
+  open.value = null
+  l.sel.picked.value = new Set()
+  props.manager.clear()
+  void props.manager.load()
+}, { flush: 'post' })
 
 const DAY = 86_400_000
 const word = (status: string) => status.charAt(0).toUpperCase() + status.slice(1)
