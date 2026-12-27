@@ -277,6 +277,9 @@ test('a typed day and time are the chosen zone\'s, there and back', () => {
   // the first 01:30 of the two, and 02:30, which there is not, an hour later.
   assert.equal(zoneInstant('2026-11-01', '01:30'), '2026-11-01T08:30:00.000Z')
   assert.equal(zoneInstant('2026-03-08', '02:30'), '2026-03-08T10:30:00.000Z')
+  // Later on those days the clock has changed, and that offset counts.
+  assert.equal(zoneInstant('2026-11-01', '10:00'), '2026-11-01T18:00:00.000Z')
+  assert.equal(zoneInstant('2026-03-08', '10:00'), '2026-03-08T17:00:00.000Z')
   // An explicit zone wins, one with half an hour too.
   assert.equal(zoneInstant('2026-12-25', '00:10', 'Asia/Kolkata'), '2026-12-24T18:40:00.000Z')
   assert.equal(timeKey(Date.parse('2026-12-24T18:40:00Z'), 'Asia/Kolkata'), '00:10')
