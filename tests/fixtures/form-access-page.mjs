@@ -24,7 +24,7 @@ createApp(() => h('main', { style: 'max-width:760px;padding:20px;display:grid;ga
   h(Field, { label: 'Bought on', optional: true, error: state.error || undefined }, () => h(DateInput, { id: 'date', modelValue: null, placeholder: 'Pick a date' })),
   h(Field, { label: 'Class' }, () => h(Select, { id: 'select', modelValue: null, placeholder: 'No class', options: [{ value: 'a', label: 'Cable' }] })),
   h(Field, { label: 'Template' }, () => h(ComboBox, { id: 'combo', modelValue: null, placeholder: 'Start from…', options: [{ value: 'a', label: 'Cable' }] })),
-  h('p', [h(Button, { id: 'open', onClick: () => { state.search = ''; state.open = true } }, () => 'Add card'), h(Button, { id: 'save', variant: 'primary' }, () => 'Save'), h('span', { id: 'badge', class: 'ik-column-picker__badge' }, 'auto')]),
+  h('p', [h(Button, { id: 'open', onClick: () => { state.search = ''; state.open = true } }, () => 'Add card'), h(Button, { id: 'save', variant: 'primary' }, () => 'Save')]),
   h(SettingsUsersPage, { routes, currentUserId: 'u1' }),
   h(Modal, { show: state.open, title: 'Search card', dirty: state.guarded && state.search !== '', 'onUpdate:show': (v) => { state.open = v } }, () => h(FormStack, () => [
     h(Field, { label: 'Search' }, () => h(SearchInput, { id: 'dialog-search', modelValue: state.search, 'onUpdate:modelValue': (v) => { state.search = v } })),

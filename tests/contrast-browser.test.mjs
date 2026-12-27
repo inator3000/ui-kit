@@ -77,15 +77,11 @@ test('the focus ring of a button and the edge of a field in hand show on every s
   }
 })
 
-for (const [what, selector, surfaces] of [
-  ['the main button', '#save', ['0', '1', 'raised', '2', 'raised-card']],
-  // The column picker's popup.
-  ['a column\'s badge', '#badge', ['2']],
-]) test(`${what} reads with every brand, and a brand that already does keeps its colour`, { skip }, async () => {
+test('the main button reads on every surface with every brand, and a brand that already does keeps its colour', { skip }, async () => {
   for (const [app, brand] of Object.entries(BRANDS)) {
-    const found = await page.evaluate(([colour, chosen, names]) => {
+    const found = await page.evaluate((colour) => {
       document.documentElement.style.setProperty('--color-brand', colour)
-      const element = document.querySelector(chosen)
+      const element = document.querySelector('#save')
       element.style.transition = 'none'
       const pixel = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
       // The colours as painted, whatever space they compute in.
@@ -100,12 +96,12 @@ for (const [what, selector, surfaces] of [
       return {
         text: painted(color),
         brand: painted(colour),
-        fills: names.map((name) => {
+        fills: ['0', '1', 'raised', '2', 'raised-card'].map((name) => {
           document.querySelector('main').style.background = `var(--color-surface-${name})`
           return painted(getComputedStyle(document.querySelector('main')).backgroundColor, backgroundColor)
         }),
       }
-    }, [brand, selector, surfaces])
+    }, brand)
     for (const fill of found.fills) {
       const got = ratio(found.text, fill)
       assert.ok(got >= 4.5, `${app} on ${fill}: ${got.toFixed(2)}:1`)

@@ -613,3 +613,29 @@ test('silenceLimitMs null waits for a server that sends no keepalive', async t =
   assert.deepEqual(events, [{ n: 1 }])
   stream.abort()
 })
+
+test('only the reopen after a silence has to be answered sooner', async t => {
+  const pass = mockClock(t)
+  const calls = []
+  const request = (path, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    calls.push({
+      fail: () => reject(new TypeError('Failed to fetch')),
+      answer: () => resolve(new Response(new ReadableStream({}), { headers: { 'Content-Type': 'text/event-stream' } })),
+    })
+  })
+  const stream = openEventStream(request, '/cert/stream', () => {}, { reconnect: true })
+  await pass(30)
+  assert.equal(calls.length, 1, 'the first answer may take its time')
+  calls[0].answer()
+  // Silent for 40 s, then opened again after a second.
+  await pass(50)
+  assert.equal(calls.length, 2)
+  // That reopen fails for a reason of its own: the next one has the full time.
+  calls[1].fail()
+  await pass(5)
+  assert.equal(calls.length, 3)
+  await pass(30)
+  assert.equal(calls.length, 3)
+  stream.abort()
+})

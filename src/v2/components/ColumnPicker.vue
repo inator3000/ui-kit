@@ -431,18 +431,11 @@ function add(option: ColumnPickerOption) {
   margin-left: 6px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 14%, transparent);
+  background: color-mix(in srgb, var(--color-brand, var(--color-text-muted)) 16%, transparent);
   color: var(--color-brand, var(--color-text-muted));
   font-size: 11px;
   font-weight: 600;
   vertical-align: 1px;
-}
-
-/* 4.5:1 or more on its tint, as the main button's label (Button.vue). */
-@supports (color: oklch(from red l c h)) {
-  .ik-column-picker__badge {
-    color: oklch(from var(--color-brand, var(--color-text-muted)) max(l, .705) c h);
-  }
 }
 
 .ik-column-picker__note {
